@@ -1,0 +1,42 @@
+# tools/build/justfile
+# Gradle (android/app/) and Xcode (ios/) build/install recipes. Gradle is
+# always invoked via the root wrapper script directly (./gradlew), never a
+# bare `gradle` — the Gradle root lives at the repo root (settings.gradle.kts)
+# with :app mapped to android/app/, so no -p/cd is needed.
+
+set shell := ["bash", "-c"]
+set working-directory := '../..'
+
+cyan := '\033[0;36m'
+reset := '\033[0m'
+
+# --- Android ---
+
+# Assemble the debug APK
+debug:
+    @echo -e "{{cyan}}Assembling debug APK (android/app/)...{{reset}}"
+    ./gradlew assembleDebug
+
+# Assemble a signed release App Bundle (.aab) for the Play Store
+release:
+    @echo -e "{{cyan}}Assembling release bundle (android/app/)...{{reset}}"
+    ./gradlew bundleRelease
+
+# Install the debug build on a connected device/emulator
+install:
+    ./gradlew installDebug
+
+# --- iOS ---
+# xcodebuild requires a macOS host — see .devcontainer/README.md.
+
+# Build the iOS app (Debug, simulator) without running it
+ios-build:
+    @echo -e "{{cyan}}Building MyGame for iOS Simulator (ios/)...{{reset}}"
+    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Debug \
+        -destination 'generic/platform=iOS Simulator' build
+
+# Archive the iOS app (Release) — produces an unsigned .xcarchive; export/signing is not automated (see moon/roadmaps/ios.md)
+ios-archive:
+    @echo -e "{{cyan}}Archiving MyGame (ios/)...{{reset}}"
+    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Release \
+        -archivePath ios/build/MyGame.xcarchive archive
