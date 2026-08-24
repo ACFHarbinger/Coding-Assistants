@@ -49,7 +49,7 @@ jobs:
         run: ./gradlew assembleRelease
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-release-artifacts
           path: |
