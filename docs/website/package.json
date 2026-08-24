@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.13.0",
-    "@tanstack/react-form": "^1.0.0",
+    "@tanstack/react-form": "^1.33.5",
     "aurelia": "^2.0.0-beta.26",
     "framer-motion": "^13.0.0",
     "graphql": "^16.9.0",
