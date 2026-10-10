@@ -10,7 +10,9 @@ Scope is Roadmap v1.3, section 4, Week 1 (12–18 Oct) and Gate G1, read with se
 
 A directory row is WIPE only when every tracked file under it is WIPE. Git tracks files, not directories. The exact wipe list is files only.
 
-Counts: **KEEP 9** (all files), **WIPE 71** (57 files and 14 directories), **OWNER DECISION 3** (all files). Open owner questions: 3.
+Inventory covers tracked files and their directories below `game/`, including this proposal and its parent directories added after the baseline commit.
+
+Counts: **KEEP 12** (10 files and 2 directories), **WIPE 71** (57 files and 14 directories), **OWNER DECISION 3** (all files). Open owner questions: 3.
 
 ## Inventory
 
@@ -37,6 +39,9 @@ Counts: **KEEP 9** (all files), **WIPE 71** (57 files and 14 directories), **OWN
 | `game/tests/` | WIPE | Directory; every test only exercises Mobile Fortress content. Ctest wiring stays in `CMakeLists.txt`. |
 | `game/vcpkg-configuration.json` | KEEP | Generic pinned Microsoft vcpkg registry baseline; no package name or product dependency. |
 | `game/vcpkg.json` | OWNER DECISION | Not generic: package name `mobile-fortress-core` and the only dependency is `entt`, which the tower-defense sim uses. CMake currently FetchContent's dependencies and does not read this manifest. The roadmap does not say whether `rules_core` keeps EnTT. |
+| `game/docs/` | KEEP | Directory; contains the Rogue Play decision record. |
+| `game/docs/decisions/` | KEEP | Directory; contains this keep/wipe proposal. |
+| `game/docs/decisions/KEEP-WIPE-001.md` | KEEP | This proposal records the review required by Week 1 and Gate G1. |
 | `game/assets/iso_tiles.png` | WIPE | Isometric atlas for Ming coast, ocean, raid path, and fortress bastion tiles. |
 | `game/assets/iso_tiles.png.import` | WIPE | Godot import sidecar for that atlas. |
 | `game/assets/levels/` | WIPE | Directory; every JSON file is a tower-defense level. |
@@ -194,11 +199,11 @@ These names would confuse a card roguelike. This proposal does not rename them.
 
 Applying the wipe list (not done in this commit) breaks the current Godot CI job until the week-1 rebuild lands. Path filters on `game/**` stay as the roadmap requires.
 
-- **`.github/workflows/godot-game.yml` job `cmake-native-tests`.** It configures `game/` with CMake, builds target `sim_world_tests`, and runs `ctest`. Configure runs `flatc` on `game/src/schema/simulation_state.fbs`. The test executable compiles `game/src/cpp/sim_world.cpp` and `game/tests/native/sim_world_test.cpp`. All three paths are on the wipe list, so configure or the build fails.
+- **`.github/workflows/godot-game.yml` job `cmake-native-tests`.** It configures `game/` with CMake, builds target `sim_world_tests`, and runs `ctest`. CMake declares a build-time custom command to run `flatc` on `game/src/schema/simulation_state.fbs`. The test executable compiles `game/src/cpp/sim_world.cpp` and `game/tests/native/sim_world_test.cpp`. All three paths are on the wipe list, so configure or the build fails.
 - **Job `godot-simulation-smoke` (needs the native job).** It builds target `mobile_fortress_core`, copies `libmobile_fortress_core.so` into `game/bin/`, and runs Godot 4.7.1 with `--path game --headless --script res://tests/simulation_smoke.gd`. The GLOB of `src/cpp/*.cpp` is wiped, and `simulation_smoke.gd` is wiped, so the build and the smoke step fail. The 4.7.1 pin bump to 4.7.2 is a separate week-1 task.
 - **`game/CMakeLists.txt` (KEEP) does not configure cleanly against the wiped tree.** It still generates a header from the wiped FlatBuffers schema, globs `src/cpp`, and names `sim_world.cpp` plus `tests/native/sim_world_test.cpp` in `sim_world_tests`. The kept file needs the rebuild (`rules_core`, a new ctest source) before `cmake -S game` and `ctest` pass again. D2's "GDScript smoke tests" are not a remaining file: every current `game/tests/*.gd` is on the wipe list. A later commit has to add the one GDScript smoke Gate G1's rebuild asks for.
 - **`game/mobile_fortress_core.gdextension` (KEEP) still points at `mobile_fortress_library_init` and `libmobile_fortress_core.*`.** Those symbols are defined only in wiped `register_types.cpp`. Godot will not load a native library until the rebuild provides one.
 - **`game/project.godot` (KEEP) still boots `res://scenes/main_menu.tscn` and autoloads `res://scripts/autoload/game_session.gd`.** Both are wiped, and the input map is still unit select, hero ability, and combat. Opening the project after the wipe fails on the missing main scene and autoload. Feature `4.7` is unchanged.
-- **`scripts/export_mobile_smoke.sh` (outside `game/`, not edited here)** fails its file checks for `EXPORT_MOBILE.md`, `main.tscn`, and `scenes/main_menu.tscn` once those are wiped. It also requires the Android Debug preset and package id in `export_presets.cfg`, which this proposal leaves as an owner choice.
+- **`scripts/export_mobile_smoke.sh` (outside `game/`, not edited here)** still sets `CORE_DIR="core"`, so its file and preset checks target the obsolete `core/` path, not `game/`. That stale reference predates this proposal. If later repointed to `game/`, its checks for `EXPORT_MOBILE.md`, `main.tscn`, and `scenes/main_menu.tscn` would fail after the wipe; it would also require the Android Debug preset and package id in `export_presets.cfg`, which remains an owner choice.
 - **`.github/workflows/ci.yml` does not run Godot or these tests.** It is Android Gradle (`ktlint`, lint, unit tests, `assembleDebug`). A push that touches `game/**` still triggers it. Wiping `game/` does not by itself change those Gradle targets.
 - **Stale docs this proposal does not edit:** root `README.md`, `docs/ARCHITECTURE.md`, and `docs/GLOSSARY.md` still describe `game/` as the Mobile Fortress asset and spec module. `.github/PULL_REQUEST_TEMPLATE.md` still asks editors to update `game/src/game-state-machine.md` or `game/src/level-schema.json` when shared behavior changes. Those files would be gone after the wipe.
