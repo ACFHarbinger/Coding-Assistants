@@ -14,8 +14,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Mobile Fortress"
-config/description="Wōkòu-era dual-front tower defense — offline Slice-0"
+config/name="Rogue Play"
+config/description="Rogue Play — card roguelike (rules core under development; see docs/moon/ROADMAP.md)"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"

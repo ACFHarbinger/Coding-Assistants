@@ -1,7 +1,7 @@
 # Building `SimulationCore` (godot-cpp GDExtension)
 
 Slice-0 can run **without** the native library (GDScript fallback). When
-`bin/libmobile_fortress_core.so` is present and loads, `main.gd` uses the C++
+`bin/librogue_play_core.so` is present and loads, `main.gd` uses the C++
 sim for HQ/resources/raider motion.
 
 ## Prerequisites
@@ -16,9 +16,9 @@ cd game
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 mkdir -p bin
-cp -f build/libmobile_fortress_core.so bin/libmobile_fortress_core.so
-# Architecture-qualified name expected by mobile_fortress_core.gdextension
-cp -f build/libmobile_fortress_core.so bin/libmobile_fortress_core.linux.x86_64.so
+cp -f build/librogue_play_core.so bin/librogue_play_core.so
+# Architecture-qualified name expected by rogue_play_core.gdextension
+cp -f build/librogue_play_core.so bin/librogue_play_core.linux.x86_64.so
 ```
 
 Native C++ tests (Q3/S7, no Godot process):
@@ -28,9 +28,7 @@ cmake --build game/build --target sim_world_tests -j$(nproc)
 ctest --test-dir game/build --output-on-failure
 ```
 
-`mobile_fortress_core.gdextension` points Godot at `res://bin/libmobile_fortress_core.linux.x86_64.so` (and platform-specific names for Android when cross-built). Use **`;` comments only** in `.gdextension` files (`#` breaks library resolution in Godot’s ConfigFile parser).
-
-Mobile packaging: see [`EXPORT_MOBILE.md`](EXPORT_MOBILE.md) and `scripts/export_mobile_smoke.sh`.
+`rogue_play_core.gdextension` points Godot at `res://bin/librogue_play_core.linux.x86_64.so` (and platform-specific names for Android when cross-built). Use **`;` comments only** in `.gdextension` files (`#` breaks library resolution in Godot’s ConfigFile parser).
 
 ## API (Slice-0)
 

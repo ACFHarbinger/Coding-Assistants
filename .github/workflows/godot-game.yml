@@ -30,7 +30,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: game/build/_deps
-          key: mf-game-deps-${{ runner.os }}-${{ hashFiles('game/CMakeLists.txt') }}
+          key: rp-game-deps-${{ runner.os }}-${{ hashFiles('game/CMakeLists.txt') }}
 
       - name: Configure
         run: cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -54,15 +54,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: game/build/_deps
-          key: mf-game-deps-${{ runner.os }}-${{ hashFiles('game/CMakeLists.txt') }}
+          key: rp-game-deps-${{ runner.os }}-${{ hashFiles('game/CMakeLists.txt') }}
 
       - name: Configure and build extension
         run: |
           cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build game/build --target mobile_fortress_core -j
+          cmake --build game/build --target rogue_play_core -j
           mkdir -p game/bin
-          cp -f game/build/libmobile_fortress_core.so game/bin/libmobile_fortress_core.so
-          cp -f game/build/libmobile_fortress_core.so game/bin/libmobile_fortress_core.linux.x86_64.so
+          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
+          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
 
       - name: Install Godot 4.7.2
         env:

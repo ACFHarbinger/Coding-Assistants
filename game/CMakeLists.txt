@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(MobileFortressCore CXX)
+project(RoguePlayCore CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,9 +45,9 @@ add_custom_command(
 file(GLOB_RECURSE SOURCES "src/cpp/*.cpp" "src/cpp/*.h" "src/cpp/*.hpp")
 
 # GDExtension library
-add_library(mobile_fortress_core SHARED ${SOURCES} ${GENERATED_HEADER})
-target_include_directories(mobile_fortress_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(mobile_fortress_core PRIVATE godot::cpp EnTT::EnTT flatbuffers)
+add_library(rogue_play_core SHARED ${SOURCES} ${GENERATED_HEADER})
+target_include_directories(rogue_play_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(rogue_play_core PRIVATE godot::cpp EnTT::EnTT flatbuffers)
 
 # Native C++ suite (Q3/S7) — no Godot process / godot-cpp
 FetchContent_Declare(
