@@ -1,6 +1,6 @@
 # Workflow: Documentation Update
 
-1. Identify what changed: module boundary → `docs/ARCHITECTURE.md`; a hard-to-reverse decision → new `docs/adr/NNNN-*.md`; shipped work → `docs/moon/CHANGELOG.md`; planned work → `docs/moon/ROADMAP.md`.
-2. Keep `.agent/AGENTS.md` in sync if the change affects module boundaries, CLI entry points, or the review severity protocol.
-3. Verify code examples in docs actually compile/run against the current `app/` module — don't let docs drift into aspirational pseudo-code without marking it `> **TODO:**`.
-4. Run `mkdocs build --config-file docs/mkdocs.yml --strict` locally if you have the toolchain, to catch broken internal links before CI's `docs.yml` does.
+1. Identify what changed: a shipped feature → `docs/moon/CHANGELOG.md` (always). A status change in the plan → `docs/moon/ROADMAP.md`. A module boundary → `docs/ARCHITECTURE.md`. A game decision → a new dated file in `game/docs/decisions/`. An architecture decision → a new `docs/adr/` record.
+2. Keep `.agent/AGENTS.md` in sync if a command, module boundary, or review rule changed.
+3. Check that every command in the docs runs as written. Do not document a command you have not run.
+4. Mark anything unfinished with `> **TODO:**` rather than describing it as done.

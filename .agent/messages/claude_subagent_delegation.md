@@ -1,28 +1,18 @@
 ---
 ### SUBAGENT DELEGATION PROTOCOL: CLAUDE
 
-**Identity & Capability:**
-You can deploy a Claude AI subagent via the local terminal using the `claude` CLI command. Claude is a stateless worker that excels at deep refactoring, nuanced code generation, and complex technical writing.
+**Identity & capability:** Claude Code runs headless with `-p`. It is a stateless worker for deep refactors, careful code generation, and detailed technical writing.
 
-**When to Delegate:**
-Invoke the Claude subagent for:
-*   **Deep Refactoring:** Managing RAII/ownership discipline in the planned C++20 shared simulation core (`game/`, EnTT ECS + FlatBuffers — see the archived Mobile Fortress `shared_core` roadmap (in git history)), or Kotlin game-loop internals (`android/app/.../GameLoop.kt`).
-*   **UI/Frontend Generation:** Generating structured TypeScript/React code for `docs/website/` (the multi-framework docs portal and internal dashboard — see the archived Mobile Fortress `internal_dashboard` roadmap (in git history)).
-*   **Granular Code Review:** Performing rigorous audits of Flow Field pathfinding, GA layout optimization, or netcode client-prediction/reconciliation logic.
+**When to delegate:**
+- Refactors in `rules_core` where ownership and determinism need careful reasoning.
+- Long technical write-ups grounded in named files.
 
-**Execution Syntax:**
-Run the command in your shell, wrapping the prompt in strong quotes.
-`claude 'YOUR_COMPREHENSIVE_PROMPT_HERE'`
+**Execution:**
+`claude -p "<prompt>" --permission-mode acceptEdits`
 
-**Subagent Prompting Rules (How to talk to Claude):**
-1.  **Complete Independence:** Claude cannot read your memory. You MUST provide the exact code block or exact error logs it needs to act upon.
-2.  **ReAct / CoT Triggers:** Instruct Claude to use `<thinking>` XML blocks to plan its refactoring steps before outputting code.
-3.  **Strict Boundaries:** Specify exact input and output formats (e.g., "Output ONLY valid Rust code inside a single markdown block").
+**Prompting rules:**
+1. Claude cannot read your memory. Include the exact file paths, the current code or error output, and the expected result.
+2. Ask for `<thinking>` planning before code if the change is non-trivial.
+3. Specify the output format.
 
-**Example Usage:**
-`claude 'Act as an expert Android game engineer. Refactor the following Kotlin GameLoop fixed-timestep implementation (SurfaceView + a dedicated thread) to eliminate per-frame allocations in the update/render hot path. Ensure surfaceCreated/surfaceDestroyed still correctly start/stop the thread. Wrap your reasoning in <thinking> tags, then provide the refactored code. Code to refactor: [INSERT_CODE_HERE]'`
-
-**Failure Modes to Avoid:**
-*   **Do not** include single quotes inside the prompt string without escaping them.
-*   **Do not** delegate tasks that require multi-turn conversational context.
----
+**Failure modes:** unescaped quotes; multi-turn tasks that need conversation history (use a persistent session instead).

@@ -1,12 +1,12 @@
 # Prompt: Feature Implementation
 
-Use when asked to implement a new gameplay feature or screen.
+Use when asked to implement a gameplay feature, card, hook, or screen.
 
 ---
 
-1. Restate the feature in one paragraph and identify which layer(s) it touches: `engine/` (simulation), `GameView`/`GameLoop` (rendering/timing), `ui/` (Compose chrome), or `infra/` (backend — confirm this is actually in scope before touching it).
-2. Check `docs/moon/ROADMAP.md` and `docs/adr/` for prior decisions that constrain the design.
-3. Follow the matching workflow in `.agent/workflows/` (`game_loop_performance.md` for engine work, `ui_compose.md` for screens, `android_lifecycle.md` if it touches save state or thread lifecycle).
-4. Implement with a test alongside — unit test for `engine/` logic, instrumented/Compose test for UI.
-5. Update `docs/ARCHITECTURE.md` and `docs/moon/CHANGELOG.md` if the feature changes module boundaries or ships user-visible behavior.
-6. Run `just unit-test`, `just lint-check`, and `just install` for a manual sanity pass before calling it done.
+1. Restate the feature in one paragraph and name its layer: `rules_core` (rules), the bridge (`register_types.*`), or GDScript (presentation). If it touches two layers, the rules come first.
+2. Check `docs/moon/ROADMAP.md`, `game/docs/rules-v0.md` (if it exists), and `game/docs/decisions/` for constraints. If the mechanic is not in them, raise it on the bus before implementing.
+3. Follow the matching workflow: [`rules_core_change.md`](../workflows/rules_core_change.md) for rules, [`gdscript_ui_change.md`](../workflows/gdscript_ui_change.md) for scenes.
+4. Implement with a test alongside: a ctest case for rules, a smoke assertion for presentation.
+5. Add the changelog bullet. Update `docs/ARCHITECTURE.md` only if a module boundary changed.
+6. Run the native build and ctest, the Godot smoke, and `gdlint`/`gdformat --check` on the touched files before calling it done.

@@ -1,7 +1,7 @@
 # Reasoning & Planning Rules
 
-- Before implementing a new gameplay system, check `docs/moon/ROADMAP.md` and `docs/adr/` for existing decisions that constrain the design — don't re-litigate a settled ADR without a new one that supersedes it.
-- For changes that touch the render loop, lifecycle, or save format, write out the failure mode you're protecting against (e.g. "surface torn down mid-lockCanvas", "process killed while paused") before writing the fix — these systems fail in ways that don't show up in a quick manual test.
-- Prefer the smallest change that fixes the actual reported problem; resist rewriting `GameLoop`/`GameEngine` wholesale unless the task specifically asks for an architecture change.
-- When a task is ambiguous between "quick arcade prototype" and "production release pipeline" scope, default to matching what's already in the repo (this project ships a real, working — if minimal — skeleton) rather than gold-plating.
-- For anything touching Play Store release (signing, versioning, `release.yml`), plan the rollback path (previous AAB, previous versionCode) before executing, not after.
+- Before implementing a system, check `docs/moon/ROADMAP.md`, `game/docs/decisions/`, and `docs/adr/` for decisions that already bound the design. Do not re-decide a settled decision without a new record.
+- Name the failure mode you are protecting against before writing the fix: a replay that diverges across runs, a rules change that breaks a saved seed, a scene that loads before the extension is ready.
+- Prefer the smallest change that fixes the reported problem. Do not rewrite `rules_core` wholesale unless the task asks for it.
+- When scope is ambiguous between a quick prototype and a shippable build, match the roadmap's current gate.
+- For anything that touches the build, CI, or release, plan the rollback before you change it.

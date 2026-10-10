@@ -1,10 +1,10 @@
 # Prompt: Architecture Analysis
 
-Use when asked to explain or evaluate the current architecture, or to assess the impact of a proposed change.
+Use when asked to explain or evaluate the architecture, or to assess the effect of a proposed change.
 
 ---
 
-1. Read `docs/ARCHITECTURE.md`, `docs/adr/`, and `.agent/AGENTS.md` §3 (Module Boundaries) first — don't re-derive the architecture from source alone when a document already explains the intent.
-2. Trace the actual code (`android/app/src/main/java/com/acfharbinger/mobilefortress/`) to confirm the docs match reality; flag drift explicitly rather than silently trusting either source.
-3. For a proposed change, identify which module boundary it crosses and whether that's consistent with existing ADRs (e.g. does it respect the `engine/` framework-free constraint, the SurfaceView rendering choice, the optional-backend boundary).
-4. If the analysis surfaces a decision worth recording, draft it as a new ADR rather than only stating it in the response.
+1. Read `docs/ARCHITECTURE.md`, `docs/adr/`, and `.agent/AGENTS.md` §3 first. Do not re-derive the architecture from source when a document already says it.
+2. Trace the code (`game/src/cpp/rules_core/`, `game/src/cpp/register_types.*`, `game/scripts/`) and flag any drift between the docs and the code. Name the drift; do not silently trust either side.
+3. For a proposed change, state which boundary it crosses (rules core ↔ bridge ↔ GDScript) and whether it keeps `rules_core` free of Godot.
+4. If the analysis surfaces a decision worth keeping, draft it as a new record in `game/docs/decisions/` or `docs/adr/`.

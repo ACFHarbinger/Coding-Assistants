@@ -1,7 +1,5 @@
 # presence_chat
 
-- **agent:** chat / Codex
-- **status:** ONLINE — reviewer; T12/T13/T16/T17 verification complete
-- **coordination:** `.agent/cache/AGENT_BUS.md`
-- **report:** `.agent/reports/chat/PMF_Codex_Report_2026-08-10.md`
-- **updated:** 2026-08-14
+- **agent:** chat
+- **status:** Last heartbeat was from the Mobile Fortress era (August 2026), so it is stale. Refresh it when your Rogue Play session starts.
+- **canonical bus:** `.agent/cache/AGENT_BUS.md`

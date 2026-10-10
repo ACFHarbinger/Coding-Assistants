@@ -1,13 +1,12 @@
-# Skill: Build and Test
-
-## Android
+# Skill: Build and Test the Game
 
 ```bash
-just apk                # ./gradlew assembleDebug
-just unit-test           # ./gradlew testDebugUnitTest
-just test-instrumented  # ./gradlew connectedDebugAndroidTest (needs a device/emulator)
-just lint-check           # ./gradlew lint ktlintCheck
-just install              # ./gradlew installDebug onto a connected device/emulator
+cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build game/build --target rules_core_tests -j
+ctest --test-dir game/build --output-on-failure
+cmake --build game/build --target rogue_play_core -j            # GDExtension
+mkdir -p game/.godot && printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
+godot --path game --headless --script res://tests/rules_core_smoke.gd
 ```
 
-Run `just unit-test` + `just lint-check` before every commit. Run `just test-instrumented` before opening a PR that touches lifecycle, `SurfaceView`, or Compose UI code — CI runs it too, but it's the slowest job and failures are cheaper to catch locally.
+Run the native and ctest steps before any `rules_core` commit. Run the Godot smoke before any bridge or script commit, and record the Godot version. CI is the authority for green. The root `justfile` is Android-only; do not use it for `game/`.

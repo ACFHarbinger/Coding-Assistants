@@ -1,9 +1,8 @@
 # Workflow: Testing & QA
 
-## Android
-
-1. Classify the change: pure logic (`engine/`) → unit test under `android/app/src/test/`; anything touching Android framework classes (`Activity`, `SurfaceView`, Compose UI) → instrumented test under `android/app/src/androidTest/`.
-2. Write the test before or alongside the fix/feature, asserting a concrete expected value — not just "doesn't throw."
-3. For game-loop/timing-sensitive changes, add a boundary-condition test (see [`.agent/rules/testing_qa.md`](../rules/testing_qa.md)) in addition to the happy path.
-4. Run `just unit-test` locally (fast, JVM-only) before pushing; run `just test-instrumented` for anything lifecycle/UI-related before opening a PR — CI runs it too but it's the slowest job, catch failures locally first.
-5. Run `just lint-check` (`ktlintCheck` + Android Lint) — treat new lint warnings on touched files as blocking, pre-existing warnings elsewhere as out of scope for this change.
+1. Classify the change: pure rules → ctest case in `game/tests/native/`. Bridge or presentation → headless smoke in `game/tests/*.gd`. Both → both.
+2. Write the test first or with the change, with concrete expected values.
+3. Add the determinism check (same seed, three runs, identical logs) once a replay log exists.
+4. Run `cmake --build game/build --target rules_core_tests -j && ctest --test-dir game/build --output-on-failure` before committing rules changes.
+5. Run the headless Godot smoke (see [`AGENTS.md`](../AGENTS.md) §4) before committing bridge or script changes. Record the Godot version.
+6. Run `gdlint` and `gdformat --check` on changed GDScript.
