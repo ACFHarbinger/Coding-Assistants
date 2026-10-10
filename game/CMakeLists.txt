@@ -5,69 +5,32 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# Fetch godot-cpp
+# godot-cpp has no 4.6/4.7 tag. godot-4.2.2-stable does not load in Godot 4.7.
+# An extension built against 4.5 loads in later 4.x minors (godot-cpp compatibility note).
 include(FetchContent)
 FetchContent_Declare(
     godot-cpp
     GIT_REPOSITORY https://github.com/godotengine/godot-cpp.git
-    GIT_TAG        godot-4.2.2-stable
+    GIT_TAG        godot-4.5-stable
+    GIT_SHALLOW    TRUE
 )
+set(GODOTCPP_ENABLE_TESTING OFF CACHE BOOL "Disable godot-cpp integration tests" FORCE)
 FetchContent_MakeAvailable(godot-cpp)
 
-# EnTT from FetchContent
-FetchContent_Declare(
-    EnTT
-    GIT_REPOSITORY https://github.com/skypjack/entt.git
-    GIT_TAG        v3.13.0
+add_library(rules_core STATIC
+    src/cpp/rules_core/rules_state.cpp
 )
-FetchContent_MakeAvailable(EnTT)
+target_include_directories(rules_core PUBLIC src/cpp)
 
-# FlatBuffers from FetchContent
-FetchContent_Declare(
-    flatbuffers
-    GIT_REPOSITORY https://github.com/google/flatbuffers.git
-    GIT_TAG        v23.5.26
+add_library(rogue_play_core SHARED
+    src/cpp/rules_core/rules_core.cpp
+    src/cpp/register_types.cpp
 )
-set(FLATBUFFERS_BUILD_TESTS OFF CACHE BOOL "Disable flatbuffers tests" FORCE)
-set(FLATBUFFERS_BUILD_FLATC ON CACHE BOOL "Build flatc" FORCE)
-FetchContent_MakeAvailable(flatbuffers)
-
-# Generate FlatBuffers header
-set(SCHEMA_FILE "${CMAKE_CURRENT_SOURCE_DIR}/src/schema/simulation_state.fbs")
-set(GENERATED_HEADER "${CMAKE_CURRENT_BINARY_DIR}/simulation_state_generated.h")
-add_custom_command(
-    OUTPUT ${GENERATED_HEADER}
-    COMMAND flatc -c -o "${CMAKE_CURRENT_BINARY_DIR}" "${SCHEMA_FILE}"
-    DEPENDS flatc "${SCHEMA_FILE}"
-)
-
-# Source files
-file(GLOB_RECURSE SOURCES "src/cpp/*.cpp" "src/cpp/*.h" "src/cpp/*.hpp")
-
-# GDExtension library
-add_library(rogue_play_core SHARED ${SOURCES} ${GENERATED_HEADER})
-target_include_directories(rogue_play_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(rogue_play_core PRIVATE godot::cpp EnTT::EnTT flatbuffers)
-
-# Native C++ suite (Q3/S7) — no Godot process / godot-cpp
-FetchContent_Declare(
-    doctest
-    GIT_REPOSITORY https://github.com/doctest/doctest.git
-    GIT_TAG        v2.4.11
-)
-# doctest 2.4.11 still declares cmake_minimum_required < 3.5
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
-FetchContent_MakeAvailable(doctest)
+target_link_libraries(rogue_play_core PRIVATE godot::cpp rules_core)
 
 enable_testing()
-add_executable(sim_world_tests
-    src/cpp/sim_world.cpp
-    tests/native/sim_world_test.cpp
-    ${GENERATED_HEADER}
+add_executable(rules_core_tests
+    tests/native/rules_core_test.cpp
 )
-target_include_directories(sim_world_tests PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp"
-    "${CMAKE_CURRENT_BINARY_DIR}"
-)
-target_link_libraries(sim_world_tests PRIVATE flatbuffers doctest::doctest)
-add_test(NAME sim_world_tests COMMAND sim_world_tests)
+target_link_libraries(rules_core_tests PRIVATE rules_core)
+add_test(NAME rules_core_tests COMMAND rules_core_tests)
