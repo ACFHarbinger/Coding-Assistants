@@ -9,12 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- KEEP-WIPE-001 proposal written (`game/docs/decisions/KEEP-WIPE-001.md`); wipe not yet applied.
+- KEEP-WIPE-001 proposal written (`game/docs/decisions/KEEP-WIPE-001.md`).
 - Month-one roadmap for Rogue Play (`ROADMAP.md`).
 - Provenance README for the Kimi swarm research (`research/kimi-swarm/README.md`).
 
 ### Changed
 
+- KEEP-WIPE-001 applied: removed the Mobile Fortress tower-defense content from `game/` (58 files:
+  scenes, scripts, sim C++, schemas, levels, assets, smoke tests, and `export_presets.cfg`). The
+  build skeleton (CMake, `.gdextension`, `project.godot`, vcpkg files) is kept; the rebuild and the
+  rename to Rogue Play follow. Old content stays in git history at `0673cbf` and earlier. Main's
+  `godot-game` CI job and Godot project will not pass until the rebuild lands.
 - `ROADMAP.md` v1.1: all work stays in `game/` (no `rogue/` project; keep/wipe review and
   Godot 4.7.1 → 4.7.2 pin bump added to week 1); Illustrious XL allowed and O3 closed after the
   user's licence review on 2026-10-10; D1, D3–D5 and the AO-DLC approach marked accepted.

@@ -1,6 +1,8 @@
 # KEEP-WIPE-001 — keep/wipe review of `game/`
 
-**Status: PROPOSED — not applied; awaiting owner confirmation.**
+**Status: APPLIED — wipe approved by the owner on 2026-10-10 and removed in the wipe commit that follows this proposal.**
+
+Owner decisions (2026-10-10): approve the wipe list below, including `game/export_presets.cfg` (open question 2, option A); keep `game/BUILD_CPP.md` (open question 1, option A) and `game/vcpkg.json` (open question 3, option A) until the rebuild; rename every Mobile Fortress / template identifier to Rogue Play, in a commit after the wipe.
 
 Date: 2026-10-10. Based on git commit `0673cbf` (`chore(automation): point backlog sync at Rogue Play project 34`).
 
