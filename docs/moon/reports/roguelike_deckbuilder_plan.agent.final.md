@@ -81,7 +81,7 @@ The genre's top tier is dominated by small teams, and their results bracket the 
 Three readings from this table matter for the plan. First, team size does not predict outcome: the two biggest earners were built by one and two people respectively, while the ~19–20-person studios (Shiny Shoe, Project Moon) occupy the single-digit millions — scope discipline and a hook beat headcount in this genre.[^10^][^15^] Second, the realistic planning case is not the $141M ceiling; it is the $4–15M band occupied by Wildfrost, Monster Train 2, Library of Ruina, and Karryn's Prison — titles with strong hooks, competent execution, and 2–4 year horizons. A mid-five-figure to low-seven-figure lifetime gross is the evidence-based success range for a differentiated 1–3 person entry, and even that requires beating a ~52-review median. Third, engines are a solved problem: the genre's flagships shipped on libGDX, LÖVE, Unity, and Godot, so engine choice is an execution detail (Chapter 5), not a market variable. Note that several revenue cells rest on tracker models (Boxleiter/review-multiplier); where publishers disclose, figures are marked accordingly.
 <!-- src: dim01 ^3^ ^5^ ^13^ ^28^ ^43^ ; dim10 ^10^ ^15^ -->
 
-![Comparable-title lifetime gross revenue — roguelike deckbuilders, 2021–2026](chart_sec01_comparable_revenue.png)
+![Comparable-title lifetime gross revenue — roguelike deckbuilders, 2021–2026](images/chart_sec01_comparable_revenue.png)
 
 *Source: Steam gross revenue estimates, Alinea Analytics / Sensor Tower data via research brief dim01 [^3^][^5^]*
 
@@ -311,7 +311,7 @@ Every constraint above converges on one engineering requirement that must exist 
 
 The release flow then follows the architecture:
 
-![Dual-build release flow](sec03_dual_build_flow.png)
+![Dual-build release flow](images/sec03_dual_build_flow.png)
 
 *Figure: Dual-build release flow — SFW channels vs. adult DLC/patch routes*
 
@@ -359,7 +359,7 @@ A small dev posting regularly can expect **$500–5,000/month** from Patreon or 
 
 <!-- src: dim09 ^15^ ^14^ ^12^ ^13^; insight 5 -->
 
-![Year-1 gross revenue waterfall — Silver plan case](chapter04_revenue_waterfall.png)
+![Year-1 gross revenue waterfall — Silver plan case](images/chapter04_revenue_waterfall.png)
 
 *Source: author's revenue scenario model; attach rates and pricing per dim09/dim01 research*
 
@@ -453,7 +453,7 @@ Godot's momentum corroborates the lineage argument: it passed Unity in GMTK jam 
 | Console path (5%) | 3 — W4 Consoles $800–2,000/yr[^72^] <!-- src: dim04 ^72^ --> | **5** — included in Pro | **5** — free w/ approval | 1 | 3 — via porters | **5** | 1 |
 | **Weighted total** | **4.70** | 4.20 | 3.55 | 3.15 | 3.05 | 2.35 | 2.10 |
 
-![Engine decision matrix weighted totals](roguelike_deckbuilder_plan_sec05_engine_matrix.png)
+![Engine decision matrix weighted totals](images/roguelike_deckbuilder_plan_sec05_engine_matrix.png)
 
 *Source: weighted scoring of engine criteria per dim04 evidence (weights: 2D fit 20%, mobile export 20%, AI tooling 15%, cost 15%, team fit 15%, genre precedent & ecosystem 10%, console path 5%)*
 
@@ -520,7 +520,7 @@ Chapter 5 settled *what* gets built and in which engine; this chapter settles *h
 
 The productivity literature does not support a single number, and any plan that quotes one is cherry-picking. The strongest skeptical result is METR's 2025 randomized controlled trial: 16 experienced open-source developers, working on mature repositories they had maintained for years, were **19% slower** with early-2025 AI tools — while believing, both before and after, that the tools had made them roughly 20% faster.[^1^] <!-- src: dim05 ^1^ --> The slowdown traced largely to review and integration overhead on generated output. The vendor-side literature shows the opposite sign on different tasks: GitHub's controlled study reported 55–56% faster completion, McKinsey's laboratory experiment up to 2×, and Google's enterprise RCT a 21% speedup — while Google's own DORA report associated higher AI adoption with a 7.2% *decrease* in delivery stability.[^3^] <!-- src: dim05 ^3^ --> METR's 2026 follow-up complicates the skeptical result without overturning it: with newer tools, returning developers showed an estimated 18% speedup, but 30–50% of participants refused to complete tasks without AI, so selection effects make the effect size unmeasurable.[^2^] <!-- src: dim05 ^2^ --> The reconciliation — stated bluntly by one practitioner survey — is that "the delta is the structure of the inputs and the seniority of the human reviewing the diff": greenfield, well-specified tasks with senior review land near the vendor numbers; sprawling, familiar codebases land near METR's.[^4^] <!-- src: dim05 ^4^ --> <!-- src: cross_verification conflict 1 -->
 
-![Measured productivity effects of AI coding tools across studies](roguelike_deckbuilder_plan_sec06_productivity.png)
+![Measured productivity effects of AI coding tools across studies](images/roguelike_deckbuilder_plan_sec06_productivity.png)
 
 The durable findings beneath the conflicting point estimates are three. First, perceived speedup systematically exceeds measured speedup — the METR perception–reality inversion (+20% felt, −19% actual) is the single most important number in this literature for planning purposes, because it means self-assessment cannot be trusted and cycle time must be measured.[^1^] <!-- src: dim05 ^1^ --> Second, verification is the bottleneck everywhere: Sonar's 2026 survey (1,100+ developers) found 96% do not fully trust AI-generated code, teams spend ~24% of the work week checking it, and 38% find reviewing AI code harder than reviewing a colleague's.[^11^] <!-- src: dim05 ^11^ --> Third — and decisive for genre selection — game-specific benchmarks stratify sharply by task type. GameDevBench (333 real Godot 4 tasks, ICML 2026) finds the best agent solves only ~47% of tasks unaided and ~70% at the October 2026 frontier, but gameplay-logic tasks succeed at ~51% against ~32–33% for 2D graphics/UI; giving the agent screenshots and gameplay video adds ~11 points.[^19^] <!-- src: dim05 ^19^ --> End-to-end whole-game generation tops out at ~41% on GameCraft-Bench — the agent cannot replace the designer or architect.[^20^] <!-- src: dim05 ^20^ -->
 
@@ -607,7 +607,7 @@ Competent anime *illustration* is the longer arc: **~700–800 cumulative hours 
 
 Per-piece time feeds production planning: practitioner logs put a developing artist at 2–3 hours for a face, 7–9 hours for a detailed single character, 12–14 for a full body.[^14^] <!-- src: dim07 ^14^ --> Expect ~7–12 hours per finished card illustration by Phase 3 (measure real velocity there), tightening to ~5–8 hours per card at ~700 cumulative hours — the input to the learn-vs-outsource math in §7.2.
 
-![Cumulative learning-hours roadmap against competence thresholds](ch7_learning_hours_roadmap.png)
+![Cumulative learning-hours roadmap against competence thresholds](images/ch7_learning_hours_roadmap.png)
 
 *Source: author's synthesis of learning-curve evidence (dim07 ^31^ ^32^ ^1^)*
 
@@ -718,7 +718,7 @@ The performance target is **≥1,000 complete games per second per core** with a
 
 The table's shape is the argument: impact is concentrated in the upper-left, low-effort quadrant, and every high-impact item routes through F1. Tier 1 is not a menu — it is a dependency chain (simulator → search/regression, telemetry → models), which is why Chapter 9 front-loads it into the earliest phases. Tier 2 items are deliberately deferred to Early Access not because they are hard but because their training data improves with real player telemetry; F5 trained on simulator data alone is a strong prior, fine-tuned into a better one. Tier 3 exists because batch LLM jobs are cheap and safe, but note they contribute marketing and cost savings, not core-game defensibility. The dashed line in the positioning chart below is the real finding of this chapter: nothing worth building requires deep learning, and nothing requiring deep learning is worth building at this team size.
 
-![Effort vs. impact positioning of candidate ML/optimization features](sec08_effort_impact.png)
+![Effort vs. impact positioning of candidate ML/optimization features](images/sec08_effort_impact.png)
 
 *Source: author's effort/impact assessment; feature evidence per dim08 (E1–E7)*
 
@@ -765,7 +765,7 @@ Three scenarios bracket the feasible space. All assume the same scope anchor fro
 
 **Analysis.** The table encodes a deliberately asymmetric bet. Scenario A caps worst-case loss at roughly $25k in cash and some evenings, while preserving full access to the upside distribution; Scenario B's true cost of $85–160k requires 9,000–17,000 copies at $15 (net of Steam's 30% and ~12% refunds/returns assumptions) merely to break even — a sales tier that only ~8.5% of 2025's Steam releases reached at the $100k-gross level.[^28^][^65^] <!-- src: dim10 ^28^ --><!-- src: dim10 ^65^ --> Scenario C compresses the calendar by roughly half but at a burn rate that is only rational with external funding, and it inherits the finding that EA revenue is front-loaded — the median 1.0 month earns just 40% of the EA launch month, so a fast but weak launch cannot be rescued later.[^31^] <!-- src: dim10 ^31^ --> The correct reading of Scenario B is therefore not "the serious option" but "the option you earn": the trigger is hitting the Phase 2 wishlist gate (Section 9.2) plus 18 months of personal runway, at which point full-time conversion accelerates an already-validated project rather than gambling on an unvalidated one. Balatro's trajectory — hobby project, full-time only in the final year, a deliberate two-month pause in 2022 — is the operational template for A.[^10^][^11^] <!-- src: dim10 ^10^ --><!-- src: dim10 ^11^ -->
 
-![Scenario comparison: time to EA, real cost, and break-even copies for the three team scenarios](ch09_scenario_comparison.png)
+![Scenario comparison: time to EA, real cost, and break-even copies for the three team scenarios](images/ch09_scenario_comparison.png)
 
 *Source: dim10 scenario data (^1^ ^9^ ^16^ ^28^ ^65^)*
 

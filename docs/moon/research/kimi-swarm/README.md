@@ -27,12 +27,9 @@ The files are kept exactly as committed. Do not edit them; corrections and decis
 
 ## Notes
 
-- The report embeds eight chart images (`chart_sec01_comparable_revenue.png`,
-  `sec03_dual_build_flow.png`, `chapter04_revenue_waterfall.png`,
-  `roguelike_deckbuilder_plan_sec05_engine_matrix.png`,
-  `roguelike_deckbuilder_plan_sec06_productivity.png`, `ch7_learning_hours_roadmap.png`,
-  `sec08_effort_impact.png`, `ch09_scenario_comparison.png`) that were not committed, so they show
-  as broken images.
+- The report's eight chart images live in `../../reports/images/` (added by the user on
+  2026-10-10). The image paths in the report were changed to `images/<file>` with the user's
+  explicit permission; that is the only edit to the swarm's files.
 - The swarm planned for a strictly SFW base game with cosmetic-only adult content, a 1–3 person
   team and a 2028–2029 Early Access. Several points conflict with the accepted roadmap decisions;
   `ROADMAP.md` v1.2 folds in only the parts that don't, and lists the rest as open items O9–O15.
