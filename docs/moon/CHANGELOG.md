@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Deleted the generated TypeScript API docs (`docs/api/typescript/`): they documented the old Mobile Fortress simulation API, whose source modules were removed from `docs/website/`; the typedoc generator config and `gen:api` pipeline are removed with them.
 - Rewrote the docs website (`docs/website/`) for Rogue Play: product rename, `HomeView` rebuilt from `ROADMAP.md` v1.3, all Mobile-Fortress-only modules removed (old TS simulation API and its typedoc pipeline, Apollo/Aurelia/Astro islands, unit/lore/convergence content, old banner asset), dashboard routes kept as marked `TBD (owner)` placeholders with empty placeholder data files, and tests/cypress specs updated to match.
 - Renamed the merged plan dashboard (`docs/dashboard/`) to Rogue Play: page title, meta description, and overview header (its data already described the Rogue Play planning round).
 - Aligned pull request and issue templates (`.github/`) with the Rogue Play Godot/C++ architecture and removed legacy state machine and level schema references.
