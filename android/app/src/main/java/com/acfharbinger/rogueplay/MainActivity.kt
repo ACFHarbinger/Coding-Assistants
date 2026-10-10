@@ -1,4 +1,4 @@
-package com.acfharbinger.mobilefortress
+package com.acfharbinger.rogueplay
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

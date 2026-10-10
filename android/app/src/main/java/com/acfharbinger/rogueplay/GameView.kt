@@ -1,11 +1,11 @@
-package com.acfharbinger.mobilefortress
+package com.acfharbinger.rogueplay
 
 import android.content.Context
 import android.util.AttributeSet
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import com.acfharbinger.mobilefortress.engine.GameEngine
-import com.acfharbinger.mobilefortress.engine.GameState
+import com.acfharbinger.rogueplay.engine.GameEngine
+import com.acfharbinger.rogueplay.engine.GameState
 
 /**
  * The game surface. Owns [GameLoop]'s lifecycle, mirroring [SurfaceHolder.Callback]

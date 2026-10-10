@@ -21,11 +21,11 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep,includedescriptorclasses class com.acfharbinger.mobilefortress.**$$serializer { *; }
--keepclassmembers class com.acfharbinger.mobilefortress.** {
+-keep,includedescriptorclasses class com.acfharbinger.rogueplay.**$$serializer { *; }
+-keepclassmembers class com.acfharbinger.rogueplay.** {
     *** Companion;
 }
--keepclasseswithmembers class com.acfharbinger.mobilefortress.** {
+-keepclasseswithmembers class com.acfharbinger.rogueplay.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 

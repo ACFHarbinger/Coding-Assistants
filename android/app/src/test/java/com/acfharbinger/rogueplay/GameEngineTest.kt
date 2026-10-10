@@ -1,7 +1,7 @@
-package com.acfharbinger.mobilefortress
+package com.acfharbinger.rogueplay
 
-import com.acfharbinger.mobilefortress.engine.GameEngine
-import com.acfharbinger.mobilefortress.engine.GameState
+import com.acfharbinger.rogueplay.engine.GameEngine
+import com.acfharbinger.rogueplay.engine.GameState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before

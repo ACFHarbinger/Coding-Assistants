@@ -1,4 +1,4 @@
-package com.acfharbinger.mobilefortress
+package com.acfharbinger.rogueplay
 
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario

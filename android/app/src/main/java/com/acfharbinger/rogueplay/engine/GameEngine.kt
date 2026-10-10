@@ -1,9 +1,9 @@
-package com.acfharbinger.mobilefortress.engine
+package com.acfharbinger.rogueplay.engine
 
 import android.graphics.Canvas
 import android.graphics.Color
-import com.acfharbinger.mobilefortress.engine.entities.Ball
-import com.acfharbinger.mobilefortress.engine.entities.Entity
+import com.acfharbinger.rogueplay.engine.entities.Ball
+import com.acfharbinger.rogueplay.engine.entities.Entity
 
 /**
  * Orchestrates per-frame update/render across all live [Entity] instances.

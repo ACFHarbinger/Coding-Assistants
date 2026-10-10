@@ -1,9 +1,9 @@
-package com.acfharbinger.mobilefortress
+package com.acfharbinger.rogueplay
 
 import android.graphics.Canvas
 import android.util.Log
 import android.view.SurfaceHolder
-import com.acfharbinger.mobilefortress.engine.GameEngine
+import com.acfharbinger.rogueplay.engine.GameEngine
 
 /**
  * Fixed-timestep update, variable-rate render loop running on its own [Thread].

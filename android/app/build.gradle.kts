@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.acfharbinger.mobilefortress"
+    namespace = "com.acfharbinger.rogueplay"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.acfharbinger.mobilefortress"
+        applicationId = "com.acfharbinger.rogueplay"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

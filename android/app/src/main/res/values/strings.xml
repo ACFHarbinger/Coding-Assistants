@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mobile Fortress</string>
+    <string name="app_name">Rogue Play</string>
     <string name="menu_play">Play</string>
     <string name="menu_settings">Settings</string>
     <string name="pause_resume">Resume</string>
