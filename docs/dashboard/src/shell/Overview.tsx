@@ -9,7 +9,7 @@ export function Overview() {
       <section className="relative overflow-hidden rounded-3xl border border-border bg-card px-6 py-10 md:px-10 md:py-14">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,oklch(0.64_0.18_32/0.22),transparent_55%),radial-gradient(ellipse_at_90%_10%,oklch(0.62_0.12_262/0.18),transparent_45%)]" />
         <div className="relative">
-          <p className="font-mono text-[11px] tracking-[0.22em] text-primary uppercase">AI game development plan · merged dashboard</p>
+          <p className="font-mono text-[11px] tracking-[0.22em] text-primary uppercase">Rogue Play · merged plan dashboard</p>
           <h1 className="mt-4 max-w-4xl font-display text-4xl leading-[1.02] font-medium tracking-tight text-balance md:text-6xl">
             One anime roguelike deckbuilder, four plans, one place to compare them.
           </h1>

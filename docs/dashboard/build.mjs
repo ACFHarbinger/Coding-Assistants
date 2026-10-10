@@ -68,8 +68,8 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="Merged dashboard of the four 'AI game development plan' agents: Field plan, Deckwright atlas, written plan and research dossier for an anime roguelike deckbuilder." />
-<title>AI game development plan · Merged dashboard</title>
+<meta name="description" content="Rogue Play: merged dashboard of the four 'AI game development plan' agents — Field plan, Deckwright atlas, written plan and research dossier for the anime roguelike deckbuilder." />
+<title>Rogue Play · Merged plan dashboard</title>
 <link rel="icon" href="${icon}" />
 <style>${css}</style>
 </head>
