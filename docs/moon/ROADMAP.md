@@ -1,6 +1,6 @@
 # Project Rogue Play: month-one roadmap
 
-Version 1.2, 10 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+Version 1.3, 10 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
 programmer, ≤10 h/week). That is about 20–25 h/week combined, so every week below is sized
 for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
 
@@ -20,10 +20,10 @@ report `docs/moon/reports/roguelike_deckbuilder_plan.agent.final.md` with its re
 | Scope | Demo: 1 character. First paid release: 2 characters. 1.0: 3 characters |
 | Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
 | Adult content | Desktop: a gameplay mechanic in an **M-rated** base game. Explicit layer as a **Steam Adults-Only DLC** (preferred). Later mobile build: cosmetic only, suggestive |
-| AI art | Concept references only, for now. Models: Illustrious XL, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
+| AI art | Concept references only, for now. Models: Illustrious XL, Animagine XL 4.0, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
 | Art practice | About 1 h/day: Drawabox, then Proko, then anime style. Paper first, then Krita with your pen tablet. Little or no outside help |
 | Budget | €100–500/month. Paid software is fine within that. No legal or tax planning in this roadmap |
-| Release | Demo first. Early Access only if the demo does well |
+| Release | Demo first. Early Access only if the demo does well, and only if EA-001 (§9) picks an EA route |
 | ML | A research track: build the features, then A/B test and playtest them |
 
 ## 2. Decisions I made for you
@@ -101,13 +101,21 @@ single Adults-Only SKU, which is simpler but loses the M-rated base's store reac
 mechanic as non-sexual (romance or trust) and keep explicit content purely cosmetic. Prototype A in
 week 3 is built so that (a), (b) and (d) are still possible.
 
+**Adult-content model (O11, decided 2026-10-10):** keep yours: M-rated base, adult content as a
+mechanic, explicit layer in an AO DLC. Fallback (b): M-rated base with the DLC capped at partial
+nudity. Switch to (b) if any of these fire: Valve review feedback against the DLC or its AO
+survey; the EA mature-themes policy (EA-001) closing every route you want; AO regional blocks
+(Germany, China, Australian RC) cutting reach you need; payment or platform action against
+comparable AO DLC (Rule 15 delistings, processor pressure). Re-check at the Steam page and before
+the DLC submission.
+
 **Further Steam constraints (added in v1.2):**
 
 - **Early Access and "mature themes" [V].** Since about late August 2025, Valve has rejected Early
   Access submissions for games with "mature themes" ("unable to support the Early Access model of
   development for a game with mature themes"), with no published definition. Your release path
   (Early Access only if the demo does well) may therefore not be open to an M-rated base with a
-  sexual mechanic, even with the explicit layer in a separate DLC. This is open item O9.
+  sexual mechanic, even with the explicit layer in a separate DLC. Decision task EA-001 (§9).
 - **No links to adult patches on Steam surfaces [K].** Valve has not allowed official discussion
   or links to external adult patches on store pages, hubs or guides since 2017. That matters only
   if O1 ever moves to an off-Steam patch.
@@ -217,7 +225,12 @@ works best alongside it.
 | 1 | Month 1 | (f) Allure meter · (c) stance-weaving | The most compatible with (f); one character |
 | 2 | Month 2 | (g) budgeted route-planning map · (b) optimisation-puzzle encounters + counterfactual ledger | Both use your optimisation research; the map is on the map layer, so it combines with any combat hook |
 | 3 | Month 3 | (d) visible probability manipulation · (a) Forecast | Two information hooks, tested together for contrast |
-| 4 | Month 4 | (e) lanes / party / two-character relay | Needs 2+ characters, which only matters for the first paid release |
+| 4 | Month 4 | (e) lanes / party / two-character relay · (h) ML/optimisation as a hook | (e) needs 2+ characters, which only matters for the first paid release. (h) needs EXP-002/003 and bot data first |
+
+(h) makes the research track player-facing: card numbers visibly tuned by evolutionary search
+over simulated runs (published balance data) plus the post-run coach ("win probability peaked at
+78% on floor 22"). It is an overlay that stacks on any combat hook; the A/B is coach on vs. off.
+It also stays a research track (§6).
 
 (g) comes from the research file `docs/moon/research/Rogue Play Anime Roguelike Deckbuilder
 Plan.md` (orienteering / prize-collecting routing). Winners can stack: one combat hook, one map
@@ -311,6 +324,7 @@ Allowed models, each with a version and file hash pinned in the register:
 | Model | Licence | Note |
 | --- | --- | --- |
 | Illustrious XL **v2.0** (HF `OnomaAIResearch/Illustrious-XL-v2.0`) | Latest Illustrious licence: the most permissive for commercial use | **Allowed.** It supersedes the older licence (FAIPL-1.0-SD) used only during the v0.1 launch. Resolved by your licence review on 2026-10-10 (O3, closed). Record the exact licence version and URL in the asset register |
+| Animagine XL 4.0 (HF `cagliostrolab/animagine-xl-4.0`) | CreativeML OpenRAIL++-M [V] | **Allowed** (2026-10-10, O15). Commercial use OK; use-based restrictions only |
 | SDXL base 1.0 | CreativeML OpenRAIL++-M | Use-based restrictions only |
 | FLUX.1 [schnell] | Apache-2.0 | |
 | Qwen-Image (only releases whose card says Apache-2.0) | Apache-2.0 | Check each release's card |
@@ -361,20 +375,29 @@ and Pixiv.
 recoupable). Open the store page at the vertical slice, with an M-rated survey for the base game.
 The DLC page comes later, with its own AO survey.
 
-**Provisional wishlist targets [S]** (suggestions, not your decisions; review after the page has
-been live for 6 weeks):
+**Wishlist gates (O5, adopted 2026-10-10 from the Kimi swarm):**
 
-| Milestone | Suggested target |
-| --- | --- |
-| 6 weeks after the store page opens | 1,000 (shows that the hook and art read) |
-| Before Next Fest with the demo | 5,000 |
-| "The demo did well" (the gate for Early Access) | ≥10,000 wishlists **and** median demo playtime ≥45 min **and** ≥80% positive demo feedback |
-| Below that | Skip EA; keep building towards a finished launch |
+| Gate | Target | On a miss |
+| --- | --- | --- |
+| Hook test | 1,000 within 90 days of the store page plus the demo | Fix the capsule and page before any spend |
+| After Next Fest | 5,000 floor | Don't launch; re-run the demo and creator cycle |
+| Launch go/no-go | ≥8,000 go; 5,000–8,000 hold 1–2 months; <5,000 no-go | Hold the date rather than launch low |
+
+The 7,000 floor in one swarm file (`deckbuilder_dim09.md`, the old "Popular Upcoming" rule) is
+rejected in favour of the report's 5,000/8,000.
 
 Benchmarks behind the funnel [K]: week-one sales run about 10–15% of launch wishlists; Next Fest
 amplifies rather than creates demand (entrants under 1,000 wishlists gained a median of about 322;
 demos live months before the fest earned about 2.5× the median); capsule click-through below 2% is
-poor and 4% is the level most indies miss. The swarm's own gate numbers differ from mine; see O5.
+poor and 4% is the level most indies miss.
+
+**Commissioned art (O13, decided 2026-10-10):** commission nothing at first. Evaluate your own
+capsule and character art when the store page opens and again before Next Fest. It passes if
+the capsule's click-through is ≥2% after about 4 weeks of traffic (Steamworks traffic report,
+A/B where possible) and playtesters rate the art ≥3.5/5, with fewer than a third naming it the
+weakest part. On a fail, commission the capsule only (about €100–350, one month's budget); if
+heroes still fail, commission 2–5 hero pieces (€100–500+ each, spread over several months within
+the €500 cap).
 
 ## 9. Look-ahead
 
@@ -384,7 +407,17 @@ poor and 4% is the level most indies miss. The swarm's own gate numbers differ f
 | Month 3 | Hook pair 3. Review the excluded model licences (O4). Character 1 concept sheet locked from your own drawings plus references. First playtest with 5 strangers |
 | Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (1 character, ~25 cards, 1 act) |
 | Months 5–8 | Vertical slice. Store page. Depot split rehearsed (base vs. DLC, T2 check in CI). Discord opens |
-| Demo (~months 9–12 at this pace) | 1 character, 35–45 cards, 1 act; Next Fest; then the EA decision against §8's gate |
+| Months 5–8, localization | Translation keys exist from week 1. Add a glossary (card names, keywords, statuses per language), pseudo-localization for overflow, CJK fonts (Noto CJK, OFL), and an MT pipeline on open-weight models whose licence allows commercial use, run on the 3090s. Review step: LLM batch QA (§6), then a human pass where needed |
+| Demo (~months 9–12 at this pace) | 1 character, 35–45 cards, 1 act, **English only**; Next Fest; then the EA-001 decision against §8's gates |
+| Launch | Simplified Chinese, Korean and Japanese (MT plus manual review); paid review only for strings the QA flags |
+
+**EA-001: Early Access vs. full launch (O9).** Compare (b) a full launch by default with (c) an
+EA build without the sexual mechanic. Criteria: the current Valve EA practice for mature-themes
+games (track public reports; a Steamworks support question once the partner account exists is an
+input, not the plan); whether the game without the mechanic is still complete and fun (playtest
+it); the extra build and QA cost of maintaining that variant; the EA vs. 1.0 revenue pattern (the
+median 1.0 month earns about 40% of the EA month [K]); and the content-survey implications for the
+store page. Decide before the store page opens (months 5–8); confirm at the demo.
 
 Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of every month.
 
@@ -396,7 +429,7 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 | GUT, gdtoolkit, godot-mcp (Coding-Solo, MIT) for agent access to the editor | €0 | Pin versions; one editor instance per bridge |
 | DuckDB, Parquet, OR-Tools (CP-SAT), XGBoost/LightGBM, Godot RL Agents, ONNX Runtime | €0 | Research track; only when an experiment needs them |
 | VRoid Studio (pose reference), krita-ai-diffusion (later, not month one) | €0 | References only until a shipping decision |
-| Models: Illustrious XL v2.0, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image | €0 | All cleared for commercial use; licence version and URL in the asset register |
+| Models: Illustrious XL v2.0, Animagine XL 4.0, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image | €0 | All cleared for commercial use; licence version and URL in the asset register |
 | AI coding assistants for U and P2 | €40–80 | The biggest lever at this team size. Work spec-first: you write the spec and the tests, the agent implements, you review every diff. Measure cycle time monthly; measured and felt speed-ups differ [K] |
 | Proko premium (from about month 5) | €0–25 | Drawabox is free |
 | Domain plus a mailing-list free tier | €1–5 | |
@@ -414,15 +447,15 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 | Payment or platform pressure on adult content (itch.io 2025, card networks) | Policy changes | Keep everything SFW in public; DLC only on Steam; the mailing list as the owned channel |
 | Not enough hours | Gates slip two weeks running | Cut to one prototype per pair; never cut the determinism check |
 | Research track eats game time | Experiments with no decision attached | Every EXP ends with a decision; research takes ≤30% of U's hours |
-| Art progress feels slow | Skipped practice days | Track sessions, not quality; weekly devlog page |
+| Art progress feels slow | Skipped practice days | Track sessions, not quality; weekly devlog page; the O13 art evaluation decides any commissions |
 | Model licence changes (Illustrious and others) | A model's licence is revised again | O3 closed 2026-10-10 in favour of commercial use; the register records each licence version and URL, so affected outputs can be found and re-checked |
 | The kept `game/` skeleton doesn't fit a card game | GDExtension friction in week 1 | Wipe more in `KEEP-WIPE-001.md`; G1 fallback: plain C++ CLI first |
-| Steam refuses Early Access for a "mature themes" base game [V] | EA submission rejected | Settle O9 before the demo; plan a full launch as the default |
-| No marketable hook ("another StS clone") [K] | ~314 deckbuilders shipped in 2026; median ~52 reviews | One-sentence hook test at every gate; make the ML features visible (O10) |
+| Steam refuses Early Access for a "mature themes" base game [V] | EA submission rejected | EA-001 decides before the store page opens |
+| No marketable hook ("another StS clone") [K] | ~314 deckbuilders shipped in 2026; median ~52 reviews | One-sentence hook test at every gate; test the ML features as hook (h) |
 | Balance backlash in a public build (StS2 2026 pattern) [K] | Review score drops after a patch | Beta branch for balance changes; every patch run through EXP-003; publish the data |
 | AI-art stigma in the anime community [K] | Accusations; filtered by players | Draw first, AI second; keep process files; disclose plainly |
 | Burnout over a multi-year part-time project [K] | Missed gates plus low motivation | Planned pauses are allowed; scope cuts before crunch; fixed card budget per act |
-| Mobile stores reject suggestive art [K] | Google Play bans sexually suggestive illustrated poses | Only matters after 1.0; see O14 |
+| Mobile stores reject suggestive art [K] | Google Play bans sexually suggestive illustrated poses | Plan kept (cosmetic, suggestive); review against Google Play policy after 1.0 (O14) |
 
 ## 12. Open items
 
@@ -433,32 +466,24 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
   licence is the most permissive for commercial use and supersedes the older one used only during
   the v0.1 launch. Illustrious XL is allowed; log the exact licence version and URL in the register.
 - **O4.** Review NoobAI-XL and FLUX.2 [dev] licences in month 3.
-- **O5.** Wishlist and demo-success targets in §8 are my suggestions. Confirm or replace them;
-  the swarm proposes 1,000 wishlists within 90 days of page plus demo, 5,000 as the floor after
-  Next Fest, and ≥8,000 as the go for Early Access.
+- **O5. Closed 2026-10-10.** The swarm's wishlist gates were adopted (§8); the 7,000 variant was
+  rejected.
 - **O6.** Is the daily art hour part of your 10–15 h/week or on top of it? This plan assumes on top.
 - **O7. Closed.** The research file behind hook (g) was committed on 2026-10-10 (`7dc892b`).
 - **O8.** Does the later mobile build reuse the M-rated base (cosmetic only, suggestive) unchanged,
   or need its own T0/T1 cut? Decide after 1.0.
 
-New in v1.2 from the Kimi swarm review. Nothing below changes an accepted decision until you
-answer:
+From the Kimi swarm review (v1.2), decided on 2026-10-10 (v1.3):
 
-- **O9.** Steam refuses Early Access for "mature themes" [V]. Keep EA as the demo-success option
-  and test it with Valve early, make a full launch the default, or launch the M-rated base without
-  the sexual mechanic in EA?
-- **O10.** The swarm makes the ML features (simulator-balanced cards, post-run coach) the marketed
-  hook. Keep them a research track, add them to the hook queue, or market them now as the hook
-  beside (f)?
-- **O11.** The swarm wants a strictly SFW base with adult content cosmetic-only and capped below
-  AO. That conflicts with your M-rated base, mechanic-level adult content and AO DLC. Keep yours,
-  or move towards the swarm's?
-- **O12.** Localization: the swarm says zh-Hans, Korean and Japanese at launch (about $4–15k).
-  English only until the demo, zh-Hans store page first, or all three at launch?
-- **O13.** The swarm commissions capsule art and 2–5 hero characters (about $5–10k). Fits
-  €100–500/month only over many months. Commission the capsule only, the capsule plus heroes, or
-  nothing?
-- **O14.** The swarm says no suggestive art on any mobile build (Google Play rules). Keep your
-  mobile "cosmetic, suggestive" plan for review after 1.0, or switch to fully SFW mobile now?
-- **O15.** Add Animagine XL 4.0 (CreativeML OpenRAIL++-M, commercial use allowed [V]) to the
-  allowed models?
+- **O9. Converted to decision task EA-001 (§9).** Full launch by default vs. an EA build without
+  the sexual mechanic; decide before the store page opens.
+- **O10. Closed.** ML/optimisation is hook (h) in pair 4 (§5) and stays a research track.
+- **O11. Closed, with triggers.** Your adult-content model stays; fallback (b) and its triggers
+  are in §3.
+- **O12. Closed.** English-only demo; zh-Hans, Korean and Japanese at launch via MT plus review
+  (§9).
+- **O13. Closed, with an evaluation.** Nothing commissioned first; capsule-only, then heroes, as
+  fallbacks (§8).
+- **O14. Closed.** Mobile stays cosmetic and suggestive; review against Google Play policy after
+  1.0 (with O8).
+- **O15. Closed.** Animagine XL 4.0 is allowed (§7).

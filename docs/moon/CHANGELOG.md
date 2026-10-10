@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   EXP-003 (balance regression suite), GBM run coach, MAP-Elites/NSGA-II and CP-SAT backlog items,
   a slower evidence-based art schedule, "draw first, AI second", funnel benchmarks, six new risks,
   and open items O9–O15 for the points that conflict. Swarm figures not re-checked are marked [K].
+- `ROADMAP.md` v1.3: the user's decisions on O5 and O9–O15. Adult-content model kept, with a
+  partial-nudity fallback and named triggers; ML/optimisation added as hook (h) in pair 4; O9
+  became decision task EA-001 (full launch vs. an EA build without the mechanic); the swarm's
+  wishlist gates adopted (7,000 variant rejected); no commissioned art until an evaluation fails;
+  English-only demo with an MT-plus-review pipeline for zh-Hans/KO/JA at launch; Animagine XL 4.0
+  allowed; mobile plan kept for review after 1.0.
+- The Kimi report's eight chart images added under `reports/images/`, and its image paths fixed.
 
 ### Removed
 
