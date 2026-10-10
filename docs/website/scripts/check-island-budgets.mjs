@@ -1,19 +1,15 @@
 #!/usr/bin/env node
-// MFP15 — per-island performance budgets. Run after `vite build`
-// (`npm run check:budgets`, wired into `postbuild` — see package.json) and
-// asserts each *foreign-root* island's own built chunk(s) stay under the
-// roadmap's "First foreign island open" budget (see
-// the archived Mobile Fortress `multi_framework_platform` roadmap (in git history), "Performance budgets
-// (website)" table): ≤ 300 kB gzip additional vendor for that island.
+// Per-island performance budgets. Run after `vite build` (`npm run
+// check:budgets`, wired into `postbuild` — see package.json) and asserts
+// each *foreign-root* island's own built chunk(s) stay under the per-island
+// budget: ≤ 300 kB gzip of additional vendor code loaded at that island's
+// "open" moment.
 //
-// Only Aurelia currently produces a separately-loaded chunk: it's mounted
-// via a dynamic `import()` from ConvergenceChartWrapper.tsx, so Rollup
-// code-splits it out (see dist/assets/mount-*.js). React's UnitRosterBoard
-// and the Apollo island are native, statically-bundled components (not
-// foreign-root mounts — see APP.md/the roadmap's MFP4 note), so they have
-// no separate "island open" moment to budget; the Astro island is a
-// prebuilt static site loaded via <iframe>, entirely outside this build's
-// JS bundle. Add a pattern below if a future island gets its own chunk.
+// There are currently no foreign-root islands: the Aurelia/Apollo islands
+// were removed with the previous product, and the Astro island is a prebuilt
+// static page outside this build's JS bundle. ISLANDS is intentionally
+// empty — add a `{ name, pattern }` entry if a future island ships its own
+// code-split chunk.
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -22,11 +18,9 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_ASSETS = path.join(__dirname, "..", "dist", "assets");
-const BUDGET_BYTES = 300 * 1024; // 300 kB gzip, per the roadmap table above.
+const BUDGET_BYTES = 300 * 1024; // 300 kB gzip, per island.
 
-const ISLANDS = [
-  { name: "Aurelia (convergence-chart island)", pattern: /^mount-.*\.js$/ },
-];
+const ISLANDS = [];
 
 function formatKb(bytes) {
   return `${(bytes / 1024).toFixed(1)} kB`;
@@ -53,6 +47,10 @@ for (const island of ISLANDS) {
     `[check-island-budgets] ${island.name}: ${formatKb(totalGzip)} gzip (budget ${formatKb(BUDGET_BYTES)}) — ${status}` +
       ` [${matches.join(", ")}]`
   );
+}
+
+if (ISLANDS.length === 0) {
+  console.log("[check-island-budgets] no foreign-root islands — nothing to budget.");
 }
 
 if (failed) {

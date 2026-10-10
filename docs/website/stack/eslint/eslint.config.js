@@ -12,7 +12,7 @@ export default [
   },
   js.configs.recommended,
   {
-    // React shell + islands (src/frameworks/**) and their Storybook stories.
+    // React shell (src/frameworks/**) and Storybook stories.
     files: ['**/*.{js,mjs,cjs,jsx,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',

@@ -6,7 +6,7 @@ describe('components smoke', () => {
   });
 
   it('formats a simple label helper', () => {
-    const label = (name: string) => `Mobile Fortress · ${name}`;
-    expect(label('Docs')).toBe('Mobile Fortress · Docs');
+    const label = (name: string) => `Rogue Play · ${name}`;
+    expect(label('Docs')).toBe('Rogue Play · Docs');
   });
 });

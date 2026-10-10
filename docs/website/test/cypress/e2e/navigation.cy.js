@@ -1,7 +1,7 @@
 describe('navigation', () => {
-  it('loads the design hub and shows the brand', () => {
+  it('loads the home page and shows the Rogue Play brand', () => {
     cy.visit('/');
-    cy.contains('Mobile Fortress').should('be.visible');
+    cy.contains('Rogue Play').should('be.visible');
   });
 
   it('can open the documentation portal', () => {

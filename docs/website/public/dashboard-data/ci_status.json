@@ -1,29 +1,4 @@
 {
-  "updated": "2026-08-14T20:00:00Z",
-  "workflows": [
-    {
-      "name": "godot-core",
-      "status": "pass",
-      "last_run": "2026-08-14",
-      "tests": [
-        { "name": "sim_world_tests",  "result": "pass" },
-        { "name": "simulation_smoke", "result": "pass" },
-        { "name": "modular_battle",   "result": "pass" },
-        { "name": "gameplay_smoke",   "result": "pass" },
-        { "name": "game_session",     "result": "pass" }
-      ]
-    },
-    {
-      "name": "android-ci",
-      "status": "pass",
-      "last_run": "2026-08-14",
-      "tests": []
-    },
-    {
-      "name": "website-vitest",
-      "status": "pass",
-      "last_run": "2026-08-14",
-      "tests": [{ "name": "10 tests", "result": "pass" }]
-    }
-  ]
+  "_note": "Rogue Play has no dashboard CI data yet. The game/ CI (CMake build, ctest, headless Godot smoke on Godot 4.7.2) is being re-targeted in week 1 (gate G1); workflow results land here after that.",
+  "workflows": []
 }

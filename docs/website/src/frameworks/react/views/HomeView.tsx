@@ -1,53 +1,35 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import DesignPanel from "../components/hub/DesignPanel";
-import TechPanel from "../components/hub/TechPanel";
-import AudioPanel from "../components/hub/AudioPanel";
-import ProductionPanel from "../components/hub/ProductionPanel";
-import QaPanel from "../components/hub/QaPanel";
-import CoastalFlowFieldWrapper from "../../astro/components/CoastalFlowFieldWrapper";
-import UnitRosterBoard from "../UnitRosterBoard";
-import ConvergenceChartWrapper from "../../aurelia/ConvergenceChartWrapper";
-import ConvergenceStatus from "../components/hub/ConvergenceStatus";
-import ApolloLorePanel from "../../apollo/ApolloLorePanel";
-import { siteBaseUrl } from "../../../utils/baseUrl";
 
-interface Tab {
-  id: string;
-  nav: string;
-  icon: string;
-  label: string;
-  component: ComponentType;
-}
+/**
+ * HomeView — Rogue Play product home (/).
+ *
+ * Self-contained landing page drawn from docs/moon/ROADMAP.md v1.3 (the
+ * source of truth). Rogue Play is an anime roguelike deckbuilder; month one
+ * (starting 12 Oct 2026) builds the rules core and two throwaway
+ * prototypes, so there is no game data on this page yet — only status.
+ */
 
-const TABS: Tab[] = [
-  { id: "design", nav: "Design", icon: "🏮", label: "Design Hub", component: DesignPanel },
-  { id: "tech", nav: "Tech", icon: "⚙️", label: "Technical Blueprint", component: TechPanel },
-  { id: "audio", nav: "Audio", icon: "🔊", label: "Acoustic Design", component: AudioPanel },
-  { id: "production", nav: "Production", icon: "📅", label: "Production Roadmap", component: ProductionPanel },
-  { id: "qa", nav: "QA", icon: "🔬", label: "QA Test Suite", component: QaPanel },
-];
-
-const PHASES = [
+const WEEKS = [
   {
-    title: "Phase 1a: Slice-0 — Offline Dual-Front Prototype",
-    date: "2026-08-11 ✅ Complete",
-    desc: "Godot 4.7 dual land/sea fortress-defense loop with C++ SimulationCore (EnTT ECS, FlatBuffers) via GDExtension. Ming + Portuguese civs, hero abilities, offline save/load, and Android APK export smoke.",
+    title: "Week 1 — Rules on paper, skeleton in code",
+    date: "12–18 Oct 2026 · Gate G1",
+    desc: "Two 20-card paper prototypes (P-A Allure, P-B Stance), rules-v0.md, and the keep/wipe review of game/. G1 passes when both paper prototypes finish a fight with no rules arguments and CI is green on game/ with Godot 4.7.2.",
   },
   {
-    title: "Phase 1: Single-Player Polish (G3+, economy, heroes)",
-    date: "After VS10 playtest gate",
-    desc: "Flow-Field pathfinding depth (G3/S2), outpost economy tuning, hero redeployment polish, full HUD pass, and ukiyo-e art improvements — gated on collaborator 'shows promise' decision.",
+    title: "Week 2 — Rules core and simulation harness",
+    date: "19–25 Oct 2026 · Gate G2",
+    desc: "rules_core v0 in C++20 (data-driven JSON cards, seeded RNG, pure step(state, action) API) plus the rp_sim headless CLI. G2 passes at ≥1,000 complete games/min on one core with byte-identical replay logs from the same seed.",
   },
   {
-    title: "Phase 3/4: Cosmetics Track + Local Wi-Fi Co-Op",
-    date: "After Phase 1 fun gate",
-    desc: "Cosmetic skin lootboxes (no gameplay power gacha), battle pass foundation, asymmetric local Wi-Fi co-op (land player + sea player), and clan/alliance social UI.",
+    title: "Week 3 — Both prototypes digital, first experiment",
+    date: "26 Oct–1 Nov 2026 · Gate G3",
+    desc: "P-A Allure and P-B Stance implemented in rules_core, JSONL telemetry, and EXP-001: is the Allure meter a real decision? G3 passes when both prototypes play a 3-fight run digitally and EXP-001 is logged with a result.",
   },
   {
-    title: "Phase 5+: ML Systems + Internal Dashboard",
-    date: "Post-launch / gated research",
-    desc: "RL dynamic difficulty adjustment, swarm/evolutionary pathing experiments, CMAB offer personalization, and a static developer dashboard for playtest notes, CI smoke status, and Slice-0 run history — each gated on demonstrated need.",
+    title: "Week 4 — Playtests and the month-one decision",
+    date: "2–8 Nov 2026 · Gate G4 (month-one exit)",
+    desc: "Cross-play, 3–5 adult playtesters in counterbalanced order, and HOOK-001.md: keep A, keep B, or fuse them. G4 passes at ≥4/5 median “I wanted another run” and ≥3/5 testers explaining the hook in one sentence.",
   },
 ];
 
@@ -100,22 +82,9 @@ class Petal {
 }
 
 export default function HomeView() {
-  const [activeTab, setActiveTab] = useState(TABS[0].id);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const ActiveComponent = useMemo(() => TABS.find((t) => t.id === activeTab)!.component, [activeTab]);
-
-  // public/ assets must be prefixed with the site base by hand when
-  // referenced as a plain string (unlike index.html's own src="...", Vite
-  // doesn't rewrite string literals) — otherwise this 404s once deployed
-  // under the GitHub Pages project-site subpath (SITE_BASE).
-  const bannerSrc = siteBaseUrl() + "assets/mobile_fortress_banner.jpg";
-
-  function scrollToHub() {
-    document.getElementById("design-hub")?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  // --- Falling petal canvas background (Ukiyo-e-influenced hero flourish) ---
+  // --- Falling petal canvas background (anime-flavoured hero flourish) ---
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -162,82 +131,116 @@ export default function HomeView() {
       <section className="hero-section">
         <div className="hero-overlay" />
         <div className="hero-content">
-          <div className="badge">DEVELOPMENT CONSOLE V3.0</div>
-          <h1>Defend the Coastal Fortress</h1>
+          <div className="badge">ROGUE PLAY · DEVELOPMENT PORTAL</div>
+          <h1>Rogue Play</h1>
           <p className="hero-desc">
-            A 1540s–1560s Wōkòu-era Cooperative Tower Defense &amp; 4X Strategy Game — an East Asian coastal power
-            and its Western trading-partner allies combine traditional Ukiyo-e-influenced aesthetics with headless
-            C++ core simulation, Dijkstra vector pathfinding, and machine learning difficulty adjustment to repel
-            pirate raiders by land and sea.
+            An anime roguelike deckbuilder — desktop (Steam) first, mobile deferred until after
+            1.0. A Godot 4.7.2 + GDScript client drives a deterministic C++20 rules core via
+            GDExtension: one rules core, two presentation tiers, built around a month-one
+            prototype sprint.
           </p>
           <div className="hero-actions">
-            <button className="btn btn-primary" onClick={scrollToHub}>
-              Try Design Simulators
-            </button>
-            <Link to="/design/game_design_document" className="btn btn-secondary">
-              Read GDD Spec
-            </Link>
-            <Link to="/docs" className="btn btn-secondary">
+            <Link to="/docs" className="btn btn-primary">
               Browse Documentation
             </Link>
+            <Link to="/dashboard" className="btn btn-secondary">
+              Dashboard
+            </Link>
           </div>
-        </div>
-        <div className="hero-image-container">
-          <img src={bannerSrc} alt="Wōkòu Raid: Night on the China Coast" className="hero-banner-img" />
         </div>
       </section>
 
       <div className="container">
-        <section className="hub-tabs-section" id="design-hub">
-          <div className="tabs-header">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                className={`tab-btn${activeTab === t.id ? " active" : ""}`}
-                onClick={() => setActiveTab(t.id)}
-              >
-                <span className="icon">{t.icon}</span> {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="tabs-content">
-            <ActiveComponent />
-          </div>
-        </section>
-
-        {/* Astro island: coastal flow-field design visualization (MFP5) */}
-        <CoastalFlowFieldWrapper height="460px" />
-
-        {/* React island: live unit roster browser (src/constants/fortress.ts) */}
-        <section className="react-island-wrap panel">
-          <p className="island-label">Framework island · React — live unit roster (src/constants/fortress.ts)</p>
-          <UnitRosterBoard />
-        </section>
-
-        {/* Aurelia island: HQ-layout GA convergence chart (src/simulations/) */}
-        <ConvergenceChartWrapper />
-
-        {/* MFP7 — cross-framework parity kit: the same convergenceSummary()
-            text as the Aurelia island's own role="status" region above,
-            rendered natively in React from the same src/simulations/ data. */}
-        <ConvergenceStatus />
-
-        {/* Apollo/GraphQL island: docs/content graph (src/graphql/schema.graphql) */}
-        <ApolloLorePanel />
-
         <section className="roadmap-section">
-          <h2 className="section-title">Mobile Fortress Roadmap</h2>
+          <h2 className="section-title">Month One — Prototype Sprint</h2>
+          <p style={{ color: "var(--text-muted)", maxWidth: "46rem" }}>
+            Month one starts Monday 12 October 2026, sized for ~22 h/week across the two owners
+            (U: 10–15 h/week, P2: ≤10 h/week). Scope: one character, 20 cards per prototype (12
+            shared primitives + 8 hook cards), a 10-card starting deck, 3 enemies and 1 elite.
+            Every gate is checked on the Sunday of its week.
+          </p>
           <div className="timeline">
-            {PHASES.map((phase, idx) => (
+            {WEEKS.map((week, idx) => (
               <div className="timeline-item" key={idx}>
                 <div className="timeline-badge">{idx + 1}</div>
                 <div className="timeline-panel panel">
-                  <h3>{phase.title}</h3>
-                  <span className="timeline-date">{phase.date}</span>
-                  <p>{phase.desc}</p>
+                  <h3>{week.title}</h3>
+                  <span className="timeline-date">{week.date}</span>
+                  <p>{week.desc}</p>
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="roadmap-section">
+          <h2 className="section-title">The Two Prototypes</h2>
+          <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+            <div className="panel">
+              <h3 style={{ marginTop: 0 }}>P-A — “Allure meter”</h3>
+              <p style={{ color: "var(--text-muted)" }}>
+                Hook (f): adult content as a mechanic. A neutral rules-level Allure meter (0–10)
+                drives a Composure/Abandon state and threshold events that cards read. EXP-001
+                tests whether the meter creates real decisions or is decoration.
+              </p>
+            </div>
+            <div className="panel">
+              <h3 style={{ marginTop: 0 }}>P-B — “Stance-weaving duelist”</h3>
+              <p style={{ color: "var(--text-muted)" }}>
+                Hook (c): every card has two faces, and the stance picks which one fires. The
+                binary stance state carries the Allure/Composure tension in a form that is
+                complete without explicit content.
+              </p>
+            </div>
+          </div>
+          <p style={{ color: "var(--text-muted)", maxWidth: "46rem", marginTop: "1rem" }}>
+            Both prototypes are throwaway and paper-first; the gate G4 decision (HOOK-001.md)
+            keeps A, keeps B, or fuses them.
+          </p>
+        </section>
+
+        <section className="roadmap-section">
+          <h2 className="section-title">One Rules Core, Two Presentation Tiers</h2>
+          <div className="panel">
+            <p style={{ marginTop: 0, color: "var(--text-muted)" }}>
+              The base game is M-rated — suggestive art, flirtation and romance-coded text, no
+              explicit content in any base-game file — and it is complete without the DLC. The
+              explicit layer ships as a separable Steam Adults-Only DLC: a presentation pack keyed
+              to the same event IDs that adds no cards and no numbers. Every asset carries a
+              content-tier tag: <strong>T0</strong> clean, <strong>T1</strong> suggestive (base),
+              <strong>T2</strong> explicit (DLC only). A CI check fails the build if any T2 file
+              lands in the base depot.
+            </p>
+          </div>
+        </section>
+
+        <section className="roadmap-section">
+          <h2 className="section-title">Stack &amp; Current Status</h2>
+          <div className="panel">
+            <ul style={{ color: "var(--text-muted)", lineHeight: 1.7, marginBottom: 0 }}>
+              <li>
+                <strong>Client:</strong> Godot 4.7.2 + GDScript, all code in <code>game/</code>;
+                every card and UI string goes through Godot translation CSV keys from day one.
+              </li>
+              <li>
+                <strong>Rules:</strong> C++20 <code>rules_core</code> via GDExtension —
+                deterministic, data-driven cards (JSON), a seeded SplitMix64 PRNG, and a pure{" "}
+                <code>step(state, action)</code> API with a full replay log. Week-1 status: stub
+                (state + pure step + seeded PRNG); no card data yet.
+              </li>
+              <li>
+                <strong>Harness:</strong> <code>rp_sim</code> headless CLI (<code>--seed --games
+                --policy</code>) with random and greedy policies, writing JSONL results.
+              </li>
+              <li>
+                <strong>Platforms:</strong> desktop (Steam) first; the mobile/Android build is
+                dormant until after 1.0.
+              </li>
+              <li>
+                <strong>Data:</strong> no game runs, combat telemetry, or playtest batches exist
+                yet — the dashboard routes are placeholders until the prototypes play digitally.
+              </li>
+            </ul>
           </div>
         </section>
       </div>

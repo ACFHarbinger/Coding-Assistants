@@ -32,9 +32,9 @@ export default function App() {
             </button>
           )}
           <Link to="/" className="brand">
-            <span className="brand-mark">🏯</span>
-            <span className="brand-name">Mobile Fortress</span>
-            <span className="brand-tag">嘉靖倭寇 1540s–1560s</span>
+            <span className="brand-mark">♠️</span>
+            <span className="brand-name">Rogue Play</span>
+            <span className="brand-tag">anime roguelike deckbuilder</span>
           </Link>
         </div>
         <div className="topbar-right">
@@ -50,7 +50,7 @@ export default function App() {
           <SearchBox />
           <a
             className="icon-link"
-            href="https://github.com/ACFHarbinger/Project-Mobile-Fortress"
+            href="https://github.com/ACFHarbinger/Project-Rogue-Play"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub repository"

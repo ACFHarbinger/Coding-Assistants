@@ -1,6 +1,6 @@
 /* ===================================================================
-   Interactive design-hub (HomeView + src/components/hub/*) — the
-   Wōkòu-era hero section, tabbed simulators, and roadmap timeline.
+   Product home (HomeView) styles — hero section, content sections,
+   and roadmap timeline.
    Ported from the pre-Vite CDN prototype (docs/website/{index.html,
    app.js,styles.css}) into theme.css's light/dark custom properties.
    =================================================================== */

@@ -1,6 +1,6 @@
 # test/
 
-Test harness for the Mobile Fortress docs website.
+Test harness for the Rogue Play docs website.
 
 | Path | Role |
 | --- | --- |

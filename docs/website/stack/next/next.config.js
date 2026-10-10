@@ -1,6 +1,6 @@
 // Next.js config — not the primary build here (Vite drives the default
 // build/deploy pipeline); kept as an alternate React-rendered surface over
-// the frameworks/react/ shell + island components, via the App Router
+// the frameworks/react/ shell, via the App Router
 // (../../app/layout.tsx + ../../app/[[...slug]]/page.tsx — the catch-all
 // page hands off to the same client router as the Vite build, see
 // src/frameworks/react/RouterShell.tsx). Reachable only via `npm run next:*`.

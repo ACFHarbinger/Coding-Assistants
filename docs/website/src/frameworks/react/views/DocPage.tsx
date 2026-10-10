@@ -5,7 +5,7 @@ import { loadDoc } from "../../../hooks/useDocs";
 import { renderMarkdown, extractTitle, extractToc, type TocEntry } from "../../../hooks/useMarkdown";
 import "./DocPage.css";
 
-const REPO_EDIT_BASE = "https://github.com/ACFHarbinger/Project-Mobile-Fortress/edit/main/";
+const REPO_EDIT_BASE = "https://github.com/ACFHarbinger/Project-Rogue-Play/edit/main/";
 
 async function renderMermaid(contentEl: HTMLElement | null) {
   const nodes = contentEl?.querySelectorAll<HTMLElement>(".mermaid");
@@ -87,7 +87,7 @@ export default function DocPage() {
       setToc(extractToc(raw));
       setHtml(renderMarkdown(raw));
       setState("ok");
-      document.title = `${nextTitle} — Mobile Fortress Docs`;
+      document.title = `${nextTitle} — Rogue Play Docs`;
     }
 
     load();

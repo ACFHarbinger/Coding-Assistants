@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 // Deployed as the entire gh-pages site (see .github/workflows/docs.yml), i.e.
-// https://acfharbinger.github.io/Project-Mobile-Fortress/ — override via
+// https://acfharbinger.github.io/Project-Rogue-Play/ — override via
 // SITE_BASE for other deploy targets (local preview under a subpath, forks).
 const base = process.env.SITE_BASE || "/";
 

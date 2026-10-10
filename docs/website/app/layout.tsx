@@ -9,8 +9,8 @@ import "highlight.js/styles/github-dark.css";
 import "katex/dist/katex.min.css";
 
 export const metadata: Metadata = {
-  title: "Mobile Fortress Docs",
-  description: "Documentation portal and design hub for Mobile Fortress.",
+  title: "Rogue Play Docs",
+  description: "Documentation portal and product home for Rogue Play, an anime roguelike deckbuilder.",
 };
 
 /**
