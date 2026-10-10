@@ -1,57 +1,61 @@
-# QA Test Plan: Mobile Fortress
-*Automated Simulation Runs, Replication Sync Checks, and Mobile Profiling Standards*
+# QA Test Plan: Project Rogue Play
+
+*Quality assurance strategy, test tiers, and playtesting protocols for Project Rogue Play, derived from [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).*
 
 ---
 
-## 1. Quality Assurance Testing Methodologies
+## 1. Quality Assurance Strategy
 
-Mobile Fortress uses automated headless simulation passes combined with on-device rendering validation.
+The QA strategy is organized around four complementary verification layers:
 
-```mermaid
-graph LR
-    A[Build Commit] -->|Trigger| B[Automated Headless Simulation Runs]
-    B -->|Verify| C[Dijkstra Path Solvability asserts]
-    B -->|Verify| D[JNI FFI serialization boundaries]
-    B -->|Verify| E[Network desync audits]
+```
+┌────────────────────────────────────────────────────────┐
+│                   Human Playtesting                    │
+│      (Gate G4: Within-subject 3–5 adult sessions)      │
+├────────────────────────────────────────────────────────┤
+│             Simulation & Bot Regression (CI)           │
+│        (EXP-001/002/003 via headless rp_sim CLI)       │
+├────────────────────────────────────────────────────────┤
+│               Headless Engine Smoke Tests              │
+│       (Godot 4.7.2 headless scripts & gdtoolkit)       │
+├────────────────────────────────────────────────────────┤
+│                 Native C++ Unit Tests                  │
+│       (rules_core_tests via CMake/CTest runner)        │
+└────────────────────────────────────────────────────────┘
 ```
 
-### 1.1 Automated Headless Simulation Runs
-*   **Headless Tests**: The game loop is run in a pure C++ test harness (GoogleTest), executing matches without rendering.
-*   **Stress Checks**: Simulates matches containing 500 simultaneous entities to verify path recalculation speeds and detect CPU bottlenecks.
+---
 
-### 1.2 Path Solvability Assertions
-*   **WFC Level Generator checks**:
-    *   *Assert 01*: The Dijkstra map must contain a valid, unblocked pathway from every active spawn gate to the HQ (and, for naval spawn gates, to the nearest Trading Outpost).
-    *   *Assert 02*: No generated layouts can exceed the maximum barricade placement budget.
+## 2. Testing Layers
+
+### 2.1 Native C++ Unit Tests (`game/tests/native/`)
+- Pure state transitions: `rules_core::step(state, action)`.
+- Verifies deterministic output, seeded PRNG stream independence (SplitMix64), card energy and status resolution.
+- Asserts zero heap allocations during the simulation step.
+- Executed via `ctest --test-dir game/build --output-on-failure`.
+
+### 2.2 Headless Engine Smoke Tests (`game/tests/`)
+- Validates GDExtension class registration (`RulesCore`).
+- Confirms scene instantiation and UI string localization resolution (`game/i18n/strings.csv`).
+- Executed via `godot --path game --headless --script res://tests/rules_core_smoke.gd`.
+
+### 2.3 Automated Simulation & Experiment Suites (`rp_sim`)
+- **Throughput Target:** ≥ 1,000 games/min on a single CPU core.
+- **Determinism Check:** Cross-machine byte-identical replay verification from identical seeds.
+- **EXP-001:** Validates whether the Allure meter influences decision outcomes by comparing meter-aware bots against meter-blind bots over 10,000 games.
+- **EXP-002:** Automated search-based seed validator verifying that unwinnable seeds remain < 2%.
+- **EXP-003:** CI regression suite running 10,000 bot games to detect win-rate anomalies across builds.
 
 ---
 
-## 2. Network Replication Synchronization
+## 3. Human Playtesting Protocol (Gate G4)
 
-To maintain co-op match integrity over mobile network variations, replication checks are run continuously:
-
-### 2.1 Emulated Latency Profiles
-*   **Profile 1 (Cellular Typical)**: Latency: 60ms, Packet Loss: 0.5%, Jitter: 5ms.
-*   **Profile 2 (Cellular Lossy)**: Latency: 100ms, Packet Loss: 3.0%, Jitter: 12ms.
-*   **Profile 3 (Transit/Tunnel)**: Latency: 150ms, Packet Loss: 7.0%, Jitter: 25ms.
-
-### 2.2 Desynchronization Audits
-*   The Dedicated Server monitors client position predictions. If coordinate discrepancies exceed a threshold of $0.5\text{ tiles}$ due to dropped packets, a reconciliation snap is executed during wave breaks to avoid visual jitter during intense combat.
-
----
-
-## 3. On-Device Profiling Standards
-
-To preserve thermal limits and prevent battery drain on targeting hardware (Android API 24+):
-
-### 3.1 Memory Allocation Targets
-*   **Android (Android Studio Profiler)**: Heap memory allocations must remain under $120\text{MB}$. Per-frame allocations inside the `GameLoop` thread body must be $0$ (preventing Garbage Collection pauses).
-
-### 3.2 Thread Budget Allocations
-*   *Game Loop update tick*: $\le 3.0\text{ms}$
-*   *C++ Core Simulation FFI update*: $\le 4.0\text{ms}$
-*   *Native presentation rendering*: $\le 8.0\text{ms}$
-
----
-*Document Version: 2.1*  
-*Authoritative Reference: docs/design/game_design_document.md*
+External playtesting is conducted with 3–5 adult testers using a strict protocol:
+- **Design:** Within-subject design with counterbalanced order (half play prototype A first, half play B first).
+- **Session Structure:** 3 complete runs per prototype, followed by a structured 5-question survey:
+  1. Fun and engagement rating.
+  2. Replay intent: Target median ≥ 4/5 on "I wanted another run".
+  3. Hook clarity: Can the tester explain the hook in one sentence without prompt? (Target: ≥ 3/5 testers).
+  4. Comfort rating with the adult framing.
+  5. Perceived mechanical balance.
+- **Data Collection:** Automated local JSONL telemetry logging (`run_start`, `card_played`, `meter_changed`, `fight_end`).

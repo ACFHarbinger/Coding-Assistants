@@ -1,61 +1,54 @@
-# Technical Design Document (TDD): Mobile Fortress
-*Headless C++ Core, JNI Bindings, FlatBuffers Serialization, and Flow-Field Pathfinding*
+# Technical Design Document: Project Rogue Play
+
+*Technical specifications, engine boundaries, and architecture invariants for Project Rogue Play, derived from [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).*
 
 ---
 
-## 1. System Architecture
+## 1. Architectural System Overview
 
-Mobile Fortress uses a cross-platform architectural model: presentation layers are native for maximum UX fidelity, while game simulation, pathfinding, and economics are unified in a headless C++ core.
+**Project Rogue Play** uses a decoupled architecture separating game presentation from deterministic combat simulation:
 
-```mermaid
-graph TD
-    A[Android Client: Compose/SurfaceView] -->|FFI via JNI| B[Shared C++ Simulation Core]
-    B -->|ECS Simulation| D[EnTT ECS Engine]
-    B -->|Pathfinding| E[Flow Field Engine]
-    B -->|Serialization| F[FlatBuffers Zero-Copy Buffer]
-```
-
-### 1.1 Core Components
-1.  **Shared C++ Simulation Core (`game/`)**:
-    *   Written in C++20, exposing a hand-written C ABI shim.
-    *   Implements the Entity-Component-System (ECS) pattern using the [EnTT](https://github.com/skypjack/entt) library.
-    *   Governs all game state modifications, wave progress, collision tracking, and path updates.
-2.  **JNI (Android) Bindings**:
-    *   Android calls into the core through hand-written JNI wrappers over the C ABI shim.
-    *   Enables cross-boundary calls and callbacks.
-3.  **Zero-Copy Serialization (FlatBuffers)**:
-    *   Encodes state changes into dense binary byte arrays.
-    *   Clients traverse the FlatBuffers-backed buffer without allocation, eliminating parsing overhead.
+- **Presentation Client (`game/`):** Built with **Godot 4.7.2** using GDScript for UI, scene lifecycle, rendering, input handling, and audio.
+- **Simulation Core (`game/src/cpp/rules_core/`):** A dependency-free **C++20** library implementing game rules, data structures, and state transitions.
+- **Native Extension Interface (`game/src/cpp/`):** A **GDExtension** bridge using `godot-cpp` (pinned to `godot-4.5-stable` for Godot 4.7 forward compatibility) exposing `RulesCore` classes.
+- **Simulation Harness (`game/src/cpp/rp_sim/`):** A standalone C++ CLI tool for headless bot play and high-throughput balance experiments.
 
 ---
 
-## 2. Dynamic Flow-Field Pathfinding
+## 2. Core Invariants
 
-To navigate hundreds of dynamic entities on mobile CPU threads, the C++ core runs a vector gradient pathfinder:
-
-### 2.1 Dijkstra Cost Map
-*   Terrain tiles are mapped to costs: open path ($1.0$), difficult zone — mudflat/shoal ($2.5$), blockage ($\infty$).
-*   Dijkstra's algorithm propagates costs outward from the HQ or targeted outpost ($C(T) = 0$):
-    $$C(p) = \min_{n \in \text{Neighbors}(p)} \left( C(n) + \text{Cost}(p \to n) \right)$$
-
-### 2.2 Gradient Vector Field
-*   For each tile, a normalized directional vector pointing to the neighbor with the minimum cost is pre-calculated:
-    $$V(p) = -\nabla C(p)$$
-*   Entities determine their velocity simply by indexing the vector of their current grid coordinate, reducing traversal pathing from $O(N^2)$ to $O(1)$.
+1. **Pure State Transitions:**
+   ```cpp
+   RulesState step(const RulesState& state, const Action& action);
+   ```
+   State transitions take an immutable state and action and return a new state. Transitions produce zero side-effects outside the returned state.
+2. **Zero Dynamic Allocation in Simulation Hot Path:** No heap allocations (`new`, `malloc`, dynamic container resizing) occur during `step()` execution. State structures use fixed-size buffers and stack allocation.
+3. **Seeded PRNG Streams:** The simulation core uses independent SplitMix64 pseudo-random streams for combat resolution and reward generation, guaranteeing platform-independent, byte-identical replays across machines.
+4. **Data-Driven Cards:** Cards are defined in validated JSON schemas, eliminating hardcoded card behaviors.
+5. **Strict i18n from Day One:** Player-facing strings are resolved via Godot translation CSV (`game/i18n/strings.csv`). Hardcoded player strings are prohibited.
 
 ---
 
-## 3. Network Synchronization & AWS GameLift
+## 3. Presentation Tiers & Content Separation
 
-Mobile Fortress features a **Server-Authoritative State Synchronization** model:
+The project enforces **"one rules core, two presentation tiers"**:
 
-### 3.1 Session Matchmaking (FlexMatch)
-*   AWS GameLift FlexMatch groups players based on latency telemetry beacons. Lobbies prioritize low latency (<50ms) before relaxing restrictions to 90ms and 120ms during low concurrency hours.
-
-### 3.2 Spot Instance Management
-*   Fleets run on 70% Spot Instances (`c5.large`/`c5.xlarge`) to reduce operational costs.
-*   If a termination warning is issued, GameLift placement queues divert new sessions to backup On-Demand fleets, and active matches are allowed a 2-minute clean migration window.
+- Allure meter values (0–10) and threshold events are identical across builds.
+- Assets are classified in content manifests into tiers:
+  - **T0 (Clean):** Universal UI, cards, and all-ages assets.
+  - **T1 (Suggestive):** Base-game M-rated assets (suggestive portraits and text).
+  - **T2 (Explicit):** Explicit illustrations and text variants reserved exclusively for the Steam Adults-Only DLC depot.
+- CI validation checks enforce that no T2 assets are packaged into the base game depot.
 
 ---
-*Document Version: 2.1*  
-*Authoritative Reference: docs/design/game_design_document.md*
+
+## 4. Build & Tooling Specifications
+
+| Component | Technology | Version / Standard |
+| --- | --- | --- |
+| Engine | Godot Engine | 4.7.2 |
+| Rules Core | C++ | C++20 |
+| GDExtension | `godot-cpp` | `godot-4.5-stable` |
+| Build Tool | CMake | ≥ 3.22 |
+| Linter / Formatter | `gdtoolkit` | 4.5.0 (`gdlint`, `gdformat`) |
+| Dormant Mobile | Kotlin / Android | Kotlin 2.0 / AGP 8.5 (deferred post-1.0) |

@@ -1,46 +1,35 @@
-# Audio Design Document (ADD): Mobile Fortress
-*Dynamic Taiko Drums, Western Reinforcement Stingers, and Spatial Combat Effects*
+# Audio Design Document: Project Rogue Play
+
+*Audio specifications and sound design direction for Project Rogue Play, derived from [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).*
 
 ---
 
-## 1. Acoustic Identity & Design Philosophy
+## 1. Audio Direction & Goals
 
-Mobile Fortress relies on a traditional East Asian acoustic landscape — with sparse Western instrumentation reserved for allied reinforcements — designed to balance peaceful Day phases with intense Night raids.
+**Project Rogue Play** prioritizes crisp, tactile soundscapes that enhance the physical sensation of tabletop card manipulation and heighten tension during high-stakes combat encounters.
 
-```mermaid
-graph TD
-    A[Match Phase Event] -->|Day Preparation| B[Ambient Wind & Crickets Cues]
-    A -->|Night Raid Phase| C[Dynamic Taiko Drums & Biwa Riffs]
-    C -->|Raid Intensity Scaled| D[Audio Excitement Amplitude Modulator]
-    E[On-Pitch Action] -->|Combat Triggers| F[Spatial Matchlock, Cannon & Blade Impacts]
-    G[Western Reinforcement Arrival] -->|Triggers| H[Ship's Bell / Distant Bugle Stinger]
-```
+### Core Objectives
+1. **Tactile Feedback:** Distinct, satisfying sound effects for card draw, card hover, card play, and stance-flipping.
+2. **State & Threshold Signaling:** Auditory markers for Allure meter threshold crossings and state transitions (e.g. Composure vs. Abandon).
+3. **Responsive Combat:** Distinct audio hits for physical strikes, defensive blocks, energy depletion, and status affliction.
+4. **Public SFW Presentation:** All soundtrack and SFX assets remain SFW across base game and promotional materials.
 
 ---
 
-## 2. Dynamic Audio Systems
+## 2. Sound Categories
 
-The soundtrack and ambient environmental loops adjust dynamically using a centralized **Excitement Scale** ($E \in [0.0, 1.0]$) monitored by the game loop:
-$$E = w_1 \cdot \text{EnemiesOnScreen} + w_2 \cdot \text{HQHealthLoss} + w_3 \cdot \text{BossPresence}$$
-
-### 2.1 Day / Night Transition Loops
-*   **Day Phase ($E < 0.2$)**: Smooth ambient wind sweeps, rustling bamboo/coastal trees, soft crickets, distant flutes (Shakuhachi), and creaking harbor rigging.
-*   **Night Phase (Start of wave)**: Rhythmic clapping, tension-building Biwa strings, and light percussion.
-*   **Peak Raid ($E \ge 0.6$)**: Loud Taiko drum arrays, aggressive Shamisen strums, and shouting backing vocals, scaling in volume and speed as raiders approach the HQ or an outpost.
-
----
-
-## 3. Spatial Combat Audio
-
-Sound effects are localized based on screen coordinates to help players recognize where breaches occur, on land or along the coastline.
-
-### 3.1 Weapon SFX Cues
-1.  **Fo-lang-ji & Arquebus Fire**: Loud, bass-heavy explosions with high-frequency crackle, dropping in volume if fired off-screen.
-2.  **East Asian Archers**: High-velocity arrow whistling sample, fading out at target coordinates.
-3.  **Commander Cleaves**: Metallic blade slashing sounds with organic body impacts.
-4.  **Naval Broadsides**: Deep, reverberant cannon booms with a distinct water-impact splash tail for near-misses.
-5.  **Western Reinforcement Arrival**: Ship's bell (Kagura Suzu-style shimmer layered under a distant bugle call) marking allied naval units entering the map.
+| Category | Typical Assets | Implementation |
+| --- | --- | --- |
+| Card Interaction | Deck shuffle, card slide, hand draw, stance flip, card play | Short, crisp audio samples; slight pitch randomization (±5%) |
+| Combat Effects | Physical impacts, block absorption, energy pulse, debuff tick | Layered audio with distinct low/mid/high frequency profiles |
+| Meter Events | Allure threshold crossing, composure break | Resonant musical chimes or tension stings |
+| Music | Ambient deckbuilding theme, battle track, elite encounter theme | Seamless looping tracks routed through Godot audio buses |
 
 ---
-*Document Version: 3.0*  
-*Authoritative Reference: docs/design/game_design_document.md*
+
+## 3. Technical Implementation in Godot 4.7
+
+- Audio assets are loaded as `.ogg` (music/ambience) and `.wav` (low-latency SFX).
+- Centralized audio bus layout: `Master`, `Music`, `SFX`, `UI`.
+- Managed through reusable `AudioStreamPlayer` and `AudioStreamPlayer2D` nodes with channel pooling to prevent audio clipping during rapid card actions.
+- Full volume and mute controls stored in local player settings.

@@ -1,51 +1,50 @@
-# Pitch Deck: Mobile Fortress
-*Unique Selling Proposition, Demographics, and Technical Innovations*
+# Pitch Deck: Project Rogue Play
+
+*High-level overview, market positioning, and commercial strategy for Project Rogue Play, derived from [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).*
 
 ---
 
-## 1. Product Vision & Value Proposition
+## 1. Executive Summary
 
-**Mobile Fortress** merges tactical, real-time cooperative 2D tower defense with a persistent 4X coastal-territory control game set during the 1540s–1560s Wōkòu pirate crisis on the East Asian coast.
-
-```
-+--------------------------------------------------------------+
-|                  CORE VALUE PROPOSITION                      |
-+--------------------------------------------------------------+
-|                                                              |
-|   Cooperative TD Combat      Persistent 4X Coastal Map       |
-|   - Real-time placement      - Secure coastal provinces      |
-|   - Land + Naval Flow Fields - Build fortress assets         |
-|                                                              |
-+--------------------------------------------------------------+
-```
-
-*   **Unique Selling Proposition (USP)**: A dual-loop strategy game that bridges the immediate satisfaction of active fortress defense — against both land raiders and pirate fleets — with the long-term community obligations of cooperative coastal-territory conquest. An East Asian primary civilization (Ming China by default) fights alongside a supporting Western civilization (Portuguese by default, with Spanish/Dutch/British/French alternates), a historically grounded pairing unique among mobile TD titles. Backed by advanced math optimization models (Flow Fields, WFC PCG, Adversarial DDA) ensuring infinite replayability and seamless performance on mobile hardware.
+**Project Rogue Play** is an anime roguelike deckbuilder for desktop (Steam) first. It solves the genre's saturation problem by pairing deep tactical combat—centered on a dynamic **stance-weaving duelist**—with an **adult content gameplay mechanic** (the Allure meter) integrated directly into the core battle loop.
 
 ---
 
-## 2. Target Market & Demographics
+## 2. Market Opportunity
 
-Mobile Fortress targets three core mobile player segments:
-
-1.  **Tower Defense & Tactical Fans**: Players of *Arknights* or *Kingdom Rush* seeking cooperative multiplayer capabilities and deep character gacha options.
-2.  **Mid-Core 4X Strategists**: Players of *Last War* or *Whiteout Survival* who enjoy guild coordination but are fatigued by simple arcade mini-games and want authentic tactical combat.
-3.  **Cozy Base Builders**: Players who enjoy nurturing bases, beautifying structures, and co-op PvE gameplay without stressful PvP destruction (Self-Determination Theory fulfillment).
+- **Genre Saturation:** Over 300 deckbuilders shipped in 2026 alone; the median title receives fewer than 60 reviews. Clones lacking a distinct mechanical or thematic identity struggle for visibility.
+- **Underserved Niche:** High commercial demand exists for anime-aesthetic roguelikes, yet adult-themed titles rarely feature rigorous, competitive deckbuilder mechanics.
+- **The Solution:** A high-skill, deterministic deckbuilder with adult content as an intrinsic gameplay mechanic, released as an M-rated base game on Steam with an Adults-Only DLC layer.
 
 ---
 
-## 3. Core Technical Innovations
+## 3. Product Pillars & Unique Hooks
 
-Mobile Fortress leverages cutting-edge game development technologies to create a high-performance, responsive simulation:
-
-### 3.1 Low-CPU Dijkstra Flow-Field Pathfinding (Land + Naval)
-Standard pathfinders choke when moving hundreds of entities on mobile CPUs across both land lanes and coastal waters. Our shared C++ core computes optimal vectors once per grid, keeping calculation costs at $O(1)$ regardless of entity size.
-
-### 3.2 Offline Adversarial DDA
-Instead of inflating enemy HP pools, a background Competitive RL agent plays against a clone of the player's strategy, deploying custom wave counters (land raider surges, naval flanking runs) to maintain high strategic tension.
-
-### 3.3 Zero-Overhead C++ Core, Zero-Copy Bindings
-Bypasses cross-platform engine overhead by running a headless simulation core in C++, communicating via zero-copy FlatBuffers serialization with a native Kotlin UI shell.
+1. **Stance-Weaving Duelist (Hook c):** Every card has two faces. Stances switch tactical priorities instantly without inflating deck draw pools.
+2. **Adult Content as a Mechanic (Hook f):** The Allure meter (0–10) alters combat outcomes and character states dynamically.
+3. **One Rules Core, Two Presentation Tiers:**
+   - Base game: SFW / M-rated suggestive presentation maximizing store reach and streaming visibility.
+   - Separate Steam AO DLC: Explicit presentation pack keyed to the same event IDs without altering game balance.
+4. **Data-Driven & Deterministic:** C++20 simulation core running high-throughput bots (≥1,000 games/min) ensures competitive balance.
 
 ---
-*Document Version: 3.0*  
-*Authoritative Reference: docs/design/game_design_document.md*
+
+## 4. Production & Team
+
+- **Team:** Lean, focused team of two: **U** (lead, rules, ML research, art practice; 10–15 h/week) and **P2** (second programmer; ≤10 h/week).
+- **Budget:** Highly capital-efficient: €100–500/month cap.
+- **Engine & Tools:** Godot 4.7.2 + C++20 via GDExtension, CMake, Krita.
+
+---
+
+## 5. Milestone Gates & Commercial Roadmap
+
+| Milestone | Target Horizon | Core Gate |
+| --- | --- | --- |
+| Gate G1 | Month 1, Week 1 | Paper prototypes playable, C++ skeleton & Godot CI green |
+| Gate G2 | Month 1, Week 2 | Headless `rp_sim` achieves ≥1,000 games/min with cross-machine determinism |
+| Gate G3 | Month 1, Week 3 | Digital prototypes playable; EXP-001 balance experiment passes |
+| Gate G4 | Month 1, Week 4 | Adult playtest evaluation (≥4/5 replay intent; hook clarity) |
+| Vertical Slice | Months 5–8 | 1 playable character, 1 act, ~25 cards, Steam store page opens |
+| Steam Demo | Months 9–12 | English-only public demo, Next Fest entry, wishlist validation |
+| Commercial Launch | Post-Demo | Steam release with Simplified Chinese, Korean, and Japanese localizations |
