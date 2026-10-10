@@ -44,7 +44,7 @@ Standard pathfinders choke when moving hundreds of entities on mobile CPUs acros
 Instead of inflating enemy HP pools, a background Competitive RL agent plays against a clone of the player's strategy, deploying custom wave counters (land raider surges, naval flanking runs) to maintain high strategic tension.
 
 ### 3.3 Zero-Overhead C++ Core, Zero-Copy Bindings
-Bypasses cross-platform engine overhead by running a headless simulation core in C++, communicating via zero-copy FlatBuffers serialization with native Kotlin and Swift UI shells.
+Bypasses cross-platform engine overhead by running a headless simulation core in C++, communicating via zero-copy FlatBuffers serialization with a native Kotlin UI shell.
 
 ---
 *Document Version: 3.0*  

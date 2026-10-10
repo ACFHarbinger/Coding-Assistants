@@ -107,7 +107,7 @@ export const navTree: NavNode[] = [
         "source": "docs/adr/0002-rendering-approach.md"
       },
       {
-        "title": "0003 iOS Rendering Approach",
+        "title": "0003 iOS Rendering Approach (superseded)",
         "kind": "md",
         "path": "/adr/0003-ios-rendering-approach",
         "source": "docs/adr/0003-ios-rendering-approach.md"
@@ -201,12 +201,6 @@ export const navTree: NavNode[] = [
         "kind": "md",
         "path": "/repo/core/src/game-state-machine",
         "source": "core/src/game-state-machine.md"
-      },
-      {
-        "title": "iOS Font Assets",
-        "kind": "md",
-        "path": "/repo/ios/MyGame/Resources/Fonts/README",
-        "source": "ios/MyGame/Resources/Fonts/README.md"
       },
       {
         "title": "Development Container",
@@ -316,7 +310,7 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "source": "docs/adr/0002-rendering-approach.md"
   },
   {
-    "title": "0003 iOS Rendering Approach",
+    "title": "0003 iOS Rendering Approach (superseded)",
     "path": "/adr/0003-ios-rendering-approach",
     "source": "docs/adr/0003-ios-rendering-approach.md"
   },
@@ -379,11 +373,6 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "title": "Game State Machine",
     "path": "/repo/core/src/game-state-machine",
     "source": "core/src/game-state-machine.md"
-  },
-  {
-    "title": "iOS Font Assets",
-    "path": "/repo/ios/MyGame/Resources/Fonts/README",
-    "source": "ios/MyGame/Resources/Fonts/README.md"
   },
   {
     "title": "Development Container",

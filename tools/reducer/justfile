@@ -11,9 +11,3 @@ reset := '\033[0m'
 clean:
     @echo -e "{{yellow}}Cleaning Gradle build outputs (android/)...{{reset}}"
     ./gradlew clean
-
-# Clean Xcode build/archive outputs (ios/) — macOS host only
-clean-ios:
-    @echo -e "{{yellow}}Cleaning Xcode build outputs (ios/)...{{reset}}"
-    rm -rf ios/build
-    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame clean

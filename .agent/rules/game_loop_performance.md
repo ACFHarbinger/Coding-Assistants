@@ -11,15 +11,6 @@ Applies to `android/app/.../GameLoop.kt`, `GameEngine.kt`, and `engine/entities/
 - Keep `update()` and `render()` logically separate even though they run on the same thread — `update()` must never touch the `Canvas`, and `render()` must never mutate game state. This keeps both independently unit-testable.
 - Profile with Android Studio's CPU Profiler / Perfetto before "optimizing" — most naive frame-drop reports trace back to allocation or an accidental main-thread blocking call, not raw compute cost.
 
-## iOS
-
-Applies to `ios/MyGame/Scenes/GameLevel/GameScene.swift` and `ios/MyGame/Scenes/Nodes/`.
-
-- SpriteKit already drives `update(_:)` off the display link — there is no hand-rolled thread/accumulator to write. Still **clamp the per-frame delta** (`GameConstants.maxFrameDelta`, see `GameScene.update`) so a debugger breakpoint or a long background gap doesn't simulate minutes of missed time in one call — the SpriteKit equivalent of Android's catch-up cap.
-- **Avoid allocating new `SKNode`/`SKAction`/`SKTexture` instances inside `update(_:)`.** Create nodes at spawn time (already outside the hot per-node path) and reuse `SKAction`s where possible; per-frame allocation inside `update(_:)` itself causes the same ARC-driven frame drops that GC pauses cause on Android.
-- Keep per-node advance logic (`PlayerNode.move`, `EnemyNode.advance`, `BulletNode.advance`) side-effect-free beyond mutating `position` — node removal/cleanup stays centralized in `GameScene.update`, mirroring Android's `update()`/`render()` separation (nodes don't remove themselves from the scene graph).
-- Profile with Instruments' Time Profiler / SwiftUI-and-SpriteKit-aware "Core Animation" instrument before "optimizing" — same rule as Android: most naive frame-drop reports trace back to allocation or an accidental main-thread blocking call, not raw compute cost.
-
 ## Anti-patterns
 
 ```kotlin
@@ -56,19 +47,3 @@ while (accumulator >= fixedDeltaMs && steps < MAX_CATCHUP_STEPS) {
 if (steps == MAX_CATCHUP_STEPS) accumulator = 0f
 ```
 
-```swift
-// WRONG: unclamped delta can simulate minutes of missed time after a pause
-override func update(_ currentTime: TimeInterval) {
-    let deltaTime = currentTime - (lastUpdateTime ?? currentTime)  // ❌ unbounded
-    player.move(toward: target, deltaTime: deltaTime)
-    lastUpdateTime = currentTime
-}
-
-// CORRECT: clamp the delta, same intent as Android's catch-up cap
-override func update(_ currentTime: TimeInterval) {
-    let rawDelta = lastUpdateTime.map { currentTime - $0 } ?? 0
-    let deltaTime = min(rawDelta, GameConstants.maxFrameDelta)  // ✅ clamped
-    player.move(toward: target, deltaTime: deltaTime)
-    lastUpdateTime = currentTime
-}
-```

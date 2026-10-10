@@ -17,10 +17,3 @@ check:
 fix:
     ./gradlewktlintFormat
     @echo -e "{{ green }}✓ Kotlin sources reformatted.{{ reset }}"
-
-# Static-analyze the iOS sources — no SwiftLint config ships by default with
-# this project (see docs/DEVELOPMENT.md); this just exercises the Swift
-# compiler's own warnings via a build-for-analyzing pass.
-ios-check:
-    @echo -e "{{ cyan }}Analyzing MyGame (ios/)...{{ reset }}"
-    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Debug analyze

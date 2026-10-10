@@ -17,13 +17,6 @@ pr-gate:
     just build::debug
     @echo -e "{{green}}✓ Android PR gate passed.{{reset}}"
 
-# Everything the "ios" CI job runs on a pull request — macOS host only, see .devcontainer/README.md
-pr-gate-ios:
-    @echo -e "{{cyan}}Running iOS PR gate: analyze -> test...{{reset}}"
-    just validation::ios-check
-    just test::ios
-    @echo -e "{{green}}✓ iOS PR gate passed.{{reset}}"
-
 # Run pre-commit hooks against all files
 pre-commit:
     pre-commit run --all-files

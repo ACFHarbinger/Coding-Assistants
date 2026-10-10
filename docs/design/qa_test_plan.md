@@ -11,7 +11,7 @@ Mobile Fortress uses automated headless simulation passes combined with on-devic
 graph LR
     A[Build Commit] -->|Trigger| B[Automated Headless Simulation Runs]
     B -->|Verify| C[Dijkstra Path Solvability asserts]
-    B -->|Verify| D[JNI/Swift-C++-interop FFI serialization boundaries]
+    B -->|Verify| D[JNI FFI serialization boundaries]
     B -->|Verify| E[Network desync audits]
 ```
 
@@ -42,11 +42,10 @@ To maintain co-op match integrity over mobile network variations, replication ch
 
 ## 3. On-Device Profiling Standards
 
-To preserve thermal limits and prevent battery drain on targeting hardware (Android API 24+, iOS 16+):
+To preserve thermal limits and prevent battery drain on targeting hardware (Android API 24+):
 
 ### 3.1 Memory Allocation Targets
 *   **Android (Android Studio Profiler)**: Heap memory allocations must remain under $120\text{MB}$. Per-frame allocations inside the `GameLoop` thread body must be $0$ (preventing Garbage Collection pauses).
-*   **iOS (Xcode Instruments)**: Active allocations must remain under $100\text{MB}$. ARC release chains are audited to prevent cyclic reference leaks across Swift/C++ FFI borders.
 
 ### 3.2 Thread Budget Allocations
 *   *Game Loop update tick*: $\le 3.0\text{ms}$

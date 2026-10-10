@@ -31,7 +31,7 @@ Mobile Fortress uses a distinct 2D aesthetic inspired by 16th-century East Asian
 
 ## 2. UI/UX Wireframe Guidelines
 
-The user interface wraps around the native game rendering canvases (`SurfaceView` on Android, `SKScene` on iOS).
+The user interface wraps around the native game rendering canvases (`SurfaceView` on Android).
 
 ### 2.1 Native HUD Layers
 *   **HQ Health Indicator**: Top-left, formatted like a fortress-crest outline, filling with red lacquer.

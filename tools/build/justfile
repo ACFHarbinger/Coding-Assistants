@@ -1,5 +1,5 @@
 # tools/build/justfile
-# Gradle (android/app/) and Xcode (ios/) build/install recipes. Gradle is
+# Gradle (android/app/) build/install recipes. Gradle is
 # always invoked via the root wrapper script directly (./gradlew), never a
 # bare `gradle` — the Gradle root lives at the repo root (settings.gradle.kts)
 # with :app mapped to android/app/, so no -p/cd is needed.
@@ -25,18 +25,3 @@ release:
 # Install the debug build on a connected device/emulator
 install:
     ./gradlew installDebug
-
-# --- iOS ---
-# xcodebuild requires a macOS host — see .devcontainer/README.md.
-
-# Build the iOS app (Debug, simulator) without running it
-ios-build:
-    @echo -e "{{cyan}}Building MyGame for iOS Simulator (ios/)...{{reset}}"
-    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Debug \
-        -destination 'generic/platform=iOS Simulator' build
-
-# Archive the iOS app (Release) — produces an unsigned .xcarchive; export/signing is not automated (see the archived Mobile Fortress `ios` roadmap (in git history))
-ios-archive:
-    @echo -e "{{cyan}}Archiving MyGame (ios/)...{{reset}}"
-    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Release \
-        -archivePath ios/build/MyGame.xcarchive archive

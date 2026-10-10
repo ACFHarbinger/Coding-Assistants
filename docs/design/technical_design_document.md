@@ -1,5 +1,5 @@
 # Technical Design Document (TDD): Mobile Fortress
-*Headless C++ Core, JNI/Swift-C++-Interop Bindings, FlatBuffers Serialization, and Flow-Field Pathfinding*
+*Headless C++ Core, JNI Bindings, FlatBuffers Serialization, and Flow-Field Pathfinding*
 
 ---
 
@@ -10,7 +10,6 @@ Mobile Fortress uses a cross-platform architectural model: presentation layers a
 ```mermaid
 graph TD
     A[Android Client: Compose/SurfaceView] -->|FFI via JNI| B[Shared C++ Simulation Core]
-    C[iOS Client: SwiftUI/SpriteKit] -->|FFI via Swift C++ Interop| B
     B -->|ECS Simulation| D[EnTT ECS Engine]
     B -->|Pathfinding| E[Flow Field Engine]
     B -->|Serialization| F[FlatBuffers Zero-Copy Buffer]
@@ -21,9 +20,8 @@ graph TD
     *   Written in C++20, exposing a hand-written C ABI shim.
     *   Implements the Entity-Component-System (ECS) pattern using the [EnTT](https://github.com/skypjack/entt) library.
     *   Governs all game state modifications, wave progress, collision tracking, and path updates.
-2.  **JNI (Android) / Swift C++ Interop (iOS) Bindings**:
+2.  **JNI (Android) Bindings**:
     *   Android calls into the core through hand-written JNI wrappers over the C ABI shim.
-    *   iOS calls into the core through Swift's native C++ interoperability, falling back to an Objective-C++ shim for anything Swift can't import directly.
     *   Enables cross-boundary calls and callbacks.
 3.  **Zero-Copy Serialization (FlatBuffers)**:
     *   Encodes state changes into dense binary byte arrays.

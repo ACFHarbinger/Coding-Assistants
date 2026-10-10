@@ -106,7 +106,3 @@ jobs:
       - name: Clean up keystore
         if: always()
         run: rm -f android/release.keystore
-
-  # iOS release (App Store Connect signing/export) is not automated yet --
-  # see the archived Mobile Fortress `ios` roadmap (in git history). `just ios-archive` produces an unsigned
-  # .xcarchive locally on a macOS host as a starting point.

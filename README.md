@@ -2,7 +2,7 @@
 
 # Mobile Fortress
 
-**A cooperative tower-defense mobile game set during the 1540s–1560s Wōkòu pirate crisis on the East Asian coast — defend a Main HQ and its Resource/Trading Outposts, command an East Asian primary civilization (Ming China by default) alongside a supporting Western civilization (Portuguese by default), and extend the fight into a coastal-territory meta-game. Built as real, idiomatic Android Studio (Kotlin) and Xcode (Swift) app modules, sharing a planned C++ simulation core, CI/CD, docs, containerization, and LLM agent scaffolding.**
+**A cooperative tower-defense mobile game set during the 1540s–1560s Wōkòu pirate crisis on the East Asian coast — defend a Main HQ and its Resource/Trading Outposts, command an East Asian primary civilization (Ming China by default) alongside a supporting Western civilization (Portuguese by default), and extend the fight into a coastal-territory meta-game. Built as a real, idiomatic Android Studio (Kotlin) app module, with a planned C++ simulation core, CI/CD, docs, containerization, and LLM agent scaffolding.**
 
 <a href="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/docs.yml"><img alt="Docs" src="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/docs.yml/badge.svg"></a>
@@ -19,8 +19,6 @@
 <a href="https://kotlinlang.org/"><img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white"></a>
 <a href="https://developer.android.com/"><img alt="Android" src="https://img.shields.io/badge/Android-API_24%2B-3DDC84?logo=android&logoColor=white"></a>
 <a href="https://developer.android.com/build/releases/gradle-plugin"><img alt="AGP" src="https://img.shields.io/badge/AGP-8.5-02303A?logo=gradle&logoColor=white"></a>
-<a href="https://swift.org/"><img alt="Swift" src="https://img.shields.io/badge/Swift-5.0-F05138?logo=swift&logoColor=white"></a>
-<a href="https://developer.apple.com/ios/"><img alt="iOS" src="https://img.shields.io/badge/iOS-16%2B-000000?logo=apple&logoColor=white"></a>
 <a href="https://github.com/casey/just"><img alt="Just" src="https://img.shields.io/badge/Just-Task_Runner-black"></a>
 
 </br>
@@ -36,13 +34,13 @@
 
 **Mobile Fortress** is a cooperative tower-defense mobile game: players defend a Wōkòu-pirate-era coastal fortress network — a Main HQ plus Resource Outposts (fund land units) and Trading Outposts (fund naval units) — against raids from land and sea, then extend that fight into a light 4X-style coastal-territory meta-game. The design targets an underserved market gap identified in the Mobile Fortress tower-defense market research (not included in this repo) — a AAA-quality, historically grounded 16th-century East Asian setting is largely absent from the current top-grossing tower-defense/4X-hybrid charts.
 
-The game is a **two-platform mobile client**: a Kotlin Android client under [`android/`](android/) and a Swift iOS client under [`ios/`](ios/), each following its platform's official conventions exactly (standard Android Studio / Gradle Kotlin DSL layout, standard Xcode project layout) — Android renders via a `SurfaceView` on a fixed-timestep game loop thread, iOS via a SpriteKit `SKScene`. Both clients are converging on a shared C++ simulation core (ECS via EnTT, bridged via JNI/Swift C++ interop) so Co-Op multiplayer sessions stay deterministic across platforms — see the Mobile Fortress multiplayer research (not included in this repo) for the full technical rationale and the archived Mobile Fortress `shared_core` roadmap (in git history) for the migration plan. Raw assets and the shared spec live under [`game/`](game/) — see `game/README.md` for exactly what's shared today vs. planned. Around all of that, the repository carries a cross-cutting agentic/DevOps/docs framework (`.agent/`, `docs/`, `docs/moon/`, `.github/`, `infra/`) shared with this org's other project templates.
+The native mobile client is a Kotlin Android app under [`android/`](android/), following the official Android Studio / Gradle Kotlin DSL layout and rendering via a `SurfaceView` on a fixed-timestep game loop thread. (The Swift iOS client was removed on 2026-10-10; mobile work is deferred until after the desktop 1.0.) It was planned to converge on a shared C++ simulation core (ECS via EnTT, bridged via JNI) so Co-Op multiplayer sessions stay deterministic across platforms — see the Mobile Fortress multiplayer research (not included in this repo) for the full technical rationale and the archived Mobile Fortress `shared_core` roadmap (in git history) for the migration plan. Raw assets and the shared spec live under [`game/`](game/) — see `game/README.md` for exactly what's shared today vs. planned. Around all of that, the repository carries a cross-cutting agentic/DevOps/docs framework (`.agent/`, `docs/`, `docs/moon/`, `.github/`, `infra/`) shared with this org's other project templates.
 
 See [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) for the full game concept, architecture decisions, and phased delivery plan.
 
-## Why SurfaceView + Canvas (Android) / SpriteKit (iOS)?
+## Why SurfaceView + Canvas (Android)?
 
-This project targets simple, dependency-light 2D game clients (per platform, ahead of the shared C++ core landing) on each platform independently — it is **not** a shared cross-platform engine. Android uses `SurfaceView` + a dedicated fixed-timestep loop thread; iOS uses SpriteKit's own display-link-driven `update(_:)`, with a clamped per-frame delta for the same "don't spiral after a long pause" reason. Jetpack Compose / SwiftUI are used for chrome around each game surface (menus, HUD, settings). For 3D, physics-heavy games, or a genuinely shared cross-platform core, see [`.agent/AGENTS.md`](.agent/AGENTS.md) §1.1, [`docs/adr/0002-rendering-approach.md`](docs/adr/0002-rendering-approach.md), [`docs/adr/0003-ios-rendering-approach.md`](docs/adr/0003-ios-rendering-approach.md), and the archived Mobile Fortress `shared_core` roadmap (in git history).
+The Android client is a simple, dependency-light 2D game client (ahead of the shared C++ core landing) — it is **not** a shared cross-platform engine. It uses `SurfaceView` + a dedicated fixed-timestep loop thread, with Jetpack Compose for chrome around the game surface (menus, HUD, settings). For 3D, physics-heavy games, or a genuinely shared cross-platform core, see [`.agent/AGENTS.md`](.agent/AGENTS.md) §1.1, [`docs/adr/0002-rendering-approach.md`](docs/adr/0002-rendering-approach.md), and the archived Mobile Fortress `shared_core` roadmap (in git history).
 
 ## Repository Layout
 
@@ -50,10 +48,6 @@ This project targets simple, dependency-light 2D game clients (per platform, ahe
 Project-Mobile-Fortress/
 ├── android/                 # Kotlin Android client
 │   └── app/                 # standard com.android.application + kotlin-android module
-├── ios/                      # Swift iOS client
-│   ├── MyGame/               # App/, Core/, Engine/, Scenes/, UI/, Resources/
-│   ├── MyGame.xcodeproj
-│   └── Tests/                 # XCTest suite
 ├── game/                     # Shared raw assets + documented (non-compiled) spec
 │   ├── assets/                # canonical level/wave JSON, shared textures/audio
 │   └── src/                   # level-schema.json, game-state-machine.md
@@ -77,16 +71,15 @@ Project-Mobile-Fortress/
 | Path | Purpose |
 | --- | --- |
 | `android/app/` | `MainActivity`, `GameView` (SurfaceView), `GameLoop` (fixed-timestep thread), `engine/` (GameEngine, GameState, entities), `ui/` (Compose chrome). Gradle root lives at the repo root — see below. |
-| `ios/MyGame/` | `App/` (SwiftUI `@main`), `Core/GameManager.swift` (state machine), `Engine/` (Audio/Input/Physics/Storage), `Scenes/` (`GameScene` + nodes + SwiftUI screens), `UI/` (HUD/Shop/Theme). |
-| `game/` | Canonical shared assets (`assets/levels/`) and a documented, **not compiled**, spec both clients implement independently — see `game/README.md`. |
+| `game/` | Canonical shared assets (`assets/levels/`) and a documented, **not compiled**, spec — see `game/README.md`. |
 | `.agent/` | LLM coding-agent prompts, rules, skills, and workflows (source of truth for `AGENTS.md`) |
-| `.devcontainer/` | VS Code Dev Container with the Android SDK cmdline-tools, JDK 17, emulator deps — **Android only**; iOS requires a native macOS host, see `.devcontainer/README.md` |
-| `.github/` | Issue/PR templates, Dependabot config, GitHub Actions workflows (`ci.yml` runs both an Android job set and a `macos-latest` iOS job; `release.yml` builds the signed Android bundle) |
+| `.devcontainer/` | VS Code Dev Container with the Android SDK cmdline-tools, JDK 17, emulator deps — **Android only**, see `.devcontainer/README.md` |
+| `.github/` | Issue/PR templates, Dependabot config, GitHub Actions workflows (`ci.yml` runs the Android job set; `release.yml` builds the signed Android bundle) |
 | `infra/` | **Optional** lightweight backend scaffolding for leaderboards/cloud save: `docker/`, `k8s/`, `helm/`, `terraform/`, `ansible/` — not needed for an offline game |
-| `docs/` | Architecture notes, ADRs (including the Android and iOS rendering-approach ADRs), design docs, research write-ups, roadmap, and `docs/website/` — the Vue 3 interactive design-hub + docs site deployed to GitHub Pages (MkDocs Material remains available locally for browsing the same Markdown) |
+| `docs/` | Architecture notes, ADRs (including the Android rendering-approach ADR and the superseded iOS one), design docs, research write-ups, roadmap, and `docs/website/` — the Vue 3 interactive design-hub + docs site deployed to GitHub Pages (MkDocs Material remains available locally for browsing the same Markdown) |
 | `git/` | `CONTRIBUTING.md` and `codecov.yaml` |
 | `docs/moon/` | `ROADMAP.md`, `CHANGELOG.md`, `reports/` and `research/` (game-plan reports) |
-| `tools/*/justfile` | `just` recipe modules — each now covers both platforms where relevant (e.g. `tools/build/justfile` has both Gradle and `xcodebuild` recipes) |
+| `tools/*/justfile` | `just` recipe modules (e.g. `tools/build/justfile` has the Gradle recipes) |
 | `gradlew` / `gradle/` / `build.gradle.kts` / `settings.gradle.kts` | The Gradle **workspace root** — `:app` (`android/app/`) is the only module today; a future native module just needs an `include(...)` line here. See [`docs/DEPENDENCY_POLICY.md`](docs/DEPENDENCY_POLICY.md#android-gradlelibsversionstoml). |
 | `package.json` | The npm **workspace root** — declares `docs/website` under `"workspaces"`; a future JS/TS package just needs adding to that array. See [`docs/DEPENDENCY_POLICY.md`](docs/DEPENDENCY_POLICY.md#node--npm-root-package-lockjson-npm-workspaces). |
 | `pyproject.toml` | Pins `mkdocs-material` for local `mkdocs serve` — this repo has no Python application code. |
@@ -115,16 +108,6 @@ just --list
 
 Or open `android/` in Android Studio and let it sync Gradle — it reads the root `settings.gradle.kts`/`build.gradle.kts` the same way the CLI does.
 
-### iOS
-
-**Requires a native macOS host with Xcode 15+** — see [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#ios-ios).
-
-```bash
-open ios/MyGame.xcodeproj
-```
-
-Select the `MyGame` scheme and an iOS Simulator destination, then Run (⌘R). Or from the CLI: `just ios-build` / `just ios-test`.
-
 ### Documentation website
 
 The interactive design hub + full-repo documentation portal at [`docs/website/`](docs/website/) — see [`docs/website/README.md`](docs/website/README.md) for site content and app layout (`src/views`, `src/styles`, `src/frameworks/vue/components`). `docs/website` is an npm workspace declared in the root `package.json`, so every command below targets it with `-w`/`--workspace` instead of `cd`-ing in:
@@ -152,12 +135,11 @@ mkdocs serve --config-file docs/mkdocs.yml            # http://localhost:8000
 
 ## Development
 
-See [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md) for the contribution workflow, [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for local setup on both platforms, and [`.devcontainer/`](.devcontainer/devcontainer.json) for a one-click containerized **Android** dev environment.
+See [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md) for the contribution workflow, [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for local setup, and [`.devcontainer/`](.devcontainer/devcontainer.json) for a one-click containerized **Android** dev environment.
 
 ## Releasing
 
 - **Android → Play Store**: see [`.agent/skills/release-to-play-store.md`](.agent/skills/release-to-play-store.md) and [`.github/workflows/release.yml`](.github/workflows/release.yml) — tagging `vX.Y.Z` builds a signed AAB/APK and (optionally, once fastlane credentials are configured) uploads to the Play Console's internal testing track.
-- **iOS → App Store**: not automated yet — see the archived Mobile Fortress `ios` roadmap (in git history); `just ios-archive` produces an unsigned `.xcarchive` as a starting point.
 
 ## License
 

@@ -9,8 +9,6 @@
 # (see gradle/wrapper/gradle-wrapper.properties) is what actually runs — the
 # Gradle root lives at the repo root (settings.gradle.kts, build.gradle.kts)
 # alongside package.json's npm workspaces, with :app mapped to android/app/.
-# iOS (ios/) is built via `xcodebuild` and requires a macOS host — see
-# .devcontainer/README.md; iOS recipes will fail on the Linux devcontainer.
 
 set shell := ["bash", "-c"]
 
@@ -48,26 +46,18 @@ help: helper::_print_header
     @echo "  just assemble-release       Assemble a signed release App Bundle (.aab)"
     @echo "  just install                Install the debug build on a connected device/emulator"
     @echo ""
-    @echo -e "{{bold}}Build — iOS (ios/, macOS host only){{reset}}"
-    @echo "  just ios-build               Build MyGame for the iOS Simulator"
-    @echo "  just ios-archive             Archive a Release build (unsigned .xcarchive)"
-    @echo ""
     @echo -e "{{bold}}Test{{reset}}"
     @echo "  just unit-test               Run Android unit tests (JVM, fast)"
     @echo "  just test-instrumented       Run Android instrumented tests on a connected device/emulator"
-    @echo "  just ios-test                 Run the iOS XCTest suite on a simulator"
     @echo ""
     @echo -e "{{bold}}Lint / Format{{reset}}"
     @echo "  just lint-check              ktlint + Android Lint (see tools/validation/justfile)"
     @echo "  just format                 Auto-fix ktlint formatting issues"
-    @echo "  just ios-check                Analyze the iOS sources (xcodebuild analyze)"
     @echo ""
     @echo -e "{{bold}}CI / Maintenance{{reset}}"
     @echo "  just check                  Full local Android pre-PR gate: lint -> unit tests -> debug build"
-    @echo "  just check-ios               Full local iOS pre-PR gate: analyze -> test"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
     @echo "  just clean                   Remove all Android (Gradle) build outputs"
-    @echo "  just clean-ios                Remove all iOS (Xcode) build outputs"
     @echo ""
     @echo -e "{{bold}}Docs{{reset}}"
     @echo "  just build-docs              Build the MkDocs documentation site"
@@ -116,14 +106,6 @@ assemble-release: helper::_print_header
 install: helper::_print_header
     just build::install
 
-# Build MyGame for the iOS Simulator (ios/, macOS host only)
-ios-build: helper::_print_header
-    just build::ios-build
-
-# Archive a Release build of MyGame — unsigned .xcarchive (ios/, macOS host only)
-ios-archive: helper::_print_header
-    just build::ios-archive
-
 # Run unit tests (JVM, fast) (android/)
 unit-test: helper::_print_header
     just test::unit
@@ -131,10 +113,6 @@ unit-test: helper::_print_header
 # Run instrumented tests on a connected device/emulator (android/)
 test-instrumented: helper::_print_header
     just test::instrumented
-
-# Run the iOS XCTest suite on a simulator (ios/, macOS host only)
-ios-test: helper::_print_header
-    just test::ios
 
 # Run ktlint + Android Lint (android/)
 lint-check: helper::_print_header
@@ -144,17 +122,9 @@ lint-check: helper::_print_header
 format: helper::_print_header
     just validation::fix
 
-# Analyze the iOS sources via xcodebuild analyze (ios/, macOS host only)
-ios-check: helper::_print_header
-    just validation::ios-check
-
 # Full local Android pre-PR gate: lint, unit tests, debug build
 check: helper::_print_header
     just ci::pr-gate
-
-# Full local iOS pre-PR gate: analyze, test (ios/, macOS host only)
-check-ios: helper::_print_header
-    just ci::pr-gate-ios
 
 # Run pre-commit hooks against all files
 pre-commit: helper::_print_header
@@ -163,10 +133,6 @@ pre-commit: helper::_print_header
 # Clean all Android (Gradle) build outputs
 clean: helper::_print_header
     just reducer::clean
-
-# Clean all iOS (Xcode) build outputs (ios/, macOS host only)
-clean-ios: helper::_print_header
-    just reducer::clean-ios
 
 # Build the MkDocs documentation site
 build-docs: helper::_print_header

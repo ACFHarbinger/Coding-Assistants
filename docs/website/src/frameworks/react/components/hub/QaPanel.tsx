@@ -15,7 +15,7 @@ export default function QaPanel() {
       ]
     : [
         "[SYSTEM] Profiling diagnostics...",
-        "[FFI] JNI/Swift-C++-interop byte transfer checks completed.",
+        "[FFI] JNI byte transfer checks completed.",
         `[SYSTEM] Delta packets: OK. Jitter: ${jitter}ms.`,
       ];
 

@@ -1,5 +1,5 @@
 # tools/test/justfile
-# Unit + instrumented test recipes for both android/ and ios/.
+# Unit + instrumented test recipes for android/.
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'
@@ -18,12 +18,3 @@ unit:
 instrumented:
     @echo -e "{{cyan}}Running instrumented tests on connected device/emulator (android/)...{{reset}}"
     ./gradlewconnectedDebugAndroidTest
-
-# --- iOS ---
-# Requires a macOS host with a booted/available simulator — see .devcontainer/README.md.
-
-# Run the MyGame XCTest suite on a simulator
-ios:
-    @echo -e "{{cyan}}Running XCTest suite (ios/)...{{reset}}"
-    xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame \
-        -destination 'platform=iOS Simulator,name=iPhone 15' test

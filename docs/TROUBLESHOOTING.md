@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-*Last updated: 2026-08-06. Covers Android/Gradle build failures, the Dev Container, iOS/Xcode build failures (macOS host required), CI, and the `docs/website` documentation site. See [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) for first-time setup and [`.agent/rules/`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/tree/main/.agent/rules) for the coding conventions these failures usually trace back to.*
+*Last updated: 2026-08-06. Covers Android/Gradle build failures, the Dev Container, CI, and the `docs/website` documentation site. See [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) for first-time setup and [`.agent/rules/`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/tree/main/.agent/rules) for the coding conventions these failures usually trace back to.*
 
 ---
 
@@ -8,7 +8,6 @@
 
 - [Android / Gradle](#android-gradle)
 - [Dev Container](#dev-container)
-- [iOS / Xcode](#ios-xcode)
 - [GitHub Actions CI](#github-actions-ci)
 - [Documentation Site (`docs/website`)](#documentation-site-docswebsitevue)
 - [Game Loop / Frame-Drop Symptoms](#game-loop-frame-drop-symptoms)
@@ -65,42 +64,7 @@ This is the documented `GameLoop` lifecycle hazard, not a build problem — see 
 
 The Dev Container (`.devcontainer/devcontainer.json`) provisions the Android SDK cmdline-tools, JDK 17, and one emulator system image on first build — this can take several minutes and requires network access on first create. If a rebuild seems to have skipped provisioning, check the container build log for the `postCreateCommand` step, and see `.devcontainer/README.md` for the exact packages installed.
 
-### iOS work is impossible inside the container
-
-This is expected, not a bug — the Dev Container is Linux-only (Android toolchain only). iOS/Xcode builds require a native macOS host or a `macos-latest` CI runner; see [`.agent/AGENTS.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/AGENTS.md) §7 "Known Constraints".
-
----
-
-## iOS / Xcode
-
-### `xcodebuild` commands fail immediately with "no such SDK" or similar
-
-`just ios-build` / `just ios-test` / `just ios-check` / `just ios-archive` all shell out to `xcodebuild`, which only exists on macOS with Xcode installed — these recipes cannot run in the Linux Dev Container or on GitHub's Linux runners. Run them on a macOS host, or rely on the `macos-latest` `ios` job in `ci.yml`.
-
-### `xcodebuild test` can't find the `MyGame` scheme
-
-The shared scheme lives at `ios/MyGame.xcodeproj/xcshareddata/xcschemes/MyGame.xcscheme` and must be checked in (Xcode schemes are user-local by default unless explicitly shared) — confirm it wasn't accidentally reverted to user-local in a merge.
-
-### Simulator tests are flaky / time out
-
-Prefer a pinned simulator runtime over "generic/platform=iOS Simulator" when debugging locally so you're not fighting a moving target:
-
-```bash
-xcodebuild test -project ios/MyGame.xcodeproj -scheme MyGame \
-  -destination 'platform=iOS Simulator,name=iPhone 15,OS=17.5'
-```
-
-### App doesn't pause/save state on backgrounding
-
-See [`.agent/workflows/ios_lifecycle.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/workflows/ios_lifecycle.md) — `GameScene`/`AppDelegate` must pause gameplay and persist state on backgrounding; the OS can kill the app at any time without a `applicationWillTerminate` guarantee.
-
----
-
 ## GitHub Actions CI
-
-### `ci.yml`'s Android job set is green but the iOS job is skipped
-
-The iOS job only runs on `macos-latest` runners and is gated the same way locally-run `xcodebuild` commands are — check the job's `if:` condition and runner label if it's unexpectedly skipped on a PR from a fork (fork PRs may have reduced runner access depending on repository settings).
 
 ### `docs.yml` fails on the "Vue website" build step
 
@@ -148,8 +112,8 @@ These aren't build failures but are common enough to document here rather than r
 
 | Symptom | Usual cause |
 | --- | --- |
-| Periodic stutter that gets worse over a play session | Per-frame allocation in the update/render hot path — triggers GC (Android) / ARC churn (iOS) pauses. Profile allocations first, not raw compute. |
-| One huge stutter after backgrounding/resuming or a debugger pause | Missing catch-up cap (Android accumulator) or missing delta clamp (iOS `update(_:)`) — the loop tries to simulate minutes of missed time in one step. |
+| Periodic stutter that gets worse over a play session | Per-frame allocation in the update/render hot path — triggers GC pauses. Profile allocations first, not raw compute. |
+| One huge stutter after backgrounding/resuming or a debugger pause | Missing catch-up cap (Android accumulator) — the loop tries to simulate minutes of missed time in one step. |
 | Crash immediately after rotating the device (Android only) | `GameLoop` thread not stopped/restarted correctly across `surfaceDestroyed`/`surfaceCreated`. |
 
 ---
@@ -158,4 +122,4 @@ These aren't build failures but are common enough to document here rather than r
 
 1. Check [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and the relevant [`docs/adr/`](adr/0001-record-architecture-decisions.md) record — the issue may be a known, deliberate tradeoff.
 2. Search [`docs/moon/CHANGELOG.md`](moon/CHANGELOG.md) for whether the affected area has shipped yet — several systems described in [`docs/moon/ROADMAP.md`](moon/ROADMAP.md) are still pre-implementation (see [`.agent/AGENTS.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/AGENTS.md) §7 "Known Constraints").
-3. Open a GitHub issue with the exact command, full error output, and platform (OS, Android API level / iOS+Xcode version, or "Dev Container").
+3. Open a GitHub issue with the exact command, full error output, and platform (OS, Android API level, or "Dev Container").

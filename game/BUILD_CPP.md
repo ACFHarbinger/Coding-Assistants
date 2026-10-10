@@ -28,7 +28,7 @@ cmake --build game/build --target sim_world_tests -j$(nproc)
 ctest --test-dir game/build --output-on-failure
 ```
 
-`mobile_fortress_core.gdextension` points Godot at `res://bin/libmobile_fortress_core.linux.x86_64.so` (and platform-specific names for Android/iOS when cross-built). Use **`;` comments only** in `.gdextension` files (`#` breaks library resolution in Godot’s ConfigFile parser).
+`mobile_fortress_core.gdextension` points Godot at `res://bin/libmobile_fortress_core.linux.x86_64.so` (and platform-specific names for Android when cross-built). Use **`;` comments only** in `.gdextension` files (`#` breaks library resolution in Godot’s ConfigFile parser).
 
 Mobile packaging: see [`EXPORT_MOBILE.md`](EXPORT_MOBILE.md) and `scripts/export_mobile_smoke.sh`.
 

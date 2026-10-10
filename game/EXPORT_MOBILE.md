@@ -1,6 +1,6 @@
 # Mobile export smoke (VS9 / S8)
 
-Targets: **Android 13+** (API 33), **iOS 17+**.  
+Targets: **Android 13+** (API 33). iOS is out of scope for now (no Mac; preset removed 2026-10-10).  
 Godot project: this `game/` folder.
 
 ## Architecture
@@ -9,7 +9,6 @@ Godot project: this `game/` folder.
 | --- | --- | --- |
 | Desktop Linux | Modular + classic | `libmobile_fortress_core.linux.x86_64.so` |
 | Android | Godot export APK | Optional GDExtension arm64 (NDK); else classic **GDScript fallback** |
-| iOS | Godot export (macOS host) | Optional dylib; else classic fallback |
 
 Slice-0 offline play does **not** require the native lib on mobile if the player uses the classic `main.gd` path. Modular battle prefers C++ when present.
 
@@ -43,11 +42,6 @@ ignored by Git.
 - Godot debug keystore (auto-created on first export, or `~/.local/share/godot/keystores/debug.keystore`)
 - Optional NDK for arm64 GDExtension
 
-### iOS (macOS only)
-- Xcode + iOS 17 SDK
-- Apple Developer team / provisioning for device installs
-- Collaborator owns CI when available (see the archived Mobile Fortress `ios` roadmap (in git history))
-
 ## Export presets
 
 Committed: `export_presets.cfg`
@@ -55,7 +49,6 @@ Committed: `export_presets.cfg`
 | Preset | Output | Notes |
 | --- | --- | --- |
 | **Android Debug** | `exports/android/MobileFortress-debug.apk` | Gradle build; minSdk **33**, targetSdk **35**, arm64 + x86_64 |
-| **iOS** | `exports/ios/MobileFortress.ipa` | min iOS **17.0**; needs macOS |
 
 Package: `com.acfharbinger.mobilefortress`.
 
@@ -102,9 +95,8 @@ export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/<version>
 # Output: bin/libmobile_fortress_core.android.arm64.so
 ```
 
-Documented as follow-up under shared_core S8 / ios IOS3; Slice-0 export smoke validates **packaging**, not NDK matrix.
+Documented as follow-up under shared_core S8; Slice-0 export smoke validates **packaging**, not NDK matrix.
 
 ## CI notes
 
 - Linux CI: run `export_mobile_smoke.sh` config check; optional Android export if templates cached.
-- iOS: `macos-latest` runner + secrets for signing when collaborator joins.

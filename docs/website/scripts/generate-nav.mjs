@@ -44,7 +44,6 @@ const EXTRA_SECTIONS = [
       { title: "Contributing", source: "git/CONTRIBUTING.md" },
       { title: "Shared Core", source: "game/README.md" },
       { title: "Game State Machine", source: "game/src/game-state-machine.md" },
-      { title: "iOS Font Assets", source: "ios/MyGame/Resources/Fonts/README.md" },
       { title: "Development Container", source: ".devcontainer/README.md" },
     ],
   },

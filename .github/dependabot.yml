@@ -1,10 +1,6 @@
 version: 2
 updates:
   # Kotlin/Gradle dependencies (android/ root + app module)
-  # No "swift" (Swift Package Manager) entry: ios/MyGame.xcodeproj has zero
-  # external SPM dependencies today, so Dependabot's swift ecosystem (which
-  # requires a Package.swift/Package.resolved to scan) has nothing to do.
-  # Add one under directory "/ios" once the iOS app takes on an SPM package.
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:

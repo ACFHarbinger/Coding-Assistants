@@ -32,15 +32,6 @@ android/.idea/*
 .gradle/
 gradle/wrapper/gradle-wrapper.jar.sha256
 
-# --- iOS (ios/) ---
-ios/build/
-ios/DerivedData/
-ios/*.xcarchive
-ios/MyGame.xcodeproj/xcuserdata/
-ios/MyGame.xcodeproj/project.xcworkspace/xcuserdata/
-ios/MyGame.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
-*.xcuserstate
-*.xcuserdatad/
 
 # Generated docs site
 /site

@@ -121,7 +121,7 @@ export default function TechPanel() {
             The simulation engine is isolated within a headless <strong>C++20</strong> core ({" "}
             <code>SimulationCore</code>), exposed to{" "}
             <strong>Godot 4</strong> via <strong>GDExtension</strong> (godot-cpp + native C++ modules).
-            Android and iOS are reached via Godot's mobile export templates.
+            Android is reached via Godot's mobile export templates.
           </p>
           <ul>
             <li>

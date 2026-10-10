@@ -14,7 +14,7 @@ variables:
   GIT_DEPTH: "1"
 
 # ==========================================
-# STAGE: TEST (Android lint/unit + iOS XCTest)
+# STAGE: TEST (Android lint/unit)
 # ==========================================
 android-lint-and-unit-test:
   stage: test
@@ -75,18 +75,6 @@ android-instrumented-tests:
     - $ANDROID_HOME/platform-tools/adb wait-for-device
     - ./gradlew connectedDebugAndroidTest
   allow_failure: true # best-effort: depends entirely on the runner's emulator image being present
-
-# iOS tests need a macOS runner (Xcode) -- GitLab.com's shared macOS
-# runners are a paid tier; self-hosted needs a macOS runner tagged
-# `macos`/`saas-macos-medium-m1` or similar. Adjust `tags:` to match your
-# actual runner.
-ios-test:
-  stage: test
-  tags:
-    - macos
-  script:
-    - xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -destination 'platform=iOS Simulator,name=iPhone 15' test
-  allow_failure: true # best-effort: depends on a macOS runner being registered
 
 # ==========================================
 # STAGE: DOCS
@@ -171,6 +159,3 @@ create-release:
       (Not linked directly as release assets: that needs the specific job ID,
       which isn't available as a simple predefined variable for a job other
       than the one running this script.)
-
-# iOS release (App Store Connect signing/export) is not automated here --
-# see the archived Mobile Fortress `ios` roadmap (in git history).

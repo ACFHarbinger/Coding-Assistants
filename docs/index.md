@@ -4,15 +4,15 @@ Welcome to the documentation portal for **Mobile Fortress** — a cooperative to
 
 See [`moon/ROADMAP.md`](moon/ROADMAP.md) for the full game concept and phased delivery plan.
 
-This is a two-client repository: a Kotlin Android app (`android/`) and a Swift iOS app (`ios/`), sharing raw assets and a documented spec under `game/` (migrating to a compiled C++ shared core — see the archived Mobile Fortress `shared_core` roadmap (in git history)).
+This repository holds a Kotlin Android app (`android/`; the iOS app was removed on 2026-10-10), sharing raw assets and a documented spec under `game/` (migrating to a compiled C++ shared core — see the archived Mobile Fortress `shared_core` roadmap (in git history)).
 
 ## Where to start
 
 - [Architecture](ARCHITECTURE.md) — system design, module boundaries (both clients), and the rendering-approach decisions
-- [Development](DEVELOPMENT.md) — local setup for Android Studio + emulator, and Xcode + Simulator (macOS host required for iOS)
-- [Testing](TESTING.md) — how to run and write Android unit/instrumented tests and iOS XCTest suites
+- [Development](DEVELOPMENT.md) — local setup for Android Studio + emulator
+- [Testing](TESTING.md) — how to run and write Android unit/instrumented tests
 - [Glossary](GLOSSARY.md) — project-specific terms, both platforms
-- [Troubleshooting](TROUBLESHOOTING.md) — common Android/iOS/CI/docs-site build failures and fixes
+- [Troubleshooting](TROUBLESHOOTING.md) — common Android/CI/docs-site build failures and fixes
 - [Dependency Policy](DEPENDENCY_POLICY.md) — version requirements, pinning, and upgrade cadence per stack
 - [Documentation Standards](DOCUMENTATION_STANDARDS.md) — KDoc/DocC/Markdown conventions and where a fact belongs
 - [Benchmarks](BENCHMARKS.md) — target performance budgets and the planned benchmark suite

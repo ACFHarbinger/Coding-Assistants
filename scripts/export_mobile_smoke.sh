@@ -72,16 +72,6 @@ if grep -q 'gradle_build/min_sdk="33"' "$CORE_DIR/export_presets.cfg" || grep -q
 else
   fail "Android minSdk 33 not set"
 fi
-if grep -q 'name="iOS"' "$CORE_DIR/export_presets.cfg"; then
-  pass "iOS preset present"
-else
-  fail "iOS preset missing"
-fi
-if grep -q 'min_ios_version="17.0"' "$CORE_DIR/export_presets.cfg"; then
-  pass "iOS min 17.0"
-else
-  fail "iOS min 17.0 not set"
-fi
 
 echo
 echo "-- GDExtension mobile library paths --"
@@ -141,12 +131,6 @@ else
   if [[ "$REQUIRE_TEMPLATES" -eq 1 ]]; then
     fail "--require-templates set but templates not installed"
   fi
-fi
-
-if [[ "$(uname -s)" != "Darwin" ]]; then
-  warn "iOS export requires macOS/Xcode — config-only check on this host"
-else
-  pass "macOS host — iOS export possible if Xcode configured"
 fi
 
 echo

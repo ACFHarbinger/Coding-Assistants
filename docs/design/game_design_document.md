@@ -91,13 +91,13 @@ To support hundreds of enemy combatants — on land and at sea — simultaneousl
 
 ## 4. Multiplayer Netcode & Cloud Orchestration
 
-Mobile Fortress features a **Server-Authoritative State Synchronization** model running on a headless C++ simulation core, ensuring parity between Android and iOS clients.
+Mobile Fortress features a **Server-Authoritative State Synchronization** model running on a headless C++ simulation core, ensuring parity between clients.
 
 ```mermaid
 sequenceDiagram
     participant ClientA as Android Client (Compose/SurfaceView)
     participant Server as GameLift Dedicated Server (C++ Core)
-    participant ClientB as iOS Client (SwiftUI/SpriteKit)
+    participant ClientB as Second Client (another player)
     
     ClientA->>Server: Send Input Payload (Place Archer at x:5, y:2) via UDP
     Note over Server: Tick Simulation (100ms cycle)
@@ -294,17 +294,14 @@ In the 4X Strategic Loop, players coordinate raw material convoys (e.g., iron, t
     *   Loop: [GameLoop.kt](file:///home/pkhunter/Repositories/Repos/Project-Mobile-Fortress/android/app/src/main/java/com/acfharbinger/mobilefortress/GameLoop.kt) running a fixed-timestep game thread.
     *   Engine: [GameEngine.kt](file:///home/pkhunter/Repositories/Repos/Project-Mobile-Fortress/android/app/src/main/java/com/acfharbinger/mobilefortress/engine/GameEngine.kt) rendering a single bouncing `Ball` entity.
     *   State: Bare [GameState.kt](file:///home/pkhunter/Repositories/Repos/Project-Mobile-Fortress/android/app/src/main/java/com/acfharbinger/mobilefortress/engine/GameState.kt) recording coordinate positions.
-*   **iOS (`ios/`)**:
-    *   Entry: `MyGameApp.swift` hosting SpriteKit's `SKScene` within a SwiftUI view.
-    *   Engine: `GameScene.swift` rendering a basic moving sprite and shooting projectiles.
 *   **Core (`game/`)**:
     *   Contains static asset specifications and basic game state descriptions in [game-state-machine.md](file:///home/pkhunter/Repositories/Repos/Project-Mobile-Fortress/game/src/game-state-machine.md).
     *   No shared compiled library; each app implements logic independently.
 
 ### 9.2 Architectural Gaps
-1.  **Simulation Divergence**: The physics and logical calculations are completely decoupled. Android runs a custom Canvas looping calculation; iOS runs SpriteKit's physics engine.
+1.  **Simulation Divergence**: The physics and logical calculations are completely decoupled. Android runs a custom Canvas looping calculation; the Godot `game/` prototype runs its own GDScript/C++ path.
 2.  **No Netcode Implementation**: Real-time communication structures, UDP bindings, and delta-compression frameworks do not exist.
-3.  **No Shared Simulation Engine**: The planned C++ core needs initialization and integration via JNI (Android) / Swift C++ interop (iOS) bindings.
+3.  **No Shared Simulation Engine**: The planned C++ core needs initialization and integration via JNI (Android) bindings.
 4.  **No Procedural Assets or ML Models**: The WFC and Reinforcement Learning architectures are completely unrepresented in the code.
 
 ### 9.3 Integration Roadmap
@@ -320,8 +317,8 @@ In the 4X Strategic Loop, players coordinate raw material convoys (e.g., iron, t
 +-----------------------------------------------------------------------------------+
 | Phase 2: C++ Core Simulation Engine                                               |
 | - Create C++20 library containing headless ECS simulation and pathfinding (Flow Field)|
-| - Build JNI/Swift-C++-interop bindings. Expose simulation states as FlatBuffers.   |
-| - Replace native Canvas/SpriteKit update loops with calls to the C++ simulation.   |
+| - Build JNI bindings. Expose simulation states as FlatBuffers.                     |
+| - Replace the native Canvas update loop with calls to the C++ simulation.          |
 +-----------------------------------------------------------------------------------+
                                          |
                                          v
@@ -343,5 +340,5 @@ In the 4X Strategic Loop, players coordinate raw material convoys (e.g., iron, t
 
 ---
 *Document Version: 3.1*  
-*Target Platforms: Android API 24+, iOS 16+*  
+*Target Platforms: Android API 24+ (iOS removed 2026-10-10)*  
 *Authoritative Reference: .agent/AGENTS.md*

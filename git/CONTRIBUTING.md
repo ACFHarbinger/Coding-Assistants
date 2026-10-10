@@ -2,8 +2,6 @@
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Android](https://img.shields.io/badge/Android-API_24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![Swift](https://img.shields.io/badge/Swift-5.0-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![iOS](https://img.shields.io/badge/iOS-16%2B-000000?logo=apple&logoColor=white)](https://developer.apple.com/ios/)
 [![CI](https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml/badge.svg)](https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml)
 
 > **Version**: 2.0
@@ -30,7 +28,6 @@ Thank you for your interest in contributing to Mobile Fortress! This document co
 ### 1.1 Prerequisites
 
 - **Android**: Android Studio (or JDK 17 + Android SDK cmdline-tools), Android SDK Platform 35 + Build-Tools 35.0.0.
-- **iOS**: a native macOS host with Xcode 15+ — there is no Linux/devcontainer path for iOS, see [`.devcontainer/README.md`](../.devcontainer/README.md).
 - [`just`](https://github.com/casey/just) as the command runner.
 - `pre-commit` (`pip install pre-commit && pre-commit install`).
 
@@ -44,11 +41,11 @@ just --list
 
 ## 2. Development Setup
 
-Two product modules: `android/app/`, a standard Android Studio Gradle module, and `ios/MyGame/`, a standard Xcode project. Raw shared assets and a documented spec live under `game/` — see [`game/README.md`](../game/README.md). See [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md) for full setup on both platforms and [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) for a one-click containerized **Android** setup.
+One native product module: `android/app/`, a standard Android Studio Gradle module (the iOS client was removed on 2026-10-10). Raw shared assets and a documented spec live under `game/` — see [`game/README.md`](../game/README.md). See [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md) for full setup and [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) for a one-click containerized **Android** setup.
 
 ## 3. Code Style Guidelines
 
-Follow [`.agent/rules/kotlin.md`](../.agent/rules/kotlin.md) / [`.agent/rules/swift.md`](../.agent/rules/swift.md) and the rest of `.agent/rules/`. Formatting/linting is automated via `.pre-commit-config.yaml` — run `pre-commit run --all-files` before pushing.
+Follow [`.agent/rules/kotlin.md`](../.agent/rules/kotlin.md) and the rest of `.agent/rules/`. Formatting/linting is automated via `.pre-commit-config.yaml` — run `pre-commit run --all-files` before pushing.
 
 ## 4. Git Workflow
 
@@ -59,13 +56,13 @@ Follow [`.agent/rules/kotlin.md`](../.agent/rules/kotlin.md) / [`.agent/rules/sw
 ## 5. Pull Request Process
 
 1. Fill out the [PR template](../.github/PULL_REQUEST_TEMPLATE.md) in full, including the platform(s) affected.
-2. Ensure CI is green: Android changes need `just lint-check && just unit-test`; iOS changes need `just ios-check && just ios-test` (macOS host).
+2. Ensure CI is green: Android changes need `just lint-check && just unit-test`.
 3. Request review; address feedback with new commits (don't force-push during review).
 4. Squash-merge once approved.
 
 ## 6. Testing Requirements
 
-Every new Android `engine/` class needs a unit test; every new Android lifecycle/UI-touching change needs an instrumented test. Every new iOS `Engine/`/`Core/` type needs an `ios/Tests/` case. Changes to shared behavior (state machine, level schema) need `game/src/` updated alongside both platforms' implementations. See [`.agent/rules/testing_qa.md`](../.agent/rules/testing_qa.md).
+Every new Android `engine/` class needs a unit test; every new Android lifecycle/UI-touching change needs an instrumented test. Changes to shared behavior (state machine, level schema) need `game/src/` updated alongside the implementation. See [`.agent/rules/testing_qa.md`](../.agent/rules/testing_qa.md).
 
 ## 7. Issue Reporting
 

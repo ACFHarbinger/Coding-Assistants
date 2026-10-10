@@ -15,7 +15,7 @@ const sprints: Record<number, Sprint> = {
       "Godot 4.7 project as primary game client (VS0 ✅).",
       "Dual land/sea GridFront core loop with C++ SimulationCore via GDExtension (VS1–VS5 ✅).",
       "Ukiyo-e-readable art palette + isometric tile atlas; offline save/load via FlatBuffers (VS7–VS8 ✅).",
-      "Android debug APK export smoke; iOS export needs macOS host (VS9 ✅).",
+      "Android debug APK export smoke (VS9 ✅).",
     ],
     deps: "Godot 4.7 + CMake + godot-cpp installed locally.",
   },

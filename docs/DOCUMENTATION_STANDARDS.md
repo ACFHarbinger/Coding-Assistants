@@ -8,7 +8,6 @@
 
 - [General Principles](#general-principles)
 - [Kotlin (KDoc)](#kotlin-kdoc)
-- [Swift (DocC)](#swift-docc)
 - [TypeScript / Vue (`docs/website`)](#typescript-vue-docswebsitevue)
 - [Markdown Files](#markdown-files)
 - [Where a Fact Belongs](#where-a-fact-belongs)
@@ -53,33 +52,7 @@ fun recomputeFlowField(grid: CostGrid): VectorField { ... }
 
 ### Enforcement
 
-`ktlintCheck` catches formatting; missing KDoc on new public APIs is a review-time check, not (yet) an automated gate — see [`.agent/rules/code_review.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/code_review.md) severity tiers (MEDIUM: "Missing KDoc/doc-comments on public `engine/`/`Engine/`-equivalent classes").
-
----
-
-## Swift (DocC)
-
-Every new public type/function under `ios/MyGame/Engine/`, `ios/MyGame/Core/`, and `ios/MyGame/Scenes/` needs a `///` doc comment (DocC-compatible).
-
-### Format
-
-```swift
-/// Clamps the per-frame delta before advancing gameplay state.
-///
-/// SpriteKit already drives `update(_:)` off the display link, so there is
-/// no hand-rolled accumulator to write — but an unclamped delta after a
-/// backgrounding gap or a debugger pause would simulate minutes of missed
-/// time in one call. Mirrors Android's catch-up cap; see
-/// `game_loop_performance.md`.
-///
-/// - Parameter rawDelta: unclamped seconds since the previous frame.
-/// - Returns: `rawDelta` clamped to `GameConstants.maxFrameDelta`.
-func clampedDelta(_ rawDelta: TimeInterval) -> TimeInterval { ... }
-```
-
-- `///` triple-slash comments, not `/** ... */` block comments — matches Xcode's Quick Help and DocC rendering.
-- `- Parameter`/`- Returns` markers only when non-obvious.
-- No force-unwraps (`!`) in example code within doc comments — they're read as implicitly endorsed style (see [`.agent/rules/swift.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/swift.md)).
+`ktlintCheck` catches formatting; missing KDoc on new public APIs is a review-time check, not (yet) an automated gate — see [`.agent/rules/code_review.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/code_review.md) severity tiers (MEDIUM: "Missing KDoc/doc-comments on public `engine/` classes").
 
 ---
 
@@ -118,6 +91,6 @@ func clampedDelta(_ rawDelta: TimeInterval) -> TimeInterval { ... }
 
 ## Enforcement
 
-- `ktlintCheck` / `lint` (Android) and Xcode's build warnings (iOS) catch formatting issues but not doc-comment *presence* — that's a code-review-time check per [`.agent/rules/code_review.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/code_review.md).
+- `ktlintCheck` / `lint` (Android) catch formatting issues but not doc-comment *presence* — that's a code-review-time check per [`.agent/rules/code_review.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/code_review.md).
 - `docs/website`'s `npm run build` runs `vue-tsc` type-checking, which indirectly catches TSDoc `@param`/`@returns` tags that no longer match a changed signature.
 - `scripts/generate-nav.mjs` fails the `docs-website` CI job outright on a duplicate route or a `mkdocs.yml` nav entry pointing at a missing file — a structural check, not a prose-quality one.

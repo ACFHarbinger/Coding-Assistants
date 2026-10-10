@@ -4,7 +4,7 @@ Date: 2026-08-03
 
 ## Status
 
-Accepted
+Superseded (2026-10-10). The iOS client (`ios/`) was removed from this repository; mobile work is deferred until after the desktop 1.0 and will go through Godot's export templates rather than a native Swift client. Kept for the record.
 
 ## Context
 
