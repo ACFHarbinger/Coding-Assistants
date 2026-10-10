@@ -1,6 +1,6 @@
 # Project Rogue Play: month-one roadmap
 
-Version 1.0, 10 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+Version 1.1, 10 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
 programmer, ≤10 h/week). That is about 20–25 h/week combined, so every week below is sized
 for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
 
@@ -14,40 +14,50 @@ haven't decided yet.
 | Topic | Decision |
 | --- | --- |
 | Game | Anime roguelike deckbuilder. Desktop (Steam) first. Mobile is ignored until after 1.0 |
-| Engine | Godot **4.7.2** (current stable **[V]**). GDScript client plus a C++ rules core via GDExtension, the same pattern as `game/` |
+| Engine | Godot **4.7.2** (current stable **[V]**). GDScript client plus a C++ rules core via GDExtension, built in the existing `game/` directory |
 | Scope | Demo: 1 character. First paid release: 2 characters. 1.0: 3 characters |
 | Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
 | Adult content | Desktop: a gameplay mechanic in an **M-rated** base game. Explicit layer as a **Steam Adults-Only DLC** (preferred). Later mobile build: cosmetic only, suggestive |
-| AI art | Concept references only, for now. Models: Illustrious, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
+| AI art | Concept references only, for now. Models: Illustrious XL, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
 | Art practice | About 1 h/day: Drawabox, then Proko, then anime style. Paper first, then Krita with your pen tablet. Little or no outside help |
 | Budget | €100–500/month. Paid software is fine within that. No legal or tax planning in this roadmap |
 | Release | Demo first. Early Access only if the demo does well |
 | ML | A research track: build the features, then A/B test and playtest them |
 
-## 2. Decisions I made for you (change any of them)
+## 2. Decisions I made for you
 
-- **D1. Second hook for month one: (c) the stance-weaving duelist.** Hook (f) needs a state on
-  the character that changes what cards do, and stance-weaving is exactly that: every card has two
-  faces and the stance picks one. It can carry the Allure/Composure tension in a form that is
-  complete without explicit content (which the AO DLC needs, §3). It works with **one character**,
-  as the demo does; party, relay and lanes (e) need two or more. Art cost is low (one character,
-  two states), and a binary state is easy to simulate and search. Forecast (a), the puzzles and
-  ledger (b) and probability manipulation (d) sit beside (f) rather than inside it, so they are
-  queued for later (§5).
-- **D2. Code layout.** Leave `game/` (Mobile Fortress) untouched as a reference. Create
-  `rogue/`, a new Godot 4.7.2 project, by copying `game/`'s skeleton: `CMakeLists.txt`, the
-  `.gdextension`, GDScript smoke tests, ctest targets and the GDScript-fallback idea. New C++
-  code goes in `rogue/src/cpp/rules_core/`. Throwaway prototypes go in `rogue/prototypes/pNN_*`
-  and are deleted (they stay in git history) once their gate is decided.
-- **D3. Deck size in month one: 20 cards per prototype**: 12 shared primitives (strike, block,
-  draw, energy, one status) plus 8 hook cards, a 10-card starting deck, 3 enemies and 1 elite.
-  That is about half of a 35–45-card demo character: enough for two small archetypes and real
-  reward choices over a 5–6-fight run, small enough for paper play and the solver to cover, and
-  P2 can data-drive it in a week. 12 cards (Deck) can't show whether a meter creates real
-  choices; 30 (Field) costs a week we don't have.
-- **D4. Base-rating target.** M-rated base: suggestive art, flirtation and romance-coded text, no
-  explicit sexual content in any base-game file. Explicit material lives only in the DLC depot (§3).
-- **D5. Communities in month one: a devlog plus a mailing list, both SFW.** Discord comes later (§8).
+Status on 10 October 2026: you accepted D1 and D3–D5 and the AO-DLC approach in §3. D2 was
+replaced at your request (all work stays in `game/`).
+
+- **D1. Second hook for month one: (c) the stance-weaving duelist.** *(Accepted.)* Hook (f) needs a
+  state on the character that changes what cards do, and stance-weaving is exactly that: every card
+  has two faces and the stance picks one. It can carry the Allure/Composure tension in a form that
+  is complete without explicit content (which the AO DLC needs, §3). It works with **one
+  character**, as the demo does; party, relay and lanes (e) need two or more. Art cost is low (one
+  character, two states), and a binary state is easy to simulate and search. Forecast (a), the
+  puzzles and ledger (b) and probability manipulation (d) sit beside (f) rather than inside it, so
+  they are queued for later (§5).
+- **D2. Code layout: everything in `game/`.** *(Replaced 2026-10-10 at your request.)* There is no
+  separate project. All work happens in the existing `game/` directory, which keeps its name, so
+  the CI path filters (`game/**`) and the CMake commands stay pointed at it. Its current
+  tower-defense contents may be deleted and rebuilt from scratch (they stay in git history),
+  reusing the skeleton where it helps: `CMakeLists.txt`, the `.gdextension`, the GDScript smoke
+  tests, the ctest targets and the GDScript-fallback idea. New C++ code goes in
+  `game/src/cpp/rules_core/` and the harness in `game/src/cpp/rp_sim/`. Throwaway prototypes go in
+  `game/prototypes/pNN_*` and are deleted once their gate is decided. Godot is pinned to 4.7.2 for
+  `game/` (CI and local installs move up from 4.7.1 in week 1). The keep/wipe call is a week-1
+  task.
+- **D3. Deck size in month one: 20 cards per prototype** *(accepted)*: 12 shared primitives
+  (strike, block, draw, energy, one status) plus 8 hook cards, a 10-card starting deck, 3 enemies
+  and 1 elite. That is about half of a 35–45-card demo character: enough for two small archetypes
+  and real reward choices over a 5–6-fight run, small enough for paper play and the solver to
+  cover, and P2 can data-drive it in a week. 12 cards (Deck) can't show whether a meter creates
+  real choices; 30 (Field) costs a week we don't have.
+- **D4. Base-rating target.** *(Accepted.)* M-rated base: suggestive art, flirtation and
+  romance-coded text, no explicit sexual content in any base-game file. Explicit material lives
+  only in the DLC depot (§3).
+- **D5. Communities in month one: a devlog plus a mailing list, both SFW.** *(Accepted.)* Discord
+  comes later (§8).
 
 ## 3. The tension: adult content as a mechanic vs. a separable AO DLC
 
@@ -66,7 +76,8 @@ Adults-Only DLC on an M-rated base game". These pull against each other:
 4. **Balance.** If the DLC changes the numbers, the simulation, the balance and every experiment
    have to run twice.
 
-**Recommended approach: "one rules core, two presentation tiers".** This keeps both routes open.
+**Recommended approach: "one rules core, two presentation tiers"** *(accepted 2026-10-10)*. This
+keeps both routes open.
 
 - The mechanic lives entirely in the C++ rules core, in neutral terms: an **Allure** meter (0–10),
   a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read
@@ -96,15 +107,18 @@ Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of 
 
 | Owner | Deliverable |
 | --- | --- |
-| U | `rogue/docs/rules-v0.md`: turn structure, effect grammar (target, amount, condition, trigger), Allure meter and stance definitions |
+| U | `game/docs/rules-v0.md`: turn structure, effect grammar (target, amount, condition, trigger), Allure meter and stance definitions |
 | U | Two paper prototypes, 20 index cards each: **P-A Allure** (f) and **P-B Stance** (c). Five solo paper fights each |
 | U | One page: content tiers T0/T1/T2 and the adult-by-design rules (§3) |
-| P2 | `rogue/` Godot 4.7.2 project copied from `game/`'s skeleton; `rules_core` builds; one ctest and one GDScript smoke test pass |
-| P2 | CI job on Linux: CMake build, `ctest`, headless Godot smoke. Reuse `game/`'s scripts |
+| U + P2 | Keep/wipe review of `game/` (Mon–Tue): list what stays (CMake, `.gdextension`, test and CI skeleton) and what goes (tower-defense scenes, sim, assets, levels); record it in `game/docs/decisions/KEEP-WIPE-001.md`, then do the wipe in one commit |
+| P2 | Bump the Godot pin from 4.7.1 to 4.7.2: `.github/workflows/godot-game.yml` (download URL and binary name) and both of your local installs; `game/project.godot` already lists feature `4.7`, so it needs no change |
+| P2 | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one GDScript smoke test pass |
+| P2 | Update the existing `godot-game` CI job (Linux: CMake build, `ctest`, headless Godot smoke) to the new targets; its `game/**` path filters stay as they are |
 | U | Krita installed and tablet mapped; Drawabox Lesson 0 and Lesson 1 started (art hour) |
 
 **Gate G1.** Pass: both paper prototypes finish a fight with no rules arguments, `rules-v0.md` is
-done, and CI is green on `rogue/`. **On failure:** if one paper prototype is unplayable, fix its
+done, `KEEP-WIPE-001.md` is committed and applied, and CI is green on `game/` with Godot 4.7.2.
+**On failure:** if one paper prototype is unplayable, fix its
 three worst rules and play three more fights before moving on. If the skeleton isn't building by
 Wednesday of week 2, drop the GDExtension for now and write the rules core as plain C++ with a CLI.
 Godot can wait a week.
@@ -147,7 +161,7 @@ the bots say is irrelevant.
 | U + P2 | Cross-play: each plays the other's prototype for 3 runs and writes notes |
 | U | Playtest with 3–5 adult friends, both prototypes in counterbalanced order, using the protocol in §6 |
 | P2 | Builds for playtesters (Linux and Windows exports); crash and telemetry collection |
-| U | `rogue/docs/decisions/HOOK-001.md`: keep A, keep B, or fuse them (A's meter drives B's stance), plus the month-two pair |
+| U | `game/docs/decisions/HOOK-001.md`: keep A, keep B, or fuse them (A's meter drives B's stance), plus the month-two pair |
 | U | Art hour: Drawabox Lesson 2 started; first paper-to-Krita transfer (scan, trace, clean lines) |
 
 **Gate G4 (month-one exit).** Pass (all of these):
@@ -188,7 +202,7 @@ works best alongside it.
 | 3 | Month 3 | (d) visible probability manipulation · (a) Forecast | Two information hooks, tested together for contrast |
 | 4 | Month 4 | (e) lanes / party / two-character relay | Needs 2+ characters, which only matters for the first paid release |
 
-(g) comes from the new, uncommitted file `docs/moon/research/Rogue Play Anime Roguelike Deckbuilder
+(g) comes from the research file `docs/moon/research/Rogue Play Anime Roguelike Deckbuilder
 Plan.md` (orienteering / prize-collecting routing). Winners can stack: one combat hook, one map
 hook, plus (f). After pair 4, lock the hook set in `HOOK-FINAL.md` before starting the vertical
 slice.
@@ -199,7 +213,7 @@ The research track runs beside the game and is owned by U. Every feature is an e
 a hypothesis, a bot measurement, then a human A/B test.
 
 **Infrastructure (month one):** the `rp_sim` harness (G2), JSONL telemetry (week 3), and an
-experiment log at `rogue/docs/experiments/EXP-NNN.md`. Each entry records the hypothesis, metric,
+experiment log at `game/docs/experiments/EXP-NNN.md`. Each entry records the hypothesis, metric,
 seeds, code commit, result, and the decision taken.
 
 **EXP-001: is the Allure meter a real decision?** Compare a greedy bot that sees the meter with one
@@ -252,7 +266,7 @@ Allowed models, each with a version and file hash pinned in the register:
 
 | Model | Licence | Note |
 | --- | --- | --- |
-| Illustrious XL **v2.0** (HF `OnomaAIResearch/Illustrious-XL-v2.0`) | CreativeML OpenRAIL-M on the model card [V] | v0.1 was FAIPL-1.0-SD [V]. OnomaAI's site also says it "prohibits closed-source proprietary monetization", which conflicts with the card. Fine for references, but resolve this before any output ships (O3) |
+| Illustrious XL **v2.0** (HF `OnomaAIResearch/Illustrious-XL-v2.0`) | Latest Illustrious licence: the most permissive for commercial use | **Allowed.** It supersedes the older licence (FAIPL-1.0-SD) used only during the v0.1 launch. Resolved by your licence review on 2026-10-10 (O3, closed). Record the exact licence version and URL in the asset register |
 | SDXL base 1.0 | CreativeML OpenRAIL++-M | Use-based restrictions only |
 | FLUX.1 [schnell] | Apache-2.0 | |
 | Qwen-Image (only releases whose card says Apache-2.0) | Apache-2.0 | Check each release's card |
@@ -262,7 +276,7 @@ Excluded for now: **NoobAI-XL** (its licence bans commercial use of outputs) and
 
 **Rules:** generated images are references and never ship as assets in month one. No prompts
 naming living artists or copyrighted characters, and no style LoRAs trained on them. Every
-reference goes in `rogue/art/ai-register.csv` (file, model, version, seed, prompt, date, use).
+reference goes in `game/art/ai-register.csv` (file, model, version, seed, prompt, date, use).
 
 **Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships and is
 consumed by players (art, sound, text, marketing). Coding assistants and other efficiency tools are
@@ -319,7 +333,8 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 
 | Item | Cost/month | Note |
 | --- | --- | --- |
-| Godot 4.7.2, godot-cpp, CMake, Krita, Blender, ComfyUI | €0 | Pin the versions in `rogue/README.md` |
+| Godot 4.7.2 (bumped from 4.7.1 in CI and locally), godot-cpp, CMake, Krita, Blender, ComfyUI | €0 | Pin the versions in `game/README.md` |
+| Models: Illustrious XL v2.0, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image | €0 | All cleared for commercial use; licence version and URL in the asset register |
 | AI coding assistants for U and P2 | €40–80 | The biggest lever at this team size |
 | Proko premium (from about month 4) | €0–25 | Drawabox is free |
 | Domain plus a mailing-list free tier | €1–5 | |
@@ -338,20 +353,20 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 | Not enough hours | Gates slip two weeks running | Cut to one prototype per pair; never cut the determinism check |
 | Research track eats game time | Experiments with no decision attached | Every EXP ends with a decision; research takes ≤30% of U's hours |
 | Art progress feels slow | Skipped practice days | Track sessions, not quality; weekly devlog page |
-| Model licence ambiguity (Illustrious) | Any output heading for the build | References only until O3 is resolved |
-| Old `game/` architecture doesn't fit a card game | GDExtension friction in week 1 | G1 fallback: plain C++ CLI first |
+| Model licence changes (Illustrious and others) | A model's licence is revised again | O3 closed 2026-10-10 in favour of commercial use; the register records each licence version and URL, so affected outputs can be found and re-checked |
+| The kept `game/` skeleton doesn't fit a card game | GDExtension friction in week 1 | Wipe more in `KEEP-WIPE-001.md`; G1 fallback: plain C++ CLI first |
 
 ## 12. Open items
 
 - **O1.** AO-DLC shape: presentation-only (recommended), mechanics DLC, a single AO SKU, or
   re-theme (§3).
 - **O2.** Is P2 confirmed, and from which date? Week 1 assumes P2 starts on 12 Oct.
-- **O3.** Illustrious v2.0: the model card says OpenRAIL-M, but OnomaAI's site says "no
-  closed-source proprietary monetization". Settle this before any output ships.
+- **O3. Closed 2026-10-10.** Illustrious XL: your licence review found that the most recent
+  licence is the most permissive for commercial use and supersedes the older one used only during
+  the v0.1 launch. Illustrious XL is allowed; log the exact licence version and URL in the register.
 - **O4.** Review NoobAI-XL and FLUX.2 [dev] licences in month 3.
 - **O5.** Wishlist and demo-success targets in §8 are my suggestions. Confirm or replace them.
 - **O6.** Is the daily art hour part of your 10–15 h/week or on top of it? This plan assumes on top.
-- **O7.** Hook (g) comes from the new research file, which isn't committed yet. Commit it if you
-  want it in the record.
+- **O7. Closed.** The research file behind hook (g) was committed on 2026-10-10 (`7dc892b`).
 - **O8.** Does the later mobile build reuse the M-rated base (cosmetic only, suggestive) unchanged,
   or need its own T0/T1 cut? Decide after 1.0.
