@@ -1,155 +1,135 @@
 <div align="center">
 
-# Mobile Fortress
+# Project Rogue Play
 
-**A cooperative tower-defense mobile game set during the 1540s–1560s Wōkòu pirate crisis on the East Asian coast — defend a Main HQ and its Resource/Trading Outposts, command an East Asian primary civilization (Ming China by default) alongside a supporting Western civilization (Portuguese by default), and extend the fight into a coastal-territory meta-game. Built as a real, idiomatic Android Studio (Kotlin) app module, with a planned C++ simulation core, CI/CD, docs, containerization, and LLM agent scaffolding.**
+**An anime roguelike deckbuilder developed for desktop (Steam) first — featuring an adult content gameplay mechanic in an M-rated base game alongside a stance-weaving duelist hook, built with a Godot 4.7.2 presentation client and a deterministic C++20 rules core via GDExtension.**
 
-<a href="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml/badge.svg"></a>
-<a href="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/docs.yml"><img alt="Docs" src="https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/docs.yml/badge.svg"></a>
+<a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml"><img alt="Godot CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml/badge.svg"></a>
+<a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml"><img alt="Android CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/docs.yml"><img alt="Docs" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/docs.yml/badge.svg"></a>
 <img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg">
 
 </br>
 
-<a href="https://github.com/ACFHarbinger/Project-Mobile-Fortress/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ACFHarbinger/Project-Mobile-Fortress?include_prereleases&logo=github&color=blue"></a>
+<a href="https://github.com/ACFHarbinger/Project-Rogue-Play/releases"><img alt="Release" src="https://img.shields.io/github/v/release/ACFHarbinger/Project-Rogue-Play?include_prereleases&logo=github&color=blue"></a>
 <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-AGPL--3.0%20%2F%20Commercial-blue.svg"></a>
-<a href="https://github.com/ACFHarbinger/Project-Mobile-Fortress/issues"><img alt="Open Issues" src="https://img.shields.io/github/issues/ACFHarbinger/Project-Mobile-Fortress?color=yellow"></a>
+<a href="https://github.com/ACFHarbinger/Project-Rogue-Play/issues"><img alt="Open Issues" src="https://img.shields.io/github/issues/ACFHarbinger/Project-Rogue-Play?color=yellow"></a>
 
 </br>
 
-<a href="https://kotlinlang.org/"><img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white"></a>
-<a href="https://developer.android.com/"><img alt="Android" src="https://img.shields.io/badge/Android-API_24%2B-3DDC84?logo=android&logoColor=white"></a>
-<a href="https://developer.android.com/build/releases/gradle-plugin"><img alt="AGP" src="https://img.shields.io/badge/AGP-8.5-02303A?logo=gradle&logoColor=white"></a>
+<a href="https://godotengine.org/"><img alt="Godot" src="https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white"></a>
+<a href="https://en.cppreference.com/w/cpp/20"><img alt="C++" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white"></a>
+<a href="https://cmake.org/"><img alt="CMake" src="https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white"></a>
 <a href="https://github.com/casey/just"><img alt="Just" src="https://img.shields.io/badge/Just-Task_Runner-black"></a>
-
-</br>
-
-<a href="https://www.docker.com/"><img alt="Docker" src="https://img.shields.io/badge/Docker-Optional_Backend-2496ED?logo=docker&logoColor=white"></a>
-<a href="https://containers.dev/"><img alt="Dev Containers" src="https://img.shields.io/badge/Dev_Containers-Android_only-2496ED?logo=docker&logoColor=white"></a>
-<a href="https://github.com/features/actions"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?logo=githubactions&logoColor=white"></a>
-<a href="https://squidfunk.github.io/mkdocs-material/"><img alt="MkDocs Material" src="https://img.shields.io/badge/MkDocs-Material-526CFE?logo=materialformkdocs&logoColor=white"></a>
+<a href="https://developer.android.com/"><img alt="Android" src="https://img.shields.io/badge/Android-Dormant-grey?logo=android&logoColor=white"></a>
 
 </div>
 
 ## About
 
-**Mobile Fortress** is a cooperative tower-defense mobile game: players defend a Wōkòu-pirate-era coastal fortress network — a Main HQ plus Resource Outposts (fund land units) and Trading Outposts (fund naval units) — against raids from land and sea, then extend that fight into a light 4X-style coastal-territory meta-game. The design targets an underserved market gap identified in the Mobile Fortress tower-defense market research (not included in this repo) — a AAA-quality, historically grounded 16th-century East Asian setting is largely absent from the current top-grossing tower-defense/4X-hybrid charts.
+**Rogue Play** is an anime roguelike deckbuilder targeting desktop (Steam) first. The game pairs a deterministic, data-driven combat engine with innovative dual-hook design:
 
-The native mobile client is a Kotlin Android app under [`android/`](android/), following the official Android Studio / Gradle Kotlin DSL layout and rendering via a `SurfaceView` on a fixed-timestep game loop thread. (The Swift iOS client was removed on 2026-10-10; mobile work is deferred until after the desktop 1.0.) It was planned to converge on a shared C++ simulation core (ECS via EnTT, bridged via JNI) so Co-Op multiplayer sessions stay deterministic across platforms — see the Mobile Fortress multiplayer research (not included in this repo) for the full technical rationale and the archived Mobile Fortress `shared_core` roadmap (in git history) for the migration plan. Raw assets and the shared spec live under [`game/`](game/) — see `game/README.md` for exactly what's shared today vs. planned. Around all of that, the repository carries a cross-cutting agentic/DevOps/docs framework (`.agent/`, `docs/`, `docs/moon/`, `.github/`, `infra/`) shared with this org's other project templates.
+1. **Adult content as a mechanic (Hook f):** Represented cleanly in the C++ rules core as an **Allure** meter (0–10) and **Composure/Abandon** states with associated threshold triggers. The game follows a *"one rules core, two presentation tiers"* design: the base game provides a complete M-rated experience (portraits, dialogue, suggestive cards), while explicit content is delivered through a separable Steam Adults-Only DLC pack. Assets are strictly partitioned across content tiers: **T0** (clean), **T1** (suggestive base), and **T2** (explicit DLC only).
+2. **The stance-weaving duelist (Hook c):** Cards feature two faces where the active combat stance dictates behavior, enabling tight tactical choices and synergy with the Allure/Composure tension.
 
-See [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) for the full game concept, architecture decisions, and phased delivery plan.
+Mobile platforms (Android/iOS) are dormant and intentionally deferred until after the desktop 1.0 release.
 
-## Why SurfaceView + Canvas (Android)?
+See [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) for the complete roadmap, design decisions, experiment logs, and delivery milestones.
 
-The Android client is a simple, dependency-light 2D game client (ahead of the shared C++ core landing) — it is **not** a shared cross-platform engine. It uses `SurfaceView` + a dedicated fixed-timestep loop thread, with Jetpack Compose for chrome around the game surface (menus, HUD, settings). For 3D, physics-heavy games, or a genuinely shared cross-platform core, see [`.agent/AGENTS.md`](.agent/AGENTS.md) §1.1, [`docs/adr/0002-rendering-approach.md`](docs/adr/0002-rendering-approach.md), and the archived Mobile Fortress `shared_core` roadmap (in git history).
+## Project Status
+
+The project is currently in its **month-one prototype phase** (see `docs/moon/ROADMAP.md` §4):
+- **Gate G1 (Week 1):** Rules v0 on paper, `KEEP-WIPE-001` decision applied, Godot 4.7.2 pinned, C++20 `rules_core` skeleton and GDExtension bridge building with CI smoke tests passing, and i18n CSV in place.
+- **Gate G2 (Week 2):** Pure `step(state, action)` simulation core, seeded subsystem PRNG streams, data-driven cards (JSON), replay logging, and the headless `rp_sim` harness targeting ≥1,000 games/min.
+- **Gate G3 (Week 3):** Digital prototypes for P-A (Allure) and P-B (Stance), local JSONL telemetry, and the first balance experiment (**EXP-001**).
+- **Gate G4 (Week 4):** Within-subject adult playtesting, comfort/fun evaluation, and the `HOOK-001.md` month-one hook decision.
+
+## Architecture & Technology
+
+- **Front-End Client (`game/`):** Built with [Godot 4.7.2](https://godotengine.org/). GDScript drives scenes, UI, animation, and input, interfacing with native logic through GDExtension.
+- **Deterministic Simulation Core (`game/src/cpp/rules_core/`):** A dependency-free C++20 library implementing deterministic game logic, seeded PRNG streams (SplitMix64), and state transitions without dynamic allocation in the hot path.
+- **GDExtension Bridge (`game/src/cpp/`):** Registers `RulesCore` classes using `godot-cpp` (`godot-4.5-stable` ABI compatibility).
+- **Localization (i18n):** All player-facing strings are localized from day one via Godot translation CSV (`game/i18n/strings.csv`), avoiding hard-coded UI strings.
+- **Simulation Harness (`rp_sim`, planned Week 2):** Headless C++ CLI for running batch automated simulations (greedy and MCTS bots) for balance evaluation and regression testing.
+- **Dormant Android Client (`android/`):** Kotlin Android application module (`com.acfharbinger.rogueplay`), kept dormant until post-1.0 mobile development.
 
 ## Repository Layout
 
 ```
-Project-Mobile-Fortress/
-├── android/                 # Kotlin Android client
-│   └── app/                 # standard com.android.application + kotlin-android module
-├── game/                     # Shared raw assets + documented (non-compiled) spec
-│   ├── assets/                # canonical level/wave JSON, shared textures/audio
-│   └── src/                   # level-schema.json, game-state-machine.md
-├── .agent/                   # LLM coding-agent prompts, rules, skills, workflows
-├── .devcontainer/             # Dev Container — Android toolchain only, see below
-├── .github/                   # Issue/PR templates, Dependabot, CI/release/docs workflows
-├── infra/                     # Optional lightweight backend (leaderboards/cloud save)
-├── docs/                       # architecture notes, ADRs, roadmap, design docs, research
-│   ├── design/                 # GDD, art/audio bibles, pitch deck, production/QA plans
-│   ├── moon/                   # ROADMAP.md, CHANGELOG.md, reports/, research/
-│   └── website/             # Vite + Vue 3 + TS SPA: interactive design hub + doc reader (deployed to gh-pages)
-├── git/                        # CONTRIBUTING.md, codecov.yaml
-├── tools/{build,test,validation,ci,docs,infra,reducer,helper}/justfile
-├── justfile                    # root — imports tools/*/justfile as `just` modules
-├── gradlew, gradle/, build.gradle.kts, settings.gradle.kts, gradle.properties
-│                              # Gradle workspace root (:app → android/app/), so `./gradlew <task>` works from here directly
-├── package.json                 # npm workspaces root (docs/website), so `npm run <script> -w docs/website` works from here directly
-└── pyproject.toml               # Python tooling deps (mkdocs-material, for local `mkdocs serve` only)
+Project-Rogue-Play/
+├── game/                    # Primary Godot 4.7.2 + C++20 game project
+│   ├── src/cpp/rules_core/  # Deterministic C++20 rules core
+│   ├── scenes/              # Godot scene files (.tscn)
+│   ├── scripts/             # GDScript client scripts (.gd)
+│   ├── tests/               # Native ctests and GDScript smoke tests
+│   ├── i18n/                # Godot translation CSV files
+│   ├── CMakeLists.txt       # CMake build for GDExtension & native tests
+│   └── BUILD_CPP.md         # Instructions for compiling rules_core
+├── docs/                    # Technical architecture, design docs, specifications
+│   ├── design/              # Game design documents, art bible, QA plans
+│   ├── moon/                # Authoritative ROADMAP.md, CHANGELOG.md, research/
+│   └── website/             # Documentation portal & interactive design hub
+├── android/                 # Dormant Kotlin Android client (deferred until after 1.0)
+│   └── app/                 # com.acfharbinger.rogueplay Android module
+├── .agent/                  # Multi-agent coordination protocols, rules, and prompts
+├── .github/                 # Workflows (godot-game CI, Android CI, docs), PR & issue templates
+└── tools/                   # justfile task runner modules
 ```
 
-| Path | Purpose |
-| --- | --- |
-| `android/app/` | `MainActivity`, `GameView` (SurfaceView), `GameLoop` (fixed-timestep thread), `engine/` (GameEngine, GameState, entities), `ui/` (Compose chrome). Gradle root lives at the repo root — see below. |
-| `game/` | Canonical shared assets (`assets/levels/`) and a documented, **not compiled**, spec — see `game/README.md`. |
-| `.agent/` | LLM coding-agent prompts, rules, skills, and workflows (source of truth for `AGENTS.md`) |
-| `.devcontainer/` | VS Code Dev Container with the Android SDK cmdline-tools, JDK 17, emulator deps — **Android only**, see `.devcontainer/README.md` |
-| `.github/` | Issue/PR templates, Dependabot config, GitHub Actions workflows (`ci.yml` runs the Android job set; `release.yml` builds the signed Android bundle) |
-| `infra/` | **Optional** lightweight backend scaffolding for leaderboards/cloud save: `docker/`, `k8s/`, `helm/`, `terraform/`, `ansible/` — not needed for an offline game |
-| `docs/` | Architecture notes, ADRs (including the Android rendering-approach ADR and the superseded iOS one), design docs, research write-ups, roadmap, and `docs/website/` — the Vue 3 interactive design-hub + docs site deployed to GitHub Pages (MkDocs Material remains available locally for browsing the same Markdown) |
-| `git/` | `CONTRIBUTING.md` and `codecov.yaml` |
-| `docs/moon/` | `ROADMAP.md`, `CHANGELOG.md`, `reports/` and `research/` (game-plan reports) |
-| `tools/*/justfile` | `just` recipe modules (e.g. `tools/build/justfile` has the Gradle recipes) |
-| `gradlew` / `gradle/` / `build.gradle.kts` / `settings.gradle.kts` | The Gradle **workspace root** — `:app` (`android/app/`) is the only module today; a future native module just needs an `include(...)` line here. See [`docs/DEPENDENCY_POLICY.md`](docs/DEPENDENCY_POLICY.md#android-gradlelibsversionstoml). |
-| `package.json` | The npm **workspace root** — declares `docs/website` under `"workspaces"`; a future JS/TS package just needs adding to that array. See [`docs/DEPENDENCY_POLICY.md`](docs/DEPENDENCY_POLICY.md#node--npm-root-package-lockjson-npm-workspaces). |
-| `pyproject.toml` | Pins `mkdocs-material` for local `mkdocs serve` — this repo has no Python application code. |
+## Quick Start & Building
 
-## Quick Start
+For complete C++ and Godot build instructions, see [`game/BUILD_CPP.md`](game/BUILD_CPP.md).
 
-All commands below run from the repo root — none of them require `cd`-ing into a subdirectory first (Gradle, npm, and Python each have a workspace root file at the top level; see [Repository Layout](#repository-layout)).
+### Building `rules_core` and Running Native Tests
 
 ```bash
-# Clone the repo
-git clone https://github.com/ACFHarbinger/Project-Mobile-Fortress.git
-cd Project-Mobile-Fortress
+# Configure and build the C++ rules core & native tests
+cmake -S game -B game/build -DCMAKE_BUILD_TYPE=Release
+cmake --build game/build --target rogue_play_core rules_core_tests
 
-# Install pre-commit hooks
-pip install pre-commit && pre-commit install
+# Run native CTest suite
+ctest --test-dir game/build --output-on-failure
 
-# Explore the available command-runner recipes
-just --list
+# Install the GDExtension binary for local Godot runs
+mkdir -p game/bin
+cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
+cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
 ```
 
-### Android
+### Running Godot Client & Smoke Tests
 
 ```bash
-./gradlew assembleDebug     # or: just install (build + install onto a connected device/emulator)
+# Headless GDScript smoke test
+godot --path game --headless --script res://tests/rules_core_smoke.gd
+
+# Launch Godot project in editor or standalone
+godot --path game
 ```
 
-Or open `android/` in Android Studio and let it sync Gradle — it reads the root `settings.gradle.kts`/`build.gradle.kts` the same way the CLI does.
+### Documentation Site
 
-### Documentation website
-
-The interactive design hub + full-repo documentation portal at [`docs/website/`](docs/website/) — see [`docs/website/README.md`](docs/website/README.md) for site content and app layout (`src/views`, `src/styles`, `src/frameworks/vue/components`). `docs/website` is an npm workspace declared in the root `package.json`, so every command below targets it with `-w`/`--workspace` instead of `cd`-ing in:
+The repository includes a web documentation portal under `docs/website/`:
 
 ```bash
-npm install                              # installs deps for every npm workspace (currently just docs/website)
-npm run dev -w docs/website          # http://localhost:5173, hot-reloading
-npm run build -w docs/website        # type-check (vue-tsc) + production build -> docs/website/dist/
-npm run preview -w docs/website      # serve the production build locally
-node docs/website/scripts/generate-nav.mjs   # regenerate nav.generated.ts after editing docs/mkdocs.yml's nav
+npm install                     # Install workspace dependencies
+npm run site:dev                # Local development server (http://localhost:5173)
+npm run site:build              # Production build to docs/website/dist/
 ```
 
-Equivalent shorthands are predefined in the root `package.json`: `npm run site:dev`, `npm run site:build`, `npm run site:preview`, `npm run site:nav`.
-
-The production build is deployed automatically to the `gh-pages` branch by [`.github/workflows/docs.yml`](.github/workflows/docs.yml) on every push to `main` that touches `docs/**` or any tracked Markdown file.
-
-### Documentation portal (MkDocs, optional local alternative)
-
-`docs/website/` above is the primary, deployed documentation site — this is a secondary, local-only way to browse the same `docs/**/*.md` content via [MkDocs Material](https://squidfunk.github.io/mkdocs-material/):
+Alternatively, browse documentation locally via MkDocs:
 
 ```bash
-pip install .                                        # installs mkdocs-material, pinned in pyproject.toml
-mkdocs serve --config-file docs/mkdocs.yml            # http://localhost:8000
+pip install .
+mkdocs serve --config-file docs/mkdocs.yml
 ```
 
-## Development
+## Contributing
 
-See [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md) for the contribution workflow, [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for local setup, and [`.devcontainer/`](.devcontainer/devcontainer.json) for a one-click containerized **Android** dev environment.
-
-## Releasing
-
-- **Android → Play Store**: see [`.agent/skills/release-to-play-store.md`](.agent/skills/release-to-play-store.md) and [`.github/workflows/release.yml`](.github/workflows/release.yml) — tagging `vX.Y.Z` builds a signed AAB/APK and (optionally, once fastlane credentials are configured) uploads to the Play Console's internal testing track.
+See [`.agent/AGENTS.md`](.agent/AGENTS.md) for agent protocols, engineering standards, commit policies, and multi-agent coordination. Human contributors can consult [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md).
 
 ## License
 
 This project is dual-licensed under an open-core model:
 
-- **Open source (free) — GNU AGPL-3.0.** Free to use, modify, and
-  distribute for hobbyists, students, researchers, non-profits, and any
-  other use that complies with the [AGPL-3.0](LICENSE)'s copyleft and
-  network source-disclosure terms.
-- **Commercial (paid).** For proprietary, closed-source, or SaaS use that
-  can't comply with the AGPL's obligations, a paid
-  [commercial license](LICENSE) is available — contact ACFHarbinger
-  <afonso.fernandes100@gmail.com> for pricing and terms.
+- **Open source (free) — GNU AGPL-3.0.** Free to use, modify, and distribute under the terms of the [AGPL-3.0](LICENSE).
+- **Commercial (paid).** For proprietary, closed-source, or commercial use, contact ACFHarbinger (<afonso.fernandes100@gmail.com>).
