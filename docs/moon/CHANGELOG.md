@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- KEEP-WIPE-001 proposal written (`game/docs/decisions/KEEP-WIPE-001.md`); wipe not yet applied.
 - Month-one roadmap for Rogue Play (`ROADMAP.md`).
 - Provenance README for the Kimi swarm research (`research/kimi-swarm/README.md`).
 
