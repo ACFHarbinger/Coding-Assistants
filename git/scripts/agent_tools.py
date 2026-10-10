@@ -14,12 +14,13 @@ this repository's GitHub Project (V2) board. Each function:
   so this module can be unit-tested with a fake client.
 
 Ported from Visual-Graph-Programming's git/scripts/agent_tools.py (via
-Image-Toolkit's own copy), adapted for Project-Mobile-Fortress: status and
-priority are tracked via this repo's GitHub Project (17)'s native
+Image-Toolkit's own copy), adapted for Project-Mobile-Fortress and then
+Project-Rogue-Play: status and
+priority are tracked via this repo's GitHub Project (34)'s native
 ``ProjectV2SingleSelectField``s rather than labels -- see
 ``resolve_status_field``/``resolve_priority_field`` -- so ``TicketStatus``
 below matches the *exact* option names configured on that field
-(``gh project field-list 17 --owner ACFHarbinger``), not an invented
+(``gh project field-list 34 --owner ACFHarbinger``), not an invented
 ``status:*`` label scheme.
 
 Environment:
@@ -44,10 +45,11 @@ import requests
 GRAPHQL_ENDPOINT = "https://api.github.com/graphql"
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
-# Must match this repo's Project 17 "Status" single-select field options
-# exactly (`gh project field-list 17 --owner ACFHarbinger`).
+# Must match this repo's Project 34 "Status" single-select field options
+# exactly (`gh project field-list 34 --owner ACFHarbinger`).
 TicketStatus = Literal[
     "Backlog",
+    "On hold",
     "Ready",
     "In progress",
     "Rejected",
@@ -408,7 +410,7 @@ def resolve_priority_field(
 ) -> dict[str, Any]:
     """Fetch the "Priority" single-select field and its option IDs for a project.
 
-    This repo's Project 17 board has a native ``Priority`` field (``P0``,
+    This repo's Project 34 board has a native ``Priority`` field (``P0``,
     ``P1``, ``P2`` as of writing) -- prefer it over an invented
     ``priority:*`` label scheme, same rationale as ``resolve_status_field``.
 
@@ -484,41 +486,60 @@ def _resolve_label_ids(
 
 
 def resolve_project_id(
-    owner: str, number: int, client: GitHubProjectClient | None = None
+    owner: str,
+    number: int,
+    owner_type: str | None = None,
+    client: GitHubProjectClient | None = None,
 ) -> str:
     """Resolve a ``ProjectV2`` node ID from its human-facing owner + number.
 
-    GitHub's GraphQL schema exposes ``ProjectV2Owner`` polymorphically as
-    either a ``user`` or an ``organization`` root, so both are queried and
-    whichever resolves is used.
+    GitHub's GraphQL schema exposes ``ProjectV2Owner`` as either a ``user``
+    or an ``organization`` root. Querying both in one document fails for a
+    user-owned board: the ``organization`` root returns a NOT_FOUND error,
+    and :meth:`GitHubProjectClient.execute` raises on any error. So only the
+    root named by ``owner_type`` is queried; if it is ``None``, ``user`` is
+    tried first and then ``organization``.
 
     Args:
         owner: Login of the project owner (user or organization).
-        number: The ``ProjectV2`` number shown in its URL (e.g. the ``16``
-            in ``.../users/ACFHarbinger/projects/17``, this repo's board).
+        number: The ``ProjectV2`` number shown in its URL (e.g. the ``34``
+            in ``.../users/ACFHarbinger/projects/34``, this repo's board).
+        owner_type: ``"user"``, ``"org"``/``"organization"``, or ``None``
+            to try both (``project.owner_type`` in ``automation_rules.yaml``).
         client: Optional injected client for testing.
 
     Returns:
         The ``ProjectV2`` node ID.
 
     Raises:
-        GitHubAPIError: If neither a user nor an organization named
-            ``owner`` has a project numbered ``number``.
+        GitHubAPIError: If no matching owner has a project numbered ``number``.
     """
     client = client or get_client()
-    query = """
-    query($owner: String!, $number: Int!) {
-      user(login: $owner) { projectV2(number: $number) { id } }
-      organization(login: $owner) { projectV2(number: $number) { id } }
-    }
-    """
-    data = client.execute(query, {"owner": owner, "number": number})
-    project = (data.get("organization") or {}).get("projectV2") or (
-        data.get("user") or {}
-    ).get("projectV2")
-    if project is None:
-        raise GitHubAPIError(f"Could not resolve ProjectV2 #{number} for owner {owner!r}")
-    return project["id"]
+    if owner_type in ("org", "organization"):
+        roots = ["organization"]
+    elif owner_type == "user":
+        roots = ["user"]
+    elif owner_type is None:
+        roots = ["user", "organization"]
+    else:
+        raise ValueError(f"Unknown owner_type {owner_type!r}; expected 'user' or 'org'")
+    errors: list[str] = []
+    for root in roots:
+        query = (
+            "query($owner: String!, $number: Int!) { "
+            f"{root}(login: $owner) {{ projectV2(number: $number) {{ id }} }} }}"
+        )
+        try:
+            data = client.execute(query, {"owner": owner, "number": number})
+        except GitHubAPIError as exc:
+            errors.append(f"{root}: {exc}")
+            continue
+        project = (data.get(root) or {}).get("projectV2")
+        if project is not None:
+            return project["id"]
+    raise GitHubAPIError(
+        f"Could not resolve ProjectV2 #{number} for owner {owner!r} ({'; '.join(errors) or 'not found'})"
+    )
 
 
 def find_issue_node_id(
@@ -653,7 +674,9 @@ def _create_label(client: GitHubProjectClient, repository_id: str, label_name: s
         The newly created label's node ID.
     """
     taxonomy = load_json_config("project_labels.json")
-    all_labels = [entry for group in ("components", "agent") for entry in taxonomy[group]]
+    all_labels = [
+        entry for group in ("components", "roadmap", "agent") for entry in taxonomy.get(group, [])
+    ]
     match = next(item for item in all_labels if item["name"] == label_name)
 
     mutation = """

@@ -7,16 +7,22 @@
 # conflict. Keep this human-editable; the agent treats it as policy, not code.
 #
 # Adapted from Visual-Graph-Programming's git/config/automation_rules.yaml
-# (via Image-Toolkit's own copy) for Project-Mobile-Fortress.
+# (via Image-Toolkit's own copy) for Project-Mobile-Fortress, then for
+# Project-Rogue-Play (2026-10-10).
 
 version: 1
 
 project:
   # GitHub Project (V2) number as shown in the project URL:
-  # https://github.com/users/ACFHarbinger/projects/17
-  number: 17
+  # https://github.com/users/ACFHarbinger/projects/34
+  # sync_backlog.py uses these when no --project-id/--project-number (or
+  # PROJECT_NUMBER/GITHUB_PROJECT_OWNER env) is given; CLI and env win.
+  # check_commit_ref.py falls back to node_id when PROJECT_ID is unset.
+  number: 34
   owner: "ACFHarbinger"
-  owner_type: "user"        # "user" | "org"
+  owner_type: "user"        # "user" | "org" -- selects the GraphQL root
+  # ProjectV2 node ID (`gh project view 34 --owner ACFHarbinger --format json`).
+  node_id: "PVT_kwHOAV-XTM4Bmdu9"
 
 sync:
   # Files the agent is allowed to read as its source of truth for tickets.
@@ -32,8 +38,9 @@ sync:
     strategy: "flag_only"
     escalation_label: "agent:needs-human"
     max_auto_mutations_per_run: 15   # circuit breaker: refuse to bulk-close/create beyond this
-  # Status field option names (this repo's Project 17 "Status" single-select
-  # field -- see `gh project field-list 17 --owner ACFHarbinger`) the agent
+  # Status field option names (this repo's Project 34 "Status" single-select
+  # field: Backlog, On hold, Ready, In progress, In review, Done, Rejected --
+  # see `gh project field-list 34 --owner ACFHarbinger`) the agent
   # is permitted to move a ticket into without human sign-off. NOT GitHub
   # labels -- these are matched exactly against the native field's option
   # names by agent_tools.resolve_status_field().
@@ -47,6 +54,7 @@ sync:
     - "Done"
     - "In review"
     - "Rejected"
+    - "On hold"
 
 llm:
   provider: "google-genai"

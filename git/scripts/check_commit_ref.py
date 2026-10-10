@@ -8,7 +8,8 @@ as ``commit_ref.transition_to`` (``"In progress"`` by default) on the
 ProjectV2 board via :mod:`agent_tools`.
 
 Ported from Visual-Graph-Programming's git/scripts/check_commit_ref.py (via
-Image-Toolkit's own copy), adapted for Project-Mobile-Fortress.
+Image-Toolkit's own copy), adapted for Project-Mobile-Fortress and then
+Project-Rogue-Play.
 
 This script is deliberately fail-open: any network/API error is logged and
 swallowed so that a flaky GitHub API call never blocks a local commit.
@@ -21,7 +22,8 @@ Environment:
         GITHUB_TOKEN, see agent_tools.get_client). Both PROJECT_ID and this
         must be set for the live board update to run at all -- otherwise
         this script only does the local regex check.
-    PROJECT_ID: ProjectV2 node ID to update (see git/README.md's Setup).
+    PROJECT_ID: ProjectV2 node ID to update (see git/README.md's Setup);
+        defaults to ``project.node_id`` in ``automation_rules.yaml``.
     GITHUB_REPOSITORY: ``owner/name``. Falls back to parsing
         ``git remote get-url origin`` for local (non-Actions) use.
 """
@@ -69,6 +71,16 @@ def load_transition_status() -> str:
     """
     rules = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
     return rules.get("commit_ref", {}).get("transition_to", "In progress")
+
+
+def load_project_node_id() -> str | None:
+    """Load the board's ProjectV2 node ID from ``automation_rules.yaml``.
+
+    Returns:
+        ``project.node_id`` if configured, else ``None``.
+    """
+    rules = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+    return (rules.get("project") or {}).get("node_id") or None
 
 
 def resolve_repo_slug() -> tuple[str, str] | None:
@@ -191,7 +203,7 @@ def main() -> int:
         return 1 if block_on_missing else 0
 
     logger.info("Found ticket reference: #%s", issue_number)
-    project_id = os.environ.get("PROJECT_ID")
+    project_id = os.environ.get("PROJECT_ID") or load_project_node_id()
     token = os.environ.get("GH_PROJECT_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if project_id and token:
         update_board_best_effort(issue_number, project_id)

@@ -1,16 +1,80 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema#",
-  "description": "Canonical label taxonomy for Project-Mobile-Fortress. Consumed by sync_backlog.py to validate/create labels and by agent_tools.py to route tickets. Component names mirror .agent/AGENTS.md §3 (Module Boundaries). Status and Priority are NOT represented as labels here — this repo's GitHub Project (17) already has native ProjectV2 single-select fields for both (Status: Backlog/Ready/In progress/Rejected/In review/Done; Priority: P0/P1/P2), which agent_tools.py's resolve_status_field()/resolve_priority_field() target directly. Keeping a parallel status:*/priority:* label taxonomy would let the two representations silently drift, so this file only covers what genuinely has no native-field equivalent: component classification and the roadmap:<topic>/agent:* labels already in use.",
+  "description": "Canonical label taxonomy for Project-Rogue-Play (an anime roguelike deckbuilder; desktop first, built in game/ with Godot 4.7.2 + GDScript and a C++ rules core). Consumed by sync_backlog.py to validate/create labels and by agent_tools.py to route tickets. Status and Priority are NOT labels: this repo's GitHub Project (user ACFHarbinger, project 34) has native ProjectV2 single-select fields for both (Status: Backlog/On hold/Ready/In progress/In review/Done/Rejected; Priority: P0/P1/P2), which agent_tools.py's resolve_status_field()/resolve_priority_field() target directly. A parallel status:*/priority:* label set would drift from them, so this file only covers what has no native-field equivalent: component:* classification, roadmap:<topic> labels mirroring docs/moon/ROADMAP.md, and agent:* labels. Keep it in sync with the repo's labels on GitHub.",
   "components": [
-    { "name": "component:android",       "color": "3DDC84", "description": "android/ Kotlin client (SurfaceView game loop, Compose menus/HUD)" },
-    { "name": "component:core",          "color": "00599C", "description": "game/ shared assets + documented (not yet compiled) state-machine/level spec; future C++ simulation core" },
-    { "name": "component:infra",         "color": "326CE5", "description": "infra/ optional backend scaffolding (Docker, k8s, Helm, Terraform, Ansible)" },
-    { "name": "component:docs-website",  "color": "61DAFB", "description": "docs/website/ React + Vite documentation portal and design hub" },
-    { "name": "component:ci-automation", "color": "C5DEF5", "description": "GitHub Actions workflows, git/ hooks and scripts, repo automation" },
-    { "name": "component:docs",          "color": "BFD4F2", "description": "docs/ content (design docs, roadmaps, ADRs) not specific to docs/website's own code" }
+    {
+      "name": "component:core",
+      "color": "00599C",
+      "description": "game/ Godot project, GDExtension and C++ rules core / rp_sim"
+    },
+    {
+      "name": "component:ci-automation",
+      "color": "C5DEF5",
+      "description": "GitHub Actions workflows, git/ hooks and scripts, repo automation"
+    },
+    {
+      "name": "component:docs",
+      "color": "BFD4F2",
+      "description": "docs/ content (design docs, roadmaps, ADRs)"
+    },
+    {
+      "name": "component:docs-website",
+      "color": "61DAFB",
+      "description": "docs/website/ React + Vite documentation portal"
+    },
+    {
+      "name": "component:android",
+      "color": "3DDC84",
+      "description": "android/ Kotlin client, kept for the later mobile build (deferred until after the desktop 1.0)"
+    },
+    {
+      "name": "component:infra",
+      "color": "326CE5",
+      "description": "infra/ optional backend scaffolding (Docker, k8s, Helm, Terraform, Ansible)"
+    }
+  ],
+  "roadmap": [
+    {
+      "name": "roadmap:month-1",
+      "color": "0E8A16",
+      "description": "Month-one roadmap task (docs/moon/ROADMAP.md §4)"
+    },
+    {
+      "name": "roadmap:gate",
+      "color": "B60205",
+      "description": "Roadmap gate tracking issue with pass/fail criteria"
+    },
+    {
+      "name": "roadmap:decision",
+      "color": "FBCA04",
+      "description": "Open decision or decision task from the roadmap"
+    },
+    {
+      "name": "roadmap:epic",
+      "color": "5319E7",
+      "description": "Look-ahead epic from the roadmap"
+    },
+    {
+      "name": "roadmap:research",
+      "color": "1D76DB",
+      "description": "ML and optimisation research track (ROADMAP.md §6)"
+    },
+    {
+      "name": "roadmap:art",
+      "color": "F9D0C4",
+      "description": "Art practice and AI-assisted art (ROADMAP.md §7)"
+    }
   ],
   "agent": [
-    { "name": "agent:generated",   "color": "E4E669", "description": "Ticket authored by sync_backlog.py from ROADMAP.md/CHANGELOG.md" },
-    { "name": "agent:needs-human", "color": "D93F0B", "description": "Agent flagged ambiguity requiring maintainer input (see automation_rules.yaml's flag_only conflict-resolution strategy)" }
+    {
+      "name": "agent:generated",
+      "color": "E4E669",
+      "description": "Ticket authored by sync_backlog.py from ROADMAP.md/CHANGELOG.md"
+    },
+    {
+      "name": "agent:needs-human",
+      "color": "D93F0B",
+      "description": "Agent flagged ambiguity requiring maintainer input (see automation_rules.yaml's flag_only conflict-resolution strategy)"
+    }
   ]
 }

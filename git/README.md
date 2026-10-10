@@ -5,14 +5,16 @@ kept separate from the dot-prefixed `.git/` directory (which GitHub itself
 reads) so the actual logic is easy to find, read, and edit.
 
 Ported from Visual-Graph-Programming's `git/` automation suite (via
-Image-Toolkit's own copy), then adapted for Project-Mobile-Fortress: this
-repo's GitHub Project board is
-[project 17](https://github.com/users/ACFHarbinger/projects/17), and status
-("Backlog"/"Ready"/"In progress"/"Rejected"/"In review"/"Done") and priority
+Image-Toolkit's own copy), then adapted for Project-Mobile-Fortress and
+Project-Rogue-Play: this repo's GitHub Project board is
+[project 34](https://github.com/users/ACFHarbinger/projects/34) (user-owned;
+`project` in `git/config/automation_rules.yaml`), and status
+("Backlog"/"On hold"/"Ready"/"In progress"/"In review"/"Done"/"Rejected") and priority
 ("P0"/"P1"/"P2") are tracked via that board's **native `ProjectV2SingleSelectField`s**,
 not GitHub labels — see `agent_tools.resolve_status_field`/`resolve_priority_field`.
 Labels (`git/config/project_labels.json`) only cover component classification
-(`component:android`, `component:core`, ...) plus `agent:generated`/`agent:needs-human`.
+(`component:core`, `component:ci-automation`, ...), `roadmap:<topic>` labels
+(`roadmap:month-1`, `roadmap:gate`, ...) and `agent:generated`/`agent:needs-human`.
 
 | Directory | Purpose |
 | --- | --- |
@@ -47,7 +49,7 @@ checks the just-made commit message for a ticket reference
 bash git/hooks/install.sh    # symlinks post-commit only
 pre-commit install           # separately -- the pre-commit stage (see above)
 
-export PROJECT_ID="PVT_kwHOAV-XTM4BfYSx"   # this repo's Project 17 node ID
+export PROJECT_ID="PVT_kwHOAV-XTM4Bmdu9"   # Project 34 node ID (optional: defaults to automation_rules.yaml)
 export GH_PROJECT_TOKEN="..."               # PAT with repo + project scopes
 ```
 
@@ -70,10 +72,11 @@ root, or `uv sync --extra ci`.
 `agent_tools` via a relative import and must run as the `git.scripts`
 package) on demand via `workflow_dispatch`. It needs two repository secrets
 (`PROJECT_ISSUES_TOKEN`, mapped to the `GH_PROJECT_TOKEN` env var;
-`GEMINI_API_KEY`) and one repository variable (`PROJECT_NUMBER`) configured
-before it can mutate the live board — `GITHUB_PROJECT_OWNER` defaults to the
-repository owner automatically. Until those are set, runs will fail fast
-rather than silently no-op.
+`GEMINI_API_KEY`) before it can mutate the live board. The board comes from
+`project` in `automation_rules.yaml` (project 34); an optional repository
+variable `PROJECT_NUMBER` overrides it, and `GITHUB_PROJECT_OWNER` defaults to
+the repository owner. Until the secrets are set, runs will fail fast rather
+than silently no-op.
 
 `sync_backlog.py` is currently **Gemini-driven only** (`llm.provider:
 google-genai` in `automation_rules.yaml`) — it asks Gemini 2.5 Pro to

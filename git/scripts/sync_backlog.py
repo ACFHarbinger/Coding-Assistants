@@ -6,7 +6,8 @@ the resulting diff via the ``ProjectV2`` GraphQL API using the primitives in
 :mod:`agent_tools`.
 
 Ported from Visual-Graph-Programming's git/scripts/sync_backlog.py (via
-Image-Toolkit's own copy), adapted for Project-Mobile-Fortress.
+Image-Toolkit's own copy), adapted for Project-Mobile-Fortress and then
+Project-Rogue-Play.
 
 Design goals:
     - Never let the LLM call the GitHub API directly. It only ever returns
@@ -21,8 +22,12 @@ the archived Mobile Fortress `repo_automation` roadmap's (in git history) RA4 --
 this script currently always calls Gemini.
 
 Usage:
-    python git/scripts/sync_backlog.py --repo-owner ACFHarbinger \\
-        --repo-name Project-Mobile-Fortress --project-id PVT_kwHOAV-XTM4BfYSx
+    python -m git.scripts.sync_backlog --repo-owner ACFHarbinger \\
+        --repo-name Project-Rogue-Play --dry-run
+
+    The board defaults to ``project`` in ``automation_rules.yaml`` (user
+    ACFHarbinger's project 34); ``--project-id``/``--project-number`` and the
+    ``PROJECT_NUMBER``/``GITHUB_PROJECT_OWNER`` env vars override it.
 
 Environment:
     GH_PROJECT_TOKEN: token with repo + project scopes (falls back to
@@ -338,7 +343,7 @@ def apply_plan(
         logger.info("Ambiguous, flagged for human: %s -- %s", item["description"], item["reason"])
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(rules: dict[str, Any] | None = None) -> argparse.Namespace:
     """Parse command-line arguments.
 
     Each flag falls back to the environment variable used by the GitHub
@@ -348,9 +353,17 @@ def parse_args() -> argparse.Namespace:
     or bare (env-driven) in CI, matching how ``check_commit_ref.py`` and the
     legacy backend/scripts/github/sync_backlog.py were invoked.
 
+    When neither flags nor env vars name the board, ``project`` in
+    ``automation_rules.yaml`` (``node_id``, ``owner``, ``number``,
+    ``owner_type``) is used.
+
+    Args:
+        rules: Parsed ``automation_rules.yaml`` (loaded if omitted).
+
     Returns:
-        Parsed argument namespace.
+        Parsed argument namespace (with ``project_owner_type`` added).
     """
+    project_cfg = (rules if rules is not None else load_rules()).get("project") or {}
     owner_repo = os.environ.get("GITHUB_REPOSITORY", "")
     env_owner, _, env_repo = owner_repo.partition("/")
 
@@ -374,6 +387,19 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--dry-run", action="store_true", help="Print the plan, apply nothing")
     args = parser.parse_args()
+
+    # Fall back to automation_rules.yaml's project block. A configured node_id
+    # is only used when the owner/number also come from the config, so an
+    # explicit --project-number or PROJECT_NUMBER always wins.
+    args.project_owner_type = project_cfg.get("owner_type")
+    if not args.project_id and args.project_number is None:
+        cfg_owner = project_cfg.get("owner")
+        if not args.project_owner or args.project_owner == cfg_owner:
+            args.project_id = project_cfg.get("node_id") or None
+        args.project_number = project_cfg.get("number")
+        args.project_owner = args.project_owner or cfg_owner
+    elif args.project_owner and project_cfg.get("owner") and args.project_owner != project_cfg["owner"]:
+        args.project_owner_type = None  # unknown owner: let the resolver try both roots
 
     if not args.project_id and not (args.project_owner and args.project_number):
         parser.error(
@@ -410,12 +436,14 @@ def build_board_state(project_id: str) -> tuple[dict[str, Any], dict[int, dict[s
 
 def main() -> None:
     """Entry point: parse docs, request a plan, validate, and apply it."""
-    args = parse_args()
     rules = load_rules()
+    args = parse_args(rules)
     taxonomy = load_json_config("project_labels.json")
     source_text = load_source_documents(rules)
 
-    project_id = args.project_id or resolve_project_id(args.project_owner, args.project_number)
+    project_id = args.project_id or resolve_project_id(
+        args.project_owner, args.project_number, owner_type=args.project_owner_type
+    )
     board_snapshot, issue_lookup = build_board_state(project_id)
     status_options = resolve_status_field(project_id)
     priority_options = resolve_priority_field(project_id)
