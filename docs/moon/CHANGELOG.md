@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Godot pin 4.7.1 → 4.7.2 in CI, plus the gdlint/gdformat and check-only steps added; local Godot installs still need the owner to upgrade.
 - KEEP-WIPE-001 applied: removed the Mobile Fortress tower-defense content from `game/` (58 files:
   scenes, scripts, sim C++, schemas, levels, assets, smoke tests, and `export_presets.cfg`). The
   build skeleton (CMake, `.gdextension`, `project.godot`, vcpkg files) is kept; the rebuild and the
