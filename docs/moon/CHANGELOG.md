@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Aligned pull request and issue templates (`.github/`) with the Rogue Play Godot/C++ architecture and removed legacy state machine and level schema references.
 - Rewrote design documents (GDD, art bible, audio design, pitch deck, production roadmap, QA test plan, technical design) for Project Rogue Play derived strictly from `ROADMAP.md`.
 - Updated top-level architecture, glossary, development, testing, troubleshooting, benchmarks, dependency policy, documentation standards, and mkdocs configuration for Rogue Play.
 - Rewrote repository root `README.md` for Project Rogue Play: anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 rules_core architecture, dormant Android client, build pointers, and contribution guidance.

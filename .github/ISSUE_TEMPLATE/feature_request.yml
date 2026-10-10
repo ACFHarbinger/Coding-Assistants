@@ -14,7 +14,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: Which layer does this touch — engine/, ui/, or the optional backend?
+      description: Which layer does this touch — Godot client, C++ rules_core, simulation harness, or docs?
     validations:
       required: true
 

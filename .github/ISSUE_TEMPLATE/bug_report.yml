@@ -6,27 +6,27 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. Device/API level and repro steps speed up triage a lot for Android bugs.
+        Thanks for the report. Platform details, seed, and repro steps speed up triage.
 
   - type: dropdown
     id: area
     attributes:
       label: Affected area
       options:
-        - Game loop / rendering (GameLoop, GameView, engine/)
-        - Lifecycle (Activity, SurfaceView, save/restore)
-        - UI (Compose menus/HUD)
-        - Optional backend (infra/)
-        - Build / tooling (Gradle, CI)
+        - Godot client / scenes / UI (game/)
+        - C++ rules core / simulation (game/src/cpp/rules_core/)
+        - GDExtension bridge
+        - Build / CI (CMake, godot-game workflow)
+        - Dormant Android module (android/)
         - Other / unknown
     validations:
       required: true
 
   - type: input
-    id: device
+    id: environment
     attributes:
-      label: Device and Android version
-      placeholder: "e.g. Pixel 7, Android 15 (API 35)"
+      label: OS and Environment
+      placeholder: "e.g. Linux x86_64, Windows 11, Godot 4.7.2"
     validations:
       required: true
 
@@ -42,12 +42,12 @@ body:
     id: repro
     attributes:
       label: Steps to reproduce
-      description: Minimal, exact steps — commands, inputs, environment.
+      description: Minimal, exact steps — seed, commands, inputs, environment.
     validations:
       required: true
 
   - type: textarea
     id: logs
     attributes:
-      label: Relevant logcat output
+      label: Relevant logs or output
       render: shell
