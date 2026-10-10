@@ -87,7 +87,7 @@ gdformat --check $(find game -name '*.gd' -not -path 'game/.godot/*')
 godot --headless --path game --check-only -s res://<path-relative-to-game>.gd
 ```
 
-The root `justfile` still wraps the Android module (`just unit-test`, `just apk`, etc.). It is not the entry point for game work. Do not use it for `game/`.
+Prefer the root `justfile` (`just native-test`, `just smoke`, `just check`, …; list with `just`). It wraps the same commands. Run `just help` for the full list.
 
 ## 5. Coding Standards
 
@@ -135,7 +135,7 @@ The root `justfile` still wraps the Android module (`just unit-test`, `just apk`
 - **Main is red until the rebuild lands in CI.** Nothing has been pushed to `origin` since the wipe. Check `git log origin/main..main` before assuming remote state.
 - **Godot version drift.** CI uses 4.7.2. Local installs may still be 4.7.1; upgrade before you rely on a local smoke result.
 - **GDExtension loading.** The smoke step writes `game/.godot/extension_list.cfg` by hand (see the CI comment). Do not remove that step unless the Godot bug it works around is confirmed fixed.
-- **Android is dormant** (`android/`). Its CI job, `release.yml` and `docs.yml` are not part of game work. The root `justfile` still points at Android.
+- **Android is dormant** (`android/`). Its CI job, `release.yml` and `docs.yml` are not part of game work. The root `justfile` has no Android recipes; run `./gradlew` directly if you work on it.
 - **`infra/`** (optional backend) is not implemented.
 - **Owner-only items** (paper prototypes, art practice, Drawabox, playtests) are not agent work. Do not stand in for them.
 - **Full CI on `main` is not yet green**; see the round status on the bus.
