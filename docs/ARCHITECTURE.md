@@ -1,6 +1,6 @@
 # Architecture
 
-> **TODO:** Expand with Mobile Fortress' actual fortress-defense/multiplayer architecture as it's implemented beyond the current inherited client skeletons — see [`moon/ROADMAP.md`](moon/ROADMAP.md) and [`moon/roadmaps/shared_core.md`](moon/roadmaps/shared_core.md). This page should stay in sync with the actual `android/app/` and `ios/MyGame/` modules.
+> **TODO:** Expand with Mobile Fortress' actual fortress-defense/multiplayer architecture as it's implemented beyond the current inherited client skeletons — see [`moon/ROADMAP.md`](moon/ROADMAP.md) and the archived Mobile Fortress `shared_core` roadmap (in git history). This page should stay in sync with the actual `android/app/` and `ios/MyGame/` modules.
 
 ## Overview
 
@@ -34,7 +34,7 @@ Mobile Fortress ships two independent native clients — an Android application 
 
 ## Shared (`game/`)
 
-Raw assets (`game/assets/`) and a documented-but-not-compiled spec (`game/src/`) for the level-data shape and the state-machine shape both clients implement independently. See `game/README.md` and `moon/roadmaps/shared_core.md` for what's real today vs. a future KMP/C++ option.
+Raw assets (`game/assets/`) and a documented-but-not-compiled spec (`game/src/`) for the level-data shape and the state-machine shape both clients implement independently. See `game/README.md` and the archived Mobile Fortress `shared_core` roadmap (in git history) for what's real today vs. a future KMP/C++ option.
 
 ## Data Flow
 

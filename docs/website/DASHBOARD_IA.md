@@ -3,7 +3,7 @@
 **Status:** 🚧 In Progress (Gemini, 2026-08-14)  
 **Depends on:** ID1 ✅ ([`DashboardRequirementsView.tsx`](src/frameworks/react/views/DashboardRequirementsView.tsx))  
 **Produces for:** ID3 (skeleton view implementation)  
-**Roadmap source:** [`docs/moon/roadmaps/internal_dashboard.md`](../moon/roadmaps/internal_dashboard.md) §ID2  
+**Roadmap source:** the archived Mobile Fortress `internal_dashboard` roadmap (in git history) §ID2  
 
 ---
 
@@ -173,7 +173,7 @@ Dashboard
 │  Dashboard │                                                      │
 │    Overvw  │  VS10 gate: 0 / 2 sessions recorded                 │
 │    Runs    │                                                      │
-│  ▶ Notes   │  [→ Open VS10_PLAYTEST_PROTOCOL.md]                 │
+│  ▶ Notes   │  [→ Open VS10 protocol (archived)]                  │
 │    CI      │                                                      │
 │            │  ┌─── Session 1 ────────────────────────────────┐   │
 │            │  │  (empty — no data in playtest_sessions.json) │   │
@@ -184,7 +184,7 @@ Dashboard
 │            │  └──────────────────────────────────────────────┘   │
 │            │                                                      │
 │            │  How to record a session:                           │
-│            │  1. Fill in VS10_PLAYTEST_PROTOCOL.md              │
+│            │  1. Fill in VS10 protocol (archived)               │
 │            │  2. Export session JSON to                          │
 │            │     public/dashboard-data/playtest_sessions.json   │
 │            │  3. Commit + push                                   │
@@ -258,7 +258,7 @@ These files live under `docs/website/public/dashboard-data/` and are committed d
   "gate": "VS10",
   "sessions_required": 2,
   "sessions": [
-    // Filled in after each playtest session from VS10_PLAYTEST_PROTOCOL.md
+    // Filled in after each playtest session from the archived VS10 playtest protocol (in git history)
     // {
     //   "date": "YYYY-MM-DD",
     //   "tester": "...",

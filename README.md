@@ -34,15 +34,15 @@
 
 ## About
 
-**Mobile Fortress** is a cooperative tower-defense mobile game: players defend a Wōkòu-pirate-era coastal fortress network — a Main HQ plus Resource Outposts (fund land units) and Trading Outposts (fund naval units) — against raids from land and sea, then extend that fight into a light 4X-style coastal-territory meta-game. The design targets an underserved market gap identified in [`docs/moon/reports/Tower Defense Market Research.md`](docs/moon/reports/Tower%20Defense%20Market%20Research.md) — a AAA-quality, historically grounded 16th-century East Asian setting is largely absent from the current top-grossing tower-defense/4X-hybrid charts.
+**Mobile Fortress** is a cooperative tower-defense mobile game: players defend a Wōkòu-pirate-era coastal fortress network — a Main HQ plus Resource Outposts (fund land units) and Trading Outposts (fund naval units) — against raids from land and sea, then extend that fight into a light 4X-style coastal-territory meta-game. The design targets an underserved market gap identified in the Mobile Fortress tower-defense market research (not included in this repo) — a AAA-quality, historically grounded 16th-century East Asian setting is largely absent from the current top-grossing tower-defense/4X-hybrid charts.
 
-The game is a **two-platform mobile client**: a Kotlin Android client under [`android/`](android/) and a Swift iOS client under [`ios/`](ios/), each following its platform's official conventions exactly (standard Android Studio / Gradle Kotlin DSL layout, standard Xcode project layout) — Android renders via a `SurfaceView` on a fixed-timestep game loop thread, iOS via a SpriteKit `SKScene`. Both clients are converging on a shared C++ simulation core (ECS via EnTT, bridged via JNI/Swift C++ interop) so Co-Op multiplayer sessions stay deterministic across platforms — see [`docs/moon/research/Multiplayer Tower Defense Implementation.md`](docs/moon/research/Multiplayer%20Tower%20Defense%20Implementation.md) for the full technical rationale and [`docs/moon/roadmaps/shared_core.md`](docs/moon/roadmaps/shared_core.md) for the migration plan. Raw assets and the shared spec live under [`game/`](game/) — see `game/README.md` for exactly what's shared today vs. planned. Around all of that, the repository carries a cross-cutting agentic/DevOps/docs framework (`.agent/`, `docs/`, `docs/moon/`, `.github/`, `infra/`) shared with this org's other project templates.
+The game is a **two-platform mobile client**: a Kotlin Android client under [`android/`](android/) and a Swift iOS client under [`ios/`](ios/), each following its platform's official conventions exactly (standard Android Studio / Gradle Kotlin DSL layout, standard Xcode project layout) — Android renders via a `SurfaceView` on a fixed-timestep game loop thread, iOS via a SpriteKit `SKScene`. Both clients are converging on a shared C++ simulation core (ECS via EnTT, bridged via JNI/Swift C++ interop) so Co-Op multiplayer sessions stay deterministic across platforms — see the Mobile Fortress multiplayer research (not included in this repo) for the full technical rationale and the archived Mobile Fortress `shared_core` roadmap (in git history) for the migration plan. Raw assets and the shared spec live under [`game/`](game/) — see `game/README.md` for exactly what's shared today vs. planned. Around all of that, the repository carries a cross-cutting agentic/DevOps/docs framework (`.agent/`, `docs/`, `docs/moon/`, `.github/`, `infra/`) shared with this org's other project templates.
 
 See [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) for the full game concept, architecture decisions, and phased delivery plan.
 
 ## Why SurfaceView + Canvas (Android) / SpriteKit (iOS)?
 
-This project targets simple, dependency-light 2D game clients (per platform, ahead of the shared C++ core landing) on each platform independently — it is **not** a shared cross-platform engine. Android uses `SurfaceView` + a dedicated fixed-timestep loop thread; iOS uses SpriteKit's own display-link-driven `update(_:)`, with a clamped per-frame delta for the same "don't spiral after a long pause" reason. Jetpack Compose / SwiftUI are used for chrome around each game surface (menus, HUD, settings). For 3D, physics-heavy games, or a genuinely shared cross-platform core, see [`.agent/AGENTS.md`](.agent/AGENTS.md) §1.1, [`docs/adr/0002-rendering-approach.md`](docs/adr/0002-rendering-approach.md), [`docs/adr/0003-ios-rendering-approach.md`](docs/adr/0003-ios-rendering-approach.md), and [`docs/moon/roadmaps/shared_core.md`](docs/moon/roadmaps/shared_core.md).
+This project targets simple, dependency-light 2D game clients (per platform, ahead of the shared C++ core landing) on each platform independently — it is **not** a shared cross-platform engine. Android uses `SurfaceView` + a dedicated fixed-timestep loop thread; iOS uses SpriteKit's own display-link-driven `update(_:)`, with a clamped per-frame delta for the same "don't spiral after a long pause" reason. Jetpack Compose / SwiftUI are used for chrome around each game surface (menus, HUD, settings). For 3D, physics-heavy games, or a genuinely shared cross-platform core, see [`.agent/AGENTS.md`](.agent/AGENTS.md) §1.1, [`docs/adr/0002-rendering-approach.md`](docs/adr/0002-rendering-approach.md), [`docs/adr/0003-ios-rendering-approach.md`](docs/adr/0003-ios-rendering-approach.md), and the archived Mobile Fortress `shared_core` roadmap (in git history).
 
 ## Repository Layout
 
@@ -63,7 +63,7 @@ Project-Mobile-Fortress/
 ├── infra/                     # Optional lightweight backend (leaderboards/cloud save)
 ├── docs/                       # architecture notes, ADRs, roadmap, design docs, research
 │   ├── design/                 # GDD, art/audio bibles, pitch deck, production/QA plans
-│   ├── moon/                   # ROADMAP.md, CHANGELOG.md, per-topic roadmaps, reports/, research/
+│   ├── moon/                   # ROADMAP.md, CHANGELOG.md, reports/, research/
 │   └── website/             # Vite + Vue 3 + TS SPA: interactive design hub + doc reader (deployed to gh-pages)
 ├── git/                        # CONTRIBUTING.md, codecov.yaml
 ├── tools/{build,test,validation,ci,docs,infra,reducer,helper}/justfile
@@ -85,7 +85,7 @@ Project-Mobile-Fortress/
 | `infra/` | **Optional** lightweight backend scaffolding for leaderboards/cloud save: `docker/`, `k8s/`, `helm/`, `terraform/`, `ansible/` — not needed for an offline game |
 | `docs/` | Architecture notes, ADRs (including the Android and iOS rendering-approach ADRs), design docs, research write-ups, roadmap, and `docs/website/` — the Vue 3 interactive design-hub + docs site deployed to GitHub Pages (MkDocs Material remains available locally for browsing the same Markdown) |
 | `git/` | `CONTRIBUTING.md` and `codecov.yaml` |
-| `docs/moon/` | `ROADMAP.md`, `CHANGELOG.md`, and per-topic roadmaps (including `ios.md` and `shared_core.md`) |
+| `docs/moon/` | `ROADMAP.md`, `CHANGELOG.md`, `reports/` and `research/` (game-plan reports) |
 | `tools/*/justfile` | `just` recipe modules — each now covers both platforms where relevant (e.g. `tools/build/justfile` has both Gradle and `xcodebuild` recipes) |
 | `gradlew` / `gradle/` / `build.gradle.kts` / `settings.gradle.kts` | The Gradle **workspace root** — `:app` (`android/app/`) is the only module today; a future native module just needs an `include(...)` line here. See [`docs/DEPENDENCY_POLICY.md`](docs/DEPENDENCY_POLICY.md#android-gradlelibsversionstoml). |
 | `package.json` | The npm **workspace root** — declares `docs/website` under `"workspaces"`; a future JS/TS package just needs adding to that array. See [`docs/DEPENDENCY_POLICY.md`](docs/DEPENDENCY_POLICY.md#node--npm-root-package-lockjson-npm-workspaces). |
@@ -157,7 +157,7 @@ See [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md) for the contribution workflow, 
 ## Releasing
 
 - **Android → Play Store**: see [`.agent/skills/release-to-play-store.md`](.agent/skills/release-to-play-store.md) and [`.github/workflows/release.yml`](.github/workflows/release.yml) — tagging `vX.Y.Z` builds a signed AAB/APK and (optionally, once fastlane credentials are configured) uploads to the Play Console's internal testing track.
-- **iOS → App Store**: not automated yet — see [`docs/moon/roadmaps/ios.md`](docs/moon/roadmaps/ios.md); `just ios-archive` produces an unsigned `.xcarchive` as a starting point.
+- **iOS → App Store**: not automated yet — see the archived Mobile Fortress `ios` roadmap (in git history); `just ios-archive` produces an unsigned `.xcarchive` as a starting point.
 
 ## License
 

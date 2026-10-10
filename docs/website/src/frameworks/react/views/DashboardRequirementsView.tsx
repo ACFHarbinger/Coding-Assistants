@@ -211,7 +211,7 @@ export default function DashboardRequirementsView() {
           Defines which game/product metrics matter first for a <strong>3-human team</strong> (owner + 2
           collaborators). Scope: <strong>static / local / batch</strong> — no live telemetry ingestion until{" "}
           <code>backend.md B7</code> (Leaderboards REST API) exists. Roadmap source:{" "}
-          <code>docs/moon/roadmaps/internal_dashboard.md</code> §ID1.
+          the archived Mobile Fortress <code>internal_dashboard</code> roadmap (in git history) §ID1.
         </p>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
           {(["metrics", "schema", "scope"] as const).map((s) => (
@@ -432,7 +432,7 @@ export default function DashboardRequirementsView() {
           >
             <strong>Out of scope (T14):</strong> ID6 lore map, ID7 3D viewer, ID8 interactive demos, ID9/ID10
             review ingestion, ID11 ML signal surface, WASM MFP12–14, live remote hosting, game HUD. See{" "}
-            <code>docs/moon/roadmaps/internal_dashboard.md</code> for the full deliverable index.
+            the archived Mobile Fortress <code>internal_dashboard</code> roadmap (in git history) for the full deliverable index.
           </div>
         </div>
       )}

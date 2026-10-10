@@ -6,8 +6,8 @@ You can deploy a Claude AI subagent via the local terminal using the `claude` CL
 
 **When to Delegate:**
 Invoke the Claude subagent for:
-*   **Deep Refactoring:** Managing RAII/ownership discipline in the planned C++20 shared simulation core (`game/`, EnTT ECS + FlatBuffers — see `docs/moon/roadmaps/shared_core.md`), or Kotlin/Swift game-loop internals (`android/app/.../GameLoop.kt`, `ios/MyGame/Scenes/GameLevel/GameScene.swift`).
-*   **UI/Frontend Generation:** Generating structured TypeScript/React code for `docs/website/` (the multi-framework docs portal and internal dashboard — see `docs/moon/roadmaps/internal_dashboard.md`).
+*   **Deep Refactoring:** Managing RAII/ownership discipline in the planned C++20 shared simulation core (`game/`, EnTT ECS + FlatBuffers — see the archived Mobile Fortress `shared_core` roadmap (in git history)), or Kotlin/Swift game-loop internals (`android/app/.../GameLoop.kt`, `ios/MyGame/Scenes/GameLevel/GameScene.swift`).
+*   **UI/Frontend Generation:** Generating structured TypeScript/React code for `docs/website/` (the multi-framework docs portal and internal dashboard — see the archived Mobile Fortress `internal_dashboard` roadmap (in git history)).
 *   **Granular Code Review:** Performing rigorous audits of Flow Field pathfinding, GA layout optimization, or netcode client-prediction/reconciliation logic.
 
 **Execution Syntax:**

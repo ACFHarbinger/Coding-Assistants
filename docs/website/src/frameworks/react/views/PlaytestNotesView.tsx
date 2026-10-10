@@ -2,7 +2,9 @@
  * PlaytestNotesView — /dashboard/playtest — ID3 skeleton: Playtest Notes
  *
  * Shows VS10 gate progress and renders committed playtest session records.
- * Links to the VS10_PLAYTEST_PROTOCOL.md doc for session instructions.
+ * Links to the VS10 playtest protocol for session instructions. The protocol was
+ * removed from this repo on 2026-10-10 (Mobile Fortress material); the link points
+ * at the upstream Project-Mobile-Fortress copy.
  */
 import { Link } from "react-router-dom";
 import { useDashboardData } from "../../../hooks/useDashboardData";

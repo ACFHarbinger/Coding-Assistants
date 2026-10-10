@@ -35,7 +35,7 @@ ios-build:
     xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Debug \
         -destination 'generic/platform=iOS Simulator' build
 
-# Archive the iOS app (Release) — produces an unsigned .xcarchive; export/signing is not automated (see moon/roadmaps/ios.md)
+# Archive the iOS app (Release) — produces an unsigned .xcarchive; export/signing is not automated (see the archived Mobile Fortress `ios` roadmap (in git history))
 ios-archive:
     @echo -e "{{cyan}}Archiving MyGame (ios/)...{{reset}}"
     xcodebuild -project ios/MyGame.xcodeproj -scheme MyGame -configuration Release \

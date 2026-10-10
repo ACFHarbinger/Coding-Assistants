@@ -4,7 +4,7 @@ Welcome to the documentation portal for **Mobile Fortress** — a cooperative to
 
 See [`moon/ROADMAP.md`](moon/ROADMAP.md) for the full game concept and phased delivery plan.
 
-This is a two-client repository: a Kotlin Android app (`android/`) and a Swift iOS app (`ios/`), sharing raw assets and a documented spec under `game/` (migrating to a compiled C++ shared core — see [`moon/roadmaps/shared_core.md`](moon/roadmaps/shared_core.md)).
+This is a two-client repository: a Kotlin Android app (`android/`) and a Swift iOS app (`ios/`), sharing raw assets and a documented spec under `game/` (migrating to a compiled C++ shared core — see the archived Mobile Fortress `shared_core` roadmap (in git history)).
 
 ## Where to start
 

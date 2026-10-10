@@ -1,6 +1,6 @@
 # Dependency Policy
 
-*Last updated: 2026-08-06. Minimum version requirements, pinning policy, upgrade cadence, and the process for introducing a new dependency, across every stack this repository touches today (Android/Kotlin, iOS/Swift, the `docs/website` Node/TypeScript site, the optional `infra/` backend) and the one it's converging on ([`docs/moon/roadmaps/shared_core.md`](moon/roadmaps/shared_core.md)'s C++ simulation core).*
+*Last updated: 2026-08-06. Minimum version requirements, pinning policy, upgrade cadence, and the process for introducing a new dependency, across every stack this repository touches today (Android/Kotlin, iOS/Swift, the `docs/website` Node/TypeScript site, the optional `infra/` backend) and the one it's converging on (the archived Mobile Fortress `shared_core` roadmap's (in git history) C++ simulation core).*
 
 ---
 
@@ -28,7 +28,7 @@
 | iOS / Xcode | iOS | iOS 16+ deployment target | SpriteKit + SwiftUI chrome baseline |
 | Node.js | `docs/website` | 20 LTS | Matches `actions/setup-node@v4`'s `node-version` in `.github/workflows/docs.yml` |
 | npm | `docs/website` | 10+ (ships with Node 20) | `package-lock.json` v3 lockfile format |
-| C++ | Shared core (planned) | C++20 | EnTT ECS + FlatBuffers zero-copy serialization baseline once [`shared_core.md`](moon/roadmaps/shared_core.md) lands |
+| C++ | Shared core (planned) | C++20 | EnTT ECS + FlatBuffers zero-copy serialization baseline once the archived Mobile Fortress `shared_core` roadmap (in git history) lands |
 | CMake | Shared core (planned) | 3.24+ | Build system for the C++ core, matching this org's `base/`-module convention |
 | Python | `docs/mkdocs.yml` (local `mkdocs serve` only) | 3.11+ | Pinned via root `pyproject.toml` (`mkdocs-material`) — install with `pip install .` |
 
@@ -114,7 +114,7 @@ Once approved: add to the correct manifest (`gradle/libs.versions.toml`, `docs/w
 ### iOS
 
 - SpriteKit and SwiftUI are both first-party frameworks — no external rendering dependency is expected on this platform per [ADR 0003](adr/0003-ios-rendering-approach.md).
-- If a dependency is ever added for netcode (once [`backend.md`](moon/roadmaps/backend.md) work starts), prefer one with an `async`/`await` API surface over a callback-based one, matching the rest of the iOS codebase's concurrency style.
+- If a dependency is ever added for netcode (once the archived Mobile Fortress `backend` roadmap (in git history) work starts), prefer one with an `async`/`await` API surface over a callback-based one, matching the rest of the iOS codebase's concurrency style.
 
 ### `docs/website`
 
@@ -123,5 +123,5 @@ Once approved: add to the correct manifest (`gradle/libs.versions.toml`, `docs/w
 
 ### Shared C++ core (planned)
 
-- EnTT and FlatBuffers are the decided choices per [`shared_core.md`](moon/roadmaps/shared_core.md) — don't introduce a competing ECS or serialization library without a new ADR superseding that decision. (The underlying research in [`moon/research/Multiplayer Tower Defense Implementation.md`](moon/research/Multiplayer%20Tower%20Defense%20Implementation.md) explored a Rust/`hecs`/`rkyv`/UniFFI approach; `shared_core.md` records why this org's C++ standardization was chosen instead.)
+- EnTT and FlatBuffers are the decided choices per the archived Mobile Fortress `shared_core` roadmap (in git history) — don't introduce a competing ECS or serialization library without a new ADR superseding that decision. (The underlying research in the Mobile Fortress multiplayer research (not included in this repo) explored a Rust/`hecs`/`rkyv`/UniFFI approach; `shared_core.md` records why this org's C++ standardization was chosen instead.)
 - New third-party C++ dependencies go through vcpkg's own registry where possible — vendoring or a git submodule is a last resort, since it bypasses the `vcpkg.json` manifest's reproducibility.

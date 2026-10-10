@@ -7,4 +7,4 @@
 5. Tag the release (`git tag vX.Y.Z`) — pushing the tag triggers `.github/workflows/release.yml`'s `android-release` job, which builds, signs, and (if `fastlane` Play Store credentials are configured as secrets) runs `fastlane supply` to upload to the configured track (default: internal testing).
 6. Promote internal → closed → open → production tracks manually in the Play Console after QA sign-off; this project does not auto-promote.
 
-For the iOS equivalent (App Store Connect), see [`docs/moon/roadmaps/ios.md`](../../docs/moon/roadmaps/ios.md) — signing/export automation is not built yet; `just ios-archive` produces an unsigned `.xcarchive` as a starting point.
+For the iOS equivalent (App Store Connect), see the archived Mobile Fortress `ios` roadmap (in git history) — signing/export automation is not built yet; `just ios-archive` produces an unsigned `.xcarchive` as a starting point.

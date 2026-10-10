@@ -6,7 +6,7 @@ You can orchestrate a ChatGPT AI subagent via your local terminal using the `cha
 
 **When to Delegate:**
 Invoke the ChatGPT subagent for:
-*   **Mathematical Formulations:** Drafting formal definitions for the Flow Field pathfinding cost function, the GA fitness function used in HQ-layout optimization, or CMAB reward models for offer personalization (see `docs/moon/roadmaps/ai_systems.md`).
+*   **Mathematical Formulations:** Drafting formal definitions for the Flow Field pathfinding cost function, the GA fitness function used in HQ-layout optimization, or CMAB reward models for offer personalization (see the archived Mobile Fortress `ai_systems` roadmap (in git history)).
 *   **Literature & Concept Mapping:** Summarizing classical pathfinding/PCG algorithms (Dijkstra variants, Wave Function Collapse) or mapping them onto Mobile Fortress's specific coastal-fortress-defense mechanics.
 *   **Creative Brainstorming:** Generating varied approaches to a design problem (e.g. Resource vs. Trading Outpost economy balance) before committing to an implementation.
 

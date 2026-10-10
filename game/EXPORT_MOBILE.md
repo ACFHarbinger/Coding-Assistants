@@ -46,7 +46,7 @@ ignored by Git.
 ### iOS (macOS only)
 - Xcode + iOS 17 SDK
 - Apple Developer team / provisioning for device installs
-- Collaborator owns CI when available (see `docs/moon/roadmaps/ios.md`)
+- Collaborator owns CI when available (see the archived Mobile Fortress `ios` roadmap (in git history))
 
 ## Export presets
 

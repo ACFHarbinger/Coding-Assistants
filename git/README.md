@@ -81,7 +81,7 @@ reconcile `docs/moon/ROADMAP.md`/`CHANGELOG.md` against the live board and
 returns a structured JSON diff, which this script validates (circuit
 breaker, allowed auto-transitions) before applying anything. A deterministic
 (non-LLM) fallback mode is tracked as future work — see
-[`docs/moon/roadmaps/repo_automation.md`](../docs/moon/roadmaps/repo_automation.md)'s
+the archived Mobile Fortress `repo_automation` roadmap's (in git history)
 RA4 — rather than half-built alongside this pass's fixes.
 
 ## Windows

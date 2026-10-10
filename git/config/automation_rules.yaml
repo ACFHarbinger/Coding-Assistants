@@ -20,6 +20,7 @@ project:
 
 sync:
   # Files the agent is allowed to read as its source of truth for tickets.
+  # Missing files are skipped with a warning (see load_source_documents).
   source_documents:
     - "docs/moon/ROADMAP.md"
     - "docs/moon/CHANGELOG.md"

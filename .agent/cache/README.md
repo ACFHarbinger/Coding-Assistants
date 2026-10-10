@@ -51,5 +51,5 @@ The Coding-Assistants app is not yet the coordination hub. Until it is, we synch
 1. Ingest owner Q&A (Gemini / Chat / Grok question sets) → lock in `owner_qa_lock.md`.
 2. Each agent writes/updates an independent report under their `reports/` subdir.
 3. Fold into a **concise shared decision document**.
-4. Align `docs/moon/roadmaps/*` + GitHub issues (epics + sub-issues) to those decisions.
+4. Align `docs/moon/ROADMAP.md` + GitHub issues (epics + sub-issues) to those decisions.
 5. Then implement: **G2 first** (playable dual-front offline prototype on Godot 4 + C++).

@@ -173,4 +173,4 @@ create-release:
       than the one running this script.)
 
 # iOS release (App Store Connect signing/export) is not automated here --
-# see docs/moon/roadmaps/ios.md.
+# see the archived Mobile Fortress `ios` roadmap (in git history).

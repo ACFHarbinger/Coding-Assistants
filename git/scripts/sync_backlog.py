@@ -17,7 +17,7 @@ Design goals:
       diff and touch nothing.
 
 A deterministic (non-LLM) mode is tracked as future work -- see
-docs/moon/roadmaps/repo_automation.md's RA4 -- rather than implemented here;
+the archived Mobile Fortress `repo_automation` roadmap's (in git history) RA4 -- rather than implemented here;
 this script currently always calls Gemini.
 
 Usage:
@@ -95,7 +95,7 @@ of guessing -- do not invent creates/transitions/closes for it.
 - Never propose closing an issue that is not clearly marked done in the \
 changelog.
 - "body" MUST be a thin pointer, not a restated spec: one line linking to \
-the source roadmap file and item ID (e.g. "See `docs/moon/roadmaps/<file>.md` \
+the source roadmap file and item ID (e.g. "See `docs/moon/ROADMAP.md` \
 -- `<ID>` -- for the current deliverable description, effort, and status."), \
 plus one sentence noting it is a pointer, not a spec copy. Do NOT restate the \
 roadmap item's implementation details, technology choices, or effort in the \
@@ -104,7 +104,7 @@ the roadmap's shared-core language changed (Rust to C++) and several issue \
 bodies (S1-S7, P2, P5, Q3, IOS3, IOS7) kept describing Rust/hecs/UniFFI/rkyv \
 for multiple commits because only ticket titles/statuses were being \
 reconciled, never restated body prose. See \
-`docs/moon/roadmaps/repo_automation.md` RA5.
+the archived Mobile Fortress `repo_automation` roadmap (in git history) RA5.
 """
 
 
@@ -168,15 +168,25 @@ def load_source_documents(rules: dict[str, Any]) -> str:
     Returns:
         Concatenated markdown, each doc prefixed with a ``# FILE:`` marker.
 
+    Missing documents are skipped with a warning (the roadmap can be absent
+    or freshly reset while the project is re-planned), so a run never fails
+    just because one source file is gone.
+
     Raises:
-        FileNotFoundError: If a configured source document is missing.
+        FileNotFoundError: If none of the configured source documents exist.
     """
     chunks: list[str] = []
     for relative_path in rules["sync"]["source_documents"]:
         doc_path = REPO_ROOT / relative_path
         if not doc_path.exists():
-            raise FileNotFoundError(f"Configured source document missing: {doc_path}")
+            logger.warning("Configured source document missing, skipping: %s", relative_path)
+            continue
         chunks.append(f"# FILE: {relative_path}\n\n{doc_path.read_text(encoding='utf-8')}")
+    if not chunks:
+        raise FileNotFoundError(
+            "None of the configured source documents exist: "
+            + ", ".join(rules["sync"]["source_documents"])
+        )
     return "\n\n---\n\n".join(chunks)
 
 

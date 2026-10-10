@@ -119,82 +119,10 @@ export const navTree: NavNode[] = [
     "kind": "section",
     "children": [
       {
-        "title": "Overview",
-        "kind": "md",
-        "path": "/moon/ROADMAP",
-        "source": "docs/moon/ROADMAP.md"
-      },
-      {
         "title": "Changelog",
         "kind": "md",
         "path": "/moon/CHANGELOG",
         "source": "docs/moon/CHANGELOG.md"
-      },
-      {
-        "title": "Gameplay",
-        "kind": "md",
-        "path": "/moon/roadmaps/gameplay",
-        "source": "docs/moon/roadmaps/gameplay.md"
-      },
-      {
-        "title": "UI/UX",
-        "kind": "md",
-        "path": "/moon/roadmaps/ui_ux",
-        "source": "docs/moon/roadmaps/ui_ux.md"
-      },
-      {
-        "title": "Performance",
-        "kind": "md",
-        "path": "/moon/roadmaps/performance",
-        "source": "docs/moon/roadmaps/performance.md"
-      },
-      {
-        "title": "Monetization",
-        "kind": "md",
-        "path": "/moon/roadmaps/monetization",
-        "source": "docs/moon/roadmaps/monetization.md"
-      },
-      {
-        "title": "Backend",
-        "kind": "md",
-        "path": "/moon/roadmaps/backend",
-        "source": "docs/moon/roadmaps/backend.md"
-      },
-      {
-        "title": "AI Systems",
-        "kind": "md",
-        "path": "/moon/roadmaps/ai_systems",
-        "source": "docs/moon/roadmaps/ai_systems.md"
-      },
-      {
-        "title": "QA & Testing",
-        "kind": "md",
-        "path": "/moon/roadmaps/qa_testing",
-        "source": "docs/moon/roadmaps/qa_testing.md"
-      },
-      {
-        "title": "iOS",
-        "kind": "md",
-        "path": "/moon/roadmaps/ios",
-        "source": "docs/moon/roadmaps/ios.md"
-      },
-      {
-        "title": "Shared Core",
-        "kind": "md",
-        "path": "/moon/roadmaps/shared_core",
-        "source": "docs/moon/roadmaps/shared_core.md"
-      },
-      {
-        "title": "Internal Dashboard",
-        "kind": "md",
-        "path": "/moon/roadmaps/internal_dashboard",
-        "source": "docs/moon/roadmaps/internal_dashboard.md"
-      },
-      {
-        "title": "Repository Automation",
-        "kind": "md",
-        "path": "/moon/roadmaps/repo_automation",
-        "source": "docs/moon/roadmaps/repo_automation.md"
       }
     ]
   },
@@ -243,24 +171,6 @@ export const navTree: NavNode[] = [
         "kind": "md",
         "path": "/design/technical_design_document",
         "source": "docs/design/technical_design_document.md"
-      }
-    ]
-  },
-  {
-    "title": "Research",
-    "kind": "section",
-    "children": [
-      {
-        "title": "Tower Defense Market",
-        "kind": "md",
-        "path": "/moon/reports/Tower Defense Market Research",
-        "source": "docs/moon/reports/Tower Defense Market Research.md"
-      },
-      {
-        "title": "Multiplayer Architecture",
-        "kind": "md",
-        "path": "/moon/research/Multiplayer Tower Defense Implementation",
-        "source": "docs/moon/research/Multiplayer Tower Defense Implementation.md"
       }
     ]
   },
@@ -411,69 +321,9 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "source": "docs/adr/0003-ios-rendering-approach.md"
   },
   {
-    "title": "Overview",
-    "path": "/moon/ROADMAP",
-    "source": "docs/moon/ROADMAP.md"
-  },
-  {
     "title": "Changelog",
     "path": "/moon/CHANGELOG",
     "source": "docs/moon/CHANGELOG.md"
-  },
-  {
-    "title": "Gameplay",
-    "path": "/moon/roadmaps/gameplay",
-    "source": "docs/moon/roadmaps/gameplay.md"
-  },
-  {
-    "title": "UI/UX",
-    "path": "/moon/roadmaps/ui_ux",
-    "source": "docs/moon/roadmaps/ui_ux.md"
-  },
-  {
-    "title": "Performance",
-    "path": "/moon/roadmaps/performance",
-    "source": "docs/moon/roadmaps/performance.md"
-  },
-  {
-    "title": "Monetization",
-    "path": "/moon/roadmaps/monetization",
-    "source": "docs/moon/roadmaps/monetization.md"
-  },
-  {
-    "title": "Backend",
-    "path": "/moon/roadmaps/backend",
-    "source": "docs/moon/roadmaps/backend.md"
-  },
-  {
-    "title": "AI Systems",
-    "path": "/moon/roadmaps/ai_systems",
-    "source": "docs/moon/roadmaps/ai_systems.md"
-  },
-  {
-    "title": "QA & Testing",
-    "path": "/moon/roadmaps/qa_testing",
-    "source": "docs/moon/roadmaps/qa_testing.md"
-  },
-  {
-    "title": "iOS",
-    "path": "/moon/roadmaps/ios",
-    "source": "docs/moon/roadmaps/ios.md"
-  },
-  {
-    "title": "Shared Core",
-    "path": "/moon/roadmaps/shared_core",
-    "source": "docs/moon/roadmaps/shared_core.md"
-  },
-  {
-    "title": "Internal Dashboard",
-    "path": "/moon/roadmaps/internal_dashboard",
-    "source": "docs/moon/roadmaps/internal_dashboard.md"
-  },
-  {
-    "title": "Repository Automation",
-    "path": "/moon/roadmaps/repo_automation",
-    "source": "docs/moon/roadmaps/repo_automation.md"
   },
   {
     "title": "Game Design Document",
@@ -509,16 +359,6 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "title": "Technical Design Document",
     "path": "/design/technical_design_document",
     "source": "docs/design/technical_design_document.md"
-  },
-  {
-    "title": "Tower Defense Market",
-    "path": "/moon/reports/Tower Defense Market Research",
-    "source": "docs/moon/reports/Tower Defense Market Research.md"
-  },
-  {
-    "title": "Multiplayer Architecture",
-    "path": "/moon/research/Multiplayer Tower Defense Implementation",
-    "source": "docs/moon/research/Multiplayer Tower Defense Implementation.md"
   },
   {
     "title": "Repository Guide",

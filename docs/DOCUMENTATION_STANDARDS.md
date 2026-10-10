@@ -36,7 +36,7 @@ Every new public class/function under `android/app/src/main/java/com/acfharbinge
  * Recomputes the Flow Field vector grid from the current tower/obstacle layout.
  *
  * Runs a single grid-wide Dijkstra pass from the goal cell outward — see
- * [docs/moon/roadmaps/gameplay.md] for the algorithm this mirrors from the
+ * [the archived Mobile Fortress `gameplay` roadmap (in git history)] for the algorithm this mirrors from the
  * planned C++ core. Safe to call every frame a placement changes; it is
  * *not* safe to call from the render path (see [game_loop_performance.md]).
  *
@@ -108,7 +108,7 @@ func clampedDelta(_ rawDelta: TimeInterval) -> TimeInterval { ... }
 | A module boundary or responsibility split | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
 | A significant, hard-to-reverse decision (rendering approach, save-format, backend adoption) | A new [`docs/adr/`](adr/0001-record-architecture-decisions.md) record |
 | Shipped, user-visible change | [`docs/moon/CHANGELOG.md`](moon/CHANGELOG.md) |
-| Planned, not-yet-built work | The relevant [`docs/moon/roadmaps/*.md`](moon/ROADMAP.md) |
+| Planned, not-yet-built work | [`docs/moon/ROADMAP.md`](moon/ROADMAP.md) |
 | Project-specific terminology | [`docs/GLOSSARY.md`](GLOSSARY.md) |
 | A recurring build/runtime failure and its fix | [`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) |
 | A dependency version constraint or upgrade rule | [`docs/DEPENDENCY_POLICY.md`](DEPENDENCY_POLICY.md) |

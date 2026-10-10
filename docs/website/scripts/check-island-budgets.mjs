@@ -3,7 +3,7 @@
 // (`npm run check:budgets`, wired into `postbuild` — see package.json) and
 // asserts each *foreign-root* island's own built chunk(s) stay under the
 // roadmap's "First foreign island open" budget (see
-// docs/moon/roadmaps/multi_framework_platform.md, "Performance budgets
+// the archived Mobile Fortress `multi_framework_platform` roadmap (in git history), "Performance budgets
 // (website)" table): ≤ 300 kB gzip additional vendor for that island.
 //
 // Only Aurelia currently produces a separately-loaded chunk: it's mounted

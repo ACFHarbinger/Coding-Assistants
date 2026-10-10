@@ -2,7 +2,7 @@
 
 ## Summary
 
-<!-- What does this PR change and why? Link the roadmap item (docs/moon/ROADMAP.md or a module roadmap in docs/moon/roadmaps/). -->
+<!-- What does this PR change and why? Link the roadmap item (docs/moon/ROADMAP.md). -->
 
 ## Affected Area(s)
 
