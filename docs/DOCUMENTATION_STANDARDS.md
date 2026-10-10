@@ -1,15 +1,17 @@
 # Documentation Standards
 
-*Last updated: 2026-08-06. Required doc-comment styles per language, Markdown conventions, and where a given kind of fact belongs. Complements [`.agent/rules/documentation.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/documentation.md) (the authoritative, terse version an AI coding assistant reads) with the fuller rationale for humans.*
+Required documentation comment styles, Markdown conventions, and guidelines for organizing information across **Project Rogue Play**.
 
 ---
 
 ## Table of Contents
 
 - [General Principles](#general-principles)
-- [Kotlin (KDoc)](#kotlin-kdoc)
-- [TypeScript / Vue (`docs/website`)](#typescript-vue-docswebsitevue)
+- [C++ Documentation](#c-documentation)
+- [GDScript Documentation](#gdscript-documentation)
+- [TypeScript & Vue (`docs/website`)](#typescript--vue-docswebsite)
 - [Markdown Files](#markdown-files)
+- [Content Tier Tagging](#content-tier-tagging)
 - [Where a Fact Belongs](#where-a-fact-belongs)
 - [Enforcement](#enforcement)
 
@@ -17,80 +19,107 @@
 
 ## General Principles
 
-1. **Document the why, not the what.** A well-named function or class already says what it does; a doc comment earns its place only when it explains a non-obvious constraint, an invariant, or a piece of domain knowledge (e.g. why the `GameLoop` uses a plain `Thread` instead of coroutines — see [`.agent/rules/kotlin.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/kotlin.md)) that can't be inferred from the signature.
-2. **One source of truth.** If a fact could live in a doc comment or a separate Markdown doc, put it in exactly one place and link the other to it, rather than duplicating and letting the copies drift.
-3. **Docs mirror what's actually built.** [`docs/index.md`](index.md) and `README.md` describe what exists today; unfinished systems are marked `> **TODO:**` rather than written as if shipped — see [`.agent/AGENTS.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/AGENTS.md) §7 "Known Constraints" for the current example.
-4. **Incremental coverage.** Don't block a PR over missing doc comments in code it doesn't touch — focus on new or substantially modified public APIs.
+1. **Document the why, not the what:** Code should express its intent through clear naming and structure. Comments earn their place when explaining non-obvious constraints, algorithmic invariants, or simulation rules (e.g. why `rules_core` avoids dynamic memory allocation in `step()`).
+2. **One source of truth:** Avoid duplicating facts across multiple documents or code comments. Define a concept in its authoritative location and reference it elsewhere.
+3. **Docs mirror reality:** Document what is implemented and functioning today. Planned features should be explicitly marked as planned or referenced via [`docs/moon/ROADMAP.md`](moon/ROADMAP.md).
+4. **No hard-coded player-facing strings:** In-game text must always use localization keys (e.g. `tr("ui.title")`) resolved through translation CSVs.
 
 ---
 
-## Kotlin (KDoc)
+## C++ Documentation
 
-Every new public class/function under `android/app/src/main/java/com/acfharbinger/mobilefortress/engine/` and `ui/` needs a KDoc comment (per [`.agent/AGENTS.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/AGENTS.md) §5).
+Every public function, structure, and interface in `rules_core` requires clear documentation comments.
 
 ### Format
 
-```kotlin
+```cpp
 /**
- * Recomputes the Flow Field vector grid from the current tower/obstacle layout.
+ * @brief Advances the simulation state by one action.
  *
- * Runs a single grid-wide Dijkstra pass from the goal cell outward — see
- * [the archived Mobile Fortress `gameplay` roadmap (in git history)] for the algorithm this mirrors from the
- * planned C++ core. Safe to call every frame a placement changes; it is
- * *not* safe to call from the render path (see [game_loop_performance.md]).
+ * Evaluates the action against the active state deterministically.
+ * Updates character HP, modifies the Allure meter, and applies stance
+ * modifiers without allocating heap memory.
  *
- * @param grid the current traversal-cost grid, mutated in place.
- * @return the recomputed per-cell direction vectors.
+ * @param state  The current immutable simulation state.
+ * @param action The player or bot action to apply.
+ * @return The updated simulation state following transition.
  */
-fun recomputeFlowField(grid: CostGrid): VectorField { ... }
+RulesState step(const RulesState& state, const Action& action);
 ```
 
-- First line: short imperative summary.
-- Blank line, then body prose explaining *why*, with `[brackets]` cross-references to other symbols or docs where useful.
-- `@param`/`@return` only when the parameter/return value isn't self-explanatory from its name and type.
-- No restating the type signature in prose.
-
-### Enforcement
-
-`ktlintCheck` catches formatting; missing KDoc on new public APIs is a review-time check, not (yet) an automated gate — see [`.agent/rules/code_review.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/code_review.md) severity tiers (MEDIUM: "Missing KDoc/doc-comments on public `engine/` classes").
+- Brief summary on the first line.
+- Prose detailing invariants, determinism considerations, and side-effects.
+- Document `@param` and `@return` when not self-evident from types and names.
 
 ---
 
-## TypeScript / Vue (`docs/website`)
+## GDScript Documentation
 
-- Exported functions in `src/composables/*.ts` get a `/** ... */` TSDoc-style comment when their behavior isn't obvious from the name and type signature — `useMarkdown.ts`'s `extractToc`/`renderMarkdown`, for example, are self-explanatory and don't need one; `resolveHref`-style link-resolution logic (if reintroduced) would.
-- `.vue` Single-File Components use `<script setup lang="ts">` — prefer well-named `computed`/functions over comments explaining what a block of template markup does.
-- `scripts/generate-nav.mjs` is the one file in this stack that *does* carry a substantial header comment, because it encodes a non-obvious two-source-of-truth design (`mkdocs.yml` nav + hand-curated `EXTRA_SECTIONS`) that isn't inferable from the code alone.
+Use Godot 4 standard doc-comments (`##`) for classes, exported variables, and public functions in `game/scripts/`.
+
+### Format
+
+```gdscript
+## Manages combat presentation and routes player input to the native rules core.
+class_name BattleController
+extends Node2D
+
+## Emitted when the turn ends and enemy action resolution begins.
+signal turn_ended(turn_number: int)
+
+## Advances the active combat turn by dispatching the end-turn action.
+func end_player_turn() -> void:
+    ...
+```
+
+---
+
+## TypeScript & Vue (`docs/website`)
+
+- Exported utility functions in `src/composables/` should have JSDoc comments explaining parameters and behavior.
+- Vue Single-File Components use `<script setup lang="ts">`. Keep template logic concise and extract complex computed properties into TypeScript helper functions.
 
 ---
 
 ## Markdown Files
 
-- **Title + one-line context.** Every doc under `docs/` starts with an `# H1` title; long-lived reference docs (this one, `TROUBLESHOOTING.md`, `DEPENDENCY_POLICY.md`, `BENCHMARKS.md`) follow it with an italicized "Last updated: YYYY-MM-DD. \<one-sentence scope\>" line so staleness is visible at a glance.
-- **Table of contents for anything past ~100 lines.** Manually maintained (no TOC-generation tooling in this repo) — keep it in sync when adding/removing a `##` heading.
-- **Relative links, repo-root-relative when crossing top-level directories.** Prefer `[text](../other/file.md)` over an absolute GitHub URL when linking within the repository — the [`docs/website`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/tree/main/docs/website) site and GitHub's own file browser both resolve these correctly; absolute `github.com/...` URLs are reserved for linking to a *specific commit/blob* (e.g. the "Edit on GitHub" link the docs site generates) or to another repository entirely.
-- **Mermaid for diagrams, not ASCII art, when the diagram has more than ~4 nodes.** Both [`docs/mkdocs.yml`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/docs/mkdocs.yml) (via `mkdocs serve`) and `docs/website` render Mermaid fences (` ```mermaid `) live.
-- **`$...$` / `$$...$$` for math**, rendered via KaTeX in `docs/website` — used throughout [`docs/design/game_design_document.md`](design/game_design_document.md) for the Flow Field, DDA, and monetization-bandit formulas.
+- **Title & context:** Every document under `docs/` begins with an `# H1` title.
+- **Table of contents:** Required for documents longer than 100 lines.
+- **Relative links:** Use repo-relative Markdown links (e.g. `[Roadmap](moon/ROADMAP.md)`). Verify that linked target files exist on disk.
+- **Mermaid diagrams:** Use ````mermaid` code blocks for architectural and state-flow diagrams.
+
+---
+
+## Content Tier Tagging
+
+Assets must be classified and tagged in manifests (`game/art/ai-register.csv` or scene metadata) according to the project content tiers:
+
+- **T0 (Clean):** SFW, universal assets suitable for all audiences and store surfaces.
+- **T1 (Suggestive):** Base-game M-rated assets (suggestive poses, flirtation dialogue, romance framing).
+- **T2 (Explicit):** Explicit illustrations and text variants reserved strictly for the Steam Adults-Only DLC depot.
+
+CI checks reject any build where a T2 asset is included in the base game depot.
 
 ---
 
 ## Where a Fact Belongs
 
-| Kind of fact | Lives in |
+| Kind of Fact | Location |
 | --- | --- |
-| A module boundary or responsibility split | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
-| A significant, hard-to-reverse decision (rendering approach, save-format, backend adoption) | A new [`docs/adr/`](adr/0001-record-architecture-decisions.md) record |
-| Shipped, user-visible change | [`docs/moon/CHANGELOG.md`](moon/CHANGELOG.md) |
-| Planned, not-yet-built work | [`docs/moon/ROADMAP.md`](moon/ROADMAP.md) |
-| Project-specific terminology | [`docs/GLOSSARY.md`](GLOSSARY.md) |
-| A recurring build/runtime failure and its fix | [`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) |
-| A dependency version constraint or upgrade rule | [`docs/DEPENDENCY_POLICY.md`](DEPENDENCY_POLICY.md) |
-| Game design intent (setting, units, economy, aesthetics) | [`docs/design/`](design/game_design_document.md) |
+| System architecture and module boundaries | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Hard-to-reverse technical decisions | [`docs/adr/`](adr/0001-record-architecture-decisions.md) |
+| Authoritative milestone schedule and gates | [`docs/moon/ROADMAP.md`](moon/ROADMAP.md) |
+| Shipped user-visible changes | [`docs/moon/CHANGELOG.md`](moon/CHANGELOG.md) |
+| Domain terminology, mechanics, and hook definitions | [`docs/GLOSSARY.md`](GLOSSARY.md) |
+| Common build failures and debugging steps | [`docs/TROUBLESHOOTING.md`](TROUBLESHOOTING.md) |
+| Toolchain and dependency policies | [`docs/DEPENDENCY_POLICY.md`](DEPENDENCY_POLICY.md) |
+| Game mechanics, card balance, and art direction | [`docs/design/`](design/game_design_document.md) |
+| C++ and native build instructions | [`game/BUILD_CPP.md`](../game/BUILD_CPP.md) |
 
 ---
 
 ## Enforcement
 
-- `ktlintCheck` / `lint` (Android) catch formatting issues but not doc-comment *presence* — that's a code-review-time check per [`.agent/rules/code_review.md`](https://github.com/ACFHarbinger/Project-Mobile-Fortress/blob/main/.agent/rules/code_review.md).
-- `docs/website`'s `npm run build` runs `vue-tsc` type-checking, which indirectly catches TSDoc `@param`/`@returns` tags that no longer match a changed signature.
-- `scripts/generate-nav.mjs` fails the `docs-website` CI job outright on a duplicate route or a `mkdocs.yml` nav entry pointing at a missing file — a structural check, not a prose-quality one.
+- GDScript formatting and style are enforced via `gdlint` and `gdformat` (`gdtoolkit==4.5.0`) in CI.
+- Markdown links and navigation consistency are validated during `docs.yml` website generation.
+- C++ code formatting is verified through compiler flags and native CTest suites.

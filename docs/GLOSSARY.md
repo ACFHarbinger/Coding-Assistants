@@ -3,26 +3,24 @@
 | Term | Meaning |
 | --- | --- |
 | ADR | Architecture Decision Record — a short document capturing a significant, hard-to-reverse technical decision and its rationale. |
-| AGP | Android Gradle Plugin — the Gradle plugin (`com.android.application`) that builds Android app modules. |
-| AAB | Android App Bundle — the publishing format (`.aab`) uploaded to the Play Store, superseding raw APK uploads. |
-| Fixed timestep | A game loop pattern where the simulation (`update()`) always advances by the same fixed time increment regardless of actual frame rate, keeping physics/logic deterministic. |
-| `GameLoop` | The Android client's dedicated thread running the fixed-timestep update/render cycle for the `SurfaceView` game surface. |
-| Interpolation (rendering) | Blending between the previous and current simulation state when rendering happens more often than fixed updates, for smoother visuals. |
-| `SurfaceView` | An Android View subclass that provides a dedicated drawing surface on a separate thread from the UI thread — the rendering approach the Android client uses for the game surface. |
-| R8 | Android's code shrinker/obfuscator/optimizer, applied to `release` builds. |
-| Play Store track | A release channel in Google Play Console (internal, closed, open, production) that a signed AAB is promoted through. |
-| `game/` | The shared-assets-and-spec module — canonical raw game data plus a documented (not yet compiled) state-machine/level-schema spec both clients implement independently today. See `game/README.md` and the archived Mobile Fortress `shared_core` roadmap (in git history) for the planned C++ core. |
-| Flow Field | A vector-field pathfinding technique that computes one movement direction per grid tile (via a Dijkstra distance map) instead of a per-unit path — lets hundreds of siege units navigate for roughly the cost of one pathfinding pass. See the archived Mobile Fortress `gameplay` roadmap (in git history). |
-| ECS | Entity-Component-System — a data-oriented architecture (entities as IDs, components as plain data, systems as stateless functions) used in Mobile Fortress' planned C++ core via [EnTT](https://github.com/skypjack/entt). |
-| EnTT | A header-only C++ ECS library — provides the sparse-set entity/component storage for the planned shared simulation core. |
-| FlatBuffers | Google's zero-copy, cross-language serialization format — used for state snapshots crossing the C++ core's JNI (Android) boundary and over the network. |
-| JNI | Java Native Interface — the mechanism the Android client uses to call into the C++ core. |
-| Wōkòu (倭寇) / Wakō | Mixed-ethnicity pirate raider bands (Japanese rōnin, Chinese/Korean smugglers) that raided the East Asian coast in the 1540s–1560s Jiajing era; the antagonists Mobile Fortress is set against. |
-| Main HQ / Citadel | The player's primary fortress; its HP reaching zero is the game-over condition. |
-| Resource Outpost | An inland base structure that generates the currency used to buy/deploy land units; defendable separately from the HQ. |
-| Trading Outpost | A coastal/harbor base structure that generates the currency used to buy/deploy naval units; defendable separately from the HQ. |
-| Fo-lang-ji (Folangji) | A Portuguese-derived breech-loading swivel cannon adopted by the Ming military in this era; one of Mobile Fortress' ranged land units. |
-| Ming Garrison Spearmen | Foot-soldier spearmen, the East Asian primary civilization's basic melee/blocker unit type. |
-| Portuguese Arquebusiers | Matchlock-gunner ranged unit fielded by the supporting Western civilization (Portuguese by default). |
-
-> **TODO:** Expand with further Mobile Fortress domain terms (gacha/hero-commander system, faction/territory meta-game) as those systems are implemented.
+| Adult-by-Design | Core content standard: all characters are clearly adults, consent is explicit in every scene, no school settings or minor-coded traits, and content adheres strictly to platform and payment rules. |
+| Allure | The core adult mechanic meter (values 0–10) evaluated deterministically in `rules_core`, triggering threshold events and modifying card evaluations. |
+| Composure / Abandon | Dual character psychological/tactical states associated with the Allure meter that modify card effects and trigger scene variations. |
+| Content Tiers (T0 / T1 / T2) | Content manifest classification: **T0** = clean/universal; **T1** = suggestive (M-rated base game); **T2** = explicit (Steam Adults-Only DLC depot only). |
+| EA-001 | Decision task evaluating Steam Early Access eligibility for mature-themed titles vs. a direct full 1.0 release. |
+| EXP-001 | Month-one balance experiment testing whether the Allure meter creates a meaningful decision delta across 10,000 seeded bot games. |
+| EXP-002 | Seed checker experiment using search over `rules_core` to classify seeds as unwinnable (<2%), trivial, or interesting. |
+| EXP-003 | Balance regression test suite in CI running 10,000 bot games to detect win-rate and HP-loss distribution shifts across builds. |
+| G1 / G2 / G3 / G4 | Month-one project gates: G1 (paper prototypes & skeleton), G2 (simulation harness & determinism), G3 (digital prototypes & EXP-001), G4 (adult playtests & month-one hook decision). |
+| GDExtension | Godot's native plugin interface enabling C++ libraries (`godot-cpp`) to be dynamically loaded without recompiling the Godot engine. |
+| Hook | A distinctive gameplay or thematic hook tested in two-prototype pairs (e.g. Hook f: adult content as a mechanic; Hook c: stance-weaving duelist). |
+| HOOK-001 | Month-one decision document recording the evaluation, retention, or fusion of prototypes P-A (Allure) and P-B (Stance). |
+| KEEP-WIPE-001 | Architectural decision document recording the removal of legacy tower-defense files and the retention of the build/CI skeleton in `game/`. |
+| One Rules Core, Two Presentation Tiers | Architectural principle where gameplay rules, numbers, and balance are identical between base game and DLC, with explicit content delivered as a presentation pack keyed to event IDs. |
+| P2 | Second programmer role (≤10 h/week) responsible for data-driven cards, Godot integration, and tooling. |
+| Replay Log | Deterministic log of actions and initial seeds allowing byte-identical reconstruction of any game run across machines. |
+| `rp_sim` | Headless C++ CLI simulation harness for high-throughput batch simulation (≥1,000 games/min) and balance testing. |
+| `rules_core` | Dependency-free C++20 simulation library implementing deterministic state transitions (`step(state, action)`). |
+| SplitMix64 | Fast, deterministic 64-bit pseudo-random number generator used for independent combat and reward PRNG streams. |
+| Stance | Combat mode in the stance-weaving duelist hook (c); cards feature two distinct faces and the active stance determines which face executes. |
+| U | Primary project owner (10–15 h/week) responsible for rules design, art practice, and ML experiments. |

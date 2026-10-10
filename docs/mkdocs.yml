@@ -1,9 +1,9 @@
-site_name: Mobile Fortress Documentation
+site_name: Rogue Play Documentation
 site_description: >-
-  Documentation portal for Mobile Fortress, a cooperative Wōkòu-pirate-era coastal tower-defense mobile game.
+  Documentation portal for Project Rogue Play, an anime roguelike deckbuilder.
 site_author: ACFHarbinger
-repo_url: https://github.com/ACFHarbinger/Project-Mobile-Fortress
-repo_name: ACFHarbinger/Project-Mobile-Fortress
+repo_url: https://github.com/ACFHarbinger/Project-Rogue-Play
+repo_name: ACFHarbinger/Project-Rogue-Play
 edit_uri: edit/main/docs/
 
 docs_dir: .

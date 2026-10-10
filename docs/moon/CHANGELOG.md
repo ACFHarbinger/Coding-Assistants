@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated top-level architecture, glossary, development, testing, troubleshooting, benchmarks, dependency policy, documentation standards, and mkdocs configuration for Rogue Play.
 - Rewrote repository root `README.md` for Project Rogue Play: anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 rules_core architecture, dormant Android client, build pointers, and contribution guidance.
 - Android client identity renamed to Rogue Play: package/namespace/applicationId `com.acfharbinger.rogueplay`, theme `Theme.RoguePlay`, `app_name` "Rogue Play", and the Play Store `package_name` comment in `release.yml`.
 - Mobile Fortress identifiers in `game/` and the godot-game CI job renamed to Rogue Play (gdextension file, entry symbol, library names, CMake project and target, project name, vcpkg name, CI cache prefix).
