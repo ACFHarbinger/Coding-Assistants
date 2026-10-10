@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["src/agents/field/*"],
+      "next/link": ["src/shims/next-link.tsx"],
+      "next/navigation": ["src/shims/next-navigation.ts"],
+      "next": ["src/shims/next-types.d.ts"]
+    }
+  },
+  "include": ["src/agents/field", "src/shims", "src/md.d.ts"]
+}
