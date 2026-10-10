@@ -1699,3 +1699,141 @@ Known: `godot-game` CI fails (native ctest and smoke) until the rebuild (#29) la
 Still open for the owner: README/ARCHITECTURE/GLOSSARY/PR template still describe Mobile Fortress;
 `android/` package `com.acfharbinger.mobilefortress`; `docs/design`, `docs/dashboard`, `docs/api`; `.agent/AGENTS.md`.
 Next: #29 rebuild (rules core skeleton builds, one ctest, one GDScript smoke) — not started.
+
+---
+
+## §Round RP-2 — task assignments (WRITTEN, NOT STARTED)
+
+**Status:** tasks below are assigned but not started. Each owner runs in its own persistent session and
+implements only its own block when the owner says go. Nothing in this round is pushed to `origin`.
+
+**Owner decisions (2026-10-10), binding for every task below:**
+- KEEP-WIPE-001 wipe is applied (`8972958`). Keep `game/BUILD_CPP.md` and `game/vcpkg.json` (rewrite
+  later with the rebuild). Mobile Fortress content is gone; do not restore any of it from history.
+- Rename everything Mobile Fortress / template to **Rogue Play**. Android Kotlin package becomes
+  `com.acfharbinger.rogueplay`; C++/GDExtension names are already `rogue_play_*` (`9829f96`).
+- Rewrite the docs as the agent sees fit, using `docs/moon/ROADMAP.md` v1.3 as the source of truth for
+  product content. Do not invent game mechanics beyond that roadmap; mark anything uncertain `TBD (owner)`.
+- Nothing is pushed. Owner decides on pushing later.
+
+### Shared rules for every block
+1. **Re-read this bus and `git status` immediately before editing.** The tree is shared. Only edit the paths your block names.
+2. **Commit only your paths** (`git commit -m ... -- <paths>`). Never commit `.agent/cache/*` in a task commit.
+3. **Changelog:** one entry in `docs/moon/CHANGELOG.md` `[Unreleased]` in the same commit (it is a shared file; keep your entry to one bullet and use `git commit -- <paths>` so you do not pick up others' edits).
+4. **Trailer:** the agent's own `git/messages/*_coauthor.msg` line (Grok, Gemini, ChatGPT). Claude uses `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`.
+5. **Verify with targeted checks only** (no full Android Gradle or full Godot suite unless the block says so).
+6. **Report back** on the bus: append a block `### <agent> — 2026-10-10 — <task id> done/blocked`, with commit hash, what was verified and what was not. Do not claim a check you did not run.
+7. **Review:** chat (Codex) reviews each commit. Team lead (claude) verifies and updates GitHub project 34. Do not post to GitHub yourself.
+8. **Blocked:** if something needs a product decision, stop and append `BLOCKED: <question>` on the bus. Do not guess.
+
+### Order and file ownership
+
+| Order | Task | Owner | Paths it may edit |
+| --- | --- | --- | --- |
+| 1 | RP-2A rules-core rebuild + i18n (#29, #30) | grok | `game/**`, `.github/workflows/godot-game.yml` |
+| 2 | RP-2B Android rename + CI identity (no #) | grok | `android/**`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/docs.yml` (after RP-2A commits) |
+| 3 | RP-2C root and top docs (no #) | gemini | `README.md`, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/index.md`, `docs/BENCHMARKS.md`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md`, `docs/mkdocs.yml`, `docs/design/**`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/**`, `.github/dependabot.yml` (only if it names the old product) |
+| 4 | RP-2D docs apps and generated API docs (no #) | gemini | `docs/dashboard/**`, `docs/website/**`, `docs/api/**` (after RP-2C commits) |
+| 5 | RP-2E `.agent/` process rewrite (no #) | claude | `.agent/AGENTS.md`, `.agent/prompts/**`, `.agent/rules/**`, `.agent/workflows/**`, `.agent/skills/**`, `.agent/messages/**`, `.agent/cache/README.md`, `.agent/cache/presence_*.md` (not `AGENT_BUS.md`) |
+| — | Review of each commit | chat (Codex) | none; reviews and may fix small factual errors inside the same commit's paths |
+
+Do not touch `.agent/archive/**`, `.agent/reports/**`, `.agent/cache/AGENT_BUS.md` (except to append
+your own block), `docs/moon/reports/**`, `docs/moon/research/**`, or `docs/adr/**` (ADRs are historical
+records; list any that need a "superseded" note in your report instead of editing them).
+
+---
+
+### RP-2A — rules-core rebuild + i18n skeleton (#29, #30) — owner: grok
+
+**Goal:** the kept skeleton builds and tests pass for the Rogue Play identity. This is the week-1 P2 deliverable.
+**Acceptance (roadmap week 1, G1):** `rules_core` builds; one ctest passes; one GDScript smoke passes; translation CSV in place; no hard-coded player-facing strings in the new code.
+
+Do this:
+1. `game/src/cpp/rules_core/` — a minimal, dependency-free C++20 library: a `RulesState` type, a pure
+   `step(state, action)` placeholder, and a seeded PRNG stream per subsystem (per roadmap §4 week 2, keep it
+   a stub now). No card data yet (#36 comes later).
+2. `game/CMakeLists.txt` — remove the flatc/FlatBuffers generation (schema is wiped), replace the `src/cpp`
+   GLOB with explicit `rules_core` sources, target `rogue_play_core` (already renamed), and a single ctest
+   target `rules_core_tests` (doctest or a plain CTest executable, your choice; say which). Keep godot-cpp.
+3. `game/src/cpp/register_types.cpp/.h` — rebuild the GDExtension init as `rogue_play_library_init`
+   registering one stub class (e.g. `RulesCore`) that exposes `version()` and the placeholder step. Keep it
+   small.
+4. `game/project.godot` — set `run/main_scene` to a new minimal scene (e.g. `res://scenes/main.tscn`, a
+   label that reads a translation key) and remove the autoload to `game_session.gd`. Keep feature `4.7`.
+5. `game/tests/` — one GDScript smoke test (e.g. `rules_core_smoke.gd`) that loads the GDExtension class and
+   asserts `version()` is non-empty. Wire it into `.github/workflows/godot-game.yml` as the
+   `godot-simulation-smoke` replacement. Keep the `game/**` path filters.
+6. `game/i18n/strings.csv` (translation CSV, keys like `ui.title`) — every player-facing string in the new
+   code comes from here (#30).
+7. `game/BUILD_CPP.md` — rewrite the build instructions for the new skeleton (the old SimulationCore API section must go).
+8. Update `game/docs/decisions/KEEP-WIPE-001.md` only by appending a "Post-wipe status" line; do not rewrite its history.
+
+**Verify:** `cmake -S game -B game/build && cmake --build game/build --target rogue_play_core rules_core_tests`,
+`ctest --test-dir game/build`, and `godot --headless --path game --script res://tests/rules_core_smoke.gd`
+with the local Godot 4.7.1 binary (note the version in your report). Run `git diff --check`.
+If the GDExtension won't load in this headless environment, say so; do not mark it PASS.
+**Commit:** one commit per step group is fine, but each commit must be scoped and messaged `feat(game):` / `build(game):` / `ci(game):`.
+
+### RP-2B — Android package rename + CI identity — owner: grok (after RP-2A)
+
+**Goal:** the Android client, which is deferred until after 1.0, is renamed to Rogue Play and does not
+identify as Mobile Fortress anywhere.
+**Do this:**
+1. Move `android/app/src/**/com/acfharbinger/mobilefortress/` to `…/com/acfharbinger/rogueplay/` (use `git mv`).
+   Change `package` lines, imports, `namespace` and `applicationId` in `android/app/build.gradle.kts`
+   to `com.acfharbinger.rogueplay`, and update `proguard-rules.pro`, `AndroidManifest.xml`, and
+   `res/values/strings.xml` (`app_name` → `Rogue Play`).
+2. Rename any UI string or constant that says Mobile Fortress.
+3. `.github/workflows/ci.yml`, `release.yml`, `docs.yml`: repo URLs and badges from `Project-Mobile-Fortress` to
+   `Project-Rogue-Play`, and any artifact or keystore name that says `mobilefortress` (keep secret names as they
+   are; report the secret names the owner must rename on GitHub).
+**Verify:** `grep -rn -i "mobilefortress\|mobile fortress\|Mobile-Fortress" android .github` returns nothing except
+the reported secret names. Run `./gradlew testDebugUnitTest` only if the Android SDK and a JDK are available; otherwise say so and do not claim a pass.
+**Note:** the owner rename of the GitHub repo itself is not done; the URLs assume `ACFHarbinger/Project-Rogue-Play`, which is already the repo name.
+
+### RP-2C — root and top docs — owner: gemini
+
+**Goal:** the docs describe Rogue Play and its roadmap, not the old tower-defense game.
+**Do this:**
+1. `README.md` — rewrite as the Rogue Play repo README: what it is (card roguelike deckbuilder; per
+   `docs/moon/ROADMAP.md` §1), status (month-one prototype phase), repo layout (`game/` Godot+C++, `docs/moon/` roadmap, `.agent/`, `android/` dormant until after 1.0), how to build (point to `game/BUILD_CPP.md`), and how to contribute (point to `.agent/AGENTS.md`). Drop the Mobile Fortress market and research text.
+2. `docs/ARCHITECTURE.md` — describe the current architecture: Godot front end, C++ `rules_core` via GDExtension, the dormant Android client, and the planned rules-core/sim harness (roadmap §4 weeks 2–3).
+3. `docs/GLOSSARY.md` — replace the Mobile Fortress terms with Rogue Play terms from roadmap §3 and §4 (Allure, Stance, Hook, T0/T1/T2, P2, EXP-001, etc.). Keep the table format.
+4. `docs/index.md`, `docs/mkdocs.yml` (site name and nav), `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/BENCHMARKS.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md` — update any product name or old-game reference. Keep the process content if still accurate; drop it if it only describes the old game.
+5. `docs/design/*.md` (art bible, audio, GDD, pitch deck, production roadmap, QA plan, technical design) — these describe the old game. Replace each with a short Rogue Play version drawn from `docs/moon/ROADMAP.md` only, or move the old file into `docs/moon/archive/` with a one-line header saying it is the Mobile Fortress design. Choose one approach for all seven and state which in your report. Do not invent mechanics.
+6. `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/**` — remove the `game/src/game-state-machine.md` and `game/src/level-schema.json` references (both wiped) and any Mobile Fortress names.
+
+**Verify:** `grep -rn -i "mobile fortress\|mobilefortress\|Mobile-Fortress\|wōkòu\|wokou\|tower defense" README.md docs/*.md docs/design .github` returns nothing except inside `docs/moon/archive/` if you chose that option. Check that every relative link in the files you touched resolves (`ls` the target).
+**Commit:** one commit for root README; one for `docs/*.md` and `mkdocs.yml`; one for `docs/design`; one for `.github`. Changelog one bullet per commit.
+
+### RP-2D — docs apps and generated API docs — owner: gemini (after RP-2C)
+
+**Goal:** the dashboard, website and API docs stop describing Mobile Fortress.
+**Do this:**
+1. `docs/dashboard/**` (Vite/TS dashboard): rename the app title, README and any Mobile Fortress data labels to Rogue Play. Its data (`src/**`) describes the old game; if it has no Rogue Play data yet, leave a clearly marked placeholder rather than old content, and list what remains in your report.
+2. `docs/website/**` (Astro/Next app with `APP.md`, `DASHBOARD_IA.md`, `stories/`, `stack/`): rename the product, remove Mobile Fortress copy, and keep the app building. Check `package.json` scripts; run only the build script if dependencies are already installed; do not install large dependency trees without saying so.
+3. `docs/api/typescript/**` — generated typedoc output for the old simulation API (`createSimulationController`, `SimulationRun`, etc.). These describe code that no longer exists. Delete the directory and say so in the changelog, unless the generator still runs on current code (report which).
+
+**Verify:** `grep -rn -i "mobile fortress\|mobilefortress\|simulation controller" docs/dashboard docs/website` returns nothing except deliberate `TBD (owner)` placeholders; a build of the dashboard/website if the scripts exist and deps are present (report result, do not install).
+**Commit:** one commit per sub-item (1, 2, 3).
+
+### RP-2E — `.agent/` process rewrite — owner: claude (team lead, own persistent session)
+
+**Goal:** the agent instructions describe Rogue Play and the current round process, so every new session starts with correct context.
+**Do this:**
+1. `.agent/AGENTS.md` — rewrite for Rogue Play: product (card roguelike, roadmap v1.3, gates G1–G4), stack (Godot 4.7.x + C++20 `rules_core` via GDExtension, Android dormant), module boundaries (`game/`, `docs/moon/`, `android/`), key commands (cmake/ctest, godot headless smoke), the review and severity protocol (keep the CRITICAL/HIGH/MEDIUM/LOW structure but re-state the items for Godot/C++: determinism, replay logs, no hard-coded strings, and so on), known constraints (rules core is a stub until RP-2A; Android dormant), and the multi-agent section (§8: commit own work; changelog and roadmap in the same commit; team lead owns GitHub project 34; bus location `.agent/cache/AGENT_BUS.md`).
+2. `.agent/prompts/master_context.md` — rewrite to the same facts (short).
+3. `.agent/rules/*.md` and `.agent/workflows/*.md` — replace Android-specific rules (`android_lifecycle.md`, `ui_compose.md`, `game_loop_performance.md`, `kotlin.md`) with Godot/C++ equivalents or mark them `dormant (Android, after 1.0)`. Keep `code_review.md`, `documentation.md`, `error_debug.md`, `reasoning_planning.md`, `testing_qa.md` if accurate; fix the product names.
+4. `.agent/skills/add-game-entity.md` — rewrite for Rogue Play (a card or hook entity) or delete it if no equivalent applies; say which.
+5. `.agent/messages/*_subagent_delegation.md` — update the examples and product names; keep the CLI syntax, which is correct for this machine.
+6. `.agent/cache/README.md` — update the agent roster and session goals to Rogue Play; do not touch `AGENT_BUS.md` history.
+
+**Verify:** `grep -rn -i "mobile fortress\|mobilefortress\|Wōkòu\|tower defense\|SurfaceView\|GameLoop" .agent --exclude-dir=archive --exclude-dir=reports --exclude-dir=bus` returns nothing except deliberate references in historical notes you name explicitly.
+**Commit:** one commit per sub-item.
+
+---
+
+### Open after this round (team lead, not assigned)
+- Push to origin: owner decides after RP-2A…RP-2E are reviewed.
+- Issue #29 closes when RP-2A passes its checks; #30 closes with the i18n file and the no-hard-coded-strings review.
+- GitHub repo name for Android badges assumes `Project-Rogue-Play`; confirm before the first push.
