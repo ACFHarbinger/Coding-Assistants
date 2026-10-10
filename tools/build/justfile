@@ -10,6 +10,10 @@ reset := '\033[0m'
 
 build_dir := "game/build"
 
+# Parallel compile jobs. godot-cpp generates hundreds of translation units; unbounded
+# -j has been killed by the OOM killer on this machine. Override with JOBS=n.
+jobs := env_var_or_default("JOBS", "2")
+
 # Configure CMake for game/ (reuse the cached generator, Release)
 configure:
     @echo -e "{{cyan}}Configuring game/ (CMake, Release)...{{reset}}"
@@ -18,12 +22,12 @@ configure:
 # Build the native rules core test binary
 native: configure
     @echo -e "{{cyan}}Building rules_core_tests...{{reset}}"
-    cmake --build {{build_dir}} --target rules_core_tests -j
+    cmake --build {{build_dir}} --target rules_core_tests -j {{jobs}}
 
 # Build the GDExtension library (copy steps: see game/BUILD_CPP.md)
 extension: configure
     @echo -e "{{cyan}}Building rogue_play_core (GDExtension)...{{reset}}"
-    cmake --build {{build_dir}} --target rogue_play_core -j
+    cmake --build {{build_dir}} --target rogue_play_core -j {{jobs}}
     mkdir -p game/bin
     cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
     cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so

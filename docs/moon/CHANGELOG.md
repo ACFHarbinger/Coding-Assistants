@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Build and lint tooling for the game: `just` build recipes cap compile jobs at `JOBS` (default 2) because unbounded parallel builds of godot-cpp exhausted memory on the dev machine; the pre-commit config runs `gdformat --check` and `gdlint` on `game/` in place of the removed Android hooks.
 - Codex RP-2 review: repaired deleted-document navigation and regenerated the website index, fixed JSX test extension, aligned workspace lock metadata and Android identity/version docs, and made native Just recipes reuse the CMake generator and copy the extension before smoke tests.
 
 - Rewrote the root `justfile` and its `tools/` submodules for Rogue Play: native build and ctest (`native-build`, `native-test`), the GDExtension (`extension`), the headless Godot smoke (`smoke`), GDScript lint and format (`lint-check`, `format`), the PR gate (`check`), and `clean` for `game/build`. Android recipes are removed with the dormant client; the optional backend, docs and agent loop recipes are kept.

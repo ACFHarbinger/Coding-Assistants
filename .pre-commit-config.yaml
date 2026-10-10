@@ -1,12 +1,13 @@
 # Pre-commit hooks for this repository.
 #
-# Install once: pip install pre-commit && pre-commit install
+# Install once: pip install pre-commit gdtoolkit==4.5.0 && pre-commit install
 # Run manually: pre-commit run --all-files
 # Update hooks: pre-commit autoupdate
 #
 # Gate philosophy:
-#   - Blocking: ktlint, Android Lint (on touched files), keystore-file guard
+#   - Blocking: gdlint and gdformat (game/), keystore-file guard
 #   - Advisory: lychee (markdown link check)
+#   - Android hooks were removed with the dormant client (2026-10-10)
 
 repos:
   # ── General file hygiene ─────────────────────────────────────────────────
@@ -37,25 +38,20 @@ repos:
         entry: "Refusing to commit a keystore/signing file. Use local.properties / CI secrets instead."
         files: \.(jks|keystore)$
 
-  # ── Kotlin: ktlint ────────────────────────────────────────────────────────
+  # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
+  # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).
   - repo: local
     hooks:
-      - id: ktlint
-        name: ktlint (android/app/)
+      - id: gdformat
+        name: gdformat --check (game/)
         language: system
-        entry: bash -c './gradlew ktlintCheck'
-        files: ^android/app/.*\.kt$
-        pass_filenames: false
-
-  # ── Android Lint ──────────────────────────────────────────────────────────
-  - repo: local
-    hooks:
-      - id: android-lint
-        name: Android Lint (android/app/)
+        entry: gdformat --check
+        files: ^game/.*\.gd$
+      - id: gdlint
+        name: gdlint (game/)
         language: system
-        entry: bash -c './gradlew lintDebug'
-        files: ^android/app/src/main/.*\.(kt|xml)$
-        pass_filenames: false
+        entry: gdlint
+        files: ^game/.*\.gd$
 
   # ── Markdown: link checker ───────────────────────────────────────────────
   - repo: https://github.com/lycheeverse/lychee
