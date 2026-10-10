@@ -1,0 +1,357 @@
+# Project Rogue Play: month-one roadmap
+
+Version 1.0, 10 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+programmer, ≤10 h/week). That is about 20–25 h/week combined, so every week below is sized
+for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
+
+Sources: the eleven plans in `docs/moon/reports/` and `docs/moon/research/`, the merged dashboard
+in `docs/dashboard/`, and your answers to the 14 decision questions. Facts marked **[V]** were
+checked against public sources on 10 October 2026. **[S]** marks a suggestion of mine that you
+haven't decided yet.
+
+## 1. Decisions this plan builds on
+
+| Topic | Decision |
+| --- | --- |
+| Game | Anime roguelike deckbuilder. Desktop (Steam) first. Mobile is ignored until after 1.0 |
+| Engine | Godot **4.7.2** (current stable **[V]**). GDScript client plus a C++ rules core via GDExtension, the same pattern as `game/` |
+| Scope | Demo: 1 character. First paid release: 2 characters. 1.0: 3 characters |
+| Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
+| Adult content | Desktop: a gameplay mechanic in an **M-rated** base game. Explicit layer as a **Steam Adults-Only DLC** (preferred). Later mobile build: cosmetic only, suggestive |
+| AI art | Concept references only, for now. Models: Illustrious, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
+| Art practice | About 1 h/day: Drawabox, then Proko, then anime style. Paper first, then Krita with your pen tablet. Little or no outside help |
+| Budget | €100–500/month. Paid software is fine within that. No legal or tax planning in this roadmap |
+| Release | Demo first. Early Access only if the demo does well |
+| ML | A research track: build the features, then A/B test and playtest them |
+
+## 2. Decisions I made for you (change any of them)
+
+- **D1. Second hook for month one: (c) the stance-weaving duelist.** Hook (f) needs a state on
+  the character that changes what cards do, and stance-weaving is exactly that: every card has two
+  faces and the stance picks one. It can carry the Allure/Composure tension in a form that is
+  complete without explicit content (which the AO DLC needs, §3). It works with **one character**,
+  as the demo does; party, relay and lanes (e) need two or more. Art cost is low (one character,
+  two states), and a binary state is easy to simulate and search. Forecast (a), the puzzles and
+  ledger (b) and probability manipulation (d) sit beside (f) rather than inside it, so they are
+  queued for later (§5).
+- **D2. Code layout.** Leave `game/` (Mobile Fortress) untouched as a reference. Create
+  `rogue/`, a new Godot 4.7.2 project, by copying `game/`'s skeleton: `CMakeLists.txt`, the
+  `.gdextension`, GDScript smoke tests, ctest targets and the GDScript-fallback idea. New C++
+  code goes in `rogue/src/cpp/rules_core/`. Throwaway prototypes go in `rogue/prototypes/pNN_*`
+  and are deleted (they stay in git history) once their gate is decided.
+- **D3. Deck size in month one: 20 cards per prototype**: 12 shared primitives (strike, block,
+  draw, energy, one status) plus 8 hook cards, a 10-card starting deck, 3 enemies and 1 elite.
+  That is about half of a 35–45-card demo character: enough for two small archetypes and real
+  reward choices over a 5–6-fight run, small enough for paper play and the solver to cover, and
+  P2 can data-drive it in a week. 12 cards (Deck) can't show whether a meter creates real
+  choices; 30 (Field) costs a week we don't have.
+- **D4. Base-rating target.** M-rated base: suggestive art, flirtation and romance-coded text, no
+  explicit sexual content in any base-game file. Explicit material lives only in the DLC depot (§3).
+- **D5. Communities in month one: a devlog plus a mailing list, both SFW.** Discord comes later (§8).
+
+## 3. The tension: adult content as a mechanic vs. a separable AO DLC
+
+You chose both "adult content is a gameplay mechanic" and "the explicit layer ships as a Steam
+Adults-Only DLC on an M-rated base game". These pull against each other:
+
+1. **The base game must be complete without the DLC.** If the mechanic only makes sense with
+   explicit scenes, the base game is a demo of the DLC. Reviewers will say so, and the M rating
+   becomes hard to defend.
+2. **Steam asks you to disclose all adult content in your builds, even content players can't
+   reach [V].** So explicit assets can't hide in the base depot behind a flag. They have to be in a
+   separate DLC depot that only owners download.
+3. **New explicit content after launch has been sent down a separate, reviewed DLC path rather than
+   accepted as a patch** (reported for an AO game in Sept 2025 [V]). Plan the explicit content as
+   DLC drops from day one.
+4. **Balance.** If the DLC changes the numbers, the simulation, the balance and every experiment
+   have to run twice.
+
+**Recommended approach: "one rules core, two presentation tiers".** This keeps both routes open.
+
+- The mechanic lives entirely in the C++ rules core, in neutral terms: an **Allure** meter (0–10),
+  a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read
+  them. The rules, numbers and win rates are identical with or without the DLC.
+- The **base game** presents those events as complete M-rated content: portraits, flirt lines,
+  costume changes, a suggestive scene card. You can understand, enjoy and master the mechanic
+  without the DLC.
+- The **AO DLC** is a presentation pack keyed to the same event IDs: explicit illustrations, scene
+  variants and text variants, in its own depot. It adds no cards and no numbers.
+- Every asset carries a tier tag in a content manifest: **T0** clean, **T1** suggestive (base),
+  **T2** explicit (DLC only). A CI check fails the build if any T2 file is in the base depot.
+- **Adult-by-design rules from day one.** Every character is clearly an adult, in design and in
+  text. No school settings and no minor-coded traits. Consent is explicit in every scene. None of
+  the themes on the card-network prohibited lists. This applies to the base game and the DLC.
+
+**Open decision O1 (yours):** (a) presentation-only DLC, recommended above; (b) the DLC also adds
+mechanics (extra Allure cards or events), which makes it worth more but splits balance; (c) a
+single Adults-Only SKU, which is simpler but loses the M-rated base's store reach; (d) re-theme the
+mechanic as non-sexual (romance or trust) and keep explicit content purely cosmetic. Prototype A in
+week 3 is built so that (a), (b) and (d) are still possible.
+
+## 4. Month one, week by week
+
+Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of its week.
+
+### Week 1 (12–18 Oct): rules on paper, skeleton in code
+
+| Owner | Deliverable |
+| --- | --- |
+| U | `rogue/docs/rules-v0.md`: turn structure, effect grammar (target, amount, condition, trigger), Allure meter and stance definitions |
+| U | Two paper prototypes, 20 index cards each: **P-A Allure** (f) and **P-B Stance** (c). Five solo paper fights each |
+| U | One page: content tiers T0/T1/T2 and the adult-by-design rules (§3) |
+| P2 | `rogue/` Godot 4.7.2 project copied from `game/`'s skeleton; `rules_core` builds; one ctest and one GDScript smoke test pass |
+| P2 | CI job on Linux: CMake build, `ctest`, headless Godot smoke. Reuse `game/`'s scripts |
+| U | Krita installed and tablet mapped; Drawabox Lesson 0 and Lesson 1 started (art hour) |
+
+**Gate G1.** Pass: both paper prototypes finish a fight with no rules arguments, `rules-v0.md` is
+done, and CI is green on `rogue/`. **On failure:** if one paper prototype is unplayable, fix its
+three worst rules and play three more fights before moving on. If the skeleton isn't building by
+Wednesday of week 2, drop the GDExtension for now and write the rules core as plain C++ with a CLI.
+Godot can wait a week.
+
+### Week 2 (19–25 Oct): rules core and simulation harness
+
+| Owner | Deliverable |
+| --- | --- |
+| U | `rules_core` v0 in C++20: data-driven cards (JSON), seeded RNG (one PRNG stream per subsystem), a pure `step(state, action)` API, full replay log |
+| U | `rp_sim` headless CLI: `--seed --games --policy`; random and greedy policies; JSONL results |
+| P2 | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension |
+| P2 | Card JSON schema plus a validator in CI (unknown effect = fail) |
+| U | Art hour: finish Drawabox Lesson 1 exercises on paper |
+
+**Gate G2.** Pass: `rp_sim` runs **≥1,000 complete games/min on one CPU core** (stretch: 10,000).
+The same seed gives byte-identical replay logs in three runs on two machines. One digital fight is
+playable start to finish. **On failure:** under 1,000 games/min, profile before optimising; the
+usual causes are allocation per step or JSON parsed on every game. If the logs aren't
+deterministic, stop feature work until they are. Every later experiment depends on it.
+
+### Week 3 (26 Oct–1 Nov): both prototypes digital, first experiment
+
+| Owner | Deliverable |
+| --- | --- |
+| U | P-A Allure in `rules_core`: meter, 8 Allure cards, threshold events, T1 placeholder presentation |
+| P2 | P-B Stance: two-faced cards, stance flip, readable stance UI (both faces visible without hover) |
+| P2 | Telemetry: versioned JSONL events (`run_start`, `card_played`, `meter_changed`, `fight_end`) written locally |
+| U | **EXP-001** run and written up (§6) |
+| U | 20–30 AI concept references for character 1, logged in the AI asset register (§7) |
+
+**Gate G3.** Pass: both prototypes play a 3-fight run digitally, telemetry files parse, and
+EXP-001 is logged with a result. **On failure:** if P-A's meter is decorative (EXP-001 fails),
+redesign the three weakest Allure cards and rerun before the playtest. Don't playtest a mechanic
+the bots say is irrelevant.
+
+### Week 4 (2–8 Nov): playtests and the month-one decision
+
+| Owner | Deliverable |
+| --- | --- |
+| U + P2 | Cross-play: each plays the other's prototype for 3 runs and writes notes |
+| U | Playtest with 3–5 adult friends, both prototypes in counterbalanced order, using the protocol in §6 |
+| P2 | Builds for playtesters (Linux and Windows exports); crash and telemetry collection |
+| U | `rogue/docs/decisions/HOOK-001.md`: keep A, keep B, or fuse them (A's meter drives B's stance), plus the month-two pair |
+| U | Art hour: Drawabox Lesson 2 started; first paper-to-Krita transfer (scan, trace, clean lines) |
+
+**Gate G4 (month-one exit).** Pass (all of these):
+
+- At least one prototype scores **≥4/5 median on "I wanted another run"** across the testers.
+- At least 3 of 5 testers can explain the hook in one sentence without help.
+- EXP-001 passes for any prototype that keeps (f).
+- No tester reports the adult framing as confusing or off-putting enough to stop playing. Record
+  comfort ratings, not just fun.
+
+**On failure:** if neither prototype passes, don't polish them. Write down why in `HOOK-001.md`,
+pull the next pair from the queue (§5), and repeat weeks 3–4 with the existing core (about 2
+weeks). If (f) fails twice in different forms, take open decision O1(d) to you before a third try.
+
+### Month-one targets (summary)
+
+| Target | Value |
+| --- | --- |
+| Rules core | Deterministic, data-driven, 20 cards × 2 prototypes, replayable from a seed |
+| Harness | ≥1,000 games/min on one core; determinism across 2 machines |
+| Experiments | EXP-001 done; EXP-002 designed |
+| Playtests | 3–5 adults × 2 prototypes, protocol followed, results in the experiment log |
+| Decision | `HOOK-001.md` written; month-two pair chosen |
+| Art | About 25 h of practice; Drawabox L1 done; first Krita transfers |
+| Spend | ≤ €500 |
+
+## 5. Hook-testing pipeline
+
+Each pair gets two throwaway prototypes on the shared `rules_core`. The first pair takes 4 weeks,
+because it includes building the core; later pairs take about 2–3 weeks. (f) stays the adult
+layer in every pair unless it fails G4 twice. The question each pair answers is which gameplay hook
+works best alongside it.
+
+| Pair | When | Prototypes | Why this order |
+| --- | --- | --- | --- |
+| 1 | Month 1 | (f) Allure meter · (c) stance-weaving | The most compatible with (f); one character |
+| 2 | Month 2 | (g) budgeted route-planning map · (b) optimisation-puzzle encounters + counterfactual ledger | Both use your optimisation research; the map is on the map layer, so it combines with any combat hook |
+| 3 | Month 3 | (d) visible probability manipulation · (a) Forecast | Two information hooks, tested together for contrast |
+| 4 | Month 4 | (e) lanes / party / two-character relay | Needs 2+ characters, which only matters for the first paid release |
+
+(g) comes from the new, uncommitted file `docs/moon/research/Rogue Play Anime Roguelike Deckbuilder
+Plan.md` (orienteering / prize-collecting routing). Winners can stack: one combat hook, one map
+hook, plus (f). After pair 4, lock the hook set in `HOOK-FINAL.md` before starting the vertical
+slice.
+
+## 6. ML and optimisation research track
+
+The research track runs beside the game and is owned by U. Every feature is an experiment first:
+a hypothesis, a bot measurement, then a human A/B test.
+
+**Infrastructure (month one):** the `rp_sim` harness (G2), JSONL telemetry (week 3), and an
+experiment log at `rogue/docs/experiments/EXP-NNN.md`. Each entry records the hypothesis, metric,
+seeds, code commit, result, and the decision taken.
+
+**EXP-001: is the Allure meter a real decision?** Compare a greedy bot that sees the meter with one
+that ignores it, over 10,000 seeded games. **Pass:** the meter-aware bot wins ≥5 percentage points
+more often, and its card choices differ in ≥20% of decisions. Otherwise the meter is decoration.
+
+**EXP-002 (designed in month one, run in month two): seed checker.** Use search (beam search or
+MCTS over `step`) to label seeds as unwinnable, trivial or interesting. Pass: under 2% unwinnable
+seeds at the target difficulty.
+
+**Feature backlog (in rough order):**
+
+| Feature | Technique | First test |
+| --- | --- | --- |
+| Seed checker | Search over the deterministic core | EXP-002, offline |
+| "What would have won" ledger | Counterfactual replay from the decision log | A/B: ledger on vs. off, effect on the replay-intent score |
+| Synergy graph | Co-play statistics from bot and human logs; graph layout in the UI | A/B: deck-building time and archetype diversity |
+| Run coach (opt-in) | A value model estimating win probability per decision | A/B: new-player win rate and perceived pressure |
+| Adaptive difficulty (visible, opt-in) | Bayesian skill estimate over runs; never hidden rubber-banding | A/B: drop-off after losses; must be labelled in the UI |
+| Balancing by optimisation | CMA-ES or Bayesian optimisation on card numbers towards target win rates | Bot win-rate spread across archetypes |
+
+**A/B and playtest protocol:**
+
+- Write down the hypothesis and metric before the session.
+- Use a within-subject design with counterbalanced order (half the testers play A first).
+- Run 3 runs per condition, then a 5-question survey: fun, replay intent, clarity, comfort with
+  the adult framing, and "explain the hook in one sentence".
+- Telemetry stays on locally; collect the files after each session.
+- The sample is tiny, so report medians, show every data point, and treat results as direction,
+  not proof. Bots answer the "is it broken?" questions; humans answer "is it fun?".
+- Nothing adaptive runs hidden. Any assist is visible and can be switched off.
+
+## 7. Art and AI
+
+**Practice, about 1 h/day (≈7 h/week):**
+
+| Weeks | Paper | Digital (Krita + tablet) |
+| --- | --- | --- |
+| 1–4 | Drawabox L0–L2: lines, ellipses, boxes; the 50% rule (half the time on free drawing) | Calibrate the tablet; trace and clean scanned pages; one 20-min warm-up per session |
+| 5–12 | Drawabox L3–L5 (organic forms) | Redo one paper exercise per week digitally; learn layers, lasso and the liquify tool |
+| 13–24 | Proko figure: gesture, then mannequin, then proportions | Gesture sessions straight in Krita (30 s, 1 min and 5 min poses) |
+| 25+ | Anime style: heads, eyes, hair, then costume | Paint over your own figure drawings; character 1 turnarounds |
+
+Post a weekly practice page to the devlog so the work stays visible. That is the only outside
+feedback assumed.
+
+**AI concept references (now):** ComfyUI on one RTX 3090 desktop. Each job runs on one GPU;
+NVLink doesn't pool VRAM for a single diffusion model, so use the second GPU for parallel batches.
+Allowed models, each with a version and file hash pinned in the register:
+
+| Model | Licence | Note |
+| --- | --- | --- |
+| Illustrious XL **v2.0** (HF `OnomaAIResearch/Illustrious-XL-v2.0`) | CreativeML OpenRAIL-M on the model card [V] | v0.1 was FAIPL-1.0-SD [V]. OnomaAI's site also says it "prohibits closed-source proprietary monetization", which conflicts with the card. Fine for references, but resolve this before any output ships (O3) |
+| SDXL base 1.0 | CreativeML OpenRAIL++-M | Use-based restrictions only |
+| FLUX.1 [schnell] | Apache-2.0 | |
+| Qwen-Image (only releases whose card says Apache-2.0) | Apache-2.0 | Check each release's card |
+
+Excluded for now: **NoobAI-XL** (its licence bans commercial use of outputs) and **FLUX.2 [dev]**
+(non-commercial). Review both in month 3 (O4).
+
+**Rules:** generated images are references and never ship as assets in month one. No prompts
+naming living artists or copyrighted characters, and no style LoRAs trained on them. Every
+reference goes in `rogue/art/ai-register.csv` (file, model, version, seed, prompt, date, use).
+
+**Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships and is
+consumed by players (art, sound, text, marketing). Coding assistants and other efficiency tools are
+out of scope. Live-generated adult sexual content is not allowed. Keep the register from day one.
+If any generated pixels, or a close trace of them, reach the build or the store page, disclose it.
+When in doubt, disclose.
+
+## 8. Community, store page and wishlists
+
+**Month one: a devlog plus a mailing list, both strictly SFW.**
+
+- **Devlog:** a static site (for example on GitHub Pages) or itch.io devlog posts. Post weekly:
+  the rules, the simulation charts, the art practice page. The ML research angle is a story nobody
+  else in the genre is telling.
+- **Mailing list:** a free tier of Buttondown or MailerLite. Sign-up on every devlog post. Email
+  is the one channel no platform can deindex.
+
+Platform rules to plan around (re-check before posting adult material):
+
+| Platform | Rules |
+| --- | --- |
+| itch.io | Paid adult NSFW pages are still deindexed from browse and search (Aug 2026 [V]). Free NSFW pages are indexed with content warnings. Use it for free SFW builds and devlogs only |
+| Reddit | NSFW posts only with NSFW tags, in subreddits that allow them. Most dev subs are SFW-only. Post SFW devlog material to dev and genre subs |
+| Discord | Adult content only in age-restricted channels; age-restricted servers are excluded from Discovery. **Later:** open a server at the vertical slice with an 18+ channel once DLC content exists |
+| X | Adult media allowed if marked as sensitive; marked media may get less reach. Keep the main account SFW; consider a separate 18+ account at the DLC stage |
+
+**Steam:** open the Steamworks partner account in month 2–3 (the $100 Steam Direct fee is
+recoupable). Open the store page at the vertical slice, with an M-rated survey for the base game.
+The DLC page comes later, with its own AO survey.
+
+**Provisional wishlist targets [S]** (suggestions, not your decisions; review after the page has
+been live for 6 weeks):
+
+| Milestone | Suggested target |
+| --- | --- |
+| 6 weeks after the store page opens | 1,000 (shows that the hook and art read) |
+| Before Next Fest with the demo | 5,000 |
+| "The demo did well" (the gate for Early Access) | ≥10,000 wishlists **and** median demo playtime ≥45 min **and** ≥80% positive demo feedback |
+| Below that | Skip EA; keep building towards a finished launch |
+
+## 9. Look-ahead
+
+| Period | Goals |
+| --- | --- |
+| Month 2 | Hook pair 2. Run EXP-002 (seed checker). First MCTS bot. Steamworks account. Drawabox L3. Bot-checked content manifest with T0/T1/T2 tags |
+| Month 3 | Hook pair 3. Review the excluded model licences (O4). Character 1 concept sheet locked from your own drawings plus references. First playtest with 5 strangers |
+| Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (1 character, ~25 cards, 1 act) |
+| Months 5–8 | Vertical slice. Store page. Depot split rehearsed (base vs. DLC, T2 check in CI). Discord opens |
+| Demo (~months 9–12 at this pace) | 1 character, 35–45 cards, 1 act; Next Fest; then the EA decision against §8's gate |
+
+Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of every month.
+
+## 10. Tooling and monthly budget
+
+| Item | Cost/month | Note |
+| --- | --- | --- |
+| Godot 4.7.2, godot-cpp, CMake, Krita, Blender, ComfyUI | €0 | Pin the versions in `rogue/README.md` |
+| AI coding assistants for U and P2 | €40–80 | The biggest lever at this team size |
+| Proko premium (from about month 4) | €0–25 | Drawabox is free |
+| Domain plus a mailing-list free tier | €1–5 | |
+| Steam Direct fee (once, month 2–3) | about €95 once | Recoupable |
+| Optional: Aseprite or Clip Studio Paint | €0–10 | Only if Krita gets in the way |
+| Electricity for GPU batches | €10–30 | |
+| **Total** | **≈ €60–150** typical, ≤ €500 cap | The rest of the cap is headroom for playtest gift cards or one paid course |
+
+## 11. Risks
+
+| Risk | Signal | Mitigation |
+| --- | --- | --- |
+| (f) is controversial or confusing to testers | Low comfort ratings at G4 | Comfort question in every session; O1(d) as a fallback |
+| The base game feels like a DLC demo | Testers ask "where's the rest?" | §3: complete T1 presentation, identical rules |
+| Payment or platform pressure on adult content (itch.io 2025, card networks) | Policy changes | Keep everything SFW in public; DLC only on Steam; the mailing list as the owned channel |
+| Not enough hours | Gates slip two weeks running | Cut to one prototype per pair; never cut the determinism check |
+| Research track eats game time | Experiments with no decision attached | Every EXP ends with a decision; research takes ≤30% of U's hours |
+| Art progress feels slow | Skipped practice days | Track sessions, not quality; weekly devlog page |
+| Model licence ambiguity (Illustrious) | Any output heading for the build | References only until O3 is resolved |
+| Old `game/` architecture doesn't fit a card game | GDExtension friction in week 1 | G1 fallback: plain C++ CLI first |
+
+## 12. Open items
+
+- **O1.** AO-DLC shape: presentation-only (recommended), mechanics DLC, a single AO SKU, or
+  re-theme (§3).
+- **O2.** Is P2 confirmed, and from which date? Week 1 assumes P2 starts on 12 Oct.
+- **O3.** Illustrious v2.0: the model card says OpenRAIL-M, but OnomaAI's site says "no
+  closed-source proprietary monetization". Settle this before any output ships.
+- **O4.** Review NoobAI-XL and FLUX.2 [dev] licences in month 3.
+- **O5.** Wishlist and demo-success targets in §8 are my suggestions. Confirm or replace them.
+- **O6.** Is the daily art hour part of your 10–15 h/week or on top of it? This plan assumes on top.
+- **O7.** Hook (g) comes from the new research file, which isn't committed yet. Commit it if you
+  want it in the record.
+- **O8.** Does the later mobile build reuse the M-rated base (cosmetic only, suggestive) unchanged,
+  or need its own T0/T1 cut? Decide after 1.0.

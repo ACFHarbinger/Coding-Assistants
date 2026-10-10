@@ -119,6 +119,12 @@ export const navTree: NavNode[] = [
     "kind": "section",
     "children": [
       {
+        "title": "Overview",
+        "kind": "md",
+        "path": "/moon/ROADMAP",
+        "source": "docs/moon/ROADMAP.md"
+      },
+      {
         "title": "Changelog",
         "kind": "md",
         "path": "/moon/CHANGELOG",
@@ -313,6 +319,11 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "title": "0003 iOS Rendering Approach (superseded)",
     "path": "/adr/0003-ios-rendering-approach",
     "source": "docs/adr/0003-ios-rendering-approach.md"
+  },
+  {
+    "title": "Overview",
+    "path": "/moon/ROADMAP",
+    "source": "docs/moon/ROADMAP.md"
   },
   {
     "title": "Changelog",

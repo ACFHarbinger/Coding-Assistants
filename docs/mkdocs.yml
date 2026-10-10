@@ -59,6 +59,7 @@ nav:
       - 0002 Rendering Approach: adr/0002-rendering-approach.md
       - 0003 iOS Rendering Approach (superseded): adr/0003-ios-rendering-approach.md
   - Roadmap:
+      - Overview: moon/ROADMAP.md
       - Changelog: moon/CHANGELOG.md
   - Design:
       - Game Design Document: design/game_design_document.md
