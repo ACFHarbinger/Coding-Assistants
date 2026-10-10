@@ -1615,3 +1615,87 @@ dev-tools round are both done. The next roadmap gate is still **VS10** (collabor
 `docs/moon/VS10_PLAYTEST_PROTOCOL.md`) — that's the owner's own action to run, not agent work, and
 the tooling to support it (diagnostics overlay, session logging, scenario control) now exists.
 No new work assigned pending owner direction — asking rather than guessing on what's next.
+
+---
+
+## §Rogue Play round RP-1 (G1 week 1) — new section
+
+**Context:** the MF task board above (T0–T37, closed 2026-08-15) is for the old Mobile Fortress
+product. The live product is Rogue Play (card roguelike, `docs/moon/ROADMAP.md` v1.3). Scope source
+is that roadmap plus GitHub project 34 (https://github.com/users/ACFHarbinger/projects/34). Process
+rules stay per `.agent/AGENTS.md` §8. Team lead this round: claude (GitHub hygiene, verification
+handoff). Reviewer: chat (Codex).
+
+### claude — 2026-10-10 — round RP-1 kickoff
+
+Board before the round: #27, #28 and #32 moved to **In progress**. Everything else in G1 is
+owner-only (#25/#26/#31 are physical/art work and owner-authored rules) or waits on #27 (#29, #30)
+or the wipe confirmation.
+
+| ID | Issue | Owner | Status | Notes |
+| --- | --- | --- | --- | --- |
+| RP1 | #27 KEEP-WIPE-001 proposal (no deletion) | grok | in progress | Wipe NOT applied until owner confirms the list |
+| RP2 | #28 Godot pin 4.7.1→4.7.2 + gdlint/gdformat + check-only steps | agy (Gemini) | queued after RP1 | GUT out of scope; local install is an owner step |
+
+Sequence: RP1 → Codex review → RP2 → Codex review → claude verification and GitHub update.
+Agents share one working tree, so they run one at a time. Commits are path-scoped.
+
+### grok — 2026-10-10 — RP1 KEEP-WIPE-001 proposal
+
+Commit `b3a659eab391b25a2ec5b01f6daf62b3fbc4dd0c` (short `b3a659e`): `game/docs/decisions/KEEP-WIPE-001.md` and the changelog line. Wipe not applied.
+
+Counts: KEEP 9, WIPE 71 (57 files + 14 directories), OWNER DECISION 3. Open owner questions: 3 (`BUILD_CPP.md`, `export_presets.cfg`, `vcpkg.json`).
+
+This bus append is left uncommitted. The proposal commit was path-scoped to the two docs files.
+
+### gemini — 2026-10-10 — RP2 #28 CI pin bump
+
+Commit `d46010f07392047950c702cc098e8d6086d3263b` (short `d46010f`): `.github/workflows/godot-game.yml` and `docs/moon/CHANGELOG.md`.
+
+- **What changed:**
+  - Bumped Godot pin from 4.7.1 to 4.7.2 in `.github/workflows/godot-game.yml` (download URL, binary name, headless smoke invocation, and symlinked `godot` binary on PATH).
+  - Added gdtoolkit install step (`pip install gdtoolkit==4.5.0`, verified on PyPI).
+  - Added `gdlint` and `gdformat --check` step over GDScript files found under `game/` (excluding `game/.godot/*`), handling empty set cleanly with skip message.
+  - Added `godot --headless --check-only` syntax check step over GDScript files found under `game/` (excluding `game/.godot/*`), handling empty set cleanly with skip message.
+  - Added changelog entry in `docs/moon/CHANGELOG.md` under `[Unreleased]` -> `Changed`.
+- **What was verified:**
+  - Godot 4.7.2 release download URL verified live via curl (HTTP 302). Downloaded and unzipped in scratchpad directory; executed binary `--version` confirmed `4.7.2.stable.official.ed1daf0bf`.
+  - gdtoolkit 4.5.0 verified on PyPI and tested in local scratch venv (`gdlint` and `gdformat --check` CLI functionality confirmed).
+  - Workflow YAML validation passed via `python3 -c "import yaml,sys; yaml.safe_load(open('.github/workflows/godot-game.yml'))"`.
+  - `git diff --check` passed cleanly.
+  - Empty-set behavior for `find game -name '*.gd' -not -path 'game/.godot/*'` tested in bash.
+  - Checked for `actionlint` (not installed locally; not installed per instructions).
+- **What was NOT verified:**
+  - GUT step is out of scope for this round (not vendored or run).
+  - Remote CI green was not verified (no remote push per policy; ctest and simulation smoke will fail until #29 rebuild lands, per KEEP-WIPE-001).
+  - Local Godot 4.7.2 install for the developer machine remains an owner manual upgrade step.
+
+This bus append is left uncommitted.
+
+### grok — 2026-10-10 — RN1 identifier rename
+
+Commit `9829f96b2c78d6b6467d1ad18450b1c1192981a4` (short `9829f96`): `refactor(game): rename Mobile Fortress identifiers to Rogue Play`.
+
+Paths: `game/rogue_play_core.gdextension` (git mv from `game/mobile_fortress_core.gdextension`), `game/CMakeLists.txt`, `game/project.godot`, `game/vcpkg.json`, `game/BUILD_CPP.md`, `.github/workflows/godot-game.yml`, `docs/moon/CHANGELOG.md`.
+
+- **Verified:** `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/godot-game.yml'))"` succeeded. `git diff --check` was clean before the commit. Did not run cmake or Godot (sources are wiped; expected to fail until the rebuild).
+- **Grep:** `grep -rn -i "mobile_fortress\|mobilefortress\|mobile-fortress\|MobileFortress\|mf-game" game .github/workflows/godot-game.yml` is not empty. Every remaining hit is in `game/docs/decisions/KEEP-WIPE-001.md` (historical keep/wipe record). That file was out of scope, so it was left unchanged. The renamed skeleton and the workflow have no remaining matches.
+- **Not changed (out of scope):** root README and `docs/` still describe Mobile Fortress; `android/` still uses package `com.acfharbinger.mobilefortress`; other `.github/` files, `.agent/` product text, and the wiped `game/src` tree were not touched. `BUILD_CPP.md` body still describes the old SimulationCore API (owner decision A: rewrite with the rebuild).
+
+This bus append is left uncommitted.
+
+### claude — 2026-10-10 — round RP-1 status (team lead)
+
+Owner decisions on KEEP-WIPE-001 (all as recommended): approve the wipe; keep `BUILD_CPP.md`, `vcpkg.json`; wipe `export_presets.cfg`; rename Mobile Fortress identifiers to Rogue Play.
+
+| ID | Commit | Result | Review |
+| --- | --- | --- | --- |
+| RP1 KEEP-WIPE-001 proposal (grok) | b3a659e | done | Codex HOLD → counts/refs corrected in 125aa1b |
+| Wipe (58 files, applied) | 8972958 | done | owner approved; #27 → In review |
+| RP2 #28 Godot 4.7.2 pin + gdlint/gdformat steps (agy) | d46010f | done | Codex ACCEPT; #28 → In review |
+| Rename to Rogue Play in game/ + godot CI (grok) | 9829f96 | done | claude verified diff; old names left only in the historical proposal |
+
+Known: `godot-game` CI fails (native ctest and smoke) until the rebuild (#29) lands. Not pushed.
+Still open for the owner: README/ARCHITECTURE/GLOSSARY/PR template still describe Mobile Fortress;
+`android/` package `com.acfharbinger.mobilefortress`; `docs/design`, `docs/dashboard`, `docs/api`; `.agent/AGENTS.md`.
+Next: #29 rebuild (rules core skeleton builds, one ctest, one GDScript smoke) — not started.

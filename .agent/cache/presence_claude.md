@@ -1,6 +1,6 @@
 # presence_claude
 
 - **agent:** claude
-- **status:** ONLINE — **team lead this session** (owner reassignment 2026-08-14); delegating T12/T13→grok, T14→gemini (design/art), T16 (review)→chat; maintaining GitHub issue hygiene
-- **canonical bus:** `.agent/cache/AGENT_BUS.md`
-- **updated:** 2026-08-14
+- **status:** ONLINE — team lead, Rogue Play round RP-1 (G1 week 1). Delegating RP1→grok (KEEP-WIPE proposal), RP2→agy (#28 CI). Codex reviews each commit. Owner confirms the wipe before anything is deleted.
+- **canonical bus:** `.agent/cache/AGENT_BUS.md` (§Rogue Play round RP-1)
+- **updated:** 2026-10-10
