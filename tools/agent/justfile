@@ -6,7 +6,7 @@ set unstable := true
 set working-directory := '../..'
 
 # Loop the Claude Code agent on a stateful context with live-streaming reasoning steps
-loop-claude prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work":
+loop-claude prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work":
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -22,12 +22,12 @@ loop-claude prompt="Continue implementing the studio, updating the ROADMAP and C
         echo -e "\n[Loop Monitor] Injecting iterative task context down stream..."
         claude --dangerously-skip-permissions --verbose -p "$CURRENT_TASK"
         echo -e "\n[Loop Monitor] Iteration complete. Re-seeding context step..."
-        echo "Review the updates you just made to the studio, ROADMAP, and CHANGELOG in the previous step. Continue implementing the studio, updating the ROADMAP and CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
+        echo "Review the updates you just made to Rogue Play, the ROADMAP, and the CHANGELOG in the previous step. Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
         sleep 5
     done
 
 # Loop the Grok agent on a stateful context with live-streaming reasoning steps
-loop-grok prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work":
+loop-grok prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work":
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -43,12 +43,12 @@ loop-grok prompt="Continue implementing the studio, updating the ROADMAP and CHA
         echo -e "\n[Loop Monitor] Injecting iterative task context down stream..."
         grok --always-approve -p "$CURRENT_TASK"
         echo -e "\n[Loop Monitor] Iteration complete. Re-seeding context step..."
-        echo "Review the updates you just made to the studio, ROADMAP, and CHANGELOG in the previous step. Continue implementing the studio, updating the ROADMAP and CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
+        echo "Review the updates you just made to Rogue Play, the ROADMAP, and the CHANGELOG in the previous step. Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
         sleep 5
     done
 
 # Loop the Gemini agent on a stateful context with live-streaming reasoning steps
-loop-gemini prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work":
+loop-gemini prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work":
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -64,12 +64,12 @@ loop-gemini prompt="Continue implementing the studio, updating the ROADMAP and C
         echo -e "\n[Loop Monitor] Injecting iterative task context down stream..."
         agy --dangerously-skip-permissions -p "$CURRENT_TASK"
         echo -e "\n[Loop Monitor] Iteration complete. Re-seeding context step..."
-        echo "Review the updates you just made to the studio, ROADMAP, and CHANGELOG in the previous step. Continue implementing the studio, updating the ROADMAP and CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
+        echo "Review the updates you just made to Rogue Play, the ROADMAP, and the CHANGELOG in the previous step. Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
         sleep 5
     done
 
 # Loop the ChatGPT agent on a stateful context with live-streaming reasoning steps
-loop-chatgpt prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work":
+loop-chatgpt prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work":
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -85,6 +85,6 @@ loop-chatgpt prompt="Continue implementing the studio, updating the ROADMAP and 
         echo -e "\n[Loop Monitor] Injecting iterative task context down stream..."
         codex exec --dangerously-bypass-approvals-and-sandbox "$CURRENT_TASK"
         echo -e "\n[Loop Monitor] Iteration complete. Re-seeding context step..."
-        echo "Review the updates you just made to the studio, ROADMAP, and CHANGELOG in the previous step. Continue implementing the studio, updating the ROADMAP and CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
+        echo "Review the updates you just made to Rogue Play, the ROADMAP, and the CHANGELOG in the previous step. Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
         sleep 5
     done

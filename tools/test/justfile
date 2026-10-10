@@ -1,5 +1,5 @@
 # tools/test/justfile
-# Unit + instrumented test recipes for android/.
+# Test recipes for game/: native ctest and the headless Godot smoke test.
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'
@@ -7,14 +7,19 @@ set working-directory := '../..'
 cyan := '\033[0;36m'
 reset := '\033[0m'
 
-# --- Android ---
+# Godot binary; CI pins 4.7.2. Override with GODOT=/path/to/godot.
+godot := env_var_or_default("GODOT", "godot")
 
-# Run unit tests (JVM, fast)
-unit:
-    @echo -e "{{cyan}}Running JVM unit tests (android/)...{{reset}}"
-    ./gradlewtestDebugUnitTest
+# Run the native rules core tests (ctest)
+native:
+    just build::native
+    @echo -e "{{cyan}}Running ctest (game/build)...{{reset}}"
+    ctest --test-dir game/build --output-on-failure
 
-# Run instrumented tests on a connected device/emulator
-instrumented:
-    @echo -e "{{cyan}}Running instrumented tests on connected device/emulator (android/)...{{reset}}"
-    ./gradlewconnectedDebugAndroidTest
+# Run the headless Godot smoke test against the built extension
+smoke:
+    just build::extension
+    @echo -e "{{cyan}}Running rules_core headless smoke ({{godot}})...{{reset}}"
+    mkdir -p game/.godot
+    printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
+    {{godot}} --path game --headless --script res://tests/rules_core_smoke.gd

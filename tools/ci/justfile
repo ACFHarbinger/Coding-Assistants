@@ -1,6 +1,6 @@
 # tools/ci/justfile
-# Recipes mirrored by .github/workflows/ci.yml — kept here so the exact same
-# commands can be run locally before pushing.
+# Recipes mirrored by .github/workflows/godot-game.yml, so the same gate
+# can be run locally before pushing.
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'
@@ -9,13 +9,13 @@ cyan := '\033[0;36m'
 green := '\033[0;32m'
 reset := '\033[0m'
 
-# Everything the "android" CI job runs on a pull request, in order
+# Everything the godot-game CI job checks on a pull request, in order
 pr-gate:
-    @echo -e "{{cyan}}Running Android PR gate: lint -> unit tests -> debug build...{{reset}}"
+    @echo -e "{{cyan}}Running game PR gate: lint -> native build -> ctest -> extension -> smoke...{{reset}}"
     just validation::check
-    just test::unit
-    just build::debug
-    @echo -e "{{green}}✓ Android PR gate passed.{{reset}}"
+    just test::native
+    just test::smoke
+    @echo -e "{{green}}✓ Game PR gate passed.{{reset}}"
 
 # Run pre-commit hooks against all files
 pre-commit:

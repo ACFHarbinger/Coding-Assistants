@@ -1,5 +1,5 @@
 # tools/reducer/justfile
-# Cleanup recipes.
+# Cleanup recipes for game/ build outputs.
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'
@@ -7,7 +7,7 @@ set working-directory := '../..'
 yellow := '\033[0;33m'
 reset := '\033[0m'
 
-# Clean all Gradle build outputs (android/)
+# Remove game/build and the copied extension binaries in game/bin/
 clean:
-    @echo -e "{{yellow}}Cleaning Gradle build outputs (android/)...{{reset}}"
-    ./gradlew clean
+    @echo -e "{{yellow}}Removing game/build and game/bin...{{reset}}"
+    rm -rf game/build game/bin

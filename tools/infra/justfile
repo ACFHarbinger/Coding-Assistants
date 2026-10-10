@@ -1,5 +1,5 @@
 # tools/infra/justfile
-# Optional backend (leaderboards/cloud-save) recipes — see infra/global/docker/README.md.
+# Optional backend recipes — see infra/global/docker/README.md (not needed for the game).
 # Not required for a purely offline game.
 
 set shell := ["bash", "-c"]

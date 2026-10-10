@@ -1,5 +1,5 @@
 # tools/docs/justfile
-# MkDocs documentation site recipes.
+# MkDocs documentation site recipes (docs/mkdocs.yml).
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'

@@ -1,37 +1,28 @@
-# Mobile Fortress - Root Justfile
+# Project Rogue Play — Root Justfile
 # https://github.com/casey/just
-# Entry point. All recipes delegate to sub-modules via `mod`.
-# Invoke sub-module recipes directly with dot notation: just build::debug
-# Or use the root shorthands defined below.
+# Entry point. Recipes delegate to sub-modules via `mod`.
+# Invoke sub-module recipes directly with dot notation, e.g. `just test::smoke`.
 #
-# Android's app module (android/app/) is built via the root Gradle wrapper
-# directly (./gradlew), never a bare `gradle`, so the pinned wrapper version
-# (see gradle/wrapper/gradle-wrapper.properties) is what actually runs — the
-# Gradle root lives at the repo root (settings.gradle.kts, build.gradle.kts)
-# alongside package.json's npm workspaces, with :app mapped to android/app/.
+# The game is game/ (Godot 4.7.2 client + C++20 rules core via GDExtension).
+# The Android client under android/ is dormant until after 1.0 and has no
+# recipes here; run ./gradlew directly if you work on it.
 
 set shell := ["bash", "-c"]
 
-red := '\033[0;31m'
-green := '\033[0;32m'
-yellow := '\033[0;33m'
-blue := '\033[0;34m'
-purple := '\033[0;35m'
-cyan := '\033[0;36m'
-bold := '\033[1m'
-reset := '\033[0m'
+# Godot binary used by the smoke and check recipes. CI pins 4.7.2.
+export GODOT := env_var_or_default("GODOT", "godot")
 
 # --- Submodules ---
 
 mod agent 'tools/agent/justfile'
-mod build 'tools/build'
-mod ci 'tools/ci'
-mod docs 'tools/docs'
-mod helper 'tools/helper'
-mod infra 'tools/infra'
-mod reducer 'tools/reducer'
-mod test 'tools/test'
-mod validation 'tools/validation'
+mod build 'tools/build/justfile'
+mod ci 'tools/ci/justfile'
+mod docs 'tools/docs/justfile'
+mod helper 'tools/helper/justfile'
+mod infra 'tools/infra/justfile'
+mod reducer 'tools/reducer/justfile'
+mod test 'tools/test/justfile'
+mod validation 'tools/validation/justfile'
 
 # --- Default target ---
 
@@ -41,88 +32,80 @@ default: help
 
 # Print available commands
 help: helper::_print_header
-    @echo -e "{{bold}}Build — Android (android/){{reset}}"
-    @echo "  just apk                    Assemble the debug APK (see tools/build/justfile)"
-    @echo "  just assemble-release       Assemble a signed release App Bundle (.aab)"
-    @echo "  just install                Install the debug build on a connected device/emulator"
+    @echo -e "\033[1mGame — native (game/)\033[0m"
+    @echo "  just native-build            Configure and build rules_core_tests"
+    @echo "  just native-test             Run the native rules core tests (ctest)"
+    @echo "  just extension               Build the rogue_play_core GDExtension"
+    @echo "  just smoke                   Build the extension and run the headless Godot smoke test"
     @echo ""
-    @echo -e "{{bold}}Test{{reset}}"
-    @echo "  just unit-test               Run Android unit tests (JVM, fast)"
-    @echo "  just test-instrumented       Run Android instrumented tests on a connected device/emulator"
+    @echo -e "\033[1mLint / Format\033[0m"
+    @echo "  just lint-check              gdlint, gdformat --check and godot --check-only over game/"
+    @echo "  just format                  Auto-format GDScript in game/"
     @echo ""
-    @echo -e "{{bold}}Lint / Format{{reset}}"
-    @echo "  just lint-check              ktlint + Android Lint (see tools/validation/justfile)"
-    @echo "  just format                 Auto-fix ktlint formatting issues"
-    @echo ""
-    @echo -e "{{bold}}CI / Maintenance{{reset}}"
-    @echo "  just check                  Full local Android pre-PR gate: lint -> unit tests -> debug build"
+    @echo -e "\033[1mCI / Maintenance\033[0m"
+    @echo "  just check                   Full local game PR gate: lint -> ctest -> extension -> smoke"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
-    @echo "  just clean                   Remove all Android (Gradle) build outputs"
+    @echo "  just clean                   Remove game/build and game/bin"
     @echo ""
-    @echo -e "{{bold}}Docs{{reset}}"
-    @echo "  just build-docs              Build the MkDocs documentation site"
+    @echo -e "\033[1mDocs\033[0m"
+    @echo "  just build-docs              Build the MkDocs documentation site (strict)"
     @echo ""
-    @echo -e "{{bold}}Optional backend (infra/){{reset}}"
+    @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
     @echo "  just docker-down             Stop the optional backend stack"
     @echo ""
-    @echo -e "{{bold}}Agentic LLM Loops (tools/agent/){{reset}}"
+    @echo -e "\033[1mAgentic LLM loops (tools/agent/)\033[0m"
     @echo "  just loop-claude             Loop the Claude Code agent on a stateful context"
     @echo "  just loop-grok               Loop the Grok agent on a stateful context"
     @echo "  just loop-gemini             Loop the Gemini agent on a stateful context"
-    @echo "  just loop-chatgpt            Loop the ChatGPT agent on a stateful context"
+    @echo "  just loop-chatgpt            Loop the ChatGPT (Codex) agent on a stateful context"
     @echo ""
     @echo "Run 'just <module>::' with no recipe to list that module's recipes, e.g. 'just build::'"
 
 # --- Shorthands ---
-# Note: none of these share a name with a `mod` above (just forbids that);
-# use the module directly (e.g. `just build::debug`) for anything not listed here.
+# None of these share a name with a `mod` above (just forbids that).
 
 # Loop the Claude Code agent on a stateful context
-loop-claude prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work": helper::_print_header
+loop-claude prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work": helper::_print_header
     just agent::loop-claude "{{prompt}}"
 
 # Loop the Grok agent on a stateful context
-loop-grok prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work": helper::_print_header
+loop-grok prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work": helper::_print_header
     just agent::loop-grok "{{prompt}}"
 
 # Loop the Gemini agent on a stateful context
-loop-gemini prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work": helper::_print_header
+loop-gemini prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work": helper::_print_header
     just agent::loop-gemini "{{prompt}}"
 
-# Loop the ChatGPT agent on a stateful context
-loop-chatgpt prompt="Continue implementing the studio, updating the ROADMAP and CHANGELOG, and commiting your work": helper::_print_header
+# Loop the ChatGPT (Codex) agent on a stateful context
+loop-chatgpt prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work": helper::_print_header
     just agent::loop-chatgpt "{{prompt}}"
 
-# Assemble the debug APK (android/)
-apk: helper::_print_header
-    just build::debug
+# Configure and build the native rules core tests
+native-build: helper::_print_header
+    just build::native
 
-# Assemble a signed release App Bundle (.aab) for the Play Store (android/)
-assemble-release: helper::_print_header
-    just build::release
+# Run the native rules core tests (ctest)
+native-test: helper::_print_header
+    just test::native
 
-# Install the debug build on a connected device/emulator (android/)
-install: helper::_print_header
-    just build::install
+# Build the rogue_play_core GDExtension
+extension: helper::_print_header
+    just build::extension
 
-# Run unit tests (JVM, fast) (android/)
-unit-test: helper::_print_header
-    just test::unit
+# Build the extension and run the headless Godot smoke test
+smoke: helper::_print_header
+    just test::smoke
 
-# Run instrumented tests on a connected device/emulator (android/)
-test-instrumented: helper::_print_header
-    just test::instrumented
-
-# Run ktlint + Android Lint (android/)
+# Run gdlint, gdformat --check and godot --check-only over game/
 lint-check: helper::_print_header
     just validation::check
 
-# Auto-fix ktlint formatting issues (android/)
+# Auto-format GDScript in game/
 format: helper::_print_header
     just validation::fix
 
-# Full local Android pre-PR gate: lint, unit tests, debug build
+# Full local game PR gate: lint, ctest, extension, smoke
 check: helper::_print_header
     just ci::pr-gate
 
@@ -130,11 +113,11 @@ check: helper::_print_header
 pre-commit: helper::_print_header
     just ci::pre-commit
 
-# Clean all Android (Gradle) build outputs
+# Remove game/build and game/bin
 clean: helper::_print_header
     just reducer::clean
 
-# Build the MkDocs documentation site
+# Build the MkDocs documentation site (strict)
 build-docs: helper::_print_header
     just docs::build
 

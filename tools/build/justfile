@@ -1,8 +1,6 @@
 # tools/build/justfile
-# Gradle (android/app/) build/install recipes. Gradle is
-# always invoked via the root wrapper script directly (./gradlew), never a
-# bare `gradle` — the Gradle root lives at the repo root (settings.gradle.kts)
-# with :app mapped to android/app/, so no -p/cd is needed.
+# Native build recipes for game/ (C++20 rules core and the GDExtension).
+# Commands match .github/workflows/godot-game.yml and AGENTS.md §4.
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'
@@ -10,18 +8,19 @@ set working-directory := '../..'
 cyan := '\033[0;36m'
 reset := '\033[0m'
 
-# --- Android ---
+build_dir := "game/build"
 
-# Assemble the debug APK
-debug:
-    @echo -e "{{cyan}}Assembling debug APK (android/app/)...{{reset}}"
-    ./gradlew assembleDebug
+# Configure CMake for game/ (Ninja, Release)
+configure:
+    @echo -e "{{cyan}}Configuring game/ (CMake, Ninja, Release)...{{reset}}"
+    cmake -S game -B {{build_dir}} -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-# Assemble a signed release App Bundle (.aab) for the Play Store
-release:
-    @echo -e "{{cyan}}Assembling release bundle (android/app/)...{{reset}}"
-    ./gradlew bundleRelease
+# Build the native rules core test binary
+native: configure
+    @echo -e "{{cyan}}Building rules_core_tests...{{reset}}"
+    cmake --build {{build_dir}} --target rules_core_tests -j
 
-# Install the debug build on a connected device/emulator
-install:
-    ./gradlew installDebug
+# Build the GDExtension library (copy steps: see game/BUILD_CPP.md)
+extension: configure
+    @echo -e "{{cyan}}Building rogue_play_core (GDExtension)...{{reset}}"
+    cmake --build {{build_dir}} --target rogue_play_core -j

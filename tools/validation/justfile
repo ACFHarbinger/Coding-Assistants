@@ -1,5 +1,5 @@
 # tools/validation/justfile
-# Formatting/static-analysis recipes — mirrored by .github/workflows/ci.yml.
+# GDScript lint, format and syntax checks for game/ (mirrors the CI step).
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'
@@ -8,12 +8,35 @@ cyan := '\033[0;36m'
 green := '\033[0;32m'
 reset := '\033[0m'
 
-# Run ktlint + Android Lint
-check:
-    @echo -e "{{ cyan }}Running ktlint + Android Lint (android/)...{{ reset }}"
-    ./gradlewktlintCheck lintDebug
+godot := env_var_or_default("GODOT", "godot")
 
-# Auto-fix ktlint formatting issues
+# Run gdlint, gdformat --check and godot --check-only over game/**/*.gd
+check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo -e "{{cyan}}Running gdlint and gdformat --check (game/)...{{reset}}"
+    GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')
+    if [ -z "$GD_FILES" ]; then
+        echo "No GDScript files found; skipping."
+        exit 0
+    fi
+    gdlint $GD_FILES
+    gdformat --check $GD_FILES
+    echo -e "{{cyan}}Checking GDScript syntax with godot --check-only...{{reset}}"
+    for file in $GD_FILES; do
+        rel="${file#game/}"
+        {{godot}} --headless --path game --check-only -s "res://$rel"
+    done
+    echo -e "{{green}}✓ GDScript checks passed.{{reset}}"
+
+# Auto-format GDScript in game/
 fix:
-    ./gradlewktlintFormat
-    @echo -e "{{ green }}✓ Kotlin sources reformatted.{{ reset }}"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')
+    if [ -z "$GD_FILES" ]; then
+        echo "No GDScript files found; nothing to format."
+        exit 0
+    fi
+    gdformat $GD_FILES
+    echo -e "{{green}}✓ GDScript reformatted.{{reset}}"
