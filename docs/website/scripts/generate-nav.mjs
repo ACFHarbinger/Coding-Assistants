@@ -42,8 +42,7 @@ const EXTRA_SECTIONS = [
     children: [
       { title: "Repository Guide", source: "README.md" },
       { title: "Contributing", source: "git/CONTRIBUTING.md" },
-      { title: "Shared Core", source: "game/README.md" },
-      { title: "Game State Machine", source: "game/src/game-state-machine.md" },
+      { title: "Rules Core Build", source: "game/BUILD_CPP.md" },
       { title: "Development Container", source: ".devcontainer/README.md" },
     ],
   },

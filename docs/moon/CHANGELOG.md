@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Codex RP-2 review: repaired deleted-document navigation and regenerated the website index, fixed JSX test extension, aligned workspace lock metadata and Android identity/version docs, and made native Just recipes reuse the CMake generator and copy the extension before smoke tests.
+
 - Rewrote the root `justfile` and its `tools/` submodules for Rogue Play: native build and ctest (`native-build`, `native-test`), the GDExtension (`extension`), the headless Godot smoke (`smoke`), GDScript lint and format (`lint-check`, `format`), the PR gate (`check`), and `clean` for `game/build`. Android recipes are removed with the dormant client; the optional backend, docs and agent loop recipes are kept.
 - Rewrote the agent instructions (`.agent/`) for Rogue Play: `AGENTS.md` v3.0 (product, Godot/C++ stack, commands, review protocol, round-RP-2 multi-agent roles), prompts, rules and workflows for `rules_core` and GDScript (Android rules marked dormant), skills for card effects, build and test, replay divergence and playtest builds, delegation notes with verified CLI forms, and the cache roster.
 - Deleted the generated TypeScript API docs (`docs/api/typescript/`): they documented the old Mobile Fortress simulation API, whose source modules were removed from `docs/website/`; the typedoc generator config and `gen:api` pipeline are removed with them.

@@ -179,16 +179,10 @@ export const navTree: NavNode[] = [
         "source": "git/CONTRIBUTING.md"
       },
       {
-        "title": "Shared Core",
+        "title": "Rules Core Build",
         "kind": "md",
-        "path": "/repo/core/README",
-        "source": "core/README.md"
-      },
-      {
-        "title": "Game State Machine",
-        "kind": "md",
-        "path": "/repo/core/src/game-state-machine",
-        "source": "core/src/game-state-machine.md"
+        "path": "/repo/game/BUILD_CPP",
+        "source": "game/BUILD_CPP.md"
       },
       {
         "title": "Development Container",
@@ -353,14 +347,9 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "source": "git/CONTRIBUTING.md"
   },
   {
-    "title": "Shared Core",
-    "path": "/repo/core/README",
-    "source": "core/README.md"
-  },
-  {
-    "title": "Game State Machine",
-    "path": "/repo/core/src/game-state-machine",
-    "source": "core/src/game-state-machine.md"
+    "title": "Rules Core Build",
+    "path": "/repo/game/BUILD_CPP",
+    "source": "game/BUILD_CPP.md"
   },
   {
     "title": "Development Container",

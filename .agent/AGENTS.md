@@ -40,7 +40,7 @@ The Android client under `android/` is **dormant** until after 1.0. Do not exten
 | Tests | ctest (`rules_core_tests`), headless Godot smoke (`rules_core_smoke.gd`) | Gates G1 and G2 need both green in CI. |
 | Lint | gdtoolkit 4.5.0 (`gdlint`, `gdformat`), `godot --check-only` | Runs in CI on every `game/**` change. |
 | Docs | `docs/` (MkDocs), `docs/website/`, `docs/dashboard/` | Rewritten for Rogue Play on 2026-10-10. |
-| Mobile | Android (Kotlin 2.0.20, AGP 8.5.2) in `android/` | **Dormant** until after 1.0. Package `com.acfharbinger.rogueplay`. |
+| Mobile | Android (Kotlin 2.0.20, AGP 9.3.1) in `android/` | **Dormant** until after 1.0. Package `com.acfharbinger.rogueplay`. |
 | Governance | Project 34 (`https://github.com/users/ACFHarbinger/projects/34`) | Team lead owns GitHub issue and board updates. |
 
 Commits follow Conventional Commits (`feat(game):`, `build(game):`, `ci(game):`, `docs(...)`, `refactor(...)`).

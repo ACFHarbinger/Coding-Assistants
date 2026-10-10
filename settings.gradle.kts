@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "mobile-fortress"
+rootProject.name = "rogue-play"
 
 // The Gradle root now lives at the repo root (workspace-style, alongside
 // package.json's npm workspaces and docs/mkdocs.yml) so `./gradlew <task>`

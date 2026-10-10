@@ -28,7 +28,7 @@ Minimum version requirements, pinning policies, upgrade cadence, and evaluation 
 | Node.js | `docs/website` | 20 LTS | Matches `actions/setup-node@v4` in `.github/workflows/docs.yml` |
 | npm | `docs/website` | 10+ | Root `package-lock.json` v3 workspace lockfile |
 | Kotlin (Dormant) | Android Client | 2.0.20 | Baseline for dormant Android module |
-| AGP / Gradle (Dormant) | Android Client | AGP 8.5.2 / Gradle 8.7 | Baseline for dormant Android module |
+| AGP / Gradle (Dormant) | Android Client | AGP 9.3.1 / Gradle 8.7 | Current pins are incompatible; Android tests are blocked until the toolchain is aligned |
 
 ---
 

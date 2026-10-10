@@ -10,10 +10,10 @@ reset := '\033[0m'
 
 build_dir := "game/build"
 
-# Configure CMake for game/ (Ninja, Release)
+# Configure CMake for game/ (reuse the cached generator, Release)
 configure:
-    @echo -e "{{cyan}}Configuring game/ (CMake, Ninja, Release)...{{reset}}"
-    cmake -S game -B {{build_dir}} -G Ninja -DCMAKE_BUILD_TYPE=Release
+    @echo -e "{{cyan}}Configuring game/ (CMake, Release)...{{reset}}"
+    cmake -S game -B {{build_dir}} -DCMAKE_BUILD_TYPE=Release
 
 # Build the native rules core test binary
 native: configure
@@ -24,3 +24,6 @@ native: configure
 extension: configure
     @echo -e "{{cyan}}Building rogue_play_core (GDExtension)...{{reset}}"
     cmake --build {{build_dir}} --target rogue_play_core -j
+    mkdir -p game/bin
+    cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
+    cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
