@@ -72,12 +72,13 @@ The effect grammar components are defined in [`docs/moon/ROADMAP.md` §4 Week 1,
 
 ### 3.2 Card Primitives & Hook Cards (D3)
 As specified in [`docs/moon/ROADMAP.md` §2 D3, lines 52–57](../../docs/moon/ROADMAP.md#L52-L57), each 20-card prototype deck comprises:
-- **12 Shared Primitives:**
+- **12 Shared Primitives** (roadmap D3 gives the count and names five: strike, block, draw, energy, one status):
   - `Strike`: Deals damage to target entity.
   - `Block`: Adds defensive guard against incoming damage.
   - `Draw`: Draws card(s) from draw pile into hand.
   - `Energy`: Grants combat energy to the current turn pool.
   - `Status`: Applies one shared status primitive effect. Specific status definition: TBD (owner) — see Question 10.
+  - The other seven shared primitives are not named in the roadmap: TBD (owner) — see Question 20.
 - **8 Hook Cards:**
   - In Prototype A (Allure): 8 cards reading or modifying the Allure meter and threshold states ([`ROADMAP.md` §4 Week 3, line 171](../../docs/moon/ROADMAP.md#L171)).
   - In Prototype B (Stance): 8 two-faced cards interacting with the stance flip mechanism ([`ROADMAP.md` §4 Week 3, line 172](../../docs/moon/ROADMAP.md#L172)).
@@ -142,8 +143,9 @@ All assets and narrative content across both base game and DLC must adhere to th
 
 ## 6. Open questions for the owner
 
-This section numbers every design item marked above, providing 2–3 options implied by [`docs/moon/ROADMAP.md`](../../docs/moon/ROADMAP.md).
-No mechanics, numbers, or card names have been invented.
+This section numbers every design item marked above. **The Option A / Option B choices are the drafter's proposals, not roadmap content.** The roadmap does not decide these items. Where an option contains a number (for example, a starting Allure value), that number is a proposal too.
+
+The roadmap was checked for the names of cards, enemies and stances; none are given here beyond those the roadmap uses.
 
 1. **Starting hand size and per-turn draw count**
    - Option A: Fixed draw count per turn from draw pile (e.g. draw N cards each turn; discard pile reshuffled into draw pile when empty).
@@ -220,3 +222,8 @@ No mechanics, numbers, or card names have been invented.
 19. **Passive stance properties**
     - Option A: Pure card-face selector (stances have no passive stat modifiers; they only determine which card face executes).
     - Option B: Innate passive stat modifier (each stance applies an innate passive modifier to damage dealt or block gained).
+
+20. **Remaining shared primitives (7 of 12)**
+    - The roadmap (D3) names five of the twelve shared primitives. The owner decides the other seven, or the count changes.
+    - Option A: Keep 12 and name the rest here before week 2.
+    - Option B: Reduce the shared set and state the new count in D3 (a roadmap change).
