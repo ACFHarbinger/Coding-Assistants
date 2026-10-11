@@ -1,0 +1,222 @@
+# rules-v0 — Core Rules and Grammar Specification
+
+Status: DRAFT — not approved. Do not implement from this file until the owner marks it APPROVED.
+
+**Context & Scope Authority:**
+This document defines the baseline game rules, effect grammar, and mechanic definitions for Project Rogue Play.
+All contents are derived strictly from [`docs/moon/ROADMAP.md`](../../docs/moon/ROADMAP.md) v1.3 (§1, §2, §3, §4) and the kept skeleton documented in [`KEEP-WIPE-001.md`](decisions/KEEP-WIPE-001.md).
+Any mechanic, number, or rule not established in the roadmap is marked for owner decision and collected in [Section 6: Open questions for the owner](#6-open-questions-for-the-owner) under GitHub issue #25.
+
+---
+
+## 1. Overview and Month-One Prototype Scope
+
+As defined in [`docs/moon/ROADMAP.md` §1 and §2](../../docs/moon/ROADMAP.md#L14-L63):
+- **Genre & Platform:** Anime roguelike deckbuilder for desktop (Steam) first.
+- **Architecture:** Pure deterministic C++20 simulation core (`rules_core`) without Godot dependencies, with Godot 4.7.2 presentation client via GDExtension (`RulesCore`).
+- **Encounters & Scope for Month One (D3):**
+  - **Characters:** 1 character for the demo prototype ([`ROADMAP.md` §1](../../docs/moon/ROADMAP.md#L20)).
+  - **Deck Size:** 20 cards per prototype ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L52-L57)).
+    - 12 shared primitives: Strike, Block, Draw, Energy, one status primitive.
+    - 8 hook cards: specific to Prototype A (Allure) or Prototype B (Stance).
+  - **Starting Deck:** 10 cards ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L53)).
+  - **Encounter Structure:** 3 enemies and 1 elite encounter over a 5–6 fight run ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L53)).
+  - **Prototypes:**
+    - **P-A Allure:** Tests Hook (f) (adult content as a gameplay mechanic).
+    - **P-B Stance:** Tests Hook (c) (stance-weaving duelist).
+
+---
+
+## 2. Turn Structure
+
+Combat flow combines the grey-box fight scene specification ([`docs/moon/ROADMAP.md` §4 Week 2, line 156](../../docs/moon/ROADMAP.md#L156)) and deck parameters ([`docs/moon/ROADMAP.md` §2 D3, lines 52–57](../../docs/moon/ROADMAP.md#L52-L57)):
+
+### 2.1 Established Elements from Roadmap
+- **Hand:** Player holds an active hand of cards drawn from their deck.
+- **Energy:** Player has energy to spend on playing cards.
+- **Enemy Intent:** The combat scene exposes telegraphed enemy intents.
+- **Player Phase:** Player plays cards by spending energy and may trigger actions.
+- **End Turn:** Player triggers end of turn, which transitions the game state and advances the turn counter in `rules_core`.
+
+### 2.2 Turn Lifecycle & Unresolved Rules
+1. **Round Start / Draw Phase:**
+   - Draw cards from draw pile into hand.
+   - Starting hand size and cards drawn per turn: TBD (owner) — see Question 1.
+   - Energy replenishment and pool behavior: TBD (owner) — see Question 2.
+2. **Player Action Phase:**
+   - Player plays available cards matching energy costs and conditions.
+   - Enemy intents remain telegraphed during player decision-making.
+3. **Turn End Phase:**
+   - Player triggers `EndTurn` action.
+   - Hand discard timing (whether unplayed cards are discarded or retained): TBD (owner) — see Question 3.
+   - Defense/Block expiration timing (whether block clears at round start, turn end, or persists): TBD (owner) — see Question 4.
+4. **Enemy Action Phase:**
+   - Enemy executes telegraphed intent(s).
+   - Execution order across multiple enemies (sequential vs simultaneous): TBD (owner) — see Question 5.
+
+---
+
+## 3. Effect Grammar
+
+Card effects and rules transitions are evaluated deterministically in C++20 `rules_core`.
+The effect grammar components are defined in [`docs/moon/ROADMAP.md` §4 Week 1, line 133](../../docs/moon/ROADMAP.md#L133) as `(target, amount, condition, trigger)`.
+
+### 3.1 Grammar Component Matrix
+
+| Component | What it means | Roadmap source line | Open questions |
+| --- | --- | --- | --- |
+| `target` | Identifies the entity or set of entities to which the effect is applied (e.g. self, single enemy, all enemies). | [`docs/moon/ROADMAP.md:133`](../../docs/moon/ROADMAP.md#L133) (Week 1); see also [§2 D3, line 53](../../docs/moon/ROADMAP.md#L53) (3 enemies, 1 elite). | Target selection modes across encounters: TBD (owner) — see Question 6. |
+| `amount` | The numerical magnitude or evaluation expression of the effect (e.g. damage points, block points, cards drawn, energy gained, meter delta). | [`docs/moon/ROADMAP.md:133`](../../docs/moon/ROADMAP.md#L133) (Week 1); [§2 D3, line 52](../../docs/moon/ROADMAP.md#L52) (primitives); [§3, line 84](../../docs/moon/ROADMAP.md#L84) (Allure 0–10). | Static integers vs dynamic scaling expressions: TBD (owner) — see Question 7. |
+| `condition` | A state prerequisite or boolean predicate evaluated against `rules_core` state that must be satisfied for the effect (or card face) to execute. | [`docs/moon/ROADMAP.md:35-37`](../../docs/moon/ROADMAP.md#L35-L37) (stance picks face; Allure/Composure tension); [`§3, line 84-86`](../../docs/moon/ROADMAP.md#L84-L86) (Composure/Abandon; cards that read them); [`§4, line 133`](../../docs/moon/ROADMAP.md#L133). | Permitted condition expression grammar: TBD (owner) — see Question 8. |
+| `trigger` | The lifecycle event or execution timing that initiates the evaluation of the effect (e.g. on card play, on turn start/end, or when a threshold event fires). | [`docs/moon/ROADMAP.md:85`](../../docs/moon/ROADMAP.md#L85) (`allure_threshold_crossed`); [`§4, line 133`](../../docs/moon/ROADMAP.md#L133); [`§4, line 156`](../../docs/moon/ROADMAP.md#L156) (`play and end turn`). | Trigger timing lifecycle in v0: TBD (owner) — see Question 9. |
+
+### 3.2 Card Primitives & Hook Cards (D3)
+As specified in [`docs/moon/ROADMAP.md` §2 D3, lines 52–57](../../docs/moon/ROADMAP.md#L52-L57), each 20-card prototype deck comprises:
+- **12 Shared Primitives:**
+  - `Strike`: Deals damage to target entity.
+  - `Block`: Adds defensive guard against incoming damage.
+  - `Draw`: Draws card(s) from draw pile into hand.
+  - `Energy`: Grants combat energy to the current turn pool.
+  - `Status`: Applies one shared status primitive effect. Specific status definition: TBD (owner) — see Question 10.
+- **8 Hook Cards:**
+  - In Prototype A (Allure): 8 cards reading or modifying the Allure meter and threshold states ([`ROADMAP.md` §4 Week 3, line 171](../../docs/moon/ROADMAP.md#L171)).
+  - In Prototype B (Stance): 8 two-faced cards interacting with the stance flip mechanism ([`ROADMAP.md` §4 Week 3, line 172](../../docs/moon/ROADMAP.md#L172)).
+- **Card Text & Localization:**
+  - All card text, keywords, and player-facing strings must use translation keys in [`game/i18n/strings.csv`](../i18n/strings.csv); no hard-coded player-facing text in C++ or GDScript ([`ROADMAP.md` §4 Week 1, line 140](../../docs/moon/ROADMAP.md#L140)).
+
+---
+
+## 4. Allure Meter and Stance Definitions
+
+### 4.1 Allure Meter (Hook f)
+Established in [`docs/moon/ROADMAP.md` §3, lines 84–96](../../docs/moon/ROADMAP.md#L64-L96) and [§4 Week 3, line 171](../../docs/moon/ROADMAP.md#L171):
+- **Core Principle:** The adult mechanic lives entirely within the C++ `rules_core` in neutral terms. Rules, numerical balance, and win rates are identical with or without explicit DLC.
+- **Range:** Integer scale bounded from `0` to `10`.
+- **States:** A binary character psychological/tactical state designated `Composure / Abandon`.
+- **Events:** Emits discrete state events, notably `allure_threshold_crossed` and `meter_changed` ([`ROADMAP.md` lines 85, 173](../../docs/moon/ROADMAP.md#L85-L173)).
+- **Card Interaction:** Cards read the meter value and test for composure/abandon state conditions.
+- **Open Rules for Allure Meter:**
+  - Starting Allure value at combat start: TBD (owner) — see Question 11.
+  - Threshold values for `allure_threshold_crossed` and state transitions: TBD (owner) — see Question 12.
+  - Meter adjustment direction and turn decay behavior: TBD (owner) — see Question 13.
+  - Boundary consequences at 0 and 10: TBD (owner) — see Question 14.
+  - Entity ownership of meter (player vs enemy vs shared duel meter): TBD (owner) — see Question 15.
+
+### 4.2 Stance-Weaving System (Hook c)
+Established in [`docs/moon/ROADMAP.md` §2 D1, lines 34–41](../../docs/moon/ROADMAP.md#L34-L41) and [§4 Week 3, line 172](../../docs/moon/ROADMAP.md#L172):
+- **Core Principle:** The duelist possesses a binary combat state that changes card functionality without inflating deck size.
+- **Two-Faced Cards:** Every card has two faces; the active stance determines which face evaluates.
+- **Interface Requirement:** Both faces must be visible in the Godot UI without requiring hover inspection ([`ROADMAP.md` §4 line 172](../../docs/moon/ROADMAP.md#L172)).
+- **Potential Fusion (Month-One Gate G4 / HOOK-001):** The Allure meter may drive the duelist's stance in a combined system ([`ROADMAP.md` §4 line 189](../../docs/moon/ROADMAP.md#L189)).
+- **Open Rules for Stance System:**
+  - Names of the two binary stances: TBD (owner) — see Question 16.
+  - Default starting stance at encounter start: TBD (owner) — see Question 17.
+  - Stance transition mechanism and action cost: TBD (owner) — see Question 18.
+  - Passive stance modifiers (if any): TBD (owner) — see Question 19.
+
+---
+
+## 5. Content Tiers and Adult-by-Design Rules
+
+Citing [`docs/moon/ROADMAP.md` §3 ("The tension: adult content as a mechanic vs. a separable AO DLC")](../../docs/moon/ROADMAP.md#L64-L124):
+
+### 5.1 One Rules Core, Two Presentation Tiers
+- **Unified Logic:** The C++ `rules_core` executes identical code, data tables, and PRNG streams regardless of whether the Adults-Only DLC is installed. Win rates, card math, and simulation replays remain byte-identical.
+- **Event-Keyed Presentation:** Presentation layers bind to neutral `rules_core` event IDs (e.g. `allure_threshold_crossed`).
+
+### 5.2 Content Tiers (T0 / T1 / T2)
+Every visual and narrative asset must carry a tier tag in the project content manifest:
+- **T0 (Clean):** Universal, all-ages assets. Core UI frames, system text, card layout frames, and non-suggestive gameplay elements.
+- **T1 (Suggestive — M-Rated Base Game):** Base game presentation. Flirtation and romance-coded text, suggestive character portraits, costume adjustments, and suggestive scene cards. The base game is a complete, satisfying M-rated product without the DLC.
+- **T2 (Explicit — Adults-Only DLC Depot Only):** Optional Steam Adults-Only DLC presentation pack. Explicit illustrations, scene variants, and text variants keyed to the same event IDs. Adds no cards, no mechanics, and no numerical differences.
+- **Enforcement:** A CI build check fails the build if any `T2` file is detected in the base game depot ([`ROADMAP.md` §3, line 93](../../docs/moon/ROADMAP.md#L93)).
+
+### 5.3 Adult-by-Design Standard (Roadmap §3, lines 94–96)
+All assets and narrative content across both base game and DLC must adhere to these mandatory standards from day one:
+1. **Adult Characters Only:** Every character is clearly an adult in visual construction and narrative lore.
+2. **No Minor Coding:** Strictly no school settings, school uniforms, or minor-coded visual/personality traits.
+3. **Explicit Consent:** Consent is unambiguous and explicit in every scene and narrative interaction.
+4. **Payment & Platform Policy Compliance:** Strict prohibition of any theme or imagery on payment processor or card-network prohibited lists (Mastercard/Visa mature content standards).
+
+---
+
+## 6. Open questions for the owner
+
+This section numbers every design item marked above, providing 2–3 options implied by [`docs/moon/ROADMAP.md`](../../docs/moon/ROADMAP.md).
+No mechanics, numbers, or card names have been invented.
+
+1. **Starting hand size and per-turn draw count**
+   - Option A: Fixed draw count per turn from draw pile (e.g. draw N cards each turn; discard pile reshuffled into draw pile when empty).
+   - Option B: Draw-to-hand-capacity (draw cards at turn start until hand reaches N cards).
+
+2. **Energy allocation and carry-over per turn**
+   - Option A: Fixed energy reset per turn (energy replenishes to base pool each turn; unspent energy is lost).
+   - Option B: Energy banking (unspent energy carries over into subsequent turns up to a defined cap).
+
+3. **Hand discard timing at end of turn**
+   - Option A: Mandatory end-of-turn discard (all unplayed cards in hand are discarded when player triggers `EndTurn`).
+   - Option B: Hand retention (unplayed cards are retained in hand into the next turn).
+
+4. **Block / defense expiration timing**
+   - Option A: Round start expiration (block clears at start of player turn before cards are drawn).
+   - Option B: Round end expiration (block clears at end of round after all enemy intents execute).
+
+5. **Enemy intent resolution order**
+   - Option A: Sequential resolution (enemies execute their telegraphed actions one by one in encounter order).
+   - Option B: Simultaneous resolution (all enemy actions resolve in a unified enemy combat step).
+
+6. **Target component selection modes**
+   - Option A: Explicit targeting modes (`Self`, `SingleEnemy`, `AllEnemies`, `RandomEnemy`).
+   - Option B: Positional targeting modes (`Self`, `FrontEnemy`, `AllEnemies`).
+
+7. **Amount component calculation format**
+   - Option A: Flat integer constants only in v0 card definitions.
+   - Option B: Formula expressions supporting state scaling (base amount plus dynamic scaling from Allure meter or stance).
+
+8. **Condition component evaluation grammar**
+   - Option A: Simple equality and threshold checks (`Stance == X`, `Allure >= threshold`, `State == Composure|Abandon`).
+   - Option B: Composite boolean expressions combining stance and meter conditions with logical `AND` / `OR`.
+
+9. **Trigger component lifecycle timing**
+   - Option A: Strictly `OnPlay` for v0 cards (effects evaluate immediately when the card is played).
+   - Option B: `OnPlay` plus passive lifecycle triggers (`OnTurnStart`, `OnTurnEnd`, `OnThresholdCrossed`).
+
+10. **Shared status primitive definition**
+    - Option A: Damage modifier status (e.g. multiplier or flat adjustment to damage dealt or received).
+    - Option B: Turn-based periodic tick status (e.g. damage applied at turn start or turn end).
+
+11. **Initial Allure meter value at combat start**
+    - Option A: Starts at 0 (minimum baseline) at the beginning of each encounter.
+    - Option B: Starts at 5 (neutral midpoint of the 0–10 scale) at the beginning of each encounter.
+
+12. **Allure threshold values and Composure/Abandon transitions**
+    - Option A: Single binary midpoint threshold (Allure below threshold is Composure; at or above threshold is Abandon).
+    - Option B: Tiered bands (lower band is Composure, middle band is Neutral, upper band is Abandon).
+
+13. **Allure meter adjustment direction and turn decay**
+    - Option A: Explicit deltas only (Allure increases or decreases solely via card effects and enemy actions; no passive decay).
+    - Option B: Passive turn decay (Allure decays by 1 toward baseline each turn end).
+
+14. **Allure boundary consequences at 0 and 10**
+    - Option A: Hard clamp (meter is clamped within [0, 10] with no automatic combat termination).
+    - Option B: Climax/Break event (reaching 10 emits a special threshold event triggering composure loss or encounter climax).
+
+15. **Allure meter entity ownership**
+    - Option A: Player-owned meter (tracks player's composure and tactical vulnerability).
+    - Option B: Mutual duel meter (a single shared tension meter representing the duel dynamic between player and opponent).
+
+16. **Binary Stance naming convention**
+    - Option A: Tactical combat stances (e.g. Stance 1 / Stance 2, or Offensive / Defensive).
+    - Option B: Thematic duelist stances reflecting Hook (f) (e.g. Composure / Abandon).
+
+17. **Default starting stance at encounter start**
+    - Option A: Fixed primary stance (player always starts combat in Stance 1).
+    - Option B: Persistent stance (player begins in whichever stance combat ended previously, or chosen in loadout).
+
+18. **Stance switching mechanism and cost**
+    - Option A: Card-driven flip (playing specific cards or specific faces triggers the stance flip).
+    - Option B: Dedicated player action (player may spend energy or use a free action once per turn to switch stances).
+
+19. **Passive stance properties**
+    - Option A: Pure card-face selector (stances have no passive stat modifiers; they only determine which card face executes).
+    - Option B: Innate passive stat modifier (each stance applies an innate passive modifier to damage dealt or block gained).

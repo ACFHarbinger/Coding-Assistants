@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- rules-v0 draft for owner review (#25); not approved.
 - Week-1 rules-core skeleton: C++20 `rules_core` stub (`step`, combat and reward PRNG streams), ctest `rules_core_tests`, GDExtension `RulesCore`, `res://scenes/main.tscn`, `game/i18n/strings.csv`, and headless `rules_core_smoke.gd`. godot-cpp is pinned to `godot-4.5-stable` so the extension loads on Godot 4.7. CI builds `rules_core_tests` and runs that smoke.
 - KEEP-WIPE-001 proposal written (`game/docs/decisions/KEEP-WIPE-001.md`).
 - Month-one roadmap for Rogue Play (`ROADMAP.md`).
