@@ -39,3 +39,24 @@ target_compile_definitions(rules_core_tests PRIVATE
     RP_TEST_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/native/fixtures"
 )
 add_test(NAME rules_core_tests COMMAND rules_core_tests)
+
+add_executable(rp_validate_cards
+    tools/validate_cards.cpp
+    tools/main.cpp
+)
+target_link_libraries(rp_validate_cards PRIVATE rules_core)
+target_include_directories(rp_validate_cards PRIVATE tools)
+
+add_executable(rp_validate_cards_tests
+    tests/native/validator_test.cpp
+    tools/validate_cards.cpp
+)
+target_link_libraries(rp_validate_cards_tests PRIVATE rules_core)
+target_include_directories(rp_validate_cards_tests PRIVATE tools)
+target_compile_definitions(rp_validate_cards_tests PRIVATE
+    RP_TEST_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/native/fixtures"
+    RP_DATA_CARDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/cards"
+    RP_VALIDATE_CARDS_BIN="$<TARGET_FILE:rp_validate_cards>"
+)
+add_dependencies(rp_validate_cards_tests rp_validate_cards)
+add_test(NAME rp_validate_cards_tests COMMAND rp_validate_cards_tests)

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Card JSON validator executable (`rp_validate_cards`), sample generic cards in `game/data/cards/` (valid and unknown-effect), native tests (`rp_validate_cards_tests`), and CI validation step; unknown effect fails (#36).
 - rules_core v0: cards from JSON, per-subsystem PRNG, pure step with replay log, Allure meter and stance (#33).
 - rules-v0 approved by the owner on 2026-10-12 (`game/docs/rules-v0.md` §7); the loadout, the seven remaining shared primitives and energy-banking items remain open.
 - rules-v0 draft for owner review (#25); not approved.

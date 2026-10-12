@@ -36,10 +36,16 @@ jobs:
         run: cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build native tests
-        run: cmake --build game/build --target rules_core_tests -j
+        run: cmake --build game/build --target rules_core_tests rp_validate_cards rp_validate_cards_tests -j
 
       - name: ctest
         run: ctest --test-dir game/build --output-on-failure
+
+      - name: Validate cards
+        run: |
+          ./game/build/rp_validate_cards game/data/cards/valid
+          ./game/build/rp_validate_cards game/data/cards/sample_valid.json
+          ! ./game/build/rp_validate_cards game/data/cards/sample_unknown_effect.json
 
   godot-simulation-smoke:
     runs-on: ubuntu-latest
