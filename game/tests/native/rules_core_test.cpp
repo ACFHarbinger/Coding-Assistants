@@ -799,6 +799,102 @@ void test_dead_enemy_target_rejected() {
 	CHECK(count_kind(skipped, EventKind::DamageDealt) == 0);
 }
 
+void test_threshold_cascade_keeps_selected_target() {
+	using namespace rp;
+	const std::string cards =
+			"["
+			"{\"id\":\"lure\",\"cost\":1,\"effects\":[{\"type\":\"allure\",\"amount\":4}]},"
+			"{\"id\":\"sting\",\"cost\":0,\"effects\":[{\"type\":\"damage\","
+			"\"target\":\"single_enemy\",\"amount\":4,\"trigger\":\"on_threshold_crossed\"}]}"
+			"]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+
+	auto play = [&](int front_hp) {
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 3;
+		state.allure = 0;
+		state.hand.push_back(inst(0, false));
+		state.hand.push_back(inst(1, false));
+		EnemyState front;
+		front.hp = front_hp;
+		EnemyState selected;
+		selected.hp = 10;
+		state.enemies.push_back(front);
+		state.enemies.push_back(selected);
+		ReplayLog log;
+		log.reserve(16);
+		const RulesState next = play_card(state, 0, 1, log);
+		return std::pair<RulesState, ReplayLog>{next, log};
+	};
+
+	const auto dead_front = play(0);
+	CHECK(count_kind(dead_front.second, EventKind::ActionRejected) == 0);
+	CHECK(count_kind(dead_front.second, EventKind::DamageDealt) == 1);
+	CHECK(has_event(dead_front.second, EventKind::DamageDealt, 1, 4));
+	CHECK(dead_front.first.energy == 2);
+	CHECK(dead_front.first.hand.size() == 1);
+	CHECK(dead_front.first.hand[0].def == 1);
+	CHECK(dead_front.first.allure == 4);
+	CHECK(dead_front.first.enemies[0].hp == 0);
+	CHECK(dead_front.first.enemies[1].hp == 6);
+
+	const auto both_alive = play(10);
+	CHECK(count_kind(both_alive.second, EventKind::ActionRejected) == 0);
+	CHECK(count_kind(both_alive.second, EventKind::DamageDealt) == 1);
+	CHECK(has_event(both_alive.second, EventKind::DamageDealt, 1, 4));
+	CHECK(both_alive.first.enemies[0].hp == 10);
+	CHECK(both_alive.first.enemies[1].hp == 6);
+	CHECK(both_alive.first.energy == 2);
+}
+
+void test_lethal_followup_fizzles() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"double\",\"cost\":1,\"effects\":["
+			"{\"type\":\"damage\",\"target\":\"single_enemy\",\"amount\":3},"
+			"{\"type\":\"damage\",\"target\":\"single_enemy\",\"amount\":3}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.hand.push_back(inst(0, false));
+	EnemyState enemy;
+	enemy.hp = 3;
+	state.enemies.push_back(enemy);
+
+	ReplayLog log;
+	log.reserve(8);
+	state = play_card(state, 0, 0, log);
+	CHECK(count_kind(log, EventKind::ActionRejected) == 0);
+	CHECK(count_kind(log, EventKind::EnergySpent) == 1);
+	CHECK(count_kind(log, EventKind::CardPlayed) == 1);
+	CHECK(count_kind(log, EventKind::DamageDealt) == 1);
+	CHECK(has_event(log, EventKind::DamageDealt, 0, 3));
+	CHECK(count_kind(log, EventKind::TargetDefeated) == 1);
+	CHECK(has_event(log, EventKind::TargetDefeated, 0, 0));
+	CHECK(state.energy == 2);
+	CHECK(state.hand.empty());
+	CHECK(state.discard_pile.size() == 1);
+	CHECK(state.discard_pile[0].def == 0);
+	CHECK(state.enemies[0].hp == 0);
+
+	bool damage_before_fizzle = false;
+	bool saw_damage = false;
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind == EventKind::DamageDealt) {
+			saw_damage = true;
+		}
+		if (event.kind == EventKind::TargetDefeated) {
+			damage_before_fizzle = saw_damage;
+		}
+	}
+	CHECK(damage_before_fizzle);
+}
+
 void test_play_draw_consumes_rng_once() {
 	using namespace rp;
 	const std::string cards =
@@ -1022,6 +1118,8 @@ int main() {
 	test_malformed_json();
 	test_threshold_cascade_invalid_target_rejected();
 	test_dead_enemy_target_rejected();
+	test_threshold_cascade_keeps_selected_target();
+	test_lethal_followup_fizzles();
 	test_play_draw_consumes_rng_once();
 	test_stance_flip_through_card();
 

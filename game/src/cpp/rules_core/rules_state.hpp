@@ -49,6 +49,9 @@ enum class EventKind : std::uint8_t {
 	ResolutionLimited = 19,
 	/// Step refused before any mutation. `a` is a `kReject*` reason.
 	StateRejected = 20,
+	/// Selected enemy died during this play. The effect does nothing.
+	/// `a` is the target index. The play is not rolled back.
+	TargetDefeated = 21,
 };
 
 /// `StateRejected` payloads. The snapshot is returned unchanged.
@@ -138,11 +141,14 @@ RulesState make_state(std::uint64_t seed, CardCatalog catalog);
 /// - stance is Composure or Abandon; enemy intent is None, Attack, or Block
 /// `EndTurn` at turn == INT_MAX emits `StateRejected` and does not increment.
 /// `StartTurn` draws a fixed count, expires non-retained block, and applies
-/// ticks. `PlayCard` dry-runs the card on a copy, including threshold
-/// cascades and the same RNG stream, and commits that copy only when every
-/// effect that selects an enemy has a living target. An invalid index, a
-/// dead enemy, or no enemy where one is required emits `ActionRejected` and
-/// leaves the caller state unchanged. `EndTurn` discards unplayed cards that
+/// ticks. `PlayCard` checks the selected enemy once, before energy, the hand,
+/// or RNG change. The check is a dry run on a copy, including threshold
+/// cascades and the same RNG stream. An invalid index, an enemy that is
+/// already dead, or no enemy where one is required emits `ActionRejected`
+/// and leaves the caller state unchanged. The dry run is committed otherwise.
+/// A target that dies during that resolution does not reject the play: each
+/// later effect that still selects it fizzles (`TargetDefeated`) and the
+/// rest of the play stands. `EndTurn` discards unplayed cards that
 /// do not retain, then resolves living enemies in encounter order.
 RulesState step(const RulesState &state, const Action &action, ReplayLog &log);
 

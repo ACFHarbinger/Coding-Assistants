@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- rules_core keeps the play's selected enemy on every queued threshold effect, so a cascade `single_enemy` effect hits that enemy. A target that dies during resolution fizzles each later effect that still selects it (`TargetDefeated`) and the play is not rolled back: energy and the card stay spent, and earlier damage stands. Selection is still checked once, before energy, the hand, or RNG change; an already-dead or missing enemy still rejects the play (#33).
 - rules_core dry-runs PlayCard, including threshold cascades, and rejects the play when a selected enemy is missing or dead. Hand, energy, stance, Allure, and enemy HP stay unchanged (#33).
 - rules_core rejects combat snapshots outside documented ranges before step (Allure outside 0–10, block and hp pools outside [0, INT_MAX], a turn increment at INT_MAX), projects Allure as well as stance when checking on-play targets, and rejects negative energy_per_turn, unordered Allure bands, and non-object stance passives at catalog load. The bridge returns an error dictionary for out-of-range state integers (#33).
 - rules_core rejects card costs outside [0, INT_MAX] and draw counts outside [0, INT_MAX - 8] at catalog load, spends energy by wide subtraction instead of negating the cost, and checks each on-play enemy target against the stance earlier effects on that card would produce, before energy is spent or the card leaves the hand (#33).

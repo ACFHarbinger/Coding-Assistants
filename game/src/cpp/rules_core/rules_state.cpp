@@ -21,6 +21,8 @@ struct QueuedEffect {
 	int def = 0;
 	int effect_index = 0;
 	bool retain = false;
+	/// Selected enemy from the play that queued this threshold effect.
+	int target_index = 0;
 };
 
 struct ResolutionBudget {
@@ -33,6 +35,11 @@ struct ResolutionBudget {
 	/// PlayCard validates enemy selections. Other actions leave this false.
 	bool check_targets = false;
 	bool target_rejected = false;
+	/// PlayCard's selected enemy. Copied onto each queued threshold effect.
+	int selected_target = 0;
+	/// True when `selected_target` named a living enemy before this play
+	/// changed energy, the hand, or RNG. Meaningful only with `check_targets`.
+	bool selected_alive_at_selection = false;
 
 	int count() const {
 		if (tail >= head) {
@@ -343,7 +350,7 @@ void enqueue_threshold_effects(RulesState &state, ReplayLog &log, ResolutionBudg
 			if (effect.has_condition && !condition_holds(effect.condition, state)) {
 				continue;
 			}
-			if (!enqueue_effect(budget, QueuedEffect{card.def, index, card.retain})) {
+			if (!enqueue_effect(budget, QueuedEffect{card.def, index, card.retain, budget.selected_target})) {
 				log.append(EventKind::ResolutionLimited, kMaxNestedResolutions, budget.count() + 1);
 				budget.head = 0;
 				budget.tail = 0;
@@ -381,8 +388,8 @@ void drain_resolutions(RulesState &state, SplitMix64 &combat, ReplayLog &log, Re
 				queued.effect_index >= static_cast<int>(card.effects.size())) {
 			continue;
 		}
-		apply_effect_body(state, card.effects[static_cast<std::size_t>(queued.effect_index)], 0,
-				queued.retain, combat, log, budget);
+		apply_effect_body(state, card.effects[static_cast<std::size_t>(queued.effect_index)],
+				queued.target_index, queued.retain, combat, log, budget);
 	}
 	budget.draining = false;
 }
@@ -471,10 +478,18 @@ void apply_block_effect(RulesState &state, TargetMode target, int target_index, 
 
 void apply_effect_body(RulesState &state, const Effect &effect, int target_index, bool source_retain,
 		SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
-	if (budget.check_targets && effect_selects_enemy(effect) &&
-			!living_selected_enemy(state, target_index)) {
-		budget.target_rejected = true;
-		return;
+	// Target validity is fixed at selection, before this play mutates state.
+	// An enemy that was already missing or dead rejects the play. An enemy
+	// that dies during resolution fizzles this effect and the play continues.
+	if (budget.check_targets && effect_selects_enemy(effect)) {
+		if (!budget.selected_alive_at_selection) {
+			budget.target_rejected = true;
+			return;
+		}
+		if (!living_selected_enemy(state, target_index)) {
+			log.append(EventKind::TargetDefeated, target_index);
+			return;
+		}
 	}
 	const int amount = eval_amount(effect.amount, state);
 	switch (effect.type) {
@@ -690,13 +705,18 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 	const int cost = state.catalog.cards[static_cast<std::size_t>(instance.def)].cost;
 	const bool can_pay = state.energy >= cost;
 
-	// Dry run on a copy, including threshold cascades. The copy uses the same
-	// RNG counter. On success that copy becomes the step result, so the replay
-	// records one run's draws. On a bad target the copy is dropped.
+	// Dry run on a copy, including threshold cascades. It validates selection
+	// and cascade targeting only: `selected_alive_at_selection` is the enemy
+	// as chosen, before energy, the hand, or RNG change. A death during the
+	// run fizzles later effects instead of rejecting the play. The copy uses
+	// the same RNG counter. On success that copy becomes the step result, so
+	// the replay records one run's draws. On a bad selection the copy is dropped.
 	RulesState trial = state;
 	SplitMix64 trial_combat = combat;
 	budget = ResolutionBudget{};
 	budget.check_targets = true;
+	budget.selected_target = action.target_index;
+	budget.selected_alive_at_selection = living_selected_enemy(state, action.target_index);
 	const std::size_t log_mark = log.events.size();
 	const bool accepted = resolve_play(trial, action, instance, trial_combat, log, budget);
 	if (!accepted) {
