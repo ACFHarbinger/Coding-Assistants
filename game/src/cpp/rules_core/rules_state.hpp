@@ -47,7 +47,15 @@ enum class EventKind : std::uint8_t {
 	ActionRejected = 18,
 	/// Threshold cascade hit the per-step cap. `a` is the cap, `b` is the dropped count.
 	ResolutionLimited = 19,
+	/// Step refused before any mutation. `a` is a `kReject*` reason.
+	StateRejected = 20,
 };
+
+/// `StateRejected` payloads. The snapshot is returned unchanged.
+inline constexpr int kRejectTurn = 1;
+inline constexpr int kRejectAllure = 2;
+inline constexpr int kRejectPool = 3;
+inline constexpr int kRejectField = 4;
 
 struct ReplayEvent {
 	EventKind kind = EventKind::TurnStarted;
@@ -122,10 +130,18 @@ RulesState make_state(std::uint64_t seed);
 RulesState make_state(std::uint64_t seed, CardCatalog catalog);
 
 /// Pure transition. Returns the next state and appends one replay entry per
-/// state change. `StartTurn` draws a fixed count, expires non-retained block,
-/// and applies ticks. `PlayCard` spends energy only after a selected enemy
-/// index is valid. `EndTurn` discards unplayed cards that do not retain, then
-/// resolves living enemies in encounter order.
+/// state change. A snapshot outside the documented ranges is rejected before
+/// any mutation (`StateRejected`, state unchanged):
+/// - turn, energy, block, retained_block, and hp pools: [0, INT_MAX]
+/// - Allure: [0, 10]
+/// - card def indices in hand, draw, and discard: [0, catalog size)
+/// - stance is Composure or Abandon; enemy intent is None, Attack, or Block
+/// `EndTurn` at turn == INT_MAX emits `StateRejected` and does not increment.
+/// `StartTurn` draws a fixed count, expires non-retained block, and applies
+/// ticks. `PlayCard` spends energy only after every OnPlay effect that would
+/// select an enemy has a live index. That check projects Allure and stance
+/// onto a copy and does not draw RNG. `EndTurn` discards unplayed cards that
+/// do not retain, then resolves living enemies in encounter order.
 RulesState step(const RulesState &state, const Action &action, ReplayLog &log);
 
 /// Canonical little-endian encoding of the log for byte-identical comparisons.

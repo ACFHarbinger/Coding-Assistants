@@ -429,6 +429,12 @@ CatalogLoadResult load_catalog(std::string_view json) {
 		}
 		return result;
 	}
+	// Documented range is [0, INT_MAX] (the energy pool ceiling). as_int already
+	// rejected values above INT_MAX.
+	if (result.catalog.energy_per_turn < 0) {
+		result.error = "energy_per_turn is out of range";
+		return result;
+	}
 	const JsonValue *cmax = json_field(parsed.value, "allure_composure_max");
 	if (cmax == nullptr ||
 			!as_int(*cmax, result.catalog.allure_composure_max, result.error, "allure_composure_max")) {
@@ -445,6 +451,15 @@ CatalogLoadResult load_catalog(std::string_view json) {
 		}
 		return result;
 	}
+	// Strictly rising edges inside 0..10 so Composure, Neutral, and Abandon are
+	// each reachable (Abandon's max is the meter max, 10).
+	const int composure_max = result.catalog.allure_composure_max;
+	const int neutral_max = result.catalog.allure_neutral_max;
+	if (composure_max < kAllureMin || neutral_max > kAllureMax ||
+			!(composure_max < neutral_max && neutral_max < kAllureMax)) {
+		result.error = "allure bands are out of range";
+		return result;
+	}
 
 	if (const JsonValue *passives = json_field(parsed.value, "stance_passives")) {
 		if (passives->type != JsonValue::Type::Object) {
@@ -452,6 +467,10 @@ CatalogLoadResult load_catalog(std::string_view json) {
 			return result;
 		}
 		if (const JsonValue *composure = json_field(*passives, "composure")) {
+			if (composure->type != JsonValue::Type::Object) {
+				result.error = "stance_passives.composure must be an object";
+				return result;
+			}
 			if (const JsonValue *d = json_field(*composure, "damage_bonus")) {
 				if (!as_int(*d, result.catalog.composure_damage_bonus, result.error,
 							"stance_passives.composure.damage_bonus")) {
@@ -466,6 +485,10 @@ CatalogLoadResult load_catalog(std::string_view json) {
 			}
 		}
 		if (const JsonValue *abandon = json_field(*passives, "abandon")) {
+			if (abandon->type != JsonValue::Type::Object) {
+				result.error = "stance_passives.abandon must be an object";
+				return result;
+			}
 			if (const JsonValue *d = json_field(*abandon, "damage_bonus")) {
 				if (!as_int(*d, result.catalog.abandon_damage_bonus, result.error,
 							"stance_passives.abandon.damage_bonus")) {

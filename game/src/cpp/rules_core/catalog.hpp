@@ -19,6 +19,10 @@ enum class AllureBand : int {
 	Abandon = 2,
 };
 
+/// Inclusive Allure meter (rules-v0 §3). Combat snapshots and band edges use this.
+inline constexpr int kAllureMin = 0;
+inline constexpr int kAllureMax = 10;
+
 enum class EffectType : int {
 	Damage,
 	Block,
@@ -94,7 +98,12 @@ struct CardCatalog {
 	/// Cards drawn at turn start (rules-v0 §7 Q1). Loaded range is
 	/// [0, INT_MAX - kHandReserveSlack].
 	int draw_per_turn = 0;
+	/// Energy granted at turn start. Loaded range is [0, INT_MAX], the same
+	/// ceiling as the energy pool. Resets each turn until a Q2 banking item exists.
 	int energy_per_turn = 0;
+	/// Band edges on the 0..10 meter. Composure is [0, composure_max], Neutral is
+	/// [composure_max + 1, neutral_max], Abandon is [neutral_max + 1, 10].
+	/// Loaded values must satisfy 0 <= composure_max < neutral_max < 10.
 	int allure_composure_max = 3;
 	int allure_neutral_max = 6;
 	int composure_damage_bonus = 0;

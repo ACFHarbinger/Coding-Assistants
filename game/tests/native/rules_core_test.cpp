@@ -508,6 +508,169 @@ void test_malformed_json() {
 	CHECK(invalid.error.find("explode") != std::string::npos);
 }
 
+void test_turn_int_max_end_turn_unchanged() {
+	using namespace rp;
+	RulesState state = make_state(1);
+	state.turn = INT_MAX;
+	state.player_phase = true;
+	state.energy = 2;
+	state.block = 4;
+	const std::uint64_t rng_before = state.combat_rng;
+	ReplayLog log;
+	log.reserve(4);
+	const RulesState next = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(next.turn == INT_MAX);
+	CHECK(next.player_phase);
+	CHECK(next.energy == 2);
+	CHECK(next.block == 4);
+	CHECK(next.combat_rng == rng_before);
+	CHECK(count_kind(log, EventKind::StateRejected) == 1);
+	CHECK(has_event(log, EventKind::StateRejected, kRejectTurn, 0));
+	CHECK(count_kind(log, EventKind::TurnEnded) == 0);
+	CHECK(count_kind(log, EventKind::CardDiscarded) == 0);
+}
+
+void test_allure_int_min_rejected_before_step() {
+	using namespace rp;
+	RulesState state = make_state(1);
+	state.allure = INT_MIN;
+	state.turn = 4;
+	state.energy = 3;
+	state.player_phase = true;
+	const std::uint64_t rng_before = state.combat_rng;
+	ReplayLog log;
+	log.reserve(4);
+	const RulesState next = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(next.allure == INT_MIN);
+	CHECK(next.turn == 4);
+	CHECK(next.energy == 3);
+	CHECK(next.player_phase);
+	CHECK(next.combat_rng == rng_before);
+	CHECK(count_kind(log, EventKind::StateRejected) == 1);
+	CHECK(has_event(log, EventKind::StateRejected, kRejectAllure, 0));
+	CHECK(count_kind(log, EventKind::TurnEnded) == 0);
+	CHECK(count_kind(log, EventKind::MeterChanged) == 0);
+}
+
+void test_negative_block_rejected_before_step() {
+	using namespace rp;
+	RulesState state = make_state(1);
+	state.block = -1;
+	state.turn = 2;
+	state.energy = 3;
+	EnemyState enemy;
+	enemy.hp = 8;
+	enemy.block = 1;
+	state.enemies.push_back(enemy);
+	const std::uint64_t rng_before = state.combat_rng;
+	ReplayLog log;
+	log.reserve(4);
+	const RulesState next = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(next.block == -1);
+	CHECK(next.turn == 2);
+	CHECK(next.energy == 3);
+	CHECK(next.enemies.size() == 1);
+	CHECK(next.enemies[0].hp == 8);
+	CHECK(next.enemies[0].block == 1);
+	CHECK(next.combat_rng == rng_before);
+	CHECK(count_kind(log, EventKind::StateRejected) == 1);
+	CHECK(has_event(log, EventKind::StateRejected, kRejectPool, 0));
+	CHECK(count_kind(log, EventKind::TurnEnded) == 0);
+	CHECK(count_kind(log, EventKind::BlockGained) == 0);
+}
+
+void test_allure_then_damage_invalid_target_rejected() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"rise_hit\",\"cost\":1,\"effects\":["
+			"{\"type\":\"allure\",\"amount\":4},"
+			"{\"type\":\"damage\",\"target\":\"single_enemy\",\"amount\":3,"
+			"\"condition\":{\"allure_min\":4}}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.allure = 0;
+	state.hand.push_back(inst(0, false));
+	EnemyState enemy;
+	enemy.hp = 10;
+	state.enemies.push_back(enemy);
+	const std::uint64_t rng_before = state.combat_rng;
+
+	ReplayLog log;
+	log.reserve(8);
+	const RulesState next = play_card(state, 0, 5, log);
+	CHECK(count_kind(log, EventKind::ActionRejected) == 1);
+	CHECK(has_event(log, EventKind::ActionRejected, 0, 5));
+	CHECK(next.energy == 3);
+	CHECK(next.hand.size() == 1);
+	CHECK(next.hand[0].def == state.hand[0].def);
+	CHECK(next.allure == 0);
+	CHECK(next.enemies[0].hp == 10);
+	CHECK(next.combat_rng == rng_before);
+	CHECK(count_kind(log, EventKind::EnergySpent) == 0);
+	CHECK(count_kind(log, EventKind::CardPlayed) == 0);
+	CHECK(count_kind(log, EventKind::MeterChanged) == 0);
+	CHECK(count_kind(log, EventKind::DamageDealt) == 0);
+
+	ReplayLog played;
+	played.reserve(8);
+	const RulesState hit = play_card(state, 0, 0, played);
+	CHECK(hit.energy == 2);
+	CHECK(hit.hand.empty());
+	CHECK(hit.allure == 4);
+	CHECK(hit.enemies[0].hp == 7);
+	CHECK(count_kind(played, EventKind::ActionRejected) == 0);
+	CHECK(hit.combat_rng == rng_before);
+}
+
+void test_stance_passive_non_object_rejected() {
+	using namespace rp;
+	const char *json =
+			"{\"draw_per_turn\":1,\"energy_per_turn\":1,\"allure_composure_max\":3,"
+			"\"allure_neutral_max\":6,\"stance_passives\":{\"composure\":7},\"cards\":[]}";
+	const CatalogLoadResult loaded = load_catalog(json);
+	CHECK(!loaded.ok);
+	CHECK(loaded.error.find("stance_passives") != std::string::npos);
+}
+
+void test_energy_per_turn_negative_rejected() {
+	using namespace rp;
+	const CatalogLoadResult loaded = load_catalog(catalog_json("[]", "[]", 1, -1));
+	CHECK(!loaded.ok);
+	CHECK(loaded.error.find("energy_per_turn") != std::string::npos);
+}
+
+void test_allure_bands_unordered_rejected() {
+	using namespace rp;
+	const char *json =
+			"{\"draw_per_turn\":1,\"energy_per_turn\":1,\"allure_composure_max\":7,"
+			"\"allure_neutral_max\":3,\"cards\":[]}";
+	const CatalogLoadResult loaded = load_catalog(json);
+	CHECK(!loaded.ok);
+	CHECK(loaded.error.find("allure bands") != std::string::npos);
+}
+
+void test_energy_resets_exactly_after_spend() {
+	using namespace rp;
+	const std::string cards = "[{\"id\":\"spend\",\"cost\":2,\"effects\":[]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+	RulesState state = make_state(1, loaded.catalog);
+	ReplayLog log;
+	log.reserve(8);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.energy == 3);
+	state.hand.push_back(inst(0, false));
+	state = play_card(state, 0, 0, log);
+	CHECK(state.energy == 1);
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.energy == 3);
+}
+
 void test_stance_flip_through_card() {
 	using namespace rp;
 	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
@@ -696,6 +859,14 @@ int main() {
 	test_cost_int_min_rejected_at_load();
 	test_draw_per_turn_int_max_rejected_at_load();
 	test_flip_then_enemy_target_rejected_before_spend();
+	test_turn_int_max_end_turn_unchanged();
+	test_allure_int_min_rejected_before_step();
+	test_negative_block_rejected_before_step();
+	test_allure_then_damage_invalid_target_rejected();
+	test_stance_passive_non_object_rejected();
+	test_energy_per_turn_negative_rejected();
+	test_allure_bands_unordered_rejected();
+	test_energy_resets_exactly_after_spend();
 	test_malformed_json();
 	test_stance_flip_through_card();
 

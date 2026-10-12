@@ -73,11 +73,24 @@ int add_pool(int pool, int delta) {
 	return static_cast<int>(next);
 }
 
-bool condition_holds(const Condition &condition, const RulesState &state, Stance stance) {
+/// Difference of two pool values. Subtracting in int is undefined when `before`
+/// is INT_MIN (the pool is outside [0, INT_MAX]).
+int widened_sub(int after, int before) {
+	const std::int64_t delta = static_cast<std::int64_t>(after) - static_cast<std::int64_t>(before);
+	if (delta > static_cast<std::int64_t>(INT_MAX)) {
+		return INT_MAX;
+	}
+	if (delta < static_cast<std::int64_t>(INT_MIN)) {
+		return INT_MIN;
+	}
+	return static_cast<int>(delta);
+}
+
+bool condition_holds(const Condition &condition, const RulesState &state, Stance stance, int allure) {
 	// Empty OR is false (rules-v0 §7 Q8). Empty AND stays true.
 	if (condition.use_or) {
 		for (const Condition &child : condition.children) {
-			if (condition_holds(child, state, stance)) {
+			if (condition_holds(child, state, stance, allure)) {
 				return true;
 			}
 		}
@@ -85,7 +98,7 @@ bool condition_holds(const Condition &condition, const RulesState &state, Stance
 	}
 	if (!condition.children.empty()) {
 		for (const Condition &child : condition.children) {
-			if (!condition_holds(child, state, stance)) {
+			if (!condition_holds(child, state, stance, allure)) {
 				return false;
 			}
 		}
@@ -94,29 +107,48 @@ bool condition_holds(const Condition &condition, const RulesState &state, Stance
 	if (condition.has_stance && stance != condition.stance) {
 		return false;
 	}
-	if (condition.has_allure_min && state.allure < condition.allure_min) {
+	if (condition.has_allure_min && allure < condition.allure_min) {
 		return false;
 	}
-	if (condition.has_allure_max && state.allure > condition.allure_max) {
+	if (condition.has_allure_max && allure > condition.allure_max) {
 		return false;
 	}
-	if (condition.has_band && allure_band(state.catalog, state.allure) != condition.band) {
+	if (condition.has_band && allure_band(state.catalog, allure) != condition.band) {
 		return false;
 	}
 	return true;
 }
 
 bool condition_holds(const Condition &condition, const RulesState &state) {
-	return condition_holds(condition, state, state.stance);
+	return condition_holds(condition, state, state.stance, state.allure);
 }
 
-int eval_amount(const AmountExpr &amount, const RulesState &state) {
+int eval_amount(const AmountExpr &amount, int allure, Stance stance) {
 	std::int64_t value = static_cast<std::int64_t>(amount.base) +
-			static_cast<std::int64_t>(amount.allure_scale) * static_cast<std::int64_t>(state.allure);
-	if (state.stance == Stance::Abandon) {
+			static_cast<std::int64_t>(amount.allure_scale) * static_cast<std::int64_t>(allure);
+	if (stance == Stance::Abandon) {
 		value += amount.stance_abandon_bonus;
 	}
 	return clamp_int64(value);
+}
+
+int eval_amount(const AmountExpr &amount, const RulesState &state) {
+	return eval_amount(amount, state.allure, state.stance);
+}
+
+/// Next Allure after `delta`, clamped to [0, 10]. Does not draw RNG.
+int allure_after(int old_value, int delta) {
+	if (delta == 0) {
+		return old_value;
+	}
+	std::int64_t next64 = static_cast<std::int64_t>(old_value) + static_cast<std::int64_t>(delta);
+	if (next64 < kAllureMin) {
+		next64 = kAllureMin;
+	}
+	if (next64 > kAllureMax) {
+		next64 = kAllureMax;
+	}
+	return static_cast<int>(next64);
 }
 
 int stance_damage_bonus(const RulesState &state) {
@@ -242,7 +274,7 @@ void gain_block(int &expiring, int &retained, int amount, bool retain_block, int
 	int &pool = retain_block ? retained : expiring;
 	const int before = pool;
 	pool = add_pool(pool, amount);
-	const int applied = pool - before;
+	const int applied = widened_sub(pool, before);
 	log.append(EventKind::BlockGained, applied, total_block(expiring, retained), target);
 }
 
@@ -509,14 +541,12 @@ void apply_allure_delta(RulesState &state, int delta, SplitMix64 &combat, Replay
 		return;
 	}
 	const int old_value = state.allure;
-	std::int64_t next64 = static_cast<std::int64_t>(old_value) + static_cast<std::int64_t>(delta);
-	if (next64 < 0) {
-		next64 = 0;
+	// Allure outside 0..10 is rejected before step. Do not walk the meter from
+	// INT_MIN: `old_value - 1` would overflow.
+	if (old_value < kAllureMin || old_value > kAllureMax) {
+		return;
 	}
-	if (next64 > 10) {
-		next64 = 10;
-	}
-	const int next = static_cast<int>(next64);
+	const int next = allure_after(old_value, delta);
 	if (next == old_value) {
 		return;
 	}
@@ -532,12 +562,12 @@ void apply_allure_delta(RulesState &state, int delta, SplitMix64 &combat, Replay
 		enqueue_threshold_effects(state, log, budget);
 	};
 	if (next > old_value) {
-		for (int value = old_value + 1; value <= next; ++value) {
-			cross(value - 1, value);
+		for (int value = old_value; value < next; ++value) {
+			cross(value, value + 1);
 		}
 	} else {
-		for (int value = old_value - 1; value >= next; --value) {
-			cross(value + 1, value);
+		for (int value = old_value; value > next; --value) {
+			cross(value, value - 1);
 		}
 	}
 	if (next == 10 && old_value < 10) {
@@ -598,15 +628,17 @@ bool selected_enemy_invalid(const RulesState &state, const CardDef &card, int ta
 		return false;
 	}
 	// Before any mutation, require a live index for every OnPlay effect that
-	// would select an enemy. Stance is projected across the card: an earlier
-	// FlipStance can make a later condition true. Effects that still cannot
-	// run do not need a target.
+	// would select an enemy. Allure and stance are projected across a copy:
+	// an earlier Allure or FlipStance can make a later condition true. The
+	// copy does not draw RNG and does not fire threshold cascades. Effects
+	// that still cannot run do not need a target.
+	int allure = state.allure;
 	Stance stance = state.stance;
 	for (const Effect &effect : card.effects) {
 		if (effect.trigger != Trigger::OnPlay) {
 			continue;
 		}
-		if (effect.has_condition && !condition_holds(effect.condition, state, stance)) {
+		if (effect.has_condition && !condition_holds(effect.condition, state, stance, allure)) {
 			continue;
 		}
 		if (effect_selects_enemy(effect)) {
@@ -614,6 +646,8 @@ bool selected_enemy_invalid(const RulesState &state, const CardDef &card, int ta
 		}
 		if (effect.type == EffectType::FlipStance) {
 			stance = stance == Stance::Composure ? Stance::Abandon : Stance::Composure;
+		} else if (effect.type == EffectType::Allure) {
+			allure = allure_after(allure, eval_amount(effect.amount, allure, stance));
 		}
 	}
 	return false;
@@ -685,13 +719,17 @@ void resolve_enemies(RulesState &state, ReplayLog &log) {
 		} else if (enemy.intent == IntentKind::Block) {
 			const int before = enemy.block;
 			enemy.block = add_pool(enemy.block, enemy.intent_amount);
-			const int applied = enemy.block - before;
+			const int applied = widened_sub(enemy.block, before);
 			log.append(EventKind::EnemyResolved, i, static_cast<int>(IntentKind::Block), applied);
 		}
 	}
 }
 
 void end_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
+	if (state.turn == INT_MAX) {
+		log.append(EventKind::StateRejected, kRejectTurn);
+		return;
+	}
 	if (state.player_phase) {
 		apply_zone_triggers(state, Trigger::OnTurnEnd, combat, log, budget);
 		std::size_t write = 0;
@@ -709,7 +747,9 @@ void end_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, ResolutionB
 		resolve_enemies(state, log);
 		state.player_phase = false;
 	}
-	state.turn += 1;
+	// Checked increment. turn == INT_MAX already returned with state unchanged.
+	const std::int64_t advanced = static_cast<std::int64_t>(state.turn) + 1;
+	state.turn = static_cast<int>(advanced);
 	(void)combat.next();
 	log.append(EventKind::TurnEnded, state.turn);
 }
@@ -721,6 +761,50 @@ CardInstance instance_from_def(const CardCatalog &catalog, int def) {
 		instance.retain = catalog.cards[static_cast<std::size_t>(def)].retain;
 	}
 	return instance;
+}
+
+/// 0 when the snapshot is inside the documented ranges (see `step`).
+int snapshot_reject_code(const RulesState &state) {
+	if (state.turn < 0) {
+		return kRejectTurn;
+	}
+	if (state.allure < kAllureMin || state.allure > kAllureMax) {
+		return kRejectAllure;
+	}
+	auto bad_pool = [](int value) { return value < 0; };
+	if (bad_pool(state.energy) || bad_pool(state.block) || bad_pool(state.retained_block) ||
+			bad_pool(state.player_hp)) {
+		return kRejectPool;
+	}
+	if (state.stance != Stance::Composure && state.stance != Stance::Abandon) {
+		return kRejectField;
+	}
+	if (state.catalog.cards.size() > static_cast<std::size_t>(INT_MAX)) {
+		return kRejectField;
+	}
+	const int card_count = static_cast<int>(state.catalog.cards.size());
+	auto bad_pile = [&](const std::vector<CardInstance> &pile) {
+		for (const CardInstance &card : pile) {
+			if (card.def < 0 || card.def >= card_count) {
+				return true;
+			}
+		}
+		return false;
+	};
+	if (bad_pile(state.hand) || bad_pile(state.draw_pile) || bad_pile(state.discard_pile)) {
+		return kRejectField;
+	}
+	for (const EnemyState &enemy : state.enemies) {
+		if (bad_pool(enemy.hp) || bad_pool(enemy.block) || bad_pool(enemy.retained_block)) {
+			return kRejectPool;
+		}
+		const int intent = static_cast<int>(enemy.intent);
+		if (intent < static_cast<int>(IntentKind::None) ||
+				intent > static_cast<int>(IntentKind::Block)) {
+			return kRejectField;
+		}
+	}
+	return 0;
 }
 
 } // namespace
@@ -756,6 +840,11 @@ RulesState make_state(std::uint64_t seed, CardCatalog catalog) {
 }
 
 RulesState step(const RulesState &state, const Action &action, ReplayLog &log) {
+	const int reject = snapshot_reject_code(state);
+	if (reject != 0) {
+		log.append(EventKind::StateRejected, reject);
+		return state;
+	}
 	RulesState next = state;
 	SplitMix64 combat(next.combat_rng);
 	ResolutionBudget budget;

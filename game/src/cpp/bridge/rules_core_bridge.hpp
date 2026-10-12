@@ -27,6 +27,10 @@ public:
 	/// Thin dictionary face of `rp::step`. `state` carries the combat snapshot
 	/// (turn, energy, block, piles, enemies, Allure, stance, phase, RNG) and
 	/// the returned dictionary echoes that snapshot plus this step's `events`.
+	/// An integer outside its documented range returns `{ok: false, error}`
+	/// and does not step. Ranges: turn, energy, block, and hp pools are
+	/// [0, INT_MAX]; Allure is [0, 10]; RNG counters are any int64 bit pattern;
+	/// hand, draw, and discard def indices are [0, catalog size).
 	Dictionary step(const Dictionary &state, const Dictionary &action) const;
 
 private:

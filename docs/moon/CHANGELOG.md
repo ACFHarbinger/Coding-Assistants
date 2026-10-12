@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- rules_core rejects combat snapshots outside documented ranges before step (Allure outside 0–10, block and hp pools outside [0, INT_MAX], a turn increment at INT_MAX), projects Allure as well as stance when checking on-play targets, and rejects negative energy_per_turn, unordered Allure bands, and non-object stance passives at catalog load. The bridge returns an error dictionary for out-of-range state integers (#33).
 - rules_core rejects card costs outside [0, INT_MAX] and draw counts outside [0, INT_MAX - 8] at catalog load, spends energy by wide subtraction instead of negating the cost, and checks each on-play enemy target against the stance earlier effects on that card would produce, before energy is spent or the card leaves the hand (#33).
 - rules_core v0 review fixes: catalog amounts reject scales that overflow, threshold cascades stop after 16, enemies apply attack and block intents, the bridge keeps the combat snapshot and loads the catalog once, and block, tick, and targets follow the card (#33).
 - Moved the Godot bridge (`RulesCore` class) out of `game/src/cpp/rules_core/` into `game/src/cpp/bridge/rules_core_bridge.*`, so `rules_core` has no godot-cpp includes. The GDExtension still loads and the Godot smoke passes.
