@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- rules_core v0: cards from JSON, per-subsystem PRNG, pure step with replay log, Allure meter and stance (#33).
 - rules-v0 approved by the owner on 2026-10-12 (`game/docs/rules-v0.md` §7); the loadout, the seven remaining shared primitives and energy-banking items remain open.
 - rules-v0 draft for owner review (#25); not approved.
 - Week-1 rules-core skeleton: C++20 `rules_core` stub (`step`, combat and reward PRNG streams), ctest `rules_core_tests`, GDExtension `RulesCore`, `res://scenes/main.tscn`, `game/i18n/strings.csv`, and headless `rules_core_smoke.gd`. godot-cpp is pinned to `godot-4.5-stable` so the extension loads on Godot 4.7. CI builds `rules_core_tests` and runs that smoke.

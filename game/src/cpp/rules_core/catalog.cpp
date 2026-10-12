@@ -1,0 +1,499 @@
+#include "rules_core/catalog.hpp"
+
+#include "rules_core/json.hpp"
+
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+
+namespace rp {
+namespace {
+
+bool as_int(const JsonValue &value, int &out, std::string &error, const char *field) {
+	if (value.type != JsonValue::Type::Number) {
+		error = std::string(field) + " must be an integer";
+		return false;
+	}
+	if (value.number < static_cast<std::int64_t>(INT_MIN) ||
+			value.number > static_cast<std::int64_t>(INT_MAX)) {
+		error = std::string(field) + " is out of range";
+		return false;
+	}
+	out = static_cast<int>(value.number);
+	return true;
+}
+
+bool as_bool(const JsonValue &value, bool &out, std::string &error, const char *field) {
+	if (value.type != JsonValue::Type::Bool) {
+		error = std::string(field) + " must be a boolean";
+		return false;
+	}
+	out = value.boolean;
+	return true;
+}
+
+bool as_string(const JsonValue &value, std::string &out, std::string &error, const char *field) {
+	if (value.type != JsonValue::Type::String) {
+		error = std::string(field) + " must be a string";
+		return false;
+	}
+	out = value.string;
+	return true;
+}
+
+bool parse_stance(const std::string &text, Stance &out, std::string &error) {
+	if (text == "composure") {
+		out = Stance::Composure;
+		return true;
+	}
+	if (text == "abandon") {
+		out = Stance::Abandon;
+		return true;
+	}
+	error = "unknown stance '" + text + "'";
+	return false;
+}
+
+bool parse_band(const std::string &text, AllureBand &out, std::string &error) {
+	if (text == "composure") {
+		out = AllureBand::Composure;
+		return true;
+	}
+	if (text == "neutral") {
+		out = AllureBand::Neutral;
+		return true;
+	}
+	if (text == "abandon") {
+		out = AllureBand::Abandon;
+		return true;
+	}
+	error = "unknown allure band '" + text + "'";
+	return false;
+}
+
+bool parse_effect_type(const std::string &text, EffectType &out, std::string &error) {
+	if (text == "damage") {
+		out = EffectType::Damage;
+		return true;
+	}
+	if (text == "block") {
+		out = EffectType::Block;
+		return true;
+	}
+	if (text == "draw") {
+		out = EffectType::DrawCards;
+		return true;
+	}
+	if (text == "energy") {
+		out = EffectType::GainEnergy;
+		return true;
+	}
+	if (text == "allure") {
+		out = EffectType::Allure;
+		return true;
+	}
+	if (text == "flip_stance") {
+		out = EffectType::FlipStance;
+		return true;
+	}
+	if (text == "status_damage_mod") {
+		out = EffectType::StatusDamageMod;
+		return true;
+	}
+	if (text == "status_tick") {
+		out = EffectType::StatusTick;
+		return true;
+	}
+	error = "unknown effect type '" + text + "'";
+	return false;
+}
+
+bool parse_target(const std::string &text, TargetMode &out, std::string &error) {
+	if (text == "self") {
+		out = TargetMode::Self;
+		return true;
+	}
+	if (text == "single_enemy") {
+		out = TargetMode::SingleEnemy;
+		return true;
+	}
+	if (text == "all_enemies") {
+		out = TargetMode::AllEnemies;
+		return true;
+	}
+	if (text == "random_enemy") {
+		out = TargetMode::RandomEnemy;
+		return true;
+	}
+	if (text == "front_enemy") {
+		out = TargetMode::FrontEnemy;
+		return true;
+	}
+	error = "unknown target mode '" + text + "'";
+	return false;
+}
+
+bool parse_trigger(const std::string &text, Trigger &out, std::string &error) {
+	if (text == "on_play") {
+		out = Trigger::OnPlay;
+		return true;
+	}
+	if (text == "on_turn_start") {
+		out = Trigger::OnTurnStart;
+		return true;
+	}
+	if (text == "on_turn_end") {
+		out = Trigger::OnTurnEnd;
+		return true;
+	}
+	if (text == "on_threshold_crossed") {
+		out = Trigger::OnThresholdCrossed;
+		return true;
+	}
+	error = "unknown trigger '" + text + "'";
+	return false;
+}
+
+bool parse_amount(const JsonValue &value, AmountExpr &out, std::string &error) {
+	if (value.type == JsonValue::Type::Number) {
+		return as_int(value, out.base, error, "amount");
+	}
+	if (value.type != JsonValue::Type::Object) {
+		error = "amount must be an integer or object";
+		return false;
+	}
+	if (const JsonValue *base = json_field(value, "base")) {
+		if (!as_int(*base, out.base, error, "amount.base")) {
+			return false;
+		}
+	}
+	if (const JsonValue *scale = json_field(value, "allure_scale")) {
+		if (!as_int(*scale, out.allure_scale, error, "amount.allure_scale")) {
+			return false;
+		}
+	}
+	if (const JsonValue *bonus = json_field(value, "stance_abandon_bonus")) {
+		if (!as_int(*bonus, out.stance_abandon_bonus, error, "amount.stance_abandon_bonus")) {
+			return false;
+		}
+	}
+	return true;
+}
+
+bool parse_condition(const JsonValue &value, Condition &out, std::string &error);
+
+bool parse_condition_fields(const JsonValue &value, Condition &out, std::string &error) {
+	if (const JsonValue *stance = json_field(value, "stance")) {
+		std::string text;
+		if (!as_string(*stance, text, error, "condition.stance")) {
+			return false;
+		}
+		if (!parse_stance(text, out.stance, error)) {
+			return false;
+		}
+		out.has_stance = true;
+	}
+	if (const JsonValue *min = json_field(value, "allure_min")) {
+		if (!as_int(*min, out.allure_min, error, "condition.allure_min")) {
+			return false;
+		}
+		out.has_allure_min = true;
+	}
+	if (const JsonValue *max = json_field(value, "allure_max")) {
+		if (!as_int(*max, out.allure_max, error, "condition.allure_max")) {
+			return false;
+		}
+		out.has_allure_max = true;
+	}
+	if (const JsonValue *band = json_field(value, "band")) {
+		std::string text;
+		if (!as_string(*band, text, error, "condition.band")) {
+			return false;
+		}
+		if (!parse_band(text, out.band, error)) {
+			return false;
+		}
+		out.has_band = true;
+	}
+	return true;
+}
+
+bool parse_condition(const JsonValue &value, Condition &out, std::string &error) {
+	if (value.type != JsonValue::Type::Object) {
+		error = "condition must be an object";
+		return false;
+	}
+	if (const JsonValue *any = json_field(value, "any")) {
+		if (any->type != JsonValue::Type::Array) {
+			error = "condition.any must be an array";
+			return false;
+		}
+		out.use_or = true;
+		for (const JsonValue &child : any->array) {
+			Condition parsed;
+			if (!parse_condition(child, parsed, error)) {
+				return false;
+			}
+			out.children.push_back(std::move(parsed));
+		}
+		return true;
+	}
+	if (const JsonValue *all = json_field(value, "all")) {
+		if (all->type != JsonValue::Type::Array) {
+			error = "condition.all must be an array";
+			return false;
+		}
+		out.use_or = false;
+		for (const JsonValue &child : all->array) {
+			Condition parsed;
+			if (!parse_condition(child, parsed, error)) {
+				return false;
+			}
+			out.children.push_back(std::move(parsed));
+		}
+		return true;
+	}
+	return parse_condition_fields(value, out, error);
+}
+
+TargetMode default_target(EffectType type) {
+	if (type == EffectType::Damage || type == EffectType::StatusTick) {
+		return TargetMode::SingleEnemy;
+	}
+	return TargetMode::Self;
+}
+
+bool parse_effect(const JsonValue &value, Effect &out, std::string &error) {
+	if (value.type != JsonValue::Type::Object) {
+		error = "effect must be an object";
+		return false;
+	}
+	const JsonValue *type_field = json_field(value, "type");
+	if (type_field == nullptr) {
+		error = "effect is missing type";
+		return false;
+	}
+	std::string type_text;
+	if (!as_string(*type_field, type_text, error, "effect.type")) {
+		return false;
+	}
+	if (!parse_effect_type(type_text, out.type, error)) {
+		return false;
+	}
+	out.target = default_target(out.type);
+	if (const JsonValue *target = json_field(value, "target")) {
+		std::string text;
+		if (!as_string(*target, text, error, "effect.target")) {
+			return false;
+		}
+		if (!parse_target(text, out.target, error)) {
+			return false;
+		}
+	}
+	if (const JsonValue *trigger = json_field(value, "trigger")) {
+		std::string text;
+		if (!as_string(*trigger, text, error, "effect.trigger")) {
+			return false;
+		}
+		if (!parse_trigger(text, out.trigger, error)) {
+			return false;
+		}
+	}
+	if (const JsonValue *amount = json_field(value, "amount")) {
+		if (!parse_amount(*amount, out.amount, error)) {
+			return false;
+		}
+	}
+	if (const JsonValue *condition = json_field(value, "condition")) {
+		if (!parse_condition(*condition, out.condition, error)) {
+			return false;
+		}
+		out.has_condition = true;
+	}
+	return true;
+}
+
+bool parse_card(const JsonValue &value, CardDef &out, std::string &error) {
+	if (value.type != JsonValue::Type::Object) {
+		error = "card must be an object";
+		return false;
+	}
+	const JsonValue *id = json_field(value, "id");
+	if (id == nullptr) {
+		error = "card is missing id";
+		return false;
+	}
+	if (!as_string(*id, out.id, error, "card.id")) {
+		return false;
+	}
+	if (out.id.empty()) {
+		error = "card id is empty";
+		return false;
+	}
+	if (const JsonValue *cost = json_field(value, "cost")) {
+		if (!as_int(*cost, out.cost, error, "card.cost")) {
+			return false;
+		}
+	}
+	if (const JsonValue *retain = json_field(value, "retain")) {
+		if (!as_bool(*retain, out.retain, error, "card.retain")) {
+			return false;
+		}
+	}
+	if (const JsonValue *effects = json_field(value, "effects")) {
+		if (effects->type != JsonValue::Type::Array) {
+			error = "card.effects must be an array";
+			return false;
+		}
+		for (const JsonValue &effect : effects->array) {
+			Effect parsed;
+			if (!parse_effect(effect, parsed, error)) {
+				return false;
+			}
+			out.effects.push_back(std::move(parsed));
+		}
+	}
+	return true;
+}
+
+} // namespace
+
+int find_card_index(const CardCatalog &catalog, std::string_view id) {
+	for (int i = 0; i < static_cast<int>(catalog.cards.size()); ++i) {
+		if (catalog.cards[static_cast<std::size_t>(i)].id == id) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+AllureBand allure_band(const CardCatalog &catalog, int allure) {
+	if (allure <= catalog.allure_composure_max) {
+		return AllureBand::Composure;
+	}
+	if (allure <= catalog.allure_neutral_max) {
+		return AllureBand::Neutral;
+	}
+	return AllureBand::Abandon;
+}
+
+CatalogLoadResult load_catalog(std::string_view json) {
+	CatalogLoadResult result;
+	const JsonParseResult parsed = parse_json(json);
+	if (!parsed.ok) {
+		result.error = parsed.error;
+		return result;
+	}
+	if (parsed.value.type != JsonValue::Type::Object) {
+		result.error = "catalog JSON must be an object";
+		return result;
+	}
+
+	const JsonValue *draw = json_field(parsed.value, "draw_per_turn");
+	if (draw == nullptr || !as_int(*draw, result.catalog.draw_per_turn, result.error, "draw_per_turn")) {
+		if (result.error.empty()) {
+			result.error = "missing draw_per_turn";
+		}
+		return result;
+	}
+	const JsonValue *energy = json_field(parsed.value, "energy_per_turn");
+	if (energy == nullptr ||
+			!as_int(*energy, result.catalog.energy_per_turn, result.error, "energy_per_turn")) {
+		if (result.error.empty()) {
+			result.error = "missing energy_per_turn";
+		}
+		return result;
+	}
+	const JsonValue *cmax = json_field(parsed.value, "allure_composure_max");
+	if (cmax == nullptr ||
+			!as_int(*cmax, result.catalog.allure_composure_max, result.error, "allure_composure_max")) {
+		if (result.error.empty()) {
+			result.error = "missing allure_composure_max";
+		}
+		return result;
+	}
+	const JsonValue *nmax = json_field(parsed.value, "allure_neutral_max");
+	if (nmax == nullptr ||
+			!as_int(*nmax, result.catalog.allure_neutral_max, result.error, "allure_neutral_max")) {
+		if (result.error.empty()) {
+			result.error = "missing allure_neutral_max";
+		}
+		return result;
+	}
+
+	if (const JsonValue *passives = json_field(parsed.value, "stance_passives")) {
+		if (passives->type != JsonValue::Type::Object) {
+			result.error = "stance_passives must be an object";
+			return result;
+		}
+		if (const JsonValue *composure = json_field(*passives, "composure")) {
+			if (const JsonValue *d = json_field(*composure, "damage_bonus")) {
+				if (!as_int(*d, result.catalog.composure_damage_bonus, result.error,
+							"stance_passives.composure.damage_bonus")) {
+					return result;
+				}
+			}
+			if (const JsonValue *b = json_field(*composure, "block_bonus")) {
+				if (!as_int(*b, result.catalog.composure_block_bonus, result.error,
+							"stance_passives.composure.block_bonus")) {
+					return result;
+				}
+			}
+		}
+		if (const JsonValue *abandon = json_field(*passives, "abandon")) {
+			if (const JsonValue *d = json_field(*abandon, "damage_bonus")) {
+				if (!as_int(*d, result.catalog.abandon_damage_bonus, result.error,
+							"stance_passives.abandon.damage_bonus")) {
+					return result;
+				}
+			}
+			if (const JsonValue *b = json_field(*abandon, "block_bonus")) {
+				if (!as_int(*b, result.catalog.abandon_block_bonus, result.error,
+							"stance_passives.abandon.block_bonus")) {
+					return result;
+				}
+			}
+		}
+	}
+
+	const JsonValue *cards = json_field(parsed.value, "cards");
+	if (cards == nullptr || cards->type != JsonValue::Type::Array) {
+		result.error = "missing cards array";
+		return result;
+	}
+	for (const JsonValue &card_json : cards->array) {
+		CardDef card;
+		if (!parse_card(card_json, card, result.error)) {
+			return result;
+		}
+		if (find_card_index(result.catalog, card.id) >= 0) {
+			result.error = "duplicate card id '" + card.id + "'";
+			return result;
+		}
+		result.catalog.cards.push_back(std::move(card));
+	}
+
+	if (const JsonValue *deck = json_field(parsed.value, "deck")) {
+		if (deck->type != JsonValue::Type::Array) {
+			result.error = "deck must be an array";
+			return result;
+		}
+		for (const JsonValue &entry : deck->array) {
+			std::string id;
+			if (!as_string(entry, id, result.error, "deck entry")) {
+				return result;
+			}
+			const int index = find_card_index(result.catalog, id);
+			if (index < 0) {
+				result.error = "deck names unknown card '" + id + "'";
+				return result;
+			}
+			result.catalog.starting_deck.push_back(index);
+		}
+	}
+
+	result.ok = true;
+	return result;
+}
+
+} // namespace rp

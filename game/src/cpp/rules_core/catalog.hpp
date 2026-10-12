@@ -1,0 +1,113 @@
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace rp {
+
+/// Thematic duelist stances (rules-v0 §7 Q16). Stance A is Composure.
+enum class Stance : int {
+	Composure = 0,
+	Abandon = 1,
+};
+
+/// Allure bands (rules-v0 §7 Q12). Edges come from the catalog JSON.
+enum class AllureBand : int {
+	Composure = 0,
+	Neutral = 1,
+	Abandon = 2,
+};
+
+enum class EffectType : int {
+	Damage,
+	Block,
+	DrawCards,
+	GainEnergy,
+	Allure,
+	FlipStance,
+	StatusDamageMod,
+	StatusTick,
+};
+
+enum class TargetMode : int {
+	Self,
+	SingleEnemy,
+	AllEnemies,
+	RandomEnemy,
+	FrontEnemy,
+};
+
+enum class Trigger : int {
+	OnPlay,
+	OnTurnStart,
+	OnTurnEnd,
+	OnThresholdCrossed,
+};
+
+/// Amount as a flat integer plus optional state scaling (rules-v0 §7 Q7).
+struct AmountExpr {
+	int base = 0;
+	int allure_scale = 0;
+	int stance_abandon_bonus = 0;
+};
+
+/// Simple checks and AND/OR combinations (rules-v0 §7 Q8).
+struct Condition {
+	bool use_or = false;
+	bool has_stance = false;
+	Stance stance = Stance::Composure;
+	bool has_allure_min = false;
+	int allure_min = 0;
+	bool has_allure_max = false;
+	int allure_max = 10;
+	bool has_band = false;
+	AllureBand band = AllureBand::Composure;
+	std::vector<Condition> children;
+};
+
+struct Effect {
+	EffectType type = EffectType::Damage;
+	TargetMode target = TargetMode::Self;
+	Trigger trigger = Trigger::OnPlay;
+	AmountExpr amount;
+	Condition condition;
+	bool has_condition = false;
+};
+
+/// One card definition parsed from JSON. Player-facing names live in i18n, not here.
+struct CardDef {
+	std::string id;
+	int cost = 0;
+	bool retain = false;
+	std::vector<Effect> effects;
+};
+
+/// Cards and combat numbers loaded once at startup. Parse never runs inside `step`.
+struct CardCatalog {
+	int draw_per_turn = 0;
+	int energy_per_turn = 0;
+	int allure_composure_max = 3;
+	int allure_neutral_max = 6;
+	int composure_damage_bonus = 0;
+	int composure_block_bonus = 0;
+	int abandon_damage_bonus = 0;
+	int abandon_block_bonus = 0;
+	std::vector<CardDef> cards;
+	std::vector<int> starting_deck;
+};
+
+struct CatalogLoadResult {
+	bool ok = false;
+	std::string error;
+	CardCatalog catalog;
+};
+
+/// Parses a card catalog from JSON text. Unknown effect types fail with an error.
+CatalogLoadResult load_catalog(std::string_view json);
+
+int find_card_index(const CardCatalog &catalog, std::string_view id);
+
+AllureBand allure_band(const CardCatalog &catalog, int allure);
+
+} // namespace rp

@@ -1,0 +1,81 @@
+{
+  "draw_per_turn": 5,
+  "energy_per_turn": 3,
+  "allure_composure_max": 3,
+  "allure_neutral_max": 6,
+  "deck": [
+    "nudge",
+    "nudge",
+    "surge",
+    "strike",
+    "block",
+    "cantrip",
+    "retain_cantrip",
+    "flip",
+    "strike",
+    "block"
+  ],
+  "cards": [
+    {
+      "id": "strike",
+      "cost": 1,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "id": "block",
+      "cost": 1,
+      "effects": [
+        {
+          "type": "block",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "cantrip",
+      "cost": 0,
+      "effects": []
+    },
+    {
+      "id": "retain_cantrip",
+      "cost": 0,
+      "retain": true,
+      "effects": []
+    },
+    {
+      "id": "nudge",
+      "cost": 1,
+      "effects": [
+        {
+          "type": "allure",
+          "amount": 4
+        }
+      ]
+    },
+    {
+      "id": "surge",
+      "cost": 1,
+      "effects": [
+        {
+          "type": "allure",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "flip",
+      "cost": 1,
+      "effects": [
+        {
+          "type": "flip_stance"
+        }
+      ]
+    }
+  ]
+}

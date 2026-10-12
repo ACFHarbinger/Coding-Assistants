@@ -17,8 +17,9 @@ public:
 	/// Non-empty rules-core version string (`rp::kVersion`).
 	String version() const;
 
-	/// Placeholder `step`. `state` carries `turn`, `combat_rng`, and `reward_rng`
-	/// (int64 bit patterns). `action["kind"]` is `"end_turn"` or anything else.
+	/// Thin dictionary face of `rp::step`. `state` carries `turn`, `combat_rng`,
+	/// and `reward_rng` (int64 bit patterns). `action["kind"]` is `start_turn`,
+	/// `play_card`, or `end_turn`.
 	Dictionary step(const Dictionary &state, const Dictionary &action) const;
 };
 

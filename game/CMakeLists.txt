@@ -18,6 +18,8 @@ set(GODOTCPP_ENABLE_TESTING OFF CACHE BOOL "Disable godot-cpp integration tests"
 FetchContent_MakeAvailable(godot-cpp)
 
 add_library(rules_core STATIC
+    src/cpp/rules_core/json.cpp
+    src/cpp/rules_core/catalog.cpp
     src/cpp/rules_core/rules_state.cpp
 )
 target_include_directories(rules_core PUBLIC src/cpp)
@@ -33,4 +35,7 @@ add_executable(rules_core_tests
     tests/native/rules_core_test.cpp
 )
 target_link_libraries(rules_core_tests PRIVATE rules_core)
+target_compile_definitions(rules_core_tests PRIVATE
+    RP_TEST_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/native/fixtures"
+)
 add_test(NAME rules_core_tests COMMAND rules_core_tests)

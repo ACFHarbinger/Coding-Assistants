@@ -45,9 +45,19 @@ Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) co
 	const String kind = action.get("kind", "none");
 	if (kind == String("end_turn")) {
 		rules_action.kind = rp::ActionKind::EndTurn;
+	} else if (kind == String("start_turn")) {
+		rules_action.kind = rp::ActionKind::StartTurn;
+	} else if (kind == String("play_card")) {
+		rules_action.kind = rp::ActionKind::PlayCard;
+		rules_action.hand_index =
+				static_cast<int>(static_cast<std::int64_t>(action.get("hand_index", 0)));
+		rules_action.target_index =
+				static_cast<int>(static_cast<std::int64_t>(action.get("target_index", 0)));
 	}
 
-	const rp::RulesState next = rp::step(rules_state, rules_action);
+	rp::ReplayLog log;
+	log.reserve(32);
+	const rp::RulesState next = rp::step(rules_state, rules_action, log);
 	Dictionary out;
 	out["turn"] = next.turn;
 	out["combat_rng"] = bits_to_int64(next.combat_rng);
