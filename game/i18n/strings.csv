@@ -1,2 +1,19 @@
 keys,en
 ui.title,Rogue Play
+battle.open_fight,Grey-box fight
+battle.energy,Energy
+battle.hp,HP
+battle.block,Block
+battle.allure,Allure
+battle.stance,Stance
+battle.stance.composure,Composure
+battle.stance.abandon,Abandon
+battle.end_turn,End turn
+battle.hand,Hand
+battle.card,Card
+battle.enemies,Enemies
+battle.enemy,Enemy
+battle.intent.none,Intent none
+battle.intent.attack,Intent attack
+battle.intent.block,Intent block
+battle.error,Rules core unavailable

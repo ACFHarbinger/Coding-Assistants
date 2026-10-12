@@ -4,6 +4,12 @@ extends Control
 func _ready() -> void:
 	_install_csv_translations()
 	$Title.text = tr("ui.title")
+	$OpenFight.text = tr("battle.open_fight")
+	$OpenFight.pressed.connect(_open_fight)
+
+
+func _open_fight() -> void:
+	get_tree().change_scene_to_file("res://scenes/battle/grey_box_fight.tscn")
 
 
 func _install_csv_translations() -> void:
