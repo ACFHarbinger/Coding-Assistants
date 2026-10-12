@@ -25,7 +25,7 @@ add_library(rules_core STATIC
 target_include_directories(rules_core PUBLIC src/cpp)
 
 add_library(rogue_play_core SHARED
-    src/cpp/rules_core/rules_core.cpp
+    src/cpp/bridge/rules_core_bridge.cpp
     src/cpp/register_types.cpp
 )
 target_link_libraries(rogue_play_core PRIVATE godot::cpp rules_core)

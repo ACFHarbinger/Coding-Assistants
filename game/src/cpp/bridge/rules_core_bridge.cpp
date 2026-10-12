@@ -1,4 +1,4 @@
-#include "rules_core/rules_core.hpp"
+#include "bridge/rules_core_bridge.hpp"
 
 #include "rules_core/rules_state.hpp"
 

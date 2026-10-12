@@ -1,6 +1,6 @@
 #include "register_types.h"
 
-#include "rules_core/rules_core.hpp"
+#include "bridge/rules_core_bridge.hpp"
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
