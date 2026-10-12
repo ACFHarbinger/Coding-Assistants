@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Grey-box review fixes: End turn requests the next player turn through the bridge; hand refresh defers deletion of emitting buttons. The fight smoke exercises button signals and a second turn, and now runs in game CI.
+
 - Card validator review fixes: preserve supplied partial-catalog values when filling defaults, reject unknown condition keys in the shared catalog loader, and cover both failures with CLI regression tests.
 
 - Enemy block lasts until the start of that enemy's next turn (rules-v0 §7 item 21). It is no longer cleared on the player's StartTurn. Player block still clears then. Block marked retain is kept through the clear.

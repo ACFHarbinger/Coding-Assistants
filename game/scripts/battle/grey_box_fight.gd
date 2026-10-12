@@ -64,7 +64,8 @@ func play_card(hand_index: int) -> void:
 func end_turn() -> void:
 	if _rules == null:
 		return
-	_commit(_rules.call("step", _state, {"kind": "end_turn"}))
+	if _commit(_rules.call("step", _state, {"kind": "end_turn"})):
+		_commit(_rules.call("step", _state, {"kind": "start_turn"}))
 
 
 func _encounter(fight_seed: int) -> Dictionary:
@@ -99,14 +100,15 @@ func _encounter(fight_seed: int) -> Dictionary:
 	}
 
 
-func _commit(result: Variant) -> void:
+func _commit(result: Variant) -> bool:
 	if typeof(result) != TYPE_DICTIONARY:
-		return
+		return false
 	var nxt: Dictionary = result
 	if nxt.get("ok", true) == false:
-		return
+		return false
 	_state = nxt
 	_refresh()
+	return true
 
 
 func _bridge_says_playable(hand_index: int) -> bool:
@@ -201,7 +203,7 @@ func _refresh_hand() -> void:
 func _free_children(host: Node) -> void:
 	for child in host.get_children():
 		host.remove_child(child)
-		child.free()
+		child.queue_free()
 
 
 func _install_csv_translations() -> void:

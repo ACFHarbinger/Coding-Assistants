@@ -2,6 +2,10 @@ extends SceneTree
 
 
 func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	var failures: Array[String] = []
 	if not ClassDB.class_exists("RulesCore"):
 		failures.append("RulesCore class is not registered")
@@ -27,16 +31,31 @@ func _init() -> void:
 	var before_play: Dictionary = fight.snapshot()
 	var play_action := {"kind": "play_card", "hand_index": 0, "target_index": 0}
 	var expected_play: Dictionary = rules.call("step", before_play, play_action) as Dictionary
-	fight.play_card(0)
+	fight.get_node("Root/Hand").get_child(0).emit_signal("pressed")
 	_assert_energy_and_hp(failures, "after play", fight.snapshot(), expected_play)
 	var before_end: Dictionary = fight.snapshot()
 	var expected_end: Dictionary = (
 		rules.call("step", before_end, {"kind": "end_turn"}) as Dictionary
 	)
-	fight.end_turn()
+	expected_end = rules.call("step", expected_end, {"kind": "start_turn"}) as Dictionary
+	fight.get_node("Root/EndTurn").emit_signal("pressed")
 	_assert_energy_and_hp(failures, "after end turn", fight.snapshot(), expected_end)
+	var next_turn: Dictionary = fight.snapshot()
+	if not bool(next_turn.get("player_phase", false)):
+		failures.append("End turn did not start the next player turn")
+	if next_turn.get("hand", []).is_empty():
+		failures.append("Next player turn has no hand")
+	else:
+		var expected_second: Dictionary = rules.call("step", next_turn, play_action)
+		fight.play_card(0)
+		_assert_energy_and_hp(failures, "second turn play", fight.snapshot(), expected_second)
+		if not fight.snapshot().get("events", []).any(
+			func(event: Dictionary) -> bool: return int(event.get("kind", 0)) == 5
+		):
+			failures.append("Second player turn could not play a card")
 	rules.free()
 	fight.free()
+	await process_frame
 	_finish(failures)
 
 
