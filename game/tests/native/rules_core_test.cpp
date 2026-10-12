@@ -430,6 +430,65 @@ void test_invalid_target_rejects_before_spend() {
 	CHECK(count_kind(log, EventKind::CardPlayed) == 0);
 }
 
+void test_cost_int_min_rejected_at_load() {
+	using namespace rp;
+	const std::string cards = "[{\"id\":\"void\",\"cost\":" + std::to_string(INT_MIN) +
+			",\"effects\":[]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 1, 1));
+	CHECK(!loaded.ok);
+	CHECK(loaded.error.find("card.cost") != std::string::npos);
+}
+
+void test_draw_per_turn_int_max_rejected_at_load() {
+	using namespace rp;
+	const CatalogLoadResult loaded = load_catalog(catalog_json("[]", "[]", INT_MAX, 1));
+	CHECK(!loaded.ok);
+	CHECK(loaded.error.find("draw_per_turn") != std::string::npos);
+}
+
+void test_flip_then_enemy_target_rejected_before_spend() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"lash\",\"cost\":1,\"effects\":["
+			"{\"type\":\"flip_stance\"},"
+			"{\"type\":\"damage\",\"target\":\"single_enemy\",\"amount\":4,"
+			"\"condition\":{\"stance\":\"abandon\"}}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.stance = Stance::Composure;
+	state.hand.push_back(inst(0, false));
+	EnemyState enemy;
+	enemy.hp = 10;
+	state.enemies.push_back(enemy);
+
+	ReplayLog log;
+	log.reserve(8);
+	const RulesState next = play_card(state, 0, 5, log);
+	CHECK(count_kind(log, EventKind::ActionRejected) == 1);
+	CHECK(has_event(log, EventKind::ActionRejected, 0, 5));
+	CHECK(next.energy == state.energy);
+	CHECK(next.hand.size() == 1);
+	CHECK(next.hand[0].def == state.hand[0].def);
+	CHECK(next.stance == Stance::Composure);
+	CHECK(next.enemies[0].hp == 10);
+	CHECK(count_kind(log, EventKind::EnergySpent) == 0);
+	CHECK(count_kind(log, EventKind::CardPlayed) == 0);
+	CHECK(count_kind(log, EventKind::StanceFlipped) == 0);
+
+	ReplayLog played;
+	played.reserve(8);
+	const RulesState hit = play_card(state, 0, 0, played);
+	CHECK(hit.energy == 2);
+	CHECK(hit.hand.empty());
+	CHECK(hit.stance == Stance::Abandon);
+	CHECK(hit.enemies[0].hp == 6);
+	CHECK(count_kind(played, EventKind::ActionRejected) == 0);
+}
+
 void test_malformed_json() {
 	using namespace rp;
 	const CatalogLoadResult truncated = load_catalog(read_file("malformed_cards.json"));
@@ -634,6 +693,9 @@ int main() {
 	test_tick_damages_enemy();
 	test_targeting_self_enemy_and_empty_or();
 	test_invalid_target_rejects_before_spend();
+	test_cost_int_min_rejected_at_load();
+	test_draw_per_turn_int_max_rejected_at_load();
+	test_flip_then_enemy_target_rejected_before_spend();
 	test_malformed_json();
 	test_stance_flip_through_card();
 

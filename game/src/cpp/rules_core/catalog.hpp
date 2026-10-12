@@ -75,9 +75,15 @@ struct Effect {
 	bool has_condition = false;
 };
 
+/// Extra hand slots reserved beyond the per-turn draw. A loaded `draw_per_turn`
+/// must stay in [0, INT_MAX - kHandReserveSlack] so the reserve sum fits in int.
+inline constexpr int kHandReserveSlack = 8;
+
 /// One card definition parsed from JSON. Player-facing names live in i18n, not here.
 struct CardDef {
 	std::string id;
+	/// Energy price. Loaded catalogs accept [0, INT_MAX]. INT_MIN is rejected:
+	/// negating it is undefined, and step subtracts the cost in a wider type.
 	int cost = 0;
 	bool retain = false;
 	std::vector<Effect> effects;
@@ -85,6 +91,8 @@ struct CardDef {
 
 /// Cards and combat numbers loaded once at startup. Parse never runs inside `step`.
 struct CardCatalog {
+	/// Cards drawn at turn start (rules-v0 §7 Q1). Loaded range is
+	/// [0, INT_MAX - kHandReserveSlack].
 	int draw_per_turn = 0;
 	int energy_per_turn = 0;
 	int allure_composure_max = 3;

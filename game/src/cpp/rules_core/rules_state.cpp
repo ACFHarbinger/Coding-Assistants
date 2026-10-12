@@ -2,7 +2,6 @@
 
 #include "rules_core/rng.hpp"
 
-#include <algorithm>
 #include <array>
 #include <climits>
 #include <cstddef>
@@ -74,11 +73,11 @@ int add_pool(int pool, int delta) {
 	return static_cast<int>(next);
 }
 
-bool condition_holds(const Condition &condition, const RulesState &state) {
+bool condition_holds(const Condition &condition, const RulesState &state, Stance stance) {
 	// Empty OR is false (rules-v0 §7 Q8). Empty AND stays true.
 	if (condition.use_or) {
 		for (const Condition &child : condition.children) {
-			if (condition_holds(child, state)) {
+			if (condition_holds(child, state, stance)) {
 				return true;
 			}
 		}
@@ -86,13 +85,13 @@ bool condition_holds(const Condition &condition, const RulesState &state) {
 	}
 	if (!condition.children.empty()) {
 		for (const Condition &child : condition.children) {
-			if (!condition_holds(child, state)) {
+			if (!condition_holds(child, state, stance)) {
 				return false;
 			}
 		}
 		return true;
 	}
-	if (condition.has_stance && state.stance != condition.stance) {
+	if (condition.has_stance && stance != condition.stance) {
 		return false;
 	}
 	if (condition.has_allure_min && state.allure < condition.allure_min) {
@@ -105,6 +104,10 @@ bool condition_holds(const Condition &condition, const RulesState &state) {
 		return false;
 	}
 	return true;
+}
+
+bool condition_holds(const Condition &condition, const RulesState &state) {
+	return condition_holds(condition, state, state.stance);
 }
 
 int eval_amount(const AmountExpr &amount, const RulesState &state) {
@@ -575,6 +578,7 @@ void start_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, Resolutio
 		log.append(EventKind::BlockExpired, state.block);
 		state.block = 0;
 	}
+	// OWNER QUESTION 21: enemy block lifetime (see rules-v0 §7)
 	for (EnemyState &enemy : state.enemies) {
 		enemy.block = 0;
 	}
@@ -593,18 +597,39 @@ bool selected_enemy_invalid(const RulesState &state, const CardDef &card, int ta
 	if (target_index >= 0 && target_index < static_cast<int>(state.enemies.size())) {
 		return false;
 	}
+	// Before any mutation, require a live index for every OnPlay effect that
+	// would select an enemy. Stance is projected across the card: an earlier
+	// FlipStance can make a later condition true. Effects that still cannot
+	// run do not need a target.
+	Stance stance = state.stance;
 	for (const Effect &effect : card.effects) {
 		if (effect.trigger != Trigger::OnPlay) {
 			continue;
 		}
-		if (effect.has_condition && !condition_holds(effect.condition, state)) {
+		if (effect.has_condition && !condition_holds(effect.condition, state, stance)) {
 			continue;
 		}
 		if (effect_selects_enemy(effect)) {
 			return true;
 		}
+		if (effect.type == EffectType::FlipStance) {
+			stance = stance == Stance::Composure ? Stance::Abandon : Stance::Composure;
+		}
 	}
 	return false;
+}
+
+/// Subtract `cost` from the energy pool. Compares in a wide type and does not
+/// negate `cost` (negating INT_MIN is undefined). The pool stays in [0, INT_MAX].
+int energy_after_spend(int energy, int cost) {
+	const std::int64_t next = static_cast<std::int64_t>(energy) - static_cast<std::int64_t>(cost);
+	if (next < 0) {
+		return 0;
+	}
+	if (next > static_cast<std::int64_t>(INT_MAX)) {
+		return INT_MAX;
+	}
+	return static_cast<int>(next);
 }
 
 void play_card(RulesState &state, const Action &action, SplitMix64 &combat, ReplayLog &log,
@@ -627,7 +652,7 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 	if (state.energy < card.cost) {
 		return;
 	}
-	state.energy = add_pool(state.energy, -card.cost);
+	state.energy = energy_after_spend(state.energy, card.cost);
 	log.append(EventKind::EnergySpent, card.cost, state.energy);
 	state.hand.erase(state.hand.begin() + action.hand_index);
 	log.append(EventKind::CardPlayed, instance.def, action.target_index);
@@ -722,7 +747,10 @@ RulesState make_state(std::uint64_t seed, CardCatalog catalog) {
 	for (auto it = state.catalog.starting_deck.rbegin(); it != state.catalog.starting_deck.rend(); ++it) {
 		state.draw_pile.push_back(instance_from_def(state.catalog, *it));
 	}
-	state.hand.reserve(static_cast<std::size_t>(std::max(state.catalog.draw_per_turn, 0) + 8));
+	const std::int64_t draw_slots = state.catalog.draw_per_turn > 0
+			? static_cast<std::int64_t>(state.catalog.draw_per_turn)
+			: 0;
+	state.hand.reserve(static_cast<std::size_t>(draw_slots + kHandReserveSlack));
 	state.discard_pile.reserve(state.catalog.starting_deck.size());
 	return state;
 }

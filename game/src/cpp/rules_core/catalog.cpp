@@ -347,6 +347,12 @@ bool parse_card(const JsonValue &value, CardDef &out, std::string &error) {
 		if (!as_int(*cost, out.cost, error, "card.cost")) {
 			return false;
 		}
+		// Legal card cost is [0, INT_MAX] (energy spent to play; rules-v0 §2).
+		// INT_MIN is outside that range. Step never negates the cost.
+		if (out.cost < 0) {
+			error = "card.cost is out of range";
+			return false;
+		}
 	}
 	if (const JsonValue *retain = json_field(value, "retain")) {
 		if (!as_bool(*retain, out.retain, error, "card.retain")) {
@@ -407,6 +413,12 @@ CatalogLoadResult load_catalog(std::string_view json) {
 		if (result.error.empty()) {
 			result.error = "missing draw_per_turn";
 		}
+		return result;
+	}
+	// [0, INT_MAX - kHandReserveSlack]. INT_MAX would overflow draw + slack in int.
+	if (result.catalog.draw_per_turn < 0 ||
+			result.catalog.draw_per_turn > INT_MAX - kHandReserveSlack) {
+		result.error = "draw_per_turn is out of range";
 		return result;
 	}
 	const JsonValue *energy = json_field(parsed.value, "energy_per_turn");
