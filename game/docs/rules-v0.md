@@ -1,6 +1,6 @@
 # rules-v0 — Core Rules and Grammar Specification
 
-Status: DRAFT — not approved. Do not implement from this file until the owner marks it APPROVED.
+Status: APPROVED — owner answers recorded 2026-10-12 (section 7). Implement from this file; the answers override the drafter's options.
 
 **Context & Scope Authority:**
 This document defines the baseline game rules, effect grammar, and mechanic definitions for Project Rogue Play.
@@ -227,3 +227,34 @@ The roadmap was checked for the names of cards, enemies and stances; none are gi
     - The roadmap (D3) names five of the twelve shared primitives. The owner decides the other seven, or the count changes.
     - Option A: Keep 12 and name the rest here before week 2.
     - Option B: Reduce the shared set and state the new count in D3 (a roadmap change).
+
+---
+
+## 7. Owner decisions (2026-10-12)
+
+The owner's answers. Where an answer says "Both", the rule supports both forms and the card or character chooses.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Starting hand and draw count | A: fixed draw count per turn from the draw pile |
+| 2 | Energy carry-over | A: energy resets each turn. B (banking) is available through an artifact or relic |
+| 3 | End-of-turn discard | A: unplayed cards are discarded, except cards with a retain ability (innate or added) |
+| 4 | Block expiration | Same as 3: block timing follows the card and retain rules; default is A (round start) |
+| 5 | Enemy resolution order | A: sequential, in encounter order |
+| 6 | Target modes | Both, depending on the card and character |
+| 7 | Amount format | B: formula expressions with state scaling |
+| 8 | Condition grammar | Both: simple checks and AND/OR combinations |
+| 9 | Trigger timing | B: `OnPlay` plus passive triggers (`OnTurnStart`, `OnTurnEnd`, `OnThresholdCrossed`) |
+| 10 | Shared status primitive | Both: damage modifier and turn-based tick |
+| 11 | Initial Allure | Starts at 0 in every encounter. Items or character abilities can raise it |
+| 12 | Allure thresholds | B: tiered bands (Composure, Neutral, Abandon) |
+| 13 | Allure adjustment and decay | Both: explicit deltas, and passive decay where a rule or item provides it |
+| 14 | Boundary at 0 and 10 | B: reaching 10 emits a climax or break event |
+| 15 | Allure ownership | B: a mutual duel meter shared by player and opponent |
+| 16 | Stance names | B: thematic names reflecting hook (f), e.g. Composure / Abandon |
+| 17 | Starting stance | A (fixed primary stance), or chosen in the loadout. **Open: decide whether the loadout exists** |
+| 18 | Stance switching | A: card-driven flip (specific cards or faces trigger the flip) |
+| 19 | Passive stance properties | B: each stance has an innate passive modifier |
+| 20 | Remaining 7 shared primitives | A: name them before week 2. **Open: owner to name them** |
+
+Open follow-ups: the loadout (17), the seven remaining shared primitives (20), and the energy-banking artifact or relic list (2).
