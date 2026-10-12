@@ -641,13 +641,11 @@ void start_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, Resolutio
 	}
 	state.player_phase = true;
 	log.append(EventKind::TurnStarted, state.turn);
+	// Player expiring block only. Enemy expiring block clears at the start of
+	// the enemy phase (rules-v0 §7 item 21). retained_block is kept.
 	if (state.block > 0) {
 		log.append(EventKind::BlockExpired, state.block);
 		state.block = 0;
-	}
-	// OWNER QUESTION 21: enemy block lifetime (see rules-v0 §7)
-	for (EnemyState &enemy : state.enemies) {
-		enemy.block = 0;
 	}
 	if (state.energy != state.catalog.energy_per_turn) {
 		state.energy = state.catalog.energy_per_turn;
@@ -735,6 +733,13 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 void resolve_enemies(RulesState &state, ReplayLog &log) {
 	for (int i = 0; i < static_cast<int>(state.enemies.size()); ++i) {
 		EnemyState &enemy = state.enemies[static_cast<std::size_t>(i)];
+		// Start of this enemy's turn (rules-v0 §7 item 21): expiring block from
+		// the previous enemy phase is removed. Block granted by the intent
+		// below, and any retained_block, stays through the player's next turn.
+		if (enemy.block > 0) {
+			log.append(EventKind::BlockExpired, enemy.block, i, 1);
+			enemy.block = 0;
+		}
 		if (enemy.hp <= 0) {
 			continue;
 		}

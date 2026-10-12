@@ -27,6 +27,8 @@ struct Action {
 /// One replay-log row per state change. Payload integers are kind-specific.
 enum class EventKind : std::uint8_t {
 	TurnStarted = 1,
+	/// `a` is the amount. Player block leaves `b` and `c` at 0. Enemy block sets
+	/// `b` to the enemy index and `c` to 1 (rules-v0 §7 item 21).
 	BlockExpired = 2,
 	EnergyReset = 3,
 	CardDrawn = 4,
@@ -89,7 +91,7 @@ struct EnemyState {
 	int hp = 0;
 	IntentKind intent = IntentKind::None;
 	int intent_amount = 0;
-	/// Block that expires at the next round start (rules-v0 §7 Q4).
+	/// Block that expires at the start of this enemy's next turn (rules-v0 §7 item 21).
 	int block = 0;
 	/// Block kept because the source had retain.
 	int retained_block = 0;
@@ -140,16 +142,19 @@ RulesState make_state(std::uint64_t seed, CardCatalog catalog);
 /// - card def indices in hand, draw, and discard: [0, catalog size)
 /// - stance is Composure or Abandon; enemy intent is None, Attack, or Block
 /// `EndTurn` at turn == INT_MAX emits `StateRejected` and does not increment.
-/// `StartTurn` draws a fixed count, expires non-retained block, and applies
-/// ticks. `PlayCard` checks the selected enemy once, before energy, the hand,
-/// or RNG change. The check is a dry run on a copy, including threshold
+/// `StartTurn` draws a fixed count, expires the player's non-retained block,
+/// and applies ticks. Enemy expiring block is left in place until the enemy
+/// phase (rules-v0 §7 item 21). `PlayCard` checks the selected enemy once,
+/// before energy, the hand, or RNG change. The check is a dry run on a copy, including threshold
 /// cascades and the same RNG stream. An invalid index, an enemy that is
 /// already dead, or no enemy where one is required emits `ActionRejected`
 /// and leaves the caller state unchanged. The dry run is committed otherwise.
 /// A target that dies during that resolution does not reject the play: each
 /// later effect that still selects it fizzles (`TargetDefeated`) and the
 /// rest of the play stands. `EndTurn` discards unplayed cards that
-/// do not retain, then resolves living enemies in encounter order.
+/// do not retain, then starts the enemy phase: expiring enemy block is
+/// cleared, then living enemies resolve in encounter order. Block granted
+/// during that phase, and retained block, lasts through the next player turn.
 RulesState step(const RulesState &state, const Action &action, ReplayLog &log);
 
 /// Canonical little-endian encoding of the log for byte-identical comparisons.

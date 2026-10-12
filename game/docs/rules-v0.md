@@ -256,5 +256,6 @@ The owner's answers. Where an answer says "Both", the rule supports both forms a
 | 18 | Stance switching | A: card-driven flip (specific cards or faces trigger the flip) |
 | 19 | Passive stance properties | B: each stance has an innate passive modifier |
 | 20 | Remaining 7 shared primitives | A: name them before week 2. **Open: owner to name them** |
+| 21 | Enemy block lifetime | Block is removed at the start of the owning side's next turn, unless another effect keeps it. Player block clears at the start of the player's turn. Enemy block granted during the enemy phase survives the player's turn and clears at the start of the enemy's next turn |
 
 Open follow-ups: the loadout (17), the seven remaining shared primitives (20), and the energy-banking artifact or relic list (2).

@@ -235,6 +235,77 @@ void test_enemy_intents_apply_in_order() {
 	CHECK(resolved == 2);
 }
 
+void test_enemy_block_lasts_until_enemy_turn() {
+	using namespace rp;
+	const std::string cards =
+			"["
+			"{\"id\":\"hit\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\","
+			"\"amount\":3}]},"
+			"{\"id\":\"guard\",\"cost\":0,\"retain\":true,\"effects\":[{\"type\":\"block\","
+			"\"target\":\"single_enemy\",\"amount\":5}]}"
+			"]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.block = 4;
+	state.hand.push_back(inst(0, false));
+	EnemyState enemy;
+	enemy.hp = 20;
+	enemy.block = 5;
+	enemy.intent = IntentKind::None;
+	state.enemies.push_back(enemy);
+	ReplayLog log;
+	log.reserve(32);
+
+	CHECK(state.enemies[0].block == 5);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.enemies[0].hp == 20);
+	CHECK(state.enemies[0].block == 2);
+
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(state.enemies[0].block == 0);
+	CHECK(state.enemies[0].retained_block == 0);
+
+	state.player_phase = true;
+	state.enemies[0].intent = IntentKind::Block;
+	state.enemies[0].intent_amount = 5;
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(state.enemies[0].block == 5);
+
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.block == 0);
+	CHECK(state.enemies[0].block == 5);
+	state.energy = 3;
+	state.hand.push_back(inst(0, false));
+	state = play_card(state, 0, 0, log);
+	CHECK(state.enemies[0].hp == 20);
+	CHECK(state.enemies[0].block == 2);
+
+	state.enemies[0].intent = IntentKind::None;
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(state.enemies[0].block == 0);
+
+	RulesState retained = make_state(1, loaded.catalog);
+	retained.player_phase = true;
+	retained.energy = 3;
+	retained.hand.push_back(inst(1, true));
+	EnemyState guarded;
+	guarded.hp = 20;
+	retained.enemies.push_back(guarded);
+	ReplayLog retain_log;
+	retain_log.reserve(16);
+	retained = play_card(retained, 0, 0, retain_log);
+	CHECK(retained.enemies[0].block == 0);
+	CHECK(retained.enemies[0].retained_block == 5);
+	retained = step(retained, Action{ActionKind::EndTurn}, retain_log);
+	CHECK(retained.enemies[0].block == 0);
+	CHECK(retained.enemies[0].retained_block == 5);
+	retained = step(retained, Action{ActionKind::StartTurn}, retain_log);
+	CHECK(retained.enemies[0].retained_block == 5);
+}
+
 void test_block_expires_by_default() {
 	using namespace rp;
 	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
@@ -1097,6 +1168,7 @@ int main() {
 	test_overflow_allure_scale_clamps();
 	test_threshold_cascade_terminates();
 	test_enemy_intents_apply_in_order();
+	test_enemy_block_lasts_until_enemy_turn();
 	test_block_expires_by_default();
 	test_catalog_retain_keeps_block();
 	test_instance_retain_keeps_block();
