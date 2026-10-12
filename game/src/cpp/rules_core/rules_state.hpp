@@ -138,9 +138,11 @@ RulesState make_state(std::uint64_t seed, CardCatalog catalog);
 /// - stance is Composure or Abandon; enemy intent is None, Attack, or Block
 /// `EndTurn` at turn == INT_MAX emits `StateRejected` and does not increment.
 /// `StartTurn` draws a fixed count, expires non-retained block, and applies
-/// ticks. `PlayCard` spends energy only after every OnPlay effect that would
-/// select an enemy has a live index. That check projects Allure and stance
-/// onto a copy and does not draw RNG. `EndTurn` discards unplayed cards that
+/// ticks. `PlayCard` dry-runs the card on a copy, including threshold
+/// cascades and the same RNG stream, and commits that copy only when every
+/// effect that selects an enemy has a living target. An invalid index, a
+/// dead enemy, or no enemy where one is required emits `ActionRejected` and
+/// leaves the caller state unchanged. `EndTurn` discards unplayed cards that
 /// do not retain, then resolves living enemies in encounter order.
 RulesState step(const RulesState &state, const Action &action, ReplayLog &log);
 

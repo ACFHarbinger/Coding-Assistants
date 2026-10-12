@@ -1,3 +1,4 @@
+#include "rules_core/rng.hpp"
 #include "rules_core/rules_state.hpp"
 
 #include <climits>
@@ -671,6 +672,157 @@ void test_energy_resets_exactly_after_spend() {
 	CHECK(state.energy == 3);
 }
 
+void test_threshold_cascade_invalid_target_rejected() {
+	using namespace rp;
+	const std::string cards =
+			"["
+			"{\"id\":\"surge\",\"cost\":1,\"effects\":["
+			"{\"type\":\"allure\",\"amount\":4},"
+			"{\"type\":\"damage\",\"target\":\"single_enemy\",\"amount\":3,"
+			"\"condition\":{\"stance\":\"abandon\"}}]},"
+			"{\"id\":\"slip\",\"cost\":0,\"effects\":["
+			"{\"type\":\"flip_stance\",\"trigger\":\"on_threshold_crossed\"}]}"
+			"]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.stance = Stance::Composure;
+	state.allure = 0;
+	state.hand.push_back(inst(0, false));
+	state.hand.push_back(inst(1, false));
+	EnemyState enemy;
+	enemy.hp = 10;
+	state.enemies.push_back(enemy);
+	const std::uint64_t rng_before = state.combat_rng;
+
+	ReplayLog log;
+	log.reserve(16);
+	const RulesState next = play_card(state, 0, 5, log);
+	CHECK(count_kind(log, EventKind::ActionRejected) == 1);
+	CHECK(has_event(log, EventKind::ActionRejected, 0, 5));
+	CHECK(next.energy == 3);
+	CHECK(next.hand.size() == 2);
+	CHECK(next.hand[0].def == 0);
+	CHECK(next.hand[1].def == 1);
+	CHECK(next.stance == Stance::Composure);
+	CHECK(next.allure == 0);
+	CHECK(next.enemies[0].hp == 10);
+	CHECK(next.combat_rng == rng_before);
+	CHECK(count_kind(log, EventKind::EnergySpent) == 0);
+	CHECK(count_kind(log, EventKind::CardPlayed) == 0);
+	CHECK(count_kind(log, EventKind::MeterChanged) == 0);
+	CHECK(count_kind(log, EventKind::StanceFlipped) == 0);
+	CHECK(count_kind(log, EventKind::DamageDealt) == 0);
+
+	ReplayLog played;
+	played.reserve(16);
+	const RulesState hit = play_card(state, 0, 0, played);
+	CHECK(count_kind(played, EventKind::ActionRejected) == 0);
+	CHECK(hit.energy == 2);
+	CHECK(hit.hand.size() == 1);
+	CHECK(hit.hand[0].def == 1);
+	CHECK(hit.stance == Stance::Abandon);
+	CHECK(hit.allure == 4);
+	CHECK(hit.enemies[0].hp == 7);
+	CHECK(hit.combat_rng == rng_before);
+}
+
+void test_dead_enemy_target_rejected() {
+	using namespace rp;
+	const std::string cards =
+			"["
+			"{\"id\":\"hit\",\"cost\":1,\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\","
+			"\"amount\":4}]},"
+			"{\"id\":\"shove\",\"cost\":1,\"effects\":[{\"type\":\"block\",\"target\":\"single_enemy\","
+			"\"amount\":2}]},"
+			"{\"id\":\"mark\",\"cost\":1,\"effects\":[{\"type\":\"status_damage_mod\","
+			"\"target\":\"single_enemy\",\"amount\":2}]},"
+			"{\"id\":\"bleed\",\"cost\":1,\"effects\":[{\"type\":\"status_tick\","
+			"\"target\":\"single_enemy\",\"amount\":3}]},"
+			"{\"id\":\"lash\",\"cost\":1,\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\","
+			"\"amount\":4,\"condition\":{\"stance\":\"abandon\"}}]}"
+			"]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+
+	auto rejected = [&](int def, Stance stance) {
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 3;
+		state.stance = stance;
+		state.hand.push_back(inst(def, false));
+		EnemyState enemy;
+		enemy.hp = 0;
+		enemy.block = 1;
+		state.enemies.push_back(enemy);
+		const std::uint64_t rng_before = state.combat_rng;
+		ReplayLog log;
+		log.reserve(8);
+		const RulesState next = play_card(state, 0, 0, log);
+		CHECK(count_kind(log, EventKind::ActionRejected) == 1);
+		CHECK(has_event(log, EventKind::ActionRejected, 0, 0));
+		CHECK(next.energy == 3);
+		CHECK(next.hand.size() == 1);
+		CHECK(next.hand[0].def == def);
+		CHECK(next.enemies[0].hp == 0);
+		CHECK(next.enemies[0].block == 1);
+		CHECK(next.enemies[0].damage_mod == 0);
+		CHECK(next.enemies[0].tick == 0);
+		CHECK(next.combat_rng == rng_before);
+		CHECK(count_kind(log, EventKind::EnergySpent) == 0);
+		CHECK(count_kind(log, EventKind::CardPlayed) == 0);
+	};
+	rejected(0, Stance::Composure);
+	rejected(1, Stance::Composure);
+	rejected(2, Stance::Composure);
+	rejected(3, Stance::Composure);
+	rejected(4, Stance::Abandon);
+
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.stance = Stance::Composure;
+	state.hand.push_back(inst(4, false));
+	EnemyState enemy;
+	enemy.hp = 0;
+	state.enemies.push_back(enemy);
+	ReplayLog skipped;
+	skipped.reserve(8);
+	state = play_card(state, 0, 0, skipped);
+	CHECK(count_kind(skipped, EventKind::ActionRejected) == 0);
+	CHECK(state.energy == 2);
+	CHECK(state.hand.empty());
+	CHECK(state.enemies[0].hp == 0);
+	CHECK(count_kind(skipped, EventKind::DamageDealt) == 0);
+}
+
+void test_play_draw_consumes_rng_once() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"skim\",\"cost\":0,\"effects\":[{\"type\":\"draw\",\"amount\":1}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 1));
+	CHECK(loaded.ok);
+	RulesState state = make_state(11, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 1;
+	state.hand.push_back(inst(0, false));
+	state.discard_pile.push_back(inst(0, false));
+	state.discard_pile.push_back(inst(0, false));
+	const std::uint64_t rng_before = state.combat_rng;
+	SplitMix64 once(rng_before);
+	(void)once.next();
+	ReplayLog log;
+	log.reserve(8);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.combat_rng == once.state());
+	CHECK(state.hand.size() == 1);
+	CHECK(count_kind(log, EventKind::CardDrawn) == 1);
+	CHECK(count_kind(log, EventKind::ActionRejected) == 0);
+}
+
 void test_stance_flip_through_card() {
 	using namespace rp;
 	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
@@ -868,6 +1020,9 @@ int main() {
 	test_allure_bands_unordered_rejected();
 	test_energy_resets_exactly_after_spend();
 	test_malformed_json();
+	test_threshold_cascade_invalid_target_rejected();
+	test_dead_enemy_target_rejected();
+	test_play_draw_consumes_rng_once();
 	test_stance_flip_through_card();
 
 	if (g_failures != 0) {

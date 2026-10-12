@@ -30,6 +30,9 @@ struct ResolutionBudget {
 	int processed = 0;
 	bool draining = false;
 	bool stopped = false;
+	/// PlayCard validates enemy selections. Other actions leave this false.
+	bool check_targets = false;
+	bool target_rejected = false;
 
 	int count() const {
 		if (tail >= head) {
@@ -293,6 +296,14 @@ bool effect_selects_enemy(const Effect &effect) {
 	}
 }
 
+/// A selected enemy is usable only when the index names a living enemy.
+bool living_selected_enemy(const RulesState &state, int target_index) {
+	if (target_index < 0 || target_index >= static_cast<int>(state.enemies.size())) {
+		return false;
+	}
+	return state.enemies[static_cast<std::size_t>(target_index)].hp > 0;
+}
+
 void apply_zone_triggers(RulesState &state, Trigger trigger, SplitMix64 &combat, ReplayLog &log,
 		ResolutionBudget &budget);
 void apply_effects(RulesState &state, const CardDef &card, Trigger trigger, int target_index,
@@ -349,6 +360,9 @@ void drain_resolutions(RulesState &state, SplitMix64 &combat, ReplayLog &log, Re
 	}
 	budget.draining = true;
 	while (budget.head != budget.tail) {
+		if (budget.target_rejected) {
+			break;
+		}
 		if (budget.processed >= kMaxNestedResolutions) {
 			log.append(EventKind::ResolutionLimited, kMaxNestedResolutions, budget.count());
 			budget.head = 0;
@@ -457,6 +471,11 @@ void apply_block_effect(RulesState &state, TargetMode target, int target_index, 
 
 void apply_effect_body(RulesState &state, const Effect &effect, int target_index, bool source_retain,
 		SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
+	if (budget.check_targets && effect_selects_enemy(effect) &&
+			!living_selected_enemy(state, target_index)) {
+		budget.target_rejected = true;
+		return;
+	}
 	const int amount = eval_amount(effect.amount, state);
 	switch (effect.type) {
 	case EffectType::Damage: {
@@ -513,6 +532,9 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 void apply_effects(RulesState &state, const CardDef &card, Trigger trigger, int target_index,
 		bool source_retain, SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
 	for (const Effect &effect : card.effects) {
+		if (budget.target_rejected) {
+			return;
+		}
 		if (effect.trigger != trigger) {
 			continue;
 		}
@@ -623,36 +645,6 @@ void start_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, Resolutio
 	apply_zone_triggers(state, Trigger::OnTurnStart, combat, log, budget);
 }
 
-bool selected_enemy_invalid(const RulesState &state, const CardDef &card, int target_index) {
-	if (target_index >= 0 && target_index < static_cast<int>(state.enemies.size())) {
-		return false;
-	}
-	// Before any mutation, require a live index for every OnPlay effect that
-	// would select an enemy. Allure and stance are projected across a copy:
-	// an earlier Allure or FlipStance can make a later condition true. The
-	// copy does not draw RNG and does not fire threshold cascades. Effects
-	// that still cannot run do not need a target.
-	int allure = state.allure;
-	Stance stance = state.stance;
-	for (const Effect &effect : card.effects) {
-		if (effect.trigger != Trigger::OnPlay) {
-			continue;
-		}
-		if (effect.has_condition && !condition_holds(effect.condition, state, stance, allure)) {
-			continue;
-		}
-		if (effect_selects_enemy(effect)) {
-			return true;
-		}
-		if (effect.type == EffectType::FlipStance) {
-			stance = stance == Stance::Composure ? Stance::Abandon : Stance::Composure;
-		} else if (effect.type == EffectType::Allure) {
-			allure = allure_after(allure, eval_amount(effect.amount, allure, stance));
-		}
-	}
-	return false;
-}
-
 /// Subtract `cost` from the energy pool. Compares in a wide type and does not
 /// negate `cost` (negating INT_MIN is undefined). The pool stays in [0, INT_MAX].
 int energy_after_spend(int energy, int cost) {
@@ -664,6 +656,23 @@ int energy_after_spend(int energy, int cost) {
 		return INT_MAX;
 	}
 	return static_cast<int>(next);
+}
+
+/// Plays `instance` on `state`. Returns false when a selected enemy is missing
+/// or dead. The caller discards `state` in that case.
+bool resolve_play(RulesState &state, const Action &action, const CardInstance &instance,
+		SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
+	const CardDef &card = state.catalog.cards[static_cast<std::size_t>(instance.def)];
+	state.energy = energy_after_spend(state.energy, card.cost);
+	log.append(EventKind::EnergySpent, card.cost, state.energy);
+	state.hand.erase(state.hand.begin() + action.hand_index);
+	log.append(EventKind::CardPlayed, instance.def, action.target_index);
+	apply_effects(state, card, Trigger::OnPlay, action.target_index, instance.retain, combat, log, budget);
+	if (budget.target_rejected) {
+		return false;
+	}
+	state.discard_pile.push_back(instance);
+	return true;
 }
 
 void play_card(RulesState &state, const Action &action, SplitMix64 &combat, ReplayLog &log,
@@ -678,20 +687,29 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 	if (instance.def < 0 || instance.def >= static_cast<int>(state.catalog.cards.size())) {
 		return;
 	}
-	const CardDef &card = state.catalog.cards[static_cast<std::size_t>(instance.def)];
-	if (selected_enemy_invalid(state, card, action.target_index)) {
+	const int cost = state.catalog.cards[static_cast<std::size_t>(instance.def)].cost;
+	const bool can_pay = state.energy >= cost;
+
+	// Dry run on a copy, including threshold cascades. The copy uses the same
+	// RNG counter. On success that copy becomes the step result, so the replay
+	// records one run's draws. On a bad target the copy is dropped.
+	RulesState trial = state;
+	SplitMix64 trial_combat = combat;
+	budget = ResolutionBudget{};
+	budget.check_targets = true;
+	const std::size_t log_mark = log.events.size();
+	const bool accepted = resolve_play(trial, action, instance, trial_combat, log, budget);
+	if (!accepted) {
+		log.events.resize(log_mark);
 		log.append(EventKind::ActionRejected, action.hand_index, action.target_index);
 		return;
 	}
-	if (state.energy < card.cost) {
+	if (!can_pay) {
+		log.events.resize(log_mark);
 		return;
 	}
-	state.energy = energy_after_spend(state.energy, card.cost);
-	log.append(EventKind::EnergySpent, card.cost, state.energy);
-	state.hand.erase(state.hand.begin() + action.hand_index);
-	log.append(EventKind::CardPlayed, instance.def, action.target_index);
-	apply_effects(state, card, Trigger::OnPlay, action.target_index, instance.retain, combat, log, budget);
-	state.discard_pile.push_back(instance);
+	state = std::move(trial);
+	combat = trial_combat;
 }
 
 void resolve_enemies(RulesState &state, ReplayLog &log) {
