@@ -43,6 +43,10 @@ enum class EventKind : std::uint8_t {
 	BlockGained = 15,
 	StatusApplied = 16,
 	TickFired = 17,
+	/// Play rejected before energy or the card was spent. `a` hand index, `b` target.
+	ActionRejected = 18,
+	/// Threshold cascade hit the per-step cap. `a` is the cap, `b` is the dropped count.
+	ResolutionLimited = 19,
 };
 
 struct ReplayEvent {
@@ -63,9 +67,30 @@ struct ReplayLog {
 	}
 };
 
+/// Telegraphed enemy action (rules-v0 §7 Q5). Amount is the effect magnitude.
+enum class IntentKind : int {
+	None = 0,
+	Attack = 1,
+	Block = 2,
+};
+
 struct EnemyState {
 	int hp = 0;
-	int intent = 0;
+	IntentKind intent = IntentKind::None;
+	int intent_amount = 0;
+	/// Block that expires at the next round start (rules-v0 §7 Q4).
+	int block = 0;
+	/// Block kept because the source had retain.
+	int retained_block = 0;
+	int tick = 0;
+	int damage_mod = 0;
+};
+
+/// A card in a pile. `retain` starts as the catalog flag and can be added
+/// later (rules-v0 §7 Q3: innate or added).
+struct CardInstance {
+	int def = 0;
+	bool retain = false;
 };
 
 /// Pure rules snapshot. RNG fields are SplitMix64 counters, not drawn values.
@@ -74,28 +99,33 @@ struct RulesState {
 	std::uint64_t reward_rng = 0;
 	int turn = 0;
 	int energy = 0;
+	/// Block that expires at round start. `retained_block` follows retain (Q4).
 	int block = 0;
+	int retained_block = 0;
+	int player_hp = 0;
 	int allure = 0;
 	int damage_mod = 0;
 	int tick_amount = 0;
 	bool player_phase = false;
 	Stance stance = Stance::Composure;
 	CardCatalog catalog;
-	std::vector<int> draw_pile;
-	std::vector<int> hand;
-	std::vector<int> discard_pile;
+	std::vector<CardInstance> draw_pile;
+	std::vector<CardInstance> hand;
+	std::vector<CardInstance> discard_pile;
 	std::vector<EnemyState> enemies;
 };
 
 /// Derives the subsystem counters from `seed`. The same seed always returns
 /// the same state. Allure starts at 0; stance is A (Composure) until a loadout
-/// exists (rules-v0 §7 item 17).
+/// exists (rules-v0 §7 item 17). Caller sets `player_hp` for the encounter.
 RulesState make_state(std::uint64_t seed);
 RulesState make_state(std::uint64_t seed, CardCatalog catalog);
 
 /// Pure transition. Returns the next state and appends one replay entry per
-/// state change. `StartTurn` draws a fixed count and resets energy; `PlayCard`
-/// spends energy; `EndTurn` discards unplayed cards that do not retain.
+/// state change. `StartTurn` draws a fixed count, expires non-retained block,
+/// and applies ticks. `PlayCard` spends energy only after a selected enemy
+/// index is valid. `EndTurn` discards unplayed cards that do not retain, then
+/// resolves living enemies in encounter order.
 RulesState step(const RulesState &state, const Action &action, ReplayLog &log);
 
 /// Canonical little-endian encoding of the log for byte-identical comparisons.

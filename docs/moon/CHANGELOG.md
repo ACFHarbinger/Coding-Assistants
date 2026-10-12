@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- rules_core v0 review fixes: catalog amounts reject scales that overflow, threshold cascades stop after 16, enemies apply attack and block intents, the bridge keeps the combat snapshot and loads the catalog once, and block, tick, and targets follow the card (#33).
 - Moved the Godot bridge (`RulesCore` class) out of `game/src/cpp/rules_core/` into `game/src/cpp/bridge/rules_core_bridge.*`, so `rules_core` has no godot-cpp includes. The GDExtension still loads and the Godot smoke passes.
 - Build and lint tooling for the game: `just` build recipes cap compile jobs at `JOBS` (default 2) because unbounded parallel builds of godot-cpp exhausted memory on the dev machine; the pre-commit config runs `gdformat --check` and `gdlint` on `game/` in place of the removed Android hooks.
 - Codex RP-2 review: repaired deleted-document navigation and regenerated the website index, fixed JSX test extension, aligned workspace lock metadata and Android identity/version docs, and made native Just recipes reuse the CMake generator and copy the extension before smoke tests.

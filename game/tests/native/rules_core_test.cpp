@@ -1,9 +1,11 @@
 #include "rules_core/rules_state.hpp"
 
+#include <climits>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #ifndef RP_TEST_FIXTURES
@@ -64,6 +66,402 @@ rp::ReplayLog run_script(std::uint64_t seed, const rp::CardCatalog &catalog,
 		state = rp::step(state, action, log);
 	}
 	return log;
+}
+
+std::string catalog_json(const std::string &cards, const std::string &deck, int draw, int energy) {
+	std::ostringstream out;
+	out << "{\"draw_per_turn\":" << draw << ",\"energy_per_turn\":" << energy
+		<< ",\"allure_composure_max\":3,\"allure_neutral_max\":6"
+		<< ",\"cards\":" << cards << ",\"deck\":" << deck << "}";
+	return out.str();
+}
+
+rp::RulesState play_card(rp::RulesState state, int hand_index, int target_index, rp::ReplayLog &log) {
+	rp::Action action;
+	action.kind = rp::ActionKind::PlayCard;
+	action.hand_index = hand_index;
+	action.target_index = target_index;
+	return rp::step(state, action, log);
+}
+
+rp::CardInstance inst(int def, bool retain) {
+	rp::CardInstance card;
+	card.def = def;
+	card.retain = retain;
+	return card;
+}
+
+void test_overflow_allure_scale_rejected() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"big\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"amount\":"
+			"{\"base\":0,\"allure_scale\":" +
+			std::to_string(INT_MAX) + "}}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 1, 1));
+	CHECK(!loaded.ok);
+	CHECK(loaded.error.find("overflow") != std::string::npos);
+}
+
+void test_overflow_allure_scale_clamps() {
+	using namespace rp;
+	CardCatalog catalog;
+	catalog.energy_per_turn = 1;
+	catalog.allure_composure_max = 3;
+	catalog.allure_neutral_max = 6;
+	CardDef card;
+	card.id = "big";
+	card.cost = 0;
+	Effect effect;
+	effect.type = EffectType::Damage;
+	effect.target = TargetMode::SingleEnemy;
+	effect.amount.allure_scale = INT_MAX;
+	card.effects.push_back(effect);
+	catalog.cards.push_back(card);
+
+	RulesState state = make_state(1, catalog);
+	state.player_phase = true;
+	state.energy = 1;
+	state.allure = 4;
+	state.hand.push_back(inst(0, false));
+	EnemyState enemy;
+	enemy.hp = 50;
+	state.enemies.push_back(enemy);
+
+	ReplayLog log;
+	log.reserve(8);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.enemies[0].hp == 0);
+	CHECK(has_event(log, EventKind::DamageDealt, 0, INT_MAX));
+}
+
+void test_threshold_cascade_terminates() {
+	using namespace rp;
+	CardCatalog catalog;
+	catalog.energy_per_turn = 1;
+	catalog.allure_composure_max = 3;
+	catalog.allure_neutral_max = 6;
+
+	auto allure_card = [](const char *id, Trigger trigger, int delta, bool band_on, AllureBand band) {
+		CardDef card;
+		card.id = id;
+		card.cost = 0;
+		Effect effect;
+		effect.type = EffectType::Allure;
+		effect.trigger = trigger;
+		effect.amount.base = delta;
+		if (band_on) {
+			effect.has_condition = true;
+			effect.condition.has_band = true;
+			effect.condition.band = band;
+		}
+		card.effects.push_back(effect);
+		return card;
+	};
+	catalog.cards.push_back(allure_card("spark", Trigger::OnPlay, 4, false, AllureBand::Composure));
+	catalog.cards.push_back(
+			allure_card("rise", Trigger::OnThresholdCrossed, 4, true, AllureBand::Composure));
+	catalog.cards.push_back(
+			allure_card("fall", Trigger::OnThresholdCrossed, -4, true, AllureBand::Neutral));
+
+	auto run = [&]() {
+		RulesState state = make_state(3, catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.hand.push_back(inst(0, false));
+		state.hand.push_back(inst(1, true));
+		state.hand.push_back(inst(2, true));
+		ReplayLog log;
+		log.reserve(128);
+		state = play_card(state, 0, 0, log);
+		return std::pair<RulesState, ReplayLog>{state, log};
+	};
+	const auto first = run();
+	const auto second = run();
+	CHECK(first.first.allure == 4);
+	CHECK(count_kind(first.second, EventKind::ResolutionLimited) == 1);
+	CHECK(has_event(first.second, EventKind::MeterChanged, 0, 4));
+	CHECK(has_event(first.second, EventKind::MeterChanged, 4, 0));
+	CHECK(serialize_replay(first.second) == serialize_replay(second.second));
+	CHECK(first.first.allure == second.first.allure);
+}
+
+void test_enemy_intents_apply_in_order() {
+	using namespace rp;
+	RulesState state = make_state(1, load_catalog(read_file("valid_cards.json")).catalog);
+	state.player_phase = true;
+	state.player_hp = 40;
+	EnemyState attacker;
+	attacker.hp = 11;
+	attacker.intent = IntentKind::Attack;
+	attacker.intent_amount = 6;
+	EnemyState blocker;
+	blocker.hp = 8;
+	blocker.intent = IntentKind::Block;
+	blocker.intent_amount = 5;
+	EnemyState dead;
+	dead.hp = 0;
+	dead.intent = IntentKind::Attack;
+	dead.intent_amount = 100;
+	state.enemies.push_back(attacker);
+	state.enemies.push_back(blocker);
+	state.enemies.push_back(dead);
+
+	ReplayLog log;
+	log.reserve(16);
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(state.player_hp == 34);
+	CHECK(state.enemies[0].hp == 11);
+	CHECK(state.enemies[1].block == 5);
+	CHECK(state.enemies[2].hp == 0);
+
+	int resolved = 0;
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind != EventKind::EnemyResolved) {
+			continue;
+		}
+		if (resolved == 0) {
+			CHECK(event.a == 0);
+			CHECK(event.b == static_cast<int>(IntentKind::Attack));
+			CHECK(event.c == 6);
+		}
+		if (resolved == 1) {
+			CHECK(event.a == 1);
+			CHECK(event.b == static_cast<int>(IntentKind::Block));
+			CHECK(event.c == 5);
+		}
+		resolved += 1;
+	}
+	CHECK(resolved == 2);
+}
+
+void test_block_expires_by_default() {
+	using namespace rp;
+	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
+	RulesState state = make_state(1, catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.hand.push_back(inst(find_card_index(catalog, "block"), false));
+	ReplayLog log;
+	log.reserve(32);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.block == 5);
+	CHECK(state.retained_block == 0);
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.block == 0);
+	CHECK(state.retained_block == 0);
+}
+
+void test_catalog_retain_keeps_block() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"guard\",\"cost\":0,\"retain\":true,\"effects\":[{\"type\":\"block\","
+			"\"amount\":5}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[\"guard\"]", 1, 1));
+	CHECK(loaded.ok);
+	RulesState state = make_state(1, loaded.catalog);
+	ReplayLog log;
+	log.reserve(32);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.hand.size() == 1);
+	CHECK(state.hand[0].retain);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.block == 0);
+	CHECK(state.retained_block == 5);
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.block == 0);
+	CHECK(state.retained_block == 5);
+}
+
+void test_instance_retain_keeps_block() {
+	using namespace rp;
+	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
+	RulesState state = make_state(1, catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.hand.push_back(inst(find_card_index(catalog, "block"), true));
+	ReplayLog log;
+	log.reserve(32);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.block == 0);
+	CHECK(state.retained_block == 5);
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.block == 0);
+	CHECK(state.retained_block == 5);
+}
+
+void test_retained_hand() {
+	using namespace rp;
+	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
+	RulesState state = make_state(1, catalog);
+	state.player_phase = true;
+	const int cantrip = find_card_index(catalog, "cantrip");
+	const int retained = find_card_index(catalog, "retain_cantrip");
+	state.hand.push_back(inst(cantrip, false));
+	state.hand.push_back(inst(retained, true));
+	state.hand.push_back(inst(cantrip, true));
+	ReplayLog log;
+	log.reserve(16);
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(state.hand.size() == 2);
+	CHECK(state.hand[0].def == retained);
+	CHECK(state.hand[0].retain);
+	CHECK(state.hand[1].def == cantrip);
+	CHECK(state.hand[1].retain);
+	CHECK(count_kind(log, EventKind::CardDiscarded) == 1);
+}
+
+void test_tick_damages_enemy() {
+	using namespace rp;
+	const std::string cards =
+			"[{\"id\":\"bleed\",\"cost\":0,\"effects\":[{\"type\":\"status_tick\","
+			"\"target\":\"single_enemy\",\"amount\":3}]}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 1));
+	CHECK(loaded.ok);
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 1;
+	state.hand.push_back(inst(0, false));
+	EnemyState enemy;
+	enemy.hp = 20;
+	state.enemies.push_back(enemy);
+	ReplayLog log;
+	log.reserve(32);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.enemies[0].tick == 3);
+	CHECK(state.enemies[0].hp == 20);
+	CHECK(has_event(log, EventKind::StatusApplied, 1, 3));
+	state = step(state, Action{ActionKind::EndTurn}, log);
+	CHECK(state.enemies[0].hp == 20);
+	state = step(state, Action{ActionKind::StartTurn}, log);
+	CHECK(state.enemies[0].hp == 17);
+	CHECK(has_event(log, EventKind::TickFired, 0, 3));
+}
+
+void test_targeting_self_enemy_and_empty_or() {
+	using namespace rp;
+	const std::string cards =
+			"["
+			"{\"id\":\"hit\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\","
+			"\"amount\":4}]},"
+			"{\"id\":\"bite\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"target\":\"self\","
+			"\"amount\":3}]},"
+			"{\"id\":\"ward\",\"cost\":0,\"effects\":[{\"type\":\"block\",\"target\":\"self\","
+			"\"amount\":2}]},"
+			"{\"id\":\"shove\",\"cost\":0,\"effects\":[{\"type\":\"block\",\"target\":\"single_enemy\","
+			"\"amount\":2}]},"
+			"{\"id\":\"mark\",\"cost\":0,\"effects\":[{\"type\":\"status_damage_mod\","
+			"\"target\":\"single_enemy\",\"amount\":2}]},"
+			"{\"id\":\"focus\",\"cost\":0,\"effects\":[{\"type\":\"status_damage_mod\","
+			"\"target\":\"self\",\"amount\":1}]},"
+			"{\"id\":\"empty_or\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\","
+			"\"amount\":8,\"condition\":{\"any\":[]}}]}"
+			"]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+	CHECK(loaded.ok);
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.player_hp = 40;
+	EnemyState left;
+	left.hp = 30;
+	EnemyState right;
+	right.hp = 30;
+	state.enemies.push_back(left);
+	state.enemies.push_back(right);
+	for (int i = 0; i < 7; ++i) {
+		state.hand.push_back(inst(i, false));
+	}
+	ReplayLog log;
+	log.reserve(32);
+	state = play_card(state, 0, 1, log);
+	CHECK(state.enemies[0].hp == 30);
+	CHECK(state.enemies[1].hp == 26);
+	state = play_card(state, 0, 5, log);
+	CHECK(state.player_hp == 37);
+	CHECK(state.enemies[0].hp == 30);
+	CHECK(state.enemies[1].hp == 26);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.block == 2);
+	state = play_card(state, 0, 1, log);
+	CHECK(state.block == 2);
+	CHECK(state.enemies[1].block == 2);
+	CHECK(state.enemies[0].block == 0);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.enemies[0].damage_mod == 2);
+	CHECK(state.damage_mod == 0);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.damage_mod == 1);
+	CHECK(state.enemies[0].damage_mod == 2);
+	const int hp_before = state.enemies[0].hp;
+	const int energy_before = state.energy;
+	state = play_card(state, 0, 0, log);
+	CHECK(state.enemies[0].hp == hp_before);
+	CHECK(state.energy == energy_before);
+	CHECK(count_kind(log, EventKind::CardPlayed) == 7);
+}
+
+void test_invalid_target_rejects_before_spend() {
+	using namespace rp;
+	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
+	RulesState state = make_state(1, catalog);
+	state.player_phase = true;
+	state.energy = 3;
+	state.player_hp = 20;
+	state.hand.push_back(inst(find_card_index(catalog, "strike"), false));
+	EnemyState enemy;
+	enemy.hp = 10;
+	state.enemies.push_back(enemy);
+	const std::uint64_t rng_before = state.combat_rng;
+	ReplayLog log;
+	log.reserve(8);
+	const RulesState next = play_card(state, 0, 5, log);
+	CHECK(next.energy == 3);
+	CHECK(next.hand.size() == 1);
+	CHECK(next.hand[0].def == state.hand[0].def);
+	CHECK(next.enemies[0].hp == 10);
+	CHECK(next.player_hp == 20);
+	CHECK(next.combat_rng == rng_before);
+	CHECK(count_kind(log, EventKind::ActionRejected) == 1);
+	CHECK(has_event(log, EventKind::ActionRejected, 0, 5));
+	CHECK(count_kind(log, EventKind::EnergySpent) == 0);
+	CHECK(count_kind(log, EventKind::CardPlayed) == 0);
+}
+
+void test_malformed_json() {
+	using namespace rp;
+	const CatalogLoadResult truncated = load_catalog(read_file("malformed_cards.json"));
+	CHECK(!truncated.ok);
+	CHECK(!truncated.error.empty());
+
+	const CatalogLoadResult trailing = load_catalog("{\"draw_per_turn\": 1,}");
+	CHECK(!trailing.ok);
+	CHECK(!trailing.error.empty());
+
+	const CatalogLoadResult escaped = load_catalog("{\"id\": \"bad\\q\"}");
+	CHECK(!escaped.ok);
+	CHECK(!escaped.error.empty());
+
+	const CatalogLoadResult invalid = load_catalog(read_file("invalid_cards.json"));
+	CHECK(!invalid.ok);
+	CHECK(invalid.error.find("explode") != std::string::npos);
+}
+
+void test_stance_flip_through_card() {
+	using namespace rp;
+	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
+	RulesState state = make_state(1, catalog);
+	state.player_phase = true;
+	state.energy = 1;
+	state.hand.push_back(inst(find_card_index(catalog, "flip"), false));
+	ReplayLog log;
+	log.reserve(8);
+	state = play_card(state, 0, 0, log);
+	CHECK(state.stance == Stance::Abandon);
+	CHECK(has_event(log, EventKind::StanceFlipped, static_cast<int>(Stance::Composure),
+			static_cast<int>(Stance::Abandon)));
 }
 
 } // namespace
@@ -142,8 +540,11 @@ int main() {
 	CHECK(combat.energy == 3);
 	CHECK(combat.allure == 0);
 	CHECK(count_kind(start_log, EventKind::CardDrawn) == 5);
-	CHECK(combat.hand[0] == find_card_index(catalog, "nudge"));
-	CHECK(combat.hand[3] == find_card_index(catalog, "strike"));
+	CHECK(combat.hand[0].def == find_card_index(catalog, "nudge"));
+	CHECK(combat.hand[3].def == find_card_index(catalog, "strike"));
+
+	combat.enemies.push_back(EnemyState{});
+	combat.enemies.back().hp = 20;
 
 	ReplayLog play_log;
 	play_log.reserve(16);
@@ -151,6 +552,7 @@ int main() {
 	play_strike.kind = ActionKind::PlayCard;
 	play_strike.hand_index = 3;
 	combat = step(combat, play_strike, play_log);
+	CHECK(combat.enemies[0].hp == 14);
 	CHECK(combat.energy == 2);
 	CHECK(combat.hand.size() == 4);
 	CHECK(count_kind(play_log, EventKind::EnergySpent) == 1);
@@ -220,6 +622,20 @@ int main() {
 	CHECK(bytes_b == bytes_c);
 	CHECK(run_a.events.size() == run_b.events.size());
 	CHECK(run_a.events.size() == run_c.events.size());
+
+	test_overflow_allure_scale_rejected();
+	test_overflow_allure_scale_clamps();
+	test_threshold_cascade_terminates();
+	test_enemy_intents_apply_in_order();
+	test_block_expires_by_default();
+	test_catalog_retain_keeps_block();
+	test_instance_retain_keeps_block();
+	test_retained_hand();
+	test_tick_damages_enemy();
+	test_targeting_self_enemy_and_empty_or();
+	test_invalid_target_rejects_before_spend();
+	test_malformed_json();
+	test_stance_flip_through_card();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rules_core_tests: %d failed\n", g_failures);

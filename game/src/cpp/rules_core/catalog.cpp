@@ -177,6 +177,19 @@ bool parse_amount(const JsonValue &value, AmountExpr &out, std::string &error) {
 			return false;
 		}
 	}
+	// Allure is 0..10 (rules-v0 §4). Reject scales whose product does not fit
+	// in int so step never has to evaluate an out-of-range catalog amount.
+	for (int allure = 0; allure <= 10; ++allure) {
+		const std::int64_t scaled = static_cast<std::int64_t>(out.base) +
+				static_cast<std::int64_t>(out.allure_scale) * static_cast<std::int64_t>(allure);
+		const std::int64_t with_bonus = scaled + static_cast<std::int64_t>(out.stance_abandon_bonus);
+		if (scaled < static_cast<std::int64_t>(INT_MIN) || scaled > static_cast<std::int64_t>(INT_MAX) ||
+				with_bonus < static_cast<std::int64_t>(INT_MIN) ||
+				with_bonus > static_cast<std::int64_t>(INT_MAX)) {
+			error = "amount overflows when scaled by allure";
+			return false;
+		}
+	}
 	return true;
 }
 
