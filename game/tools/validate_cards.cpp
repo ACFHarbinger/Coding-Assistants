@@ -94,9 +94,18 @@ ValidationReport validate_card_file(const std::filesystem::path &path) {
 			catalog_json = content;
 		} else if (json_field(parsed.value, "cards") != nullptr) {
 			const auto brace = content.find_first_of('{');
-			catalog_json = "{\"draw_per_turn\":5,\"energy_per_turn\":3,"
-			               "\"allure_composure_max\":3,\"allure_neutral_max\":6," +
-					content.substr(brace + 1);
+			// Supply only missing fields; duplicate defaults hide caller errors.
+			catalog_json = "{";
+			const std::pair<const char *, int> defaults[] = {
+				{"draw_per_turn", 5}, {"energy_per_turn", 3},
+				{"allure_composure_max", 3}, {"allure_neutral_max", 6}
+			};
+			for (const auto &[key, value] : defaults) {
+				if (json_field(parsed.value, key) == nullptr) {
+					catalog_json += "\"" + std::string(key) + "\":" + std::to_string(value) + ",";
+				}
+			}
+			catalog_json += content.substr(brace + 1);
 		} else if (json_field(parsed.value, "id") != nullptr) {
 			catalog_json = "{\"draw_per_turn\":5,\"energy_per_turn\":3,"
 			               "\"allure_composure_max\":3,\"allure_neutral_max\":6,"

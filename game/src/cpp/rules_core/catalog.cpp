@@ -236,6 +236,15 @@ bool parse_condition(const JsonValue &value, Condition &out, std::string &error)
 		error = "condition must be an object";
 		return false;
 	}
+	// Unknown predicates must fail in the shared loader, not become unconditional.
+	for (const auto &field : value.object) {
+		const std::string &key = field.first;
+		if (key != "any" && key != "all" && key != "stance" &&
+				key != "allure_min" && key != "allure_max" && key != "band") {
+			error = "condition." + key + " is unknown";
+			return false;
+		}
+	}
 	if (const JsonValue *any = json_field(value, "any")) {
 		if (any->type != JsonValue::Type::Array) {
 			error = "condition.any must be an array";

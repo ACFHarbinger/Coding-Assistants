@@ -182,6 +182,29 @@ void test_malformed_json_fails() {
 	std::remove(temp_file.c_str());
 }
 
+void test_review_regressions() {
+	const std::string temp_file = "/tmp/rp_test_review_regressions.json";
+	const std::pair<std::string, std::string> cases[] = {
+		{R"({"id":"generic","effects":[{"type":"damage","condition":{"any":[{"bogus":true}]}}]})", "condition.bogus"},
+		{R"({"cards":[],"energy_per_turn":"wrong"})", "energy_per_turn"},
+		{R"({"cards":[],"allure_composure_max":"wrong"})", "allure_composure_max"},
+		{R"({"cards":[],"allure_neutral_max":11})", "allure_bands"}
+	};
+	for (const auto &[json, field] : cases) {
+		std::ofstream out(temp_file);
+		out << json;
+		out.close();
+		const auto [code, output] = run_validator_process(temp_file);
+		CHECK(code != 0);
+		CHECK(output.find(field) != std::string::npos);
+	}
+	std::ofstream out(temp_file);
+	out << R"({"cards":[],"energy_per_turn":4})";
+	out.close();
+	CHECK(rp::validate_card_file(temp_file).ok);
+	std::remove(temp_file.c_str());
+}
+
 void test_missing_path_fails() {
 	const rp::ValidationReport report = rp::validate_card_path("/nonexistent/cards/path");
 	CHECK(!report.ok);
@@ -202,6 +225,7 @@ int main() {
 	test_wrong_type_fails();
 	test_malformed_json_fails();
 	test_missing_path_fails();
+	test_review_regressions();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_validate_cards_tests: %d failed\n", g_failures);

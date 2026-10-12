@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Card validator review fixes: preserve supplied partial-catalog values when filling defaults, reject unknown condition keys in the shared catalog loader, and cover both failures with CLI regression tests.
+
 - Enemy block lasts until the start of that enemy's next turn (rules-v0 §7 item 21). It is no longer cleared on the player's StartTurn. Player block still clears then. Block marked retain is kept through the clear.
 - rules_core keeps the play's selected enemy on every queued threshold effect, so a cascade `single_enemy` effect hits that enemy. A target that dies during resolution fizzles each later effect that still selects it (`TargetDefeated`) and the play is not rolled back: energy and the card stay spent, and earlier damage stands. Selection is still checked once, before energy, the hand, or RNG change; an already-dead or missing enemy still rejects the play (#33).
 - rules_core dry-runs PlayCard, including threshold cascades, and rejects the play when a selected enemy is missing or dead. Hand, energy, stance, Allure, and enemy HP stay unchanged (#33).
