@@ -6,6 +6,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -89,6 +90,7 @@ void check_jsonl(const std::string &stdout_text, rp::SimPolicy policy, int games
 		CHECK(has_key(parsed.value, "turns"));
 		CHECK(has_key(parsed.value, "player_hp_end"));
 		CHECK(has_key(parsed.value, "enemies_alive_end"));
+		CHECK(has_key(parsed.value, "allure_end"));
 		CHECK(has_key(parsed.value, "events"));
 		CHECK(has_key(parsed.value, "log_fnv1a"));
 		const rp::JsonValue *policy_field = rp::json_field(parsed.value, "policy");
@@ -189,12 +191,51 @@ void test_seed_validation() {
 	CHECK(!output.empty());
 }
 
+void test_deck_option() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pa = data_dir / "cards" / "p_a";
+	const std::filesystem::path deck_pa = data_dir / "decks" / "p_a_full.json";
+	const std::filesystem::path encounter_e1 = data_dir / "encounters" / "p_a" / "e1_sparring_partner.json";
+
+	const rp::CatalogLoadResult pa = rp::load_catalog_dir(cards_pa, deck_pa);
+	CHECK(pa.ok);
+	CHECK(pa.catalog.cards.size() == 20);
+	CHECK(pa.catalog.starting_deck.size() == 24);
+	CHECK(pa.catalog.draw_per_turn == 5);
+	CHECK(pa.catalog.energy_per_turn == 3);
+
+	// The P-B deck references shared primitives from the sibling p_a directory.
+	const rp::CatalogLoadResult pb =
+			rp::load_catalog_dir(data_dir / "cards" / "p_b", data_dir / "decks" / "p_b_full.json");
+	CHECK(pb.ok);
+	CHECK(pb.catalog.cards.size() == 28);
+	CHECK(pb.catalog.starting_deck.size() == 24);
+
+	const rp::CatalogLoadResult missing = rp::load_catalog_dir(cards_pa, data_dir / "decks" / "nope.json");
+	CHECK(!missing.ok);
+
+	const std::string args = "--seed 7 --games 20 --policy greedy --cards \"" + cards_pa.string() +
+			"\" --deck \"" + deck_pa.string() + "\" --encounter \"" + encounter_e1.string() + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0);
+	CHECK(exit_b == 0);
+	CHECK(out_a == out_b);
+	CHECK(!out_a.empty());
+	const rp::JsonParseResult first_line = rp::parse_json(split_lines(out_a).front());
+	CHECK(first_line.ok);
+	const rp::JsonValue *allure = rp::json_field(first_line.value, "allure_end");
+	CHECK(allure != nullptr && allure->type == rp::JsonValue::Type::Number);
+}
+
 } // namespace
 
 int main() {
 	test_threshold_target_enumeration();
 	test_action_budget();
 	test_seed_validation();
+	test_deck_option();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 

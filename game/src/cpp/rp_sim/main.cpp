@@ -23,7 +23,11 @@ namespace {
 
 void usage(std::ostream &err) {
 	err << "Usage: rp_sim --seed <u64> --games <n> --policy random|greedy "
-		   "[--encounter <path>] [--cards <file-or-dir>] [--max-turns 200] [--max-actions 10000]\n";
+		   "[--encounter <path>] [--cards <file-or-dir>] [--deck <path>] "
+		   "[--max-turns 200] [--max-actions 10000]\n"
+		   "With --deck, --cards must be a card directory: one card JSON per file, "
+		   "plus shared primitives from a sibling p_a directory when the deck "
+		   "references them.\n";
 }
 
 std::string read_text(const std::filesystem::path &path, std::string &error) {
@@ -81,10 +85,12 @@ int main(int argc, char **argv) {
 	bool have_seed = false;
 	bool have_games = false;
 	bool have_policy = false;
+	bool have_deck = false;
 	rp::SimConfig cfg;
 	cfg.max_turns = rp::kDefaultMaxTurns;
 	std::filesystem::path encounter_path = RP_DEFAULT_ENCOUNTER;
 	std::filesystem::path cards_path = RP_DEFAULT_CARDS;
+	std::filesystem::path deck_path;
 
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
@@ -137,6 +143,13 @@ int main(int argc, char **argv) {
 				return 1;
 			}
 			cards_path = value;
+		} else if (arg == "--deck") {
+			const char *value = need_value("--deck");
+			if (value == nullptr) {
+				return 1;
+			}
+			deck_path = value;
+			have_deck = true;
 		} else if (arg == "--max-actions") {
 			const char *value = need_value("--max-actions");
 			if (value == nullptr || !parse_positive_int(value, cfg.max_actions)) {
@@ -162,22 +175,31 @@ int main(int argc, char **argv) {
 	}
 
 	std::string error;
-	const std::filesystem::path catalog_file = resolve_cards_path(cards_path, error);
-	if (catalog_file.empty()) {
-		std::cerr << "rp_sim: " << error << "\n";
-		return 1;
+	if (have_deck) {
+		const rp::CatalogLoadResult catalog = rp::load_catalog_dir(cards_path, deck_path);
+		if (!catalog.ok) {
+			std::cerr << "rp_sim: cards: " << catalog.error << "\n";
+			return 1;
+		}
+		cfg.catalog = catalog.catalog;
+	} else {
+		const std::filesystem::path catalog_file = resolve_cards_path(cards_path, error);
+		if (catalog_file.empty()) {
+			std::cerr << "rp_sim: " << error << "\n";
+			return 1;
+		}
+		const std::string catalog_json = read_text(catalog_file, error);
+		if (catalog_json.empty()) {
+			std::cerr << "rp_sim: " << error << "\n";
+			return 1;
+		}
+		const rp::CatalogLoadResult catalog = rp::load_catalog(catalog_json);
+		if (!catalog.ok) {
+			std::cerr << "rp_sim: cards: " << catalog.error << "\n";
+			return 1;
+		}
+		cfg.catalog = catalog.catalog;
 	}
-	const std::string catalog_json = read_text(catalog_file, error);
-	if (catalog_json.empty()) {
-		std::cerr << "rp_sim: " << error << "\n";
-		return 1;
-	}
-	const rp::CatalogLoadResult catalog = rp::load_catalog(catalog_json);
-	if (!catalog.ok) {
-		std::cerr << "rp_sim: cards: " << catalog.error << "\n";
-		return 1;
-	}
-	cfg.catalog = catalog.catalog;
 
 	const std::string encounter_json = read_text(encounter_path, error);
 	if (encounter_json.empty()) {

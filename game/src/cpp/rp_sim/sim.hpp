@@ -4,6 +4,7 @@
 #include "rules_core/rules_state.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <iosfwd>
 #include <string>
 
@@ -39,5 +40,13 @@ struct SimConfig {
 int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err);
 
 const char *sim_policy_name(SimPolicy policy);
+
+/// Loads a catalog from a card directory plus a standalone deck file, the
+/// same way the RulesCore.load_catalog_dir bridge path does: sorted *.json in
+/// `cards_dir` through load_card, missing shared primitives from a sibling
+/// p_a directory, then combat numbers and the deck list through
+/// apply_deck_json.
+CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
+		const std::filesystem::path &deck_path);
 
 } // namespace rp
