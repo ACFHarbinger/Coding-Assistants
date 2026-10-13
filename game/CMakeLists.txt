@@ -72,6 +72,30 @@ target_compile_definitions(rp_validate_cards_tests PRIVATE
 add_dependencies(rp_validate_cards_tests rp_validate_cards)
 add_test(NAME rp_validate_cards_tests COMMAND rp_validate_cards_tests)
 
+add_executable(rp_validate_assets
+    tools/validate_assets.cpp
+    tools/validate_assets_main.cpp
+)
+target_link_libraries(rp_validate_assets PRIVATE rules_core)
+target_include_directories(rp_validate_assets PRIVATE tools)
+target_compile_definitions(rp_validate_assets PRIVATE
+    RP_GAME_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+
+add_executable(rp_validate_assets_tests
+    tests/native/assets_test.cpp
+    tools/validate_assets.cpp
+)
+target_link_libraries(rp_validate_assets_tests PRIVATE rules_core)
+target_include_directories(rp_validate_assets_tests PRIVATE tools)
+target_compile_definitions(rp_validate_assets_tests PRIVATE
+    RP_GAME_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    RP_ASSET_MANIFEST="${CMAKE_CURRENT_SOURCE_DIR}/data/assets/manifest.json"
+    RP_VALIDATE_ASSETS_BIN="$<TARGET_FILE:rp_validate_assets>"
+)
+add_dependencies(rp_validate_assets_tests rp_validate_assets)
+add_test(NAME rp_validate_assets_tests COMMAND rp_validate_assets_tests)
+
 add_executable(rp_sim
     src/cpp/rp_sim/main.cpp
     src/cpp/rp_sim/sim.cpp

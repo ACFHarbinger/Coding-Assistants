@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Assets manifest (`game/data/assets/manifest.json`) and `rp_validate_assets`: each entry records placeholder or production-ready status, human or AI origin, and AI provenance when the origin is AI. A human placeholder SVG proves the schema. A T2 asset fails unless `depot` is `dlc`. CI runs the validator.
 - UI layout brief v0 (`docs/design/ui_layout_v0.md`): anime visual direction, proposed palette roles, wireframes and bridge data bindings for all five prototype screens (main menu, fight, result modal, card browser, settings), interaction states, and accessibility standards.
 - Bridge directory loading: `RulesCore.load_catalog_dir(cards_dir, deck_path)` builds a catalog from one card JSON per file plus a standalone deck file that carries the combat numbers (`draw_per_turn`, `energy_per_turn`, Allure band edges) and the `deck` id array; pile rows in snapshots now include the card `id`. New `catalog_parts_tests` cover `load_card` and `apply_deck_json` (#38).
 - P-A paper deck as card JSON (20 distinct cards under `game/data/cards/p_a/`), 24-card full deck and 10-card starting deck lists (`game/data/decks/`), four encounters (E1, E2, E3, Elite Rival Adept under `game/data/encounters/p_a/`), and validator deck checks (#38).

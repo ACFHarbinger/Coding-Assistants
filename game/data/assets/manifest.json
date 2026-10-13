@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "id": "card.sample.art",
+      "path": "res://assets/placeholders/sample_card.svg",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "prototype",
+      "created": "2026-10-13",
+      "tier": "T0",
+      "notes": "Schema sample. A plain vector card frame, not a P-A card."
+    }
+  ]
+}
