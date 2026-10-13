@@ -62,3 +62,26 @@ target_compile_definitions(rp_validate_cards_tests PRIVATE
 )
 add_dependencies(rp_validate_cards_tests rp_validate_cards)
 add_test(NAME rp_validate_cards_tests COMMAND rp_validate_cards_tests)
+
+add_executable(rp_sim
+    src/cpp/rp_sim/main.cpp
+    src/cpp/rp_sim/sim.cpp
+)
+target_link_libraries(rp_sim PRIVATE rules_core)
+target_compile_definitions(rp_sim PRIVATE
+    RP_DEFAULT_ENCOUNTER="${CMAKE_CURRENT_SOURCE_DIR}/data/encounters/sample_encounter.json"
+    RP_DEFAULT_CARDS="${CMAKE_CURRENT_SOURCE_DIR}/data/cards/sample_valid.json"
+)
+
+add_executable(rp_sim_tests
+    tests/native/rp_sim_test.cpp
+    src/cpp/rp_sim/sim.cpp
+)
+target_link_libraries(rp_sim_tests PRIVATE rules_core)
+target_compile_definitions(rp_sim_tests PRIVATE
+    RP_SAMPLE_ENCOUNTER="${CMAKE_CURRENT_SOURCE_DIR}/data/encounters/sample_encounter.json"
+    RP_SAMPLE_CARDS="${CMAKE_CURRENT_SOURCE_DIR}/data/cards/sample_valid.json"
+    RP_SIM_BIN="$<TARGET_FILE:rp_sim>"
+)
+add_dependencies(rp_sim_tests rp_sim)
+add_test(NAME rp_sim_tests COMMAND rp_sim_tests)

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Headless `rp_sim` CLI (`--seed --games --policy random|greedy`) writes one JSONL row per game (outcome, FNV-1a of the replay log). Catalog and encounter JSON load once per process. `rp_sim_tests` checks 20-game determinism for both policies (#34).
 - Grey-box fight scene through the GDExtension: hand, energy, enemy intent, play card, and end turn all call `RulesCore.step`; headless `grey_box_fight_smoke.gd` (#35).
 - Card JSON validator executable (`rp_validate_cards`), sample generic cards in `game/data/cards/` (valid and unknown-effect), native tests (`rp_validate_cards_tests`), and CI validation step; unknown effect fails (#36).
 - rules_core v0: cards from JSON, per-subsystem PRNG, pure step with replay log, Allure meter and stance (#33).

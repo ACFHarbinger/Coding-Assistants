@@ -1,0 +1,157 @@
+#include "rp_sim/sim.hpp"
+
+#include "rules_core/catalog.hpp"
+#include "rules_core/encounter.hpp"
+#include "rules_core/json.hpp"
+
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <sys/wait.h>
+#include <utility>
+#include <vector>
+
+#ifndef RP_SAMPLE_ENCOUNTER
+#define RP_SAMPLE_ENCOUNTER "data/encounters/sample_encounter.json"
+#endif
+#ifndef RP_SAMPLE_CARDS
+#define RP_SAMPLE_CARDS "data/cards/sample_valid.json"
+#endif
+#ifndef RP_SIM_BIN
+#define RP_SIM_BIN "build/rp_sim"
+#endif
+
+namespace {
+
+int g_failures = 0;
+
+void check(bool condition, const char *expression, int line) {
+	if (!condition) {
+		std::fprintf(stderr, "FAIL rp_sim_test.cpp:%d %s\n", line, expression);
+		g_failures += 1;
+	}
+}
+
+#define CHECK(condition) check((condition), #condition, __LINE__)
+
+std::string read_file(const char *path) {
+	std::ifstream in(path, std::ios::binary);
+	CHECK(in.good());
+	std::ostringstream buffer;
+	buffer << in.rdbuf();
+	return buffer.str();
+}
+
+rp::SimConfig sample_config(rp::SimPolicy policy, int games) {
+	rp::SimConfig cfg;
+	cfg.seed = 1;
+	cfg.games = games;
+	cfg.policy = policy;
+	cfg.max_turns = rp::kDefaultMaxTurns;
+	const rp::CatalogLoadResult catalog = rp::load_catalog(read_file(RP_SAMPLE_CARDS));
+	CHECK(catalog.ok);
+	cfg.catalog = catalog.catalog;
+	const rp::EncounterLoadResult encounter = rp::load_encounter(read_file(RP_SAMPLE_ENCOUNTER));
+	CHECK(encounter.ok);
+	cfg.encounter = encounter.encounter;
+	return cfg;
+}
+
+std::vector<std::string> split_lines(const std::string &text) {
+	std::vector<std::string> lines;
+	std::istringstream in(text);
+	std::string line;
+	while (std::getline(in, line)) {
+		if (!line.empty()) {
+			lines.push_back(line);
+		}
+	}
+	return lines;
+}
+
+bool has_key(const rp::JsonValue &object, const char *key) {
+	return rp::json_field(object, key) != nullptr;
+}
+
+void check_jsonl(const std::string &stdout_text, rp::SimPolicy policy, int games) {
+	const std::vector<std::string> lines = split_lines(stdout_text);
+	CHECK(static_cast<int>(lines.size()) == games);
+	for (const std::string &line : lines) {
+		const rp::JsonParseResult parsed = rp::parse_json(line);
+		CHECK(parsed.ok);
+		CHECK(parsed.value.type == rp::JsonValue::Type::Object);
+		CHECK(has_key(parsed.value, "seed"));
+		CHECK(has_key(parsed.value, "game"));
+		CHECK(has_key(parsed.value, "policy"));
+		CHECK(has_key(parsed.value, "outcome"));
+		CHECK(has_key(parsed.value, "turns"));
+		CHECK(has_key(parsed.value, "player_hp_end"));
+		CHECK(has_key(parsed.value, "enemies_alive_end"));
+		CHECK(has_key(parsed.value, "events"));
+		CHECK(has_key(parsed.value, "log_fnv1a"));
+		const rp::JsonValue *policy_field = rp::json_field(parsed.value, "policy");
+		CHECK(policy_field != nullptr && policy_field->type == rp::JsonValue::Type::String);
+		CHECK(policy_field->string == rp::sim_policy_name(policy));
+		const rp::JsonValue *outcome = rp::json_field(parsed.value, "outcome");
+		CHECK(outcome != nullptr && outcome->type == rp::JsonValue::Type::String);
+		CHECK(outcome->string == "win" || outcome->string == "loss" || outcome->string == "timeout");
+	}
+}
+
+std::string run_in_process(rp::SimPolicy policy) {
+	std::ostringstream out;
+	std::ostringstream err;
+	const int rc = rp::run_sim(sample_config(policy, 20), out, err);
+	CHECK(rc == 0);
+	CHECK(err.str().empty());
+	return out.str();
+}
+
+std::pair<int, std::string> run_binary(const std::string &args) {
+	const std::string cmd = std::string(RP_SIM_BIN) + " " + args + " 2>/dev/null";
+	FILE *fp = popen(cmd.c_str(), "r");
+	if (fp == nullptr) {
+		return {-1, ""};
+	}
+	char buffer[512];
+	std::string output;
+	while (std::fgets(buffer, sizeof(buffer), fp) != nullptr) {
+		output += buffer;
+	}
+	const int status = pclose(fp);
+	const int exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : status;
+	return {exit_code, output};
+}
+
+void test_policy(rp::SimPolicy policy) {
+	const std::string first = run_in_process(policy);
+	const std::string second = run_in_process(policy);
+	CHECK(first == second);
+	check_jsonl(first, policy, 20);
+
+	const std::string args = std::string("--seed 1 --games 20 --policy ") + rp::sim_policy_name(policy) +
+			" --encounter \"" + RP_SAMPLE_ENCOUNTER + "\" --cards \"" + RP_SAMPLE_CARDS + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0);
+	CHECK(exit_b == 0);
+	CHECK(out_a == out_b);
+	CHECK(out_a == first);
+	check_jsonl(out_a, policy, 20);
+}
+
+} // namespace
+
+int main() {
+	test_policy(rp::SimPolicy::Random);
+	test_policy(rp::SimPolicy::Greedy);
+
+	if (g_failures != 0) {
+		std::fprintf(stderr, "rp_sim_tests: %d failed\n", g_failures);
+		return 1;
+	}
+	std::puts("rp_sim_tests: PASS");
+	return 0;
+}
