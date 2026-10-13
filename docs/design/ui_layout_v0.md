@@ -1,6 +1,6 @@
 # UI Layout Brief v0: Prototype Screens
 
-> **Status:** DRAFT — submitted for owner decision (RP-7A).  
+> **Status:** APPROVED by the owner on 2026-10-14 (answers in §6). Amendments need a new dated decision in §6.  
 > **Source of Truth:** [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §1 & §4, [`docs/design/art_bible.md`](art_bible.md), and approved rules decisions in [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §7 and §8.  
 > **Target Display:** Desktop first (Steam), 16:9 baseline at 1920×1080, responsive scaling down to 1280×720 windowed. No rules logic in UI code (presentation only via `RulesCore` bridge).
 
@@ -541,3 +541,21 @@ The following items are open design choices reserved for owner decision before U
    - **TBD (owner):**
      - Option A: Three standard channels (Master, BGM, SFX) in Settings.
      - Option B: Four channels (Master, BGM, SFX, Voice/Dialogue) anticipating anime character lines.
+
+---
+
+## 6. Owner Decisions (2026-10-14)
+
+These answers replace the options in §5. Where an answer says "architect for switching", the code must keep the choice behind one swappable component so it can change later without rewriting the screen.
+
+1. **Card frame and hand geometry:** Option B. Taller anime framing at **1:1.6**, in a slight curved fan. Desktop is the main target. Revisit if mobile needs a different shape. Card art assets must be regenerated at 1:1.6.
+2. **Targeting:** Option C. Click-to-select then click the target, and drag-to-aim, both supported.
+3. **Enemy form:** Both. A standing combat sprite on the arena (Option A), with a **character art card below the sprite**. The character art card is a separate asset in the manifest.
+4. **P-B dual-faced card presentation:** Option B (single face that flips with the stance). Architect the face presentation so it can switch to Option A (split face) or Option C (dual tabs) later without changing the card's data or the bridge calls.
+5. **Allure meter form:** Option A. Horizontal central rail across the middle of the screen.
+6. **Card browser access:** Option B. Available from the main menu and during combat (pile counters or the Escape menu).
+7. **Audio channels:** Option A for now. Master, BGM, SFX.
+
+**Consequences for the tasks:**
+- Card art and enemy art must be regenerated at the new frame ratio (1:1.6 for cards). Character art cards are new assets.
+- The card frame, the hand fan, targeting, the browser (from combat as well) and the P-B face presentation are all in scope for the implementation issue.
