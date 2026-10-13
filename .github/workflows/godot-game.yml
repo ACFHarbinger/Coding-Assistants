@@ -90,7 +90,7 @@ jobs:
 
       - name: GDScript format and lint check
         run: |
-          GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*')
+          GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')
           if [ -z "$GD_FILES" ]; then
             echo "No GDScript files found; skipping gdlint and gdformat."
           else
@@ -102,7 +102,7 @@ jobs:
 
       - name: GDScript syntax check
         run: |
-          GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*')
+          GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')
           if [ -z "$GD_FILES" ]; then
             echo "No GDScript files found; skipping godot --check-only."
           else
