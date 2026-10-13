@@ -7,7 +7,8 @@ const DISABLED_MODULATE := Color(0.305882, 0.32549, 0.415686, 0.65)
 
 func bind(card: Dictionary, playable: bool) -> void:
 	var card_id := str(card.get("id", ""))
-	text = tr("card." + card_id)
+	$Layout/Top/Title.text = tr("card." + card_id)
+	tooltip_text = tr("card." + card_id)
 	disabled = not playable
 	modulate = Color.WHITE if playable else DISABLED_MODULATE
 	var view := _view(card_id)

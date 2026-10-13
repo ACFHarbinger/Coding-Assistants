@@ -10,6 +10,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var failures: Array[String] = []
+	root.size = Vector2i(1280, 720)
 	if not ClassDB.class_exists("RulesCore"):
 		failures.append("RulesCore class is not registered")
 		_finish(failures)
@@ -24,6 +25,44 @@ func _run() -> void:
 	if not fight.is_node_ready():
 		fight._ready()
 	fight.start_fight(1)
+	await process_frame
+	await process_frame
+	for path in ["Root/Header", "Root/Piles", "Root/Hand", "Root/EndTurn"]:
+		var control: Control = fight.get_node(path)
+		if not Rect2(Vector2.ZERO, Vector2(root.size)).encloses(control.get_global_rect()):
+			failures.append("%s extends outside the viewport" % path)
+	var frame: Control = fight.get_node("Root/Hand").get_child(0)
+	var title: Control = frame.get_node("Layout/Top/Title")
+	var art: Control = frame.get_node("Layout/Art")
+	if title.get_global_rect().intersects(art.get_global_rect()):
+		failures.append("card title overlaps art")
+	var enemy: Control = load("res://scenes/ui/enemy_card.tscn").instantiate()
+	enemy.bind(0, {"intent": 1, "intent_amount": 5, "intent_times": 2})
+	if enemy.get_node("Layout/Intent").text != "%s 5 ×2" % tr("battle.intent.attack"):
+		failures.append("multi-hit intent missing hit count")
+	(
+		enemy
+		. bind(
+			0,
+			{
+				"intent_index": 1,
+				"intent_cycle":
+				[
+					[],
+					[
+						{"intent": 2, "amount": 10, "times": 1},
+						{"intent": 1, "amount": 6, "times": 1},
+					]
+				]
+			}
+		)
+	)
+	if (
+		enemy.get_node("Layout/Intent").text
+		!= "%s 10 + %s 6" % [tr("battle.intent.block"), tr("battle.intent.attack")]
+	):
+		failures.append("compound intent missing an action")
+	enemy.free()
 	var rules: Object = ClassDB.instantiate("RulesCore")
 	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
 		failures.append("independent RulesCore catalog dir load failed")

@@ -11,6 +11,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var failures: Array[String] = []
+	root.size = Vector2i(1280, 720)
 	if not ClassDB.class_exists("RulesCore"):
 		failures.append("RulesCore class is not registered")
 		_finish(failures)
@@ -28,6 +29,11 @@ func _run() -> void:
 	_assert_allure_band(failures, fight)
 	_assert_p_a_deck(failures, fight)
 	_drive_to_win(failures, fight)
+	await process_frame
+	await process_frame
+	var result: Control = fight.get_node("Root/Result")
+	if not Rect2(Vector2.ZERO, Vector2(root.size)).encloses(result.get_global_rect()):
+		failures.append("result actions extend outside the viewport")
 	_assert_restart(failures, fight, "after win")
 
 	fight.start_fight(2)
@@ -67,8 +73,13 @@ func _assert_p_a_deck(failures: Array[String], fight: Node) -> void:
 	if hand.size() > 0 and host.get_child_count() == hand.size():
 		var first_id := str((hand[0] as Dictionary).get("id", ""))
 		var button: Button = host.get_child(0)
-		if button.text != tr("card." + first_id):
-			failures.append("card button '%s' does not show its translation key text" % button.text)
+		if button.get_node("Layout/Top/Title").text != tr("card." + first_id):
+			failures.append(
+				(
+					"card button '%s' does not show its translation key text"
+					% button.get_node("Layout/Top/Title").text
+				)
+			)
 
 
 func _drive_to_win(failures: Array[String], fight: Node) -> void:

@@ -106,7 +106,23 @@ std::filesystem::path resolve_asset_path(const std::string &res_path, std::strin
 		error = "path must stay inside the game directory";
 		return {};
 	}
-	return std::filesystem::path(RP_GAME_DIR) / relative;
+	std::error_code ec;
+	const auto root = std::filesystem::weakly_canonical(RP_GAME_DIR, ec);
+	if (ec) {
+		error = "cannot resolve game directory";
+		return {};
+	}
+	const auto resolved = std::filesystem::weakly_canonical(root / relative, ec);
+	if (ec) {
+		error = "cannot resolve asset path";
+		return {};
+	}
+	const auto within = resolved.lexically_relative(root);
+	if (within.empty() || *within.begin() == "..") {
+		error = "path must stay inside the game directory";
+		return {};
+	}
+	return resolved;
 }
 
 bool known_key(const std::string &key) {
@@ -147,9 +163,10 @@ void validate_entry(const JsonValue &entry, int index, const std::filesystem::pa
 	} else {
 		std::string path_error;
 		const std::filesystem::path resolved = resolve_asset_path(path, path_error);
+		std::error_code file_error;
 		if (!path_error.empty()) {
 			add_issue(report, file, id, path_error);
-		} else if (!std::filesystem::is_regular_file(resolved)) {
+		} else if (!std::filesystem::is_regular_file(resolved, file_error)) {
 			add_issue(report, file, id, "path does not exist: " + path);
 		}
 	}

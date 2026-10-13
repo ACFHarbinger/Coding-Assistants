@@ -41,7 +41,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = 28.0
+offset_top = 8.0
 offset_right = -8.0
 offset_bottom = -8.0
 mouse_filter = 2
@@ -55,6 +55,15 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.65098, 0.137255, 1)
 theme_override_font_sizes/font_size = 18
 text = "0"
+
+[node name="Title" type="Label" parent="Layout/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.0705882, 0.0745098, 0.109804, 1)
+theme_override_font_sizes/font_size = 14
+text_overrun_behavior = 3
+clip_text = true
 
 [node name="Art" type="ColorRect" parent="Layout"]
 custom_minimum_size = Vector2(0, 64)

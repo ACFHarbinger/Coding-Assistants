@@ -186,6 +186,10 @@ func _refresh() -> void:
 	$Root/HudStrip.bind(_state)
 	var over := _fight_over()
 	$Root/EndTurn.disabled = over
+	# Make room for the result and its actions at the minimum viewport size.
+	$Root/Hand.visible = not over
+	$Root/HandLabel.visible = not over
+	$Root/EndTurn.visible = not over
 	$Root/Result.bind(_state)
 	_refresh_enemies()
 	_refresh_hand()

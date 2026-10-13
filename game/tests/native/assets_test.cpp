@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <fstream>
+#include <filesystem>
 #include <iterator>
 #include <string>
 #include <sys/wait.h>
@@ -130,6 +131,20 @@ int main() {
 					"res://assets/placeholders/missing.svg")));
 	CHECK(has_message(rp::validate_assets_file(missing_path), "card.sample.art",
 			"path does not exist: res://assets/placeholders/missing.svg"));
+
+	// A res:// spelling must not disguise a symlink outside the game root.
+	const auto game_root = std::filesystem::path(seeded).parent_path().parent_path().parent_path();
+	const auto link = game_root / "assets" / "rp_review_escape.tmp";
+	const auto outside = write_temp("rp_assets_outside.tmp", "outside");
+	std::error_code ec;
+	std::filesystem::create_symlink(outside, link, ec);
+	CHECK(!ec);
+	if (!ec) {
+		const auto escaped = write_temp("rp_assets_escape.json", manifest_with(replace_once(
+				kEntry, "res://assets/placeholders/sample_card.svg", "res://assets/rp_review_escape.tmp")));
+		CHECK(has_message(rp::validate_assets_file(escaped), "card.sample.art", "path must stay inside"));
+		std::filesystem::remove(link);
+	}
 
 	const std::string ai_missing = write_temp("rp_assets_ai.json",
 			manifest_with(replace_once(kEntry, "\"origin\":\"human\"", "\"origin\":\"ai_generated\"")));

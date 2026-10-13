@@ -36,7 +36,7 @@ offset_right = -24.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 4
 
 [node name="Header" type="HBoxContainer" parent="Root"]
 layout_mode = 2
@@ -63,6 +63,7 @@ alignment = 1
 layout_mode = 2
 
 [node name="Readout" type="Label" parent="Root"]
+visible = false
 layout_mode = 2
 autowrap_mode = 3
 
