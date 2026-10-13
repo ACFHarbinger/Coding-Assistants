@@ -41,3 +41,13 @@ layout_mode = 2
 
 [node name="EndTurn" type="Button" parent="Root"]
 layout_mode = 2
+
+[node name="Result" type="VBoxContainer" parent="Root"]
+visible = false
+layout_mode = 2
+
+[node name="Outcome" type="Label" parent="Root/Result"]
+layout_mode = 2
+
+[node name="Restart" type="Button" parent="Root/Result"]
+layout_mode = 2

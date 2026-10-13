@@ -32,7 +32,9 @@ public:
 
 	/// Thin dictionary face of `rp::step`. `state` carries the combat snapshot
 	/// (turn, energy, block, piles, enemies, Allure, stance, phase, RNG) and
-	/// the returned dictionary echoes that snapshot plus this step's `events`.
+	/// the returned dictionary echoes that snapshot plus this step's `events`,
+	/// `allure_band` (0 Composure / 1 Neutral / 2 Abandon), and `outcome`
+	/// (`ongoing` / `win` if every enemy HP is 0 / `loss` if player HP is 0).
 	/// An integer outside its documented range returns `{ok: false, error}`
 	/// and does not step. Ranges: turn, energy, block, and hp pools are
 	/// [0, INT_MAX]; Allure is [0, 10]; RNG counters are any int64 bit pattern;

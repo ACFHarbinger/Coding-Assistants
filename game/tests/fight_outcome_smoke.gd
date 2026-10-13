@@ -1,0 +1,167 @@
+extends SceneTree
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var failures: Array[String] = []
+	if not ClassDB.class_exists("RulesCore"):
+		failures.append("RulesCore class is not registered")
+		_finish(failures)
+		return
+	var packed: PackedScene = load("res://scenes/battle/grey_box_fight.tscn")
+	if packed == null:
+		failures.append("grey-box fight scene did not load")
+		_finish(failures)
+		return
+	var fight := packed.instantiate()
+	root.add_child(fight)
+	if not fight.is_node_ready():
+		fight._ready()
+
+	_assert_allure_band(failures, fight)
+	_drive_to_win(failures, fight)
+	_assert_restart(failures, fight, "after win")
+
+	fight.start_fight(2)
+	_drive_to_loss(failures, fight)
+	_assert_restart(failures, fight, "after loss")
+
+	fight.free()
+	await process_frame
+	_finish(failures)
+
+
+func _assert_allure_band(failures: Array[String], fight: Node) -> void:
+	var snap: Dictionary = fight.snapshot()
+	if int(snap.get("allure_band", -1)) != 0:
+		failures.append(
+			"starting allure_band %s != bridge Composure 0" % str(snap.get("allure_band"))
+		)
+	var readout := str(fight.get_node("Root/Readout").text)
+	if readout.find(tr("battle.allure.band.composure")) < 0:
+		failures.append("readout missing Allure band: '%s'" % readout)
+
+
+func _drive_to_win(failures: Array[String], fight: Node) -> void:
+	fight.start_fight(1)
+	var steps := 0
+	while str(fight.snapshot().get("outcome", "")) == "ongoing" and steps < 40:
+		steps += 1
+		if not _play_first_enabled(fight):
+			fight.end_turn()
+	var snap: Dictionary = fight.snapshot()
+	if str(snap.get("outcome", "")) != "win":
+		failures.append("expected win, got '%s' after %d steps" % [str(snap.get("outcome")), steps])
+		return
+	if not bool(fight.get_node("Root/Result").visible):
+		failures.append("result panel hidden after win")
+	if not bool(fight.get_node("Root/EndTurn").disabled):
+		failures.append("End turn still enabled after win")
+	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.win"):
+		failures.append("win label '%s'" % fight.get_node("Root/Result/Outcome").text)
+	fight.play_card(0)
+	fight.end_turn()
+	if str(fight.snapshot().get("outcome", "")) != "win":
+		failures.append("input after win changed outcome")
+
+
+func _drive_to_loss(failures: Array[String], fight: Node) -> void:
+	var snap: Dictionary = fight.snapshot()
+	snap["player_hp"] = 1
+	fight.replace_snapshot(snap)
+	fight.end_turn()
+	var after: Dictionary = fight.snapshot()
+	if str(after.get("outcome", "")) != "loss":
+		failures.append("expected loss, got '%s'" % str(after.get("outcome")))
+		return
+	if not bool(fight.get_node("Root/Result").visible):
+		failures.append("result panel hidden after loss")
+	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.loss"):
+		failures.append("loss label '%s'" % fight.get_node("Root/Result/Outcome").text)
+
+
+func _assert_restart(failures: Array[String], fight: Node, label: String) -> void:
+	var previous_seed: int = fight.fight_seed()
+	fight.restart()
+	var got: Dictionary = fight.snapshot()
+	if fight.fight_seed() != previous_seed + 1:
+		failures.append(
+			"%s: restart seed %s != %s" % [label, str(fight.fight_seed()), str(previous_seed + 1)]
+		)
+	if str(got.get("outcome", "")) != "ongoing":
+		failures.append("%s: restart outcome '%s'" % [label, str(got.get("outcome"))])
+	var expected := _independent_start(previous_seed + 1)
+	if expected.is_empty():
+		failures.append("%s: independent start failed" % label)
+		return
+	if int(got.get("energy", -1)) != int(expected.get("energy", -2)):
+		failures.append(
+			(
+				"%s: restart energy %s != bridge %s"
+				% [label, str(got.get("energy")), str(expected.get("energy"))]
+			)
+		)
+	if int(got.get("player_hp", -1)) != int(expected.get("player_hp", -2)):
+		failures.append(
+			(
+				"%s: restart player_hp %s != bridge %s"
+				% [label, str(got.get("player_hp")), str(expected.get("player_hp"))]
+			)
+		)
+	if _first_enemy_hp(got) != _first_enemy_hp(expected):
+		failures.append(
+			(
+				"%s: restart enemy hp %s != bridge %s"
+				% [label, str(_first_enemy_hp(got)), str(_first_enemy_hp(expected))]
+			)
+		)
+	if bool(fight.get_node("Root/Result").visible):
+		failures.append("%s: result panel still visible after restart" % label)
+	if bool(fight.get_node("Root/EndTurn").disabled):
+		failures.append("%s: End turn disabled after restart" % label)
+
+
+func _play_first_enabled(fight: Node) -> bool:
+	var host: Node = fight.get_node("Root/Hand")
+	for i in host.get_child_count():
+		var button: Button = host.get_child(i)
+		if not button.disabled:
+			fight.play_card(i)
+			return true
+	return false
+
+
+func _independent_start(seed: int) -> Dictionary:
+	var rules: Object = ClassDB.instantiate("RulesCore")
+	if not bool(rules.call("load_catalog", "res://data/cards/sample_valid.json")):
+		rules.free()
+		return {}
+	var loaded: Dictionary = rules.call(
+		"load_encounter", "res://data/encounters/sample_encounter.json", seed
+	)
+	if loaded.get("ok", true) == false:
+		rules.free()
+		return {}
+	var started: Dictionary = rules.call("step", loaded, {"kind": "start_turn"})
+	rules.free()
+	return started
+
+
+func _first_enemy_hp(state: Dictionary) -> int:
+	var rows: Array = state.get("enemies", [])
+	if rows.is_empty():
+		return -1
+	return int(rows[0].get("hp", -1))
+
+
+func _finish(failures: Array[String]) -> void:
+	if failures.is_empty():
+		print("fight_outcome_smoke: PASS")
+		quit(0)
+		return
+	for failure in failures:
+		push_error(failure)
+	quit(1)

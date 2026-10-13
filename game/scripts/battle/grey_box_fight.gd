@@ -8,6 +8,7 @@ const ENCOUNTER_PATH := "res://data/encounters/sample_encounter.json"
 
 var _rules: Object
 var _state: Dictionary = {}
+var _fight_seed: int = 1
 
 
 func _ready() -> void:
@@ -16,6 +17,8 @@ func _ready() -> void:
 	$Root/EndTurn.pressed.connect(end_turn)
 	$Root/HandLabel.text = tr("battle.hand")
 	$Root/EnemiesLabel.text = tr("battle.enemies")
+	$Root/Result/Restart.text = tr("battle.restart")
+	$Root/Result/Restart.pressed.connect(restart)
 	start_fight(1)
 
 
@@ -34,7 +37,16 @@ func _release_rules() -> void:
 		_rules = null
 
 
+func fight_seed() -> int:
+	return _fight_seed
+
+
+func restart() -> void:
+	start_fight(_fight_seed + 1)
+
+
 func start_fight(fight_seed: int) -> void:
+	_fight_seed = fight_seed
 	_release_rules()
 	if not ClassDB.class_exists("RulesCore"):
 		$Root/Readout.text = tr("battle.error")
@@ -59,8 +71,13 @@ func snapshot() -> Dictionary:
 	return _state.duplicate(true)
 
 
+func replace_snapshot(state: Dictionary) -> void:
+	_state = state.duplicate(true)
+	_refresh()
+
+
 func play_card(hand_index: int) -> void:
-	if _rules == null:
+	if _rules == null or _fight_over():
 		return
 	var action := {
 		"kind": "play_card",
@@ -71,10 +88,11 @@ func play_card(hand_index: int) -> void:
 
 
 func end_turn() -> void:
-	if _rules == null:
+	if _rules == null or _fight_over():
 		return
 	if _commit(_rules.call("step", _state, {"kind": "end_turn"})):
-		_commit(_rules.call("step", _state, {"kind": "start_turn"}))
+		if not _fight_over():
+			_commit(_rules.call("step", _state, {"kind": "start_turn"}))
 
 
 func _commit(result: Variant) -> bool:
@@ -111,12 +129,26 @@ func _bridge_says_playable(hand_index: int) -> bool:
 	return false
 
 
+func _fight_over() -> bool:
+	var outcome := str(_state.get("outcome", "ongoing"))
+	return outcome == "win" or outcome == "loss"
+
+
+func _allure_band_key() -> String:
+	var band := int(_state.get("allure_band", 0))
+	if band == 2:
+		return "battle.allure.band.abandon"
+	if band == 1:
+		return "battle.allure.band.neutral"
+	return "battle.allure.band.composure"
+
+
 func _refresh() -> void:
 	var stance_key := "battle.stance.composure"
 	if int(_state.get("stance", 0)) != 0:
 		stance_key = "battle.stance.abandon"
 	$Root/Readout.text = (
-		"%s %d · %s %d · %s %d · %s %d · %s %s"
+		"%s %d · %s %d · %s %d · %s %d %s · %s %s"
 		% [
 			tr("battle.energy"),
 			int(_state.get("energy", 0)),
@@ -126,10 +158,19 @@ func _refresh() -> void:
 			int(_state.get("block", 0)),
 			tr("battle.allure"),
 			int(_state.get("allure", 0)),
+			tr(_allure_band_key()),
 			tr("battle.stance"),
 			tr(stance_key),
 		]
 	)
+	var over := _fight_over()
+	$Root/EndTurn.disabled = over
+	$Root/Result.visible = over
+	if over:
+		var outcome_key := "battle.outcome.win"
+		if str(_state.get("outcome", "")) == "loss":
+			outcome_key = "battle.outcome.loss"
+		$Root/Result/Outcome.text = tr(outcome_key)
 	_refresh_enemies()
 	_refresh_hand()
 
@@ -171,7 +212,7 @@ func _refresh_hand() -> void:
 		var card: Dictionary = cards[i]
 		var button := Button.new()
 		button.text = "%s %d" % [tr("battle.card"), int(card.get("def", i))]
-		button.disabled = not _bridge_says_playable(i)
+		button.disabled = _fight_over() or not _bridge_says_playable(i)
 		var hand_index := i
 		button.pressed.connect(func() -> void: play_card(hand_index))
 		host.add_child(button)

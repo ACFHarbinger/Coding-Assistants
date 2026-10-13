@@ -5,6 +5,12 @@ battle.energy,Energy
 battle.hp,HP
 battle.block,Block
 battle.allure,Allure
+battle.allure.band.composure,Composure
+battle.allure.band.neutral,Neutral
+battle.allure.band.abandon,Abandon
+battle.outcome.win,Victory
+battle.outcome.loss,Defeat
+battle.restart,Restart
 battle.stance,Stance
 battle.stance.composure,Composure
 battle.stance.abandon,Abandon

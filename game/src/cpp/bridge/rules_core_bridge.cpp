@@ -308,6 +308,18 @@ Array write_events(const rp::ReplayLog &log) {
 	return rows;
 }
 
+const char *combat_outcome(const rp::RulesState &state) {
+	if (state.player_hp <= 0) {
+		return "loss";
+	}
+	for (const rp::EnemyState &enemy : state.enemies) {
+		if (enemy.hp > 0) {
+			return "ongoing";
+		}
+	}
+	return "win";
+}
+
 Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 	Dictionary out;
 	out["turn"] = state.turn;
@@ -318,6 +330,7 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 	out["retained_block"] = state.retained_block;
 	out["player_hp"] = state.player_hp;
 	out["allure"] = state.allure;
+	out["allure_band"] = static_cast<int>(rp::allure_band(state.catalog, state.allure));
 	out["damage_mod"] = state.damage_mod;
 	out["tick_amount"] = state.tick_amount;
 	out["player_phase"] = state.player_phase;
@@ -327,6 +340,7 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 	out["discard_pile"] = write_pile(state.discard_pile);
 	out["enemies"] = write_enemies(state.enemies);
 	out["events"] = write_events(log);
+	out["outcome"] = String(combat_outcome(state));
 	return out;
 }
 
