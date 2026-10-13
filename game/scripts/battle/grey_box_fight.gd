@@ -171,7 +171,7 @@ func _bridge_says_playable(hand_index: int) -> bool:
 		"hand_index": hand_index,
 		"target_index": targets[0] if not targets.is_empty() else 0,
 	}
-	var probe: Variant = _rules.call("step", _state, action)
+	var probe: Variant = _rules.call("preview_step", _state, action)
 	if typeof(probe) != TYPE_DICTIONARY:
 		return false
 	var nxt: Dictionary = probe
@@ -259,7 +259,7 @@ func _refresh_enemies() -> void:
 	var rows: Array = _state.get("enemies", [])
 	for i in rows.size():
 		var enemy: Control = ENEMY_SCENE.instantiate()
-		enemy.bind(i, rows[i])
+		enemy.bind(i, rows[i], str(_state.get("encounter_id", "")))
 		if enemy.has_signal("target_chosen"):
 			enemy.target_chosen.connect(_on_enemy_chosen)
 		host.add_child(enemy)

@@ -65,7 +65,11 @@ public:
 	/// hand, draw, and discard def indices are [0, catalog size).
 	Dictionary step(const Dictionary &state, const Dictionary &action);
 
+	/// Evaluate a hypothetical action without changing the live run.
+	Dictionary preview_step(const Dictionary &state, const Dictionary &action);
+
 private:
+	Dictionary evaluate_step(const Dictionary &state, const Dictionary &action, bool commit);
 	Dictionary attach_run_fields(Dictionary snapshot) const;
 
 	rp::CardCatalog catalog_;

@@ -19,7 +19,6 @@ INT_FIELDS = {
     "fight_index",
     "turn",
     "run_seed",
-    "fight_seed",
     "target_index",
     "energy_before",
     "energy_after",
@@ -72,7 +71,7 @@ def main() -> int:
             print(f"{path}:{number}: row is not an object", file=sys.stderr)
             return 1
         event = row.get("event")
-        if event not in FIELDS:
+        if not isinstance(event, str) or event not in FIELDS:
             print(f"{path}:{number}: unknown event", file=sys.stderr)
             return 1
         allowed = set(COMMON) | set(FIELDS[event])
@@ -101,6 +100,9 @@ def main() -> int:
 
 
 def _type_ok(name: str, value: object) -> bool:
+    if name == "fight_seed":
+        return (isinstance(value, str) and value.isascii() and value.isdecimal()
+                and len(value) <= 20 and int(value) <= 18446744073709551615)
     if name in INT_FIELDS:
         number = _as_int(value)
         if number is None:

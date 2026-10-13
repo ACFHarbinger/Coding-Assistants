@@ -14,9 +14,7 @@ static var smoke_on := false
 static var _logging := false
 static var _seq := 1
 static var _run_id := ""
-static var _run_seed := 0
 static var _deck_id := ""
-static var _encounter_ids: PackedStringArray = PackedStringArray()
 static var _run_closed := false
 static var _run_file_id := ""
 static var _path := ""
@@ -36,11 +34,12 @@ static func begin_run(
 	if not _active():
 		return
 	_read_run_file(run_path)
-	_run_seed = run_seed
 	_deck_id = deck_path.get_file().get_basename()
 	_seq = 1
 	_run_closed = false
-	_run_id = "%s-%d" % [_run_label(), run_seed]
+	_run_id = (
+		"%s-%d-%s" % [_run_label(), run_seed, Crypto.new().generate_random_bytes(16).hex_encode()]
+	)
 	var dir := ProjectSettings.globalize_path("user://telemetry")
 	DirAccess.make_dir_recursive_absolute(dir)
 	_path = dir.path_join("%s.jsonl" % _run_id)
@@ -152,7 +151,6 @@ static func _fights_completed(snapshot: Dictionary, won: bool) -> int:
 
 static func _read_run_file(run_path: String) -> void:
 	_run_file_id = ""
-	_encounter_ids = PackedStringArray()
 	var file := FileAccess.open(run_path, FileAccess.READ)
 	if file == null:
 		return
@@ -161,24 +159,15 @@ static func _read_run_file(run_path: String) -> void:
 		return
 	var root: Dictionary = parsed
 	_run_file_id = str(root.get("id", ""))
-	var rows: Variant = root.get("encounters", [])
-	if typeof(rows) != TYPE_ARRAY:
-		return
-	for entry in rows:
-		_encounter_ids.append(str(entry).get_file().get_basename())
 
 
 static func _emit_fight_start(snapshot: Dictionary) -> void:
-	var index := int(snapshot.get("fight_index", 0))
-	var encounter_id := ""
-	if index >= 0 and index < _encounter_ids.size():
-		encounter_id = _encounter_ids[index]
 	_emit(
 		"fight_start",
 		snapshot,
 		{
-			"encounter_id": encounter_id,
-			"fight_seed": _run_seed,
+			"encounter_id": str(snapshot.get("encounter_id", "")),
+			"fight_seed": str(snapshot.get("fight_seed", "")),
 		}
 	)
 

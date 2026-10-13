@@ -567,6 +567,7 @@ void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("load_run", "path", "seed"), &RulesCore::load_run);
 	ClassDB::bind_method(D_METHOD("run_state"), &RulesCore::run_state);
 	ClassDB::bind_method(D_METHOD("next_fight"), &RulesCore::next_fight);
+	ClassDB::bind_method(D_METHOD("preview_step", "state", "action"), &RulesCore::preview_step);
 	ClassDB::bind_method(D_METHOD("step", "state", "action"), &RulesCore::step);
 }
 
@@ -715,6 +716,10 @@ Dictionary RulesCore::attach_run_fields(Dictionary snapshot) const {
 	if (!run_loaded_) {
 		return snapshot;
 	}
+	snapshot["fight_seed"] = String(std::to_string(rp::fight_seed(run_.run_seed, run_.fight_index)).c_str());
+	if (run_.fight_index >= 0 && run_.fight_index < run_.fight_count()) {
+		snapshot["encounter_id"] = String(run_.def.encounter_paths[run_.fight_index].c_str()).get_file().get_basename();
+	}
 	snapshot["fight_index"] = run_.fight_index;
 	snapshot["fight_count"] = run_.fight_count();
 	snapshot["run_finished"] = run_.finished;
@@ -807,6 +812,14 @@ Dictionary RulesCore::next_fight() {
 }
 
 Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) {
+	return evaluate_step(state, action, true);
+}
+
+Dictionary RulesCore::preview_step(const Dictionary &state, const Dictionary &action) {
+	return evaluate_step(state, action, false);
+}
+
+Dictionary RulesCore::evaluate_step(const Dictionary &state, const Dictionary &action, bool commit) {
 	rp::RulesState rules_state;
 	rules_state.catalog = catalog_;
 	const char *error = nullptr;
@@ -821,7 +834,7 @@ Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) {
 	rp::ReplayLog log;
 	log.reserve(32);
 	const rp::RulesState next = rp::step(rules_state, rules_action, log);
-	if (run_loaded_) {
+	if (run_loaded_ && commit) {
 		fight_ = next;
 		fight_loaded_ = true;
 		if (rp::fight_lost(next)) {

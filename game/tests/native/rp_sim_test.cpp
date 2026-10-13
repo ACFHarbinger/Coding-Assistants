@@ -163,6 +163,26 @@ void test_threshold_target_enumeration() {
 	CHECK(outcome != nullptr && outcome->string == "win");
 }
 
+void test_two_faced_target_enumeration() {
+	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 1);
+	const auto loaded = rp::load_catalog(R"({"draw_per_turn":1,"energy_per_turn":3,
+		"allure_composure_max":3,"allure_neutral_max":6,"deck":["strike"],
+		"cards":[{"id":"strike","cost":0,"faces":{
+		"composure":{"effects":[{"type":"damage","target":"single_enemy","amount":100}]},
+		"abandon":{"effects":[]}}}]})");
+	CHECK(loaded.ok);
+	cfg.catalog = loaded.catalog;
+	cfg.max_turns = 1;
+	// Slot 0 is dead: the active face must enumerate the living slot 1.
+	cfg.encounter.enemies.insert(cfg.encounter.enemies.begin(), rp::EncounterEnemy{});
+	std::ostringstream out, err;
+	CHECK(rp::run_sim(cfg, out, err) == 0);
+	const auto result = rp::parse_json(out.str());
+	CHECK(result.ok);
+	const auto *outcome = rp::json_field(result.value, "outcome");
+	CHECK(outcome != nullptr && outcome->string == "win");
+}
+
 void test_action_budget() {
 	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 1);
 	const auto loaded = rp::load_catalog(R"({"draw_per_turn":2,"energy_per_turn":3,
@@ -233,6 +253,7 @@ void test_deck_option() {
 
 int main() {
 	test_threshold_target_enumeration();
+	test_two_faced_target_enumeration();
 	test_action_budget();
 	test_seed_validation();
 	test_deck_option();

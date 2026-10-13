@@ -341,9 +341,34 @@ void test_anchor_retention_in_composure_vs_abandon() {
 	CHECK(state.discard_pile.size() == 1);
 }
 
+void test_queued_face_survives_stance_flip() {
+	const auto loaded = rp::load_catalog(R"({"draw_per_turn":3,"energy_per_turn":3,
+		"allure_composure_max":3,"allure_neutral_max":6,"deck":[],"cards":[
+		{"id":"raise","cost":0,"effects":[{"type":"allure","amount":4}]},
+		{"id":"flip","cost":0,"faces":{
+		"composure":{"effects":[{"type":"flip_stance","trigger":"on_threshold_crossed"}]},
+		"abandon":{"effects":[]}}},
+		{"id":"hit","cost":0,"faces":{
+		"composure":{"effects":[{"type":"damage","amount":3,"target":"single_enemy","trigger":"on_threshold_crossed"}]},
+		"abandon":{"effects":[{"type":"damage","amount":99,"target":"single_enemy","trigger":"on_threshold_crossed"}]}}}]})");
+	CHECK(loaded.ok);
+	rp::EncounterDef encounter;
+	encounter.player_hp = 30;
+	encounter.enemies.push_back(rp::EncounterEnemy{100, rp::IntentKind::None, 0, 1, {}});
+	auto state = rp::make_encounter(1, loaded.catalog, encounter);
+	state.player_phase = true;
+	state.energy = 3;
+	state.hand = {{0, false}, {1, false}, {2, false}};
+	rp::ReplayLog log;
+	state = rp::step(state, {rp::ActionKind::PlayCard, 0, 0}, log);
+	CHECK(state.stance == rp::Stance::Abandon);
+	CHECK(state.enemies[0].hp == 97);
+}
+
 } // namespace
 
 int main() {
+	test_queued_face_survives_stance_flip();
 	test_load_card_parses_single_card();
 	test_load_card_rejects_missing_id();
 	test_load_card_rejects_unknown_effect();

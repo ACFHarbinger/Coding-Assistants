@@ -54,8 +54,15 @@ int enemies_alive(const RulesState &state) {
 	return live;
 }
 
+const std::vector<Effect> &face_effects(const CardDef &card, Stance stance) {
+	if (!card.has_faces) {
+		return card.effects;
+	}
+	return stance == Stance::Abandon ? card.abandon_face.effects : card.composure_face.effects;
+}
+
 bool needs_enemy_target(const RulesState &state, const CardDef &card) {
-	for (const Effect &effect : card.effects) {
+	for (const Effect &effect : face_effects(card, state.stance)) {
 		if (effect.trigger == Trigger::OnPlay && effect.target == TargetMode::SingleEnemy) {
 			return true;
 		}
@@ -64,7 +71,7 @@ bool needs_enemy_target(const RulesState &state, const CardDef &card) {
 	// hand; the core probe remains authoritative about whether it resolves.
 	for (const CardInstance &instance : state.hand) {
 		const CardDef &listener = state.catalog.cards[static_cast<std::size_t>(instance.def)];
-		for (const Effect &effect : listener.effects) {
+		for (const Effect &effect : face_effects(listener, state.stance)) {
 			if (effect.trigger == Trigger::OnThresholdCrossed && effect.target == TargetMode::SingleEnemy) {
 				return true;
 			}

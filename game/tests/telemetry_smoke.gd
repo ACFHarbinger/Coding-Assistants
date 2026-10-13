@@ -2,7 +2,7 @@ extends SceneTree
 
 const TelemetryLog := preload("res://scripts/telemetry/telemetry_log.gd")
 
-## Plays one P-A fight with telemetry forced on, then checks the JSONL file.
+## Checks a full P-A run and preservation of earlier logs when replaying a seed.
 
 
 func _init() -> void:
@@ -29,7 +29,29 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_drive_one_fight(failures, fight)
+	var first_path := TelemetryLog.global_path()
+	var first_bytes := FileAccess.get_file_as_bytes(first_path)
+	fight.start_fight(1)
+	if TelemetryLog.global_path() == first_path:
+		failures.append("repeated seed reused the telemetry file")
+	if FileAccess.get_file_as_bytes(first_path) != first_bytes:
+		failures.append("repeated seed overwrote the earlier telemetry")
+	var expected_seeds: Array[String] = []
+	for index in 3:
+		expected_seeds.append(str(fight.snapshot().get("fight_seed", "")))
+		_drive_one_fight(failures, fight)
+		if index < 2:
+			fight.next_fight()
 	var log_path := TelemetryLog.global_path()
+	var starts: Array[String] = []
+	for line in FileAccess.get_file_as_string(log_path).split("\n", false):
+		var row: Dictionary = JSON.parse_string(line)
+		if row.get("event") == "fight_start":
+			starts.append(str(row.get("fight_seed", "")))
+	if starts != expected_seeds or starts.size() != 3:
+		failures.append("logged fight seeds differ from bridge snapshots")
+	if starts.size() == 3 and (starts[0] == starts[1] or starts[1] == starts[2]):
+		failures.append("later fights repeat the run seed")
 	if log_path.is_empty() or not FileAccess.file_exists(log_path):
 		failures.append("telemetry file was not written")
 		_finish(failures)
@@ -49,7 +71,9 @@ func _run() -> void:
 		failures.append("check_telemetry.py exit %d" % code)
 		for line in output:
 			failures.append(str(line))
-	if not _has_events(log_path, ["run_start", "fight_start", "card_played", "fight_end"]):
+	if not _has_events(
+		log_path, ["run_start", "fight_start", "card_played", "fight_end", "run_end"]
+	):
 		failures.append("fight log is missing a required event")
 	fight.free()
 	await process_frame

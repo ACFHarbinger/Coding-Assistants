@@ -23,6 +23,8 @@ struct QueuedEffect {
 	bool retain = false;
 	/// Selected enemy from the play that queued this threshold effect.
 	int target_index = 0;
+	/// Keep the face that supplied the queued effect, even if an earlier effect flips stance.
+	Stance stance = Stance::Composure;
 };
 
 struct ResolutionBudget {
@@ -405,7 +407,7 @@ void enqueue_threshold_effects(RulesState &state, ReplayLog &log, ResolutionBudg
 			if (effect.has_condition && !condition_holds(effect.condition, state)) {
 				continue;
 			}
-			if (!enqueue_effect(budget, QueuedEffect{card.def, index, card.retain, budget.selected_target})) {
+			if (!enqueue_effect(budget, QueuedEffect{card.def, index, card.retain, budget.selected_target, state.stance})) {
 				log.append(EventKind::ResolutionLimited, kMaxNestedResolutions, budget.count() + 1);
 				budget.head = 0;
 				budget.tail = 0;
@@ -439,7 +441,7 @@ void drain_resolutions(RulesState &state, SplitMix64 &combat, ReplayLog &log, Re
 			continue;
 		}
 		const CardDef &card = state.catalog.cards[static_cast<std::size_t>(queued.def)];
-		const std::vector<Effect> &effects = active_card_effects(card, state.stance);
+		const std::vector<Effect> &effects = active_card_effects(card, queued.stance);
 		if (queued.effect_index < 0 ||
 				queued.effect_index >= static_cast<int>(effects.size())) {
 			continue;
