@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- ROADMAP.md v1.5 (2026-10-13): the playable prototype moves into week 1. P-A's 20-card deck, Allure meter and T1 presentation (#38) plus a new win/lose state and restart in the grey-box fight join week 1; G1 now requires a playable P-A fight. The 3-fight run, P-B, telemetry, EXP-001, builds and art stay where they were.
 - ROADMAP.md v1.4 (2026-10-13): O2 answered (P2 starts later, date TBD). Week 1–2 P2 tasks re-owned to U (mostly already done); P2's local Godot install and GUT moved to a new "P2 onboarding" block; G1/G2 may pass provisionally on a recorded local run of the CI steps while GitHub Actions is blocked; weeks 3–4 re-plan decided at G2 if the date is still TBD.
 - RP-5 review: bound simulator action cycles with `--max-actions` (default 10,000 per game, outcome `timeout`), reject negative/overflowed seeds, include threshold-listener targeting in legal action search, and build simulator tests in CI. Added regressions and clarified that G2 measurements cover the local two-card sample; cross-machine replay verification remains pending.
 

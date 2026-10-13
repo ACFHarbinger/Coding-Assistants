@@ -1,6 +1,6 @@
 # Project Rogue Play: month-one roadmap
 
-Version 1.4, 13 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+Version 1.5, 13 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
 programmer, ≤10 h/week, start date TBD; see O2 and §4's P2 onboarding). That is about
 20–25 h/week combined, so every week below is sized
 for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
@@ -139,11 +139,18 @@ Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of 
 | U (done 2026-10-12, #29) | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one GDScript smoke test pass |
 | U (done except GUT, #28) | Update the existing `godot-game` CI job (Linux: CMake build, `ctest`, headless Godot smoke) to the new targets; its `game/**` path filters stay as they are. GUT moves to P2 onboarding. Add gdtoolkit (`gdlint`, `gdformat`) and `godot --headless --check-only` on changed scripts |
 | U (done 2026-10-12, #30) | i18n from day one: every card and UI string goes through Godot's translation CSV keys, never hard-coded (retrofitting localization later is the expensive path [K]) |
+| U (moved from week 3, v1.5, #38) | **Playable prototype P-A Allure:** the 20-card P-A deck as card JSON (12 shared primitives + 8 Allure cards, from the paper deck) passing the validator; Allure meter and threshold events visible in the grey-box fight with T1 placeholder presentation |
+| U (new in v1.5, #38) | Win/lose state in the grey-box fight: victory when all enemies are down, defeat at 0 HP, a result screen and a restart button; one headless smoke covering both outcomes |
 | U | Krita installed and tablet mapped; Drawabox Lesson 0 and Lesson 1 started (art hour) |
 
 **Gate G1.** Pass: both paper prototypes finish a fight with no rules arguments, `rules-v0.md` is
 done, `KEEP-WIPE-001.md` is committed and applied, and CI is green on `game/` with Godot 4.7.2.
 GUT is not part of G1 any more (moved to P2 onboarding).
+**Playable prototype (v1.5).** G1 also needs P-A to be playable: in the Godot 4.7.2 editor, one
+fight with the 20-card P-A deck runs from the first turn to a win or a loss and can be restarted,
+with the Allure meter visible. A 3-fight run and P-B stay at G3. If P-A isn't playable by
+Sunday, G1 passes on its other items and the playable criterion carries to Wednesday 21 October;
+it doesn't push week-2 work out.
 **CI fallback (v1.4).** GitHub Actions jobs have failed in about 2 s with no runner and no steps
 since 10 October (cause unconfirmed, possibly billing). If Actions is still blocked on Sunday
 18 October, G1 can pass **provisionally** on a recorded local run of the same steps as
@@ -175,6 +182,7 @@ usual causes are allocation per step or JSON parsed on every game. If the logs a
 deterministic, stop feature work until they are. Every later experiment depends on it.
 The two machines are two of U's desktops (no P2 machine needed). The G1 CI fallback applies to
 G2 too: if Actions is still blocked, a recorded local run on 4.7.2 passes G2 provisionally.
+G2's "one digital fight playable" is already met by #35 and covered by G1's playable P-A (v1.5).
 **Also at G2:** if P2's start date is still TBD, re-plan weeks 3–4 (see P2 onboarding below).
 
 ### P2 onboarding (start date TBD; v1.4)
@@ -206,7 +214,7 @@ week-2 hours to start P-A (#38) early, not to pull in more P2 work. The art hour
 
 | Owner | Deliverable |
 | --- | --- |
-| U | P-A Allure in `rules_core`: meter, 8 Allure cards, threshold events, T1 placeholder presentation |
+| U | P-A Allure: extend the week-1 playable fight to a 3-fight run (the meter, cards and T1 presentation moved to week 1 in v1.5) |
 | P2 | P-B Stance: two-faced cards, stance flip, readable stance UI (both faces visible without hover) |
 | P2 | Telemetry: versioned JSONL events (`run_start`, `card_played`, `meter_changed`, `fight_end`) written locally |
 | U | **EXP-001** run and written up (§6) |
