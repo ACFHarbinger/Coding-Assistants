@@ -20,9 +20,10 @@ from PIL import Image, ImageDraw, ImageFilter
 GAME_DIR = Path(__file__).resolve().parent.parent
 OUT_CARDS = GAME_DIR / "assets" / "cards"
 OUT_ENEMIES = GAME_DIR / "assets" / "enemies"
+OUT_CHARACTERS = GAME_DIR / "assets" / "characters"
 OUT_BACKGROUNDS = GAME_DIR / "assets" / "backgrounds"
 
-CARD_W, CARD_H = 360, 504  # 1:1.4, matches the card frame art slot
+CARD_W, CARD_H = 360, 576  # 1:1.6, matches the card frame art slot (RP-8C, ui_layout_v0.md §6)
 BG_W, BG_H = 1920, 1080
 
 INK = "#12131C"
@@ -594,7 +595,7 @@ def figure_layer():
     return Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
 
 
-def e_sparring_partner(img, draw, rng):
+def e_sparring_partner(img, draw, rng, y_offset=36):
     """Wooden practice post: the humble first opponent."""
     a = COMPOSURE
     body = figure_layer()
@@ -603,92 +604,93 @@ def e_sparring_partner(img, draw, rng):
     wood_dark = mix(NEUTRAL, INK, 0.6)
     cx = CARD_W / 2
     # log trunk
-    d.rounded_rectangle([cx - 44, 130, cx + 44, 430], radius=26, fill=with_alpha(wood, 255))
+    d.rounded_rectangle([cx - 44, 130 + y_offset, cx + 44, 430 + y_offset], radius=26, fill=with_alpha(wood, 255))
     # head post
-    d.ellipse([cx - 40, 84, cx + 40, 150], fill=with_alpha(wood, 255))
-    d.ellipse([cx - 22, 102, cx - 6, 118], fill=with_alpha(INK, 255))
-    d.ellipse([cx + 6, 102, cx + 22, 118], fill=with_alpha(INK, 255))
+    d.ellipse([cx - 40, 84 + y_offset, cx + 40, 150 + y_offset], fill=with_alpha(wood, 255))
+    d.ellipse([cx - 22, 102 + y_offset, cx - 6, 118 + y_offset], fill=with_alpha(INK, 255))
+    d.ellipse([cx + 6, 102 + y_offset, cx + 22, 118 + y_offset], fill=with_alpha(INK, 255))
     # rope wraps
     for i in range(4):
-        y = 200 + i * 52
+        y = 200 + y_offset + i * 52
         d.line([(cx - 46, y), (cx + 46, y + 16)], fill=with_alpha(wood_dark, 255), width=12)
     # stubby arm pegs
-    d.rounded_rectangle([cx - 96, 232, cx - 34, 258], radius=12, fill=with_alpha(wood_dark, 255))
-    d.rounded_rectangle([cx + 34, 232, cx + 96, 258], radius=12, fill=with_alpha(wood_dark, 255))
+    d.rounded_rectangle([cx - 96, 232 + y_offset, cx - 34, 258 + y_offset], radius=12, fill=with_alpha(wood_dark, 255))
+    d.rounded_rectangle([cx + 34, 232 + y_offset, cx + 96, 258 + y_offset], radius=12, fill=with_alpha(wood_dark, 255))
     # wood grain
     for gx in (-18, 6, 24):
-        d.line([(cx + gx, 300), (cx + gx + 6, 420)], fill=with_alpha(wood_dark, 200), width=3)
+        d.line([(cx + gx, 300 + y_offset), (cx + gx + 6, 420 + y_offset)], fill=with_alpha(wood_dark, 200), width=3)
     rim_light(img, body, a, blur=5)
     img.alpha_composite(body)
-    ground_shadow(img, 436, 116, 20)
+    ground_shadow(img, 436 + y_offset, 116, 20)
 
 
-def e_street_duelist(img, draw, rng):
+def e_street_duelist(img, draw, rng, y_offset=36):
     """Lean hooded back-alley fighter under a lantern glow."""
     a = ENERGY
     body = figure_layer()
     d = ImageDraw.Draw(body, "RGBA")
     cx = CARD_W / 2
     # hunched lean silhouette
-    d.polygon([(cx - 46, 168), (cx + 30, 156), (cx + 54, 240), (cx + 40, 424), (cx - 42, 424), (cx - 60, 250)],
+    d.polygon([(cx - 46, 168 + y_offset), (cx + 30, 156 + y_offset), (cx + 54, 240 + y_offset),
+               (cx + 40, 424 + y_offset), (cx - 42, 424 + y_offset), (cx - 60, 250 + y_offset)],
               fill=with_alpha(INK, 255))
     # hood + cap brim
-    d.polygon([(cx - 40, 176), (cx + 34, 162), (cx + 20, 118), (cx - 28, 124)], fill=with_alpha(INK, 255))
-    d.polygon([(cx + 18, 122), (cx + 66, 132), (cx + 20, 142)], fill=with_alpha(INK, 255))
+    d.polygon([(cx - 40, 176 + y_offset), (cx + 34, 162 + y_offset), (cx + 20, 118 + y_offset), (cx - 28, 124 + y_offset)], fill=with_alpha(INK, 255))
+    d.polygon([(cx + 18, 122 + y_offset), (cx + 66, 132 + y_offset), (cx + 20, 142 + y_offset)], fill=with_alpha(INK, 255))
     # relaxed blade at side
-    d.line([(cx + 38, 260), (cx + 66, 396)], fill=with_alpha(INK, 255), width=14)
-    d.polygon(blade_polygon(cx + 72, cy=416, length=86, width=12, angle_deg=76), fill=with_alpha(PAPER, 220))
+    d.line([(cx + 38, 260 + y_offset), (cx + 66, 396 + y_offset)], fill=with_alpha(INK, 255), width=14)
+    d.polygon(blade_polygon(cx + 72, cy=416 + y_offset, length=86, width=12, angle_deg=76), fill=with_alpha(PAPER, 220))
     # lantern glow behind shoulder
-    d.ellipse([cx - 130, 96, cx - 74, 152], fill=with_alpha(INK, 255))
+    d.ellipse([cx - 130, 96 + y_offset, cx - 74, 152 + y_offset], fill=with_alpha(INK, 255))
     rim_light(img, body, a, offset=(6, -3), blur=6)
     img.alpha_composite(body)
-    radial_glow(img, (cx - 102, 124), 60, a, 120)
-    ground_shadow(img, 428, 100, 18)
+    radial_glow(img, (cx - 102, 124 + y_offset), 60, a, 120)
+    ground_shadow(img, 428 + y_offset, 100, 18)
 
 
-def e_twin_blades(img, draw, rng):
+def e_twin_blades(img, draw, rng, y_offset=36):
     """Combatant with two blades crossed behind the shoulders."""
     a = ABANDON
     body = figure_layer()
     d = ImageDraw.Draw(body, "RGBA")
     cx = CARD_W / 2
     # twin blades first (behind figure)
-    d.polygon(blade_polygon(cx - 52, 210, 300, 26, 58), fill=with_alpha(mix(PAPER, COMPOSURE, 0.3), 235))
-    d.polygon(blade_polygon(cx + 52, 210, 300, 26, 122), fill=with_alpha(mix(PAPER, COMPOSURE, 0.3), 235))
+    d.polygon(blade_polygon(cx - 52, 210 + y_offset, 300, 26, 58), fill=with_alpha(mix(PAPER, COMPOSURE, 0.3), 235))
+    d.polygon(blade_polygon(cx + 52, 210 + y_offset, 300, 26, 122), fill=with_alpha(mix(PAPER, COMPOSURE, 0.3), 235))
     # figure
-    d.ellipse([cx - 26, 118, cx + 26, 170], fill=with_alpha(INK, 255))
-    d.polygon([(cx - 52, 178), (cx + 52, 178), (cx + 40, 330), (cx - 40, 330)], fill=with_alpha(INK, 255))
-    d.polygon([(cx - 40, 330), (cx + 40, 330), (cx + 30, 424), (cx - 30, 424)], fill=with_alpha(INK, 255))
+    d.ellipse([cx - 26, 118 + y_offset, cx + 26, 170 + y_offset], fill=with_alpha(INK, 255))
+    d.polygon([(cx - 52, 178 + y_offset), (cx + 52, 178 + y_offset), (cx + 40, 330 + y_offset), (cx - 40, 330 + y_offset)], fill=with_alpha(INK, 255))
+    d.polygon([(cx - 40, 330 + y_offset), (cx + 40, 330 + y_offset), (cx + 30, 424 + y_offset), (cx - 30, 424 + y_offset)], fill=with_alpha(INK, 255))
     # sash
-    d.line([(cx - 46, 268), (cx + 46, 268)], fill=with_alpha(a, 220), width=10)
+    d.line([(cx - 46, 268 + y_offset), (cx + 46, 268 + y_offset)], fill=with_alpha(a, 220), width=10)
     rim_light(img, body, a, offset=(5, -5), blur=6)
     img.alpha_composite(body)
-    spark_star(draw, cx - 128, 116, 18, PAPER, 200, points=5)
-    spark_star(draw, cx + 128, 116, 18, PAPER, 200, points=5)
-    ground_shadow(img, 430, 104, 18)
+    spark_star(draw, cx - 128, 116 + y_offset, 18, PAPER, 200, points=5)
+    spark_star(draw, cx + 128, 116 + y_offset, 18, PAPER, 200, points=5)
+    ground_shadow(img, 430 + y_offset, 104, 18)
 
 
-def e_rival_adept(img, draw, rng):
+def e_rival_adept(img, draw, rng, y_offset=36):
     """The elite rival: robed adept with a halo ring and a charge gem."""
     a = NEUTRAL
     body = figure_layer()
     d = ImageDraw.Draw(body, "RGBA")
     cx = CARD_W / 2
     # halo ring behind head
-    d.ellipse([cx - 84, 52, cx + 84, 220], outline=with_alpha(a, 220), width=10)
+    d.ellipse([cx - 84, 52 + y_offset, cx + 84, 220 + y_offset], outline=with_alpha(a, 220), width=10)
     # robed figure with wide hem
-    d.ellipse([cx - 30, 96, cx + 30, 156], fill=with_alpha(INK, 255))
-    d.polygon([(cx - 58, 168), (cx + 58, 168), (cx + 96, 432), (cx - 96, 432)], fill=with_alpha(INK, 255))
+    d.ellipse([cx - 30, 96 + y_offset, cx + 30, 156 + y_offset], fill=with_alpha(INK, 255))
+    d.polygon([(cx - 58, 168 + y_offset), (cx + 58, 168 + y_offset), (cx + 96, 432 + y_offset), (cx - 96, 432 + y_offset)], fill=with_alpha(INK, 255))
     # shoulder plates + sash
-    d.polygon([(cx - 66, 176), (cx - 30, 160), (cx - 34, 196)], fill=with_alpha(mix(a, INK, 0.4), 255))
-    d.polygon([(cx + 66, 176), (cx + 30, 160), (cx + 34, 196)], fill=with_alpha(mix(a, INK, 0.4), 255))
-    d.line([(cx - 60, 250), (cx + 60, 250)], fill=with_alpha(ALLURE, 220), width=10)
+    d.polygon([(cx - 66, 176 + y_offset), (cx - 30, 160 + y_offset), (cx - 34, 196 + y_offset)], fill=with_alpha(mix(a, INK, 0.4), 255))
+    d.polygon([(cx + 66, 176 + y_offset), (cx + 30, 160 + y_offset), (cx + 34, 196 + y_offset)], fill=with_alpha(mix(a, INK, 0.4), 255))
+    d.line([(cx - 60, 250 + y_offset), (cx + 60, 250 + y_offset)], fill=with_alpha(ALLURE, 220), width=10)
     rim_light(img, body, a, offset=(5, -5), blur=6)
     img.alpha_composite(body)
     # charge gem on the chest
-    radial_glow(img, (cx, 300), 56, ALLURE, 150)
-    draw.polygon(regular_polygon(cx, 300, 26, 6), fill=with_alpha(ALLURE, 240), outline=with_alpha(PAPER, 230), width=3)
-    ground_shadow(img, 434, 120, 20)
+    radial_glow(img, (cx, 300 + y_offset), 56, ALLURE, 150)
+    draw.polygon(regular_polygon(cx, 300 + y_offset, 26, 6), fill=with_alpha(ALLURE, 240), outline=with_alpha(PAPER, 230), width=3)
+    ground_shadow(img, 434 + y_offset, 120, 20)
 
 
 ENEMIES = {
@@ -702,7 +704,26 @@ ENEMIES = {
 def build_enemy(enemy_id, accent, fn, seed):
     img = portrait_base(accent, seed)
     draw = ImageDraw.Draw(img, "RGBA")
-    fn(img, draw, random.Random(seed))
+    fn(img, draw, random.Random(seed), y_offset=36)
+    vignette(img, 96)
+    paper_border(draw, CARD_W, CARD_H)
+    return img
+
+
+def build_enemy_sprite(enemy_id, accent, fn, seed):
+    """Standing arena sprite: transparent background with soft underglow (RP-8C)."""
+    img = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    radial_glow(img, (CARD_W / 2, CARD_H * 0.42), 160, accent, 44)
+    draw = ImageDraw.Draw(img, "RGBA")
+    fn(img, draw, random.Random(seed), y_offset=36)
+    return img
+
+
+def build_character_card(enemy_id, accent, fn, seed):
+    """Character art card: framed portrait card at 1:1.6 (RP-8C)."""
+    img = portrait_base(accent, seed)
+    draw = ImageDraw.Draw(img, "RGBA")
+    fn(img, draw, random.Random(seed), y_offset=36)
     vignette(img, 96)
     paper_border(draw, CARD_W, CARD_H)
     return img
@@ -814,7 +835,7 @@ def main():
     if data_cards != motif_cards:
         raise SystemExit(f"card id mismatch:\n data: {data_cards}\n motifs: {motif_cards}")
 
-    for out_dir in (OUT_CARDS, OUT_ENEMIES, OUT_BACKGROUNDS):
+    for out_dir in (OUT_CARDS, OUT_ENEMIES, OUT_CHARACTERS, OUT_BACKGROUNDS):
         out_dir.mkdir(parents=True, exist_ok=True)
 
     written = []
@@ -825,9 +846,20 @@ def main():
         written.append(path)
 
     for index, (enemy_id, (accent, fn, _)) in enumerate(ENEMIES.items()):
-        path = OUT_ENEMIES / f"{enemy_id}.png"
-        build_enemy(enemy_id, accent, fn, seed=3000 + index * 23).save(path, optimize=True)
-        written.append(path)
+        # 1. Existing portrait asset (res://assets/enemies/<id>.png)
+        portrait_path = OUT_ENEMIES / f"{enemy_id}.png"
+        build_enemy(enemy_id, accent, fn, seed=3000 + index * 23).save(portrait_path, optimize=True)
+        written.append(portrait_path)
+
+        # 2. Standing arena sprite (res://assets/enemies/<id>_sprite.png)
+        sprite_path = OUT_ENEMIES / f"{enemy_id}_sprite.png"
+        build_enemy_sprite(enemy_id, accent, fn, seed=3000 + index * 23).save(sprite_path, optimize=True)
+        written.append(sprite_path)
+
+        # 3. Character art card at 1:1.6 (res://assets/characters/<id>.png)
+        char_path = OUT_CHARACTERS / f"{enemy_id}.png"
+        build_character_card(enemy_id, accent, fn, seed=3000 + index * 23).save(char_path, optimize=True)
+        written.append(char_path)
 
     for name, (fn, _) in BACKGROUNDS.items():
         path = OUT_BACKGROUNDS / f"{name}.png"

@@ -244,6 +244,28 @@
       "notes": "Placeholder portrait: Wooden practice post, rope wraps. Palette per RP-7A."
     },
     {
+      "id": "enemy.e1_sparring_partner.sprite",
+      "path": "res://assets/enemies/e1_sparring_partner_sprite.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder standing sprite: Wooden practice post, rope wraps. Transparent arena sprite."
+    },
+    {
+      "id": "enemy.e1_sparring_partner.character",
+      "path": "res://assets/characters/e1_sparring_partner.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder character art card: Wooden practice post, rope wraps. 1:1.6 framing."
+    },
+    {
       "id": "enemy.e2_street_duelist.art",
       "path": "res://assets/enemies/e2_street_duelist.png",
       "kind": "enemy_art",
@@ -253,6 +275,28 @@
       "created": "2026-10-13",
       "tier": "T0",
       "notes": "Placeholder portrait: Hooded lean silhouette under lantern glow. Palette per RP-7A."
+    },
+    {
+      "id": "enemy.e2_street_duelist.sprite",
+      "path": "res://assets/enemies/e2_street_duelist_sprite.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder standing sprite: Hooded lean silhouette under lantern glow. Transparent arena sprite."
+    },
+    {
+      "id": "enemy.e2_street_duelist.character",
+      "path": "res://assets/characters/e2_street_duelist.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder character art card: Hooded lean silhouette under lantern glow. 1:1.6 framing."
     },
     {
       "id": "enemy.e3_twin_blades.art",
@@ -266,6 +310,28 @@
       "notes": "Placeholder portrait: Figure with twin blades crossed behind. Palette per RP-7A."
     },
     {
+      "id": "enemy.e3_twin_blades.sprite",
+      "path": "res://assets/enemies/e3_twin_blades_sprite.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder standing sprite: Figure with twin blades crossed behind. Transparent arena sprite."
+    },
+    {
+      "id": "enemy.e3_twin_blades.character",
+      "path": "res://assets/characters/e3_twin_blades.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder character art card: Figure with twin blades crossed behind. 1:1.6 framing."
+    },
+    {
       "id": "enemy.elite_rival_adept.art",
       "path": "res://assets/enemies/elite_rival_adept.png",
       "kind": "enemy_art",
@@ -275,6 +341,28 @@
       "created": "2026-10-13",
       "tier": "T0",
       "notes": "Placeholder portrait: Robed rival with halo ring and charge gem. Palette per RP-7A."
+    },
+    {
+      "id": "enemy.elite_rival_adept.sprite",
+      "path": "res://assets/enemies/elite_rival_adept_sprite.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder standing sprite: Robed rival with halo ring and charge gem. Transparent arena sprite."
+    },
+    {
+      "id": "enemy.elite_rival_adept.character",
+      "path": "res://assets/characters/elite_rival_adept.png",
+      "kind": "enemy_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "kimi (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder character art card: Robed rival with halo ring and charge gem. 1:1.6 framing."
     },
     {
       "id": "background.fight_arena.art",
