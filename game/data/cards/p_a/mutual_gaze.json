@@ -1,0 +1,25 @@
+{
+  "id": "mutual_gaze",
+  "name": "Mutual Gaze",
+  "cost": 2,
+  "text": "+2 Allure. Enemy loses 3 block. If Abandon, also deal 6",
+  "effects": [
+    {
+      "type": "allure",
+      "amount": 2
+    },
+    {
+      "type": "remove_block",
+      "target": "single_enemy",
+      "amount": 3
+    },
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 6,
+      "condition": {
+        "band": "abandon"
+      }
+    }
+  ]
+}

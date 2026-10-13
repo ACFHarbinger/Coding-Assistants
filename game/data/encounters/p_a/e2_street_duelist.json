@@ -1,0 +1,21 @@
+{
+  "player_hp": 40,
+  "enemies": [
+    {
+      "hp": 28,
+      "intent_cycle": [
+        {
+          "intent": "attack",
+          "amount": 7
+        },
+        {
+          "intent": "weak"
+        },
+        {
+          "intent": "attack",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

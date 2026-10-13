@@ -1,0 +1,28 @@
+{
+  "deck": [
+    "strike",
+    "strike",
+    "strike",
+    "block",
+    "block",
+    "block",
+    "draw",
+    "energy",
+    "weak",
+    "feint",
+    "parry",
+    "advance",
+    "withdraw",
+    "focus",
+    "pressure",
+    "recover",
+    "tempt",
+    "tease",
+    "hold_back",
+    "escalate",
+    "soften",
+    "break_point",
+    "afterglow",
+    "mutual_gaze"
+  ]
+}

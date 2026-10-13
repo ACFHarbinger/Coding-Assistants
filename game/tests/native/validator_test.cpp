@@ -1,4 +1,5 @@
 #include "validate_cards.hpp"
+#include "rules_core/encounter.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -212,6 +213,67 @@ void test_missing_path_fails() {
 	CHECK(report.issues[0].field == "file");
 }
 
+void test_valid_decks_pass() {
+	const std::string decks_dir = std::string(RP_DATA_CARDS_DIR) + "/../decks";
+	const rp::ValidationReport report = rp::validate_card_path(decks_dir);
+	CHECK(report.ok);
+	CHECK(report.issues.empty());
+
+	const auto [exit_code, output] = run_validator_process(decks_dir);
+	CHECK(exit_code == 0);
+	CHECK(output.empty());
+}
+
+void test_deck_with_unknown_card_fails() {
+	const std::string temp_file = "/tmp/rp_test_unknown_card_deck.json";
+	std::ofstream out(temp_file);
+	out << R"({"deck":["strike","nonexistent_card_xyz"]})";
+	out.close();
+
+	const rp::ValidationReport report = rp::validate_card_file(temp_file);
+	CHECK(!report.ok);
+	CHECK(!report.issues.empty());
+	CHECK(report.issues[0].field == "deck");
+	CHECK(report.issues[0].message.find("deck names unknown card") != std::string::npos);
+	std::remove(temp_file.c_str());
+}
+
+void test_full_deck_with_wrong_entry_count_fails() {
+	const std::string temp_file = "/tmp/rp_test_full_wrong_count.json";
+	std::ofstream out(temp_file);
+	out << R"({"deck":["strike","block"]})";
+	out.close();
+
+	const rp::ValidationReport report = rp::validate_card_file(temp_file);
+	CHECK(!report.ok);
+	CHECK(!report.issues.empty());
+	CHECK(report.issues[0].field == "deck");
+	CHECK(report.issues[0].message.find("full deck must have exactly 24 entries") != std::string::npos);
+	std::remove(temp_file.c_str());
+}
+
+void test_p_a_encounters_load() {
+	const std::string dir = std::string(RP_DATA_CARDS_DIR) + "/../encounters/p_a";
+	const char *files[] = {
+		"e1_sparring_partner.json",
+		"e2_street_duelist.json",
+		"e3_twin_blades.json",
+		"elite_rival_adept.json"
+	};
+	for (const char *file : files) {
+		const std::string full_path = dir + "/" + file;
+		std::ifstream in(full_path, std::ios::binary);
+		CHECK(in.good());
+		std::ostringstream buffer;
+		buffer << in.rdbuf();
+		const rp::EncounterLoadResult result = rp::load_encounter(buffer.str());
+		CHECK(result.ok);
+		CHECK(result.error.empty());
+		CHECK(result.encounter.player_hp == 40);
+		CHECK(!result.encounter.enemies.empty());
+	}
+}
+
 } // namespace
 
 int main() {
@@ -226,6 +288,10 @@ int main() {
 	test_malformed_json_fails();
 	test_missing_path_fails();
 	test_review_regressions();
+	test_valid_decks_pass();
+	test_deck_with_unknown_card_fails();
+	test_full_deck_with_wrong_entry_count_fails();
+	test_p_a_encounters_load();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_validate_cards_tests: %d failed\n", g_failures);

@@ -1,0 +1,12 @@
+{
+  "id": "energy",
+  "name": "Energy",
+  "cost": 0,
+  "text": "Gain 1 energy this turn",
+  "effects": [
+    {
+      "type": "energy",
+      "amount": 1
+    }
+  ]
+}

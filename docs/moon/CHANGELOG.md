@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- P-A paper deck as card JSON (20 distinct cards under `game/data/cards/p_a/`), 24-card full deck and 10-card starting deck lists (`game/data/decks/`), four encounters (E1, E2, E3, Elite Rival Adept under `game/data/encounters/p_a/`), and validator deck checks (#38).
 - Prototype grammar for the P-A paper deck: heal capped at the encounter's starting HP, deterministic discard of the last n cards, exhaust, focus-next-attack, remove block, energy next turn, Climax/Break (living enemies skip the next intent and Allure drops to 5), a fight-level climax flag, a no-hit-last-enemy-phase flag, Weak as a timed percent damage mod, and looping enemy intent cycles (#38).
 - Grey-box fight reports win/loss from the bridge snapshot, shows a result panel with Restart, and displays the Allure value plus its band. Headless `fight_outcome_smoke.gd` covers both outcomes and restart (#38).
 - Gate G2 benchmark script (`game/tools/bench/run_g2.sh`) verifying 3-run replay determinism and single-core simulation throughput for `rp_sim` (≥1,000 games/min gate passed) (#34).

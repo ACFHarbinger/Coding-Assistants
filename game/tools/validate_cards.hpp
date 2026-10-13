@@ -22,8 +22,11 @@ struct ValidationReport {
 	std::vector<ValidationIssue> issues;
 };
 
-/// Validates a single JSON card or catalog file.
+/// Validates a single JSON card or catalog file, or deck file.
 ValidationReport validate_card_file(const std::filesystem::path &path);
+
+/// Validates a standalone deck file.
+ValidationReport validate_deck_file(const std::filesystem::path &path);
 
 /// Validates a single file or all .json files in a directory.
 ValidationReport validate_card_path(const std::filesystem::path &path);

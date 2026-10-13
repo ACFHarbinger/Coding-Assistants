@@ -1,0 +1,25 @@
+{
+  "id": "escalate",
+  "name": "Escalate",
+  "cost": 2,
+  "text": "Deal 4. +3 Allure. If Allure ≥ 7, deal +4 more",
+  "effects": [
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 4
+    },
+    {
+      "type": "allure",
+      "amount": 3
+    },
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 4,
+      "condition": {
+        "allure_min": 7
+      }
+    }
+  ]
+}

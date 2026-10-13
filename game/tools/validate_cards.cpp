@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <unordered_set>
 
 namespace rp {
 
@@ -48,7 +49,8 @@ std::pair<std::string, std::string> extract_field_and_message(const std::string 
 	if (error.rfind("allure bands are out of range", 0) == 0) {
 		return {"allure_bands", error};
 	}
-	if (error.rfind("deck names unknown card", 0) == 0 || error.rfind("deck must be an array", 0) == 0) {
+	if (error.rfind("deck names unknown card", 0) == 0 || error.rfind("deck must be an array", 0) == 0 ||
+			error.rfind("full deck", 0) == 0) {
 		return {"deck", error};
 	}
 
@@ -66,6 +68,156 @@ std::pair<std::string, std::string> extract_field_and_message(const std::string 
 	}
 
 	return {"cards", error};
+}
+
+static std::unordered_set<std::string> collect_known_card_ids(const std::filesystem::path &context_path) {
+	std::unordered_set<std::string> known_ids;
+	std::vector<std::filesystem::path> search_dirs;
+
+#ifdef RP_DATA_CARDS_DIR
+	search_dirs.push_back(RP_DATA_CARDS_DIR);
+#endif
+	if (!context_path.empty()) {
+		search_dirs.push_back(context_path.parent_path().parent_path() / "cards");
+		search_dirs.push_back(context_path.parent_path() / "cards");
+	}
+	search_dirs.push_back("game/data/cards");
+	search_dirs.push_back("data/cards");
+	search_dirs.push_back("cards");
+
+	std::unordered_set<std::string> visited_paths;
+	std::error_code ec;
+	for (const auto &dir : search_dirs) {
+		if (!std::filesystem::exists(dir, ec) || !std::filesystem::is_directory(dir, ec)) {
+			continue;
+		}
+		for (const auto &entry : std::filesystem::recursive_directory_iterator(dir, ec)) {
+			if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
+				const std::string canon = entry.path().string();
+				if (visited_paths.find(canon) != visited_paths.end()) {
+					continue;
+				}
+				visited_paths.insert(canon);
+
+				if (canon.find("invalid") != std::string::npos ||
+						canon.find("unknown_effect") != std::string::npos) {
+					continue;
+				}
+
+				std::ifstream in(entry.path(), std::ios::binary);
+				if (!in.is_open()) {
+					continue;
+				}
+				std::ostringstream sstr;
+				sstr << in.rdbuf();
+				const JsonParseResult parsed = parse_json(sstr.str());
+				if (!parsed.ok) {
+					continue;
+				}
+				if (parsed.value.type == JsonValue::Type::Object) {
+					if (const JsonValue *cards = json_field(parsed.value, "cards")) {
+						if (cards->type == JsonValue::Type::Array) {
+							for (const JsonValue &c : cards->array) {
+								if (const JsonValue *id = json_field(c, "id")) {
+									if (id->type == JsonValue::Type::String && !id->string.empty()) {
+										known_ids.insert(id->string);
+									}
+								}
+							}
+						}
+					}
+					if (const JsonValue *id = json_field(parsed.value, "id")) {
+						if (id->type == JsonValue::Type::String && !id->string.empty()) {
+							known_ids.insert(id->string);
+						}
+					}
+				} else if (parsed.value.type == JsonValue::Type::Array) {
+					for (const JsonValue &c : parsed.value.array) {
+						if (c.type == JsonValue::Type::Object) {
+							if (const JsonValue *id = json_field(c, "id")) {
+								if (id->type == JsonValue::Type::String && !id->string.empty()) {
+									known_ids.insert(id->string);
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return known_ids;
+}
+
+static ValidationReport validate_deck_json(const std::filesystem::path &path, const JsonValue &deck_val, bool is_full) {
+	ValidationReport report;
+	if (deck_val.type != JsonValue::Type::Array) {
+		report.ok = false;
+		report.issues.push_back({path.string(), "deck", "deck must be an array"});
+		return report;
+	}
+
+	std::vector<std::string> deck_ids;
+	for (const JsonValue &item : deck_val.array) {
+		if (item.type != JsonValue::Type::String) {
+			report.ok = false;
+			report.issues.push_back({path.string(), "deck", "deck entry must be a string"});
+			return report;
+		}
+		deck_ids.push_back(item.string);
+	}
+
+	if (is_full && deck_ids.size() != 24) {
+		report.ok = false;
+		report.issues.push_back({path.string(), "deck", "full deck must have exactly 24 entries"});
+	}
+
+	const std::unordered_set<std::string> known_ids = collect_known_card_ids(path);
+	for (const std::string &id : deck_ids) {
+		if (known_ids.find(id) == known_ids.end()) {
+			report.ok = false;
+			report.issues.push_back({path.string(), "deck", "deck names unknown card '" + id + "'"});
+			break;
+		}
+	}
+
+	return report;
+}
+
+ValidationReport validate_deck_file(const std::filesystem::path &path) {
+	ValidationReport report;
+	std::ifstream in(path, std::ios::binary);
+	if (!in.is_open()) {
+		report.ok = false;
+		report.issues.push_back({path.string(), "file", "cannot open file"});
+		return report;
+	}
+
+	std::ostringstream sstr;
+	sstr << in.rdbuf();
+	const JsonParseResult parsed = parse_json(sstr.str());
+	if (!parsed.ok) {
+		report.ok = false;
+		report.issues.push_back({path.string(), "json", parsed.error});
+		return report;
+	}
+
+	const bool is_full = path.stem().string().find("full") != std::string::npos;
+	if (parsed.value.type == JsonValue::Type::Object) {
+		const JsonValue *deck = json_field(parsed.value, "deck");
+		if (deck == nullptr) {
+			report.ok = false;
+			report.issues.push_back({path.string(), "deck", "missing deck array"});
+			return report;
+		}
+		return validate_deck_json(path, *deck, is_full);
+	}
+	if (parsed.value.type == JsonValue::Type::Array) {
+		return validate_deck_json(path, parsed.value, is_full);
+	}
+
+	report.ok = false;
+	report.issues.push_back({path.string(), "deck", "deck JSON must be an object or array"});
+	return report;
 }
 
 ValidationReport validate_card_file(const std::filesystem::path &path) {
@@ -86,6 +238,16 @@ ValidationReport validate_card_file(const std::filesystem::path &path) {
 		report.ok = false;
 		report.issues.push_back({path.string(), "json", parsed.error});
 		return report;
+	}
+
+	const bool is_deck_object = (parsed.value.type == JsonValue::Type::Object &&
+			json_field(parsed.value, "deck") != nullptr &&
+			json_field(parsed.value, "cards") == nullptr);
+	const bool is_deck_array = (parsed.value.type == JsonValue::Type::Array &&
+			(!parsed.value.array.empty() && parsed.value.array[0].type == JsonValue::Type::String));
+
+	if (is_deck_object || is_deck_array) {
+		return validate_deck_file(path);
 	}
 
 	std::string catalog_json;
@@ -129,6 +291,16 @@ ValidationReport validate_card_file(const std::filesystem::path &path) {
 		auto [field, msg] = extract_field_and_message(result.error);
 		report.issues.push_back({path.string(), field, msg});
 		return report;
+	}
+
+	if (path.stem().string().find("full") != std::string::npos &&
+			json_field(parsed.value, "deck") != nullptr) {
+		const JsonValue *deck_val = json_field(parsed.value, "deck");
+		if (deck_val->type == JsonValue::Type::Array && deck_val->array.size() != 24) {
+			report.ok = false;
+			report.issues.push_back({path.string(), "deck", "full deck must have exactly 24 entries"});
+			return report;
+		}
 	}
 
 	return report;

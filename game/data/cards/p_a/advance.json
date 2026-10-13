@@ -1,0 +1,18 @@
+{
+  "id": "advance",
+  "name": "Advance",
+  "cost": 2,
+  "text": "Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note)",
+  "todo": "TODO(docs/prototypes/PAPER-PROTOTYPE-CARDS.md): second clause (flip stance if played from Composure) left out per prototype paper rule; encode flavour on shared card",
+  "effects": [
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 9
+    },
+    {
+      "type": "allure",
+      "amount": 1
+    }
+  ]
+}

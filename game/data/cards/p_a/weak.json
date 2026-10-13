@@ -1,0 +1,14 @@
+{
+  "id": "weak",
+  "name": "Status: Weak",
+  "cost": 1,
+  "text": "Apply 1 Weak to one enemy (deal 25% less for 2 of their turns)",
+  "effects": [
+    {
+      "type": "status_damage_mod",
+      "target": "single_enemy",
+      "amount": -25,
+      "turns": 2
+    }
+  ]
+}

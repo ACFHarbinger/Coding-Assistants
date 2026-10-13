@@ -1,0 +1,18 @@
+{
+  "id": "soften",
+  "name": "Soften",
+  "cost": 1,
+  "text": "Apply 1 Weak. +1 Allure",
+  "effects": [
+    {
+      "type": "status_damage_mod",
+      "target": "single_enemy",
+      "amount": -25,
+      "turns": 2
+    },
+    {
+      "type": "allure",
+      "amount": 1
+    }
+  ]
+}

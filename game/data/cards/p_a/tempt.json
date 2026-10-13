@@ -1,0 +1,17 @@
+{
+  "id": "tempt",
+  "name": "Tempt",
+  "cost": 1,
+  "text": "Deal 5. +2 Allure",
+  "effects": [
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 5
+    },
+    {
+      "type": "allure",
+      "amount": 2
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "tease",
+  "name": "Tease",
+  "cost": 0,
+  "text": "+1 Allure. Draw 1",
+  "effects": [
+    {
+      "type": "allure",
+      "amount": 1
+    },
+    {
+      "type": "draw",
+      "amount": 1
+    }
+  ]
+}

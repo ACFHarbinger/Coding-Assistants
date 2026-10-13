@@ -48,6 +48,9 @@ add_executable(rp_validate_cards
 )
 target_link_libraries(rp_validate_cards PRIVATE rules_core)
 target_include_directories(rp_validate_cards PRIVATE tools)
+target_compile_definitions(rp_validate_cards PRIVATE
+    RP_DATA_CARDS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/cards"
+)
 
 add_executable(rp_validate_cards_tests
     tests/native/validator_test.cpp

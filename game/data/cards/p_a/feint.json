@@ -1,0 +1,17 @@
+{
+  "id": "feint",
+  "name": "Feint",
+  "cost": 1,
+  "text": "Deal 4 damage. Draw 1",
+  "effects": [
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 4
+    },
+    {
+      "type": "draw",
+      "amount": 1
+    }
+  ]
+}

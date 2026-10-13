@@ -1,0 +1,13 @@
+{
+  "id": "strike",
+  "name": "Strike",
+  "cost": 1,
+  "text": "Deal 6 damage to one enemy",
+  "effects": [
+    {
+      "type": "damage",
+      "target": "single_enemy",
+      "amount": 6
+    }
+  ]
+}
