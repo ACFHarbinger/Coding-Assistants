@@ -4,6 +4,8 @@
 #include "rules_core/encounter.hpp"
 
 #include <cstdlib>
+#include <charconv>
+#include <string_view>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -21,7 +23,7 @@ namespace {
 
 void usage(std::ostream &err) {
 	err << "Usage: rp_sim --seed <u64> --games <n> --policy random|greedy "
-		   "[--encounter <path>] [--cards <file-or-dir>] [--max-turns 200]\n";
+		   "[--encounter <path>] [--cards <file-or-dir>] [--max-turns 200] [--max-actions 10000]\n";
 }
 
 std::string read_text(const std::filesystem::path &path, std::string &error) {
@@ -55,13 +57,9 @@ bool parse_u64(const char *text, std::uint64_t &out) {
 	if (text == nullptr || *text == '\0') {
 		return false;
 	}
-	char *end = nullptr;
-	const unsigned long long value = std::strtoull(text, &end, 10);
-	if (end == text || *end != '\0') {
-		return false;
-	}
-	out = static_cast<std::uint64_t>(value);
-	return true;
+	const std::string_view value(text);
+	const auto result = std::from_chars(value.data(), value.data() + value.size(), out);
+	return result.ec == std::errc{} && result.ptr == value.data() + value.size();
 }
 
 bool parse_positive_int(const char *text, int &out) {
@@ -139,6 +137,12 @@ int main(int argc, char **argv) {
 				return 1;
 			}
 			cards_path = value;
+		} else if (arg == "--max-actions") {
+			const char *value = need_value("--max-actions");
+			if (value == nullptr || !parse_positive_int(value, cfg.max_actions)) {
+				usage(std::cerr);
+				return 1;
+			}
 		} else if (arg == "--max-turns") {
 			const char *value = need_value("--max-turns");
 			if (value == nullptr || !parse_positive_int(value, cfg.max_turns)) {

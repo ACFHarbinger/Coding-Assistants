@@ -159,6 +159,7 @@ Godot can wait a week.
 
 **Gate G2.** Pass: `rp_sim` runs **≥1,000 complete games/min on one CPU core** (stretch: 1,000
 games per second, the swarm's target for a heuristic bot [K]). Measured on 2026-10-13 (12th Gen Intel(R) Core(TM) i9-12900HX, 1 core via `taskset -c 0`): ~4,200,000–4,578,000 games/min (~70,000–76,300 games/sec); 3-run determinism for greedy and random policies byte-identical via `cmp` (`game/tools/bench/run_g2.sh`).
+Review measurement (2026-10-13, same CPU, CPU 0): 4,225,076.6 games/min for the two-card sample (1,000 games, 0.0142 s). This is a short sample benchmark, not a representative full-deck workload. Three-run JSONL summaries (including replay hashes) match locally; raw replay verification on a second machine remains pending.
 The same seed gives byte-identical replay logs in three runs on two machines. One digital fight is
 playable start to finish. **On failure:** under 1,000 games/min, profile before optimising; the
 usual causes are allocation per step or JSON parsed on every game. If the logs aren't

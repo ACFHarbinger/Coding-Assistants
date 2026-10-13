@@ -89,4 +89,4 @@ awk -v s="$START" -v e="$END" -v g="$GAMES" 'BEGIN {
 }'
 
 echo ""
-echo "=== Gate G2 Check Complete: PASS ==="
+echo "=== Local sample checks: PASS; full G2 still needs cross-machine replay verification ==="

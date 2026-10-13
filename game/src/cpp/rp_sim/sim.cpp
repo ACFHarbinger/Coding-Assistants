@@ -50,10 +50,20 @@ int enemies_alive(const RulesState &state) {
 	return live;
 }
 
-bool needs_enemy_target(const CardDef &card) {
+bool needs_enemy_target(const RulesState &state, const CardDef &card) {
 	for (const Effect &effect : card.effects) {
 		if (effect.trigger == Trigger::OnPlay && effect.target == TargetMode::SingleEnemy) {
 			return true;
+		}
+	}
+	// A play can select an enemy indirectly through a threshold listener in
+	// hand; the core probe remains authoritative about whether it resolves.
+	for (const CardInstance &instance : state.hand) {
+		const CardDef &listener = state.catalog.cards[static_cast<std::size_t>(instance.def)];
+		for (const Effect &effect : listener.effects) {
+			if (effect.trigger == Trigger::OnThresholdCrossed && effect.target == TargetMode::SingleEnemy) {
+				return true;
+			}
 		}
 	}
 	return false;
@@ -100,7 +110,7 @@ void collect_legal(const RulesState &state, Buffers &buffers) {
 			continue;
 		}
 		const CardDef &card = state.catalog.cards[static_cast<std::size_t>(instance.def)];
-		if (needs_enemy_target(card)) {
+		if (needs_enemy_target(state, card)) {
 			for (int target = 0; target < enemy_n; ++target) {
 				if (state.enemies[static_cast<std::size_t>(target)].hp <= 0) {
 					continue;
@@ -174,6 +184,10 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 		err << "rp_sim: --games must be positive\n";
 		return 1;
 	}
+	if (cfg.max_actions <= 0) {
+		err << "rp_sim: --max-actions must be positive\n";
+		return 1;
+	}
 	if (cfg.max_turns <= 0) {
 		err << "rp_sim: --max-turns must be positive\n";
 		return 1;
@@ -199,12 +213,18 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 		buffers.game_log.events.clear();
 
 		const char *outcome = nullptr;
+		int actions = 0;
 		for (;;) {
 			const int live = enemies_alive(state);
 			outcome = outcome_name(state.player_hp, live, state.turn, cfg.max_turns);
 			if (outcome != nullptr) {
 				break;
 			}
+			if (actions >= cfg.max_actions) {
+				outcome = "timeout";
+				break;
+			}
+			++actions;
 			Action action;
 			if (!state.player_phase) {
 				action.kind = ActionKind::StartTurn;

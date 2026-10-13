@@ -36,7 +36,7 @@ jobs:
         run: cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build native tests
-        run: cmake --build game/build --target rules_core_tests rp_validate_cards rp_validate_cards_tests -j
+        run: cmake --build game/build --target rules_core_tests rp_validate_cards rp_validate_cards_tests rp_sim_tests -j
 
       - name: ctest
         run: ctest --test-dir game/build --output-on-failure

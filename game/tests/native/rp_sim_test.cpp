@@ -142,9 +142,59 @@ void test_policy(rp::SimPolicy policy) {
 	check_jsonl(out_a, policy, 20);
 }
 
+void test_threshold_target_enumeration() {
+	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 1);
+	const auto loaded = rp::load_catalog(R"({"draw_per_turn":2,"energy_per_turn":3,
+		"allure_composure_max":3,"allure_neutral_max":6,"deck":["raise","listener"],
+		"cards":[{"id":"raise","cost":0,"effects":[{"type":"allure","amount":4}]},
+		{"id":"listener","cost":100,"effects":[{"type":"damage","target":"single_enemy",
+		"amount":20,"trigger":"on_threshold_crossed"}]}]})");
+	CHECK(loaded.ok);
+	cfg.catalog = loaded.catalog;
+	cfg.max_turns = 1;
+	cfg.encounter.enemies.insert(cfg.encounter.enemies.begin(), rp::EncounterEnemy{});
+	std::ostringstream out, err;
+	CHECK(rp::run_sim(cfg, out, err) == 0);
+	const auto result = rp::parse_json(out.str());
+	CHECK(result.ok);
+	const auto *outcome = rp::json_field(result.value, "outcome");
+	CHECK(outcome != nullptr && outcome->string == "win");
+}
+
+void test_action_budget() {
+	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 1);
+	const auto loaded = rp::load_catalog(R"({"draw_per_turn":2,"energy_per_turn":3,
+		"allure_composure_max":3,"allure_neutral_max":6,"deck":["loop","loop"],
+		"cards":[{"id":"loop","cost":0,"effects":[{"type":"block","amount":1},
+		{"type":"draw","amount":2}]}]})");
+	CHECK(loaded.ok);
+	cfg.catalog = loaded.catalog;
+	cfg.max_actions = 20;
+	std::ostringstream out, err;
+	CHECK(rp::run_sim(cfg, out, err) == 0);
+	const auto result = rp::parse_json(out.str());
+	CHECK(result.ok);
+	const auto *outcome = rp::json_field(result.value, "outcome");
+	CHECK(outcome != nullptr && outcome->string == "timeout");
+}
+
+void test_seed_validation() {
+	for (const std::string seed : {"-1", "18446744073709551616"}) {
+		const auto [code, output] = run_binary("--seed " + seed + " --games 1 --policy greedy");
+		CHECK(code != 0);
+		CHECK(output.empty());
+	}
+	const auto [code, output] = run_binary("--seed 18446744073709551615 --games 1 --policy greedy");
+	CHECK(code == 0);
+	CHECK(!output.empty());
+}
+
 } // namespace
 
 int main() {
+	test_threshold_target_enumeration();
+	test_action_budget();
+	test_seed_validation();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 

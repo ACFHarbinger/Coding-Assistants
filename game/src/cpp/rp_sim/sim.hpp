@@ -14,7 +14,8 @@ namespace rp {
 /// Outcome rules live here, not in `rules_core`:
 /// - win: every enemy has HP <= 0
 /// - loss: player HP <= 0
-/// - timeout: `state.turn` has reached `--max-turns` (each EndTurn increments turn)
+/// - timeout: action budget exhausted (bounds zero-cost card cycles), or
+///   `state.turn` has reached `--max-turns` (each EndTurn increments turn)
 ///
 /// Game `g` (0-based) uses encounter seed `seed + g`. Policy randomness is a
 /// SplitMix64 stream mixed with `kPolicyTag`, independent of combat and reward.
@@ -28,6 +29,7 @@ struct SimConfig {
 	int games = 0;
 	SimPolicy policy = SimPolicy::Random;
 	int max_turns = kDefaultMaxTurns;
+	int max_actions = 10000;
 	CardCatalog catalog;
 	EncounterDef encounter;
 };
