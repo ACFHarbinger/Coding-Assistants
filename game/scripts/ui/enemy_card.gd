@@ -2,8 +2,15 @@ extends PanelContainer
 
 ## Enemy combat card. Intent labels map snapshot enums; no rules.
 
+const DEFAULT_ENEMY_IDS: Array[String] = [
+	"e1_sparring_partner",
+	"e2_street_duelist",
+	"e3_twin_blades",
+	"elite_rival_adept",
+]
 
-func bind(index: int, row: Dictionary) -> void:
+
+func bind(index: int, row: Dictionary, explicit_id: String = "") -> void:
 	$Layout/Title.text = "%s %d" % [tr("battle.enemy"), index]
 	$Layout/Hp.text = "%s %d" % [tr("battle.hp"), int(row.get("hp", 0))]
 	$Layout/Block.text = "%s %d" % [tr("battle.block"), int(row.get("block", 0))]
@@ -22,6 +29,58 @@ func bind(index: int, row: Dictionary) -> void:
 	for action: Dictionary in actions:
 		labels.append(_intent_label(action))
 	$Layout/Intent.text = " + ".join(labels)
+	_bind_art(index, row, explicit_id)
+
+
+func _resolve_enemy_id(index: int, row: Dictionary, explicit_id: String) -> String:
+	if not explicit_id.is_empty():
+		return explicit_id
+	var id_val := str(row.get("id", ""))
+	if not id_val.is_empty():
+		return id_val
+	if index >= 0 and index < DEFAULT_ENEMY_IDS.size():
+		return DEFAULT_ENEMY_IDS[index]
+	return "e1_sparring_partner"
+
+
+func _bind_art(index: int, row: Dictionary, explicit_id: String) -> void:
+	var enemy_id := _resolve_enemy_id(index, row, explicit_id)
+
+	if has_node("Layout/Sprite"):
+		var sprite_node: Control = $Layout/Sprite
+		var sprite_fallback: Control = (
+			$Layout/Sprite/SpriteFallback if $Layout/Sprite.has_node("SpriteFallback") else null
+		)
+		var sprite_tex := AssetManifest.load_texture("enemy.%s.sprite" % enemy_id)
+		if sprite_tex != null:
+			if sprite_node is TextureRect:
+				(sprite_node as TextureRect).texture = sprite_tex
+			if sprite_fallback != null:
+				sprite_fallback.visible = false
+		else:
+			if sprite_node is TextureRect:
+				(sprite_node as TextureRect).texture = null
+			if sprite_fallback != null:
+				sprite_fallback.visible = true
+
+	if has_node("Layout/Art"):
+		var art_node: Control = $Layout/Art
+		var art_fallback: Control = (
+			$Layout/Art/Fallback if $Layout/Art.has_node("Fallback") else null
+		)
+		var art_tex := AssetManifest.load_texture("enemy.%s.character" % enemy_id)
+		if art_tex == null:
+			art_tex = AssetManifest.load_texture("enemy.%s.art" % enemy_id)
+		if art_tex != null:
+			if art_node is TextureRect:
+				(art_node as TextureRect).texture = art_tex
+			if art_fallback != null:
+				art_fallback.visible = false
+		else:
+			if art_node is TextureRect:
+				(art_node as TextureRect).texture = null
+			if art_fallback != null:
+				art_fallback.visible = true
 
 
 func _intent_label(action: Dictionary) -> String:

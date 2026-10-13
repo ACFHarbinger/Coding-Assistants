@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Placeholder art wired into card frame, enemy card (sprite + character card), fight arena backdrop, and main menu backdrop via AssetManifest, with ColorRect fallbacks and non-null texture smoke assertion (#63).
 - Placeholder card art regenerated at 1:1.6 (360×576), enemy standing arena sprites and character art cards added to the manifest and assets directory (#63).
 
 - Placeholder art for all 26 prototype assets: 20 distinct P-A card illustrations, four enemy portraits (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades, Elite Rival Adept), and two backgrounds (fight arena, main menu) as deterministic PNGs from `game/tools/generate_placeholder_art.py`, palette per RP-7A; every asset is recorded in the assets manifest (status placeholder, origin human, tier T0) and `rp_validate_assets` passes.

@@ -36,6 +36,8 @@ func _run() -> void:
 	var art: Control = frame.get_node("Layout/Art")
 	if title.get_global_rect().intersects(art.get_global_rect()):
 		failures.append("card title overlaps art")
+	if not (art is TextureRect) or (art as TextureRect).texture == null:
+		failures.append("first card texture is null")
 	var enemy: Control = load("res://scenes/ui/enemy_card.tscn").instantiate()
 	enemy.bind(0, {"intent": 1, "intent_amount": 5, "intent_times": 2})
 	if enemy.get_node("Layout/Intent").text != "%s 5 ×2" % tr("battle.intent.attack"):

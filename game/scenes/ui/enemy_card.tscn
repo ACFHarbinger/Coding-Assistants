@@ -4,19 +4,50 @@
 [ext_resource type="Theme" path="res://themes/rogue_play.tres" id="2_theme"]
 
 [node name="EnemyCard" type="PanelContainer"]
-custom_minimum_size = Vector2(220, 160)
+custom_minimum_size = Vector2(200, 180)
 theme = ExtResource("2_theme")
 script = ExtResource("1_enemy")
 
 [node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 2
 
+[node name="Sprite" type="TextureRect" parent="Layout"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SpriteFallback" type="ColorRect" parent="Layout/Sprite"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.2, 0.2, 0.28, 0.8)
+
 [node name="Title" type="Label" parent="Layout"]
 layout_mode = 2
 
-[node name="Art" type="ColorRect" parent="Layout"]
-custom_minimum_size = Vector2(0, 48)
+[node name="Art" type="TextureRect" parent="Layout"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Fallback" type="ColorRect" parent="Layout/Art"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 color = Color(0.878431, 0.32549, 0.32549, 1)
 
 [node name="Hp" type="Label" parent="Layout"]

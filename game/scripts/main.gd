@@ -3,6 +3,7 @@ extends Control
 
 func _ready() -> void:
 	_install_csv_translations()
+	_bind_backdrop()
 	$Title.text = tr("ui.title")
 	$Menu/OpenFight.text = tr("battle.open_fight")
 	$Menu/OpenFight.pressed.connect(_open_fight)
@@ -17,6 +18,22 @@ func _ready() -> void:
 		$Version.text = tr("ui.version") % str(rules.call("version"))
 		rules.free()
 	$Tier.text = tr("ui.tier.m")
+
+
+func _bind_backdrop() -> void:
+	if not has_node("Backdrop"):
+		return
+	var bg_tex := AssetManifest.load_texture("background.main_menu.art")
+	if bg_tex != null:
+		if $Backdrop is TextureRect:
+			$Backdrop.texture = bg_tex
+		if $Backdrop.has_node("Fallback"):
+			$Backdrop/Fallback.visible = false
+	else:
+		if $Backdrop is TextureRect:
+			$Backdrop.texture = null
+		if $Backdrop.has_node("Fallback"):
+			$Backdrop/Fallback.visible = true
 
 
 func _open_fight() -> void:

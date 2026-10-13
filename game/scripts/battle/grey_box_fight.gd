@@ -16,6 +16,7 @@ var _fight_seed: int = 1
 
 func _ready() -> void:
 	_install_csv_translations()
+	_bind_backdrop()
 	$Root/EndTurn.text = tr("battle.end_turn")
 	$Root/EndTurn.pressed.connect(end_turn)
 	$Root/HandLabel.text = tr("battle.hand")
@@ -25,6 +26,22 @@ func _ready() -> void:
 	$Root/Result/ReturnMenu.text = tr("ui.menu.return_menu")
 	$Root/Result/ReturnMenu.pressed.connect(_return_to_menu)
 	start_fight(1)
+
+
+func _bind_backdrop() -> void:
+	if not has_node("Backdrop"):
+		return
+	var bg_tex := AssetManifest.load_texture("background.fight_arena.art")
+	if bg_tex != null:
+		if $Backdrop is TextureRect:
+			$Backdrop.texture = bg_tex
+		if $Backdrop.has_node("Fallback"):
+			$Backdrop/Fallback.visible = false
+	else:
+		if $Backdrop is TextureRect:
+			$Backdrop.texture = null
+		if $Backdrop.has_node("Fallback"):
+			$Backdrop/Fallback.visible = true
 
 
 func _notification(what: int) -> void:

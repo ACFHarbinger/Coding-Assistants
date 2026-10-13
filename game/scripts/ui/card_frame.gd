@@ -14,6 +14,23 @@ func bind(card: Dictionary, playable: bool) -> void:
 	var view := _view(card_id)
 	$Layout/Top/Cost.text = str(view.get("cost", ""))
 	$Layout/Body.text = tr("card." + card_id + ".text")
+	_bind_art(card_id)
+
+
+func _bind_art(card_id: String) -> void:
+	var art_node: Control = $Layout/Art
+	var fallback_node: Control = $Layout/Art/Fallback if $Layout/Art.has_node("Fallback") else null
+	var tex := AssetManifest.load_texture("card." + card_id + ".art")
+	if tex != null:
+		if art_node is TextureRect:
+			(art_node as TextureRect).texture = tex
+		if fallback_node != null:
+			fallback_node.visible = false
+	else:
+		if art_node is TextureRect:
+			(art_node as TextureRect).texture = null
+		if fallback_node != null:
+			fallback_node.visible = true
 
 
 func _view(card_id: String) -> Dictionary:
