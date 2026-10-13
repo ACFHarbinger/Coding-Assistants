@@ -277,6 +277,6 @@ Open follow-ups: the loadout (17) and the energy-banking artifact or relic list 
 
 ## 9. Run structure (prototype)
 
-Default awaiting the owner. A P-A run is three fights in order (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades) from one run seed. Each fight's seed is derived from that run seed and the fight index through SplitMix64, so one seed replays the whole run.
+Accepted by the owner as the prototype default on 2026-10-14; it can change later. A P-A run is three fights in order (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades) from one run seed. Each fight's seed is derived from that run seed and the fight index through SplitMix64, so one seed replays the whole run.
 
 Between fights: player HP carries over; block, energy, Allure, stance and piles reset; the deck is the same 24 cards; there are no rewards and no healing. A loss ends the run. Winning the third fight wins the run.

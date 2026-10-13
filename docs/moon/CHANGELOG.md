@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - rules-v0 Q20 resolved (2026-10-13): the seven remaining shared primitives are Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover, as drafted in `docs/prototypes/PAPER-PROTOTYPE-CARDS.md`. Added a printable cut sheet for the paper prototypes (`docs/design/print/`, 24 cards per prototype plus 4 enemies).
 - UI layout brief v0 approved by the owner (2026-10-14): 1:1.6 card frame in a curved fan, click and drag targeting, enemy sprite with a character art card below, switchable P-B face presentation, Allure rail, browser from the menu and combat, Master/BGM/SFX audio.
+- rules-v0 §9 (run structure: HP carries between fights, everything else resets, no rewards or healing) accepted by the owner as the prototype default (2026-10-14). AI-assisted art (#65) will use Illustrious XL v2.0 through a ComfyUI workflow.
 - RP-8 check: game CI lint and syntax steps skip `game/build/` (godot-cpp ships test scripts there that fail `gdlint`), matching the local `just lint-check`. Godot import sidecars (`*.import`) for the placeholder art are now tracked, so every checkout gets the same resource UIDs.
 - RP-7 review: keep fight and result controls within the 720p viewport, separate card titles from art, show multi-hit and compound enemy intents, and reject asset symlinks outside the game directory. Added layout/intent smoke assertions and a native path regression test.
 
