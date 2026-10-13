@@ -1,5 +1,6 @@
 #include "bridge/rules_core_bridge.hpp"
 
+#include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
@@ -135,7 +136,7 @@ bool read_pile(const Dictionary &state, const char *key, std::vector<rp::CardIns
 	return true;
 }
 
-Array write_pile(const std::vector<rp::CardInstance> &pile) {
+Array write_pile(const std::vector<rp::CardInstance> &pile, const rp::CardCatalog &catalog) {
 	Array rows;
 	rows.resize(static_cast<int64_t>(pile.size()));
 	for (int i = 0; i < static_cast<int>(pile.size()); ++i) {
@@ -143,6 +144,7 @@ Array write_pile(const std::vector<rp::CardInstance> &pile) {
 		Dictionary row;
 		row["def"] = card.def;
 		row["retain"] = card.retain;
+		row["id"] = String(catalog.cards[static_cast<std::size_t>(card.def)].id.c_str());
 		rows[i] = row;
 	}
 	return rows;
@@ -476,9 +478,9 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 	out["tick_amount"] = state.tick_amount;
 	out["player_phase"] = state.player_phase;
 	out["stance"] = static_cast<int>(state.stance);
-	out["hand"] = write_pile(state.hand);
-	out["draw_pile"] = write_pile(state.draw_pile);
-	out["discard_pile"] = write_pile(state.discard_pile);
+	out["hand"] = write_pile(state.hand, state.catalog);
+	out["draw_pile"] = write_pile(state.draw_pile, state.catalog);
+	out["discard_pile"] = write_pile(state.discard_pile, state.catalog);
 	out["enemies"] = write_enemies(state.enemies);
 	out["events"] = write_events(log);
 	out["outcome"] = String(combat_outcome(state));
@@ -490,6 +492,7 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("version"), &RulesCore::version);
 	ClassDB::bind_method(D_METHOD("load_catalog", "path"), &RulesCore::load_catalog);
+	ClassDB::bind_method(D_METHOD("load_catalog_dir", "cards_dir", "deck_path"), &RulesCore::load_catalog_dir);
 	ClassDB::bind_method(D_METHOD("load_encounter", "path", "seed"), &RulesCore::load_encounter);
 	ClassDB::bind_method(D_METHOD("step", "state", "action"), &RulesCore::step);
 }
@@ -511,6 +514,65 @@ bool RulesCore::load_catalog(const String &path) {
 		return false;
 	}
 	catalog_ = std::move(loaded.catalog);
+	catalog_loaded_ = true;
+	return true;
+}
+
+bool RulesCore::load_catalog_dir(const String &cards_dir, const String &deck_path) {
+	Ref<DirAccess> dir = DirAccess::open(cards_dir);
+	if (dir.is_null()) {
+		return false;
+	}
+	if (dir->list_dir_begin() != OK) {
+		return false;
+	}
+	PackedStringArray names;
+	while (true) {
+		const String name = dir->get_next();
+		if (name.is_empty()) {
+			break;
+		}
+		if (dir->current_is_dir() || !name.ends_with(".json")) {
+			continue;
+		}
+		names.push_back(name);
+	}
+	dir->list_dir_end();
+	names.sort();
+
+	rp::CardCatalog built;
+	for (const String &name : names) {
+		Ref<FileAccess> file = FileAccess::open(cards_dir.path_join(name), FileAccess::READ);
+		if (file.is_null() || !file->is_open()) {
+			return false;
+		}
+		const String text = file->get_as_text();
+		const CharString utf8 = text.utf8();
+		const rp::CardLoadResult loaded =
+				rp::load_card(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
+		if (!loaded.ok) {
+			return false;
+		}
+		if (rp::find_card_index(built, loaded.card.id) >= 0) {
+			return false;
+		}
+		built.cards.push_back(std::move(loaded.card));
+	}
+
+	Ref<FileAccess> deck_file = FileAccess::open(deck_path, FileAccess::READ);
+	if (deck_file.is_null() || !deck_file->is_open()) {
+		return false;
+	}
+	const String deck_text = deck_file->get_as_text();
+	const CharString deck_utf8 = deck_text.utf8();
+	std::string error;
+	if (!rp::apply_deck_json(
+				std::string_view(deck_utf8.get_data(), static_cast<std::size_t>(deck_utf8.length())),
+				built, error)) {
+		return false;
+	}
+
+	catalog_ = std::move(built);
 	catalog_loaded_ = true;
 	return true;
 }

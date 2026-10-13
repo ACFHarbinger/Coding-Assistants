@@ -42,6 +42,12 @@ target_compile_definitions(rules_core_tests PRIVATE
 )
 add_test(NAME rules_core_tests COMMAND rules_core_tests)
 
+add_executable(catalog_parts_tests
+    tests/native/catalog_parts_test.cpp
+)
+target_link_libraries(catalog_parts_tests PRIVATE rules_core)
+add_test(NAME catalog_parts_tests COMMAND catalog_parts_tests)
+
 add_executable(rp_validate_cards
     tools/validate_cards.cpp
     tools/main.cpp

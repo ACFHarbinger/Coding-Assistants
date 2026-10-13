@@ -1,5 +1,8 @@
 extends SceneTree
 
+const CARDS_DIR := "res://data/cards/p_a"
+const DECK_PATH := "res://data/decks/p_a_full.json"
+
 
 func _init() -> void:
 	_run.call_deferred()
@@ -22,8 +25,8 @@ func _run() -> void:
 		fight._ready()
 	fight.start_fight(1)
 	var rules: Object = ClassDB.instantiate("RulesCore")
-	if not bool(rules.call("load_catalog", "res://data/cards/sample_valid.json")):
-		failures.append("independent RulesCore catalog load failed")
+	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
+		failures.append("independent RulesCore catalog dir load failed")
 		rules.free()
 		fight.free()
 		_finish(failures)

@@ -452,6 +452,83 @@ AllureBand allure_band(const CardCatalog &catalog, int allure) {
 	return AllureBand::Abandon;
 }
 
+/// Parses the four combat numbers (draw_per_turn, energy_per_turn, and the two
+/// Allure band edges) from an object. All four are required. Shared by
+/// `load_catalog` (catalog files) and `apply_deck_json` (standalone deck files).
+bool parse_combat_numbers(const JsonValue &object, CardCatalog &catalog, std::string &error) {
+	const JsonValue *draw = json_field(object, "draw_per_turn");
+	if (draw == nullptr || !as_int(*draw, catalog.draw_per_turn, error, "draw_per_turn")) {
+		if (error.empty()) {
+			error = "missing draw_per_turn";
+		}
+		return false;
+	}
+	// [0, INT_MAX - kHandReserveSlack]. INT_MAX would overflow draw + slack in int.
+	if (catalog.draw_per_turn < 0 || catalog.draw_per_turn > INT_MAX - kHandReserveSlack) {
+		error = "draw_per_turn is out of range";
+		return false;
+	}
+	const JsonValue *energy = json_field(object, "energy_per_turn");
+	if (energy == nullptr || !as_int(*energy, catalog.energy_per_turn, error, "energy_per_turn")) {
+		if (error.empty()) {
+			error = "missing energy_per_turn";
+		}
+		return false;
+	}
+	// Documented range is [0, INT_MAX] (the energy pool ceiling). as_int already
+	// rejected values above INT_MAX.
+	if (catalog.energy_per_turn < 0) {
+		error = "energy_per_turn is out of range";
+		return false;
+	}
+	const JsonValue *cmax = json_field(object, "allure_composure_max");
+	if (cmax == nullptr || !as_int(*cmax, catalog.allure_composure_max, error, "allure_composure_max")) {
+		if (error.empty()) {
+			error = "missing allure_composure_max";
+		}
+		return false;
+	}
+	const JsonValue *nmax = json_field(object, "allure_neutral_max");
+	if (nmax == nullptr || !as_int(*nmax, catalog.allure_neutral_max, error, "allure_neutral_max")) {
+		if (error.empty()) {
+			error = "missing allure_neutral_max";
+		}
+		return false;
+	}
+	// Strictly rising edges inside 0..10 so Composure, Neutral, and Abandon are
+	// each reachable (Abandon's max is the meter max, 10).
+	const int composure_max = catalog.allure_composure_max;
+	const int neutral_max = catalog.allure_neutral_max;
+	if (composure_max < kAllureMin || neutral_max > kAllureMax ||
+			!(composure_max < neutral_max && neutral_max < kAllureMax)) {
+		error = "allure bands are out of range";
+		return false;
+	}
+	return true;
+}
+
+/// Parses a `deck` id array into `starting_deck`. Shared by `load_catalog`
+/// (optional there) and `apply_deck_json` (required there).
+bool parse_deck_ids(const JsonValue &deck, CardCatalog &catalog, std::string &error) {
+	if (deck.type != JsonValue::Type::Array) {
+		error = "deck must be an array";
+		return false;
+	}
+	for (const JsonValue &entry : deck.array) {
+		std::string id;
+		if (!as_string(entry, id, error, "deck entry")) {
+			return false;
+		}
+		const int index = find_card_index(catalog, id);
+		if (index < 0) {
+			error = "deck names unknown card '" + id + "'";
+			return false;
+		}
+		catalog.starting_deck.push_back(index);
+	}
+	return true;
+}
+
 CatalogLoadResult load_catalog(std::string_view json) {
 	CatalogLoadResult result;
 	const JsonParseResult parsed = parse_json(json);
@@ -464,56 +541,7 @@ CatalogLoadResult load_catalog(std::string_view json) {
 		return result;
 	}
 
-	const JsonValue *draw = json_field(parsed.value, "draw_per_turn");
-	if (draw == nullptr || !as_int(*draw, result.catalog.draw_per_turn, result.error, "draw_per_turn")) {
-		if (result.error.empty()) {
-			result.error = "missing draw_per_turn";
-		}
-		return result;
-	}
-	// [0, INT_MAX - kHandReserveSlack]. INT_MAX would overflow draw + slack in int.
-	if (result.catalog.draw_per_turn < 0 ||
-			result.catalog.draw_per_turn > INT_MAX - kHandReserveSlack) {
-		result.error = "draw_per_turn is out of range";
-		return result;
-	}
-	const JsonValue *energy = json_field(parsed.value, "energy_per_turn");
-	if (energy == nullptr ||
-			!as_int(*energy, result.catalog.energy_per_turn, result.error, "energy_per_turn")) {
-		if (result.error.empty()) {
-			result.error = "missing energy_per_turn";
-		}
-		return result;
-	}
-	// Documented range is [0, INT_MAX] (the energy pool ceiling). as_int already
-	// rejected values above INT_MAX.
-	if (result.catalog.energy_per_turn < 0) {
-		result.error = "energy_per_turn is out of range";
-		return result;
-	}
-	const JsonValue *cmax = json_field(parsed.value, "allure_composure_max");
-	if (cmax == nullptr ||
-			!as_int(*cmax, result.catalog.allure_composure_max, result.error, "allure_composure_max")) {
-		if (result.error.empty()) {
-			result.error = "missing allure_composure_max";
-		}
-		return result;
-	}
-	const JsonValue *nmax = json_field(parsed.value, "allure_neutral_max");
-	if (nmax == nullptr ||
-			!as_int(*nmax, result.catalog.allure_neutral_max, result.error, "allure_neutral_max")) {
-		if (result.error.empty()) {
-			result.error = "missing allure_neutral_max";
-		}
-		return result;
-	}
-	// Strictly rising edges inside 0..10 so Composure, Neutral, and Abandon are
-	// each reachable (Abandon's max is the meter max, 10).
-	const int composure_max = result.catalog.allure_composure_max;
-	const int neutral_max = result.catalog.allure_neutral_max;
-	if (composure_max < kAllureMin || neutral_max > kAllureMax ||
-			!(composure_max < neutral_max && neutral_max < kAllureMax)) {
-		result.error = "allure bands are out of range";
+	if (!parse_combat_numbers(parsed.value, result.catalog, result.error)) {
 		return result;
 	}
 
@@ -578,26 +606,48 @@ CatalogLoadResult load_catalog(std::string_view json) {
 	}
 
 	if (const JsonValue *deck = json_field(parsed.value, "deck")) {
-		if (deck->type != JsonValue::Type::Array) {
-			result.error = "deck must be an array";
+		if (!parse_deck_ids(*deck, result.catalog, result.error)) {
 			return result;
-		}
-		for (const JsonValue &entry : deck->array) {
-			std::string id;
-			if (!as_string(entry, id, result.error, "deck entry")) {
-				return result;
-			}
-			const int index = find_card_index(result.catalog, id);
-			if (index < 0) {
-				result.error = "deck names unknown card '" + id + "'";
-				return result;
-			}
-			result.catalog.starting_deck.push_back(index);
 		}
 	}
 
 	result.ok = true;
 	return result;
+}
+
+CardLoadResult load_card(std::string_view json) {
+	CardLoadResult result;
+	const JsonParseResult parsed = parse_json(json);
+	if (!parsed.ok) {
+		result.error = parsed.error;
+		return result;
+	}
+	if (!parse_card(parsed.value, result.card, result.error)) {
+		return result;
+	}
+	result.ok = true;
+	return result;
+}
+
+bool apply_deck_json(std::string_view json, CardCatalog &catalog, std::string &error) {
+	const JsonParseResult parsed = parse_json(json);
+	if (!parsed.ok) {
+		error = parsed.error;
+		return false;
+	}
+	if (parsed.value.type != JsonValue::Type::Object) {
+		error = "deck JSON must be an object";
+		return false;
+	}
+	if (!parse_combat_numbers(parsed.value, catalog, error)) {
+		return false;
+	}
+	const JsonValue *deck = json_field(parsed.value, "deck");
+	if (deck == nullptr) {
+		error = "missing deck array";
+		return false;
+	}
+	return parse_deck_ids(*deck, catalog, error);
 }
 
 } // namespace rp

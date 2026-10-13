@@ -143,8 +143,25 @@ struct CatalogLoadResult {
 	CardCatalog catalog;
 };
 
+struct CardLoadResult {
+	bool ok = false;
+	std::string error;
+	CardDef card;
+};
+
 /// Parses a card catalog from JSON text. Unknown effect types fail with an error.
 CatalogLoadResult load_catalog(std::string_view json);
+
+/// Parses one card definition from a single-card JSON file (id/cost/retain/effects).
+CardLoadResult load_card(std::string_view json);
+
+/// Applies a standalone deck file to a catalog that already holds its cards.
+/// The file is an object with a `deck` id array (required, ids must exist) and
+/// the combat numbers `draw_per_turn`, `energy_per_turn`, `allure_composure_max`,
+/// `allure_neutral_max` (all required on this path; the prototype decks carry
+/// their own numbers). Returns false with `error` on failure; `catalog` may be
+/// partially mutated on failure, so callers discard it.
+bool apply_deck_json(std::string_view json, CardCatalog &catalog, std::string &error);
 
 int find_card_index(const CardCatalog &catalog, std::string_view id);
 

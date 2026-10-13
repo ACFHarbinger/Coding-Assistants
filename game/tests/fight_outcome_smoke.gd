@@ -1,5 +1,9 @@
 extends SceneTree
 
+const CARDS_DIR := "res://data/cards/p_a"
+const DECK_PATH := "res://data/decks/p_a_full.json"
+const ENCOUNTER_PATH := "res://data/encounters/p_a/e1_sparring_partner.json"
+
 
 func _init() -> void:
 	_run.call_deferred()
@@ -22,6 +26,7 @@ func _run() -> void:
 		fight._ready()
 
 	_assert_allure_band(failures, fight)
+	_assert_p_a_deck(failures, fight)
 	_drive_to_win(failures, fight)
 	_assert_restart(failures, fight, "after win")
 
@@ -43,6 +48,27 @@ func _assert_allure_band(failures: Array[String], fight: Node) -> void:
 	var readout := str(fight.get_node("Root/Readout").text)
 	if readout.find(tr("battle.allure.band.composure")) < 0:
 		failures.append("readout missing Allure band: '%s'" % readout)
+
+
+func _assert_p_a_deck(failures: Array[String], fight: Node) -> void:
+	# The fight loads the P-A card directory and the full 24-card deck through
+	# the bridge: after the initial start_turn the piles must hold all 24 cards.
+	var snap: Dictionary = fight.snapshot()
+	var total := 0
+	for key in ["hand", "draw_pile", "discard_pile"]:
+		total += (snap.get(key, []) as Array).size()
+	if total != 24:
+		failures.append("P-A fight holds %d cards, expected 24" % total)
+	var hand: Array = snap.get("hand", [])
+	for card in hand:
+		if str((card as Dictionary).get("id", "")).is_empty():
+			failures.append("hand card has no card id: %s" % str(card))
+	var host: Node = fight.get_node("Root/Hand")
+	if hand.size() > 0 and host.get_child_count() == hand.size():
+		var first_id := str((hand[0] as Dictionary).get("id", ""))
+		var button: Button = host.get_child(0)
+		if button.text != tr("card." + first_id):
+			failures.append("card button '%s' does not show its translation key text" % button.text)
 
 
 func _drive_to_win(failures: Array[String], fight: Node) -> void:
@@ -136,12 +162,10 @@ func _play_first_enabled(fight: Node) -> bool:
 
 func _independent_start(seed: int) -> Dictionary:
 	var rules: Object = ClassDB.instantiate("RulesCore")
-	if not bool(rules.call("load_catalog", "res://data/cards/sample_valid.json")):
+	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
 		rules.free()
 		return {}
-	var loaded: Dictionary = rules.call(
-		"load_encounter", "res://data/encounters/sample_encounter.json", seed
-	)
+	var loaded: Dictionary = rules.call("load_encounter", ENCOUNTER_PATH, seed)
 	if loaded.get("ok", true) == false:
 		rules.free()
 		return {}

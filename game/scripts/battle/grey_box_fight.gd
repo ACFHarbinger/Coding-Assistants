@@ -3,8 +3,9 @@ extends Control
 ## Grey-box fight (#35). Presentation only: every mutation is `RulesCore.step`.
 
 const EVENT_CARD_PLAYED := 5
-const CATALOG_PATH := "res://data/cards/sample_valid.json"
-const ENCOUNTER_PATH := "res://data/encounters/sample_encounter.json"
+const CARDS_DIR := "res://data/cards/p_a"
+const DECK_PATH := "res://data/decks/p_a_full.json"
+const ENCOUNTER_PATH := "res://data/encounters/p_a/e1_sparring_partner.json"
 
 var _rules: Object
 var _state: Dictionary = {}
@@ -52,7 +53,7 @@ func start_fight(fight_seed: int) -> void:
 		$Root/Readout.text = tr("battle.error")
 		return
 	_rules = ClassDB.instantiate("RulesCore")
-	if not bool(_rules.call("load_catalog", CATALOG_PATH)):
+	if not bool(_rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
 		$Root/Readout.text = tr("battle.error")
 		return
 	var loaded: Variant = _rules.call("load_encounter", ENCOUNTER_PATH, fight_seed)
@@ -211,7 +212,7 @@ func _refresh_hand() -> void:
 	for i in cards.size():
 		var card: Dictionary = cards[i]
 		var button := Button.new()
-		button.text = "%s %d" % [tr("battle.card"), int(card.get("def", i))]
+		button.text = tr("card." + str(card.get("id", "")))
 		button.disabled = _fight_over() or not _bridge_says_playable(i)
 		var hand_index := i
 		button.pressed.connect(func() -> void: play_card(hand_index))

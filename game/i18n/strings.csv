@@ -23,3 +23,23 @@ battle.intent.none,Intent none
 battle.intent.attack,Intent attack
 battle.intent.block,Intent block
 battle.error,Rules core unavailable
+card.strike,Strike
+card.block,Block
+card.draw,Draw
+card.energy,Energy
+card.weak,Weak
+card.feint,Feint
+card.parry,Parry
+card.advance,Advance
+card.withdraw,Withdraw
+card.focus,Focus
+card.pressure,Pressure
+card.recover,Recover
+card.tempt,Tempt
+card.tease,Tease
+card.hold_back,Hold Back
+card.escalate,Escalate
+card.soften,Soften
+card.break_point,Break Point
+card.afterglow,Afterglow
+card.mutual_gaze,Mutual Gaze
