@@ -40,6 +40,14 @@ struct ResolutionBudget {
 	/// True when `selected_target` named a living enemy before this play
 	/// changed energy, the hand, or RNG. Meaningful only with `check_targets`.
 	bool selected_alive_at_selection = false;
+	/// True while resolving the card that just left the hand.
+	bool in_play = false;
+	/// Def of that played card. Exhaust skips the discard push when it matches.
+	int played_def = -1;
+	/// Def of the card whose effect is running.
+	int resolving_def = -1;
+	/// Played card is removed from the fight instead of discarded.
+	bool exhaust_source = false;
 
 	int count() const {
 		if (tail >= head) {
@@ -126,6 +134,13 @@ bool condition_holds(const Condition &condition, const RulesState &state, Stance
 	if (condition.has_band && allure_band(state.catalog, allure) != condition.band) {
 		return false;
 	}
+	if (condition.has_climax_fired && state.climax_fired != condition.climax_fired) {
+		return false;
+	}
+	if (condition.has_no_hit_last_enemy_phase &&
+			state.no_hit_last_enemy_phase != condition.no_hit_last_enemy_phase) {
+		return false;
+	}
 	return true;
 }
 
@@ -181,6 +196,28 @@ int nonneg_sum3(int amount, int extra, int bonus) {
 		return INT_MAX;
 	}
 	return static_cast<int>(value);
+}
+
+/// Percent applies only while `turns` remains. -25 is 75% of `amount`.
+int apply_percent(int amount, int percent, int turns) {
+	if (turns <= 0 || amount <= 0) {
+		return amount;
+	}
+	const std::int64_t factor = static_cast<std::int64_t>(100) + static_cast<std::int64_t>(percent);
+	if (factor <= 0) {
+		return 0;
+	}
+	if (factor > INT64_MAX / static_cast<std::int64_t>(amount)) {
+		return INT_MAX;
+	}
+	const std::int64_t scaled = static_cast<std::int64_t>(amount) * factor / 100;
+	if (scaled > static_cast<std::int64_t>(INT_MAX)) {
+		return INT_MAX;
+	}
+	if (scaled < 0) {
+		return 0;
+	}
+	return static_cast<int>(scaled);
 }
 
 void shuffle_pile(std::vector<CardInstance> &pile, SplitMix64 &rng) {
@@ -297,10 +334,20 @@ bool effect_selects_enemy(const Effect &effect) {
 	case EffectType::Block:
 	case EffectType::StatusDamageMod:
 	case EffectType::StatusTick:
+	case EffectType::RemoveBlock:
 		return true;
-	default:
+	case EffectType::DrawCards:
+	case EffectType::GainEnergy:
+	case EffectType::Allure:
+	case EffectType::FlipStance:
+	case EffectType::Heal:
+	case EffectType::Discard:
+	case EffectType::Exhaust:
+	case EffectType::FocusNextAttack:
+	case EffectType::GainEnergyNextTurn:
 		return false;
 	}
+	return false;
 }
 
 /// A selected enemy is usable only when the index names a living enemy.
@@ -388,15 +435,37 @@ void drain_resolutions(RulesState &state, SplitMix64 &combat, ReplayLog &log, Re
 				queued.effect_index >= static_cast<int>(card.effects.size())) {
 			continue;
 		}
+		budget.resolving_def = queued.def;
 		apply_effect_body(state, card.effects[static_cast<std::size_t>(queued.effect_index)],
 				queued.target_index, queued.retain, combat, log, budget);
 	}
 	budget.draining = false;
 }
 
-void apply_status_mod(RulesState &state, TargetMode target, int target_index, int amount, SplitMix64 &combat,
-		ReplayLog &log, bool tick) {
+void apply_status_mod(RulesState &state, TargetMode target, int target_index, int amount, int turns,
+		SplitMix64 &combat, ReplayLog &log, bool tick) {
 	auto apply_one = [&](int index) {
+		if (!tick && turns > 0) {
+			int *percent = nullptr;
+			int *left = nullptr;
+			if (index < 0) {
+				percent = &state.damage_percent;
+				left = &state.damage_percent_turns;
+			} else if (index < static_cast<int>(state.enemies.size())) {
+				EnemyState &enemy = state.enemies[static_cast<std::size_t>(index)];
+				percent = &enemy.damage_percent;
+				left = &enemy.damage_percent_turns;
+			}
+			if (percent != nullptr && left != nullptr) {
+				*percent = sat_add(*percent, amount);
+				if (turns > *left) {
+					*left = turns;
+				}
+			}
+			// a == 2 marks a timed percent (Weak). Flat mods stay a == 0.
+			log.append(EventKind::StatusApplied, 2, amount, index);
+			return;
+		}
 		int *slot = nullptr;
 		if (index < 0) {
 			slot = tick ? &state.tick_amount : &state.damage_mod;
@@ -476,6 +545,63 @@ void apply_block_effect(RulesState &state, TargetMode target, int target_index, 
 	}
 }
 
+void remove_block_pools(int &expiring, int &retained, int amount, int target, ReplayLog &log) {
+	if (amount < 0) {
+		amount = 0;
+	}
+	int removed = 0;
+	auto take = [&](int &pool) {
+		if (removed >= amount || pool <= 0) {
+			return;
+		}
+		const int used = pool < (amount - removed) ? pool : (amount - removed);
+		pool -= used;
+		removed += used;
+	};
+	take(expiring);
+	take(retained);
+	log.append(EventKind::BlockRemoved, removed, target, total_block(expiring, retained));
+}
+
+void remove_block(RulesState &state, TargetMode target, int target_index, int amount, SplitMix64 &combat,
+		ReplayLog &log) {
+	auto apply_one = [&](int index) {
+		if (index < 0) {
+			remove_block_pools(state.block, state.retained_block, amount, -1, log);
+			return;
+		}
+		if (index >= static_cast<int>(state.enemies.size())) {
+			return;
+		}
+		EnemyState &enemy = state.enemies[static_cast<std::size_t>(index)];
+		remove_block_pools(enemy.block, enemy.retained_block, amount, index, log);
+	};
+	switch (target) {
+	case TargetMode::Self:
+		apply_one(-1);
+		break;
+	case TargetMode::SingleEnemy:
+		apply_one(target_index);
+		break;
+	case TargetMode::AllEnemies:
+		for (int i = 0; i < static_cast<int>(state.enemies.size()); ++i) {
+			apply_one(i);
+		}
+		break;
+	case TargetMode::RandomEnemy:
+		if (!state.enemies.empty()) {
+			const int picked = static_cast<int>(combat.next() % state.enemies.size());
+			apply_one(picked);
+		}
+		break;
+	case TargetMode::FrontEnemy:
+		if (!state.enemies.empty()) {
+			apply_one(0);
+		}
+		break;
+	}
+}
+
 void apply_effect_body(RulesState &state, const Effect &effect, int target_index, bool source_retain,
 		SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
 	// Target validity is fixed at selection, before this play mutates state.
@@ -494,7 +620,11 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 	const int amount = eval_amount(effect.amount, state);
 	switch (effect.type) {
 	case EffectType::Damage: {
-		const int damage = nonneg_sum3(amount, state.damage_mod, stance_damage_bonus(state));
+		const int focus = state.focus_next_attack > 0 ? state.focus_next_attack : 0;
+		state.focus_next_attack = 0;
+		int damage = nonneg_sum3(amount, state.damage_mod, stance_damage_bonus(state));
+		damage = nonneg_sum3(damage, focus, 0);
+		damage = apply_percent(damage, state.damage_percent, state.damage_percent_turns);
 		if (effect.target == TargetMode::AllEnemies) {
 			for (int i = 0; i < static_cast<int>(state.enemies.size()); ++i) {
 				deal_damage(state, i, damage, log);
@@ -536,11 +666,65 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 		break;
 	}
 	case EffectType::StatusDamageMod:
-		apply_status_mod(state, effect.target, target_index, amount, combat, log, false);
+		apply_status_mod(state, effect.target, target_index, amount, effect.turns, combat, log, false);
 		break;
 	case EffectType::StatusTick:
-		apply_status_mod(state, effect.target, target_index, amount, combat, log, true);
+		apply_status_mod(state, effect.target, target_index, amount, 0, combat, log, true);
 		break;
+	case EffectType::Heal: {
+		const int requested = amount > 0 ? amount : 0;
+		int room = state.player_hp_max - state.player_hp;
+		if (room < 0) {
+			room = 0;
+		}
+		const int applied = requested < room ? requested : room;
+		state.player_hp = add_pool(state.player_hp, applied);
+		log.append(EventKind::Healed, applied, state.player_hp);
+		break;
+	}
+	case EffectType::Discard: {
+		int count = amount > 0 ? amount : 0;
+		while (count > 0 && !state.hand.empty()) {
+			const CardInstance discarded = state.hand.back();
+			state.hand.pop_back();
+			state.discard_pile.push_back(discarded);
+			log.append(EventKind::CardDiscarded, discarded.def);
+			--count;
+		}
+		break;
+	}
+	case EffectType::Exhaust: {
+		log.append(EventKind::CardExhausted, budget.resolving_def);
+		if (budget.in_play && budget.resolving_def == budget.played_def) {
+			budget.exhaust_source = true;
+			break;
+		}
+		for (int i = static_cast<int>(state.hand.size()) - 1; i >= 0; --i) {
+			if (state.hand[static_cast<std::size_t>(i)].def != budget.resolving_def) {
+				continue;
+			}
+			state.hand.erase(state.hand.begin() + i);
+			break;
+		}
+		break;
+	}
+	case EffectType::FocusNextAttack: {
+		const int bonus = amount > 0 ? amount : 0;
+		state.focus_next_attack = sat_add(state.focus_next_attack, bonus);
+		log.append(EventKind::StatusApplied, 4, bonus, state.focus_next_attack);
+		break;
+	}
+	case EffectType::RemoveBlock:
+		remove_block(state, effect.target, target_index, amount > 0 ? amount : 0, combat, log);
+		break;
+	case EffectType::GainEnergyNextTurn: {
+		const int bonus = amount > 0 ? amount : 0;
+		if (bonus > 0) {
+			state.pending_energy = add_pool(state.pending_energy, bonus);
+		}
+		log.append(EventKind::EnergyReserved, bonus, state.pending_energy);
+		break;
+	}
 	}
 }
 
@@ -567,6 +751,7 @@ void apply_zone_triggers(RulesState &state, Trigger trigger, SplitMix64 &combat,
 		if (card.def < 0 || card.def >= static_cast<int>(state.catalog.cards.size())) {
 			continue;
 		}
+		budget.resolving_def = card.def;
 		apply_effects(state, state.catalog.cards[static_cast<std::size_t>(card.def)], trigger, 0,
 				card.retain, combat, log, budget);
 	}
@@ -607,10 +792,26 @@ void apply_allure_delta(RulesState &state, int delta, SplitMix64 &combat, Replay
 			cross(value, value - 1);
 		}
 	}
-	if (next == 10 && old_value < 10) {
-		log.append(EventKind::Climax);
+	const bool reached_cap = next == kAllureMax && old_value < kAllureMax;
+	if (reached_cap) {
+		int armed = 0;
+		for (EnemyState &enemy : state.enemies) {
+			if (enemy.hp <= 0) {
+				continue;
+			}
+			enemy.skip_next_intent = true;
+			++armed;
+		}
+		state.climax_fired = true;
+		// `a` is how many living enemies will skip. `b` is the meter after the drop.
+		log.append(EventKind::Climax, armed, kClimaxAllure);
 	}
 	drain_resolutions(state, combat, log, budget);
+	// Drop after cascades so a threshold effect still sees Allure 10. If a cascade
+	// already moved the meter, leave that result.
+	if (reached_cap && state.allure == kAllureMax) {
+		apply_allure_delta(state, kClimaxAllure - kAllureMax, combat, log, budget);
+	}
 }
 
 void fire_ticks(RulesState &state, ReplayLog &log) {
@@ -647,12 +848,13 @@ void start_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, Resolutio
 		log.append(EventKind::BlockExpired, state.block);
 		state.block = 0;
 	}
-	if (state.energy != state.catalog.energy_per_turn) {
-		state.energy = state.catalog.energy_per_turn;
-		log.append(EventKind::EnergyReset, state.energy);
-	} else {
-		state.energy = state.catalog.energy_per_turn;
+	const int bonus = state.pending_energy;
+	state.pending_energy = 0;
+	const int granted = add_pool(state.catalog.energy_per_turn, bonus);
+	if (state.energy != granted) {
+		log.append(EventKind::EnergyReset, granted);
 	}
+	state.energy = granted;
 	fire_ticks(state, log);
 	draw_cards(state, state.catalog.draw_per_turn, combat, log);
 	apply_zone_triggers(state, Trigger::OnTurnStart, combat, log, budget);
@@ -680,11 +882,17 @@ bool resolve_play(RulesState &state, const Action &action, const CardInstance &i
 	log.append(EventKind::EnergySpent, card.cost, state.energy);
 	state.hand.erase(state.hand.begin() + action.hand_index);
 	log.append(EventKind::CardPlayed, instance.def, action.target_index);
+	budget.in_play = true;
+	budget.played_def = instance.def;
+	budget.resolving_def = instance.def;
+	budget.exhaust_source = false;
 	apply_effects(state, card, Trigger::OnPlay, action.target_index, instance.retain, combat, log, budget);
 	if (budget.target_rejected) {
 		return false;
 	}
-	state.discard_pile.push_back(instance);
+	if (!budget.exhaust_source) {
+		state.discard_pile.push_back(instance);
+	}
 	return true;
 }
 
@@ -730,7 +938,106 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 	combat = trial_combat;
 }
 
+void show_intent_at(EnemyState &enemy, int index) {
+	if (enemy.intent_cycle.empty()) {
+		return;
+	}
+	const int size = static_cast<int>(enemy.intent_cycle.size());
+	if (size <= 0) {
+		return;
+	}
+	int wrapped = index % size;
+	if (wrapped < 0) {
+		wrapped += size;
+	}
+	enemy.intent_index = wrapped;
+	const std::vector<IntentAction> &step = enemy.intent_cycle[static_cast<std::size_t>(wrapped)];
+	if (step.empty()) {
+		return;
+	}
+	enemy.intent = step.front().kind;
+	enemy.intent_amount = step.front().amount;
+	enemy.intent_times = step.front().times < 1 ? 1 : step.front().times;
+}
+
+const std::vector<IntentAction> *cycle_step(const EnemyState &enemy, int turn) {
+	if (enemy.intent_cycle.empty()) {
+		return nullptr;
+	}
+	const int size = static_cast<int>(enemy.intent_cycle.size());
+	int wrapped = turn % size;
+	if (wrapped < 0) {
+		wrapped += size;
+	}
+	return &enemy.intent_cycle[static_cast<std::size_t>(wrapped)];
+}
+
+int attack_amount(const IntentAction &action, const EnemyState &enemy) {
+	int amount = action.amount > 0 ? action.amount : 0;
+	const std::int64_t scaled = static_cast<std::int64_t>(amount) + static_cast<std::int64_t>(enemy.damage_mod);
+	if (scaled < 0) {
+		amount = 0;
+	} else if (scaled > static_cast<std::int64_t>(INT_MAX)) {
+		amount = INT_MAX;
+	} else {
+		amount = static_cast<int>(scaled);
+	}
+	return apply_percent(amount, enemy.damage_percent, enemy.damage_percent_turns);
+}
+
+void apply_weak_to_player(RulesState &state, ReplayLog &log) {
+	state.damage_percent = sat_add(state.damage_percent, kWeakPercent);
+	if (state.damage_percent_turns < kWeakTurns) {
+		state.damage_percent_turns = kWeakTurns;
+	}
+	log.append(EventKind::StatusApplied, 2, kWeakPercent, -1);
+}
+
+void tick_percent(int &percent, int &turns) {
+	if (turns <= 0) {
+		return;
+	}
+	--turns;
+	if (turns == 0) {
+		percent = 0;
+	}
+}
+
+void execute_intent_action(RulesState &state, EnemyState &enemy, int index, const IntentAction &action,
+		ReplayLog &log) {
+	const int times = action.times < 1 ? 1 : action.times;
+	switch (action.kind) {
+	case IntentKind::Attack:
+		for (int hit = 0; hit < times; ++hit) {
+			const int amount = attack_amount(action, enemy);
+			wound_player(state, amount);
+			log.append(EventKind::EnemyResolved, index, static_cast<int>(IntentKind::Attack), amount);
+		}
+		break;
+	case IntentKind::Block:
+		for (int hit = 0; hit < times; ++hit) {
+			const int before = enemy.block;
+			enemy.block = add_pool(enemy.block, action.amount);
+			const int applied = widened_sub(enemy.block, before);
+			log.append(EventKind::EnemyResolved, index, static_cast<int>(IntentKind::Block), applied);
+		}
+		break;
+	case IntentKind::Weak:
+		for (int hit = 0; hit < times; ++hit) {
+			apply_weak_to_player(state, log);
+		}
+		log.append(EventKind::EnemyResolved, index, static_cast<int>(IntentKind::Weak), kWeakTurns);
+		break;
+	case IntentKind::Charge:
+		log.append(EventKind::EnemyResolved, index, static_cast<int>(IntentKind::Charge), 0);
+		break;
+	case IntentKind::None:
+		break;
+	}
+}
+
 void resolve_enemies(RulesState &state, ReplayLog &log) {
+	const int hp_before = state.player_hp;
 	for (int i = 0; i < static_cast<int>(state.enemies.size()); ++i) {
 		EnemyState &enemy = state.enemies[static_cast<std::size_t>(i)];
 		// Start of this enemy's turn (rules-v0 §7 item 21): expiring block from
@@ -741,31 +1048,33 @@ void resolve_enemies(RulesState &state, ReplayLog &log) {
 			enemy.block = 0;
 		}
 		if (enemy.hp <= 0) {
+			show_intent_at(enemy, state.turn + 1);
 			continue;
 		}
-		if (enemy.intent == IntentKind::Attack) {
-			int amount = enemy.intent_amount;
-			if (amount < 0) {
-				amount = 0;
-			}
-			const std::int64_t scaled =
-					static_cast<std::int64_t>(amount) + static_cast<std::int64_t>(enemy.damage_mod);
-			if (scaled < 0) {
-				amount = 0;
-			} else if (scaled > static_cast<std::int64_t>(INT_MAX)) {
-				amount = INT_MAX;
-			} else {
-				amount = static_cast<int>(scaled);
-			}
-			wound_player(state, amount);
-			log.append(EventKind::EnemyResolved, i, static_cast<int>(IntentKind::Attack), amount);
-		} else if (enemy.intent == IntentKind::Block) {
-			const int before = enemy.block;
-			enemy.block = add_pool(enemy.block, enemy.intent_amount);
-			const int applied = widened_sub(enemy.block, before);
-			log.append(EventKind::EnemyResolved, i, static_cast<int>(IntentKind::Block), applied);
+		const std::vector<IntentAction> *step = cycle_step(enemy, state.turn);
+		IntentAction single;
+		if (step == nullptr) {
+			single.kind = enemy.intent;
+			single.amount = enemy.intent_amount > 0 ? enemy.intent_amount : 0;
+			single.times = enemy.intent_times < 1 ? 1 : enemy.intent_times;
 		}
+		if (enemy.skip_next_intent) {
+			enemy.skip_next_intent = false;
+			const int kind = step == nullptr || step->empty()
+					? static_cast<int>(single.kind)
+					: static_cast<int>(step->front().kind);
+			log.append(EventKind::IntentSkipped, i, kind);
+		} else if (step == nullptr) {
+			execute_intent_action(state, enemy, i, single, log);
+		} else {
+			for (const IntentAction &action : *step) {
+				execute_intent_action(state, enemy, i, action, log);
+			}
+		}
+		tick_percent(enemy.damage_percent, enemy.damage_percent_turns);
+		show_intent_at(enemy, state.turn + 1);
 	}
+	state.no_hit_last_enemy_phase = state.player_hp == hp_before;
 }
 
 void end_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
@@ -787,6 +1096,13 @@ void end_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, ResolutionB
 			}
 		}
 		state.hand.resize(write);
+		if (state.focus_next_attack != 0) {
+			log.append(EventKind::StatusApplied, 4, 0, -1);
+			state.focus_next_attack = 0;
+		}
+		// The player turn is over, so a timed percent on the player counts it.
+		// Enemy Weak applied below starts on the following player turn.
+		tick_percent(state.damage_percent, state.damage_percent_turns);
 		resolve_enemies(state, log);
 		state.player_phase = false;
 	}
@@ -843,9 +1159,33 @@ int snapshot_reject_code(const RulesState &state) {
 		}
 		const int intent = static_cast<int>(enemy.intent);
 		if (intent < static_cast<int>(IntentKind::None) ||
-				intent > static_cast<int>(IntentKind::Block)) {
+				intent > static_cast<int>(IntentKind::Charge)) {
 			return kRejectField;
 		}
+		if (enemy.intent_times < 1 || enemy.intent_index < 0 || enemy.damage_percent_turns < 0) {
+			return kRejectField;
+		}
+		if (!enemy.intent_cycle.empty() &&
+				enemy.intent_index >= static_cast<int>(enemy.intent_cycle.size())) {
+			return kRejectField;
+		}
+		for (const std::vector<IntentAction> &step : enemy.intent_cycle) {
+			if (step.empty()) {
+				return kRejectField;
+			}
+			for (const IntentAction &action : step) {
+				const int kind = static_cast<int>(action.kind);
+				if (kind < static_cast<int>(IntentKind::None) ||
+						kind > static_cast<int>(IntentKind::Charge) || action.times < 1 ||
+						action.amount < 0) {
+					return kRejectField;
+				}
+			}
+		}
+	}
+	if (state.player_hp_max < 0 || state.pending_energy < 0 || state.focus_next_attack < 0 ||
+			state.damage_percent_turns < 0) {
+		return kRejectField;
 	}
 	return 0;
 }
@@ -870,6 +1210,7 @@ RulesState make_state(std::uint64_t seed) {
 RulesState make_encounter(std::uint64_t seed, const CardCatalog &catalog, const EncounterDef &encounter) {
 	RulesState state = make_state(seed, catalog);
 	state.player_hp = encounter.player_hp;
+	state.player_hp_max = encounter.player_hp;
 	SplitMix64 combat(state.combat_rng);
 	shuffle_pile(state.draw_pile, combat);
 	state.combat_rng = combat.state();
@@ -879,6 +1220,9 @@ RulesState make_encounter(std::uint64_t seed, const CardCatalog &catalog, const 
 		enemy.hp = enemy_def.hp;
 		enemy.intent = enemy_def.intent;
 		enemy.intent_amount = enemy_def.intent_amount;
+		enemy.intent_times = enemy_def.intent_times < 1 ? 1 : enemy_def.intent_times;
+		enemy.intent_cycle = enemy_def.intent_cycle;
+		enemy.intent_index = 0;
 		state.enemies.push_back(enemy);
 	}
 	return state;

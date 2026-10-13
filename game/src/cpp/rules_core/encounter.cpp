@@ -34,8 +34,83 @@ bool parse_intent(const std::string &text, IntentKind &out, std::string &error) 
 		out = IntentKind::Block;
 		return true;
 	}
+	if (text == "weak") {
+		out = IntentKind::Weak;
+		return true;
+	}
+	if (text == "charge") {
+		out = IntentKind::Charge;
+		return true;
+	}
 	error = "unknown intent '" + text + "'";
 	return false;
+}
+
+bool parse_intent_action(const JsonValue &value, IntentAction &out, std::string &error) {
+	if (value.type != JsonValue::Type::Object) {
+		error = "intent action must be an object";
+		return false;
+	}
+	const JsonValue *intent = json_field(value, "intent");
+	if (intent == nullptr) {
+		error = "intent action is missing intent";
+		return false;
+	}
+	if (intent->type != JsonValue::Type::String) {
+		error = "enemy.intent must be a string";
+		return false;
+	}
+	if (!parse_intent(intent->string, out.kind, error)) {
+		return false;
+	}
+	if (const JsonValue *amount = json_field(value, "amount")) {
+		if (!as_int(*amount, out.amount, error, "intent.amount")) {
+			return false;
+		}
+	}
+	if (const JsonValue *times = json_field(value, "times")) {
+		if (!as_int(*times, out.times, error, "intent.times")) {
+			return false;
+		}
+	}
+	if (out.times < 1) {
+		error = "intent.times is out of range";
+		return false;
+	}
+	return true;
+}
+
+bool parse_intent_step(const JsonValue &value, std::vector<IntentAction> &out, std::string &error) {
+	if (value.type == JsonValue::Type::Object) {
+		IntentAction action;
+		if (!parse_intent_action(value, action, error)) {
+			return false;
+		}
+		out.push_back(action);
+		return true;
+	}
+	if (value.type != JsonValue::Type::Array || value.array.empty()) {
+		error = "intent step must be an action or a non-empty list";
+		return false;
+	}
+	for (const JsonValue &row : value.array) {
+		IntentAction action;
+		if (!parse_intent_action(row, action, error)) {
+			return false;
+		}
+		out.push_back(action);
+	}
+	return true;
+}
+
+void show_first_intent(EncounterEnemy &enemy) {
+	if (enemy.intent_cycle.empty() || enemy.intent_cycle.front().empty()) {
+		return;
+	}
+	const IntentAction &first = enemy.intent_cycle.front().front();
+	enemy.intent = first.kind;
+	enemy.intent_amount = first.amount;
+	enemy.intent_times = first.times;
 }
 
 bool parse_enemy(const JsonValue &value, EncounterEnemy &out, std::string &error) {
@@ -49,6 +124,23 @@ bool parse_enemy(const JsonValue &value, EncounterEnemy &out, std::string &error
 			error = "enemy is missing hp";
 		}
 		return false;
+	}
+	const JsonValue *cycle = json_field(value, "intent_cycle");
+	if (cycle != nullptr) {
+		if (cycle->type != JsonValue::Type::Array || cycle->array.empty()) {
+			error = "intent_cycle must be a non-empty array";
+			return false;
+		}
+		out.intent_cycle.reserve(cycle->array.size());
+		for (const JsonValue &step : cycle->array) {
+			std::vector<IntentAction> actions;
+			if (!parse_intent_step(step, actions, error)) {
+				return false;
+			}
+			out.intent_cycle.push_back(std::move(actions));
+		}
+		show_first_intent(out);
+		return true;
 	}
 	const JsonValue *intent = json_field(value, "intent");
 	if (intent == nullptr) {
@@ -67,6 +159,7 @@ bool parse_enemy(const JsonValue &value, EncounterEnemy &out, std::string &error
 			return false;
 		}
 	}
+	out.intent_times = 1;
 	return true;
 }
 

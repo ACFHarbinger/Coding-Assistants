@@ -259,3 +259,17 @@ The owner's answers. Where an answer says "Both", the rule supports both forms a
 | 21 | Enemy block lifetime | Block is removed at the start of the owning side's next turn, unless another effect keeps it. Player block clears at the start of the player's turn. Enemy block granted during the enemy phase survives the player's turn and clears at the start of the enemy's next turn |
 
 Open follow-ups: the loadout (17), the seven remaining shared primitives (20), and the energy-banking artifact or relic list (2).
+
+## 8. Prototype decisions (owner approved 2026-10-13)
+
+- Heal restores the player's HP and stops at the encounter's starting HP.
+- Discard n discards the last n cards in hand. The paper rule lets the player choose; the prototype does not.
+- Exhaust removes that card from the fight. It does not enter the discard pile.
+- FocusNextAttack n adds n to the next Damage effect this turn, then is spent. Unused focus clears at end of turn.
+- RemoveBlock n reduces one enemy's block, expiring block first, then retained block.
+- GainEnergyNextTurn n adds n energy on the next turn start, after the usual reset, then clears.
+- climax_fired is a fight-level flag, set when Allure reaches 10, and it stays set. It is part of the snapshot.
+- no_hit_last_enemy_phase is set at the end of each enemy phase. It is false when the player's HP decreased during that phase. It starts true.
+- Climax/Break: when Allure reaches 10, every living enemy skips its next intent once, and the meter becomes 5. Reaching 10 emits `Climax`; the skip emits `IntentSkipped`; the drop emits `MeterChanged`.
+- Weak is `status_damage_mod` with `turns`. The amount is a percent (Weak is -25, so 25% less) for that many of the actor's turns. A flat mod without `turns` is unchanged. An enemy `weak` intent applies that same Weak to the player.
+- Enemy `intent_cycle` is a list of steps indexed by the fight turn and looping. A step is one action or a list of actions (`attack`, `block`, `weak`, `charge`). `times` repeats an action, so Attack 5×2 is one attack action with `times` 2. A single `intent` with no cycle still repeats every turn.

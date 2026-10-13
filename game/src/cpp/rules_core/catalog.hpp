@@ -32,6 +32,19 @@ enum class EffectType : int {
 	FlipStance,
 	StatusDamageMod,
 	StatusTick,
+	/// Restore player HP, capped at the encounter's starting HP (rules-v0 §8).
+	Heal,
+	/// Discard the last n cards in hand (rules-v0 §8). The paper rule lets the
+	/// player choose; the prototype does not.
+	Discard,
+	/// Remove the card that owns this effect from the fight (rules-v0 §8).
+	Exhaust,
+	/// Add n to the next Damage effect this turn, then spend it (rules-v0 §8).
+	FocusNextAttack,
+	/// Reduce one enemy's block (rules-v0 §8).
+	RemoveBlock,
+	/// Add n energy on the next turn start, after the usual reset (rules-v0 §8).
+	GainEnergyNextTurn,
 };
 
 enum class TargetMode : int {
@@ -67,6 +80,12 @@ struct Condition {
 	int allure_max = 10;
 	bool has_band = false;
 	AllureBand band = AllureBand::Composure;
+	/// Fight already reached Allure 10 (rules-v0 §8).
+	bool has_climax_fired = false;
+	bool climax_fired = false;
+	/// Player HP did not fall during the previous enemy phase (rules-v0 §8).
+	bool has_no_hit_last_enemy_phase = false;
+	bool no_hit_last_enemy_phase = false;
 	std::vector<Condition> children;
 };
 
@@ -77,6 +96,10 @@ struct Effect {
 	AmountExpr amount;
 	Condition condition;
 	bool has_condition = false;
+	/// `status_damage_mod` only. 0 keeps the flat permanent modifier.
+	/// Above 0, `amount` is a percent (Weak is -25) for this many of that
+	/// actor's turns (rules-v0 §8).
+	int turns = 0;
 };
 
 /// Extra hand slots reserved beyond the per-turn draw. A loaded `draw_per_turn`

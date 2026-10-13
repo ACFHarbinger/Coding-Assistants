@@ -104,6 +104,30 @@ bool parse_effect_type(const std::string &text, EffectType &out, std::string &er
 		out = EffectType::StatusTick;
 		return true;
 	}
+	if (text == "heal") {
+		out = EffectType::Heal;
+		return true;
+	}
+	if (text == "discard") {
+		out = EffectType::Discard;
+		return true;
+	}
+	if (text == "exhaust") {
+		out = EffectType::Exhaust;
+		return true;
+	}
+	if (text == "focus_next_attack") {
+		out = EffectType::FocusNextAttack;
+		return true;
+	}
+	if (text == "remove_block") {
+		out = EffectType::RemoveBlock;
+		return true;
+	}
+	if (text == "gain_energy_next_turn") {
+		out = EffectType::GainEnergyNextTurn;
+		return true;
+	}
 	error = "unknown effect type '" + text + "'";
 	return false;
 }
@@ -228,6 +252,18 @@ bool parse_condition_fields(const JsonValue &value, Condition &out, std::string 
 		}
 		out.has_band = true;
 	}
+	if (const JsonValue *climax = json_field(value, "climax_fired")) {
+		if (!as_bool(*climax, out.climax_fired, error, "condition.climax_fired")) {
+			return false;
+		}
+		out.has_climax_fired = true;
+	}
+	if (const JsonValue *no_hit = json_field(value, "no_hit_last_enemy_phase")) {
+		if (!as_bool(*no_hit, out.no_hit_last_enemy_phase, error, "condition.no_hit_last_enemy_phase")) {
+			return false;
+		}
+		out.has_no_hit_last_enemy_phase = true;
+	}
 	return true;
 }
 
@@ -240,7 +276,8 @@ bool parse_condition(const JsonValue &value, Condition &out, std::string &error)
 	for (const auto &field : value.object) {
 		const std::string &key = field.first;
 		if (key != "any" && key != "all" && key != "stance" &&
-				key != "allure_min" && key != "allure_max" && key != "band") {
+				key != "allure_min" && key != "allure_max" && key != "band" &&
+				key != "climax_fired" && key != "no_hit_last_enemy_phase") {
 			error = "condition." + key + " is unknown";
 			return false;
 		}
@@ -279,7 +316,8 @@ bool parse_condition(const JsonValue &value, Condition &out, std::string &error)
 }
 
 TargetMode default_target(EffectType type) {
-	if (type == EffectType::Damage || type == EffectType::StatusTick) {
+	if (type == EffectType::Damage || type == EffectType::StatusTick ||
+			type == EffectType::RemoveBlock) {
 		return TargetMode::SingleEnemy;
 	}
 	return TargetMode::Self;
@@ -331,6 +369,15 @@ bool parse_effect(const JsonValue &value, Effect &out, std::string &error) {
 			return false;
 		}
 		out.has_condition = true;
+	}
+	if (const JsonValue *turns = json_field(value, "turns")) {
+		if (!as_int(*turns, out.turns, error, "effect.turns")) {
+			return false;
+		}
+		if (out.turns < 0) {
+			error = "effect.turns is out of range";
+			return false;
+		}
 	}
 	return true;
 }

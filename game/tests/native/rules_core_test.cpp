@@ -314,7 +314,7 @@ void test_make_encounter_is_deterministic() {
 	CHECK(!load_encounter("{\"player_hp\":-1,\"enemies\":[{\"hp\":1,\"intent\":\"none\"}]}").ok);
 	CHECK(!load_encounter("{\"player_hp\":10,\"enemies\":[]}").ok);
 	CHECK(!load_encounter(
-				   "{\"player_hp\":10,\"enemies\":[{\"hp\":1,\"intent\":\"charge\"}]}")
+				   "{\"player_hp\":10,\"enemies\":[{\"hp\":1,\"intent\":\"bite\"}]}")
 					.ok);
 }
 
@@ -1090,6 +1090,287 @@ void test_stance_flip_through_card() {
 
 } // namespace
 
+rp::RulesState prototype_state(const std::string &effects, int energy) {
+	using namespace rp;
+	const std::string cards = "[{\"id\":\"c\",\"cost\":0,\"effects\":" + effects + "}]";
+	const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[\"c\"]", 0, energy));
+	CHECK(loaded.ok);
+	RulesState state = make_state(1, loaded.catalog);
+	state.player_phase = true;
+	state.energy = energy;
+	state.player_hp = 10;
+	state.player_hp_max = 40;
+	state.hand.push_back(inst(0, false));
+	return state;
+}
+
+void end_player_turn(rp::RulesState &state, rp::ReplayLog &log) {
+	state = rp::step(state, rp::Action{rp::ActionKind::EndTurn}, log);
+	state = rp::step(state, rp::Action{rp::ActionKind::StartTurn}, log);
+}
+
+void test_prototype_grammar() {
+	using namespace rp;
+	{
+		RulesState state = prototype_state("[{\"type\":\"heal\",\"amount\":100}]", 1);
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.player_hp == 40);
+		CHECK(has_event(log, EventKind::Healed, 30, 40));
+		state.hand.push_back(inst(0, false));
+		state.energy = 1;
+		state = play_card(state, 0, 0, log);
+		CHECK(state.player_hp == 40);
+		CHECK(has_event(log, EventKind::Healed, 0, 40));
+	}
+	{
+		RulesState state = prototype_state("[{\"type\":\"discard\",\"amount\":1}]", 1);
+		state.hand.push_back(inst(0, false));
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.hand.size() == 1);
+		CHECK(state.discard_pile.size() == 2);
+		CHECK(count_kind(log, EventKind::CardDiscarded) == 1);
+	}
+	{
+		RulesState state = prototype_state("[{\"type\":\"exhaust\"}]", 1);
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.hand.empty());
+		CHECK(state.discard_pile.empty());
+		CHECK(count_kind(log, EventKind::CardExhausted) == 1);
+	}
+	{
+		const std::string cards =
+				"["
+				"{\"id\":\"focus\",\"cost\":0,\"effects\":[{\"type\":\"focus_next_attack\",\"amount\":3}]},"
+				"{\"id\":\"strike\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"amount\":6}]}"
+				"]";
+		const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+		CHECK(loaded.ok);
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 3;
+		state.player_hp = 40;
+		state.player_hp_max = 40;
+		state.hand.push_back(inst(0, false));
+		state.hand.push_back(inst(1, false));
+		state.hand.push_back(inst(1, false));
+		EnemyState enemy;
+		enemy.hp = 30;
+		state.enemies.push_back(enemy);
+		ReplayLog log;
+		log.reserve(16);
+		state = play_card(state, 0, 0, log);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.enemies[0].hp == 21);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.enemies[0].hp == 15);
+		CHECK(state.focus_next_attack == 0);
+	}
+	{
+		RulesState state = prototype_state(
+				"[{\"type\":\"remove_block\",\"target\":\"single_enemy\",\"amount\":6}]", 1);
+		EnemyState enemy;
+		enemy.hp = 20;
+		enemy.block = 5;
+		enemy.retained_block = 2;
+		state.enemies.push_back(enemy);
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.enemies[0].block == 0);
+		CHECK(state.enemies[0].retained_block == 1);
+		CHECK(has_event(log, EventKind::BlockRemoved, 6, 0));
+	}
+	{
+		RulesState state = prototype_state("[{\"type\":\"gain_energy_next_turn\",\"amount\":2}]", 3);
+		state.catalog.energy_per_turn = 3;
+		ReplayLog log;
+		log.reserve(16);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.pending_energy == 2);
+		CHECK(has_event(log, EventKind::EnergyReserved, 2, 2));
+		end_player_turn(state, log);
+		CHECK(state.energy == 5);
+		CHECK(state.pending_energy == 0);
+	}
+	{
+		const std::string cards =
+				"[{\"id\":\"weak\",\"cost\":0,\"effects\":[{\"type\":\"status_damage_mod\","
+				"\"target\":\"single_enemy\",\"amount\":-25,\"turns\":2}]}]";
+		const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 1));
+		CHECK(loaded.ok);
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.player_hp = 40;
+		state.player_hp_max = 40;
+		state.hand.push_back(inst(0, false));
+		EnemyState enemy;
+		enemy.hp = 40;
+		enemy.intent = IntentKind::Attack;
+		enemy.intent_amount = 8;
+		state.enemies.push_back(enemy);
+		ReplayLog log;
+		log.reserve(32);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.enemies[0].damage_percent == kWeakPercent);
+		CHECK(state.enemies[0].damage_percent_turns == kWeakTurns);
+		end_player_turn(state, log);
+		CHECK(state.player_hp == 34);
+		end_player_turn(state, log);
+		CHECK(state.player_hp == 28);
+		end_player_turn(state, log);
+		CHECK(state.player_hp == 20);
+		CHECK(state.enemies[0].damage_percent_turns == 0);
+	}
+	{
+		const std::string cards =
+				"[{\"id\":\"hit\",\"cost\":0,\"effects\":[{\"type\":\"damage\",\"amount\":8}]}]";
+		const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 1));
+		CHECK(loaded.ok);
+		const EncounterLoadResult encounter = load_encounter(
+				"{\"player_hp\":40,\"enemies\":[{\"hp\":30,\"intent_cycle\":["
+				"{\"intent\":\"weak\"},{\"intent\":\"attack\",\"amount\":0}]}]}");
+		CHECK(encounter.ok);
+		RulesState state = make_encounter(1, loaded.catalog, encounter.encounter);
+		state.player_phase = true;
+		state.energy = 1;
+		ReplayLog log;
+		log.reserve(32);
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.damage_percent == kWeakPercent);
+		CHECK(state.damage_percent_turns == kWeakTurns);
+		state = step(state, Action{ActionKind::StartTurn}, log);
+		state.hand.push_back(inst(0, false));
+		state.energy = 1;
+		const int enemy_hp = state.enemies[0].hp;
+		state = play_card(state, 0, 0, log);
+		CHECK(state.enemies[0].hp == enemy_hp - 6);
+	}
+	{
+		const CatalogLoadResult loaded = load_catalog(catalog_json("[]", "[]", 0, 0));
+		CHECK(loaded.ok);
+		const EncounterLoadResult encounter = load_encounter(
+				"{\"player_hp\":40,\"enemies\":[{\"hp\":22,\"intent_cycle\":["
+				"{\"intent\":\"attack\",\"amount\":6},"
+				"{\"intent\":\"attack\",\"amount\":8},"
+				"{\"intent\":\"block\",\"amount\":5},"
+				"{\"intent\":\"charge\"},"
+				"[{\"intent\":\"block\",\"amount\":10},{\"intent\":\"attack\",\"amount\":6}],"
+				"{\"intent\":\"attack\",\"amount\":5,\"times\":2}"
+				"]}]}");
+		CHECK(encounter.ok);
+		CHECK(encounter.encounter.enemies[0].intent == IntentKind::Attack);
+		CHECK(encounter.encounter.enemies[0].intent_amount == 6);
+		RulesState state = make_encounter(1, loaded.catalog, encounter.encounter);
+		CHECK(state.player_hp_max == 40);
+		state.player_phase = true;
+		ReplayLog log;
+		log.reserve(32);
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.player_hp == 34);
+		CHECK(state.no_hit_last_enemy_phase == false);
+		CHECK(state.enemies[0].intent == IntentKind::Attack);
+		CHECK(state.enemies[0].intent_amount == 8);
+		state.player_phase = true;
+		state.block = 8;
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.player_hp == 34);
+		CHECK(state.no_hit_last_enemy_phase == true);
+		CHECK(state.enemies[0].intent == IntentKind::Block);
+		state.player_phase = true;
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.enemies[0].block == 5);
+		CHECK(state.enemies[0].intent == IntentKind::Charge);
+		state.player_phase = true;
+		const int hp_before_charge = state.player_hp;
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.player_hp == hp_before_charge);
+		CHECK(has_event(log, EventKind::EnemyResolved, 0, static_cast<int>(IntentKind::Charge)));
+		state.player_phase = true;
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.enemies[0].block == 10);
+		CHECK(state.player_hp == hp_before_charge - 6);
+		state.player_phase = true;
+		state.block = 6;
+		const int hp_before_multi = state.player_hp;
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.player_hp == hp_before_multi - 4);
+		CHECK(state.enemies[0].intent_amount == 6);
+
+		const EncounterLoadResult bad_cycle = load_encounter(
+				"{\"player_hp\":1,\"enemies\":[{\"hp\":1,\"intent_cycle\":[]}]}");
+		CHECK(!bad_cycle.ok);
+		const EncounterLoadResult bad_intent = load_encounter(
+				"{\"player_hp\":1,\"enemies\":[{\"hp\":1,\"intent_cycle\":[{\"intent\":\"bite\"}]}]}");
+		CHECK(!bad_intent.ok);
+		const EncounterLoadResult bad_times = load_encounter(
+				"{\"player_hp\":1,\"enemies\":[{\"hp\":1,\"intent_cycle\":[{\"intent\":\"attack\","
+				"\"amount\":1,\"times\":0}]}]}");
+		CHECK(!bad_times.ok);
+	}
+	{
+		const std::string cards =
+				"[{\"id\":\"up\",\"cost\":0,\"effects\":[{\"type\":\"allure\",\"amount\":10}]},"
+				"{\"id\":\"guard\",\"cost\":0,\"effects\":[{\"type\":\"block\",\"amount\":2,"
+				"\"condition\":{\"no_hit_last_enemy_phase\":true}}]},"
+				"{\"id\":\"glow\",\"cost\":0,\"effects\":[{\"type\":\"heal\",\"amount\":6,"
+				"\"condition\":{\"climax_fired\":true}}]}]";
+		const CatalogLoadResult loaded = load_catalog(catalog_json(cards, "[]", 0, 3));
+		CHECK(loaded.ok);
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 3;
+		state.player_hp = 20;
+		state.player_hp_max = 40;
+		state.hand.push_back(inst(0, false));
+		EnemyState enemy;
+		enemy.hp = 20;
+		enemy.intent = IntentKind::Attack;
+		enemy.intent_amount = 6;
+		state.enemies.push_back(enemy);
+		ReplayLog log;
+		log.reserve(32);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == kClimaxAllure);
+		CHECK(state.climax_fired);
+		CHECK(state.enemies[0].skip_next_intent);
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.player_hp == 20);
+		CHECK(state.enemies[0].skip_next_intent == false);
+		CHECK(count_kind(log, EventKind::IntentSkipped) == 1);
+		state = step(state, Action{ActionKind::StartTurn}, log);
+		state.no_hit_last_enemy_phase = false;
+		state.hand.push_back(inst(1, false));
+		state.energy = 1;
+		state.player_phase = true;
+		state = play_card(state, 0, 0, log);
+		CHECK(state.block == 0);
+		state.no_hit_last_enemy_phase = true;
+		state.hand.push_back(inst(1, false));
+		state.energy = 1;
+		state = play_card(state, 0, 0, log);
+		CHECK(state.block == 2);
+		state.hand.push_back(inst(2, false));
+		state.energy = 1;
+		state.player_hp = 10;
+		state = play_card(state, 0, 0, log);
+		CHECK(state.player_hp == 16);
+	}
+	{
+		const CatalogLoadResult unknown = load_catalog(
+				catalog_json("[{\"id\":\"x\",\"cost\":0,\"effects\":[{\"type\":\"explode\"}]}]", "[]", 0, 0));
+		CHECK(!unknown.ok);
+		CHECK(unknown.error.find("unknown effect") != std::string::npos);
+	}
+}
+
 int main() {
 	using namespace rp;
 
@@ -1217,10 +1498,13 @@ int main() {
 	play_surge.kind = ActionKind::PlayCard;
 	play_surge.hand_index = 2;
 	climax_state = step(climax_state, play_surge, climax_log);
-	CHECK(climax_state.allure == 10);
-	CHECK(count_kind(climax_log, EventKind::MeterChanged) == 1);
+	CHECK(climax_state.allure == kClimaxAllure);
+	CHECK(climax_state.climax_fired);
+	CHECK(count_kind(climax_log, EventKind::MeterChanged) == 2);
 	CHECK(has_event(climax_log, EventKind::MeterChanged, 0, 10));
-	CHECK(count_kind(climax_log, EventKind::AllureThresholdCrossed) == 2);
+	CHECK(has_event(climax_log, EventKind::MeterChanged, 10, kClimaxAllure));
+	CHECK(has_event(climax_log, EventKind::Climax, 0, kClimaxAllure));
+	CHECK(count_kind(climax_log, EventKind::AllureThresholdCrossed) == 3);
 	CHECK(has_event(climax_log, EventKind::AllureThresholdCrossed,
 			static_cast<int>(AllureBand::Composure), static_cast<int>(AllureBand::Neutral)));
 	CHECK(has_event(climax_log, EventKind::AllureThresholdCrossed,
@@ -1278,6 +1562,7 @@ int main() {
 	test_lethal_followup_fizzles();
 	test_play_draw_consumes_rng_once();
 	test_stance_flip_through_card();
+	test_prototype_grammar();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rules_core_tests: %d failed\n", g_failures);

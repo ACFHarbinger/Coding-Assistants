@@ -54,7 +54,24 @@ enum class EventKind : std::uint8_t {
 	/// Selected enemy died during this play. The effect does nothing.
 	/// `a` is the target index. The play is not rolled back.
 	TargetDefeated = 21,
+	/// `a` is HP restored, `b` is HP after. Heal never goes above the encounter start.
+	Healed = 22,
+	/// Card removed from the fight. `a` is the card def.
+	CardExhausted = 23,
+	/// Block removed. `a` amount, `b` target (enemy index, or -1 for the player),
+	/// `c` remaining total block.
+	BlockRemoved = 24,
+	/// Energy kept for the next turn start. `a` amount added, `b` pending total.
+	EnergyReserved = 25,
+	/// Living enemy skipped the intent Climax armed. `a` enemy index, `b` intent kind.
+	IntentSkipped = 26,
 };
+
+/// Meter value after Climax/Break (rules-v0 §8). Reaching 10 still emits `Climax`.
+inline constexpr int kClimaxAllure = 5;
+/// Weak: outgoing damage percent and how many of that actor's turns it lasts.
+inline constexpr int kWeakPercent = -25;
+inline constexpr int kWeakTurns = 2;
 
 /// `StateRejected` payloads. The snapshot is returned unchanged.
 inline constexpr int kRejectTurn = 1;
@@ -85,6 +102,17 @@ enum class IntentKind : int {
 	None = 0,
 	Attack = 1,
 	Block = 2,
+	/// Apply Weak to the player (rules-v0 §8).
+	Weak = 3,
+	/// Telegraph only. No damage and no block (rules-v0 §8).
+	Charge = 4,
+};
+
+/// One action inside an intent step. `times` repeats it (Attack 5×2 is times 2).
+struct IntentAction {
+	IntentKind kind = IntentKind::None;
+	int amount = 0;
+	int times = 1;
 };
 
 struct EnemyState {
@@ -97,6 +125,17 @@ struct EnemyState {
 	int retained_block = 0;
 	int tick = 0;
 	int damage_mod = 0;
+	/// Repeats of the displayed action. A cycle step may contain more than this.
+	int intent_times = 1;
+	/// Steps indexed by the fight turn, looping. Empty means the single intent repeats.
+	std::vector<std::vector<IntentAction>> intent_cycle;
+	/// Index of the intent the player is shown. After a phase it matches the next turn.
+	int intent_index = 0;
+	/// Climax/Break: skip the next intent once (rules-v0 §8).
+	bool skip_next_intent = false;
+	/// Timed percent modifier. 0 turns means it is not applied. Weak is -25 for 2.
+	int damage_percent = 0;
+	int damage_percent_turns = 0;
 };
 
 /// A card in a pile. `retain` starts as the catalog flag and can be added
@@ -116,10 +155,23 @@ struct RulesState {
 	int block = 0;
 	int retained_block = 0;
 	int player_hp = 0;
+	/// Heal cap. `make_encounter` sets this to the encounter's starting HP.
+	int player_hp_max = 0;
 	int allure = 0;
 	int damage_mod = 0;
 	int tick_amount = 0;
+	/// Outgoing damage percent and remaining player turns (rules-v0 §8).
+	int damage_percent = 0;
+	int damage_percent_turns = 0;
 	bool player_phase = false;
+	/// Set when Allure has reached 10 this fight. Stays set (rules-v0 §8).
+	bool climax_fired = false;
+	/// True until an enemy phase lowers player HP (rules-v0 §8).
+	bool no_hit_last_enemy_phase = true;
+	/// Added to energy_per_turn on the next StartTurn, then cleared.
+	int pending_energy = 0;
+	/// Added to the next Damage effect this turn, then cleared. EndTurn clears a leftover.
+	int focus_next_attack = 0;
 	Stance stance = Stance::Composure;
 	CardCatalog catalog;
 	std::vector<CardInstance> draw_pile;
@@ -139,6 +191,9 @@ struct EncounterEnemy {
 	int hp = 0;
 	IntentKind intent = IntentKind::None;
 	int intent_amount = 0;
+	int intent_times = 1;
+	/// Empty when the enemy repeats the single `intent` every turn.
+	std::vector<std::vector<IntentAction>> intent_cycle;
 };
 
 /// Fight setup. The starting deck stays on the catalog; this only names HP and enemies.
@@ -159,7 +214,7 @@ RulesState make_encounter(std::uint64_t seed, const CardCatalog &catalog, const 
 /// - turn, energy, block, retained_block, and hp pools: [0, INT_MAX]
 /// - Allure: [0, 10]
 /// - card def indices in hand, draw, and discard: [0, catalog size)
-/// - stance is Composure or Abandon; enemy intent is None, Attack, or Block
+/// - stance is Composure or Abandon; enemy intent is None, Attack, Block, Weak, or Charge
 /// `EndTurn` at turn == INT_MAX emits `StateRejected` and does not increment.
 /// `StartTurn` draws a fixed count, expires the player's non-retained block,
 /// and applies ticks. Enemy expiring block is left in place until the enemy

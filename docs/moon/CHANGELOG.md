@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Prototype grammar for the P-A paper deck: heal capped at the encounter's starting HP, deterministic discard of the last n cards, exhaust, focus-next-attack, remove block, energy next turn, Climax/Break (living enemies skip the next intent and Allure drops to 5), a fight-level climax flag, a no-hit-last-enemy-phase flag, Weak as a timed percent damage mod, and looping enemy intent cycles (#38).
 - Grey-box fight reports win/loss from the bridge snapshot, shows a result panel with Restart, and displays the Allure value plus its band. Headless `fight_outcome_smoke.gd` covers both outcomes and restart (#38).
 - Gate G2 benchmark script (`game/tools/bench/run_g2.sh`) verifying 3-run replay determinism and single-core simulation throughput for `rp_sim` (≥1,000 games/min gate passed) (#34).
 - Headless `rp_sim` CLI (`--seed --games --policy random|greedy`) writes one JSONL row per game (outcome, FNV-1a of the replay log). Catalog and encounter JSON load once per process. `rp_sim_tests` checks 20-game determinism for both policies (#34).

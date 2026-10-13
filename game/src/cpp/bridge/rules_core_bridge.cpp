@@ -35,9 +35,12 @@ std::int64_t bits_to_int64(std::uint64_t value) {
 /// - allure: [kAllureMin, kAllureMax] (0..10)
 /// - combat_rng, reward_rng: any int64 bit pattern (SplitMix64 counter)
 /// - hand, draw_pile, discard_pile def indices: [0, catalog.cards.size())
-/// - damage_mod and tick amounts: any int32 (status mods may be negative)
-/// - enemy intent: None..Block; intent_amount: [0, INT_MAX]
+/// - damage_mod, damage_percent, and tick amounts: any int32 (status mods may be negative)
+/// - enemy intent: None..Charge; intent_amount and intent times: [0, INT_MAX] and times >= 1
+/// - player_hp_max, pending_energy, focus_next_attack, damage_percent_turns: [0, INT_MAX]
 /// - stance: Composure or Abandon
+/// - climax_fired defaults false; no_hit_last_enemy_phase defaults true
+/// - intent_cycle, when present, is a list of steps (each a list of {intent, amount, times})
 bool take_int(const Dictionary &dict, const char *key, std::int64_t min_value, std::int64_t max_value,
 		int fallback, int &out) {
 	if (!dict.has(key)) {
@@ -145,6 +148,91 @@ Array write_pile(const std::vector<rp::CardInstance> &pile) {
 	return rows;
 }
 
+bool read_intent_action(const Dictionary &row, rp::IntentAction &out, const char *&error) {
+	int kind = 0;
+	if (!take_int(row, "intent", static_cast<int>(rp::IntentKind::None),
+				static_cast<int>(rp::IntentKind::Charge), 0, kind) ||
+			!take_int(row, "amount", 0, INT_MAX, 0, out.amount) ||
+			!take_int(row, "times", 1, INT_MAX, 1, out.times)) {
+		error = "enemy integer is out of range";
+		return false;
+	}
+	out.kind = static_cast<rp::IntentKind>(kind);
+	return true;
+}
+
+bool read_intent_cycle(const Dictionary &row, rp::EnemyState &enemy, const char *&error) {
+	if (!row.has("intent_cycle")) {
+		return true;
+	}
+	const Variant value = row["intent_cycle"];
+	if (value.get_type() != Variant::ARRAY) {
+		error = "enemies is out of range";
+		return false;
+	}
+	const Array steps = value;
+	enemy.intent_cycle.reserve(static_cast<std::size_t>(steps.size()));
+	for (int64_t s = 0; s < steps.size(); ++s) {
+		std::vector<rp::IntentAction> step;
+		if (steps[s].get_type() == Variant::DICTIONARY) {
+			rp::IntentAction action;
+			const Dictionary action_row = steps[s];
+			if (!read_intent_action(action_row, action, error)) {
+				return false;
+			}
+			step.push_back(action);
+		} else if (steps[s].get_type() == Variant::ARRAY) {
+			const Array actions = steps[s];
+			if (actions.is_empty()) {
+				error = "enemies is out of range";
+				return false;
+			}
+			step.reserve(static_cast<std::size_t>(actions.size()));
+			for (int64_t a = 0; a < actions.size(); ++a) {
+				if (actions[a].get_type() != Variant::DICTIONARY) {
+					error = "enemies is out of range";
+					return false;
+				}
+				rp::IntentAction action;
+				const Dictionary action_row = actions[a];
+				if (!read_intent_action(action_row, action, error)) {
+					return false;
+				}
+				step.push_back(action);
+			}
+		} else {
+			error = "enemies is out of range";
+			return false;
+		}
+		enemy.intent_cycle.push_back(std::move(step));
+	}
+	if (!enemy.intent_cycle.empty() && enemy.intent_index >= static_cast<int>(enemy.intent_cycle.size())) {
+		error = "enemy integer is out of range";
+		return false;
+	}
+	return true;
+}
+
+Array write_intent_cycle(const std::vector<std::vector<rp::IntentAction>> &cycle) {
+	Array steps;
+	steps.resize(static_cast<int64_t>(cycle.size()));
+	for (int s = 0; s < static_cast<int>(cycle.size()); ++s) {
+		const std::vector<rp::IntentAction> &actions = cycle[static_cast<std::size_t>(s)];
+		Array rows;
+		rows.resize(static_cast<int64_t>(actions.size()));
+		for (int a = 0; a < static_cast<int>(actions.size()); ++a) {
+			const rp::IntentAction &action = actions[static_cast<std::size_t>(a)];
+			Dictionary row;
+			row["intent"] = static_cast<int>(action.kind);
+			row["amount"] = action.amount;
+			row["times"] = action.times;
+			rows[a] = row;
+		}
+		steps[s] = rows;
+	}
+	return steps;
+}
+
 bool read_enemies(const Dictionary &state, std::vector<rp::EnemyState> &enemies, const char *&error) {
 	if (!state.has("enemies")) {
 		return true;
@@ -170,16 +258,24 @@ bool read_enemies(const Dictionary &state, std::vector<rp::EnemyState> &enemies,
 		int intent = 0;
 		if (!take_int(row, "hp", 0, INT_MAX, 0, enemy.hp) ||
 				!take_int(row, "intent", static_cast<int>(rp::IntentKind::None),
-						static_cast<int>(rp::IntentKind::Block), 0, intent) ||
+						static_cast<int>(rp::IntentKind::Charge), 0, intent) ||
 				!take_int(row, "intent_amount", 0, INT_MAX, 0, enemy.intent_amount) ||
+				!take_int(row, "intent_times", 1, INT_MAX, 1, enemy.intent_times) ||
+				!take_int(row, "intent_index", 0, INT_MAX, 0, enemy.intent_index) ||
 				!take_int(row, "block", 0, INT_MAX, 0, enemy.block) ||
 				!take_int(row, "retained_block", 0, INT_MAX, 0, enemy.retained_block) ||
 				!take_int(row, "tick", INT_MIN, INT_MAX, 0, enemy.tick) ||
-				!take_int(row, "damage_mod", INT_MIN, INT_MAX, 0, enemy.damage_mod)) {
+				!take_int(row, "damage_mod", INT_MIN, INT_MAX, 0, enemy.damage_mod) ||
+				!take_int(row, "damage_percent", INT_MIN, INT_MAX, 0, enemy.damage_percent) ||
+				!take_int(row, "damage_percent_turns", 0, INT_MAX, 0, enemy.damage_percent_turns) ||
+				!take_bool(row, "skip_next_intent", false, enemy.skip_next_intent)) {
 			error = "enemy integer is out of range";
 			return false;
 		}
 		enemy.intent = static_cast<rp::IntentKind>(intent);
+		if (!read_intent_cycle(row, enemy, error)) {
+			return false;
+		}
 		enemies.push_back(enemy);
 	}
 	return true;
@@ -215,12 +311,44 @@ bool read_rules_state(const Dictionary &state, const rp::CardCatalog &catalog, r
 		error = "player_hp is out of range";
 		return false;
 	}
+	if (state.has("player_hp_max")) {
+		if (!take_int(state, "player_hp_max", 0, INT_MAX, 0, out.player_hp_max)) {
+			error = "player_hp_max is out of range";
+			return false;
+		}
+	} else {
+		out.player_hp_max = out.player_hp;
+	}
 	if (!take_int(state, "allure", rp::kAllureMin, rp::kAllureMax, 0, out.allure)) {
 		error = "allure is out of range";
 		return false;
 	}
 	if (!take_int(state, "damage_mod", INT_MIN, INT_MAX, 0, out.damage_mod)) {
 		error = "damage_mod is out of range";
+		return false;
+	}
+	if (!take_int(state, "damage_percent", INT_MIN, INT_MAX, 0, out.damage_percent)) {
+		error = "damage_percent is out of range";
+		return false;
+	}
+	if (!take_int(state, "damage_percent_turns", 0, INT_MAX, 0, out.damage_percent_turns)) {
+		error = "damage_percent_turns is out of range";
+		return false;
+	}
+	if (!take_int(state, "pending_energy", 0, INT_MAX, 0, out.pending_energy)) {
+		error = "pending_energy is out of range";
+		return false;
+	}
+	if (!take_int(state, "focus_next_attack", 0, INT_MAX, 0, out.focus_next_attack)) {
+		error = "focus_next_attack is out of range";
+		return false;
+	}
+	if (!take_bool(state, "climax_fired", false, out.climax_fired)) {
+		error = "climax_fired is out of range";
+		return false;
+	}
+	if (!take_bool(state, "no_hit_last_enemy_phase", true, out.no_hit_last_enemy_phase)) {
+		error = "no_hit_last_enemy_phase is out of range";
 		return false;
 	}
 	if (!take_int(state, "tick_amount", INT_MIN, INT_MAX, 0, out.tick_amount)) {
@@ -288,6 +416,12 @@ Array write_enemies(const std::vector<rp::EnemyState> &enemies) {
 		row["retained_block"] = enemy.retained_block;
 		row["tick"] = enemy.tick;
 		row["damage_mod"] = enemy.damage_mod;
+		row["intent_times"] = enemy.intent_times;
+		row["intent_index"] = enemy.intent_index;
+		row["skip_next_intent"] = enemy.skip_next_intent;
+		row["damage_percent"] = enemy.damage_percent;
+		row["damage_percent_turns"] = enemy.damage_percent_turns;
+		row["intent_cycle"] = write_intent_cycle(enemy.intent_cycle);
 		rows[i] = row;
 	}
 	return rows;
@@ -329,9 +463,16 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 	out["block"] = state.block;
 	out["retained_block"] = state.retained_block;
 	out["player_hp"] = state.player_hp;
+	out["player_hp_max"] = state.player_hp_max;
 	out["allure"] = state.allure;
 	out["allure_band"] = static_cast<int>(rp::allure_band(state.catalog, state.allure));
 	out["damage_mod"] = state.damage_mod;
+	out["damage_percent"] = state.damage_percent;
+	out["damage_percent_turns"] = state.damage_percent_turns;
+	out["pending_energy"] = state.pending_energy;
+	out["focus_next_attack"] = state.focus_next_attack;
+	out["climax_fired"] = state.climax_fired;
+	out["no_hit_last_enemy_phase"] = state.no_hit_last_enemy_phase;
 	out["tick_amount"] = state.tick_amount;
 	out["player_phase"] = state.player_phase;
 	out["stance"] = static_cast<int>(state.stance);
