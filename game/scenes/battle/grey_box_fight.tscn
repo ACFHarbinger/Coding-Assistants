@@ -63,6 +63,10 @@ grow_horizontal = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 
+[node name="FightIndex" type="Label" parent="Root/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
 [node name="Encounter" type="Label" parent="Root/Header"]
 layout_mode = 2
 size_flags_horizontal = 3

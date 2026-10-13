@@ -564,6 +564,9 @@ void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("load_catalog", "path"), &RulesCore::load_catalog);
 	ClassDB::bind_method(D_METHOD("load_catalog_dir", "cards_dir", "deck_path"), &RulesCore::load_catalog_dir);
 	ClassDB::bind_method(D_METHOD("load_encounter", "path", "seed"), &RulesCore::load_encounter);
+	ClassDB::bind_method(D_METHOD("load_run", "path", "seed"), &RulesCore::load_run);
+	ClassDB::bind_method(D_METHOD("run_state"), &RulesCore::run_state);
+	ClassDB::bind_method(D_METHOD("next_fight"), &RulesCore::next_fight);
 	ClassDB::bind_method(D_METHOD("step", "state", "action"), &RulesCore::step);
 }
 
@@ -708,7 +711,102 @@ Dictionary RulesCore::load_encounter(const String &path, int64_t seed) const {
 	return write_state(state, log);
 }
 
-Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) const {
+Dictionary RulesCore::attach_run_fields(Dictionary snapshot) const {
+	if (!run_loaded_) {
+		return snapshot;
+	}
+	snapshot["fight_index"] = run_.fight_index;
+	snapshot["fight_count"] = run_.fight_count();
+	snapshot["run_finished"] = run_.finished;
+	snapshot["run_won"] = run_.won;
+	return snapshot;
+}
+
+Dictionary RulesCore::load_run(const String &path, int64_t seed) {
+	if (!catalog_loaded_) {
+		return error_dictionary("catalog is not loaded");
+	}
+	Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+	if (file.is_null() || !file->is_open()) {
+		return error_dictionary("run file did not open");
+	}
+	const String text = file->get_as_text();
+	const CharString utf8 = text.utf8();
+	const rp::RunLoadResult loaded =
+			rp::load_run_json(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
+	if (!loaded.ok) {
+		Dictionary out;
+		out["ok"] = false;
+		out["error"] = String(loaded.error.c_str());
+		return out;
+	}
+	rp::RunSession session;
+	session.def = loaded.def;
+	std::uint64_t seed_bits = 0;
+	static_assert(sizeof(seed_bits) == sizeof(seed), "int64 and uint64 must match");
+	std::memcpy(&seed_bits, &seed, sizeof(seed_bits));
+	session.run_seed = seed_bits;
+	for (const std::string &rel : loaded.def.encounter_paths) {
+		String encounter_path = String(rel.c_str());
+		if (!encounter_path.begins_with("res://")) {
+			encounter_path = String("res://") + encounter_path;
+		}
+		Ref<FileAccess> encounter_file = FileAccess::open(encounter_path, FileAccess::READ);
+		if (encounter_file.is_null() || !encounter_file->is_open()) {
+			return error_dictionary("encounter file did not open");
+		}
+		const String encounter_text = encounter_file->get_as_text();
+		const CharString encounter_utf8 = encounter_text.utf8();
+		const rp::EncounterLoadResult encounter = rp::load_encounter(
+				std::string_view(encounter_utf8.get_data(), static_cast<std::size_t>(encounter_utf8.length())));
+		if (!encounter.ok) {
+			Dictionary out;
+			out["ok"] = false;
+			out["error"] = String(encounter.error.c_str());
+			return out;
+		}
+		session.encounters.push_back(encounter.encounter);
+	}
+	run_ = std::move(session);
+	run_loaded_ = true;
+	fight_ = rp::make_run_fight(run_, catalog_);
+	fight_loaded_ = true;
+	rp::ReplayLog log;
+	return attach_run_fields(write_state(fight_, log));
+}
+
+Dictionary RulesCore::run_state() const {
+	Dictionary out;
+	if (!run_loaded_) {
+		out["ok"] = false;
+		out["error"] = "run is not loaded";
+		return out;
+	}
+	out["fight_index"] = run_.fight_index;
+	out["fight_count"] = run_.fight_count();
+	out["finished"] = run_.finished;
+	out["won"] = run_.won;
+	return out;
+}
+
+Dictionary RulesCore::next_fight() {
+	if (!run_loaded_ || !fight_loaded_) {
+		return error_dictionary("run is not loaded");
+	}
+	const rp::NextFightResult nxt = rp::next_fight(run_, fight_, catalog_);
+	if (!nxt.ok) {
+		Dictionary out;
+		out["ok"] = false;
+		out["error"] = String(nxt.error.c_str());
+		return out;
+	}
+	run_ = nxt.run;
+	fight_ = nxt.state;
+	rp::ReplayLog log;
+	return attach_run_fields(write_state(fight_, log));
+}
+
+Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) {
 	rp::RulesState rules_state;
 	rules_state.catalog = catalog_;
 	const char *error = nullptr;
@@ -723,7 +821,18 @@ Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) co
 	rp::ReplayLog log;
 	log.reserve(32);
 	const rp::RulesState next = rp::step(rules_state, rules_action, log);
-	return write_state(next, log);
+	if (run_loaded_) {
+		fight_ = next;
+		fight_loaded_ = true;
+		if (rp::fight_lost(next)) {
+			run_.finished = true;
+			run_.won = false;
+		} else if (rp::fight_won(next) && run_.fight_index + 1 >= run_.fight_count()) {
+			run_.finished = true;
+			run_.won = true;
+		}
+	}
+	return attach_run_fields(write_state(next, log));
 }
 
 } // namespace godot

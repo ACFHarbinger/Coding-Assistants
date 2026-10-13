@@ -59,6 +59,11 @@ card.effect.remove_block,Remove Block
 battle.open_fight,Grey-box fight
 battle.turn,"Turn %d"
 battle.encounter.name,Sparring Partner
+battle.encounter.e2,Street Duelist
+battle.encounter.e3,Twin Blades
+battle.fight_index,"Fight %d / %d"
+battle.next_fight,Next fight
+battle.outcome.run_win,Run complete
 battle.energy,Energy
 battle.hp,HP
 battle.block,Block

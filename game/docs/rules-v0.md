@@ -274,3 +274,9 @@ Open follow-ups: the loadout (17) and the energy-banking artifact or relic list 
 - Climax/Break: when Allure reaches 10, every living enemy skips its next intent once, and the meter becomes 5. Reaching 10 emits `Climax`; the skip emits `IntentSkipped`; the drop emits `MeterChanged`.
 - Weak is `status_damage_mod` with `turns`. The amount is a percent (Weak is -25, so 25% less) for that many of the actor's turns. A flat mod without `turns` is unchanged. An enemy `weak` intent applies that same Weak to the player.
 - Enemy `intent_cycle` is a list of steps indexed by the fight turn and looping. A step is one action or a list of actions (`attack`, `block`, `weak`, `charge`). `times` repeats an action, so Attack 5×2 is one attack action with `times` 2. A single `intent` with no cycle still repeats every turn.
+
+## 9. Run structure (prototype)
+
+Default awaiting the owner. A P-A run is three fights in order (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades) from one run seed. Each fight's seed is derived from that run seed and the fight index through SplitMix64, so one seed replays the whole run.
+
+Between fights: player HP carries over; block, energy, Allure, stance and piles reset; the deck is the same 24 cards; there are no rewards and no healing. A loss ends the run. Winning the third fight wins the run.

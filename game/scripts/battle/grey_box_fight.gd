@@ -5,7 +5,7 @@ extends Control
 const EVENT_CARD_PLAYED := 5
 const CARDS_DIR := "res://data/cards/p_a"
 const DECK_PATH := "res://data/decks/p_a_full.json"
-const ENCOUNTER_PATH := "res://data/encounters/p_a/e1_sparring_partner.json"
+const RUN_PATH := "res://data/runs/p_a_run.json"
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
@@ -26,6 +26,8 @@ func _ready() -> void:
 	$Root/EnemiesLabel.text = tr("battle.enemies")
 	$Root/Result/Restart.text = tr("battle.restart")
 	$Root/Result/Restart.pressed.connect(restart)
+	$Root/Result/NextFight.text = tr("battle.next_fight")
+	$Root/Result/NextFight.pressed.connect(next_fight)
 	$Root/Result/ReturnMenu.text = tr("ui.menu.return_menu")
 	$Root/Result/ReturnMenu.pressed.connect(_return_to_menu)
 	$Root/Header/Settings.text = tr("ui.menu.settings")
@@ -88,7 +90,7 @@ func start_fight(fight_seed: int) -> void:
 	if not bool(_rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
 		$Root/Readout.text = tr("battle.error")
 		return
-	var loaded: Variant = _rules.call("load_encounter", ENCOUNTER_PATH, fight_seed)
+	var loaded: Variant = _rules.call("load_run", RUN_PATH, fight_seed)
 	if typeof(loaded) != TYPE_DICTIONARY:
 		$Root/Readout.text = tr("battle.error")
 		return
@@ -119,6 +121,20 @@ func play_card(hand_index: int, target_index: int = 0) -> void:
 	}
 	_commit(_rules.call("step", _state, action))
 	_armed_index = -1
+
+
+func next_fight() -> void:
+	if _rules == null:
+		return
+	var loaded: Variant = _rules.call("next_fight")
+	if typeof(loaded) != TYPE_DICTIONARY:
+		return
+	var snapshot: Dictionary = loaded
+	if snapshot.get("ok", true) == false:
+		return
+	_armed_index = -1
+	_state = snapshot
+	_commit(_rules.call("step", _state, {"kind": "start_turn"}))
 
 
 func end_turn() -> void:
@@ -200,7 +216,17 @@ func _refresh() -> void:
 		]
 	)
 	$Root/Header/Turn.text = tr("battle.turn") % int(_state.get("turn", 0))
-	$Root/Header/Encounter.text = tr("battle.encounter.name")
+	var fight_index := int(_state.get("fight_index", 0))
+	var fight_count := int(_state.get("fight_count", 1))
+	if fight_count < 1:
+		fight_count = 1
+	$Root/Header/FightIndex.text = tr("battle.fight_index") % [fight_index + 1, fight_count]
+	var encounter_key := "battle.encounter.name"
+	if fight_index == 1:
+		encounter_key = "battle.encounter.e2"
+	elif fight_index == 2:
+		encounter_key = "battle.encounter.e3"
+	$Root/Header/Encounter.text = tr(encounter_key)
 	$Root/Piles.text = (
 		"%s %d · %s %d"
 		% [

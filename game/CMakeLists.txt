@@ -22,6 +22,7 @@ add_library(rules_core STATIC
     src/cpp/rules_core/catalog.cpp
     src/cpp/rules_core/encounter.cpp
     src/cpp/rules_core/rules_state.cpp
+    src/cpp/rules_core/run.cpp
 )
 target_include_directories(rules_core PUBLIC src/cpp)
 
@@ -95,6 +96,15 @@ target_compile_definitions(rp_validate_assets_tests PRIVATE
 )
 add_dependencies(rp_validate_assets_tests rp_validate_assets)
 add_test(NAME rp_validate_assets_tests COMMAND rp_validate_assets_tests)
+
+add_executable(run_tests
+    tests/native/run_test.cpp
+)
+target_link_libraries(run_tests PRIVATE rules_core)
+target_compile_definitions(run_tests PRIVATE
+    RP_GAME_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+add_test(NAME run_tests COMMAND run_tests)
 
 add_executable(rp_sim
     src/cpp/rp_sim/main.cpp

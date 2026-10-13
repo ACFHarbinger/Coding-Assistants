@@ -1,0 +1,108 @@
+extends SceneTree
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var failures: Array[String] = []
+	root.size = Vector2i(1280, 720)
+	if not ClassDB.class_exists("RulesCore"):
+		failures.append("RulesCore class is not registered")
+		_finish(failures)
+		return
+	var packed: PackedScene = load("res://scenes/battle/grey_box_fight.tscn")
+	if packed == null:
+		failures.append("grey-box fight scene did not load")
+		_finish(failures)
+		return
+	var fight := packed.instantiate()
+	root.add_child(fight)
+	if not fight.is_node_ready():
+		fight._ready()
+	fight.start_fight(1)
+	await process_frame
+	await process_frame
+	_assert_run_header(failures, fight, 1, 3)
+	_drive_to_fight_win(failures, fight, "fight 1")
+	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.win"):
+		failures.append("mid-run win label '%s'" % fight.get_node("Root/Result/Outcome").text)
+	if not bool(fight.get_node("Root/Result/NextFight").visible):
+		failures.append("Next fight hidden after fight 1")
+	fight.next_fight()
+	await process_frame
+	_assert_run_header(failures, fight, 2, 3)
+	_drive_to_fight_win(failures, fight, "fight 2")
+	fight.next_fight()
+	await process_frame
+	_assert_run_header(failures, fight, 3, 3)
+	_drive_to_fight_win(failures, fight, "fight 3")
+	if str(fight.snapshot().get("outcome", "")) != "win":
+		failures.append("run did not end on a won fight")
+	if not bool(fight.snapshot().get("run_finished", false)):
+		failures.append("run_finished false after last win")
+	if not bool(fight.snapshot().get("run_won", false)):
+		failures.append("run_won false after last win")
+	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.run_win"):
+		failures.append("run victory label '%s'" % fight.get_node("Root/Result/Outcome").text)
+	if bool(fight.get_node("Root/Result/NextFight").visible):
+		failures.append("Next fight still visible after run win")
+
+	fight.start_fight(2)
+	var snap: Dictionary = fight.snapshot()
+	snap["player_hp"] = 1
+	fight.replace_snapshot(snap)
+	fight.end_turn()
+	if str(fight.snapshot().get("outcome", "")) != "loss":
+		failures.append("expected run loss, got '%s'" % str(fight.snapshot().get("outcome")))
+	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.loss"):
+		failures.append("loss label '%s'" % fight.get_node("Root/Result/Outcome").text)
+	if bool(fight.snapshot().get("run_won", true)):
+		failures.append("run_won true after a loss")
+
+	fight.free()
+	await process_frame
+	_finish(failures)
+
+
+func _assert_run_header(failures: Array[String], fight: Node, n: int, total: int) -> void:
+	var label := str(fight.get_node("Root/Header/FightIndex").text)
+	var expected := tr("battle.fight_index") % [n, total]
+	if label != expected:
+		failures.append("HUD '%s' != '%s'" % [label, expected])
+
+
+func _drive_to_fight_win(failures: Array[String], fight: Node, label: String) -> void:
+	var steps := 0
+	while str(fight.snapshot().get("outcome", "")) == "ongoing" and steps < 50:
+		steps += 1
+		if not _play_first_enabled(fight):
+			fight.end_turn()
+	if str(fight.snapshot().get("outcome", "")) != "win":
+		failures.append(
+			(
+				"%s: expected win, got '%s' after %d steps"
+				% [label, str(fight.snapshot().get("outcome")), steps]
+			)
+		)
+
+
+func _play_first_enabled(fight: Node) -> bool:
+	var host: Node = fight.get_node("Root/Hand")
+	for i in host.get_child_count():
+		var button: Button = host.get_child(i)
+		if not button.disabled:
+			fight.play_card(i)
+			return true
+	return false
+
+
+func _finish(failures: Array[String]) -> void:
+	if failures.is_empty():
+		print("run_smoke: PASS")
+		quit(0)
+		return
+	for failure in failures:
+		push_error(failure)
+	quit(1)
