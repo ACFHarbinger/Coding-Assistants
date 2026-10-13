@@ -206,6 +206,23 @@ void test_review_regressions() {
 	std::remove(temp_file.c_str());
 }
 
+void test_deck_combat_settings() {
+	const std::string path = "/tmp/rp_review_deck.json";
+	for (const std::string fields : {
+		R"("energy_per_turn":"bad")",
+		R"("draw_per_turn":-1)",
+		R"("allure_composure_max":8,"allure_neutral_max":6)"
+	}) {
+		std::ofstream out(path);
+		out << "{\"deck\":[]," << fields << "}";
+		out.close();
+		const auto [code, output] = run_validator_process(path);
+		CHECK(code != 0);
+		CHECK(!output.empty());
+	}
+	std::remove(path.c_str());
+}
+
 void test_missing_path_fails() {
 	const rp::ValidationReport report = rp::validate_card_path("/nonexistent/cards/path");
 	CHECK(!report.ok);
@@ -287,6 +304,7 @@ int main() {
 	test_wrong_type_fails();
 	test_malformed_json_fails();
 	test_missing_path_fails();
+	test_deck_combat_settings();
 	test_review_regressions();
 	test_valid_decks_pass();
 	test_deck_with_unknown_card_fails();

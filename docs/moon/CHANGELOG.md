@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-6 review: standalone deck validation now checks supplied combat settings through the shared catalog parser, with CLI regression coverage. Game CI builds `catalog_parts_tests`, validates P-A cards/decks, and runs the outcome/restart smoke.
+
 - Grey-box fight uses the P-A paper deck: it loads `game/data/cards/p_a/` plus the 24-card `p_a_full` deck (combat numbers 5 draw / 3 energy / bands 3-6, the prototype defaults) through the bridge and fights encounter E1 (Sparring Partner); hand cards display their `card.<id>` translation key from `game/i18n/strings.csv`. Both outcome and grey-box smokes drive the P-A fight (#38).
 
 ### Added

@@ -209,7 +209,37 @@ ValidationReport validate_deck_file(const std::filesystem::path &path) {
 			report.issues.push_back({path.string(), "deck", "missing deck array"});
 			return report;
 		}
-		return validate_deck_json(path, *deck, is_full);
+		ValidationReport checked = validate_deck_json(path, *deck, is_full);
+		if (!checked.ok) {
+			return checked;
+		}
+		// Use the same combat-number validation as the bridge. Legacy decks
+		// may omit numbers, but supplied fields must never be ignored.
+		std::string normalized = "{";
+		const std::pair<const char *, int> defaults[] = {
+			{"draw_per_turn", 5}, {"energy_per_turn", 3},
+			{"allure_composure_max", 3}, {"allure_neutral_max", 6}
+		};
+		for (const auto &[key, value] : defaults) {
+			if (json_field(parsed.value, key) == nullptr) {
+				normalized += "\"" + std::string(key) + "\":" + std::to_string(value) + ",";
+			}
+		}
+		const std::string content = sstr.str();
+		normalized += content.substr(content.find('{') + 1);
+		CardCatalog catalog;
+		for (const auto &id : collect_known_card_ids(path)) {
+			CardDef card;
+			card.id = id;
+			catalog.cards.push_back(std::move(card));
+		}
+		std::string error;
+		if (!apply_deck_json(normalized, catalog, error)) {
+			const auto [field, message] = extract_field_and_message(error);
+			checked.ok = false;
+			checked.issues.push_back({path.string(), field, message});
+		}
+		return checked;
 	}
 	if (parsed.value.type == JsonValue::Type::Array) {
 		return validate_deck_json(path, parsed.value, is_full);
