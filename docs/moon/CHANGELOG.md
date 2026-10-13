@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Fight setup is `rules_core` `make_encounter`: player HP and enemies come from `game/data/encounters/sample_encounter.json`, and the catalog deck is shuffled with the combat stream. `RulesCore.load_encounter` returns that snapshot. The grey-box scene no longer builds encounter state in GDScript (#34).
 - Grey-box review fixes: End turn requests the next player turn through the bridge; hand refresh defers deletion of emitting buttons. The fight smoke exercises button signals and a second turn, and now runs in game CI.
 
 - Card validator review fixes: preserve supplied partial-catalog values when filling defaults, reject unknown condition keys in the shared catalog loader, and cover both failures with CLI regression tests.

@@ -335,6 +335,7 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("version"), &RulesCore::version);
 	ClassDB::bind_method(D_METHOD("load_catalog", "path"), &RulesCore::load_catalog);
+	ClassDB::bind_method(D_METHOD("load_encounter", "path", "seed"), &RulesCore::load_encounter);
 	ClassDB::bind_method(D_METHOD("step", "state", "action"), &RulesCore::step);
 }
 
@@ -355,7 +356,34 @@ bool RulesCore::load_catalog(const String &path) {
 		return false;
 	}
 	catalog_ = std::move(loaded.catalog);
+	catalog_loaded_ = true;
 	return true;
+}
+
+Dictionary RulesCore::load_encounter(const String &path, int64_t seed) const {
+	if (!catalog_loaded_) {
+		return error_dictionary("catalog is not loaded");
+	}
+	Ref<FileAccess> file = FileAccess::open(path, FileAccess::READ);
+	if (file.is_null() || !file->is_open()) {
+		return error_dictionary("encounter file did not open");
+	}
+	const String text = file->get_as_text();
+	const CharString utf8 = text.utf8();
+	const rp::EncounterLoadResult loaded =
+			rp::load_encounter(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
+	if (!loaded.ok) {
+		Dictionary out;
+		out["ok"] = false;
+		out["error"] = String(loaded.error.c_str());
+		return out;
+	}
+	std::uint64_t seed_bits = 0;
+	static_assert(sizeof(seed_bits) == sizeof(seed), "int64 and uint64 must match");
+	std::memcpy(&seed_bits, &seed, sizeof(seed_bits));
+	const rp::RulesState state = rp::make_encounter(seed_bits, catalog_, loaded.encounter);
+	rp::ReplayLog log;
+	return write_state(state, log);
 }
 
 Dictionary RulesCore::step(const Dictionary &state, const Dictionary &action) const {

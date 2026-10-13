@@ -1,6 +1,8 @@
+#include "rules_core/encounter.hpp"
 #include "rules_core/rng.hpp"
 #include "rules_core/rules_state.hpp"
 
+#include <algorithm>
 #include <climits>
 #include <cstdio>
 #include <fstream>
@@ -32,6 +34,14 @@ namespace {
 
 std::string read_file(const char *name) {
 	const std::string path = std::string(RP_TEST_FIXTURES) + "/" + name;
+	std::ifstream in(path, std::ios::binary);
+	CHECK(in.good());
+	std::ostringstream buffer;
+	buffer << in.rdbuf();
+	return buffer.str();
+}
+
+std::string read_file_path(const char *path) {
 	std::ifstream in(path, std::ios::binary);
 	CHECK(in.good());
 	std::ostringstream buffer;
@@ -233,6 +243,79 @@ void test_enemy_intents_apply_in_order() {
 		resolved += 1;
 	}
 	CHECK(resolved == 2);
+}
+
+bool same_encounter(const rp::RulesState &left, const rp::RulesState &right) {
+	if (left.combat_rng != right.combat_rng || left.reward_rng != right.reward_rng) {
+		return false;
+	}
+	if (left.player_hp != right.player_hp || left.turn != right.turn) {
+		return false;
+	}
+	if (left.hand.size() != right.hand.size() || left.discard_pile.size() != right.discard_pile.size()) {
+		return false;
+	}
+	if (left.draw_pile.size() != right.draw_pile.size() || left.enemies.size() != right.enemies.size()) {
+		return false;
+	}
+	for (std::size_t i = 0; i < left.draw_pile.size(); ++i) {
+		if (left.draw_pile[i].def != right.draw_pile[i].def ||
+				left.draw_pile[i].retain != right.draw_pile[i].retain) {
+			return false;
+		}
+	}
+	for (std::size_t i = 0; i < left.enemies.size(); ++i) {
+		if (left.enemies[i].hp != right.enemies[i].hp || left.enemies[i].intent != right.enemies[i].intent ||
+				left.enemies[i].intent_amount != right.enemies[i].intent_amount) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void test_make_encounter_is_deterministic() {
+	using namespace rp;
+	const CardCatalog catalog = load_catalog(read_file("valid_cards.json")).catalog;
+	const EncounterLoadResult loaded = load_encounter(
+			"{\"player_hp\":40,\"enemies\":[{\"hp\":20,\"intent\":\"attack\",\"intent_amount\":6}]}");
+	CHECK(loaded.ok);
+	const RulesState first = make_encounter(1, catalog, loaded.encounter);
+	const RulesState second = make_encounter(1, catalog, loaded.encounter);
+	CHECK(same_encounter(first, second));
+	CHECK(first.player_hp == 40);
+	CHECK(first.enemies.size() == 1);
+	CHECK(first.enemies[0].hp == 20);
+	CHECK(first.enemies[0].intent == IntentKind::Attack);
+	CHECK(first.enemies[0].intent_amount == 6);
+	CHECK(first.draw_pile.size() == catalog.starting_deck.size());
+	CHECK(first.hand.empty());
+	CHECK(first.discard_pile.empty());
+	std::vector<int> piled;
+	piled.reserve(first.draw_pile.size());
+	for (const CardInstance &card : first.draw_pile) {
+		piled.push_back(card.def);
+	}
+	std::vector<int> deck = catalog.starting_deck;
+	std::sort(piled.begin(), piled.end());
+	std::sort(deck.begin(), deck.end());
+	CHECK(piled == deck);
+	const RulesState other = make_encounter(2, catalog, loaded.encounter);
+	CHECK(other.combat_rng != first.combat_rng);
+
+	const std::string sample = read_file_path(RP_SAMPLE_ENCOUNTER);
+	const EncounterLoadResult from_file = load_encounter(sample);
+	CHECK(from_file.ok);
+	CHECK(from_file.encounter.player_hp == 40);
+	CHECK(from_file.encounter.enemies.size() == 1);
+	CHECK(from_file.encounter.enemies[0].intent == IntentKind::Attack);
+
+	CHECK(!load_encounter("{").ok);
+	CHECK(!load_encounter("{\"player_hp\":40}").ok);
+	CHECK(!load_encounter("{\"player_hp\":-1,\"enemies\":[{\"hp\":1,\"intent\":\"none\"}]}").ok);
+	CHECK(!load_encounter("{\"player_hp\":10,\"enemies\":[]}").ok);
+	CHECK(!load_encounter(
+				   "{\"player_hp\":10,\"enemies\":[{\"hp\":1,\"intent\":\"charge\"}]}")
+					.ok);
 }
 
 void test_enemy_block_lasts_until_enemy_turn() {
@@ -1168,6 +1251,7 @@ int main() {
 	test_overflow_allure_scale_clamps();
 	test_threshold_cascade_terminates();
 	test_enemy_intents_apply_in_order();
+	test_make_encounter_is_deterministic();
 	test_enemy_block_lasts_until_enemy_turn();
 	test_block_expires_by_default();
 	test_catalog_retain_keeps_block();

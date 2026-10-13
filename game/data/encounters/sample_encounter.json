@@ -1,0 +1,10 @@
+{
+  "player_hp": 40,
+  "enemies": [
+    {
+      "hp": 20,
+      "intent": "attack",
+      "intent_amount": 6
+    }
+  ]
+}

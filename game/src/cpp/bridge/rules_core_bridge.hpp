@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rules_core/encounter.hpp"
 #include "rules_core/rules_state.hpp"
 
 #include <godot_cpp/classes/object.hpp>
@@ -24,6 +25,11 @@ public:
 	/// A failed load leaves the previous catalog in place.
 	bool load_catalog(const String &path);
 
+	/// Builds the start snapshot from an encounter JSON file and `seed`.
+	/// Requires a successful `load_catalog` first (the deck comes from it).
+	/// Failure returns `{ok: false, error}` and does not change the catalog.
+	Dictionary load_encounter(const String &path, int64_t seed) const;
+
 	/// Thin dictionary face of `rp::step`. `state` carries the combat snapshot
 	/// (turn, energy, block, piles, enemies, Allure, stance, phase, RNG) and
 	/// the returned dictionary echoes that snapshot plus this step's `events`.
@@ -35,6 +41,7 @@ public:
 
 private:
 	rp::CardCatalog catalog_;
+	bool catalog_loaded_ = false;
 };
 
 } // namespace godot

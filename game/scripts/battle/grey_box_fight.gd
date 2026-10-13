@@ -4,6 +4,7 @@ extends Control
 
 const EVENT_CARD_PLAYED := 5
 const CATALOG_PATH := "res://data/cards/sample_valid.json"
+const ENCOUNTER_PATH := "res://data/encounters/sample_encounter.json"
 
 var _rules: Object
 var _state: Dictionary = {}
@@ -42,7 +43,15 @@ func start_fight(fight_seed: int) -> void:
 	if not bool(_rules.call("load_catalog", CATALOG_PATH)):
 		$Root/Readout.text = tr("battle.error")
 		return
-	_state = _encounter(fight_seed)
+	var loaded: Variant = _rules.call("load_encounter", ENCOUNTER_PATH, fight_seed)
+	if typeof(loaded) != TYPE_DICTIONARY:
+		$Root/Readout.text = tr("battle.error")
+		return
+	var snapshot: Dictionary = loaded
+	if snapshot.get("ok", true) == false:
+		$Root/Readout.text = tr("battle.error")
+		return
+	_state = snapshot
 	_commit(_rules.call("step", _state, {"kind": "start_turn"}))
 
 
@@ -66,38 +75,6 @@ func end_turn() -> void:
 		return
 	if _commit(_rules.call("step", _state, {"kind": "end_turn"})):
 		_commit(_rules.call("step", _state, {"kind": "start_turn"}))
-
-
-func _encounter(fight_seed: int) -> Dictionary:
-	return {
-		"turn": 0,
-		"combat_rng": fight_seed,
-		"reward_rng": fight_seed,
-		"energy": 0,
-		"block": 0,
-		"retained_block": 0,
-		"player_hp": 40,
-		"allure": 0,
-		"damage_mod": 0,
-		"tick_amount": 0,
-		"player_phase": false,
-		"stance": 0,
-		"hand": [],
-		"draw_pile": [{"def": 0, "retain": false}, {"def": 1, "retain": false}],
-		"discard_pile": [],
-		"enemies":
-		[
-			{
-				"hp": 20,
-				"intent": 1,
-				"intent_amount": 6,
-				"block": 0,
-				"retained_block": 0,
-				"tick": 0,
-				"damage_mod": 0,
-			}
-		],
-	}
 
 
 func _commit(result: Variant) -> bool:

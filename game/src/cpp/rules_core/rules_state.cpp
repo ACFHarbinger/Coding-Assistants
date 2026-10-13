@@ -867,6 +867,23 @@ RulesState make_state(std::uint64_t seed) {
 	return state;
 }
 
+RulesState make_encounter(std::uint64_t seed, const CardCatalog &catalog, const EncounterDef &encounter) {
+	RulesState state = make_state(seed, catalog);
+	state.player_hp = encounter.player_hp;
+	SplitMix64 combat(state.combat_rng);
+	shuffle_pile(state.draw_pile, combat);
+	state.combat_rng = combat.state();
+	state.enemies.reserve(encounter.enemies.size());
+	for (const EncounterEnemy &enemy_def : encounter.enemies) {
+		EnemyState enemy;
+		enemy.hp = enemy_def.hp;
+		enemy.intent = enemy_def.intent;
+		enemy.intent_amount = enemy_def.intent_amount;
+		state.enemies.push_back(enemy);
+	}
+	return state;
+}
+
 RulesState make_state(std::uint64_t seed, CardCatalog catalog) {
 	RulesState state = make_state(seed);
 	state.catalog = std::move(catalog);

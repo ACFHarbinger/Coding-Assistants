@@ -134,6 +134,25 @@ struct RulesState {
 RulesState make_state(std::uint64_t seed);
 RulesState make_state(std::uint64_t seed, CardCatalog catalog);
 
+/// One enemy row in an encounter definition. No card data.
+struct EncounterEnemy {
+	int hp = 0;
+	IntentKind intent = IntentKind::None;
+	int intent_amount = 0;
+};
+
+/// Fight setup. The starting deck stays on the catalog; this only names HP and enemies.
+struct EncounterDef {
+	int player_hp = 0;
+	std::vector<EncounterEnemy> enemies;
+};
+
+/// Ready fight: catalog deck shuffled with the combat stream, player HP and
+/// enemies copied from `encounter`, RNG counters seeded from `seed`. The
+/// combat counter is the stream position after that shuffle. The same seed
+/// and catalog deck always produce the same piles.
+RulesState make_encounter(std::uint64_t seed, const CardCatalog &catalog, const EncounterDef &encounter);
+
 /// Pure transition. Returns the next state and appends one replay entry per
 /// state change. A snapshot outside the documented ranges is rejected before
 /// any mutation (`StateRejected`, state unchanged):
