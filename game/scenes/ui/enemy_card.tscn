@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/enemy_card.gd" id="1_enemy"]
+[ext_resource type="Theme" path="res://themes/rogue_play.tres" id="2_theme"]
+
+[node name="EnemyCard" type="PanelContainer"]
+custom_minimum_size = Vector2(220, 160)
+theme = ExtResource("2_theme")
+script = ExtResource("1_enemy")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout"]
+layout_mode = 2
+
+[node name="Art" type="ColorRect" parent="Layout"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+color = Color(0.878431, 0.32549, 0.32549, 1)
+
+[node name="Hp" type="Label" parent="Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.313726, 0.784314, 0.470588, 1)
+
+[node name="Block" type="Label" parent="Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.564706, 0.886275, 1)
+
+[node name="Intent" type="Label" parent="Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898039, 0.752941, 0.482353, 1)

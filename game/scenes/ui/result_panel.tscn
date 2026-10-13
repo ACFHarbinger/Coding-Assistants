@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/result_panel.gd" id="1_result"]
+[ext_resource type="Theme" path="res://themes/rogue_play.tres" id="2_theme"]
+
+[node name="Result" type="VBoxContainer"]
+visible = false
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 12
+script = ExtResource("1_result")
+
+[node name="Outcome" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Turns" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Allure" type="Label" parent="."]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Restart" type="Button" parent="."]
+layout_mode = 2
+
+[node name="ReturnMenu" type="Button" parent="."]
+layout_mode = 2

@@ -1,11 +1,13 @@
 extends Control
 
-## Grey-box fight (#35). Presentation only: every mutation is `RulesCore.step`.
+## Grey-box fight. Presentation only: every mutation is `RulesCore.step`.
 
 const EVENT_CARD_PLAYED := 5
 const CARDS_DIR := "res://data/cards/p_a"
 const DECK_PATH := "res://data/decks/p_a_full.json"
 const ENCOUNTER_PATH := "res://data/encounters/p_a/e1_sparring_partner.json"
+const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
+const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 
 var _rules: Object
 var _state: Dictionary = {}
@@ -20,6 +22,8 @@ func _ready() -> void:
 	$Root/EnemiesLabel.text = tr("battle.enemies")
 	$Root/Result/Restart.text = tr("battle.restart")
 	$Root/Result/Restart.pressed.connect(restart)
+	$Root/Result/ReturnMenu.text = tr("ui.menu.return_menu")
+	$Root/Result/ReturnMenu.pressed.connect(_return_to_menu)
 	start_fight(1)
 
 
@@ -44,6 +48,10 @@ func fight_seed() -> int:
 
 func restart() -> void:
 	start_fight(_fight_seed + 1)
+
+
+func _return_to_menu() -> void:
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func start_fight(fight_seed: int) -> void:
@@ -164,45 +172,33 @@ func _refresh() -> void:
 			tr(stance_key),
 		]
 	)
+	$Root/Header/Turn.text = tr("battle.turn") % int(_state.get("turn", 0))
+	$Root/Header/Encounter.text = tr("battle.encounter.name")
+	$Root/Piles.text = (
+		"%s %d · %s %d"
+		% [
+			tr("battle.draw_pile"),
+			(_state.get("draw_pile", []) as Array).size(),
+			tr("battle.discard_pile"),
+			(_state.get("discard_pile", []) as Array).size(),
+		]
+	)
+	$Root/HudStrip.bind(_state)
 	var over := _fight_over()
 	$Root/EndTurn.disabled = over
-	$Root/Result.visible = over
-	if over:
-		var outcome_key := "battle.outcome.win"
-		if str(_state.get("outcome", "")) == "loss":
-			outcome_key = "battle.outcome.loss"
-		$Root/Result/Outcome.text = tr(outcome_key)
+	$Root/Result.bind(_state)
 	_refresh_enemies()
 	_refresh_hand()
 
 
 func _refresh_enemies() -> void:
-	var host: VBoxContainer = $Root/Enemies
+	var host: HBoxContainer = $Root/Enemies
 	_free_children(host)
 	var rows: Array = _state.get("enemies", [])
 	for i in rows.size():
-		var row: Dictionary = rows[i]
-		var label := Label.new()
-		var intent := int(row.get("intent", 0))
-		var intent_key := "battle.intent.none"
-		if intent == 1:
-			intent_key = "battle.intent.attack"
-		elif intent == 2:
-			intent_key = "battle.intent.block"
-		label.text = (
-			"%s %d · %s %d · %s %d · %s %d"
-			% [
-				tr("battle.enemy"),
-				i,
-				tr("battle.hp"),
-				int(row.get("hp", 0)),
-				tr("battle.block"),
-				int(row.get("block", 0)),
-				tr(intent_key),
-				int(row.get("intent_amount", 0)),
-			]
-		)
-		host.add_child(label)
+		var enemy: Control = ENEMY_SCENE.instantiate()
+		enemy.bind(i, rows[i])
+		host.add_child(enemy)
 
 
 func _refresh_hand() -> void:
@@ -211,12 +207,11 @@ func _refresh_hand() -> void:
 	var cards: Array = _state.get("hand", [])
 	for i in cards.size():
 		var card: Dictionary = cards[i]
-		var button := Button.new()
-		button.text = tr("card." + str(card.get("id", "")))
-		button.disabled = _fight_over() or not _bridge_says_playable(i)
+		var frame: Button = CARD_SCENE.instantiate()
+		frame.bind(card, not _fight_over() and _bridge_says_playable(i))
 		var hand_index := i
-		button.pressed.connect(func() -> void: play_card(hand_index))
-		host.add_child(button)
+		frame.pressed.connect(func() -> void: play_card(hand_index))
+		host.add_child(frame)
 
 
 func _free_children(host: Node) -> void:

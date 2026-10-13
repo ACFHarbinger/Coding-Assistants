@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/grey_box_fight.gd" id="1_fight"]
+[ext_resource type="Theme" path="res://themes/rogue_play.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud_strip.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/result_panel.tscn" id="4_result"]
 
 [node name="GreyBoxFight" type="Control"]
 layout_mode = 3
@@ -9,7 +12,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1_fight")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.101961, 0.105882, 0.14902, 1)
 
 [node name="Root" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -22,32 +36,49 @@ offset_right = -24.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 12
 
-[node name="Readout" type="Label" parent="Root"]
+[node name="Header" type="HBoxContainer" parent="Root"]
 layout_mode = 2
-autowrap_mode = 3
+
+[node name="Turn" type="Label" parent="Root/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Encounter" type="Label" parent="Root/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 2
 
 [node name="EnemiesLabel" type="Label" parent="Root"]
 layout_mode = 2
 
-[node name="Enemies" type="VBoxContainer" parent="Root"]
+[node name="Enemies" type="HBoxContainer" parent="Root"]
 layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="HudStrip" parent="Root" instance=ExtResource("3_hud")]
+layout_mode = 2
+
+[node name="Readout" type="Label" parent="Root"]
+layout_mode = 2
+autowrap_mode = 3
 
 [node name="HandLabel" type="Label" parent="Root"]
 layout_mode = 2
 
 [node name="Hand" type="HBoxContainer" parent="Root"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="EndTurn" type="Button" parent="Root"]
+custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 
-[node name="Result" type="VBoxContainer" parent="Root"]
-visible = false
+[node name="Piles" type="Label" parent="Root"]
 layout_mode = 2
 
-[node name="Outcome" type="Label" parent="Root/Result"]
-layout_mode = 2
-
-[node name="Restart" type="Button" parent="Root/Result"]
+[node name="Result" parent="Root" instance=ExtResource("4_result")]
 layout_mode = 2

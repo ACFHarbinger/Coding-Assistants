@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud_strip.gd" id="1_hud"]
+[ext_resource type="Theme" path="res://themes/rogue_play.tres" id="2_theme"]
+
+[node name="HudStrip" type="PanelContainer"]
+theme = ExtResource("2_theme")
+script = ExtResource("1_hud")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Hp" type="Label" parent="Layout/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.313726, 0.784314, 0.470588, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Block" type="Label" parent="Layout/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.564706, 0.886275, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Energy" type="Label" parent="Layout/Row"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.65098, 0.137255, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Stance" type="Label" parent="Layout/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Allure" type="Label" parent="Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.364706, 0.619608, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Climax" type="Label" parent="Layout"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.831373, 0.364706, 0.619608, 1)

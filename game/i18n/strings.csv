@@ -1,6 +1,21 @@
 keys,en
 ui.title,Rogue Play
+ui.version,"Version: %s"
+ui.tier.m,M-Rated Prototype
+ui.back,Back
+ui.menu.card_browser,Card Browser
+ui.menu.settings,Settings
+ui.menu.quit,Quit
+ui.menu.return_menu,Return to Menu
+ui.card_browser.title,Card Browser
+ui.card_browser.count,"%d cards"
+ui.settings.title,Settings
+ui.settings.display,Display
+ui.settings.audio,Audio
+ui.settings.content_tier,Content Tiers
 battle.open_fight,Grey-box fight
+battle.turn,"Turn %d"
+battle.encounter.name,Sparring Partner
 battle.energy,Energy
 battle.hp,HP
 battle.block,Block
@@ -8,20 +23,32 @@ battle.allure,Allure
 battle.allure.band.composure,Composure
 battle.allure.band.neutral,Neutral
 battle.allure.band.abandon,Abandon
+battle.allure.band.mark.composure,I ◆
+battle.allure.band.mark.neutral,II ●
+battle.allure.band.mark.abandon,III ▲
+battle.climax,Climax
 battle.outcome.win,Victory
 battle.outcome.loss,Defeat
 battle.restart,Restart
+battle.result.turns,"Turns elapsed: %d"
+battle.result.allure,"Final Allure: %d"
 battle.stance,Stance
 battle.stance.composure,Composure
 battle.stance.abandon,Abandon
+battle.stance.mark.composure,◆
+battle.stance.mark.abandon,▲
 battle.end_turn,End turn
 battle.hand,Hand
 battle.card,Card
 battle.enemies,Enemies
 battle.enemy,Enemy
+battle.draw_pile,Draw
+battle.discard_pile,Discard
 battle.intent.none,Intent none
 battle.intent.attack,Intent attack
 battle.intent.block,Intent block
+battle.intent.weak,Intent weak
+battle.intent.charge,Intent charge
 battle.error,Rules core unavailable
 card.strike,Strike
 card.block,Block
@@ -43,3 +70,23 @@ card.soften,Soften
 card.break_point,Break Point
 card.afterglow,Afterglow
 card.mutual_gaze,Mutual Gaze
+card.strike.text,Deal 6 damage to one enemy
+card.block.text,Gain 5 block
+card.draw.text,Draw 2 cards
+card.energy.text,Gain 1 energy this turn
+card.weak.text,"Apply 1 Weak to one enemy (deal 25% less for 2 of their turns)"
+card.feint.text,Deal 4 damage. Draw 1
+card.parry.text,"Gain 4 block. If you took no hit last enemy phase, gain 2 more block"
+card.advance.text,"Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note)"
+card.withdraw.text,Gain 6 block. Discard 1 card
+card.focus.text,Next attack this turn deals +3
+card.pressure.text,Deal 4 to all enemies
+card.recover.text,Heal 4. Exhaust (remove from fight)
+card.tempt.text,Deal 5. +2 Allure
+card.tease.text,+1 Allure. Draw 1
+card.hold_back.text,Gain 6 block. -1 Allure (min 0)
+card.escalate.text,"Deal 4. +3 Allure. If Allure ≥ 7, deal +4 more"
+card.soften.text,Apply 1 Weak. +1 Allure
+card.break_point.text,"If Allure ≥ 7, deal 12; else deal 5 and +2 Allure"
+card.afterglow.text,"If Climax/Break fired this fight, heal 6 and draw 1; else +1 Allure"
+card.mutual_gaze.text,"+2 Allure. Enemy loses 3 block. If Abandon, also deal 6"

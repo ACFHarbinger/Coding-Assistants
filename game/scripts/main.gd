@@ -4,12 +4,35 @@ extends Control
 func _ready() -> void:
 	_install_csv_translations()
 	$Title.text = tr("ui.title")
-	$OpenFight.text = tr("battle.open_fight")
-	$OpenFight.pressed.connect(_open_fight)
+	$Menu/OpenFight.text = tr("battle.open_fight")
+	$Menu/OpenFight.pressed.connect(_open_fight)
+	$Menu/CardBrowser.text = tr("ui.menu.card_browser")
+	$Menu/CardBrowser.pressed.connect(_open_browser)
+	$Menu/Settings.text = tr("ui.menu.settings")
+	$Menu/Settings.pressed.connect(_open_settings)
+	$Menu/Quit.text = tr("ui.menu.quit")
+	$Menu/Quit.pressed.connect(_quit)
+	if ClassDB.class_exists("RulesCore"):
+		var rules: Object = ClassDB.instantiate("RulesCore")
+		$Version.text = tr("ui.version") % str(rules.call("version"))
+		rules.free()
+	$Tier.text = tr("ui.tier.m")
 
 
 func _open_fight() -> void:
 	get_tree().change_scene_to_file("res://scenes/battle/grey_box_fight.tscn")
+
+
+func _open_browser() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/card_browser.tscn")
+
+
+func _open_settings() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/settings.tscn")
+
+
+func _quit() -> void:
+	get_tree().quit()
 
 
 func _install_csv_translations() -> void:

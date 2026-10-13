@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Fight-screen theme (`game/themes/rogue_play.tres`) using the RP-7A palette roles, plus reusable card frame, enemy card, HUD strip, result panel, and themed main menu / card browser / settings screens. Grey-box fight uses the components; bridge calls are unchanged.
 - Assets manifest (`game/data/assets/manifest.json`) and `rp_validate_assets`: each entry records placeholder or production-ready status, human or AI origin, and AI provenance when the origin is AI. A human placeholder SVG proves the schema. A T2 asset fails unless `depot` is `dlc`. CI runs the validator.
 - UI layout brief v0 (`docs/design/ui_layout_v0.md`): anime visual direction, proposed palette roles, wireframes and bridge data bindings for all five prototype screens (main menu, fight, result modal, card browser, settings), interaction states, and accessibility standards.
 - Bridge directory loading: `RulesCore.load_catalog_dir(cards_dir, deck_path)` builds a catalog from one card JSON per file plus a standalone deck file that carries the combat numbers (`draw_per_turn`, `energy_per_turn`, Allure band edges) and the `deck` id array; pile rows in snapshots now include the card `id`. New `catalog_parts_tests` cover `load_card` and `apply_deck_json` (#38).

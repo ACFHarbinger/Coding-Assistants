@@ -1,0 +1,27 @@
+extends Button
+
+## Presentation card (RP-7C). Cost and body come from card JSON / i18n, not rules.
+
+const DISABLED_MODULATE := Color(0.305882, 0.32549, 0.415686, 0.65)
+
+
+func bind(card: Dictionary, playable: bool) -> void:
+	var card_id := str(card.get("id", ""))
+	text = tr("card." + card_id)
+	disabled = not playable
+	modulate = Color.WHITE if playable else DISABLED_MODULATE
+	var view := _view(card_id)
+	$Layout/Top/Cost.text = str(view.get("cost", ""))
+	$Layout/Body.text = tr("card." + card_id + ".text")
+
+
+func _view(card_id: String) -> Dictionary:
+	if card_id.is_empty():
+		return {}
+	var file := FileAccess.open("res://data/cards/p_a/%s.json" % card_id, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	return parsed
