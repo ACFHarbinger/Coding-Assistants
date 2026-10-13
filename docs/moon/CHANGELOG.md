@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Placeholder art for all 26 prototype assets: 20 distinct P-A card illustrations, four enemy portraits (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades, Elite Rival Adept), and two backgrounds (fight arena, main menu) as deterministic PNGs from `game/tools/generate_placeholder_art.py`, palette per RP-7A; every asset is recorded in the assets manifest (status placeholder, origin human, tier T0) and `rp_validate_assets` passes.
 - Fight-screen theme (`game/themes/rogue_play.tres`) using the RP-7A palette roles, plus reusable card frame, enemy card, HUD strip, result panel, and themed main menu / card browser / settings screens. Grey-box fight uses the components; bridge calls are unchanged.
 - Assets manifest (`game/data/assets/manifest.json`) and `rp_validate_assets`: each entry records placeholder or production-ready status, human or AI origin, and AI provenance when the origin is AI. A human placeholder SVG proves the schema. A T2 asset fails unless `depot` is `dlc`. CI runs the validator.
 - UI layout brief v0 (`docs/design/ui_layout_v0.md`): anime visual direction, proposed palette roles, wireframes and bridge data bindings for all five prototype screens (main menu, fight, result modal, card browser, settings), interaction states, and accessibility standards.
