@@ -1,7 +1,8 @@
 # Project Rogue Play: month-one roadmap
 
-Version 1.3, 10 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
-programmer, ≤10 h/week). That is about 20–25 h/week combined, so every week below is sized
+Version 1.4, 13 October 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+programmer, ≤10 h/week, start date TBD; see O2 and §4's P2 onboarding). That is about
+20–25 h/week combined, so every week below is sized
 for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
 
 Sources: the eleven plans in `docs/moon/reports/` and `docs/moon/research/`, the merged dashboard
@@ -133,15 +134,23 @@ Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of 
 | U | `game/docs/rules-v0.md`: turn structure, effect grammar (target, amount, condition, trigger), Allure meter and stance definitions |
 | U | Two paper prototypes, 20 index cards each: **P-A Allure** (f) and **P-B Stance** (c). Five solo paper fights each |
 | U | One page: content tiers T0/T1/T2 and the adult-by-design rules (§3) |
-| U + P2 | Keep/wipe review of `game/` (Mon–Tue): list what stays (CMake, `.gdextension`, test and CI skeleton) and what goes (tower-defense scenes, sim, assets, levels); record it in `game/docs/decisions/KEEP-WIPE-001.md`, then do the wipe in one commit |
-| P2 | Bump the Godot pin from 4.7.1 to 4.7.2: `.github/workflows/godot-game.yml` (download URL and binary name) and both of your local installs; `game/project.godot` already lists feature `4.7`, so it needs no change |
-| P2 | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one GDScript smoke test pass |
-| P2 | Update the existing `godot-game` CI job (Linux: CMake build, `ctest`, headless Godot smoke) to the new targets; its `game/**` path filters stay as they are. Add GUT for GDScript unit tests, gdtoolkit (`gdlint`, `gdformat`) and `godot --headless --check-only` on changed scripts |
-| P2 | i18n from day one: every card and UI string goes through Godot's translation CSV keys, never hard-coded (retrofitting localization later is the expensive path [K]) |
+| U (done 2026-10-10, #27) | Keep/wipe review of `game/` (Mon–Tue): list what stays (CMake, `.gdextension`, test and CI skeleton) and what goes (tower-defense scenes, sim, assets, levels); record it in `game/docs/decisions/KEEP-WIPE-001.md`, then do the wipe in one commit |
+| U (CI pin done in `d46010f`; U's local install open, #28) | Bump the Godot pin from 4.7.1 to 4.7.2: `.github/workflows/godot-game.yml` (download URL and binary name) and U's local install (P2's install moves to P2 onboarding); `game/project.godot` already lists feature `4.7`, so it needs no change |
+| U (done 2026-10-12, #29) | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one GDScript smoke test pass |
+| U (done except GUT, #28) | Update the existing `godot-game` CI job (Linux: CMake build, `ctest`, headless Godot smoke) to the new targets; its `game/**` path filters stay as they are. GUT moves to P2 onboarding. Add gdtoolkit (`gdlint`, `gdformat`) and `godot --headless --check-only` on changed scripts |
+| U (done 2026-10-12, #30) | i18n from day one: every card and UI string goes through Godot's translation CSV keys, never hard-coded (retrofitting localization later is the expensive path [K]) |
 | U | Krita installed and tablet mapped; Drawabox Lesson 0 and Lesson 1 started (art hour) |
 
 **Gate G1.** Pass: both paper prototypes finish a fight with no rules arguments, `rules-v0.md` is
 done, `KEEP-WIPE-001.md` is committed and applied, and CI is green on `game/` with Godot 4.7.2.
+GUT is not part of G1 any more (moved to P2 onboarding).
+**CI fallback (v1.4).** GitHub Actions jobs have failed in about 2 s with no runner and no steps
+since 10 October (cause unconfirmed, possibly billing). If Actions is still blocked on Sunday
+18 October, G1 can pass **provisionally** on a recorded local run of the same steps as
+`godot-game.yml` on Godot 4.7.2 (CMake build, `ctest`, card validator, `gdlint`/`gdformat`,
+`--check-only`, headless smokes). Record the commit, Godot version, machine and full output in
+`game/docs/ci/LOCAL-RUN-G1.md`. G1 stays marked *provisional* until the first green Actions run
+on that commit or a later one; a red remote run reopens it.
 **On failure:** if one paper prototype is unplayable, fix its
 three worst rules and play three more fights before moving on. If the skeleton isn't building by
 Wednesday of week 2, drop the GDExtension for now and write the rules core as plain C++ with a CLI.
@@ -153,8 +162,8 @@ Godot can wait a week.
 | --- | --- |
 | U | `rules_core` v0 in C++20: data-driven cards (JSON), seeded RNG (one PRNG stream per subsystem), a pure `step(state, action)` API, full replay log |
 | U | `rp_sim` headless CLI: `--seed --games --policy`; random and greedy policies; JSONL results |
-| P2 | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension |
-| P2 | Card JSON schema plus a validator in CI (unknown effect = fail) |
+| U (landed `f232ad5`/`b78f36a`, #35; awaiting CI) | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension |
+| U (landed `cee0dab`/`13c702e`, #36; awaiting CI) | Card JSON schema plus a validator in CI (unknown effect = fail) |
 | U | Art hour: finish Drawabox Lesson 1 exercises on paper |
 
 **Gate G2.** Pass: `rp_sim` runs **≥1,000 complete games/min on one CPU core** (stretch: 1,000
@@ -164,6 +173,34 @@ The same seed gives byte-identical replay logs in three runs on two machines. On
 playable start to finish. **On failure:** under 1,000 games/min, profile before optimising; the
 usual causes are allocation per step or JSON parsed on every game. If the logs aren't
 deterministic, stop feature work until they are. Every later experiment depends on it.
+The two machines are two of U's desktops (no P2 machine needed). The G1 CI fallback applies to
+G2 too: if Actions is still blocked, a recorded local run on 4.7.2 passes G2 provisionally.
+**Also at G2:** if P2's start date is still TBD, re-plan weeks 3–4 (see P2 onboarding below).
+
+### P2 onboarding (start date TBD; v1.4)
+
+Answer to O2 on 13 October: P2 starts later, date not set. Everything P2 owned in weeks 1–2 is
+done by U except two items, which wait for P2's first week:
+
+| Owner | Deliverable |
+| --- | --- |
+| P2 | Install Godot 4.7.2 locally, build `game/` (CMake, GDExtension) and run the smokes |
+| P2 | Add GUT for GDScript unit tests and wire it into `godot-game.yml` (was in #28) |
+
+Weeks 3–4 still list P2 for P-B Stance, telemetry, playtester builds and cross-play. Those don't
+fit inside U's 10–15 h/week next to P-A and EXP-001 (about 20 h of extra work). So at G2, if the
+date is still TBD, pick one: (a) U builds P-B and the builds while telemetry shrinks to the
+events EXP-001 needs, and G3 slips one week; or (b) P-B waits for P2, G3/G4 run on P-A alone,
+and the playtest compares P-A with the paper P-B.
+
+**U's hours, weeks 1–2 (v1.4 estimate).** The P2 work that moved to U is mostly done already.
+What's left this week is about 1.5 h: the local 4.7.2 install and the recorded local check run.
+Checking the Actions/billing settings adds about 0.5 h. Week 1's other open work (paper
+prototypes about 4 h, content-tier page about 1.5 h) brings week 1 to about 7.5 h of the
+10–15 h. Week 2 is about 5 h: closing #34 (about 2 h), cross-machine determinism (about 1.5 h),
+and confirming #35/#36 on remote CI once Actions works (about 0.5 h), plus slack. Use the spare
+week-2 hours to start P-A (#38) early, not to pull in more P2 work. The art hour stays on top
+(O6).
 
 ### Week 3 (26 Oct–1 Nov): both prototypes digital, first experiment
 
@@ -462,7 +499,8 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 
 - **O1.** AO-DLC shape: presentation-only (recommended), mechanics DLC, a single AO SKU, or
   re-theme (§3).
-- **O2.** Is P2 confirmed, and from which date? Week 1 assumes P2 starts on 12 Oct.
+- **O2. Answered 2026-10-13.** P2 starts later; start date TBD. Weeks 1–2 were re-planned (§4,
+  P2 onboarding). Follow-up: set P2's start date (#48 stays open for that).
 - **O3. Closed 2026-10-10.** Illustrious XL: your licence review found that the most recent
   licence is the most permissive for commercial use and supersedes the older one used only during
   the v0.1 launch. Illustrious XL is allowed; log the exact licence version and URL in the register.
