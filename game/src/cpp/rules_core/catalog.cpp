@@ -379,6 +379,64 @@ bool parse_effect(const JsonValue &value, Effect &out, std::string &error) {
 			return false;
 		}
 	}
+	if (out.type == EffectType::FlipStance) {
+		if (const JsonValue *stance = json_field(value, "stance")) {
+			std::string text;
+			if (!as_string(*stance, text, error, "effect.stance")) {
+				return false;
+			}
+			if (!parse_stance(text, out.target_stance, error)) {
+				return false;
+			}
+			out.has_target_stance = true;
+		}
+	}
+	return true;
+}
+
+bool parse_face(const JsonValue &value, CardFaceDef &out, std::string &error, const char *face_name) {
+	if (value.type != JsonValue::Type::Object) {
+		error = std::string("card.faces.") + face_name + " must be an object";
+		return false;
+	}
+	if (const JsonValue *name = json_field(value, "name")) {
+		if (!as_string(*name, out.name, error, "face.name")) {
+			return false;
+		}
+	}
+	if (const JsonValue *text = json_field(value, "text")) {
+		if (!as_string(*text, out.text, error, "face.text")) {
+			return false;
+		}
+	}
+	if (const JsonValue *cost = json_field(value, "cost")) {
+		if (!as_int(*cost, out.cost, error, "face.cost")) {
+			return false;
+		}
+		if (out.cost < 0) {
+			error = "face.cost is out of range";
+			return false;
+		}
+		out.has_cost = true;
+	}
+	if (const JsonValue *retain = json_field(value, "retain")) {
+		if (!as_bool(*retain, out.retain, error, "face.retain")) {
+			return false;
+		}
+	}
+	if (const JsonValue *effects = json_field(value, "effects")) {
+		if (effects->type != JsonValue::Type::Array) {
+			error = "face.effects must be an array";
+			return false;
+		}
+		for (const JsonValue &effect : effects->array) {
+			Effect parsed;
+			if (!parse_effect(effect, parsed, error)) {
+				return false;
+			}
+			out.effects.push_back(std::move(parsed));
+		}
+	}
 	return true;
 }
 
@@ -427,6 +485,29 @@ bool parse_card(const JsonValue &value, CardDef &out, std::string &error) {
 			}
 			out.effects.push_back(std::move(parsed));
 		}
+	}
+	if (const JsonValue *faces = json_field(value, "faces")) {
+		if (faces->type != JsonValue::Type::Object) {
+			error = "card.faces must be an object";
+			return false;
+		}
+		const JsonValue *composure = json_field(*faces, "composure");
+		if (composure == nullptr) {
+			error = "card.faces missing composure";
+			return false;
+		}
+		if (!parse_face(*composure, out.composure_face, error, "composure")) {
+			return false;
+		}
+		const JsonValue *abandon = json_field(*faces, "abandon");
+		if (abandon == nullptr) {
+			error = "card.faces missing abandon";
+			return false;
+		}
+		if (!parse_face(*abandon, out.abandon_face, error, "abandon")) {
+			return false;
+		}
+		out.has_faces = true;
 	}
 	return true;
 }
@@ -529,6 +610,54 @@ bool parse_deck_ids(const JsonValue &deck, CardCatalog &catalog, std::string &er
 	return true;
 }
 
+bool parse_stance_passives(const JsonValue &object, CardCatalog &catalog, std::string &error) {
+	const JsonValue *passives = json_field(object, "stance_passives");
+	if (passives == nullptr) {
+		return true;
+	}
+	if (passives->type != JsonValue::Type::Object) {
+		error = "stance_passives must be an object";
+		return false;
+	}
+	if (const JsonValue *composure = json_field(*passives, "composure")) {
+		if (composure->type != JsonValue::Type::Object) {
+			error = "stance_passives.composure must be an object";
+			return false;
+		}
+		if (const JsonValue *d = json_field(*composure, "damage_bonus")) {
+			if (!as_int(*d, catalog.composure_damage_bonus, error,
+						"stance_passives.composure.damage_bonus")) {
+				return false;
+			}
+		}
+		if (const JsonValue *b = json_field(*composure, "block_bonus")) {
+			if (!as_int(*b, catalog.composure_block_bonus, error,
+						"stance_passives.composure.block_bonus")) {
+				return false;
+			}
+		}
+	}
+	if (const JsonValue *abandon = json_field(*passives, "abandon")) {
+		if (abandon->type != JsonValue::Type::Object) {
+			error = "stance_passives.abandon must be an object";
+			return false;
+		}
+		if (const JsonValue *d = json_field(*abandon, "damage_bonus")) {
+			if (!as_int(*d, catalog.abandon_damage_bonus, error,
+						"stance_passives.abandon.damage_bonus")) {
+				return false;
+			}
+		}
+		if (const JsonValue *b = json_field(*abandon, "block_bonus")) {
+			if (!as_int(*b, catalog.abandon_block_bonus, error,
+						"stance_passives.abandon.block_bonus")) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
 CatalogLoadResult load_catalog(std::string_view json) {
 	CatalogLoadResult result;
 	const JsonParseResult parsed = parse_json(json);
@@ -545,47 +674,8 @@ CatalogLoadResult load_catalog(std::string_view json) {
 		return result;
 	}
 
-	if (const JsonValue *passives = json_field(parsed.value, "stance_passives")) {
-		if (passives->type != JsonValue::Type::Object) {
-			result.error = "stance_passives must be an object";
-			return result;
-		}
-		if (const JsonValue *composure = json_field(*passives, "composure")) {
-			if (composure->type != JsonValue::Type::Object) {
-				result.error = "stance_passives.composure must be an object";
-				return result;
-			}
-			if (const JsonValue *d = json_field(*composure, "damage_bonus")) {
-				if (!as_int(*d, result.catalog.composure_damage_bonus, result.error,
-							"stance_passives.composure.damage_bonus")) {
-					return result;
-				}
-			}
-			if (const JsonValue *b = json_field(*composure, "block_bonus")) {
-				if (!as_int(*b, result.catalog.composure_block_bonus, result.error,
-							"stance_passives.composure.block_bonus")) {
-					return result;
-				}
-			}
-		}
-		if (const JsonValue *abandon = json_field(*passives, "abandon")) {
-			if (abandon->type != JsonValue::Type::Object) {
-				result.error = "stance_passives.abandon must be an object";
-				return result;
-			}
-			if (const JsonValue *d = json_field(*abandon, "damage_bonus")) {
-				if (!as_int(*d, result.catalog.abandon_damage_bonus, result.error,
-							"stance_passives.abandon.damage_bonus")) {
-					return result;
-				}
-			}
-			if (const JsonValue *b = json_field(*abandon, "block_bonus")) {
-				if (!as_int(*b, result.catalog.abandon_block_bonus, result.error,
-							"stance_passives.abandon.block_bonus")) {
-					return result;
-				}
-			}
-		}
+	if (!parse_stance_passives(parsed.value, result.catalog, result.error)) {
+		return result;
 	}
 
 	const JsonValue *cards = json_field(parsed.value, "cards");
@@ -640,6 +730,9 @@ bool apply_deck_json(std::string_view json, CardCatalog &catalog, std::string &e
 		return false;
 	}
 	if (!parse_combat_numbers(parsed.value, catalog, error)) {
+		return false;
+	}
+	if (!parse_stance_passives(parsed.value, catalog, error)) {
 		return false;
 	}
 	const JsonValue *deck = json_field(parsed.value, "deck");

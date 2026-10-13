@@ -1,0 +1,37 @@
+{
+  "id": "measured_cut",
+  "name": "Measured Cut",
+  "cost": 2,
+  "text": "Composure: Deal 10. Gain 3 block. Abandon: Deal 14.",
+  "faces": {
+    "composure": {
+      "name": "Measured Cut",
+      "cost": 2,
+      "text": "Deal 10. Gain 3 block",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 10
+        },
+        {
+          "type": "block",
+          "target": "self",
+          "amount": 3
+        }
+      ]
+    },
+    "abandon": {
+      "name": "Measured Cut",
+      "cost": 2,
+      "text": "Deal 14",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 14
+        }
+      ]
+    }
+  }
+}

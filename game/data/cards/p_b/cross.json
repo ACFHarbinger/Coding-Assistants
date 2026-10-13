@@ -1,0 +1,43 @@
+{
+  "id": "cross",
+  "name": "Cross",
+  "cost": 2,
+  "text": "Composure: Deal 6. Flip. Gain 4 block. Abandon: Deal 11. Flip.",
+  "faces": {
+    "composure": {
+      "name": "Cross",
+      "cost": 2,
+      "text": "Deal 6. Flip. Gain 4 block",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 6
+        },
+        {
+          "type": "flip_stance"
+        },
+        {
+          "type": "block",
+          "target": "self",
+          "amount": 4
+        }
+      ]
+    },
+    "abandon": {
+      "name": "Cross",
+      "cost": 2,
+      "text": "Deal 11. Flip",
+      "effects": [
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 11
+        },
+        {
+          "type": "flip_stance"
+        }
+      ]
+    }
+  }
+}

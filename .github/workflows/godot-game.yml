@@ -43,7 +43,7 @@ jobs:
 
       - name: Validate cards
         run: |
-          ./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/decks
+          ./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks
           ./game/build/rp_validate_cards game/data/cards/sample_valid.json
           ! ./game/build/rp_validate_cards game/data/cards/sample_unknown_effect.json
 

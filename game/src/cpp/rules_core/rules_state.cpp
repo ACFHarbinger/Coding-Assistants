@@ -380,6 +380,13 @@ bool enqueue_effect(ResolutionBudget &budget, QueuedEffect effect) {
 	return true;
 }
 
+const std::vector<Effect>& active_card_effects(const CardDef &card, Stance stance) {
+	if (card.has_faces) {
+		return stance == Stance::Abandon ? card.abandon_face.effects : card.composure_face.effects;
+	}
+	return card.effects;
+}
+
 void enqueue_threshold_effects(RulesState &state, ReplayLog &log, ResolutionBudget &budget) {
 	if (budget.stopped) {
 		return;
@@ -389,8 +396,9 @@ void enqueue_threshold_effects(RulesState &state, ReplayLog &log, ResolutionBudg
 			continue;
 		}
 		const CardDef &def = state.catalog.cards[static_cast<std::size_t>(card.def)];
-		for (int index = 0; index < static_cast<int>(def.effects.size()); ++index) {
-			const Effect &effect = def.effects[static_cast<std::size_t>(index)];
+		const std::vector<Effect> &effects = active_card_effects(def, state.stance);
+		for (int index = 0; index < static_cast<int>(effects.size()); ++index) {
+			const Effect &effect = effects[static_cast<std::size_t>(index)];
 			if (effect.trigger != Trigger::OnThresholdCrossed) {
 				continue;
 			}
@@ -431,12 +439,13 @@ void drain_resolutions(RulesState &state, SplitMix64 &combat, ReplayLog &log, Re
 			continue;
 		}
 		const CardDef &card = state.catalog.cards[static_cast<std::size_t>(queued.def)];
+		const std::vector<Effect> &effects = active_card_effects(card, state.stance);
 		if (queued.effect_index < 0 ||
-				queued.effect_index >= static_cast<int>(card.effects.size())) {
+				queued.effect_index >= static_cast<int>(effects.size())) {
 			continue;
 		}
 		budget.resolving_def = queued.def;
-		apply_effect_body(state, card.effects[static_cast<std::size_t>(queued.effect_index)],
+		apply_effect_body(state, effects[static_cast<std::size_t>(queued.effect_index)],
 				queued.target_index, queued.retain, combat, log, budget);
 	}
 	budget.draining = false;
@@ -661,8 +670,13 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 		break;
 	case EffectType::FlipStance: {
 		const Stance from = state.stance;
-		state.stance = from == Stance::Composure ? Stance::Abandon : Stance::Composure;
-		log.append(EventKind::StanceFlipped, static_cast<int>(from), static_cast<int>(state.stance));
+		const Stance to = effect.has_target_stance
+				? effect.target_stance
+				: (from == Stance::Composure ? Stance::Abandon : Stance::Composure);
+		if (from != to) {
+			state.stance = to;
+			log.append(EventKind::StanceFlipped, static_cast<int>(from), static_cast<int>(state.stance));
+		}
 		break;
 	}
 	case EffectType::StatusDamageMod:
@@ -730,7 +744,8 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 
 void apply_effects(RulesState &state, const CardDef &card, Trigger trigger, int target_index,
 		bool source_retain, SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
-	for (const Effect &effect : card.effects) {
+	const std::vector<Effect> &effects = active_card_effects(card, state.stance);
+	for (const Effect &effect : effects) {
 		if (budget.target_rejected) {
 			return;
 		}
@@ -878,8 +893,9 @@ int energy_after_spend(int energy, int cost) {
 bool resolve_play(RulesState &state, const Action &action, const CardInstance &instance,
 		SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget) {
 	const CardDef &card = state.catalog.cards[static_cast<std::size_t>(instance.def)];
-	state.energy = energy_after_spend(state.energy, card.cost);
-	log.append(EventKind::EnergySpent, card.cost, state.energy);
+	const int cost = effective_card_cost(card, state.stance);
+	state.energy = energy_after_spend(state.energy, cost);
+	log.append(EventKind::EnergySpent, cost, state.energy);
 	state.hand.erase(state.hand.begin() + action.hand_index);
 	log.append(EventKind::CardPlayed, instance.def, action.target_index);
 	budget.in_play = true;
@@ -908,7 +924,7 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 	if (instance.def < 0 || instance.def >= static_cast<int>(state.catalog.cards.size())) {
 		return;
 	}
-	const int cost = state.catalog.cards[static_cast<std::size_t>(instance.def)].cost;
+	const int cost = effective_card_cost(state.catalog.cards[static_cast<std::size_t>(instance.def)], state.stance);
 	const bool can_pay = state.energy >= cost;
 
 	// Dry run on a copy, including threshold cascades. It validates selection
@@ -1087,7 +1103,17 @@ void end_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, ResolutionB
 		std::size_t write = 0;
 		for (std::size_t read = 0; read < state.hand.size(); ++read) {
 			const CardInstance instance = state.hand[read];
-			if (instance.retain) {
+			bool retain = instance.retain;
+			if (!retain && instance.def >= 0 && instance.def < static_cast<int>(state.catalog.cards.size())) {
+				const CardDef &card = state.catalog.cards[static_cast<std::size_t>(instance.def)];
+				if (card.has_faces) {
+					const CardFaceDef &face = (state.stance == Stance::Abandon) ? card.abandon_face : card.composure_face;
+					if (face.retain) {
+						retain = true;
+					}
+				}
+			}
+			if (retain) {
 				state.hand[write] = instance;
 				++write;
 			} else {

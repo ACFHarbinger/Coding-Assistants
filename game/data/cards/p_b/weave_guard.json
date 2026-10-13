@@ -1,0 +1,37 @@
+{
+  "id": "weave_guard",
+  "name": "Weave Guard",
+  "cost": 1,
+  "text": "Composure: Gain 7 block. Abandon: Gain 4 block. Deal 3.",
+  "faces": {
+    "composure": {
+      "name": "Weave Guard",
+      "cost": 1,
+      "text": "Gain 7 block",
+      "effects": [
+        {
+          "type": "block",
+          "target": "self",
+          "amount": 7
+        }
+      ]
+    },
+    "abandon": {
+      "name": "Weave Guard",
+      "cost": 1,
+      "text": "Gain 4 block. Deal 3",
+      "effects": [
+        {
+          "type": "block",
+          "target": "self",
+          "amount": 4
+        },
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 3
+        }
+      ]
+    }
+  }
+}

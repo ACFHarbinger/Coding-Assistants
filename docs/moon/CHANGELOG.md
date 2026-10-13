@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- P-B Stance deck as data: 8 two-faced hook cards under `game/data/cards/p_b/` (Weave Strike, Weave Guard, Pivot, Measured Cut, Lunge, Anchor, Tempo, Cross), full (24) and starting (10) deck JSONs under `game/data/decks/`, rules core C++ support for two-faced cards (`faces.composure` and `faces.abandon`), active face selection by Stance, target-stance flips, face-specific retain, stance passives in `apply_deck_json`, snapshot exposure of active face and both faces in hand rows, validator and native ctest coverage, and translation strings (#39).
+
 - Card browser inspector and filters (All / Shared Primitives / Allure / cost), session-only settings (display, Master/BGM/SFX), a modal result panel, curved-fan hand, click-then-target and drag-to-aim, a central Allure rail, and combat access to the browser. `screens_smoke.gd` covers the inspector, a filter, a settings change and the result modal (#64).
 - Placeholder art wired into card frame, enemy card (sprite + character card), fight arena backdrop, and main menu backdrop via AssetManifest, with ColorRect fallbacks and non-null texture smoke assertion (#63).
 - Placeholder card art regenerated at 1:1.6 (360×576), enemy standing arena sprites and character art cards added to the manifest and assets directory (#63).

@@ -136,7 +136,50 @@ bool read_pile(const Dictionary &state, const char *key, std::vector<rp::CardIns
 	return true;
 }
 
-Array write_pile(const std::vector<rp::CardInstance> &pile, const rp::CardCatalog &catalog) {
+Array write_effects(const std::vector<rp::Effect> &effects) {
+	Array rows;
+	rows.resize(static_cast<int64_t>(effects.size()));
+	for (int i = 0; i < static_cast<int>(effects.size()); ++i) {
+		const rp::Effect &e = effects[static_cast<std::size_t>(i)];
+		Dictionary row;
+		const char *type_name = "damage";
+		switch (e.type) {
+		case rp::EffectType::Damage: type_name = "damage"; break;
+		case rp::EffectType::Block: type_name = "block"; break;
+		case rp::EffectType::DrawCards: type_name = "draw"; break;
+		case rp::EffectType::GainEnergy: type_name = "energy"; break;
+		case rp::EffectType::Allure: type_name = "allure"; break;
+		case rp::EffectType::FlipStance: type_name = "flip_stance"; break;
+		case rp::EffectType::StatusDamageMod: type_name = "status_damage_mod"; break;
+		case rp::EffectType::StatusTick: type_name = "status_tick"; break;
+		case rp::EffectType::Heal: type_name = "heal"; break;
+		case rp::EffectType::Discard: type_name = "discard"; break;
+		case rp::EffectType::Exhaust: type_name = "exhaust"; break;
+		case rp::EffectType::FocusNextAttack: type_name = "focus_next_attack"; break;
+		case rp::EffectType::RemoveBlock: type_name = "remove_block"; break;
+		case rp::EffectType::GainEnergyNextTurn: type_name = "gain_energy_next_turn"; break;
+		}
+		row["type"] = String(type_name);
+		const char *target_name = "self";
+		switch (e.target) {
+		case rp::TargetMode::Self: target_name = "self"; break;
+		case rp::TargetMode::SingleEnemy: target_name = "single_enemy"; break;
+		case rp::TargetMode::AllEnemies: target_name = "all_enemies"; break;
+		case rp::TargetMode::RandomEnemy: target_name = "random_enemy"; break;
+		case rp::TargetMode::FrontEnemy: target_name = "front_enemy"; break;
+		}
+		row["target"] = String(target_name);
+		row["amount"] = e.amount.base;
+		if (e.turns > 0) {
+			row["turns"] = e.turns;
+		}
+		rows[i] = row;
+	}
+	return rows;
+}
+
+Array write_pile(const std::vector<rp::CardInstance> &pile, const rp::CardCatalog &catalog,
+		rp::Stance stance = rp::Stance::Composure, bool is_hand = false) {
 	Array rows;
 	rows.resize(static_cast<int64_t>(pile.size()));
 	for (int i = 0; i < static_cast<int>(pile.size()); ++i) {
@@ -144,7 +187,34 @@ Array write_pile(const std::vector<rp::CardInstance> &pile, const rp::CardCatalo
 		Dictionary row;
 		row["def"] = card.def;
 		row["retain"] = card.retain;
-		row["id"] = String(catalog.cards[static_cast<std::size_t>(card.def)].id.c_str());
+		if (card.def >= 0 && card.def < static_cast<int>(catalog.cards.size())) {
+			const rp::CardDef &def = catalog.cards[static_cast<std::size_t>(card.def)];
+			row["id"] = String(def.id.c_str());
+			row["cost"] = rp::effective_card_cost(def, stance);
+			if (is_hand && def.has_faces) {
+				row["active_face"] = (stance == rp::Stance::Abandon) ? String("abandon") : String("composure");
+				Dictionary faces;
+				Dictionary comp_dict;
+				comp_dict["id"] = String(def.id.c_str());
+				comp_dict["name"] = String(def.composure_face.name.c_str());
+				comp_dict["cost"] = def.composure_face.has_cost ? def.composure_face.cost : def.cost;
+				comp_dict["retain"] = def.composure_face.retain;
+				comp_dict["text"] = String(def.composure_face.text.c_str());
+				comp_dict["effects"] = write_effects(def.composure_face.effects);
+				faces["composure"] = comp_dict;
+
+				Dictionary aban_dict;
+				aban_dict["id"] = String(def.id.c_str());
+				aban_dict["name"] = String(def.abandon_face.name.c_str());
+				aban_dict["cost"] = def.abandon_face.has_cost ? def.abandon_face.cost : def.cost;
+				aban_dict["retain"] = def.abandon_face.retain;
+				aban_dict["text"] = String(def.abandon_face.text.c_str());
+				aban_dict["effects"] = write_effects(def.abandon_face.effects);
+				faces["abandon"] = aban_dict;
+
+				row["faces"] = faces;
+			}
+		}
 		rows[i] = row;
 	}
 	return rows;
@@ -478,9 +548,9 @@ Dictionary write_state(const rp::RulesState &state, const rp::ReplayLog &log) {
 	out["tick_amount"] = state.tick_amount;
 	out["player_phase"] = state.player_phase;
 	out["stance"] = static_cast<int>(state.stance);
-	out["hand"] = write_pile(state.hand, state.catalog);
-	out["draw_pile"] = write_pile(state.draw_pile, state.catalog);
-	out["discard_pile"] = write_pile(state.discard_pile, state.catalog);
+	out["hand"] = write_pile(state.hand, state.catalog, state.stance, true);
+	out["draw_pile"] = write_pile(state.draw_pile, state.catalog, state.stance, false);
+	out["discard_pile"] = write_pile(state.discard_pile, state.catalog, state.stance, false);
 	out["enemies"] = write_enemies(state.enemies);
 	out["events"] = write_events(log);
 	out["outcome"] = String(combat_outcome(state));
@@ -559,6 +629,40 @@ bool RulesCore::load_catalog_dir(const String &cards_dir, const String &deck_pat
 		built.cards.push_back(std::move(loaded.card));
 	}
 
+	// Also load shared primitives from sibling directory if available and not yet loaded.
+	const String base_dir = cards_dir.get_base_dir();
+	const String shared_dir = base_dir.path_join("p_a");
+	if (shared_dir != cards_dir) {
+		Ref<DirAccess> sdir = DirAccess::open(shared_dir);
+		if (sdir.is_valid() && sdir->list_dir_begin() == OK) {
+			PackedStringArray snames;
+			while (true) {
+				const String sname = sdir->get_next();
+				if (sname.is_empty()) {
+					break;
+				}
+				if (sdir->current_is_dir() || !sname.ends_with(".json")) {
+					continue;
+				}
+				snames.push_back(sname);
+			}
+			sdir->list_dir_end();
+			snames.sort();
+			for (const String &sname : snames) {
+				Ref<FileAccess> file = FileAccess::open(shared_dir.path_join(sname), FileAccess::READ);
+				if (file.is_valid() && file->is_open()) {
+					const String stext = file->get_as_text();
+					const CharString sutf8 = stext.utf8();
+					const rp::CardLoadResult sloaded =
+							rp::load_card(std::string_view(sutf8.get_data(), static_cast<std::size_t>(sutf8.length())));
+					if (sloaded.ok && rp::find_card_index(built, sloaded.card.id) < 0) {
+						built.cards.push_back(std::move(sloaded.card));
+					}
+				}
+			}
+		}
+	}
+
 	Ref<FileAccess> deck_file = FileAccess::open(deck_path, FileAccess::READ);
 	if (deck_file.is_null() || !deck_file->is_open()) {
 		return false;
@@ -576,6 +680,7 @@ bool RulesCore::load_catalog_dir(const String &cards_dir, const String &deck_pat
 	catalog_loaded_ = true;
 	return true;
 }
+
 
 Dictionary RulesCore::load_encounter(const String &path, int64_t seed) const {
 	if (!catalog_loaded_) {

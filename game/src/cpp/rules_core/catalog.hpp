@@ -100,11 +100,24 @@ struct Effect {
 	/// Above 0, `amount` is a percent (Weak is -25) for this many of that
 	/// actor's turns (rules-v0 §8).
 	int turns = 0;
+	/// FlipStance only: when set, flips explicitly to this stance.
+	bool has_target_stance = false;
+	Stance target_stance = Stance::Composure;
 };
 
 /// Extra hand slots reserved beyond the per-turn draw. A loaded `draw_per_turn`
 /// must stay in [0, INT_MAX - kHandReserveSlack] so the reserve sum fits in int.
 inline constexpr int kHandReserveSlack = 8;
+
+/// One face definition of a two-faced card (rules-v0 §7 Q18).
+struct CardFaceDef {
+	std::string name;
+	int cost = 0;
+	bool has_cost = false;
+	bool retain = false;
+	std::string text;
+	std::vector<Effect> effects;
+};
 
 /// One card definition parsed from JSON. Player-facing names live in i18n, not here.
 struct CardDef {
@@ -114,7 +127,20 @@ struct CardDef {
 	int cost = 0;
 	bool retain = false;
 	std::vector<Effect> effects;
+	bool has_faces = false;
+	CardFaceDef composure_face;
+	CardFaceDef abandon_face;
 };
+
+inline int effective_card_cost(const CardDef &card, Stance stance) {
+	if (card.has_faces) {
+		const CardFaceDef &face = (stance == Stance::Abandon) ? card.abandon_face : card.composure_face;
+		if (face.has_cost) {
+			return face.cost;
+		}
+	}
+	return card.cost;
+}
 
 /// Cards and combat numbers loaded once at startup. Parse never runs inside `step`.
 struct CardCatalog {

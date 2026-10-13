@@ -62,7 +62,7 @@ std::pair<std::string, std::string> extract_field_and_message(const std::string 
 				first_token == "amount" || first_token == "deck" || first_token == "cards" ||
 				first_token == "draw_per_turn" || first_token == "energy_per_turn" ||
 				first_token == "allure_composure_max" || first_token == "allure_neutral_max" ||
-				first_token == "stance_passives") {
+				first_token == "stance_passives" || first_token == "faces") {
 			return {first_token, error};
 		}
 	}
