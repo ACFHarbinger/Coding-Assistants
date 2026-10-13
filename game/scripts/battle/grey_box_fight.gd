@@ -10,6 +10,7 @@ const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
 const SETTINGS_SCENE := preload("res://scenes/ui/settings.tscn")
+const TelemetryLog := preload("res://scripts/telemetry/telemetry_log.gd")
 
 var _rules: Object
 var _state: Dictionary = {}
@@ -99,7 +100,8 @@ func start_fight(fight_seed: int) -> void:
 		$Root/Readout.text = tr("battle.error")
 		return
 	_state = snapshot
-	_commit(_rules.call("step", _state, {"kind": "start_turn"}))
+	TelemetryLog.begin_run(fight_seed, DECK_PATH, str(_rules.call("version")), RUN_PATH, _state)
+	_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
 
 
 func snapshot() -> Dictionary:
@@ -119,7 +121,7 @@ func play_card(hand_index: int, target_index: int = 0) -> void:
 		"hand_index": hand_index,
 		"target_index": target_index,
 	}
-	_commit(_rules.call("step", _state, action))
+	_commit(_rules.call("step", _state, action), action)
 	_armed_index = -1
 
 
@@ -134,25 +136,28 @@ func next_fight() -> void:
 		return
 	_armed_index = -1
 	_state = snapshot
-	_commit(_rules.call("step", _state, {"kind": "start_turn"}))
+	TelemetryLog.begin_fight(_state)
+	_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
 
 
 func end_turn() -> void:
 	if _rules == null or _fight_over():
 		return
 	_armed_index = -1
-	if _commit(_rules.call("step", _state, {"kind": "end_turn"})):
+	if _commit(_rules.call("step", _state, {"kind": "end_turn"}), {"kind": "end_turn"}):
 		if not _fight_over():
-			_commit(_rules.call("step", _state, {"kind": "start_turn"}))
+			_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
 
 
-func _commit(result: Variant) -> bool:
+func _commit(result: Variant, action: Dictionary = {}) -> bool:
 	if typeof(result) != TYPE_DICTIONARY:
 		return false
 	var nxt: Dictionary = result
 	if nxt.get("ok", true) == false:
 		return false
+	var before := _state
 	_state = nxt
+	TelemetryLog.observe(before, _state, action)
 	_refresh()
 	return true
 
