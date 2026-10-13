@@ -8,14 +8,17 @@ const DECK_PATH := "res://data/decks/p_a_full.json"
 const ENCOUNTER_PATH := "res://data/encounters/p_a/e1_sparring_partner.json"
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
+const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
+const SETTINGS_SCENE := preload("res://scenes/ui/settings.tscn")
 
 var _rules: Object
 var _state: Dictionary = {}
 var _fight_seed: int = 1
+var _armed_index := -1
 
 
 func _ready() -> void:
-	_install_csv_translations()
+	GameI18n.install_csv()
 	_bind_backdrop()
 	$Root/EndTurn.text = tr("battle.end_turn")
 	$Root/EndTurn.pressed.connect(end_turn)
@@ -25,6 +28,9 @@ func _ready() -> void:
 	$Root/Result/Restart.pressed.connect(restart)
 	$Root/Result/ReturnMenu.text = tr("ui.menu.return_menu")
 	$Root/Result/ReturnMenu.pressed.connect(_return_to_menu)
+	$Root/Header/Settings.text = tr("ui.menu.settings")
+	$Root/Header/Settings.pressed.connect(_open_settings)
+	$Root/Piles.pressed.connect(_open_browser)
 	start_fight(1)
 
 
@@ -73,6 +79,7 @@ func _return_to_menu() -> void:
 
 func start_fight(fight_seed: int) -> void:
 	_fight_seed = fight_seed
+	_armed_index = -1
 	_release_rules()
 	if not ClassDB.class_exists("RulesCore"):
 		$Root/Readout.text = tr("battle.error")
@@ -102,20 +109,22 @@ func replace_snapshot(state: Dictionary) -> void:
 	_refresh()
 
 
-func play_card(hand_index: int) -> void:
+func play_card(hand_index: int, target_index: int = 0) -> void:
 	if _rules == null or _fight_over():
 		return
 	var action := {
 		"kind": "play_card",
 		"hand_index": hand_index,
-		"target_index": 0,
+		"target_index": target_index,
 	}
 	_commit(_rules.call("step", _state, action))
+	_armed_index = -1
 
 
 func end_turn() -> void:
 	if _rules == null or _fight_over():
 		return
+	_armed_index = -1
 	if _commit(_rules.call("step", _state, {"kind": "end_turn"})):
 		if not _fight_over():
 			_commit(_rules.call("step", _state, {"kind": "start_turn"}))
@@ -135,10 +144,11 @@ func _commit(result: Variant) -> bool:
 func _bridge_says_playable(hand_index: int) -> bool:
 	if _rules == null:
 		return false
+	var targets := _living_enemy_indexes()
 	var action := {
 		"kind": "play_card",
 		"hand_index": hand_index,
-		"target_index": 0,
+		"target_index": targets[0] if not targets.is_empty() else 0,
 	}
 	var probe: Variant = _rules.call("step", _state, action)
 	if typeof(probe) != TYPE_DICTIONARY:
@@ -201,9 +211,9 @@ func _refresh() -> void:
 		]
 	)
 	$Root/HudStrip.bind(_state)
+	$Root/AllureRail.bind(_state)
 	var over := _fight_over()
 	$Root/EndTurn.disabled = over
-	# Make room for the result and its actions at the minimum viewport size.
 	$Root/Hand.visible = not over
 	$Root/HandLabel.visible = not over
 	$Root/EndTurn.visible = not over
@@ -219,40 +229,104 @@ func _refresh_enemies() -> void:
 	for i in rows.size():
 		var enemy: Control = ENEMY_SCENE.instantiate()
 		enemy.bind(i, rows[i])
+		if enemy.has_signal("target_chosen"):
+			enemy.target_chosen.connect(_on_enemy_chosen)
 		host.add_child(enemy)
 
 
 func _refresh_hand() -> void:
-	var host: HBoxContainer = $Root/Hand
+	var host: Control = $Root/Hand
 	_free_children(host)
 	var cards: Array = _state.get("hand", [])
+	var stance := int(_state.get("stance", 0))
 	for i in cards.size():
 		var card: Dictionary = cards[i]
 		var frame: Button = CARD_SCENE.instantiate()
-		frame.bind(card, not _fight_over() and _bridge_says_playable(i))
+		frame.bind(card, not _fight_over() and _bridge_says_playable(i), stance)
+		frame.set_armed(i == _armed_index)
 		var hand_index := i
-		frame.pressed.connect(func() -> void: play_card(hand_index))
+		frame.pressed.connect(func() -> void: _on_card_pressed(hand_index))
+		if frame.has_signal("drag_released"):
+			frame.drag_released.connect(
+				func(pos: Vector2) -> void: _on_card_drag_released(hand_index, pos)
+			)
 		host.add_child(frame)
+	if host.has_method("layout_cards"):
+		host.layout_cards.call_deferred()
+
+
+func _on_card_pressed(hand_index: int) -> void:
+	var targets := _living_enemy_indexes()
+	if targets.size() <= 1:
+		play_card(hand_index, targets[0] if targets.size() == 1 else 0)
+		return
+	_armed_index = hand_index
+	_refresh_hand()
+
+
+func _on_card_drag_released(hand_index: int, global_pos: Vector2) -> void:
+	var idx := _enemy_index_at(global_pos)
+	if idx >= 0:
+		play_card(hand_index, idx)
+
+
+func _on_enemy_chosen(index: int) -> void:
+	if _armed_index < 0:
+		return
+	play_card(_armed_index, index)
+
+
+func _living_enemy_indexes() -> PackedInt32Array:
+	var living := PackedInt32Array()
+	var rows: Array = _state.get("enemies", [])
+	for i in rows.size():
+		if int(rows[i].get("hp", 0)) > 0:
+			living.append(i)
+	return living
+
+
+func _enemy_index_at(global_pos: Vector2) -> int:
+	var host: Node = $Root/Enemies
+	for i in host.get_child_count():
+		var child: Control = host.get_child(i)
+		if child.get_global_rect().has_point(global_pos):
+			return i
+	return -1
+
+
+func _open_browser() -> void:
+	_open_overlay("CardBrowserOverlay", BROWSER_SCENE)
+
+
+func _open_settings() -> void:
+	_open_overlay("SettingsOverlay", SETTINGS_SCENE)
+
+
+func _open_overlay(node_name: String, packed: PackedScene) -> void:
+	if has_node(node_name):
+		return
+	var overlay: Control = packed.instantiate()
+	overlay.name = node_name
+	overlay.set_return_action(func() -> void: overlay.queue_free())
+	add_child(overlay)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if has_node("CardBrowserOverlay"):
+		get_node("CardBrowserOverlay").queue_free()
+		get_viewport().set_input_as_handled()
+		return
+	if has_node("SettingsOverlay"):
+		get_node("SettingsOverlay").queue_free()
+		get_viewport().set_input_as_handled()
+		return
+	_open_browser()
+	get_viewport().set_input_as_handled()
 
 
 func _free_children(host: Node) -> void:
 	for child in host.get_children():
 		host.remove_child(child)
 		child.queue_free()
-
-
-func _install_csv_translations() -> void:
-	var file := FileAccess.open("res://i18n/strings.csv", FileAccess.READ)
-	if file == null:
-		return
-	var header := file.get_csv_line()
-	if header.size() < 2:
-		return
-	var translation := Translation.new()
-	translation.locale = header[1]
-	while not file.eof_reached():
-		var row := file.get_csv_line()
-		if row.size() < 2 or row[0].is_empty():
-			continue
-		translation.add_message(row[0], row[1])
-	TranslationServer.add_translation(translation)

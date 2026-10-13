@@ -20,7 +20,7 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [node name="CardFrame" type="Button"]
-custom_minimum_size = Vector2(140, 196)
+custom_minimum_size = Vector2(140, 224)
 theme = ExtResource("2_theme")
 theme_override_colors/font_color = Color(0.0705882, 0.0745098, 0.109804, 1)
 theme_override_colors/font_disabled_color = Color(0.305882, 0.32549, 0.415686, 1)
@@ -66,7 +66,7 @@ text_overrun_behavior = 3
 clip_text = true
 
 [node name="Art" type="TextureRect" parent="Layout"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2

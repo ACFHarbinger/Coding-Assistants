@@ -1,11 +1,12 @@
-extends VBoxContainer
+extends Control
 
-## Win/loss overlay. Outcome string comes from the bridge snapshot.
+## Win/loss modal. Outcome string comes from the bridge snapshot.
 
 
 func bind(state: Dictionary) -> void:
 	var outcome := str(state.get("outcome", "ongoing"))
 	visible = outcome == "win" or outcome == "loss"
+	mouse_filter = MOUSE_FILTER_STOP if visible else MOUSE_FILTER_IGNORE
 	if not visible:
 		return
 	var outcome_key := "battle.outcome.win"

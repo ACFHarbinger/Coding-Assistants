@@ -9,10 +9,53 @@ ui.menu.quit,Quit
 ui.menu.return_menu,Return to Menu
 ui.card_browser.title,Card Browser
 ui.card_browser.count,"%d cards"
+ui.card_browser.filter.all,All Cards
+ui.card_browser.filter.shared,Shared Primitives
+ui.card_browser.filter.allure,Allure Hook Cards
+ui.card_browser.filter.cost_all,Cost: All
+ui.card_browser.filter.cost_0,0
+ui.card_browser.filter.cost_1,1
+ui.card_browser.filter.cost_2,2
+ui.card_browser.target_mode,"Target: %s"
+ui.card_browser.tier,"Content Tier: %s"
+ui.card_browser.cost,"Cost: %d"
+ui.card_browser.condition,Condition:
+ui.card_browser.condition.none,None
+ui.card_browser.stance_flip,Stance Flip:
+ui.card_browser.stance_flip.none,None (Shared primitive)
+ui.card_browser.manifest,"Manifest ID: %s"
+ui.card_browser.deck.start,"Starting deck: %d"
+ui.card_browser.deck.full,"Full deck: %d"
 ui.settings.title,Settings
 ui.settings.display,Display
 ui.settings.audio,Audio
+ui.settings.gameplay,Gameplay
+ui.settings.resolution,Resolution
+ui.settings.fullscreen,Window Mode
+ui.settings.scale,UI Scaling
+ui.settings.language,Language
 ui.settings.content_tier,Content Tiers
+ui.settings.defaults,Restore Defaults
+ui.settings.master,Master Volume
+ui.settings.bgm,BGM / Music
+ui.settings.sfx,SFX / Combat Cues
+ui.settings.window.windowed,Windowed
+ui.settings.window.fullscreen,Exclusive Fullscreen
+ui.apply,Apply
+card.target.single_enemy,Single Enemy
+card.target.self,Self
+card.target.all_enemies,All Enemies
+card.effect.damage,Damage
+card.effect.block,Block
+card.effect.draw,Draw
+card.effect.energy,Energy
+card.effect.status_damage_mod,Weak
+card.effect.heal,Heal
+card.effect.exhaust,Exhaust
+card.effect.allure,Allure
+card.effect.discard,Discard
+card.effect.focus_next_attack,Focus
+card.effect.remove_block,Remove Block
 battle.open_fight,Grey-box fight
 battle.turn,"Turn %d"
 battle.encounter.name,Sparring Partner

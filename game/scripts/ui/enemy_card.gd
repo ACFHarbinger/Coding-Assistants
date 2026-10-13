@@ -2,6 +2,8 @@ extends PanelContainer
 
 ## Enemy combat card. Intent labels map snapshot enums; no rules.
 
+signal target_chosen(index)
+
 const DEFAULT_ENEMY_IDS: Array[String] = [
 	"e1_sparring_partner",
 	"e2_street_duelist",
@@ -9,8 +11,11 @@ const DEFAULT_ENEMY_IDS: Array[String] = [
 	"elite_rival_adept",
 ]
 
+var _index := 0
+
 
 func bind(index: int, row: Dictionary, explicit_id: String = "") -> void:
+	_index = index
 	$Layout/Title.text = "%s %d" % [tr("battle.enemy"), index]
 	$Layout/Hp.text = "%s %d" % [tr("battle.hp"), int(row.get("hp", 0))]
 	$Layout/Block.text = "%s %d" % [tr("battle.block"), int(row.get("block", 0))]
@@ -81,6 +86,11 @@ func _bind_art(index: int, row: Dictionary, explicit_id: String) -> void:
 				(art_node as TextureRect).texture = null
 			if art_fallback != null:
 				art_fallback.visible = true
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		target_chosen.emit(_index)
 
 
 func _intent_label(action: Dictionary) -> String:

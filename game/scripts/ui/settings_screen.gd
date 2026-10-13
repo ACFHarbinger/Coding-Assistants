@@ -1,33 +1,154 @@
 extends Control
 
-
-func _ready() -> void:
-	_install_csv_translations()
-	$Root/Header/Back.text = tr("ui.back")
-	$Root/Header/Back.pressed.connect(_back)
-	$Root/Header/Title.text = tr("ui.settings.title")
-	$Root/DisplayLabel.text = tr("ui.settings.display")
-	$Root/AudioLabel.text = tr("ui.settings.audio")
-	$Root/TierLabel.text = tr("ui.settings.content_tier")
-	$Root/TierBody.text = tr("ui.tier.m")
-
-
-func _back() -> void:
+var _return_action: Callable = func() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
-func _install_csv_translations() -> void:
-	var file := FileAccess.open("res://i18n/strings.csv", FileAccess.READ)
-	if file == null:
-		return
-	var header := file.get_csv_line()
-	if header.size() < 2:
-		return
-	var translation := Translation.new()
-	translation.locale = header[1]
-	while not file.eof_reached():
-		var row := file.get_csv_line()
-		if row.size() < 2 or row[0].is_empty():
-			continue
-		translation.add_message(row[0], row[1])
-	TranslationServer.add_translation(translation)
+func _ready() -> void:
+	GameI18n.install_csv()
+	$Root/Header/Back.text = tr("ui.back")
+	$Root/Header/Back.pressed.connect(_back)
+	$Root/Header/Title.text = tr("ui.settings.title")
+	$Root/Tabs/DisplayTab.text = tr("ui.settings.display")
+	$Root/Tabs/AudioTab.text = tr("ui.settings.audio")
+	$Root/Tabs/GameplayTab.text = tr("ui.settings.gameplay")
+	$Root/Tabs/AboutTab.text = tr("ui.settings.content_tier")
+	$Root/Tabs/DisplayTab.pressed.connect(func() -> void: _show_page("Display"))
+	$Root/Tabs/AudioTab.pressed.connect(func() -> void: _show_page("Audio"))
+	$Root/Tabs/GameplayTab.pressed.connect(func() -> void: _show_page("Gameplay"))
+	$Root/Tabs/AboutTab.pressed.connect(func() -> void: _show_page("About"))
+	$Root/Pages/Display/ResolutionLabel.text = tr("ui.settings.resolution")
+	$Root/Pages/Display/ModeLabel.text = tr("ui.settings.fullscreen")
+	$Root/Pages/Display/ScaleLabel.text = tr("ui.settings.scale")
+	$Root/Pages/Audio/MasterLabel.text = tr("ui.settings.master")
+	$Root/Pages/Audio/BgmLabel.text = tr("ui.settings.bgm")
+	$Root/Pages/Audio/SfxLabel.text = tr("ui.settings.sfx")
+	$Root/Pages/Gameplay/LanguageLabel.text = tr("ui.settings.language")
+	$Root/Pages/About/TierLabel.text = tr("ui.settings.content_tier")
+	$Root/Pages/About/TierBody.text = tr("ui.tier.m")
+	$Root/Footer/Defaults.text = tr("ui.settings.defaults")
+	$Root/Footer/Apply.text = tr("ui.apply")
+	_fill_options()
+	_load_from_session()
+	$Root/Pages/Audio/MasterSlider.value_changed.connect(_on_master_changed)
+	$Root/Pages/Audio/BgmSlider.value_changed.connect(_on_bgm_changed)
+	$Root/Pages/Audio/SfxSlider.value_changed.connect(_on_sfx_changed)
+	$Root/Footer/Defaults.pressed.connect(_restore)
+	$Root/Footer/Apply.pressed.connect(apply_settings)
+	_show_page("Display")
+
+
+func set_return_action(action: Callable) -> void:
+	_return_action = action
+
+
+func apply_settings() -> void:
+	_read_display()
+	SessionSettings.apply()
+	_load_from_session()
+
+
+func change_master(value: float) -> void:
+	$Root/Pages/Audio/MasterSlider.value = value
+	SessionSettings.master = clampf(value, 0.0, 1.0)
+	SessionSettings.apply()
+	_refresh_percents()
+
+
+func session_master() -> float:
+	return SessionSettings.master
+
+
+func _back() -> void:
+	_return_action.call()
+
+
+func _show_page(page: String) -> void:
+	for child in $Root/Pages.get_children():
+		child.visible = child.name == page
+
+
+func _fill_options() -> void:
+	var resolution: OptionButton = $Root/Pages/Display/Resolution
+	resolution.clear()
+	resolution.add_item("1280 x 720", 0)
+	resolution.add_item("1920 x 1080", 1)
+	var mode: OptionButton = $Root/Pages/Display/Mode
+	mode.clear()
+	mode.add_item(tr("ui.settings.window.windowed"), 0)
+	mode.add_item(tr("ui.settings.window.fullscreen"), 1)
+	var scale: OptionButton = $Root/Pages/Display/Scale
+	scale.clear()
+	scale.add_item("100%", 0)
+	scale.add_item("125%", 1)
+	scale.add_item("150%", 2)
+	var language: OptionButton = $Root/Pages/Gameplay/Language
+	language.clear()
+	language.add_item("en", 0)
+
+
+func _load_from_session() -> void:
+	$Root/Pages/Display/Resolution.selected = 1 if SessionSettings.window_size.x >= 1920 else 0
+	$Root/Pages/Display/Mode.selected = (
+		1 if SessionSettings.window_mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN else 0
+	)
+	if is_equal_approx(SessionSettings.ui_scale, 1.5):
+		$Root/Pages/Display/Scale.selected = 2
+	elif is_equal_approx(SessionSettings.ui_scale, 1.25):
+		$Root/Pages/Display/Scale.selected = 1
+	else:
+		$Root/Pages/Display/Scale.selected = 0
+	$Root/Pages/Audio/MasterSlider.value = SessionSettings.master
+	$Root/Pages/Audio/BgmSlider.value = SessionSettings.bgm
+	$Root/Pages/Audio/SfxSlider.value = SessionSettings.sfx
+	$Root/Pages/Gameplay/Language.selected = 0
+	_refresh_percents()
+
+
+func _read_display() -> void:
+	SessionSettings.window_size = (
+		Vector2i(1920, 1080)
+		if $Root/Pages/Display/Resolution.selected == 1
+		else Vector2i(1280, 720)
+	)
+	SessionSettings.window_mode = (
+		DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+		if $Root/Pages/Display/Mode.selected == 1
+		else DisplayServer.WINDOW_MODE_WINDOWED
+	)
+	var scale_pick: int = $Root/Pages/Display/Scale.selected
+	if scale_pick == 2:
+		SessionSettings.ui_scale = 1.5
+	elif scale_pick == 1:
+		SessionSettings.ui_scale = 1.25
+	else:
+		SessionSettings.ui_scale = 1.0
+	SessionSettings.master = $Root/Pages/Audio/MasterSlider.value
+	SessionSettings.bgm = $Root/Pages/Audio/BgmSlider.value
+	SessionSettings.sfx = $Root/Pages/Audio/SfxSlider.value
+
+
+func _on_master_changed(value: float) -> void:
+	SessionSettings.master = value
+	_refresh_percents()
+
+
+func _on_bgm_changed(value: float) -> void:
+	SessionSettings.bgm = value
+	_refresh_percents()
+
+
+func _on_sfx_changed(value: float) -> void:
+	SessionSettings.sfx = value
+	_refresh_percents()
+
+
+func _refresh_percents() -> void:
+	$Root/Pages/Audio/MasterPercent.text = "%d%%" % int(round(SessionSettings.master * 100.0))
+	$Root/Pages/Audio/BgmPercent.text = "%d%%" % int(round(SessionSettings.bgm * 100.0))
+	$Root/Pages/Audio/SfxPercent.text = "%d%%" % int(round(SessionSettings.sfx * 100.0))
+
+
+func _restore() -> void:
+	SessionSettings.restore_defaults()
+	_load_from_session()

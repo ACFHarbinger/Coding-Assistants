@@ -1,52 +1,184 @@
 extends Control
 
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
-const CARDS_DIR := "res://data/cards/p_a"
 
-
-func _ready() -> void:
-	_install_csv_translations()
-	$Root/Header/Back.text = tr("ui.back")
-	$Root/Header/Back.pressed.connect(_back)
-	$Root/Header/Title.text = tr("ui.card_browser.title")
-	_populate()
-
-
-func _back() -> void:
+var _kind_filter := "all"
+var _cost_filter := -1
+var _selected_id := ""
+var _cards: Array[Dictionary] = []
+var _return_action: Callable = func() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+func _ready() -> void:
+	GameI18n.install_csv()
+	$Root/Header/Back.text = tr("ui.back")
+	$Root/Header/Back.pressed.connect(_back)
+	$Root/Header/Title.text = tr("ui.card_browser.title")
+	_bind_filters()
+	_cards = CardCatalogView.load_all()
+	if not _cards.is_empty():
+		_selected_id = str(_cards[0].get("id", ""))
+	_populate()
+
+
+func set_return_action(action: Callable) -> void:
+	_return_action = action
+
+
+func selected_id() -> String:
+	return _selected_id
+
+
+func visible_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for card in _visible_cards():
+		ids.append(str(card.get("id", "")))
+	return ids
+
+
+func set_kind_filter(kind: String) -> void:
+	_kind_filter = kind
+	_populate()
+
+
+func set_cost_filter(cost: int) -> void:
+	_cost_filter = cost
+	_populate()
+
+
+func focus_card(card_id: String) -> void:
+	_selected_id = card_id
+	_refresh_inspector()
+	_highlight_grid()
+
+
+func inspector_target_text() -> String:
+	return $Root/Body/Inspector/TargetMode.text
+
+
+func inspector_title_text() -> String:
+	return $Root/Body/Inspector/CardTitle.text
+
+
+func _back() -> void:
+	_return_action.call()
+
+
+func _bind_filters() -> void:
+	var bar: HBoxContainer = $Root/Filters
+	_wire_filter(bar.get_node("All"), "all", -1, "ui.card_browser.filter.all")
+	_wire_filter(bar.get_node("Shared"), "shared", -1, "ui.card_browser.filter.shared")
+	_wire_filter(bar.get_node("Allure"), "allure", -1, "ui.card_browser.filter.allure")
+	_wire_filter(bar.get_node("CostAll"), "all", -1, "ui.card_browser.filter.cost_all")
+	_wire_filter(bar.get_node("Cost0"), "", 0, "ui.card_browser.filter.cost_0")
+	_wire_filter(bar.get_node("Cost1"), "", 1, "ui.card_browser.filter.cost_1")
+	_wire_filter(bar.get_node("Cost2"), "", 2, "ui.card_browser.filter.cost_2")
+
+
+func _wire_filter(button: Button, kind: String, cost: int, key: String) -> void:
+	button.text = tr(key)
+	button.pressed.connect(
+		func() -> void:
+			if (
+				button == $Root/Filters/All
+				or button == $Root/Filters/Shared
+				or button == $Root/Filters/Allure
+			):
+				_kind_filter = kind
+			if button == $Root/Filters/CostAll:
+				_cost_filter = -1
+			elif cost >= 0:
+				_cost_filter = cost
+			_populate()
+	)
+
+
+func _visible_cards() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for card in _cards:
+		if _kind_filter == "shared" and CardCatalogView.is_allure_hook(card):
+			continue
+		if _kind_filter == "allure" and not CardCatalogView.is_allure_hook(card):
+			continue
+		if _cost_filter >= 0 and int(card.get("cost", -1)) != _cost_filter:
+			continue
+		out.append(card)
+	return out
+
+
 func _populate() -> void:
-	var dir := DirAccess.open(CARDS_DIR)
-	if dir == null:
-		return
-	var names: PackedStringArray = dir.get_files()
-	names.sort()
-	var grid: GridContainer = $Root/Scroll/Grid
-	var count := 0
-	for file_name in names:
-		if not file_name.ends_with(".json"):
-			continue
-		var card_id := file_name.get_basename()
+	var grid: GridContainer = $Root/Body/Scroll/Grid
+	_free_children(grid)
+	var visible := _visible_cards()
+	if visible.is_empty():
+		_selected_id = ""
+	elif _selected_id.is_empty() or not _id_in(visible, _selected_id):
+		_selected_id = str(visible[0].get("id", ""))
+	for card in visible:
 		var frame: Button = CARD_SCENE.instantiate()
-		frame.bind({"id": card_id}, true)
+		var card_id := str(card.get("id", ""))
+		frame.bind(card, true)
+		frame.set_armed(card_id == _selected_id)
+		frame.pressed.connect(func() -> void: focus_card(card_id))
 		grid.add_child(frame)
-		count += 1
-	$Root/Header/Count.text = tr("ui.card_browser.count") % count
+	$Root/Header/Count.text = tr("ui.card_browser.count") % visible.size()
+	_refresh_inspector()
 
 
-func _install_csv_translations() -> void:
-	var file := FileAccess.open("res://i18n/strings.csv", FileAccess.READ)
-	if file == null:
+func _highlight_grid() -> void:
+	var grid: GridContainer = $Root/Body/Scroll/Grid
+	var ids := visible_ids()
+	for i in grid.get_child_count():
+		var frame: Button = grid.get_child(i)
+		if frame.has_method("set_armed"):
+			frame.set_armed(i < ids.size() and ids[i] == _selected_id)
+
+
+func _refresh_inspector() -> void:
+	var inspector: Control = $Root/Body/Inspector
+	if _selected_id.is_empty():
+		inspector.get_node("CardTitle").text = ""
 		return
-	var header := file.get_csv_line()
-	if header.size() < 2:
-		return
-	var translation := Translation.new()
-	translation.locale = header[1]
-	while not file.eof_reached():
-		var row := file.get_csv_line()
-		if row.size() < 2 or row[0].is_empty():
-			continue
-		translation.add_message(row[0], row[1])
-	TranslationServer.add_translation(translation)
+	var card: Dictionary = CardCatalogView.load_card(_selected_id)
+	var preview: Button = inspector.get_node("Preview")
+	if preview.has_method("bind"):
+		preview.bind(card, true)
+	inspector.get_node("CardTitle").text = tr("card." + _selected_id)
+	inspector.get_node("Cost").text = tr("ui.card_browser.cost") % int(card.get("cost", 0))
+	var mode: String = CardCatalogView.target_mode(card)
+	inspector.get_node("TargetMode").text = (
+		tr("ui.card_browser.target_mode") % tr("card.target." + mode)
+	)
+	inspector.get_node("Effects").text = "\n".join(CardCatalogView.effect_lines(card))
+	inspector.get_node("Condition").text = (
+		"%s %s" % [tr("ui.card_browser.condition"), CardCatalogView.condition_text(card)]
+	)
+	inspector.get_node("StanceFlip").text = (
+		"%s %s" % [tr("ui.card_browser.stance_flip"), tr("ui.card_browser.stance_flip.none")]
+	)
+	inspector.get_node("Tier").text = tr("ui.card_browser.tier") % "T0"
+	inspector.get_node("Manifest").text = (
+		tr("ui.card_browser.manifest") % ("card." + _selected_id + ".art")
+	)
+	inspector.get_node("DeckStart").text = (
+		tr("ui.card_browser.deck.start")
+		% CardCatalogView.deck_count(CardCatalogView.START_DECK, _selected_id)
+	)
+	inspector.get_node("DeckFull").text = (
+		tr("ui.card_browser.deck.full")
+		% CardCatalogView.deck_count(CardCatalogView.FULL_DECK, _selected_id)
+	)
+
+
+func _id_in(cards: Array[Dictionary], card_id: String) -> bool:
+	for card in cards:
+		if str(card.get("id", "")) == card_id:
+			return true
+	return false
+
+
+func _free_children(host: Node) -> void:
+	for child in host.get_children():
+		host.remove_child(child)
+		child.queue_free()

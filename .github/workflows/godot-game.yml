@@ -126,3 +126,6 @@ jobs:
 
       - name: Fight outcome headless smoke
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://tests/fight_outcome_smoke.gd
+
+      - name: Screens headless smoke
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://tests/screens_smoke.gd
