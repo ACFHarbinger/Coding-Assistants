@@ -1,12 +1,13 @@
 # Paper prototype card lists (draft for #26)
 
-Status: draft pending owner accept of shared-primitive set (rules-v0 Q20).
+Status: shared-primitive set locked 2026-10-13 (owner accepted rules-v0 Q20). Other numbers are still paper-test values.
+Print list: [`docs/design/print/print-list.pdf`](../design/print/print-list.pdf) (source `print-list.md`).
 Assumes owner decisions in rules-v0 §7 (2026-10-12).
 Print or copy to index cards. Starting deck = 10 cards marked ★.
 
 ## Shared primitives (12) - used by both P-A and P-B
 
-Proposed Q20 fill for the 7 unnamed slots: Feint, Parry, Advance, Withdraw, Focus, Pressure, Recover.
+Q20 set (locked 2026-10-13) for the 7 slots beyond the five D3 names: Feint, Parry, Advance, Withdraw, Focus, Pressure, Recover.
 
 | # | Name | Cost | Effect (plain English) | Copies in full 20 | In starting 10 |
 | --- | --- | --- | --- | --- | --- |
@@ -82,5 +83,5 @@ Block clears at start of owning side's next turn (rules-v0 Q21).
 
 ## Open before freezing numbers
 
-- Accept or edit the 7 proposed primitives (Q20)
+- ~~Accept or edit the 7 proposed primitives (Q20)~~ Accepted 2026-10-13
 - Loadout choice for starting stance (Q17) - paper default: always Composure

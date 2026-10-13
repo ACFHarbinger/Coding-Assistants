@@ -17,7 +17,7 @@ As defined in [`docs/moon/ROADMAP.md` §1 and §2](../../docs/moon/ROADMAP.md#L1
 - **Encounters & Scope for Month One (D3):**
   - **Characters:** 1 character for the demo prototype ([`ROADMAP.md` §1](../../docs/moon/ROADMAP.md#L20)).
   - **Deck Size:** 20 cards per prototype ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L52-L57)).
-    - 12 shared primitives: Strike, Block, Draw, Energy, one status primitive.
+    - 12 shared primitives: Strike, Block, Draw, Energy, one status primitive (Weak), plus Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover (Q20, locked 2026-10-13).
     - 8 hook cards: specific to Prototype A (Allure) or Prototype B (Stance).
   - **Starting Deck:** 10 cards ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L53)).
   - **Encounter Structure:** 3 enemies and 1 elite encounter over a 5–6 fight run ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L53)).
@@ -78,7 +78,7 @@ As specified in [`docs/moon/ROADMAP.md` §2 D3, lines 52–57](../../docs/moon/R
   - `Draw`: Draws card(s) from draw pile into hand.
   - `Energy`: Grants combat energy to the current turn pool.
   - `Status`: Applies one shared status primitive effect. Specific status definition: TBD (owner) — see Question 10.
-  - The other seven shared primitives are not named in the roadmap: TBD (owner) — see Question 20.
+  - The other seven shared primitives (Q20, owner accepted 2026-10-13): Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover. Costs and effects are locked as listed in [`docs/prototypes/PAPER-PROTOTYPE-CARDS.md`](../../docs/prototypes/PAPER-PROTOTYPE-CARDS.md#shared-primitives-12---used-by-both-p-a-and-p-b).
 - **8 Hook Cards:**
   - In Prototype A (Allure): 8 cards reading or modifying the Allure meter and threshold states ([`ROADMAP.md` §4 Week 3, line 171](../../docs/moon/ROADMAP.md#L171)).
   - In Prototype B (Stance): 8 two-faced cards interacting with the stance flip mechanism ([`ROADMAP.md` §4 Week 3, line 172](../../docs/moon/ROADMAP.md#L172)).
@@ -227,6 +227,7 @@ The roadmap was checked for the names of cards, enemies and stances; none are gi
     - The roadmap (D3) names five of the twelve shared primitives. The owner decides the other seven, or the count changes.
     - Option A: Keep 12 and name the rest here before week 2.
     - Option B: Reduce the shared set and state the new count in D3 (a roadmap change).
+    - **Resolved 2026-10-13:** Option A. The seven are Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover (see §7, row 20).
 
 ---
 
@@ -255,10 +256,10 @@ The owner's answers. Where an answer says "Both", the rule supports both forms a
 | 17 | Starting stance | A (fixed primary stance), or chosen in the loadout. **Open: decide whether the loadout exists** |
 | 18 | Stance switching | A: card-driven flip (specific cards or faces trigger the flip) |
 | 19 | Passive stance properties | B: each stance has an innate passive modifier |
-| 20 | Remaining 7 shared primitives | A: name them before week 2. **Open: owner to name them** |
+| 20 | Remaining 7 shared primitives | A: **resolved 2026-10-13.** Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover, with the costs and effects in `docs/prototypes/PAPER-PROTOTYPE-CARDS.md` |
 | 21 | Enemy block lifetime | Block is removed at the start of the owning side's next turn, unless another effect keeps it. Player block clears at the start of the player's turn. Enemy block granted during the enemy phase survives the player's turn and clears at the start of the enemy's next turn |
 
-Open follow-ups: the loadout (17), the seven remaining shared primitives (20), and the energy-banking artifact or relic list (2).
+Open follow-ups: the loadout (17) and the energy-banking artifact or relic list (2). Q20 was resolved on 2026-10-13.
 
 ## 8. Prototype decisions (owner approved 2026-10-13)
 
