@@ -19,9 +19,38 @@ def module(name, relative):
 
 art = module("art", "tools/art/comfyui/run_batch.py")
 exp = module("exp", "tools/experiments/analyze_exp001.py")
+bench = module("bench", "tools/bench/run_p_b_bench.py")
 
 
 class ReviewTests(unittest.TestCase):
+    def test_stance_requires_core_observations(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "decisions.jsonl"
+            row = {"game": 0, "fight_index": 0, "turn": 0,
+                   "action_kind": "play_card", "card_id": "weave_strike"}
+            path.write_text(json.dumps(row) + "\n")
+            with self.assertRaisesRegex(ValueError, "authoritative stance_after"):
+                bench.parse_decisions_stance_share(path)
+            # Observed stance wins over what a card-name map would infer;
+            # multiple actions count once, and a terminal turn is retained.
+            rows = [dict(row, stance_after="abandon"),
+                    dict(row, stance_after="composure"),
+                    dict(row, turn=1, stance_after="abandon")]
+            path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+            self.assertEqual(bench.parse_decisions_stance_share(path), (1, 1, 50.0, 50.0))
+
+    def test_benchmark_summary_uses_measured_results(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "report.md"
+            row = dict(name="Example", prototype="P-B", policy="greedy", is_run=True,
+                       games_per_min=20, win_rate=12.3, mean_turns=4.56, mean_hp=7.89,
+                       timeouts=2, comp_pct=25, aband_pct=75, md5="abc")
+            bench.generate_markdown_report([row], path)
+            report = path.read_text()
+            self.assertIn("P-B greedy: 12.3% wins, 7.89 mean final HP, 4.56 mean turns", report)
+            self.assertNotIn("38.9%", report)
+            self.assertIn("1 configurations", report)
+
     def test_paired_losses_and_matching_seeds(self):
         blind = [{"seed": 1, "outcome": "loss"}, {"seed": 2, "outcome": "win"}]
         aware = [{"seed": 1, "outcome": "loss"}, {"seed": 2, "outcome": "loss"}]

@@ -25,9 +25,9 @@ DEFAULT_TEMPLATES="${HOME}/.local/share/godot/export_templates"
 TEMPLATES_ROOT="${GODOT_EXPORT_TEMPLATES:-$DEFAULT_TEMPLATES}"
 
 template_dir=""
-if [[ -f "${TEMPLATES_ROOT}/linux_release.x86_64" || -f "${TEMPLATES_ROOT}/linux_debug.x86_64" ]]; then
+if [[ -f "${TEMPLATES_ROOT}/linux_release.x86_64" ]]; then
 	template_dir="$TEMPLATES_ROOT"
-elif [[ -f "${TEMPLATES_ROOT}/${TEMPLATE_VER}/linux_release.x86_64" || -f "${TEMPLATES_ROOT}/${TEMPLATE_VER}/linux_debug.x86_64" ]]; then
+elif [[ -f "${TEMPLATES_ROOT}/${TEMPLATE_VER}/linux_release.x86_64" ]]; then
 	template_dir="${TEMPLATES_ROOT}/${TEMPLATE_VER}"
 fi
 

@@ -22,22 +22,6 @@ import sys
 import time
 from pathlib import Path
 
-# Stance transition effects from card definitions in game/data/cards/p_b/
-# Map: card_id -> (flips_from_composure: bool, flips_from_abandon: bool)
-FLIP_MAP = {
-    # anchor: composure gains block (no flip); abandon deals 5 and flips to composure
-    "anchor": (False, True),
-    # cross: composure deals 6, flips to abandon, gains block; abandon deals 11, flips to composure
-    "cross": (True, True),
-    # lunge: composure deals 4, flips to abandon; abandon deals 6 to all (no flip)
-    "lunge": (True, False),
-    # pivot: composure flips to abandon, draws 1; abandon flips to composure, gains energy
-    "pivot": (True, True),
-    # weave_strike: composure deals 5, flips to abandon; abandon deals 8 (no flip)
-    "weave_strike": (True, False),
-}
-
-
 def compute_md5(path: Path) -> str:
     h = hashlib.md5()
     with open(path, "rb") as f:
@@ -47,53 +31,30 @@ def compute_md5(path: Path) -> str:
 
 
 def parse_decisions_stance_share(decisions_path: Path):
-    """Tracks player stance through decisions and records the stance at the end of each turn."""
-    if not decisions_path.exists() or decisions_path.stat().st_size == 0:
-        return 0, 0, 0.0, 0.0
+    """Require authoritative post-action stance; never reconstruct card rules here.
 
-    current_key = None  # (game, fight_index, turn)
-    current_stance = "composure"
-    fight_key = None  # (game, fight_index)
+    Includes the last action of terminal turns, even without an end_turn action.
+    Current rp_sim does not emit stance_after, so RP-11B is blocked on that field.
+    """
     turns = {}
-
-    with open(decisions_path, "r", encoding="utf-8") as f:
-        for line in f:
+    with decisions_path.open(encoding="utf-8") as stream:
+        for line in stream:
             if not line.strip():
                 continue
             row = json.loads(line)
-            g = row["game"]
-            fight = row.get("fight_index", row.get("fight", 0))
-            t = row["turn"]
-
-            key = (g, fight, t)
-            if key != current_key:
-                if current_key is not None:
-                    turns[current_key] = current_stance
-                current_key = key
-                if (g, fight) != fight_key:
-                    fight_key = (g, fight)
-                    current_stance = "composure"
-
-            kind = row.get("action_kind")
-            if kind == "play_card":
-                card = row.get("card_id", "")
-                if card in FLIP_MAP:
-                    flip_c, flip_a = FLIP_MAP[card]
-                    if current_stance == "composure" and flip_c:
-                        current_stance = "abandon"
-                    elif current_stance == "abandon" and flip_a:
-                        current_stance = "composure"
-
-        if current_key is not None:
-            turns[current_key] = current_stance
-
-    total_turns = len(turns)
-    if total_turns == 0:
-        return 0, 0, 0.0, 0.0
-
-    comp_count = sum(1 for s in turns.values() if s == "composure")
-    aband_count = sum(1 for s in turns.values() if s == "abandon")
-    return comp_count, aband_count, (comp_count / total_turns) * 100.0, (aband_count / total_turns) * 100.0
+            stance = row.get("stance_after")
+            if stance not in ("composure", "abandon"):
+                raise ValueError(
+                    "BLOCKED: rp_sim decisions need authoritative stance_after; "
+                    "card-name inference is not a stance measurement"
+                )
+            key = (row["game"], row.get("fight_index", 0), row["turn"])
+            turns[key] = stance
+    if not turns:
+        raise ValueError("BLOCKED: no decisions to measure stance")
+    comp = sum(value == "composure" for value in turns.values())
+    aband = len(turns) - comp
+    return comp, aband, comp * 100.0 / len(turns), aband * 100.0 / len(turns)
 
 
 def analyze_game_rows(path: Path):
@@ -244,6 +205,13 @@ def main():
             if r == 1:
                 wall_time_run_a = t1 - t0
 
+            if r == 1 and cell["prototype"] == "P-B":
+                try:
+                    parse_decisions_stance_share(dec_file)
+                except ValueError as error:
+                    print(str(error), file=sys.stderr)
+                    return 2
+
             run_files.append((out_file, compute_md5(out_file)))
 
         # Verify determinism across 3 runs
@@ -285,52 +253,15 @@ def main():
     generate_markdown_report(results, report_path)
     print(f"\nReport written to {report_path}")
 
-    return results
+    return 0
 
 
 def generate_markdown_report(results, report_path: Path):
     lines = [
         "# G2 measurement on the P-B deck",
         "",
-        "> Measured 2026-10-14 for round RP-11B (issues #39, #43). Base tree `42be228`",
-        "> plus RP-11A (`e0eb242`). Evaluates the 24-card P-B deck (`p_b_full.json`)",
-        "> with duelist stance mechanics (Composure and Abandon). No card numbers were changed.",
-        "",
-        "## Machine",
-        "",
-        "- CPU: 12th Gen Intel(R) Core(TM) i9-12900HX (24 hardware threads)",
-        "- RAM: 31 GiB",
-        "- Runs pinned to one core with `taskset -c 0`, scheduled at `nice -n 19`",
-        "- Binary: `game/build/rp_sim` (CMake `Release`)",
-        "",
-        "## Commands",
-        "",
-        "```bash",
-        "cmake --build game/build --target rp_sim -j 2",
-        "",
-        "# Single encounters (P-B)",
-        "game/build/rp_sim --seed 1 --games 10000 --policy <policy> \\",
-        "    --cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \\",
-        "    --encounter game/data/encounters/p_a/<encounter>.json \\",
-        "    --decisions /tmp/decisions.jsonl",
-        "",
-        "# 3-fight runs (P-B and P-A)",
-        "game/build/rp_sim --seed 1 --games 10000 --policy <policy> \\",
-        "    --cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \\",
-        "    --run game/data/runs/p_b_run.json \\",
-        "    --decisions /tmp/decisions.jsonl",
-        "```",
-        "",
-        "Each configuration ran three times with identical arguments; all three JSONL",
-        "outputs were byte-identical (hashes below are md5 of run A; runs B and C",
-        "matched). The games/min figure is the run A wall time. Policies: `random`,",
-        "`greedy`. Encounters: `e1_sparring_partner`, `e2_street_duelist`,",
-        "`e3_twin_blades`, `elite_rival_adept`. Decks: 24-card `p_b_full`",
-        "(5 draw / 3 energy per turn, stance passives) and 24-card `p_a_full`.",
-        "Stance shares (share of turns ended in Composure vs Abandon) are extracted",
-        "from the `--decisions` stream (`action_kind: \"end_turn\"` and turn conclusions).",
-        "",
-        "## Results (10,000 games per cell)",
+        "Generated from three runs per cell; seed and game counts are in the raw JSONL.",
+        "Stance shares use the final stance_after per turn, including terminal turns.",
         "",
         "| Configuration | Prototype | Policy | Games/min | Win rate | Mean turns | Mean final HP | Timeouts | Turns in Composure | Turns in Abandon | md5 (run A) |",
         "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
@@ -346,31 +277,18 @@ def generate_markdown_report(results, report_path: Path):
         )
         lines.append(line)
 
-    lines.extend([
-        "",
-        "3-run hash equality: byte-identical for all 12 configurations. Throughput is",
-        "well above the 1,000 games/min G2 gate across every configuration and policy.",
-        "",
-        "## Reading",
-        "",
-        "Comparing the 3-fight run between prototypes, P-B is noticeably **easier** than P-A for both policies:",
-        "for `greedy`, P-B wins **100.0%** of runs with **28.7 mean final HP** (finishing in 7.8 turns total,",
-        "under 3 turns per fight), whereas on P-A `greedy` wins 93.3% of runs with only 12.3 mean HP remaining (taking 11.0 turns).",
-        "Even for the unguided `random` bot, P-B achieves a **38.9%** run win rate versus **0.0%** on P-A,",
-        "demonstrating the high baseline efficiency of P-B's two-faced cards and dual passives.",
-        "`greedy` **routinely flips stance**: across all P-B fights and runs, approximately **44% to 51%** of player turns",
-        "end in Abandon (e.g. 45.2% on the 3-fight run). Because high-value cards like `weave_strike` (5 damage + flip in Composure)",
-        "and `cross` (6 damage + flip in Composure, 11 damage + flip in Abandon) score well under greedy evaluation,",
-        "the bot frequently enters Abandon, capitalizes on Abandon's +2 passive damage bonus, and flips back to Composure",
-        "when playing `anchor` or `cross`. Thus, duelist stances are actively and naturally engaged by greedy play without requiring",
-        "explicit meter-aware scoring heuristics. As with P-A, no card or encounter balance changes have been made.",
-        "",
-    ])
+    lines.extend(["", f"Three-run hash equality passed for {len(results)} configurations.", ""])
+    for r in results:
+        if r["is_run"]:
+            lines.append(
+                f"{r['prototype']} {r['policy']}: {r['win_rate']:.1f}% wins, "
+                f"{r['mean_hp']:.2f} mean final HP, {r['mean_turns']:.2f} mean turns."
+            )
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
 

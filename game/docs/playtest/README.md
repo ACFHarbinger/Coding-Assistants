@@ -1,6 +1,19 @@
 # Playtest build (Linux)
 
-Week-4 playtest binary for P-A and P-B. Testers run a local Linux x86_64 export. Nothing is uploaded.
+Planned week-4 playtest binary for P-A and P-B. Testers run a local Linux x86_64 export. Nothing is uploaded.
+
+## Review status (RP-11)
+
+**Not ready to distribute.** Export templates are absent, so no exported binary
+has been verified. The catalog bridge globalizes `res://` and uses filesystem
+reads, which cannot read card JSON inside the embedded PCK. It needs a resource
+reader plus a smoke test with cards available only inside a pack.
+
+The extension build branch also remains blocked: building `rogue_play_core` in
+the existing CMake tree can rebuild its godot-cpp dependency, and the presence
+of a release archive does not switch the configured linkage to release. Use
+an explicitly imported prebuilt library in an isolated build before claiming
+the no-godot-cpp-build guarantee. Do not distribute an export until these pass.
 
 ## How a tester runs it
 
@@ -44,7 +57,7 @@ If a crash note is missing, send `godot.log`. Godot does not guarantee that GDSc
 GODOT=/path/to/Godot_v4.7.2-stable_linux.x86_64 just export-linux
 ```
 
-`game/tools/export/export_linux.sh` reads `GODOT` and optional `GODOT_EXPORT_TEMPLATES`. Output is `game/build/export/` (gitignored). It never builds godot-cpp. It rebuilds `rogue_play_core` in release only when `game/build/bin/libgodot-cpp.linux.template_release.x86_64.a` already exists; otherwise it ships the existing debug-linked extension and prints that.
+`game/tools/export/export_linux.sh` reads `GODOT` and optional `GODOT_EXPORT_TEMPLATES`. Output is `game/build/export/` (gitignored). The intended contract is to never build godot-cpp (not yet guaranteed; see review status). It attempts to rebuild `rogue_play_core` in release only when `game/build/bin/libgodot-cpp.linux.template_release.x86_64.a` already exists; otherwise it ships the existing debug-linked extension and prints that.
 
 If export templates for this Godot version are missing, the script exits 2 and prints the exact `curl` / `unzip` install into `~/.local/share/godot/export_templates/<version>/`. It does not download them.
 
