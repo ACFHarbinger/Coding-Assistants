@@ -185,14 +185,28 @@ Action choose_greedy_blind(const RulesState &state, Buffers &buffers) {
 	return choose_greedy(state, buffers);
 }
 
-/// EXP-001 strict blind: probe each action on a copy of the state whose band
-/// edges are widened so the whole 0..10 meter reads as the Neutral band.
-/// Band conditions never hold (no band-amplified damage in the score) and the
-/// band can never change (no threshold listeners fire). Allure-scale amounts
-/// still evaluate with the copy's numeric meter. The real state resolves the
-/// chosen action normally.
-RulesState neutral_band_copy(const RulesState &state) {
+/// EXP-001 strict blind (RP-12A): the fixed numeric Allure every strict
+/// probe is scored at — the deck's starting Allure (`make_state` starts
+/// fights at 0; no deck file overrides it).
+inline constexpr int kStrictProbeAllure = 0;
+
+/// The probe copy the strict bot scores every action on. Numeric Allure is
+/// pinned to kStrictProbeAllure, the fight's Climax/Break history is cleared
+/// (no climax-conditioned effect can see a real Climax), and the band edges
+/// are widened so the whole 0..10 meter reads as the Neutral band: no probe
+/// can cross a threshold, and band conditions evaluate identically for every
+/// real state. Effects the card itself applies during the probe (including
+/// its own Allure changes and a Climax they may reach) still resolve on the
+/// copy; they are the same for every real state, so the score of an action
+/// cannot depend on the real meter. The real game resolves the chosen
+/// action normally.
+RulesState strict_probe_copy(const RulesState &state) {
 	RulesState copy = state;
+	copy.allure = kStrictProbeAllure;
+	copy.climax_fired = false;
+	for (EnemyState &enemy : copy.enemies) {
+		enemy.skip_next_intent = false;
+	}
 	copy.catalog.allure_composure_max = -1;
 	copy.catalog.allure_neutral_max = kAllureMax;
 	return copy;
@@ -200,7 +214,7 @@ RulesState neutral_band_copy(const RulesState &state) {
 
 Action choose_greedy_blind_strict(const RulesState &state, Buffers &buffers) {
 	collect_legal(state, buffers);
-	const RulesState neutral = neutral_band_copy(state);
+	const RulesState neutral = strict_probe_copy(state);
 	std::int64_t best_score = 0;
 	Action best{ActionKind::EndTurn, 0, 0};
 	for (const Action &action : buffers.legal) {
@@ -236,7 +250,7 @@ std::int64_t meter_score(const ReplayLog &log) {
 
 Action choose_greedy_meter(const RulesState &state, Buffers &buffers) {
 	collect_legal(state, buffers);
-	const RulesState neutral = neutral_band_copy(state);
+	const RulesState neutral = strict_probe_copy(state);
 	std::int64_t best_score = 0;
 	std::int64_t best_blind_score = 0;
 	std::int64_t best_strict_score = 0;
@@ -381,6 +395,11 @@ void write_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPo
 }
 
 } // namespace
+
+Action strict_choice_for_test(const RulesState &state) {
+	Buffers buffers;
+	return choose_greedy_blind_strict(state, buffers);
+}
 
 const char *sim_policy_name(SimPolicy policy) {
 	switch (policy) {

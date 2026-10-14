@@ -47,4 +47,8 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err);
 
 const char *sim_policy_name(SimPolicy policy);
 
+/// EXP-001 test hook (RP-12A): the greedy_blind_strict choice at an arbitrary
+/// state, for the fixed-neutral invariant regression. Not used by the CLI.
+Action strict_choice_for_test(const RulesState &state);
+
 } // namespace rp

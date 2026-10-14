@@ -274,10 +274,11 @@ std::string log_fnv(const std::string &jsonl) {
 }
 
 void test_exp001_strict_policy() {
-	// RP-11A: greedy_blind_strict probes each action on a copy whose Allure
-	// band is pinned to Neutral, so threshold listeners never fire in its
-	// valuation. Here greedy rides a 20-damage threshold listener while
-	// strict sees the raise card as worthless; trajectories must diverge.
+	// RP-11A/RP-12A: greedy_blind_strict probes each action on a fixed-neutral
+	// copy (Allure pinned to the starting value, Climax history cleared, bands
+	// widened to Neutral), so threshold listeners never fire in its valuation.
+	// Here greedy rides a 20-damage threshold listener while strict sees the
+	// raise card as worthless; trajectories must diverge.
 	const auto loaded = rp::load_catalog(R"({"draw_per_turn":3,"energy_per_turn":3,
 		"allure_composure_max":3,"allure_neutral_max":6,"deck":["raise","tap","listener"],
 		"cards":[{"id":"raise","cost":1,"effects":[{"type":"allure","amount":4}]},
@@ -310,6 +311,117 @@ void test_exp001_strict_policy() {
 	CHECK(strict_out.str() == strict_repeat.str());
 	CHECK(log_fnv(strict_out.str()) != log_fnv(greedy_out.str()));
 	CHECK(log_fnv(strict_out.str()) != log_fnv(blind_out.str()));
+}
+
+bool same_action(const rp::Action &a, const rp::Action &b) {
+	return a.kind == b.kind && a.hand_index == b.hand_index && a.target_index == b.target_index;
+}
+
+void test_exp001_strict_fixed_neutral() {
+	// RP-12A invariant: two states that differ only in numeric Allure and
+	// Climax state must give the same greedy_blind_strict choice. Fixtures:
+	// (a) an Allure-scaled damage card, (b) a Neutral-band condition,
+	// (c) a probe that fires Climax, (d) the real afterglow plus a scoring
+	// stand-in for Climax-history leakage. Under the RP-11A probe (bands
+	// widened but real Allure and Climax kept) fixtures (a) and the stand-in
+	// diverge; the fixed-neutral probe must not.
+	const auto loaded = rp::load_catalog(R"({"draw_per_turn":3,"energy_per_turn":3,
+		"allure_composure_max":3,"allure_neutral_max":6,"deck":["tap","tap","tap"],
+		"cards":[{"id":"tap","cost":1,"effects":[{"type":"damage","target":"single_enemy","amount":2}]},
+		{"id":"scale","cost":1,"effects":[{"type":"damage","target":"single_enemy",
+		"amount":{"base":0,"allure_scale":2}}]},
+		{"id":"nb","cost":1,"effects":[{"type":"damage","target":"single_enemy","amount":4,
+		"condition":{"band":"neutral"}}]},
+		{"id":"surge","cost":1,"effects":[{"type":"allure","amount":10}]},
+		{"id":"hist","cost":1,"effects":[{"type":"allure","amount":1},
+		{"type":"damage","target":"single_enemy","amount":3,
+		"condition":{"climax_fired":true}}]},
+		{"id":"afterglow","cost":0,"effects":[
+		{"type":"heal","amount":6,"condition":{"climax_fired":true}},
+		{"type":"draw","amount":1,"condition":{"climax_fired":true}},
+		{"type":"allure","amount":1,"condition":{"climax_fired":false}}]}]})");
+	CHECK(loaded.ok);
+	const rp::CardCatalog &catalog = loaded.catalog;
+	rp::EncounterDef encounter;
+	encounter.player_hp = 10;
+	rp::EncounterEnemy enemy;
+	enemy.hp = 100;
+	encounter.enemies.push_back(enemy);
+
+	auto fixture_state = [&](const char *first, const char *second) {
+		rp::RulesState state = rp::make_encounter(1, catalog, encounter);
+		state.hand.clear();
+		for (const char *id : {first, second}) {
+			rp::CardInstance instance;
+			instance.def = rp::find_card_index(catalog, id);
+			CHECK(instance.def >= 0);
+			state.hand.push_back(instance);
+		}
+		state.energy = 3;
+		state.player_phase = true;
+		return state;
+	};
+	// The same state with a hot meter: high Allure plus Climax/Break history.
+	auto hot_state = [](rp::RulesState state, int allure) {
+		state.allure = allure;
+		state.climax_fired = true;
+		for (rp::EnemyState &foe : state.enemies) {
+			foe.skip_next_intent = true;
+		}
+		return state;
+	};
+	const int tap_def = rp::find_card_index(catalog, "tap");
+	const int nb_def = rp::find_card_index(catalog, "nb");
+	// The chosen action names a hand position; compare the card def there.
+	auto picks_card = [](const rp::RulesState &state, const rp::Action &action, int def) {
+		return action.kind == rp::ActionKind::PlayCard && action.hand_index >= 0 &&
+				action.hand_index < static_cast<int>(state.hand.size()) &&
+				state.hand[static_cast<std::size_t>(action.hand_index)].def == def;
+	};
+
+	// (a) Allure-scaled damage reads the fixed constant, not the real meter:
+	// scale scores 0 at the pinned Allure in both states, tap wins.
+	{
+		rp::RulesState cold = fixture_state("scale", "tap");
+		rp::RulesState hot = hot_state(cold, 8);
+		const rp::Action cold_choice = rp::strict_choice_for_test(cold);
+		CHECK(same_action(cold_choice, rp::strict_choice_for_test(hot)));
+		CHECK(picks_card(cold, cold_choice, tap_def));
+	}
+	// (b) A Neutral-band condition holds on every fixed-neutral probe.
+	{
+		rp::RulesState cold = fixture_state("nb", "tap");
+		rp::RulesState hot = hot_state(cold, 5);  // Neutral under the real 3..6 edges
+		const rp::Action cold_choice = rp::strict_choice_for_test(cold);
+		CHECK(same_action(cold_choice, rp::strict_choice_for_test(hot)));
+		CHECK(picks_card(cold, cold_choice, nb_def));
+	}
+	// (c) A probe that fires Climax (surge reaches 10 on the copy) still
+	// scores 0 and picks the same action in both states.
+	{
+		rp::RulesState cold = fixture_state("surge", "tap");
+		rp::RulesState hot = hot_state(cold, 8);
+		const rp::Action cold_choice = rp::strict_choice_for_test(cold);
+		CHECK(same_action(cold_choice, rp::strict_choice_for_test(hot)));
+		CHECK(picks_card(cold, cold_choice, tap_def));
+	}
+	// (d) Climax history is invisible: the real afterglow never scores, and
+	// the scoring stand-in hist (3 damage if climax_fired) must not see the
+	// hot state's real Climax.
+	{
+		rp::RulesState cold = fixture_state("afterglow", "tap");
+		rp::RulesState hot = hot_state(cold, 8);
+		const rp::Action cold_choice = rp::strict_choice_for_test(cold);
+		CHECK(same_action(cold_choice, rp::strict_choice_for_test(hot)));
+		CHECK(picks_card(cold, cold_choice, tap_def));
+	}
+	{
+		rp::RulesState cold = fixture_state("hist", "tap");
+		rp::RulesState hot = hot_state(cold, 8);
+		const rp::Action cold_choice = rp::strict_choice_for_test(cold);
+		CHECK(same_action(cold_choice, rp::strict_choice_for_test(hot)));
+		CHECK(picks_card(cold, cold_choice, tap_def));
+	}
 }
 
 std::string read_all(const std::filesystem::path &path) {
@@ -609,6 +721,7 @@ int main() {
 	test_deck_option();
 	test_exp001_policies();
 	test_exp001_strict_policy();
+	test_exp001_strict_fixed_neutral();
 	test_run_simulation_determinism();
 	test_decisions_flag();
 	test_first_fight_snapshot_parity();
