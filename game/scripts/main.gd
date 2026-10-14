@@ -3,6 +3,7 @@ extends Control
 
 func _ready() -> void:
 	GameI18n.install_csv()
+	CrashNote.install(self)
 	_bind_backdrop()
 	$Title.text = tr("ui.title")
 	$Menu/OpenFight.text = tr("battle.open_fight")
@@ -19,8 +20,11 @@ func _ready() -> void:
 	$Menu/Quit.pressed.connect(_quit)
 	if ClassDB.class_exists("RulesCore"):
 		var rules: Object = ClassDB.instantiate("RulesCore")
-		$Version.text = tr("ui.version") % str(rules.call("version"))
+		var stamp := "%s · %s" % [str(rules.call("version")), BuildStamp.line()]
+		$Version.text = tr("ui.version") % stamp
 		rules.free()
+	else:
+		$Version.text = tr("ui.version") % BuildStamp.line()
 	$Tier.text = tr("ui.tier.m")
 
 

@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Linux x86_64 playtest export (`just export-linux`): version and commit on the main menu, telemetry folder path and open-folder button in Settings, a best-effort crash note next to telemetry, and `game/docs/playtest/README.md`. The script never builds godot-cpp and does not download export templates (#45).
 - Procedural placeholder art for the eight P-B cards (360×576, `status: placeholder`, `origin: human`, tier T0) and one T0 ComfyUI `card_art` prompt each. The P-B smoke asserts `weave_strike` art is non-null. The LoRA stage stays off (#39, #65).
 - P-B Stance simulation benchmark recorded in `game/docs/ci/G2-P-B.md` (10,000 games per cell across all single encounters and 3-fight runs for random and greedy, seed 1, core 0, nice 19, 3-run byte-determinism verified); greedy achieves 100% win rate on the P-B run (29.15 mean HP) vs 87.9% on P-A, routinely flipping stance (44–49% of turns ended in Abandon). Rerun script added at `game/tools/bench/run_p_b_bench.py` (#39, #43).
 

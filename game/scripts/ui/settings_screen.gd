@@ -24,6 +24,7 @@ func _ready() -> void:
 	$Root/Pages/Audio/BgmLabel.text = tr("ui.settings.bgm")
 	$Root/Pages/Audio/SfxLabel.text = tr("ui.settings.sfx")
 	$Root/Pages/Gameplay/LanguageLabel.text = tr("ui.settings.language")
+	_bind_telemetry()
 	$Root/Pages/About/TierLabel.text = tr("ui.settings.content_tier")
 	$Root/Pages/About/TierBody.text = tr("ui.tier.m")
 	$Root/Footer/Defaults.text = tr("ui.settings.defaults")
@@ -57,6 +58,12 @@ func change_master(value: float) -> void:
 
 func session_master() -> float:
 	return SessionSettings.master
+
+
+func telemetry_path_text() -> String:
+	if has_node("Root/Pages/Gameplay/TelemetryPath"):
+		return $Root/Pages/Gameplay/TelemetryPath.text
+	return ""
 
 
 func _back() -> void:
@@ -147,6 +154,28 @@ func _refresh_percents() -> void:
 	$Root/Pages/Audio/MasterPercent.text = "%d%%" % int(round(SessionSettings.master * 100.0))
 	$Root/Pages/Audio/BgmPercent.text = "%d%%" % int(round(SessionSettings.bgm * 100.0))
 	$Root/Pages/Audio/SfxPercent.text = "%d%%" % int(round(SessionSettings.sfx * 100.0))
+
+
+func _bind_telemetry() -> void:
+	var page: VBoxContainer = $Root/Pages/Gameplay
+	var heading := Label.new()
+	heading.name = "TelemetryLabel"
+	heading.text = tr("ui.settings.telemetry")
+	page.add_child(heading)
+	var path := Label.new()
+	path.name = "TelemetryPath"
+	path.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	path.text = tr("ui.settings.telemetry.path") % TelemetryLog.folder_path()
+	page.add_child(path)
+	var open := Button.new()
+	open.name = "TelemetryOpen"
+	open.text = tr("ui.settings.telemetry.open")
+	open.pressed.connect(_open_telemetry_folder)
+	page.add_child(open)
+
+
+func _open_telemetry_folder() -> void:
+	OS.shell_open(TelemetryLog.folder_path())
 
 
 func _restore() -> void:

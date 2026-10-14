@@ -26,6 +26,12 @@ static func global_path() -> String:
 	return _path
 
 
+static func folder_path() -> String:
+	var dir := ProjectSettings.globalize_path("user://telemetry")
+	DirAccess.make_dir_recursive_absolute(dir)
+	return dir
+
+
 static func begin_run(
 	run_seed: int, deck_path: String, rules_build: String, run_path: String, snapshot: Dictionary
 ) -> void:
@@ -134,8 +140,10 @@ static func observe(before: Dictionary, after: Dictionary, action: Dictionary) -
 static func _active() -> bool:
 	if not ENABLED:
 		return false
-	if _headless() and not smoke_on:
-		return false
+	if OS.has_feature("editor"):
+		if _headless() and not smoke_on:
+			return false
+		return true
 	return true
 
 

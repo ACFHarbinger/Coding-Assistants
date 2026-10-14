@@ -41,6 +41,9 @@ ui.settings.fullscreen,Window Mode
 ui.settings.scale,UI Scaling
 ui.settings.language,Language
 ui.settings.content_tier,Content Tiers
+ui.settings.telemetry,Telemetry folder
+ui.settings.telemetry.path,%s
+ui.settings.telemetry.open,Open telemetry folder
 ui.settings.defaults,Restore Defaults
 ui.settings.master,Master Volume
 ui.settings.bgm,BGM / Music

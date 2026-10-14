@@ -17,6 +17,7 @@ var _armed_index := -1
 
 func _ready() -> void:
 	GameI18n.install_csv()
+	CrashNote.install(self)
 	_bind_backdrop()
 	$Root/EndTurn.text = tr("battle.end_turn")
 	$Root/EndTurn.pressed.connect(end_turn)

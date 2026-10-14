@@ -4,7 +4,7 @@ Local JSONL written by `TelemetryLog` to `user://telemetry/<run_id>.jsonl`. One 
 
 `run_id` combines the run file's `id`, the seed, and a random 128-bit suffix. Replaying the same seed creates a separate file; this logger-only identifier does not affect simulation RNG.
 
-Logging is the constant `ENABLED` in `game/scripts/telemetry/telemetry_log.gd`. It stays off under `--headless` unless a smoke sets `TelemetryLog.smoke_on`. There is no settings toggle.
+Logging is the constant `ENABLED` in `game/scripts/telemetry/telemetry_log.gd`. In the editor it stays off under `--headless` unless a smoke sets `TelemetryLog.smoke_on`. Exported playtest builds log by default, including `--headless`. Settings shows the telemetry folder and can open it. There is no on/off toggle.
 
 The logger copies values. It does not apply combat rules. `fight_seed` comes from the bridge snapshot as an unsigned decimal string, preserving all 64 bits through JSON readers. `encounter_id` also comes from the bridge snapshot (the run encounter file stem).
 
