@@ -1,0 +1,108 @@
+{
+  "lock_version": 1,
+  "locked_at": "2026-10-14",
+  "pinned_by": "RP-10E (kimi)",
+  "notes": "SHA-256 values were captured from Hugging Face LFS etags (authoritative content hashes) or by hashing the published release asset (RealESRGAN_x4plus.pth, u2net.onnx) on 2026-10-14. Keys are paths under the ComfyUI models/ directory (or the rembg home for u2net.onnx). Every model allows commercial use; optional stages stay off until the owner enables them.",
+  "models": {
+    "checkpoints/Illustrious-XL-v2.0.safetensors": {
+      "source": "https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0/resolve/main/Illustrious-XL-v2.0.safetensors",
+      "size": 6938040674,
+      "sha256": "2c58d027020ad02e3f75297a868ab8472995795e4f56d6ecf82a7f7b68c054ce",
+      "license": "CreativeML OpenRAIL-M",
+      "license_version": "1.0",
+      "license_url": "https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0",
+      "commercial_use": true,
+      "notes": "Owner-pinned model (art bible section 3.1). The repo main branch hosts the v2.0-STABLE checkpoint described by the model card. Allowed by the owner decision of 2026-10-14."
+    },
+    "vae/sdxl_vae.safetensors": {
+      "source": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/main/sdxl_vae.safetensors",
+      "size": 334641162,
+      "sha256": "d6398c43e7912853c6a2650f2d1687e5278756affe2a98777aeb671b972224f5",
+      "license": "MIT",
+      "license_version": "MIT",
+      "license_url": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix",
+      "commercial_use": true,
+      "notes": "fp16-fixed SDXL VAE; avoids black-image NaN failures in half precision pipelines."
+    },
+    "controlnet/diffusion_pytorch_model.fp16.safetensors": {
+      "source": "https://huggingface.co/diffusers/controlnet-canny-sdxl-1.0/resolve/main/diffusion_pytorch_model.fp16.safetensors",
+      "size": 2502139136,
+      "sha256": "353485b7dddaf6d461abad3363a46c3978e995336d9130dd524c5776080fb4b4",
+      "license": "CreativeML OpenRAIL++",
+      "license_version": "1.0",
+      "license_url": "https://huggingface.co/diffusers/controlnet-canny-sdxl-1.0",
+      "commercial_use": true,
+      "notes": "Optional ControlNet (canny) stage, off by default. Save under models/controlnet/ with this file name."
+    },
+    "ipadapter/ip-adapter_sdxl_vit-h.safetensors": {
+      "source": "https://huggingface.co/h94/IP-Adapter/resolve/main/sdxl_models/ip-adapter_sdxl_vit-h.safetensors",
+      "size": 698391064,
+      "sha256": "2a2d24beb217c8445884ad2766de677e02735708d983c0a26dc143db0fdd9a57",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/h94/IP-Adapter",
+      "commercial_use": true,
+      "notes": "Optional IP-Adapter (character consistency) stage, off by default. Save under models/ipadapter/."
+    },
+    "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": {
+      "source": "https://huggingface.co/h94/IP-Adapter/resolve/main/models/image_encoder/model.safetensors",
+      "size": 2528373448,
+      "sha256": "1686fef5ab13a4c8dcc32876ef7b557b296cb78ec2f1ec259360ae9135044209",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/h94/IP-Adapter",
+      "commercial_use": true,
+      "notes": "CLIP vision encoder required by the IP-Adapter stage. Rename to CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors under models/clip_vision/ (ComfyUI_IPAdapter_plus convention)."
+    },
+    "ultralytics/bbox/face_yolov8m.pt": {
+      "source": "https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8m.pt",
+      "size": 52026019,
+      "sha256": "caabb1f274e56d11d815195c849679aefa391e603190b6d24ce17f570827b2c9",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Bingsu/adetailer",
+      "commercial_use": true,
+      "notes": "Face detector for the Impact Pack detailer stage. Downloaded by ComfyUI-Impact-Pack into models/ultralytics/bbox/."
+    },
+    "ultralytics/bbox/hand_yolov8n.pt": {
+      "source": "https://huggingface.co/Bingsu/adetailer/resolve/main/hand_yolov8n.pt",
+      "size": 6237883,
+      "sha256": "691a6dc004898a39c6e9515375065fdc03e6a90343227fa737ffaee8560ae0fa",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Bingsu/adetailer",
+      "commercial_use": true,
+      "notes": "Hand detector for the Impact Pack detailer stage. Downloaded by ComfyUI-Impact-Pack into models/ultralytics/bbox/."
+    },
+    "upscale_models/RealESRGAN_x4plus.pth": {
+      "source": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+      "size": 67040989,
+      "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+      "license": "BSD-3-Clause",
+      "license_version": "3-Clause",
+      "license_url": "https://github.com/xinntao/Real-ESRGAN",
+      "commercial_use": true,
+      "notes": "Final upscale stage. Hash computed from the downloaded release asset on 2026-10-14."
+    },
+    "rembg/u2net.onnx": {
+      "source": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx",
+      "size": 175997641,
+      "sha256": "8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491",
+      "license": "MIT (rembg packaging); U2-Net weights Apache-2.0",
+      "license_version": "MIT / Apache-2.0",
+      "license_url": "https://github.com/danielgatis/rembg",
+      "commercial_use": true,
+      "notes": "Background removal for enemy sprites (Impact Pack RembgForImage). rembg stores weights under U2NET_HOME (default ~/.u2net/), not models/. Hash computed from the downloaded release asset on 2026-10-14."
+    }
+  },
+  "excluded_models": [
+    {
+      "name": "NoobAI-XL, FLUX.2 [dev]",
+      "reason": "Excluded for commercial restrictions by art bible section 3.1 and the owner decision of 2026-10-14."
+    },
+    {
+      "name": "LoRA checkpoints trained on a named living artist",
+      "reason": "Excluded by RP-10E brief."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.hold_back.art",
+  "workflow": "card_art",
+  "seed": 1809938997,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/hold_back.png",
+  "positive": "a coiled rope under tension beneath a heavy locking bar, sapphire accents, card illustration"
+}

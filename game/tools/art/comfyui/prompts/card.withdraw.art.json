@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.withdraw.art",
+  "workflow": "card_art",
+  "seed": 225450968,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/withdraw.png",
+  "positive": "three receding afterimage silhouettes of a duelist stepping back with a curved retreat arrow, sapphire rim light, card illustration"
+}

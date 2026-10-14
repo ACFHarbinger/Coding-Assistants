@@ -1,0 +1,110 @@
+# Art Pipeline v0: ComfyUI + Illustrious XL v2.0
+
+> RP-10E, 2026-10-14. Owner decision (#65): AI-assisted art with **Illustrious XL
+> v2.0**, anime style per the art bible, high quality and fidelity. All
+> prototype assets are tier **T0** (no nudity, no sexual content); every
+> character is an adult. Generation itself is the owner's run: this document
+> prepares, pins and validates everything so the owner only has to start a
+> server and run one script.
+
+## Layout
+
+```
+game/tools/art/comfyui/
+├── models.lock.json        every model file, sha256, size, licence, source URL
+├── custom_nodes.lock.json  node packs pinned by repo + commit
+├── workflows/              one staged workflow per asset type (rp-comfy-segments@1)
+│   ├── card_art.json         card illustrations
+│   ├── character_card.json   enemy portrait cards (1:1.6)
+│   ├── enemy_sprite.json     standing arena sprites (alpha PNG)
+│   └── background.json       16:9 screen backgrounds
+├── prompts/
+│   ├── _style.json           shared style prefix + T0 negative block
+│   └── <asset_id>.json       one file per prototype asset (30)
+└── run_batch.py              validate, submit, save, provenance
+```
+
+## Install
+
+1. **ComfyUI** at the pinned commit (`custom_nodes.lock.json`), GPU build.
+   Portable or git checkout both work. One RTX 3090 (24 GB) runs the whole
+   chain at batch 1.
+2. **Custom nodes**: ComfyUI-Impact-Pack and ComfyUI_IPAdapter_plus at the
+   pinned commits.
+3. **Models**: download every file listed in `models.lock.json` from its
+   `source` URL into the matching subdirectory of ComfyUI's `models/`:
+
+   | Lock key | Destination |
+   | --- | --- |
+   | `checkpoints/Illustrious-XL-v2.0.safetensors` | `models/checkpoints/` |
+   | `vae/sdxl_vae.safetensors` | `models/vae/` |
+   | `controlnet/…fp16.safetensors` | `models/controlnet/` (optional stage) |
+   | `ipadapter/…vit-h.safetensors` | `models/ipadapter/` (optional stage) |
+   | `clip_vision/CLIP-ViT-H-14-…safetensors` | `models/clip_vision/` (optional stage) |
+   | `ultralytics/bbox/face_yolov8m.pt`, `hand_yolov8n.pt` | `models/ultralytics/bbox/` |
+   | `upscale_models/RealESRGAN_x4plus.pth` | `models/upscale_models/` |
+   | `rembg/u2net.onnx` | rembg home (`U2NET_HOME`, default `~/.u2net/`) |
+
+   Verify with: `python3 game/tools/art/comfyui/run_batch.py --dry-run
+   --models-root /path/to/ComfyUI/models` — presence and SHA-256 are checked
+   against the lock and mismatches fail the run.
+
+## Stage diagram
+
+Every workflow is a linear chain of segments; each segment except the two
+`required` ones (base, decode, ship) can be bypassed per prompt:
+
+```
+base ──▶ ipadapter ──▶ controlnet ──▶ refine ──▶ decode ──▶ face_detail ──▶ hand_detail ──▶ upscale ──▶ [remove_background] ──▶ ship
+  ckpt + VAE +     patch MODEL from   wrap cond.   latent     VAE decode      detector crop +     detector crop +    Real-ESRGAN   sprites only:        downscale to
+  CLIP encodes +   a reference photo  in canny     1.5× +     to pixels       low-denoise         low-denoise        ×4 then        rembg u2net →        target size
+  KSampler at      (consistency,      of the       resample                   face repaint        hand repaint       ship           alpha PNG            and save
+  SDXL-native      default off)       owner's      (default on,                                (characters)       (default on)
+  resolution       (default off)      thumbnail    default on)                                                                   
+                                                (default off)
+```
+
+- Card and character card base: 832×1344 (SDXL-native 1:1.6), shipped 360×576.
+- Sprite base: 832×1344, shipped 360×576 with alpha.
+- Background base: 1344×768, shipped 1920×1080.
+- Sampler defaults (Illustrious XL v2.0): `dpmpp_2m`, `karras`, 28 steps,
+  CFG 5.0. Refine resamples at denoise 0.4 for 16 steps; detailers resample
+  crops at denoise 0.35.
+
+## How to add an asset
+
+1. Copy any `prompts/<asset_id>.json`, rename it to the new manifest id, and
+   edit the subject, seed, sizes and `target` path.
+2. `python3 game/tools/art/comfyui/run_batch.py --dry-run` must pass.
+3. Register the asset in `game/data/assets/manifest.json` (status
+   `placeholder`, origin `ai_generated` with the provenance fields) **after**
+   generation, and commit the `.import` sidecar with the PNG.
+
+## How to regenerate one asset exactly
+
+Prompt files pin seed, sampler, steps, CFG and sizes; the model lock pins
+every weight. Re-running `python3 game/tools/art/comfyui/run_batch.py
+--only <asset_id>` reproduces the image as long as the locks are unchanged
+(SDXL sampling is deterministic per ComfyUI version; the workflow and node
+commits are pinned for that reason). The provenance row for every run is
+appended to `game/tools/art/comfyui/provenance.jsonl` (asset id, prompt and
+workflow hashes, model hashes, seed, output paths).
+
+## VRAM notes (one RTX 3090, 24 GB)
+
+- Base pass at 832×1344: checkpoint 6.5 GB + activations ≈ 11–13 GB peak.
+- Refine at 1.5× latent: adds ~2 GB.
+- Detailers crop to ≤1024 px guides: ~1 GB each; face and hand run
+  sequentially, never batched.
+- Real-ESRGAN ×4 on a ~3.3K image: ~4 GB transient.
+- Rembg u2net: <1 GB.
+- The runner sends one job at a time and the chain peaks around 18 GB —
+  comfortable on a 3090, but do not enable a second job in parallel.
+
+## Owner questions carried from RP-10E
+
+- ControlNet and IP-Adapter stages are authored but default off; the owner
+  decides whether thumbnail-driven composition (ControlNet) and cross-asset
+  character consistency (IP-Adapter) are worth their model downloads.
+- The style sample (E1 sprite + character card, Strike and Tempt) should be
+  reviewed before any more assets are generated.

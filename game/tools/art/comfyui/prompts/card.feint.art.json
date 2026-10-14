@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.feint.art",
+  "workflow": "card_art",
+  "seed": 3688227975,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/feint.png",
+  "positive": "a dashed zigzag lunge trail with an afterimage blade, deceptive motion lines, crimson accents, card illustration"
+}

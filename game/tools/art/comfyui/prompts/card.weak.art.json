@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.weak.art",
+  "workflow": "card_art",
+  "seed": 1029924485,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/weak.png",
+  "positive": "a sagging cracked sword with a drooping tip, desaturated grey steel, small crimson down-chevron, melancholy composition, card illustration"
+}

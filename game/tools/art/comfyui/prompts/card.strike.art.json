@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.strike.art",
+  "workflow": "card_art",
+  "seed": 3232084594,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/strike.png",
+  "positive": "a katana caught mid-slash with a bright crimson slash arc and white impact sparks, dynamic diagonal composition, card illustration"
+}

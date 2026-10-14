@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.focus.art",
+  "workflow": "card_art",
+  "seed": 4162486560,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/focus.png",
+  "positive": "concentric crosshair rings with a glowing center dot, muted gold, card illustration"
+}

@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""RP-10E batch runner: send ComfyUI prompt files to a local server.
+
+Usage:
+    python3 run_batch.py --dry-run [--only <asset_id>]
+    python3 run_batch.py [--only <asset_id>] [--models-root <dir>]
+
+Dry-run validates every prompt file and workflow against the lock files with
+no server. A run probes COMFYUI_URL (default http://127.0.0.1:8188), sends one
+job at a time, saves outputs to the prompt's target path inside game/, and
+appends a provenance row per asset to provenance.jsonl.
+
+Workflow files use the rp-comfy-segments@1 format: ordered segments with
+named boundary inputs/outputs. The runner assembles a plain ComfyUI API
+graph per prompt, enabling only the stages the prompt selects (the rest are
+bypassed). Generation is the owner's run: if no server answers, stop after
+--dry-run passes (RP-10E step 6).
+"""
+
+import argparse
+import hashlib
+import json
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parent
+GAME_DIR = TOOLS_DIR.parent.parent.parent
+WORKFLOWS_DIR = TOOLS_DIR / "workflows"
+PROMPTS_DIR = TOOLS_DIR / "prompts"
+PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
+
+CORE_NODES = {
+    "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
+    "KSampler", "VAEDecode", "LatentUpscaleBy", "LoadImage", "Canny",
+    "LoadControlNetModel", "ControlNetApply", "UpscaleModelLoader",
+    "ImageUpscaleWithModel", "ImageScale", "SaveImage",
+}
+IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer", "RembgForImage"}
+IPADAPTER_NODES = {"IPAdapterModelLoader", "CLIPVisionLoader", "IPAdapterAdvanced"}
+PACK_NODES = IMPACT_NODES | IPADAPTER_NODES
+
+MODEL_LOCK_KEYS = {
+    "Illustrious-XL-v2.0.safetensors": "checkpoints/Illustrious-XL-v2.0.safetensors",
+    "sdxl_vae.safetensors": "vae/sdxl_vae.safetensors",
+    "diffusion_pytorch_model.fp16.safetensors": "controlnet/diffusion_pytorch_model.fp16.safetensors",
+    "ip-adapter_sdxl_vit-h.safetensors": "ipadapter/ip-adapter_sdxl_vit-h.safetensors",
+    "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
+    "bbox/face_yolov8m.pt": "ultralytics/bbox/face_yolov8m.pt",
+    "bbox/hand_yolov8n.pt": "ultralytics/bbox/hand_yolov8n.pt",
+    "RealESRGAN_x4plus.pth": "upscale_models/RealESRGAN_x4plus.pth",
+    "u2net": "rembg/u2net.onnx",
+}
+
+MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
+                    "clip_name", "model_name"}
+
+
+def sha256_of(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def fail(message):
+    print(f"run_batch: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def load_json(path, label):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"{label}: {exc}")
+
+
+class Context:
+    def __init__(self, models_root=None):
+        self.models_lock = load_json(TOOLS_DIR / "models.lock.json", "models.lock.json")
+        self.nodes_lock = load_json(TOOLS_DIR / "custom_nodes.lock.json", "custom_nodes.lock.json")
+        self.style = load_json(PROMPTS_DIR / "_style.json", "_style.json")
+        self.models_root = models_root
+        self.workflows = {}
+        self.errors = []
+        self.provenance_rows = []
+
+    def workflow(self, name):
+        if name not in self.workflows:
+            self.workflows[name] = load_json(WORKFLOWS_DIR / f"{name}.json", f"workflow {name}")
+        return self.workflows[name]
+
+
+def prompt_files(only=None):
+    files = sorted(p for p in PROMPTS_DIR.glob("*.json") if not p.name.startswith("_"))
+    if only:
+        files = [p for p in files if p.stem == only]
+        if not files:
+            fail(f"no prompt file for asset id {only}")
+    return files
+
+
+def validate_prompt(ctx, prompt):
+    pid = prompt.get("asset_id", "<missing asset_id>")
+    for key in ("asset_id", "workflow", "seed", "width", "height",
+                "ship_width", "ship_height", "target", "positive"):
+        if key not in prompt:
+            ctx.errors.append(f"{pid}: missing key {key}")
+    workflow = ctx.workflow(prompt.get("workflow", ""))
+    if workflow.get("format") != "rp-comfy-segments@1":
+        ctx.errors.append(f"{pid}: workflow {prompt.get('workflow')} has bad format")
+        return
+    segments = workflow.get("segments", {})
+    for stage in prompt.get("stages", {}):
+        if stage not in segments:
+            ctx.errors.append(f"{pid}: unknown stage {stage}")
+    stages = {**workflow.get("stage_defaults", {}), **prompt.get("stages", {})}
+    for name, segment in segments.items():
+        if segment.get("required") or stages.get(name):
+            for node in segment.get("nodes", {}).values():
+                cls = node.get("class_type")
+                if cls not in CORE_NODES and cls not in PACK_NODES:
+                    ctx.errors.append(f"{pid}: segment {name}: unknown node class {cls}")
+                if cls in PACK_NODES and cls in IMPACT_NODES and "comfyui-impact-pack" not in [
+                        n["id"] for n in ctx.nodes_lock.get("nodes", [])]:
+                    ctx.errors.append(f"{pid}: segment {name}: {cls} needs Impact Pack")
+    # Model references in enabled segments must be pinned in models.lock.json.
+    for name, segment in segments.items():
+        if not (segment.get("required") or stages.get(name)):
+            continue
+        for node_name, node in segment.get("nodes", {}).items():
+            for input_key, value in node.get("inputs", {}).items():
+                if input_key in MODEL_INPUT_KEYS and isinstance(value, str):
+                    if value not in MODEL_LOCK_KEYS:
+                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value}")
+                    elif MODEL_LOCK_KEYS[value] not in ctx.models_lock.get("models", {}):
+                        ctx.errors.append(f"{pid}: {name}.{node_name}: {value} missing from models.lock.json")
+    target = GAME_DIR / prompt.get("target", "")
+    if not str(target.resolve()).startswith(str(GAME_DIR.resolve())):
+        ctx.errors.append(f"{pid}: target escapes the game directory")
+    if prompt.get("stages", {}).get("controlnet") and not prompt.get("controlnet_image"):
+        ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image")
+    if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
+        ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
+
+
+def resolve_token(ctx, pid, segment, name, producers, params, value):
+    """Turn one input value into a ComfyUI API value."""
+    if isinstance(value, str) and value.startswith("@"):
+        ref, _, slot = value[1:].partition(".")
+        if ref not in segment["nodes"]:
+            ctx.errors.append(f"{pid}: {name}: dangling ref {value}")
+            return None
+        return [f"{segment['__seg__']}.{ref}", slot]
+    if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
+        token = value[2:-1]
+        if token in params:
+            resolved = params[token]
+            if token in ("controlnet_image", "ipadapter_image") and resolved:
+                return {"__upload__": resolved}
+            return resolved
+        if token in segment.get("inputs", []):
+            if token not in producers:
+                ctx.errors.append(f"{pid}: {name}: no producer for ${{{token}}}")
+                return None
+            node_id, slot = producers[token]
+            return [node_id, slot]
+        ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
+        return None
+    return value
+
+
+def build_graph(ctx, prompt):
+    """Assemble the ComfyUI API graph for one prompt."""
+    pid = prompt["asset_id"]
+    workflow = ctx.workflow(prompt["workflow"])
+    segments = workflow["segments"]
+    stages = {**workflow.get("stage_defaults", {}), **prompt.get("stages", {})}
+    params = {
+        "asset_id": pid,
+        "positive": ctx.style["positive_prefix"] + ", " + prompt["positive"],
+        "negative": ctx.style["negative_block"] + (", " + prompt["negative_extra"] if prompt.get("negative_extra") else ""),
+        "seed": prompt["seed"],
+        "steps": prompt["steps"],
+        "cfg": prompt["cfg"],
+        "sampler": prompt["sampler"],
+        "scheduler": prompt["scheduler"],
+        "width": prompt["width"],
+        "height": prompt["height"],
+        "ship_width": prompt["ship_width"],
+        "ship_height": prompt["ship_height"],
+        "controlnet_image": prompt.get("controlnet_image", ""),
+        "ipadapter_image": prompt.get("ipadapter_image", ""),
+    }
+    graph = {}
+    producers = {}
+    for name in workflow["pipeline"]:
+        segment = segments[name]
+        if not (segment.get("required") or stages.get(name)):
+            continue
+        segment = dict(segment)
+        segment["__seg__"] = name
+        for node_name, node in segment["nodes"].items():
+            global_id = f"{name}.{node_name}"
+            inputs = {}
+            for input_key, value in node.get("inputs", {}).items():
+                inputs[input_key] = resolve_token(ctx, pid, segment, f"{name}.{node_name}.{input_key}", producers, params, value)
+            graph[global_id] = {"class_type": node["class_type"], "inputs": inputs}
+        for token, ref in segment.get("outputs", {}).items():
+            if ref is None:
+                continue
+            ref_node, _, slot = ref[1:].partition(".")
+            producers[token] = (f"{name}.{ref_node}", slot)
+    if not any(n["class_type"] == "SaveImage" for n in graph.values()):
+        ctx.errors.append(f"{pid}: graph has no SaveImage node")
+    return graph
+
+
+def verify_local_models(ctx, enabled_model_keys):
+    """When --models-root is given, check presence and hashes of used models."""
+    if not ctx.models_root:
+        return
+    root = Path(ctx.models_root)
+    for key in sorted(enabled_model_keys):
+        entry = ctx.models_lock["models"][key]
+        path = root / key
+        if not path.is_file():
+            print(f"run_batch: warning: {key} not found under {root}", file=sys.stderr)
+            continue
+        actual = sha256_of(path)
+        if actual != entry["sha256"]:
+            ctx.errors.append(f"{key}: sha256 mismatch (got {actual})")
+
+
+def used_model_keys(graph):
+    keys = set()
+    for node in graph.values():
+        for input_key, value in node["inputs"].items():
+            if input_key in MODEL_INPUT_KEYS and isinstance(value, str) and value in MODEL_LOCK_KEYS:
+                keys.add(MODEL_LOCK_KEYS[value])
+    return keys
+
+
+def comfy_get(url, timeout=5):
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        return json.loads(response.read())
+
+
+def comfy_post_json(url, payload, timeout=30):
+    data = json.dumps(payload).encode()
+    request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read())
+
+
+def comfy_upload_image(base_url, path, timeout=60):
+    boundary = "----rp10e"
+    body = (
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; "
+        f"filename=\"{Path(path).name}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+    ).encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+    request = urllib.request.Request(
+        f"{base_url}/upload/image", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read())["name"]
+
+
+def upload_stage_images(ctx, base_url, graph):
+    for node in graph.values():
+        for input_key, value in node["inputs"].items():
+            if isinstance(value, dict) and "__upload__" in value:
+                source = Path(value["__upload__"])
+                if not source.is_file():
+                    fail(f"stage image not found: {source}")
+                node["inputs"][input_key] = comfy_upload_image(base_url, source)
+
+
+def run_job(base_url, graph):
+    result = comfy_post_json(f"{base_url}/prompt", {"prompt": graph})
+    prompt_id = result["prompt_id"]
+    deadline = time.time() + 1800
+    while time.time() < deadline:
+        time.sleep(2)
+        history = comfy_get(f"{base_url}/history/{prompt_id}")
+        if prompt_id not in history:
+            continue
+        outputs = history[prompt_id].get("outputs", {})
+        if not outputs:
+            continue
+        return prompt_id, outputs
+    fail("job timed out after 30 minutes")
+
+
+def save_outputs(ctx, base_url, prompt, outputs, graph):
+    pid = prompt["asset_id"]
+    saved = []
+    for node_id, node in graph.items():
+        if node["class_type"] != "SaveImage":
+            continue
+        for image in outputs.get(node_id, {}).get("images", []):
+            query = urllib.parse.urlencode({
+                "filename": image["filename"],
+                "subfolder": image.get("subfolder", ""),
+                "type": image.get("type", "output"),
+            })
+            with urllib.request.urlopen(f"{base_url}/view?{query}", timeout=120) as response:
+                data = response.read()
+            target = GAME_DIR / prompt["target"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            saved.append(str(target.relative_to(GAME_DIR)))
+    if not saved:
+        fail(f"{pid}: no images returned")
+    return saved
+
+
+def provenance_row(ctx, prompt, graph, prompt_id, saved):
+    models = {}
+    for key in sorted(used_model_keys(graph)):
+        entry = dict(ctx.models_lock["models"][key])
+        entry.pop("notes", None)
+        models[key] = entry
+    return {
+        "asset_id": prompt["asset_id"],
+        "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "prompt_id": prompt_id,
+        "workflow": prompt["workflow"],
+        "workflow_sha256": sha256_of(WORKFLOWS_DIR / f"{prompt['workflow']}.json"),
+        "prompt_sha256": sha256_of(PROMPTS_DIR / f"{prompt['asset_id']}.json"),
+        "style_sha256": sha256_of(PROMPTS_DIR / "_style.json"),
+        "seed": prompt["seed"],
+        "models": models,
+        "outputs": saved,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="validate only; no server contact beyond nothing")
+    parser.add_argument("--only", help="run a single asset id")
+    parser.add_argument("--models-root", help="ComfyUI models/ directory to verify hashes against")
+    args = parser.parse_args()
+
+    ctx = Context(models_root=args.models_root)
+    files = prompt_files(args.only)
+    prompts = [load_json(p, p.name) for p in files]
+    seen_ids = set()
+    for prompt in prompts:
+        asset_id = prompt.get("asset_id", "<missing>")
+        if asset_id in seen_ids:
+            ctx.errors.append(f"duplicate asset_id {asset_id}")
+        seen_ids.add(asset_id)
+    graphs = {}
+    all_models = set()
+    for prompt in prompts:
+        validate_prompt(ctx, prompt)
+        graph = build_graph(ctx, prompt)
+        graphs[prompt["asset_id"]] = graph
+        all_models |= used_model_keys(graph)
+    if ctx.errors:
+        for error in ctx.errors:
+            print(f"run_batch: ERROR: {error}", file=sys.stderr)
+        sys.exit(1)
+
+    verify_local_models(ctx, all_models)
+    if ctx.errors:
+        for error in ctx.errors:
+            print(f"run_batch: ERROR: {error}", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"run_batch: {len(prompts)} prompt file(s) valid; {len(all_models)} model(s) referenced.")
+    if args.dry_run:
+        print("run_batch: dry-run PASS")
+        return
+
+    base_url = f"http://{__import__('os').environ.get('COMFYUI_HOST', '127.0.0.1:8188')}"
+    try:
+        stats = comfy_get(f"{base_url}/system_stats", timeout=5)
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
+        print("run_batch: no ComfyUI server answered at", base_url, file=sys.stderr)
+        print("run_batch: generation is the owner's run (RP-10E step 6); stopping after dry-run.", file=sys.stderr)
+        sys.exit(2)
+    print(f"run_batch: ComfyUI up (devices: {[d.get('name') for d in stats.get('devices', [])]})")
+
+    with PROVENANCE_PATH.open("a") as provenance:
+        for prompt in prompts:
+            graph = graphs[prompt["asset_id"]]
+            upload_stage_images(ctx, base_url, graph)
+            prompt_id, outputs = run_job(base_url, graph)
+            saved = save_outputs(ctx, base_url, prompt, outputs, graph)
+            row = provenance_row(ctx, prompt, graph, prompt_id, saved)
+            provenance.write(json.dumps(row) + "\n")
+            print(f"run_batch: {prompt['asset_id']} -> {saved}")
+    print(f"run_batch: done; provenance in {PROVENANCE_PATH}")
+
+
+if __name__ == "__main__":
+    main()

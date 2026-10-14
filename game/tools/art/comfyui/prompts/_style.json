@@ -1,0 +1,5 @@
+{
+  "positive_prefix": "anime style, clean crisp line art, cel shaded, high contrast, sharp focus, deep indigo night palette #12131C with paper white #F6F4EE accents and one clear accent color, emblematic illustration, no text, no border, no watermark, masterpiece, best quality",
+  "negative_block": "nsfw, nude, naked, sexual content, suggestive pose, child, loli, minor, underage, photorealistic, 3d render, watermark, text, signature, logo, border, frame, letterbox, jpeg artifacts, worst quality, low quality",
+  "notes": "Prepended/appended to every prompt by run_batch.py. All prototype assets are tier T0: no nudity and no sexual content are enforced through the negative block, and every character prompt states adult. All characters are adults."
+}

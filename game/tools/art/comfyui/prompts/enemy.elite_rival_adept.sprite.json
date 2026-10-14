@@ -1,0 +1,15 @@
+{
+  "asset_id": "enemy.elite_rival_adept.sprite",
+  "workflow": "enemy_sprite",
+  "seed": 3705892145,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/enemies/elite_rival_adept_sprite.png",
+  "positive": "full body standing sprite of an adult rival duelist adept in ornate dark robes with a gold halo ring behind the head and a glowing rose gem at the chest, isolated on a plain solid background, entire body visible head to toe"
+}

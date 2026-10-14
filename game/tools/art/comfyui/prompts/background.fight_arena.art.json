@@ -1,0 +1,15 @@
+{
+  "asset_id": "background.fight_arena.art",
+  "workflow": "background",
+  "seed": 2993969697,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 1344,
+  "height": 768,
+  "ship_width": 1920,
+  "ship_height": 1080,
+  "target": "assets/backgrounds/fight_arena.png",
+  "positive": "wide night duel arena, dark slate floor with faint perspective lines, a horizon glow band shifting sapphire to amber to rose, a large pale moon, floating lantern bokeh, an empty center stage, atmospheric, background illustration, no characters"
+}

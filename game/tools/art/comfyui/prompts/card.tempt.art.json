@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.tempt.art",
+  "workflow": "card_art",
+  "seed": 85671269,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/tempt.png",
+  "positive": "a thorned rose with a heart-shaped bloom, radiant rose-magenta glow, card illustration"
+}

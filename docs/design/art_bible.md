@@ -48,6 +48,12 @@ Every model version, file hash, and license must be logged in `game/art/ai-regis
 - Maintain layered project files (Krita `.kra`) to establish clear provenance.
 - Comply fully with Valve's Steam Content Survey disclosure policies regarding AI assistance.
 
+### 3.3 Prompt and Style Protocol (prototype pipeline)
+- The generation pipeline lives in `game/tools/art/comfyui/` (see `docs/design/art_pipeline_v0.md`); prompts are data files, one per asset, with a shared style block prepended to every positive prompt and a shared negative block appended to every negative prompt.
+- The style block fixes the anime direction, the RP-7A palette roles, clean line art, and "no text, no border, no watermark". Cards ship full-bleed; the UI frame adds borders.
+- All prototype assets are tier **T0**: the negative block excludes nudity and sexual content, and every character prompt states adult characters.
+- Every AI asset records model, licence, source, and seed/prompt reference in `game/data/assets/manifest.json`; the machine-readable pins are `models.lock.json`.
+
 ---
 
 ## 4. Content Tiers & Depot Separation

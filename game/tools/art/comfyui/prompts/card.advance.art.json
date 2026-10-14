@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.advance.art",
+  "workflow": "card_art",
+  "seed": 519105191,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/advance.png",
+  "positive": "a confident adult duelist silhouette striding forward with a blade, forward chevrons, crimson and gold accents, card illustration"
+}

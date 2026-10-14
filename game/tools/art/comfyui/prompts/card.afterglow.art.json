@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.afterglow.art",
+  "workflow": "card_art",
+  "seed": 2443457461,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/afterglow.png",
+  "positive": "sun rays breaking through a parting storm cloud onto a small green horizon disc, hopeful mood, card illustration"
+}
