@@ -721,6 +721,53 @@ CardLoadResult load_card(std::string_view json) {
 	return result;
 }
 
+namespace {
+
+void sort_catalog_text(std::vector<CatalogText> &files) {
+	std::sort(files.begin(), files.end(),
+			[](const CatalogText &a, const CatalogText &b) { return a.name < b.name; });
+}
+
+} // namespace
+
+CatalogLoadResult assemble_catalog(std::vector<CatalogText> cards,
+		std::vector<CatalogText> sibling_primitives, std::string_view deck_json) {
+	CatalogLoadResult result;
+	sort_catalog_text(cards);
+	CardCatalog built;
+	for (const CatalogText &src : cards) {
+		const CardLoadResult loaded = load_card(src.json);
+		if (!loaded.ok) {
+			result.error = src.name + ": " + loaded.error;
+			return result;
+		}
+		if (find_card_index(built, loaded.card.id) >= 0) {
+			result.error = "duplicate card id '" + loaded.card.id + "'";
+			return result;
+		}
+		built.cards.push_back(loaded.card);
+	}
+	sort_catalog_text(sibling_primitives);
+	for (const CatalogText &src : sibling_primitives) {
+		const CardLoadResult loaded = load_card(src.json);
+		if (!loaded.ok) {
+			continue;
+		}
+		if (find_card_index(built, loaded.card.id) >= 0) {
+			continue;
+		}
+		built.cards.push_back(loaded.card);
+	}
+	std::string error;
+	if (!apply_deck_json(deck_json, built, error)) {
+		result.error = "deck: " + error;
+		return result;
+	}
+	result.catalog = std::move(built);
+	result.ok = true;
+	return result;
+}
+
 bool apply_deck_json(std::string_view json, CardCatalog &catalog, std::string &error) {
 	const JsonParseResult parsed = parse_json(json);
 	if (!parsed.ok) {

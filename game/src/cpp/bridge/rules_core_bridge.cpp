@@ -1,18 +1,16 @@
-#include "rules_io/loaders.hpp"
 #include "bridge/rules_core_bridge.hpp"
 
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
-#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
-
-#include <filesystem>
 
 #include <climits>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace godot {
 namespace {
@@ -32,6 +30,43 @@ std::int64_t bits_to_int64(std::uint64_t value) {
 	std::int64_t out = 0;
 	std::memcpy(&out, &value, sizeof(out));
 	return out;
+}
+
+std::string to_utf8(const String &value) {
+	const CharString utf8 = value.utf8();
+	return std::string(utf8.get_data(), static_cast<std::size_t>(utf8.length()));
+}
+
+bool collect_res_json_dir(const String &dir_path, bool required, std::vector<rp::CatalogText> &out) {
+	Ref<DirAccess> dir = DirAccess::open(dir_path);
+	if (dir.is_null()) {
+		return !required;
+	}
+	if (dir->list_dir_begin() != OK) {
+		return !required;
+	}
+	PackedStringArray names;
+	while (true) {
+		const String name = dir->get_next();
+		if (name.is_empty()) {
+			break;
+		}
+		if (dir->current_is_dir() || !name.ends_with(".json")) {
+			continue;
+		}
+		names.push_back(name);
+	}
+	dir->list_dir_end();
+	names.sort();
+	for (int i = 0; i < names.size(); ++i) {
+		const String name = names[i];
+		Ref<FileAccess> file = FileAccess::open(dir_path.path_join(name), FileAccess::READ);
+		if (file.is_null() || !file->is_open()) {
+			return false;
+		}
+		out.push_back(rp::CatalogText{to_utf8(name), to_utf8(file->get_as_text())});
+	}
+	return true;
 }
 
 /// Documented integer ranges for an incoming combat snapshot. Values outside
@@ -597,17 +632,26 @@ bool RulesCore::load_catalog(const String &path) {
 }
 
 bool RulesCore::load_catalog_dir(const String &cards_dir, const String &deck_path) {
-	const String g_cards = ProjectSettings::get_singleton()->globalize_path(cards_dir);
-	const String g_deck = ProjectSettings::get_singleton()->globalize_path(deck_path);
-	const CharString u_cards = g_cards.utf8();
-	const CharString u_deck = g_deck.utf8();
-	const rp::CatalogLoadResult loaded = rp::load_catalog_dir(
-			std::filesystem::path(std::string_view(u_cards.get_data(), static_cast<std::size_t>(u_cards.length()))),
-			std::filesystem::path(std::string_view(u_deck.get_data(), static_cast<std::size_t>(u_deck.length()))));
+	std::vector<rp::CatalogText> cards;
+	if (!collect_res_json_dir(cards_dir, true, cards)) {
+		return false;
+	}
+	std::vector<rp::CatalogText> sibling;
+	const String shared_dir = cards_dir.get_base_dir().path_join("p_a");
+	if (shared_dir != cards_dir) {
+		if (!collect_res_json_dir(shared_dir, false, sibling)) {
+			return false;
+		}
+	}
+	Ref<FileAccess> deck_file = FileAccess::open(deck_path, FileAccess::READ);
+	if (deck_file.is_null() || !deck_file->is_open()) {
+		return false;
+	}
+	const rp::CatalogLoadResult loaded =
+			rp::assemble_catalog(std::move(cards), std::move(sibling), to_utf8(deck_file->get_as_text()));
 	if (!loaded.ok) {
 		return false;
 	}
-
 	catalog_ = std::move(loaded.catalog);
 	catalog_loaded_ = true;
 	return true;

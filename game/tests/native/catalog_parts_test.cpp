@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -292,6 +293,32 @@ void test_two_faced_card_step_and_stance_flip() {
 	CHECK(state.energy == 1);
 }
 
+void test_assemble_catalog_sorts_and_skips_sibling_duplicates() {
+	std::vector<rp::CatalogText> cards;
+	cards.push_back({"strike.json",
+			R"json({"id":"strike","cost":1,"effects":[{"type":"damage","amount":1}]})json"});
+	cards.push_back({"block.json", R"json({"id":"block","cost":1,"effects":[]})json"});
+	std::vector<rp::CatalogText> sibling;
+	sibling.push_back({"zz_bad.json", R"json({"id":)json"});
+	sibling.push_back({"draw.json",
+			R"json({"id":"draw","cost":0,"effects":[{"type":"draw","amount":1}]})json"});
+	sibling.push_back({"strike.json", R"json({"id":"strike","cost":9,"effects":[]})json"});
+	const rp::CatalogLoadResult loaded = rp::assemble_catalog(cards, sibling, R"json({
+		"draw_per_turn": 5,
+		"energy_per_turn": 3,
+		"allure_composure_max": 3,
+		"allure_neutral_max": 6,
+		"deck": ["strike", "block", "draw"]
+	})json");
+	CHECK(loaded.ok);
+	CHECK(loaded.catalog.cards.size() == 3);
+	CHECK(loaded.catalog.cards[0].id == "block");
+	CHECK(loaded.catalog.cards[1].id == "strike");
+	CHECK(loaded.catalog.cards[1].cost == 1);
+	CHECK(loaded.catalog.cards[2].id == "draw");
+	CHECK(loaded.catalog.starting_deck.size() == 3);
+}
+
 void test_anchor_retention_in_composure_vs_abandon() {
 	rp::CardCatalog catalog;
 	catalog.draw_per_turn = 5;
@@ -382,6 +409,7 @@ int main() {
 	test_apply_deck_json_rejects_bad_bands();
 	test_apply_deck_json_parses_stance_passives();
 	test_two_faced_card_step_and_stance_flip();
+	test_assemble_catalog_sorts_and_skips_sibling_duplicates();
 	test_anchor_retention_in_composure_vs_abandon();
 
 	if (g_failures != 0) {

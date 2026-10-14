@@ -6,6 +6,7 @@
 #include "rules_core/json.hpp"
 #include "rules_core/run.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -311,6 +312,77 @@ void test_exp001_strict_policy() {
 	CHECK(log_fnv(strict_out.str()) != log_fnv(blind_out.str()));
 }
 
+std::string read_all(const std::filesystem::path &path) {
+	std::ifstream in(path, std::ios::binary);
+	std::ostringstream buffer;
+	buffer << in.rdbuf();
+	return buffer.str();
+}
+
+std::vector<rp::CatalogText> catalog_texts_from_dir(const std::filesystem::path &dir) {
+	std::vector<std::filesystem::path> names;
+	for (const auto &entry : std::filesystem::directory_iterator(dir)) {
+		if (entry.is_regular_file() && entry.path().extension() == ".json") {
+			names.push_back(entry.path());
+		}
+	}
+	std::sort(names.begin(), names.end());
+	std::vector<rp::CatalogText> out;
+	for (const std::filesystem::path &name : names) {
+		out.push_back(rp::CatalogText{name.filename().string(), read_all(name)});
+	}
+	return out;
+}
+
+bool catalogs_match(const rp::CardCatalog &a, const rp::CardCatalog &b) {
+	if (a.draw_per_turn != b.draw_per_turn || a.energy_per_turn != b.energy_per_turn) {
+		return false;
+	}
+	if (a.allure_composure_max != b.allure_composure_max || a.allure_neutral_max != b.allure_neutral_max) {
+		return false;
+	}
+	if (a.composure_block_bonus != b.composure_block_bonus || a.abandon_damage_bonus != b.abandon_damage_bonus) {
+		return false;
+	}
+	if (a.starting_deck != b.starting_deck || a.cards.size() != b.cards.size()) {
+		return false;
+	}
+	for (std::size_t i = 0; i < a.cards.size(); ++i) {
+		if (a.cards[i].id != b.cards[i].id || a.cards[i].cost != b.cards[i].cost) {
+			return false;
+		}
+		if (a.cards[i].has_faces != b.cards[i].has_faces || a.cards[i].effects.size() != b.cards[i].effects.size()) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void test_assemble_matches_filesystem_pa_pb() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pa = data_dir / "cards" / "p_a";
+	const std::filesystem::path cards_pb = data_dir / "cards" / "p_b";
+	const std::filesystem::path deck_pa = data_dir / "decks" / "p_a_full.json";
+	const std::filesystem::path deck_pb = data_dir / "decks" / "p_b_full.json";
+
+	const rp::CatalogLoadResult fs_pa = rp::load_catalog_dir(cards_pa, deck_pa);
+	const rp::CatalogLoadResult mem_pa = rp::assemble_catalog(
+			catalog_texts_from_dir(cards_pa), {}, read_all(deck_pa));
+	CHECK(fs_pa.ok);
+	CHECK(mem_pa.ok);
+	CHECK(catalogs_match(fs_pa.catalog, mem_pa.catalog));
+	CHECK(fs_pa.catalog.cards.size() == 20);
+
+	const rp::CatalogLoadResult fs_pb = rp::load_catalog_dir(cards_pb, deck_pb);
+	const rp::CatalogLoadResult mem_pb = rp::assemble_catalog(
+			catalog_texts_from_dir(cards_pb), catalog_texts_from_dir(cards_pa), read_all(deck_pb));
+	CHECK(fs_pb.ok);
+	CHECK(mem_pb.ok);
+	CHECK(catalogs_match(fs_pb.catalog, mem_pb.catalog));
+	CHECK(fs_pb.catalog.cards.size() == 28);
+}
+
 void test_deck_option() {
 	const std::filesystem::path data_dir =
 			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
@@ -533,6 +605,7 @@ int main() {
 	test_two_faced_target_enumeration();
 	test_action_budget();
 	test_seed_validation();
+	test_assemble_matches_filesystem_pa_pb();
 	test_deck_option();
 	test_exp001_policies();
 	test_exp001_strict_policy();

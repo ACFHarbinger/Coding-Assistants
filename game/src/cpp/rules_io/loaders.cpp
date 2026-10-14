@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
 namespace rp {
 
@@ -20,7 +21,7 @@ std::string read_text_file(const std::filesystem::path &path, std::string &error
 	return buffer.str();
 }
 
-bool load_cards_from_dir(const std::filesystem::path &dir, bool lenient, CardCatalog &built,
+bool collect_json_dir(const std::filesystem::path &dir, bool required, std::vector<CatalogText> &out,
 		std::string &error) {
 	std::vector<std::filesystem::path> names;
 	std::error_code ec;
@@ -30,6 +31,9 @@ bool load_cards_from_dir(const std::filesystem::path &dir, bool lenient, CardCat
 		}
 	}
 	if (ec) {
+		if (!required) {
+			return true;
+		}
 		error = "cannot list " + dir.string();
 		return false;
 	}
@@ -39,22 +43,7 @@ bool load_cards_from_dir(const std::filesystem::path &dir, bool lenient, CardCat
 		if (text.empty()) {
 			return false;
 		}
-		const CardLoadResult loaded = load_card(text);
-		if (!loaded.ok) {
-			if (lenient) {
-				continue;
-			}
-			error = name.filename().string() + ": " + loaded.error;
-			return false;
-		}
-		if (find_card_index(built, loaded.card.id) >= 0) {
-			if (lenient) {
-				continue;
-			}
-			error = "duplicate card id '" + loaded.card.id + "' in " + dir.string();
-			return false;
-		}
-		built.cards.push_back(std::move(loaded.card));
+		out.push_back(CatalogText{name.filename().string(), text});
 	}
 	return true;
 }
@@ -70,17 +59,16 @@ CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
 		return result;
 	}
 
-	CardCatalog built;
-	if (!load_cards_from_dir(cards_dir, false, built, error)) {
+	std::vector<CatalogText> cards;
+	if (!collect_json_dir(cards_dir, true, cards, error)) {
 		result.error = error;
 		return result;
 	}
 
-	// Shared primitives: a deck may reference cards from a sibling p_a
-	// directory (the P-B deck does) without duplicating their JSON.
+	std::vector<CatalogText> sibling;
 	const std::filesystem::path shared_dir = cards_dir.parent_path() / "p_a";
 	if (shared_dir != cards_dir && std::filesystem::is_directory(shared_dir)) {
-		if (!load_cards_from_dir(shared_dir, true, built, error)) {
+		if (!collect_json_dir(shared_dir, false, sibling, error)) {
 			result.error = error;
 			return result;
 		}
@@ -91,14 +79,7 @@ CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
 		result.error = "deck: " + error;
 		return result;
 	}
-	if (!apply_deck_json(deck_json, built, error)) {
-		result.error = "deck " + deck_path.filename().string() + ": " + error;
-		return result;
-	}
-
-	result.catalog = std::move(built);
-	result.ok = true;
-	return result;
+	return assemble_catalog(std::move(cards), std::move(sibling), deck_json);
 }
 
 namespace {

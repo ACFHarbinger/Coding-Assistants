@@ -175,8 +175,21 @@ struct CardLoadResult {
 	CardDef card;
 };
 
+/// One card file for `assemble_catalog`. `name` is the basename (`strike.json`);
+/// it is used for sort order and error text. No I/O.
+struct CatalogText {
+	std::string name;
+	std::string json;
+};
+
 /// Parses a card catalog from JSON text. Unknown effect types fail with an error.
 CatalogLoadResult load_catalog(std::string_view json);
+
+/// Builds a catalog from in-memory card JSON (sorted by `name`), optional sibling
+/// shared primitives (sorted by `name`, duplicates and parse failures skipped),
+/// then the standalone deck JSON. No filesystem access.
+CatalogLoadResult assemble_catalog(std::vector<CatalogText> cards,
+		std::vector<CatalogText> sibling_primitives, std::string_view deck_json);
 
 /// Parses one card definition from a single-card JSON file (id/cost/retain/effects).
 CardLoadResult load_card(std::string_view json);
