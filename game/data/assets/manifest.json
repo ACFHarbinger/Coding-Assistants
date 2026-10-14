@@ -233,6 +233,94 @@
       "notes": "Placeholder emblem: Two facing silhouettes with a gaze line. Palette per RP-7A."
     },
     {
+      "id": "card.weave_strike.art",
+      "path": "res://assets/cards/weave_strike.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Two slash arcs, composure then abandon, with a flip mark. Palette per RP-7A."
+    },
+    {
+      "id": "card.weave_guard.art",
+      "path": "res://assets/cards/weave_guard.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Woven shield, composure lattice over a guard. Palette per RP-7A."
+    },
+    {
+      "id": "card.pivot.art",
+      "path": "res://assets/cards/pivot.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Turning arrow between a card and an energy crystal. Palette per RP-7A."
+    },
+    {
+      "id": "card.measured_cut.art",
+      "path": "res://assets/cards/measured_cut.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Short precise blade with measure ticks and a block bar. Palette per RP-7A."
+    },
+    {
+      "id": "card.lunge.art",
+      "path": "res://assets/cards/lunge.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Long lunge blade with three impact sparks. Palette per RP-7A."
+    },
+    {
+      "id": "card.anchor.art",
+      "path": "res://assets/cards/anchor.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Anchor over a composure shield. Palette per RP-7A."
+    },
+    {
+      "id": "card.tempo.art",
+      "path": "res://assets/cards/tempo.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Pendulum beside two cards and an energy spark. Palette per RP-7A."
+    },
+    {
+      "id": "card.cross.art",
+      "path": "res://assets/cards/cross.png",
+      "kind": "card_art",
+      "status": "placeholder",
+      "origin": "human",
+      "author": "grok (procedural placeholder generator)",
+      "created": "2026-10-14",
+      "tier": "T0",
+      "notes": "Placeholder emblem: Crossed composure and abandon blades over a small shield. Palette per RP-7A."
+    },
+    {
       "id": "enemy.e1_sparring_partner.art",
       "path": "res://assets/enemies/e1_sparring_partner.png",
       "kind": "enemy_art",

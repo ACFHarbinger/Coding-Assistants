@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Procedural placeholder art for the eight P-B cards (360×576, `status: placeholder`, `origin: human`, tier T0) and one T0 ComfyUI `card_art` prompt each. The P-B smoke asserts `weave_strike` art is non-null. The LoRA stage stays off (#39, #65).
 - P-B Stance simulation benchmark recorded in `game/docs/ci/G2-P-B.md` (10,000 games per cell across all single encounters and 3-fight runs for random and greedy, seed 1, core 0, nice 19, 3-run byte-determinism verified); greedy achieves 100% win rate on the P-B run (29.15 mean HP) vs 87.9% on P-A, routinely flipping stance (44–49% of turns ended in Abandon). Rerun script added at `game/tools/bench/run_p_b_bench.py` (#39, #43).
 
 - EXP-001 final (#41): the Allure meter is a real decision against a strictly blind bot too. New `rp_sim` policy `greedy_blind_strict` probes actions on a copy with Allure pinned to the Neutral band (band conditions never hold, threshold listeners never fire); `greedy_meter` beats it by +5.89 pp run win rate (95% CI [+5.18, +6.60]) with 28.2% of decisions differing on the 3-fight run (10,000 paired seeds; Elite stays ceiling-capped at +0.43 pp with 27.2% divergence). `game/tools/experiments/run_exp001.sh` now runs both blind baselines; write-up final in `game/docs/experiments/EXP-001.md`.

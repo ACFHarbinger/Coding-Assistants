@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """RP-7D placeholder art generator for Project Rogue Play.
 
-Draws the 20 P-A card illustrations, the four P-A enemy portraits, and the
-two prototype backgrounds as deterministic PNGs with Pillow. Everything here
+Draws the 20 P-A card illustrations, the 8 P-B card illustrations, the four
+P-A enemy portraits, and the two prototype backgrounds as deterministic PNGs
+with Pillow. Everything here
 is hand-authored placeholder art (manifest origin: human, status: placeholder);
 re-run any time with the same output::
 
@@ -526,6 +527,109 @@ def m_mutual_gaze(img, draw, rng):
     spark_star(draw, cx, cy - 55, 16, PAPER, 220, points=6)
 
 
+def m_weave_strike(img, draw, rng):
+    cx, cy = CARD_W / 2, CARD_H * 0.5
+    ring_glow(img, (cx - 48, cy), 78, COMPOSURE, 70, 8, 8)
+    ring_glow(img, (cx + 48, cy), 78, ABANDON, 70, 8, 8)
+    draw.arc([cx - 150, cy - 90, cx - 10, cy + 50], start=200, end=340, fill=with_alpha(COMPOSURE, 230), width=12)
+    draw.arc([cx + 10, cy - 50, cx + 150, cy + 90], start=20, end=160, fill=with_alpha(ABANDON, 230), width=12)
+    draw.polygon([(cx - 16, cy - 8), (cx + 16, cy - 8), (cx, cy + 22)], fill=with_alpha(PAPER, 230))
+    spark_star(draw, cx - 148, cy - 78, 16, PAPER, 210, points=5)
+    spark_star(draw, cx + 148, cy + 78, 16, PAPER, 210, points=5)
+
+
+def m_weave_guard(img, draw, rng):
+    a = BLOCK
+    cx, cy = CARD_W / 2, CARD_H * 0.5
+    ring_glow(img, (cx, cy), 118, a, 60, 8, 10)
+    shield = [(cx, cy - 110), (cx + 92, cy - 72), (cx + 92, cy + 22), (cx, cy + 112),
+              (cx - 92, cy + 22), (cx - 92, cy - 72)]
+    draw.polygon(shield, fill=with_alpha(mix(a, INK, 0.55), 235), outline=with_alpha(PAPER, 220), width=5)
+    for i in range(-3, 4):
+        y = cy - 70 + i * 22
+        draw.line([(cx - 70, y), (cx + 70, y + 36)], fill=with_alpha(COMPOSURE, 160), width=3)
+        draw.line([(cx - 70, y + 36), (cx + 70, y)], fill=with_alpha(ABANDON, 120), width=3)
+    draw.line([(cx, cy - 70), (cx, cy + 78)], fill=with_alpha(PAPER, 150), width=3)
+
+
+def m_pivot(img, draw, rng):
+    a = NEUTRAL
+    cx, cy = CARD_W / 2, CARD_H * 0.48
+    ring_glow(img, (cx, cy), 120, a, 70, 6, 8)
+    draw.arc([cx - 100, cy - 100, cx + 100, cy + 100], start=40, end=300, fill=with_alpha(PAPER, 230), width=10)
+    tip = (cx + 86, cy - 52)
+    draw.polygon([tip, (tip[0] - 28, tip[1] - 8), (tip[0] - 8, tip[1] + 26)], fill=with_alpha(a, 240))
+    draw.rounded_rectangle([cx - 78, cy + 28, cx - 18, cy + 108], radius=6, fill=with_alpha(PAPER, 220),
+                           outline=with_alpha(INK, 255), width=3)
+    draw.polygon([(cx + 48, cy + 20), (cx + 78, cy + 48), (cx + 48, cy + 96), (cx + 18, cy + 68)],
+                 fill=with_alpha(ENERGY, 230), outline=with_alpha(INK, 255), width=3)
+
+
+def m_measured_cut(img, draw, rng):
+    a = COMPOSURE
+    cx, cy = CARD_W / 2, CARD_H * 0.5
+    draw.polygon(blade_polygon(cx, cy - 10, 220, 22, -8), fill=with_alpha(mix(PAPER, a, 0.35), 235),
+                 outline=with_alpha(INK, 255), width=3)
+    for i, x in enumerate((-80, -20, 40)):
+        h = 18 + i * 10
+        draw.line([(cx + x, cy + 70), (cx + x, cy + 70 + h)], fill=with_alpha(PAPER, 210), width=4)
+    draw.rounded_rectangle([cx - 36, cy + 108, cx + 90, cy + 132], radius=6,
+                           fill=with_alpha(BLOCK, 220), outline=with_alpha(PAPER, 200), width=3)
+
+
+def m_lunge(img, draw, rng):
+    a = ABANDON
+    cx, cy = CARD_W / 2, CARD_H * 0.52
+    speed_lines(img, (cx - 150, cy + 40), -24, 8, 200, PAPER, 50, 81)
+    draw.polygon(blade_polygon(cx + 10, cy - 6, 240, 26, -32), fill=with_alpha(PAPER, 235),
+                 outline=with_alpha(INK, 255), width=3)
+    for i, (dx, dy) in enumerate(((-40, 70), (10, 96), (60, 122))):
+        spark_star(draw, cx + dx, cy + dy, 14 - i * 2, a, 210, points=5)
+
+
+def m_anchor(img, draw, rng):
+    a = COMPOSURE
+    cx, cy = CARD_W / 2, CARD_H * 0.52
+    ring_glow(img, (cx, cy), 120, a, 70, 8, 10)
+    shield = [(cx, cy - 100), (cx + 78, cy - 64), (cx + 78, cy + 16), (cx, cy + 96),
+              (cx - 78, cy + 16), (cx - 78, cy - 64)]
+    draw.polygon(shield, outline=with_alpha(a, 180), width=6)
+    draw.ellipse([cx - 22, cy - 118, cx + 22, cy - 74], outline=with_alpha(PAPER, 230), width=8)
+    draw.line([(cx, cy - 74), (cx, cy + 78)], fill=with_alpha(PAPER, 235), width=10)
+    draw.line([(cx - 64, cy - 10), (cx + 64, cy - 10)], fill=with_alpha(PAPER, 235), width=10)
+    draw.arc([cx - 70, cy + 20, cx + 6, cy + 110], start=20, end=180, fill=with_alpha(PAPER, 235), width=10)
+    draw.arc([cx - 6, cy + 20, cx + 70, cy + 110], start=0, end=160, fill=with_alpha(PAPER, 235), width=10)
+
+
+def m_tempo(img, draw, rng):
+    a = NEUTRAL
+    cx, cy = CARD_W / 2, CARD_H * 0.42
+    ring_glow(img, (cx, cy + 20), 110, a, 60, 6, 8)
+    draw.line([(cx, cy - 90), (cx, cy + 70)], fill=with_alpha(INK, 255), width=8)
+    draw.polygon([(cx, cy - 96), (cx - 16, cy - 70), (cx + 16, cy - 70)], fill=with_alpha(PAPER, 230))
+    draw.line([(cx, cy - 20), (cx + 78, cy + 36)], fill=with_alpha(a, 240), width=8)
+    draw.ellipse([cx + 64, cy + 22, cx + 96, cy + 54], fill=with_alpha(ENERGY, 240))
+    for i, ang in enumerate((-14, 12)):
+        card = Image.new("RGBA", (70, 100), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(card)
+        cd.rounded_rectangle([0, 0, 69, 99], radius=8, fill=with_alpha(PAPER, 230),
+                             outline=with_alpha(INK, 255), width=3)
+        card = card.rotate(ang, expand=True, resample=Image.BICUBIC)
+        img.alpha_composite(card, (round(cx - 120 + i * 36), round(cy + 40)))
+
+
+def m_cross(img, draw, rng):
+    cx, cy = CARD_W / 2, CARD_H * 0.5
+    ring_glow(img, (cx, cy), 100, ABANDON, 60, 8, 8)
+    draw.polygon(blade_polygon(cx, cy, 230, 22, 48), fill=with_alpha(COMPOSURE, 230),
+                 outline=with_alpha(INK, 255), width=3)
+    draw.polygon(blade_polygon(cx, cy, 230, 22, 132), fill=with_alpha(ABANDON, 230),
+                 outline=with_alpha(INK, 255), width=3)
+    shield = [(cx, cy - 28), (cx + 22, cy - 16), (cx + 22, cy + 8), (cx, cy + 30),
+              (cx - 22, cy + 8), (cx - 22, cy - 16)]
+    draw.polygon(shield, fill=with_alpha(BLOCK, 235), outline=with_alpha(PAPER, 220), width=3)
+
+
 CARD_MOTIFS = {
     "strike": (ABANDON, m_strike, "Slash arc with impact spark (attack)"),
     "block": (BLOCK, m_block, "Layered hex guard shield (defense)"),
@@ -547,6 +651,18 @@ CARD_MOTIFS = {
     "break_point": (ABANDON, m_break_point, "Gem fractured at the Allure 7 threshold"),
     "afterglow": (HP, m_afterglow, "Rays breaking through a storm line (post-climax heal)"),
     "mutual_gaze": (ALLURE, m_mutual_gaze, "Two facing silhouettes with a gaze line"),
+}
+
+
+PB_CARD_MOTIFS = {
+    "weave_strike": (ABANDON, m_weave_strike, "Two slash arcs, composure then abandon, with a flip mark"),
+    "weave_guard": (BLOCK, m_weave_guard, "Woven shield, composure lattice over a guard"),
+    "pivot": (NEUTRAL, m_pivot, "Turning arrow between a card and an energy crystal"),
+    "measured_cut": (COMPOSURE, m_measured_cut, "Short precise blade with measure ticks and a block bar"),
+    "lunge": (ABANDON, m_lunge, "Long lunge blade with three impact sparks"),
+    "anchor": (COMPOSURE, m_anchor, "Anchor over a composure shield"),
+    "tempo": (NEUTRAL, m_tempo, "Pendulum beside two cards and an energy spark"),
+    "cross": (ABANDON, m_cross, "Crossed composure and abandon blades over a small shield"),
 }
 
 
@@ -834,6 +950,11 @@ def main():
     motif_cards = sorted(CARD_MOTIFS)
     if data_cards != motif_cards:
         raise SystemExit(f"card id mismatch:\n data: {data_cards}\n motifs: {motif_cards}")
+    pb_dir = GAME_DIR / "data" / "cards" / "p_b"
+    pb_cards = sorted(p.stem for p in pb_dir.glob("*.json"))
+    pb_motifs = sorted(PB_CARD_MOTIFS)
+    if pb_cards != pb_motifs:
+        raise SystemExit(f"P-B card id mismatch:\n data: {pb_cards}\n motifs: {pb_motifs}")
 
     for out_dir in (OUT_CARDS, OUT_ENEMIES, OUT_CHARACTERS, OUT_BACKGROUNDS):
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -843,6 +964,12 @@ def main():
         accent, fn, _ = CARD_MOTIFS[card_id]
         path = OUT_CARDS / f"{card_id}.png"
         build_card(card_id, accent, fn, seed=1000 + index * 17).save(path, optimize=True)
+        written.append(path)
+
+    for index, card_id in enumerate(pb_motifs):
+        accent, fn, _ = PB_CARD_MOTIFS[card_id]
+        path = OUT_CARDS / f"{card_id}.png"
+        build_card(card_id, accent, fn, seed=5000 + index * 19).save(path, optimize=True)
         written.append(path)
 
     for index, (enemy_id, (accent, fn, _)) in enumerate(ENEMIES.items()):

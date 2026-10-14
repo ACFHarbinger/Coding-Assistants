@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.pivot.art",
+  "workflow": "card_art",
+  "seed": 245343342,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/pivot.png",
+  "positive": "a circular turning arrow between a folded card and an amber crystal, motion emblem, card illustration"
+}

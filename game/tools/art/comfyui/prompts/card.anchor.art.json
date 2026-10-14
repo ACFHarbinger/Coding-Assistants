@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.anchor.art",
+  "workflow": "card_art",
+  "seed": 1998150650,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/anchor.png",
+  "positive": "a heavy anchor set over a sapphire shield, steady defensive emblem, card illustration"
+}

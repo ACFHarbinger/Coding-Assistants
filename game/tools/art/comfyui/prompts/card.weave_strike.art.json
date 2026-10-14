@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.weave_strike.art",
+  "workflow": "card_art",
+  "seed": 368789431,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/weave_strike.png",
+  "positive": "two crossing slash arcs, one sapphire and one crimson, a small flip chevron between them, dynamic card illustration"
+}

@@ -78,6 +78,9 @@ func _assert_two_faced_card(failures: Array[String]) -> void:
 	var frame: Button = CARD_SCENE.instantiate()
 	root.add_child(frame)
 	frame.bind(card, true, 0)
+	var art: TextureRect = frame.get_node("Layout/Art")
+	if art.texture == null:
+		failures.append("weave_strike art texture is null")
 	if frame.active_face_key() != "composure":
 		failures.append("composure bind key '%s'" % frame.active_face_key())
 	if not frame.other_face_visible():

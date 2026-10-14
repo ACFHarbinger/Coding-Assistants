@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.tempo.art",
+  "workflow": "card_art",
+  "seed": 3867490037,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/tempo.png",
+  "positive": "a pendulum beside two fanned cards and one amber energy spark, rhythm emblem, card illustration"
+}

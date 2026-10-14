@@ -1,0 +1,15 @@
+{
+  "asset_id": "card.weave_guard.art",
+  "workflow": "card_art",
+  "seed": 607458075,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/weave_guard.png",
+  "positive": "a layered guard shield woven with sapphire and crimson lattice lines, defensive emblem, card illustration"
+}
