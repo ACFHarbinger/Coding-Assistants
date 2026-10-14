@@ -315,9 +315,23 @@ std::string action_label(const RulesState &state, const Action &action) {
 	return "end_turn";
 }
 
+bool catalog_has_two_faced(const CardCatalog &catalog) {
+	for (const auto &card : catalog.cards) {
+		if (card.has_faces) {
+			return true;
+		}
+	}
+	return false;
+}
+
+const char *stance_name(Stance stance) {
+	return (stance == Stance::Abandon) ? "abandon" : "composure";
+}
+
 void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesState &state,
 		int legal_count, const Action &action, const Action &blind_action, bool audit_valid,
-		const Action &strict_action, bool audit_strict_valid) {
+		const Action &strict_action, bool audit_strict_valid,
+		bool emit_stance, Stance stance_before, Stance stance_after) {
 	if (cfg.decisions_stream == nullptr) {
 		return;
 	}
@@ -348,6 +362,10 @@ void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesSt
 	if (audit_strict_valid) {
 		*cfg.decisions_stream << ",\"strict_chosen_action\":\"" << action_label(state, strict_action)
 				<< "\",\"differs_from_strict\":" << (differs_strict ? "true" : "false");
+	}
+	if (emit_stance) {
+		*cfg.decisions_stream << ",\"stance_before\":\"" << stance_name(stance_before) << "\""
+				<< ",\"stance_after\":\"" << stance_name(stance_after) << "\"";
 	}
 	*cfg.decisions_stream << "}\n";
 }
@@ -447,6 +465,7 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 	buffers.legal.reserve(32);
 	buffers.probe.reserve(64);
 	buffers.game_log.reserve(4096);
+	const bool emit_stance = catalog_has_two_faced(cfg.catalog);
 
 	if (!cfg.is_run) {
 		for (int game = 0; game < cfg.games; ++game) {
@@ -471,13 +490,18 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				Action action;
 				if (!state.player_phase) {
 					action.kind = ActionKind::StartTurn;
+					state = step(state, action, buffers.game_log);
 				} else {
 					action = choose(cfg, state, policy_rng, buffers);
+					const Stance stance_before = state.stance;
+					RulesState next_state = step(state, action, buffers.game_log);
+					const Stance stance_after = next_state.stance;
 					log_decision(cfg, game, 0, state, static_cast<int>(buffers.legal.size()), action,
 							buffers.audit_blind, buffers.audit_valid,
-							buffers.audit_strict, buffers.audit_strict_valid);
+							buffers.audit_strict, buffers.audit_strict_valid,
+							emit_stance, stance_before, stance_after);
+					state = std::move(next_state);
 				}
-				state = step(state, action, buffers.game_log);
 			}
 			write_game_line(out, game_seed, game, cfg.policy, outcome, state, buffers.game_log);
 		}
@@ -533,13 +557,18 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 			Action action;
 			if (!state.player_phase) {
 				action.kind = ActionKind::StartTurn;
+				state = step(state, action, buffers.game_log);
 			} else {
 				action = choose(cfg, state, policy_rng, buffers);
+				const Stance stance_before = state.stance;
+				RulesState next_state = step(state, action, buffers.game_log);
+				const Stance stance_after = next_state.stance;
 				log_decision(cfg, game, run.fight_index, state, static_cast<int>(buffers.legal.size()), action,
 						buffers.audit_blind, buffers.audit_valid,
-							buffers.audit_strict, buffers.audit_strict_valid);
+						buffers.audit_strict, buffers.audit_strict_valid,
+						emit_stance, stance_before, stance_after);
+				state = std::move(next_state);
 			}
-			state = step(state, action, buffers.game_log);
 		}
 		int total_turns = 0;
 		for (int t : fight_turns) {

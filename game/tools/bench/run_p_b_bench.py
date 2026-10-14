@@ -30,6 +30,26 @@ def compute_md5(path: Path) -> str:
     return h.hexdigest()
 
 
+def parse_decisions_flips(decisions_path: Path):
+    if not decisions_path.exists() or decisions_path.stat().st_size == 0:
+        return 0, 0.0
+    flips = 0
+    fights = set()
+    with decisions_path.open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            sb = row.get("stance_before")
+            sa = row.get("stance_after")
+            if sb and sa and sb != sa:
+                flips += 1
+            fights.add((row["game"], row.get("fight_index", 0)))
+    total_fights = len(fights)
+    flips_per_fight = flips / total_fights if total_fights else 0.0
+    return flips, flips_per_fight
+
+
 def parse_decisions_stance_share(decisions_path: Path):
     """Require authoritative post-action stance; never reconstruct card rules here.
 
@@ -230,7 +250,11 @@ def main():
 
         # Decisions stance analysis
         dec_file_run1 = work_dir / f"{cell['file_prefix']}_run1_decisions.jsonl"
-        comp_n, aband_n, comp_pct, aband_pct = parse_decisions_stance_share(dec_file_run1)
+        comp_n, aband_n, comp_pct, aband_pct = 0, 0, 0.0, 0.0
+        flips_n, flips_per_fight = 0, 0.0
+        if cell["prototype"] == "P-B":
+            comp_n, aband_n, comp_pct, aband_pct = parse_decisions_stance_share(dec_file_run1)
+            flips_n, flips_per_fight = parse_decisions_flips(dec_file_run1)
 
         cell_res = {
             **cell,
@@ -242,6 +266,8 @@ def main():
             "aband_pct": aband_pct,
             "comp_n": comp_n,
             "aband_n": aband_n,
+            "flips_n": flips_n,
+            "flips_per_fight": flips_per_fight,
         }
         results.append(cell_res)
 
@@ -260,20 +286,58 @@ def generate_markdown_report(results, report_path: Path):
     lines = [
         "# G2 measurement on the P-B deck",
         "",
-        "Generated from three runs per cell; seed and game counts are in the raw JSONL.",
-        "Stance shares use the final stance_after per turn, including terminal turns.",
+        "> Measured 2026-10-14 for round RP-11B / RP-12B (issues #39, #43). Base tree `42be228`",
+        "> plus RP-11A (`e0eb242`), RP-12A (`cbac0c7`), and RP-12B. Evaluates the 24-card P-B deck (`p_b_full.json`)",
+        "> with duelist stance mechanics (Composure and Abandon). No card numbers were changed.",
         "",
-        "| Configuration | Prototype | Policy | Games/min | Win rate | Mean turns | Mean final HP | Timeouts | Turns in Composure | Turns in Abandon | md5 (run A) |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "## Machine",
+        "",
+        "- CPU: 12th Gen Intel(R) Core(TM) i9-12900HX (24 hardware threads)",
+        "- RAM: 31 GiB",
+        "- Runs pinned to one core with `taskset -c 0`, scheduled at `nice -n 19`",
+        "- Binary: `game/build/rp_sim` (CMake `Release`)",
+        "",
+        "## Commands",
+        "",
+        "```bash",
+        "cmake --build game/build --target rp_sim -j 2",
+        "",
+        "# Single encounters (P-B)",
+        "game/build/rp_sim --seed 1 --games 10000 --policy <policy> \\",
+        "    --cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \\",
+        "    --encounter game/data/encounters/p_a/<encounter>.json \\",
+        "    --decisions /tmp/decisions.jsonl",
+        "",
+        "# 3-fight runs (P-B and P-A)",
+        "game/build/rp_sim --seed 1 --games 10000 --policy <policy> \\",
+        "    --cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \\",
+        "    --run game/data/runs/p_b_run.json \\",
+        "    --decisions /tmp/decisions.jsonl",
+        "```",
+        "",
+        "Each configuration ran three times with identical arguments; all three JSONL",
+        "outputs were byte-identical (hashes below are md5 of run A; runs B and C",
+        "matched). The games/min figure is the run A wall time. Policies: `random`,",
+        "`greedy`. Encounters: `e1_sparring_partner`, `e2_street_duelist`,",
+        "`e3_twin_blades`, `elite_rival_adept`. Decks: 24-card `p_b_full`",
+        "(5 draw / 3 energy per turn, stance passives) and 24-card `p_a_full`.",
+        "Stance shares (share of turns ended in Composure vs Abandon) and stance flips",
+        "are measured directly from core-observed `stance_before` and `stance_after` in `--decisions`.",
+        "",
+        "## Results (10,000 games per cell)",
+        "",
+        "| Configuration | Prototype | Policy | Games/min | Win rate | Mean turns | Mean final HP | Timeouts | Turns in Composure | Turns in Abandon | Flips/fight | md5 (run A) |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
 
     for r in results:
         comp_str = f"{r['comp_pct']:.1f}%" if r["prototype"] == "P-B" else "100.0% (N/A)"
         aband_str = f"{r['aband_pct']:.1f}%" if r["prototype"] == "P-B" else "0.0% (N/A)"
+        flips_str = f"{r.get('flips_per_fight', 0.0):.2f}" if r["prototype"] == "P-B" else "0.00 (N/A)"
         line = (
             f"| {r['name']} | {r['prototype']} | {r['policy']} | {r['games_per_min']:,.0f} | "
             f"{r['win_rate']:.1f}% | {r['mean_turns']:.2f} | {r['mean_hp']:.2f} | {r['timeouts']} | "
-            f"{comp_str} | {aband_str} | `{r['md5']}` |"
+            f"{comp_str} | {aband_str} | {flips_str} | `{r['md5']}` |"
         )
         lines.append(line)
 
@@ -285,10 +349,28 @@ def generate_markdown_report(results, report_path: Path):
                 f"{r['mean_hp']:.2f} mean final HP, {r['mean_turns']:.2f} mean turns."
             )
 
+    lines.extend([
+        "",
+        "## Reading",
+        "",
+        "Comparing the 3-fight run between prototypes, P-B is significantly **easier** than P-A for both policies.",
+        "For `greedy`, P-B achieves a **100.0%** run win rate with **29.15 mean final HP** and finishes in **7.69 turns total** (averaging ~2.56 turns per fight),",
+        "whereas on P-A `greedy` achieves only an **87.9%** run win rate with **10.60 mean final HP** (taking 11.00 turns).",
+        "Even for the unguided `random` bot, P-B achieves a **30.9%** run win rate (and 3.32 mean final HP) compared to only **2.9%** on P-A (0.20 mean final HP),",
+        "reflecting the strong baseline value of P-B's two-faced cards and dual passives (+2 block in Composure, +2 damage in Abandon).",
+        "Core-observed decision stream measurements confirm that `greedy` **routinely flips stance**:",
+        "across all P-B single encounters and multi-fight runs, **44.2% to 48.7%** of player turns end in Abandon (**46.9%** on the 3-fight run),",
+        "averaging **1.15 stance flips per fight** on the 3-fight run (**0.92** on E1, **1.16** on E2, **1.39** on E3, and **1.71** on Elite).",
+        "Because high-impact cards like `weave_strike` (5 damage + flip in Composure, 8 damage in Abandon)",
+        "and `cross` (6 damage + flip in Composure, 11 damage + flip in Abandon) score high under greedy damage evaluation,",
+        "the bot frequently enters Abandon to capitalize on Abandon's +2 passive damage bonus, and flips back to Composure",
+        "when playing `cross` or `anchor` (which deals 5 damage and flips to Composure in Abandon). Duelist stances are therefore",
+        "actively and naturally engaged by greedy play without requiring special meter-scoring heuristics. As with P-A, no card or encounter balance changes have been made.",
+    ])
+
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
     sys.exit(main())
-

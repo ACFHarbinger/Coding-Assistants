@@ -616,8 +616,67 @@ void test_decisions_flag() {
 		CHECK(has_key(parsed.value, "legal_actions"));
 		CHECK(has_key(parsed.value, "chosen_action"));
 		CHECK(has_key(parsed.value, "action_kind"));
+		CHECK(!has_key(parsed.value, "stance_before"));
+		CHECK(!has_key(parsed.value, "stance_after"));
 	}
 	CHECK(count > 0);
+	in.close();
+	std::filesystem::remove(temp_decisions, ec);
+}
+
+void test_decisions_stance_flag() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pb = data_dir / "cards" / "p_b";
+	const std::filesystem::path deck_pb = data_dir / "decks" / "p_b_full.json";
+	const std::filesystem::path run_pb = data_dir / "runs" / "p_b_run.json";
+	const std::filesystem::path temp_decisions = std::filesystem::temp_directory_path() / "rp_test_decisions_pb.jsonl";
+
+	std::error_code ec;
+	std::filesystem::remove(temp_decisions, ec);
+
+	const std::string args = "--seed 7 --games 2 --policy greedy --cards \"" + cards_pb.string() +
+			"\" --deck \"" + deck_pb.string() + "\" --run \"" + run_pb.string() +
+			"\" --decisions \"" + temp_decisions.string() + "\"";
+	const auto [code, out] = run_binary(args);
+	CHECK(code == 0);
+	CHECK(std::filesystem::is_regular_file(temp_decisions));
+
+	std::ifstream in(temp_decisions, std::ios::binary);
+	CHECK(in.good());
+	std::string line;
+	int count = 0;
+	int flips = 0;
+	int end_turns = 0;
+	while (std::getline(in, line)) {
+		if (line.empty()) {
+			continue;
+		}
+		++count;
+		const rp::JsonParseResult parsed = rp::parse_json(line);
+		CHECK(parsed.ok);
+		CHECK(has_key(parsed.value, "game"));
+		CHECK(has_key(parsed.value, "stance_before"));
+		CHECK(has_key(parsed.value, "stance_after"));
+
+		const rp::JsonValue *sb = rp::json_field(parsed.value, "stance_before");
+		const rp::JsonValue *sa = rp::json_field(parsed.value, "stance_after");
+		CHECK(sb != nullptr && sb->type == rp::JsonValue::Type::String);
+		CHECK(sa != nullptr && sa->type == rp::JsonValue::Type::String);
+		CHECK(sb->string == "composure" || sb->string == "abandon");
+		CHECK(sa->string == "composure" || sa->string == "abandon");
+		if (sb->string != sa->string) {
+			++flips;
+		}
+
+		const rp::JsonValue *ak = rp::json_field(parsed.value, "action_kind");
+		if (ak != nullptr && ak->string == "end_turn") {
+			++end_turns;
+		}
+	}
+	CHECK(count > 0);
+	CHECK(flips > 0);
+	CHECK(end_turns > 0);
 	in.close();
 	std::filesystem::remove(temp_decisions, ec);
 }
@@ -724,6 +783,7 @@ int main() {
 	test_exp001_strict_fixed_neutral();
 	test_run_simulation_determinism();
 	test_decisions_flag();
+	test_decisions_stance_flag();
 	test_first_fight_snapshot_parity();
 	test_no_run_hash_regression();
 	test_policy(rp::SimPolicy::Random);
