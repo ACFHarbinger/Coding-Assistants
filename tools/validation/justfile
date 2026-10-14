@@ -1,5 +1,6 @@
 # tools/validation/justfile
 # GDScript lint, format and syntax checks for game/ (mirrors the CI step).
+# The full workflow replay, including these checks, is `just ci-local`.
 
 set shell := ["bash", "-c"]
 set working-directory := '../..'

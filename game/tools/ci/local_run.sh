@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# Replay .github/workflows/godot-game.yml on a clean archive of HEAD.
+# Reuses the existing godot-cpp static library. Never configures or compiles it.
+set -u
+
+ROOT=$(git rev-parse --show-toplevel)
+COMMIT=$(git -C "$ROOT" rev-parse HEAD)
+DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+MACHINE=$(uname -srm)
+GODOT=${GODOT:-godot}
+JOBS=${JOBS:-2}
+LOG=${RP_CI_LOG:-/tmp/rp-local-ci.log}
+DEPS="$ROOT/game/build/_deps"
+LIB=$(find "$ROOT/game/build/bin" -name 'libgodot-cpp*.a' -print 2>/dev/null | head -n 1)
+WORKDIR=$(mktemp -d /tmp/rp-local-ci-XXXX)
+RESULTS="$WORKDIR/steps.tsv"
+: >"$RESULTS"
+
+export RP_GODOT_CPP_SRC="$DEPS/godot-cpp-src"
+export RP_GODOT_CPP_GEN="$DEPS/godot-cpp-build/gen/include"
+export RP_GODOT_CPP_LIB="$LIB"
+
+exec > >(tee "$LOG") 2>&1
+
+finish() {
+	local status=$?
+	echo
+	echo "===== SUMMARY ====="
+	echo "commit: $COMMIT"
+	echo "date: $DATE"
+	echo "machine: $MACHINE"
+	echo "log: $LOG"
+	echo "tree: $WORKDIR"
+	if [[ -f "$RESULTS" ]]; then
+		while IFS=$'\t' read -r code name; do
+			printf 'exit %s  %s\n' "$code" "$name"
+		done <"$RESULTS"
+	fi
+	if [[ $status -ne 0 ]]; then
+		echo "local CI failed (exit $status)"
+	else
+		echo "local CI passed"
+	fi
+	exit "$status"
+}
+trap finish EXIT
+
+note() {
+	local code=$1
+	local name=$2
+	local detail=$3
+	printf '%s\t%s\n' "$code" "$name" >>"$RESULTS"
+	echo
+	echo "===== STEP: $name ====="
+	echo "$detail"
+	echo "===== END $name ($code) ====="
+}
+
+run_step() {
+	local name=$1
+	shift
+	echo
+	echo "===== STEP: $name ====="
+	set +e
+	"$@"
+	local code=$?
+	set +e
+	printf '%s\t%s\n' "$code" "$name" >>"$RESULTS"
+	echo "===== END $name ($code) ====="
+	if [[ $code -ne 0 ]]; then
+		exit "$code"
+	fi
+}
+
+echo "commit: $COMMIT"
+echo "date: $DATE"
+echo "machine: $MACHINE"
+echo "jobs: $JOBS"
+echo "log: $LOG"
+echo "clean tree: $WORKDIR"
+echo "godot: $GODOT"
+"$GODOT" --version
+
+if [[ -z "$LIB" || ! -f "$LIB" ]]; then
+	echo "No existing libgodot-cpp*.a under $ROOT/game/build/bin."
+	echo "Refusing to fetch or build godot-cpp."
+	exit 1
+fi
+if [[ ! -d "$RP_GODOT_CPP_SRC" || ! -d "$RP_GODOT_CPP_GEN" ]]; then
+	echo "Existing godot-cpp source or generated headers are missing under $DEPS."
+	echo "Refusing to fetch or build godot-cpp."
+	exit 1
+fi
+LIB_STAMP=$(stat -c '%Y %s' "$LIB")
+echo "reusing godot-cpp: $LIB ($LIB_STAMP)"
+
+note listed "Install build tools" \
+	"Not reproduced. CI runs sudo apt-get install cmake ninja-build g++ git. This host must already provide them."
+for tool in cmake g++ git python3 ninja; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		echo "missing required tool: $tool"
+		exit 1
+	fi
+done
+
+note listed "Cache FetchContent deps" \
+	"Not reproduced as actions/cache. The clean tree does not download godot-cpp. CMake is pointed at the existing library with CMAKE_PROJECT_TOP_LEVEL_INCLUDES."
+
+for tool in gdlint gdformat; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		echo "missing required tool: $tool"
+		exit 1
+	fi
+done
+
+git -C "$ROOT" archive --format=tar HEAD | tar -C "$WORKDIR" -xf -
+cd "$WORKDIR"
+
+cat >"$WORKDIR/reuse_godot_cpp.cmake" <<'EOF'
+function(rp_reuse_godot_cpp method dep_name)
+	if(NOT dep_name STREQUAL "godot-cpp")
+		return()
+	endif()
+	set(src "$ENV{RP_GODOT_CPP_SRC}")
+	set(gen "$ENV{RP_GODOT_CPP_GEN}")
+	set(lib "$ENV{RP_GODOT_CPP_LIB}")
+	if(NOT EXISTS "${lib}")
+		message(FATAL_ERROR "godot-cpp library does not exist: ${lib}")
+	endif()
+	add_library(godot::cpp STATIC IMPORTED GLOBAL)
+	set_target_properties(godot::cpp PROPERTIES IMPORTED_LOCATION "${lib}")
+	target_include_directories(
+		godot::cpp SYSTEM BEFORE INTERFACE "${src}/include" "${gen}" "${src}/gdextension"
+	)
+	target_compile_definitions(
+		godot::cpp
+		INTERFACE
+			GDEXTENSION
+			DEBUG_ENABLED
+			HOT_RELOAD_ENABLED
+			LINUX_ENABLED
+			UNIX_ENABLED
+			THREADS_ENABLED
+	)
+	FetchContent_SetPopulated(godot-cpp SOURCE_DIR "${src}" BINARY_DIR "${src}")
+endfunction()
+
+cmake_language(
+	SET_DEPENDENCY_PROVIDER rp_reuse_godot_cpp
+	SUPPORTED_METHODS FETCHCONTENT_MAKEAVAILABLE_SERIAL
+)
+EOF
+
+configure() {
+	cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES="$WORKDIR/reuse_godot_cpp.cmake"
+}
+
+guard_godot_cpp() {
+	local now
+	now=$(stat -c '%Y %s' "$LIB")
+	if [[ "$now" != "$LIB_STAMP" ]]; then
+		echo "godot-cpp library changed during the build ($LIB_STAMP -> $now)"
+		return 1
+	fi
+}
+
+run_step "Configure" configure
+run_step "Build native tests" nice -n 19 cmake --build game/build \
+	--target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests \
+	rp_validate_assets rp_validate_assets_tests rp_sim_tests run_tests -j "$JOBS"
+run_step "godot-cpp was not rebuilt (native)" guard_godot_cpp
+run_step "ctest" ctest --test-dir game/build --output-on-failure
+
+validate_cards() {
+	./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks \
+		|| return 1
+	./game/build/rp_validate_cards game/data/cards/sample_valid.json || return 1
+	if ./game/build/rp_validate_cards game/data/cards/sample_unknown_effect.json; then
+		echo "sample_unknown_effect.json was accepted"
+		return 1
+	fi
+}
+run_step "Validate cards" validate_cards
+run_step "Validate assets" ./game/build/rp_validate_assets game/data/assets/manifest.json
+
+note listed "Second job checkout" \
+	"Not reproduced as a second actions/checkout. This run keeps the same clean archive."
+
+note listed "Install build tools (simulation job)" \
+	"Not reproduced. CI runs sudo apt-get install cmake ninja-build g++ git unzip for godot-simulation-smoke. unzip is only needed to unpack the Godot zip, which this run does not download."
+
+note listed "Cache FetchContent deps (simulation job)" \
+	"Not reproduced as a second actions/cache. The same build directory is kept so godot-cpp is not compiled."
+
+run_step "Configure and build extension" bash -c "
+	set -euo pipefail
+	cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=\"$WORKDIR/reuse_godot_cpp.cmake\"
+	nice -n 19 cmake --build game/build --target rogue_play_core -j \"$JOBS\"
+	mkdir -p game/bin
+	cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
+	cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
+"
+run_step "godot-cpp was not rebuilt (extension)" guard_godot_cpp
+
+note listed "Install Godot 4.7.2" \
+	"Not reproduced. CI downloads Godot 4.7.2. This run uses GODOT ($GODOT). Gate G1 needs 4.7.2; a 4.7.1 binary does not satisfy that gate."
+
+note listed "Install gdtoolkit" \
+	"Not reproduced. CI runs pip install gdtoolkit==4.5.0. This host must already provide gdlint and gdformat."
+
+lint_gd() {
+	local GD_FILES
+	GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')
+	if [[ -z "$GD_FILES" ]]; then
+		echo "No GDScript files found; skipping gdlint and gdformat."
+		return 0
+	fi
+	echo "Linting GDScript files with gdlint..."
+	# shellcheck disable=SC2086
+	gdlint $GD_FILES
+	echo "Checking GDScript formatting with gdformat..."
+	# shellcheck disable=SC2086
+	gdformat --check $GD_FILES
+}
+run_step "GDScript format and lint check" lint_gd
+
+import_project() {
+	mkdir -p game/.godot
+	printf 'res://rogue_play_core.gdextension\n' >game/.godot/extension_list.cfg
+	"$GODOT" --headless --editor --import --path game
+}
+run_step "Import assets and discover global script classes" import_project
+
+syntax_gd() {
+	local GD_FILES file rel
+	GD_FILES=$(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')
+	if [[ -z "$GD_FILES" ]]; then
+		echo "No GDScript files found; skipping godot --check-only."
+		return 0
+	fi
+	echo "Checking GDScript syntax with godot --check-only..."
+	for file in $GD_FILES; do
+		rel="${file#game/}"
+		"$GODOT" --headless --path game --check-only -s "res://$rel"
+	done
+}
+run_step "GDScript syntax check" syntax_gd
+
+run_step "rules_core headless smoke" bash -c "
+	set -euo pipefail
+	mkdir -p game/.godot
+	printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
+	\"$GODOT\" --path game --headless --script res://tests/rules_core_smoke.gd
+"
+run_step "Grey-box fight headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/grey_box_fight_smoke.gd
+run_step "Fight outcome headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/fight_outcome_smoke.gd
+run_step "Screens headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/screens_smoke.gd
+run_step "Run headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/run_smoke.gd
+run_step "Telemetry headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/telemetry_smoke.gd
+run_step "Check telemetry JSONL" \
+	python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl

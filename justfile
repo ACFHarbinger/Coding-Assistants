@@ -44,6 +44,7 @@ help: helper::_print_header
     @echo ""
     @echo -e "\033[1mCI / Maintenance\033[0m"
     @echo "  just check                   Full local game PR gate: lint -> ctest -> extension -> smoke"
+    @echo "  just ci-local                Replay godot-game.yml on a clean tree (see game/docs/ci/LOCAL-RUN-G1.md)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
     @echo "  just clean                   Remove game/build and game/bin"
     @echo ""
@@ -108,6 +109,10 @@ format: helper::_print_header
 # Full local game PR gate: lint, ctest, extension, smoke
 check: helper::_print_header
     just ci::pr-gate
+
+# Replay .github/workflows/godot-game.yml on a clean archive of HEAD
+ci-local:
+    ./game/tools/ci/local_run.sh
 
 # Run pre-commit hooks against all files
 pre-commit: helper::_print_header
