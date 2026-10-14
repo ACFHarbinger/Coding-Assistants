@@ -5,9 +5,9 @@ Planned week-4 playtest binary for P-A and P-B. Testers run a local Linux x86_64
 ## Review status
 
 **Not ready to distribute.** Export templates for Godot 4.7.2 are not installed
-here, so no exported binary has been verified. The catalog bridge still
-globalizes `res://` and uses filesystem reads (RP-12C). Do not distribute an
-export until that pack load is fixed and a real export has been smoked.
+here, so no exported binary has been verified. Catalog loading from a packed
+`.pck` is fixed and covered by `packed_catalog_smoke.gd` (RP-12C). Do not
+distribute an export until a real export has been smoked.
 
 The extension step no longer builds inside the main CMake tree. If
 `game/build/bin/libgodot-cpp.linux.template_release.x86_64.a` and the existing
@@ -15,7 +15,10 @@ godot-cpp headers are present, `export_linux.sh` configures
 `game/build/export-release/` and imports that archive. That project does not
 fetch or compile godot-cpp. This machine has no such release archive, so that
 build has not been run. Without it, the script copies the existing debug
-`librogue_play_core.so` and does not invoke CMake.
+`librogue_play_core.so` and does not invoke CMake. Either way the library is
+written to `game/bin/librogue_play_core.linux.template_release.x86_64.so`, the
+release entry in `rogue_play_core.gdextension`; the debug library the editor
+loads is not replaced.
 
 ## How a tester runs it
 

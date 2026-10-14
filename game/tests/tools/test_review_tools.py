@@ -44,12 +44,21 @@ class ReviewTests(unittest.TestCase):
             path = Path(root) / "report.md"
             row = dict(name="Example", prototype="P-B", policy="greedy", is_run=True,
                        games_per_min=20, win_rate=12.3, mean_turns=4.56, mean_hp=7.89,
-                       timeouts=2, comp_pct=25, aband_pct=75, md5="abc")
-            bench.generate_markdown_report([row], path)
+                       timeouts=2, comp_pct=25, aband_pct=75, md5="abc",
+                       flips_n=3, flips_per_fight=0.42)
+            pa = dict(row, name="Example P-A", prototype="P-A", win_rate=45.6, mean_hp=1.23)
+            bench.generate_markdown_report([row, pa], path)
             report = path.read_text()
             self.assertIn("P-B greedy: 12.3% wins, 7.89 mean final HP, 4.56 mean turns", report)
-            self.assertNotIn("38.9%", report)
-            self.assertIn("1 configurations", report)
+            self.assertIn("2 configurations", report)
+            # The reading is generated from the rows, not from an earlier run.
+            reading = report.split("## Reading", 1)[1]
+            self.assertIn("P-B wins 12.3% (7.89 mean final HP) against 45.6% (1.23) on P-A", reading)
+            self.assertIn("is not easier", reading)
+            self.assertIn("75.0% to 75.0% of its P-B turns end in Abandon", reading)
+            self.assertIn("Example 0.42", reading)
+            for stale in ("38.9%", "29.15", "87.9%", "1.15", "capitalize", "weave_strike"):
+                self.assertNotIn(stale, reading)
 
     def test_paired_losses_and_matching_seeds(self):
         blind = [{"seed": 1, "outcome": "loss"}, {"seed": 2, "outcome": "win"}]

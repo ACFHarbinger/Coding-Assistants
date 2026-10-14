@@ -8,8 +8,8 @@
 #    and a licence row per image.
 # 2. Trains an SDXL LoRA on Illustrious XL v2.0 with settings chosen for one
 #    12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents and
-#    text-encoder outputs cached to disk, bf16, AdamW8bit, network dim 32 /
-#    alpha 16. kohya's ss_* metadata stays on (the default), so the output
+#    text-encoder outputs cached to disk (so U-Net only, captions unshuffled),
+#    bf16, AdamW8bit, network dim 32 / alpha 16. kohya's ss_* metadata stays on (the default), so the output
 #    .safetensors embeds ss_tag_frequency and run_batch.py can screen it.
 #
 # No dataset is collected and no training is run by this task; the owner
@@ -70,7 +70,9 @@ DATASET_CONFIG="$OUTPUT_DIR/dataset_config.toml"
 cat > "$DATASET_CONFIG" <<EOF
 [general]
 caption_extension = ".txt"
-shuffle_caption = true
+# Text-encoder outputs are cached, so captions cannot be shuffled or dropped
+# (sdxl_train_network.py asserts this at startup).
+shuffle_caption = false
 
 [[datasets]]
 resolution = [$RESOLUTION, $RESOLUTION]
@@ -94,6 +96,7 @@ nice -n 19 "$PY" "$TRAINER" \
     --cache_latents_to_disk \
     --cache_text_encoder_outputs \
     --cache_text_encoder_outputs_to_disk \
+    --network_train_unet_only \
     --optimizer_type=AdamW8bit \
     --network_module=networks.lora \
     --network_dim=32 \

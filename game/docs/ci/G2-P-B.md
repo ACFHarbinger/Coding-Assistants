@@ -52,8 +52,8 @@ are measured directly from core-observed `stance_before` and `stance_after` in `
 | Elite Rival Adept | P-B | greedy | 138,455 | 100.0% | 4.29 | 29.68 | 0 | 51.3% | 48.7% | 1.71 | `4a41a06db8aa05706ee37e2c3352c89c` |
 | P-B Run (3-fight) | P-B | random | 82,757 | 30.9% | 12.74 | 3.32 | 0 | 54.2% | 45.8% | 1.64 | `628af452c1f726b9f5d44b4a282b0fb7` |
 | P-B Run (3-fight) | P-B | greedy | 73,694 | 100.0% | 7.69 | 29.15 | 0 | 53.1% | 46.9% | 1.15 | `5851d3d46917e79ad47123c86142c279` |
-| P-A Run (3-fight) | P-A | random | 164,816 | 2.9% | 14.09 | 0.20 | 0 | 100.0% (N/A) | 0.0% (N/A) | 0.00 (N/A) | `cd5f2e8c4a478a8e9b1f23140e937d51` |
-| P-A Run (3-fight) | P-A | greedy | 116,756 | 87.9% | 11.00 | 10.60 | 0 | 100.0% (N/A) | 0.0% (N/A) | 0.00 (N/A) | `9765d90733a91f71ab3abc95e898ef78` |
+| P-A Run (3-fight) | P-A | random | 164,816 | 2.9% | 14.09 | 0.20 | 0 | N/A | N/A | N/A | `cd5f2e8c4a478a8e9b1f23140e937d51` |
+| P-A Run (3-fight) | P-A | greedy | 116,756 | 87.9% | 11.00 | 10.60 | 0 | N/A | N/A | N/A | `9765d90733a91f71ab3abc95e898ef78` |
 
 Three-run hash equality passed for 12 configurations.
 
@@ -64,16 +64,8 @@ P-A greedy: 87.9% wins, 10.60 mean final HP, 11.00 mean turns.
 
 ## Reading
 
-Comparing the 3-fight run between prototypes, P-B is significantly **easier** than P-A for both policies.
-For `greedy`, P-B achieves a **100.0%** run win rate with **29.15 mean final HP** and finishes in **7.69 turns total** (averaging ~2.56 turns per fight),
-whereas on P-A `greedy` achieves only an **87.9%** run win rate with **10.60 mean final HP** (taking 11.00 turns).
-Even for the unguided `random` bot, P-B achieves a **30.9%** run win rate (and 3.32 mean final HP) compared to only **2.9%** on P-A (0.20 mean final HP),
-reflecting the strong baseline value of P-B's two-faced cards and dual passives (+2 block in Composure, +2 damage in Abandon).
-Core-observed decision stream measurements confirm that `greedy` **routinely flips stance**:
-across all P-B single encounters and multi-fight runs, **44.2% to 48.7%** of player turns end in Abandon (**46.9%** on the 3-fight run),
-averaging **1.15 stance flips per fight** on the 3-fight run (**0.92** on E1, **1.16** on E2, **1.39** on E3, and **1.71** on Elite).
-Because high-impact cards like `weave_strike` (5 damage + flip in Composure, 8 damage in Abandon)
-and `cross` (6 damage + flip in Composure, 11 damage + flip in Abandon) score high under greedy damage evaluation,
-the bot frequently enters Abandon to capitalize on Abandon's +2 passive damage bonus, and flips back to Composure
-when playing `cross` or `anchor` (which deals 5 damage and flips to Composure in Abandon). Duelist stances are therefore
-actively and naturally engaged by greedy play without requiring special meter-scoring heuristics. As with P-A, no card or encounter balance changes have been made.
+- 3-fight run, `greedy`: P-B wins 100.0% (29.15 mean final HP) against 87.9% (10.60) on P-A, so P-B is easier for this policy.
+- 3-fight run, `random`: P-B wins 30.9% (3.32 mean final HP) against 2.9% (0.20) on P-A, so P-B is easier for this policy.
+- `greedy` does flip stance: 44.2% to 48.7% of its P-B turns end in Abandon; flips per fight: E1 Sparring Partner 0.92, E2 Street Duelist 1.16, E3 Twin Blades 1.39, Elite Rival Adept 1.71, P-B Run (3-fight) 1.15.
+- `greedy` scores one action at a time on damage plus block, so these shares describe what its card picks do to stance, not a stance plan. No card or encounter numbers changed.
+

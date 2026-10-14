@@ -260,8 +260,11 @@ refuses to start when the gate fails, then trains with the locked checkpoint
 for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents
 and text-encoder outputs cached to disk, bf16, AdamW8bit (bitsandbytes),
 LoRA network dim 32 / alpha 16, cosine schedule, seed 42, kohya `ss_*`
-metadata left on. Every flag was checked against the pinned revision's
-argument parsers. Expected VRAM and wall time: not measured (no training run
+metadata left on. Because text-encoder outputs are cached, the LoRA trains
+the U-Net only (`--network_train_unet_only`) and captions are not shuffled:
+`sdxl_train_network.py` asserts both at startup. Each flag exists in the
+pinned revision's argument parsers; the combination has not been run yet.
+Expected VRAM and wall time: not measured (no training run
 has happened); SDXL LoRA training at batch 1 with these caches typically
 fits 12 GB, but treat that as unverified until the owner runs it.
 

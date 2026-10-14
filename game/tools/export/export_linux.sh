@@ -91,8 +91,9 @@ if [[ ! -f "$SO" ]]; then
 	exit 2
 fi
 mkdir -p "$GAME/bin" "$OUT"
-cp -f "$SO" "$GAME/bin/librogue_play_core.so"
-cp -f "$SO" "$GAME/bin/librogue_play_core.linux.x86_64.so"
+# Only the release entry in rogue_play_core.gdextension; the editor's debug
+# library under bin/ is left as it is.
+cp -f "$SO" "$GAME/bin/librogue_play_core.linux.template_release.x86_64.so"
 
 template_dir=""
 if [[ -f "${TEMPLATES_ROOT}/linux_release.x86_64" ]]; then

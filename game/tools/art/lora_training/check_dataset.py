@@ -19,6 +19,7 @@ one-line summary. Standard library only.
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +40,16 @@ def caption_tags(text):
         tag = normalize_tag(chunk)
         if tag:
             yield tag
+
+
+def denied_terms(tag, deny):
+    """Deny-list terms found in one caption tag, as whole words.
+
+    Captions are free text, so `petite loli body` or a sentence must hit
+    `loli` too, not only a tag that is exactly `loli`.
+    """
+    return {term for term in deny
+            if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", tag)}
 
 
 def load_deny_tags(lock_path):
@@ -108,7 +119,7 @@ def check_dataset(dataset_dir, manifest_path, lock_path):
         except UnicodeDecodeError:
             errors.append(f"{rel}: caption is not UTF-8 text")
             continue
-        hits = sorted({tag for tag in caption_tags(text) if tag in deny})
+        hits = sorted({term for tag in caption_tags(text) for term in denied_terms(tag, deny)})
         if hits:
             errors.append(
                 f"{rel}: caption tags {', '.join(hits)} are on lora_policy.deny_tags; "

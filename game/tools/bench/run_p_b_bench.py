@@ -282,6 +282,37 @@ def main():
     return 0
 
 
+
+def reading_lines(results):
+    """Reading built only from measured results; no card rules, no causes."""
+    runs = {(r["prototype"], r["policy"]): r for r in results if r["is_run"]}
+    out = []
+    for policy in ("greedy", "random"):
+        pb, pa = runs.get(("P-B", policy)), runs.get(("P-A", policy))
+        if pb and pa:
+            easier = "easier" if pb["win_rate"] > pa["win_rate"] else "not easier"
+            out.append(
+                f"- 3-fight run, `{policy}`: P-B wins {pb['win_rate']:.1f}% "
+                f"({pb['mean_hp']:.2f} mean final HP) against {pa['win_rate']:.1f}% "
+                f"({pa['mean_hp']:.2f}) on P-A, so P-B is {easier} for this policy."
+            )
+    greedy_pb = [r for r in results if r["prototype"] == "P-B" and r["policy"] == "greedy"]
+    if greedy_pb:
+        low = min(r["aband_pct"] for r in greedy_pb)
+        high = max(r["aband_pct"] for r in greedy_pb)
+        flips = ", ".join(f"{r['name']} {r['flips_per_fight']:.2f}" for r in greedy_pb)
+        verdict = "does flip stance" if any(r["flips_n"] > 0 for r in greedy_pb) else "never flips stance"
+        out.append(
+            f"- `greedy` {verdict}: {low:.1f}% to {high:.1f}% of its P-B turns end in Abandon; "
+            f"flips per fight: {flips}."
+        )
+    out.append(
+        "- `greedy` scores one action at a time on damage plus block, so these shares describe "
+        "what its card picks do to stance, not a stance plan. No card or encounter numbers changed."
+    )
+    return out
+
+
 def generate_markdown_report(results, report_path: Path):
     lines = [
         "# G2 measurement on the P-B deck",
@@ -331,9 +362,9 @@ def generate_markdown_report(results, report_path: Path):
     ]
 
     for r in results:
-        comp_str = f"{r['comp_pct']:.1f}%" if r["prototype"] == "P-B" else "100.0% (N/A)"
-        aband_str = f"{r['aband_pct']:.1f}%" if r["prototype"] == "P-B" else "0.0% (N/A)"
-        flips_str = f"{r.get('flips_per_fight', 0.0):.2f}" if r["prototype"] == "P-B" else "0.00 (N/A)"
+        comp_str = f"{r['comp_pct']:.1f}%" if r["prototype"] == "P-B" else "N/A"
+        aband_str = f"{r['aband_pct']:.1f}%" if r["prototype"] == "P-B" else "N/A"
+        flips_str = f"{r.get('flips_per_fight', 0.0):.2f}" if r["prototype"] == "P-B" else "N/A"
         line = (
             f"| {r['name']} | {r['prototype']} | {r['policy']} | {r['games_per_min']:,.0f} | "
             f"{r['win_rate']:.1f}% | {r['mean_turns']:.2f} | {r['mean_hp']:.2f} | {r['timeouts']} | "
@@ -349,24 +380,9 @@ def generate_markdown_report(results, report_path: Path):
                 f"{r['mean_hp']:.2f} mean final HP, {r['mean_turns']:.2f} mean turns."
             )
 
-    lines.extend([
-        "",
-        "## Reading",
-        "",
-        "Comparing the 3-fight run between prototypes, P-B is significantly **easier** than P-A for both policies.",
-        "For `greedy`, P-B achieves a **100.0%** run win rate with **29.15 mean final HP** and finishes in **7.69 turns total** (averaging ~2.56 turns per fight),",
-        "whereas on P-A `greedy` achieves only an **87.9%** run win rate with **10.60 mean final HP** (taking 11.00 turns).",
-        "Even for the unguided `random` bot, P-B achieves a **30.9%** run win rate (and 3.32 mean final HP) compared to only **2.9%** on P-A (0.20 mean final HP),",
-        "reflecting the strong baseline value of P-B's two-faced cards and dual passives (+2 block in Composure, +2 damage in Abandon).",
-        "Core-observed decision stream measurements confirm that `greedy` **routinely flips stance**:",
-        "across all P-B single encounters and multi-fight runs, **44.2% to 48.7%** of player turns end in Abandon (**46.9%** on the 3-fight run),",
-        "averaging **1.15 stance flips per fight** on the 3-fight run (**0.92** on E1, **1.16** on E2, **1.39** on E3, and **1.71** on Elite).",
-        "Because high-impact cards like `weave_strike` (5 damage + flip in Composure, 8 damage in Abandon)",
-        "and `cross` (6 damage + flip in Composure, 11 damage + flip in Abandon) score high under greedy damage evaluation,",
-        "the bot frequently enters Abandon to capitalize on Abandon's +2 passive damage bonus, and flips back to Composure",
-        "when playing `cross` or `anchor` (which deals 5 damage and flips to Composure in Abandon). Duelist stances are therefore",
-        "actively and naturally engaged by greedy play without requiring special meter-scoring heuristics. As with P-A, no card or encounter balance changes have been made.",
-    ])
+    lines.extend(["", "## Reading", ""])
+    lines.extend(reading_lines(results))
+    lines.append("")
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

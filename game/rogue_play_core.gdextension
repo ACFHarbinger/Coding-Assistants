@@ -5,9 +5,11 @@ compatibility_minimum = 4.5
 
 [libraries]
 
-; Desktop — local cmake build (see BUILD_CPP.md)
+; Desktop — local cmake build (see BUILD_CPP.md). The editor loads the debug
+; entry; `just export-linux` writes the release entry, so an export never
+; replaces the library the editor uses.
 linux.debug.x86_64 = "res://bin/librogue_play_core.linux.x86_64.so"
-linux.release.x86_64 = "res://bin/librogue_play_core.linux.x86_64.so"
+linux.release.x86_64 = "res://bin/librogue_play_core.linux.template_release.x86_64.so"
 windows.debug.x86_64 = "res://bin/librogue_play_core.windows.x86_64.dll"
 windows.release.x86_64 = "res://bin/librogue_play_core.windows.x86_64.dll"
 macos.debug = "res://bin/librogue_play_core.macos.universal.dylib"

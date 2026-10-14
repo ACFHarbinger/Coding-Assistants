@@ -69,6 +69,17 @@ class DatasetGateTests(unittest.TestCase):
         # And a benign caption with an innocent tag passes.
         self.assertEqual(self.check(["a.png"], {"a.png": "1girl, older woman"}, [row("a.png")]), [])
 
+    def test_deny_term_inside_free_text_fails(self):
+        # Captions are free text: a deny term inside a longer tag or a sentence
+        # hits as a whole word, but not as part of an unrelated word.
+        errors = self.check(["a.png"], {"a.png": "1girl, petite loli body"}, [row("a.png")])
+        self.assertTrue(any("loli" in error for error in errors), errors)
+        errors = self.check(["a.png"], {"a.png": "a woman who looks aged down in a garden"},
+                            [row("a.png")])
+        self.assertTrue(any("aged down" in error for error in errors), errors)
+        self.assertEqual(self.check(["a.png"], {"a.png": "1girl, lolita fashion dress"},
+                                    [row("a.png")]), [])
+
     def test_missing_caption_fails(self):
         errors = self.check(["a.png"], {}, [row("a.png")])
         self.assertTrue(any("missing caption" in error for error in errors), errors)
