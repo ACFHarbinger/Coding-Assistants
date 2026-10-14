@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import time
@@ -38,7 +39,7 @@ PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
 
 CORE_NODES = {
     "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
-    "KSampler", "VAEDecode", "LatentUpscaleBy", "LoadImage", "Canny", "LoraLoader",
+    "KSampler", "VAEDecode", "VAEEncode", "ImageScaleBy", "LoadImage", "Canny", "LoraLoader",
     "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
     "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
     "RemoveBackground", "InvertMask", "JoinImageWithAlpha",
@@ -182,8 +183,8 @@ OUTPUT_SOCKETS = {
     "CheckpointLoaderSimple": ("model", "clip", "vae"),
     "VAELoader": ("vae",), "CLIPTextEncode": ("conditioning",),
     "EmptyLatentImage": ("LATENT",), "KSampler": ("LATENT",),
-    "LatentUpscaleBy": ("LATENT",), "VAEDecode": ("IMAGE",),
-    "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
+    "VAEDecode": ("IMAGE",), "VAEEncode": ("LATENT",),
+    "ImageScaleBy": ("IMAGE",), "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
     "ControlNetLoader": ("CONTROL_NET",), "ControlNetApply": ("CONDITIONING",),
     "IPAdapterModelLoader": ("IPADAPTER",), "CLIPVisionLoader": ("CLIP_VISION",),
     "IPAdapterAdvanced": ("MODEL",),
@@ -222,6 +223,23 @@ def validate_server_graph(graph, object_info):
                 if isinstance(definition[0], str) and definition[0] != outputs[value[1]]:
                     raise ValueError(f"{node_id}.{key}: output type mismatch")
 
+TOKEN_RE = re.compile(r"\$\{([^{}]*)\}")
+
+
+def substitute_tokens(ctx, pid, name, segment, params, value):
+    """Substitute every ${token} embedded in a larger string with its param."""
+    def embed(match):
+        token = match.group(1)
+        if token in segment.get("inputs", []):
+            ctx.errors.append(f"{pid}: {name}: boundary input ${{{token}}} used inside a larger string")
+            return match.group(0)
+        if token in params:
+            return str(params[token])
+        ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
+        return match.group(0)
+    return TOKEN_RE.sub(embed, value)
+
+
 def resolve_token(ctx, pid, segment, name, producers, params, value):
     """Turn one input value into a ComfyUI API value."""
     if isinstance(value, str) and value.startswith("@"):
@@ -230,7 +248,7 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             ctx.errors.append(f"{pid}: {name}: dangling ref {value}")
             return None
         return [f"{segment['__seg__']}.{ref}", output_slot(segment["nodes"][ref], slot)]
-    if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
+    if isinstance(value, str) and TOKEN_RE.fullmatch(value):
         token = value[2:-1]
         # Boundary inputs are graph links; positive/negative params are prompt text
         # only in the base CLIP encoding segment.
@@ -247,6 +265,8 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             return resolved
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
         return None
+    if isinstance(value, str) and "${" in value:
+        return substitute_tokens(ctx, pid, name, segment, params, value)
     return value
 
 
@@ -258,13 +278,24 @@ def build_graph(ctx, prompt):
     stages = {**workflow.get("stage_defaults", {}), **prompt.get("stages", {})}
     lora = lora_settings(ctx, prompt)
     trigger = lora["trigger"] + ", " if stages.get("lora") and lora["trigger"] else ""
+    workflow_positive = workflow.get("positive_block", "")
+    workflow_negative = workflow.get("negative_block", "")
+    positive = trigger + ctx.style["positive_prefix"]
+    if workflow_positive:
+        positive += ", " + workflow_positive
+    positive += ", " + prompt["positive"]
+    negative = ctx.style["negative_block"]
+    if workflow_negative:
+        negative += ", " + workflow_negative
+    if prompt.get("negative_extra"):
+        negative += ", " + prompt["negative_extra"]
     params = {
         "asset_id": pid,
         "lora_name": lora["name"],
         "lora_strength_model": lora["strength_model"],
         "lora_strength_clip": lora["strength_clip"],
-        "positive": trigger + ctx.style["positive_prefix"] + ", " + prompt["positive"],
-        "negative": ctx.style["negative_block"] + (", " + prompt["negative_extra"] if prompt.get("negative_extra") else ""),
+        "positive": positive,
+        "negative": negative,
         "seed": prompt["seed"],
         "steps": prompt["steps"],
         "cfg": prompt["cfg"],
@@ -298,6 +329,10 @@ def build_graph(ctx, prompt):
             producers[token] = (f"{name}.{ref_node}", output_slot(segment["nodes"][ref_node], slot))
     if not any(n["class_type"] == "SaveImage" for n in graph.values()):
         ctx.errors.append(f"{pid}: graph has no SaveImage node")
+    for node_id, node in graph.items():
+        for input_key, value in node["inputs"].items():
+            if isinstance(value, str) and "${" in value:
+                ctx.errors.append(f"{pid}: {node_id}.{input_key}: unresolved token in {value!r}")
     return graph
 
 

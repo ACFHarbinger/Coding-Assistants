@@ -78,8 +78,57 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(graph["sample.sample"]["inputs"]["latent_image"], ["base.latent", 0])
             if "refine.resample" in graph:
                 self.assertEqual(graph["refine.resample"]["inputs"]["positive"], ["base.pos", 0])
-                self.assertEqual(graph["refine.resample"]["inputs"]["latent_image"][0], "refine.up")
+                self.assertEqual(graph["refine.resample"]["inputs"]["latent_image"][0], "refine.encode")
             self.assertIn("upscale_method", graph["ship.scale"]["inputs"])
+            self.assertEqual(graph["ship.save"]["inputs"]["filename_prefix"],
+                             f"rp/{prompt['asset_id']}")
+        self.assertEqual(ctx.errors, [])
+
+    def test_no_latent_upscale_in_any_workflow(self):
+        for path in sorted(art.WORKFLOWS_DIR.glob("*.json")):
+            workflow = json.loads(path.read_text())
+            self.assertNotIn("LatentUpscaleBy", json.dumps(workflow), path.name)
+            refine = workflow["segments"]["refine"]
+            self.assertEqual(refine["nodes"]["decode"]["class_type"], "VAEDecode")
+            self.assertEqual(refine["nodes"]["up"]["class_type"], "ImageScaleBy")
+            self.assertEqual(refine["nodes"]["up"]["inputs"]["upscale_method"], "lanczos")
+            self.assertEqual(refine["nodes"]["up"]["inputs"]["scale_by"], 1.5)
+            self.assertEqual(refine["nodes"]["encode"]["class_type"], "VAEEncode")
+            self.assertEqual(refine["nodes"]["resample"]["inputs"]["latent_image"], "@encode.LATENT")
+            self.assertEqual(refine["nodes"]["resample"]["inputs"]["denoise"], 0.4)
+            self.assertIn("vae", refine["inputs"])
+
+    def test_filename_prefix_substitutes_asset_id(self):
+        ctx = art.Context()
+        prompt = json.loads((art.PROMPTS_DIR / "enemy.e1_sparring_partner.sprite.json").read_text())
+        art.validate_prompt(ctx, prompt)
+        graph = art.build_graph(ctx, prompt)
+        self.assertEqual(ctx.errors, [])
+        self.assertEqual(graph["ship.save"]["inputs"]["filename_prefix"],
+                         "rp/enemy.e1_sparring_partner.sprite")
+
+    def test_graph_refuses_unresolved_tokens(self):
+        ctx = art.Context()
+        prompt = json.loads((art.PROMPTS_DIR / "card.strike.art.json").read_text())
+        art.validate_prompt(ctx, prompt)
+        workflow = ctx.workflow(prompt["workflow"])
+        workflow["segments"]["ship"]["nodes"]["save"]["inputs"]["filename_prefix"] = "rp/${bogus}"
+        art.build_graph(ctx, prompt)
+        self.assertTrue(any("unresolved token" in x for x in ctx.errors))
+
+    def test_sprite_workflow_pins_a_single_figure(self):
+        workflow = json.loads((art.WORKFLOWS_DIR / "enemy_sprite.json").read_text())
+        self.assertEqual(workflow["positive_block"], "solo, single character, one figure")
+        self.assertIn("multiple views, sprite sheet", workflow["negative_block"])
+        ctx = art.Context()
+        for asset_id in ["enemy.e1_sparring_partner.sprite", "enemy.e2_street_duelist.sprite"]:
+            prompt = json.loads((art.PROMPTS_DIR / f"{asset_id}.json").read_text())
+            graph = art.build_graph(ctx, prompt)
+            self.assertIn("solo, single character, one figure", graph["base.pos"]["inputs"]["text"])
+            self.assertIn("sprite sheet", graph["base.neg"]["inputs"]["text"])
+        card = json.loads((art.PROMPTS_DIR / "card.strike.art.json").read_text())
+        graph = art.build_graph(ctx, card)
+        self.assertNotIn("one figure", graph["base.pos"]["inputs"]["text"])
         self.assertEqual(ctx.errors, [])
 
     def test_lora_stage_needs_a_pinned_lora(self):

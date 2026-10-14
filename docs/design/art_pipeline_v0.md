@@ -20,7 +20,7 @@ game/tools/art/comfyui/
 │   └── background.json       16:9 screen backgrounds
 ├── prompts/
 │   ├── _style.json           shared style prefix + T0 negative block
-│   └── <asset_id>.json       one file per prototype asset (30)
+│   └── <asset_id>.json       one file per prototype asset (38)
 └── run_batch.py              validate, submit, save, provenance
 ```
 
@@ -70,20 +70,22 @@ Every workflow is a linear chain of segments; each segment except the two
 
 ```
 base ──▶ [lora] ──▶ ipadapter ──▶ controlnet ──▶ sample ──▶ refine ──▶ decode ──▶ face_detail ──▶ hand_detail ──▶ upscale ──▶ [remove_background] ──▶ ship
-  ckpt + VAE +     patch MODEL from   wrap cond.   latent     VAE decode      detector crop +     detector crop +    Real-ESRGAN   sprites only:        downscale to
-  CLIP encodes +   a reference photo  in canny     1.5× +     to pixels       low-denoise         low-denoise        ×4 then        rembg u2net →        target size
-  KSampler at      (consistency,      of the       resample                   face repaint        hand repaint       ship           alpha PNG            and save
-  SDXL-native      default off)       owner's      (default on,                                (characters)       (default on)
-  resolution       (default off)      thumbnail    default on)                                                                   
-                                                (default off)
+  ckpt + VAE +     patch MODEL from   wrap cond.   latent     decode →       VAE decode      detector crop +     detector crop +    Real-ESRGAN   sprites only:        downscale to
+  CLIP encodes +   a reference photo  in canny      1.0        lanczos ×1.5   to pixels       low-denoise         low-denoise        ×4 then        rembg u2net →        target size
+  KSampler at      (consistency,      of the        denoise    in pixels →    (after the       face repaint        hand repaint       ship           alpha PNG            and save
+  SDXL-native      default off)       owner's       (always    re-encode →    refine pass)     (characters)       (default on)
+  resolution       (default off)      thumbnail      on)        resample 0.4
+                                                                  (default on)
 ```
 
 - Card and character card base: 832×1344 (SDXL-native 1:1.6), shipped 360×576.
 - Sprite base: 832×1344, shipped 360×576 with alpha.
 - Background base: 1344×768, shipped 1920×1080.
 - Sampler defaults (Illustrious XL v2.0): `dpmpp_2m`, `karras`, 28 steps,
-  CFG 5.0. Refine resamples at denoise 0.4 for 16 steps; detailers resample
-  crops at denoise 0.35.
+  CFG 5.0. Refine decodes the sampled latent, upscales in pixel space with
+  lanczos ×1.5, re-encodes, and resamples at denoise 0.4 for 16 steps; the
+  first style sample showed blocky noise from the old latent `nearest-exact`
+  upscale, so refine works in pixels. Detailers resample crops at denoise 0.35.
 
 ## How to add an asset
 
@@ -107,7 +109,9 @@ workflow hashes, model hashes, seed, output paths).
 ## VRAM notes (one RTX 3090, 24 GB)
 
 - Base pass at 832×1344: checkpoint 6.5 GB + activations ≈ 11–13 GB peak.
-- Refine at 1.5× latent: adds ~2 GB.
+- Refine at 1.5× in pixel space: the lanczos resize is CPU-side and cheap; the
+  re-encode plus resample adds roughly the same ~2 GB as the old latent path
+  (not re-measured on the 12 GB laptop since the fix).
 - Detailers crop to ≤1024 px guides: ~1 GB each; face and hand run
   sequentially, never batched.
 - Real-ESRGAN ×4 on a ~3.3K image: ~4 GB transient.
@@ -122,6 +126,38 @@ workflow hashes, model hashes, seed, output paths).
   character consistency (IP-Adapter) are worth their model downloads.
 - The style sample (E1 sprite + character card, Strike and Tempt) should be
   reviewed before any more assets are generated.
+
+## Fixes from the first no-LoRA style sample (RP-12F, 2026-10-14)
+
+The owner's first run (`game/build/art_samples/style-sample-1/`, kept outside
+git) produced a usable RGBA sprite chain but four fixable problems. All are
+fixed in the workflows and prompts; the runner enforces them offline:
+
+1. **Pixel-space refine.** `LatentUpscaleBy` `nearest-exact` followed by a
+   0.4-denoise resample caused blocky noise. Every workflow's refine segment
+   now decodes, scales with `ImageScaleBy` lanczos ×1.5, re-encodes with
+   `VAEEncode`, and resamples at denoise 0.4. An offline test fails if any
+   workflow contains `LatentUpscaleBy`.
+2. **`filename_prefix` substitution.** `rp/${asset_id}` was sent to ComfyUI
+   unsubstituted, so files landed as `rp/${asset_id}_0000N_.png`. The runner
+   now substitutes every `${…}` token embedded in a node input and refuses
+   the assembled graph if any `${` remains (offline test).
+3. **Single-figure sprites.** "sprite" read as sprite sheet and produced a
+   3×3 grid of nine figures. The `enemy_sprite` workflow carries a
+   workflow-level block: `solo, single character, one figure` in the positive
+   and `multiple views, sprite sheet, character sheet, reference sheet,
+   multiple persons` in the negative, for every sprite prompt.
+4. **Style wording.** "high contrast" and raw hex colour codes crushed and
+   posterised the palette; the style prefix names the colours in words (deep
+   indigo night, paper white) instead.
+5. **E1 is not a person.** Both E1 prompt files describe it explicitly as a
+   non-human object — `no humans, object, wooden training dummy` — so the
+   character card no longer invents a human swordsman.
+
+Regeneration for the second style sample (`style-sample-2/`) is the owner's
+run: start ComfyUI, then re-run the E1 sprite, E1 character card, Strike and
+Tempt prompts with `--only`. Generated files must be copied out of the
+placeholder targets and the placeholders restored before any commit.
 
 
 ## Review status (RP-10)

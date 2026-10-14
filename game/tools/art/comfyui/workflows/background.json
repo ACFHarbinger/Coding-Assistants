@@ -246,18 +246,33 @@
         "latent",
         "model",
         "positive",
-        "negative"
+        "negative",
+        "vae"
       ],
       "outputs": {
         "latent": "@resample.LATENT"
       },
       "nodes": {
-        "up": {
-          "class_type": "LatentUpscaleBy",
+        "decode": {
+          "class_type": "VAEDecode",
           "inputs": {
             "samples": "${latent}",
-            "upscale_method": "nearest-exact",
+            "vae": "${vae}"
+          }
+        },
+        "up": {
+          "class_type": "ImageScaleBy",
+          "inputs": {
+            "image": "@decode.IMAGE",
+            "upscale_method": "lanczos",
             "scale_by": 1.5
+          }
+        },
+        "encode": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": "@up.IMAGE",
+            "vae": "${vae}"
           }
         },
         "resample": {
@@ -266,7 +281,7 @@
             "model": "${model}",
             "positive": "${positive}",
             "negative": "${negative}",
-            "latent_image": "@up.LATENT",
+            "latent_image": "@encode.LATENT",
             "seed": "${seed}",
             "steps": 16,
             "cfg": "${cfg}",

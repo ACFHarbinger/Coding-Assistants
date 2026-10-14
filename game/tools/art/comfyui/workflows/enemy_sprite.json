@@ -1,7 +1,7 @@
 {
   "format": "rp-comfy-segments@1",
   "asset_type": "enemy_sprite",
-  "description": "Standing arena sprite. Same generation chain as the character card, then background removal to an alpha PNG (required) and ship at the sprite size. An optional LoRA stage (off by default) loads the LoRA named in prompts/_style.json and re-encodes the prompt with its CLIP. Sampling runs after the LoRA, IP-Adapter and ControlNet stages so they steer the base image.",
+  "description": "Standing arena sprite. Same generation chain as the character card, then background removal to an alpha PNG (required) and ship at the sprite size. A workflow-level block keeps the sprite a single figure (solo, one figure; sprite-sheet phrasing is a negative). An optional LoRA stage (off by default) loads the LoRA named in prompts/_style.json and re-encodes the prompt with its CLIP. Sampling runs after the LoRA, IP-Adapter and ControlNet stages so they steer the base image.",
   "pipeline": [
     "base",
     "lora",
@@ -247,18 +247,33 @@
         "latent",
         "model",
         "positive",
-        "negative"
+        "negative",
+        "vae"
       ],
       "outputs": {
         "latent": "@resample.LATENT"
       },
       "nodes": {
-        "up": {
-          "class_type": "LatentUpscaleBy",
+        "decode": {
+          "class_type": "VAEDecode",
           "inputs": {
             "samples": "${latent}",
-            "upscale_method": "nearest-exact",
+            "vae": "${vae}"
+          }
+        },
+        "up": {
+          "class_type": "ImageScaleBy",
+          "inputs": {
+            "image": "@decode.IMAGE",
+            "upscale_method": "lanczos",
             "scale_by": 1.5
+          }
+        },
+        "encode": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": "@up.IMAGE",
+            "vae": "${vae}"
           }
         },
         "resample": {
@@ -267,7 +282,7 @@
             "model": "${model}",
             "positive": "${positive}",
             "negative": "${negative}",
-            "latent_image": "@up.LATENT",
+            "latent_image": "@encode.LATENT",
             "seed": "${seed}",
             "steps": 16,
             "cfg": "${cfg}",
@@ -500,5 +515,7 @@
         }
       }
     }
-  }
+  },
+  "positive_block": "solo, single character, one figure",
+  "negative_block": "multiple views, sprite sheet, character sheet, reference sheet, multiple persons"
 }
