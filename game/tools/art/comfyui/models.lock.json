@@ -7,12 +7,12 @@
     "checkpoints/Illustrious-XL-v2.0.safetensors": {
       "source": "https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0/resolve/main/Illustrious-XL-v2.0.safetensors",
       "size": 6938040674,
-      "sha256": "2c58d027020ad02e3f75297a868ab8472995795e4f56d6ecf82a7f7b68c054ce",
+      "sha256": "c2a1a3eaa13d4c107dc7e00c3fe830cab427aa026362740ea094745b3422a331",
       "license": "CreativeML OpenRAIL-M",
       "license_version": "1.0",
       "license_url": "https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0",
       "commercial_use": true,
-      "notes": "Owner-pinned model (art bible section 3.1). The repo main branch hosts the v2.0-STABLE checkpoint described by the model card. Allowed by the owner decision of 2026-10-14."
+      "notes": "Owner-pinned model (art bible section 3.1). The repo main branch hosts the v2.0-STABLE checkpoint described by the model card. Allowed by the owner decision of 2026-10-14. sha256 corrected on 2026-10-14: it is the Hugging Face LFS oid of this file at repo commit 69459c1f and matches the owner's local copy; the value recorded by RP-10E was wrong."
     },
     "vae/sdxl_vae.safetensors": {
       "source": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/main/sdxl_vae.safetensors",
@@ -101,8 +101,12 @@
       "reason": "Excluded for commercial restrictions by art bible section 3.1 and the owner decision of 2026-10-14."
     },
     {
+      "name": "BANNED_STYLE_LORA.safetensors (sha256 62201e6301e672ac91f2100b4b438a3b20c99f485af7f801bdbbd55e68b61633)",
+      "reason": "HELD pending the owner's decision (2026-10-14). No source or licence is recorded. The file's embedded training metadata shows a 125-image set of mostly explicit sexual content, with one image tagged loli and four tagged shota, and an artist-style trigger word. That conflicts with the T0 rule for prototype assets and with ROADMAP section 7. Not pinned, not referenced by any workflow."
+    },
+    {
       "name": "LoRA checkpoints trained on a named living artist",
-      "reason": "Excluded by RP-10E brief."
+      "reason": "ROADMAP section 7: no style LoRAs trained on living artists. A LoRA may be used only when it has its own entry under models (key loras/<file>) with source, licence and sha256."
     }
   ]
 }

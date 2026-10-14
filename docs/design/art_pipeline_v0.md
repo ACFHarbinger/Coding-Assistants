@@ -52,10 +52,10 @@ game/tools/art/comfyui/
 ## Stage diagram
 
 Every workflow is a linear chain of segments; each segment except the two
-`required` ones (base, decode, ship) can be bypassed per prompt:
+`required` ones (base, sample, decode, ship) can be bypassed per prompt:
 
 ```
-base ──▶ ipadapter ──▶ controlnet ──▶ refine ──▶ decode ──▶ face_detail ──▶ hand_detail ──▶ upscale ──▶ [remove_background] ──▶ ship
+base ──▶ [lora] ──▶ ipadapter ──▶ controlnet ──▶ sample ──▶ refine ──▶ decode ──▶ face_detail ──▶ hand_detail ──▶ upscale ──▶ [remove_background] ──▶ ship
   ckpt + VAE +     patch MODEL from   wrap cond.   latent     VAE decode      detector crop +     detector crop +    Real-ESRGAN   sprites only:        downscale to
   CLIP encodes +   a reference photo  in canny     1.5× +     to pixels       low-denoise         low-denoise        ×4 then        rembg u2net →        target size
   KSampler at      (consistency,      of the       resample                   face repaint        hand repaint       ship           alpha PNG            and save
@@ -121,3 +121,25 @@ A dry-run is structural validation, not proof that the pinned custom-node
 packs supply every optional/default node. In particular detector and background
 removal providers must pass that server check. No new images were generated
 or model licences re-audited during review.
+
+## LoRA stage
+
+`base` loads the checkpoint and VAE and encodes the prompt. The optional `lora` stage (off by
+default) loads one LoRA and re-encodes the prompt with the LoRA's CLIP. `sample` runs after the
+LoRA, IP-Adapter and ControlNet stages, so all three steer the base image and not only the
+refine pass.
+
+To use a LoRA:
+
+1. Put the file in `vendor/ComfyUI/models/loras/`.
+2. Add an entry to `models.lock.json` under `models` with the key `loras/<file>`, and fill in
+   source, licence, licence URL, size and sha256. A LoRA with no entry fails `--dry-run`.
+3. Set `lora.name`, the two strengths and the trigger word in `prompts/_style.json`.
+4. Turn the stage on: `"lora": true` in a workflow's `stage_defaults`, or in one prompt's
+   `stages`.
+
+ROADMAP §7 does not allow style LoRAs trained on living artists. `BANNED_STYLE_LORA` is held
+for that reason and for its training set; see `excluded_models` in `models.lock.json`.
+
+The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
+`python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root vendor/ComfyUI/models`.

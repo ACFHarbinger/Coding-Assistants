@@ -43,10 +43,38 @@ class ReviewTests(unittest.TestCase):
                         self.assertIn(value[0], graph)
                         self.assertIs(type(value[1]), int)
             self.assertEqual(graph["base.pos"]["inputs"]["clip"], ["base.ckpt", 1])
+            self.assertNotIn("lora.lora", graph)
+            self.assertEqual(graph["sample.sample"]["inputs"]["positive"], ["base.pos", 0])
+            self.assertEqual(graph["sample.sample"]["inputs"]["latent_image"], ["base.latent", 0])
             if "refine.resample" in graph:
                 self.assertEqual(graph["refine.resample"]["inputs"]["positive"], ["base.pos", 0])
+                self.assertEqual(graph["refine.resample"]["inputs"]["latent_image"][0], "refine.up")
             self.assertIn("upscale_method", graph["ship.scale"]["inputs"])
         self.assertEqual(ctx.errors, [])
+
+    def test_lora_stage_needs_a_pinned_lora(self):
+        prompt = json.loads(art.prompt_files()[0].read_text())
+        prompt["stages"] = {"lora": True}
+        ctx = art.Context()
+        art.validate_prompt(ctx, prompt)
+        self.assertTrue(any("unpinned" in x for x in ctx.errors))
+        prompt["lora"] = {"name": "not_in_lock.safetensors"}
+        ctx = art.Context()
+        art.validate_prompt(ctx, prompt)
+        self.assertTrue(any("missing from models.lock.json" in x for x in ctx.errors))
+        ctx = art.Context()
+        ctx.models_lock["models"]["loras/ok.safetensors"] = {"sha256": "0"}
+        prompt["lora"] = {"name": "ok.safetensors", "trigger": "trig", "strength_model": 0.6}
+        art.validate_prompt(ctx, prompt)
+        graph = art.build_graph(ctx, prompt)
+        self.assertEqual(ctx.errors, [])
+        self.assertEqual(graph["lora.lora"]["inputs"]["model"], ["base.ckpt", 0])
+        self.assertEqual(graph["lora.lora"]["inputs"]["strength_model"], 0.6)
+        self.assertEqual(graph["lora.pos"]["inputs"]["clip"], ["lora.lora", 1])
+        self.assertTrue(graph["lora.pos"]["inputs"]["text"].startswith("trig, "))
+        self.assertEqual(graph["sample.sample"]["inputs"]["model"], ["lora.lora", 0])
+        self.assertEqual(graph["sample.sample"]["inputs"]["positive"], ["lora.pos", 0])
+        self.assertIn("loras/ok.safetensors", art.used_model_keys(graph))
 
     def test_missing_models_and_sibling_escape_rejected(self):
         with tempfile.TemporaryDirectory() as root:

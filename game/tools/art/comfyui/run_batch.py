@@ -37,7 +37,7 @@ PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
 
 CORE_NODES = {
     "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
-    "KSampler", "VAEDecode", "LatentUpscaleBy", "LoadImage", "Canny",
+    "KSampler", "VAEDecode", "LatentUpscaleBy", "LoadImage", "Canny", "LoraLoader",
     "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
     "ImageUpscaleWithModel", "ImageScale", "SaveImage",
 }
@@ -58,7 +58,14 @@ MODEL_LOCK_KEYS = {
 }
 
 MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
-                    "clip_name", "model_name"}
+                    "clip_name", "model_name", "lora_name"}
+
+
+def lock_key(node, value):
+    """models.lock.json key for a model input value, or None when it is not pinned."""
+    if node["class_type"] == "LoraLoader":
+        return f"loras/{value}" if value else None
+    return MODEL_LOCK_KEYS.get(value)
 
 
 def is_model_input(node, key):
@@ -110,6 +117,14 @@ def prompt_files(only=None):
     return files
 
 
+def lora_settings(ctx, prompt):
+    """LoRA name, strengths and trigger: the shared style block, overridden per prompt."""
+    settings = {"name": "", "strength_model": 1.0, "strength_clip": 1.0, "trigger": ""}
+    settings.update(ctx.style.get("lora") or {})
+    settings.update(prompt.get("lora") or {})
+    return settings
+
+
 def validate_prompt(ctx, prompt):
     pid = prompt.get("asset_id", "<missing asset_id>")
     for key in ("asset_id", "workflow", "seed", "width", "height",
@@ -142,10 +157,13 @@ def validate_prompt(ctx, prompt):
         for node_name, node in segment.get("nodes", {}).items():
             for input_key, value in node.get("inputs", {}).items():
                 if is_model_input(node, input_key) and isinstance(value, str):
-                    if value not in MODEL_LOCK_KEYS:
-                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value}")
-                    elif MODEL_LOCK_KEYS[value] not in ctx.models_lock.get("models", {}):
-                        ctx.errors.append(f"{pid}: {name}.{node_name}: {value} missing from models.lock.json")
+                    if value == "${lora_name}":
+                        value = lora_settings(ctx, prompt)["name"]
+                    key = lock_key(node, value)
+                    if key is None:
+                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value!r}")
+                    elif key not in ctx.models_lock.get("models", {}):
+                        ctx.errors.append(f"{pid}: {name}.{node_name}: {key} missing from models.lock.json")
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
@@ -160,6 +178,7 @@ OUTPUT_SOCKETS = {
     "CheckpointLoaderSimple": ("model", "clip", "vae"),
     "VAELoader": ("vae",), "CLIPTextEncode": ("conditioning",),
     "EmptyLatentImage": ("LATENT",), "KSampler": ("LATENT",),
+    "LoraLoader": ("MODEL", "CLIP"),
     "LatentUpscaleBy": ("LATENT",), "VAEDecode": ("IMAGE",),
     "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
     "ControlNetLoader": ("CONTROL_NET",), "ControlNetApply": ("CONDITIONING",),
@@ -232,9 +251,14 @@ def build_graph(ctx, prompt):
     workflow = ctx.workflow(prompt["workflow"])
     segments = workflow["segments"]
     stages = {**workflow.get("stage_defaults", {}), **prompt.get("stages", {})}
+    lora = lora_settings(ctx, prompt)
+    trigger = lora["trigger"] + ", " if stages.get("lora") and lora["trigger"] else ""
     params = {
         "asset_id": pid,
-        "positive": ctx.style["positive_prefix"] + ", " + prompt["positive"],
+        "lora_name": lora["name"],
+        "lora_strength_model": lora["strength_model"],
+        "lora_strength_clip": lora["strength_clip"],
+        "positive": trigger + ctx.style["positive_prefix"] + ", " + prompt["positive"],
         "negative": ctx.style["negative_block"] + (", " + prompt["negative_extra"] if prompt.get("negative_extra") else ""),
         "seed": prompt["seed"],
         "steps": prompt["steps"],
@@ -292,8 +316,8 @@ def used_model_keys(graph):
     keys = set()
     for node in graph.values():
         for input_key, value in node["inputs"].items():
-            if is_model_input(node, input_key) and isinstance(value, str) and value in MODEL_LOCK_KEYS:
-                keys.add(MODEL_LOCK_KEYS[value])
+            if is_model_input(node, input_key) and isinstance(value, str) and lock_key(node, value):
+                keys.add(lock_key(node, value))
     return keys
 
 

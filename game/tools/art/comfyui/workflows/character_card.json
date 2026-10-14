@@ -1,11 +1,13 @@
 {
   "format": "rp-comfy-segments@1",
   "asset_type": "character_card",
-  "description": "Enemy character art card (1:1.6 portrait). Same stage chain as card_art; face and hand detail default on because the subject is a character portrait.",
+  "description": "Enemy character art card (1:1.6 portrait). Same stage chain as card_art; face and hand detail default on because the subject is a character portrait. An optional LoRA stage (off by default) loads the LoRA named in prompts/_style.json and re-encodes the prompt with its CLIP. Sampling runs after the LoRA, IP-Adapter and ControlNet stages so they steer the base image.",
   "pipeline": [
     "base",
+    "lora",
     "ipadapter",
     "controlnet",
+    "sample",
     "refine",
     "decode",
     "face_detail",
@@ -14,6 +16,7 @@
     "ship"
   ],
   "stage_defaults": {
+    "lora": false,
     "refine": true,
     "face_detail": true,
     "hand_detail": true,
@@ -31,7 +34,7 @@
         "vae": "@vae.vae",
         "positive": "@pos.conditioning",
         "negative": "@neg.conditioning",
-        "latent": "@sample.LATENT"
+        "empty_latent": "@latent.LATENT"
       },
       "nodes": {
         "ckpt": {
@@ -67,20 +70,44 @@
             "height": "${height}",
             "batch_size": 1
           }
-        },
-        "sample": {
-          "class_type": "KSampler",
+        }
+      }
+    },
+    "lora": {
+      "required": false,
+      "inputs": [
+        "model",
+        "clip"
+      ],
+      "outputs": {
+        "model": "@lora.MODEL",
+        "clip": "@lora.CLIP",
+        "positive": "@pos.conditioning",
+        "negative": "@neg.conditioning"
+      },
+      "nodes": {
+        "lora": {
+          "class_type": "LoraLoader",
           "inputs": {
-            "model": "@ckpt.model",
-            "positive": "@pos.conditioning",
-            "negative": "@neg.conditioning",
-            "latent_image": "@latent.LATENT",
-            "seed": "${seed}",
-            "steps": "${steps}",
-            "cfg": "${cfg}",
-            "sampler_name": "${sampler}",
-            "scheduler": "${scheduler}",
-            "denoise": 1.0
+            "model": "${model}",
+            "clip": "${clip}",
+            "lora_name": "${lora_name}",
+            "strength_model": "${lora_strength_model}",
+            "strength_clip": "${lora_strength_clip}"
+          }
+        },
+        "pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${positive}",
+            "clip": "@lora.CLIP"
+          }
+        },
+        "neg": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${negative}",
+            "clip": "@lora.CLIP"
           }
         }
       }
@@ -180,6 +207,35 @@
             "control_net": "@cn.CONTROL_NET",
             "image": "@canny.IMAGE",
             "strength": 0.7
+          }
+        }
+      }
+    },
+    "sample": {
+      "required": true,
+      "inputs": [
+        "model",
+        "positive",
+        "negative",
+        "empty_latent"
+      ],
+      "outputs": {
+        "latent": "@sample.LATENT"
+      },
+      "nodes": {
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "${positive}",
+            "negative": "${negative}",
+            "latent_image": "${empty_latent}",
+            "seed": "${seed}",
+            "steps": "${steps}",
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": 1.0
           }
         }
       }
