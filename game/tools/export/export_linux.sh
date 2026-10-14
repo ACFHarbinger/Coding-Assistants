@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Linux x86_64 playtest export. Never builds godot-cpp. Never downloads templates.
+# Linux x86_64 playtest export.
+# Never fetches, configures, or builds godot-cpp. Never downloads templates.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -9,6 +10,7 @@ STAMP="$GAME/scripts/build_stamp.json"
 PRESET="$GAME/export_presets.cfg"
 GODOT="${GODOT:-godot}"
 JOBS="${JOBS:-2}"
+OWNER_BUILD="nice -n 19 cmake --build game/build --target rogue_play_core -j 2"
 
 if ! command -v "$GODOT" >/dev/null 2>&1 && [[ ! -x "$GODOT" ]]; then
 	echo "GODOT binary not found: $GODOT" >&2
@@ -23,6 +25,74 @@ TPZ_NAME="Godot_v${RELEASE_TAG}_export_templates.tpz"
 TPZ_URL="https://github.com/godotengine/godot-builds/releases/download/${RELEASE_TAG}/${TPZ_NAME}"
 DEFAULT_TEMPLATES="${HOME}/.local/share/godot/export_templates"
 TEMPLATES_ROOT="${GODOT_EXPORT_TEMPLATES:-$DEFAULT_TEMPLATES}"
+
+RELEASE_LIB="$GAME/build/bin/libgodot-cpp.linux.template_release.x86_64.a"
+GODOT_CPP_SRC="$GAME/build/_deps/godot-cpp-src"
+GODOT_CPP_GEN="$GAME/build/_deps/godot-cpp-build/gen/include"
+DEBUG_SO="$GAME/build/librogue_play_core.so"
+BIN_SO="$GAME/bin/librogue_play_core.linux.x86_64.so"
+
+godot_cpp_stamp() {
+	find "$GAME/build" -name 'libgodot-cpp*.a' -printf '%p %T@ %s\n' 2>/dev/null | sort
+}
+
+headers_ready() {
+	[[ -d "$GODOT_CPP_SRC/include" && -d "$GODOT_CPP_GEN" && -d "$GODOT_CPP_SRC/gdextension" ]]
+}
+
+SO=""
+if [[ -f "$RELEASE_LIB" ]]; then
+	if ! headers_ready; then
+		echo "Release archive exists at $RELEASE_LIB but godot-cpp headers are missing." >&2
+		echo "Looked for $GODOT_CPP_SRC/include, $GODOT_CPP_GEN, and $GODOT_CPP_SRC/gdextension." >&2
+		echo "Refusing to fetch or build godot-cpp." >&2
+		exit 2
+	fi
+	echo "Release godot-cpp found at $RELEASE_LIB"
+	echo "Configuring isolated build $GAME/build/export-release (imported archive; godot-cpp is not built)."
+	BEFORE="$(godot_cpp_stamp)"
+	mkdir -p "$GAME/build"
+	cmake -S "$GAME/tools/export" -B "$GAME/build/export-release" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+		-DRP_GODOT_CPP_LIB="$RELEASE_LIB" \
+		-DRP_GODOT_CPP_SRC="$GODOT_CPP_SRC" \
+		-DRP_GODOT_CPP_GEN="$GODOT_CPP_GEN"
+	BUILD_LOG="$GAME/build/export-release-build.log"
+	nice -n 19 cmake --build "$GAME/build/export-release" --target rogue_play_core -j "$JOBS" | tee "$BUILD_LOG"
+	if grep -qE 'godot-cpp-build/|Scanning dependencies of target godot-cpp|Building CXX object .*godot-cpp' "$BUILD_LOG"; then
+		echo "godot-cpp compile step appeared in $BUILD_LOG" >&2
+		exit 1
+	fi
+	AFTER="$(godot_cpp_stamp)"
+	if [[ "$BEFORE" != "$AFTER" ]]; then
+		echo "A libgodot-cpp archive under $GAME/build changed during the release build." >&2
+		exit 1
+	fi
+	SO="$GAME/build/export-release/librogue_play_core.so"
+	echo "Shipped a release-linked extension from the isolated build."
+else
+	echo "No release godot-cpp library at $RELEASE_LIB"
+	echo "Debug fallback: copying the existing debug extension. CMake is not invoked."
+	if [[ -f "$DEBUG_SO" ]]; then
+		SO="$DEBUG_SO"
+	elif [[ -f "$BIN_SO" ]]; then
+		SO="$BIN_SO"
+	else
+		echo "Missing debug extension." >&2
+		echo "Looked for $DEBUG_SO and $BIN_SO." >&2
+		echo "Build it from the repository root with:" >&2
+		echo "  $OWNER_BUILD" >&2
+		exit 2
+	fi
+	echo "Shipping the existing debug extension: $SO"
+fi
+
+if [[ ! -f "$SO" ]]; then
+	echo "Extension library is missing: $SO" >&2
+	exit 2
+fi
+mkdir -p "$GAME/bin" "$OUT"
+cp -f "$SO" "$GAME/bin/librogue_play_core.so"
+cp -f "$SO" "$GAME/bin/librogue_play_core.linux.x86_64.so"
 
 template_dir=""
 if [[ -f "${TEMPLATES_ROOT}/linux_release.x86_64" ]]; then
@@ -46,54 +116,38 @@ EOF
 	exit 2
 fi
 
-mkdir -p "$OUT" "$GAME/bin"
+STAMP_BACKUP=""
+STAMP_EXISTED=0
+if [[ -f "$STAMP" ]]; then
+	STAMP_BACKUP="$(mktemp)"
+	cp -a "$STAMP" "$STAMP_BACKUP"
+	STAMP_EXISTED=1
+fi
+PRESET_BACKUP="$(mktemp)"
+cp -a "$PRESET" "$PRESET_BACKUP"
+
+restore_inputs() {
+	local status=$?
+	if [[ "$STAMP_EXISTED" -eq 1 ]]; then
+		cp -a "$STAMP_BACKUP" "$STAMP"
+	else
+		rm -f "$STAMP"
+	fi
+	rm -f "$STAMP_BACKUP"
+	if [[ -f "$PRESET_BACKUP" ]]; then
+		cp -a "$PRESET_BACKUP" "$PRESET"
+		rm -f "$PRESET_BACKUP"
+	fi
+	exit "$status"
+}
+trap restore_inputs EXIT
 
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD)"
 FULL_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
 printf '{"version":"0.1.0-playtest","commit":"%s","commit_full":"%s","godot":"%s"}\n' \
 	"$COMMIT" "$FULL_COMMIT" "$GODOT_VERSION" >"$STAMP"
-cleanup() {
-	rm -f "$STAMP"
-}
-trap cleanup EXIT
 
-RELEASE_LIB="$GAME/build/bin/libgodot-cpp.linux.template_release.x86_64.a"
-DEBUG_LIB="$GAME/build/bin/libgodot-cpp.linux.template_debug.x86_64.a"
-if [[ -f "$RELEASE_LIB" ]]; then
-	echo "Release godot-cpp found at $RELEASE_LIB"
-	echo "Building rogue_play_core only (not godot-cpp)."
-	nice -n 19 cmake --build "$GAME/build" --target rogue_play_core -j "$JOBS"
-	echo "Shipped a release-linked extension."
-elif [[ -f "$DEBUG_LIB" ]]; then
-	echo "No release godot-cpp library at $RELEASE_LIB"
-	echo "Shipping the existing debug extension linked against $DEBUG_LIB"
-	if [[ ! -f "$GAME/build/librogue_play_core.so" ]]; then
-		echo "Building rogue_play_core only (not godot-cpp)."
-		nice -n 19 cmake --build "$GAME/build" --target rogue_play_core -j "$JOBS"
-	fi
-else
-	echo "No godot-cpp library under $GAME/build/bin/. Build the extension first; this script will not fetch godot-cpp." >&2
-	exit 1
-fi
-
-if [[ ! -f "$GAME/build/librogue_play_core.so" ]]; then
-	echo "Missing $GAME/build/librogue_play_core.so" >&2
-	exit 1
-fi
-cp -f "$GAME/build/librogue_play_core.so" "$GAME/bin/librogue_play_core.so"
-cp -f "$GAME/build/librogue_play_core.so" "$GAME/bin/librogue_play_core.linux.x86_64.so"
-
-PRESET_BACKUP=""
 if [[ -n "${GODOT_EXPORT_TEMPLATES:-}" ]]; then
-	PRESET_BACKUP="$(mktemp)"
-	cp "$PRESET" "$PRESET_BACKUP"
-	restore_preset() {
-		if [[ -n "$PRESET_BACKUP" && -f "$PRESET_BACKUP" ]]; then
-			mv "$PRESET_BACKUP" "$PRESET"
-		fi
-		cleanup
-	}
-	trap restore_preset EXIT
 	RELEASE_TEMPLATE="$template_dir/linux_release.x86_64"
 	DEBUG_TEMPLATE="$template_dir/linux_debug.x86_64"
 	if [[ -f "$RELEASE_TEMPLATE" ]]; then

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Linux playtest export builds a release `rogue_play_core` only in `game/build/export-release`, importing a prebuilt `libgodot-cpp.linux.template_release.x86_64.a`. Without that archive it copies the existing debug extension and does not call CMake. The export restores `scripts/build_stamp.json` on every exit. No release archive is present on this machine, so that build was not run (#45).
 - RP-11 review: return EXP-001 acceptance to provisional because the strict probe retains numeric Allure and Climax; withdraw inferred P-B stance shares and stop the benchmark on missing authoritative stance instead of inferring measurements; generate report summaries from results. Include runtime JSON in Linux exports and require a release export template. Document unresolved packed-catalog and extension-build blockers.
 
 - RP-10 review: correct paired experiment win rates and qualify its baseline; propagate local CI failures; separate shared file loaders into `rules_io` and resolve run resource paths; repair ComfyUI graph links, conditioning, resize inputs, URL selection and model checks. Added offline tooling and run-loader regressions.

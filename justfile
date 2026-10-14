@@ -115,7 +115,7 @@ check: helper::_print_header
 ci-local:
     ./game/tools/ci/local_run.sh
 
-# Linux x86_64 playtest export (requires export templates; never builds godot-cpp)
+# Linux x86_64 playtest export (templates required; release imports a prebuilt godot-cpp)
 export-linux:
     ./game/tools/export/export_linux.sh
 
