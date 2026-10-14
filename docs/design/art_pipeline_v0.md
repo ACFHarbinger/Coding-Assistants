@@ -33,6 +33,18 @@ game/tools/art/comfyui/
    ComfyUI-Impact-Subpack (UltralyticsDetectorProvider) and ComfyUI_IPAdapter_plus,
    each at its pinned commit. Background removal uses ComfyUI's built-in BiRefNet
    nodes, so no rembg pack is needed.
+
+   Python environment (uv, not pip), from `vendor/ComfyUI`:
+
+   ```bash
+   uv venv --python 3.12 .venv
+   SAM2_BUILD_CUDA=0 uv pip install --python .venv/bin/python -r requirements.txt \
+     -r custom_nodes/ComfyUI-Impact-Pack/requirements.txt \
+     -r custom_nodes/ComfyUI-Impact-Subpack/requirements.txt
+   .venv/bin/python main.py --listen 127.0.0.1 --port 8188
+   ```
+
+   `.venv/`, `models/`, `custom_nodes/` and `user/` are ignored by the submodule.
 3. **Models**: download every file listed in `models.lock.json` from its
    `source` URL into the matching subdirectory of ComfyUI's `models/`:
 
