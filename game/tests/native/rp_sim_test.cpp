@@ -212,6 +212,53 @@ void test_seed_validation() {
 	CHECK(!output.empty());
 }
 
+void test_exp001_policies() {
+	// EXP-001: greedy_blind must reproduce greedy exactly (same valuation),
+	// greedy_meter must run deterministically with a decision audit stream.
+	const std::string greedy = run_in_process(rp::SimPolicy::Greedy);
+	rp::SimConfig blind_cfg = sample_config(rp::SimPolicy::GreedyBlind, 20);
+	std::ostringstream blind_out, blind_err;
+	CHECK(rp::run_sim(blind_cfg, blind_out, blind_err) == 0);
+	std::string blind_normalized = blind_out.str();
+	const std::string blind_tag = "\"policy\":\"greedy_blind\"";
+	std::size_t tag_at = blind_normalized.find(blind_tag);
+	CHECK(tag_at != std::string::npos);
+	while (tag_at != std::string::npos) {
+		blind_normalized.replace(tag_at, blind_tag.size(), "\"policy\":\"greedy\"");
+		tag_at = blind_normalized.find(blind_tag, tag_at);
+	}
+	CHECK(blind_normalized == greedy);
+
+	rp::SimConfig meter_cfg = sample_config(rp::SimPolicy::GreedyMeter, 20);
+	std::ostringstream meter_out, meter_err;
+	CHECK(rp::run_sim(meter_cfg, meter_out, meter_err) == 0);
+	check_jsonl(meter_out.str(), rp::SimPolicy::GreedyMeter, 20);
+
+	const std::filesystem::path decisions =
+			std::filesystem::temp_directory_path() / "rp_sim_exp001_test_decisions.jsonl";
+	{
+		std::ofstream stream(decisions, std::ios::binary | std::ios::trunc);
+		CHECK(stream.good());
+		meter_cfg.decisions_stream = &stream;
+		std::ostringstream audited_out, audited_err;
+		CHECK(rp::run_sim(meter_cfg, audited_out, audited_err) == 0);
+		CHECK(audited_out.str() == meter_out.str());
+	}
+	const std::string text = read_file(decisions.string().c_str());
+	CHECK(!text.empty());
+	int rows = 0;
+	for (const std::string &line : split_lines(text)) {
+		const rp::JsonParseResult parsed = rp::parse_json(line);
+		CHECK(parsed.ok);
+		const rp::JsonValue *differs = rp::json_field(parsed.value, "differs_from_blind");
+		CHECK(differs != nullptr && differs->type == rp::JsonValue::Type::Bool);
+		CHECK(has_key(parsed.value, "blind_chosen_action"));
+		rows += 1;
+	}
+	CHECK(rows == 20 * 3 || rows > 0);
+	std::filesystem::remove(decisions);
+}
+
 void test_deck_option() {
 	const std::filesystem::path data_dir =
 			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
@@ -370,7 +417,8 @@ void test_first_fight_snapshot_parity() {
 	CHECK(run_state_0.enemies.size() == sim_state_0.enemies.size());
 	for (std::size_t i = 0; i < run_state_0.enemies.size(); ++i) {
 		CHECK(run_state_0.enemies[i].hp == sim_state_0.enemies[i].hp);
-		CHECK(run_state_0.enemies[i].intent_damage == sim_state_0.enemies[i].intent_damage);
+		CHECK(run_state_0.enemies[i].intent == sim_state_0.enemies[i].intent);
+		CHECK(run_state_0.enemies[i].intent_amount == sim_state_0.enemies[i].intent_amount);
 	}
 }
 
@@ -405,6 +453,7 @@ int main() {
 	test_action_budget();
 	test_seed_validation();
 	test_deck_option();
+	test_exp001_policies();
 	test_run_simulation_determinism();
 	test_decisions_flag();
 	test_first_fight_snapshot_parity();

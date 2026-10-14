@@ -20,7 +20,17 @@ struct Buffers {
 	std::vector<Action> legal;
 	ReplayLog probe;
 	ReplayLog game_log;
+	/// EXP-001 audit: what greedy_blind would pick at greedy_meter's state.
+	Action audit_blind = Action{ActionKind::EndTurn, 0, 0};
+	bool audit_valid = false;
 };
+
+/// EXP-001 valuation (policies only; card and enemy numbers untouched).
+/// A meter-aware point of Allure is worth one point of damage or block, and a
+/// Climax trigger (living enemies skip their next intent, rules-v0 §8) is
+/// worth the mid-range incoming hit it cancels.
+inline constexpr std::int64_t kMeterPointWeight = 1;
+inline constexpr std::int64_t kClimaxSkipValue = 8;
 
 std::uint64_t fnv1a64(std::string_view bytes) {
 	std::uint64_t hash = 14695981039346656037ULL;
@@ -166,28 +176,94 @@ Action choose_greedy(const RulesState &state, Buffers &buffers) {
 	return best;
 }
 
+/// EXP-001: damage and block only, exactly like `greedy`; the meter and its
+/// band and threshold effects are not part of the valuation.
+Action choose_greedy_blind(const RulesState &state, Buffers &buffers) {
+	return choose_greedy(state, buffers);
+}
+
+/// EXP-001: damage and block plus the meter itself. Allure gained or lost by
+/// the probe is worth kMeterPointWeight per point; a probe that fires Climax
+/// adds kClimaxSkipValue for the skipped enemy intent. Band-amplified damage
+/// and threshold cards already show up as real damage inside the probe.
+std::int64_t meter_score(const ReplayLog &log) {
+	std::int64_t score = play_score(log);
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind == EventKind::MeterChanged) {
+			score += kMeterPointWeight * (static_cast<std::int64_t>(event.b) - event.a);
+		} else if (event.kind == EventKind::Climax) {
+			score += kClimaxSkipValue;
+		}
+	}
+	return score;
+}
+
+Action choose_greedy_meter(const RulesState &state, Buffers &buffers) {
+	collect_legal(state, buffers);
+	std::int64_t best_score = 0;
+	std::int64_t best_blind_score = 0;
+	Action best{ActionKind::EndTurn, 0, 0};
+	Action best_blind{ActionKind::EndTurn, 0, 0};
+	for (const Action &action : buffers.legal) {
+		if (action.kind != ActionKind::PlayCard) {
+			continue;
+		}
+		buffers.probe.events.clear();
+		(void)step(state, action, buffers.probe);
+		const std::int64_t blind = play_score(buffers.probe);
+		if (blind > best_blind_score) {
+			best_blind_score = blind;
+			best_blind = action;
+		}
+		const std::int64_t score = meter_score(buffers.probe);
+		if (score > best_score) {
+			best_score = score;
+			best = action;
+		}
+	}
+	buffers.audit_blind = best_blind;
+	buffers.audit_valid = true;
+	return best;
+}
+
 Action choose(const SimConfig &cfg, const RulesState &state, SplitMix64 &policy_rng, Buffers &buffers) {
-	if (cfg.policy == SimPolicy::Greedy) {
+	switch (cfg.policy) {
+	case SimPolicy::Greedy:
 		return choose_greedy(state, buffers);
+	case SimPolicy::GreedyBlind:
+		return choose_greedy_blind(state, buffers);
+	case SimPolicy::GreedyMeter:
+		return choose_greedy_meter(state, buffers);
+	case SimPolicy::Random:
+		break;
 	}
 	return choose_random(state, policy_rng, buffers);
 }
 
-void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesState &state,
-		int legal_count, const Action &action) {
-	if (cfg.decisions_stream == nullptr) {
-		return;
-	}
-	std::string card_id;
+std::string action_label(const RulesState &state, const Action &action) {
 	if (action.kind == ActionKind::PlayCard && action.hand_index >= 0 &&
 			action.hand_index < static_cast<int>(state.hand.size())) {
 		const CardInstance &inst = state.hand[static_cast<std::size_t>(action.hand_index)];
 		if (inst.def >= 0 && inst.def < static_cast<int>(state.catalog.cards.size())) {
-			card_id = state.catalog.cards[static_cast<std::size_t>(inst.def)].id;
+			return state.catalog.cards[static_cast<std::size_t>(inst.def)].id;
 		}
 	}
+	return "end_turn";
+}
+
+void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesState &state,
+		int legal_count, const Action &action, const Action &blind_action, bool audit_valid) {
+	if (cfg.decisions_stream == nullptr) {
+		return;
+	}
+	const std::string card_id =
+			action.kind == ActionKind::PlayCard ? action_label(state, action) : "";
 	const char *action_kind_str = (action.kind == ActionKind::PlayCard) ? "play_card" : "end_turn";
 	const std::string chosen_str = (action.kind == ActionKind::PlayCard) ? card_id : "end_turn";
+	const std::string blind_str = action_label(state, blind_action);
+	const bool differs = audit_valid &&
+			(action.kind != blind_action.kind || action.hand_index != blind_action.hand_index ||
+					action.target_index != blind_action.target_index);
 
 	*cfg.decisions_stream << "{\"game\":" << game << ",\"fight_index\":" << fight_index
 			<< ",\"fight\":" << fight_index
@@ -198,7 +274,9 @@ void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesSt
 			<< ",\"card_id\":\"" << card_id << "\""
 			<< ",\"hand_index\":" << action.hand_index
 			<< ",\"target_index\":" << action.target_index
-			<< ",\"chosen_action\":\"" << chosen_str << "\"}\n";
+			<< ",\"chosen_action\":\"" << chosen_str << "\""
+			<< ",\"blind_chosen_action\":\"" << blind_str << "\""
+			<< ",\"differs_from_blind\":" << (differs ? "true" : "false") << "}\n";
 }
 
 void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
@@ -246,7 +324,17 @@ void write_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPo
 } // namespace
 
 const char *sim_policy_name(SimPolicy policy) {
-	return policy == SimPolicy::Greedy ? "greedy" : "random";
+	switch (policy) {
+	case SimPolicy::Greedy:
+		return "greedy";
+	case SimPolicy::GreedyBlind:
+		return "greedy_blind";
+	case SimPolicy::GreedyMeter:
+		return "greedy_meter";
+	case SimPolicy::Random:
+		break;
+	}
+	return "random";
 }
 
 int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
@@ -305,7 +393,8 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 					action.kind = ActionKind::StartTurn;
 				} else {
 					action = choose(cfg, state, policy_rng, buffers);
-					log_decision(cfg, game, 0, state, static_cast<int>(buffers.legal.size()), action);
+					log_decision(cfg, game, 0, state, static_cast<int>(buffers.legal.size()), action,
+							buffers.audit_blind, buffers.audit_valid);
 				}
 				state = step(state, action, buffers.game_log);
 			}
@@ -365,7 +454,8 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				action.kind = ActionKind::StartTurn;
 			} else {
 				action = choose(cfg, state, policy_rng, buffers);
-				log_decision(cfg, game, run.fight_index, state, static_cast<int>(buffers.legal.size()), action);
+				log_decision(cfg, game, run.fight_index, state, static_cast<int>(buffers.legal.size()), action,
+						buffers.audit_blind, buffers.audit_valid);
 			}
 			state = step(state, action, buffers.game_log);
 		}
