@@ -125,6 +125,7 @@ target_compile_definitions(rp_sim_tests PRIVATE
     RP_SAMPLE_ENCOUNTER="${CMAKE_CURRENT_SOURCE_DIR}/data/encounters/sample_encounter.json"
     RP_SAMPLE_CARDS="${CMAKE_CURRENT_SOURCE_DIR}/data/cards/sample_valid.json"
     RP_SIM_BIN="$<TARGET_FILE:rp_sim>"
+    RP_GAME_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
 )
 add_dependencies(rp_sim_tests rp_sim)
 add_test(NAME rp_sim_tests COMMAND rp_sim_tests)

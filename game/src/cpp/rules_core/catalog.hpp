@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -192,5 +193,12 @@ bool apply_deck_json(std::string_view json, CardCatalog &catalog, std::string &e
 int find_card_index(const CardCatalog &catalog, std::string_view id);
 
 AllureBand allure_band(const CardCatalog &catalog, int allure);
+
+/// Loads a catalog from a card directory plus a standalone deck file:
+/// sorted *.json in `cards_dir` through load_card, missing shared primitives
+/// from a sibling p_a directory, then combat numbers and the deck list through
+/// apply_deck_json.
+CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
+		const std::filesystem::path &deck_path);
 
 } // namespace rp

@@ -2,8 +2,11 @@
 
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
+
+#include <filesystem>
 
 #include <climits>
 #include <cstdint>
@@ -593,94 +596,18 @@ bool RulesCore::load_catalog(const String &path) {
 }
 
 bool RulesCore::load_catalog_dir(const String &cards_dir, const String &deck_path) {
-	Ref<DirAccess> dir = DirAccess::open(cards_dir);
-	if (dir.is_null()) {
-		return false;
-	}
-	if (dir->list_dir_begin() != OK) {
-		return false;
-	}
-	PackedStringArray names;
-	while (true) {
-		const String name = dir->get_next();
-		if (name.is_empty()) {
-			break;
-		}
-		if (dir->current_is_dir() || !name.ends_with(".json")) {
-			continue;
-		}
-		names.push_back(name);
-	}
-	dir->list_dir_end();
-	names.sort();
-
-	rp::CardCatalog built;
-	for (const String &name : names) {
-		Ref<FileAccess> file = FileAccess::open(cards_dir.path_join(name), FileAccess::READ);
-		if (file.is_null() || !file->is_open()) {
-			return false;
-		}
-		const String text = file->get_as_text();
-		const CharString utf8 = text.utf8();
-		const rp::CardLoadResult loaded =
-				rp::load_card(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
-		if (!loaded.ok) {
-			return false;
-		}
-		if (rp::find_card_index(built, loaded.card.id) >= 0) {
-			return false;
-		}
-		built.cards.push_back(std::move(loaded.card));
-	}
-
-	// Also load shared primitives from sibling directory if available and not yet loaded.
-	const String base_dir = cards_dir.get_base_dir();
-	const String shared_dir = base_dir.path_join("p_a");
-	if (shared_dir != cards_dir) {
-		Ref<DirAccess> sdir = DirAccess::open(shared_dir);
-		if (sdir.is_valid() && sdir->list_dir_begin() == OK) {
-			PackedStringArray snames;
-			while (true) {
-				const String sname = sdir->get_next();
-				if (sname.is_empty()) {
-					break;
-				}
-				if (sdir->current_is_dir() || !sname.ends_with(".json")) {
-					continue;
-				}
-				snames.push_back(sname);
-			}
-			sdir->list_dir_end();
-			snames.sort();
-			for (const String &sname : snames) {
-				Ref<FileAccess> file = FileAccess::open(shared_dir.path_join(sname), FileAccess::READ);
-				if (file.is_valid() && file->is_open()) {
-					const String stext = file->get_as_text();
-					const CharString sutf8 = stext.utf8();
-					const rp::CardLoadResult sloaded =
-							rp::load_card(std::string_view(sutf8.get_data(), static_cast<std::size_t>(sutf8.length())));
-					if (sloaded.ok && rp::find_card_index(built, sloaded.card.id) < 0) {
-						built.cards.push_back(std::move(sloaded.card));
-					}
-				}
-			}
-		}
-	}
-
-	Ref<FileAccess> deck_file = FileAccess::open(deck_path, FileAccess::READ);
-	if (deck_file.is_null() || !deck_file->is_open()) {
-		return false;
-	}
-	const String deck_text = deck_file->get_as_text();
-	const CharString deck_utf8 = deck_text.utf8();
-	std::string error;
-	if (!rp::apply_deck_json(
-				std::string_view(deck_utf8.get_data(), static_cast<std::size_t>(deck_utf8.length())),
-				built, error)) {
+	const String g_cards = ProjectSettings::get_singleton()->globalize_path(cards_dir);
+	const String g_deck = ProjectSettings::get_singleton()->globalize_path(deck_path);
+	const CharString u_cards = g_cards.utf8();
+	const CharString u_deck = g_deck.utf8();
+	const rp::CatalogLoadResult loaded = rp::load_catalog_dir(
+			std::filesystem::path(std::string_view(u_cards.get_data(), static_cast<std::size_t>(u_cards.length()))),
+			std::filesystem::path(std::string_view(u_deck.get_data(), static_cast<std::size_t>(u_deck.length()))));
+	if (!loaded.ok) {
 		return false;
 	}
 
-	catalog_ = std::move(built);
+	catalog_ = std::move(loaded.catalog);
 	catalog_loaded_ = true;
 	return true;
 }

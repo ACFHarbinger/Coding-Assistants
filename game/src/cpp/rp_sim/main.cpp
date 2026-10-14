@@ -2,6 +2,7 @@
 
 #include "rules_core/catalog.hpp"
 #include "rules_core/encounter.hpp"
+#include "rules_core/run.hpp"
 
 #include <cstdlib>
 #include <charconv>
@@ -23,11 +24,12 @@ namespace {
 
 void usage(std::ostream &err) {
 	err << "Usage: rp_sim --seed <u64> --games <n> --policy random|greedy "
-		   "[--encounter <path>] [--cards <file-or-dir>] [--deck <path>] "
-		   "[--max-turns 200] [--max-actions 10000]\n"
+		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
+		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
 		   "With --deck, --cards must be a card directory: one card JSON per file, "
 		   "plus shared primitives from a sibling p_a directory when the deck "
-		   "references them.\n";
+		   "references them.\n"
+		   "With --run, the simulator executes the full multi-fight run sequentially.\n";
 }
 
 std::string read_text(const std::filesystem::path &path, std::string &error) {
@@ -86,11 +88,15 @@ int main(int argc, char **argv) {
 	bool have_games = false;
 	bool have_policy = false;
 	bool have_deck = false;
+	bool have_run = false;
+	bool have_decisions = false;
 	rp::SimConfig cfg;
 	cfg.max_turns = rp::kDefaultMaxTurns;
 	std::filesystem::path encounter_path = RP_DEFAULT_ENCOUNTER;
 	std::filesystem::path cards_path = RP_DEFAULT_CARDS;
 	std::filesystem::path deck_path;
+	std::filesystem::path run_path;
+	std::filesystem::path decisions_path;
 
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
@@ -137,6 +143,20 @@ int main(int argc, char **argv) {
 				return 1;
 			}
 			encounter_path = value;
+		} else if (arg == "--run") {
+			const char *value = need_value("--run");
+			if (value == nullptr) {
+				return 1;
+			}
+			run_path = value;
+			have_run = true;
+		} else if (arg == "--decisions") {
+			const char *value = need_value("--decisions");
+			if (value == nullptr) {
+				return 1;
+			}
+			decisions_path = value;
+			have_decisions = true;
 		} else if (arg == "--cards") {
 			const char *value = need_value("--cards");
 			if (value == nullptr) {
@@ -174,6 +194,16 @@ int main(int argc, char **argv) {
 		return 1;
 	}
 
+	std::ofstream decisions_file;
+	if (have_decisions) {
+		decisions_file.open(decisions_path, std::ios::binary);
+		if (!decisions_file) {
+			std::cerr << "rp_sim: cannot open decisions file " << decisions_path.string() << "\n";
+			return 1;
+		}
+		cfg.decisions_stream = &decisions_file;
+	}
+
 	std::string error;
 	if (have_deck) {
 		const rp::CatalogLoadResult catalog = rp::load_catalog_dir(cards_path, deck_path);
@@ -201,17 +231,28 @@ int main(int argc, char **argv) {
 		cfg.catalog = catalog.catalog;
 	}
 
-	const std::string encounter_json = read_text(encounter_path, error);
-	if (encounter_json.empty()) {
-		std::cerr << "rp_sim: " << error << "\n";
-		return 1;
+	if (have_run) {
+		std::string run_error;
+		rp::RunSession run_session = rp::load_run_file(run_path, run_error);
+		if (!run_error.empty() || run_session.encounters.empty()) {
+			std::cerr << "rp_sim: run " << run_path.string() << ": " << run_error << "\n";
+			return 1;
+		}
+		cfg.is_run = true;
+		cfg.run_session = std::move(run_session);
+	} else {
+		const std::string encounter_json = read_text(encounter_path, error);
+		if (encounter_json.empty()) {
+			std::cerr << "rp_sim: " << error << "\n";
+			return 1;
+		}
+		const rp::EncounterLoadResult encounter = rp::load_encounter(encounter_json);
+		if (!encounter.ok) {
+			std::cerr << "rp_sim: encounter: " << encounter.error << "\n";
+			return 1;
+		}
+		cfg.encounter = encounter.encounter;
 	}
-	const rp::EncounterLoadResult encounter = rp::load_encounter(encounter_json);
-	if (!encounter.ok) {
-		std::cerr << "rp_sim: encounter: " << encounter.error << "\n";
-		return 1;
-	}
-	cfg.encounter = encounter.encounter;
 
 	return rp::run_sim(cfg, std::cout, std::cerr);
 }

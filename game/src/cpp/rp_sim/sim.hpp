@@ -1,7 +1,9 @@
 #pragma once
 
+#include "rules_core/catalog.hpp"
 #include "rules_core/encounter.hpp"
 #include "rules_core/rules_state.hpp"
+#include "rules_core/run.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -33,20 +35,16 @@ struct SimConfig {
 	int max_actions = 10000;
 	CardCatalog catalog;
 	EncounterDef encounter;
+	bool is_run = false;
+	RunSession run_session;
+	std::ostream *decisions_stream = nullptr;
 };
 
-/// Runs `cfg.games` fights. One JSON object per game on `out` (JSONL).
+/// Runs `cfg.games` fights (or runs when `cfg.is_run` is true).
+/// One JSON object per game on `out` (JSONL).
 /// Diagnostics only on `err`. Returns 0 on success.
 int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err);
 
 const char *sim_policy_name(SimPolicy policy);
-
-/// Loads a catalog from a card directory plus a standalone deck file, the
-/// same way the RulesCore.load_catalog_dir bridge path does: sorted *.json in
-/// `cards_dir` through load_card, missing shared primitives from a sibling
-/// p_a directory, then combat numbers and the deck list through
-/// apply_deck_json.
-CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
-		const std::filesystem::path &deck_path);
 
 } // namespace rp

@@ -173,6 +173,64 @@ Action choose(const SimConfig &cfg, const RulesState &state, SplitMix64 &policy_
 	return choose_random(state, policy_rng, buffers);
 }
 
+void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesState &state,
+		int legal_count, const Action &action) {
+	if (cfg.decisions_stream == nullptr) {
+		return;
+	}
+	std::string card_id;
+	if (action.kind == ActionKind::PlayCard && action.hand_index >= 0 &&
+			action.hand_index < static_cast<int>(state.hand.size())) {
+		const CardInstance &inst = state.hand[static_cast<std::size_t>(action.hand_index)];
+		if (inst.def >= 0 && inst.def < static_cast<int>(state.catalog.cards.size())) {
+			card_id = state.catalog.cards[static_cast<std::size_t>(inst.def)].id;
+		}
+	}
+	const char *action_kind_str = (action.kind == ActionKind::PlayCard) ? "play_card" : "end_turn";
+	const std::string chosen_str = (action.kind == ActionKind::PlayCard) ? card_id : "end_turn";
+
+	*cfg.decisions_stream << "{\"game\":" << game << ",\"fight_index\":" << fight_index
+			<< ",\"fight\":" << fight_index
+			<< ",\"turn\":" << state.turn << ",\"allure\":" << state.allure
+			<< ",\"legal_actions\":" << legal_count
+			<< ",\"legal_action_count\":" << legal_count
+			<< ",\"action_kind\":\"" << action_kind_str << "\""
+			<< ",\"card_id\":\"" << card_id << "\""
+			<< ",\"hand_index\":" << action.hand_index
+			<< ",\"target_index\":" << action.target_index
+			<< ",\"chosen_action\":\"" << chosen_str << "\"}\n";
+}
+
+void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
+		const char *outcome, int fights_won, int fight_count, const std::vector<int> &fight_turns,
+		int total_turns, const RulesState &final_state, const ReplayLog &log) {
+	char fnv_hex[17];
+	std::snprintf(fnv_hex, sizeof(fnv_hex), "%016llx",
+			static_cast<unsigned long long>(fnv1a64(serialize_replay(log))));
+	out << "{\"seed\":" << game_seed << ",\"game\":" << game << ",\"policy\":\"" << sim_policy_name(policy)
+		<< "\",\"outcome\":\"" << outcome << "\",\"turns\":" << total_turns
+		<< ",\"player_hp_end\":" << final_state.player_hp << ",\"enemies_alive_end\":" << enemies_alive(final_state)
+		<< ",\"allure_end\":" << final_state.allure
+		<< ",\"events\":" << log.events.size() << ",\"log_fnv1a\":\"" << fnv_hex << "\""
+		<< ",\"fights_won\":" << fights_won << ",\"fight_count\":" << fight_count
+		<< ",\"hp_end\":" << final_state.player_hp
+		<< ",\"fight_turns\":[";
+	for (std::size_t i = 0; i < fight_turns.size(); ++i) {
+		if (i > 0) {
+			out << ",";
+		}
+		out << fight_turns[i];
+	}
+	out << "],\"turns_per_fight\":[";
+	for (std::size_t i = 0; i < fight_turns.size(); ++i) {
+		if (i > 0) {
+			out << ",";
+		}
+		out << fight_turns[i];
+	}
+	out << "]}\n";
+}
+
 void write_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
 		const char *outcome, const RulesState &state, const ReplayLog &log) {
 	char fnv_hex[17];
@@ -208,8 +266,12 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 		err << "rp_sim: catalog has no cards\n";
 		return 1;
 	}
-	if (cfg.encounter.enemies.empty()) {
+	if (!cfg.is_run && cfg.encounter.enemies.empty()) {
 		err << "rp_sim: encounter has no enemies\n";
+		return 1;
+	}
+	if (cfg.is_run && cfg.run_session.encounters.empty()) {
+		err << "rp_sim: run has no encounters\n";
 		return 1;
 	}
 
@@ -218,22 +280,83 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 	buffers.probe.reserve(64);
 	buffers.game_log.reserve(4096);
 
+	if (!cfg.is_run) {
+		for (int game = 0; game < cfg.games; ++game) {
+			const std::uint64_t game_seed = cfg.seed + static_cast<std::uint64_t>(game);
+			RulesState state = make_encounter(game_seed, cfg.catalog, cfg.encounter);
+			SplitMix64 policy_rng(game_seed ^ kPolicyTag);
+			buffers.game_log.events.clear();
+
+			const char *outcome = nullptr;
+			int actions = 0;
+			for (;;) {
+				const int live = enemies_alive(state);
+				outcome = outcome_name(state.player_hp, live, state.turn, cfg.max_turns);
+				if (outcome != nullptr) {
+					break;
+				}
+				if (actions >= cfg.max_actions) {
+					outcome = "timeout";
+					break;
+				}
+				++actions;
+				Action action;
+				if (!state.player_phase) {
+					action.kind = ActionKind::StartTurn;
+				} else {
+					action = choose(cfg, state, policy_rng, buffers);
+					log_decision(cfg, game, 0, state, static_cast<int>(buffers.legal.size()), action);
+				}
+				state = step(state, action, buffers.game_log);
+			}
+			write_game_line(out, game_seed, game, cfg.policy, outcome, state, buffers.game_log);
+		}
+		return 0;
+	}
+
 	for (int game = 0; game < cfg.games; ++game) {
 		const std::uint64_t game_seed = cfg.seed + static_cast<std::uint64_t>(game);
-		RulesState state = make_encounter(game_seed, cfg.catalog, cfg.encounter);
+		RunSession run = cfg.run_session;
+		run.run_seed = game_seed;
+		run.fight_index = 0;
+		run.finished = false;
+		run.won = false;
+
 		SplitMix64 policy_rng(game_seed ^ kPolicyTag);
 		buffers.game_log.events.clear();
 
+		RulesState state = make_run_fight(run, cfg.catalog);
+		int fights_won = 0;
+		const int fight_count = run.fight_count();
+		std::vector<int> fight_turns;
+		fight_turns.reserve(static_cast<std::size_t>(fight_count));
 		const char *outcome = nullptr;
 		int actions = 0;
+
 		for (;;) {
 			const int live = enemies_alive(state);
 			outcome = outcome_name(state.player_hp, live, state.turn, cfg.max_turns);
 			if (outcome != nullptr) {
+				if (std::string_view(outcome) == "win") {
+					++fights_won;
+					fight_turns.push_back(state.turn);
+					if (fights_won < fight_count) {
+						NextFightResult nxt = next_fight(run, state, cfg.catalog);
+						if (nxt.ok) {
+							run = std::move(nxt.run);
+							state = std::move(nxt.state);
+							outcome = nullptr;
+							continue;
+						}
+					}
+				} else {
+					fight_turns.push_back(state.turn);
+				}
 				break;
 			}
 			if (actions >= cfg.max_actions) {
 				outcome = "timeout";
+				fight_turns.push_back(state.turn);
 				break;
 			}
 			++actions;
@@ -242,109 +365,18 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				action.kind = ActionKind::StartTurn;
 			} else {
 				action = choose(cfg, state, policy_rng, buffers);
+				log_decision(cfg, game, run.fight_index, state, static_cast<int>(buffers.legal.size()), action);
 			}
 			state = step(state, action, buffers.game_log);
 		}
-		write_game_line(out, game_seed, game, cfg.policy, outcome, state, buffers.game_log);
+		int total_turns = 0;
+		for (int t : fight_turns) {
+			total_turns += t;
+		}
+		write_run_game_line(out, game_seed, game, cfg.policy, outcome, fights_won,
+				fight_count, fight_turns, total_turns, state, buffers.game_log);
 	}
 	return 0;
-}
-
-namespace {
-
-std::string read_text_file(const std::filesystem::path &path, std::string &error) {
-	std::ifstream in(path, std::ios::binary);
-	if (!in) {
-		error = "cannot open " + path.string();
-		return {};
-	}
-	std::ostringstream buffer;
-	buffer << in.rdbuf();
-	return buffer.str();
-}
-
-/// Loads every sorted *.json in `dir` through load_card. Hard failures set
-/// `error`; the sibling pass for shared primitives passes `lenient` so a bad
-/// file there is skipped instead of failing the whole load.
-bool load_cards_from_dir(const std::filesystem::path &dir, bool lenient, CardCatalog &built,
-		std::string &error) {
-	std::vector<std::filesystem::path> names;
-	std::error_code ec;
-	for (const auto &entry : std::filesystem::directory_iterator(dir, ec)) {
-		if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
-			names.push_back(entry.path());
-		}
-	}
-	if (ec) {
-		error = "cannot list " + dir.string();
-		return false;
-	}
-	std::sort(names.begin(), names.end());
-	for (const std::filesystem::path &name : names) {
-		const std::string text = read_text_file(name, error);
-		if (text.empty()) {
-			return false;
-		}
-		const CardLoadResult loaded = load_card(text);
-		if (!loaded.ok) {
-			if (lenient) {
-				continue;
-			}
-			error = name.filename().string() + ": " + loaded.error;
-			return false;
-		}
-		if (find_card_index(built, loaded.card.id) >= 0) {
-			if (lenient) {
-				continue;
-			}
-			error = "duplicate card id '" + loaded.card.id + "' in " + dir.string();
-			return false;
-		}
-		built.cards.push_back(std::move(loaded.card));
-	}
-	return true;
-}
-
-} // namespace
-
-CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
-		const std::filesystem::path &deck_path) {
-	CatalogLoadResult result;
-	std::string error;
-	if (!std::filesystem::is_directory(cards_dir)) {
-		result.error = "cards path is not a directory: " + cards_dir.string();
-		return result;
-	}
-
-	CardCatalog built;
-	if (!load_cards_from_dir(cards_dir, false, built, error)) {
-		result.error = error;
-		return result;
-	}
-
-	// Shared primitives: a deck may reference cards from a sibling p_a
-	// directory (the P-B deck does) without duplicating their JSON.
-	const std::filesystem::path shared_dir = cards_dir.parent_path() / "p_a";
-	if (shared_dir != cards_dir && std::filesystem::is_directory(shared_dir)) {
-		if (!load_cards_from_dir(shared_dir, true, built, error)) {
-			result.error = error;
-			return result;
-		}
-	}
-
-	const std::string deck_json = read_text_file(deck_path, error);
-	if (deck_json.empty()) {
-		result.error = "deck: " + error;
-		return result;
-	}
-	if (!apply_deck_json(deck_json, built, error)) {
-		result.error = "deck " + deck_path.filename().string() + ": " + error;
-		return result;
-	}
-
-	result.catalog = std::move(built);
-	result.ok = true;
-	return result;
 }
 
 } // namespace rp

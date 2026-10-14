@@ -1,9 +1,13 @@
 #include "rules_core/run.hpp"
 
+#include "rules_core/encounter.hpp"
 #include "rules_core/json.hpp"
 #include "rules_core/rng.hpp"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 namespace rp {
 namespace {
@@ -105,6 +109,73 @@ NextFightResult next_fight(const RunSession &run, const RulesState &current,
 	out.state.player_hp_max = std::max(out.state.player_hp_max, current.player_hp);
 	out.ok = true;
 	return out;
+}
+
+namespace {
+
+std::string read_file_contents(const std::filesystem::path &path, std::string &error) {
+	std::ifstream in(path, std::ios::binary);
+	if (!in) {
+		error = "cannot open " + path.string();
+		return {};
+	}
+	std::ostringstream buffer;
+	buffer << in.rdbuf();
+	return buffer.str();
+}
+
+std::filesystem::path find_encounter_path(const std::filesystem::path &run_file_path, const std::string &rel) {
+	std::filesystem::path p(rel);
+	if (std::filesystem::is_regular_file(p)) {
+		return p;
+	}
+	if (std::filesystem::is_regular_file(run_file_path.parent_path() / rel)) {
+		return run_file_path.parent_path() / rel;
+	}
+	if (std::filesystem::is_regular_file(run_file_path.parent_path().parent_path() / rel)) {
+		return run_file_path.parent_path().parent_path() / rel;
+	}
+	if (std::filesystem::is_regular_file(run_file_path.parent_path().parent_path().parent_path() / rel)) {
+		return run_file_path.parent_path().parent_path().parent_path() / rel;
+	}
+	if (std::filesystem::is_regular_file(std::filesystem::path("game") / rel)) {
+		return std::filesystem::path("game") / rel;
+	}
+	return run_file_path.parent_path() / rel;
+}
+
+} // namespace
+
+RunSession load_run_file(const std::filesystem::path &path, std::string &error) {
+	std::string read_err;
+	const std::string text = read_file_contents(path, read_err);
+	if (text.empty()) {
+		error = "cannot read run file: " + read_err;
+		return {};
+	}
+	const RunLoadResult parsed = load_run_json(text);
+	if (!parsed.ok) {
+		error = parsed.error;
+		return {};
+	}
+	RunSession session;
+	session.def = parsed.def;
+	for (const std::string &rel : parsed.def.encounter_paths) {
+		const std::filesystem::path enc_path = find_encounter_path(path, rel);
+		std::string enc_read_err;
+		const std::string enc_text = read_file_contents(enc_path, enc_read_err);
+		if (enc_text.empty()) {
+			error = "cannot read encounter file " + enc_path.string() + ": " + enc_read_err;
+			return {};
+		}
+		const EncounterLoadResult loaded = load_encounter(enc_text);
+		if (!loaded.ok) {
+			error = enc_path.filename().string() + ": " + loaded.error;
+			return {};
+		}
+		session.encounters.push_back(std::move(loaded.encounter));
+	}
+	return session;
 }
 
 } // namespace rp

@@ -10,6 +10,7 @@ RP_SIM="${RP_SIM:-$REPO_ROOT/game/build/rp_sim}"
 CARDS_DIR="${CARDS_DIR:-$REPO_ROOT/game/data/cards/p_a}"
 DECK="${DECK:-$REPO_ROOT/game/data/decks/p_a_full.json}"
 ENCOUNTER="${ENCOUNTER:-$REPO_ROOT/game/data/encounters/p_a/e1_sparring_partner.json}"
+RUN="${RUN:-}"
 GAMES="${GAMES:-1000}"
 
 if [[ ! -x "$RP_SIM" ]]; then
@@ -18,7 +19,11 @@ if [[ ! -x "$RP_SIM" ]]; then
     exit 1
 fi
 
-SIM_ARGS=(--cards "$CARDS_DIR" --deck "$DECK" --encounter "$ENCOUNTER")
+if [[ -n "$RUN" ]]; then
+    SIM_ARGS=(--cards "$CARDS_DIR" --deck "$DECK" --run "$RUN")
+else
+    SIM_ARGS=(--cards "$CARDS_DIR" --deck "$DECK" --encounter "$ENCOUNTER")
+fi
 
 TMP_DIR="$(mktemp -d /tmp/rp_g2_bench.XXXXXX)"
 cleanup() {

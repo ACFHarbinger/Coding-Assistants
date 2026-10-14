@@ -3,6 +3,7 @@
 #include "rules_core/catalog.hpp"
 #include "rules_core/encounter.hpp"
 #include "rules_core/json.hpp"
+#include "rules_core/run.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -249,6 +250,153 @@ void test_deck_option() {
 	CHECK(allure != nullptr && allure->type == rp::JsonValue::Type::Number);
 }
 
+void test_run_simulation_determinism() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pa = data_dir / "cards" / "p_a";
+	const std::filesystem::path deck_pa = data_dir / "decks" / "p_a_full.json";
+	const std::filesystem::path run_pa = data_dir / "runs" / "p_a_run.json";
+
+	// Random policy 50 games determinism
+	const std::string args_rand = "--seed 42 --games 50 --policy random --cards \"" + cards_pa.string() +
+			"\" --deck \"" + deck_pa.string() + "\" --run \"" + run_pa.string() + "\"";
+	const auto [exit_rand_a, out_rand_a] = run_binary(args_rand);
+	const auto [exit_rand_b, out_rand_b] = run_binary(args_rand);
+	CHECK(exit_rand_a == 0);
+	CHECK(exit_rand_b == 0);
+	CHECK(!out_rand_a.empty());
+	CHECK(out_rand_a == out_rand_b);
+
+	// Greedy policy 50 games determinism
+	const std::string args_greedy = "--seed 42 --games 50 --policy greedy --cards \"" + cards_pa.string() +
+			"\" --deck \"" + deck_pa.string() + "\" --run \"" + run_pa.string() + "\"";
+	const auto [exit_greedy_a, out_greedy_a] = run_binary(args_greedy);
+	const auto [exit_greedy_b, out_greedy_b] = run_binary(args_greedy);
+	CHECK(exit_greedy_a == 0);
+	CHECK(exit_greedy_b == 0);
+	CHECK(!out_greedy_a.empty());
+	CHECK(out_greedy_a == out_greedy_b);
+
+	// Parse first row and verify required run fields
+	const std::vector<std::string> lines = split_lines(out_greedy_a);
+	CHECK(lines.size() == 50);
+	const rp::JsonParseResult first_line = rp::parse_json(lines.front());
+	CHECK(first_line.ok);
+	CHECK(has_key(first_line.value, "fights_won"));
+	CHECK(has_key(first_line.value, "fight_count"));
+	CHECK(has_key(first_line.value, "hp_end"));
+	CHECK(has_key(first_line.value, "fight_turns"));
+	CHECK(has_key(first_line.value, "turns_per_fight"));
+
+	const rp::JsonValue *fight_count = rp::json_field(first_line.value, "fight_count");
+	CHECK(fight_count != nullptr && fight_count->type == rp::JsonValue::Type::Number);
+	CHECK(fight_count->number == 3);
+
+	const rp::JsonValue *fight_turns = rp::json_field(first_line.value, "fight_turns");
+	CHECK(fight_turns != nullptr && fight_turns->type == rp::JsonValue::Type::Array);
+	CHECK(fight_turns->array.size() == 3);
+}
+
+void test_decisions_flag() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pa = data_dir / "cards" / "p_a";
+	const std::filesystem::path deck_pa = data_dir / "decks" / "p_a_full.json";
+	const std::filesystem::path run_pa = data_dir / "runs" / "p_a_run.json";
+	const std::filesystem::path temp_decisions = std::filesystem::temp_directory_path() / "rp_test_decisions.jsonl";
+
+	std::error_code ec;
+	std::filesystem::remove(temp_decisions, ec);
+
+	const std::string args = "--seed 7 --games 2 --policy greedy --cards \"" + cards_pa.string() +
+			"\" --deck \"" + deck_pa.string() + "\" --run \"" + run_pa.string() +
+			"\" --decisions \"" + temp_decisions.string() + "\"";
+	const auto [code, out] = run_binary(args);
+	CHECK(code == 0);
+	CHECK(std::filesystem::is_regular_file(temp_decisions));
+
+	std::ifstream in(temp_decisions, std::ios::binary);
+	CHECK(in.good());
+	std::string line;
+	int count = 0;
+	while (std::getline(in, line)) {
+		if (line.empty()) {
+			continue;
+		}
+		++count;
+		const rp::JsonParseResult parsed = rp::parse_json(line);
+		CHECK(parsed.ok);
+		CHECK(has_key(parsed.value, "game"));
+		CHECK(has_key(parsed.value, "fight_index"));
+		CHECK(has_key(parsed.value, "turn"));
+		CHECK(has_key(parsed.value, "allure"));
+		CHECK(has_key(parsed.value, "legal_actions"));
+		CHECK(has_key(parsed.value, "chosen_action"));
+		CHECK(has_key(parsed.value, "action_kind"));
+	}
+	CHECK(count > 0);
+	in.close();
+	std::filesystem::remove(temp_decisions, ec);
+}
+
+void test_first_fight_snapshot_parity() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pa = data_dir / "cards" / "p_a";
+	const std::filesystem::path deck_pa = data_dir / "decks" / "p_a_full.json";
+	const std::filesystem::path run_pa = data_dir / "runs" / "p_a_run.json";
+
+	const rp::CatalogLoadResult cat = rp::load_catalog_dir(cards_pa, deck_pa);
+	CHECK(cat.ok);
+	std::string err;
+	rp::RunSession run = rp::load_run_file(run_pa, err);
+	CHECK(err.empty());
+	CHECK(!run.encounters.empty());
+
+	const std::uint64_t seed = 42;
+	run.run_seed = seed;
+	run.fight_index = 0;
+	const rp::RulesState run_state_0 = rp::make_run_fight(run, cat.catalog);
+
+	const rp::RulesState sim_state_0 = rp::make_encounter(rp::fight_seed(seed, 0), cat.catalog, run.encounters[0]);
+	CHECK(run_state_0.player_hp == sim_state_0.player_hp);
+	CHECK(run_state_0.energy == sim_state_0.energy);
+	CHECK(run_state_0.block == sim_state_0.block);
+	CHECK(run_state_0.allure == sim_state_0.allure);
+	CHECK(run_state_0.stance == sim_state_0.stance);
+	CHECK(run_state_0.hand.size() == sim_state_0.hand.size());
+	CHECK(run_state_0.draw_pile.size() == sim_state_0.draw_pile.size());
+	CHECK(run_state_0.discard_pile.size() == sim_state_0.discard_pile.size());
+	CHECK(run_state_0.enemies.size() == sim_state_0.enemies.size());
+	for (std::size_t i = 0; i < run_state_0.enemies.size(); ++i) {
+		CHECK(run_state_0.enemies[i].hp == sim_state_0.enemies[i].hp);
+		CHECK(run_state_0.enemies[i].intent_damage == sim_state_0.enemies[i].intent_damage);
+	}
+}
+
+void test_no_run_hash_regression() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path cards_pa = data_dir / "cards" / "p_a";
+	const std::filesystem::path deck_pa = data_dir / "decks" / "p_a_full.json";
+	const std::filesystem::path encounter_e1 = data_dir / "encounters" / "p_a" / "e1_sparring_partner.json";
+
+	const std::string args = "--seed 7 --games 10 --policy greedy --cards \"" + cards_pa.string() +
+			"\" --deck \"" + deck_pa.string() + "\" --encounter \"" + encounter_e1.string() + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0);
+	CHECK(exit_b == 0);
+	CHECK(!out_a.empty());
+	CHECK(out_a == out_b);
+
+	const rp::JsonParseResult first_line = rp::parse_json(split_lines(out_a).front());
+	CHECK(first_line.ok);
+	CHECK(!has_key(first_line.value, "fights_won"));
+	CHECK(!has_key(first_line.value, "fight_count"));
+	CHECK(!has_key(first_line.value, "fight_turns"));
+}
+
 } // namespace
 
 int main() {
@@ -257,6 +405,10 @@ int main() {
 	test_action_budget();
 	test_seed_validation();
 	test_deck_option();
+	test_run_simulation_determinism();
+	test_decisions_flag();
+	test_first_fight_snapshot_parity();
+	test_no_run_hash_regression();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 
