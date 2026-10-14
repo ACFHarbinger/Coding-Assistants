@@ -1,8 +1,9 @@
 # Local replay of godot-game.yml (gate G1 record)
 
-**Not valid for G1.** This run used Godot `4.7.1.stable.official.a13da4feb`.
-Gate G1 asks for Godot 4.7.2, and it stays provisional until a green Actions run
-of `.github/workflows/godot-game.yml`. Rerun on 4.7.2 with:
+**Not valid for G1.** `/home/pkhunter/.local/bin/godot` is
+`4.7.1.stable.official.a13da4feb`. Gate G1 asks for Godot 4.7.2, and it stays
+provisional until a green Actions run of `.github/workflows/godot-game.yml`.
+Rerun on 4.7.2 with:
 
 ```bash
 GODOT=/path/to/Godot_v4.7.2-stable_linux.x86_64 just ci-local
@@ -10,17 +11,25 @@ GODOT=/path/to/Godot_v4.7.2-stable_linux.x86_64 just ci-local
 
 ## Run
 
-- Date: 2026-10-14T00:08:42Z
-- Archived commit: `0f30fc32d00770166b40206dc9e08172363c96ea` (`0f30fc3`)
-- Command: `RP_CI_LOG=/tmp/rp-local-ci-rp10d.log JOBS=2 ./game/tools/ci/local_run.sh`
-- Godot: `godot` on `PATH` (`/home/pkhunter/.local/bin/godot`), version `4.7.1.stable.official.a13da4feb`
+The owner ran `GODOT=/home/pkhunter/.local/bin/godot just ci-local` at
+2026-10-14T01:46:27Z. That process exited 0. Its log is `/tmp/rp-local-ci.log`.
+The script at that moment did not yet run `p_b_run_smoke.gd`, which
+`.github/workflows/godot-game.yml` added in `a9eed72`. The table below is the
+same command after that step was added. Both runs archived the same commit and
+used the same Godot binary.
+
+- Date: 2026-10-14T01:49:00Z
+- Archived commit: `0568e4bc2bd19124b8e4f1174b5b544df073819a` (`0568e4b`)
+- Command: `GODOT=/home/pkhunter/.local/bin/godot RP_CI_LOG=/tmp/rp-local-ci-0568e4b.log JOBS=2 ./game/tools/ci/local_run.sh`
+- Godot: `/home/pkhunter/.local/bin/godot`, version `4.7.1.stable.official.a13da4feb`
 - Machine: `pkhunter-Linux-MSI-Vector`, `Linux 7.0.0-38-generic x86_64`
-- Clean tree: `/tmp/rp-local-ci-Aslg` (`git archive` of that commit)
-- Full log: `/tmp/rp-local-ci-rp10d.log`
+- Clean tree: `/tmp/rp-local-ci-OeoT` (`git archive` of that commit)
+- Full log: `/tmp/rp-local-ci-0568e4b.log`
 - Result: exit 0 (`local CI passed`)
 - godot-cpp: reused `game/build/bin/libgodot-cpp.linux.template_debug.x86_64.a` (mtime 1791677044, size 89336264). The stamp was unchanged after both builds. No godot-cpp objects were compiled.
 
-The archive is the committed tree only. This script and this file were not in that commit.
+An earlier exit-0 replay of `0f30fc32d00770166b40206dc9e08172363c96ea` is in
+`/tmp/rp-local-ci-rp10d.log`. It predates the P-B smoke and the later round commits.
 
 ## Steps
 
@@ -43,7 +52,7 @@ The archive is the committed tree only. This script and this file were not in th
 | godot-cpp was not rebuilt (extension) | 0. Local guard, not a workflow step. |
 | Install Godot 4.7.2 | listed. CI downloads `Godot_v4.7.2-stable_linux.x86_64`. This run used `$GODOT`. |
 | Install gdtoolkit | listed. CI runs `pip install gdtoolkit==4.5.0`. `gdlint` and `gdformat` were already on `PATH`. |
-| GDScript format and lint check | 0. `gdlint` clean. `gdformat --check` left 22 files unchanged. |
+| GDScript format and lint check | 0. `gdlint` clean. `gdformat --check` left 24 files unchanged. |
 | Import assets and discover global script classes | 0. `--headless --editor --import` finished, including editor layout. |
 | GDScript syntax check | 0. `godot --check-only` on each `game/**/*.gd` outside `.godot` and `build`. |
 | rules_core headless smoke | 0. `rules_core_smoke: PASS` |
@@ -51,6 +60,7 @@ The archive is the committed tree only. This script and this file were not in th
 | Fight outcome headless smoke | 0. `fight_outcome_smoke: PASS` |
 | Screens headless smoke | 0. `screens_smoke: PASS` |
 | Run headless smoke | 0. `run_smoke: PASS` |
+| P-B run headless smoke | 0. `p_b_run_smoke: PASS`. Godot warned that P-B card art has no manifest entry. |
 | Telemetry headless smoke | 0. `telemetry_smoke: PASS` |
 | Check telemetry JSONL | 0. `python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl` |
 

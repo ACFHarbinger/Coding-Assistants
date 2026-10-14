@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Local CI replay runs the P-B headless smoke in the same place as `.github/workflows/godot-game.yml`. `game/docs/ci/LOCAL-RUN-G1.md` records the replay of `0568e4b` on Godot 4.7.1; that record is still not valid for gate G1 (#32).
 - RP-9 review: isolate card previews from live run state; preserve queued card faces across stance flips and enumerate P-B targets; log exact fight seeds without overwriting repeated runs; bind encounter artwork correctly; import Godot global classes before CI syntax checks. Added native and full-run telemetry regressions.
 
 - rules-v0 Q20 resolved (2026-10-13): the seven remaining shared primitives are Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover, as drafted in `docs/prototypes/PAPER-PROTOTYPE-CARDS.md`. Added a printable cut sheet for the paper prototypes (`docs/design/print/`, 24 cards per prototype plus 4 enemies).

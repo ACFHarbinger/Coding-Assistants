@@ -262,6 +262,8 @@ run_step "Screens headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/screens_smoke.gd
 run_step "Run headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/run_smoke.gd
+run_step "P-B run headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/p_b_run_smoke.gd
 run_step "Telemetry headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/telemetry_smoke.gd
 run_step "Check telemetry JSONL" \
