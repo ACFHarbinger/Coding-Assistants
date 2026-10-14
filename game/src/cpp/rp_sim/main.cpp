@@ -24,7 +24,7 @@
 namespace {
 
 void usage(std::ostream &err) {
-	err << "Usage: rp_sim --seed <u64> --games <n> --policy random|greedy|greedy_blind|greedy_meter "
+	err << "Usage: rp_sim --seed <u64> --games <n> --policy random|greedy|greedy_blind|greedy_meter|greedy_blind_strict "
 		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
 		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
 		   "With --deck, --cards must be a card directory: one card JSON per file, "
@@ -136,8 +136,10 @@ int main(int argc, char **argv) {
 				cfg.policy = rp::SimPolicy::GreedyBlind;
 			} else if (policy == "greedy_meter") {
 				cfg.policy = rp::SimPolicy::GreedyMeter;
+			} else if (policy == "greedy_blind_strict") {
+				cfg.policy = rp::SimPolicy::GreedyBlindStrict;
 			} else {
-				std::cerr << "rp_sim: --policy must be random, greedy, greedy_blind or greedy_meter\n";
+				std::cerr << "rp_sim: --policy must be random, greedy, greedy_blind, greedy_meter or greedy_blind_strict\n";
 				usage(std::cerr);
 				return 1;
 			}

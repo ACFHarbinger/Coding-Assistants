@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""EXP-001 analysis: meter-aware vs meter-blind greedy on the P-A deck.
+"""EXP-001 analysis: meter-aware greedy against two meter-blind baselines.
 
-Reads the six output files produced by run_exp001.sh (or overridden with
---dir) and prints the metrics block that game/docs/experiments/EXP-001.md
-records: win rates and the paired 95% interval on the difference, the
-decision-divergence rate, and the Allure cards that most and least change
-the bot's choices.
+greedy_meter is compared with greedy_blind (damage+block; band-amplified
+damage and threshold effects still land inside its real-state probe) and with
+greedy_blind_strict (probe state has Allure pinned to the Neutral band, so
+band conditions never hold and threshold listeners never fire).
+
+Reads the output files produced by run_exp001.sh (or overridden with --dir)
+and prints the metrics block that game/docs/experiments/EXP-001.md records:
+win rates and the paired 95% interval on the difference per baseline, the
+same-state decision-divergence rate per baseline, and the Allure cards that
+most and least change the bot's choices.
 """
 
 import argparse
@@ -70,14 +75,14 @@ def paired_stats(blind_rows, meter_rows, key_won):
     }
 
 
-def decision_stats(decision_rows):
+def decision_stats(decision_rows, differs_field):
     total = 0
     differs = 0
     per_card = {}
     allure_when_diverging = 0
     for row in decision_rows:
         total += 1
-        if row.get("differs_from_blind"):
+        if row.get(differs_field):
             differs += 1
             card = row.get("card_id") or "end_turn"
             per_card[card] = per_card.get(card, 0) + 1
@@ -113,28 +118,37 @@ def card_ranking(per_card, allure_set):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dir", default="/tmp/rp10c")
+    parser.add_argument("--dir", default="/tmp/rp11a")
     parser.add_argument("--cards", default="game/data/cards/p_a")
     args = parser.parse_args()
     base = Path(args.dir)
 
     conditions = {
-        "run": ("blind_run.jsonl", "meter_run.jsonl", "meter_run_decisions.jsonl", run_won),
-        "elite": ("blind_elite.jsonl", "meter_elite.jsonl", "meter_elite_decisions.jsonl", fight_won),
+        "run": ("_run.jsonl", "meter_run_decisions.jsonl", run_won),
+        "elite": ("_elite.jsonl", "meter_elite_decisions.jsonl", fight_won),
     }
     report = {}
-    for name, (blind_f, meter_f, dec_f, won_fn) in conditions.items():
-        blind_rows = load_rows(base / blind_f)
-        meter_rows = load_rows(base / meter_f)
+    for name, (suffix, dec_f, won_fn) in conditions.items():
+        meter_rows = load_rows(base / ("meter" + suffix))
         decisions = load_rows(base / dec_f)
-        report[name] = {
-            "wins": paired_stats(blind_rows, meter_rows, won_fn),
-            "decisions": decision_stats(decisions),
-        }
+        comparisons = {}
+        for baseline in ("blind", "strict"):
+            baseline_rows = load_rows(base / (baseline + suffix))
+            comparisons[baseline] = {
+                "wins": paired_stats(baseline_rows, meter_rows, won_fn),
+                "decisions": decision_stats(
+                    decisions,
+                    "differs_from_blind" if baseline == "blind" else "differs_from_strict",
+                ),
+            }
+        report[name] = comparisons
 
     allure_set = allure_cards(args.cards)
     ranking = {
-        name: card_ranking(report[name]["decisions"]["per_card"], allure_set)
+        name: {
+            baseline: card_ranking(report[name][baseline]["decisions"]["per_card"], allure_set)
+            for baseline in report[name]
+        }
         for name in report
     }
 

@@ -254,10 +254,61 @@ void test_exp001_policies() {
 		const rp::JsonValue *differs = rp::json_field(parsed.value, "differs_from_blind");
 		CHECK(differs != nullptr && differs->type == rp::JsonValue::Type::Bool);
 		CHECK(has_key(parsed.value, "blind_chosen_action"));
+		// RP-11A: greedy_meter also audits greedy_blind_strict at the same state.
+		const rp::JsonValue *differs_strict = rp::json_field(parsed.value, "differs_from_strict");
+		CHECK(differs_strict != nullptr && differs_strict->type == rp::JsonValue::Type::Bool);
+		CHECK(has_key(parsed.value, "strict_chosen_action"));
 		rows += 1;
 	}
 	CHECK(rows == 20 * 3 || rows > 0);
 	std::filesystem::remove(decisions);
+}
+
+std::string log_fnv(const std::string &jsonl) {
+	const rp::JsonParseResult parsed = rp::parse_json(jsonl);
+	CHECK(parsed.ok);
+	const rp::JsonValue *fnv = rp::json_field(parsed.value, "log_fnv1a");
+	CHECK(fnv != nullptr && fnv->type == rp::JsonValue::Type::String);
+	return fnv->string;
+}
+
+void test_exp001_strict_policy() {
+	// RP-11A: greedy_blind_strict probes each action on a copy whose Allure
+	// band is pinned to Neutral, so threshold listeners never fire in its
+	// valuation. Here greedy rides a 20-damage threshold listener while
+	// strict sees the raise card as worthless; trajectories must diverge.
+	const auto loaded = rp::load_catalog(R"({"draw_per_turn":3,"energy_per_turn":3,
+		"allure_composure_max":3,"allure_neutral_max":6,"deck":["raise","tap","listener"],
+		"cards":[{"id":"raise","cost":1,"effects":[{"type":"allure","amount":4}]},
+		{"id":"tap","cost":1,"effects":[{"type":"damage","target":"single_enemy","amount":2}]},
+		{"id":"listener","cost":100,"effects":[{"type":"damage","target":"single_enemy",
+		"amount":20,"trigger":"on_threshold_crossed"}]}]})");
+	CHECK(loaded.ok);
+	rp::EncounterDef encounter;
+	encounter.player_hp = 10;
+	rp::EncounterEnemy enemy;
+	enemy.hp = 30;
+	encounter.enemies.push_back(enemy);
+
+	auto run = [&](rp::SimPolicy policy, std::ostringstream &out) {
+		rp::SimConfig cfg;
+		cfg.seed = 1;
+		cfg.games = 1;
+		cfg.policy = policy;
+		cfg.catalog = loaded.catalog;
+		cfg.encounter = encounter;
+		std::ostringstream err;
+		CHECK(rp::run_sim(cfg, out, err) == 0);
+		CHECK(err.str().empty());
+	};
+	std::ostringstream greedy_out, blind_out, strict_out, strict_repeat;
+	run(rp::SimPolicy::Greedy, greedy_out);
+	run(rp::SimPolicy::GreedyBlind, blind_out);
+	run(rp::SimPolicy::GreedyBlindStrict, strict_out);
+	run(rp::SimPolicy::GreedyBlindStrict, strict_repeat);
+	CHECK(strict_out.str() == strict_repeat.str());
+	CHECK(log_fnv(strict_out.str()) != log_fnv(greedy_out.str()));
+	CHECK(log_fnv(strict_out.str()) != log_fnv(blind_out.str()));
 }
 
 void test_deck_option() {
@@ -484,12 +535,14 @@ int main() {
 	test_seed_validation();
 	test_deck_option();
 	test_exp001_policies();
+	test_exp001_strict_policy();
 	test_run_simulation_determinism();
 	test_decisions_flag();
 	test_first_fight_snapshot_parity();
 	test_no_run_hash_regression();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
+	test_policy(rp::SimPolicy::GreedyBlindStrict);
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_sim_tests: %d failed\n", g_failures);

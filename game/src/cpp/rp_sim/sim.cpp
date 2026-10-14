@@ -23,6 +23,9 @@ struct Buffers {
 	/// EXP-001 audit: what greedy_blind would pick at greedy_meter's state.
 	Action audit_blind = Action{ActionKind::EndTurn, 0, 0};
 	bool audit_valid = false;
+	/// EXP-001 audit: what greedy_blind_strict would pick at greedy_meter's state.
+	Action audit_strict = Action{ActionKind::EndTurn, 0, 0};
+	bool audit_strict_valid = false;
 };
 
 /// EXP-001 valuation (policies only; card and enemy numbers untouched).
@@ -182,6 +185,39 @@ Action choose_greedy_blind(const RulesState &state, Buffers &buffers) {
 	return choose_greedy(state, buffers);
 }
 
+/// EXP-001 strict blind: probe each action on a copy of the state whose band
+/// edges are widened so the whole 0..10 meter reads as the Neutral band.
+/// Band conditions never hold (no band-amplified damage in the score) and the
+/// band can never change (no threshold listeners fire). Allure-scale amounts
+/// still evaluate with the copy's numeric meter. The real state resolves the
+/// chosen action normally.
+RulesState neutral_band_copy(const RulesState &state) {
+	RulesState copy = state;
+	copy.catalog.allure_composure_max = -1;
+	copy.catalog.allure_neutral_max = kAllureMax;
+	return copy;
+}
+
+Action choose_greedy_blind_strict(const RulesState &state, Buffers &buffers) {
+	collect_legal(state, buffers);
+	const RulesState neutral = neutral_band_copy(state);
+	std::int64_t best_score = 0;
+	Action best{ActionKind::EndTurn, 0, 0};
+	for (const Action &action : buffers.legal) {
+		if (action.kind != ActionKind::PlayCard) {
+			continue;
+		}
+		buffers.probe.events.clear();
+		(void)step(neutral, action, buffers.probe);
+		const std::int64_t score = play_score(buffers.probe);
+		if (score > best_score) {
+			best_score = score;
+			best = action;
+		}
+	}
+	return best;
+}
+
 /// EXP-001: damage and block plus the meter itself. Allure gained or lost by
 /// the probe is worth kMeterPointWeight per point; a probe that fires Climax
 /// adds kClimaxSkipValue for the skipped enemy intent. Band-amplified damage
@@ -200,10 +236,13 @@ std::int64_t meter_score(const ReplayLog &log) {
 
 Action choose_greedy_meter(const RulesState &state, Buffers &buffers) {
 	collect_legal(state, buffers);
+	const RulesState neutral = neutral_band_copy(state);
 	std::int64_t best_score = 0;
 	std::int64_t best_blind_score = 0;
+	std::int64_t best_strict_score = 0;
 	Action best{ActionKind::EndTurn, 0, 0};
 	Action best_blind{ActionKind::EndTurn, 0, 0};
+	Action best_strict{ActionKind::EndTurn, 0, 0};
 	for (const Action &action : buffers.legal) {
 		if (action.kind != ActionKind::PlayCard) {
 			continue;
@@ -220,9 +259,18 @@ Action choose_greedy_meter(const RulesState &state, Buffers &buffers) {
 			best_score = score;
 			best = action;
 		}
+		buffers.probe.events.clear();
+		(void)step(neutral, action, buffers.probe);
+		const std::int64_t strict = play_score(buffers.probe);
+		if (strict > best_strict_score) {
+			best_strict_score = strict;
+			best_strict = action;
+		}
 	}
 	buffers.audit_blind = best_blind;
 	buffers.audit_valid = true;
+	buffers.audit_strict = best_strict;
+	buffers.audit_strict_valid = true;
 	return best;
 }
 
@@ -234,6 +282,8 @@ Action choose(const SimConfig &cfg, const RulesState &state, SplitMix64 &policy_
 		return choose_greedy_blind(state, buffers);
 	case SimPolicy::GreedyMeter:
 		return choose_greedy_meter(state, buffers);
+	case SimPolicy::GreedyBlindStrict:
+		return choose_greedy_blind_strict(state, buffers);
 	case SimPolicy::Random:
 		break;
 	}
@@ -252,7 +302,8 @@ std::string action_label(const RulesState &state, const Action &action) {
 }
 
 void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesState &state,
-		int legal_count, const Action &action, const Action &blind_action, bool audit_valid) {
+		int legal_count, const Action &action, const Action &blind_action, bool audit_valid,
+		const Action &strict_action, bool audit_strict_valid) {
 	if (cfg.decisions_stream == nullptr) {
 		return;
 	}
@@ -264,6 +315,9 @@ void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesSt
 	const bool differs = audit_valid &&
 			(action.kind != blind_action.kind || action.hand_index != blind_action.hand_index ||
 					action.target_index != blind_action.target_index);
+	const bool differs_strict = audit_strict_valid &&
+			(action.kind != strict_action.kind || action.hand_index != strict_action.hand_index ||
+					action.target_index != strict_action.target_index);
 
 	*cfg.decisions_stream << "{\"game\":" << game << ",\"fight_index\":" << fight_index
 			<< ",\"fight\":" << fight_index
@@ -276,7 +330,12 @@ void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesSt
 			<< ",\"target_index\":" << action.target_index
 			<< ",\"chosen_action\":\"" << chosen_str << "\""
 			<< ",\"blind_chosen_action\":\"" << blind_str << "\""
-			<< ",\"differs_from_blind\":" << (differs ? "true" : "false") << "}\n";
+			<< ",\"differs_from_blind\":" << (differs ? "true" : "false");
+	if (audit_strict_valid) {
+		*cfg.decisions_stream << ",\"strict_chosen_action\":\"" << action_label(state, strict_action)
+				<< "\",\"differs_from_strict\":" << (differs_strict ? "true" : "false");
+	}
+	*cfg.decisions_stream << "}\n";
 }
 
 void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
@@ -331,6 +390,8 @@ const char *sim_policy_name(SimPolicy policy) {
 		return "greedy_blind";
 	case SimPolicy::GreedyMeter:
 		return "greedy_meter";
+	case SimPolicy::GreedyBlindStrict:
+		return "greedy_blind_strict";
 	case SimPolicy::Random:
 		break;
 	}
@@ -394,7 +455,8 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				} else {
 					action = choose(cfg, state, policy_rng, buffers);
 					log_decision(cfg, game, 0, state, static_cast<int>(buffers.legal.size()), action,
-							buffers.audit_blind, buffers.audit_valid);
+							buffers.audit_blind, buffers.audit_valid,
+							buffers.audit_strict, buffers.audit_strict_valid);
 				}
 				state = step(state, action, buffers.game_log);
 			}
@@ -455,7 +517,8 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 			} else {
 				action = choose(cfg, state, policy_rng, buffers);
 				log_decision(cfg, game, run.fight_index, state, static_cast<int>(buffers.legal.size()), action,
-						buffers.audit_blind, buffers.audit_valid);
+						buffers.audit_blind, buffers.audit_valid,
+							buffers.audit_strict, buffers.audit_strict_valid);
 			}
 			state = step(state, action, buffers.game_log);
 		}

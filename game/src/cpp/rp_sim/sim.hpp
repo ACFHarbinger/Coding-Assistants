@@ -22,7 +22,7 @@ namespace rp {
 ///
 /// Game `g` (0-based) uses encounter seed `seed + g`. Policy randomness is a
 /// SplitMix64 stream mixed with `kPolicyTag`, independent of combat and reward.
-enum class SimPolicy { Random, Greedy, GreedyBlind, GreedyMeter };
+enum class SimPolicy { Random, Greedy, GreedyBlind, GreedyMeter, GreedyBlindStrict };
 
 inline constexpr std::uint64_t kPolicyTag = 0xA0761D6478BD642FULL;
 inline constexpr int kDefaultMaxTurns = 200;
