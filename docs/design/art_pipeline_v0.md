@@ -29,8 +29,10 @@ game/tools/art/comfyui/
 1. **ComfyUI** at the pinned commit (`custom_nodes.lock.json`), GPU build.
    Portable or git checkout both work. One RTX 3090 (24 GB) runs the whole
    chain at batch 1.
-2. **Custom nodes**: ComfyUI-Impact-Pack and ComfyUI_IPAdapter_plus at the
-   pinned commits.
+2. **Custom nodes** in `custom_nodes/`: ComfyUI-Impact-Pack (FaceDetailer),
+   ComfyUI-Impact-Subpack (UltralyticsDetectorProvider) and ComfyUI_IPAdapter_plus,
+   each at its pinned commit. Background removal uses ComfyUI's built-in BiRefNet
+   nodes, so no rembg pack is needed.
 3. **Models**: download every file listed in `models.lock.json` from its
    `source` URL into the matching subdirectory of ComfyUI's `models/`:
 
@@ -43,7 +45,7 @@ game/tools/art/comfyui/
    | `clip_vision/CLIP-ViT-H-14-…safetensors` | `models/clip_vision/` (optional stage) |
    | `ultralytics/bbox/face_yolov8m.pt`, `hand_yolov8n.pt` | `models/ultralytics/bbox/` |
    | `upscale_models/RealESRGAN_x4plus.pth` | `models/upscale_models/` |
-   | `rembg/u2net.onnx` | rembg home (`U2NET_HOME`, default `~/.u2net/`) |
+   | `background_removal/birefnet.safetensors` | `models/background_removal/` (sprites) |
 
    Verify with: `python3 game/tools/art/comfyui/run_batch.py --dry-run
    --models-root /path/to/ComfyUI/models` — presence and SHA-256 are checked
@@ -138,8 +140,17 @@ To use a LoRA:
 4. Turn the stage on: `"lora": true` in a workflow's `stage_defaults`, or in one prompt's
    `stages`.
 
-ROADMAP §7 does not allow style LoRAs trained on living artists. `BANNED_STYLE_LORA` is held
-for that reason and for its training set; see `excluded_models` in `models.lock.json`.
+Rules (ROADMAP §7, owner decision 2026-10-14): anime LoRAs trained on adult NSFW art are
+allowed. With `--models-root`, `run_batch.py` reads the LoRA's training tags from its own
+safetensors metadata and refuses it if any tag is on `lora_policy.deny_tags` (minors and
+minor-coded tags). A LoRA without tag metadata needs a `training_screen_waiver` entry stating
+why it is safe. If the licence is unknown, set `"license": "unknown"` in the lock, and record
+`lora`, `lora_licence: "unknown"`, `lora_source` and a `production_blocker` on every manifest
+entry it produced; `rp_validate_assets` rejects an unknown licence without a blocker, and a
+blocker on a `production_ready` asset. To list blocked assets:
+`jq -r '.assets[] | select(.production_blocker) | .id' game/data/assets/manifest.json`.
+
+`BANNED_STYLE_LORA` fails the screen (its tags include loli and shota) and is not used.
 
 The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
 `python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root vendor/ComfyUI/models`.

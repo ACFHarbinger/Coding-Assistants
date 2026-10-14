@@ -129,7 +129,8 @@ bool known_key(const std::string &key) {
 	return key == "id" || key == "path" || key == "kind" || key == "status" || key == "origin" ||
 			key == "author" || key == "created" || key == "tier" || key == "notes" || key == "tool" ||
 			key == "model" || key == "model_licence" || key == "model_source" ||
-			key == "seed_or_prompt_ref" || key == "depot";
+			key == "seed_or_prompt_ref" || key == "depot" || key == "production_blocker" ||
+			key == "lora" || key == "lora_licence" || key == "lora_source";
 }
 
 void validate_entry(const JsonValue &entry, int index, const std::filesystem::path &file,
@@ -207,6 +208,33 @@ void validate_entry(const JsonValue &entry, int index, const std::filesystem::pa
 	if (ai) {
 		const char *required[] = {"tool", "model", "model_licence", "model_source", "seed_or_prompt_ref"};
 		for (const char *key : required) {
+			std::string value;
+			if (!require_string(entry, key, value) || value.empty()) {
+				add_issue(report, file, id, std::string("missing ") + key);
+			}
+		}
+	}
+
+	// A production blocker marks an asset that must not ship (unknown licence, unlicensed
+	// LoRA). It keeps the asset a placeholder; an AI asset with an unknown licence needs one.
+	std::string blocker;
+	const bool blocked = json_field(entry, "production_blocker") != nullptr;
+	if (blocked && (!require_string(entry, "production_blocker", blocker) || blocker.empty())) {
+		add_issue(report, file, id, "production_blocker must be a non-empty string");
+	}
+	if (blocked && status == "production_ready") {
+		add_issue(report, file, id, "production_ready asset has a production_blocker");
+	}
+	if (ai && !blocked) {
+		for (const char *key : {"model_licence", "lora_licence"}) {
+			std::string value;
+			if (require_string(entry, key, value) && value == "unknown") {
+				add_issue(report, file, id, std::string(key) + " is unknown without a production_blocker");
+			}
+		}
+	}
+	if (json_field(entry, "lora") != nullptr) {
+		for (const char *key : {"lora_licence", "lora_source"}) {
 			std::string value;
 			if (!require_string(entry, key, value) || value.empty()) {
 				add_issue(report, file, id, std::string("missing ") + key);

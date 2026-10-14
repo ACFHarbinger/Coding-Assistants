@@ -385,7 +385,13 @@ overpaint, keeping the layered files as provenance. Purely AI-generated images c
 copyrighted in the US, and the process files are also devlog material.
 
 **Rules:** generated images are references and never ship as assets in month one. No prompts
-naming living artists or copyrighted characters, and no style LoRAs trained on them. Every
+naming living artists or copyrighted characters. Anime LoRAs, including ones trained on adult
+NSFW art, are allowed (owner decision 2026-10-14): the base models lack adult anatomy and
+context, and Rogue Play is an adult game. A LoRA whose training tags include minors or
+minor-coded tags (the deny list in `game/tools/art/comfyui/models.lock.json`) is never used;
+`run_batch.py` checks this from the file's own metadata. A LoRA with no known licence may be
+used for prototype images only, and every image made with it carries `production_blocker` in
+the asset manifest so it can be found and removed before release. Every
 reference goes in `game/art/ai-register.csv` (file, model, version, seed, prompt, date, use).
 
 **Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships and is

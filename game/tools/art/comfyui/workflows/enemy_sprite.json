@@ -469,15 +469,33 @@
         "image"
       ],
       "outputs": {
-        "image": "@rembg.IMAGE"
+        "image": "@join.IMAGE"
       },
       "nodes": {
-        "rembg": {
-          "class_type": "RembgForImage",
+        "bg_model": {
+          "class_type": "LoadBackgroundRemovalModel",
+          "inputs": {
+            "bg_removal_name": "birefnet.safetensors"
+          }
+        },
+        "mask": {
+          "class_type": "RemoveBackground",
+          "inputs": {
+            "bg_removal_model": "@bg_model.BG_MODEL",
+            "image": "${image}"
+          }
+        },
+        "invert": {
+          "class_type": "InvertMask",
+          "inputs": {
+            "mask": "@mask.MASK"
+          }
+        },
+        "join": {
+          "class_type": "JoinImageWithAlpha",
           "inputs": {
             "image": "${image}",
-            "model": "u2net",
-            "only_image": false
+            "alpha": "@invert.MASK"
           }
         }
       }

@@ -2,7 +2,7 @@
   "lock_version": 1,
   "locked_at": "2026-10-14",
   "pinned_by": "RP-10E (kimi)",
-  "notes": "Custom node packs the workflow segments load. Commits are the repository states used to author and validate the workflow JSON; upgrade deliberately and re-run run_batch.py --dry-run. ComfyUI core supplies CheckpointLoaderSimple, VAELoader, CLIPTextEncode, EmptyLatentImage, KSampler, VAEDecode, LatentUpscaleBy, LoadImage, Canny, LoadControlNetModel, ControlNetApply, UpscaleModelLoader, ImageUpscaleWithModel, ImageScale and SaveImage.",
+  "notes": "Custom node packs the workflow segments load. Commits are the repository states used to author and validate the workflow JSON; upgrade deliberately and re-run run_batch.py --dry-run. ComfyUI core supplies CheckpointLoaderSimple, VAELoader, CLIPTextEncode, EmptyLatentImage, KSampler, VAEDecode, LatentUpscaleBy, LoadImage, Canny, LoraLoader, ControlNetLoader, ControlNetApply, UpscaleModelLoader, ImageUpscaleWithModel, ImageScale and SaveImage, LoadBackgroundRemovalModel, RemoveBackground, InvertMask and JoinImageWithAlpha. UltralyticsDetectorProvider lives in Impact Subpack, not Impact Pack (checked 2026-10-14).",
   "nodes": [
     {
       "id": "comfyui",
@@ -10,7 +10,9 @@
       "commit": "e0a32bce84f4603f2b61b16b50f8958e68fd6171",
       "commit_date": "2026-10-13",
       "license": "GPL-3.0",
-      "provides": ["core loaders, samplers, VAE, ControlNet, upscale, save"]
+      "provides": [
+        "core loaders, samplers, VAE, LoRA, ControlNet, upscale, save, LoadBackgroundRemovalModel, RemoveBackground, InvertMask, JoinImageWithAlpha"
+      ]
     },
     {
       "id": "comfyui-impact-pack",
@@ -18,7 +20,19 @@
       "commit": "429d0159ad429e64d2b3916e6e7be9c22d025c3c",
       "commit_date": "2026-04-19",
       "license": "GPL-3.0",
-      "provides": ["UltralyticsDetectorProvider", "FaceDetailer", "RembgForImage"]
+      "provides": [
+        "FaceDetailer"
+      ]
+    },
+    {
+      "id": "comfyui-impact-subpack",
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack",
+      "commit": "50c7b71a6a224734cc9b21963c6d1926816a97f1",
+      "commit_date": "2025-07-22",
+      "license": "AGPL-3.0",
+      "provides": [
+        "UltralyticsDetectorProvider"
+      ]
     },
     {
       "id": "comfyui-ipadapter-plus",
@@ -26,7 +40,11 @@
       "commit": "a0f451a5113cf9becb0847b92884cb10cbdec0ef",
       "commit_date": "2025-04-14",
       "license": "GPL-3.0",
-      "provides": ["IPAdapterModelLoader", "CLIPVisionLoader", "IPAdapterAdvanced"]
+      "provides": [
+        "IPAdapterModelLoader",
+        "CLIPVisionLoader",
+        "IPAdapterAdvanced"
+      ]
     }
   ]
 }

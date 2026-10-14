@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import struct
 import sys
 import time
 import urllib.error
@@ -39,9 +40,12 @@ CORE_NODES = {
     "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
     "KSampler", "VAEDecode", "LatentUpscaleBy", "LoadImage", "Canny", "LoraLoader",
     "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
-    "ImageUpscaleWithModel", "ImageScale", "SaveImage",
+    "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
+    "RemoveBackground", "InvertMask", "JoinImageWithAlpha",
 }
-IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer", "RembgForImage"}
+IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer"}
+NODE_PACK = {"FaceDetailer": "comfyui-impact-pack",
+             "UltralyticsDetectorProvider": "comfyui-impact-subpack"}
 IPADAPTER_NODES = {"IPAdapterModelLoader", "CLIPVisionLoader", "IPAdapterAdvanced"}
 PACK_NODES = IMPACT_NODES | IPADAPTER_NODES
 
@@ -54,11 +58,11 @@ MODEL_LOCK_KEYS = {
     "bbox/face_yolov8m.pt": "ultralytics/bbox/face_yolov8m.pt",
     "bbox/hand_yolov8n.pt": "ultralytics/bbox/hand_yolov8n.pt",
     "RealESRGAN_x4plus.pth": "upscale_models/RealESRGAN_x4plus.pth",
-    "u2net": "rembg/u2net.onnx",
+    "birefnet.safetensors": "background_removal/birefnet.safetensors",
 }
 
 MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
-                    "clip_name", "model_name", "lora_name"}
+                    "clip_name", "model_name", "lora_name", "bg_removal_name"}
 
 
 def lock_key(node, value):
@@ -69,7 +73,7 @@ def lock_key(node, value):
 
 
 def is_model_input(node, key):
-    return key in MODEL_INPUT_KEYS or (node["class_type"] == "RembgForImage" and key == "model")
+    return key in MODEL_INPUT_KEYS
 
 
 def sha256_of(path):
@@ -147,9 +151,9 @@ def validate_prompt(ctx, prompt):
                 cls = node.get("class_type")
                 if cls not in CORE_NODES and cls not in PACK_NODES:
                     ctx.errors.append(f"{pid}: segment {name}: unknown node class {cls}")
-                if cls in PACK_NODES and cls in IMPACT_NODES and "comfyui-impact-pack" not in [
+                if cls in NODE_PACK and NODE_PACK[cls] not in [
                         n["id"] for n in ctx.nodes_lock.get("nodes", [])]:
-                    ctx.errors.append(f"{pid}: segment {name}: {cls} needs Impact Pack")
+                    ctx.errors.append(f"{pid}: segment {name}: {cls} needs {NODE_PACK[cls]}")
     # Model references in enabled segments must be pinned in models.lock.json.
     for name, segment in segments.items():
         if not (segment.get("required") or stages.get(name)):
@@ -178,14 +182,15 @@ OUTPUT_SOCKETS = {
     "CheckpointLoaderSimple": ("model", "clip", "vae"),
     "VAELoader": ("vae",), "CLIPTextEncode": ("conditioning",),
     "EmptyLatentImage": ("LATENT",), "KSampler": ("LATENT",),
-    "LoraLoader": ("MODEL", "CLIP"),
     "LatentUpscaleBy": ("LATENT",), "VAEDecode": ("IMAGE",),
     "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
     "ControlNetLoader": ("CONTROL_NET",), "ControlNetApply": ("CONDITIONING",),
     "IPAdapterModelLoader": ("IPADAPTER",), "CLIPVisionLoader": ("CLIP_VISION",),
     "IPAdapterAdvanced": ("MODEL",),
     "UltralyticsDetectorProvider": ("BBOX_DETECTOR", "SEGM_DETECTOR"),
-    "FaceDetailer": ("IMAGE",), "RembgForImage": ("IMAGE",),
+    "FaceDetailer": ("IMAGE",), "LoraLoader": ("MODEL", "CLIP"),
+    "LoadBackgroundRemovalModel": ("BG_MODEL",), "RemoveBackground": ("MASK",),
+    "InvertMask": ("MASK",), "JoinImageWithAlpha": ("IMAGE",),
     "UpscaleModelLoader": ("UPSCALE_MODEL",), "ImageUpscaleWithModel": ("IMAGE",),
     "ImageScale": ("IMAGE",),
 }
@@ -310,6 +315,48 @@ def verify_local_models(ctx, enabled_model_keys):
         actual = sha256_of(path)
         if actual != entry["sha256"]:
             ctx.errors.append(f"{key}: sha256 mismatch (got {actual})")
+        if key.startswith("loras/"):
+            screen_lora(ctx, key, path)
+
+
+def safetensors_metadata(path):
+    """The __metadata__ block of a .safetensors header (an empty dict if absent)."""
+    with open(path, "rb") as handle:
+        size = struct.unpack("<Q", handle.read(8))[0]
+        if size > 100_000_000:
+            raise ValueError(f"{path}: implausible safetensors header size")
+        return json.loads(handle.read(size)).get("__metadata__", {})
+
+
+def lora_training_tags(path):
+    """Training tags recorded by kohya-ss style trainers, lowercased."""
+    metadata = safetensors_metadata(path)
+    raw = metadata.get("ss_tag_frequency")
+    if not raw:
+        return None
+    tags = set()
+    for folder in json.loads(raw).values():
+        tags.update(tag.strip().lower().replace("_", " ") for tag in folder)
+    return tags
+
+
+def screen_lora(ctx, key, path):
+    """Refuse a LoRA whose training tags hit the lock's deny list (ROADMAP section 7)."""
+    policy = ctx.models_lock.get("lora_policy", {})
+    deny = {tag.lower() for tag in policy.get("deny_tags", [])}
+    try:
+        tags = lora_training_tags(path)
+    except (OSError, ValueError, struct.error) as exc:
+        ctx.errors.append(f"{key}: cannot read LoRA metadata ({exc})")
+        return
+    if tags is None:
+        if not ctx.models_lock["models"][key].get("training_screen_waiver"):
+            ctx.errors.append(f"{key}: LoRA has no training tag metadata; record training_screen_waiver "
+                              "with the reason in models.lock.json to use it")
+        return
+    hits = sorted(tags & deny)
+    if hits:
+        ctx.errors.append(f"{key}: LoRA training tags include {', '.join(hits)}; refused by lora_policy")
 
 
 def used_model_keys(graph):

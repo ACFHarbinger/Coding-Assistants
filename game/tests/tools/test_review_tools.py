@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -75,6 +76,39 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(graph["sample.sample"]["inputs"]["model"], ["lora.lora", 0])
         self.assertEqual(graph["sample.sample"]["inputs"]["positive"], ["lora.pos", 0])
         self.assertIn("loras/ok.safetensors", art.used_model_keys(graph))
+
+    def write_lora(self, root, tags):
+        metadata = {} if tags is None else {"ss_tag_frequency": json.dumps({"set": tags})}
+        header = json.dumps({"__metadata__": metadata}).encode()
+        path = Path(root) / "loras" / "x.safetensors"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(struct.pack("<Q", len(header)) + header)
+        return path
+
+    def test_lora_training_screen(self):
+        with tempfile.TemporaryDirectory() as root:
+            for tags, refused in [({"1girl": 9, "nude": 4}, False), ({"1girl": 9, "Shota": 1}, True),
+                                  ({"oppai_loli": 1}, True), (None, True)]:
+                ctx = art.Context(root)
+                ctx.models_lock["models"]["loras/x.safetensors"] = {"sha256": "0"}
+                art.screen_lora(ctx, "loras/x.safetensors", self.write_lora(root, tags))
+                self.assertEqual(bool(ctx.errors), refused, tags)
+            ctx = art.Context(root)
+            ctx.models_lock["models"]["loras/x.safetensors"] = {"sha256": "0", "training_screen_waiver": "owner"}
+            art.screen_lora(ctx, "loras/x.safetensors", self.write_lora(root, None))
+            self.assertEqual(ctx.errors, [])
+
+    def test_sprite_alpha_chain(self):
+        ctx = art.Context()
+        prompt = json.loads((art.PROMPTS_DIR / "enemy.e1_sparring_partner.sprite.json").read_text())
+        art.validate_prompt(ctx, prompt)
+        graph = art.build_graph(ctx, prompt)
+        self.assertEqual(ctx.errors, [])
+        self.assertEqual(graph["remove_background.mask"]["inputs"]["bg_removal_model"],
+                         ["remove_background.bg_model", 0])
+        self.assertEqual(graph["remove_background.join"]["inputs"]["alpha"], ["remove_background.invert", 0])
+        self.assertEqual(graph["ship.scale"]["inputs"]["image"], ["remove_background.join", 0])
+        self.assertIn("background_removal/birefnet.safetensors", art.used_model_keys(graph))
 
     def test_missing_models_and_sibling_escape_rejected(self):
         with tempfile.TemporaryDirectory() as root:

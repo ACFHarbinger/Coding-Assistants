@@ -121,6 +121,26 @@ int main() {
 			"rp_assets_tier.json", manifest_with(replace_once(kEntry, "T0", "T3")));
 	CHECK(has_message(rp::validate_assets_file(bad_tier), "card.sample.art", "unknown tier 'T3'"));
 
+	const std::string ai_entry = replace_once(kEntry, "\"origin\":\"human\"",
+			"\"origin\":\"ai_generated\",\"tool\":\"ComfyUI\",\"model\":\"Illustrious XL v2.0\","
+			"\"model_licence\":\"CreativeML OpenRAIL-M\",\"model_source\":\"hf\",\"seed_or_prompt_ref\":\"1\","
+			"\"lora\":\"style.safetensors\",\"lora_licence\":\"unknown\",\"lora_source\":\"owner\"");
+	CHECK(has_message(rp::validate_assets_file(write_temp("rp_assets_lora_unknown.json", manifest_with(ai_entry))),
+			"card.sample.art", "lora_licence is unknown without a production_blocker"));
+	const std::string blocked_entry = replace_once(ai_entry, "\"notes\":\"sample\"",
+			"\"notes\":\"sample\",\"production_blocker\":\"LoRA licence unknown\"");
+	CHECK(rp::validate_assets_file(write_temp("rp_assets_blocked.json", manifest_with(blocked_entry))).ok);
+	CHECK(has_message(rp::validate_assets_file(write_temp("rp_assets_blocked_ready.json",
+							  manifest_with(replace_once(blocked_entry, "\"status\":\"placeholder\"",
+									  "\"status\":\"production_ready\"")))),
+			"card.sample.art", "production_ready asset has a production_blocker"));
+	CHECK(has_message(rp::validate_assets_file(write_temp("rp_assets_blocked_empty.json",
+							  manifest_with(replace_once(blocked_entry, "LoRA licence unknown", "")))),
+			"card.sample.art", "production_blocker must be a non-empty string"));
+	CHECK(has_message(rp::validate_assets_file(write_temp("rp_assets_lora_source.json",
+							  manifest_with(replace_once(blocked_entry, ",\"lora_source\":\"owner\"", "")))),
+			"card.sample.art", "missing lora_source"));
+
 	const std::string duplicate = write_temp("rp_assets_dup.json", manifest_with(std::string(kEntry) + "," + kEntry));
 	const rp::AssetReport dup_report = rp::validate_assets_file(duplicate);
 	CHECK(!dup_report.ok);

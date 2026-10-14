@@ -51,6 +51,7 @@ Every model version, file hash, and license must be logged in `game/art/ai-regis
 ### 3.3 Prompt and Style Protocol (prototype pipeline)
 - The generation pipeline lives in `game/tools/art/comfyui/` (see `docs/design/art_pipeline_v0.md`); prompts are data files, one per asset, with a shared style block prepended to every positive prompt and a shared negative block appended to every negative prompt.
 - The style block fixes the anime direction, the RP-7A palette roles, clean line art, and "no text, no border, no watermark". Cards ship full-bleed; the UI frame adds borders.
+- **LoRAs (owner decision 2026-10-14):** anime LoRAs, including ones trained on adult NSFW art, are allowed. A LoRA must be pinned in `models.lock.json` with source and hash, and must pass the training-tag screen (no minors or minor-coded tags; deny list in the lock). If its licence is unknown, every asset it produced carries `production_blocker` in the manifest and stays a placeholder until a licence is found or the asset is removed.
 - All prototype assets are tier **T0**: the negative block excludes nudity and sexual content, and every character prompt states adult characters.
 - Every AI asset records model, licence, source, and seed/prompt reference in `game/data/assets/manifest.json`; the machine-readable pins are `models.lock.json`.
 
