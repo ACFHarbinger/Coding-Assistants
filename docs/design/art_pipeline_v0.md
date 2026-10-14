@@ -202,3 +202,73 @@ blocker on a `production_ready` asset. To list blocked assets:
 
 The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
 `python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root vendor/ComfyUI/models`.
+
+## LoRA training (RP-12E, in-house style LoRA)
+
+The owner wants an in-house style LoRA to replace third-party ones; this is
+the training infrastructure. No dataset has been collected and no training
+has been run — dataset sourcing is an owner decision.
+
+### Trainer and pin
+
+The trainer is kohya-ss `sd-scripts`, cloned at `vendor/sd-scripts` and pinned
+by commit in `game/tools/art/lora_training/sd_scripts.lock.json` (read from
+the repository with `git rev-parse HEAD`, currently
+`690ea7f96c23182352ec63def76d431c6120bd2f`). `vendor/sd-scripts` is untracked;
+the owner may commit it as a submodule like `vendor/ComfyUI`. Its uv venv lives
+at `vendor/sd-scripts/.venv` (`uv venv --python 3.12`, then
+`uv pip install -r requirements.txt`). This revision's `requirements.txt`
+does not list `torchvision` even though `library/utils.py` imports it, so
+`torchvision 0.29.1` was installed explicitly; the venv otherwise matches
+`requirements.txt` (torch 2.14.1+cu130, transformers 5.17.0, diffusers 0.40.0,
+accelerate 1.15.0, bitsandbytes 0.50.2).
+
+### Dataset layout and the gate
+
+A dataset is a flat or nested directory of images with one kohya caption per
+image (`<image>.txt`, comma-separated tags) and a `dataset_manifest.json`
+next to it: a JSON array with one row per image —
+
+```json
+[{"file": "0001.png", "source": "where it came from", "licence": "CC0-1.0",
+  "adult_only": true, "author": "who made it"}]
+```
+
+`adult_only` must be the boolean `true` — a per-image adult-content
+confirmation, not a default. Datasets and training outputs are gitignored
+(`game/tools/art/lora_training/dataset/`, `.../output/`).
+
+`check_dataset.py` is the gate and runs before any training starts:
+
+```
+python3 game/tools/art/lora_training/check_dataset.py \
+    --dataset <dir> --manifest <dir>/dataset_manifest.json
+```
+
+It fails (exit 1) when an image has no caption, when any caption tag is on
+`lora_policy.deny_tags` in `game/tools/art/comfyui/models.lock.json` (the
+single source of truth, screened with the same normalization as
+`run_batch.py`'s LoRA screen: strip, lowercase, underscores to spaces), or
+when an image lacks a complete licence row. Offline coverage lives in
+`game/tests/tools/test_lora_dataset_gate.py`.
+
+### Training
+
+`bash game/tools/art/lora_training/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
+refuses to start when the gate fails, then trains with the locked checkpoint
+(the single `checkpoints/` entry in `models.lock.json`) and settings chosen
+for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents
+and text-encoder outputs cached to disk, bf16, AdamW8bit (bitsandbytes),
+LoRA network dim 32 / alpha 16, cosine schedule, seed 42, kohya `ss_*`
+metadata left on. Every flag was checked against the pinned revision's
+argument parsers. Expected VRAM and wall time: not measured (no training run
+has happened); SDXL LoRA training at batch 1 with these caches typically
+fits 12 GB, but treat that as unverified until the owner runs it.
+
+The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`, so
+`run_batch.py --dry-run --models-root vendor/ComfyUI/models` screens it
+against `deny_tags` before use. To adopt it: move it to
+`vendor/ComfyUI/models/loras/`, add a `loras/<file>` entry to
+`models.lock.json` (source, licence, size, sha256 — see "LoRA stage" above
+for the unknown-licence rules), set the trigger word in `prompts/_style.json`,
+and enable the `lora` stage.
