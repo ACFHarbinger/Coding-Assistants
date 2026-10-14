@@ -20,6 +20,7 @@ bypassed). Generation is the owner's run: if no server answers, stop after
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -37,7 +38,7 @@ PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
 CORE_NODES = {
     "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
     "KSampler", "VAEDecode", "LatentUpscaleBy", "LoadImage", "Canny",
-    "LoadControlNetModel", "ControlNetApply", "UpscaleModelLoader",
+    "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
     "ImageUpscaleWithModel", "ImageScale", "SaveImage",
 }
 IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer", "RembgForImage"}
@@ -58,6 +59,10 @@ MODEL_LOCK_KEYS = {
 
 MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
                     "clip_name", "model_name"}
+
+
+def is_model_input(node, key):
+    return key in MODEL_INPUT_KEYS or (node["class_type"] == "RembgForImage" and key == "model")
 
 
 def sha256_of(path):
@@ -108,7 +113,8 @@ def prompt_files(only=None):
 def validate_prompt(ctx, prompt):
     pid = prompt.get("asset_id", "<missing asset_id>")
     for key in ("asset_id", "workflow", "seed", "width", "height",
-                "ship_width", "ship_height", "target", "positive"):
+                "ship_width", "ship_height", "target", "positive", "steps", "cfg",
+                "sampler", "scheduler"):
         if key not in prompt:
             ctx.errors.append(f"{pid}: missing key {key}")
     workflow = ctx.workflow(prompt.get("workflow", ""))
@@ -135,19 +141,62 @@ def validate_prompt(ctx, prompt):
             continue
         for node_name, node in segment.get("nodes", {}).items():
             for input_key, value in node.get("inputs", {}).items():
-                if input_key in MODEL_INPUT_KEYS and isinstance(value, str):
+                if is_model_input(node, input_key) and isinstance(value, str):
                     if value not in MODEL_LOCK_KEYS:
                         ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value}")
                     elif MODEL_LOCK_KEYS[value] not in ctx.models_lock.get("models", {}):
                         ctx.errors.append(f"{pid}: {name}.{node_name}: {value} missing from models.lock.json")
     target = GAME_DIR / prompt.get("target", "")
-    if not str(target.resolve()).startswith(str(GAME_DIR.resolve())):
+    if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
     if prompt.get("stages", {}).get("controlnet") and not prompt.get("controlnet_image"):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
         ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
 
+
+# Symbolic socket names used by the checked-in segment format, in API output order.
+OUTPUT_SOCKETS = {
+    "CheckpointLoaderSimple": ("model", "clip", "vae"),
+    "VAELoader": ("vae",), "CLIPTextEncode": ("conditioning",),
+    "EmptyLatentImage": ("LATENT",), "KSampler": ("LATENT",),
+    "LatentUpscaleBy": ("LATENT",), "VAEDecode": ("IMAGE",),
+    "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
+    "ControlNetLoader": ("CONTROL_NET",), "ControlNetApply": ("CONDITIONING",),
+    "IPAdapterModelLoader": ("IPADAPTER",), "CLIPVisionLoader": ("CLIP_VISION",),
+    "IPAdapterAdvanced": ("MODEL",),
+    "UltralyticsDetectorProvider": ("BBOX_DETECTOR", "SEGM_DETECTOR"),
+    "FaceDetailer": ("IMAGE",), "RembgForImage": ("IMAGE",),
+    "UpscaleModelLoader": ("UPSCALE_MODEL",), "ImageUpscaleWithModel": ("IMAGE",),
+    "ImageScale": ("IMAGE",),
+}
+
+
+def output_slot(node, socket):
+    try:
+        return OUTPUT_SOCKETS[node["class_type"]].index(socket)
+    except (KeyError, ValueError):
+        fail(f"unknown output socket {node['class_type']}.{socket}")
+
+
+def validate_server_graph(graph, object_info):
+    """Check the actual installed node interfaces before submitting any GPU job."""
+    for node_id, node in graph.items():
+        spec = object_info.get(node["class_type"])
+        if spec is None:
+            raise ValueError(f"{node_id}: server lacks {node['class_type']}")
+        for key, definition in spec.get("input", {}).get("required", {}).items():
+            if key not in node["inputs"]:
+                raise ValueError(f"{node_id}: missing required input {key}")
+            value = node["inputs"][key]
+            if isinstance(value, list) and len(value) == 2 and isinstance(value[0], str):
+                source = graph.get(value[0])
+                source_spec = object_info.get(source["class_type"], {}) if source else {}
+                outputs = source_spec.get("output", [])
+                if type(value[1]) is not int or not 0 <= value[1] < len(outputs):
+                    raise ValueError(f"{node_id}.{key}: invalid output link")
+                if isinstance(definition[0], str) and definition[0] != outputs[value[1]]:
+                    raise ValueError(f"{node_id}.{key}: output type mismatch")
 
 def resolve_token(ctx, pid, segment, name, producers, params, value):
     """Turn one input value into a ComfyUI API value."""
@@ -156,20 +205,22 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
         if ref not in segment["nodes"]:
             ctx.errors.append(f"{pid}: {name}: dangling ref {value}")
             return None
-        return [f"{segment['__seg__']}.{ref}", slot]
+        return [f"{segment['__seg__']}.{ref}", output_slot(segment["nodes"][ref], slot)]
     if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
         token = value[2:-1]
-        if token in params:
-            resolved = params[token]
-            if token in ("controlnet_image", "ipadapter_image") and resolved:
-                return {"__upload__": resolved}
-            return resolved
+        # Boundary inputs are graph links; positive/negative params are prompt text
+        # only in the base CLIP encoding segment.
         if token in segment.get("inputs", []):
             if token not in producers:
                 ctx.errors.append(f"{pid}: {name}: no producer for ${{{token}}}")
                 return None
             node_id, slot = producers[token]
             return [node_id, slot]
+        if token in params:
+            resolved = params[token]
+            if token in ("controlnet_image", "ipadapter_image") and resolved:
+                return {"__upload__": resolved}
+            return resolved
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
         return None
     return value
@@ -215,7 +266,7 @@ def build_graph(ctx, prompt):
             if ref is None:
                 continue
             ref_node, _, slot = ref[1:].partition(".")
-            producers[token] = (f"{name}.{ref_node}", slot)
+            producers[token] = (f"{name}.{ref_node}", output_slot(segment["nodes"][ref_node], slot))
     if not any(n["class_type"] == "SaveImage" for n in graph.values()):
         ctx.errors.append(f"{pid}: graph has no SaveImage node")
     return graph
@@ -230,7 +281,7 @@ def verify_local_models(ctx, enabled_model_keys):
         entry = ctx.models_lock["models"][key]
         path = root / key
         if not path.is_file():
-            print(f"run_batch: warning: {key} not found under {root}", file=sys.stderr)
+            ctx.errors.append(f"{key} not found under {root}")
             continue
         actual = sha256_of(path)
         if actual != entry["sha256"]:
@@ -241,7 +292,7 @@ def used_model_keys(graph):
     keys = set()
     for node in graph.values():
         for input_key, value in node["inputs"].items():
-            if input_key in MODEL_INPUT_KEYS and isinstance(value, str) and value in MODEL_LOCK_KEYS:
+            if is_model_input(node, input_key) and isinstance(value, str) and value in MODEL_LOCK_KEYS:
                 keys.add(MODEL_LOCK_KEYS[value])
     return keys
 
@@ -290,7 +341,10 @@ def run_job(base_url, graph):
         history = comfy_get(f"{base_url}/history/{prompt_id}")
         if prompt_id not in history:
             continue
-        outputs = history[prompt_id].get("outputs", {})
+        record = history[prompt_id]
+        if record.get("status", {}).get("status_str") == "error":
+            fail(f"ComfyUI job {prompt_id} failed: {record.get('status')}")
+        outputs = record.get("outputs", {})
         if not outputs:
             continue
         return prompt_id, outputs
@@ -359,7 +413,10 @@ def main():
     graphs = {}
     all_models = set()
     for prompt in prompts:
+        before_errors = len(ctx.errors)
         validate_prompt(ctx, prompt)
+        if len(ctx.errors) != before_errors:
+            continue
         graph = build_graph(ctx, prompt)
         graphs[prompt["asset_id"]] = graph
         all_models |= used_model_keys(graph)
@@ -379,7 +436,7 @@ def main():
         print("run_batch: dry-run PASS")
         return
 
-    base_url = f"http://{__import__('os').environ.get('COMFYUI_HOST', '127.0.0.1:8188')}"
+    base_url = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
     try:
         stats = comfy_get(f"{base_url}/system_stats", timeout=5)
     except (urllib.error.URLError, TimeoutError, ConnectionError):
@@ -387,6 +444,15 @@ def main():
         print("run_batch: generation is the owner's run (RP-10E step 6); stopping after dry-run.", file=sys.stderr)
         sys.exit(2)
     print(f"run_batch: ComfyUI up (devices: {[d.get('name') for d in stats.get('devices', [])]})")
+
+    if not args.models_root:
+        fail("generation requires --models-root to verify the locked model hashes")
+    try:
+        object_info = comfy_get(f"{base_url}/object_info")
+        for graph in graphs.values():
+            validate_server_graph(graph, object_info)
+    except (ValueError, urllib.error.URLError) as exc:
+        fail(f"server graph validation failed: {exc}")
 
     with PROVENANCE_PATH.open("a") as provenance:
         for prompt in prompts:

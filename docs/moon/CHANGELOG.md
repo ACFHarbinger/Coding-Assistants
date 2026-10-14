@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-10 review: correct paired experiment win rates and qualify its baseline; propagate local CI failures; separate shared file loaders into `rules_io` and resolve run resource paths; repair ComfyUI graph links, conditioning, resize inputs, URL selection and model checks. Added offline tooling and run-loader regressions.
+
 - Gate G1 local CI fallback recorded on Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`) for commit `43cba39`: ctest 6/6 and seven headless smokes passed. `game/docs/ci/LOCAL-RUN-G1.md` marks it provisional until a green Actions run (#32).
 - Local CI replay runs the P-B headless smoke in the same place as `.github/workflows/godot-game.yml`. `game/docs/ci/LOCAL-RUN-G1.md` records the replay of `0568e4b` on Godot 4.7.1; that record is still not valid for gate G1 (#32).
 - RP-9 review: isolate card previews from live run state; preserve queued card faces across stance flips and enumerate P-B targets; log exact fight seeds without overwriting repeated runs; bind encounter artwork correctly; import Godot global classes before CI syntax checks. Added native and full-run telemetry regressions.

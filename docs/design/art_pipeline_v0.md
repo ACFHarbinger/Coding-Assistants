@@ -108,3 +108,16 @@ workflow hashes, model hashes, seed, output paths).
   character consistency (IP-Adapter) are worth their model downloads.
 - The style sample (E1 sprite + character card, Strike and Tempt) should be
   reviewed before any more assets are generated.
+
+
+## Review status (RP-10)
+
+Offline graph assembly now emits integer socket indices, keeps conditioning
+links distinct from prompt text, uses `ControlNetLoader`, and supplies the
+resize method. `COMFYUI_URL` selects the server. Live generation requires
+`--models-root` and successful model hash checks; missing models are errors.
+The runner checks `/object_info` for installed node interfaces before any job.
+A dry-run is structural validation, not proof that the pinned custom-node
+packs supply every optional/default node. In particular detector and background
+removal providers must pass that server check. No new images were generated
+or model licences re-audited during review.

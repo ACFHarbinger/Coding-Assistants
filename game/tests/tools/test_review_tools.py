@@ -1,0 +1,81 @@
+"""Regression coverage for offline art assembly, EXP analysis and CI failure reporting."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+GAME = Path(__file__).resolve().parents[2]
+
+
+def module(name, relative):
+    spec = importlib.util.spec_from_file_location(name, GAME / relative)
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+art = module("art", "tools/art/comfyui/run_batch.py")
+exp = module("exp", "tools/experiments/analyze_exp001.py")
+
+
+class ReviewTests(unittest.TestCase):
+    def test_paired_losses_and_matching_seeds(self):
+        blind = [{"seed": 1, "outcome": "loss"}, {"seed": 2, "outcome": "win"}]
+        aware = [{"seed": 1, "outcome": "loss"}, {"seed": 2, "outcome": "loss"}]
+        result = exp.paired_stats(blind, aware, exp.fight_won)
+        self.assertEqual(result["p_blind"], 0.5)
+        self.assertEqual(result["p_meter"], 0)
+        for bad in [[], aware[:1], [aware[0], aware[0]]]:
+            with self.assertRaises(ValueError):
+                exp.paired_stats(blind, bad, exp.fight_won)
+
+    def test_graph_links_and_conditioning(self):
+        ctx = art.Context()
+        for path in art.prompt_files():
+            prompt = json.loads(path.read_text())
+            art.validate_prompt(ctx, prompt)
+            graph = art.build_graph(ctx, prompt)
+            for node in graph.values():
+                for value in node["inputs"].values():
+                    if isinstance(value, list):
+                        self.assertIn(value[0], graph)
+                        self.assertIs(type(value[1]), int)
+            self.assertEqual(graph["base.pos"]["inputs"]["clip"], ["base.ckpt", 1])
+            if "refine.resample" in graph:
+                self.assertEqual(graph["refine.resample"]["inputs"]["positive"], ["base.pos", 0])
+            self.assertIn("upscale_method", graph["ship.scale"]["inputs"])
+        self.assertEqual(ctx.errors, [])
+
+    def test_missing_models_and_sibling_escape_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            ctx = art.Context(root)
+            art.verify_local_models(ctx, {"checkpoints/Illustrious-XL-v2.0.safetensors"})
+            self.assertTrue(ctx.errors)
+        ctx = art.Context()
+        prompt = json.loads(art.prompt_files()[0].read_text())
+        prompt["target"] = "../game-outside/image.png"
+        art.validate_prompt(ctx, prompt)
+        self.assertTrue(any("escapes" in x for x in ctx.errors))
+
+    def test_server_missing_node_rejected(self):
+        with self.assertRaises(ValueError):
+            art.validate_server_graph({"x": {"class_type": "Missing", "inputs": {}}}, {})
+
+    def test_ci_does_not_mask_early_failures(self):
+        script = (GAME / "tools/ci/local_run.sh").read_text()
+        for name, stubs in [
+            ("lint_gd", "gdlint() { return 7; }; gdformat() { return 0; }"),
+            ("syntax_gd", 'GODOT=stub; stub() { [[ "$*" != *first.gd* ]]; }'),
+        ]:
+            start = script.index(name + "() {")
+            end = script.index("\n}", start) + 2
+            body = script[start:end]
+            command = 'find() { printf "game/first.gd\\ngame/last.gd\\n"; };\n' + stubs
+            result = subprocess.run(["bash", "-c", command + "\n" + body + "\n" + name], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

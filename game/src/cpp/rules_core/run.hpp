@@ -3,7 +3,6 @@
 #include "rules_core/rules_state.hpp"
 
 #include <cstdint>
-#include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -64,8 +63,5 @@ RulesState make_run_fight(const RunSession &run, const CardCatalog &catalog);
 /// reset with the new encounter. No rewards and no healing.
 NextFightResult next_fight(const RunSession &run, const RulesState &current,
 		const CardCatalog &catalog);
-
-/// Loads a run JSON file from disk and parses each encounter file listed.
-RunSession load_run_file(const std::filesystem::path &path, std::string &error);
 
 } // namespace rp

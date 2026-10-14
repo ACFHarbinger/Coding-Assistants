@@ -1,3 +1,4 @@
+#include "rules_io/loaders.hpp"
 #include "bridge/rules_core_bridge.hpp"
 
 #include <godot_cpp/classes/dir_access.hpp>

@@ -30,7 +30,13 @@ def fight_won(row):
 def paired_stats(blind_rows, meter_rows, key_won):
     """Paired win-rate difference with a normal-approximation 95% interval."""
     by_seed_blind = {r["seed"]: r for r in blind_rows}
+    if not blind_rows or len(by_seed_blind) != len(blind_rows):
+        raise ValueError("blind rows must contain unique seeds and be nonempty")
+    meter_seeds = [r["seed"] for r in meter_rows]
+    if len(set(meter_seeds)) != len(meter_seeds) or set(meter_seeds) != set(by_seed_blind):
+        raise ValueError("conditions must contain the same unique seeds")
     n = 0
+    blind_wins = meter_wins = 0
     b = 0  # blind wins, meter loses
     c = 0  # meter wins, blind loses
     for row in meter_rows:
@@ -40,13 +46,14 @@ def paired_stats(blind_rows, meter_rows, key_won):
         n += 1
         meter_won = key_won(row)
         blind_won = key_won(other)
+        blind_wins += int(blind_won)
+        meter_wins += int(meter_won)
         if blind_won and not meter_won:
             b += 1
         elif meter_won and not blind_won:
             c += 1
-    # n = b + c + both_win + both_loss; p_meter = (n - b)/n; p_blind = (n - c)/n
-    p_meter = (n - b) / n if n else 0.0
-    p_blind = (n - c) / n if n else 0.0
+    p_meter = meter_wins / n
+    p_blind = blind_wins / n
     diff = p_meter - p_blind
     if n and (b + c) - (b - c) ** 2 / n > 0:
         se = ((b + c) - (b - c) ** 2 / n) ** 0.5 / n

@@ -26,11 +26,14 @@ add_library(rules_core STATIC
 )
 target_include_directories(rules_core PUBLIC src/cpp)
 
+add_library(rules_io STATIC src/cpp/rules_io/loaders.cpp)
+target_link_libraries(rules_io PUBLIC rules_core)
+
 add_library(rogue_play_core SHARED
     src/cpp/bridge/rules_core_bridge.cpp
     src/cpp/register_types.cpp
 )
-target_link_libraries(rogue_play_core PRIVATE godot::cpp rules_core)
+target_link_libraries(rogue_play_core PRIVATE godot::cpp rules_io)
 
 enable_testing()
 add_executable(rules_core_tests
@@ -110,7 +113,7 @@ add_executable(rp_sim
     src/cpp/rp_sim/main.cpp
     src/cpp/rp_sim/sim.cpp
 )
-target_link_libraries(rp_sim PRIVATE rules_core)
+target_link_libraries(rp_sim PRIVATE rules_io)
 target_compile_definitions(rp_sim PRIVATE
     RP_DEFAULT_ENCOUNTER="${CMAKE_CURRENT_SOURCE_DIR}/data/encounters/sample_encounter.json"
     RP_DEFAULT_CARDS="${CMAKE_CURRENT_SOURCE_DIR}/data/cards/sample_valid.json"
@@ -120,7 +123,7 @@ add_executable(rp_sim_tests
     tests/native/rp_sim_test.cpp
     src/cpp/rp_sim/sim.cpp
 )
-target_link_libraries(rp_sim_tests PRIVATE rules_core)
+target_link_libraries(rp_sim_tests PRIVATE rules_io)
 target_compile_definitions(rp_sim_tests PRIVATE
     RP_SAMPLE_ENCOUNTER="${CMAKE_CURRENT_SOURCE_DIR}/data/encounters/sample_encounter.json"
     RP_SAMPLE_CARDS="${CMAKE_CURRENT_SOURCE_DIR}/data/cards/sample_valid.json"

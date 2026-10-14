@@ -42,8 +42,8 @@
       "outputs": {"positive": "@pos_apply.CONDITIONING", "negative": "@neg_apply.CONDITIONING"},
       "nodes": {
         "source": {"class_type": "LoadImage", "inputs": {"image": "${controlnet_image}"}},
-        "canny": {"class_type": "Canny", "inputs": {"image": "@source.IMAGE", "low_threshold": 100, "high_threshold": 200}},
-        "cn": {"class_type": "LoadControlNetModel", "inputs": {"control_net_name": "diffusion_pytorch_model.fp16.safetensors"}},
+        "canny": {"class_type": "Canny", "inputs": {"image": "@source.IMAGE", "low_threshold": 0.4, "high_threshold": 0.8}},
+        "cn": {"class_type": "ControlNetLoader", "inputs": {"control_net_name": "diffusion_pytorch_model.fp16.safetensors"}},
         "pos_apply": {"class_type": "ControlNetApply", "inputs": {"conditioning": "${positive}", "control_net": "@cn.CONTROL_NET", "image": "@canny.IMAGE", "strength": 0.7}},
         "neg_apply": {"class_type": "ControlNetApply", "inputs": {"conditioning": "${negative}", "control_net": "@cn.CONTROL_NET", "image": "@canny.IMAGE", "strength": 0.7}}
       }
@@ -97,7 +97,7 @@
       "inputs": ["image"],
       "outputs": {},
       "nodes": {
-        "scale": {"class_type": "ImageScale", "inputs": {"image": "${image}", "width": "${ship_width}", "height": "${ship_height}", "crop": "disabled"}},
+        "scale": {"class_type": "ImageScale", "inputs": {"upscale_method": "lanczos", "image": "${image}", "width": "${ship_width}", "height": "${ship_height}", "crop": "disabled"}},
         "save": {"class_type": "SaveImage", "inputs": {"images": "@scale.IMAGE", "filename_prefix": "rp/${asset_id}"}}
       }
     }

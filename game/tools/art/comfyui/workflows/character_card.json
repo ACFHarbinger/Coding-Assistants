@@ -154,12 +154,12 @@
           "class_type": "Canny",
           "inputs": {
             "image": "@source.IMAGE",
-            "low_threshold": 100,
-            "high_threshold": 200
+            "low_threshold": 0.4,
+            "high_threshold": 0.8
           }
         },
         "cn": {
-          "class_type": "LoadControlNetModel",
+          "class_type": "ControlNetLoader",
           "inputs": {
             "control_net_name": "diffusion_pytorch_model.fp16.safetensors"
           }
@@ -390,6 +390,7 @@
         "scale": {
           "class_type": "ImageScale",
           "inputs": {
+            "upscale_method": "lanczos",
             "image": "${image}",
             "width": "${ship_width}",
             "height": "${ship_height}",

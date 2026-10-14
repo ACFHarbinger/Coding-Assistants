@@ -1,3 +1,4 @@
+#include "rules_io/loaders.hpp"
 #include "rp_sim/sim.hpp"
 
 #include "rules_core/catalog.hpp"
@@ -438,6 +439,13 @@ void test_no_run_hash_regression() {
 	CHECK(!out_a.empty());
 	CHECK(out_a == out_b);
 
+	// Golden bytes from the RP-9 reviewed E1/greedy baseline, seeds 7..16.
+	std::uint64_t hash = 14695981039346656037ULL;
+	for (unsigned char byte : out_a) {
+		hash = (hash ^ byte) * 1099511628211ULL;
+	}
+	CHECK(hash == 239902752023392408ULL);
+
 	const rp::JsonParseResult first_line = rp::parse_json(split_lines(out_a).front());
 	CHECK(first_line.ok);
 	CHECK(!has_key(first_line.value, "fights_won"));
@@ -445,9 +453,31 @@ void test_no_run_hash_regression() {
 	CHECK(!has_key(first_line.value, "fight_turns"));
 }
 
+void test_resource_run_paths() {
+	const auto path = std::filesystem::temp_directory_path() / "rp_review_resource_run.json";
+	const auto encounter = std::filesystem::path(RP_GAME_DIR) / "data/encounters/p_a/e1_sparring_partner.json";
+	// Absolute encounter paths are independent of the caller's working directory.
+	std::ofstream(path) << "{\"encounters\":[\"" << encounter.string() << "\"]}";
+	std::string error;
+	const auto loaded = rp::load_run_file(path, error);
+	CHECK(error.empty());
+	CHECK(loaded.encounters.size() == 1);
+	std::filesystem::remove(path);
+
+	// The bridge accepts res:// paths. The CLI must resolve the same spelling.
+	const auto resource = std::filesystem::path(RP_GAME_DIR) / "data/runs/rp_review_resource.json";
+	std::ofstream(resource) << R"({"encounters":["res://data/encounters/p_a/e1_sparring_partner.json"]})";
+	error.clear();
+	const auto run = rp::load_run_file(resource, error);
+	CHECK(error.empty());
+	CHECK(run.encounters.size() == 1);
+	std::filesystem::remove(resource);
+}
+
 } // namespace
 
 int main() {
+	test_resource_run_paths();
 	test_threshold_target_enumeration();
 	test_two_faced_target_enumeration();
 	test_action_budget();

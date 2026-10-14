@@ -1,3 +1,4 @@
+#include "rules_io/loaders.hpp"
 #include "rp_sim/sim.hpp"
 
 #include "rules_core/catalog.hpp"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Replay .github/workflows/godot-game.yml on a clean archive of HEAD.
 # Reuses the existing godot-cpp static library. Never configures or compiles it.
-set -u
+set -uo pipefail
 
 ROOT=$(git rev-parse --show-toplevel)
 COMMIT=$(git -C "$ROOT" rev-parse HEAD)
@@ -79,7 +79,7 @@ echo "jobs: $JOBS"
 echo "log: $LOG"
 echo "clean tree: $WORKDIR"
 echo "godot: $GODOT"
-"$GODOT" --version
+"$GODOT" --version || exit $?
 
 if [[ -z "$LIB" || ! -f "$LIB" ]]; then
 	echo "No existing libgodot-cpp*.a under $ROOT/game/build/bin."
@@ -113,8 +113,8 @@ for tool in gdlint gdformat; do
 	fi
 done
 
-git -C "$ROOT" archive --format=tar HEAD | tar -C "$WORKDIR" -xf -
-cd "$WORKDIR"
+git -C "$ROOT" archive --format=tar HEAD | tar -C "$WORKDIR" -xf - || exit $?
+cd "$WORKDIR" || exit $?
 
 cat >"$WORKDIR/reuse_godot_cpp.cmake" <<'EOF'
 function(rp_reuse_godot_cpp method dep_name)
@@ -170,6 +170,7 @@ run_step "Build native tests" nice -n 19 cmake --build game/build \
 	--target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests \
 	rp_validate_assets rp_validate_assets_tests rp_sim_tests run_tests -j "$JOBS"
 run_step "godot-cpp was not rebuilt (native)" guard_godot_cpp
+run_step "Offline tooling regressions" python3 -m unittest discover -s game/tests/tools -v
 run_step "ctest" ctest --test-dir game/build --output-on-failure
 
 validate_cards() {
@@ -219,7 +220,7 @@ lint_gd() {
 	fi
 	echo "Linting GDScript files with gdlint..."
 	# shellcheck disable=SC2086
-	gdlint $GD_FILES
+	gdlint $GD_FILES || return $?
 	echo "Checking GDScript formatting with gdformat..."
 	# shellcheck disable=SC2086
 	gdformat --check $GD_FILES
@@ -243,7 +244,7 @@ syntax_gd() {
 	echo "Checking GDScript syntax with godot --check-only..."
 	for file in $GD_FILES; do
 		rel="${file#game/}"
-		"$GODOT" --headless --path game --check-only -s "res://$rel"
+		"$GODOT" --headless --path game --check-only -s "res://$rel" || return $?
 	done
 }
 run_step "GDScript syntax check" syntax_gd
