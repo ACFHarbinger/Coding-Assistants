@@ -1,0 +1,479 @@
+commit: 43cba39ccb7b8d40a0cd22b6b8425937b79af292
+date: 2026-10-14T01:52:21Z
+machine: Linux 7.0.0-38-generic x86_64
+jobs: 2
+log: /tmp/rp-local-ci.log
+clean tree: /tmp/rp-local-ci-nMMY
+godot: /home/pkhunter/Downloads/Applications/Godot_v4.7.2-stable_linux.x86_64
+4.7.2.stable.official.ed1daf0bf
+reusing godot-cpp: /home/pkhunter/Repositories/Repo/Project-Rogue-Play/game/build/bin/libgodot-cpp.linux.template_debug.x86_64.a (1791677044 89336264)
+
+===== STEP: Install build tools =====
+Not reproduced. CI runs sudo apt-get install cmake ninja-build g++ git. This host must already provide them.
+===== END Install build tools (listed) =====
+
+===== STEP: Cache FetchContent deps =====
+Not reproduced as actions/cache. The clean tree does not download godot-cpp. CMake is pointed at the existing library with CMAKE_PROJECT_TOP_LEVEL_INCLUDES.
+===== END Cache FetchContent deps (listed) =====
+
+===== STEP: Configure =====
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/rp-local-ci-nMMY/game/build
+===== END Configure (0) =====
+
+===== STEP: Build native tests =====
+[1/30] Building CXX object CMakeFiles/rules_core.dir/src/cpp/rules_core/json.cpp.o
+[2/30] Building CXX object CMakeFiles/rules_core.dir/src/cpp/rules_core/encounter.cpp.o
+[3/30] Building CXX object CMakeFiles/rules_core.dir/src/cpp/rules_core/catalog.cpp.o
+[4/30] Building CXX object CMakeFiles/rules_core.dir/src/cpp/rules_core/rules_state.cpp.o
+[5/30] Building CXX object CMakeFiles/rules_core.dir/src/cpp/rules_core/run.cpp.o
+[6/30] Linking CXX static library librules_core.a
+[7/30] Building CXX object CMakeFiles/rp_validate_cards.dir/tools/main.cpp.o
+[8/30] Building CXX object CMakeFiles/rp_validate_assets.dir/tools/validate_assets.cpp.o
+[9/30] Building CXX object CMakeFiles/rp_validate_cards.dir/tools/validate_cards.cpp.o
+[10/30] Building CXX object CMakeFiles/rp_validate_assets.dir/tools/validate_assets_main.cpp.o
+[11/30] Building CXX object CMakeFiles/rp_sim.dir/src/cpp/rp_sim/main.cpp.o
+[12/30] Linking CXX executable rp_validate_cards
+[13/30] Linking CXX executable rp_validate_assets
+[14/30] Building CXX object CMakeFiles/rp_sim.dir/src/cpp/rp_sim/sim.cpp.o
+[15/30] Linking CXX executable rp_sim
+[16/30] Building CXX object CMakeFiles/catalog_parts_tests.dir/tests/native/catalog_parts_test.cpp.o
+[17/30] Building CXX object CMakeFiles/rp_validate_cards_tests.dir/tests/native/validator_test.cpp.o
+[18/30] Building CXX object CMakeFiles/rules_core_tests.dir/tests/native/rules_core_test.cpp.o
+[19/30] Building CXX object CMakeFiles/rp_validate_cards_tests.dir/tools/validate_cards.cpp.o
+[20/30] Building CXX object CMakeFiles/rp_validate_assets_tests.dir/tests/native/assets_test.cpp.o
+[21/30] Building CXX object CMakeFiles/rp_validate_assets_tests.dir/tools/validate_assets.cpp.o
+[22/30] Building CXX object CMakeFiles/run_tests.dir/tests/native/run_test.cpp.o
+[23/30] Building CXX object CMakeFiles/rp_sim_tests.dir/tests/native/rp_sim_test.cpp.o
+[24/30] Linking CXX executable rules_core_tests
+[25/30] Linking CXX executable catalog_parts_tests
+[26/30] Linking CXX executable rp_validate_cards_tests
+[27/30] Linking CXX executable rp_validate_assets_tests
+[28/30] Linking CXX executable run_tests
+[29/30] Building CXX object CMakeFiles/rp_sim_tests.dir/src/cpp/rp_sim/sim.cpp.o
+[30/30] Linking CXX executable rp_sim_tests
+===== END Build native tests (0) =====
+
+===== STEP: godot-cpp was not rebuilt (native) =====
+===== END godot-cpp was not rebuilt (native) (0) =====
+
+===== STEP: ctest =====
+Test project /tmp/rp-local-ci-nMMY/game/build
+    Start 1: rules_core_tests
+1/6 Test #1: rules_core_tests .................   Passed    0.00 sec
+    Start 2: catalog_parts_tests
+2/6 Test #2: catalog_parts_tests ..............   Passed    0.00 sec
+    Start 3: rp_validate_cards_tests
+3/6 Test #3: rp_validate_cards_tests ..........   Passed    0.04 sec
+    Start 4: rp_validate_assets_tests
+4/6 Test #4: rp_validate_assets_tests .........   Passed    0.01 sec
+    Start 5: run_tests
+5/6 Test #5: run_tests ........................   Passed    0.00 sec
+    Start 6: rp_sim_tests
+6/6 Test #6: rp_sim_tests .....................   Passed    0.17 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   0.22 sec
+===== END ctest (0) =====
+
+===== STEP: Validate cards =====
+game/data/cards/sample_unknown_effect.json:effect.type: unknown effect type 'unknown_effect'
+===== END Validate cards (0) =====
+
+===== STEP: Validate assets =====
+===== END Validate assets (0) =====
+
+===== STEP: Second job checkout =====
+Not reproduced as a second actions/checkout. This run keeps the same clean archive.
+===== END Second job checkout (listed) =====
+
+===== STEP: Install build tools (simulation job) =====
+Not reproduced. CI runs sudo apt-get install cmake ninja-build g++ git unzip for godot-simulation-smoke. unzip is only needed to unpack the Godot zip, which this run does not download.
+===== END Install build tools (simulation job) (listed) =====
+
+===== STEP: Cache FetchContent deps (simulation job) =====
+Not reproduced as a second actions/cache. The same build directory is kept so godot-cpp is not compiled.
+===== END Cache FetchContent deps (simulation job) (listed) =====
+
+===== STEP: Configure and build extension =====
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/rp-local-ci-nMMY/game/build
+[1/3] Building CXX object CMakeFiles/rogue_play_core.dir/src/cpp/register_types.cpp.o
+[2/3] Building CXX object CMakeFiles/rogue_play_core.dir/src/cpp/bridge/rules_core_bridge.cpp.o
+[3/3] Linking CXX shared library librogue_play_core.so
+===== END Configure and build extension (0) =====
+
+===== STEP: godot-cpp was not rebuilt (extension) =====
+===== END godot-cpp was not rebuilt (extension) (0) =====
+
+===== STEP: Install Godot 4.7.2 =====
+Not reproduced. CI downloads Godot 4.7.2. This run uses GODOT (/home/pkhunter/Downloads/Applications/Godot_v4.7.2-stable_linux.x86_64). Gate G1 needs 4.7.2; a 4.7.1 binary does not satisfy that gate.
+===== END Install Godot 4.7.2 (listed) =====
+
+===== STEP: Install gdtoolkit =====
+Not reproduced. CI runs pip install gdtoolkit==4.5.0. This host must already provide gdlint and gdformat.
+===== END Install gdtoolkit (listed) =====
+
+===== STEP: GDScript format and lint check =====
+Linting GDScript files with gdlint...
+Success: no problems found
+Checking GDScript formatting with gdformat...
+24 files would be left unchanged
+===== END GDScript format and lint check (0) =====
+
+===== STEP: Import assets and discover global script classes =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (24 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   4% ] [90m[1mupdate_scripts_classes[22m | TelemetryLog[39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  12% ] [90m[1mupdate_scripts_classes[22m | AssetManifest[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | CardCatalogView[39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | CardFace[39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  32% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | GameI18n[39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  52% ] [90m[1mupdate_scripts_classes[22m | SessionSettings[39m[0m
+[  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  64% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  92% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (37 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | fight_arena.png[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | main_menu.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | advance.png[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | afterglow.png[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | block.png[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | break_point.png[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | draw.png[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | energy.png[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | escalate.png[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | feint.png[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | focus.png[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | hold_back.png[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | mutual_gaze.png[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | parry.png[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | pressure.png[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | recover.png[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | soften.png[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | strike.png[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | tease.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | tempt.png[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | weak.png[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | withdraw.png[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | e1_sparring_partner.png[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | e2_street_duelist.png[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | e3_twin_blades.png[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | elite_rival_adept.png[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | e1_sparring_partner.png[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | e1_sparring_partner_sprite.png[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | e2_street_duelist.png[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | e2_street_duelist_sprite.png[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | e3_twin_blades.png[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | e3_twin_blades_sprite.png[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | elite_rival_adept.png[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | elite_rival_adept_sprite.png[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | sample_card.svg[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | strings.csv[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | icon.svg[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (37 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  23% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  39% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  47% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  94% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | strings.csv[39m[0m
+[   2% ] [90m[1mreimport[22m | strings.csv[39m[0m
+[   5% ] [90m[1mreimport[22m | tempt.png[39m[0m
+[   7% ] [90m[1mreimport[22m | weak.png[39m[0m
+[  10% ] [90m[1mreimport[22m | withdraw.png[39m[0m
+[  13% ] [90m[1mreimport[22m | e1_sparring_partner.png[39m[0m
+[  15% ] [90m[1mreimport[22m | e2_street_duelist.png[39m[0m
+[  18% ] [90m[1mreimport[22m | e3_twin_blades.png[39m[0m
+[  21% ] [90m[1mreimport[22m | elite_rival_adept.png[39m[0m
+[  23% ] [90m[1mreimport[22m | e1_sparring_partner.png[39m[0m
+[  26% ] [90m[1mreimport[22m | e1_sparring_partner_sprite.png[39m[0m
+[  28% ] [90m[1mreimport[22m | e2_street_duelist.png[39m[0m
+[  31% ] [90m[1mreimport[22m | e2_street_duelist_sprite.png[39m[0m
+[  34% ] [90m[1mreimport[22m | e3_twin_blades.png[39m[0m
+[  36% ] [90m[1mreimport[22m | e3_twin_blades_sprite.png[39m[0m
+[  39% ] [90m[1mreimport[22m | elite_rival_adept.png[39m[0m
+[  42% ] [90m[1mreimport[22m | elite_rival_adept_sprite.png[39m[0m
+[  44% ] [90m[1mreimport[22m | sample_card.svg[39m[0m
+[  47% ] [90m[1mreimport[22m | icon.svg[39m[0m
+[  50% ] [90m[1mreimport[22m | fight_arena.png[39m[0m
+[  52% ] [90m[1mreimport[22m | main_menu.png[39m[0m
+[  55% ] [90m[1mreimport[22m | advance.png[39m[0m
+[  57% ] [90m[1mreimport[22m | afterglow.png[39m[0m
+[  60% ] [90m[1mreimport[22m | block.png[39m[0m
+[  63% ] [90m[1mreimport[22m | break_point.png[39m[0m
+[  65% ] [90m[1mreimport[22m | draw.png[39m[0m
+[  68% ] [90m[1mreimport[22m | energy.png[39m[0m
+[  71% ] [90m[1mreimport[22m | escalate.png[39m[0m
+[  73% ] [90m[1mreimport[22m | feint.png[39m[0m
+[  76% ] [90m[1mreimport[22m | focus.png[39m[0m
+[  78% ] [90m[1mreimport[22m | hold_back.png[39m[0m
+[  81% ] [90m[1mreimport[22m | mutual_gaze.png[39m[0m
+[  84% ] [90m[1mreimport[22m | parry.png[39m[0m
+[  86% ] [90m[1mreimport[22m | pressure.png[39m[0m
+[  89% ] [90m[1mreimport[22m | recover.png[39m[0m
+[  92% ] [90m[1mreimport[22m | soften.png[39m[0m
+[  94% ] [90m[1mreimport[22m | strike.png[39m[0m
+[  97% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (37 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+===== END Import assets and discover global script classes (0) =====
+
+===== STEP: GDScript syntax check =====
+Checking GDScript syntax with godot --check-only...
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+===== END GDScript syntax check (0) =====
+
+===== STEP: rules_core headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+rules_core_smoke: PASS
+===== END rules_core headless smoke (0) =====
+
+===== STEP: Grey-box fight headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+grey_box_fight_smoke: PASS
+===== END Grey-box fight headless smoke (0) =====
+
+===== STEP: Fight outcome headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+fight_outcome_smoke: PASS
+===== END Fight outcome headless smoke (0) =====
+
+===== STEP: Screens headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+screens_smoke: PASS
+===== END Screens headless smoke (0) =====
+
+===== STEP: Run headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+run_smoke: PASS
+===== END Run headless smoke (0) =====
+
+===== STEP: P-B run headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.weave_guard.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.measured_cut.art'
+Warning: Missing manifest entry for 'card.lunge.art'
+Warning: Missing manifest entry for 'card.anchor.art'
+Warning: Missing manifest entry for 'card.tempo.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.weave_guard.art'
+Warning: Missing manifest entry for 'card.lunge.art'
+Warning: Missing manifest entry for 'card.measured_cut.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.tempo.art'
+Warning: Missing manifest entry for 'card.tempo.art'
+Warning: Missing manifest entry for 'card.tempo.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.weave_guard.art'
+Warning: Missing manifest entry for 'card.weave_guard.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.anchor.art'
+Warning: Missing manifest entry for 'card.lunge.art'
+Warning: Missing manifest entry for 'card.lunge.art'
+Warning: Missing manifest entry for 'card.anchor.art'
+Warning: Missing manifest entry for 'card.measured_cut.art'
+Warning: Missing manifest entry for 'card.tempo.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.pivot.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.weave_strike.art'
+Warning: Missing manifest entry for 'card.weave_guard.art'
+Warning: Missing manifest entry for 'card.cross.art'
+Warning: Missing manifest entry for 'card.lunge.art'
+Warning: Missing manifest entry for 'card.lunge.art'
+p_b_run_smoke: PASS
+===== END P-B run headless smoke (0) =====
+
+===== STEP: Telemetry headless smoke =====
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+telemetry_smoke: PASS
+===== END Telemetry headless smoke (0) =====
+
+===== STEP: Check telemetry JSONL =====
+===== END Check telemetry JSONL (0) =====
+
+===== SUMMARY =====
+commit: 43cba39ccb7b8d40a0cd22b6b8425937b79af292
+date: 2026-10-14T01:52:21Z
+machine: Linux 7.0.0-38-generic x86_64
+log: /tmp/rp-local-ci.log
+tree: /tmp/rp-local-ci-nMMY
+exit listed  Install build tools
+exit listed  Cache FetchContent deps
+exit 0  Configure
+exit 0  Build native tests
+exit 0  godot-cpp was not rebuilt (native)
+exit 0  ctest
+exit 0  Validate cards
+exit 0  Validate assets
+exit listed  Second job checkout
+exit listed  Install build tools (simulation job)
+exit listed  Cache FetchContent deps (simulation job)
+exit 0  Configure and build extension
+exit 0  godot-cpp was not rebuilt (extension)
+exit listed  Install Godot 4.7.2
+exit listed  Install gdtoolkit
+exit 0  GDScript format and lint check
+exit 0  Import assets and discover global script classes
+exit 0  GDScript syntax check
+exit 0  rules_core headless smoke
+exit 0  Grey-box fight headless smoke
+exit 0  Fight outcome headless smoke
+exit 0  Screens headless smoke
+exit 0  Run headless smoke
+exit 0  P-B run headless smoke
+exit 0  Telemetry headless smoke
+exit 0  Check telemetry JSONL
+local CI passed
