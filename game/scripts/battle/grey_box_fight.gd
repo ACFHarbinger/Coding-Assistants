@@ -3,9 +3,6 @@ extends Control
 ## Grey-box fight. Presentation only: every mutation is `RulesCore.step`.
 
 const EVENT_CARD_PLAYED := 5
-const CARDS_DIR := "res://data/cards/p_a"
-const DECK_PATH := "res://data/decks/p_a_full.json"
-const RUN_PATH := "res://data/runs/p_a_run.json"
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
@@ -88,10 +85,13 @@ func start_fight(fight_seed: int) -> void:
 		$Root/Readout.text = tr("battle.error")
 		return
 	_rules = ClassDB.instantiate("RulesCore")
-	if not bool(_rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
+	var cards_dir := SessionSettings.cards_dir()
+	var deck_path := SessionSettings.deck_path()
+	var run_path := SessionSettings.run_path()
+	if not bool(_rules.call("load_catalog_dir", cards_dir, deck_path)):
 		$Root/Readout.text = tr("battle.error")
 		return
-	var loaded: Variant = _rules.call("load_run", RUN_PATH, fight_seed)
+	var loaded: Variant = _rules.call("load_run", run_path, fight_seed)
 	if typeof(loaded) != TYPE_DICTIONARY:
 		$Root/Readout.text = tr("battle.error")
 		return
@@ -100,7 +100,7 @@ func start_fight(fight_seed: int) -> void:
 		$Root/Readout.text = tr("battle.error")
 		return
 	_state = snapshot
-	TelemetryLog.begin_run(fight_seed, DECK_PATH, str(_rules.call("version")), RUN_PATH, _state)
+	TelemetryLog.begin_run(fight_seed, deck_path, str(_rules.call("version")), run_path, _state)
 	_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
 
 
@@ -242,7 +242,13 @@ func _refresh() -> void:
 		]
 	)
 	$Root/HudStrip.bind(_state)
-	$Root/AllureRail.bind(_state)
+	var stance_mode := SessionSettings.is_stance()
+	$Root/AllureRail.visible = not stance_mode
+	$Root/StanceRail.visible = stance_mode
+	if stance_mode:
+		$Root/StanceRail.bind(_state)
+	else:
+		$Root/AllureRail.bind(_state)
 	var over := _fight_over()
 	$Root/EndTurn.disabled = over
 	$Root/Hand.visible = not over

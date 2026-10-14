@@ -10,6 +10,7 @@ FIELDS = {
     "fight_start": ("encounter_id", "fight_seed"),
     "card_played": ("card_id", "target_index", "energy_before", "energy_after"),
     "meter_changed": ("allure_before", "allure_after", "band"),
+    "stance_changed": ("stance_from", "stance_to"),
     "fight_end": ("outcome", "turns", "player_hp"),
     "run_end": ("won", "fights_completed"),
 }
@@ -25,6 +26,8 @@ INT_FIELDS = {
     "allure_before",
     "allure_after",
     "band",
+    "stance_from",
+    "stance_to",
     "turns",
     "player_hp",
     "fights_completed",

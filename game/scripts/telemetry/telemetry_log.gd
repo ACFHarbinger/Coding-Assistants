@@ -9,6 +9,7 @@ const ENABLED := true
 const EVENT_CARD_PLAYED := 5
 const EVENT_METER_CHANGED := 10
 const EVENT_THRESHOLD := 11
+const EVENT_STANCE_FLIPPED := 13
 
 static var smoke_on := false
 static var _logging := false
@@ -93,6 +94,15 @@ static func observe(before: Dictionary, after: Dictionary, action: Dictionary) -
 				}
 			)
 			band = next_band
+		elif kind == EVENT_STANCE_FLIPPED:
+			_emit(
+				"stance_changed",
+				after,
+				{
+					"stance_from": int(row.get("a", 0)),
+					"stance_to": int(row.get("b", 0)),
+				}
+			)
 	var outcome := str(after.get("outcome", ""))
 	var was_over := (
 		str(before.get("outcome", "")) == "win" or str(before.get("outcome", "")) == "loss"

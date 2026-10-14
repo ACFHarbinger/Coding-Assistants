@@ -120,6 +120,16 @@ autowrap_mode = 3
 layout_mode = 2
 autowrap_mode = 3
 
+[node name="FaceComposure" type="Label" parent="Root/Body/Inspector"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="FaceAbandon" type="Label" parent="Root/Body/Inspector"]
+visible = false
+layout_mode = 2
+autowrap_mode = 3
+
 [node name="Tier" type="Label" parent="Root/Body/Inspector"]
 layout_mode = 2
 

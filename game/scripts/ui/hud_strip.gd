@@ -15,6 +15,7 @@ func bind(state: Dictionary) -> void:
 	if stance != 0:
 		stance_mark = "battle.stance.mark.abandon"
 		stance_name = "battle.stance.abandon"
+	$Layout/Row/Stance.visible = SessionSettings.is_stance()
 	$Layout/Row/Stance.text = (
 		"%s %s %s"
 		% [
@@ -32,6 +33,7 @@ func bind(state: Dictionary) -> void:
 	elif band == 2:
 		band_mark = "battle.allure.band.mark.abandon"
 		band_name = "battle.allure.band.abandon"
+	$Layout/Allure.visible = not SessionSettings.is_stance()
 	$Layout/Allure.text = (
 		"%s %d %s %s"
 		% [
@@ -41,5 +43,7 @@ func bind(state: Dictionary) -> void:
 			tr(band_name),
 		]
 	)
-	$Layout/Climax.visible = bool(state.get("climax_fired", false))
+	$Layout/Climax.visible = (
+		not SessionSettings.is_stance() and bool(state.get("climax_fired", false))
+	)
 	$Layout/Climax.text = tr("battle.climax")

@@ -65,6 +65,14 @@ theme_override_font_sizes/font_size = 14
 text_overrun_behavior = 3
 clip_text = true
 
+[node name="FaceMark" type="Label" parent="Layout/Top"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.0705882, 0.0745098, 0.109804, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 2
+
 [node name="Art" type="TextureRect" parent="Layout"]
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
@@ -85,9 +93,18 @@ mouse_filter = 2
 color = Color(0.305882, 0.533333, 0.901961, 1)
 
 [node name="Body" type="Label" parent="Layout"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.0705882, 0.0745098, 0.109804, 1)
 theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+clip_text = true
+
+[node name="OtherFace" type="Label" parent="Layout"]
+visible = false
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.305882, 0.32549, 0.415686, 1)
+theme_override_font_sizes/font_size = 11
 autowrap_mode = 3
 clip_text = true

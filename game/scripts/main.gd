@@ -7,6 +7,10 @@ func _ready() -> void:
 	$Title.text = tr("ui.title")
 	$Menu/OpenFight.text = tr("battle.open_fight")
 	$Menu/OpenFight.pressed.connect(_open_fight)
+	$Menu/OpenPa.text = tr("ui.menu.prototype_pa")
+	$Menu/OpenPa.pressed.connect(_open_pa)
+	$Menu/OpenPb.text = tr("ui.menu.prototype_pb")
+	$Menu/OpenPb.pressed.connect(_open_pb)
 	$Menu/CardBrowser.text = tr("ui.menu.card_browser")
 	$Menu/CardBrowser.pressed.connect(_open_browser)
 	$Menu/Settings.text = tr("ui.menu.settings")
@@ -37,6 +41,17 @@ func _bind_backdrop() -> void:
 
 
 func _open_fight() -> void:
+	SessionSettings.set_prototype(SessionSettings.PROTO_PA)
+	get_tree().change_scene_to_file("res://scenes/battle/grey_box_fight.tscn")
+
+
+func _open_pa() -> void:
+	SessionSettings.set_prototype(SessionSettings.PROTO_PA)
+	get_tree().change_scene_to_file("res://scenes/battle/grey_box_fight.tscn")
+
+
+func _open_pb() -> void:
+	SessionSettings.set_prototype(SessionSettings.PROTO_PB)
 	get_tree().change_scene_to_file("res://scenes/battle/grey_box_fight.tscn")
 
 

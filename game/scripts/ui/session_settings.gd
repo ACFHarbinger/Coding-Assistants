@@ -14,6 +14,8 @@ const DEFAULT_SIZE := Vector2i(1280, 720)
 const DEFAULT_WINDOW_MODE := DisplayServer.WINDOW_MODE_WINDOWED
 const DEFAULT_SCALE := 1.0
 const DEFAULT_LOCALE := "en"
+const PROTO_PA := "p_a"
+const PROTO_PB := "p_b"
 
 static var master: float = DEFAULT_MASTER
 static var bgm: float = DEFAULT_BGM
@@ -22,6 +24,64 @@ static var window_size: Vector2i = DEFAULT_SIZE
 static var window_mode: int = DEFAULT_WINDOW_MODE
 static var ui_scale: float = DEFAULT_SCALE
 static var locale: String = DEFAULT_LOCALE
+static var prototype_id: String = PROTO_PA
+static var _stance_passives: Dictionary = {}
+
+
+static func set_prototype(id: String) -> void:
+	if id == PROTO_PB:
+		prototype_id = PROTO_PB
+	else:
+		prototype_id = PROTO_PA
+	_stance_passives = {}
+
+
+static func is_stance() -> bool:
+	return prototype_id == PROTO_PB
+
+
+static func cards_dir() -> String:
+	if is_stance():
+		return "res://data/cards/p_b"
+	return "res://data/cards/p_a"
+
+
+static func shared_cards_dir() -> String:
+	return "res://data/cards/p_a"
+
+
+static func deck_path() -> String:
+	if is_stance():
+		return "res://data/decks/p_b_full.json"
+	return "res://data/decks/p_a_full.json"
+
+
+static func start_deck_path() -> String:
+	if is_stance():
+		return "res://data/decks/p_b_start.json"
+	return "res://data/decks/p_a_start.json"
+
+
+static func run_path() -> String:
+	if is_stance():
+		return "res://data/runs/p_b_run.json"
+	return "res://data/runs/p_a_run.json"
+
+
+static func stance_passives() -> Dictionary:
+	if not _stance_passives.is_empty():
+		return _stance_passives
+	var file := FileAccess.open(deck_path(), FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var table: Variant = (parsed as Dictionary).get("stance_passives", {})
+	if typeof(table) != TYPE_DICTIONARY:
+		return {}
+	_stance_passives = table
+	return _stance_passives
 
 
 static func restore_defaults() -> void:
@@ -32,6 +92,7 @@ static func restore_defaults() -> void:
 	window_mode = DEFAULT_WINDOW_MODE
 	ui_scale = DEFAULT_SCALE
 	locale = DEFAULT_LOCALE
+	set_prototype(PROTO_PA)
 	apply()
 
 

@@ -11,6 +11,7 @@ const IDLE_BORDER := Color(0.0705882, 0.0745098, 0.109804, 1)
 var _armed := false
 var _drag_origin := Vector2.ZERO
 var _dragging := false
+var _active_key := ""
 
 
 func bind(card: Dictionary, playable: bool, stance: int = 0) -> void:
@@ -20,16 +21,39 @@ func bind(card: Dictionary, playable: bool, stance: int = 0) -> void:
 		var loaded: Dictionary = CardCatalogView.load_card(card_id)
 		if not loaded.is_empty():
 			data = loaded
+	card_id = str(data.get("id", card_id))
 	var face: Dictionary = CardFace.active_face(data, stance)
-	card_id = str(face.get("id", card_id))
+	_active_key = CardFace.active_key(data, stance)
 	$Layout/Top/Title.text = tr("card." + card_id)
 	tooltip_text = tr("card." + card_id)
 	disabled = not playable
 	modulate = Color.WHITE if playable else DISABLED_MODULATE
 	$Layout/Top/Cost.text = str(face.get("cost", data.get("cost", "")))
-	$Layout/Body.text = tr("card." + card_id + ".text")
+	var two_faced := CardFace.has_faces(data)
+	$Layout/Top/FaceMark.visible = two_faced
+	$Layout/OtherFace.visible = two_faced
+	if two_faced:
+		$Layout/Top/FaceMark.text = tr(CardFace.mark_key(_active_key))
+		$Layout/Body.text = CardFace.face_text(data, _active_key)
+		$Layout/OtherFace.text = CardFace.face_text(data, CardFace.other_key(_active_key))
+	else:
+		$Layout/Top/FaceMark.text = ""
+		$Layout/Body.text = tr("card." + card_id + ".text")
+		$Layout/OtherFace.text = ""
 	_bind_art(card_id)
 	set_armed(_armed)
+
+
+func active_face_key() -> String:
+	return _active_key
+
+
+func face_mark_text() -> String:
+	return $Layout/Top/FaceMark.text
+
+
+func other_face_visible() -> bool:
+	return $Layout/OtherFace.visible
 
 
 func set_armed(armed: bool) -> void:

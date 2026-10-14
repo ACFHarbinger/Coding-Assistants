@@ -7,11 +7,14 @@ ui.menu.card_browser,Card Browser
 ui.menu.settings,Settings
 ui.menu.quit,Quit
 ui.menu.return_menu,Return to Menu
+ui.menu.prototype_pa,P-A Allure
+ui.menu.prototype_pb,P-B Stance
 ui.card_browser.title,Card Browser
 ui.card_browser.count,"%d cards"
 ui.card_browser.filter.all,All Cards
 ui.card_browser.filter.shared,Shared Primitives
 ui.card_browser.filter.allure,Allure Hook Cards
+ui.card_browser.filter.stance,Stance Cards
 ui.card_browser.filter.cost_all,Cost: All
 ui.card_browser.filter.cost_0,0
 ui.card_browser.filter.cost_1,1
@@ -23,6 +26,9 @@ ui.card_browser.condition,Condition:
 ui.card_browser.condition.none,None
 ui.card_browser.stance_flip,Stance Flip:
 ui.card_browser.stance_flip.none,None (Shared primitive)
+ui.card_browser.stance_flip.yes,Flips stance
+ui.card_browser.face.composure,Composure:
+ui.card_browser.face.abandon,Abandon:
 ui.card_browser.manifest,"Manifest ID: %s"
 ui.card_browser.deck.start,"Starting deck: %d"
 ui.card_browser.deck.full,"Full deck: %d"
@@ -56,6 +62,7 @@ card.effect.allure,Allure
 card.effect.discard,Discard
 card.effect.focus_next_attack,Focus
 card.effect.remove_block,Remove Block
+card.effect.flip_stance,Flip Stance
 battle.open_fight,Grey-box fight
 battle.turn,"Turn %d"
 battle.encounter.name,Sparring Partner
@@ -85,6 +92,8 @@ battle.stance.composure,Composure
 battle.stance.abandon,Abandon
 battle.stance.mark.composure,◆
 battle.stance.mark.abandon,▲
+battle.stance.passive.composure,Block +%d
+battle.stance.passive.abandon,Damage +%d
 battle.end_turn,End turn
 battle.hand,Hand
 battle.card,Card

@@ -56,6 +56,15 @@ One row per step `MeterChanged` event.
 | `allure_after` | number | event `b` |
 | `band` | number | `b` of a following `AllureThresholdCrossed` event in that step, otherwise the snapshot `allure_band` from before this change |
 
+## `stance_changed`
+
+One row per step `StanceFlipped` event (kind 13). P-A runs usually omit this.
+
+| Field | Type | Source |
+| --- | --- | --- |
+| `stance_from` | number | event `a` |
+| `stance_to` | number | event `b` |
+
 ## `fight_end`
 
 | Field | Type | Source |

@@ -61,6 +61,14 @@ func inspector_title_text() -> String:
 	return $Root/Body/Inspector/CardTitle.text
 
 
+func inspector_face_composure() -> String:
+	return $Root/Body/Inspector/FaceComposure.text
+
+
+func inspector_face_abandon() -> String:
+	return $Root/Body/Inspector/FaceAbandon.text
+
+
 func _back() -> void:
 	_return_action.call()
 
@@ -69,7 +77,12 @@ func _bind_filters() -> void:
 	var bar: HBoxContainer = $Root/Filters
 	_wire_filter(bar.get_node("All"), "all", -1, "ui.card_browser.filter.all")
 	_wire_filter(bar.get_node("Shared"), "shared", -1, "ui.card_browser.filter.shared")
-	_wire_filter(bar.get_node("Allure"), "allure", -1, "ui.card_browser.filter.allure")
+	var proto_filter := "ui.card_browser.filter.stance"
+	var proto_kind := "stance"
+	if not SessionSettings.is_stance():
+		proto_filter = "ui.card_browser.filter.allure"
+		proto_kind = "allure"
+	_wire_filter(bar.get_node("Allure"), proto_kind, -1, proto_filter)
 	_wire_filter(bar.get_node("CostAll"), "all", -1, "ui.card_browser.filter.cost_all")
 	_wire_filter(bar.get_node("Cost0"), "", 0, "ui.card_browser.filter.cost_0")
 	_wire_filter(bar.get_node("Cost1"), "", 1, "ui.card_browser.filter.cost_1")
@@ -97,9 +110,12 @@ func _wire_filter(button: Button, kind: String, cost: int, key: String) -> void:
 func _visible_cards() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for card in _cards:
-		if _kind_filter == "shared" and CardCatalogView.is_allure_hook(card):
-			continue
+		if _kind_filter == "shared":
+			if CardCatalogView.is_allure_hook(card) or CardCatalogView.is_stance_card(card):
+				continue
 		if _kind_filter == "allure" and not CardCatalogView.is_allure_hook(card):
+			continue
+		if _kind_filter == "stance" and not CardCatalogView.is_stance_card(card):
 			continue
 		if _cost_filter >= 0 and int(card.get("cost", -1)) != _cost_filter:
 			continue
@@ -139,6 +155,8 @@ func _refresh_inspector() -> void:
 	var inspector: Control = $Root/Body/Inspector
 	if _selected_id.is_empty():
 		inspector.get_node("CardTitle").text = ""
+		inspector.get_node("FaceComposure").visible = false
+		inspector.get_node("FaceAbandon").visible = false
 		return
 	var card: Dictionary = CardCatalogView.load_card(_selected_id)
 	var preview: Button = inspector.get_node("Preview")
@@ -154,20 +172,47 @@ func _refresh_inspector() -> void:
 	inspector.get_node("Condition").text = (
 		"%s %s" % [tr("ui.card_browser.condition"), CardCatalogView.condition_text(card)]
 	)
+	var flip_value := "ui.card_browser.stance_flip.none"
+	if CardCatalogView.flips_stance(card):
+		flip_value = "ui.card_browser.stance_flip.yes"
 	inspector.get_node("StanceFlip").text = (
-		"%s %s" % [tr("ui.card_browser.stance_flip"), tr("ui.card_browser.stance_flip.none")]
+		"%s %s" % [tr("ui.card_browser.stance_flip"), tr(flip_value)]
 	)
+	var face_a: Label = inspector.get_node("FaceComposure")
+	var face_b: Label = inspector.get_node("FaceAbandon")
+	if CardFace.has_faces(card):
+		face_a.visible = true
+		face_b.visible = true
+		face_a.text = (
+			"%s %s"
+			% [
+				tr("ui.card_browser.face.composure"),
+				CardFace.face_text(card, CardFace.FACE_COMPOSURE),
+			]
+		)
+		face_b.text = (
+			"%s %s"
+			% [
+				tr("ui.card_browser.face.abandon"),
+				CardFace.face_text(card, CardFace.FACE_ABANDON),
+			]
+		)
+	else:
+		face_a.visible = false
+		face_b.visible = false
+		face_a.text = ""
+		face_b.text = ""
 	inspector.get_node("Tier").text = tr("ui.card_browser.tier") % "T0"
 	inspector.get_node("Manifest").text = (
 		tr("ui.card_browser.manifest") % ("card." + _selected_id + ".art")
 	)
 	inspector.get_node("DeckStart").text = (
 		tr("ui.card_browser.deck.start")
-		% CardCatalogView.deck_count(CardCatalogView.START_DECK, _selected_id)
+		% CardCatalogView.deck_count(SessionSettings.start_deck_path(), _selected_id)
 	)
 	inspector.get_node("DeckFull").text = (
 		tr("ui.card_browser.deck.full")
-		% CardCatalogView.deck_count(CardCatalogView.FULL_DECK, _selected_id)
+		% CardCatalogView.deck_count(SessionSettings.deck_path(), _selected_id)
 	)
 
 

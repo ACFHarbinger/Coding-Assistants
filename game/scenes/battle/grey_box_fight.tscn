@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/result_panel.tscn" id="4_result"]
 [ext_resource type="PackedScene" path="res://scenes/ui/allure_rail.tscn" id="5_rail"]
 [ext_resource type="Script" path="res://scripts/ui/hand_fan.gd" id="6_fan"]
+[ext_resource type="PackedScene" path="res://scenes/ui/stance_rail.tscn" id="7_stance"]
 
 [node name="GreyBoxFight" type="Control"]
 layout_mode = 3
@@ -95,6 +96,15 @@ theme_override_constants/separation = 16
 alignment = 1
 
 [node name="AllureRail" parent="Root" instance=ExtResource("5_rail")]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 232.0
+offset_bottom = 284.0
+grow_horizontal = 2
+
+[node name="StanceRail" parent="Root" instance=ExtResource("7_stance")]
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
