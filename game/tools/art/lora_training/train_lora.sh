@@ -21,7 +21,9 @@ REPO_ROOT="$(cd "$HERE/../../../.." && pwd)"
 SD_SCRIPTS="${SD_SCRIPTS:-$REPO_ROOT/vendor/sd-scripts}"
 LOCK_PIN="$HERE/sd_scripts.lock.json"
 MODELS_LOCK="$REPO_ROOT/game/tools/art/comfyui/models.lock.json"
-COMFYUI_MODELS="${COMFYUI_MODELS:-$REPO_ROOT/vendor/ComfyUI/models}"
+# Models live in the owner's Comfy Desktop install; vendor/ComfyUI reads them
+# through its extra_model_paths.yaml. Override with COMFYUI_MODELS.
+COMFYUI_MODELS="${COMFYUI_MODELS:-$HOME/ComfyUI-Installs/Hyperion/ComfyUI/models}"
 
 DATASET_DIR="${1:-$HERE/dataset}"
 OUTPUT_DIR="${2:-$HERE/output}"

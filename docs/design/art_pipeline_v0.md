@@ -63,6 +63,15 @@ game/tools/art/comfyui/
    --models-root /path/to/ComfyUI/models` — presence and SHA-256 are checked
    against the lock and mismatches fail the run.
 
+### Model location
+
+On the owner's machine the models live in one shared store, the Comfy Desktop
+install at `~/ComfyUI-Installs/Hyperion/ComfyUI/models/` (moved there
+2026-10-16). `vendor/ComfyUI/extra_model_paths.yaml` (untracked; ComfyUI
+ignores it) points the repository's ComfyUI at that store, and the
+Image-Toolkit repository's ComfyUI uses the same file. Pass that directory as
+`--models-root`, and as `COMFYUI_MODELS` to `train_lora.sh` (its default).
+
 ## Stage diagram
 
 Every workflow is a linear chain of segments; each segment except the two
@@ -181,7 +190,7 @@ refine pass.
 
 To use a LoRA:
 
-1. Put the file in `vendor/ComfyUI/models/loras/`.
+1. Put the file in `~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/` (the shared model store; see "Model location").
 2. Add an entry to `models.lock.json` under `models` with the key `loras/<file>`, and fill in
    source, licence, licence URL, size and sha256. A LoRA with no entry fails `--dry-run`.
 3. Set `lora.name`, the two strengths and the trigger word in `prompts/_style.json`.
@@ -201,7 +210,7 @@ blocker on a `production_ready` asset. To list blocked assets:
 `BANNED_STYLE_LORA` fails the screen (its tags include loli and shota) and is not used.
 
 The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
-`python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root vendor/ComfyUI/models`.
+`python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models`.
 
 ## LoRA training (RP-12E, in-house style LoRA)
 
@@ -269,9 +278,9 @@ has happened); SDXL LoRA training at batch 1 with these caches typically
 fits 12 GB, but treat that as unverified until the owner runs it.
 
 The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`, so
-`run_batch.py --dry-run --models-root vendor/ComfyUI/models` screens it
+`run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models` screens it
 against `deny_tags` before use. To adopt it: move it to
-`vendor/ComfyUI/models/loras/`, add a `loras/<file>` entry to
+`~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/`, add a `loras/<file>` entry to
 `models.lock.json` (source, licence, size, sha256 — see "LoRA stage" above
 for the unknown-licence rules), set the trigger word in `prompts/_style.json`,
 and enable the `lora` stage.
