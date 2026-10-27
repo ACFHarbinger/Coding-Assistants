@@ -747,6 +747,44 @@ void test_no_run_hash_regression() {
 	CHECK(!has_key(first_line.value, "fight_turns"));
 }
 
+void test_beam_search_byte_identical() {
+	const std::string args = std::string("--seed 1 --games 2 --search beam --encounter \"") + RP_SAMPLE_ENCOUNTER +
+			"\" --cards \"" + RP_SAMPLE_CARDS + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0);
+	CHECK(exit_b == 0);
+	CHECK(!out_a.empty());
+	CHECK(out_a == out_b);
+	const std::vector<std::string> lines = split_lines(out_a);
+	CHECK(lines.size() == 2);
+	for (const std::string &line : lines) {
+		CHECK(line.find("\"policy\"") == std::string::npos);
+		CHECK(line.find("duration") == std::string::npos);
+		CHECK(line.find("elapsed") == std::string::npos);
+		CHECK(line.find("hostname") == std::string::npos);
+		const rp::JsonParseResult parsed = rp::parse_json(line);
+		CHECK(parsed.ok);
+		const rp::JsonValue *search = rp::json_field(parsed.value, "search");
+		CHECK(search != nullptr && search->type == rp::JsonValue::Type::String);
+		CHECK(search->string == "beam");
+		const rp::JsonValue *label = rp::json_field(parsed.value, "label");
+		CHECK(label != nullptr && label->type == rp::JsonValue::Type::String);
+		CHECK(label->string == "unwinnable" || label->string == "trivial" || label->string == "interesting");
+		const rp::JsonValue *incomplete = rp::json_field(parsed.value, "search_incomplete");
+		CHECK(incomplete != nullptr && incomplete->type == rp::JsonValue::Type::Bool);
+		const rp::JsonValue *outcome = rp::json_field(parsed.value, "outcome");
+		CHECK(outcome != nullptr);
+		if (outcome->type == rp::JsonValue::Type::String) {
+			CHECK(outcome->string == "win" || outcome->string == "loss" || outcome->string == "timeout");
+		} else {
+			CHECK(outcome->type == rp::JsonValue::Type::Null);
+			CHECK(incomplete->boolean);
+			CHECK(label->string == "unwinnable");
+		}
+	}
+}
+
 void test_resource_run_paths() {
 	const auto path = std::filesystem::temp_directory_path() / "rp_review_resource_run.json";
 	const auto encounter = std::filesystem::path(RP_GAME_DIR) / "data/encounters/p_a/e1_sparring_partner.json";
@@ -786,6 +824,7 @@ int main() {
 	test_decisions_stance_flag();
 	test_first_fight_snapshot_parity();
 	test_no_run_hash_regression();
+	test_beam_search_byte_identical();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);

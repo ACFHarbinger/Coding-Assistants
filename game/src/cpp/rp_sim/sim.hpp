@@ -24,13 +24,24 @@ namespace rp {
 /// SplitMix64 stream mixed with `kPolicyTag`, independent of combat and reward.
 enum class SimPolicy { Random, Greedy, GreedyBlind, GreedyMeter, GreedyBlindStrict };
 
+/// Not a policy. `None` is the five-policy path. `Beam` is EXP-002 search.
+enum class SimSearch { None, Beam };
+
 inline constexpr std::uint64_t kPolicyTag = 0xA0761D6478BD642FULL;
 inline constexpr int kDefaultMaxTurns = 200;
+
+/// EXP-002 proposals, not locked rules and not card or enemy numbers.
+/// `kBeamWidth` is how many partial trajectories survive each ranking.
+/// `kBeamDepth` is the cap on player decisions. `StartTurn` and `next_fight`
+/// are not branches and do not spend depth.
+inline constexpr int kBeamWidth = 4;
+inline constexpr int kBeamDepth = 8;
 
 struct SimConfig {
 	std::uint64_t seed = 0;
 	int games = 0;
 	SimPolicy policy = SimPolicy::Random;
+	SimSearch search = SimSearch::None;
 	int max_turns = kDefaultMaxTurns;
 	int max_actions = 10000;
 	CardCatalog catalog;

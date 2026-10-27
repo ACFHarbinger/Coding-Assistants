@@ -24,9 +24,11 @@
 namespace {
 
 void usage(std::ostream &err) {
-	err << "Usage: rp_sim --seed <u64> --games <n> --policy random|greedy|greedy_blind|greedy_meter|greedy_blind_strict "
+	err << "Usage: rp_sim --seed <u64> --games <n> "
+		   "(--policy random|greedy|greedy_blind|greedy_meter|greedy_blind_strict | --search beam) "
 		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
 		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
+		   "--search beam is not a policy. It does not change policy JSONL.\n"
 		   "With --deck, --cards must be a card directory: one card JSON per file, "
 		   "plus shared primitives from a sibling p_a directory when the deck "
 		   "references them.\n"
@@ -88,6 +90,7 @@ int main(int argc, char **argv) {
 	bool have_seed = false;
 	bool have_games = false;
 	bool have_policy = false;
+	bool have_search = false;
 	bool have_deck = false;
 	bool have_run = false;
 	bool have_decisions = false;
@@ -144,6 +147,23 @@ int main(int argc, char **argv) {
 				return 1;
 			}
 			have_policy = true;
+		} else if (arg == "--search") {
+			const char *value = need_value("--search");
+			if (value == nullptr) {
+				return 1;
+			}
+			const std::string search = value;
+			if (search == "beam") {
+				cfg.search = rp::SimSearch::Beam;
+			} else if (search == "mcts") {
+				std::cerr << "rp_sim: --search mcts is not implemented\n";
+				return 1;
+			} else {
+				std::cerr << "rp_sim: --search must be beam\n";
+				usage(std::cerr);
+				return 1;
+			}
+			have_search = true;
 		} else if (arg == "--encounter") {
 			const char *value = need_value("--encounter");
 			if (value == nullptr) {
@@ -196,7 +216,7 @@ int main(int argc, char **argv) {
 		}
 	}
 
-	if (!have_seed || !have_games || !have_policy) {
+	if (!have_seed || !have_games || (!have_policy && !have_search)) {
 		usage(std::cerr);
 		return 1;
 	}

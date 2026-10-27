@@ -412,6 +412,309 @@ void write_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPo
 		<< ",\"events\":" << log.events.size() << ",\"log_fnv1a\":\"" << fnv_hex << "\"}\n";
 }
 
+int enemies_down(const RulesState &state) {
+	return static_cast<int>(state.enemies.size()) - enemies_alive(state);
+}
+
+/// One partial or finished trajectory. Copies are the search state; `step`
+/// stays pure. `path` is the `collect_legal` index of each player decision.
+struct BeamNode {
+	RulesState state;
+	ReplayLog log;
+	RunSession run;
+	int actions = 0;
+	int fights_won = 0;
+	std::vector<int> fight_turns;
+	int depth = 0;
+	int last_legal_index = -1;
+	std::vector<int> path;
+	bool terminal = false;
+	const char *outcome = nullptr;
+};
+
+/// Automatic steps are not branches: `StartTurn` while the enemy phase just
+/// ended, and `next_fight` after a win when another encounter remains.
+void settle_beam_node(const SimConfig &cfg, BeamNode &node) {
+	if (node.terminal) {
+		return;
+	}
+	for (;;) {
+		const int live = enemies_alive(node.state);
+		const char *outcome = outcome_name(node.state.player_hp, live, node.state.turn, cfg.max_turns);
+		if (outcome != nullptr) {
+			if (cfg.is_run && std::string_view(outcome) == "win") {
+				++node.fights_won;
+				node.fight_turns.push_back(node.state.turn);
+				if (node.fights_won < node.run.fight_count()) {
+					NextFightResult nxt = next_fight(node.run, node.state, cfg.catalog);
+					if (nxt.ok) {
+						node.run = std::move(nxt.run);
+						node.state = std::move(nxt.state);
+						continue;
+					}
+				}
+			} else if (cfg.is_run) {
+				node.fight_turns.push_back(node.state.turn);
+			}
+			node.terminal = true;
+			node.outcome = outcome;
+			return;
+		}
+		if (node.actions >= cfg.max_actions) {
+			if (cfg.is_run) {
+				node.fight_turns.push_back(node.state.turn);
+			}
+			node.terminal = true;
+			node.outcome = "timeout";
+			return;
+		}
+		if (node.state.player_phase) {
+			return;
+		}
+		++node.actions;
+		Action action;
+		action.kind = ActionKind::StartTurn;
+		node.state = step(node.state, action, node.log);
+	}
+}
+
+/// Proposal: more dead enemies, then higher player HP, then lower turn, then
+/// the earlier action in `collect_legal`. The index path breaks remaining
+/// ties so the same seed cannot depend on sort instability.
+bool beam_better(const BeamNode &a, const BeamNode &b) {
+	const int dead_a = enemies_down(a.state);
+	const int dead_b = enemies_down(b.state);
+	if (dead_a != dead_b) {
+		return dead_a > dead_b;
+	}
+	if (a.state.player_hp != b.state.player_hp) {
+		return a.state.player_hp > b.state.player_hp;
+	}
+	if (a.state.turn != b.state.turn) {
+		return a.state.turn < b.state.turn;
+	}
+	if (a.last_legal_index != b.last_legal_index) {
+		return a.last_legal_index < b.last_legal_index;
+	}
+	return a.path < b.path;
+}
+
+int public_turns(const SimConfig &cfg, const BeamNode &node) {
+	if (!cfg.is_run) {
+		return node.state.turn;
+	}
+	int total = 0;
+	for (int turn : node.fight_turns) {
+		total += turn;
+	}
+	if (!node.terminal) {
+		total += node.state.turn;
+	}
+	return total;
+}
+
+bool is_win(const BeamNode &node) {
+	return node.terminal && node.outcome != nullptr && std::string_view(node.outcome) == "win";
+}
+
+bool trivial_win(const SimConfig &cfg, const BeamNode &node, int start_hp) {
+	if (!is_win(node)) {
+		return false;
+	}
+	return node.state.player_hp >= start_hp / 2 && public_turns(cfg, node) <= cfg.max_turns / 2;
+}
+
+bool better_kept_win(const SimConfig &cfg, const BeamNode &a, const BeamNode &b, int start_hp) {
+	const bool trivial_a = trivial_win(cfg, a, start_hp);
+	const bool trivial_b = trivial_win(cfg, b, start_hp);
+	if (trivial_a != trivial_b) {
+		return trivial_a;
+	}
+	if (a.state.player_hp != b.state.player_hp) {
+		return a.state.player_hp > b.state.player_hp;
+	}
+	const int turns_a = public_turns(cfg, a);
+	const int turns_b = public_turns(cfg, b);
+	if (turns_a != turns_b) {
+		return turns_a < turns_b;
+	}
+	if (a.last_legal_index != b.last_legal_index) {
+		return a.last_legal_index < b.last_legal_index;
+	}
+	return a.path < b.path;
+}
+
+void write_search_line(std::ostream &out, const SimConfig &cfg, std::uint64_t game_seed, int game,
+		const BeamNode &node, const char *label, bool search_incomplete) {
+	char fnv_hex[17];
+	std::snprintf(fnv_hex, sizeof(fnv_hex), "%016llx",
+			static_cast<unsigned long long>(fnv1a64(serialize_replay(node.log))));
+	const int turns = public_turns(cfg, node);
+	out << "{\"seed\":" << game_seed << ",\"game\":" << game << ",\"outcome\":";
+	if (node.outcome != nullptr) {
+		out << "\"" << node.outcome << "\"";
+	} else {
+		out << "null";
+	}
+	out << ",\"turns\":" << turns << ",\"player_hp_end\":" << node.state.player_hp
+		<< ",\"enemies_alive_end\":" << enemies_alive(node.state) << ",\"allure_end\":" << node.state.allure
+		<< ",\"events\":" << node.log.events.size() << ",\"log_fnv1a\":\"" << fnv_hex << "\"";
+	if (cfg.is_run) {
+		std::vector<int> fight_turns = node.fight_turns;
+		if (!node.terminal) {
+			fight_turns.push_back(node.state.turn);
+		}
+		out << ",\"fights_won\":" << node.fights_won << ",\"fight_count\":" << node.run.fight_count()
+			<< ",\"hp_end\":" << node.state.player_hp << ",\"fight_turns\":[";
+		for (std::size_t i = 0; i < fight_turns.size(); ++i) {
+			if (i > 0) {
+				out << ",";
+			}
+			out << fight_turns[i];
+		}
+		out << "],\"turns_per_fight\":[";
+		for (std::size_t i = 0; i < fight_turns.size(); ++i) {
+			if (i > 0) {
+				out << ",";
+			}
+			out << fight_turns[i];
+		}
+		out << "]";
+	}
+	out << ",\"search\":\"beam\",\"label\":\"" << label << "\",\"search_incomplete\":"
+		<< (search_incomplete ? "true" : "false") << "}\n";
+}
+
+const BeamNode &selected_beam_row(const SimConfig &cfg, const std::vector<BeamNode> &terminals,
+		const BeamNode &best_partial, int start_hp, bool &search_incomplete, const char *&label) {
+	const BeamNode *best_win = nullptr;
+	bool any_trivial = false;
+	for (const BeamNode &node : terminals) {
+		if (!is_win(node)) {
+			continue;
+		}
+		if (trivial_win(cfg, node, start_hp)) {
+			any_trivial = true;
+		}
+		if (best_win == nullptr || better_kept_win(cfg, node, *best_win, start_hp)) {
+			best_win = &node;
+		}
+	}
+	search_incomplete = terminals.empty();
+	if (best_win == nullptr) {
+		label = "unwinnable";
+	} else if (any_trivial) {
+		label = "trivial";
+	} else {
+		label = "interesting";
+	}
+	if (best_win != nullptr) {
+		return *best_win;
+	}
+	const BeamNode *best_terminal = nullptr;
+	for (const BeamNode &node : terminals) {
+		if (best_terminal == nullptr || beam_better(node, *best_terminal)) {
+			best_terminal = &node;
+		}
+	}
+	if (best_terminal != nullptr) {
+		return *best_terminal;
+	}
+	return best_partial;
+}
+
+int run_beam(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
+	(void)err;
+	const int start_hp = cfg.is_run ? cfg.run_session.encounters.front().player_hp : cfg.encounter.player_hp;
+	Buffers buffers;
+	buffers.legal.reserve(32);
+	buffers.probe.reserve(64);
+
+	for (int game = 0; game < cfg.games; ++game) {
+		const std::uint64_t game_seed = cfg.seed + static_cast<std::uint64_t>(game);
+		BeamNode root;
+		root.log.reserve(256);
+		if (cfg.is_run) {
+			root.run = cfg.run_session;
+			root.run.run_seed = game_seed;
+			root.run.fight_index = 0;
+			root.run.finished = false;
+			root.run.won = false;
+			root.state = make_run_fight(root.run, cfg.catalog);
+		} else {
+			root.state = make_encounter(game_seed, cfg.catalog, cfg.encounter);
+		}
+
+		std::vector<BeamNode> frontier;
+		frontier.push_back(std::move(root));
+		std::vector<BeamNode> terminals;
+		BeamNode best_partial;
+		bool have_partial = false;
+
+		while (!frontier.empty()) {
+			std::vector<BeamNode> pool;
+			for (BeamNode &node : frontier) {
+				settle_beam_node(cfg, node);
+				if (node.terminal) {
+					terminals.push_back(std::move(node));
+					continue;
+				}
+				if (node.depth >= kBeamDepth) {
+					if (!have_partial || beam_better(node, best_partial)) {
+						best_partial = node;
+						have_partial = true;
+					}
+					continue;
+				}
+				collect_legal(node.state, buffers);
+				const std::vector<Action> legal = buffers.legal;
+				for (int index = 0; index < static_cast<int>(legal.size()); ++index) {
+					BeamNode child = node;
+					++child.actions;
+					child.state = step(child.state, legal[static_cast<std::size_t>(index)], child.log);
+					++child.depth;
+					child.last_legal_index = index;
+					child.path.push_back(index);
+					pool.push_back(std::move(child));
+				}
+			}
+
+			std::vector<BeamNode> continuing;
+			for (BeamNode &child : pool) {
+				settle_beam_node(cfg, child);
+				if (child.terminal) {
+					terminals.push_back(std::move(child));
+					continue;
+				}
+				if (child.depth >= kBeamDepth) {
+					if (!have_partial || beam_better(child, best_partial)) {
+						best_partial = child;
+						have_partial = true;
+					}
+					continue;
+				}
+				continuing.push_back(std::move(child));
+			}
+			if (continuing.empty()) {
+				break;
+			}
+			std::stable_sort(continuing.begin(), continuing.end(),
+					[](const BeamNode &a, const BeamNode &b) { return beam_better(a, b); });
+			if (static_cast<int>(continuing.size()) > kBeamWidth) {
+				continuing.resize(static_cast<std::size_t>(kBeamWidth));
+			}
+			frontier = std::move(continuing);
+		}
+
+		bool search_incomplete = false;
+		const char *label = "unwinnable";
+		const BeamNode &kept =
+				selected_beam_row(cfg, terminals, best_partial, start_hp, search_incomplete, label);
+		write_search_line(out, cfg, game_seed, game, kept, label, search_incomplete);
+	}
+	return 0;
+}
+
 } // namespace
 
 Action strict_choice_for_test(const RulesState &state) {
@@ -459,6 +762,9 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 	if (cfg.is_run && cfg.run_session.encounters.empty()) {
 		err << "rp_sim: run has no encounters\n";
 		return 1;
+	}
+	if (cfg.search == SimSearch::Beam) {
+		return run_beam(cfg, out, err);
 	}
 
 	Buffers buffers;
