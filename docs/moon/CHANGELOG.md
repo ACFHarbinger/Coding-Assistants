@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Second no-LoRA style sample (#65): regenerated Strike, Tempt, the E1 character card and the E1 sprite with the pixel-space refine graph and the LoRA stage off. Review PNGs are in gitignored `game/build/art_samples/style-sample-2/`; names, seeds and sha256 values are in `game/docs/art/style-sample-2.md`. They are not shipping assets and they are not in the asset manifest.
 - English glossary of the keys already in `game/i18n/strings.csv` (`game/i18n/GLOSSARY.md`). No translation was produced (#59).
 - Character 1 concept references (#42): 24 Illustrious XL v2.0 prompts under `game/tools/art/comfyui/prompts/character1/`, PNGs in `game/art/concepts/character-1/`, and rows in `game/art/ai-register.csv` (model, licence version and URL, seed, prompt file). The design is a proposal only, not shipping card art; placeholders and the asset manifest were not changed. The LoRA stage stays off. `run_batch.py` also validates prompt files in subdirectories of `prompts/`.
 - EXP-002 seed-checker design only (#54, #57): `game/docs/experiments/EXP-002.md` states the hypothesis, the locked pass line (strictly under 2% unwinnable seeds at the target difficulty), and proposed win/loss/HP/turns/timeout labels. Beam search is the first method; MCTS is the fallback if beam misses the line. The experiment was not run and is not a verdict.
