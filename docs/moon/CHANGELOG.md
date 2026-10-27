@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- EXP-003 JSONL diff only (#57): `game/tools/experiments/diff_balance.py` prints win rate and mean end HP for two `rp_sim` game files (`hp_end` aliases `player_hp_end`) and exits 2 when the absolute win-rate difference exceeds a proposed 0.05. Pick-vs-skip is not computed; the tool does not read a decisions stream. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
 - Pseudo-localization overflow check (`game/tools/i18n/pseudo_loc.py`) over the English rows in `game/i18n/strings.csv`: same keys, brackets and reversible padding, placeholders left in order. No locale was added and no translation was produced (#59).
 - Cross-machine replay check (`game/tools/bench/cross_machine_replay.sh`): two local E1 greedy runs are compared and hashed, and the script prints the published 10,000-game E1 greedy command for a second machine. The second machine was not run (#37).
 - `rp_sim --search beam` (#54): a fixed-width beam over the existing pure `step` and `collect_legal` actions (proposed width `kBeamWidth` 4, proposed depth `kBeamDepth` 8 player decisions). A result row adds `search`, `label` (`unwinnable`, `trivial`, or `interesting`), and `search_incomplete`. It is not a sixth `--policy`. The five policy JSONL streams are unchanged. The 10,000-seed EXP-002 measurement was not run and is not a verdict. MCTS and `run_exp002.sh` were not added.
