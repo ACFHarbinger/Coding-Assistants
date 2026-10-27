@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Manifest id check (`game/tools/assets/check_manifest_ids.py`) fails when a manifest id the UI already requests is absent: `card.<id>.art` for each P-A and P-B card, a sprite plus character or art for the four default enemies, and the main-menu and fight-arena backgrounds. No art was added (#63).
 - EXP-003 played-at-least-once card diff only (#57): `game/tools/experiments/diff_pick_skip.py` joins each build's game JSONL to its decisions JSONL on `game` and diffs, per card, the win rate of games that played the card at least once against games that never played it. Comparable cards exit 2 when the absolute move exceeds a proposed 0.05; roadmap §6 does not set that number. End-turn rows are not plays, and a missing legal-card list means this is not pick-vs-skip. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
 - Glossary check (`game/tools/i18n/check_glossary.py`) fails when glossary keys or English text drift from `game/i18n/strings.csv`. No locale was added and nothing was translated (#59).
 - EXP-003 JSONL diff only (#57): `game/tools/experiments/diff_balance.py` prints win rate and mean end HP for two `rp_sim` game files (`hp_end` aliases `player_hp_end`) and exits 2 when the absolute win-rate difference exceeds a proposed 0.05. Pick-vs-skip is not computed; the tool does not read a decisions stream. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
