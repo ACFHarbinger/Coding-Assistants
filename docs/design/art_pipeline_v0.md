@@ -284,3 +284,31 @@ against `deny_tags` before use. To adopt it: move it to
 `models.lock.json` (source, licence, size, sha256 — see "LoRA stage" above
 for the unknown-licence rules), set the trigger word in `prompts/_style.json`,
 and enable the `lora` stage.
+
+## Character 1 concept references (#42)
+
+These are concept references, not shipping card art. They are not in
+`game/data/assets/manifest.json` and they do not replace anything under
+`game/assets/`. `run_batch.py` reads prompt JSON in subdirectories of
+`prompts/` (files whose names start with `_` are still skipped), so
+`prompts/character1/` is included in `--dry-run` alongside the original 38.
+
+24 prompts use the `character_card` workflow and Illustrious XL v2.0 only.
+The LoRA stage is off. This ComfyUI install has no Impact Pack nodes
+(`FaceDetailer`, `UltralyticsDetectorProvider`), so `face_detail` and
+`hand_detail` are off; refine and upscale stay on. Each prompt's `target`
+is `art/concepts/character-1/cNN.png`, which is where the runner writes the
+shipped PNG. Do not copy these onto placeholder asset paths.
+
+The design is a proposal, not a locked character: an adult anime duelist,
+feminine presentation, dark hair, deep indigo and paper-white costume
+accents, two moods (composed and abandoned) that differ by pose and colour
+accent, not by explicit content. Shots vary across portrait, three-quarter
+and full body. Every prompt states an adult in her late twenties; the shared
+T0 negative block plus each file's `negative_extra` exclude nudity, sexual
+content, school uniforms and minor-coded traits.
+
+`game/art/ai-register.csv` logs each file with the checkpoint's model, the
+licence version and URL read from `models.lock.json`, and the seed from the
+prompt file. `use` is `character-1 concept reference, not a shipping asset`.
+The same proposal note is in the register `notes` column.

@@ -114,7 +114,11 @@ class Context:
 
 
 def prompt_files(only=None):
-    files = sorted(p for p in PROMPTS_DIR.glob("*.json") if not p.name.startswith("_"))
+    # Nested dirs (prompts/character1/) are concept batches, not extra workflows.
+    files = sorted(
+        p for p in PROMPTS_DIR.rglob("*.json")
+        if p.is_file() and not p.name.startswith("_")
+    )
     if only:
         files = [p for p in files if p.stem == only]
         if not files:
@@ -492,7 +496,7 @@ def provenance_row(ctx, prompt, graph, prompt_id, saved):
         "prompt_id": prompt_id,
         "workflow": prompt["workflow"],
         "workflow_sha256": sha256_of(WORKFLOWS_DIR / f"{prompt['workflow']}.json"),
-        "prompt_sha256": sha256_of(PROMPTS_DIR / f"{prompt['asset_id']}.json"),
+        "prompt_sha256": sha256_of(Path(prompt.get("_prompt_path") or (PROMPTS_DIR / f"{prompt['asset_id']}.json"))),
         "style_sha256": sha256_of(PROMPTS_DIR / "_style.json"),
         "seed": prompt["seed"],
         "models": models,
@@ -509,7 +513,11 @@ def main():
 
     ctx = Context(models_root=args.models_root)
     files = prompt_files(args.only)
-    prompts = [load_json(p, p.name) for p in files]
+    prompts = []
+    for path in files:
+        prompt = load_json(path, path.name)
+        prompt["_prompt_path"] = str(path)
+        prompts.append(prompt)
     seen_ids = set()
     for prompt in prompts:
         asset_id = prompt.get("asset_id", "<missing>")
