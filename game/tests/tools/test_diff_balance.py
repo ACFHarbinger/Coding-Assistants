@@ -133,3 +133,45 @@ class DiffBalanceTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out, "")
         self.assertIn("malformed JSON", err)
+
+    def test_nearest_rank_end_hp_percentiles(self):
+        # n=10. Indices are 0, 4, and 8: values 1, 5, and 9.
+        rows = "".join(
+            f'{{"seed": {seed}, "outcome": "win", "player_hp_end": {seed}}}\n'
+            for seed in range(1, 11)
+        )
+        code, out, err = self.run_diff(rows, rows)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.count("end_hp_p10 1 end_hp_p50 5 end_hp_p90 9"), 2)
+        self.assertIn(
+            "paired_end_hp_p10 0 paired_end_hp_p50 0 paired_end_hp_p90 0",
+            out,
+        )
+
+    def test_paired_percentile_move_with_zero_win_rate_gap_exits_0(self):
+        previous = "".join(
+            f'{{"seed": {seed}, "outcome": "win", "player_hp_end": {seed}}}\n'
+            for seed in range(1, 11)
+        )
+        current = "".join(
+            f'{{"seed": {seed}, "outcome": "win", "player_hp_end": {seed + 3}}}\n'
+            for seed in range(1, 11)
+        )
+        code, out, err = self.run_diff(previous, current)
+        self.assertEqual(code, 0, err)
+        self.assertIn("paired: win_rate_delta=+0.000000", out)
+        self.assertIn(
+            "paired_end_hp_p10 3 paired_end_hp_p50 3 paired_end_hp_p90 3",
+            out,
+        )
+
+    def test_win_rate_exit_2_unchanged_when_percentiles_differ(self):
+        code, out, err = self.run_diff(PREV, CURR)
+        self.assertEqual(code, 2)
+        self.assertEqual(err, "")
+        self.assertIn("end_hp_p10 0 end_hp_p50 0 end_hp_p90 10", out)
+        self.assertIn("end_hp_p10 0 end_hp_p50 8 end_hp_p90 8", out)
+        self.assertIn(
+            "paired_end_hp_p10 0 paired_end_hp_p50 8 paired_end_hp_p90 -2",
+            out,
+        )

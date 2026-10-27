@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Diff two rp_sim game JSONL files (EXP-003). Standard library only.
 
-Prints win rate and mean end HP for each file. When both files have a seed
-field and the seeds match, also prints the paired difference (second file
-minus first). Exits 2 when the absolute win-rate difference exceeds
---threshold (default 0.05, a proposal; §6 does not set it). Exits 1 on
-malformed input, an empty file, or a seed mismatch. Does not read a
-decisions stream and does not report wall-clock time.
+Prints win rate and mean end HP for each file, then nearest-rank end-HP
+percentiles (p10, p50, p90) of the same end-HP value. When both files have
+a seed field and the seeds match, also prints the paired difference (second
+file minus first) of win rate, mean end HP, and those percentiles. Exits 2
+when the absolute win-rate difference exceeds --threshold (default 0.05, a
+proposal; §6 does not set it). Percentiles do not affect the exit code.
+Exits 1 on malformed input, an empty file, or a seed mismatch. Does not
+read a decisions stream, does not compute HP-loss, and does not report
+wall-clock time.
 """
 
 import argparse
@@ -75,13 +78,34 @@ def load_games(path):
     return rows
 
 
+def _nearest_rank(ordered, percent):
+    """Index ceil(percent/100 * n) - 1, clamped to 0..n-1."""
+    count = len(ordered)
+    index = (percent * count + 99) // 100 - 1
+    if index < 0:
+        index = 0
+    elif index >= count:
+        index = count - 1
+    return ordered[index]
+
+
+def _fmt_number(value):
+    if isinstance(value, float) and not value.is_integer():
+        return f"{value:.6f}"
+    return str(int(value))
+
+
 def summarize(rows):
     games = len(rows)
     wins = sum(1 for row in rows if row["outcome"] == "win")
+    ordered = sorted(row["hp"] for row in rows)
     return {
         "games": games,
         "win_rate": wins / games,
-        "mean_hp": sum(row["hp"] for row in rows) / games,
+        "mean_hp": sum(ordered) / games,
+        "p10": _nearest_rank(ordered, 10),
+        "p50": _nearest_rank(ordered, 50),
+        "p90": _nearest_rank(ordered, 90),
     }
 
 
@@ -102,6 +126,14 @@ def _print_file(path, summary):
         f"{path}: games={summary['games']} "
         f"win_rate={summary['win_rate']:.6f} "
         f"mean_hp={summary['mean_hp']:.6f}"
+    )
+
+
+def _print_percentiles(summary):
+    print(
+        f"end_hp_p10 {_fmt_number(summary['p10'])} "
+        f"end_hp_p50 {_fmt_number(summary['p50'])} "
+        f"end_hp_p90 {_fmt_number(summary['p90'])}"
     )
 
 
@@ -131,12 +163,22 @@ def main(argv=None):
         return 1
 
     _print_file(args.previous, previous)
+    _print_percentiles(previous)
     _print_file(args.current, current)
+    _print_percentiles(current)
     if pair is None:
         win_delta = current["win_rate"] - previous["win_rate"]
     else:
         win_delta, hp_delta = pair
         print(f"paired: win_rate_delta={win_delta:+.6f} mean_hp_delta={hp_delta:+.6f}")
+        print(
+            "paired_end_hp_p10 "
+            f"{_fmt_number(current['p10'] - previous['p10'])} "
+            "paired_end_hp_p50 "
+            f"{_fmt_number(current['p50'] - previous['p50'])} "
+            "paired_end_hp_p90 "
+            f"{_fmt_number(current['p90'] - previous['p90'])}"
+        )
     if abs(win_delta) > args.threshold:
         return 2
     return 0
