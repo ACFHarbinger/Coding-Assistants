@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- English glossary of the keys already in `game/i18n/strings.csv` (`game/i18n/GLOSSARY.md`). No translation was produced (#59).
 - Character 1 concept references (#42): 24 Illustrious XL v2.0 prompts under `game/tools/art/comfyui/prompts/character1/`, PNGs in `game/art/concepts/character-1/`, and rows in `game/art/ai-register.csv` (model, licence version and URL, seed, prompt file). The design is a proposal only, not shipping card art; placeholders and the asset manifest were not changed. The LoRA stage stays off. `run_batch.py` also validates prompt files in subdirectories of `prompts/`.
 - EXP-002 seed-checker design only (#54, #57): `game/docs/experiments/EXP-002.md` states the hypothesis, the locked pass line (strictly under 2% unwinnable seeds at the target difficulty), and proposed win/loss/HP/turns/timeout labels. Beam search is the first method; MCTS is the fallback if beam misses the line. The experiment was not run and is not a verdict.
 - Blank week-4 playtest packet for both prototypes: `game/docs/playtest/PROTOCOL.md` (within-subject, counterbalanced order, 3 runs per prototype, empty 5-row assignment), `survey.md` (five questions; G4 pass lines are the scoring key only), and `cross-play.md` (empty U and P2 logs, P-A and P-B). No session has been run; no tester names, scores, or HOOK-001 decision (#44).
