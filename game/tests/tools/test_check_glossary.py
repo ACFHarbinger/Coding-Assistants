@@ -109,10 +109,10 @@ class CheckGlossaryTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("English mismatch for ui.version", err)
 
-    def test_real_csv_and_glossary_report_199(self):
+    def test_real_csv_and_glossary_report_200(self):
         code, out, err = self.run_main([])
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "199 keys")
+        self.assertEqual(out.strip(), "200 keys")
         self.assertEqual(err, "")
         self.assertEqual(check.DEFAULT_CSV, GAME / "i18n" / "strings.csv")
         self.assertEqual(check.DEFAULT_GLOSSARY, GAME / "i18n" / "GLOSSARY.md")

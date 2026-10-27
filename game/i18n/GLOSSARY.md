@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (52), `card.` (103), `battle.` (44). Total keys: 199.
+Prefixes present: `ui.` (52), `card.` (104), `battle.` (44). Total keys: 200.
 
 ## ui.
 
@@ -86,6 +86,7 @@ Card names, rules text, targets, and effect labels. These are the `card.` keys a
 | card.effect.focus_next_attack | Focus | |
 | card.effect.remove_block | Remove Block | |
 | card.effect.flip_stance | Flip Stance | |
+| card.effect.gain_energy_next_turn | Energy next turn | |
 | card.strike | Strike | |
 | card.block | Block | |
 | card.draw | Draw | |

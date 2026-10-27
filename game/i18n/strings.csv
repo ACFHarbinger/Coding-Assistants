@@ -66,6 +66,7 @@ card.effect.discard,Discard
 card.effect.focus_next_attack,Focus
 card.effect.remove_block,Remove Block
 card.effect.flip_stance,Flip Stance
+card.effect.gain_energy_next_turn,Energy next turn
 battle.open_fight,Grey-box fight
 battle.turn,"Turn %d"
 battle.encounter.name,Sparring Partner
