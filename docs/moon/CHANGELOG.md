@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cross-machine replay check (`game/tools/bench/cross_machine_replay.sh`): two local E1 greedy runs are compared and hashed, and the script prints the published 10,000-game E1 greedy command for a second machine. The second machine was not run (#37).
 - `rp_sim --search beam` (#54): a fixed-width beam over the existing pure `step` and `collect_legal` actions (proposed width `kBeamWidth` 4, proposed depth `kBeamDepth` 8 player decisions). A result row adds `search`, `label` (`unwinnable`, `trivial`, or `interesting`), and `search_incomplete`. It is not a sixth `--policy`. The five policy JSONL streams are unchanged. The 10,000-seed EXP-002 measurement was not run and is not a verdict. MCTS and `run_exp002.sh` were not added.
 - Second no-LoRA style sample (#65): regenerated Strike, Tempt, the E1 character card and the E1 sprite with the pixel-space refine graph and the LoRA stage off. Review PNGs are in gitignored `game/build/art_samples/style-sample-2/`; names, seeds and sha256 values are in `game/docs/art/style-sample-2.md`. They are not shipping assets and they are not in the asset manifest.
 - English glossary of the keys already in `game/i18n/strings.csv` (`game/i18n/GLOSSARY.md`). No translation was produced (#59).

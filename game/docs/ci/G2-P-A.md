@@ -67,4 +67,5 @@ real fight.
 
 The cross-machine replay check is still the owner's run: these hashes were
 produced on this machine only, and G2 requires the same seeded runs to
-reproduce on a second machine.
+reproduce on a second machine. `game/tools/bench/cross_machine_replay.sh`
+prints that 10,000-game E1 greedy command; the second machine has not been run.
