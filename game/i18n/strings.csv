@@ -101,6 +101,7 @@ battle.stance.passive.abandon,Damage +%d
 battle.end_turn,End turn
 battle.hand,Hand
 battle.card,Card
+battle.card.unplayable,🔒
 battle.enemies,Enemies
 battle.enemy,Enemy
 battle.draw_pile,Draw

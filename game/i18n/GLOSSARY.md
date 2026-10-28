@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (52), `card.` (104), `battle.` (44). Total keys: 200.
+Prefixes present: `ui.` (52), `card.` (104), `battle.` (45). Total keys: 201.
 
 ## ui.
 
@@ -216,6 +216,7 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.end_turn | End turn | |
 | battle.hand | Hand | |
 | battle.card | Card | |
+| battle.card.unplayable | 🔒 | |
 | battle.enemies | Enemies | |
 | battle.enemy | Enemy | |
 | battle.draw_pile | Draw | |

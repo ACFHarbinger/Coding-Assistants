@@ -67,6 +67,7 @@ func _run() -> void:
 	):
 		failures.append("compound intent missing an action")
 	enemy.free()
+	_assert_unplayable_cost(failures)
 	var rules: Object = ClassDB.instantiate("RulesCore")
 	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
 		failures.append("independent RulesCore catalog dir load failed")
@@ -103,6 +104,35 @@ func _run() -> void:
 	fight.free()
 	await process_frame
 	_finish(failures)
+
+
+func _assert_unplayable_cost(failures: Array[String]) -> void:
+	var frame: Control = load("res://scenes/ui/card_frame.tscn").instantiate()
+	var cost: Label = frame.get_node("Layout/Top/Cost")
+	var abandon_red := Color(0.878431, 0.32549, 0.32549, 1)
+	frame.bind({"id": "strike", "cost": 2}, false, 0, 0)
+	if cost.text != tr("battle.card.unplayable") + " 2":
+		failures.append("unplayable cost is not the padlock plus the cost")
+	if (
+		not cost.has_theme_color_override("font_color")
+		or cost.get_theme_color("font_color") != abandon_red
+	):
+		failures.append("unaffordable cost is not abandon red")
+	if frame.mouse_default_cursor_shape != Control.CURSOR_FORBIDDEN:
+		failures.append("unplayable card cursor is not forbidden")
+	frame.bind({"id": "strike", "cost": 2}, true, 0, 5)
+	if cost.text != "2":
+		failures.append("playable cost is not digits only")
+	if frame.mouse_default_cursor_shape != Control.CURSOR_ARROW:
+		failures.append("playable card cursor is not arrow")
+	if cost.get_theme_color("font_color") == abandon_red:
+		failures.append("playable cost still has the red override")
+	frame.bind({"id": "strike", "cost": 1}, false, 0, 3)
+	if cost.text != tr("battle.card.unplayable") + " 1":
+		failures.append("affordable unplayable cost is missing the padlock")
+	if cost.get_theme_color("font_color") == abandon_red:
+		failures.append("affordable unplayable cost is red")
+	frame.free()
 
 
 func _assert_energy_and_hp(

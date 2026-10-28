@@ -291,7 +291,12 @@ func _refresh_hand() -> void:
 	for i in cards.size():
 		var card: Dictionary = cards[i]
 		var frame: Button = CARD_SCENE.instantiate()
-		frame.bind(card, not _fight_over() and _bridge_says_playable(i), stance)
+		frame.bind(
+			card,
+			not _fight_over() and _bridge_says_playable(i),
+			stance,
+			int(_state.get("energy", 0))
+		)
 		frame.set_armed(i == _armed_index)
 		var hand_index := i
 		frame.pressed.connect(func() -> void: _on_card_pressed(hand_index))

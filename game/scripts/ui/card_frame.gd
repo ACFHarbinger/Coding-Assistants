@@ -7,14 +7,17 @@ signal drag_released(global_pos)
 const DISABLED_MODULATE := Color(0.305882, 0.32549, 0.415686, 0.65)
 const ARMED_BORDER := Color(0.960784, 0.65098, 0.137255, 1)
 const IDLE_BORDER := Color(0.0705882, 0.0745098, 0.109804, 1)
+const INSUFFICIENT_COST := Color(0.878431, 0.32549, 0.32549, 1)
 
 var _armed := false
 var _drag_origin := Vector2.ZERO
 var _dragging := false
 var _active_key := ""
+var _cost_font := Color(0.960784, 0.65098, 0.137255, 1)
+var _cost_font_saved := false
 
 
-func bind(card: Dictionary, playable: bool, stance: int = 0) -> void:
+func bind(card: Dictionary, playable: bool, stance: int = 0, energy: int = -1) -> void:
 	var data := card
 	var card_id := str(card.get("id", ""))
 	if not card.has("cost"):
@@ -28,7 +31,27 @@ func bind(card: Dictionary, playable: bool, stance: int = 0) -> void:
 	tooltip_text = tr("card." + card_id)
 	disabled = not playable
 	modulate = Color.WHITE if playable else DISABLED_MODULATE
-	$Layout/Top/Cost.text = str(face.get("cost", data.get("cost", "")))
+	var cost_label: Label = $Layout/Top/Cost
+	# Scene amber lives in this same override. A bare remove falls through to paper-on-paper.
+	if (
+		not _cost_font_saved
+		and cost_label.has_theme_color_override("font_color")
+		and cost_label.get_theme_color("font_color") != INSUFFICIENT_COST
+	):
+		_cost_font = cost_label.get_theme_color("font_color")
+	_cost_font_saved = true
+	var cost_digits := str(face.get("cost", data.get("cost", "")))
+	if playable:
+		cost_label.text = cost_digits
+		mouse_default_cursor_shape = CURSOR_ARROW
+	else:
+		cost_label.text = tr("battle.card.unplayable") + " " + cost_digits
+		mouse_default_cursor_shape = CURSOR_FORBIDDEN
+	if energy >= 0 and energy < int(cost_digits):
+		cost_label.add_theme_color_override("font_color", INSUFFICIENT_COST)
+	else:
+		cost_label.remove_theme_color_override("font_color")
+		cost_label.add_theme_color_override("font_color", _cost_font)
 	var two_faced := CardFace.has_faces(data)
 	$Layout/Top/FaceMark.visible = two_faced
 	$Layout/OtherFace.visible = two_faced
