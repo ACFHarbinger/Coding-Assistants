@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Policy prefix cmp (#54): `game/tools/experiments/policy_prefix_cmp.sh` double-runs each of the five policies (`random`, `greedy`, `greedy_blind`, `greedy_meter`, `greedy_blind_strict`) for 2 games on the P-A run and `cmp`s the two stdout files. The 1,000-game prefix was not run and this is not a verdict.
 - Static `tr` literal check (`game/tools/i18n/check_tr_keys.py`) fails when a double-quoted `tr("...")` or `translate("...")` call in `game/scripts` or `game/tests` is not a key in `game/i18n/strings.csv`. The checker covers static `tr` literals only. No string was added and no locale was added (#59).
 - EXP-003 JSONL diff end-HP percentiles (#57): `game/tools/experiments/diff_balance.py` prints nearest-rank p10, p50, and p90 of end HP (`player_hp_end`, else `hp_end`) for each file, and the paired percentile difference when seeds match. They are not HP-loss (starting HP is not on the row) and they do not change the exit rule, which stays absolute win-rate difference strictly greater than the proposed 0.05. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
 - Card-string check (`game/tools/i18n/check_card_strings.py`) guards the keys the card browser already requests (card id, rules text, face text, effect type, and target). The one added label is `card.effect.gain_energy_next_turn` ("Energy next turn"), the existing Tempo energy-next-turn phrase. No locale was added (#59).
