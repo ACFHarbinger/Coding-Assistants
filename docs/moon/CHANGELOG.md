@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Decisions JSONL schema (#40): `game/docs/sim-decisions.md` documents the `rp_sim --decisions` rows and `game/tools/experiments/check_decisions.py` checks them. This stream is not the Godot telemetry log. It still has no outcome and no legal-card list.
 - Variable-held `ui.` / `card.` / `battle.` keys are now checked by `game/tools/i18n/check_tr_keys.py` when they appear as double-quoted literals in `game/scripts` or `game/tests`, including keys stored in a variable and later passed to `tr`. Concatenation prefixes that end in a dot are not keys. No string was added and no locale was added (#59).
 - EXP-002 beam runner (#54): `game/tools/experiments/run_exp002.sh` calls `rp_sim --search beam` on the P-A run (seed 1, `--max-turns` 200, `--max-actions` 10000) and does not pass `--policy`. `GAMES` is required; a value above 2 exits 2 unless `EXP002_ALLOW_GRID=1`. This commit did not run the 10,000-seed grid and is not a verdict. MCTS is still not implemented.
 - Policy prefix cmp (#54): `game/tools/experiments/policy_prefix_cmp.sh` double-runs each of the five policies (`random`, `greedy`, `greedy_blind`, `greedy_meter`, `greedy_blind_strict`) for 2 games on the P-A run and `cmp`s the two stdout files. The 1,000-game prefix was not run and this is not a verdict.

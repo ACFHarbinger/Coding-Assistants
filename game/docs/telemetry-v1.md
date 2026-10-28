@@ -2,6 +2,8 @@
 
 Local JSONL written by `TelemetryLog` to `user://telemetry/<run_id>.jsonl`. One JSON object per line. Schema version 1. Rows contain no personal data. The only wall-clock value is `started_at` on `run_start`.
 
+The Godot logger is a different stream from the `rp_sim --decisions` JSONL described in [`sim-decisions.md`](sim-decisions.md).
+
 `run_id` combines the run file's `id`, the seed, and a random 128-bit suffix. Replaying the same seed creates a separate file; this logger-only identifier does not affect simulation RNG.
 
 Logging is the constant `ENABLED` in `game/scripts/telemetry/telemetry_log.gd`. In the editor it stays off under `--headless` unless a smoke sets `TelemetryLog.smoke_on`. Exported playtest builds log by default, including `--headless`. Settings shows the telemetry folder and can open it. There is no on/off toggle.
