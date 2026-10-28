@@ -39,6 +39,7 @@ func _run() -> void:
 	fight.start_fight(2)
 	_drive_to_loss(failures, fight)
 	_assert_restart(failures, fight, "after loss")
+	_assert_encounter_binds(failures, fight.get_node("Root/Result"))
 
 	fight.free()
 	await process_frame
@@ -99,6 +100,7 @@ func _drive_to_win(failures: Array[String], fight: Node) -> void:
 		failures.append("End turn still enabled after win")
 	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.win"):
 		failures.append("win label '%s'" % fight.get_node("Root/Result/Outcome").text)
+	_assert_result_encounter(failures, fight, "win", Color(0.313725, 0.784314, 0.470588, 1))
 	fight.play_card(0)
 	fight.end_turn()
 	if str(fight.snapshot().get("outcome", "")) != "win":
@@ -118,6 +120,65 @@ func _drive_to_loss(failures: Array[String], fight: Node) -> void:
 		failures.append("result panel hidden after loss")
 	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.loss"):
 		failures.append("loss label '%s'" % fight.get_node("Root/Result/Outcome").text)
+	_assert_result_encounter(failures, fight, "loss", Color(0.878431, 0.32549, 0.32549, 1))
+
+
+func _assert_result_encounter(
+	failures: Array[String], fight: Node, label: String, color: Color
+) -> void:
+	var encounter := str(fight.get_node("Root/Result/Encounter").text)
+	if encounter != tr("battle.encounter.name"):
+		failures.append("%s encounter '%s'" % [label, encounter])
+	var outcome_label: Label = fight.get_node("Root/Result/Outcome")
+	if outcome_label.get_theme_color("font_color") != color:
+		failures.append(
+			"%s outcome color %s" % [label, str(outcome_label.get_theme_color("font_color"))]
+		)
+
+
+func _assert_encounter_binds(failures: Array[String], panel: Node) -> void:
+	var cases := [
+		["e2_street_duelist", 0, tr("battle.encounter.e2")],
+		["e3_twin_blades", 0, tr("battle.encounter.e3")],
+		["", 1, tr("battle.encounter.e2")],
+	]
+	for row in cases:
+		(
+			panel
+			. bind(
+				{
+					"outcome": "win",
+					"encounter_id": row[0],
+					"fight_index": row[1],
+					"fight_count": 1,
+					"turn": 4,
+					"allure": 2,
+				}
+			)
+		)
+		var got := str(panel.get_node("Encounter").text)
+		if got != str(row[2]):
+			failures.append("bound encounter '%s' != '%s'" % [got, str(row[2])])
+	(
+		panel
+		. bind(
+			{
+				"outcome": "ongoing",
+				"encounter_id": "e2_street_duelist",
+				"fight_index": 0,
+				"fight_count": 1,
+				"turn": 1,
+				"allure": 0,
+			}
+		)
+	)
+	if bool(panel.visible):
+		failures.append("result panel visible for ongoing")
+	if str(panel.get_node("Encounter").text) != "":
+		failures.append("encounter text not cleared for ongoing")
+	var outcome_label: Label = panel.get_node("Outcome")
+	if outcome_label.has_theme_color_override("font_color"):
+		failures.append("outcome color override left on for ongoing")
 
 
 func _assert_restart(failures: Array[String], fight: Node, label: String) -> void:

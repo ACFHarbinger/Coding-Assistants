@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The result panel shows the snapshot encounter name with the existing three keys (`battle.encounter.name`, `battle.encounter.e2`, `battle.encounter.e3`) and colors the outcome banner. No new string (#64).
 - The unplayable cost shows the padlock mark, the cost turns red only when snapshot energy is below the shown cost, playability is unchanged, and one string was added (#64).
 - The game workflow and the local CI replay run `check_tr_keys.py`, `check_glossary.py`, `check_card_strings.py`, and `check_manifest_ids.py` on the live tree. No string was added. This is not a new checker (#59, #63).
 - Character-1 concept provenance (`game/tools/art/comfyui/provenance.jsonl`): 25 rows from the finished run, including two rows for `character1.c01`. Prompt, workflow, and model hashes are recorded. The images and the AI register were already on main (#42).
