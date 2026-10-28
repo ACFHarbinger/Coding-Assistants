@@ -40,6 +40,8 @@ func _run() -> void:
 		failures.append("first card texture is null")
 	var enemy: Control = load("res://scenes/ui/enemy_card.tscn").instantiate()
 	enemy.bind(0, {"intent": 1, "intent_amount": 5, "intent_times": 2})
+	if enemy.get_node("Layout/Title").text != tr("battle.enemy") + " 1":
+		failures.append("first enemy title is not 1-based")
 	if enemy.get_node("Layout/Intent").text != "%s 5 ×2" % tr("battle.intent.attack"):
 		failures.append("multi-hit intent missing hit count")
 	(

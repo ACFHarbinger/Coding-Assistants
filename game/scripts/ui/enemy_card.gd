@@ -16,7 +16,7 @@ var _index := 0
 
 func bind(index: int, row: Dictionary, explicit_id: String = "") -> void:
 	_index = index
-	$Layout/Title.text = "%s %d" % [tr("battle.enemy"), index]
+	$Layout/Title.text = "%s %d" % [tr("battle.enemy"), index + 1]
 	$Layout/Hp.text = "%s %d" % [tr("battle.hp"), int(row.get("hp", 0))]
 	$Layout/Block.text = "%s %d" % [tr("battle.block"), int(row.get("block", 0))]
 	var actions: Array = [
