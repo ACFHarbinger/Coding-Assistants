@@ -168,10 +168,12 @@ guard_godot_cpp() {
 run_step "Configure" configure
 run_step "Build native tests" nice -n 19 cmake --build game/build \
 	--target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests \
-	rp_validate_assets rp_validate_assets_tests rp_sim_tests run_tests -j "$JOBS"
+	rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j "$JOBS"
 run_step "godot-cpp was not rebuilt (native)" guard_godot_cpp
 run_step "Offline tooling regressions" python3 -m unittest discover -s game/tests/tools -v
 run_step "ctest" ctest --test-dir game/build --output-on-failure
+run_step "2-game policy prefix cmp (not a verdict)" \
+	game/tools/experiments/policy_prefix_cmp.sh
 
 validate_cards() {
 	./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks \

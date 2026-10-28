@@ -36,13 +36,16 @@ jobs:
         run: cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build native tests
-        run: cmake --build game/build --target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests rp_validate_assets rp_validate_assets_tests rp_sim_tests run_tests -j
+        run: cmake --build game/build --target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j
 
       - name: Offline tooling regressions
         run: python3 -m unittest discover -s game/tests/tools -v
 
       - name: ctest
         run: ctest --test-dir game/build --output-on-failure
+
+      - name: 2-game policy prefix cmp (not a verdict)
+        run: game/tools/experiments/policy_prefix_cmp.sh
 
       - name: Validate cards
         run: |
