@@ -41,6 +41,8 @@ func _assert_browser(failures: Array[String]) -> void:
 		failures.append("inspector missing target mode: '%s'" % target_text)
 	if str(browser.inspector_title_text()) != tr("card.advance"):
 		failures.append("inspector title '%s'" % browser.inspector_title_text())
+	if str(browser.inspector_tier_text()) != tr("ui.card_browser.tier") % "T0":
+		failures.append("inspector tier '%s'" % browser.inspector_tier_text())
 	browser.set_kind_filter("allure")
 	var allure_ids: PackedStringArray = browser.visible_ids()
 	if "strike" in allure_ids:

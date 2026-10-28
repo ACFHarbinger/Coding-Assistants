@@ -61,6 +61,10 @@ func inspector_title_text() -> String:
 	return $Root/Body/Inspector/CardTitle.text
 
 
+func inspector_tier_text() -> String:
+	return $Root/Body/Inspector/Tier.text
+
+
 func inspector_face_composure() -> String:
 	return $Root/Body/Inspector/FaceComposure.text
 
@@ -202,7 +206,9 @@ func _refresh_inspector() -> void:
 		face_b.visible = false
 		face_a.text = ""
 		face_b.text = ""
-	inspector.get_node("Tier").text = tr("ui.card_browser.tier") % "T0"
+	inspector.get_node("Tier").text = (
+		tr("ui.card_browser.tier") % AssetManifest.get_tier("card." + _selected_id + ".art")
+	)
 	inspector.get_node("Manifest").text = (
 		tr("ui.card_browser.manifest") % ("card." + _selected_id + ".art")
 	)

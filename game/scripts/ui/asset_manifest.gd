@@ -6,6 +6,7 @@ extends RefCounted
 const MANIFEST_PATH := "res://data/assets/manifest.json"
 
 static var _entries: Dictionary = {}
+static var _tiers: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _loaded: bool = false
 
@@ -13,6 +14,11 @@ static var _loaded: bool = false
 static func get_asset_path(asset_id: String) -> String:
 	_ensure_manifest()
 	return str(_entries.get(asset_id, ""))
+
+
+static func get_tier(asset_id: String) -> String:
+	_ensure_manifest()
+	return str(_tiers.get(asset_id, ""))
 
 
 static func load_texture(asset_id: String) -> Texture2D:
@@ -63,3 +69,8 @@ static func _ensure_manifest() -> void:
 			var path := str(entry_val.get("path", ""))
 			if not id.is_empty() and not path.is_empty():
 				_entries[id] = path
+				var tier_val: Variant = entry_val.get("tier", "")
+				if typeof(tier_val) == TYPE_STRING and not tier_val.is_empty():
+					_tiers[id] = tier_val
+				else:
+					_tiers.erase(id)
