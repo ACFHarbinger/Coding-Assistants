@@ -1,4 +1,4 @@
-"""Static tr and translate literals against the English CSV (#59)."""
+"""tr, translate, and variable-held key literals against the English CSV (#59)."""
 import contextlib
 import importlib.util
 import io
@@ -80,6 +80,35 @@ class CheckTrKeysTests(unittest.TestCase):
             )
             self.assertEqual(code, 0)
             self.assertEqual(out.strip(), "1 static keys")
+            self.assertEqual(err, "")
+
+    def test_variable_held_key_exits_nonzero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = 'var outcome_key := "battle.missing.key"\n'
+            self.assertNotIn("tr(", source)
+            csv_path, gd_dir, gd_path = write_case(
+                tmp,
+                source,
+                [("ui.title", "Rogue Play")],
+            )
+            code, _out, err = self.run_main(
+                ["--csv", str(csv_path), "--root", str(gd_dir)]
+            )
+            self.assertEqual(code, 1)
+            self.assertIn(f"{gd_path}:1: missing battle.missing.key", err)
+
+    def test_dot_prefix_alone_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path, gd_dir, _gd_path = write_case(
+                tmp,
+                '"card.effect."\n',
+                [("ui.title", "Rogue Play")],
+            )
+            code, out, err = self.run_main(
+                ["--csv", str(csv_path), "--root", str(gd_dir)]
+            )
+            self.assertEqual(code, 0)
+            self.assertEqual(out.strip(), "0 static keys")
             self.assertEqual(err, "")
 
     def test_translate_literal_is_required(self):

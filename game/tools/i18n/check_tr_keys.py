@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Check static tr and translate literals against game/i18n/strings.csv.
+"""Check translation key literals against game/i18n/strings.csv.
 
-Only a double-quoted literal with no escapes and no concatenation is a key.
-tr(variable), tr("card." + id), and TranslationServer.translate with a
-non-literal are ignored. Not a translation and not a locale.
-Standard library only.
+A double-quoted tr("...") or translate("...") call is a key. Any other
+double-quoted literal is a key when it matches ui.*, card.*, or battle.* and
+does not end in a dot. A literal that ends in a dot is a concatenation prefix,
+not a key. tr(variable) with no literal is ignored. Not a translation and not
+a locale. Standard library only.
 """
 
 import argparse
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -20,6 +22,8 @@ DEFAULT_ROOTS = (
     GAME / "tests",
 )
 _CALLS = ("tr", "translate")
+# A trailing dot is a concatenation prefix ("card.effect."), not a key.
+_HELD_KEY = re.compile(r"^(ui|card|battle)\.[A-Za-z0-9_.]*[A-Za-z0-9_]$")
 
 
 def read_csv_keys(path: Path) -> tuple[set[str] | None, list[str]]:
@@ -162,8 +166,25 @@ def _literal_call(
     return key, after + 1, after_line, cursor_line
 
 
+def _held_key(text: str, index: int, line: int) -> tuple[str | None, int, int]:
+    """A plain double-quoted ui/card/battle key, or None to keep scanning.
+
+    Triple quotes and escaped literals are not keys. The caller skips those
+    with the normal string scan. `index` is the opening quote.
+    """
+    if text.startswith('"""', index):
+        return None, index, line
+    literal = _plain_literal(text, index)
+    if literal is None:
+        return None, index, line
+    key, close = literal
+    if _HELD_KEY.fullmatch(key) is None:
+        return None, close + 1, line
+    return key, close + 1, line
+
+
 def extract_literals(text: str) -> list[tuple[int, str]]:
-    """Static tr and translate keys as (line, key), in source order."""
+    """tr, translate, and variable-held keys as (line, key), in source order."""
     found: list[tuple[int, str]] = []
     length = len(text)
     index = 0
@@ -179,7 +200,17 @@ def extract_literals(text: str) -> list[tuple[int, str]]:
             while index < length and text[index] != "\n":
                 index += 1
             continue
-        if ch in "\"'":
+        if ch == '"':
+            key, next_index, next_line = _held_key(text, index, line)
+            if next_index != index:
+                if key is not None:
+                    found.append((line, key))
+                index = next_index
+                line = next_line
+                continue
+            index, line = _skip_string(text, index, line)
+            continue
+        if ch == "'":
             index, line = _skip_string(text, index, line)
             continue
         if _is_ident_char(ch) and (index == 0 or not _is_ident_char(text[index - 1])):
@@ -231,9 +262,11 @@ def run(csv_path: Path, roots: list[Path]) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Check static tr and translate string literals in GDScript against "
-            "the keys column of game/i18n/strings.csv. Concatenated and "
-            "non-literal calls are ignored. Not a translation and not a locale."
+            "Check double-quoted tr and translate literals, and other "
+            "double-quoted ui., card., and battle. keys, in GDScript against "
+            "the keys column of game/i18n/strings.csv. Literals that end in a "
+            "dot are concatenation prefixes and are ignored. Not a translation "
+            "and not a locale."
         )
     )
     parser.add_argument(
