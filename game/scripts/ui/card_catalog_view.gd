@@ -80,11 +80,19 @@ static func effect_lines(card: Dictionary) -> PackedStringArray:
 
 
 static func condition_text(card: Dictionary) -> String:
+	var lines := PackedStringArray()
+	var card_id := str(card.get("id", ""))
 	for row in _effect_rows(card):
 		var cond: Variant = row.get("condition", {})
-		if typeof(cond) == TYPE_DICTIONARY and not (cond as Dictionary).is_empty():
-			return str(cond)
-	return TranslationServer.translate("ui.card_browser.condition.none")
+		if typeof(cond) != TYPE_DICTIONARY or (cond as Dictionary).is_empty():
+			continue
+		for part in _format_condition(cond as Dictionary, card_id):
+			if lines.has(part):
+				continue
+			lines.append(part)
+	if lines.is_empty():
+		return TranslationServer.translate("ui.card_browser.condition.none")
+	return " · ".join(lines)
 
 
 static func _load_dir(cards_dir: String) -> Array[Dictionary]:
@@ -165,3 +173,57 @@ static func _effect_line(row: Dictionary) -> String:
 	if row.has("amount"):
 		return "%s %s" % [label, str(row.get("amount"))]
 	return label
+
+
+static func _format_condition(cond: Dictionary, card_id: String) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var allure := TranslationServer.translate("battle.allure")
+	var rules := TranslationServer.translate("card." + card_id + ".text")
+	var used_rules := false
+	if cond.has("allure_min"):
+		lines.append(allure + " ≥ " + str(int(cond["allure_min"])))
+	if cond.has("allure_max"):
+		lines.append(allure + " ≤ " + str(int(cond["allure_max"])))
+	if cond.has("band"):
+		var band := str(cond["band"])
+		if band == "composure" or band == "neutral" or band == "abandon":
+			lines.append(TranslationServer.translate("battle.allure.band." + band))
+		else:
+			used_rules = _use_rules_line(lines, rules, used_rules)
+	if cond.has("climax_fired"):
+		var fired: Variant = cond["climax_fired"]
+		var climax := TranslationServer.translate("battle.climax")
+		if typeof(fired) != TYPE_BOOL:
+			used_rules = _use_rules_line(lines, rules, used_rules)
+		elif fired:
+			lines.append(climax)
+		else:
+			lines.append(climax + " 0")
+	if cond.has("no_hit_last_enemy_phase"):
+		var flag: Variant = cond["no_hit_last_enemy_phase"]
+		if typeof(flag) != TYPE_BOOL:
+			used_rules = _use_rules_line(lines, rules, used_rules)
+		elif flag:
+			used_rules = _use_rules_line(lines, rules, used_rules)
+		else:
+			lines.append(rules + " 0")
+	if _has_other_condition_field(cond):
+		_use_rules_line(lines, rules, used_rules)
+	return lines
+
+
+static func _use_rules_line(lines: PackedStringArray, rules: String, used: bool) -> bool:
+	if not used:
+		lines.append(rules)
+	return true
+
+
+static func _has_other_condition_field(cond: Dictionary) -> bool:
+	for key in cond:
+		var name := str(key)
+		if name == "allure_min" or name == "allure_max" or name == "band":
+			continue
+		if name == "climax_fired" or name == "no_hit_last_enemy_phase":
+			continue
+		return true
+	return false

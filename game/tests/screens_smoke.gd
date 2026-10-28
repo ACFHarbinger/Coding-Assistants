@@ -56,6 +56,17 @@ func _assert_browser(failures: Array[String]) -> void:
 	var cost0: PackedStringArray = browser.visible_ids()
 	if "energy" not in cost0 and "draw" not in cost0:
 		failures.append("cost-0 shared filter missed draw/energy")
+	var escalate_text := CardCatalogView.condition_text(CardCatalogView.load_card("escalate"))
+	if escalate_text.find(tr("battle.allure")) < 0 or escalate_text.find("7") < 0:
+		failures.append("escalate condition '%s'" % escalate_text)
+	if escalate_text.find("{") >= 0:
+		failures.append("escalate condition dumps a dictionary: '%s'" % escalate_text)
+	var parry_text := CardCatalogView.condition_text(CardCatalogView.load_card("parry"))
+	if parry_text.find("{") >= 0:
+		failures.append("parry condition dumps a dictionary: '%s'" % parry_text)
+	var strike_text := CardCatalogView.condition_text(CardCatalogView.load_card("strike"))
+	if strike_text != tr("ui.card_browser.condition.none"):
+		failures.append("strike condition '%s'" % strike_text)
 	browser.free()
 
 
