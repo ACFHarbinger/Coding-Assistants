@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The grey-box fight header uses the snapshot encounter id and the existing three names (`battle.encounter.name`, `battle.encounter.e2`, `battle.encounter.e3`). An empty or other id still uses the fight-index fallback. No new string (#64).
 - The card inspector reads the manifest tier for `card.<id>.art`. No art was added (#64).
 - Cross-machine replay (`game/tools/bench/cross_machine_replay.sh`) now prefers the tree it is in. The 10,000-game cell was not rerun and the second machine was not run (#37).
 - The game workflow and the local CI replay now build `rp_sim` and run the 2-game policy prefix cmp. The script prefers the tree it is in. This is not a verdict (#54).

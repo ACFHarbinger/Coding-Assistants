@@ -96,6 +96,14 @@ func _assert_run_header(failures: Array[String], fight: Node, n: int, total: int
 	var expected := tr("battle.fight_index") % [n, total]
 	if label != expected:
 		failures.append("HUD '%s' != '%s'" % [label, expected])
+	var names := [
+		tr("battle.encounter.name"),
+		tr("battle.encounter.e2"),
+		tr("battle.encounter.e3"),
+	]
+	var encounter := str(fight.get_node("Root/Header/Encounter").text)
+	if encounter != names[n - 1]:
+		failures.append("encounter header '%s' != '%s'" % [encounter, names[n - 1]])
 
 
 func _drive_to_fight_win(failures: Array[String], fight: Node, label: String) -> void:

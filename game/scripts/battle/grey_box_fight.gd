@@ -201,6 +201,21 @@ func _allure_band_key() -> String:
 	return "battle.allure.band.composure"
 
 
+func _encounter_header_key(encounter_id: String, fight_index: int) -> String:
+	match encounter_id:
+		"e1_sparring_partner":
+			return "battle.encounter.name"
+		"e2_street_duelist":
+			return "battle.encounter.e2"
+		"e3_twin_blades":
+			return "battle.encounter.e3"
+	if fight_index == 1:
+		return "battle.encounter.e2"
+	if fight_index == 2:
+		return "battle.encounter.e3"
+	return "battle.encounter.name"
+
+
 func _refresh() -> void:
 	var stance_key := "battle.stance.composure"
 	if int(_state.get("stance", 0)) != 0:
@@ -227,11 +242,7 @@ func _refresh() -> void:
 	if fight_count < 1:
 		fight_count = 1
 	$Root/Header/FightIndex.text = tr("battle.fight_index") % [fight_index + 1, fight_count]
-	var encounter_key := "battle.encounter.name"
-	if fight_index == 1:
-		encounter_key = "battle.encounter.e2"
-	elif fight_index == 2:
-		encounter_key = "battle.encounter.e3"
+	var encounter_key := _encounter_header_key(str(_state.get("encounter_id", "")), fight_index)
 	$Root/Header/Encounter.text = tr(encounter_key)
 	$Root/Piles.text = (
 		"%s %d · %s %d"
