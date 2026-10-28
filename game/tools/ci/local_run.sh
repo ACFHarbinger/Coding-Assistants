@@ -184,6 +184,31 @@ run_step "ctest" ctest --test-dir game/build --output-on-failure
 run_step "2-game policy prefix cmp (not a verdict)" \
 	game/tools/experiments/policy_prefix_cmp.sh
 
+one_game_jsonl_schema() {
+	# Subshell so set -e fails the step and EXIT does not replace finish.
+	(
+		set -euo pipefail
+		tmp="$(mktemp)"
+		dec="$(mktemp)"
+		trap 'rm -f "$tmp" "$dec"' EXIT
+		./game/build/rp_sim \
+			--seed 1 \
+			--games 1 \
+			--policy greedy \
+			--cards game/data/cards/p_a \
+			--deck game/data/decks/p_a_full.json \
+			--run game/data/runs/p_a_run.json \
+			--max-turns 200 \
+			--max-actions 10000 \
+			--decisions "$dec" \
+			>"$tmp"
+		python3 game/tools/experiments/check_game_jsonl.py "$tmp"
+		python3 game/tools/experiments/check_decisions.py "$dec"
+		echo "1-game schema check only. Not a verdict."
+	)
+}
+run_step "1-game JSONL schema check (not a verdict)" one_game_jsonl_schema
+
 validate_cards() {
 	./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks \
 		|| return 1
