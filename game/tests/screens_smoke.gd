@@ -13,6 +13,7 @@ func _run() -> void:
 	var failures: Array[String] = []
 	root.size = Vector2i(1280, 720)
 	GameI18n.install_csv()
+	_assert_hand_fan(failures)
 	_assert_browser(failures)
 	_assert_settings(failures)
 	if ClassDB.class_exists("RulesCore"):
@@ -129,6 +130,56 @@ func _assert_result_panel(failures: Array[String]) -> void:
 		failures.append("result restart hidden")
 	fight.free()
 	await process_frame
+
+
+func _assert_hand_fan(failures: Array[String]) -> void:
+	var script: Script = load("res://scripts/ui/hand_fan.gd")
+	var fan := script.new() as Control
+	fan.size = Vector2(800, 400)
+	root.add_child(fan)
+	fan.size = Vector2(800, 400)
+	var packed: PackedScene = load("res://scenes/ui/card_frame.tscn")
+	if packed == null:
+		failures.append("card frame scene did not load")
+		fan.free()
+		return
+	var child_0: Button = packed.instantiate()
+	var child_1: Button = packed.instantiate()
+	fan.add_child(child_0)
+	fan.add_child(child_1)
+	var strike := {"id": "strike", "cost": 1}
+	child_0.bind(strike, true)
+	child_1.bind(strike, true)
+	fan.layout_cards()
+	var rest_0 := child_0.position.y
+	var rest_1 := child_1.position.y
+	if absf(rest_0 - rest_1) > 0.5:
+		failures.append("hand fan ends y %s != %s" % [rest_0, rest_1])
+	child_0.set_armed(true)
+	fan.layout_cards()
+	var armed_style := child_0.get_theme_stylebox("normal") as StyleBoxFlat
+	if armed_style == null:
+		failures.append("armed border missing")
+	elif armed_style.border_color != Color(0.960784, 0.65098, 0.137255, 1):
+		failures.append("armed border %s" % armed_style.border_color)
+	var armed_gap := child_1.position.y - child_0.position.y
+	if absf(armed_gap - 80.0) > 0.5:
+		failures.append("armed lift %s != 80" % armed_gap)
+	child_0.set_armed(false)
+	child_1.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	fan.layout_cards()
+	var hover_style := child_1.get_theme_stylebox("normal") as StyleBoxFlat
+	if hover_style == null:
+		failures.append("hover border missing")
+	elif hover_style.border_color != Color(0.305882, 0.533333, 0.901961, 1):
+		failures.append("hover border %s" % hover_style.border_color)
+	var hover_gap := child_0.position.y - child_1.position.y
+	if absf(hover_gap - 40.0) > 0.5:
+		failures.append("hover lift %s != 40" % hover_gap)
+	child_1.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	if absf(child_0.position.y - child_1.position.y) > 0.5:
+		failures.append("hand fan y after exit %s != %s" % [child_0.position.y, child_1.position.y])
+	fan.free()
 
 
 func _play_first_enabled(fight: Node) -> bool:
