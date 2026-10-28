@@ -13,6 +13,8 @@ var _rules: Object
 var _state: Dictionary = {}
 var _fight_seed: int = 1
 var _armed_index := -1
+var _hovered_enemy := -1
+var _enemy_hover_locked := false
 
 
 func _ready() -> void:
@@ -273,6 +275,8 @@ func _refresh() -> void:
 
 func _refresh_enemies() -> void:
 	var host: HBoxContainer = $Root/Enemies
+	# Freed cards emit mouse_exited. Keep the hovered index until a real hover.
+	_enemy_hover_locked = true
 	_free_children(host)
 	var rows: Array = _state.get("enemies", [])
 	for i in rows.size():
@@ -280,7 +284,10 @@ func _refresh_enemies() -> void:
 		enemy.bind(i, rows[i], str(_state.get("encounter_id", "")))
 		if enemy.has_signal("target_chosen"):
 			enemy.target_chosen.connect(_on_enemy_chosen)
+		enemy.mouse_entered.connect(_on_enemy_mouse_entered.bind(i))
+		enemy.mouse_exited.connect(_on_enemy_mouse_exited.bind(i))
 		host.add_child(enemy)
+	_enemy_hover_locked = false
 
 
 func _refresh_hand() -> void:
@@ -307,6 +314,56 @@ func _refresh_hand() -> void:
 		host.add_child(frame)
 	if host.has_method("layout_cards"):
 		host.layout_cards.call_deferred()
+	_update_target_marks()
+
+
+func _on_enemy_mouse_entered(index: int) -> void:
+	if _enemy_hover_locked:
+		return
+	_hovered_enemy = index
+	_update_target_marks()
+
+
+func _on_enemy_mouse_exited(index: int) -> void:
+	if _enemy_hover_locked:
+		return
+	if _hovered_enemy == index:
+		_hovered_enemy = -1
+	_update_target_marks()
+
+
+func _armed_target_mode() -> String:
+	var hand: Array = _state.get("hand", [])
+	if _armed_index < 0 or _armed_index >= hand.size():
+		return ""
+	var row: Variant = hand[_armed_index]
+	if typeof(row) != TYPE_DICTIONARY:
+		return ""
+	var card_id := str((row as Dictionary).get("id", ""))
+	if card_id.is_empty():
+		return ""
+	return CardCatalogView.target_mode(CardCatalogView.load_card(card_id))
+
+
+func _update_target_marks() -> void:
+	if not has_node("Root/Enemies"):
+		return
+	var host: Node = $Root/Enemies
+	var rows: Array = _state.get("enemies", [])
+	var mode := _armed_target_mode()
+	for i in host.get_child_count():
+		var enemy: Node = host.get_child(i)
+		if not enemy.has_method("set_target_mark"):
+			continue
+		var hp := 0
+		if i < rows.size() and typeof(rows[i]) == TYPE_DICTIONARY:
+			hp = int((rows[i] as Dictionary).get("hp", 0))
+		var mark := ""
+		if mode == "all_enemies" and hp > 0:
+			mark = "living"
+		elif mode == "single_enemy" and i == _hovered_enemy:
+			mark = "living" if hp > 0 else "invalid"
+		enemy.call("set_target_mark", mark)
 
 
 func _on_card_pressed(hand_index: int) -> void:

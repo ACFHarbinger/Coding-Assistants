@@ -11,6 +11,9 @@ const DEFAULT_ENEMY_IDS: Array[String] = [
 	"elite_rival_adept",
 ]
 
+const TARGET_LIVING := Color(0.964706, 0.956863, 0.933333, 1)
+const TARGET_INVALID := Color(0.878431, 0.32549, 0.32549, 1)
+
 var _index := 0
 
 
@@ -35,6 +38,21 @@ func bind(index: int, row: Dictionary, explicit_id: String = "") -> void:
 		labels.append(_intent_label(action))
 	$Layout/Intent.text = " + ".join(labels)
 	_bind_art(index, row, explicit_id)
+
+
+func set_target_mark(mark: String) -> void:
+	var label: Label = $Layout/Target
+	if mark == "living":
+		label.text = tr("battle.target.living")
+		label.add_theme_color_override("font_color", TARGET_LIVING)
+		label.visible = true
+	elif mark == "invalid":
+		label.text = tr("battle.target.invalid")
+		label.add_theme_color_override("font_color", TARGET_INVALID)
+		label.visible = true
+	else:
+		label.text = ""
+		label.visible = false
 
 
 func _resolve_enemy_id(index: int, row: Dictionary, explicit_id: String) -> String:

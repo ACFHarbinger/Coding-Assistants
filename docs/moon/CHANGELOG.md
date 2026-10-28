@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- An armed single-enemy hover and armed all-enemies living targets show `[TARGET]`, a dead hover shows `×`, and two strings were added (#64).
 - The hand fan raises a hovered card 40px and an armed card 80px, and the hover outline uses the stance accent. No new string (#64).
 - The game workflow and the local CI replay run one greedy P-A game through `check_game_jsonl.py` and `check_decisions.py`. The 10,000-game cell was not run. This is not a verdict (#37, #40).
 - The result panel shows the snapshot encounter name with the existing three keys (`battle.encounter.name`, `battle.encounter.e2`, `battle.encounter.e3`) and colors the outcome banner. No new string (#64).

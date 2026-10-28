@@ -32,6 +32,11 @@ color = Color(0.2, 0.2, 0.28, 0.8)
 [node name="Title" type="Label" parent="Layout"]
 layout_mode = 2
 
+[node name="Target" type="Label" parent="Layout"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Art" type="TextureRect" parent="Layout"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2

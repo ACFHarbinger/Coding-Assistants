@@ -2,6 +2,7 @@ extends SceneTree
 
 const CARDS_DIR := "res://data/cards/p_a"
 const DECK_PATH := "res://data/decks/p_a_full.json"
+const ENEMY_CARD := preload("res://scenes/ui/enemy_card.tscn")
 
 
 func _init() -> void:
@@ -38,7 +39,7 @@ func _run() -> void:
 		failures.append("card title overlaps art")
 	if not (art is TextureRect) or (art as TextureRect).texture == null:
 		failures.append("first card texture is null")
-	var enemy: Control = load("res://scenes/ui/enemy_card.tscn").instantiate()
+	var enemy: Control = ENEMY_CARD.instantiate()
 	enemy.bind(0, {"intent": 1, "intent_amount": 5, "intent_times": 2})
 	if enemy.get_node("Layout/Title").text != tr("battle.enemy") + " 1":
 		failures.append("first enemy title is not 1-based")
@@ -67,6 +68,7 @@ func _run() -> void:
 	):
 		failures.append("compound intent missing an action")
 	enemy.free()
+	_assert_target_mark(failures)
 	_assert_unplayable_cost(failures)
 	var rules: Object = ClassDB.instantiate("RulesCore")
 	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
@@ -104,6 +106,28 @@ func _run() -> void:
 	fight.free()
 	await process_frame
 	_finish(failures)
+
+
+func _assert_target_mark(failures: Array[String]) -> void:
+	var enemy: Control = ENEMY_CARD.instantiate()
+	enemy.bind(0, {"hp": 5})
+	var target: Label = enemy.get_node("Layout/Target")
+	var crimson := Color(0.878431, 0.32549, 0.32549, 1)
+	enemy.set_target_mark("living")
+	if target.text != tr("battle.target.living"):
+		failures.append("living target mark is not the bracket label")
+	enemy.set_target_mark("invalid")
+	if target.text != tr("battle.target.invalid"):
+		failures.append("invalid target mark is not the cross")
+	if (
+		not target.has_theme_color_override("font_color")
+		or target.get_theme_color("font_color") != crimson
+	):
+		failures.append("invalid target mark is not crimson")
+	enemy.set_target_mark("")
+	if target.visible:
+		failures.append("cleared target mark is still visible")
+	enemy.free()
 
 
 func _assert_unplayable_cost(failures: Array[String]) -> void:
