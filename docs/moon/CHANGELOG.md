@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The game workflow and the local CI replay run `check_tr_keys.py`, `check_glossary.py`, `check_card_strings.py`, and `check_manifest_ids.py` on the live tree. No string was added. This is not a new checker (#59, #63).
 - Character-1 concept provenance (`game/tools/art/comfyui/provenance.jsonl`): 25 rows from the finished run, including two rows for `character1.c01`. Prompt, workflow, and model hashes are recorded. The images and the AI register were already on main (#42).
 - The card inspector formats condition fields with existing battle strings and no longer prints a raw dictionary. No new string (#64).
 - Enemy card titles are 1-based. The target index stays 0-based. No new string (#64).

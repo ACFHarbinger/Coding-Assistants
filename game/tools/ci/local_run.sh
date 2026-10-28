@@ -171,6 +171,15 @@ run_step "Build native tests" nice -n 19 cmake --build game/build \
 	rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j "$JOBS"
 run_step "godot-cpp was not rebuilt (native)" guard_godot_cpp
 run_step "Offline tooling regressions" python3 -m unittest discover -s game/tests/tools -v
+
+live_tree_i18n_and_manifest() {
+	python3 game/tools/i18n/check_tr_keys.py || return 1
+	python3 game/tools/i18n/check_glossary.py || return 1
+	python3 game/tools/i18n/check_card_strings.py || return 1
+	python3 game/tools/assets/check_manifest_ids.py
+}
+run_step "Live tree i18n and manifest checks" live_tree_i18n_and_manifest
+
 run_step "ctest" ctest --test-dir game/build --output-on-failure
 run_step "2-game policy prefix cmp (not a verdict)" \
 	game/tools/experiments/policy_prefix_cmp.sh

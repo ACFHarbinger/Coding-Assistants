@@ -41,6 +41,13 @@ jobs:
       - name: Offline tooling regressions
         run: python3 -m unittest discover -s game/tests/tools -v
 
+      - name: Live tree i18n and manifest checks
+        run: |
+          python3 game/tools/i18n/check_tr_keys.py
+          python3 game/tools/i18n/check_glossary.py
+          python3 game/tools/i18n/check_card_strings.py
+          python3 game/tools/assets/check_manifest_ids.py
+
       - name: ctest
         run: ctest --test-dir game/build --output-on-failure
 
