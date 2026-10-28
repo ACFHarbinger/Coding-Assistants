@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Character-1 concept provenance (`game/tools/art/comfyui/provenance.jsonl`): 25 rows from the finished run, including two rows for `character1.c01`. Prompt, workflow, and model hashes are recorded. The images and the AI register were already on main (#42).
 - The card inspector formats condition fields with existing battle strings and no longer prints a raw dictionary. No new string (#64).
 - Enemy card titles are 1-based. The target index stays 0-based. No new string (#64).
 - Game JSONL schema (#37): `game/docs/sim-games.md` documents the `rp_sim` game rows and `game/tools/experiments/check_game_jsonl.py` checks them. The checker locks the rows the replay already prints. This stream is not the Godot telemetry log and not the decisions JSONL. The 10,000-game cell was not rerun and this is not a verdict.
