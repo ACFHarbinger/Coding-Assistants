@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Cross-machine replay (`game/tools/bench/cross_machine_replay.sh`) now prefers the tree it is in. The 10,000-game cell was not rerun and the second machine was not run (#37).
 - The game workflow and the local CI replay now build `rp_sim` and run the 2-game policy prefix cmp. The script prefers the tree it is in. This is not a verdict (#54).
 - Decisions JSONL schema (#40): `game/docs/sim-decisions.md` documents the `rp_sim --decisions` rows and `game/tools/experiments/check_decisions.py` checks them. This stream is not the Godot telemetry log. It still has no outcome and no legal-card list.
 - Variable-held `ui.` / `card.` / `battle.` keys are now checked by `game/tools/i18n/check_tr_keys.py` when they appear as double-quoted literals in `game/scripts` or `game/tests`, including keys stored in a variable and later passed to `tr`. Concatenation prefixes that end in a dot are not keys. No string was added and no locale was added (#59).

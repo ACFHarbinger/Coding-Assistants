@@ -6,14 +6,19 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
-# Prefer the main checkout binary when it is present so a worktree can replay
-# without its own build. A second machine falls through to its repo build.
+# Binary lookup: RP_SIM if set, else this tree's game/build/rp_sim when it is
+# executable, else the main checkout build when that is executable, else exit 1.
+# A worktree with no build falls through to the main checkout. An archive or
+# CI checkout that has built rp_sim uses its own binary.
 MAIN_RP_SIM="/home/pkhunter/Repositories/Repo/Project-Rogue-Play/game/build/rp_sim"
 if [[ -z "${RP_SIM:-}" ]]; then
-    if [[ -f "$MAIN_RP_SIM" ]]; then
+    if [[ -x "$REPO_ROOT/game/build/rp_sim" ]]; then
+        RP_SIM="$REPO_ROOT/game/build/rp_sim"
+    elif [[ -x "$MAIN_RP_SIM" ]]; then
         RP_SIM="$MAIN_RP_SIM"
     else
-        RP_SIM="$REPO_ROOT/game/build/rp_sim"
+        echo "Error: rp_sim binary not found or not executable" >&2
+        exit 1
     fi
 fi
 
