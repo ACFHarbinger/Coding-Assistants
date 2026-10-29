@@ -169,6 +169,8 @@ func _assert_hand_fan(failures: Array[String]) -> void:
 		failures.append("hand fan ends y %s != %s" % [rest_0, rest_1])
 	child_0.set_armed(true)
 	fan.layout_cards()
+	if fan.modulate != Color(1, 1, 1, 0.72):
+		failures.append("hand fan modulate %s != armed dim" % fan.modulate)
 	var armed_style := child_0.get_theme_stylebox("normal") as StyleBoxFlat
 	if armed_style == null:
 		failures.append("armed border missing")
@@ -191,6 +193,8 @@ func _assert_hand_fan(failures: Array[String]) -> void:
 	child_1.notification(Control.NOTIFICATION_MOUSE_EXIT)
 	if absf(child_0.position.y - child_1.position.y) > 0.5:
 		failures.append("hand fan y after exit %s != %s" % [child_0.position.y, child_1.position.y])
+	if fan.modulate != Color.WHITE:
+		failures.append("hand fan modulate %s != idle" % fan.modulate)
 	fan.free()
 
 

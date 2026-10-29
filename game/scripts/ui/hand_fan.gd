@@ -10,6 +10,7 @@ func _ready() -> void:
 func layout_cards() -> void:
 	var n := get_child_count()
 	if n == 0:
+		modulate = Color.WHITE
 		return
 	var card_w := 140.0
 	var card_h := 224.0
@@ -34,3 +35,12 @@ func layout_cards() -> void:
 		child.position = Vector2(x, y)
 		child.rotation = lerpf(-0.12, 0.12, t)
 		child.z_index = i
+	var any_armed := false
+	for child in get_children():
+		if child.has_method("is_armed") and child.is_armed():
+			any_armed = true
+			break
+	if any_armed:
+		modulate = Color(1, 1, 1, 0.72)
+	else:
+		modulate = Color.WHITE

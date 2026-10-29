@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The hand fan dims to 72% opacity while a card is armed. No new string (#64).
 - The settings resolution and UI-scale option labels now use translation keys. No locale was added (#59).
 - A drag or an armed click on an enemy at 0 hp does not submit a play. Living targets are unchanged. No new string (#64).
 - An armed single-enemy hover and armed all-enemies living targets show `[TARGET]`, a dead hover shows `×`, and two strings were added (#64).
