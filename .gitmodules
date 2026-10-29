@@ -1,3 +1,6 @@
 [submodule "vendor/ComfyUI"]
 	path = vendor/ComfyUI
 	url = https://github.com/ACFHarbinger/ComfyUI.git
+[submodule "vendor/sd-scripts"]
+	path = vendor/sd-scripts
+	url = https://github.com/kohya-ss/sd-scripts.git
