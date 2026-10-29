@@ -77,6 +77,7 @@ func _run() -> void:
 		fight.free()
 		_finish(failures)
 		return
+	_assert_dead_enemy_rejected(failures, fight)
 	var before_play: Dictionary = fight.snapshot()
 	var play_action := {"kind": "play_card", "hand_index": 0, "target_index": 0}
 	var expected_play: Dictionary = rules.call("step", before_play, play_action) as Dictionary
@@ -157,6 +158,45 @@ func _assert_unplayable_cost(failures: Array[String]) -> void:
 	if cost.get_theme_color("font_color") == abandon_red:
 		failures.append("affordable unplayable cost is red")
 	frame.free()
+
+
+func _assert_dead_enemy_rejected(failures: Array[String], fight: Node) -> void:
+	var two: Dictionary = fight.snapshot()
+	var rows: Array = two.get("enemies", [])
+	if rows.is_empty() or typeof(rows[0]) != TYPE_DICTIONARY:
+		failures.append("dead-target setup has no enemy")
+		return
+	var extra: Dictionary = (rows[0] as Dictionary).duplicate(true)
+	extra["hp"] = 8
+	rows.append(extra)
+	fight.replace_snapshot(two)
+	var armed: Dictionary = fight.snapshot()
+	fight.get_node("Root/Hand").get_child(0).emit_signal("pressed")
+	_assert_energy_and_turn(failures, "two living enemies armed", fight.snapshot(), armed)
+	var dead: Dictionary = fight.snapshot()
+	var dead_rows: Array = dead.get("enemies", [])
+	(dead_rows[0] as Dictionary)["hp"] = 0
+	fight.replace_snapshot(dead)
+	var before_reject: Dictionary = fight.snapshot()
+	fight._on_enemy_chosen(0)
+	fight._on_card_drag_released(
+		0, fight.get_node("Root/Enemies").get_child(0).get_global_rect().get_center()
+	)
+	_assert_energy_and_turn(failures, "dead enemy rejected", fight.snapshot(), before_reject)
+	fight.start_fight(1)
+
+
+func _assert_energy_and_turn(
+	failures: Array[String], label: String, got: Dictionary, expected: Dictionary
+) -> void:
+	if int(got.get("energy", -1)) != int(expected.get("energy", -2)):
+		failures.append(
+			"%s: energy %s != %s" % [label, str(got.get("energy")), str(expected.get("energy"))]
+		)
+	if int(got.get("turn", -1)) != int(expected.get("turn", -2)):
+		failures.append(
+			"%s: turn %s != %s" % [label, str(got.get("turn")), str(expected.get("turn"))]
+		)
 
 
 func _assert_energy_and_hp(

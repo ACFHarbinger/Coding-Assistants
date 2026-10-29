@@ -377,14 +377,22 @@ func _on_card_pressed(hand_index: int) -> void:
 
 func _on_card_drag_released(hand_index: int, global_pos: Vector2) -> void:
 	var idx := _enemy_index_at(global_pos)
-	if idx >= 0:
-		play_card(hand_index, idx)
+	if not _enemy_accepts_play(idx):
+		return
+	play_card(hand_index, idx)
 
 
 func _on_enemy_chosen(index: int) -> void:
-	if _armed_index < 0:
+	if _armed_index < 0 or not _enemy_accepts_play(index):
 		return
 	play_card(_armed_index, index)
+
+
+func _enemy_accepts_play(index: int) -> bool:
+	var rows: Array = _state.get("enemies", [])
+	if index < 0 or index >= rows.size():
+		return false
+	return int(rows[index].get("hp", 0)) > 0
 
 
 func _living_enemy_indexes() -> PackedInt32Array:
