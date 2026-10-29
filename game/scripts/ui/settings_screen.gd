@@ -78,17 +78,17 @@ func _show_page(page: String) -> void:
 func _fill_options() -> void:
 	var resolution: OptionButton = $Root/Pages/Display/Resolution
 	resolution.clear()
-	resolution.add_item("1280 x 720", 0)
-	resolution.add_item("1920 x 1080", 1)
+	resolution.add_item(tr("ui.settings.resolution.1280"), 0)
+	resolution.add_item(tr("ui.settings.resolution.1920"), 1)
 	var mode: OptionButton = $Root/Pages/Display/Mode
 	mode.clear()
 	mode.add_item(tr("ui.settings.window.windowed"), 0)
 	mode.add_item(tr("ui.settings.window.fullscreen"), 1)
 	var scale: OptionButton = $Root/Pages/Display/Scale
 	scale.clear()
-	scale.add_item("100%", 0)
-	scale.add_item("125%", 1)
-	scale.add_item("150%", 2)
+	scale.add_item(tr("ui.settings.scale.100"), 0)
+	scale.add_item(tr("ui.settings.scale.125"), 1)
+	scale.add_item(tr("ui.settings.scale.150"), 2)
 	var language: OptionButton = $Root/Pages/Gameplay/Language
 	language.clear()
 	language.add_item("en", 0)

@@ -81,6 +81,18 @@ func _assert_settings(failures: Array[String]) -> void:
 	root.add_child(settings)
 	if not settings.is_node_ready():
 		settings._ready()
+	var resolution := settings.get_node("Root/Pages/Display/Resolution") as OptionButton
+	if resolution.get_item_text(0) != tr("ui.settings.resolution.1280"):
+		failures.append("resolution option 0 '%s'" % resolution.get_item_text(0))
+	if resolution.get_item_text(1) != tr("ui.settings.resolution.1920"):
+		failures.append("resolution option 1 '%s'" % resolution.get_item_text(1))
+	var scale := settings.get_node("Root/Pages/Display/Scale") as OptionButton
+	if scale.get_item_text(0) != tr("ui.settings.scale.100"):
+		failures.append("scale option 0 '%s'" % scale.get_item_text(0))
+	if scale.get_item_text(1) != tr("ui.settings.scale.125"):
+		failures.append("scale option 1 '%s'" % scale.get_item_text(1))
+	if scale.get_item_text(2) != tr("ui.settings.scale.150"):
+		failures.append("scale option 2 '%s'" % scale.get_item_text(2))
 	if not settings.has_method("change_master"):
 		failures.append("settings screen missing change_master")
 		settings.free()

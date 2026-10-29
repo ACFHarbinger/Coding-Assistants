@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The settings resolution and UI-scale option labels now use translation keys. No locale was added (#59).
 - A drag or an armed click on an enemy at 0 hp does not submit a play. Living targets are unchanged. No new string (#64).
 - An armed single-enemy hover and armed all-enemies living targets show `[TARGET]`, a dead hover shows `×`, and two strings were added (#64).
 - The hand fan raises a hovered card 40px and an armed card 80px, and the hover outline uses the stance accent. No new string (#64).

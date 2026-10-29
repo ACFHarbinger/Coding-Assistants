@@ -50,8 +50,13 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.audio | Audio | |
 | ui.settings.gameplay | Gameplay | |
 | ui.settings.resolution | Resolution | |
+| ui.settings.resolution.1280 | 1280 x 720 | |
+| ui.settings.resolution.1920 | 1920 x 1080 | |
 | ui.settings.fullscreen | Window Mode | |
 | ui.settings.scale | UI Scaling | |
+| ui.settings.scale.100 | 100% | |
+| ui.settings.scale.125 | 125% | |
+| ui.settings.scale.150 | 150% | |
 | ui.settings.language | Language | |
 | ui.settings.content_tier | Content Tiers | |
 | ui.settings.telemetry | Telemetry folder | |
