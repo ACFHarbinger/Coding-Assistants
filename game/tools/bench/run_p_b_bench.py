@@ -317,8 +317,8 @@ def generate_markdown_report(results, report_path: Path):
     lines = [
         "# G2 measurement on the P-B deck",
         "",
-        "> Measured 2026-10-14 for round RP-11B / RP-12B (issues #39, #43). Base tree `42be228`",
-        "> plus RP-11A (`e0eb242`), RP-12A (`cbac0c7`), and RP-12B. Evaluates the 24-card P-B deck (`p_b_full.json`)",
+        "> Measured 2026-10-14 for round RP-11B / RP-12B, re-verified 2026-10-30 for RP-25D (issues #39, #43).",
+        "> Base tree `42be228` plus RP-11A (`e0eb242`), RP-12A (`cbac0c7`), and RP-12B. Evaluates the 24-card P-B deck (`p_b_full.json`)",
         "> with duelist stance mechanics (Composure and Abandon). No card numbers were changed.",
         "",
         "## Machine",

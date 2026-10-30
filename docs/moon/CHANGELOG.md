@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- P-B benchmark rerun and stance measurement re-verification (RP-25D): re-executed 12 configurations across 10,000 games at seed 1 on core 0 at `nice -n 19`; confirmed 100% byte-identical MD5 reproducibility and exact agreement on win rates, turn counts, final HP, stance shares (greedy 46.9% Abandon turns on runs), and stance flips (1.15 flips/fight on runs) (#39, #43).
+
 - EXP-001 rerun (RP-25C): the fixed-neutral strict probe on `main` was re-confirmed and the full paired-seed protocol reran (10,000 seeds 1..10000, core 0, `nice -n 19`, wins only). Every figure reproduced the RP-12A record exactly — +6.33 pp [+5.61, +7.05] with 30.3% decision divergence vs strict on the 3-fight run — and both 1,000-game spot-check reruns were byte-identical, so the FINAL verdict stands. No card or enemy numbers changed (#41).
 - LoRA training infrastructure re-verified on `main` (RP-25C): kohya-ss sd-scripts sits at the pinned commit (`690ea7f`) in its own uv venv (torch 2.15.0+cu132, CUDA available; the venv is not committed), the SDXL/Illustrious 12 GB config and the dataset tag gate are unchanged, and the offline gate tests pass 10/10. No dataset was collected and no training was run. `BANNED_STYLE_LORA` stays refused (#65).
 - Art models move to one shared store, the owner's Comfy Desktop install (`~/ComfyUI-Installs/Hyperion/ComfyUI/models`); `vendor/ComfyUI` reads it through an untracked `extra_model_paths.yaml`. `train_lora.sh` defaults `COMFYUI_MODELS` there and `art_pipeline_v0.md` uses it for `--models-root`; the dry-run hash check passes at the new location (#65).
@@ -38,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grey-box fight uses the P-A paper deck: it loads `game/data/cards/p_a/` plus the 24-card `p_a_full` deck (combat numbers 5 draw / 3 energy / bands 3-6, the prototype defaults) through the bridge and fights encounter E1 (Sparring Partner); hand cards display their `card.<id>` translation key from `game/i18n/strings.csv`. Both outcome and grey-box smokes drive the P-A fight (#38).
 
 ### Added
+
+- Telemetry event schema specification in `docs/telemetry.md`, documenting schema-1 event envelope, event catalog (`run_start`, `fight_start`, `card_played`, `meter_changed`, `stance_changed`, `fight_end`, `run_end`), field invariants, privacy rules, and `check_telemetry.py` validation (#40).
+- Gate G3 evidence record in `docs/G3-EVIDENCE.md` documenting criteria satisfaction: digital 3-fight runs for P-A and P-B, telemetry parsing in headless CI, and EXP-001 FINAL verdict (#39, #40, #43).
 
 - Headless smokes lock the card preview, the main-menu backdrop, the fight backdrop, and the enemy sprite and character card to the asset manifest. No new art and no new string (#63).
 - Settings volume readouts use a translation key. The 1920 option names the native 16:9 resolution, the 100% scale option names the default, the About page states the T0/T1 base build and the separated Adults-Only depot, and the open tab is marked. Four strings were added (#64).
