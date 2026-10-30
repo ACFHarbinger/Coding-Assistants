@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `just replay-check` writes `replay-check-<host>.json`, compares three 10,000-game E1 greedy runs to the recorded md5, and exits non-zero on a mismatch (#37).
 - P-A full-deck E1 G2 record (`game/docs/ci/G2-RP-25F.md`): three separate 10,000-game greedy runs on core 0 at `nice -n 19` measured 709369.803, 702558.013, and 690450.998 games/min. The minimum, 690450.998 games/min, passes the ≥1,000 games/min gate. Three-run sha256 hashes matched for greedy and for random. Two-machine replay was not run (#37).
 - The card-art smoke builds the manifest id from parts so the translation checker does not treat it as a string key, and the glossary test follows the live key count. No new string (#59, #63).
 - Failing-input tests for `check_telemetry.py`, `check_game_jsonl.py`, and `check_decisions.py`. Telemetry covers a missing field, a wrong schema version, a malformed line, and an out-of-order seq. Game and decisions JSONL have no version or event sequence, so those two cases were not added there. No checker logic changed (#40).

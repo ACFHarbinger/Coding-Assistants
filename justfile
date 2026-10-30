@@ -138,3 +138,7 @@ docker-up: helper::_print_header
 # Stop the optional backend stack
 docker-down: helper::_print_header
     just infra::docker-down
+
+# Compare three recorded P-A E1 greedy replays and write replay-check-<host>.json (#37)
+replay-check:
+    python3 game/tools/ci/replay_check.py

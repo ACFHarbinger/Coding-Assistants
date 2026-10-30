@@ -69,3 +69,16 @@ The cross-machine replay check is still the owner's run: these hashes were
 produced on this machine only, and G2 requires the same seeded runs to
 reproduce on a second machine. `game/tools/bench/cross_machine_replay.sh`
 prints that 10,000-game E1 greedy command; the second machine has not been run.
+
+## How to reproduce
+
+From the repository root, `just replay-check` runs
+`game/tools/ci/replay_check.py`. The recipe does not build. It runs the
+recorded cell three times: seed 1, 10,000 games, policy `greedy`, cards
+`game/data/cards/p_a`, deck `game/data/decks/p_a_full.json`, encounter
+`game/data/encounters/p_a/e1_sparring_partner.json`, pinned with
+`taskset -c 0` and `nice -n 19` when those commands exist. It prints each
+run's md5 next to the recorded md5 `5a9ea2ce3293360fe3ee8bda066d009f` and
+writes `replay-check-<hostname>.json` in the current directory. The process
+exits non-zero if any run differs from that recorded hash or from the other
+runs. Attach that JSON to GitHub issue #37.
