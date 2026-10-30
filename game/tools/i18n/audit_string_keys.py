@@ -1,242 +1,96 @@
 #!/usr/bin/env python3
-"""RP-26H String Key Audit Tool.
+"""Report static key references and dynamic-call candidates (#59).
 
-Audits the string keys in strings.csv to find:
-1. Unused keys (not referenced by any tr() call)
-2. Keys built dynamically that checkers cannot see
-3. Places that show raw keys when translation is missing
-
-Usage:
-    python3 game/tools/i18n/audit_string_keys.py
+Unreferenced is not proof of unused: catalogs and variables supply keys at
+runtime. This heuristic audit neither removes keys nor proves fallback safety.
 """
 
 import csv
-import re
-import sys
 from pathlib import Path
-from collections import defaultdict
+import re
 
-# Project root
+from check_tr_keys import extract_literals
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+SCENES_DIR = PROJECT_ROOT / "game/scenes"
+SCRIPTS_DIR = PROJECT_ROOT / "game/scripts"
+TESTS_DIR = PROJECT_ROOT / "game/tests"
+STRINGS_CSV = PROJECT_ROOT / "game/i18n/strings.csv"
 
-# Files to scan
-SCENES_DIR = PROJECT_ROOT / "game" / "scenes"
-SCRIPTS_DIR = PROJECT_ROOT / "game" / "scripts"
-TESTS_DIR = PROJECT_ROOT / "game" / "tests"
-STRINGS_CSV = PROJECT_ROOT / "game" / "i18n" / "strings.csv"
-
-
-def load_keys_from_csv() -> dict:
-    """Load all keys from strings.csv."""
-    keys = {}
-    
-    if not STRINGS_CSV.exists():
-        print(f"Error: {STRINGS_CSV} not found")
-        return keys
-    
-    with open(STRINGS_CSV, 'r', encoding='utf-8') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            if 'keys' in row and row['keys']:
-                key = row['keys']
-                english = row.get('en', '')
-                keys[key] = english
-    
-    return keys
+# Unlike the original 'tr(' search, the identifier boundary excludes str().
+_CALL = re.compile(r"\b(?:tr|translate)\s*\(\s*")
+_LITERAL_ARG = re.compile(r'''["'][^"'\n]*["']\s*\)''')
+_SCENE_TEXT = re.compile(r'^\s*(?:text|tooltip_text|placeholder_text)\s*=\s*"([^"]+)"', re.MULTILINE)
 
 
-def find_used_keys_in_gd_files() -> set:
-    """Find all keys used in GDScript files via tr() calls."""
-    used_keys = set()
-    
-    dirs_to_scan = [SCRIPTS_DIR, TESTS_DIR]
-    if SCENES_DIR.exists():
-        dirs_to_scan.append(SCENES_DIR)
-    
-    for base_dir in dirs_to_scan:
-        if not base_dir.exists():
+def load_keys_from_csv() -> dict[str, str]:
+    with STRINGS_CSV.open(newline="", encoding="utf-8") as handle:
+        return {row["keys"]: row["en"] for row in csv.DictReader(handle)}
+
+
+def find_keys_in_gd_file(file_path: Path, used_keys: set[str]) -> None:
+    # Reuse the checker's lexer, including variable-held key literals.
+    used_keys.update(key for _, key in extract_literals(file_path.read_text(encoding="utf-8")))
+
+
+def find_keys_in_tscn_file(file_path: Path, used_keys: set[str]) -> None:
+    # Scene text is a literal key auto-translated by Control, never tr() code.
+    for key in _SCENE_TEXT.findall(file_path.read_text(encoding="utf-8")):
+        if key.startswith(("ui.", "card.", "battle.")):
+            used_keys.add(key)
+
+
+def gd_files() -> list[Path]:
+    return sorted(path for root in (SCRIPTS_DIR, TESTS_DIR) for path in root.rglob("*.gd"))
+
+
+def find_used_keys_in_gd_files() -> set[str]:
+    used: set[str] = set()
+    for path in gd_files():
+        find_keys_in_gd_file(path, used)
+    for path in sorted(SCENES_DIR.rglob("*.tscn")):
+        find_keys_in_tscn_file(path, used)
+    return used
+
+
+def dynamic_call_lines(text: str) -> list[int]:
+    """Unique source lines with nonliteral translation arguments.
+
+    This line heuristic omits full-line comments and includes variable calls;
+    candidates still need manual inspection for strings or multiline syntax.
+    """
+    found = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
             continue
-        
-        for gd_file in base_dir.rglob('*.gd'):
-            find_keys_in_gd_file(gd_file, used_keys)
-        
-        # Also scan .tscn files
-        for tscn_file in base_dir.rglob('*.tscn'):
-            find_keys_in_tscn_file(tscn_file, used_keys)
-    
-    return used_keys
+        if any(not _LITERAL_ARG.match(line, match.end()) for match in _CALL.finditer(line)):
+            found.append(number)
+    return found
 
 
-def find_keys_in_gd_file(file_path: Path, used_keys: set):
-    """Find tr() calls in a GDScript file."""
-    try:
-        content = file_path.read_text(encoding='utf-8')
-    except (OSError, UnicodeError):
-        return
-    
-    # Look for tr("key") or tr('key') or translate("key") patterns
-    patterns = [
-        r'tr\("([^"]+)"\)',
-        r"tr\('([^']+)'\)",
-        r'translate\("([^"]+)"\)',
-        r"translate\('([^']+)'\)",
-        r'tr\s*\(\s*"([^"]+)"\s*\)',
+def find_dynamic_keys() -> list[str]:
+    return [
+        f"{path.relative_to(PROJECT_ROOT)}:{number}"
+        for path in gd_files()
+        for number in dynamic_call_lines(path.read_text(encoding="utf-8"))
     ]
-    
-    for pattern in patterns:
-        for match in re.finditer(pattern, content):
-            key = match.group(1)
-            # Handle keys that might have variables concatenated
-            if '.' in key and not key.startswith('card.'):  # card. keys are special
-                used_keys.add(key)
 
 
-def find_keys_in_tscn_file(file_path: Path, used_keys: set):
-    """Find tr() calls in a Godot scene file."""
-    try:
-        content = file_path.read_text(encoding='utf-8')
-    except (OSError, UnicodeError):
-        return
-    
-    # Scene files might have text = tr("key") patterns
-    patterns = [
-        r'text\s*=\s*tr\("([^"]+)"\)',
-        r'text\s*=\s*translate\("([^"]+)"\)',
-        r'tr\("([^"]+)"\)',
-    ]
-    
-    for pattern in patterns:
-        for match in re.finditer(pattern, content):
-            key = match.group(1)
-            if '.' in key:
-                used_keys.add(key)
-
-
-def find_dynamic_keys() -> list:
-    """Find keys that are built dynamically that checkers cannot see."""
-    dynamic_keys = []
-    
-    # Look for patterns like tr("card." + variable) or tr(variable)
-    patterns = [
-        r'tr\("([^"]+)"\s*\+',  # tr("prefix" + ...
-        r'tr\(\s*"([^"]+)"\s*\+',
-        r'tr\([^"\']+[^"\']+[^"\')]',  # tr(something_without_quotes)
-        r'tr\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)',  # tr(variable)
-    ]
-    
-    dirs_to_scan = [SCRIPTS_DIR, TESTS_DIR]
-    if SCENES_DIR.exists():
-        dirs_to_scan.append(SCENES_DIR)
-    
-    for base_dir in dirs_to_scan:
-        if not base_dir.exists():
-            continue
-        
-        for gd_file in base_dir.rglob('*.gd'):
-            try:
-                content = gd_file.read_text(encoding='utf-8')
-                for line_num, line in enumerate(content.split('\n'), 1):
-                    for pattern in patterns[:2]:  # Only check string + pattern for now
-                        if re.search(pattern, line):
-                            dynamic_keys.append(f"{gd_file}:{line_num}")
-                            
-                    # Look for tr(variable) without quotes
-                    if re.search(r'tr\([^"\']+[^"\')]', line):
-                        dynamic_keys.append(f"{gd_file}:{line_num}")
-            except (OSError, UnicodeError):
-                continue
-    
-    return dynamic_keys
-
-
-def find_raw_key_display() -> list:
-    """Find places that might show raw keys when translation is missing."""
-    raw_displays = []
-    
-    # Look for patterns where a key might be displayed directly
-    # This is tricky - we need to look for cases where the key itself might be shown
-    # For example: some_label.text = some_key (instead of tr(some_key))
-    
-    patterns = [
-        r'\.text\s*=\s*[A-Za-z_][A-Za-z0-9_.]*\s*(?!tr\()',  # .text = key without tr()
-        r'print\(\s*[A-Za-z_][A-Za-z0-9_.]*\s*\)',  # print(key) might show raw key
-    ]
-    
-    dirs_to_scan = [SCRIPTS_DIR, TESTS_DIR]
-    
-    for base_dir in dirs_to_scan:
-        if not base_dir.exists():
-            continue
-        
-        for gd_file in base_dir.rglob('*.gd'):
-            try:
-                content = gd_file.read_text(encoding='utf-8')
-                for line_num, line in enumerate(content.split('\n'), 1):
-                    # Skip lines that use tr()
-                    if 'tr(' in line or 'translate(' in line:
-                        continue
-                    
-                    for pattern in patterns:
-                        if re.search(pattern, line):
-                            # Check if this looks like it could be a key
-                            if '.' in line and ('ui.' in line or 'battle.' in line or 'card.' in line):
-                                raw_displays.append(f"{gd_file}:{line_num}: {line.strip()}")
-            except (OSError, UnicodeError):
-                continue
-    
-    return raw_displays
-
-
-def main():
-    print("=== RP-26H String Key Audit ===\n")
-    
-    # Load all keys from CSV
-    all_keys = load_keys_from_csv()
-    print(f"Total keys in {STRINGS_CSV.name}: {len(all_keys)}")
-    
-    # Find used keys
-    used_keys = find_used_keys_in_gd_files()
-    print(f"Keys used in GDScript/TS Files: {len(used_keys)}")
-    
-    # Find unused keys
-    unused_keys = set(all_keys.keys()) - used_keys
-    print(f"\n🔍 Unused keys: {len(unused_keys)}")
-    
-    if unused_keys:
-        print("Unused keys:")
-        for key in sorted(unused_keys):
-            print(f"  ❌ {key} = '{all_keys[key]}'")
-    
-    # Find dynamic keys
-    dynamic_keys = find_dynamic_keys()
-    print(f"\n🔧 Dynamic keys (checkers can't see): {len(dynamic_keys)}")
-    
-    if dynamic_keys:
-        print("Dynamic key patterns:")
-        for item in dynamic_keys:
-            print(f"  ⚠️  {item}")
-    
-    # Find raw key displays
-    raw_displays = find_raw_key_display()
-    print(f"\n📝 Raw key display candidates: {len(raw_displays)}")
-    
-    if raw_displays:
-        print("Potential raw key displays:")
-        for item in raw_displays:
-            print(f"  ⚠️  {item}")
-    
-    # Summary
-    print(f"\n=== Summary ===")
-    print(f"Total keys: {len(all_keys)}")
-    print(f"Used keys: {len(used_keys)}")
-    print(f"Unused keys: {len(unused_keys)}")
-    print(f"Dynamic key patterns: {len(dynamic_keys)}")
-    print(f"Raw key display candidates: {len(raw_displays)}")
-    
-    if not unused_keys and not dynamic_keys and not raw_displays:
-        print("✅ No issues found!")
-    else:
-        print("⚠️  Issues found - see above for details")
+def main() -> None:
+    keys = load_keys_from_csv()
+    used = find_used_keys_in_gd_files()
+    unreferenced = set(keys) - used
+    dynamic = find_dynamic_keys()
+    print(f"CSV keys: {len(keys)}")
+    print(f"Static references (including held literals and scene text): {len(used & set(keys))}")
+    print(f"Not statically referenced (may be dynamic): {len(unreferenced)}")
+    for key in sorted(unreferenced):
+        print(f"  {key}")
+    print(f"Dynamic-call candidate lines: {len(dynamic)}")
+    for candidate in dynamic:
+        print(f"  {candidate}")
+    print("Missing translations can display raw keys; this audit does not prove otherwise.")
+    print("Use check_card_strings.py for catalog-derived card/face/effect/target families.")
 
 
 if __name__ == "__main__":

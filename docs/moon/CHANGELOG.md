@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-26I review (#59): correct the string audit to include card and scene keys, exclude `str()` from dynamic translation candidates, and distinguish unreferenced keys from unused keys; document actual fallback behavior and existing card-family tests, retain the required `card.energy` key, and add audit regressions.
+
 - RP-26I review (#36, #59): replace the unconditional CI parity inventory with shared command extraction, detect Python/schema/shell/syntax checks, require reasons for real exceptions, and test one-sided removals; schedule all nine headless smokes including telemetry opt-in in both CI runners.
 
 - RP-26I review (#45): stop telemetry writes after a mid-run opt-out and require a fresh run before logging resumes; extend the opt-in smoke to verify the file stays unchanged after opt-out and a new opted-in run remains parseable.
