@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-25A: record the RP-13–RP-24 commit audit and passing Godot 4.7.2 clean-archive CI (101 tooling tests, six native suites, eight smokes); update GitHub acceptance evidence, distinguish G3 technical success from its open G2 dependency, and record the project-board scope blocker.
+
 - RP-25A review: repair RP-25I parse failures by using `TranslationServer.translate` in static helpers and a translation key as the card scene text property; Godot translates the Control text (#59).
 
 - RP-25A review: correct the export audit to distinguish extension smokes from Linux distribution, record missing default templates and the release-archive fallback, and retain the unverified Windows and playtester collection requirements (#45).

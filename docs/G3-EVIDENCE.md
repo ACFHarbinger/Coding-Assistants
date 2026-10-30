@@ -2,7 +2,7 @@
 
 > **Milestone**: Month-One Gate G3 (Week 3: 26 Oct–1 Nov 2026)<br>
 > **Authoritative Gate Criteria**: [`docs/moon/ROADMAP.md`](moon/ROADMAP.md) §4 (Week 3)<br>
-> **Status**: **PASSED**<br>
+> **Status**: **Technical criteria passed locally; gate #43 remains open pending dependency #37**<br>
 > **Assembled For**: Round RP-25D (Issues #39, #40, #43)
 
 ---
@@ -56,6 +56,11 @@ As documented below, all three criteria have been fully achieved, verified with 
   - Telemetry smoke test [`game/tests/telemetry_smoke.gd`](../game/tests/telemetry_smoke.gd) executes a complete 3-fight run headlessly.
 
 ### Prototype B (P-B Duelist Stance Deck)
+
+RP-25A additionally verified `game/tests/p_b_run_smoke.gd` in clean-archive
+CI at `91bf9ef` on Godot 4.7.2: all three fights complete through the Godot
+client, a stance flip is observed, and both card faces are visible without hover.
+See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
 
 - **Mechanic**: Duelist stance weaving (Composure and Abandon) with passive bonuses, two-faced cards, and flip triggers.
 - **Deck Configuration**: 24-card deck defined in `game/data/decks/p_b_full.json` utilizing two-faced card definitions in `game/data/cards/p_b/`.

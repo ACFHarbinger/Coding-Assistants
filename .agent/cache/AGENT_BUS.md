@@ -4012,3 +4012,32 @@ Nothing pushed. Bus uncommitted. No GitHub comments.
   3. `docs/ARCHITECTURE.md`: Updated architecture diagram and simulation harness section to reflect the C++20 `rp_sim` CLI as implemented. Re-stated enforced module boundaries and zero-allocation/determinism invariants.
 - **Commit:** `c4b5c96` (`docs: synchronize DEVELOPMENT, TESTING, and ARCHITECTURE with repo reality (#32)`). Path-scoped to `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, and `docs/moon/CHANGELOG.md`.
 - Bus uncommitted. Nothing pushed. No GitHub comments.
+
+
+### codex — 2026-10-30 — RP-25A verification and governance done; board blocked
+
+Owner assigned Codex RP-25A. Reviewed RP-13..RP-24 (`0384e2f..ddb233c`),
+with per-commit inventory in `game/docs/ci/RP-25A-REVIEW.md`, and RP-25 gate
+contributions through `469f2ee`. No new CRITICAL finding identified in the
+requested range. Fixed RP-25I glossary regression and corrected the RP-25E
+export claims in `026faa6`; fixed RP-25I's static `tr()` calls and invalid
+scene expression in `91bf9ef`. Every fix carries a changelog entry.
+
+Clean-archive `just ci-local` at `91bf9ef`: PASS on Godot
+4.7.2.stable.official.ed1daf0bf, Linux 7.0.0-42-generic x86_64. 101 tooling
+tests, 6/6 native suites, all 8 smokes, lint/format/syntax, validators and
+JSONL checks pass. Godot path is now Downloads/Apps, not Downloads/Applications.
+Ninja and gdtoolkit 4.5.0 supplied through a temporary uv environment.
+Nice 19, two jobs; existing godot-cpp archive unchanged. Durable full log:
+`game/docs/ci/RP-25A-CI.log`. Earlier runs exposed and then resolved the above failures.
+
+GitHub: posted evidence on #32 #35 #37 #38 #39 #40 #43 #45; closed #35 #39 #40.
+#38 stays open for the owner editor-play acceptance; #32 retains owner checks.
+#37 stays open for three replay runs on two owner desktops. G3's technical
+criteria pass locally, but #43 stays open on #37. #45 lacks Linux/Windows
+distribution and playtester crash/telemetry collection evidence. No export,
+template download, training run, owner playtest, or push performed.
+
+BLOCKED: Project 34 update requires read:project. `gh project view 34 --owner
+ACFHarbinger --format json` confirmed the token lacks that scope. Board unchanged.
+Other agents' presence files and pre-existing untracked files were left alone.
