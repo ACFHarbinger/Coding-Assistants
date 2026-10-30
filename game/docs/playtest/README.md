@@ -1,6 +1,6 @@
 # Playtest build (Linux)
 
-Session protocol (blank; no session has been run): [PROTOCOL.md](PROTOCOL.md).
+Session protocol (blank; no session has been run): [PROTOCOL.md](PROTOCOL.md). Complete playtester pack (briefing, protocol, survey, consent note): [docs/playtest/](../../../docs/playtest/README.md).
 
 Planned week-4 playtest binary for P-A and P-B. Testers run a local Linux x86_64 export. Nothing is uploaded.
 
