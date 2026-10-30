@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Status drift audit across roadmap, board, and code (RP-26F): audited `ROADMAP.md`, `CHANGELOG.md`, G1–G3 CI evidence records (`LOCAL-RUN-G1.md`, `G2-RP-25F.md`, `G2-P-B.md`, `G3-EVIDENCE.md`), and codebase against GitHub issues and Project 34 board (#32, #43); documented drift analysis and owner decision list in `game/docs/ci/RP-26F-AUDIT.md`; corrected factual roadmap drift in `ROADMAP.md` §4 (updated #35 as closed and CI-verified, #36 as verified with negative fixtures, #39 and #40 as completed and closed, G2 full-deck throughput metrics, G3 technical pass in `docs/G3-EVIDENCE.md`, and EXP-001 FINAL verdict); identified Project 34 lag on #43 (`Backlog` vs technical completion) and omission of issues #55–#65 for team lead board sync.
+
 - RP-25A: record the RP-13–RP-24 commit audit and passing Godot 4.7.2 clean-archive CI (101 tooling tests, six native suites, eight smokes); update GitHub acceptance evidence, distinguish G3 technical success from its open G2 dependency, and record the project-board scope blocker.
 
 - RP-25A review: repair RP-25I parse failures by using `TranslationServer.translate` in static helpers and a translation key as the card scene text property; Godot translates the Control text (#59).

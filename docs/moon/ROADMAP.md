@@ -169,13 +169,13 @@ Godot can wait a week.
 | --- | --- |
 | U | `rules_core` v0 in C++20: data-driven cards (JSON), seeded RNG (one PRNG stream per subsystem), a pure `step(state, action)` API, full replay log |
 | U | `rp_sim` headless CLI: `--seed --games --policy`; random and greedy policies; JSONL results |
-| U (landed `f232ad5`/`b78f36a`, #35; awaiting CI) | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension |
-| U (landed `cee0dab`/`13c702e`, #36; awaiting CI) | Card JSON schema plus a validator in CI (unknown effect = fail) |
+| U (done 2026-10-30, #35) | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension; verified in Godot 4.7.2 clean-archive CI |
+| U (landed `cee0dab`/`13c702e`, negative fixtures in `cfd29e1`, #36) | Card JSON schema plus a validator in CI (unknown effect = fail); verified in clean CI |
 | U | Art hour: finish Drawabox Lesson 1 exercises on paper |
 
 **Gate G2.** Pass: `rp_sim` runs **≥1,000 complete games/min on one CPU core** (stretch: 1,000
 games per second, the swarm's target for a heuristic bot [K]). Measured on 2026-10-13 (12th Gen Intel(R) Core(TM) i9-12900HX, 1 core via `taskset -c 0`): ~4,200,000–4,578,000 games/min (~70,000–76,300 games/sec); 3-run determinism for greedy and random policies byte-identical via `cmp` (`game/tools/bench/run_g2.sh`).
-Review measurement (2026-10-13, same CPU, CPU 0): 4,225,076.6 games/min for the two-card sample (1,000 games, 0.0142 s). This is a short sample benchmark, not a representative full-deck workload. Three-run JSONL summaries (including replay hashes) match locally; raw replay verification on a second machine remains pending.
+Review measurement (2026-10-13, same CPU, CPU 0): 4,225,076.6 games/min for the two-card sample (1,000 games, 0.0142 s). Full-deck benchmark (2026-10-30, AMD Ryzen 9 9950X3D, core 0, `nice -n 19`, `G2-RP-25F.md`): 690,450–709,369 games/min on P-A full deck (greedy, 10,000 games, 3 runs sha256 byte-identical). P-B full-deck benchmark (`G2-P-B.md`): 400,000–447,000 games/min (greedy/random, 10,000 games, 3 runs MD5 byte-identical). Replay check tool `just replay-check` shipped in RP-26A (`86c881f`). Raw replay verification on a second physical machine remains pending for the owner.
 The same seed gives byte-identical replay logs in three runs on two machines. One digital fight is
 playable start to finish. **On failure:** under 1,000 games/min, profile before optimising; the
 usual causes are allocation per step or JSON parsed on every game. If the logs aren't
@@ -214,14 +214,14 @@ week-2 hours to start P-A (#38) early, not to pull in more P2 work. The art hour
 
 | Owner | Deliverable |
 | --- | --- |
-| U | P-A Allure: extend the week-1 playable fight to a 3-fight run (the meter, cards and T1 presentation moved to week 1 in v1.5) |
-| P2 | P-B Stance: two-faced cards, stance flip, readable stance UI (both faces visible without hover) |
-| P2 | Telemetry: versioned JSONL events (`run_start`, `card_played`, `meter_changed`, `fight_end`) written locally |
-| U | **EXP-001** run and written up (§6) |
-| U | 20–30 AI concept references for character 1, logged in the AI asset register (§7) |
+| U (landed `d0da7e7`/`2373007`, #38, #43) | P-A Allure: extend the week-1 playable fight to a 3-fight run (the meter, cards and T1 presentation moved to week 1 in v1.5); verified in `run_smoke.gd` and `docs/G3-EVIDENCE.md` |
+| U (done 2026-10-30, #39) | P-B Stance: two-faced cards, stance flip, readable stance UI (both faces visible without hover); verified in `p_b_run_smoke.gd` |
+| U (done 2026-10-30, #40) | Telemetry: versioned JSONL events (`run_start`, `card_played`, `meter_changed`, `fight_end`) written locally; opt-in toggle in `user://settings.cfg` (#45) |
+| U (done 2026-10-30, #41) | **EXP-001** run and written up (§6): FINAL pass (+6.33 pp win rate advantage, 30.3% divergence vs strict probe; `12a4bc7`) |
+| U (logged, #42) | 20–30 AI concept references for character 1, logged in the AI asset register (§7): 24 concepts in `game/art/ai-register.csv`, 25 provenance rows |
 
 **Gate G3.** Pass: both prototypes play a 3-fight run digitally, telemetry files parse, and
-EXP-001 is logged with a result. **On failure:** if P-A's meter is decorative (EXP-001 fails),
+EXP-001 is logged with a result. All three technical criteria are PASSED locally on Godot 4.7.2 (`docs/G3-EVIDENCE.md`). Gate issue #43 remains open on the board pending cross-machine replay check from #37. **On failure:** if P-A's meter is decorative (EXP-001 fails),
 redesign the three weakest Allure cards and rerun before the playtest. Don't playtest a mechanic
 the bots say is irrelevant.
 
