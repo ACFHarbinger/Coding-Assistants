@@ -2,6 +2,7 @@ extends SceneTree
 
 const CARDS_DIR := "res://data/cards/p_a"
 const DECK_PATH := "res://data/decks/p_a_full.json"
+const RUN_PATH := "res://data/runs/p_a_run.json"
 const ENCOUNTER_PATH := "res://data/encounters/p_a/e1_sparring_partner.json"
 
 
@@ -48,13 +49,48 @@ func _run() -> void:
 
 func _assert_allure_band(failures: Array[String], fight: Node) -> void:
 	var snap: Dictionary = fight.snapshot()
-	if int(snap.get("allure_band", -1)) != 0:
+	var bridge := _independent_run_start(fight.fight_seed())
+	if bridge.is_empty():
+		failures.append("allure band: independent run start failed")
+		return
+	var band := int(bridge.get("allure_band", -1))
+	if int(snap.get("allure_band", -2)) != band:
 		failures.append(
-			"starting allure_band %s != bridge Composure 0" % str(snap.get("allure_band"))
+			"starting allure_band %s != bridge %s" % [str(snap.get("allure_band")), str(band)]
 		)
+	var band_name := tr(_band_name_key(band))
 	var readout := str(fight.get_node("Root/Readout").text)
-	if readout.find(tr("battle.allure.band.composure")) < 0:
-		failures.append("readout missing Allure band: '%s'" % readout)
+	if readout.find(band_name) < 0:
+		failures.append("readout missing Allure band '%s'" % band_name)
+	if not bool(fight.get_node("Root/AllureRail").visible):
+		failures.append("Allure rail hidden at fight start")
+	var rail_text := str(fight.get_node("Root/AllureRail/Layout/Readout").text)
+	if rail_text.find(band_name) < 0:
+		failures.append("Allure readout missing band '%s': '%s'" % [band_name, rail_text])
+
+
+func _band_name_key(band: int) -> String:
+	if band == 1:
+		return "battle.allure.band.neutral"
+	if band == 2:
+		return "battle.allure.band.abandon"
+	return "battle.allure.band.composure"
+
+
+func _independent_run_start(seed: int) -> Dictionary:
+	var rules: Object = ClassDB.instantiate("RulesCore")
+	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
+		rules.free()
+		return {}
+	var loaded: Dictionary = rules.call("load_run", RUN_PATH, seed)
+	if loaded.get("ok", true) == false:
+		rules.free()
+		return {}
+	var started: Dictionary = rules.call("step", loaded, {"kind": "start_turn"})
+	rules.free()
+	if started.get("ok", true) == false:
+		return {}
+	return started
 
 
 func _assert_p_a_deck(failures: Array[String], fight: Node) -> void:
