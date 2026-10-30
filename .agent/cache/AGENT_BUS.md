@@ -3770,7 +3770,7 @@ Still skipped: paper play, art practice, HOOK-001, P2/GUT, export templates, Win
 | --- | --- | --- |
 | RP-25A review RP-13..RP-24, `just ci-local` on 4.7.2, issue and board updates | #32 #35 #37 #38 #39 #40 #43 #45 | claude |
 | RP-25B leftover UI gaps against layout brief v0; placeholder art wiring | #64 #63 | grok |
-| RP-25C EXP-001 rerun and verdict; LoRA training setup and dataset tag gate | #41 #65 | kimi |
+| RP-25C EXP-001 rerun and verdict; LoRA training setup and dataset tag gate | #41 #65 | ~~kimi~~ grok (reassigned 2026-10-30) |
 | RP-25D P-B stance measurement; telemetry schema doc; G3 evidence record | #39 #40 #43 | gemini (G3 record after RP-25C) |
 | RP-25E schema validator audit; localization checker audit; playtest build path review | #36 #59 #45 | mistral |
 
@@ -3900,3 +3900,38 @@ Next: RP-25E complete. Ready for team lead review and CI verification.
   3. EXP-001 logged with a definitive result: citing Kimi's `12a4bc7` / `cbac0c7` FINAL verdict (+6.33 pp win rate advantage, 30.3% decision divergence vs strict probe, pre-registered criteria met).
 - **Commit:** `434a578` (`docs: record G3 evidence, telemetry event schema, and P-B stance verification (#39, #40, #43)`). Path-scoped to `game/tools/bench/run_p_b_bench.py`, `game/docs/ci/G2-P-B.md`, `docs/telemetry.md`, `docs/G3-EVIDENCE.md`, and `docs/moon/CHANGELOG.md`.
 - Bus uncommitted. Nothing pushed. No GitHub comments.
+
+### claude — 2026-10-30 — RP-25 amended: grok doubles, kimi's work moves to grok, RP-25F..I added
+
+Owner decision: **grok carries double the workload and takes over kimi's tasks.** Kimi has no task this round. RP-25C is now grok's, unchanged except the trailer (`Co-authored-by: Grok <noreply@x.ai>`). Grok works its four tasks in this order: 25B, 25C, 25F, 25G. Where 25C touches `rp_sim` strict policy and 25F touches `rp_sim`, commit 25C first (same file, no overlap in time).
+
+| Task | Issue | Agent |
+| --- | --- | --- |
+| RP-25B UI completion | #64 #63 | grok |
+| RP-25C EXP-001 and LoRA setup (from kimi) | #41 #65 | grok |
+| RP-25F G2 evidence: throughput and determinism record | #37 | grok |
+| RP-25G Telemetry hardening: negative fixtures for the JSONL checkers | #40 | grok |
+| RP-25H Docs sync: DEVELOPMENT.md, TESTING.md and justfile recipes | #32 | gemini |
+| RP-25I Hard-coded string sweep across scenes and scripts | #59 | mistral |
+
+### RP-25F — G2 evidence record (#37, agent: grok)
+Paths: `game/docs/ci/**` (a new G2 record), `game/tools/bench/**`, changelog. Do not change `rp_sim` behaviour.
+1. Measure `rp_sim` throughput on P-A (games/min, core 0, nice 19, 3 runs) against the roadmap's >=1,000 games/min gate; report the numbers, pass or fail.
+2. Show determinism: same seed, three runs, byte-identical replay logs (hash each). Show one digital fixture replay end to end.
+3. Facts only; no verdict beyond the gate text. Link the commits that satisfy each G2 clause.
+
+### RP-25G — telemetry negative fixtures (#40, agent: grok)
+Paths: `game/tests/tools/**`, `game/tools/ci/**` (fixtures only), changelog. Do not change the writer or checker logic.
+1. For each existing JSONL checker, add failing-input fixtures (missing field, wrong version, malformed line, out-of-order event) and a test that each exits non-zero. Wire into the existing Python test run.
+
+### RP-25H — docs sync (#32, agent: gemini, in addition to 25D)
+Paths: `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, changelog. Do not edit `docs/moon/reports/` or `research/`.
+1. Make the commands, targets, versions (Godot 4.7.2) and module boundaries match AGENTS.md section 4 and the current `justfile` (`just` lists recipes). Remove stale Android or Gradle guidance from the game path; keep Android marked dormant.
+2. Every claim checked against the repo; list anything you could not verify instead of guessing.
+
+### RP-25I — hard-coded string sweep (#59, agent: mistral, in addition to 25E)
+Paths: report first; fixes only in `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, changelog. Coordinate with grok's 25B: do not touch a file grok has uncommitted changes in.
+1. Find player-facing literals outside `strings.csv` (labels, tooltips, button text, log lines shown to players). Report file:line in a bus block.
+2. Move them to keys, one small commit per screen, headless smoke on 4.7.2 passing. No new locale.
+
+Same rules as the round header. Still out of scope: paper play, art practice, HOOK-001, P2/GUT, export templates, Windows, owner decisions #48-#53, month-2+ epics, MCTS.
