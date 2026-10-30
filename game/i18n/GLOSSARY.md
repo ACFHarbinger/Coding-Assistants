@@ -2,9 +2,9 @@
 
 **Status:** English source only. Translations are not in this change.
 
-Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
+Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (68), `card.` (104), `battle.` (47). Total keys: 219.
+Prefixes present: `ui.` (71), `card.` (105), `battle.` (49). Total keys: 225.
 
 ## ui.
 
@@ -80,6 +80,10 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.window.windowed | Windowed | |
 | ui.settings.window.fullscreen | Exclusive Fullscreen | |
 | ui.apply | Apply | |
+
+| ui.format.separator |  ·  | |
+| ui.format.effect_line | %s %s | |
+| ui.format.version | %s · %s | |
 
 ## card.
 
@@ -192,6 +196,8 @@ Card names, rules text, targets, and effect labels. These are the `card.` keys a
 | card.cross_abandon | Cross | |
 | card.cross_abandon.text | Deal 11. Flip | |
 
+| card.format.cost_default | 0 | |
+
 ## battle.
 
 Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `battle.` keys already in `strings.csv`.
@@ -245,6 +251,9 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.intent.weak | Intent weak | |
 | battle.intent.charge | Intent charge | |
 | battle.error | Rules core unavailable | |
+
+| battle.format.game_state | %s %d · %s %d · %s %d · %s %d %s · %s %s | |
+| battle.format.pile_counts | %s %d · %s %d | |
 
 ## Later
 

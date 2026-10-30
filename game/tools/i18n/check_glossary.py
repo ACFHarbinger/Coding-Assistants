@@ -59,7 +59,12 @@ def _cells(line: str) -> list[str] | None:
         return None
     if not stripped.endswith("|"):
         return []
-    return [cell.strip() for cell in stripped[1:-1].split("|")]
+    raw = stripped[1:-1].split("|")
+    cells = [cell.strip() for cell in raw]
+    if len(raw) == 3:
+        # Remove one Markdown padding space, preserving spaces in the value.
+        cells[1] = raw[1].removeprefix(" ").removesuffix(" ")
+    return cells
 
 
 def _is_separator(cells: list[str]) -> bool:

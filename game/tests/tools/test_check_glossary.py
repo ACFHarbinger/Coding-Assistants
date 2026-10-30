@@ -57,6 +57,21 @@ class CheckGlossaryTests(unittest.TestCase):
             self.assertEqual(out.strip(), "2 keys")
             self.assertEqual(err, "")
 
+    def test_significant_spaces_match_and_drift_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path, glossary_path = write_pair(
+                tmp, 'keys,en\nui.format.separator," · "\n',
+                [("ui.format.separator", " · ")],
+            )
+            args = ["--csv", str(csv_path), "--glossary", str(glossary_path)]
+            self.assertEqual(self.run_main(args)[0], 0)
+            glossary_path.write_text(
+                glossary_text([("ui.format.separator", "·")]), encoding="utf-8"
+            )
+            code, _, err = self.run_main(args)
+            self.assertEqual(code, 1)
+            self.assertIn("English mismatch", err)
+
     def test_key_missing_from_glossary_exits_nonzero(self):
         with tempfile.TemporaryDirectory() as tmp:
             csv_path, glossary_path = write_pair(

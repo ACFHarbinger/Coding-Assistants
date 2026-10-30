@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-25A review: correct the export audit to distinguish extension smokes from Linux distribution, record missing default templates and the release-archive fallback, and retain the unverified Windows and playtester collection requirements (#45).
+
+- RP-25A review: synchronize the six RP-25I format keys with the English glossary and preserve significant value spaces in its checker, with a regression covering whitespace drift (#59).
+
 - Documentation sync (RP-25H): synchronized `DEVELOPMENT.md`, `TESTING.md`, and `ARCHITECTURE.md` with `AGENTS.md` §4, the root `justfile`, and repository reality (#32); aligned Godot 4.7.2 pin, native build/test recipes, GDExtension configuration, `gdtoolkit` linting filters, `rp_sim` operational status, Python tooling test commands, and React 19 website tech stack; removed stale Android/Gradle and container guidance from the desktop game path while keeping Android marked dormant.
 - P-B benchmark rerun and stance measurement re-verification (RP-25D): re-executed 12 configurations across 10,000 games at seed 1 on core 0 at `nice -n 19`; confirmed 100% byte-identical MD5 reproducibility and exact agreement on win rates, turn counts, final HP, stance shares (greedy 46.9% Abandon turns on runs), and stance flips (1.15 flips/fight on runs) (#39, #43).
 
