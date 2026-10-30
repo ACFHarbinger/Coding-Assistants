@@ -69,6 +69,14 @@ func inspector_tier_text() -> String:
 	return $Root/Body/Inspector/Tier.text
 
 
+func inspector_cost_text() -> String:
+	return $Root/Body/Inspector/Cost.text
+
+
+func inspector_effects_text() -> String:
+	return $Root/Body/Inspector/Effects.text
+
+
 func inspector_face_composure() -> String:
 	return $Root/Body/Inspector/FaceComposure.text
 
@@ -235,7 +243,7 @@ func _refresh_inspector() -> void:
 	inspector.get_node("TargetMode").text = (
 		tr("ui.card_browser.target_mode") % tr("card.target." + mode)
 	)
-	inspector.get_node("Effects").text = "\n".join(CardCatalogView.effect_lines(card))
+	inspector.get_node("Effects").text = _effect_text(card)
 	inspector.get_node("Condition").text = (
 		"%s %s" % [tr("ui.card_browser.condition"), CardCatalogView.condition_text(card)]
 	)
@@ -269,9 +277,8 @@ func _refresh_inspector() -> void:
 		face_b.visible = false
 		face_a.text = ""
 		face_b.text = ""
-	inspector.get_node("Tier").text = (
-		tr("ui.card_browser.tier") % AssetManifest.get_tier("card." + _selected_id + ".art")
-	)
+	var tier := AssetManifest.get_tier("card." + _selected_id + ".art")
+	inspector.get_node("Tier").text = tr("ui.card_browser.tier") % _tier_phrase(tier)
 	inspector.get_node("Manifest").text = (
 		tr("ui.card_browser.manifest") % ("card." + _selected_id + ".art")
 	)
@@ -283,6 +290,29 @@ func _refresh_inspector() -> void:
 		tr("ui.card_browser.deck.full")
 		% CardCatalogView.deck_count(SessionSettings.deck_path(), _selected_id)
 	)
+
+
+func _effect_text(card: Dictionary) -> String:
+	var lines := CardCatalogView.effect_lines(card)
+	if CardFace.has_faces(card):
+		return "\n".join(lines)
+	var labeled := PackedStringArray()
+	for i in lines.size():
+		var key := "ui.card_browser.effect.secondary"
+		if i == 0:
+			key = "ui.card_browser.effect.primary"
+		labeled.append(tr(key) % lines[i])
+	return "\n".join(labeled)
+
+
+func _tier_phrase(tier: String) -> String:
+	if tier == "T0":
+		return tr("ui.card_browser.tier.t0")
+	if tier == "T1":
+		return tr("ui.card_browser.tier.t1")
+	if tier == "T2":
+		return tr("ui.card_browser.tier.t2")
+	return tier
 
 
 func _id_in(cards: Array[Dictionary], card_id: String) -> bool:

@@ -66,7 +66,21 @@ func _assert_browser(failures: Array[String]) -> void:
 		failures.append("inspector missing target mode: '%s'" % target_text)
 	if str(browser.inspector_title_text()) != tr("card.advance"):
 		failures.append("inspector title '%s'" % browser.inspector_title_text())
-	if str(browser.inspector_tier_text()) != tr("ui.card_browser.tier") % "T0":
+	if str(browser.inspector_cost_text()) != tr("ui.card_browser.cost") % 2:
+		failures.append("inspector cost '%s'" % browser.inspector_cost_text())
+	if str(browser.inspector_cost_text()).find(tr("battle.energy")) < 0:
+		failures.append("inspector cost omits energy")
+	var advance_lines := CardCatalogView.effect_lines(CardCatalogView.load_card("advance"))
+	if advance_lines.size() < 2:
+		failures.append("advance effect lines %d" % advance_lines.size())
+	else:
+		var primary: String = tr("ui.card_browser.effect.primary") % advance_lines[0]
+		var secondary: String = tr("ui.card_browser.effect.secondary") % advance_lines[1]
+		var expected := primary + "\n" + secondary
+		if str(browser.inspector_effects_text()) != expected:
+			failures.append("inspector effects '%s'" % browser.inspector_effects_text())
+	var tier_phrase: String = tr("ui.card_browser.tier") % tr("ui.card_browser.tier.t0")
+	if str(browser.inspector_tier_text()) != tier_phrase:
 		failures.append("inspector tier '%s'" % browser.inspector_tier_text())
 	browser.set_kind_filter("allure")
 	var allure_ids: PackedStringArray = browser.visible_ids()

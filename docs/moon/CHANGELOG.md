@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The card inspector labels the first effect Primary and the rest Secondary, shows the cost as energy, and glosses the content tier. Five strings were added (#64).
 - Card browser filter chips show catalog counts and a mark on the active chip. The Allure chip is the eight paper hook cards, so Advance stays with the twelve shared primitives. Two strings were added (#64).
 - The hand fan dims to 72% opacity while a card is armed. No new string (#64).
 - The settings resolution and UI-scale option labels now use translation keys. No locale was added (#59).

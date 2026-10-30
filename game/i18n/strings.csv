@@ -23,7 +23,12 @@ ui.card_browser.filter.n,"%s (%d)"
 ui.card_browser.filter.on,"● %s"
 ui.card_browser.target_mode,"Target: %s"
 ui.card_browser.tier,"Content Tier: %s"
-ui.card_browser.cost,"Cost: %d"
+ui.card_browser.tier.t0,T0 (Clean Base)
+ui.card_browser.tier.t1,T1 (Suggestive)
+ui.card_browser.tier.t2,T2 (Explicit)
+ui.card_browser.cost,"Cost: %d Energy"
+ui.card_browser.effect.primary,"Primary Effect: %s"
+ui.card_browser.effect.secondary,"Secondary Effect: %s"
 ui.card_browser.condition,Condition:
 ui.card_browser.condition.none,None
 ui.card_browser.stance_flip,Stance Flip:

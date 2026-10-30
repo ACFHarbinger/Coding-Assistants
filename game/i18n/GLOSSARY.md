@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (59), `card.` (104), `battle.` (47). Total keys: 210.
+Prefixes present: `ui.` (64), `card.` (104), `battle.` (47). Total keys: 215.
 
 ## ui.
 
@@ -36,7 +36,12 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.card_browser.filter.on | ● %s | |
 | ui.card_browser.target_mode | Target: %s | |
 | ui.card_browser.tier | Content Tier: %s | |
-| ui.card_browser.cost | Cost: %d | |
+| ui.card_browser.tier.t0 | T0 (Clean Base) | |
+| ui.card_browser.tier.t1 | T1 (Suggestive) | |
+| ui.card_browser.tier.t2 | T2 (Explicit) | |
+| ui.card_browser.cost | Cost: %d Energy | |
+| ui.card_browser.effect.primary | Primary Effect: %s | |
+| ui.card_browser.effect.secondary | Secondary Effect: %s | |
 | ui.card_browser.condition | Condition: | |
 | ui.card_browser.condition.none | None | |
 | ui.card_browser.stance_flip | Stance Flip: | |
