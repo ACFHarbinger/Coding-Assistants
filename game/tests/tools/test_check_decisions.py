@@ -106,3 +106,11 @@ class CheckDecisionsTests(unittest.TestCase):
 
     def test_empty_file_exits_1(self):
         self.assert_error("")
+
+    def test_missing_card_id_exits_1(self):
+        row = play_row()
+        del row["card_id"]
+        self.assert_error(dump(row))
+
+    def test_malformed_line_exits_1(self):
+        self.assert_error("{")

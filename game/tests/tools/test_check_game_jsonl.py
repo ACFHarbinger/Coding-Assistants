@@ -128,3 +128,17 @@ class CheckGameJsonlTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out, "")
         self.assertTrue(err.startswith(f"{path}:"), err)
+
+    def test_missing_log_fnv1a_exits_1(self):
+        row = policy_row()
+        del row["log_fnv1a"]
+        code, out, err, path = self.run_check(dump(row))
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertTrue(err.startswith(f"{path}:"), err)
+
+    def test_malformed_line_exits_1(self):
+        code, out, err, path = self.run_check("{")
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertTrue(err.startswith(f"{path}:"), err)
