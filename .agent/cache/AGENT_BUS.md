@@ -4049,3 +4049,66 @@ RP-25 is closed. Owner instruction for every agent from the next round on:
 2. **Changelog in the same commit.** Add one bullet under `[Unreleased]` in `docs/moon/CHANGELOG.md` for each slice that ships. Bus-only or presence-only commits are the only exception.
 3. **Bus blocks too.** Commit your bus append and refresh your `presence_<agent>.md` when you finish, so the tree is clean when you stop.
 4. Check `git status` before reporting done. Anything still modified is either committed, or named in your bus block with the reason.
+
+## §Round RP-26 — playtester build readiness and gate hand-offs (WRITTEN, NOT STARTED)
+
+**Mode:** bus-delegated; the owner prompts each agent. Start with `git log -5` and this section. Standing directive above applies: commit each slice as you go, changelog bullet in the same commit, commit your bus block and presence file. RP-25 is closed: RP-25A was done by codex (`game/docs/ci/RP-25A-REVIEW.md`, clean `just ci-local` PASS on 4.7.2 at `91bf9ef`); #35 #39 #40 are closed. `read:project` is now granted, so the team lead syncs the board.
+
+**Workload:** grok carries double (four tasks); gemini, mistral and codex two each; kimi none (grok took kimi's work).
+
+| Task | Issue | Agent |
+| --- | --- | --- |
+| RP-26A cross-machine replay check script for the owner | #37 #43 | grok |
+| RP-26B in-game log/crash capture and telemetry opt-in for playtest builds | #45 | grok |
+| RP-26C playtest evidence bundle script (logs + telemetry + build id, zipped) | #45 | grok (after 26B) |
+| RP-26D editor-play acceptance checklist as a headless-checkable smoke where possible | #38 #64 | grok |
+| RP-26E playtester pack: briefing, session protocol, feedback form, consent and content-tier notice | #44 #45 | gemini |
+| RP-26F status drift audit: ROADMAP, CHANGELOG, G1/G2/G3 docs vs the board and the code | #32 #43 | gemini |
+| RP-26G CI parity: every checker in `local_run.sh` also runs in `godot-game.yml` (and the reverse), enforced by a test | #36 #59 | mistral |
+| RP-26H string-key audit: unused keys, dynamic `tr()` keys, untranslated-key fallbacks, report then fix | #59 | mistral |
+| RP-26I independent review of 26A–26D and 26G–26H, once | — | codex |
+| RP-26J board sync, close satisfied issues, final `just ci-local` | all | claude |
+
+**Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; targeted builds only (`nice -n 19 cmake --build game/build --target <t> -j 2`, one at a time, never rebuild godot-cpp); uv for Python; no downloads of export templates or models; no GitHub comments or board edits (team lead and codex review only); every player-facing string through `strings.csv`.
+
+### RP-26A — cross-machine replay check (#37, #43, agent: grok)
+Paths: `game/tools/ci/**` (new script), `game/docs/ci/G2-P-A.md`, `justfile` (one recipe), changelog. Do not change `rp_sim`.
+The owner must run three replays on two desktops. Make that one command: `just replay-check` builds nothing it does not need, runs the P-A replay with the recorded seeds, prints each log hash next to the recorded hash, writes a small `replay-check-<host>.json` (hostname, OS, Godot/compiler versions, hashes, pass or fail), and exits non-zero on any mismatch. The two JSON files are what the owner attaches to #37. No verdict logic beyond hash equality.
+
+### RP-26B — log and crash capture, telemetry opt-in (#45, agent: grok)
+Paths: `game/scripts/**`, `game/scenes/**` (one settings row), `game/i18n/strings.csv`, `game/tests/*.gd`, changelog.
+1. Telemetry stays local JSONL (no network). Add an opt-in toggle in settings, off by default, with the explanation string and the adult-content tier notice from `docs/design`; the choice persists in the settings file. Telemetry is written only when on.
+2. Make sure the Godot log file is enabled for exported builds in `project.godot` and that the last run's log and telemetry paths are shown on the About page (strings via CSV).
+3. Smoke: toggle off writes no telemetry file; toggle on writes parseable rows (existing JSONL checkers).
+
+### RP-26C — playtest evidence bundle (#45, agent: grok, after 26B)
+Paths: `game/tools/playtest/**` (new), `game/docs/playtest/README.md`, `justfile`, changelog.
+`just playtest-bundle` zips the Godot log, the telemetry JSONL, the settings file with identifiers stripped, and a `build_info.json` (commit, Godot version, OS) into one file the tester can send. It never includes anything outside `user://`. Offline test with fixture files, including a case with no telemetry present.
+
+### RP-26D — acceptance smokes (#38, #64, agent: grok)
+Paths: `game/tests/*.gd`, `game/docs/ci/**`, changelog.
+List in a bus block which items of the #38 and #64 acceptance text can be asserted headlessly and are not yet (a P-A fight from deal to result, the Allure meter bands visible in the snapshot, browser filters, settings persistence). Add the smokes for those; write the remainder as a short manual checklist at `game/docs/ci/OWNER-ACCEPTANCE.md` so the owner's editor play takes minutes. Facts only.
+
+### RP-26E — playtester pack (#44, #45, agent: gemini)
+Paths: `docs/playtest/**` (new), `game/docs/playtest/README.md` (link only), changelog. Do not write results and do not stand in for playtests.
+Tester briefing (adult-only, what the prototype is, T0/T1 content notice), a session protocol for cross-play and the 3–5 adult testers, a feedback form template tied to the EXP-001 and P-B questions in the roadmap, and a consent and data note matching 26B (opt-in, local, what the bundle contains). Cite the roadmap sections it comes from.
+
+### RP-26F — status drift audit (#32, #43, agent: gemini)
+Paths: `docs/moon/ROADMAP.md` and `docs/moon/CHANGELOG.md` only where a status actually changed; `game/docs/ci/**`. Compare the roadmap, the G1/G2/G3 documents and the changelog with the board (`gh issue list`, `gh project item-list 34 --owner ACFHarbinger --format json`) and the code. Output: a table of every claim that disagrees, with the evidence, in a bus block. Fix only factual doc drift; list anything that needs an owner decision. No board edits.
+
+### RP-26G — CI parity (#36, #59, agent: mistral)
+Paths: `game/tools/ci/**`, `game/tests/tools/**`, `.github/workflows/godot-game.yml` (only to add a missing check step), changelog.
+A test parses `local_run.sh` and `godot-game.yml` and fails if a checker or test runs in one and not the other, with an allow-list file for deliberate differences (each entry has a reason). Fix any current gap by adding the step, not by loosening the test.
+
+### RP-26H — string-key audit (#59, agent: mistral)
+Paths: report first; fixes only in `game/i18n/strings.csv`, `game/scenes/**`, `game/scripts/**`, `game/tests/tools/**`, changelog. Coordinate with grok: do not touch a file grok has uncommitted changes in.
+Report: unused keys, keys built dynamically that the checkers cannot see, and any place that shows a raw key when a translation is missing. Remove only provably unused keys; add a test for any dynamic family.
+
+### RP-26I — review (codex)
+One review of the commits from 26A–26D and 26G–26H against AGENTS.md section 6. Fix small factual issues in place, report the rest. No new CRITICAL or HIGH findings open when done.
+
+### Still not agent work
+#25 #26 #31 #42 #44 (running the playtests) #46 #47 #48–#53 #61 and the epics #54–#60. #65 needs the owner's go per model. Skipped: HOOK-001, P2/GUT, export-template installs, Windows builds, MCTS, replacing placeholder art, the 10,000-seed suites.
+
+### claude — 2026-10-30 — RP-26 written
+Written from the board (statuses read with `read:project`) and codex's RP-25A close-out. Nothing started.
