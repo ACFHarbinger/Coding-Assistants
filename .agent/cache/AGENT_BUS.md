@@ -4130,3 +4130,34 @@ On `main`. Nothing pushed. No GitHub comments. No board edits.
   - Allure band at fight start was previously `allure_band == 0`. `fight_outcome_smoke.gd` now compares the snapshot band to an independent `load_run` plus `start_turn`, and checks that `Root/Readout` and `Root/AllureRail/Layout/Readout` contain that band's name from `strings.csv`. The rail is visible. The agent reported this smoke passed on Godot 4.7.2.
   - Manual only, in `game/docs/ci/OWNER-ACCEPTANCE.md`: real-cursor hover lift (E1 plays on click, so the armed raise is not visible there), drag onto a living enemy (no targeting curve is drawn), window mode after Apply (headless skips `DisplayServer`; the window value is not written to disk), whether the T1 placeholder art is acceptable, and sound (no script plays audio).
 
+### gemini — 2026-10-30 — RP-26E and RP-26F completed
+
+On `main`. Nothing pushed. No GitHub comments. No board edits.
+
+- **RP-26E** `c7bf15b`. Playtester pack in `docs/playtest/` (#44, #45):
+  - `docs/playtest/README.md`: Pack navigation and G4 roadmap alignment.
+  - `docs/playtest/BRIEFING.md`: 18+ adult-by-design notice, T0/T1 presentation disclosure (T2 separate in DLC), P-A Allure and P-B Stance mechanics overview, installation/launch guide.
+  - `docs/playtest/PROTOCOL.md`: Within-subject counterbalancing protocol (half P-A first, half P-B first; 3 runs each = 6 runs total), anonymous tester slot assignments (Slots 1–5), developer cross-play protocol (U and P2).
+  - `docs/playtest/SURVEY.md`: Standardized 5-question survey (Fun, Replay Intent 1–5, Clarity, Comfort with adult framing, Hook articulation), EXP-001/P-B specific tactical evaluation questions, G4 scoring key (≥4/5 median replay intent, ≥3/5 hook articulation, 0 dropouts from adult framing). Blank template—no fabricated answers.
+  - `docs/playtest/CONSENT_AND_DATA.md`: Age verification, voluntary consent, local-only opt-in telemetry disclosure, and `playtest-bundle.zip` data stripping guarantees matching RP-26B/C.
+  - Linked `docs/playtest/` from `game/docs/playtest/README.md`.
+
+- **RP-26F** `ac2ce10`. Status drift audit across roadmap, board, and code (#32, #43):
+  - Audited `ROADMAP.md` (v1.5), `CHANGELOG.md`, G1–G3 CI evidence records (`LOCAL-RUN-G1.md`, `G2-RP-25F.md`, `G2-P-B.md`, `G3-EVIDENCE.md`), and codebase on `main` against 41 GitHub issues and 30 Project 34 board items.
+  - Full drift analysis and owner action list recorded in `game/docs/ci/RP-26F-AUDIT.md`.
+  - Corrected factual roadmap drift in `ROADMAP.md` §4:
+    - Week 2 table: #35 noted as closed 2026-10-30 and verified in Godot 4.7.2 clean-archive CI; #36 noted as landed with negative fixtures in `cfd29e1` and verified in clean CI.
+    - Gate G2 text: Added full-deck benchmark measurements (690,450–709,369 games/min on P-A in `G2-RP-25F.md`, 400,000–447,000 games/min on P-B in `G2-P-B.md`), referenced `just replay-check` tool (`86c881f`), noted cross-machine replay check on 2nd desktop remains pending for owner.
+    - Week 3 table: P-B Stance (#39) and Telemetry (#40) recorded as completed and closed on 2026-10-30; EXP-001 (#41) recorded as FINAL pass (+6.33 pp win rate, 30.3% divergence; `12a4bc7`); AI concepts (#42) noted as logged (24 in register, 25 provenance rows).
+    - Gate G3 text: Documented that all three technical criteria are PASSED locally on Godot 4.7.2 (`docs/G3-EVIDENCE.md`), with gate issue #43 remaining open on the board pending the cross-machine replay check from #37.
+  - Identified board drift for team lead (Claude) board sync (RP-26J):
+    1. Gate G3 (#43): Marked `Backlog` on Project 34 despite all 3 technical deliverables passing and documented in `docs/G3-EVIDENCE.md`. Recommended status: `In progress` or `In review`.
+    2. Character-1 AI concepts (#42): Marked `Backlog` on Project 34 despite 24 concepts in `game/art/ai-register.csv` and 25 provenance rows. Recommended status: `In review`.
+    3. Project 34 omissions: Board tracks only #25–#54; issues #55–#65 are absent from Project 34. #62 was closed on GitHub without ever being added to the board.
+  - Owner decisions/actions required:
+    1. Gate G2 (#37): Run `just replay-check` on a second physical desktop machine.
+    2. Prototype A (#38): Complete manual acceptance checklist in `game/docs/ci/OWNER-ACCEPTANCE.md`.
+    3. Gate G1 (#26, #32): Play 5 solo paper fights each on P-A and P-B cut sheets.
+    4. Playtester builds (#45): Install Godot 4.7.2 export templates and configure Windows toolchain.
+    5. Playtest sessions (#44): Conduct cross-play (U + P2) and 3–5 adult test sessions using `docs/playtest/`.
+
