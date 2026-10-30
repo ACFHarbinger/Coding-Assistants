@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-26I review (#36, #59): replace the unconditional CI parity inventory with shared command extraction, detect Python/schema/shell/syntax checks, require reasons for real exceptions, and test one-sided removals; schedule all nine headless smokes including telemetry opt-in in both CI runners.
+
 - RP-26I review (#45): stop telemetry writes after a mid-run opt-out and require a fresh run before logging resumes; extend the opt-in smoke to verify the file stays unchanged after opt-out and a new opted-in run remains parseable.
 
 - Status drift audit across roadmap, board, and code (RP-26F): audited `ROADMAP.md`, `CHANGELOG.md`, G1–G3 CI evidence records (`LOCAL-RUN-G1.md`, `G2-RP-25F.md`, `G2-P-B.md`, `G3-EVIDENCE.md`), and codebase against GitHub issues and Project 34 board (#32, #43); documented drift analysis and owner decision list in `game/docs/ci/RP-26F-AUDIT.md`; corrected factual roadmap drift in `ROADMAP.md` §4 (updated #35 as closed and CI-verified, #36 as verified with negative fixtures, #39 and #40 as completed and closed, G2 full-deck throughput metrics, G3 technical pass in `docs/G3-EVIDENCE.md`, and EXP-001 FINAL verdict); identified Project 34 lag on #43 (`Backlog` vs technical completion) and omission of issues #55–#65 for team lead board sync.

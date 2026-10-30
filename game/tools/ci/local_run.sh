@@ -311,6 +311,8 @@ run_step "P-B run headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/p_b_run_smoke.gd
 run_step "Telemetry headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/telemetry_smoke.gd
+run_step "Telemetry opt-in headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/telemetry_opt_in_smoke.gd
 run_step "Packed catalog headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/packed_catalog_smoke.gd
 run_step "Check telemetry JSONL" \

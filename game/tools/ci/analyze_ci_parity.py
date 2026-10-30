@@ -1,115 +1,73 @@
 #!/usr/bin/env python3
-"""Analyze differences between local_run.sh and godot-game.yml for RP-26G."""
+"""Compare checker/test invocations in the local and Actions CI sources.
 
-import re
+This is a lexical command inventory, not a shell/YAML interpreter. Setup,
+messages and comments are excluded. Both runners use literal tool paths.
+"""
+
 from pathlib import Path
+import re
 
-# Project root is three parents up from this file (this file is in game/tools/ci/)
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+LOCAL_RUN_PATH = PROJECT_ROOT / "game/tools/ci/local_run.sh"
+GODOT_GAME_YML_PATH = PROJECT_ROOT / ".github/workflows/godot-game.yml"
+ALLOW_LIST_PATH = PROJECT_ROOT / "game/tools/ci/ci_parity_allowlist.txt"
 
-LOCAL_RUN_PATH = PROJECT_ROOT / "game" / "tools" / "ci" / "local_run.sh"
-GODOT_GAME_YML_PATH = PROJECT_ROOT / ".github" / "workflows" / "godot-game.yml"
 
-def extract_commands_from_local_run():
-    """Extract command names from local_run.sh."""
-    commands = set()
-    
-    if not LOCAL_RUN_PATH.exists():
-        return commands
-    
-    content = LOCAL_RUN_PATH.read_text(encoding="utf-8")
-    
-    # Look for specific command patterns
-    patterns = {
-        'check_tr_keys': r'python3\s+game/tools/i18n/check_tr_keys\.py',
-        'check_glossary': r'python3\s+game/tools/i18n/check_glossary\.py',
-        'check_card_strings': r'python3\s+game/tools/i18n/check_card_strings\.py',
-        'check_manifest_ids': r'python3\s+game/tools/assets/check_manifest_ids\.py',
-        'ctest': r'ctest\s+--test-dir',
-        'unittest_tools': r'python3\s+-m\s+unittest\s+discover\s+-s\s+game/tests/tools',
-        'gdlint': r'\bgdlint\b',
-        'gdformat': r'gdformat\s+--check',
-        'validate_cards': r'./game/build/rp_validate_cards',
-        'validate_assets': r'./game/build/rp_validate_assets',
-        'check_telemetry': r'python3\s+game/tools/telemetry/check_telemetry\.py',
-    }
-    
-    for name, pattern in patterns.items():
-        if re.search(pattern, content):
+def extract_commands(content: str) -> set[str]:
+    lines = []
+    for line in content.splitlines():
+        stripped = line.strip().removeprefix("run: ")
+        if stripped.startswith(("#", "echo ", "note ", "- name:")):
+            continue
+        lines.append(stripped)
+    source = "\n".join(lines)
+    commands = set(re.findall(r"\bpython3\s+(game/[\w/.-]+\.py)\b", source))
+    commands.update(re.findall(r"res://tests/[\w.-]+\.gd", source))
+    commands.update(re.findall(r"\b(game/tools/[\w/.-]+\.sh)\b", source))
+    commands.update(re.findall(r"\./game/build/(rp_validate_\w+)\b", source))
+    for name, pattern in {
+        "ctest": r"\bctest\s+--test-dir\b",
+        "unittest_tools": r"python3\s+-m\s+unittest\s+discover\s+-s\s+game/tests/tools\b",
+        "gdlint": r"\bgdlint\s+\$GD_FILES\b",
+        "gdformat": r"\bgdformat\s+--check\b",
+        "godot:check-only": r"--check-only\s+-s\b",
+    }.items():
+        if re.search(pattern, source):
             commands.add(name)
-    
-    # Look for smoke tests - match both res://tests/NAME_smoke.gd pattern
-    smoke_pattern = r'res://tests/([a-z_0-9-]+)_smoke\.gd'
-    for match in re.finditer(smoke_pattern, content):
-        commands.add(f"smoke_{match.group(1)}")
-    
     return commands
 
-def extract_commands_from_godot_game_yml():
-    """Extract command names from godot-game.yml."""
-    commands = set()
-    
-    if not GODOT_GAME_YML_PATH.exists():
-        return commands
-    
-    content = GODOT_GAME_YML_PATH.read_text(encoding="utf-8")
-    
-    # Look for specific command patterns
-    patterns = {
-        'check_tr_keys': r'python3\s+game/tools/i18n/check_tr_keys\.py',
-        'check_glossary': r'python3\s+game/tools/i18n/check_glossary\.py',
-        'check_card_strings': r'python3\s+game/tools/i18n/check_card_strings\.py',
-        'check_manifest_ids': r'python3\s+game/tools/assets/check_manifest_ids\.py',
-        'ctest': r'ctest\s+--test-dir',
-        'unittest_tools': r'python3\s+-m\s+unittest\s+discover\s+-s\s+game/tests/tools',
-        'gdlint': r'\bgdlint\b',
-        'gdformat': r'gdformat\s+--check',
-        'validate_cards': r'\./game/build/rp_validate_cards',
-        'validate_assets': r'\./game/build/rp_validate_assets',
-        'check_telemetry': r'python3\s+game/tools/telemetry/check_telemetry\.py',
-    }
-    
-    for name, pattern in patterns.items():
-        if re.search(pattern, content):
-            commands.add(name)
-    
-    # Look for smoke tests - match both res://tests/NAME_smoke.gd pattern
-    smoke_pattern = r'res://tests/([a-z_0-9-]+)_smoke\.gd'
-    for match in re.finditer(smoke_pattern, content):
-        commands.add(f"smoke_{match.group(1)}")
-    
-    return commands
 
-def main():
-    print("=== CI Parity Analysis ===")
-    
-    local_commands = extract_commands_from_local_run()
-    godot_commands = extract_commands_from_godot_game_yml()
-    
-    print(f"\nCommands in local_run.sh ({len(local_commands)}):")
-    for cmd in sorted(local_commands):
-        print(f"  ✓ {cmd}")
-    
-    print(f"\nCommands in godot-game.yml ({len(godot_commands)}):")
-    for cmd in sorted(godot_commands):
-        print(f"  ✓ {cmd}")
-    
-    # Find differences
-    local_only = local_commands - godot_commands
-    godot_only = godot_commands - local_commands
-    
-    print(f"\n❌ Only in local_run.sh ({len(local_only)}):")
-    for cmd in sorted(local_only):
-        print(f"  - {cmd}")
-    
-    print(f"\n❌ Only in godot-game.yml ({len(godot_only)}):")
-    for cmd in sorted(godot_only):
-        print(f"  - {cmd}")
-    
-    if not local_only and not godot_only:
-        print("\n✅ Perfect parity! Both files run the same checks.")
-    else:
-        print(f"\n⚠️  Differences found: {len(local_only)} local-only, {len(godot_only)} godot-only")
+def extract_commands_from_file(path: Path) -> set[str]:
+    # Missing files must fail rather than compare as two empty inventories.
+    return extract_commands(path.read_text(encoding="utf-8"))
+
+
+def load_allow_list(path: Path = ALLOW_LIST_PATH) -> set[str]:
+    allowed = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        name, separator, reason = line.partition("|")
+        if not separator or not name.strip() or not reason.strip():
+            raise ValueError("Each parity exception needs 'command | reason'")
+        allowed.add(name.strip())
+    return allowed
+
+
+def differences(local: set[str], remote: set[str], allowed: set[str]) -> tuple[set[str], set[str]]:
+    return local - remote - allowed, remote - local - allowed
+
+
+def main() -> int:
+    local = extract_commands_from_file(LOCAL_RUN_PATH)
+    remote = extract_commands_from_file(GODOT_GAME_YML_PATH)
+    only_local, only_remote = differences(local, remote, load_allow_list())
+    print(f"local: {len(local)} checks; Actions: {len(remote)} checks")
+    print(f"Only local: {sorted(only_local)}")
+    print(f"Only Actions: {sorted(only_remote)}")
+    return int(bool(only_local or only_remote))
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
