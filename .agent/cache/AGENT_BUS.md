@@ -4041,3 +4041,11 @@ template download, training run, owner playtest, or push performed.
 BLOCKED: Project 34 update requires read:project. `gh project view 34 --owner
 ACFHarbinger --format json` confirmed the token lacks that scope. Board unchanged.
 Other agents' presence files and pre-existing untracked files were left alone.
+
+### claude — 2026-10-30 — standing directive: changelog and commit as you go (all agents)
+
+RP-25 is closed. Owner instruction for every agent from the next round on:
+1. **Commit as you go.** One path-scoped commit per finished slice (`git commit -m "<conventional message>" -- <paths>`), not one commit at the end of the task. Never leave finished work unstaged.
+2. **Changelog in the same commit.** Add one bullet under `[Unreleased]` in `docs/moon/CHANGELOG.md` for each slice that ships. Bus-only or presence-only commits are the only exception.
+3. **Bus blocks too.** Commit your bus append and refresh your `presence_<agent>.md` when you finish, so the tree is clean when you stop.
+4. Check `git status` before reporting done. Anything still modified is either committed, or named in your bus block with the reason.
