@@ -1,5 +1,6 @@
 extends Control
 
+var _tab_group := ButtonGroup.new()
 var _return_action: Callable = func() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
@@ -9,14 +10,7 @@ func _ready() -> void:
 	$Root/Header/Back.text = tr("ui.back")
 	$Root/Header/Back.pressed.connect(_back)
 	$Root/Header/Title.text = tr("ui.settings.title")
-	$Root/Tabs/DisplayTab.text = tr("ui.settings.display")
-	$Root/Tabs/AudioTab.text = tr("ui.settings.audio")
-	$Root/Tabs/GameplayTab.text = tr("ui.settings.gameplay")
-	$Root/Tabs/AboutTab.text = tr("ui.settings.content_tier")
-	$Root/Tabs/DisplayTab.pressed.connect(func() -> void: _show_page("Display"))
-	$Root/Tabs/AudioTab.pressed.connect(func() -> void: _show_page("Audio"))
-	$Root/Tabs/GameplayTab.pressed.connect(func() -> void: _show_page("Gameplay"))
-	$Root/Tabs/AboutTab.pressed.connect(func() -> void: _show_page("About"))
+	_bind_tabs()
 	$Root/Pages/Display/ResolutionLabel.text = tr("ui.settings.resolution")
 	$Root/Pages/Display/ModeLabel.text = tr("ui.settings.fullscreen")
 	$Root/Pages/Display/ScaleLabel.text = tr("ui.settings.scale")
@@ -25,8 +19,7 @@ func _ready() -> void:
 	$Root/Pages/Audio/SfxLabel.text = tr("ui.settings.sfx")
 	$Root/Pages/Gameplay/LanguageLabel.text = tr("ui.settings.language")
 	_bind_telemetry()
-	$Root/Pages/About/TierLabel.text = tr("ui.settings.content_tier")
-	$Root/Pages/About/TierBody.text = tr("ui.tier.m")
+	_bind_tier_disclosure()
 	$Root/Footer/Defaults.text = tr("ui.settings.defaults")
 	$Root/Footer/Apply.text = tr("ui.apply")
 	_fill_options()
@@ -70,9 +63,62 @@ func _back() -> void:
 	_return_action.call()
 
 
+func _bind_tabs() -> void:
+	_tab_group.allow_unpress = false
+	_bind_tab($Root/Tabs/DisplayTab, "Display")
+	_bind_tab($Root/Tabs/AudioTab, "Audio")
+	_bind_tab($Root/Tabs/GameplayTab, "Gameplay")
+	_bind_tab($Root/Tabs/AboutTab, "About")
+
+
+func _bind_tab(button: Button, page: String) -> void:
+	button.toggle_mode = true
+	button.button_group = _tab_group
+	button.pressed.connect(func() -> void: _show_page(page))
+
+
 func _show_page(page: String) -> void:
 	for child in $Root/Pages.get_children():
 		child.visible = child.name == page
+	for tab_page in ["Display", "Audio", "Gameplay", "About"]:
+		var button := _tab_button(tab_page)
+		var caption: String = tr(_tab_key(tab_page))
+		if tab_page == page:
+			button.text = tr("ui.settings.tab.on") % caption
+			button.button_pressed = true
+		else:
+			button.text = caption
+
+
+func _tab_button(page: String) -> Button:
+	if page == "Audio":
+		return $Root/Tabs/AudioTab
+	if page == "Gameplay":
+		return $Root/Tabs/GameplayTab
+	if page == "About":
+		return $Root/Tabs/AboutTab
+	return $Root/Tabs/DisplayTab
+
+
+func _tab_key(page: String) -> String:
+	if page == "Audio":
+		return "ui.settings.audio"
+	if page == "Gameplay":
+		return "ui.settings.gameplay"
+	if page == "About":
+		return "ui.settings.content_tier"
+	return "ui.settings.display"
+
+
+func _bind_tier_disclosure() -> void:
+	var page: VBoxContainer = $Root/Pages/About
+	page.get_node("TierLabel").text = tr("ui.settings.content_tier")
+	page.get_node("TierBody").text = tr("ui.settings.tier.base")
+	var depot := Label.new()
+	depot.name = "TierDepot"
+	depot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	depot.text = tr("ui.settings.tier.depot")
+	page.add_child(depot)
 
 
 func _fill_options() -> void:
@@ -151,9 +197,14 @@ func _on_sfx_changed(value: float) -> void:
 
 
 func _refresh_percents() -> void:
-	$Root/Pages/Audio/MasterPercent.text = "%d%%" % int(round(SessionSettings.master * 100.0))
-	$Root/Pages/Audio/BgmPercent.text = "%d%%" % int(round(SessionSettings.bgm * 100.0))
-	$Root/Pages/Audio/SfxPercent.text = "%d%%" % int(round(SessionSettings.sfx * 100.0))
+	var pattern := tr("ui.settings.percent")
+	$Root/Pages/Audio/MasterPercent.text = pattern % _percent(SessionSettings.master)
+	$Root/Pages/Audio/BgmPercent.text = pattern % _percent(SessionSettings.bgm)
+	$Root/Pages/Audio/SfxPercent.text = pattern % _percent(SessionSettings.sfx)
+
+
+func _percent(value: float) -> int:
+	return int(round(value * 100.0))
 
 
 func _bind_telemetry() -> void:

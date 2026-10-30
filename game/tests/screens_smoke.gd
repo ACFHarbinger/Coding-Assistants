@@ -159,6 +159,37 @@ func _assert_settings(failures: Array[String]) -> void:
 		failures.append("scale option 1 '%s'" % scale.get_item_text(1))
 	if scale.get_item_text(2) != tr("ui.settings.scale.150"):
 		failures.append("scale option 2 '%s'" % scale.get_item_text(2))
+	var language := settings.get_node("Root/Pages/Gameplay/Language") as OptionButton
+	if language.get_item_text(0) != "en":
+		failures.append("language item '%s'" % language.get_item_text(0))
+	var display_tab := settings.get_node("Root/Tabs/DisplayTab") as Button
+	var audio_tab := settings.get_node("Root/Tabs/AudioTab") as Button
+	var display_mark: String = tr("ui.settings.tab.on") % tr("ui.settings.display")
+	if display_tab.text != display_mark:
+		failures.append("display tab '%s'" % display_tab.text)
+	if audio_tab.text != tr("ui.settings.audio"):
+		failures.append("audio tab '%s'" % audio_tab.text)
+	if not settings.get_node("Root/Pages/Display").visible:
+		failures.append("display page hidden at start")
+	audio_tab.emit_signal("pressed")
+	var audio_mark: String = tr("ui.settings.tab.on") % tr("ui.settings.audio")
+	if audio_tab.text != audio_mark:
+		failures.append("audio tab mark '%s'" % audio_tab.text)
+	if display_tab.text != tr("ui.settings.display"):
+		failures.append("display tab stayed marked '%s'" % display_tab.text)
+	if not settings.get_node("Root/Pages/Audio").visible:
+		failures.append("audio page hidden")
+	if settings.get_node("Root/Pages/Display").visible:
+		failures.append("display page stayed visible")
+	var tier_body := settings.get_node("Root/Pages/About/TierBody") as Label
+	if tier_body.text != tr("ui.settings.tier.base"):
+		failures.append("tier body '%s'" % tier_body.text)
+	if not settings.has_node("Root/Pages/About/TierDepot"):
+		failures.append("tier depot missing")
+	else:
+		var depot := settings.get_node("Root/Pages/About/TierDepot") as Label
+		if depot.text != tr("ui.settings.tier.depot"):
+			failures.append("tier depot '%s'" % depot.text)
 	if not settings.has_method("change_master"):
 		failures.append("settings screen missing change_master")
 		settings.free()
@@ -166,6 +197,10 @@ func _assert_settings(failures: Array[String]) -> void:
 	settings.change_master(0.4)
 	if abs(settings.session_master() - 0.4) > 0.001:
 		failures.append("master volume did not persist in session: %s" % settings.session_master())
+	var master_percent := settings.get_node("Root/Pages/Audio/MasterPercent") as Label
+	var expected_percent: String = tr("ui.settings.percent") % 40
+	if master_percent.text != expected_percent:
+		failures.append("master percent '%s'" % master_percent.text)
 	settings.queue_free()
 	var again := packed.instantiate()
 	root.add_child(again)
