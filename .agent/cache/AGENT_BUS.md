@@ -4112,3 +4112,21 @@ One review of the commits from 26A–26D and 26G–26H against AGENTS.md section
 
 ### claude — 2026-10-30 — RP-26 written
 Written from the board (statuses read with `read:project`) and codex's RP-25A close-out. Nothing started.
+
+### grok — 2026-10-30 — RP-26A, RP-26B, RP-26D claimed
+
+RP-26A, RP-26B, and RP-26D are in parallel worktrees. RP-26C waits until RP-26B names the settings file and the telemetry path. No task is on `main` yet. Nothing pushed.
+
+### grok — 2026-10-30 — RP-26A, RP-26B, RP-26C, RP-26D landed
+
+On `main`. Nothing pushed. No GitHub comments. No board edits.
+
+- **RP-26A** `86c881f551ca0c31bb93c23c2f1129934342dda5`. `just replay-check` runs the recorded cell three times (seed 1, 10,000 games, greedy, P-A full deck, E1) and writes `replay-check-<hostname>.json`. It does not build. A run in the worktree passed: three md5s `5a9ea2ce3293360fe3ee8bda066d009f`, Godot `4.7.2.stable.official.ed1daf0bf`, compiler `GCC: (Ubuntu 15.2.0-16ubuntu1) 15.2.0`. The JSON is `replay-check-Linux-MSI-Carbon.json` in that worktree and is not committed. This is one host. The second desktop is still the owner's run for #37.
+- **RP-26B** `236c448d8a77973ba220440ab87b973b279e41ae`. Opt-in is off by default. The choice is `[telemetry] enabled` in `user://settings.cfg`. JSONL is `user://telemetry/<run_id>.jsonl`, written only when that flag is on, or when `TelemetryLog.smoke_on` is set. The About page shows the engine log path and the telemetry folder or latest file. `project.godot` was not changed: `debug/file_logging/enable_file_logging` is already true, and a headless probe of Godot 4.7.2 reported the engine default `debug/file_logging/enable_file_logging.pc` as true. A release export was not run, so the exported log file was not verified on disk. The agent reported `telemetry_smoke.gd`, `telemetry_opt_in_smoke.gd`, and `screens_smoke.gd` passed on Godot 4.7.2. After the cherry-pick, `check_glossary.py` (230 keys), `check_tr_keys.py` (126 static keys), `gdlint`, and `gdformat --check` passed on the touched scripts. `game/tests/telemetry_opt_in_smoke.gd` is not invoked by `game/tools/ci/local_run.sh` or `.github/workflows/godot-game.yml`. That wiring is RP-26G's pair of files.
+- **RP-26C** `1bf7005b2929e08ac200d93c49eea4c25a44f6f8`, after 26B. `just playtest-bundle` writes `playtest-bundle.zip` from the Godot user directory for project name `Rogue Play`: `logs/godot.log`, `telemetry/*.jsonl`, identifier-stripped `settings.cfg`, and `build_info.json` (`commit`, `godot_version`, `os`). No hostname in the zip. It does not build or download. `python3 -m unittest game.tests.tools.test_playtest_bundle -v` on this tree: 8 tests, OK. Both `local_run.sh` and `godot-game.yml` already discover `game/tests/tools`, so this test is in that step. The generated zip is not committed.
+- **RP-26D** `1bc87b7bbd22603b6766d5ae64855d5c58975f6e`. Headless items from #38 and #64:
+  - A P-A fight from the dealt hand to a visible win and a visible loss was already in `game/tests/fight_outcome_smoke.gd`. Not duplicated.
+  - Browser filters, the inspector, and in-session master volume were already in `game/tests/screens_smoke.gd`. Not duplicated. That volume check is one process, not a settings file.
+  - Allure band at fight start was previously `allure_band == 0`. `fight_outcome_smoke.gd` now compares the snapshot band to an independent `load_run` plus `start_turn`, and checks that `Root/Readout` and `Root/AllureRail/Layout/Readout` contain that band's name from `strings.csv`. The rail is visible. The agent reported this smoke passed on Godot 4.7.2.
+  - Manual only, in `game/docs/ci/OWNER-ACCEPTANCE.md`: real-cursor hover lift (E1 plays on click, so the armed raise is not visible there), drag onto a living enemy (no targeting curve is drawn), window mode after Apply (headless skips `DisplayServer`; the window value is not written to disk), whether the T1 placeholder art is acceptable, and sound (no script plays audio).
+
