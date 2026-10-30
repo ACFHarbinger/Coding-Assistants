@@ -34,6 +34,30 @@ func _assert_browser(failures: Array[String]) -> void:
 		browser._ready()
 	if browser.visible_ids().size() != 20:
 		failures.append("browser all-filter count %d != 20" % browser.visible_ids().size())
+	_assert_filter_chip(
+		failures,
+		browser,
+		"All",
+		_filter_caption("ui.card_browser.filter.all", 20, true),
+	)
+	_assert_filter_chip(
+		failures,
+		browser,
+		"Shared",
+		_filter_caption("ui.card_browser.filter.shared", 12, false),
+	)
+	_assert_filter_chip(
+		failures,
+		browser,
+		"Allure",
+		_filter_caption("ui.card_browser.filter.allure", 8, false),
+	)
+	_assert_filter_chip(
+		failures,
+		browser,
+		"CostAll",
+		_cost_caption("ui.card_browser.filter.cost_all", true),
+	)
 	browser.focus_card("advance")
 	if browser.selected_id() != "advance":
 		failures.append("inspector did not select advance")
@@ -46,17 +70,45 @@ func _assert_browser(failures: Array[String]) -> void:
 		failures.append("inspector tier '%s'" % browser.inspector_tier_text())
 	browser.set_kind_filter("allure")
 	var allure_ids: PackedStringArray = browser.visible_ids()
-	if "strike" in allure_ids:
-		failures.append("allure filter still shows strike")
+	if "strike" in allure_ids or "advance" in allure_ids:
+		failures.append("allure filter still shows a shared primitive")
 	if not ("tempt" in allure_ids):
 		failures.append("allure filter missing tempt")
-	if allure_ids.is_empty():
-		failures.append("allure filter produced no cards")
+	if allure_ids.size() != 8:
+		failures.append("allure filter count %d != 8" % allure_ids.size())
+	_assert_filter_chip(
+		failures,
+		browser,
+		"Allure",
+		_filter_caption("ui.card_browser.filter.allure", 8, true),
+	)
+	_assert_filter_chip(
+		failures,
+		browser,
+		"All",
+		_filter_caption("ui.card_browser.filter.all", 20, false),
+	)
 	browser.set_kind_filter("shared")
+	if browser.visible_ids().size() != 12:
+		failures.append("shared filter count %d != 12" % browser.visible_ids().size())
+	if not ("advance" in browser.visible_ids()):
+		failures.append("shared filter missing advance")
 	browser.set_cost_filter(0)
 	var cost0: PackedStringArray = browser.visible_ids()
 	if "energy" not in cost0 and "draw" not in cost0:
 		failures.append("cost-0 shared filter missed draw/energy")
+	_assert_filter_chip(
+		failures,
+		browser,
+		"Cost0",
+		_cost_caption("ui.card_browser.filter.cost_0", true),
+	)
+	_assert_filter_chip(
+		failures,
+		browser,
+		"CostAll",
+		_cost_caption("ui.card_browser.filter.cost_all", false),
+	)
 	var escalate_text := CardCatalogView.condition_text(CardCatalogView.load_card("escalate"))
 	if escalate_text.find(tr("battle.allure")) < 0 or escalate_text.find("7") < 0:
 		failures.append("escalate condition '%s'" % escalate_text)
@@ -142,6 +194,28 @@ func _assert_result_panel(failures: Array[String]) -> void:
 		failures.append("result restart hidden")
 	fight.free()
 	await process_frame
+
+
+func _filter_caption(key: String, count: int, active: bool) -> String:
+	var caption: String = tr("ui.card_browser.filter.n") % [tr(key), count]
+	if active:
+		return tr("ui.card_browser.filter.on") % caption
+	return caption
+
+
+func _cost_caption(key: String, active: bool) -> String:
+	var caption := tr(key)
+	if active:
+		return tr("ui.card_browser.filter.on") % caption
+	return caption
+
+
+func _assert_filter_chip(
+	failures: Array[String], browser: Node, node_name: String, expected: String
+) -> void:
+	var text := str(browser.get_node("Root/Filters/" + node_name).text)
+	if text != expected:
+		failures.append("filter %s '%s' != '%s'" % [node_name, text, expected])
 
 
 func _assert_hand_fan(failures: Array[String]) -> void:

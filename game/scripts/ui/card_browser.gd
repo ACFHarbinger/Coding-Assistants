@@ -6,12 +6,16 @@ var _kind_filter := "all"
 var _cost_filter := -1
 var _selected_id := ""
 var _cards: Array[Dictionary] = []
+var _kind_group := ButtonGroup.new()
+var _cost_group := ButtonGroup.new()
 var _return_action: Callable = func() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _ready() -> void:
 	GameI18n.install_csv()
+	_kind_group.allow_unpress = false
+	_cost_group.allow_unpress = false
 	$Root/Header/Back.text = tr("ui.back")
 	$Root/Header/Back.pressed.connect(_back)
 	$Root/Header/Title.text = tr("ui.card_browser.title")
@@ -94,6 +98,15 @@ func _bind_filters() -> void:
 
 
 func _wire_filter(button: Button, kind: String, cost: int, key: String) -> void:
+	button.toggle_mode = true
+	if (
+		button == $Root/Filters/All
+		or button == $Root/Filters/Shared
+		or button == $Root/Filters/Allure
+	):
+		button.button_group = _kind_group
+	else:
+		button.button_group = _cost_group
 	button.text = tr(key)
 	button.pressed.connect(
 		func() -> void:
@@ -114,17 +127,66 @@ func _wire_filter(button: Button, kind: String, cost: int, key: String) -> void:
 func _visible_cards() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for card in _cards:
-		if _kind_filter == "shared":
-			if CardCatalogView.is_allure_hook(card) or CardCatalogView.is_stance_card(card):
-				continue
-		if _kind_filter == "allure" and not CardCatalogView.is_allure_hook(card):
-			continue
-		if _kind_filter == "stance" and not CardCatalogView.is_stance_card(card):
+		if not _matches_kind(card, _kind_filter):
 			continue
 		if _cost_filter >= 0 and int(card.get("cost", -1)) != _cost_filter:
 			continue
 		out.append(card)
 	return out
+
+
+func _matches_kind(card: Dictionary, kind: String) -> bool:
+	if kind == "shared":
+		return CardCatalogView.is_shared_primitive(card)
+	if kind == "allure":
+		return CardCatalogView.is_allure_hook(card)
+	if kind == "stance":
+		return CardCatalogView.is_stance_card(card)
+	return true
+
+
+func _kind_count(kind: String) -> int:
+	var total := 0
+	for card in _cards:
+		if _matches_kind(card, kind):
+			total += 1
+	return total
+
+
+func _refresh_filter_labels() -> void:
+	var bar: HBoxContainer = $Root/Filters
+	_set_kind_chip(bar.get_node("All"), "ui.card_browser.filter.all", "all")
+	_set_kind_chip(bar.get_node("Shared"), "ui.card_browser.filter.shared", "shared")
+	if SessionSettings.is_stance():
+		_set_kind_chip(bar.get_node("Allure"), "ui.card_browser.filter.stance", "stance")
+	else:
+		_set_kind_chip(bar.get_node("Allure"), "ui.card_browser.filter.allure", "allure")
+	_set_cost_chip(bar.get_node("CostAll"), "ui.card_browser.filter.cost_all", -1)
+	_set_cost_chip(bar.get_node("Cost0"), "ui.card_browser.filter.cost_0", 0)
+	_set_cost_chip(bar.get_node("Cost1"), "ui.card_browser.filter.cost_1", 1)
+	_set_cost_chip(bar.get_node("Cost2"), "ui.card_browser.filter.cost_2", 2)
+
+
+func _set_kind_chip(button: Button, key: String, kind: String) -> void:
+	var caption: String = tr("ui.card_browser.filter.n") % [tr(key), _kind_count(kind)]
+	button.text = _marked(caption, _kind_filter == kind)
+	if _kind_filter == kind:
+		button.button_pressed = true
+
+
+func _set_cost_chip(button: Button, key: String, cost: int) -> void:
+	var active := _cost_filter == cost
+	if cost < 0:
+		active = _cost_filter < 0
+	button.text = _marked(tr(key), active)
+	if active:
+		button.button_pressed = true
+
+
+func _marked(caption: String, active: bool) -> String:
+	if active:
+		return tr("ui.card_browser.filter.on") % caption
+	return caption
 
 
 func _populate() -> void:
@@ -143,6 +205,7 @@ func _populate() -> void:
 		frame.pressed.connect(func() -> void: focus_card(card_id))
 		grid.add_child(frame)
 	$Root/Header/Count.text = tr("ui.card_browser.count") % visible.size()
+	_refresh_filter_labels()
 	_refresh_inspector()
 
 

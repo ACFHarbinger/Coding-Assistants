@@ -19,6 +19,8 @@ ui.card_browser.filter.cost_all,Cost: All
 ui.card_browser.filter.cost_0,0
 ui.card_browser.filter.cost_1,1
 ui.card_browser.filter.cost_2,2
+ui.card_browser.filter.n,"%s (%d)"
+ui.card_browser.filter.on,"● %s"
 ui.card_browser.target_mode,"Target: %s"
 ui.card_browser.tier,"Content Tier: %s"
 ui.card_browser.cost,"Cost: %d"

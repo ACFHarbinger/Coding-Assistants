@@ -7,6 +7,22 @@ const CARDS_DIR := "res://data/cards/p_a"
 const START_DECK := "res://data/decks/p_a_start.json"
 const FULL_DECK := "res://data/decks/p_a_full.json"
 
+## The 12 shared primitives from the paper deck. Advance stays in this set.
+const SHARED_PRIMITIVES: Array[String] = [
+	"strike",
+	"block",
+	"draw",
+	"energy",
+	"weak",
+	"feint",
+	"parry",
+	"advance",
+	"withdraw",
+	"focus",
+	"pressure",
+	"recover",
+]
+
 
 static func load_all() -> Array[Dictionary]:
 	if SessionSettings.is_stance():
@@ -25,8 +41,13 @@ static func load_card(card_id: String) -> Dictionary:
 	return card
 
 
+static func is_shared_primitive(card: Dictionary) -> bool:
+	return SHARED_PRIMITIVES.has(str(card.get("id", "")))
+
+
+## The eight P-A hook cards. An Allure clause on a shared primitive is not a hook.
 static func is_allure_hook(card: Dictionary) -> bool:
-	return _has_effect_type(card, "allure")
+	return not is_shared_primitive(card) and not is_stance_card(card)
 
 
 static func is_stance_card(card: Dictionary) -> bool:
