@@ -32,6 +32,14 @@ static func folder_path() -> String:
 	return dir
 
 
+static func display_path() -> String:
+	var dir_path := ProjectSettings.globalize_path("user://telemetry")
+	var latest := _newest_file(dir_path, "jsonl")
+	if latest.is_empty():
+		return folder_path()
+	return latest
+
+
 static func begin_run(
 	run_seed: int, deck_path: String, rules_build: String, run_path: String, snapshot: Dictionary
 ) -> void:
@@ -140,19 +148,10 @@ static func observe(before: Dictionary, after: Dictionary, action: Dictionary) -
 static func _active() -> bool:
 	if not ENABLED:
 		return false
-	if OS.has_feature("editor"):
-		if _headless() and not smoke_on:
-			return false
+	# smoke_on is the headless override used by telemetry_smoke.gd.
+	if smoke_on:
 		return true
-	return true
-
-
-static func _headless() -> bool:
-	if OS.has_feature("headless"):
-		return true
-	if DisplayServer.get_name() == "headless":
-		return true
-	return OS.get_cmdline_args().has("--headless")
+	return SessionSettings.is_telemetry_enabled()
 
 
 static func _run_label() -> String:
@@ -256,3 +255,21 @@ static func _close_file() -> void:
 		_file.flush()
 		_file.close()
 		_file = null
+
+
+static func _newest_file(folder: String, extension: String) -> String:
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		return ""
+	var latest := ""
+	var latest_time := -1
+	for name in dir.get_files():
+		if name.get_extension() != extension:
+			continue
+		var full := folder.path_join(name)
+		var modified := int(FileAccess.get_modified_time(full))
+		if modified < latest_time:
+			continue
+		latest = full
+		latest_time = modified
+	return latest

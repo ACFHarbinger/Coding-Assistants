@@ -147,6 +147,9 @@ layout_mode = 2
 [node name="Language" type="OptionButton" parent="Root/Pages/Gameplay"]
 layout_mode = 2
 
+[node name="TelemetryToggle" type="CheckButton" parent="Root/Pages/Gameplay"]
+layout_mode = 2
+
 [node name="About" type="VBoxContainer" parent="Root/Pages"]
 visible = false
 layout_mode = 1

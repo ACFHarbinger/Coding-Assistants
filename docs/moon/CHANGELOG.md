@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Opt-in local telemetry is off by default and writes local JSONL only when the toggle is on. The choice is stored in `user://settings.cfg`. The About page shows the Godot log path and the telemetry folder or latest file. Godot 4.7.2 already enables desktop file logging through `debug/file_logging/enable_file_logging` (set in this project) and the engine default `debug/file_logging/enable_file_logging.pc` (true), so `project.godot` was not changed. A release export was not run, so the exported log file was not verified. Headless `telemetry_smoke.gd` and `telemetry_opt_in_smoke.gd` passed on Godot 4.7.2. (#45)
 - The fight-start smoke compares snapshot `allure_band` to an independent bridge `load_run` and checks the on-screen Allure readout shows that band's name from `strings.csv`. Owner checklist: `game/docs/ci/OWNER-ACCEPTANCE.md` (#38, #64).
 - `just replay-check` writes `replay-check-<host>.json`, compares three 10,000-game E1 greedy runs to the recorded md5, and exits non-zero on a mismatch (#37).
 - P-A full-deck E1 G2 record (`game/docs/ci/G2-RP-25F.md`): three separate 10,000-game greedy runs on core 0 at `nice -n 19` measured 709369.803, 702558.013, and 690450.998 games/min. The minimum, 690450.998 games/min, passes the ≥1,000 games/min gate. Three-run sha256 hashes matched for greedy and for random. Two-machine replay was not run (#37).

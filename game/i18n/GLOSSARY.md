@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (71), `card.` (105), `battle.` (49). Total keys: 225.
+Prefixes present: `ui.` (76), `card.` (105), `battle.` (49). Total keys: 230.
 
 ## ui.
 
@@ -73,6 +73,11 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.telemetry | Telemetry folder | |
 | ui.settings.telemetry.path | %s | |
 | ui.settings.telemetry.open | Open telemetry folder | |
+| ui.settings.telemetry.toggle | Record local telemetry | |
+| ui.settings.telemetry.notice | Local JSONL telemetry stays on this machine and is off until you opt in. | |
+| ui.settings.tier.adults | Characters are adults. | |
+| ui.settings.log.path | Engine log: %s | |
+| ui.settings.telemetry.latest | Telemetry: %s | |
 | ui.settings.defaults | Restore Defaults | |
 | ui.settings.master | Master Volume | |
 | ui.settings.bgm | BGM / Music | |

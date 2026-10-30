@@ -20,6 +20,39 @@ static func note_path() -> String:
 	return TelemetryLog.folder_path().path_join(NOTE_NAME)
 
 
+static func engine_log_path() -> String:
+	var configured := _configured_log_path()
+	var latest := _newest_file(configured.get_base_dir(), "log")
+	if latest.is_empty():
+		return configured
+	return latest
+
+
+static func _configured_log_path() -> String:
+	var configured := str(ProjectSettings.get_setting("debug/file_logging/log_path", ENGINE_LOG))
+	if configured.begins_with("user://") or configured.begins_with("res://"):
+		return ProjectSettings.globalize_path(configured)
+	return configured
+
+
+static func _newest_file(folder: String, extension: String) -> String:
+	var dir := DirAccess.open(folder)
+	if dir == null:
+		return ""
+	var latest := ""
+	var latest_time := -1
+	for name in dir.get_files():
+		if name.get_extension() != extension:
+			continue
+		var full := folder.path_join(name)
+		var modified := int(FileAccess.get_modified_time(full))
+		if modified < latest_time:
+			continue
+		latest = full
+		latest_time = modified
+	return latest
+
+
 static func write_note() -> void:
 	var dest := note_path()
 	var file := FileAccess.open(dest, FileAccess.WRITE)

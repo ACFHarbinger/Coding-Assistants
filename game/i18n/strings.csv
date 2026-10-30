@@ -63,6 +63,11 @@ ui.settings.tier.depot,Steam Adults-Only DLC: depots separated (no T2 assets in 
 ui.settings.telemetry,Telemetry folder
 ui.settings.telemetry.path,%s
 ui.settings.telemetry.open,Open telemetry folder
+ui.settings.telemetry.toggle,Record local telemetry
+ui.settings.telemetry.notice,Local JSONL telemetry stays on this machine and is off until you opt in.
+ui.settings.tier.adults,Characters are adults.
+ui.settings.log.path,Engine log: %s
+ui.settings.telemetry.latest,Telemetry: %s
 ui.settings.defaults,Restore Defaults
 ui.settings.master,Master Volume
 ui.settings.bgm,BGM / Music

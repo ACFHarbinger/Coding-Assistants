@@ -20,6 +20,7 @@ func _ready() -> void:
 	$Root/Pages/Gameplay/LanguageLabel.text = tr("ui.settings.language")
 	_bind_telemetry()
 	_bind_tier_disclosure()
+	_bind_about_paths()
 	$Root/Footer/Defaults.text = tr("ui.settings.defaults")
 	$Root/Footer/Apply.text = tr("ui.apply")
 	_fill_options()
@@ -38,8 +39,12 @@ func set_return_action(action: Callable) -> void:
 
 func apply_settings() -> void:
 	_read_display()
+	if has_node("Root/Pages/Gameplay/TelemetryToggle"):
+		var toggle := $Root/Pages/Gameplay/TelemetryToggle as CheckButton
+		SessionSettings.set_telemetry_enabled(toggle.button_pressed)
 	SessionSettings.apply()
 	_load_from_session()
+	_refresh_about_paths()
 
 
 func change_master(value: float) -> void:
@@ -88,6 +93,8 @@ func _show_page(page: String) -> void:
 			button.button_pressed = true
 		else:
 			button.text = caption
+	if page == "About":
+		_refresh_about_paths()
 
 
 func _tab_button(page: String) -> Button:
@@ -119,6 +126,34 @@ func _bind_tier_disclosure() -> void:
 	depot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	depot.text = tr("ui.settings.tier.depot")
 	page.add_child(depot)
+
+
+func _bind_about_paths() -> void:
+	var page: VBoxContainer = $Root/Pages/About
+	var adults := Label.new()
+	adults.name = "TierAdults"
+	adults.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	adults.text = tr("ui.settings.tier.adults")
+	page.add_child(adults)
+	var log_label := Label.new()
+	log_label.name = "EngineLogPath"
+	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(log_label)
+	var telemetry := Label.new()
+	telemetry.name = "TelemetryFile"
+	telemetry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(telemetry)
+	_refresh_about_paths()
+
+
+func _refresh_about_paths() -> void:
+	var page := $Root/Pages/About
+	if not page.has_node("EngineLogPath"):
+		return
+	var log_label := page.get_node("EngineLogPath") as Label
+	log_label.text = tr("ui.settings.log.path") % CrashNote.engine_log_path()
+	var telemetry := page.get_node("TelemetryFile") as Label
+	telemetry.text = tr("ui.settings.telemetry.latest") % TelemetryLog.display_path()
 
 
 func _fill_options() -> void:
@@ -155,6 +190,9 @@ func _load_from_session() -> void:
 	$Root/Pages/Audio/BgmSlider.value = SessionSettings.bgm
 	$Root/Pages/Audio/SfxSlider.value = SessionSettings.sfx
 	$Root/Pages/Gameplay/Language.selected = 0
+	if has_node("Root/Pages/Gameplay/TelemetryToggle"):
+		var toggle := $Root/Pages/Gameplay/TelemetryToggle as CheckButton
+		toggle.set_pressed_no_signal(SessionSettings.is_telemetry_enabled())
 	_refresh_percents()
 
 
@@ -209,6 +247,15 @@ func _percent(value: float) -> int:
 
 func _bind_telemetry() -> void:
 	var page: VBoxContainer = $Root/Pages/Gameplay
+	var toggle := page.get_node("TelemetryToggle") as CheckButton
+	toggle.text = tr("ui.settings.telemetry.toggle")
+	toggle.set_pressed_no_signal(SessionSettings.is_telemetry_enabled())
+	toggle.toggled.connect(_on_telemetry_toggled)
+	var notice := Label.new()
+	notice.name = "TelemetryNotice"
+	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice.text = tr("ui.settings.telemetry.notice")
+	page.add_child(notice)
 	var heading := Label.new()
 	heading.name = "TelemetryLabel"
 	heading.text = tr("ui.settings.telemetry")
@@ -225,6 +272,11 @@ func _bind_telemetry() -> void:
 	page.add_child(open)
 
 
+func _on_telemetry_toggled(enabled: bool) -> void:
+	SessionSettings.set_telemetry_enabled(enabled)
+	_refresh_about_paths()
+
+
 func _open_telemetry_folder() -> void:
 	OS.shell_open(TelemetryLog.folder_path())
 
@@ -232,3 +284,4 @@ func _open_telemetry_folder() -> void:
 func _restore() -> void:
 	SessionSettings.restore_defaults()
 	_load_from_session()
+	_refresh_about_paths()

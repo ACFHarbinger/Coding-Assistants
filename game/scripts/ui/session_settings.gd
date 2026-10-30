@@ -1,11 +1,12 @@
 class_name SessionSettings
 extends RefCounted
 
-## In-session settings. Nothing is written to disk yet (RP-8B).
+## In-session settings. Only the telemetry opt-in is stored, in `user://settings.cfg`.
 
 const BUS_MASTER := "Master"
 const BUS_BGM := "BGM"
 const BUS_SFX := "SFX"
+const SETTINGS_PATH := "user://settings.cfg"
 
 const DEFAULT_MASTER := 0.8
 const DEFAULT_BGM := 0.7
@@ -14,6 +15,7 @@ const DEFAULT_SIZE := Vector2i(1280, 720)
 const DEFAULT_WINDOW_MODE := DisplayServer.WINDOW_MODE_WINDOWED
 const DEFAULT_SCALE := 1.0
 const DEFAULT_LOCALE := "en"
+const DEFAULT_TELEMETRY := false
 const PROTO_PA := "p_a"
 const PROTO_PB := "p_b"
 
@@ -25,7 +27,13 @@ static var window_mode: int = DEFAULT_WINDOW_MODE
 static var ui_scale: float = DEFAULT_SCALE
 static var locale: String = DEFAULT_LOCALE
 static var prototype_id: String = PROTO_PA
+static var telemetry_enabled: bool = DEFAULT_TELEMETRY
 static var _stance_passives: Dictionary = {}
+static var _telemetry_loaded := false
+
+
+static func _static_init() -> void:
+	load_persisted()
 
 
 static func set_prototype(id: String) -> void:
@@ -84,6 +92,29 @@ static func stance_passives() -> Dictionary:
 	return _stance_passives
 
 
+static func is_telemetry_enabled() -> bool:
+	if not _telemetry_loaded:
+		load_persisted()
+	return telemetry_enabled
+
+
+static func set_telemetry_enabled(enabled: bool) -> void:
+	telemetry_enabled = enabled
+	_telemetry_loaded = true
+	_save_telemetry()
+
+
+static func load_persisted() -> void:
+	_telemetry_loaded = true
+	telemetry_enabled = DEFAULT_TELEMETRY
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return
+	var value: Variant = cfg.get_value("telemetry", "enabled", DEFAULT_TELEMETRY)
+	if typeof(value) == TYPE_BOOL:
+		telemetry_enabled = value
+
+
 static func restore_defaults() -> void:
 	master = DEFAULT_MASTER
 	bgm = DEFAULT_BGM
@@ -93,6 +124,7 @@ static func restore_defaults() -> void:
 	ui_scale = DEFAULT_SCALE
 	locale = DEFAULT_LOCALE
 	set_prototype(PROTO_PA)
+	set_telemetry_enabled(DEFAULT_TELEMETRY)
 	apply()
 
 
@@ -128,3 +160,10 @@ static func _set_bus_linear(bus_name: String, linear: float) -> void:
 		AudioServer.set_bus_volume_db(index, -80.0)
 		return
 	AudioServer.set_bus_volume_db(index, linear_to_db(clamped))
+
+
+static func _save_telemetry() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("telemetry", "enabled", telemetry_enabled)
+	cfg.save(SETTINGS_PATH)
