@@ -3882,6 +3882,33 @@ Trailer: `Co-Authored-By: Mistral Vibe <vibe@mistral.ai>`.
 
 Next: RP-25E complete. Ready for team lead review and CI verification.
 
+### RP-25I — hard-coded string sweep COMPLETED (#59, agent: mistral)
+
+**Initial scan complete. Found and fixed 7 hard-coded player-facing strings:**
+
+**Translation keys added to `game/i18n/strings.csv`:**
+- `ui.format.separator` - " · " (list separator)
+- `ui.format.effect_line` - "%s %s" (effect label + amount format)
+- `ui.format.version` - "%s · %s" (version format)
+- `battle.format.game_state` - Full game state readout format
+- `battle.format.pile_counts` - Draw/discard pile format
+- `card.format.cost_default` - "0" (default cost value)
+
+**Files updated to use tr() keys:**
+- `game/scenes/ui/card_frame.tscn:57` - Cost label default
+- `game/scripts/main.gd:23` - Version format
+- `game/scripts/build_stamp.gd:28` - Version format
+- `game/scripts/ui/card_catalog_view.gd:96,194` - Effect separators and formatting
+- `game/scripts/battle/grey_box_fight.gd:226,249` - Game state and pile formats
+
+**Verification:** `check_tr_keys.py` passed with 121 static keys found.
+
+**Commits:**
+- `6c39a0f` - Initial findings report
+- `9a07a8e` - Implementation and fixes
+
+**Next:** RP-25I complete. Ready for team lead review and CI verification.
+
 ### RP-25I — hard-coded string sweep INITIAL FINDINGS (#59, agent: mistral)
 
 **Initial scan complete. Found hard-coded player-facing strings:**
