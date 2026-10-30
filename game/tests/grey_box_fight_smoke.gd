@@ -39,6 +39,25 @@ func _run() -> void:
 		failures.append("card title overlaps art")
 	if not (art is TextureRect) or (art as TextureRect).texture == null:
 		failures.append("first card texture is null")
+	var backdrop := fight.get_node("Backdrop") as TextureRect
+	var fight_art := AssetManifest.load_texture("background.fight_arena.art")
+	if backdrop == null or backdrop.texture != fight_art:
+		failures.append("fight backdrop is not the manifest texture")
+	if fight.get_node("Backdrop/Fallback").visible:
+		failures.append("fight backdrop fallback visible")
+	var enemies: Node = fight.get_node("Root/Enemies")
+	if enemies.get_child_count() < 1:
+		failures.append("fight has no enemy card")
+	else:
+		var foe: Node = enemies.get_child(0)
+		var sprite := foe.get_node("Layout/Sprite") as TextureRect
+		var character := foe.get_node("Layout/Art") as TextureRect
+		var sprite_art := AssetManifest.load_texture("enemy.e1_sparring_partner.sprite")
+		var character_art := AssetManifest.load_texture("enemy.e1_sparring_partner.character")
+		if sprite == null or sprite.texture != sprite_art:
+			failures.append("enemy sprite is not the manifest texture")
+		if character == null or character.texture != character_art:
+			failures.append("enemy character card is not the manifest texture")
 	var enemy: Control = ENEMY_CARD.instantiate()
 	enemy.bind(0, {"intent": 1, "intent_amount": 5, "intent_times": 2})
 	if enemy.get_node("Layout/Title").text != tr("battle.enemy") + " 1":

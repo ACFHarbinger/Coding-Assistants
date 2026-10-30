@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Headless smokes lock the card preview, the main-menu backdrop, the fight backdrop, and the enemy sprite and character card to the asset manifest. No new art and no new string (#63).
 - Settings volume readouts use a translation key. The 1920 option names the native 16:9 resolution, the 100% scale option names the default, the About page states the T0/T1 base build and the separated Adults-Only depot, and the open tab is marked. Four strings were added (#64).
 - The card inspector labels the first effect Primary and the rest Secondary, shows the cost as energy, and glosses the content tier. Five strings were added (#64).
 - Card browser filter chips show catalog counts and a mark on the active chip. The Allure chip is the eight paper hook cards, so Advance stays with the twelve shared primitives. Two strings were added (#64).

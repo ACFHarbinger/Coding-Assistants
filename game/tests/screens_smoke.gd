@@ -15,6 +15,7 @@ func _run() -> void:
 	GameI18n.install_csv()
 	_assert_hand_fan(failures)
 	_assert_browser(failures)
+	_assert_main_menu(failures)
 	_assert_settings(failures)
 	if ClassDB.class_exists("RulesCore"):
 		await _assert_result_panel(failures)
@@ -66,6 +67,20 @@ func _assert_browser(failures: Array[String]) -> void:
 		failures.append("inspector missing target mode: '%s'" % target_text)
 	if str(browser.inspector_title_text()) != tr("card.advance"):
 		failures.append("inspector title '%s'" % browser.inspector_title_text())
+	var advance_art := AssetManifest.load_texture("card.advance.art")
+	var preview_art := browser.get_node("Root/Body/Inspector/Preview/Layout/Art") as TextureRect
+	if preview_art == null or preview_art.texture != advance_art:
+		failures.append("inspector preview art is not card.advance.art")
+	var preview_fallback := browser.get_node("Root/Body/Inspector/Preview/Layout/Art/Fallback")
+	if preview_fallback.visible:
+		failures.append("inspector preview fallback visible")
+	var grid: Node = browser.get_node("Root/Body/Scroll/Grid")
+	if grid.get_child_count() < 1:
+		failures.append("card grid is empty")
+	else:
+		var grid_art := grid.get_child(0).get_node("Layout/Art") as TextureRect
+		if grid_art == null or grid_art.texture == null:
+			failures.append("first grid card art is null")
 	if str(browser.inspector_cost_text()) != tr("ui.card_browser.cost") % 2:
 		failures.append("inspector cost '%s'" % browser.inspector_cost_text())
 	if str(browser.inspector_cost_text()).find(tr("battle.energy")) < 0:
@@ -135,6 +150,24 @@ func _assert_browser(failures: Array[String]) -> void:
 	if strike_text != tr("ui.card_browser.condition.none"):
 		failures.append("strike condition '%s'" % strike_text)
 	browser.free()
+
+
+func _assert_main_menu(failures: Array[String]) -> void:
+	var packed: PackedScene = load("res://scenes/main.tscn")
+	if packed == null:
+		failures.append("main scene did not load")
+		return
+	var menu := packed.instantiate()
+	root.add_child(menu)
+	if not menu.is_node_ready():
+		menu._ready()
+	var backdrop := menu.get_node("Backdrop") as TextureRect
+	var art := AssetManifest.load_texture("background.main_menu.art")
+	if backdrop == null or backdrop.texture != art:
+		failures.append("main menu backdrop is not the manifest texture")
+	if menu.get_node("Backdrop/Fallback").visible:
+		failures.append("main menu backdrop fallback visible")
+	menu.free()
 
 
 func _assert_settings(failures: Array[String]) -> void:
