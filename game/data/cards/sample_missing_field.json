@@ -1,0 +1,19 @@
+{
+  "draw_per_turn": 5,
+  "energy_per_turn": 3,
+  "allure_composure_max": 3,
+  "allure_neutral_max": 6,
+  "deck": ["incomplete_card"],
+  "cards": [
+    {
+      "cost": 1,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "single_enemy",
+          "amount": 6
+        }
+      ]
+    }
+  ]
+}

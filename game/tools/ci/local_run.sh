@@ -217,6 +217,14 @@ validate_cards() {
 		echo "sample_unknown_effect.json was accepted"
 		return 1
 	fi
+	if ./game/build/rp_validate_cards game/data/cards/sample_missing_field.json; then
+		echo "sample_missing_field.json was accepted"
+		return 1
+	fi
+	if ./game/build/rp_validate_cards game/data/cards/sample_bad_type.json; then
+		echo "sample_bad_type.json was accepted"
+		return 1
+	fi
 }
 run_step "Validate cards" validate_cards
 run_step "Validate assets" ./game/build/rp_validate_assets game/data/assets/manifest.json
