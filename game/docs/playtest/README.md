@@ -97,8 +97,24 @@ The zip contains only these entries, and only when the source file exists:
 | `settings.cfg` | `user://settings.cfg`, after the identifier strip below |
 | `build_info.json` | `commit`, `godot_version`, and `os` (uname sysname, release, and machine) |
 
-Telemetry is absent when the opt-in is off. The game writes `user://telemetry/<run_id>.jsonl` only when `user://settings.cfg` has `[telemetry] enabled=true`. The command still exits 0 in that case; the zip has no `telemetry/` member.
+The game writes new telemetry only while opted in. Turning the opt-in off does
+not delete earlier JSONL files, and the bundle still includes those files.
+If no telemetry files exist, the command exits 0 and the zip has no telemetry
+members. The flag is stored as `[telemetry] enabled` in `user://settings.cfg`.
 
 Settings identifiers are removed before the file is packed. A key is dropped when its name contains `hostname`, `username`, `user_name`, `machine`, `device`, `email`, `guid`, or `uuid`, or when the name is exactly `host`, `user`, or `name` (any case). A value that contains the home directory, or an absolute path outside the user directory, is dropped. An absolute path inside the user directory is rewritten to `user://` plus the relative path. The `[telemetry] enabled` flag is kept.
 
 Nothing outside `user://` is included. A symlink that resolves outside the user directory is not followed, and a file whose resolved path is outside it is not copied. The zip filename is always `playtest-bundle.zip`. It has no host name, user name, or home path. `build_info.json` is the same: the commit is `git rev-parse HEAD` or `unknown`, the Godot version is the local binary's `--version` when that probe works and `unknown` otherwise, and `os` is only the system name, release, and machine.
+
+
+### Review limitations (RP-26I)
+
+`build_info.json` identifies the checkout and local Godot probe used by the
+bundle command. It is not the exported game's baked build stamp and can differ
+from the build that produced the logs. Until runtime build provenance is
+carried into `user://`, compare it with the version shown in the tested game.
+
+The identifier stripping applies to `settings.cfg`; logs and telemetry are
+copied verbatim. Engine errors can contain filesystem paths. No claim of
+anonymizing the entire archive follows from stripping settings keys. The
+bundle collects existing JSONL files, including earlier opted-in sessions.

@@ -4205,3 +4205,40 @@ On `main`. Nothing pushed. No GitHub comments. No board edits.
     4. Playtester builds (#45): Install Godot 4.7.2 export templates and configure Windows toolchain.
     5. Playtest sessions (#44): Conduct cross-play (U + P2) and 3–5 adult test sessions using `docs/playtest/`.
 
+
+
+### codex — 2026-10-30 — RP-26I independent review completed
+
+Reviewed once: 26A `86c881f`, 26B `236c448`, 26C `1bf7005`, 26D `1bc87b7`,
+26G/H `ecc0a77`, against AGENTS.md §6. Full report:
+`game/docs/ci/RP-26I-REVIEW.md`. No CRITICAL or HIGH findings remain open.
+
+Committed each finished slice with a changelog bullet:
+- `d5e6c14`: active telemetry stops writing after opt-out; regression reproduced
+  the old behavior, now checks unchanged bytes and a fresh parseable run.
+- `1f639a2`: remove unconditional parity checks; inventory Python/schema/shell/
+  syntax commands, test one-sided removals, require reasons for exceptions;
+  schedule telemetry_opt_in_smoke in both CI runners. 24 checks each, no exceptions.
+- `3e1ef1e`: correct the string audit and its report. 127 CSV keys statically
+  referenced including scene text; 103 unreferenced, not proven unused; 34
+  dynamic-call candidate lines. str() is not tr(). card.energy is required,
+  card.card is absent. No keys removed. Added audit regressions.
+- `4beca80`: offline replay-check cases prove recorded-hash equality, mismatch,
+  equal-but-wrong hashes and failed subprocess reporting; no benchmark rerun.
+- Review close-out: report plus factual bundle/checklist notes and this bus append.
+
+Verification at `4beca80`: all 121 offline tooling tests pass; glossary (230),
+tr keys (126), card families and manifest checks pass. gdtoolkit 4.5.0 lint/format
+passes on six reviewed scripts; all NINE headless smokes pass on
+Godot 4.7.2.stable.official.ed1daf0bf. No native source change/rebuild.
+
+MEDIUM follow-up before distribution: bundle build_info reads checkout HEAD
+and local Godot, not the exported game's runtime stamp. Need runtime build
+provenance in user:// or explicit collection-environment labels. README now
+states this limitation; retained old JSONL is bundled even after opt-out, and
+only settings are scrubbed (logs/telemetry copied verbatim).
+
+Claude RP-26J owns final just ci-local, GitHub and board acceptance. No comments,
+board edits or push by Codex. No export/template download/owner playtest/second
+machine run. Pre-existing untracked `.vscode/` left untouched; no other unfinished
+Codex paths. Presence refreshed in `.agent/cache/presence_chat.md`.

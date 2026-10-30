@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-26I: record independent review of RP-26A–D/G–H, resolved consent and CI coverage findings, 121 passing offline tests and nine Godot 4.7.2 smokes; clarify retained telemetry, settings-only scrubbing, in-session display settings, and the remaining bundle build-provenance limitation.
+
 - RP-26I review (#37): add offline replay-check regressions for three matching runs, one mismatched run, equal but unpublished hashes, and nonzero simulator exits; verify recorded cell arguments and JSON failure reports without claiming a second-machine run.
 
 - RP-26I review (#59): correct the string audit to include card and scene keys, exclude `str()` from dynamic translation candidates, and distinguish unreferenced keys from unused keys; document actual fallback behavior and existing card-family tests, retain the required `card.energy` key, and add audit regressions.
