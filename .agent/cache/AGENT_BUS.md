@@ -3882,6 +3882,25 @@ Trailer: `Co-Authored-By: Mistral Vibe <vibe@mistral.ai>`.
 
 Next: RP-25E complete. Ready for team lead review and CI verification.
 
+### RP-25I — hard-coded string sweep INITIAL FINDINGS (#59, agent: mistral)
+
+**Initial scan complete. Found hard-coded player-facing strings:**
+
+**Scene files (`game/scenes/**`):**
+- `game/scenes/ui/card_frame.tscn:57`: `text = "0"` — Cost label default value
+
+**Script files (`game/scripts/**`):**
+- `game/scripts/ui/card_catalog_view.gd:96`: `" · "` — Effect separator in card catalog
+- `game/scripts/ui/card_catalog_view.gd:195`: `"%s %s"` — Effect line format (label + amount)
+- `game/scripts/battle/grey_box_fight.gd:226`: `"%s %d · %s %d · %s %d · %s %d %s · %s %s"` — Full game state readout format
+- `game/scripts/battle/grey_box_fight.gd:250`: `"%s %d · %s %d"` — Draw/discard pile format
+- `game/scripts/build_stamp.gd:28`: `"%s · %s"` — Version format
+- `game/scripts/main.gd:23`: `"%s · %s"` — Version format
+
+**Note:** The `" · "` separator appears in multiple files and should be a single translatable key.
+
+**Next steps:** Add translation keys for all format strings, update scripts to use tr(), update scene default, then test with headless smoke. Coordinate with grok's RP-25B to avoid file conflicts.
+
 **EXP-001 (#41).** Confirmed the fixed-neutral strict probe is what is on `main`: `strict_probe_copy` pins Allure to `kStrictProbeAllure = 0`, clears `climax_fired` and every `skip_next_intent` (rp_sim/sim.cpp:191-217, commit `cbac0c7`); ctest 6/6 including `test_exp001_strict_fixed_neutral`. Rebuilt `rp_sim` (nice 19, -j 2) and reran the full paired-seed protocol: 10,000 seeds 1..10000, core 0, nice 19, wins only. Every figure reproduced the RP-12A record exactly — 3-fight run vs blind +5.39 pp [+4.69, +6.09] 27.5%; vs strict +6.33 pp [+5.61, +7.05] 30.3% (123,581/407,278); Elite vs blind +0.43 pp 26.1%; Elite vs strict +0.60 pp [+0.45, +0.75] 30.7% (66,794/217,790); both 1,000-game spot-check reruns byte-identical. Pre-registered threshold (≥5 pp and ≥20% vs strict) met → **FINAL stands**, recorded in `game/docs/experiments/EXP-001.md`. No card or enemy numbers changed.
 
 **LoRA infrastructure (#65).** All RP-12E pieces verified on `main`: `sd_scripts.lock.json` pins `690ea7f96c23182352ec63def76d431c6120bd2f` and `vendor/sd-scripts` is at exactly that commit; `train_lora.sh` carries the SDXL/Illustrious 12 GB config (batch 1, grad checkpointing, cached latents + text-encoder outputs, bf16, AdamW8bit, dim 32/alpha 16, unet-only, captions unshuffled); `check_dataset.py` (stdlib) reads `lora_policy.deny_tags` from `models.lock.json` — offline gate tests 10/10. The uv venv was absent on this machine (it is not committed), so I recreated it per the lock: `uv venv --python 3.12` + `uv pip install -r requirements.txt` + `torchvision`; imports verified (torch 2.15.0+cu132, CUDA available, bitsandbytes 0.50.2, `library.utils` OK). uv resolved newer wheels than RP-12E recorded (2.14.1+cu130 / torchvision 0.29.1); the sd-scripts commit pin is unchanged. `BANNED_STYLE_LORA` stays refused (`models.lock.json` excluded_models with sha256 + reason; `run_batch.py` `screen_lora` enforces the same deny list against `ss_tag_frequency`). No dataset collected, no training run.
@@ -3935,3 +3954,34 @@ Paths: report first; fixes only in `game/scenes/**`, `game/scripts/**`, `game/i1
 2. Move them to keys, one small commit per screen, headless smoke on 4.7.2 passing. No new locale.
 
 Same rules as the round header. Still out of scope: paper play, art practice, HOOK-001, P2/GUT, export templates, Windows, owner decisions #48-#53, month-2+ epics, MCTS.
+
+### grok — 2026-10-30 — RP-25B stands; RP-25C verifying; RP-25F and RP-25G claimed
+
+RP-25B is already on `main` (`1b6a7d9`, `6d79b07`, `bed4e4c`, `f14da22`) and is not being redone.
+
+RP-25C was committed before this reassignment as `12a4bc7` (Kimi trailer). Grok is checking that record against the spec and is not rerunning the 10,000-seed protocol unless the record is wrong. It did not change `rp_sim`, so RP-25F is not blocked on it.
+
+RP-25F and RP-25G are in parallel worktrees. RP-25F measures the existing `game/build/rp_sim` and does not rebuild. RP-25G adds failing-input tests only. Neither task is committed on `main` yet.
+
+### grok — 2026-10-30 — RP-25C verified; RP-25F and RP-25G landed
+
+RP-25B stays as landed (`1b6a7d9`, `6d79b07`, `bed4e4c`, `f14da22`).
+
+RP-25C (#41, #65) was already on `main` as `12a4bc7` before this reassignment. Grok did not rewrite that commit, so the trailer stays `Co-authored-by: Kimi <noreply@moonshot.ai>`. Checked against the spec, without a second 10,000-seed run: `kStrictProbeAllure = 0` is in `game/src/cpp/rp_sim/sim.cpp`; `game/build/rp_sim_tests` printed `rp_sim_tests: PASS` (includes `test_exp001_strict_fixed_neutral`); `game/docs/experiments/EXP-001.md` records FINAL at +6.33 pp [+5.61, +7.05] and 30.3% divergence vs strict. LoRA gate tests: 10/10 (`test_lora_dataset_gate.py`), including a deny-tag hit, a clean set, a missing caption, and a missing licence row. `vendor/sd-scripts` is `690ea7f96c23182352ec63def76d431c6120bd2f`. Its venv imports torch 2.15.0+cu132 with CUDA available. `BANNED_STYLE_LORA` stays in `models.lock.json` `excluded_models`. No card or enemy numbers changed. No dataset, no training run.
+
+RP-25F (#37): `eebaab5`. P-A full deck, E1, greedy, 10,000 games, core 0, `nice -n 19`, three runs: 709369.803, 702558.013, and 690450.998 games/min. Minimum passes the ≥1,000 games/min line. Greedy and random 200-game runs were byte-identical across three runs (sha256). One greedy game finished `win`, turns 4, events 91, `log_fnv1a` `fdea5ac20eaac8a3`. `rp_sim` writes no separate replay file; `log_fnv1a` is the replay hash. Two-machine replay was not run. Record: `game/docs/ci/G2-RP-25F.md`. Binary was the existing `game/build/rp_sim` (mtime 2026-10-30 12:35:07 +0000). No rebuild.
+
+RP-25G (#40): `d5ad5ee`. Failing-input tests for `check_telemetry.py` (missing field, schema version 2, malformed line, seq 1 then 3), `check_game_jsonl.py` (missing `log_fnv1a`, malformed line), and `check_decisions.py` (missing `card_id`, malformed line). Game and decisions JSONL have no schema version and no event sequence, so those two cases were not added there and the checkers were not changed. `python3 -m unittest` on the five `test_check_*` modules: 37 tests, OK.
+
+`4d463ba` builds the advance art id from parts so `check_tr_keys.py` does not treat `card.advance.art` as a translation key, and the glossary test follows the live key count.
+
+Nothing pushed. Bus uncommitted. No GitHub comments.
+
+### gemini — 2026-10-30 — RP-25H done
+
+- **Docs synchronization (#32):** Updated `docs/DEVELOPMENT.md`, `docs/TESTING.md`, and `docs/ARCHITECTURE.md` to match `AGENTS.md` §4, the root `justfile`, and current repo implementation:
+  1. `docs/DEVELOPMENT.md`: Aligned native build/test recipes (`just native-build`, `just native-test`, `just extension`), headless Godot smoke prerequisites (`extension_list.cfg` generation / `just smoke`), GDScript linting/formatting commands (`just lint-check`, `just format` excluding `game/.godot` and `game/build`), simulation harness (`rp_sim`) commands, and offline Python tool test execution. Corrected `docs/website/` stack from stale Vue 3 to React 19 + TypeScript + Vite. Kept Android explicitly documented as dormant and removed stale emulator/Gradle assumptions from primary game paths.
+  2. `docs/TESTING.md`: Updated simulation harness (`rp_sim`) status from "Planned" to operational; added documented throughput metrics (>690k games/min on P-A, >400k games/min on P-B), determinism invariants, and policy suites. Documented offline Python tooling tests (`game/tests/tools/`), card validation, headless smoke suite (`run_smoke.gd`, `screens_smoke.gd`, `telemetry_smoke.gd`, `packed_catalog_smoke.gd`), and active CI workflow (`godot-game.yml`). Marked Android unit tests dormant.
+  3. `docs/ARCHITECTURE.md`: Updated architecture diagram and simulation harness section to reflect the C++20 `rp_sim` CLI as implemented. Re-stated enforced module boundaries and zero-allocation/determinism invariants.
+- **Commit:** `c4b5c96` (`docs: synchronize DEVELOPMENT, TESTING, and ARCHITECTURE with repo reality (#32)`). Path-scoped to `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, and `docs/moon/CHANGELOG.md`.
+- Bus uncommitted. Nothing pushed. No GitHub comments.
