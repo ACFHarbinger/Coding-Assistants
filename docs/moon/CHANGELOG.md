@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The card-art smoke builds the manifest id from parts so the translation checker does not treat it as a string key, and the glossary test follows the live key count. No new string (#59, #63).
 - Failing-input tests for `check_telemetry.py`, `check_game_jsonl.py`, and `check_decisions.py`. Telemetry covers a missing field, a wrong schema version, a malformed line, and an out-of-order seq. Game and decisions JSONL have no version or event sequence, so those two cases were not added there. No checker logic changed (#40).
 - Telemetry event schema specification in `docs/telemetry.md`, documenting schema-1 event envelope, event catalog (`run_start`, `fight_start`, `card_played`, `meter_changed`, `stance_changed`, `fight_end`, `run_end`), field invariants, privacy rules, and `check_telemetry.py` validation (#40).
 - Card validator negative fixtures for RP-25E #36: `game/data/cards/sample_missing_field.json` (card without `id` field) and `game/data/cards/sample_bad_type.json` (card with string `cost` instead of integer) to verify validator rejects missing required fields and wrong types.

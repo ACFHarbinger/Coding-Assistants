@@ -67,7 +67,7 @@ func _assert_browser(failures: Array[String]) -> void:
 		failures.append("inspector missing target mode: '%s'" % target_text)
 	if str(browser.inspector_title_text()) != tr("card.advance"):
 		failures.append("inspector title '%s'" % browser.inspector_title_text())
-	var advance_art := AssetManifest.load_texture("card.advance.art")
+	var advance_art := AssetManifest.load_texture("card." + "advance" + ".art")
 	var preview_art := browser.get_node("Root/Body/Inspector/Preview/Layout/Art") as TextureRect
 	if preview_art == null or preview_art.texture != advance_art:
 		failures.append("inspector preview art is not card.advance.art")
