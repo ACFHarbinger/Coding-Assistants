@@ -20,7 +20,7 @@ func _ready() -> void:
 	$Menu/Quit.pressed.connect(_quit)
 	if ClassDB.class_exists("RulesCore"):
 		var rules: Object = ClassDB.instantiate("RulesCore")
-		var stamp := "%s · %s" % [str(rules.call("version")), BuildStamp.line()]
+		var stamp := tr("ui.format.version") % [str(rules.call("version")), BuildStamp.line()]
 		$Version.text = tr("ui.version") % stamp
 		rules.free()
 	else:

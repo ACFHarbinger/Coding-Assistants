@@ -223,7 +223,7 @@ func _refresh() -> void:
 	if int(_state.get("stance", 0)) != 0:
 		stance_key = "battle.stance.abandon"
 	$Root/Readout.text = (
-		"%s %d · %s %d · %s %d · %s %d %s · %s %s"
+		tr("battle.format.game_state")
 		% [
 			tr("battle.energy"),
 			int(_state.get("energy", 0)),
@@ -247,7 +247,7 @@ func _refresh() -> void:
 	var encounter_key := _encounter_header_key(str(_state.get("encounter_id", "")), fight_index)
 	$Root/Header/Encounter.text = tr(encounter_key)
 	$Root/Piles.text = (
-		"%s %d · %s %d"
+		tr("battle.format.pile_counts")
 		% [
 			tr("battle.draw_pile"),
 			(_state.get("draw_pile", []) as Array).size(),
