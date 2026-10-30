@@ -1,46 +1,131 @@
 # Testing Guide
 
-The **Project Rogue Play** testing strategy is tiered across native unit tests, headless engine smoke tests, static script analysis, and a high-throughput simulation harness.
+The **Project Rogue Play** testing strategy is tiered across native C++ unit tests, headless engine smoke tests, static script analysis, high-throughput simulation benchmarks, and offline Python tool test suites.
 
-| Layer | Location | Framework / Tool | Command |
+---
+
+## Testing Layers Overview
+
+| Layer | Location | Framework / Tool | Command / Recipe |
 | --- | --- | --- | --- |
-| Native C++ Unit Tests | `game/tests/native/` | CTest / Standalone runner | `ctest --test-dir game/build --output-on-failure` |
-| Headless Engine Smoke | `game/tests/` | Godot 4.7.2 Headless | `godot --path game --headless --script res://tests/rules_core_smoke.gd` |
-| GDScript Syntax Check | `game/` | Godot 4.7.2 Headless | `godot --headless --check-only -s <script>` |
-| GDScript Lint & Format | `game/` | `gdtoolkit` (4.5.0) | `gdlint game/ && gdformat --check game/` |
-| Simulation Harness (Planned) | `game/src/cpp/rp_sim/` | Standalone C++ CLI | `./game/build/rp_sim --seed 12345 --games 1000` |
-| Android Unit Tests (Dormant) | `android/app/src/test/` | JUnit 4 + `kotlin.test` | `./gradlew testDebugUnitTest` |
+| **Native C++ Unit Tests** | `game/tests/native/` | CTest / Standalone runners | `just native-test`<br>`ctest --test-dir game/build --output-on-failure` |
+| **Headless Engine Smoke** | `game/tests/` | Godot 4.7.2 Headless | `just smoke`<br>`godot --path game --headless --script res://tests/rules_core_smoke.gd` |
+| **GDScript Syntax Check** | `game/**/*.gd` | Godot 4.7.2 Headless | `godot --headless --path game --check-only -s res://<script>` |
+| **GDScript Lint & Format** | `game/` | `gdtoolkit` (4.5.0) | `just lint-check`<br>`gdlint $(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')` |
+| **Simulation Harness** | `game/src/cpp/rp_sim/` | Standalone C++20 CLI (`rp_sim`) | `./game/build/rp_sim --seed 1 --games 10000 --policy greedy ...` |
+| **Python Tool Suites** | `game/tests/tools/` | Python `unittest` (stdlib) | `python3 -m unittest discover -s game/tests/tools` |
+| **Card Schema Validation** | `game/data/cards/` | `game/tools/ci/validate_cards.py` | `python3 game/tools/ci/validate_cards.py` |
+| **Local Full PR Gate** | Workspace | `justfile` pipeline | `just check` (lint -> native-test -> smoke) |
+| **Local CI Replay** | Workspace | `./game/tools/ci/local_run.sh` | `just ci-local` (replays `godot-game.yml`) |
+| **Android Unit Tests (Dormant)** | `android/app/src/test/` | JUnit 4 + `kotlin.test` | `./gradlew testDebugUnitTest` |
+
+---
 
 ## What Goes Where
 
 ### 1. Native C++ Unit Tests (`game/tests/native/`)
-- Pure state transitions: verifying `step(state, action)` produces exact, deterministic outputs.
-- Seeded PRNG streams: validating independent SplitMix64 streams for combat vs. reward events.
-- Card effect grammar: testing damage calculation, block absorption, energy depletion, and status application.
-- Allure meter logic: ensuring threshold crossings emit appropriate event flags.
-- Zero-allocation invariants: ensuring no heap churn occurs during state transitions.
+
+The pure C++ rules library (`rules_core`) has no engine dependency, no UI, and no wall-clock time. Native tests verify:
+- **Pure State Transitions**: Ensuring `step(state, action)` produces exact, deterministic results and appends to the internal replay log.
+- **Seeded PRNG Streams**: Validating independent SplitMix64 streams for combat resolution, deck shuffling, and reward generation.
+- **Card Effect Grammar**: Testing card play eligibility, damage formulas, block reduction, energy deduction, and status application.
+- **Mechanical Hooks**: Allure meter incrementation, threshold events (`AllureThresholdCrossed`), climax triggers, and duelist stance flipping (`Composure` and `Abandon`).
+- **Zero-Allocation Invariants**: Confirming that state evaluation in simulation hot paths avoids heap churn.
+
+Run targets individually or via CTest:
+```bash
+just native-test
+# Or build and run specific binaries:
+cmake --build game/build --target rules_core_tests -j 2 && ./game/build/rules_core_tests
+cmake --build game/build --target rp_sim_tests -j 2 && ./game/build/rp_sim_tests
+```
 
 ### 2. Headless Godot Smoke Tests (`game/tests/`)
-- GDExtension binding: confirming `RulesCore` is registered and accessible via GDScript.
-- Localization integrity: verifying translation keys resolve without missing strings.
-- Scene loading: ensuring root scenes instantiate cleanly without errors or dangling dependencies.
 
-### 3. Simulation Harness (`rp_sim`, Planned Week 2)
-- High-throughput simulation: executing ≥1,000 games per minute on a single CPU core.
-- Replay reproducibility: asserting that identical seeds yield byte-identical replay logs across machines.
-- Balance experiments: executing automated bot policies (greedy and MCTS-lite) to measure win rates and archetype viabilities (EXP-001, EXP-002, EXP-003).
+Engine smoke tests validate presentation and binding integrity using the headless Godot 4.7.2 binary:
+- `rules_core_smoke.gd`: Verifies GDExtension type registration and bridge instantiation (`RulesCore`).
+- `run_smoke.gd`: Validates full 3-encounter run progression, encounter loading, and HP carrying across fights.
+- `grey_box_fight_smoke.gd`: Validates grey-box combat UI, turn cycles, card plays, and victory/defeat outcomes.
+- `screens_smoke.gd`: Verifies main menu, settings, card browser, and UI theme token integration.
+- `telemetry_smoke.gd`: Validates local JSONL telemetry emission during active gameplay runs.
+- `packed_catalog_smoke.gd`: Confirms packed catalog loading from `.pck` archives.
 
-### 4. Dormant Android Tests (`android/`)
-- Unit and instrumented tests for the dormant mobile client (retained for post-1.0 mobile roadmap).
+To run engine smoke tests:
+```bash
+# Using just (configures extension_list.cfg automatically):
+just smoke
+
+# Running a specific smoke test:
+mkdir -p game/.godot
+printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
+godot --path game --headless --script res://tests/run_smoke.gd
+```
+
+### 3. High-Throughput Simulation Harness (`rp_sim`)
+
+The standalone C++20 simulation executable [`game/src/cpp/rp_sim/`](../game/src/cpp/rp_sim/) operates independently of Godot:
+- **Throughput Performance**: Exceeds the roadmap Gate G2 requirement (≥1,000 games/min on a single CPU core). Measured at 690,000–709,000 games/min on P-A and 400,000–447,000 games/min on P-B.
+- **Deterministic Replay Equality**: Asserts that runs with identical seeds produce byte-identical JSONL results and matching 64-bit replay hashes (`log_fnv1a`).
+- **Policy Evaluation**: Supports `random`, `greedy`, `greedy_blind`, `greedy_meter`, and `greedy_blind_strict` policies, alongside search methods (`--search beam`).
+- **Experimental Verification**: Drives balance evaluations including **EXP-001** (Allure meter decision validity, verified FINAL PASS), **EXP-002** (beam search), and **EXP-003** (card win-rate differentials).
+
+Example commands:
+```bash
+# 10,000-game greedy run on P-A
+./game/build/rp_sim --seed 1 --games 10000 --policy greedy \
+    --cards game/data/cards/p_a --deck game/data/decks/p_a_full.json \
+    --run game/data/runs/p_a_run.json
+
+# 10,000-game greedy run on P-B with decision logging
+./game/build/rp_sim --seed 1 --games 10000 --policy greedy \
+    --cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \
+    --run game/data/runs/p_b_run.json \
+    --decisions /tmp/pb_decisions.jsonl
+```
+
+### 4. Python Tooling & Validation Suites (`game/tests/tools/`)
+
+Python test suites provide automated gating for data integrity and offline pipelines:
+- `test_check_glossary.py`: Asserts that `game/i18n/strings.csv` keys match `GLOSSARY.md`.
+- `test_check_tr_keys.py`: Scans GDScript sources to ensure all static and variable-held `tr()` keys exist in translation files.
+- `test_check_card_strings.py`: Validates that all catalog card IDs have corresponding title, description, and effect translation keys.
+- `test_check_manifest_ids.py`: Confirms that asset IDs referenced in scenes and card data are registered in asset manifests.
+- `test_check_telemetry.py`: Enforces Schema Version 1 conformance and monotonic sequencing on telemetry output.
+- `test_check_decisions.py` & `test_check_game_jsonl.py`: Validate decision streams and replay game log structures.
+- `test_lora_dataset_gate.py`: Validates strict dataset gating against deny-tags and unapproved models.
+
+Run all tool tests:
+```bash
+python3 -m unittest discover -s game/tests/tools
+```
+
+### 5. Dormant Android Tests (`android/`)
+
+Unit tests under `android/app/src/test/` remain for post-1.0 mobile roadmap support. They are not part of normal desktop game testing:
+```bash
+./gradlew testDebugUnitTest
+```
+
+---
 
 ## Continuous Integration (CI)
 
-- **`godot-game.yml`:** Builds C++ `rules_core` with CMake, executes native `ctest`, installs `gdtoolkit`, verifies GDScript syntax and formatting, and runs the headless Godot smoke test against Godot 4.7.2.
-- **`docs.yml`:** Validates navigation integrity, builds the documentation website, and deploys to GitHub Pages.
-- **`ci.yml`:** Checks the dormant Android Kotlin client (`lint`, unit tests).
+- **`godot-game.yml` (Active)**: The primary CI pipeline for desktop game development. Runs on every pull request and push touching `game/**`:
+  1. Configures CMake and builds C++ native targets (`rules_core_tests`, `rp_sim_tests`, `rogue_play_core`).
+  2. Runs native CTest suite.
+  3. Validates card JSON files and rejects negative/malformed fixtures.
+  4. Runs `gdlint` and `gdformat --check` across GDScript files.
+  5. Performs headless syntax checking via `godot --check-only`.
+  6. Executes headless Godot smoke tests against Godot 4.7.2.
+  7. Validates generated telemetry JSONL logs with `check_telemetry.py`.
+- **`docs.yml` (Active)**: Builds the MkDocs documentation site and validates Markdown link integrity.
+- **`ci.yml` (Dormant)**: Dormant Android CI workflow checking Kotlin compilation and Android unit tests.
 
-## Writing Tests
+---
 
-- Native tests must remain dependency-free and deterministic. Never use wall-clock time or unseeded random sources.
-- GDScript smoke tests should exit with code `0` on success and non-zero on assertion failure (`OS.exit_code`).
-- Player-facing strings in tests or scenes must be referenced via translation CSV keys, never hardcoded.
+## Writing Tests & Quality Invariants
+
+1. **Determinism**: C++ `rules_core` tests must never depend on wall-clock time, hardware unseeded entropy, or uninitialized memory. Replay logs for identical seeds must match byte-for-byte.
+2. **Zero Allocation**: State transitions in `step()` must not allocate on the heap in simulation hot paths.
+3. **No Rules Logic in Presentation**: GDScript smoke tests verify presentation behavior only. Game rules decisions must originate in `RulesCore`.
+4. **Localization Coverage**: Any player-visible string introduced in scenes, scripts, or tests must resolve through keys in `game/i18n/strings.csv`.

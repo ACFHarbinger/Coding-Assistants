@@ -2,7 +2,7 @@
 
 ## Overview
 
-**Project Rogue Play** is an anime roguelike deckbuilder developed for desktop (Steam) first. The architecture is built around a clean separation between presentation and simulation: a **Godot 4.7.2 front end** driving the player experience and a deterministic, dependency-free **C++20 rules core (`rules_core`)** executing game state transitions.
+**Project Rogue Play** is an anime roguelike deckbuilder developed for desktop (Steam) first. The architecture is built around a clean, enforced separation between presentation and simulation: a **Godot 4.7.2 front end** driving the player experience and an independent, deterministic, dependency-free **C++20 rules core (`rules_core`)** executing game state transitions.
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -22,10 +22,10 @@
 │   • Zero allocation in simulation hot path             │
 │   • Data-driven card effect grammar                    │
 └───────────────────────────▲────────────────────────────┘
-                            │
+                            │ Pure C++ API
 ┌───────────────────────────┴────────────────────────────┐
-│               rp_sim Headless CLI (Planned)            │
-│   • Bot policies (greedy, MCTS-lite)                   │
+│               rp_sim Headless CLI (C++20)              │
+│   • Bot policies (random, greedy, strict baselines)    │
 │   • High-throughput batch runs (≥1,000 games/min)      │
 │   • Replay logs, EXP-001/002/003 balance suites        │
 └────────────────────────────────────────────────────────┘
@@ -33,41 +33,56 @@
 
 Mobile platforms (Android/iOS) are dormant and intentionally deferred until after the desktop 1.0 release.
 
+---
+
 ## Module Boundaries
 
-### Game Client (`game/`)
+### 1. Game Client (`game/`)
 
-- `src/cpp/rules_core/` — Deterministic C++20 simulation library. Houses state definitions, pure transition functions (`step(state, action)`), combat and reward PRNG streams (SplitMix64), and card effect evaluators. Contains no Godot dependencies, no UI code, and no platform-specific calls.
-- `src/cpp/` — GDExtension bridge code (`register_types.cpp`, `rules_core_extension.cpp`). Uses `godot-cpp` (pinned to `godot-4.5-stable` for Godot 4.7 compatibility) to expose the C++ simulation to GDScript.
-- `scenes/` — Godot scene files (`.tscn`), including the main title scene (`res://scenes/main.tscn`) and battle/encounters scenes.
-- `scripts/` — GDScript client logic handling player input, animation sequencing, visual effects, and scene management.
-- `tests/` — Test suites, including native CTest unit tests (`tests/native/`) and headless GDScript smoke tests (`tests/rules_core_smoke.gd`).
+- `src/cpp/rules_core/` — Deterministic C++20 simulation library. Houses state definitions, pure transition functions (`step(state, action)`), combat and reward PRNG streams (SplitMix64), and card effect evaluators. Contains **no Godot dependencies, no UI code, no I/O, and no wall-clock time**.
+- `src/cpp/` — GDExtension bridge code (`register_types.cpp`, `rules_core_extension.cpp`). Uses `godot-cpp` (pinned to the `godot-4.5-stable` tag for Godot 4.7 compatibility) to expose the C++ simulation to GDScript as `RulesCore`.
+- `scenes/` — Godot scene files (`.tscn`), including the main scene (`res://scenes/main.tscn`), menu screens, and battle scenes (`res://scenes/battle/grey_box_fight.tscn`).
+- `scripts/` — GDScript presentation and UI logic handling player input, animation sequencing, visual effects, and scene management. Presentation logic only; all rules decisions originate in `RulesCore`.
+- `scripts/telemetry/` — Local, offline JSONL telemetry logging (`TelemetryLog`, Schema Version 1), capturing session events without personal data or network beacons.
+- `tests/` — Test suites, including native CTest unit tests (`tests/native/`) and headless GDScript smoke tests (`tests/rules_core_smoke.gd`, `tests/run_smoke.gd`, etc.).
 - `i18n/` — Translation files (`strings.csv`). All player-facing strings are resolved through Godot's localization system via keys (e.g. `tr("ui.title")`), strictly avoiding hardcoded text.
 
-### Simulation Harness (`game/src/cpp/rp_sim/`, Planned Week 2)
+### 2. High-Throughput Simulation Harness (`game/src/cpp/rp_sim/`)
 
-A standalone headless C++ CLI executable designed for high-throughput headless simulation:
-- Runs automated bot policies (random, greedy, and MCTS-lite).
-- Designed to achieve ≥1,000 complete games per minute on a single CPU core (stretch target: 1,000 games/second).
-- Produces deterministic, byte-identical replay logs across machines from a given seed.
-- Powers balance experiments (**EXP-001**, **EXP-002**, **EXP-003**) and regression testing in CI without launching the Godot engine.
+A standalone headless C++20 CLI executable designed for high-throughput automated simulation without launching the Godot engine:
+- **Throughput**: Verified at 690,000–709,000 games/min on P-A and 400,000–447,000 games/min on P-B on a single CPU core (greatly exceeding the Gate G2 threshold of ≥1,000 games/min).
+- **Determinism**: Produces byte-identical JSONL game output and matching 64-bit replay hashes (`log_fnv1a`) from a given seed across multiple runs.
+- **Bot Policies**: Implements `random`, `greedy`, `greedy_blind`, `greedy_meter`, and `greedy_blind_strict` policies, alongside search extensions (`--search beam`).
+- **Empirical Balancing**: Powers balance experiments (**EXP-001**, **EXP-002**, **EXP-003**) and regression testing in CI without graphical dependencies.
 
-### Content Pipeline & Presentation Tiers
+### 3. Content Pipeline & Presentation Tiers
 
 The project adheres to the architectural principle of **"one rules core, two presentation tiers"**:
 - The C++ `rules_core` tracks the adult content mechanic purely in neutral, mathematical terms: an **Allure** meter (0–10), **Composure/Abandon** states, and threshold events. All card numbers, probabilities, and win-rates are identical across tiers.
-- **T0 (Clean):** Universal, non-suggestive assets.
-- **T1 (Suggestive):** Base game presentation (portraits, flirtation text, suggestive scene cards) providing a complete M-rated experience.
-- **T2 (Explicit):** Explicit illustrations and text variants packaged exclusively into a separable Steam Adults-Only DLC depot.
+- **T0 (Clean)**: SFW, universal assets suitable for all audiences and store surfaces.
+- **T1 (Suggestive)**: Base game presentation (portraits, flirtation dialogue, suggestive scene cards) providing a complete M-rated experience.
+- **T2 (Explicit)**: Explicit illustrations and text variants packaged exclusively into a separable Steam Adults-Only DLC depot.
 - Content manifests strictly enforce tier separation; CI gates prevent T2 assets from entering the base depot.
 
-### Dormant Android Client (`android/`)
+### 4. Dormant Android Client (`android/`)
 
-A dormant Kotlin Android client exists under `android/app/` (`com.acfharbinger.rogueplay`). It is retained for future mobile development following the desktop 1.0 release, but is not part of the active month-one desktop loop.
+A dormant Kotlin Android client exists under `android/` (`com.acfharbinger.rogueplay`, Kotlin 2.0.20, AGP 9.3.1). It is retained for future mobile development following the desktop 1.0 release, but is not part of the active month-one desktop loop. The root `justfile` includes no recipes for it; run `./gradlew` directly if working on it.
 
-### Optional Backend (`infra/`)
+### 5. Optional Backend (`infra/`)
 
 The repository contains optional deployment scaffolding under `infra/` (Docker, Kubernetes, Terraform). Rogue Play is designed as a standalone offline single-player game; backend infrastructure is reserved for optional post-launch features (such as opt-in cloud saves or telemetry sync).
+
+---
+
+## Architectural Invariants (Enforced in CI)
+
+1. **Sim/Presentation Boundary**: If `rules_core` depends on Godot headers, links Godot libraries, or GDScript implements gameplay rules, CI rejects the build.
+2. **Determinism**: No wall-clock time, unseeded entropy, or iteration order dependence in simulation code. Two runs with the same seed must produce identical replay logs.
+3. **No Allocation in Simulation Hot Paths**: Heap allocations during `step(state, action)` are prohibited.
+4. **Data-Driven Cards**: Card effect schemas are strictly validated; unknown effect types fail CI.
+5. **No Hardcoded Strings**: Every player-facing string must pass through `game/i18n/strings.csv`.
+
+---
 
 ## Architecture Decision Records
 

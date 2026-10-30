@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation sync (RP-25H): synchronized `DEVELOPMENT.md`, `TESTING.md`, and `ARCHITECTURE.md` with `AGENTS.md` §4, the root `justfile`, and repository reality (#32); aligned Godot 4.7.2 pin, native build/test recipes, GDExtension configuration, `gdtoolkit` linting filters, `rp_sim` operational status, Python tooling test commands, and React 19 website tech stack; removed stale Android/Gradle and container guidance from the desktop game path while keeping Android marked dormant.
 - P-B benchmark rerun and stance measurement re-verification (RP-25D): re-executed 12 configurations across 10,000 games at seed 1 on core 0 at `nice -n 19`; confirmed 100% byte-identical MD5 reproducibility and exact agreement on win rates, turn counts, final HP, stance shares (greedy 46.9% Abandon turns on runs), and stance flips (1.15 flips/fight on runs) (#39, #43).
 
 - EXP-001 rerun (RP-25C): the fixed-neutral strict probe on `main` was re-confirmed and the full paired-seed protocol reran (10,000 seeds 1..10000, core 0, `nice -n 19`, wins only). Every figure reproduced the RP-12A record exactly — +6.33 pp [+5.61, +7.05] with 30.3% decision divergence vs strict on the 3-fight run — and both 1,000-game spot-check reruns were byte-identical, so the FINAL verdict stands. No card or enemy numbers changed (#41).
