@@ -25,7 +25,7 @@ static func version() -> String:
 static func line() -> String:
 	if version() == commit():
 		return commit()
-	return tr("ui.format.version") % [version(), commit()]
+	return TranslationServer.translate("ui.format.version") % [version(), commit()]
 
 
 static func _load_packed() -> Dictionary:

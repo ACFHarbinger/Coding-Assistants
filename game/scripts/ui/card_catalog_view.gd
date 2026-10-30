@@ -93,7 +93,12 @@ static func effect_lines(card: Dictionary) -> PackedStringArray:
 			if parts.is_empty():
 				lines.append("%s %s" % [prefix, CardFace.face_text(card, key)])
 			else:
-				lines.append("%s %s" % [prefix, tr("ui.format.separator").join(parts)])
+				lines.append(
+					(
+						"%s %s"
+						% [prefix, TranslationServer.translate("ui.format.separator").join(parts)]
+					)
+				)
 		return lines
 	for row in _effect_rows(card):
 		lines.append(_effect_line(row))
@@ -192,7 +197,9 @@ static func _effect_line(row: Dictionary) -> String:
 	var kind := str(row.get("type", ""))
 	var label := TranslationServer.translate("card.effect." + kind)
 	if row.has("amount"):
-		return tr("ui.format.effect_line") % [label, str(row.get("amount"))]
+		return (
+			TranslationServer.translate("ui.format.effect_line") % [label, str(row.get("amount"))]
+		)
 	return label
 
 

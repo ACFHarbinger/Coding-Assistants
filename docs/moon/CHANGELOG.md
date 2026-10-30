@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- RP-25A review: repair RP-25I parse failures by using `TranslationServer.translate` in static helpers and a translation key as the card scene text property; Godot translates the Control text (#59).
+
 - RP-25A review: correct the export audit to distinguish extension smokes from Linux distribution, record missing default templates and the release-archive fallback, and retain the unverified Windows and playtester collection requirements (#45).
 
 - RP-25A review: synchronize the six RP-25I format keys with the English glossary and preserve significant value spaces in its checker, with a regression covering whitespace drift (#59).
