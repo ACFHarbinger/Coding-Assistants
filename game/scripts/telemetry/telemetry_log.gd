@@ -226,6 +226,10 @@ static func _band_after(events: Array, meter_index: int, band: int) -> int:
 
 
 static func _emit(event_name: String, snapshot: Dictionary, fields: Dictionary) -> void:
+	if not _active():
+		_logging = false
+		_close_file()
+		return
 	if _file == null:
 		return
 	var row := {

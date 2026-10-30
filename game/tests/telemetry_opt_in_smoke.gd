@@ -49,6 +49,21 @@ func _run() -> void:
 	else:
 		_assert_checker(failures, log_path)
 	_assert_about(failures, log_path)
+	var recorded := FileAccess.get_file_as_bytes(log_path)
+	Settings.set_telemetry_enabled(false)
+	TelemetryLog.begin_fight(fight.snapshot())
+	if FileAccess.get_file_as_bytes(log_path) != recorded:
+		failures.append("mid-run opt-out kept writing telemetry")
+	Settings.set_telemetry_enabled(true)
+	TelemetryLog.begin_fight(fight.snapshot())
+	if FileAccess.get_file_as_bytes(log_path) != recorded:
+		failures.append("opt-in resumed a partial telemetry run")
+	fight.start_fight(3)
+	var restarted := TelemetryLog.global_path()
+	if restarted.is_empty() or restarted == log_path:
+		failures.append("new opted-in run did not open a fresh telemetry file")
+	else:
+		_assert_checker(failures, restarted)
 	fight.free()
 	_finish(failures)
 
