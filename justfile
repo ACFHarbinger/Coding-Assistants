@@ -142,3 +142,7 @@ docker-down: helper::_print_header
 # Compare three recorded P-A E1 greedy replays and write replay-check-<host>.json (#37)
 replay-check:
     python3 game/tools/ci/replay_check.py
+
+# Zip the Godot log, telemetry JSONL, and stripped settings for a tester (#45)
+playtest-bundle:
+    python3 game/tools/playtest/playtest_bundle.py

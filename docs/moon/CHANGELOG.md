@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `just playtest-bundle` writes `playtest-bundle.zip` from the local Godot user directory: `logs/godot.log`, opt-in `telemetry/*.jsonl`, identifier-stripped `settings.cfg`, and `build_info.json` (commit, Godot version, OS). It does not build or download anything. Telemetry is omitted when the opt-in is off, and nothing outside `user://` is packed (#45).
 - Opt-in local telemetry is off by default and writes local JSONL only when the toggle is on. The choice is stored in `user://settings.cfg`. The About page shows the Godot log path and the telemetry folder or latest file. Godot 4.7.2 already enables desktop file logging through `debug/file_logging/enable_file_logging` (set in this project) and the engine default `debug/file_logging/enable_file_logging.pc` (true), so `project.godot` was not changed. A release export was not run, so the exported log file was not verified. Headless `telemetry_smoke.gd` and `telemetry_opt_in_smoke.gd` passed on Godot 4.7.2. (#45)
 - The fight-start smoke compares snapshot `allure_band` to an independent bridge `load_run` and checks the on-screen Allure readout shows that band's name from `strings.csv`. Owner checklist: `game/docs/ci/OWNER-ACCEPTANCE.md` (#38, #64).
 - `just replay-check` writes `replay-check-<host>.json`, compares three 10,000-game E1 greedy runs to the recorded md5, and exits non-zero on a mismatch (#37).

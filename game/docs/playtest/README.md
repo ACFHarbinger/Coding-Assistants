@@ -71,3 +71,34 @@ If export templates for this Godot version are missing, the script exits 2 and p
 ## Windows (owner decision)
 
 A Windows playtest needs a second godot-cpp build (`windows.template_release.x86_64`) and a Windows export preset. That is a separate owner decision. This task does not attempt it.
+
+## Tester bundle
+
+From the repository root, after a local session:
+
+```bash
+just playtest-bundle
+```
+
+The command does not build or download anything. It writes `playtest-bundle.zip` in the current directory and prints that path. If the Godot user directory does not exist, it exits non-zero and writes nothing.
+
+That directory is `user://` for the project name `Rogue Play`:
+
+- Linux: `${XDG_DATA_HOME:-$HOME/.local/share}/godot/app_userdata/Rogue Play`
+- macOS: `~/Library/Application Support/Godot/app_userdata/Rogue Play`
+- Windows: `%APPDATA%/Godot/app_userdata/Rogue Play`
+
+The zip contains only these entries, and only when the source file exists:
+
+| Entry | Source |
+| --- | --- |
+| `logs/godot.log` | `user://logs/godot.log` |
+| `telemetry/<file>.jsonl` | Every `.jsonl` file under `user://telemetry/` |
+| `settings.cfg` | `user://settings.cfg`, after the identifier strip below |
+| `build_info.json` | `commit`, `godot_version`, and `os` (uname sysname, release, and machine) |
+
+Telemetry is absent when the opt-in is off. The game writes `user://telemetry/<run_id>.jsonl` only when `user://settings.cfg` has `[telemetry] enabled=true`. The command still exits 0 in that case; the zip has no `telemetry/` member.
+
+Settings identifiers are removed before the file is packed. A key is dropped when its name contains `hostname`, `username`, `user_name`, `machine`, `device`, `email`, `guid`, or `uuid`, or when the name is exactly `host`, `user`, or `name` (any case). A value that contains the home directory, or an absolute path outside the user directory, is dropped. An absolute path inside the user directory is rewritten to `user://` plus the relative path. The `[telemetry] enabled` flag is kept.
+
+Nothing outside `user://` is included. A symlink that resolves outside the user directory is not followed, and a file whose resolved path is outside it is not copied. The zip filename is always `playtest-bundle.zip`. It has no host name, user name, or home path. `build_info.json` is the same: the commit is `git rev-parse HEAD` or `unknown`, the Godot version is the local binary's `--version` when that probe works and `unknown` otherwise, and `os` is only the system name, release, and machine.
