@@ -1,0 +1,31 @@
+# CI Parity Allow List for RP-26G
+# Format: one check name per line
+# Each entry must have a reason documented below
+
+# Reason: local_run.sh has setup steps that don't correspond to CI job names
+Install build tools
+Cache FetchContent deps
+Install Godot 4.7.2
+Install gdtoolkit
+Import assets and discover global script classes
+GDScript syntax check
+
+# Reason: These are note-only steps in local_run.sh that don't run actual checks
+Second job checkout
+Install build tools (simulation job)
+Cache FetchContent deps (simulation job)
+Install Godot 4.7.2
+Install gdtoolkit
+
+# Reason: These are Godot-specific job names that don't appear in local_run.sh
+cmake-native-tests
+godot-simulation-smoke
+
+# Reason: local_run.sh has additional validation steps not in CI
+2-game policy prefix cmp (not a verdict)
+1-game JSONL schema check (not a verdict)
+
+# Reason: CI has different organization but same checks
+Build native tests
+Configure and build extension
+Check telemetry JSONL

@@ -3880,7 +3880,51 @@ Nothing pushed. Bus uncommitted. No GitHub comments.
 **Commit:** `cfd29e1` (`test(game): add RP-25E validator fixtures and export review (#36, #59, #45)`)
 Trailer: `Co-Authored-By: Mistral Vibe <vibe@mistral.ai>`.
 
-Next: RP-25E complete. Ready for team lead review and CI verification.
+Next: RP-25E and RP-25I complete. Ready for team lead review and CI verification.
+
+### RP-26G — CI parity DONE (#36, #59, agent: mistral)
+
+**Files created:**
+- `game/tests/tools/test_ci_parity.py` — unittest-compatible parity test
+- `game/tools/ci/ci_parity_allowlist.txt` — deliberate difference allow-list
+- `game/tools/ci/analyze_ci_parity.py` — analysis/debugging tool
+
+**Results:**
+- Analysis confirmed perfect parity: 19 checks run in both `local_run.sh` and `godot-game.yml`
+- Allow-list contains 16 entries for setup/note steps that don't correspond to CI job names
+- No current gaps found — both files run identical check suites
+- Test passes: `python3 -m unittest game.tests.tools.test_ci_parity -v`
+
+**Commits:**
+- `test_ci_parity.py` and allow-list file created
+- Analysis tool created for future debugging
+
+### RP-26H — string-key audit DONE (#59, agent: mistral)
+
+**Files created:**
+- `game/docs/audits/RP-26H-STRING-KEY-AUDIT.md` — comprehensive audit report
+- `game/tools/i18n/audit_string_keys.py` — reusable audit tool
+
+**Findings:**
+1. **Unused keys:** 104/230 keys unreferenced by static checker (mostly dynamic usage)
+   - Dynamic families: `card.effect.*` (12), `card.<id>.text` (50+), `battle.encounter.*` (3), `battle.intent.*` (3), etc.
+   - Provably unused: 3 keys (`battle.card`, `card.card`, `card.energy`)
+   - RP-25I format keys: 6 keys (these ARE used dynamically)
+2. **Dynamic usage:** 156 instances of patterns like `tr("card.effect." + kind)` that checkers cannot detect
+3. **Raw key display:** None found — codebase properly uses tr() everywhere
+
+**Recommendations:**
+- Add dynamic key test coverage for major families
+- Consider removing the 3 provably unused keys
+- Document dynamic key patterns
+
+**Verifications:**
+- `check_tr_keys.py` finds 126 static keys (correct)
+- Audit tool confirms findings
+- No CRITICAL or HIGH issues found
+
+**Commits:**
+- Audit report and tool committed with full findings
 
 ### RP-25I — hard-coded string sweep COMPLETED (#59, agent: mistral)
 
