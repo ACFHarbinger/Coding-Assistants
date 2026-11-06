@@ -1,0 +1,73 @@
+name: Playtest export
+
+# Manual dispatch only. Not on the push or pull-request path.
+# godot-game.yml stays the default game CI and is not modified by this file.
+on:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ git unzip
+
+      - name: Configure and build extension
+        run: |
+          cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build game/build --target rogue_play_core -j 2
+          mkdir -p game/bin
+          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
+          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
+
+      - name: Install Godot 4.7.2 and export templates
+        env:
+          GODOT_URL: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          TEMPLATES_URL: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+        run: |
+          curl -fsSL -o /tmp/godot.zip "$GODOT_URL"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          mkdir -p /tmp/godot-templates/4.7.2.stable
+          curl -fsSL -o /tmp/Godot_v4.7.2-stable_export_templates.tpz "$TEMPLATES_URL"
+          unzip -q -j /tmp/Godot_v4.7.2-stable_export_templates.tpz 'templates/*' -d /tmp/godot-templates/4.7.2.stable
+          test -f /tmp/godot-templates/4.7.2.stable/linux_release.x86_64
+          test -f /tmp/godot-templates/4.7.2.stable/linux_debug.x86_64
+
+      - name: Export Linux playtest
+        env:
+          GODOT: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          GODOT_EXPORT_TEMPLATES: /tmp/godot-templates/4.7.2.stable
+        run: bash game/tools/export/export_linux.sh
+
+      - name: Upload Linux export
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-linux
+          path: game/build/export
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # game/CMakeLists.txt can emit rogue_play_core only by fetching and
+      # building godot-cpp. game/tools/export/CMakeLists.txt imports a Linux
+      # archive and defines LINUX_ENABLED. Neither produces
+      # librogue_play_core.windows.x86_64.dll without a godot-cpp rebuild or a
+      # new toolchain. No mingw toolchain and no FetchContent override.
+      # The script fails with that reason. This step does not upload anything.
+      - name: Export Windows playtest or fail without a Godot-only zip
+        shell: bash
+        run: bash game/tools/export/export_windows.sh
+
+      # Skipped when the export script fails, so a missing DLL is not packaged.
+      - name: Upload Windows export
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-windows
+          path: game/build/export
+          if-no-files-found: error

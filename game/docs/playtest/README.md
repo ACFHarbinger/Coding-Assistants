@@ -118,3 +118,13 @@ The identifier stripping applies to `settings.cfg`; logs and telemetry are
 copied verbatim. Engine errors can contain filesystem paths. No claim of
 anonymizing the entire archive follows from stripping settings keys. The
 bundle collects existing JSONL files, including earlier opted-in sessions.
+
+## CI export
+
+`.github/workflows/playtest-export.yml` is dispatch-only (`workflow_dispatch`). It does not run on push or pull request, and it is not part of the default game CI path. `godot-game.yml` is unchanged. This workflow has not been executed.
+
+The Linux job runs on `ubuntu-latest`. It installs cmake, ninja, g++, git, and unzip, then configures and builds only `rogue_play_core` the same way `godot-game.yml` does (`cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release`, then `cmake --build game/build --target rogue_play_core -j 2`). It copies that debug `.so` into `game/bin`. Godot 4.7.2 and its export templates are installed on the runner. `export_linux.sh` does not download them. The job sets `GODOT` to that binary and `GODOT_EXPORT_TEMPLATES` to the installed template directory, then uploads `game/build/export`.
+
+The Windows extension cannot actually be built from this CMake tree. `game/CMakeLists.txt` produces `rogue_play_core` only by fetching and compiling godot-cpp. `game/tools/export/CMakeLists.txt` only imports a prebuilt Linux archive and defines `LINUX_ENABLED` and `UNIX_ENABLED`. `rogue_play_core.gdextension` expects `res://bin/librogue_play_core.windows.x86_64.dll` for both the Windows debug and release lines, and nothing here writes that DLL without a godot-cpp rebuild or a new toolchain. No mingw toolchain and no godot-cpp FetchContent override were added. The Windows job on `windows-latest` therefore does not run that CMake. `game/tools/export/export_windows.sh` never fetches or builds godot-cpp, never downloads templates, writes a playtest stamp with no hostname only when a DLL is already present, and restores or deletes `game/scripts/build_stamp.json` on every exit. If the DLL is missing it exits non-zero and prints the reason above. The job does not upload a Godot-only zip.
+
+The Windows preset is named `Windows`. Godot 4.7's platform id for that exporter is `Windows Desktop`, the architecture is `x86_64`, and the export path is `build/export/rogue-play.exe`. Its include and exclude filters match the Linux preset. `export_windows.sh` selects the preset name `Windows`.
