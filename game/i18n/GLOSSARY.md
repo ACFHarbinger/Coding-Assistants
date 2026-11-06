@@ -164,51 +164,35 @@ Card names, rules text, targets, and effect labels. These are the `card.` keys a
 | card.mutual_gaze.text | +2 Allure. Enemy loses 3 block. If Abandon, also deal 6 | |
 | card.weave_strike | Weave Strike | |
 | card.weave_strike.text | Composure: Deal 5. Flip. Abandon: Deal 8 | |
-| card.weave_strike_composure | Weave Strike | |
 | card.weave_strike_composure.text | Deal 5. Flip | |
-| card.weave_strike_abandon | Weave Strike | |
 | card.weave_strike_abandon.text | Deal 8 | |
 | card.weave_guard | Weave Guard | |
 | card.weave_guard.text | Composure: Gain 7 block. Abandon: Gain 4 block. Deal 3 | |
-| card.weave_guard_composure | Weave Guard | |
 | card.weave_guard_composure.text | Gain 7 block | |
-| card.weave_guard_abandon | Weave Guard | |
 | card.weave_guard_abandon.text | Gain 4 block. Deal 3 | |
 | card.pivot | Pivot | |
 | card.pivot.text | Composure: Flip. Draw 1. Abandon: Flip. Gain 1 energy | |
-| card.pivot_composure | Pivot | |
 | card.pivot_composure.text | Flip. Draw 1 | |
-| card.pivot_abandon | Pivot | |
 | card.pivot_abandon.text | Flip. Gain 1 energy | |
 | card.measured_cut | Measured Cut | |
 | card.measured_cut.text | Composure: Deal 10. Gain 3 block. Abandon: Deal 14 | |
-| card.measured_cut_composure | Measured Cut | |
 | card.measured_cut_composure.text | Deal 10. Gain 3 block | |
-| card.measured_cut_abandon | Measured Cut | |
 | card.measured_cut_abandon.text | Deal 14 | |
 | card.lunge | Lunge | |
 | card.lunge.text | Composure: Deal 4. Flip. Abandon: Deal 6 to all enemies | |
-| card.lunge_composure | Lunge | |
 | card.lunge_composure.text | Deal 4. Flip | |
-| card.lunge_abandon | Lunge | |
 | card.lunge_abandon.text | Deal 6 to all enemies | |
 | card.anchor | Anchor | |
 | card.anchor.text | Composure: Gain 5 block. If Composure, retain this. Abandon: Deal 5. Flip to Composure | |
-| card.anchor_composure | Anchor | |
 | card.anchor_composure.text | Gain 5 block. If Composure, retain this | |
-| card.anchor_abandon | Anchor | |
 | card.anchor_abandon.text | Deal 5. Flip to Composure | |
 | card.tempo | Tempo | |
 | card.tempo.text | Composure: Draw 2. Discard 1. Abandon: Draw 1. +1 energy next turn | |
-| card.tempo_composure | Tempo | |
 | card.tempo_composure.text | Draw 2. Discard 1 | |
-| card.tempo_abandon | Tempo | |
 | card.tempo_abandon.text | Draw 1. +1 energy next turn | |
 | card.cross | Cross | |
 | card.cross.text | Composure: Deal 6. Flip. Gain 4 block. Abandon: Deal 11. Flip | |
-| card.cross_composure | Cross | |
 | card.cross_composure.text | Deal 6. Flip. Gain 4 block | |
-| card.cross_abandon | Cross | |
 | card.cross_abandon.text | Deal 11. Flip | |
 
 | card.format.cost_default | 0 | |
@@ -252,7 +236,6 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.stance.passive.abandon | Damage +%d | |
 | battle.end_turn | End turn | |
 | battle.hand | Hand | |
-| battle.card | Card | |
 | battle.card.unplayable | 🔒 | |
 | battle.enemies | Enemies | |
 | battle.enemy | Enemy | |

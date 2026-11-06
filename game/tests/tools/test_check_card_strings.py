@@ -140,6 +140,46 @@ class CheckCardStringsTests(unittest.TestCase):
                 [f"{paths['strike.json']}: missing card.effect.damage"],
             )
 
+    def test_missing_target_key_exits_nonzero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rows = [row for row in STRIKE_ROWS if row[0] != "card.target.single_enemy"]
+            csv_path, cards_dir, paths = write_case(
+                tmp, rows, {"strike.json": STRIKE}
+            )
+            code, _out, err = self.run_main(
+                ["--csv", str(csv_path), "--cards", str(cards_dir)]
+            )
+            self.assertEqual(code, 1)
+            self.assertEqual(
+                err.strip().splitlines(),
+                [f"{paths['strike.json']}: missing card.target.single_enemy"],
+            )
+
+    def test_missing_target_defaults_to_self(self):
+        card = {
+            "id": "focus",
+            "text": "Gain 1 energy",
+            "effects": [{"type": "energy", "amount": 1}],
+        }
+        self.assertIn("card.target.self", check.required_keys(card))
+        with tempfile.TemporaryDirectory() as tmp:
+            rows = [
+                ("card.focus", "Focus"),
+                ("card.focus.text", "Gain 1 energy"),
+                ("card.effect.energy", "Energy"),
+            ]
+            csv_path, cards_dir, paths = write_case(
+                tmp, rows, {"focus.json": card}
+            )
+            code, _out, err = self.run_main(
+                ["--csv", str(csv_path), "--cards", str(cards_dir)]
+            )
+            self.assertEqual(code, 1)
+            self.assertEqual(
+                err.strip().splitlines(),
+                [f"{paths['focus.json']}: missing card.target.self"],
+            )
+
     def test_real_pa_and_pb_exit_zero(self):
         code, out, err = self.run_main([])
         self.assertEqual(code, 0)

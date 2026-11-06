@@ -12,6 +12,7 @@ try:
     spec = importlib.util.spec_from_file_location("audit_string_keys", I18N / "audit_string_keys.py")
     audit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(audit)
+    import check_card_strings as cards_check
     from check_card_strings import required_keys
 finally:
     sys.path.pop(0)
@@ -43,6 +44,32 @@ tr(key)
     def test_real_required_card_energy_is_not_a_deletion_candidate(self):
         self.assertIn("card.energy", required_keys({"id": "energy", "effects": []}))
         self.assertIn("card.energy", audit.load_keys_from_csv())
+
+    def test_every_csv_key_is_referenced_or_catalog_dynamic(self):
+        """RP-27H: no orphan keys. Unreferenced keys must be catalog-built."""
+        keys = set(audit.load_keys_from_csv())
+        used = audit.find_used_keys_in_gd_files()
+        dynamic = set()
+        for directory in cards_check.DEFAULT_CARD_DIRS:
+            files, errors = cards_check.list_card_files(directory)
+            self.assertEqual(errors, [])
+            for path in files or []:
+                card, error = cards_check.load_card(path)
+                self.assertIsNone(error)
+                dynamic.update(required_keys(card))
+        orphans = keys - used - dynamic
+        self.assertEqual(orphans, set())
+
+    def test_rp27h_orphans_were_removed(self):
+        """battle.card and the base face keys have no reference and no builder."""
+        keys = set(audit.load_keys_from_csv())
+        used = audit.find_used_keys_in_gd_files()
+        self.assertNotIn("battle.card", keys)
+        self.assertNotIn("battle.card", used)
+        for card_id in ("anchor", "cross", "lunge", "measured_cut", "pivot", "tempo", "weave_guard", "weave_strike"):
+            for face in ("abandon", "composure"):
+                self.assertNotIn(f"card.{card_id}_{face}", keys)
+                self.assertIn(f"card.{card_id}_{face}.text", keys)
 
 
 if __name__ == "__main__":
