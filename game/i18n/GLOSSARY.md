@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (76), `card.` (105), `battle.` (49). Total keys: 230.
+Prefixes present: `ui.` (84), `card.` (105), `battle.` (49). Total keys: 238.
 
 ## ui.
 
@@ -15,6 +15,14 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.title | Rogue Play | |
 | ui.version | Version: %s | |
 | ui.tier.m | M-Rated Prototype | |
+| ui.first_run.title | Adult content notice | |
+| ui.first_run.age | You must be 18 or older to play. This notice cannot be skipped. | |
+| ui.first_run.tier | This base build is T0/T1. T2 is not in this build. Characters are adults. | |
+| ui.first_run.telemetry | Telemetry is local and stays off until the Settings toggle is on. | |
+| ui.first_run.confirm | I am 18 or older | |
+| ui.first_run.decline | I am under 18 | |
+| ui.first_run.settings | Open Settings | |
+| ui.first_run.continue | Continue | |
 | ui.back | Back | |
 | ui.menu.card_browser | Card Browser | |
 | ui.menu.settings | Settings | |

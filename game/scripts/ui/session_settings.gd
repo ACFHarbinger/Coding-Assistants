@@ -1,7 +1,8 @@
 class_name SessionSettings
 extends RefCounted
 
-## In-session settings. Only the telemetry opt-in is stored, in `user://settings.cfg`.
+## In-session settings stored in `user://settings.cfg`.
+## The 18+ confirmation is `[first_run]`, not `[telemetry]`.
 
 const BUS_MASTER := "Master"
 const BUS_BGM := "BGM"
@@ -16,6 +17,9 @@ const DEFAULT_WINDOW_MODE := DisplayServer.WINDOW_MODE_WINDOWED
 const DEFAULT_SCALE := 1.0
 const DEFAULT_LOCALE := "en"
 const DEFAULT_TELEMETRY := false
+const DEFAULT_AGE_CONFIRMED := false
+const AGE_SECTION := "first_run"
+const AGE_KEY := "age_confirmed"
 const PROTO_PA := "p_a"
 const PROTO_PB := "p_b"
 
@@ -28,8 +32,10 @@ static var ui_scale: float = DEFAULT_SCALE
 static var locale: String = DEFAULT_LOCALE
 static var prototype_id: String = PROTO_PA
 static var telemetry_enabled: bool = DEFAULT_TELEMETRY
+static var age_confirmed: bool = DEFAULT_AGE_CONFIRMED
 static var _stance_passives: Dictionary = {}
 static var _telemetry_loaded := false
+static var _age_loaded := false
 
 
 static func _static_init() -> void:
@@ -104,15 +110,32 @@ static func set_telemetry_enabled(enabled: bool) -> void:
 	_save_telemetry()
 
 
+static func is_age_confirmed() -> bool:
+	if not _age_loaded:
+		load_persisted()
+	return age_confirmed
+
+
+static func set_age_confirmed(confirmed: bool) -> void:
+	age_confirmed = confirmed
+	_age_loaded = true
+	_save_age_confirmed()
+
+
 static func load_persisted() -> void:
 	_telemetry_loaded = true
 	telemetry_enabled = DEFAULT_TELEMETRY
+	_age_loaded = true
+	age_confirmed = DEFAULT_AGE_CONFIRMED
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) != OK:
 		return
 	var value: Variant = cfg.get_value("telemetry", "enabled", DEFAULT_TELEMETRY)
 	if typeof(value) == TYPE_BOOL:
 		telemetry_enabled = value
+	var age_value: Variant = cfg.get_value(AGE_SECTION, AGE_KEY, DEFAULT_AGE_CONFIRMED)
+	if typeof(age_value) == TYPE_BOOL:
+		age_confirmed = age_value
 
 
 static func restore_defaults() -> void:
@@ -166,4 +189,11 @@ static func _save_telemetry() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value("telemetry", "enabled", telemetry_enabled)
+	cfg.save(SETTINGS_PATH)
+
+
+static func _save_age_confirmed() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value(AGE_SECTION, AGE_KEY, age_confirmed)
 	cfg.save(SETTINGS_PATH)

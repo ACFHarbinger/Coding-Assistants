@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- First-run adult-content notice: the main menu stays unusable until the player confirms they are 18 or older. The confirmation is stored in `user://settings.cfg` under `[first_run]`, separate from `[telemetry]`, and the notice links to Settings without turning local telemetry on (#44, #45).
+
 - P-B owner acceptance: `p_b_run_smoke.gd` checks the fight-start stance name on `Root/Readout` and `Root/StanceRail/Layout/Stance` against an independent `RulesCore` load of the P-B run, and a 1 HP end turn shows `battle.outcome.loss`. Checklist: `game/docs/ci/OWNER-ACCEPTANCE.md` (#39, #44).
 
 - `generation/`: llama.cpp presets for the four local abliterated GGUF files, loopback start scripts for the 27B actor and the 9B caption assistant, a loopback ComfyUI start script, a model ledger synced from `models.lock.json`, and pointers at the existing segment workflows and style-LoRA trainer. The directory does not download weights (#65).

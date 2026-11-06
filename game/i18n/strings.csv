@@ -2,6 +2,14 @@ keys,en
 ui.title,Rogue Play
 ui.version,"Version: %s"
 ui.tier.m,M-Rated Prototype
+ui.first_run.title,Adult content notice
+ui.first_run.age,You must be 18 or older to play. This notice cannot be skipped.
+ui.first_run.tier,This base build is T0/T1. T2 is not in this build. Characters are adults.
+ui.first_run.telemetry,Telemetry is local and stays off until the Settings toggle is on.
+ui.first_run.confirm,I am 18 or older
+ui.first_run.decline,I am under 18
+ui.first_run.settings,Open Settings
+ui.first_run.continue,Continue
 ui.back,Back
 ui.menu.card_browser,Card Browser
 ui.menu.settings,Settings

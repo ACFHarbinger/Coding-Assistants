@@ -26,6 +26,26 @@ func _ready() -> void:
 	else:
 		$Version.text = tr("ui.version") % BuildStamp.line()
 	$Tier.text = tr("ui.tier.m")
+	_gate_first_run_notice()
+
+
+func _gate_first_run_notice() -> void:
+	if SessionSettings.is_age_confirmed():
+		return
+	_set_menu_usable(false)
+	var packed: PackedScene = load("res://scenes/ui/first_run_notice.tscn")
+	if packed == null:
+		return
+	var notice := packed.instantiate()
+	notice.name = "FirstRunNotice"
+	add_child(notice)
+	notice.connect("menu_released", _set_menu_usable.bind(true))
+
+
+func _set_menu_usable(usable: bool) -> void:
+	for child in $Menu.get_children():
+		if child is BaseButton:
+			(child as BaseButton).disabled = not usable
 
 
 func _bind_backdrop() -> void:
