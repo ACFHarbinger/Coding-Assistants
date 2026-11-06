@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -356,14 +356,15 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/tempt-locked.jpg` | Tempt |
 | `game/art/concepts/cards/block-locked.jpg` | Block |
 | `game/art/concepts/cards/tease-locked.jpg` | Tease |
+| `game/art/concepts/cards/energy-locked.jpg` | Energy |
 
 The owner (Afonso / ACFHarbinger) locked them on 2026-11-06 from Cursor
 GenerateImage conversations. The tool did not return a model id, licence,
 seed, or workflow. `game/art/ai-register.csv` records the tool as
 `Cursor GenerateImage`, with version, licence, and seed `unknown` / `none`,
 and an empty prompt file. The image sha256 is in the register `notes`.
-Strike and Tempt are 720×1280 JPEGs, stored as provided. Block and Tease
-are 864×1152 RGB JPEGs, also stored as provided and not resized to
+Strike and Tempt are 720×1280 JPEGs, stored as provided. Block, Tease, and
+Energy are 864×1152 RGB JPEGs, also stored as provided and not resized to
 720×1280. They are not the 360×576 PNGs the card workflow ships.
 Block is the updated Strike fighter for this card: deeper crimson-red hair
 matching Strike, warm tan skin matching Strike, blue eyes, a ready combat
@@ -379,20 +380,29 @@ gloves on both arms and thigh-high stockings on both legs (no fishnet on
 the torso or hips), strappy heels, a red folding fan, and a starry night
 sky. Its sha256 is
 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`.
+Energy is an adult anime woman with longer reddish-brown hair in a
+ponytail with a pink ribbon bow, reddish-purple eyes, gold heart earrings,
+a lace choker, a large bust, an ornate lace magenta brassiere and panties
+with gold details, decorative arm and wrist pieces, ornate dark-purple
+thigh-high stockings with lace tops and gold garters, ruffled magenta side
+drapes, holding an ornate gold-filigree jeweled orb with a heart motif and
+rose-magenta glow, against a starry night sky. Its sha256 is
+`7e56d686ec6a58d79e1d6acab38fa56b6a780023fc1338b901961dc4d021615b`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
 hash, or seed produced these files.
 
-`card.strike.art.json`, `card.tempt.art.json`, `card.block.art.json`, and
-`card.tease.art.json` stay the T0 Illustrious recipes (slash emblem,
-thorned rose, layered hex shield, folding fan). Each has a
-`locked_reference` object pointing at the JPEG. `run_batch.py` does not
-read that field, and the `positive` text is unchanged. The placeholder
-PNGs under `game/assets/cards/` stay in place. Their manifest entries stay
-`status: placeholder`, `origin: human`, and the notes only point at the
-locked files. Do not copy these JPEGs onto the placeholder paths, and do
-not register them as `ai_generated` shipping assets.
+`card.strike.art.json`, `card.tempt.art.json`, `card.block.art.json`,
+`card.tease.art.json`, and `card.energy.art.json` stay the T0 Illustrious
+recipes (slash emblem, thorned rose, layered hex shield, folding fan,
+faceted amber crystal orb). Each has a `locked_reference` object pointing
+at the JPEG. `run_batch.py` does not read that field, and the `positive`
+text is unchanged. The placeholder PNGs under `game/assets/cards/` stay in
+place. Their manifest entries stay `status: placeholder`, `origin: human`,
+and the notes only point at the locked files. Do not copy these JPEGs onto
+the placeholder paths, and do not register them as `ai_generated` shipping
+assets.
 
 The figures are adults. The art bible's ban on school-uniform and juvenile
 tropes applies. These references are not tier T0.
