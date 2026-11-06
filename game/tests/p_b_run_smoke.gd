@@ -2,6 +2,9 @@ extends SceneTree
 
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const EVENT_STANCE_FLIPPED := 13
+const CARDS_DIR := "res://data/cards/p_b"
+const DECK_PATH := "res://data/decks/p_b_full.json"
+const RUN_PATH := "res://data/runs/p_b_run.json"
 
 
 func _init() -> void:
@@ -35,6 +38,7 @@ func _run() -> void:
 		failures.append("P-B fight still shows the Allure rail")
 	if not bool(fight.get_node("Root/StanceRail").visible):
 		failures.append("P-B fight hid the stance rail")
+	_assert_stance_readout(failures, fight)
 	_assert_run_header(failures, fight, 1, 3)
 	var flipped := _drive_to_fight_win(failures, fight, "fight 1")
 	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.win"):
@@ -57,6 +61,7 @@ func _run() -> void:
 		failures.append("run victory label '%s'" % fight.get_node("Root/Result/Outcome").text)
 	if not flipped:
 		failures.append("no stance flip observed while driving the P-B run")
+	_assert_loss(failures, fight)
 	fight.free()
 	await process_frame
 	_finish(failures)
@@ -115,6 +120,62 @@ func _assert_browser_faces(failures: Array[String]) -> void:
 	if browser.inspector_face_abandon().find(tr("ui.card_browser.face.abandon")) < 0:
 		failures.append("inspector missing abandon face")
 	browser.free()
+
+
+func _assert_stance_readout(failures: Array[String], fight: Node) -> void:
+	var snap: Dictionary = fight.snapshot()
+	var bridge := _independent_run_start(fight.fight_seed())
+	if bridge.is_empty() or not bridge.has("stance"):
+		failures.append("stance readout: independent P-B run start failed")
+		return
+	var stance := int(bridge["stance"])
+	if not snap.has("stance") or int(snap["stance"]) != stance:
+		failures.append("starting stance %s != bridge %s" % [str(snap.get("stance")), str(stance)])
+	var stance_name := tr(_stance_name_key(stance))
+	var readout := str(fight.get_node("Root/Readout").text)
+	if readout.find(stance_name) < 0:
+		failures.append("readout missing stance '%s'" % stance_name)
+	var rail := str(fight.get_node("Root/StanceRail/Layout/Stance").text)
+	if rail.find(stance_name) < 0:
+		failures.append("stance rail missing stance '%s': '%s'" % [stance_name, rail])
+
+
+func _stance_name_key(stance: int) -> String:
+	if stance != 0:
+		return "battle.stance.abandon"
+	return "battle.stance.composure"
+
+
+func _independent_run_start(seed: int) -> Dictionary:
+	var rules: Object = ClassDB.instantiate("RulesCore")
+	if not bool(rules.call("load_catalog_dir", CARDS_DIR, DECK_PATH)):
+		rules.free()
+		return {}
+	var loaded: Variant = rules.call("load_run", RUN_PATH, seed)
+	if typeof(loaded) != TYPE_DICTIONARY or (loaded as Dictionary).get("ok", true) == false:
+		rules.free()
+		return {}
+	var started: Variant = rules.call("step", loaded, {"kind": "start_turn"})
+	rules.free()
+	if typeof(started) != TYPE_DICTIONARY or (started as Dictionary).get("ok", true) == false:
+		return {}
+	return started
+
+
+func _assert_loss(failures: Array[String], fight: Node) -> void:
+	fight.start_fight(2)
+	var snap: Dictionary = fight.snapshot()
+	snap["player_hp"] = 1
+	fight.replace_snapshot(snap)
+	fight.end_turn()
+	var after: Dictionary = fight.snapshot()
+	if str(after.get("outcome", "")) != "loss":
+		failures.append("expected loss, got '%s'" % str(after.get("outcome")))
+		return
+	if not bool(fight.get_node("Root/Result").visible):
+		failures.append("result panel hidden after loss")
+	if str(fight.get_node("Root/Result/Outcome").text) != tr("battle.outcome.loss"):
+		failures.append("loss label '%s'" % fight.get_node("Root/Result/Outcome").text)
 
 
 func _assert_run_header(failures: Array[String], fight: Node, n: int, total: int) -> void:

@@ -38,3 +38,29 @@ A headless smoke cannot see these. From the main menu, open the P-A fight (`ui.m
 - [ ] **Window mode.** Settings, Display, Window Mode (`ui.settings.window.windowed` or `ui.settings.window.fullscreen`), then Apply (`ui.apply`). The window should change. The dropdown alone does not: only Apply calls `SessionSettings.apply`. That call skips `DisplayServer` when the server is headless, which is why no smoke covers it. Window mode is not written to disk (`game/scripts/ui/session_settings.gd`); the value lasts for the process. Only the telemetry choice is persisted to `user://settings.cfg`.
 - [ ] **Art.** Look at the main-menu backdrop, the fight backdrop, a card, and the E1 sprite with the character card under it. The smokes only check that those nodes use the asset-manifest textures. #38 asks for T1 placeholders, not a finished art pass. This row is whether those placeholders are acceptable.
 - [ ] **Sound.** No script under `game/scripts` plays an audio stream. Master, BGM, and SFX sliders store a volume; Apply pushes that volume to the buses. The layout brief §4.2 names a threshold-crossing sound. It is not played. Confirm the fight stays silent.
+
+## P-B
+
+Stance prototype (#39, #44). From the main menu, `ui.menu.prototype_pb` sets prototype `p_b` and loads `res://scenes/battle/grey_box_fight.tscn`.
+
+### Already covered headlessly
+
+`game/tests/p_b_run_smoke.gd`
+
+- `_assert_two_faced_card`: `weave_strike` has composure and abandon faces. The frame art texture is not null. Binding at stance 0 sets the active face key to `composure`, shows the inactive face without hover, and sets the mark to `battle.stance.mark.composure`. Binding at stance 1 sets the key to `abandon` and changes the mark to `battle.stance.mark.abandon`.
+- A P-B fight hides `Root/AllureRail` and shows `Root/StanceRail`.
+- `_assert_browser_faces`: the P-B browser lists `weave_strike`. The inspector text includes `ui.card_browser.face.composure` and `ui.card_browser.face.abandon`.
+- `_assert_run_header`: the HUD fight index is `battle.fight_index` for fights 1, 2, and 3 of 3.
+- The driven three-fight run shows `battle.outcome.win` after the first fight, then `battle.outcome.run_win` after the third, with snapshot `run_finished` and `run_won`.
+- That drive sees at least one stance flip (bridge event kind 13, or a changed `stance`). On that flip, a faced hand card's `active_face` is `abandon` when `stance` is not 0, and `composure` when it is.
+- `_assert_stance_readout`: at that fight start, snapshot `stance` equals `stance` from a second `RulesCore` that loads `res://data/cards/p_b`, `res://data/decks/p_b_full.json`, and `res://data/runs/p_b_run.json` with the same seed and steps `start_turn`. The name is not a fixed 0. Non-zero uses `battle.stance.abandon`; otherwise `battle.stance.composure`. `Root/Readout` and the stance rail label `Root/StanceRail/Layout/Stance` both contain that name. The rail has no node named `Readout`; `Layout/Stance` is the name the player sees.
+- `_assert_loss`: a new `start_fight` sets player HP to 1 and ends the turn. Snapshot `outcome` is `loss`, `Root/Result` is visible, and `Root/Result/Outcome` is `battle.outcome.loss`. This is not a second three-fight win.
+
+### Manual
+
+A headless smoke cannot see these. Open P-B from the main menu (`ui.menu.prototype_pb`).
+
+- [ ] **Face arts.** Each card binds one texture, `card.<id>.art` (`card_frame.gd` `_bind_art`). There is no second face image. The two faces on screen are `Layout/Body` (active text) and `Layout/OtherFace` (inactive text), plus `Layout/Top/FaceMark` (`battle.stance.mark.composure` or `battle.stance.mark.abandon`). Both text faces stay visible without hover (`CardFace.STYLE` is `B`). Look at a two-faced card, such as Weave Strike, and decide whether those faces read as different stances. The smoke only checks that the one texture is non-null and that the mark strings match.
+- [ ] **Flip.** Play a composure face that flips. Weave Strike's composure face deals damage, then `flip_stance`. The card, `Root/StanceRail/Layout/Stance`, and `Root/Readout` rebind on the next refresh. No `Tween` or `AnimationPlayer` is in `game/scenes` or `game/scripts`. Decide whether that change is understandable. The smoke checks the mark, `active_face`, and that a flip happened. It does not watch the screen.
+- [ ] **Drag onto an enemy.** Drag a playable card onto the living enemy and release. `card_frame.gd` treats a left-button move past 12px as a drag and emits the release point. The fight plays the card when that point is inside a living enemy (`grey_box_fight.gd` `_on_card_drag_released`). No curve, reticle, or `Line2D` is drawn. E1 has one living enemy, so a click plays immediately.
+- [ ] **Sound.** No script under `game/scripts` plays an audio stream, including `stance_rail.gd` and `card_face.gd`. Master, BGM, and SFX sliders store a volume; Apply pushes that volume to the buses (`session_settings.gd`). A stance flip does not play a sound. The layout brief §4.2 names a threshold-crossing sound. It is not played. Confirm the P-B fight stays silent.
