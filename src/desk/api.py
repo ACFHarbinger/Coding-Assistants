@@ -35,6 +35,8 @@ from src.desk.networks import network_plans
 from src.desk.stats import current_report, ingest_path, ingest_text
 from src.desk.studio import accept_variant, add_variant, assist_board, create_board, list_boards
 from src.desk.training_plan import run_dataset_gate, training_plan
+from src.metrics.report import weekly_report
+from src.workflows.check import check_workflows
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
@@ -59,6 +61,10 @@ def claims(method: str, path: str) -> bool:
     if path == "/training/gate" and method == "POST":
         return True
     if path == "/training/networks" and method == "GET":
+        return True
+    if path == "/metrics" and method == "GET":
+        return True
+    if path == "/workflows/check" and method == "GET":
         return True
     if path == "/stats" and method == "GET":
         return True
@@ -99,6 +105,10 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, training_plan(), "application/json; charset=utf-8"
     if method == "GET" and path == "/training/networks":
         return 200, network_plans(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/metrics":
+        return 200, weekly_report(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/workflows/check":
+        return 200, check_workflows(), "application/json; charset=utf-8"
     if method == "GET" and path == "/stats":
         return 200, current_report(), "application/json; charset=utf-8"
     if method == "POST" and path == "/stats/ingest":

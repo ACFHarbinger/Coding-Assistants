@@ -7,6 +7,8 @@ monetization ledger stay under `$ROGUE_PLAY_DATA`.
 ```bash
 cd control
 PYTHONPATH=. python3 -m src.main serve
+PYTHONPATH=. python3 -m src.main report
+PYTHONPATH=. python3 -m src.main workflows
 PYTHONPATH=. python3 -m unittest discover -s test -v
 PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 ```

@@ -11,6 +11,8 @@ from src.config import host, port
 from src.desk.economy import summary
 from src.desk.networks import network_plans
 from src.desk.stats import current_report
+from src.metrics.report import weekly_report
+from src.workflows.check import check_workflows
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("stats", help="Print the current telemetry report")
     sub.add_parser("economy", help="Print the local monetization ledger")
     sub.add_parser("networks", help="Print LoRA, LoHa, LoKr, and DoRA plans")
+    sub.add_parser("report", help="Print the weekly telemetry and ledger report")
+    sub.add_parser("workflows", help="Check pinned ComfyUI workflows against the model lock")
     args = parser.parse_args(argv)
     if args.command == "serve":
         serve_main(["--host", args.host, "--port", str(args.port)])
@@ -32,8 +36,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "economy":
         print(json.dumps(summary(), indent=2))
         return 0
-    print(json.dumps(network_plans(), indent=2))
-    return 0
+    if args.command == "networks":
+        print(json.dumps(network_plans(), indent=2))
+        return 0
+    if args.command == "report":
+        print(json.dumps(weekly_report(), indent=2))
+        return 0
+    report = check_workflows()
+    print(json.dumps(report, indent=2))
+    return 0 if report["ok"] else 1
 
 
 if __name__ == "__main__":
