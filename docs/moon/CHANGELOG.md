@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Block and Tease conversation concepts: JPEGs at `game/art/concepts/cards/block-locked.jpg` and `tease-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as Cursor GenerateImage references (model, licence, and seed unknown). They are not ComfyUI or Illustrious renders and are not in `provenance.jsonl`. The T0 prompt recipes and `assets/cards/` placeholders stay; prompt `locked_reference` fields and manifest notes only point at the locked files.
+
 - Owner-locked Strike and Tempt conversation concepts: JPEGs at `game/art/concepts/cards/strike-locked.jpg` and `tempt-locked.jpg`, logged in `game/art/ai-register.csv` as Cursor GenerateImage references (model, licence, and seed unknown). They are not ComfyUI or Illustrious renders and are not in `provenance.jsonl`. The T0 prompt recipes and `assets/cards/` placeholders stay; prompt `locked_reference` fields and manifest notes only point at the locked files.
 
 - Tooling documentation and owner to-do list refresh (RP-27F, #32, #65): documented `control/`, `dashboard/`, the Tauri shell, `just art-serve`, and `just dashboard` across `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, and `docs/TESTING.md`, noting their loopback-only binding (`127.0.0.1:8877`), `$ROGUE_PLAY_DATA` storage, and the mandatory T0 human keep/reject review gate. Added anime slide deck tooling (`docs/deck/`) setup and validation to the development and testing guides. Refreshed the owner to-do list from `game/docs/ci/RP-26F-AUDIT.md` into `docs/playtest/OWNER-TODO.md`, verifying issue states across the repository, GitHub Issues, and the Project 34 board, and cataloging verifiable technical deliverables versus owner-only physical actions.
@@ -34,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs CI strict-mode fixes (RP-27E, #32): resolved 20 MkDocs strict-mode warnings (0 warnings after) by excluding conflicting `dashboard/README.md` and historical `moon/reports/` and `moon/research/` from MkDocs site generation, adding explicit validation rules (`nav.omitted_files: info`, `links.not_found: info`, `links.anchors: warn`), and updating slug anchors from GitHub `--` style to MkDocs `-` style in `DOCUMENTATION_STANDARDS.md`, `G3-EVIDENCE.md`, `TROUBLESHOOTING.md`, and `telemetry.md`.
 
 ### Changed
+
+- Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the updated Allure reference (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`). Register notes match that file. Block is unchanged. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
 
 - Merged the open Dependabot branches. Actions: `actions/setup-node` v7, `actions/upload-artifact` v7, `gradle/actions` v6. Gradle catalog: AGP 9.5.1, core-ktx 1.19.1, AndroidX JUnit 1.3.0, kotlinx-serialization-json 1.12.0, ktlint-gradle 14.2.0. Image: `eclipse-temurin` 25. Python lock: certifi 2026.10.18, pyasn1 0.6.5, urllib3 2.8.0. npm: dashboard vitest 5, docs dashboard shadcn 4.23.0, website katex 0.19, happy-dom 21, vitest 5, vite 8.3.5, Next 16.3.2, TanStack Form 1.33.5, sharp 0.35.3, and Storybook 10.6.5 including `@storybook/react-vite` so it matches the other Storybook packages. The website lockfile was regenerated for that combined set.
 
