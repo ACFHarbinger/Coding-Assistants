@@ -102,6 +102,20 @@ class JobTests(unittest.TestCase):
         with self.assertRaises(jobs.JobError):
             jobs.record_comfy(job["id"], url="http://example.com")
 
+    def test_comfy_url_must_be_loopback_without_credentials(self) -> None:
+        # RP-27H audit regression: no egress and no credential smuggling.
+        job = jobs.create_job(workflow="background", prompt="empty arena, warm wood", seed=3)
+        for bad in (
+            "http://example.com",
+            "http://127.0.0.1.evil.com",
+            "http://user:pass@127.0.0.1:8188",
+            "ftp://127.0.0.1:8188",
+        ):
+            with self.assertRaises(jobs.JobError, msg=bad):
+                jobs.record_comfy(job["id"], url=bad)
+        accepted = jobs.record_comfy(job["id"], url="http://localhost:9")
+        self.assertFalse(accepted["comfy"]["reachable"])
+
     def test_keep_requires_an_image(self) -> None:
         job = jobs.create_job(workflow="enemy_sprite", prompt="standing wooden dummy", seed=0)
         with self.assertRaises(jobs.JobError):
