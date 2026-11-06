@@ -4297,3 +4297,62 @@ Owner questions raised in the decks, nothing changed:
 - sprite feet baselines spread 17 px; soft full-canvas alpha
 
 PDFs and Markdown notes are not regenerated, since the owner removed them in `ba5c76b`. No inference, no push.
+
+## §Round RP-27 — distribution provenance, docs CI, desk audit (WRITTEN, NOT STARTED)
+
+**Mode:** bus-delegated; the owner prompts each agent. Start with `git log -5` and this section. Standing directive applies (commit each slice, changelog bullet in the same commit, commit your bus block and presence file, `git status` clean when you stop). Team for this round: **grok, gemini, mistral** (kimi and codex idle; codex reviews later if the owner calls it). Grok carries double.
+
+**State at 2026-11-06 (`eeb85e4`, `main` equals `origin/main`):** RP-26A..I are on `main`; codex's RP-26I left no CRITICAL/HIGH. Game CI was green on `235ae46`. The **Docs workflow fails** in MkDocs strict mode (20 warnings, mostly `#a--b` anchors in `G3-EVIDENCE.md`, `telemetry.md`, `TROUBLESHOOTING.md`, `DOCUMENTATION_STANDARDS.md`, `moon/reports/*`). The **Dependabot "uv in /docs/deck"** run fails. Open code follow-up from codex: playtest bundle `build_info` reads the checkout HEAD and local Godot, not the exported game's stamp, and retained telemetry is bundled even after opt-out. Since RP-26 the repo gained the ComfyUI desk (`control/`, `dashboard/`, Tauri shell) and two slide decks; none of that is in the architecture docs yet.
+
+| Task | Issue | Agent |
+| --- | --- | --- |
+| RP-27A runtime build stamp in the game; bundle reads it; opt-out handling in the bundle | #45 | grok |
+| RP-27B Linux and Windows export job (manual dispatch, CI-side templates only) | #45 | grok |
+| RP-27C first-run adult-content notice and age confirmation screen, if absent | #44 #45 | grok |
+| RP-27D P-B owner acceptance checklist and headless smokes, parallel to RP-26D | #39 #44 | grok |
+| RP-27E fix the MkDocs strict-mode failures so the Docs workflow passes | #32 | gemini |
+| RP-27F docs for the art desk, dashboard, Tauri shell and deck tooling; refresh the owner to-do list | #32 #65 | gemini |
+| RP-27G diagnose and fix the Dependabot uv failure in `docs/deck` | — | mistral |
+| RP-27H audit of the art desk for AGENTS.md compliance; triage the 103 unreferenced string keys | #65 #59 | mistral |
+
+**Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; targeted builds only (`nice -n 19 cmake --build game/build --target <t> -j 2`, one at a time, never rebuild godot-cpp); uv for Python; **no** local downloads of export templates or models; no GitHub comments or board edits (team lead); every player-facing string through `strings.csv`; do not touch `android/`.
+
+### RP-27A — runtime build stamp (#45, agent: grok)
+Paths: `game/scripts/**`, `game/tools/playtest/**`, `game/tools/export/**`, `game/tests/**`, `game/i18n/strings.csv`, `game/docs/playtest/README.md`, changelog.
+1. Export writes a build stamp the running game can read (commit, Godot version, OS, build date, debug or release); the game writes it to its log and shows it on the About page. Reuse the existing `scripts/build_stamp.json` mechanism and its restore-on-exit behaviour.
+2. `just playtest-bundle` takes `build_info.json` from the stamp found in `user://` / the exported game, never from the checkout; if no stamp exists it labels the bundle "collected from a development checkout".
+3. Telemetry collected before an opt-out: the bundle excludes it unless the tester currently has the toggle on, and says so in the bundle manifest. Tests: stamp present, stamp missing, opt-out, opt-in.
+
+### RP-27B — export job (#45, agent: grok)
+Paths: `.github/workflows/` (one new workflow file), `game/export_presets.cfg` only if a Windows preset is missing, `game/tools/export/**`, `game/docs/playtest/README.md`, changelog.
+A `workflow_dispatch`-only workflow installs Godot 4.7.2 export templates **on the runner**, builds the extension for each OS target, exports Linux and Windows, uploads the artifacts. Nothing runs locally and nothing is pushed; validate the YAML offline and state plainly that it has not been executed. Keep it out of the default CI path. Do not edit `android/`.
+
+### RP-27C — first-run notice (#44, #45, agent: grok)
+Paths: `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, `game/tests/*.gd`, changelog.
+First check `docs/playtest/CONSENT_AND_DATA.md` and the code: does the game already show an adult-content notice and age confirmation before play? If yes, report that and add only the missing smoke. If no, add a first-run screen (adult-only, T0/T1 base build, link to the telemetry opt-in), persisted in the settings file, all text via keys, skippable only by confirming. Smoke on 4.7.2. No rules logic.
+
+### RP-27D — P-B acceptance (#39, #44, agent: grok)
+Paths: `game/tests/*.gd`, `game/docs/ci/**`, changelog. Mirror RP-26D for P-B: list which parts of a stance fight (two-faced cards, flip, stance UI, result) are asserted headlessly and which are not; add the missing smokes; write the remainder as a short checklist in `game/docs/ci/OWNER-ACCEPTANCE.md` (new P-B section).
+
+### RP-27E — docs CI (#32, agent: gemini)
+Paths: `docs/**` (not `docs/moon/reports/` or `research/` content; fix those with `mkdocs.yml` validation settings or an exclude only if the owner-approved wording stays unchanged), `mkdocs.yml`, changelog.
+Reproduce with the workflow's own command (`mkdocs build --strict`, installed through uv) and fix every warning: correct the `--` anchors to the slugs MkDocs generates (or rename the headings), no content changes. For the historical `moon/reports` page, prefer excluding that link check over editing the file. Report the before and after warning count.
+
+### RP-27F — documentation for the new tooling (#32, #65, agent: gemini)
+Paths: `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/design/art_pipeline_v0.md` (cross-link only), `docs/deck/README.md` (link only), changelog.
+Document, from the code and `justfile`, what `control/`, `dashboard/`, the Tauri shell, `just art-serve` and `just dashboard` are, their ports (127.0.0.1 only), what they read and write, and how they relate to the T0-only review rule. Add the deck tooling to the dev guide. Then refresh the owner to-do list from `game/docs/ci/RP-26F-AUDIT.md` into `docs/playtest/OWNER-TODO.md` with current statuses; verify each claim against the board and repo, and list anything unverifiable.
+
+### RP-27G — Dependabot uv failure (agent: mistral)
+Paths: `.github/dependabot.yml`, `docs/deck/pyproject.toml` / lock only if the fix requires it, changelog.
+Read the failed run log (`gh run list --workflow "Dependabot Updates"`, then `gh run view <id> --log-failed`). Diagnose it (the title lists Pillow bumps repeated many times) and fix the config or the pin so the run passes: group updates, cap open PRs, or correct the constraint. Do not upgrade Pillow in the lock without running the deck tooling's own validation (`docs/deck/README.md`). Report the cause and what you could not run.
+
+### RP-27H — desk audit and key triage (#65, #59, agent: mistral)
+Paths: report first; fixes only in `control/**`, `game/i18n/strings.csv`, `game/tests/tools/**`, changelog. Do not touch `dashboard/` files grok has uncommitted changes in.
+1. Audit `control/` and the Tauri shell against AGENTS.md: loopback-only bind, no network egress, no secrets, no writes outside the art tree, T0 review only (no T1/T2 paths), the human-accept step cannot be bypassed by an API call, nothing enables a refused LoRA (`BANNED_STYLE_LORA`). Findings as a table with severity; fix CRITICAL/HIGH with a regression test.
+2. Triage the 103 unreferenced `strings.csv` keys from `RP-26H`: classify as dynamically built, scene-only, planned, or unused; remove only provably unused ones and add a test for each dynamic family.
+
+### Still not agent work
+#25 #26 #31 #42 #44 (running the sessions) #46 #47 #48–#53 #61, the second-desktop `just replay-check` (#37), editor play for #38 and #64, installing export templates locally, and the epics #54–#60. #65 needs the owner's go per model. Board edits: the team lead needs the `project` write scope.
+
+### claude — 2026-11-06 — RP-27 written
+Written from the repo, the board and CI as of today. Nothing started.
