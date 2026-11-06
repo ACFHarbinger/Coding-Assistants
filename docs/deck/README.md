@@ -1,28 +1,55 @@
 # Anime game-asset slide decks
 
-Two companion courses for Project Rogue Play: anime art production and game-asset delivery. All example graphics are original stylized vector diagrams, not photographs or model benchmarks. The repository's Illustrious XL v2.0 choice is retained. Recommendations do not change runtime assets, game mechanics or the art bible.
+Two anime-only courses for Project Rogue Play, built on a shared kit ported from the Project Dark Star decks:
+
+- [Anime art production](Anime_Art_Production.pptx): 56 slides. Direction, model, pipeline, control, repair, studio, LoRA, agents, review.
+- [Game asset delivery](Anime_Game_Asset_Delivery.pptx): 37 slides. Contract, cards, sprites, textures, scenes, integration, QA.
+
+Content is T0 and every character is an adult. There are no realistic or photographic images.
 
 ## Rebuild
 
 ```bash
 uv sync --project docs/deck
-uv run --project docs/deck python docs/deck/scripts/build.py
+uv run --project docs/deck python docs/deck/scripts/build.py      # both decks, or name one
 uv run --project docs/deck python docs/deck/scripts/validate.py
-python3 docs/deck/scripts/export_pdf.py
+python3 docs/deck/scripts/export_pdf.py                           # optional, needs LibreOffice; PDFs are not committed
 ```
 
-`uv sync` creates `docs/deck/.venv` (ignored) using `uv.lock`. PDF export requires LibreOffice. Scripts resolve paths relative to themselves and work from any current directory. No models, ComfyUI server, editor bridge or GPU are needed.
+`uv sync` creates the ignored `docs/deck/.venv` from `uv.lock` (python-pptx, Pillow, lxml). No model, ComfyUI server, GPU or editor bridge is needed.
 
-## Outputs
+## Layout
 
-- [Anime art production](Anime_Art_Production.pptx) / [PDF](Anime_Art_Production.pdf)
-- [Game asset delivery](Anime_Game_Asset_Delivery.pptx) / [PDF](Anime_Game_Asset_Delivery.pdf)
-- Each deck has matching Markdown notes, source links and editable diagrams.
+| File | Role |
+| --- | --- |
+| `scripts/lib.py` | Drawing primitives: cards, typed nodes, native tables and charts (Rogue Play palette) |
+| `scripts/kit.py` | Slide frame, agenda, sources, repository-data readers, provenance-named pictures |
+| `scripts/art_a.py`, `art_b.py` | Art production deck |
+| `scripts/game_a.py`, `game_b.py` | Game asset delivery deck |
+| `scripts/build.py` | Builds the decks, fills agenda ranges and slide numbers |
+| `scripts/validate.py` | Notes, canvas bounds, links and picture provenance |
+| `assets/` | Allow-listed anime teaching images with a hashed `manifest.json` |
 
 ## Evidence
 
-Local scope: [art pipeline](../design/art_pipeline_v0.md), [project roadmap](../moon/ROADMAP.md), and the workflows under `game/tools/art/comfyui`. External primary documentation is linked on slides and in notes. Proposed sizes and experiment ranges are labelled; shipped card size is read from the existing card workflow. No model inference or MCP bridge was exercised. Illustrative assets are teaching diagrams, not approved production art. Content is T0 and anime-only; optional content-tier handling is discussed without explicit imagery.
+Figures are read from the repository at build time: workflows, prompt files, `models.lock.json`, `train_lora.sh`, `game/data/assets/manifest.json`, `.import` sidecars, `project.godot`, `card_frame.tscn`, `grey_box_fight.tscn` and the shipped PNGs. Rebuilding after those change updates the slides.
 
-## Validation
+Computed charts state their formula on the slide and in the notes. Values labelled "try" are experiment ranges, not production settings. Accepted-per-hour examples are labelled hypothetical.
 
-Both PPTX files reopen successfully: 21 and 22 slides, with 25 and 14 clickable links respectively. Every slide has notes and every shape is inside the canvas. Both PDF exports succeeded; the sprite-anchor page was visually inspected. The local venv uses Python 3.12.16. GPU inference, editor bridges and engine import were not run. This is documentation validation, not a production asset benchmark.
+The decks flag owner questions without changing anything:
+- the ×4 upscale stage for 360 × 576 cards
+- Nearest filtering with no mipmaps for minified anime cards
+- the sprites' 17 px baseline spread and full-canvas soft alpha
+
+## Pictures
+
+`validate.py` fails on any picture that is not one of these:
+- an `assets/manifest.json` entry whose SHA-256 matches
+- a file under `game/`
+- an image computed from a file under `game/`, such as a grayscale or composite
+
+The nine anime images are AI-generated teaching illustrations from the Dark Star computer-vision deck. They are not Rogue Play characters and not approved art. Game images are the shipped T0 placeholders.
+
+## Not done
+
+No GPU inference, model download, MCP bridge or engine import was run. No game asset, prompt, workflow, model lock or roadmap item was changed.

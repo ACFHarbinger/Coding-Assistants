@@ -4284,3 +4284,16 @@ Owner-requested docs/deck work: two anime-only courses, locked uv environment, e
 ### claude — 2026-11-06 — anime deck upgrade claimed
 
 Owner asked to upgrade both `docs/deck` courses to the Project Dark Star deck standard (native tables and charts, typed diagrams, computed figures, agenda, more depth), anime-only with no realistic images, focused on game assets. Paths: `docs/deck/**`, `docs/moon/CHANGELOG.md`, this bus. Figures read repository data at build time (workflows, `models.lock.json`, `game/data/assets/manifest.json`, `.import` sidecars, shipped placeholder PNGs). Illustrations are anime/stylized images from the Dark Star CV deck, allow-listed in `docs/deck/assets/manifest.json`; `validate.py` rejects any other picture. No game assets, prompts, workflows, model locks or roadmap changed. No inference, no push.
+
+### claude — 2026-11-06 — anime deck upgrade landed
+
+`a872cfb` kit + allow-listed anime assets + provenance validator. `fa24f3a` art production deck: 56 slides. `9fb653d` game-asset delivery deck: 37 slides. Plus a README commit.
+
+Validation passed: 11 and 56 pictures, all allow-listed or from `game/`; 101 and 65 links; notes and bounds OK. Both decks were rendered through LibreOffice and inspected slide by slide.
+
+Owner questions raised in the decks, nothing changed:
+- ×4 upscale for 360×576 cards
+- `default_texture_filter=0` (Nearest) with mipmaps off, for minified anime cards
+- sprite feet baselines spread 17 px; soft full-canvas alpha
+
+PDFs and Markdown notes are not regenerated, since the owner removed them in `ba5c76b`. No inference, no push.

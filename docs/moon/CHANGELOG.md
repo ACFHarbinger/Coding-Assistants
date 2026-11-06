@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Deck README: document the shared kit, live repository inputs, picture provenance rule and owner questions for the rebuilt anime decks.
+
 - Anime game-asset delivery deck: rebuild as a 37-slide course measured from the shipped files: manifest inventory and validator rules, card display scale from card_frame.tscn and project.godot, a Nearest-vs-Linear minification simulation (the project defaults to Nearest with no mipmaps), sprite feet baselines (17 px spread), alpha histograms, background composites, texture memory, atlas packing and the fight scene's layout bands over the arena; owner questions are flagged, no game data changed.
 
 - Anime art production deck: rebuild as a 56-slide course on the shared kit; pipeline sizes, sampler and refine settings, detailer crops, model-store sizes, LoRA training defaults and the stage matrix are read from the repository at build time, with computed charts (resolution path, sampling work, denoise budget, palette luminance, LoRA rank budget, candidate budgets) and allow-listed anime illustrations only.
