@@ -11,5 +11,13 @@
   "ship_width": 360,
   "ship_height": 576,
   "target": "assets/cards/tempt.png",
-  "positive": "a thorned rose with a heart-shaped bloom, radiant rose-magenta glow, card illustration"
+  "positive": "a thorned rose with a heart-shaped bloom, radiant rose-magenta glow, card illustration",
+  "locked_reference": {
+    "path": "art/concepts/cards/tempt-locked.jpg",
+    "origin": "conversation_concept",
+    "tool": "Cursor GenerateImage",
+    "status": "owner_locked",
+    "pipeline_output": false,
+    "notes": "Owner-locked conversation concept. This prompt did not produce that file, and it is not a ComfyUI or Illustrious render. run_batch.py does not read this field. The positive text above remains the T0 pipeline recipe; assets/cards/tempt.png remains the placeholder."
+  }
 }
