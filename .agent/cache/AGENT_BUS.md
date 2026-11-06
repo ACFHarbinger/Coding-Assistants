@@ -4266,3 +4266,7 @@ The first art desk is only a single page. This slice adds the loopback desk modu
 Paths: `control/desk/**`, `control/artlab/server.py`, `control/artlab/jobs.py`, `control/test/**`, `dashboard/**`, `tools/art/**`, root `justfile`, `docs/design/art_pipeline_v0.md`, `docs/moon/CHANGELOG.md`.
 
 Out of scope: `game/` rules, Android, GitHub, board, push, model downloads, writing approved images into `game/`, and Dark Star paywall, finance, or identity-dataset tools. `.vscode/` stays untracked.
+
+### grok — 2026-11-06 — React desk landed
+
+`dashboard/` is the React desk: overview, review, curate, editor, library, drafts, training, provenance, presets. `just dashboard` serves Vite on 127.0.0.1:5177 with the API on 127.0.0.1:8877. The built files are also what `just art-serve` returns at `/`. Fourteen control tests passed. The page, script, stylesheet, overview, and loopback CORS were fetched. No browser click-through in this pass. No push.
