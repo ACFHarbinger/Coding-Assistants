@@ -30,10 +30,15 @@ from desk.sets import (
     undo_image,
     warnings,
 )
+from desk.economy import add_entry, summary as economy_summary
+from desk.networks import network_plans
+from desk.stats import current_report, ingest_path, ingest_text
+from desk.studio import accept_variant, add_variant, assist_board, create_board, list_boards
 from desk.training_plan import run_dataset_gate, training_plan
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
+_BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -52,6 +57,20 @@ def claims(method: str, path: str) -> bool:
     if path == "/ledger/hash" and method == "POST":
         return True
     if path == "/training/gate" and method == "POST":
+        return True
+    if path == "/training/networks" and method == "GET":
+        return True
+    if path == "/stats" and method == "GET":
+        return True
+    if path == "/stats/ingest" and method == "POST":
+        return True
+    if path == "/economy" and method == "GET":
+        return True
+    if path == "/economy/entries" and method == "POST":
+        return True
+    if path == "/studio/boards" and method in {"GET", "POST"}:
+        return True
+    if _BOARD.fullmatch(path) and method == "POST":
         return True
     if _DRAFT.fullmatch(path) and method == "POST":
         return True
@@ -78,6 +97,49 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, bible(), "application/json; charset=utf-8"
     if method == "GET" and path == "/training":
         return 200, training_plan(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/training/networks":
+        return 200, network_plans(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/stats":
+        return 200, current_report(), "application/json; charset=utf-8"
+    if method == "POST" and path == "/stats/ingest":
+        payload = body or {}
+        if isinstance(payload.get("text"), str):
+            return 200, ingest_text(payload["text"]), "application/json; charset=utf-8"
+        if isinstance(payload.get("path"), str) and payload["path"].strip():
+            return 200, ingest_path(payload["path"]), "application/json; charset=utf-8"
+        raise JobError("ingest needs text or a path")
+    if method == "GET" and path == "/economy":
+        return 200, economy_summary(), "application/json; charset=utf-8"
+    if method == "POST" and path == "/economy/entries":
+        payload = body or {}
+        return 201, add_entry(
+            sku=str(payload.get("sku") or ""),
+            kind=str(payload.get("kind") or ""),
+            date=str(payload.get("date") or ""),
+            units=payload.get("units"),
+            price_cents=payload.get("price_cents"),
+            note=str(payload.get("note") or ""),
+        ), "application/json; charset=utf-8"
+    if method == "GET" and path == "/studio/boards":
+        return 200, {"boards": list_boards()}, "application/json; charset=utf-8"
+    if method == "POST" and path == "/studio/boards":
+        payload = body or {}
+        return 201, create_board(
+            asset_id=payload.get("asset_id"),
+            brief=str(payload.get("brief") or ""),
+            prompt=payload.get("prompt"),
+            workflow=payload.get("workflow"),
+            seed=payload.get("seed"),
+        ), "application/json; charset=utf-8"
+    board_match = _BOARD.fullmatch(path)
+    if board_match and method == "POST":
+        board_id, action = board_match.group(1), board_match.group(2)
+        payload = body or {}
+        if action == "variant":
+            return 200, add_variant(board_id, payload.get("prompt")), "application/json; charset=utf-8"
+        if action == "assist":
+            return 200, assist_board(board_id), "application/json; charset=utf-8"
+        return 200, accept_variant(board_id, str(payload.get("variant_id") or ""), queue=payload.get("queue") is True), "application/json; charset=utf-8"
     if method == "POST" and path == "/training/gate":
         payload = body or {}
         manifest = payload.get("manifest")
