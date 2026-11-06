@@ -365,6 +365,12 @@ and an empty prompt file. The image sha256 is in the register `notes`.
 Strike and Tempt are 720×1280 JPEGs, stored as provided. Block and Tease
 are 864×1152 RGB JPEGs, also stored as provided and not resized to
 720×1280. They are not the 360×576 PNGs the card workflow ships.
+Block is the updated Strike fighter for this card: deeper crimson-red hair
+matching Strike, warm tan skin matching Strike, blue eyes, a ready combat
+stance, a steel-blue kite/heater shield, a black leather strap harness,
+arm guards, heeled boots, and a starry night sky. It replaces the previous
+bronze standing pose. Its sha256 is
+`7f2e4e33ded0df7094b2a8ed1a80b21ea8b93aaa478101a672b086f90ccfdace`.
 Tease is the updated Allure concept: short wine-red hair, teal eyes,
 playful tongue-out, thorns as brassiere and pants, a vine down the
 cleavage, a thorn vine connecting the top of the hanging-arm-side breast
