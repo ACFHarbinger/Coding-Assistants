@@ -25,7 +25,7 @@ ROLES = {
 
 
 def presets_path() -> Path:
-    return repo_root() / "art" / "llm" / "presets.ini"
+    return repo_root() / "generation" / "llm" / "presets.ini"
 
 
 def parse_presets(text: str) -> list[dict[str, object]]:
