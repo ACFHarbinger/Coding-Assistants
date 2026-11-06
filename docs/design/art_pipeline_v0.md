@@ -139,11 +139,12 @@ answers `/system_stats`, and the `run_batch.py` command for the job's asset id.
 The desk does not start ComfyUI and does not run the batch. Generation stays
 the owner's run.
 
-Local llama.cpp presets live in `art/llm/presets.ini`. They draft captions and
-prompts. The desk lists them and does not ask a model to approve an image. The
-27B preset needs both GPUs and stays down while ComfyUI is running. The 9B
-preset is the caption assistant on the card ComfyUI is not using. See
-`art/llm/README.md`.
+Local llama.cpp presets live in `generation/llm/presets.ini`. They draft
+captions and prompts. The desk lists them and does not ask a model to approve
+an image. The 27B preset needs both GPUs and stays down while ComfyUI is
+running. The 9B preset is the caption assistant on the card ComfyUI is not
+using. ComfyUI itself is started with `bash generation/comfyui/serve.sh`. See
+`generation/README.md`.
 
 ## VRAM notes (one RTX 3090, 24 GB)
 
