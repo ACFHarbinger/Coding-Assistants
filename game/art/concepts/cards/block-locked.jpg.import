@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jx8k9la4hwa6v"
-path="res://.godot/imported/block-locked.jpg-9dd6a50a9ee8fb9fcdd1baa2193b3c1d.ctex"
+path="res://.godot/imported/block-locked.jpg-a882f6ec891e6adf11b3e0ef30f9ed1d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://art/concepts/cards/block-locked.jpg"
-dest_files=["res://.godot/imported/block-locked.jpg-9dd6a50a9ee8fb9fcdd1baa2193b3c1d.ctex"]
+dest_files=["res://.godot/imported/block-locked.jpg-a882f6ec891e6adf11b3e0ef30f9ed1d.ctex"]
 
 [params]
 

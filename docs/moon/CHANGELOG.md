@@ -37,7 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the updated Allure reference (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`). Register notes match that file. Block is unchanged. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
+- Replaced the locked Block conversation concept (`game/art/concepts/cards/block-locked.jpg`) with the updated Strike-fighter sketch the owner locked (sha256 `7f2e4e33ded0df7094b2a8ed1a80b21ea8b93aaa478101a672b086f90ccfdace`). The previous bronze standing pose (sha256 `83cc1c8ddea5e2ef3c162fd673e4eb0156e18767663d852044e4775434f4eca2`) is no longer the locked reference. Register notes match the new file. Tease is unchanged. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/block.png` placeholder stay.
+
+- Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the updated Allure reference (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`). Register notes match that file. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
 
 - Merged the open Dependabot branches. Actions: `actions/setup-node` v7, `actions/upload-artifact` v7, `gradle/actions` v6. Gradle catalog: AGP 9.5.1, core-ktx 1.19.1, AndroidX JUnit 1.3.0, kotlinx-serialization-json 1.12.0, ktlint-gradle 14.2.0. Image: `eclipse-temurin` 25. Python lock: certifi 2026.10.18, pyasn1 0.6.5, urllib3 2.8.0. npm: dashboard vitest 5, docs dashboard shadcn 4.23.0, website katex 0.19, happy-dom 21, vitest 5, vite 8.3.5, Next 16.3.2, TanStack Form 1.33.5, sharp 0.35.3, and Storybook 10.6.5 including `@storybook/react-vite` so it matches the other Storybook packages. The website lockfile was regenerated for that combined set.
 
