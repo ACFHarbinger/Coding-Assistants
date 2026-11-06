@@ -1,0 +1,164 @@
+"""JSON routes for the desk. Returns None when the path belongs to the art job API."""
+
+from __future__ import annotations
+
+import re
+from urllib.parse import parse_qs
+
+from artlab.jobs import JobError, rate_job
+from desk.assist import assist
+from desk.bible import bible
+from desk.browse import browse
+from desk.catalog import catalog
+from desk.drafts import accept_draft, create_draft, draft_text, list_drafts
+from desk.ledger import hash_model, ledger_rows
+from desk.overview import overview
+from desk.provenance_view import provenance
+from desk.sets import (
+    add_image,
+    create_set,
+    diversity,
+    edit_image,
+    get_set,
+    image_bytes,
+    list_sets,
+    move_image,
+    promote,
+    rate_image,
+    set_caption,
+    set_tags,
+    undo_image,
+    warnings,
+)
+from desk.training_plan import run_dataset_gate, training_plan
+
+_SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
+_DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
+
+
+def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
+    raw = (query.get(key) or [None])[0]
+    if raw is None or raw == "":
+        return default
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise JobError(f"{key} must be an integer") from exc
+
+
+def claims(method: str, path: str) -> bool:
+    if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
+        return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
+    if path == "/ledger/hash" and method == "POST":
+        return True
+    if path == "/training/gate" and method == "POST":
+        return True
+    if _DRAFT.fullmatch(path) and method == "POST":
+        return True
+    if _SET.fullmatch(path):
+        return True
+    if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
+        return True
+    return False
+
+
+def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
+    """Return (status, payload, content_type) or None."""
+    if method == "GET" and path == "/overview":
+        return 200, overview(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/catalog":
+        return 200, catalog(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/ledger":
+        return 200, ledger_rows(), "application/json; charset=utf-8"
+    if method == "POST" and path == "/ledger/hash":
+        return 200, hash_model(str((body or {}).get("key") or "")), "application/json; charset=utf-8"
+    if method == "GET" and path == "/provenance":
+        return 200, provenance(_query_int(query, "limit", 40)), "application/json; charset=utf-8"
+    if method == "GET" and path == "/bible":
+        return 200, bible(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/training":
+        return 200, training_plan(), "application/json; charset=utf-8"
+    if method == "POST" and path == "/training/gate":
+        payload = body or {}
+        manifest = payload.get("manifest")
+        return 200, run_dataset_gate(str(payload.get("dataset_dir") or ""), manifest if isinstance(manifest, str) and manifest else None), "application/json; charset=utf-8"
+    if method == "GET" and path == "/drafts":
+        return 200, {"drafts": list_drafts()}, "application/json; charset=utf-8"
+    if method == "POST" and path == "/drafts":
+        payload = body or {}
+        created = create_draft(
+            title=str(payload.get("title") or ""),
+            workflow=payload.get("workflow"),
+            asset_id=str(payload.get("asset_id") or ""),
+            prompt=payload.get("prompt"),
+            seed=payload.get("seed"),
+        )
+        return 201, created, "application/json; charset=utf-8"
+    match = _DRAFT.fullmatch(path)
+    if match and method == "POST":
+        draft_id, action = match.group(1), match.group(2)
+        if action == "accept":
+            return 200, accept_draft(draft_id), "application/json; charset=utf-8"
+        payload = body or {}
+        port = payload.get("port", 9933)
+        if isinstance(port, bool) or not isinstance(port, int):
+            raise JobError("port must be 9932 or 9933")
+        prompt = payload.get("prompt")
+        text = prompt if isinstance(prompt, str) and prompt.strip() else draft_text(draft_id)
+        return 200, assist(text, port), "application/json; charset=utf-8"
+    if method == "GET" and path == "/sets":
+        return 200, {"sets": list_sets()}, "application/json; charset=utf-8"
+    if method == "POST" and path == "/sets":
+        return 201, create_set(str((body or {}).get("name") or "")), "application/json; charset=utf-8"
+    if method == "GET" and path == "/browse":
+        return 200, browse((query.get("path") or [""])[0] or ""), "application/json; charset=utf-8"
+    set_match = _SET.fullmatch(path)
+    if set_match is None:
+        if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
+            job_id = path.split("/")[2]
+            payload = body or {}
+            return 200, rate_job(job_id, owner_rating=payload.get("owner_rating"), note=str(payload.get("note") or "")), "application/json; charset=utf-8"
+        return None
+    set_id, action = set_match.group(1), set_match.group(2)
+    if method == "GET" and action is None:
+        return 200, get_set(set_id), "application/json; charset=utf-8"
+    if method == "GET" and action == "image":
+        name = (query.get("name") or [""])[0]
+        bucket = (query.get("bucket") or [""])[0]
+        return 200, image_bytes(set_id, name, bucket), "image/png"
+    if method == "POST" and action == "image":
+        return 200, add_image(set_id, raw, image_name), "application/json; charset=utf-8"
+    payload = body or {}
+    if method == "POST" and action == "move":
+        return 200, move_image(set_id, str(payload.get("image") or ""), str(payload.get("to") or "")), "application/json; charset=utf-8"
+    if method == "POST" and action == "caption":
+        return 200, set_caption(set_id, str(payload.get("image") or ""), str(payload.get("text") or "")), "application/json; charset=utf-8"
+    if method == "POST" and action == "tags":
+        return 200, set_tags(set_id, str(payload.get("image") or ""), payload.get("tags")), "application/json; charset=utf-8"
+    if method == "POST" and action == "rating":
+        return 200, rate_image(set_id, str(payload.get("image") or ""), payload.get("owner_rating")), "application/json; charset=utf-8"
+    if method == "POST" and action == "edit":
+        return 200, edit_image(
+            set_id,
+            str(payload.get("image") or ""),
+            str(payload.get("bucket") or ""),
+            x=payload.get("x"),
+            y=payload.get("y"),
+            w=payload.get("w"),
+            h=payload.get("h"),
+            rotate_degrees=payload.get("rotate"),
+        ), "application/json; charset=utf-8"
+    if method == "POST" and action == "undo":
+        return 200, undo_image(set_id, str(payload.get("image") or ""), str(payload.get("bucket") or "")), "application/json; charset=utf-8"
+    if method == "GET" and action == "warnings":
+        return 200, warnings(set_id), "application/json; charset=utf-8"
+    if method == "GET" and action == "diversity":
+        return 200, diversity(set_id), "application/json; charset=utf-8"
+    if method == "POST" and action == "promote":
+        confirmed = payload.get("adult_confirmed") is True
+        return 200, promote(set_id, adult_confirmed=confirmed), "application/json; charset=utf-8"
+    return None
+
+
+def query_map(raw_query: str) -> dict[str, list[str]]:
+    return parse_qs(raw_query, keep_blank_values=False)

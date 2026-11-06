@@ -110,6 +110,7 @@ def _public(record: dict) -> dict:
         "has_image": (folder / "current.png").is_file(),
         "comfy": record.get("comfy"),
         "decision_at": record.get("decision_at"),
+        "owner_rating": record.get("owner_rating"),
     }
 
 
@@ -325,6 +326,21 @@ def _probe(url: str) -> tuple[bool, str]:
         return False, str(exc)
     finally:
         connection.close()
+
+
+def rate_job(job_id: str, *, owner_rating: object, note: str = "") -> dict:
+    """Record the owner's 1–5 score. The model does not rate images."""
+    if isinstance(owner_rating, bool) or not isinstance(owner_rating, int) or not 1 <= owner_rating <= 5:
+        raise JobError("owner rating must be an integer from 1 to 5")
+    if not isinstance(note, str) or len(note) > _NOTE_MAX:
+        raise JobError("note is too long")
+    with _LOCK:
+        record = _load(job_id)
+        record["owner_rating"] = owner_rating
+        if note:
+            record["note"] = note
+        _write(record)
+        return _public(record)
 
 
 def batch_command(asset_id: str) -> str:

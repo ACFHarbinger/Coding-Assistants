@@ -47,7 +47,7 @@ class ServerTests(unittest.TestCase):
                 exc.close()
 
     def test_queue_upload_and_page(self) -> None:
-        with urllib.request.urlopen(self.base + "/") as response:
+        with urllib.request.urlopen(self.base + "/studio") as response:
             page = response.read().decode()
         self.assertIn("Rogue Play art desk", page)
         self.assertNotIn("observatory", page.lower())
