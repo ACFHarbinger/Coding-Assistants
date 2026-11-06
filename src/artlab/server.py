@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from artlab.jobs import (
+from src.artlab.jobs import (
     JobError,
     attach_image,
     create_job,
@@ -24,10 +24,10 @@ from artlab.jobs import (
     undo_job,
     workflow_names,
 )
-from artlab.presets import describe_presets
-from desk.api import claims as desk_claims
-from desk.api import handle as desk_handle
-from desk.api import query_map
+from src.artlab.presets import describe_presets
+from src.desk.api import claims as desk_claims
+from src.desk.api import handle as desk_handle
+from src.desk.api import query_map
 
 _STUDIO = Path(__file__).with_name("studio.html")
 _DIST = repo_root() / "dashboard" / "dist"

@@ -10,10 +10,10 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from artlab.artgate import screen_prompt
-from artlab.jobs import JobError, data_root
-from artlab.png_edit import crop, decode_png, encode_png, rotate
-from desk.scope import denied_in_text
+from src.artlab.artgate import screen_prompt
+from src.artlab.jobs import JobError, data_root
+from src.artlab.png_edit import crop, decode_png, encode_png, rotate
+from src.desk.scope import denied_in_text
 
 _LOCK = threading.Lock()
 _SET = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")

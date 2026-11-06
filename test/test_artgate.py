@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from artlab.artgate import screen_prompt
+from src.artlab.artgate import screen_prompt
 
 
 class ScreenTests(unittest.TestCase):

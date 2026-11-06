@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from artlab.jobs import list_jobs, workflow_names
-from desk.catalog import catalog
-from desk.drafts import list_drafts
-from desk.ledger import ledger_rows
-from desk.sets import list_sets
-from desk.scope import models_root
+from src.artlab.jobs import list_jobs, workflow_names
+from src.desk.catalog import catalog
+from src.desk.drafts import list_drafts
+from src.desk.ledger import ledger_rows
+from src.desk.sets import list_sets
+from src.desk.scope import models_root
 
 
 def overview() -> dict:

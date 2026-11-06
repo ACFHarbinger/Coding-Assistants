@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from artlab.jobs import repo_root
-from desk.scope import deny_tags
+from src.artlab.jobs import repo_root
+from src.desk.scope import deny_tags
 
 
 def bible() -> dict:

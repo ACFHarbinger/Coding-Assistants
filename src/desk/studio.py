@@ -8,9 +8,9 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from artlab.artgate import screen_prompt
-from artlab.jobs import JobError, create_job, data_root, workflow_names
-from desk.assist import assist
+from src.artlab.artgate import screen_prompt
+from src.artlab.jobs import JobError, create_job, data_root, workflow_names
+from src.desk.assist import assist
 
 _LOCK = threading.Lock()
 _ID = re.compile(r"^[a-f0-9]{32}$")

@@ -10,8 +10,8 @@ import json
 import re
 from pathlib import Path
 
-from artlab.jobs import JobError, data_root, repo_root
-from desk.scope import allowed_path
+from src.artlab.jobs import JobError, data_root, repo_root
+from src.desk.scope import allowed_path
 
 _EVENTS = {
     "run_start",

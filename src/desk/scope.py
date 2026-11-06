@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-from artlab.jobs import JobError, data_root, repo_root
+from src.artlab.jobs import JobError, data_root, repo_root
 
 _LOCK = repo_root() / "game" / "tools" / "art" / "comfyui" / "models.lock.json"
 

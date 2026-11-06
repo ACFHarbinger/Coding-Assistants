@@ -17,8 +17,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from artlab.artgate import screen_prompt
-from artlab.png_edit import crop, decode_png, encode_png, rotate
+from src.artlab.artgate import screen_prompt
+from src.artlab.png_edit import crop, decode_png, encode_png, rotate
 
 JOB_ID = re.compile(r"^[a-f0-9]{32}$")
 ASSET_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
@@ -37,7 +37,7 @@ class JobError(Exception):
 
 
 def repo_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[3]
 
 
 def data_root() -> Path:

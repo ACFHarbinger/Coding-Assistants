@@ -5,8 +5,8 @@ from __future__ import annotations
 import importlib.util
 import json
 
-from artlab.jobs import JobError, repo_root
-from desk.scope import allowed_path, load_lock, models_root
+from src.artlab.jobs import JobError, repo_root
+from src.desk.scope import allowed_path, load_lock, models_root
 
 
 def _training_dir():

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from artlab.presets import describe_presets, parse_presets, presets_path
+from src.artlab.presets import describe_presets, parse_presets, presets_path
 
 
 class PresetTests(unittest.TestCase):

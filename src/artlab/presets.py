@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from artlab.jobs import repo_root
+from src.artlab.jobs import repo_root
 
 # Roles are desk copy. They describe how the owner may run a preset.
 # The desk does not call these models to approve an image.

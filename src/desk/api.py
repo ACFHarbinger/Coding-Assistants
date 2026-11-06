@@ -5,16 +5,16 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs
 
-from artlab.jobs import JobError, rate_job
-from desk.assist import assist
-from desk.bible import bible
-from desk.browse import browse
-from desk.catalog import catalog
-from desk.drafts import accept_draft, create_draft, draft_text, list_drafts
-from desk.ledger import hash_model, ledger_rows
-from desk.overview import overview
-from desk.provenance_view import provenance
-from desk.sets import (
+from src.artlab.jobs import JobError, rate_job
+from src.desk.assist import assist
+from src.desk.bible import bible
+from src.desk.browse import browse
+from src.desk.catalog import catalog
+from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
+from src.desk.ledger import hash_model, ledger_rows
+from src.desk.overview import overview
+from src.desk.provenance_view import provenance
+from src.desk.sets import (
     add_image,
     create_set,
     diversity,
@@ -30,11 +30,11 @@ from desk.sets import (
     undo_image,
     warnings,
 )
-from desk.economy import add_entry, summary as economy_summary
-from desk.networks import network_plans
-from desk.stats import current_report, ingest_path, ingest_text
-from desk.studio import accept_variant, add_variant, assist_board, create_board, list_boards
-from desk.training_plan import run_dataset_gate, training_plan
+from src.desk.economy import add_entry, summary as economy_summary
+from src.desk.networks import network_plans
+from src.desk.stats import current_report, ingest_path, ingest_text
+from src.desk.studio import accept_variant, add_variant, assist_board, create_board, list_boards
+from src.desk.training_plan import run_dataset_gate, training_plan
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")

@@ -8,12 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from artlab.jobs import JobError
-from artlab.png_edit import encode_png
-from artlab.server import serve
-from desk.catalog import catalog
-from desk.ledger import hash_model, ledger_rows
-from desk.training_plan import run_dataset_gate, training_plan
+from src.artlab.jobs import JobError
+from src.artlab.png_edit import encode_png
+from src.artlab.server import serve
+from src.desk.catalog import catalog
+from src.desk.ledger import hash_model, ledger_rows
+from src.desk.training_plan import run_dataset_gate, training_plan
 
 
 def _png() -> bytes:

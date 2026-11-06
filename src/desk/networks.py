@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from artlab.jobs import repo_root
+from src.artlab.jobs import repo_root
 
 _PLANS = (
     ("lora", "networks.lora", "lora.py", "Style LoRA. The runnable entry is train_lora.sh, dim 32, alpha 16, U-Net only."),
