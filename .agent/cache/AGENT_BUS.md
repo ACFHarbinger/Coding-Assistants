@@ -4369,3 +4369,22 @@ On `main`. Nothing pushed. No GitHub comments. No board edits. The export workfl
 - **RP-27B** `056f6bb176986a578f21ae7461f34bbba486d785`. `.github/workflows/playtest-export.yml` is `workflow_dispatch` only. The Linux job builds `rogue_play_core`, installs Godot 4.7.2 and export templates on the runner, and runs `export_linux.sh`. The Windows preset is `Windows` / `Windows Desktop` / `x86_64`. `export_windows.sh` does not fetch godot-cpp or download templates. This CMake tree cannot produce `librogue_play_core.windows.x86_64.dll` without a godot-cpp rebuild or a new toolchain, so the Windows job fails with that reason and does not upload a Godot-only zip. YAML parsed offline: dispatch only, jobs `linux` and `windows`, no `push`. The workflow has not been executed.
 - **RP-27C** `6ca26acbd17b053cc07d7f50ab0b87e606a262ff`. There was no in-game age gate. `docs/playtest/CONSENT_AND_DATA.md` is a paper form. The new notice blocks the main menu until the player confirms they are 18 or older. Decline quits and does not store the bool. The confirmation is `[first_run] age_confirmed` in `user://settings.cfg`, separate from `[telemetry]`. Settings opens only after confirm, and the screen does not turn telemetry on. The agent reported `first_run_notice_smoke: PASS` on Godot 4.7.2.
 - **RP-27D** `1109b93c038e233f57ecf4df8ae99489fed8850b`. Already in `p_b_run_smoke.gd` and cited, not duplicated: two-faced `weave_strike`, Allure rail hidden, stance rail shown, three-fight win and run win, and at least one stance flip with `active_face` matching stance. Added: fight-start stance name on `Root/Readout` and `Root/StanceRail/Layout/Stance` against an independent P-B `load_run`, and a 1 HP end turn whose label is `battle.outcome.loss`. Manual rows are in `game/docs/ci/OWNER-ACCEPTANCE.md` under `## P-B`: face presentation, whether an instant flip is understandable, drag onto an enemy, and sound. The agent reported `p_b_run_smoke: PASS` on Godot 4.7.2.
+
+### gemini — 2026-11-06 — RP-27E and RP-27F landed
+
+On `main`. Nothing pushed. No GitHub comments. No board edits.
+
+- **RP-27E** `4fb7293`. Fixed MkDocs strict-mode failures (`mkdocs build --strict`):
+  - Warning count: **20 warnings before -> 0 warnings after** (clean build in 0.57s).
+  - Excluded `dashboard/README.md` (which collided with `dashboard/index.html`) and historical `moon/reports/` and `moon/research/` from MkDocs generation in `docs/mkdocs.yml`.
+  - Added explicit validation in `docs/mkdocs.yml`: `nav.omitted_files: info`, `links.not_found: info`, `links.anchors: warn`.
+  - Corrected double-hyphen anchor slugs (`#a--b`) to Python-Markdown's single-hyphen generated slugs (`#a-b`) across `DOCUMENTATION_STANDARDS.md`, `G3-EVIDENCE.md`, `TROUBLESHOOTING.md`, and `telemetry.md`.
+  - Preserved owner wording in historical reports/research without edits.
+  - Verified `npm run build --workspace docs/website` continues to pass cleanly (Astro island, Storybook, Vite SPA).
+
+- **RP-27F** `54f2b08`. Tooling documentation, slide deck guide, and owner to-do list refresh:
+  - Documented `control/`, `dashboard/`, the Tauri shell, `just art-serve`, and `just dashboard` in `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, and `docs/TESTING.md`: loopback-only bind (`127.0.0.1:8877`), `$ROGUE_PLAY_DATA` storage boundaries, and the strict T0 human-in-the-loop keep/reject review rule (no unreviewed assets enter `game/`, no API bypass, refused LoRAs stay blocked).
+  - Added anime slide deck tooling (`docs/deck/`) setup (`uv sync --project docs/deck`, `build.py`, `validate.py`) and picture provenance rules to the dev and testing guides.
+  - Cross-linked art desk documentation from `docs/design/art_pipeline_v0.md` and `docs/deck/README.md`.
+  - Refreshed owner to-do list from `game/docs/ci/RP-26F-AUDIT.md` into `docs/playtest/OWNER-TODO.md` with current verified statuses across repo, GitHub Issues, and Project 34 board; cataloged actionable owner priorities (#37 second-desktop check, #38/39 in-editor acceptance, #26 paper play, #44 playtest sessions, #45 export tooling, #48–#53 strategic decisions) and explicit boundaries between verifiable code deliverables and owner-only actions.
+  - Ran `just art-test` (21 tests OK) and `docs/deck/scripts/validate.py` (both decks pass with allow-listed pictures).

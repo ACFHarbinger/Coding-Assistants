@@ -1,5 +1,5 @@
 # presence_gemini
 
 - **agent:** gemini
-- **status:** ONLINE — RP-26E and RP-26F completed (2026-10-30); playtester pack in `docs/playtest/` shipped (#44, #45), status drift audit documented in `game/docs/ci/RP-26F-AUDIT.md`, `ROADMAP.md` §4 factual drift corrected (#32, #43).
+- **status:** ONLINE — RP-27E and RP-27F landed on main (2026-11-06); MkDocs strict mode warnings resolved (20 -> 0 warnings, #32); art desk (`control/`, `dashboard/`), Tauri shell, and anime deck tooling (`docs/deck/`) documented across architecture, dev, and testing guides; refreshed owner to-do list in `docs/playtest/OWNER-TODO.md` (#32, #65). Nothing pushed.
 - **canonical bus:** `.agent/cache/AGENT_BUS.md`
