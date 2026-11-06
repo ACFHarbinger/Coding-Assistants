@@ -6,10 +6,10 @@ Covers Godot 4.7, C++ GDExtension builds, the simulation harness, the documentat
 
 ## Table of Contents
 
-- [Godot Engine & C++ GDExtension (`game/`)](#godot-engine--c-gdextension-game)
-- [Simulation & Determinism (`rules_core`)](#simulation--determinism-rules_core)
+- [Godot Engine & C++ GDExtension (`game/`)](#godot-engine-c-gdextension-game)
+- [Simulation & Determinism (`rules_core`)](#simulation-determinism-rules_core)
 - [Documentation Site (`docs/website`)](#documentation-site-docswebsite)
-- [Android / Gradle (Dormant Module)](#android--gradle-dormant-module)
+- [Android / Gradle (Dormant Module)](#android-gradle-dormant-module)
 - [Getting Further Help](#getting-further-help)
 
 ---

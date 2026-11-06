@@ -11,8 +11,8 @@
 
 ## Table of Contents
 
-- [Overview & Principles](#overview--principles)
-- [Storage & Lifecycle](#storage--lifecycle)
+- [Overview & Principles](#overview-principles)
+- [Storage & Lifecycle](#storage-lifecycle)
 - [Common Row Envelope](#common-row-envelope)
 - [Event Catalog](#event-catalog)
   - [1. `run_start`](#1-run_start)
@@ -22,8 +22,8 @@
   - [5. `stance_changed`](#5-stance_changed)
   - [6. `fight_end`](#6-fight_end)
   - [7. `run_end`](#7-run_end)
-- [Type System & Validation Rules](#type-system--validation-rules)
-- [Validation & CI Verification](#validation--ci-verification)
+- [Type System & Validation Rules](#type-system-validation-rules)
+- [Validation & CI Verification](#validation-ci-verification)
 - [Sample JSONL Stream](#sample-jsonl-stream)
 
 ---

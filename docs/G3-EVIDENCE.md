@@ -16,10 +16,10 @@
 - [Criterion 2: Telemetry Files Parse](#criterion-2-telemetry-files-parse)
   - [Logger Architecture](#logger-architecture)
   - [Schema Validation](#schema-validation)
-  - [Headless Smoke & CI Verification](#headless-smoke--ci-verification)
+  - [Headless Smoke & CI Verification](#headless-smoke-ci-verification)
 - [Criterion 3: EXP-001 Logged with a Result](#criterion-3-exp-001-logged-with-a-result)
-  - [Hypothesis & Protocol](#hypothesis--protocol)
-  - [Measured Results & Verdict](#measured-results--verdict)
+  - [Hypothesis & Protocol](#hypothesis-protocol)
+  - [Measured Results & Verdict](#measured-results-verdict)
 - [Traceability Matrix](#traceability-matrix)
 
 ---

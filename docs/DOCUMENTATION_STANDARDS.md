@@ -9,7 +9,7 @@ Required documentation comment styles, Markdown conventions, and guidelines for 
 - [General Principles](#general-principles)
 - [C++ Documentation](#c-documentation)
 - [GDScript Documentation](#gdscript-documentation)
-- [TypeScript & Vue (`docs/website`)](#typescript--vue-docswebsite)
+- [TypeScript & Vue (`docs/website`)](#typescript-vue-docswebsite)
 - [Markdown Files](#markdown-files)
 - [Content Tier Tagging](#content-tier-tagging)
 - [Where a Fact Belongs](#where-a-fact-belongs)

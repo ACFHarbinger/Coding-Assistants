@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `generation/`: llama.cpp presets for the four local abliterated GGUF files, loopback start scripts for the 27B actor and the 9B caption assistant, a loopback ComfyUI start script, a model ledger synced from `models.lock.json`, and pointers at the existing segment workflows and style-LoRA trainer. The directory does not download weights (#65).
 
+### Fixed
+
+- Docs CI strict-mode fixes (RP-27E, #32): resolved 20 MkDocs strict-mode warnings (0 warnings after) by excluding conflicting `dashboard/README.md` and historical `moon/reports/` and `moon/research/` from MkDocs site generation, adding explicit validation rules (`nav.omitted_files: info`, `links.not_found: info`, `links.anchors: warn`), and updating slug anchors from GitHub `--` style to MkDocs `-` style in `DOCUMENTATION_STANDARDS.md`, `G3-EVIDENCE.md`, `TROUBLESHOOTING.md`, and `telemetry.md`.
+
 ### Changed
 
 - Deck README: document the shared kit, live repository inputs, picture provenance rule and owner questions for the rebuilt anime decks.

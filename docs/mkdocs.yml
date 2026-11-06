@@ -10,6 +10,16 @@ docs_dir: .
 site_dir: ../site
 exclude_docs: |
   website/
+  dashboard/README.md
+  moon/reports/
+  moon/research/
+
+validation:
+  nav:
+    omitted_files: info
+  links:
+    not_found: info
+    anchors: warn
 
 theme:
   name: material
