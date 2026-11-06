@@ -115,6 +115,26 @@ commits are pinned for that reason). The provenance row for every run is
 appended to `game/tools/art/comfyui/provenance.jsonl` (asset id, prompt and
 workflow hashes, model hashes, seed, output paths).
 
+## Review desk
+
+`just art-serve` opens a loopback desk at `http://127.0.0.1:8877`. It lists the
+workflow names in `workflows/`, screens a prompt against the T0 rules, and
+stores the job under `$ROGUE_PLAY_DATA` (default `~/RoguePlay-Data`). The owner
+attaches or edits the PNG (crop, or a 0/90/180/270 turn), then keeps or rejects
+it. A keep copies the bytes to `$ROGUE_PLAY_DATA/artlab/approved/`. The desk
+does not write into `game/`.
+
+Probe Comfy records whether `COMFYUI_URL` (default `http://127.0.0.1:8188`)
+answers `/system_stats`, and the `run_batch.py` command for the job's asset id.
+The desk does not start ComfyUI and does not run the batch. Generation stays
+the owner's run.
+
+Local llama.cpp presets live in `art/llm/presets.ini`. They draft captions and
+prompts. The desk lists them and does not ask a model to approve an image. The
+27B preset needs both GPUs and stays down while ComfyUI is running. The 9B
+preset is the caption assistant on the card ComfyUI is not using. See
+`art/llm/README.md`.
+
 ## VRAM notes (one RTX 3090, 24 GB)
 
 - Base pass at 832×1344: checkpoint 6.5 GB + activations ≈ 11–13 GB peak.

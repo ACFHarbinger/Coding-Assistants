@@ -15,6 +15,7 @@ export GODOT := env_var_or_default("GODOT", "godot")
 # --- Submodules ---
 
 mod agent 'tools/agent/justfile'
+mod art 'tools/art/justfile'
 mod build 'tools/build/justfile'
 mod ci 'tools/ci/justfile'
 mod docs 'tools/docs/justfile'
@@ -51,6 +52,10 @@ help: helper::_print_header
     @echo ""
     @echo -e "\033[1mDocs\033[0m"
     @echo "  just build-docs              Build the MkDocs documentation site (strict)"
+    @echo ""
+    @echo -e "\033[1mArt desk\033[0m"
+    @echo "  just art-serve               Loopback art desk on 127.0.0.1:8877"
+    @echo "  just art-test                Art desk unit tests"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
@@ -146,3 +151,11 @@ replay-check:
 # Zip the Godot log, telemetry JSONL, and stripped settings for a tester (#45)
 playtest-bundle:
     python3 game/tools/playtest/playtest_bundle.py
+
+# Serve the loopback art desk on 127.0.0.1:8877
+art-serve: helper::_print_header
+    just art::serve
+
+# Run the art desk unit tests
+art-test:
+    just art::test

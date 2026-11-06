@@ -1,0 +1,13 @@
+# tools/art/justfile
+# Loopback art desk: queue, edit, and human keep or reject.
+
+set shell := ["bash", "-c"]
+set working-directory := '../..'
+
+# Serve the art desk on loopback. Default http://127.0.0.1:8877/
+serve host="127.0.0.1" port="8877":
+    PYTHONPATH=control python3 -m artlab --host "{{host}}" --port "{{port}}"
+
+# Run the art desk unit tests
+test:
+    PYTHONPATH=control python3 -m unittest discover -s control/test -v
