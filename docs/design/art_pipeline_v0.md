@@ -365,6 +365,14 @@ and an empty prompt file. The image sha256 is in the register `notes`.
 Strike and Tempt are 720×1280 JPEGs, stored as provided. Block and Tease
 are 864×1152 RGB JPEGs, also stored as provided and not resized to
 720×1280. They are not the 360×576 PNGs the card workflow ships.
+Tease is the updated Allure concept: short wine-red hair, teal eyes,
+playful tongue-out, thorns as brassiere and pants, a vine down the
+cleavage, a thorn vine connecting the top of the hanging-arm-side breast
+to that same shoulder cap, black diamond fishnet only as fingerless
+gloves on both arms and thigh-high stockings on both legs (no fishnet on
+the torso or hips), strappy heels, a red folding fan, and a starry night
+sky. Its sha256 is
+`39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
