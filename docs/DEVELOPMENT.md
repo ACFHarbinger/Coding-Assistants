@@ -148,6 +148,54 @@ python3 game/tools/telemetry/check_telemetry.py /path/to/telemetry.jsonl
 
 ---
 
+## Art Desk & Control Service (`control/`, `dashboard/`)
+
+The art desk provides an offline curation and review suite for character illustrations, enemy sprites, and card frames.
+
+### Architecture & Network Boundaries
+- **Loopback Only**: All services bind strictly to `127.0.0.1` (`8877` for the control API, `5177` for the Vite browser view). External egress is prohibited.
+- **Working Storage**: Dynamic image bytes, review logs, and curation datasets live under `$ROGUE_PLAY_DATA`.
+- **T0 Human Review Gate**: In alignment with the art bible, generated assets are restricted to **T0** (SFW, non-explicit). The desk enforces a human keep/reject review before any asset can be staged or promoted into `game/` assets; this review cannot be bypassed by automated API calls.
+
+### Commands
+
+```bash
+just art-serve           # Start loopback control API on http://127.0.0.1:8877
+just dashboard           # Start control API and launch the Tauri desktop shell
+just dashboard-browser   # Start control API and open Vite web interface on http://127.0.0.1:5177
+just art-test            # Run control unit tests, telemetry benchmark, and layout checks
+```
+
+---
+
+## Anime Slide Deck Tooling (`docs/deck/`)
+
+The repository includes tools for generating reference slide courses in PPTX format, porting native drawing primitives from Project Dark Star into Rogue Play's palette:
+- **`Anime_Art_Production.pptx`** (56 slides): Direction, models, LoRA training, and review workflows.
+- **`Anime_Game_Asset_Delivery.pptx`** (37 slides): Manifest rules, card display scales, sprite baselines, and integration.
+
+Detailed layout and picture guidelines are documented in [`docs/deck/README.md`](deck/README.md).
+
+### Build & Validation Commands
+
+```bash
+# Sync isolated environment (python-pptx, Pillow, lxml)
+uv sync --project docs/deck
+
+# Build slide decks (fills agenda ranges and calculates chart metrics)
+uv run --project docs/deck python docs/deck/scripts/build.py
+
+# Validate canvas bounds, notes, and strict picture provenance
+uv run --project docs/deck python docs/deck/scripts/validate.py
+
+# Optional: Export decks to PDF (requires LibreOffice locally)
+python3 docs/deck/scripts/export_pdf.py
+```
+
+`validate.py` enforces that every image in the decks originates from either `game/` or hashed entries in `docs/deck/assets/manifest.json`.
+
+---
+
 ## Documentation Website (`docs/website/`)
 
 The interactive documentation portal is built with **React 19, TypeScript, Vite, and Tailwind CSS**:
@@ -200,3 +248,9 @@ Do not extend or modify `android/` as part of desktop game tasks.
 | Clean build outputs | `just clean` | Remove `game/build` and `game/bin` | Local tree |
 | Build MkDocs site | `just build-docs` | `mkdocs build --strict --config-file docs/mkdocs.yml` | `docs/` |
 | Run React docs site | `npm run site:dev` | `npm run dev --workspace docs/website` | `docs/website/` |
+| Start art desk API | `just art-serve` | Loopback control service on 127.0.0.1:8877 | `control/` |
+| Launch Tauri art desk | `just dashboard` | Desktop shell + control service | `dashboard/` |
+| Launch browser art desk | `just dashboard-browser` | Vite desk on 127.0.0.1:5177 + control service | `dashboard/` |
+| Run art desk tests | `just art-test` | Unit tests + bench + layout check | `control/` |
+| Build slide decks | `uv run --project docs/deck python docs/deck/scripts/build.py` | Python deck builder | `docs/deck/` |
+| Validate slide decks | `uv run --project docs/deck python docs/deck/scripts/validate.py` | Provenance and bounds check | `docs/deck/` |

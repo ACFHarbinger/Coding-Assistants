@@ -5,7 +5,8 @@
 > prototype assets are tier **T0** (no nudity, no sexual content); every
 > character is an adult. Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
-> server and run one script.
+> server and run one script. For the review, crop, and curation desk interface,
+> see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
 
 ## Layout
 

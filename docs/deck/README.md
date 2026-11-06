@@ -16,7 +16,7 @@ uv run --project docs/deck python docs/deck/scripts/validate.py
 python3 docs/deck/scripts/export_pdf.py                           # optional, needs LibreOffice; PDFs are not committed
 ```
 
-`uv sync` creates the ignored `docs/deck/.venv` from `uv.lock` (python-pptx, Pillow, lxml). No model, ComfyUI server, GPU or editor bridge is needed.
+`uv sync` creates the ignored `docs/deck/.venv` from `uv.lock` (python-pptx, Pillow, lxml). No model, ComfyUI server, GPU or editor bridge is needed. See the [Development Guide](../DEVELOPMENT.md#anime-slide-deck-tooling-docsdeck) for environment setup and commands.
 
 ## Layout
 

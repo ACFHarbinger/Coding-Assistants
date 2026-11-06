@@ -17,6 +17,8 @@ The **Project Rogue Play** testing strategy is tiered across native C++ unit tes
 | **Card Schema Validation** | `game/data/cards/` | `game/tools/ci/validate_cards.py` | `python3 game/tools/ci/validate_cards.py` |
 | **Local Full PR Gate** | Workspace | `justfile` pipeline | `just check` (lint -> native-test -> smoke) |
 | **Local CI Replay** | Workspace | `./game/tools/ci/local_run.sh` | `just ci-local` (replays `godot-game.yml`) |
+| **Art Desk & Control Tests** | `control/test/`, `control/benchmark/` | Python `unittest` | `just art-test` |
+| **Deck Tooling Validation** | `docs/deck/scripts/` | `validate.py` (strict provenance) | `uv run --project docs/deck python docs/deck/scripts/validate.py` |
 | **Android Unit Tests (Dormant)** | `android/app/src/test/` | JUnit 4 + `kotlin.test` | `./gradlew testDebugUnitTest` |
 
 ---
@@ -99,7 +101,33 @@ Run all tool tests:
 python3 -m unittest discover -s game/tests/tools
 ```
 
-### 5. Dormant Android Tests (`android/`)
+### 5. Art Desk & Control Service Tests (`control/test/`, `control/benchmark/`)
+
+Unit test suites and benchmarks ensure loopback safety, T0 screen enforcement, and layout invariants across the art desk:
+- `test_jobs.py` & `test_operations.py`: Verifies review queue jobs and image crop/rotate operations.
+- `test_artgate.py`: Validates T0 adult-content screening rules and ensures explicit prompts/assets are rejected.
+- `test_server.py`: Verifies loopback-only binding (`127.0.0.1:8877`) and routes.
+- `test_presets.py` & `test_workflows.py`: Confirms model presets and ComfyUI workflow segment validity.
+- `bench_stats.py`: Benchmarks telemetry and review statistics processing.
+- `check_layout.py`: Verifies Python package structure and module imports.
+
+Run art desk tests:
+```bash
+just art-test
+```
+
+### 6. Deck Tooling Validation (`docs/deck/scripts/validate.py`)
+
+Validates slide presentation assets against strict provenance rules:
+- Verifies that all pictures embedded in `Anime_Art_Production.pptx` and `Anime_Game_Asset_Delivery.pptx` originate from `game/` or match SHA-256 hashes in `docs/deck/assets/manifest.json`.
+- Enforces slide note coverage, canvas bounds, and hyperlink integrity.
+
+Run deck validation:
+```bash
+uv run --project docs/deck python docs/deck/scripts/validate.py
+```
+
+### 7. Dormant Android Tests (`android/`)
 
 Unit tests under `android/app/src/test/` remain for post-1.0 mobile roadmap support. They are not part of normal desktop game testing:
 ```bash
