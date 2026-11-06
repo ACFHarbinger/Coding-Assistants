@@ -35,7 +35,7 @@
     "@tanstack/react-form": "^1.0.0",
     "framer-motion": "^13.0.0",
     "highlight.js": "^11.11.1",
-    "katex": "^0.16.11",
+    "katex": "^0.19.1",
     "markdown-it": "^14.1.0",
     "markdown-it-anchor": "^9.2.0",
     "markdown-it-texmath": "^1.0.0",
@@ -63,7 +63,7 @@
     "cypress": "^15.20.0",
     "eslint": "^9.39.5",
     "globals": "^17.9.0",
-    "happy-dom": "^20.11.2",
+    "happy-dom": "^21.0.4",
     "js-yaml": "^4.1.0",
     "jsdom": "^29.1.1",
     "msw": "^2.15.0",
@@ -74,6 +74,6 @@
     "typedoc-plugin-markdown": "^4.9.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.0"
   }
 }
