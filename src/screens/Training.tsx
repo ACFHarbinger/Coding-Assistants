@@ -16,6 +16,17 @@ interface Plan {
   notes: string[];
 }
 
+interface NetworkVariant {
+  id: string;
+  module: string;
+  available: boolean;
+  dim: number;
+  alpha: number;
+  command: string;
+  reason: string;
+  note: string;
+}
+
 export function Training() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [dataset, setDataset] = useState("");
@@ -24,6 +35,8 @@ export function Training() {
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [networks, setNetworks] = useState<NetworkVariant[]>([]);
+  const [networksError, setNetworksError] = useState("");
 
   useEffect(() => {
     getJson<Plan>("/training").then((body) => {
@@ -31,6 +44,9 @@ export function Training() {
       setDataset(body.dataset_dir);
       setBrowsePath(body.dataset_dir);
     }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "plan failed"));
+    getJson<{ variants: NetworkVariant[] }>("/training/networks")
+      .then((body) => setNetworks(body.variants))
+      .catch((reason: unknown) => setNetworksError(reason instanceof Error ? reason.message : "network plans failed"));
   }, []);
 
   async function load(path: string) {
@@ -41,6 +57,21 @@ export function Training() {
 
   return (
     <div className="grid">
+      <section className="card">
+        <h2>Network plans</h2>
+        <p className="muted">The desk does not launch training. These are pinned module plans only.</p>
+        {networks.length === 0 && !networksError && <p className="muted">Loading network plans.</p>}
+        {networks.map((variant) => (
+          <article key={variant.id}>
+            <h3>{variant.id}</h3>
+            <p><code>{variant.module}</code> · dim {variant.dim} / alpha {variant.alpha}</p>
+            {variant.available ? null : <p className="error">{variant.reason}</p>}
+            <pre>{variant.command}</pre>
+            <p className="muted">{variant.note}</p>
+          </article>
+        ))}
+        {networksError && <p className="error">{networksError}</p>}
+      </section>
       <section className="card">
         <h2>Plan</h2>
         {!plan && <p className="muted">Loading the pinned plan.</p>}

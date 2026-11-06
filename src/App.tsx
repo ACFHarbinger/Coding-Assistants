@@ -2,12 +2,15 @@ import { useEffect, useState } from "react";
 import { getJson } from "./api";
 import { Curate } from "./screens/Curate";
 import { Drafts } from "./screens/Drafts";
+import { Economy } from "./screens/Economy";
 import { Editor } from "./screens/Editor";
 import { Library } from "./screens/Library";
 import { Overview } from "./screens/Overview";
 import { Presets } from "./screens/Presets";
 import { Provenance } from "./screens/Provenance";
 import { Review } from "./screens/Review";
+import { Stats } from "./screens/Stats";
+import { Studio } from "./screens/Studio";
 import { Training } from "./screens/Training";
 
 const LINKS: { id: string; label: string }[] = [
@@ -20,6 +23,9 @@ const LINKS: { id: string; label: string }[] = [
   { id: "training", label: "Training" },
   { id: "provenance", label: "Provenance" },
   { id: "presets", label: "Presets" },
+  { id: "stats", label: "Stats" },
+  { id: "economy", label: "Economy" },
+  { id: "studio", label: "Studio" },
 ];
 
 function currentRoute(): string {
@@ -55,7 +61,7 @@ export function App() {
       </nav>
       <main>
         <header className="bar">
-          <strong>Human review for T0 art</strong>
+          <strong>Rogue Play control</strong>
           <span className="muted">{health}</span>
         </header>
         {route === "" && <Overview />}
@@ -67,6 +73,9 @@ export function App() {
         {route === "training" && <Training />}
         {route === "provenance" && <Provenance />}
         {route === "presets" && <Presets />}
+        {route === "stats" && <Stats />}
+        {route === "economy" && <Economy />}
+        {route === "studio" && <Studio />}
       </main>
     </div>
   );

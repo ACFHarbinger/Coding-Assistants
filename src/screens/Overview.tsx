@@ -44,7 +44,7 @@ export function Overview() {
         <p>{body.jobs.pending} pending, {body.jobs.ready_for_batch} ready for a batch, {body.jobs.kept} kept, {body.jobs.rejected} rejected.</p>
         <p>{body.sets} curation sets, {body.drafts} drafts, {body.prompts} prompt files.</p>
         <p className="muted">Generation stays your run. Probe records a command. It does not start ComfyUI, and a model does not approve an image.</p>
-        <p><a href="#/review">Open review</a> · <a href="#/curate">Open curate</a> · <a href="#/training">Open training</a></p>
+        <p><a href="#/review">Review</a> · <a href="#/studio">Studio</a> · <a href="#/stats">Stats</a> · <a href="#/economy">Ledger</a> · <a href="#/training">Training</a></p>
       </section>
     </div>
   );
