@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Docs website: a ThemeToggle Storybook story, Cypress integration, guard, and unit specs, TypeDoc for `src/utils/format.ts`, and an Astro month-one status page that restates the product home. Syntax highlighting loads `highlight.js` core so the language modules can register.
+
 - Loopback art desk (`control/artlab`, `just art-serve` on 127.0.0.1:8877): queue a T0 prompt against a pinned ComfyUI workflow, attach or edit an 8-bit PNG, and keep or reject it by hand. Kept and rejected bytes stay under `$ROGUE_PLAY_DATA`. The desk probes ComfyUI `/system_stats` and records the `run_batch.py` command; it does not launch generation or write into `game/` (#65).
 - Local llama.cpp presets in `art/llm/presets.ini` for the four abliterated GGUF files already in the Hugging Face cache. The 27B preset needs both GPUs and stays off while ComfyUI is up; the 9B preset is the caption assistant on the other card. The desk lists presets and does not let a model approve an image (#65).
 

@@ -70,8 +70,9 @@ npm run dev
 | `postcss.config.js` | Tailwind + Autoprefixer |
 | `tailwind.config.js` | Content globs for React; dark mode via `[data-theme="dark"]`; preflight deliberately left on the default (see `src/styles/tailwind.css`) |
 | `scripts/generate-nav.mjs` | Builds `src/nav.generated.ts` from `mkdocs.yml` + extras |
-| `astro.config.mjs` | Astro island placeholder → `public/astro-island/` (no real island content yet) |
-| `.storybook/` | Storybook (`@storybook/react-vite`) → `public/storybook/` (no stories yet) |
+| `astro.config.mjs` | Astro month-one status page → `public/astro-island/` |
+| `.storybook/` | Storybook (`@storybook/react-vite`) → `public/storybook/` (`stories/ThemeToggle.stories.tsx`) |
+| `typedoc.json` | TypeDoc markdown for `src/utils/format.ts` (`npm run docs:api`; `api/` is gitignored) |
 | `src/main.tsx` | App bootstrap (Redux provider, router provider, Tailwind/theme CSS) |
 | `src/router.tsx` | Routes: `/` home, `/dashboard/*` placeholders, catch-all docs |
 | `src/styles/` | Tailwind entry, theme, markdown, hub CSS |
@@ -80,7 +81,7 @@ npm run dev
 | `src/frameworks/react/App.tsx` | Shell layout wrapper (topbar / sidebar) |
 | `src/frameworks/react/views/` | `HomeView` (product home), `DocPage` (Markdown portal), `PlaceholderView` + seven dashboard view stubs |
 | `src/frameworks/react/components/` | Shell chrome (Sidebar, SearchBox, ThemeToggle) |
-| `src/frameworks/astro/` | Astro island placeholder source (`pages/index.astro`) |
+| `src/frameworks/astro/` | Astro island source (`pages/index.astro`) — month-one rules core, prototypes, and gates |
 | `src/frameworks/shared/` | Framework-neutral island lifecycle logging |
 | `public/astro-island/` | Prebuilt Astro static page (from `npm run build:astro`) |
 | `public/storybook/` | Prebuilt Storybook static site (from `npm run build-storybook`) |
@@ -105,7 +106,7 @@ SITE_BASE=/Project-Rogue-Play/ npm run build   # production subpath
 
 Production CI (`.github/workflows/docs.yml`) runs `npm ci && npm run build --workspace
 docs/website` and publishes `docs/website/dist/` to `gh-pages`. `prebuild` regenerates the nav,
-builds the Astro island placeholder into `public/astro-island/`, and builds the Storybook static
+builds the Astro island into `public/astro-island/`, and builds the Storybook static
 site into `public/storybook/` — all before `vite build` runs. The Astro and Storybook steps fall
 back to the committed `public/` output if they fail.
 
@@ -118,7 +119,7 @@ docs/website/
 ├── astro.config.mjs            # Astro island → public/astro-island
 ├── .storybook/                 # → public/storybook
 ├── public/
-│   ├── astro-island/           # built Astro placeholder page
+│   ├── astro-island/           # built Astro month-one status page
 │   ├── storybook/              # built Storybook site
 │   └── dashboard-data/         # placeholder JSON (empty arrays + _note)
 ├── stack/
@@ -138,7 +139,7 @@ docs/website/
         ├── react/     (primary — App.tsx, views/, components/)
         │   └── components/
         │       ├── Sidebar.tsx, SearchBox.tsx, ThemeToggle.tsx, …
-        ├── astro/     (island placeholder — pages/index.astro)
+        ├── astro/     (month-one status island — pages/index.astro)
         └── shared/    (framework-neutral helpers)
 ```
 
@@ -182,7 +183,10 @@ Shared harness under [`test/`](test/):
 | `test/unit/` | Components + utils (Vitest + React Testing Library) |
 | `test/integration/` | Integration tests + MSW `mocks/` |
 | `test/cypress/e2e/` | End-to-end browser flows |
+| `test/cypress/integration/` | In-app route checks (history router) |
 | `test/cypress/smoke/` | Fast smoke specs |
+| `test/cypress/guard/` | Public-copy guard |
+| `test/cypress/unit/` | Browser checks (theme toggle) |
 
 ```bash
 npm test
@@ -190,4 +194,5 @@ npm run test:unit
 npm run test:integration
 npm run dev   # terminal 1
 npm run cypress:smoke   # terminal 2
+npm run docs:api        # TypeDoc markdown into api/ (gitignored)
 ```

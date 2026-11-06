@@ -1,18 +1,149 @@
 ---
-// Rogue Play placeholder island page.
-//
-// The previous island visualized data of the repo's old product and was
-// removed with it. Rogue Play has no island content yet (TBD, owner); this
-// minimal page keeps `npm run build:astro` producing a valid static site
-// under public/astro-island/.
+// Month-one prototype status. Facts match the product home (HomeView /
+// docs/moon/ROADMAP.md v1.3). No new game design.
+const prototypes = [
+  {
+    id: "P-A",
+    name: "Allure meter",
+    note: "Throwaway, paper-first prototype. A neutral rules-level Allure meter (0–10) drives a Composure/Abandon state and threshold events that cards read.",
+  },
+  {
+    id: "P-B",
+    name: "Stance-weaving duelist",
+    note: "Throwaway, paper-first prototype. Every card has two faces, and the stance picks which one fires.",
+  },
+];
+
+const gates = [
+  { id: "G1", when: "Week 1 · 12–18 Oct 2026", status: "Rules on paper, skeleton in code." },
+  { id: "G2", when: "Week 2 · 19–25 Oct 2026", status: "rules_core v0 and the rp_sim headless CLI, with byte-identical replay logs from the same seed." },
+  { id: "G3", when: "Week 3 · 26 Oct–1 Nov 2026", status: "Both prototypes digital, JSONL telemetry, and EXP-001 logged." },
+  { id: "G4", when: "Week 4 · 2–8 Nov 2026", status: "Playtests and the month-one decision." },
+];
 ---
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Rogue Play — island placeholder</title>
+    <title>Rogue Play — month-one prototype</title>
   </head>
   <body>
-    <p>TBD (owner) — Rogue Play has no astro island content yet; month-one prototype in progress.</p>
+    <main>
+      <p class="kicker">Month-one prototype</p>
+      <h1>Rules core, two prototypes, four gates</h1>
+      <p class="muted">
+        Month one starts Monday 12 October 2026. The rules core and both prototypes are throwaway
+        scaffolding until the month-one decision. This page is the Astro island; it does not change
+        the product home.
+      </p>
+
+      <section class="panel">
+        <h2>Rules core</h2>
+        <p class="muted">
+          C++20 <code>rules_core</code> is deterministic and data-driven: a pure <code>step(state, action)</code> API
+          and a seeded PRNG. Week-1 status is a stub (state, pure step, seeded PRNG). No card data yet. <code>rp_sim</code> is the headless harness that gate G2 measures.
+        </p>
+      </section>
+
+      <section>
+        <h2>Two prototypes</h2>
+        <div class="grid two">
+          {prototypes.map((prototype) => (
+            <article class="panel">
+              <h3>{prototype.id} — {prototype.name}</h3>
+              <p class="muted">{prototype.note}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Gates</h2>
+        <ol>
+          {gates.map((gate) => (
+            <li>
+              <strong>{gate.id}</strong> <span class="muted">{gate.when}</span>
+              <div>{gate.status}</div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
   </body>
 </html>
+
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #08090c;
+    --surface: #131318;
+    --border: #23232c;
+    --text: #eaeaf2;
+    --muted: #9797a8;
+    --accent: #d90429;
+  }
+  body {
+    margin: 0;
+    padding: 1.5rem;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 -apple-system, "Segoe UI", sans-serif;
+  }
+  main {
+    max-width: 44rem;
+    display: grid;
+    gap: 0.9rem;
+  }
+  h1 {
+    font-size: 1.45rem;
+    line-height: 1.25;
+    margin: 0;
+  }
+  h2 {
+    font-size: 1rem;
+    margin: 0 0 0.4rem;
+  }
+  h3 {
+    font-size: 0.95rem;
+    margin: 0 0 0.35rem;
+  }
+  p {
+    margin: 0;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.92em;
+  }
+  .kicker {
+    margin: 0;
+    color: var(--accent);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .panel {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+  }
+  .grid {
+    display: grid;
+    gap: 0.75rem;
+  }
+  ol {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+  li + li {
+    margin-top: 0.5rem;
+  }
+  @media (min-width: 640px) {
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

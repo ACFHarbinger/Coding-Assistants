@@ -22,10 +22,14 @@
     "test:watch": "vitest",
     "test:unit": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
+    "docs:api": "typedoc",
     "cypress:open": "cypress open --config-file test/cypress/cypress.config.js",
     "cypress:run": "cypress run --config-file test/cypress/cypress.config.js",
     "cypress:e2e": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/e2e/**/*.cy.js\"",
-    "cypress:smoke": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/smoke/**/*.cy.js\""
+    "cypress:integration": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/integration/**/*.cy.js\"",
+    "cypress:smoke": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/smoke/**/*.cy.js\"",
+    "cypress:guard": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/guard/**/*.cy.js\"",
+    "cypress:unit": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/unit/**/*.cy.js\""
   },
   "dependencies": {
     "@tanstack/react-form": "^1.0.0",
@@ -66,6 +70,8 @@
     "postcss": "^8.5.26",
     "storybook": "^10.5.7",
     "tailwindcss": "^3.4.19",
+    "typedoc": "^0.28.14",
+    "typedoc-plugin-markdown": "^4.9.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "vitest": "^4.1.10"

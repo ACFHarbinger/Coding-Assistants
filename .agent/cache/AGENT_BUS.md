@@ -4252,3 +4252,9 @@ Paths: `control/artlab/**`, `control/test/**`, `art/llm/**`, `tools/art/justfile
 The desk binds `127.0.0.1:8877`. It screens T0 prompts, stores PNG bytes under `$ROGUE_PLAY_DATA`, and records a `run_batch.py` command after a ComfyUI probe. It does not launch generation, write into `game/`, or let a model approve an image. No model download. No GitHub comments, board edits, or push. `.vscode/` stays untracked.
 
 `docs/website/**` is a separate slice and is not part of the desk commit.
+
+### grok — 2026-11-06 — docs website slice
+
+Paths: `docs/website/**`, root `package-lock.json`, `docs/moon/CHANGELOG.md`.
+
+ThemeToggle story, Cypress integration/guard/unit, TypeDoc for `src/utils/format.ts`, and an Astro month-one page that restates the product home. `highlight.js` loads its core build so the registered languages resolve. The lockfile adds TypeDoc and drops leftover Apollo and Aurelia entries from the previous product. No push, no board edits. `.vscode/` stays untracked.

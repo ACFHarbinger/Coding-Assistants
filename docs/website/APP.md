@@ -24,11 +24,11 @@ each visualizing data of the repo's previous product. That content and its data 
 `src/frameworks/aurelia/`) were removed when the repo pivoted to Rogue Play — an anime roguelike
 deckbuilder whose data (cards, runs, telemetry) does not exist yet. What remains:
 
-- `src/frameworks/astro/pages/index.astro` — a minimal placeholder page so `npm run build:astro`
-  still produces a valid static site under `public/astro-island/`. TBD (owner) whether Rogue Play
-  gets a real island.
-- `.storybook/` + the root `stories/` glob — the Storybook surface stays, with no stories until a
-  component worth documenting in isolation appears.
+- `src/frameworks/astro/pages/index.astro` — a static month-one status page (rules core, the
+  two throwaway prototypes, gates G1–G4) built to `public/astro-island/`. It restates the product
+  home; it does not add game design.
+- `.storybook/` + `stories/ThemeToggle.stories.tsx` — the Storybook surface, with the theme
+  toggle wrapped in `ReduxProvider`.
 - `scripts/check-island-budgets.mjs` — the per-island gzip budget checker stays wired into
   `postbuild` with an empty island list, ready for a future code-split island.
 - `src/frameworks/shared/utils.ts` — framework-neutral island lifecycle helpers, kept for the
@@ -54,9 +54,8 @@ Vue analogue, was removed along with the Vue shell — a Vue meta-framework re-e
 once nothing in this site was Vue anymore.)
 
 `stories/` + `.storybook/` document React components in isolation, built standalone into
-`public/storybook/`. The TypeDoc API-reference generator (`typedoc.json` +
-`scripts/fix-api-links.mjs`) was removed with its sole subject (`src/simulations/`); if Rogue Play
-grows a TypeScript library worth an API reference, reintroduce it then.
+`public/storybook/`. `typedoc.json` regenerates a markdown API for `src/utils/format.ts` via
+`npm run docs:api` (output `api/`, gitignored).
 
 ## Why `src/styles/tailwind.css` was added
 
