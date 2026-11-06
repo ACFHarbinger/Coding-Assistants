@@ -4258,3 +4258,11 @@ The desk binds `127.0.0.1:8877`. It screens T0 prompts, stores PNG bytes under `
 Paths: `docs/website/**`, root `package-lock.json`, `docs/moon/CHANGELOG.md`.
 
 ThemeToggle story, Cypress integration/guard/unit, TypeDoc for `src/utils/format.ts`, and an Astro month-one page that restates the product home. `highlight.js` loads its core build so the registered languages resolve. The lockfile adds TypeDoc and drops leftover Apollo and Aurelia entries from the previous product. No push, no board edits. `.vscode/` stays untracked.
+
+### grok — 2026-11-06 — control dashboard expansion claimed
+
+The first art desk is only a single page. This slice adds the loopback desk modules and a React dashboard adapted from the Dark Star control tools that fit Rogue Play: catalog, model ledger, provenance, curation sets, drafts, training plan, and owner rating.
+
+Paths: `control/desk/**`, `control/artlab/server.py`, `control/artlab/jobs.py`, `control/test/**`, `dashboard/**`, `tools/art/**`, root `justfile`, `docs/design/art_pipeline_v0.md`, `docs/moon/CHANGELOG.md`.
+
+Out of scope: `game/` rules, Android, GitHub, board, push, model downloads, writing approved images into `game/`, and Dark Star paywall, finance, or identity-dataset tools. `.vscode/` stays untracked.

@@ -117,12 +117,17 @@ workflow hashes, model hashes, seed, output paths).
 
 ## Review desk
 
-`just art-serve` opens a loopback desk at `http://127.0.0.1:8877`. It lists the
-workflow names in `workflows/`, screens a prompt against the T0 rules, and
-stores the job under `$ROGUE_PLAY_DATA` (default `~/RoguePlay-Data`). The owner
-attaches or edits the PNG (crop, or a 0/90/180/270 turn), then keeps or rejects
-it. A keep copies the bytes to `$ROGUE_PLAY_DATA/artlab/approved/`. The desk
-does not write into `game/`.
+`just art-serve` opens the loopback API at `http://127.0.0.1:8877`. The React
+desk talks only to that API. The desk lists
+workflows, prompts, the model lock, and provenance; screens a prompt against
+the T0 rules; and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
+(default `~/RoguePlay-Data`). The owner attaches or edits a PNG (crop, or a
+0/90/180/270 turn), scores it from 1 to 5, then keeps or rejects it. A keep
+copies the bytes to `$ROGUE_PLAY_DATA/artlab/approved/` or, for a curation set,
+to `$ROGUE_PLAY_DATA/desk/ready/`. The desk does not write into `game/`. A
+training manifest is written only when the owner confirms the kept images are
+of adults. The training screen shows `train_lora.sh` and can run the dataset
+gate. It does not start training.
 
 Probe Comfy records whether `COMFYUI_URL` (default `http://127.0.0.1:8188`)
 answers `/system_stats`, and the `run_batch.py` command for the job's asset id.

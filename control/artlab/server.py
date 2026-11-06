@@ -20,16 +20,50 @@ from artlab.jobs import (
     image_bytes,
     list_jobs,
     record_comfy,
+    repo_root,
     undo_job,
     workflow_names,
 )
 from artlab.presets import describe_presets
+from desk.api import claims as desk_claims
+from desk.api import handle as desk_handle
+from desk.api import query_map
 
 _STUDIO = Path(__file__).with_name("studio.html")
+_DIST = repo_root() / "dashboard" / "dist"
+_STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".json": "application/json",
+    ".woff2": "font/woff2",
+    ".map": "application/json",
+}
+_CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
 _JSON_LIMIT = 65_536
 _IMAGE_LIMIT = 32 * 1024 * 1024
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+def _static(path: str) -> tuple[bytes, str] | None:
+    if path in ("/", "/studio"):
+        if path == "/" and (_DIST / "index.html").is_file():
+            return (_DIST / "index.html").read_bytes(), "text/html; charset=utf-8"
+        return _STUDIO.read_bytes(), "text/html; charset=utf-8"
+    if not path.startswith("/assets/"):
+        return None
+    relative = path[len("/assets/") :]
+    parts = Path(relative).parts
+    if not relative or any(part in ("", ".", "..") for part in parts):
+        return None
+    root = (_DIST / "assets").resolve()
+    target = (root / relative).resolve()
+    if root not in target.parents or not target.is_file():
+        return None
+    return target.read_bytes(), _STATIC_TYPES.get(target.suffix, "application/octet-stream")
 
 
 class ArtLabHandler(BaseHTTPRequestHandler):
@@ -41,20 +75,41 @@ class ArtLabHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 — stdlib name
         self._dispatch("POST")
 
+    def do_OPTIONS(self) -> None:  # noqa: N802 — stdlib name
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
+
     def log_message(self, fmt: str, *args: object) -> None:
         # Loopback desk: keep the terminal readable during a review session.
         return
 
     def _dispatch(self, method: str) -> None:
         try:
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
             if ".." in path or "\\" in path:
                 raise JobError("not found", 404)
-            if method == "GET" and path == "/":
-                self._send(200, _STUDIO.read_bytes(), "text/html; charset=utf-8")
+            static = _static(path) if method == "GET" else None
+            if static is not None:
+                self._send(200, static[0], static[1])
                 return
             if method == "GET" and path == "/health":
-                self._send(200, {"ok": True, "service": "rogue-play-artlab"})
+                self._send(200, {"ok": True, "service": "rogue-play-desk"})
+                return
+            if desk_claims(method, path):
+                query = query_map(parsed.query)
+                image_name = self.headers.get("X-Image-Name")
+                raw = b""
+                body = None
+                if method == "POST" and path.endswith("/image"):
+                    raw = self._read_bytes()
+                elif method == "POST":
+                    body = self._read_json()
+                desk = desk_handle(method, path, query, body, raw, image_name)
+                if desk is None:
+                    raise JobError("not found", 404)
+                self._send(desk[0], desk[1], desk[2])
                 return
             if method == "GET" and path == "/workflows":
                 self._send(200, {"workflows": workflow_names()})
@@ -113,15 +168,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             self._send(200, undo_job(job_id))
             return
         if method == "POST" and action == "decision":
-            body = self._read_json()
+            payload = self._read_json()
             self._send(
                 200,
-                decide_job(job_id, decision=str(body.get("decision") or ""), note=str(body.get("note") or "")),
+                decide_job(job_id, decision=str(payload.get("decision") or ""), note=str(payload.get("note") or "")),
             )
             return
         if method == "POST" and action == "comfy":
-            body = self._read_json()
-            url = body.get("url")
+            payload = self._read_json()
+            url = payload.get("url")
             self._send(200, record_comfy(job_id, url if isinstance(url, str) and url else None))
             return
         raise JobError("not found", 404)
@@ -150,6 +205,14 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             raise JobError("body is too large", 413)
         return self.rfile.read(length) if length else b""
 
+    def _cors(self) -> None:
+        origin = self.headers.get("Origin", "")
+        if _CORS_ORIGIN.fullmatch(origin):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Vary", "Origin")
+
     def _send(self, status: int, body: bytes | dict, content_type: str = "application/json; charset=utf-8") -> None:
         data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
         self.send_response(status)
@@ -157,6 +220,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self._cors()
         self.end_headers()
         self.wfile.write(data)
 

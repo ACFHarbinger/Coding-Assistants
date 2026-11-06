@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Art control desk (`control/desk`, loopback on 127.0.0.1:8877): catalog of workflows, prompts, and custom-node pins; model ledger with on-disk presence and an explicit per-file hash; provenance reader; curation sets with captions, tags, warnings, diversity, and promote; prompt drafts; owner rating; and a LoRA training plan that can run the dataset gate. Kept bytes stay under `$ROGUE_PLAY_DATA`. The desk does not start ComfyUI or training, and it does not write into `game/` (#65).
+
 - Docs website: a ThemeToggle Storybook story, Cypress integration, guard, and unit specs, TypeDoc for `src/utils/format.ts`, and an Astro month-one status page that restates the product home. Syntax highlighting loads `highlight.js` core so the language modules can register.
 
 - Loopback art desk (`control/artlab`, `just art-serve` on 127.0.0.1:8877): queue a T0 prompt against a pinned ComfyUI workflow, attach or edit an 8-bit PNG, and keep or reject it by hand. Kept and rejected bytes stay under `$ROGUE_PLAY_DATA`. The desk probes ComfyUI `/system_stats` and records the `run_batch.py` command; it does not launch generation or write into `game/` (#65).
