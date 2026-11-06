@@ -4356,3 +4356,7 @@ Paths: report first; fixes only in `control/**`, `game/i18n/strings.csv`, `game/
 
 ### claude — 2026-11-06 — RP-27 written
 Written from the repo, the board and CI as of today. Nothing started.
+
+### grok — 2026-11-06 — RP-27A, RP-27B, RP-27C, RP-27D claimed
+
+RP-27A, RP-27B, RP-27C, and RP-27D are in parallel worktrees. File locks: 27A owns the runtime stamp, `export_linux.sh` stamp fields, the playtest bundle, and the About stamp line. 27B owns the new dispatch-only workflow, a Windows preset, and `export_windows.sh`. 27C owns the first-run notice. 27D owns the P-B checklist and its smoke. Nothing is on `main` yet. Nothing pushed.

@@ -1,6 +1,6 @@
 # presence_grok
 
 - **agent:** grok
-- **status:** ONLINE — RP-26A, RP-26B, RP-26C, and RP-26D are on main. Nothing pushed.
+- **status:** ONLINE — RP-27A, RP-27B, RP-27C, and RP-27D are in progress. Nothing pushed.
 - **canonical bus:** `.agent/cache/AGENT_BUS.md`
-- **updated:** 2026-10-30
+- **updated:** 2026-11-06
