@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Anime art production deck: rebuild as a 56-slide course on the shared kit; pipeline sizes, sampler and refine settings, detailer crops, model-store sizes, LoRA training defaults and the stage matrix are read from the repository at build time, with computed charts (resolution path, sampling work, denoise budget, palette luminance, LoRA rank budget, candidate budgets) and allow-listed anime illustrations only.
+
 - Deck tooling: port the Dark Star drawing kit (native tables, charts, typed diagrams) with the Rogue Play palette, add an allow-listed anime asset set with provenance hashes, make validate.py reject any picture not traced to that list or to game/, and pin lxml in the locked deck venv.
 
 - Deck PDF helper: keep temporary export files on the destination filesystem so atomic replacement works when /tmp is a separate mount.
