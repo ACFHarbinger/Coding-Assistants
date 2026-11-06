@@ -31,7 +31,8 @@ static func line() -> String:
 	return TranslationServer.translate("ui.format.version") % [version(), commit()]
 
 
-## Logs the packed stamp once. Does not invent a commit or write user:// without one.
+## Logs the packed stamp once. Copies it to user:// only when commit is set.
+## An empty packed commit removes a previous runtime stamp and does not invent one.
 static func record_runtime() -> void:
 	var packed := _load_packed()
 	if not _logged:
@@ -39,6 +40,7 @@ static func record_runtime() -> void:
 		print(runtime_line())
 	var commit_value := str(packed.get("commit", "")).strip_edges()
 	if commit_value.is_empty():
+		_remove_runtime()
 		return
 	_write_runtime(packed, commit_value)
 
@@ -95,3 +97,9 @@ static func _write_runtime(packed: Dictionary, commit_value: String) -> void:
 
 static func _raw(packed: Dictionary, key: String) -> String:
 	return str(packed.get(key, "")).strip_edges()
+
+
+static func _remove_runtime() -> void:
+	if not FileAccess.file_exists(RUNTIME_PATH):
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(RUNTIME_PATH))

@@ -63,6 +63,17 @@ func _run() -> void:
 	if BuildStamp.runtime_line() != expected:
 		failures.append("runtime line '%s'" % BuildStamp.runtime_line())
 	_assert_about(failures, expected)
+	_remove(PACKED)
+	if not FileAccess.file_exists(RUNTIME):
+		failures.append("export leftover missing before development launch")
+	BuildStamp.record_runtime()
+	if FileAccess.file_exists(RUNTIME):
+		failures.append("development launch left the exported user://build_stamp.json")
+	_write_text(RUNTIME, JSON.stringify({"commit": "exported", "commit_full": full}))
+	_write_text(PACKED, JSON.stringify({"commit": "   "}))
+	BuildStamp.record_runtime()
+	if FileAccess.file_exists(RUNTIME):
+		failures.append("blank packed commit left the exported user://build_stamp.json")
 	_restore(PACKED, packed_backup, packed_existed)
 	_restore(RUNTIME, runtime_backup, runtime_existed)
 	_finish(failures)

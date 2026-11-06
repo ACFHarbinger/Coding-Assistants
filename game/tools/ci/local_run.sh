@@ -315,5 +315,9 @@ run_step "Telemetry opt-in headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/telemetry_opt_in_smoke.gd
 run_step "Packed catalog headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/packed_catalog_smoke.gd
+run_step "First-run notice headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/first_run_notice_smoke.gd
+run_step "Build stamp headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/build_stamp_smoke.gd
 run_step "Check telemetry JSONL" \
 	python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl

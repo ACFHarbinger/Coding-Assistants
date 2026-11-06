@@ -88,7 +88,7 @@ That directory is `user://` for the project name `Rogue Play`:
 - macOS: `~/Library/Application Support/Godot/app_userdata/Rogue Play`
 - Windows: `%APPDATA%/Godot/app_userdata/Rogue Play`
 
-On startup the game reads the packed `res://scripts/build_stamp.json`. When that file has a non-empty `commit`, it writes `user://build_stamp.json` with `commit`, `commit_full` when present, `godot`, `os`, `built_at`, and `configuration`. A development run with no packed stamp does not invent a commit and does not write that file. The About page shows the same line as the log: commit, Godot version, OS, build time, and configuration.
+On startup the game reads the packed `res://scripts/build_stamp.json`. When that file has a non-empty `commit`, it writes `user://build_stamp.json` with `commit`, `commit_full` when present, `godot`, `os`, `built_at`, and `configuration`. A development run with no packed commit does not invent a commit. It removes any previous `user://build_stamp.json`, so a bundle taken after that launch is labeled `collected from a development checkout`. The About page shows the same line as the log: commit, Godot version, OS, build time, and configuration.
 
 The zip contains only these entries, and only when the source file exists:
 
@@ -109,13 +109,13 @@ Nothing outside `user://` is included. A symlink that resolves outside the user 
 
 ### Review limitations (RP-26I)
 
-`build_info.json` is the stamp the running game copied into `user://`, not the checkout `HEAD` and not a local Godot `--version` probe. A session that never wrote `user://build_stamp.json` is labeled `collected from a development checkout` with `unknown` version fields. That label is not a commit.
+`build_info.json` is the stamp the running game copied into `user://`, not the checkout `HEAD` and not a local Godot `--version` probe. A session that never wrote `user://build_stamp.json`, or whose later development launch removed one, is labeled `collected from a development checkout` with `unknown` version fields. That label is not a commit.
 
 The identifier stripping applies to `settings.cfg`; logs and telemetry are copied verbatim. Engine errors can contain filesystem paths. No claim of anonymizing the entire archive follows from stripping settings keys. Opting out leaves JSONL files on disk and keeps them out of the zip. Opting back in packs the `.jsonl` files that are still there, including earlier opted-in sessions.
 
 ## CI export
 
-`.github/workflows/playtest-export.yml` is dispatch-only (`workflow_dispatch`). It does not run on push or pull request, and it is not part of the default game CI path. `godot-game.yml` is unchanged. This workflow has not been executed.
+`.github/workflows/playtest-export.yml` is dispatch-only (`workflow_dispatch`). It does not run on push or pull request, and it is not part of the default game CI path. This workflow has not been executed.
 
 The Linux job runs on `ubuntu-latest`. It installs cmake, ninja, g++, git, and unzip, then configures and builds only `rogue_play_core` the same way `godot-game.yml` does (`cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release`, then `cmake --build game/build --target rogue_play_core -j 2`). It copies that debug `.so` into `game/bin`. Godot 4.7.2 and its export templates are installed on the runner. `export_linux.sh` does not download them. The job sets `GODOT` to that binary and `GODOT_EXPORT_TEMPLATES` to the installed template directory, then uploads `game/build/export`.
 
