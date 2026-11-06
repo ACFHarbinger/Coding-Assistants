@@ -344,3 +344,37 @@ content, school uniforms and minor-coded traits.
 licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
+
+## Locked card conversation concepts (Strike, Tempt)
+
+These two files are owner-locked conversation concepts. They are not
+ComfyUI or Illustrious outputs, and they are not shipping card art.
+
+| File | Card |
+| --- | --- |
+| `game/art/concepts/cards/strike-locked.jpg` | Strike |
+| `game/art/concepts/cards/tempt-locked.jpg` | Tempt |
+
+The owner (Afonso / ACFHarbinger) locked them on 2026-11-06 from a Cursor
+GenerateImage conversation. The tool did not return a model id, licence,
+seed, or workflow. `game/art/ai-register.csv` records the tool as
+`Cursor GenerateImage`, with version, licence, and seed `unknown` / `none`,
+and an empty prompt file. The image sha256 is in the register `notes`.
+Both files are 720×1280 JPEGs. They are not the 360×576 PNGs the card
+workflow ships.
+
+They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
+only for ComfyUI runs. Do not add a row that pretends a workflow, model
+hash, or seed produced these files.
+
+`card.strike.art.json` and `card.tempt.art.json` stay the T0 Illustrious
+recipes (slash emblem, thorned rose). Each has a `locked_reference` object
+pointing at the JPEG. `run_batch.py` does not read that field, and the
+`positive` text is unchanged. The placeholder PNGs under `game/assets/cards/`
+stay in place. Their manifest entries stay `status: placeholder`,
+`origin: human`, and the notes only point at the locked files. Do not copy
+these JPEGs onto the placeholder paths, and do not register them as
+`ai_generated` shipping assets.
+
+Both figures are adults. The art bible's ban on school-uniform and juvenile
+tropes applies. These references are not tier T0.

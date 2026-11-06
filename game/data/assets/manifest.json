@@ -21,7 +21,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Slash arc with impact spark (attack). Palette per RP-7A."
+      "notes": "Placeholder emblem: Slash arc with impact spark (attack). Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/strike-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.block.art",
@@ -153,7 +153,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Thorned rose with heart bloom (allure). Palette per RP-7A."
+      "notes": "Placeholder emblem: Thorned rose with heart bloom (allure). Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/tempt-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.tease.art",
