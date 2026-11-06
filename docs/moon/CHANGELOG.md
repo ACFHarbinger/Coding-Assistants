@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- React art desk in `dashboard/` (`just dashboard` on 127.0.0.1:5177). Screens cover the pipeline, review queue, curation sets, PNG editor, workflow and model library, prompt drafts, the LoRA plan, provenance, and local model presets. `just art-serve` serves the built desk on 127.0.0.1:8877 (#65).
+
 - Art control desk (`control/desk`, loopback on 127.0.0.1:8877): catalog of workflows, prompts, and custom-node pins; model ledger with on-disk presence and an explicit per-file hash; provenance reader; curation sets with captions, tags, warnings, diversity, and promote; prompt drafts; owner rating; and a LoRA training plan that can run the dataset gate. Kept bytes stay under `$ROGUE_PLAY_DATA`. The desk does not start ComfyUI or training, and it does not write into `game/` (#65).
 
 - Docs website: a ThemeToggle Storybook story, Cypress integration, guard, and unit specs, TypeDoc for `src/utils/format.ts`, and an Astro month-one status page that restates the product home. Syntax highlighting loads `highlight.js` core so the language modules can register.
