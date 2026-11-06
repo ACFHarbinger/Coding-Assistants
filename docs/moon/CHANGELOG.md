@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Merged the open Dependabot branches. Actions: `actions/setup-node` v7, `actions/upload-artifact` v7, `gradle/actions` v6. Gradle catalog: AGP 9.5.1, core-ktx 1.19.1, AndroidX JUnit 1.3.0, kotlinx-serialization-json 1.12.0, ktlint-gradle 14.2.0. Image: `eclipse-temurin` 25. Python lock: certifi 2026.10.18, pyasn1 0.6.5, urllib3 2.8.0. npm: dashboard vitest 5, docs dashboard shadcn 4.23.0, website katex 0.19, happy-dom 21, vitest 5, vite 8.3.5, Next 16.3.2, TanStack Form 1.33.5, sharp 0.35.3, and Storybook 10.6.5 including `@storybook/react-vite` so it matches the other Storybook packages. The website lockfile was regenerated for that combined set.
+
 - Deck README: document the shared kit, live repository inputs, picture provenance rule and owner questions for the rebuilt anime decks.
 
 - Anime game-asset delivery deck: rebuild as a 37-slide course measured from the shipped files: manifest inventory and validator rules, card display scale from card_frame.tscn and project.godot, a Nearest-vs-Linear minification simulation (the project defaults to Nearest with no mipmaps), sprite feet baselines (17 px spread), alpha histograms, background composites, texture memory, atlas packing and the fight scene's layout bands over the arena; owner questions are flagged, no game data changed.
