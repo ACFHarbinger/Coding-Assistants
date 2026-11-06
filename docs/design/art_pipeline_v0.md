@@ -127,8 +127,11 @@ the T0 rules; and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
 copies the bytes to `$ROGUE_PLAY_DATA/artlab/approved/` or, for a curation set,
 to `$ROGUE_PLAY_DATA/desk/ready/`. The desk does not write into `game/`. A
 training manifest is written only when the owner confirms the kept images are
-of adults. The training screen shows `train_lora.sh` and can run the dataset
-gate. It does not start training.
+of adults. The training screen shows `train_lora.sh`, LoHa and LoKr plans from the pinned
+trainer, and a DoRA plan that stays not runnable until `networks/dora.py` exists
+in that pin. It can run the dataset gate. It does not start training. Stats
+ingest local telemetry JSONL. The monetization ledger stores only figures the
+owner enters. The asset studio queues a prompt only after a human accepts it.
 
 Probe Comfy records whether `COMFYUI_URL` (default `http://127.0.0.1:8188`)
 answers `/system_stats`, and the `run_batch.py` command for the job's asset id.

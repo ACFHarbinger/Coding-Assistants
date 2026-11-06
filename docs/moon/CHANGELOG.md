@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Control desk operations: ingest schema-1 telemetry JSONL (runs, cards, Allure bands, stance, encounters) and show the recorded G2 games/min figures; a local monetization ledger for the base game, the AO presentation-pack DLC, and costs such as Steam Direct; LoRA, LoHa, and LoKr training plans plus a DoRA plan marked not runnable because the pinned sd-scripts tree has no `networks/dora.py`; and an asset studio where a local model may propose a prompt and only a human can queue it. The desk still does not launch training or write into `game/` (#65).
+
 - React art desk in `dashboard/` (`just dashboard` on 127.0.0.1:5177). Screens cover the pipeline, review queue, curation sets, PNG editor, workflow and model library, prompt drafts, the LoRA plan, provenance, and local model presets. `just art-serve` serves the built desk on 127.0.0.1:8877 (#65).
 
 - Art control desk (`control/desk`, loopback on 127.0.0.1:8877): catalog of workflows, prompts, and custom-node pins; model ledger with on-disk presence and an explicit per-file hash; provenance reader; curation sets with captions, tags, warnings, diversity, and promote; prompt drafts; owner rating; and a LoRA training plan that can run the dataset gate. Kept bytes stay under `$ROGUE_PLAY_DATA`. The desk does not start ComfyUI or training, and it does not write into `game/` (#65).
