@@ -10,7 +10,7 @@ import json
 import os
 from pathlib import Path
 import platform
-import stat
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -18,8 +18,17 @@ import unittest
 import zipfile
 
 GAME = Path(__file__).resolve().parents[2]
-REPO = GAME.parent
 SCRIPT = GAME / "tools" / "playtest" / "playtest_bundle.py"
+INFO_KEYS = {
+    "source",
+    "commit",
+    "godot_version",
+    "os",
+    "built_at",
+    "configuration",
+    "telemetry_included",
+    "telemetry_note",
+}
 
 
 def load_bundle():
@@ -37,7 +46,13 @@ def quote_cfg(text: str) -> str:
 
 
 class PlaytestBundleTests(unittest.TestCase):
-    def run_bundle(self, user_dir: Path, godot_bin: Path | None = None, home: Path | None = None):
+    def run_bundle(
+        self,
+        user_dir: Path,
+        godot_bin: Path | None = None,
+        home: Path | None = None,
+        extra_env: dict[str, str] | None = None,
+    ):
         with tempfile.TemporaryDirectory() as work:
             work_dir = Path(work)
             env = os.environ.copy()
@@ -48,6 +63,8 @@ class PlaytestBundleTests(unittest.TestCase):
                 env["USERPROFILE"] = str(home)
             env["USER"] = "playtester-user"
             env["USERNAME"] = "playtester-user"
+            if extra_env:
+                env.update(extra_env)
             result = subprocess.run(
                 [sys.executable, str(SCRIPT)],
                 cwd=work_dir,
@@ -127,22 +144,18 @@ class PlaytestBundleTests(unittest.TestCase):
             self.assertIn("user://logs/godot.log", text)
             self.assertIn("kept=1", text)
             info = json.loads(members["build_info.json"])
-            self.assertEqual(set(info), {"commit", "godot_version", "os"})
+            self.assertEqual(set(info), INFO_KEYS)
+            self.assertEqual(info["source"], "collected from a development checkout")
+            self.assertEqual(info["commit"], "unknown")
             self.assertEqual(info["godot_version"], "unknown")
-            expected_os = (
-                f"{platform.uname().system} {platform.uname().release} "
-                f"{platform.uname().machine}"
-            )
-            self.assertEqual(info["os"], expected_os)
-            self.assertNotIn(platform.node(), info["os"])
+            self.assertEqual(info["os"], "unknown")
+            self.assertEqual(info["built_at"], "unknown")
+            self.assertEqual(info["configuration"], "unknown")
+            self.assertIs(info["telemetry_included"], True)
+            self.assertEqual(info["telemetry_note"], "included because the opt-in is on")
+            self.assertNotIn(platform.node(), str(info["os"]))
             self.assertNotIn("playtester-user", members["build_info.json"].decode("utf-8"))
             self.assertNotIn(str(home), members["build_info.json"].decode("utf-8"))
-            commit = subprocess.check_output(
-                ["git", "rev-parse", "HEAD"],
-                cwd=REPO,
-                text=True,
-            ).strip()
-            self.assertEqual(info["commit"], commit)
 
     def test_missing_telemetry_directory_exits_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -172,18 +185,23 @@ class PlaytestBundleTests(unittest.TestCase):
             planted.write_text("PLANTED-SECRET\n", encoding="utf-8")
             (outside / "godot.log").write_text("SECRET-LOG\n", encoding="utf-8")
             (outside / "hidden.jsonl").write_text("SECRET-JSONL\n", encoding="utf-8")
+            (outside / "stamp.json").write_text(
+                '{"commit":"OUTSIDECOMMIT","commit_full":"OUTSIDEFULL","godot":"9.9.9"}\n',
+                encoding="utf-8",
+            )
             user = root / "user"
             (user / "telemetry").mkdir(parents=True)
             (user / "telemetry" / "good.jsonl").write_text('{"ok":true}\n', encoding="utf-8")
             (user / "telemetry" / "leak.jsonl").symlink_to(planted)
             (user / "telemetry" / "sub").symlink_to(outside, target_is_directory=True)
             (user / "logs").symlink_to(outside, target_is_directory=True)
+            (user / "build_stamp.json").symlink_to(outside / "stamp.json")
             (user / "extra.txt").write_text("leave me\n", encoding="utf-8")
             (user / "settings.cfg").write_text(
                 "[telemetry]\nenabled=true\n",
                 encoding="utf-8",
             )
-            result, names, _members, payload = self.run_bundle(user)
+            result, names, members, payload = self.run_bundle(user)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(
                 set(names),
@@ -193,11 +211,17 @@ class PlaytestBundleTests(unittest.TestCase):
             self.assertNotIn("telemetry/leak.jsonl", names)
             self.assertNotIn("telemetry/sub/hidden.jsonl", names)
             self.assertNotIn("planted.jsonl", names)
+            self.assertNotIn("build_stamp.json", names)
             self.assertTrue(all(not name.startswith("/") and ".." not in name for name in names))
             self.assertNotIn(b"PLANTED-SECRET", payload)
             self.assertNotIn(b"SECRET-LOG", payload)
             self.assertNotIn(b"SECRET-JSONL", payload)
+            self.assertNotIn(b"OUTSIDECOMMIT", payload)
+            self.assertNotIn(b"OUTSIDEFULL", payload)
             self.assertNotIn(str(outside).encode(), payload)
+            info = json.loads(members["build_info.json"])
+            self.assertEqual(info["source"], "collected from a development checkout")
+            self.assertEqual(info["commit"], "unknown")
 
     def test_inside_symlink_is_packed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -206,12 +230,12 @@ class PlaytestBundleTests(unittest.TestCase):
             body = b'{"event":"run_start"}\n'
             (user / "telemetry" / "real.jsonl").write_bytes(body)
             (user / "telemetry" / "alias.jsonl").symlink_to("real.jsonl")
-            (user / "settings.cfg").write_text("[telemetry]\nenabled=false\n", encoding="utf-8")
+            (user / "settings.cfg").write_text("[telemetry]\nenabled=true\n", encoding="utf-8")
             result, names, members, _payload = self.run_bundle(user)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("telemetry/alias.jsonl", names)
             self.assertEqual(members["telemetry/alias.jsonl"], body)
-            self.assertIn("enabled=false", members["settings.cfg"].decode("utf-8"))
+            self.assertIn("enabled=true", members["settings.cfg"].decode("utf-8"))
 
     def test_missing_user_dir_exits_nonzero(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -222,40 +246,171 @@ class PlaytestBundleTests(unittest.TestCase):
             self.assertIn("user directory does not exist", result.stderr)
             self.assertNotIn(str(missing), result.stderr)
 
-    def test_godot_version_probe(self):
+    def _decoy_tools(self, root: Path) -> tuple[Path, dict[str, str], Path, Path]:
+        bindir = root / "bin"
+        bindir.mkdir()
+        git_marker = root / "git-ran"
+        godot_marker = root / "godot-ran"
+        git = bindir / "git"
+        git.write_text(
+            "#!/bin/sh\n"
+            f"touch {shlex.quote(str(git_marker))}\n"
+            "echo deadbeefdeadbeefdeadbeefdeadbeefdeadbeef\n",
+            encoding="utf-8",
+        )
+        git.chmod(0o755)
+        godot = root / "fake-godot"
+        godot.write_text(
+            "#!/bin/sh\n"
+            f"touch {shlex.quote(str(godot_marker))}\n"
+            "echo 9.9.9.stable.local\n",
+            encoding="utf-8",
+        )
+        godot.chmod(0o755)
+        extra = {"PATH": str(bindir) + os.pathsep + os.environ.get("PATH", "")}
+        return godot, extra, git_marker, godot_marker
+
+    def test_stamp_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             user = root / "user"
             user.mkdir()
-            (user / "settings.cfg").write_text("[telemetry]\nenabled=true\n", encoding="utf-8")
-            fake = root / "fake-godot"
-            fake.write_text("#!/bin/sh\necho 4.7.2.stable.official.test\n", encoding="utf-8")
-            fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
-            result, _names, members, _payload = self.run_bundle(user, godot_bin=fake)
+            (user / "settings.cfg").write_text("[telemetry]\nenabled=false\n", encoding="utf-8")
+            godot, extra, git_marker, godot_marker = self._decoy_tools(root)
+            result, _names, members, payload = self.run_bundle(
+                user, godot_bin=godot, extra_env=extra
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(git_marker.exists())
+            self.assertFalse(godot_marker.exists())
+            self.assertNotIn(b"deadbeef", payload)
+            self.assertNotIn(b"9.9.9.stable.local", payload)
             info = json.loads(members["build_info.json"])
-            self.assertEqual(info["godot_version"], "4.7.2.stable.official.test")
-
-            failing = root / "failing-godot"
-            failing.write_text("#!/bin/sh\necho 4.7.2.stable >&2\nexit 1\n", encoding="utf-8")
-            failing.chmod(failing.stat().st_mode | stat.S_IXUSR)
-            result, _names, members, _payload = self.run_bundle(user, godot_bin=failing)
+            self.assertEqual(set(info), INFO_KEYS)
+            self.assertEqual(info["source"], "collected from a development checkout")
+            self.assertEqual(info["commit"], "unknown")
+            self.assertEqual(info["godot_version"], "unknown")
+            self.assertEqual(info["os"], "unknown")
+            self.assertEqual(info["built_at"], "unknown")
+            self.assertEqual(info["configuration"], "unknown")
+            blank = {
+                "commit": "   ",
+                "commit_full": "",
+                "godot": "4.7.2.should-not-copy",
+                "os": "Linux",
+                "built_at": "2026-11-06T00:00:00Z",
+                "configuration": "debug",
+            }
+            (user / "build_stamp.json").write_text(json.dumps(blank) + "\n", encoding="utf-8")
+            result, _names, members, payload = self.run_bundle(
+                user, godot_bin=godot, extra_env=extra
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn(b"should-not-copy", payload)
             info = json.loads(members["build_info.json"])
+            self.assertEqual(info["source"], "collected from a development checkout")
+            self.assertEqual(info["commit"], "unknown")
             self.assertEqual(info["godot_version"], "unknown")
 
-            leaky = root / "leaky-godot"
-            leaky.write_text("#!/bin/sh\necho \"$HOME/Godot\"\n", encoding="utf-8")
-            leaky.chmod(leaky.stat().st_mode | stat.S_IXUSR)
+    def test_stamp_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
             home = root / "home"
             home.mkdir()
+            user = home / "user"
+            user.mkdir()
+            (user / "settings.cfg").write_text("[telemetry]\nenabled=true\n", encoding="utf-8")
+            full = "c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1"
+            short = "c0ffee1"
+            stamp = {
+                "version": "0.1.0-playtest",
+                "commit": short,
+                "commit_full": full,
+                "godot": "4.7.2.stable.official.test",
+                "os": "Linux 9.9.9 test",
+                "built_at": "2026-11-06T03:04:05Z",
+                "configuration": "release",
+            }
+            (user / "build_stamp.json").write_text(json.dumps(stamp) + "\n", encoding="utf-8")
+            godot, extra, git_marker, godot_marker = self._decoy_tools(root)
+            result, names, members, payload = self.run_bundle(
+                user, godot_bin=godot, home=home, extra_env=extra
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(git_marker.exists())
+            self.assertFalse(godot_marker.exists())
+            self.assertNotIn("build_stamp.json", names)
+            self.assertNotIn(b"deadbeef", payload)
+            self.assertNotIn(b"9.9.9.stable.local", payload)
+            self.assertNotIn(str(home).encode(), payload)
+            info = json.loads(members["build_info.json"])
+            self.assertEqual(set(info), INFO_KEYS)
+            self.assertEqual(info["source"], "runtime stamp")
+            self.assertEqual(info["commit"], full)
+            self.assertNotEqual(info["commit"], short)
+            self.assertEqual(info["godot_version"], "4.7.2.stable.official.test")
+            self.assertEqual(info["os"], "Linux 9.9.9 test")
+            self.assertEqual(info["built_at"], "2026-11-06T03:04:05Z")
+            self.assertEqual(info["configuration"], "release")
+            self.assertIs(info["telemetry_included"], True)
+            short_only = dict(stamp)
+            del short_only["commit_full"]
+            (user / "build_stamp.json").write_text(
+                json.dumps(short_only) + "\n", encoding="utf-8"
+            )
             result, _names, members, _payload = self.run_bundle(
-                user, godot_bin=leaky, home=home
+                user, godot_bin=godot, home=home, extra_env=extra
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             info = json.loads(members["build_info.json"])
+            self.assertEqual(info["source"], "runtime stamp")
+            self.assertEqual(info["commit"], short)
+            leaked = dict(short_only)
+            leaked["os"] = str(home / "secret-notes")
+            leaked["godot"] = str(home / "Godot")
+            (user / "build_stamp.json").write_text(json.dumps(leaked) + "\n", encoding="utf-8")
+            result, _names, members, payload = self.run_bundle(
+                user, godot_bin=godot, home=home, extra_env=extra
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            info = json.loads(members["build_info.json"])
+            self.assertEqual(info["commit"], short)
+            self.assertEqual(info["os"], "unknown")
             self.assertEqual(info["godot_version"], "unknown")
-            self.assertNotIn(str(home), members["build_info.json"].decode("utf-8"))
+            self.assertNotIn(str(home), payload.decode("utf-8"))
+
+    def test_opt_out_omits_jsonl_on_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user = Path(tmp) / "user"
+            (user / "telemetry").mkdir(parents=True)
+            body = b'{"event":"run_start"}\n'
+            (user / "telemetry" / "kept.jsonl").write_bytes(body)
+            (user / "settings.cfg").write_text("[telemetry]\nenabled=false\n", encoding="utf-8")
+            result, names, members, payload = self.run_bundle(user)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("telemetry/kept.jsonl", names)
+            self.assertFalse(any(name.endswith(".jsonl") for name in names))
+            self.assertNotIn(body, payload)
+            self.assertIn("enabled=false", members["settings.cfg"].decode("utf-8"))
+            info = json.loads(members["build_info.json"])
+            self.assertIs(info["telemetry_included"], False)
+            self.assertEqual(info["telemetry_note"], "excluded because the opt-in is off")
+
+    def test_opt_in_includes_jsonl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user = Path(tmp) / "user"
+            (user / "telemetry").mkdir(parents=True)
+            body = b'{"event":"run_start"}\n'
+            (user / "telemetry" / "kept.jsonl").write_bytes(body)
+            (user / "settings.cfg").write_text("[telemetry]\nenabled=true\n", encoding="utf-8")
+            result, names, members, payload = self.run_bundle(user)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("telemetry/kept.jsonl", names)
+            self.assertEqual(members["telemetry/kept.jsonl"], body)
+            self.assertIn(body, payload)
+            info = json.loads(members["build_info.json"])
+            self.assertIs(info["telemetry_included"], True)
+            self.assertEqual(info["telemetry_note"], "included because the opt-in is on")
 
     def test_user_data_dir_paths(self):
         linux = bundle.user_data_dir(

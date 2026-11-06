@@ -40,7 +40,18 @@ headers_ready() {
 	[[ -d "$GODOT_CPP_SRC/include" && -d "$GODOT_CPP_GEN" && -d "$GODOT_CPP_SRC/gdextension" ]]
 }
 
+json_escape() {
+	local value=$1
+	value=${value//\\/\\\\}
+	value=${value//\"/\\\"}
+	value=${value//$'\n'/\\n}
+	value=${value//$'\r'/\\r}
+	value=${value//$'\t'/\\t}
+	printf '%s' "$value"
+}
+
 SO=""
+CONFIGURATION="debug"
 if [[ -f "$RELEASE_LIB" ]]; then
 	if ! headers_ready; then
 		echo "Release archive exists at $RELEASE_LIB but godot-cpp headers are missing." >&2
@@ -68,6 +79,7 @@ if [[ -f "$RELEASE_LIB" ]]; then
 		exit 1
 	fi
 	SO="$GAME/build/export-release/librogue_play_core.so"
+	CONFIGURATION="release"
 	echo "Shipped a release-linked extension from the isolated build."
 else
 	echo "No release godot-cpp library at $RELEASE_LIB"
@@ -145,8 +157,17 @@ trap restore_inputs EXIT
 
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD)"
 FULL_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
-printf '{"version":"0.1.0-playtest","commit":"%s","commit_full":"%s","godot":"%s"}\n' \
-	"$COMMIT" "$FULL_COMMIT" "$GODOT_VERSION" >"$STAMP"
+# uname -srm is sysname, release, and machine. No hostname and no home path.
+GODOT_LINE="${GODOT_VERSION%%$'\n'*}"
+OS_LINE="$(uname -srm)"
+BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+printf '{"version":"0.1.0-playtest","commit":"%s","commit_full":"%s","godot":"%s","os":"%s","built_at":"%s","configuration":"%s"}\n' \
+	"$(json_escape "$COMMIT")" \
+	"$(json_escape "$FULL_COMMIT")" \
+	"$(json_escape "$GODOT_LINE")" \
+	"$(json_escape "$OS_LINE")" \
+	"$(json_escape "$BUILT_AT")" \
+	"$(json_escape "$CONFIGURATION")" >"$STAMP"
 
 if [[ -n "${GODOT_EXPORT_TEMPLATES:-}" ]]; then
 	RELEASE_TEMPLATE="$template_dir/linux_release.x86_64"

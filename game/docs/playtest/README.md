@@ -80,7 +80,7 @@ From the repository root, after a local session:
 just playtest-bundle
 ```
 
-The command does not build or download anything. It writes `playtest-bundle.zip` in the current directory and prints that path. If the Godot user directory does not exist, it exits non-zero and writes nothing.
+The command does not build or download anything. It writes `playtest-bundle.zip` in the current directory and prints that path. If the Godot user directory does not exist, it exits non-zero and writes nothing. It does not run `git` and it does not read a local Godot binary.
 
 That directory is `user://` for the project name `Rogue Play`:
 
@@ -88,36 +88,30 @@ That directory is `user://` for the project name `Rogue Play`:
 - macOS: `~/Library/Application Support/Godot/app_userdata/Rogue Play`
 - Windows: `%APPDATA%/Godot/app_userdata/Rogue Play`
 
+On startup the game reads the packed `res://scripts/build_stamp.json`. When that file has a non-empty `commit`, it writes `user://build_stamp.json` with `commit`, `commit_full` when present, `godot`, `os`, `built_at`, and `configuration`. A development run with no packed stamp does not invent a commit and does not write that file. The About page shows the same line as the log: commit, Godot version, OS, build time, and configuration.
+
 The zip contains only these entries, and only when the source file exists:
 
 | Entry | Source |
 | --- | --- |
 | `logs/godot.log` | `user://logs/godot.log` |
-| `telemetry/<file>.jsonl` | Every `.jsonl` file under `user://telemetry/` |
+| `telemetry/<file>.jsonl` | Every `.jsonl` file under `user://telemetry/`, only when `[telemetry] enabled=true` |
 | `settings.cfg` | `user://settings.cfg`, after the identifier strip below |
-| `build_info.json` | `commit`, `godot_version`, and `os` (uname sysname, release, and machine) |
+| `build_info.json` | Runtime stamp fields, or development-checkout unknowns |
 
-The game writes new telemetry only while opted in. Turning the opt-in off does
-not delete earlier JSONL files, and the bundle still includes those files.
-If no telemetry files exist, the command exits 0 and the zip has no telemetry
-members. The flag is stored as `[telemetry] enabled` in `user://settings.cfg`.
+`build_info.json` is taken only from `user://build_stamp.json`. When that file is missing or has no commit, `source` is `collected from a development checkout`, `commit` is `unknown`, and `godot_version`, `os`, `built_at`, and `configuration` are `unknown`. When the stamp has a commit, `source` is `runtime stamp`, `commit` is `commit_full` or else `commit`, and `godot`, `os`, `built_at`, and `configuration` are copied (`godot` is stored as `godot_version`). `telemetry_included` is true only when the opt-in is on. `telemetry_note` is `included because the opt-in is on` or `excluded because the opt-in is off`.
+
+The game writes new telemetry only while opted in. Turning the opt-in off does not delete earlier JSONL files. The bundle omits every `.jsonl` unless `settings.cfg` has `[telemetry] enabled=true`. If no telemetry files exist, or the opt-in is off, the command exits 0 and the zip has no telemetry members. The flag is stored as `[telemetry] enabled` in `user://settings.cfg`.
 
 Settings identifiers are removed before the file is packed. A key is dropped when its name contains `hostname`, `username`, `user_name`, `machine`, `device`, `email`, `guid`, or `uuid`, or when the name is exactly `host`, `user`, or `name` (any case). A value that contains the home directory, or an absolute path outside the user directory, is dropped. An absolute path inside the user directory is rewritten to `user://` plus the relative path. The `[telemetry] enabled` flag is kept.
 
-Nothing outside `user://` is included. A symlink that resolves outside the user directory is not followed, and a file whose resolved path is outside it is not copied. The zip filename is always `playtest-bundle.zip`. It has no host name, user name, or home path. `build_info.json` is the same: the commit is `git rev-parse HEAD` or `unknown`, the Godot version is the local binary's `--version` when that probe works and `unknown` otherwise, and `os` is only the system name, release, and machine.
-
+Nothing outside `user://` is included. A symlink that resolves outside the user directory is not followed, and a file whose resolved path is outside it is not copied. The raw `build_stamp.json` is not a zip member. The zip filename is always `playtest-bundle.zip`. It has no host name, user name, or home path. A stamp field that contains the home directory or host name is stored as `unknown` instead.
 
 ### Review limitations (RP-26I)
 
-`build_info.json` identifies the checkout and local Godot probe used by the
-bundle command. It is not the exported game's baked build stamp and can differ
-from the build that produced the logs. Until runtime build provenance is
-carried into `user://`, compare it with the version shown in the tested game.
+`build_info.json` is the stamp the running game copied into `user://`, not the checkout `HEAD` and not a local Godot `--version` probe. A session that never wrote `user://build_stamp.json` is labeled `collected from a development checkout` with `unknown` version fields. That label is not a commit.
 
-The identifier stripping applies to `settings.cfg`; logs and telemetry are
-copied verbatim. Engine errors can contain filesystem paths. No claim of
-anonymizing the entire archive follows from stripping settings keys. The
-bundle collects existing JSONL files, including earlier opted-in sessions.
+The identifier stripping applies to `settings.cfg`; logs and telemetry are copied verbatim. Engine errors can contain filesystem paths. No claim of anonymizing the entire archive follows from stripping settings keys. Opting out leaves JSONL files on disk and keeps them out of the zip. Opting back in packs the `.jsonl` files that are still there, including earlier opted-in sessions.
 
 ## CI export
 

@@ -76,6 +76,8 @@ ui.settings.telemetry.notice,Local JSONL telemetry stays on this machine and is 
 ui.settings.tier.adults,Characters are adults.
 ui.settings.log.path,Engine log: %s
 ui.settings.telemetry.latest,Telemetry: %s
+ui.settings.build.stamp,"Build %s · Godot %s · %s · %s · %s"
+ui.settings.build.unknown,unknown
 ui.settings.defaults,Restore Defaults
 ui.settings.master,Master Volume
 ui.settings.bgm,BGM / Music

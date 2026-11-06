@@ -3,8 +3,8 @@
 
 Does not build or download anything. Reads only that directory. Tests point
 RP_USER_DIR at a fixture so the real user directory is never touched.
-RP_GODOT_BIN overrides the version probe (a missing or failing binary is
-"unknown").
+build_info.json comes from user://build_stamp.json in that directory. This
+script does not call git and does not probe a Godot binary.
 """
 
 from __future__ import annotations
@@ -13,15 +13,17 @@ import json
 import os
 import platform
 import re
-import subprocess
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
 PROJECT_NAME = "Rogue Play"
-GODOT_BIN = Path("/home/pkhunter/Downloads/Apps/Godot_v4.7.2-stable_linux.x86_64")
-REPO_ROOT = Path(__file__).resolve().parents[3]
 ZIP_NAME = "playtest-bundle.zip"
+_UNKNOWN = "unknown"
+_SOURCE_DEV = "collected from a development checkout"
+_SOURCE_RUNTIME = "runtime stamp"
+_NOTE_ON = "included because the opt-in is on"
+_NOTE_OFF = "excluded because the opt-in is off"
 
 # Key names, compared case-insensitively. "contains" is a substring.
 # "exact" is the whole name.
@@ -74,77 +76,41 @@ def _home(env: os._Environ[str] | dict[str, str]) -> Path:
     return Path.home()
 
 
-def godot_binary() -> Path:
-    override = os.environ.get("RP_GODOT_BIN", "").strip()
-    if override:
-        return Path(override)
-    return GODOT_BIN
-
-
-def git_commit() -> str:
-    try:
-        proc = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=REPO_ROOT,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=15,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return "unknown"
-    if proc.returncode != 0:
-        return "unknown"
-    commit = proc.stdout.strip()
-    if not commit or any(ch.isspace() for ch in commit) or _leaks_identity(commit):
-        return "unknown"
-    return commit
-
-
-def godot_version(binary: Path | None = None) -> str:
-    path = GODOT_BIN if binary is None else binary
-    try:
-        if not path.is_file() or not os.access(path, os.X_OK):
-            return "unknown"
-    except OSError:
-        return "unknown"
-    try:
-        proc = subprocess.run(
-            [str(path), "--version"],
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=30,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return "unknown"
-    text = proc.stdout.strip()
-    if not text and proc.returncode == 0:
-        text = proc.stderr.strip()
-    if proc.returncode != 0 or not text:
-        return "unknown"
-    version = text.splitlines()[0].strip()
-    if not version or _leaks_identity(version):
-        return "unknown"
-    return version
-
-
-def os_summary() -> str:
-    info = platform.uname()
-    text = f"{info.system} {info.release} {info.machine}"
-    if _leaks_identity(text):
-        return "unknown"
+def _stamp_value(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text or _leaks_identity(text):
+        return ""
     return text
 
 
-def build_info(binary: Path | None = None) -> dict[str, str]:
-    return {
-        "commit": git_commit(),
-        "godot_version": godot_version(binary),
-        "os": os_summary(),
+def build_info(user_dir: Path, opted_in: bool) -> dict[str, str | bool]:
+    """Version fields from user://build_stamp.json, never from git or Godot."""
+    note = _NOTE_ON if opted_in else _NOTE_OFF
+    info: dict[str, str | bool] = {
+        "source": _SOURCE_DEV,
+        "commit": _UNKNOWN,
+        "godot_version": _UNKNOWN,
+        "os": _UNKNOWN,
+        "built_at": _UNKNOWN,
+        "configuration": _UNKNOWN,
+        "telemetry_included": opted_in,
+        "telemetry_note": note,
     }
+    stamp = _load_user_stamp(user_dir)
+    if stamp is None:
+        return info
+    commit = _stamp_value(stamp.get("commit_full")) or _stamp_value(stamp.get("commit"))
+    if not commit:
+        return info
+    info["source"] = _SOURCE_RUNTIME
+    info["commit"] = commit
+    info["godot_version"] = _stamp_value(stamp.get("godot")) or _UNKNOWN
+    info["os"] = _stamp_value(stamp.get("os")) or _UNKNOWN
+    info["built_at"] = _stamp_value(stamp.get("built_at")) or _UNKNOWN
+    info["configuration"] = _stamp_value(stamp.get("configuration")) or _UNKNOWN
+    return info
 
 
 def _leaks_identity(text: str) -> bool:
@@ -452,29 +418,63 @@ def _jsonl_members(root: Path) -> list[tuple[str, bytes]]:
     return found
 
 
-def collect_entries(user_dir: Path, binary: Path | None = None) -> list[tuple[str, bytes]]:
+def _load_user_stamp(root: Path) -> dict[str, object] | None:
+    raw = _read_inside(root, root / "build_stamp.json")
+    if raw is None:
+        return None
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    return parsed
+
+
+def _telemetry_opt_in(text: str) -> bool:
+    enabled = ""
+    for name, pairs in _parse_settings(text):
+        if name.casefold() != "telemetry":
+            continue
+        for key, raw in pairs:
+            if key.casefold() == "enabled":
+                enabled = _decode_value(raw).strip().casefold()
+    return enabled == "true"
+
+
+def collect_entries(user_dir: Path) -> list[tuple[str, bytes]]:
     root = user_dir.resolve(strict=True)
     entries: list[tuple[str, bytes]] = []
     log = _read_inside(root, root / "logs" / "godot.log")
     if log is not None:
         entries.append(("logs/godot.log", log))
-    entries.extend(_jsonl_members(root))
+    opted_in = False
     settings = _read_inside(root, root / "settings.cfg")
+    settings_entry: tuple[str, bytes] | None = None
     if settings is not None:
         try:
             text = settings.decode("utf-8")
         except UnicodeDecodeError:
             text = ""
         if text:
+            opted_in = _telemetry_opt_in(text)
             stripped = strip_settings(text, root)
-            entries.append(("settings.cfg", stripped.encode("utf-8")))
-    payload = json.dumps(build_info(binary), indent=2) + "\n"
+            settings_entry = ("settings.cfg", stripped.encode("utf-8"))
+    if opted_in:
+        entries.extend(_jsonl_members(root))
+    if settings_entry is not None:
+        entries.append(settings_entry)
+    payload = json.dumps(build_info(root, opted_in), indent=2) + "\n"
     entries.append(("build_info.json", payload.encode("utf-8")))
     return [(name, data) for name, data in entries if _safe_zip_name(name)]
 
 
-def write_bundle(user_dir: Path, dest: Path, binary: Path | None = None) -> None:
-    entries = collect_entries(user_dir, binary)
+def write_bundle(user_dir: Path, dest: Path) -> None:
+    entries = collect_entries(user_dir)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, data in entries:
@@ -492,7 +492,7 @@ def main() -> int:
         return 1
     dest = Path.cwd() / ZIP_NAME
     try:
-        write_bundle(user_dir, dest, godot_binary())
+        write_bundle(user_dir, dest)
     except OSError as exc:
         print(f"playtest bundle: {exc}", file=sys.stderr)
         return 1

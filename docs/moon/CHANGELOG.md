@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Runtime build stamp for the playtest bundle (#45): the Linux export records commit, full commit, Godot version, OS, UTC time, and release or debug configuration in `scripts/build_stamp.json` and still restores that file on exit. The game logs that line, shows it on the About page, and writes `user://build_stamp.json` when the packed commit is present. The bundle reads that file instead of git or the local Godot binary, and packs telemetry JSONL only while the opt-in is on.
+
 - Manual dispatch workflow `.github/workflows/playtest-export.yml` exports Linux on `ubuntu-latest` after the runner installs Godot 4.7.2 and export templates, and adds a Windows preset plus `export_windows.sh`. This CMake tree cannot produce `librogue_play_core.windows.x86_64.dll` without fetching and building godot-cpp or a new toolchain, so the Windows job fails with that reason and does not upload a Godot-only zip. The workflow is not on the default CI path and has not been executed (#45).
 
 - First-run adult-content notice: the main menu stays unusable until the player confirms they are 18 or older. The confirmation is stored in `user://settings.cfg` under `[first_run]`, separate from `[telemetry]`, and the notice links to Settings without turning local telemetry on (#44, #45).

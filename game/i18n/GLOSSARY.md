@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (84), `card.` (105), `battle.` (49). Total keys: 238.
+Prefixes present: `ui.` (86), `card.` (105), `battle.` (49). Total keys: 240.
 
 ## ui.
 
@@ -86,6 +86,8 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.tier.adults | Characters are adults. | |
 | ui.settings.log.path | Engine log: %s | |
 | ui.settings.telemetry.latest | Telemetry: %s | |
+| ui.settings.build.stamp | Build %s · Godot %s · %s · %s · %s | |
+| ui.settings.build.unknown | unknown | |
 | ui.settings.defaults | Restore Defaults | |
 | ui.settings.master | Master Volume | |
 | ui.settings.bgm | BGM / Music | |

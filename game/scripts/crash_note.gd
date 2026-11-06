@@ -9,6 +9,7 @@ const CRASH_NOTIFICATION := 2012
 
 
 static func install(host: Node) -> void:
+	BuildStamp.record_runtime()
 	if host == null or host.has_node("CrashNote"):
 		return
 	var note := CrashNote.new()

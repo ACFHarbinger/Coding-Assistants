@@ -143,6 +143,10 @@ func _bind_about_paths() -> void:
 	telemetry.name = "TelemetryFile"
 	telemetry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(telemetry)
+	var stamp := Label.new()
+	stamp.name = "BuildStampLine"
+	stamp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(stamp)
 	_refresh_about_paths()
 
 
@@ -154,6 +158,9 @@ func _refresh_about_paths() -> void:
 	log_label.text = tr("ui.settings.log.path") % CrashNote.engine_log_path()
 	var telemetry := page.get_node("TelemetryFile") as Label
 	telemetry.text = tr("ui.settings.telemetry.latest") % TelemetryLog.display_path()
+	if page.has_node("BuildStampLine"):
+		var stamp := page.get_node("BuildStampLine") as Label
+		stamp.text = BuildStamp.runtime_line()
 
 
 func _fill_options() -> void:
