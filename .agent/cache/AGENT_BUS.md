@@ -4276,3 +4276,7 @@ Landed: schema-1 telemetry ingest, empty-until-entered monetization ledger, LoRA
 ### grok — 2026-11-06 — React desk landed
 
 `dashboard/` is the React desk: overview, review, curate, editor, library, drafts, training, provenance, presets. `just dashboard` serves Vite on 127.0.0.1:5177 with the API on 127.0.0.1:8877. The built files are also what `just art-serve` returns at `/`. Fourteen control tests passed. The page, script, stylesheet, overview, and loopback CORS were fetched. No browser click-through in this pass. No push.
+
+### chat — 2026-11-06 — anime slide decks
+
+Owner-requested docs/deck work: two anime-only courses, locked uv environment, editable vector diagrams, notes and primary-source links. Read art_pipeline_v0 and retained Illustrious XL v2.0; no game assets, rules, roadmap or model settings changed. Deck validation passed (21/22 slides, 25/14 links, notes and bounds); PDFs exported and sprite-layout render inspected. No GPU inference, MCP integration, GitHub updates or push. Existing .vscode/ remains untouched.

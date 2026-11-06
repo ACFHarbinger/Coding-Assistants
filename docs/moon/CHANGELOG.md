@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Anime decks: ship 21-slide art-production and 22-slide game-asset-delivery PPTX/PDF courses with editable stylized figures, sources, notes, build/export/validation scripts and a locked local venv; no runtime assets or model presets changed.
+
 - Anime deck tooling: add an isolated, locked documentation environment and plan for anime production and game-asset delivery decks.
 
 - RP-26I: record independent review of RP-26A–D/G–H, resolved consent and CI coverage findings, 121 passing offline tests and nine Godot 4.7.2 smokes; clarify retained telemetry, settings-only scrubbing, in-session display settings, and the remaining bundle build-provenance limitation.

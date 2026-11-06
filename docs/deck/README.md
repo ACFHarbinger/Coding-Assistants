@@ -22,3 +22,7 @@ python3 docs/deck/scripts/export_pdf.py
 ## Evidence
 
 Local scope: [art pipeline](../design/art_pipeline_v0.md), [project roadmap](../moon/ROADMAP.md), and the workflows under `game/tools/art/comfyui`. External primary documentation is linked on slides and in notes. Proposed sizes and experiment ranges are labelled; shipped card size is read from the existing card workflow. No model inference or MCP bridge was exercised. Illustrative assets are teaching diagrams, not approved production art. Content is T0 and anime-only; optional content-tier handling is discussed without explicit imagery.
+
+## Validation
+
+Both PPTX files reopen successfully: 21 and 22 slides, with 25 and 14 clickable links respectively. Every slide has notes and every shape is inside the canvas. Both PDF exports succeeded; the sprite-anchor page was visually inspected. The local venv uses Python 3.12.16. GPU inference, editor bridges and engine import were not run. This is documentation validation, not a production asset benchmark.
