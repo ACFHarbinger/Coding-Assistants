@@ -8,6 +8,7 @@ import { Library } from "./screens/Library";
 import { Overview } from "./screens/Overview";
 import { Presets } from "./screens/Presets";
 import { Provenance } from "./screens/Provenance";
+import { Report } from "./screens/Report";
 import { Review } from "./screens/Review";
 import { Stats } from "./screens/Stats";
 import { Studio } from "./screens/Studio";
@@ -23,6 +24,7 @@ const LINKS: { id: string; label: string }[] = [
   { id: "training", label: "Training" },
   { id: "provenance", label: "Provenance" },
   { id: "presets", label: "Presets" },
+  { id: "report", label: "Report" },
   { id: "stats", label: "Stats" },
   { id: "economy", label: "Economy" },
   { id: "studio", label: "Studio" },
@@ -73,6 +75,7 @@ export function App() {
         {route === "training" && <Training />}
         {route === "provenance" && <Provenance />}
         {route === "presets" && <Presets />}
+        {route === "report" && <Report />}
         {route === "stats" && <Stats />}
         {route === "economy" && <Economy />}
         {route === "studio" && <Studio />}

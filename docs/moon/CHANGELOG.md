@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Control desk swarms: the Tauri shell starts the loopback API on 127.0.0.1:8877 when the port is free and stops only the process it spawned; Vitest and ESLint cover the dashboard; `python -m src.main report` and `GET /metrics` assemble telemetry and the local ledger; `GET /workflows/check` checks pinned workflows against the model lock. A Report screen shows both (#65).
+
 - Control package layout: `control/src`, `control/pyproject.toml`, `control/benchmark`, `control/config`, and `control/validation`. The CLI is `python -m src.main`. The dashboard is a Tauri shell (`just dashboard`) around the same loopback API, with `just dashboard-browser` for the Vite page (#65).
 
 - Control desk operations: ingest schema-1 telemetry JSONL (runs, cards, Allure bands, stance, encounters) and show the recorded G2 games/min figures; a local monetization ledger for the base game, the AO presentation-pack DLC, and costs such as Steam Direct; LoRA, LoHa, and LoKr training plans plus a DoRA plan marked not runnable because the pinned sd-scripts tree has no `networks/dora.py`; and an asset studio where a local model may propose a prompt and only a human can queue it. The desk still does not launch training or write into `game/` (#65).
