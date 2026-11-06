@@ -1,0 +1,140 @@
+{
+ "note": "Allow-list for deck pictures. validate.py fails on any embedded picture not traced to this file or to game/assets. Anime and stylized illustration only: no photographic or realistic images.",
+ "assets": [
+  {
+   "file": "anime_color.jpg",
+   "key": "anime_color",
+   "style": "anime",
+   "subject": "Adult explorer character, colour illustration",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 80 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    624,
+    631
+   ],
+   "sha256": "a05a62b20a7566a29073299415a17316981ba49634cbb7581624cd032091c55a"
+  },
+  {
+   "file": "anime_lineart.png",
+   "key": "anime_lineart",
+   "style": "anime",
+   "subject": "Same character, clean line art",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 95 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    627,
+    627
+   ],
+   "sha256": "f2d6108ca1ab6e31060b8209c22761b3f4f4699ddae83ce3b990b93d4658b513"
+  },
+  {
+   "file": "anime_workshop.jpg",
+   "key": "anime_workshop",
+   "style": "anime",
+   "subject": "Character at a workbench, interior light",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 84 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    627,
+    627
+   ],
+   "sha256": "0120474891b7fac0d15c5b1f2d971091237781a173547f9d9f4e7cce6dc6c95f"
+  },
+  {
+   "file": "character_pack.jpg",
+   "key": "character_pack",
+   "style": "anime",
+   "subject": "Silhouette/costume, palette/expression, contour design sheet",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 59 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    1566,
+    546
+   ],
+   "sha256": "4dbe0a34910ee4b1cb01a6e60cc64929c8420f2634f016c9db93ea5cd8c1ac38"
+  },
+  {
+   "file": "character_scenes.jpg",
+   "key": "character_scenes",
+   "style": "anime",
+   "subject": "One character in three scenes (harbor, forest, workshop)",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 87 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    1564,
+    546
+   ],
+   "sha256": "f4157585857a911865868651f483c39ed57c572e1bf2bf2669d613cb5a140f8f"
+  },
+  {
+   "file": "pose_action.jpg",
+   "key": "pose_action",
+   "style": "anime",
+   "subject": "Dynamic action pose in a forest",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 91 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    627,
+    627
+   ],
+   "sha256": "0e34fd60d8838a411f00e18c33fc3134703f71e1c6fdb5a9f9c04b629bf683ad"
+  },
+  {
+   "file": "resolution_grid.jpg",
+   "key": "resolution_grid",
+   "style": "anime",
+   "subject": "Pixel image, coarse grid and heavy downsampling of the same character",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 23 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    1600,
+    592
+   ],
+   "sha256": "6c9bb02b93e140570dcdab8a7055908554b4ca627e8355fede83ad920da74bf6"
+  },
+  {
+   "file": "structure_vs_appearance.jpg",
+   "key": "structure_vs_appearance",
+   "style": "anime",
+   "subject": "Structural drawing beside an appearance reference",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 53 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    1302,
+    546
+   ],
+   "sha256": "71204abfc3ec150dda1e8689fc0e1d05b1c1fd3d1361f06186f03977d5b393d6"
+  },
+  {
+   "file": "stylized_landscape.jpg",
+   "key": "stylized_landscape",
+   "style": "stylized illustration",
+   "subject": "Stylized coastal town landscape, no characters",
+   "origin": "AI-generated",
+   "source": "Project Dark Star Computer Vision deck, slide 138 (labelled AI-generated there)",
+   "rogue_play_status": "teaching illustration only; not a Rogue Play character, not approved art, not in game/data/assets/manifest.json",
+   "tier": "T0",
+   "size": [
+    624,
+    630
+   ],
+   "sha256": "5ab784ca58e427f4dcd21c9962d4c5e0955acc2986cb6fd835cea7ec614e6778"
+  }
+ ]
+}

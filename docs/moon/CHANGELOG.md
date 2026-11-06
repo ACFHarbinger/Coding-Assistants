@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Deck tooling: port the Dark Star drawing kit (native tables, charts, typed diagrams) with the Rogue Play palette, add an allow-listed anime asset set with provenance hashes, make validate.py reject any picture not traced to that list or to game/, and pin lxml in the locked deck venv.
+
 - Deck PDF helper: keep temporary export files on the destination filesystem so atomic replacement works when /tmp is a separate mount.
 
 - Anime decks: ship 21-slide art-production and 22-slide game-asset-delivery PPTX/PDF courses with editable stylized figures, sources, notes, build/export/validation scripts and a locked local venv; no runtime assets or model presets changed.

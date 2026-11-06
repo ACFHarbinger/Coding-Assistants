@@ -1,5 +1,14 @@
 [project]
 name = "rogue-play-anime-decks"
-version = "0.1.0"
+version = "0.2.0"
+description = "Build, validate and export the anime-only Rogue Play slide decks."
 requires-python = ">=3.12"
-dependencies = ["python-pptx==1.0.2", "Pillow==12.0.0"]
+dependencies = ["python-pptx==1.0.2", "Pillow==12.0.0", "lxml==6.1.3"]
+
+[tool.uv]
+# Scripts run in place (uv run --project docs/deck python docs/deck/scripts/build.py); nothing to install.
+package = false
+
+[tool.pyrefly]
+# scripts/ modules import each other as top-level modules (build.py → kit → lib).
+search-path = ["scripts"]

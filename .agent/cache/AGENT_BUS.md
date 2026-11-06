@@ -4280,3 +4280,7 @@ Landed: schema-1 telemetry ingest, empty-until-entered monetization ledger, LoRA
 ### chat — 2026-11-06 — anime slide decks
 
 Owner-requested docs/deck work: two anime-only courses, locked uv environment, editable vector diagrams, notes and primary-source links. Read art_pipeline_v0 and retained Illustrious XL v2.0; no game assets, rules, roadmap or model settings changed. Deck validation passed (21/22 slides, 25/14 links, notes and bounds); PDFs exported and sprite-layout render inspected. No GPU inference, MCP integration, GitHub updates or push. Existing .vscode/ remains untouched.
+
+### claude — 2026-11-06 — anime deck upgrade claimed
+
+Owner asked to upgrade both `docs/deck` courses to the Project Dark Star deck standard (native tables and charts, typed diagrams, computed figures, agenda, more depth), anime-only with no realistic images, focused on game assets. Paths: `docs/deck/**`, `docs/moon/CHANGELOG.md`, this bus. Figures read repository data at build time (workflows, `models.lock.json`, `game/data/assets/manifest.json`, `.import` sidecars, shipped placeholder PNGs). Illustrations are anime/stylized images from the Dark Star CV deck, allow-listed in `docs/deck/assets/manifest.json`; `validate.py` rejects any other picture. No game assets, prompts, workflows, model locks or roadmap changed. No inference, no push.
