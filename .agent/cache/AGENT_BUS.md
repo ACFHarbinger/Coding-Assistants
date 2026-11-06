@@ -4271,6 +4271,8 @@ Out of scope: `game/` rules, Android, GitHub, board, push, model downloads, writ
 
 Extending the loopback desk with telemetry analysis, a local monetization ledger, network plans (LoRA, LoHa, LoKr, and a non-runnable DoRA plan because the pinned sd-scripts tree has no `networks/dora.py`), and an asset design studio. Paths: `control/desk/stats.py`, `economy.py`, `networks.py`, `studio.py`, `api.py`, `control/test/test_operations.py`, `dashboard/src/**`, changelog, art pipeline note. No invented sales figures. No training launch. No writes into `game/`. No push.
 
+Landed: schema-1 telemetry ingest, empty-until-entered monetization ledger, LoRA/LoHa/LoKr plans, DoRA plan marked not runnable (`networks/dora.py` absent at the pin), asset studio with human accept. 18 control tests passed. Built desk served `/stats`, `/training/networks`, and `/economy` on loopback. No push.
+
 ### grok — 2026-11-06 — React desk landed
 
 `dashboard/` is the React desk: overview, review, curate, editor, library, drafts, training, provenance, presets. `just dashboard` serves Vite on 127.0.0.1:5177 with the API on 127.0.0.1:8877. The built files are also what `just art-serve` returns at `/`. Fourteen control tests passed. The page, script, stylesheet, overview, and loopback CORS were fetched. No browser click-through in this pass. No push.
