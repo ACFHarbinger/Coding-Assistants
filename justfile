@@ -54,9 +54,10 @@ help: helper::_print_header
     @echo "  just build-docs              Build the MkDocs documentation site (strict)"
     @echo ""
     @echo -e "\033[1mArt desk\033[0m"
-    @echo "  just art-serve               Loopback art API on 127.0.0.1:8877"
-    @echo "  just dashboard               React desk on 127.0.0.1:5177 plus the API"
-    @echo "  just art-test                Art desk unit tests"
+    @echo "  just art-serve               Loopback control API on 127.0.0.1:8877"
+    @echo "  just dashboard               Tauri desk plus the control API"
+    @echo "  just dashboard-browser       Vite desk on 127.0.0.1:5177 plus the API"
+    @echo "  just art-test                Control tests, benchmark, and layout check"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
@@ -157,9 +158,13 @@ playtest-bundle:
 art-serve: helper::_print_header
     just art::serve
 
-# Open the React desk and the loopback API
+# Open the Tauri desk and the loopback control API
 dashboard: helper::_print_header
-    bash tools/art/launch-dashboard.sh
+    bash tools/art/launch-dashboard.sh desktop
+
+# Open the Vite desk and the loopback control API
+dashboard-browser: helper::_print_header
+    bash tools/art/launch-dashboard.sh browser
 
 # Run the art desk unit tests
 art-test:

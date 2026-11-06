@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from artlab.png_edit import crop, decode_png, encode_png, rotate
+from src.artlab.png_edit import crop, decode_png, encode_png, rotate
 
 
 def _rgb(rows: list[list[tuple[int, int, int]]]) -> tuple[int, int, int, list[bytearray]]:

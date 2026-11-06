@@ -119,7 +119,8 @@ workflow hashes, model hashes, seed, output paths).
 
 `just art-serve` opens the loopback API at `http://127.0.0.1:8877` and, when
 `dashboard/dist` is present, serves the React desk there. `just dashboard`
-opens the same API and the Vite desk at `http://127.0.0.1:5177`. The desk lists
+starts that API and the Tauri shell. `just dashboard-browser` starts the API
+and the Vite page at `http://127.0.0.1:5177`. The desk lists
 workflows, prompts, the model lock, and provenance; screens a prompt against
 the T0 rules; and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
 (default `~/RoguePlay-Data`). The owner attaches or edits a PNG (crop, or a

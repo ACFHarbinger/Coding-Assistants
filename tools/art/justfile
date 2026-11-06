@@ -4,10 +4,12 @@
 set shell := ["bash", "-c"]
 set working-directory := '../..'
 
-# Serve the art desk on loopback. Default http://127.0.0.1:8877/
+# Serve the control API on loopback. Default http://127.0.0.1:8877/
 serve host="127.0.0.1" port="8877":
-    PYTHONPATH=control python3 -m artlab --host "{{host}}" --port "{{port}}"
+    PYTHONPATH=control python3 -m src.main serve --host "{{host}}" --port "{{port}}"
 
-# Run the art desk unit tests
+# Run control unit tests, the stats benchmark, and the layout check
 test:
     PYTHONPATH=control python3 -m unittest discover -s control/test -v
+    PYTHONPATH=control python3 -m unittest discover -s control/benchmark -p 'bench_*.py' -v
+    PYTHONPATH=control python3 control/validation/check_layout.py

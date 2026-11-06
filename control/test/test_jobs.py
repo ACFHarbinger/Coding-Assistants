@@ -10,8 +10,8 @@ import unittest.mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from artlab.png_edit import decode_png, encode_png
-from artlab import jobs
+from src.artlab.png_edit import decode_png, encode_png
+from src.artlab import jobs
 
 
 def _png() -> bytes:

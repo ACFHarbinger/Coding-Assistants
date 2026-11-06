@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Control package layout: `control/src`, `control/pyproject.toml`, `control/benchmark`, `control/config`, and `control/validation`. The CLI is `python -m src.main`. The dashboard is a Tauri shell (`just dashboard`) around the same loopback API, with `just dashboard-browser` for the Vite page (#65).
+
 - Control desk operations: ingest schema-1 telemetry JSONL (runs, cards, Allure bands, stance, encounters) and show the recorded G2 games/min figures; a local monetization ledger for the base game, the AO presentation-pack DLC, and costs such as Steam Direct; LoRA, LoHa, and LoKr training plans plus a DoRA plan marked not runnable because the pinned sd-scripts tree has no `networks/dora.py`; and an asset studio where a local model may propose a prompt and only a human can queue it. The desk still does not launch training or write into `game/` (#65).
 
 - React art desk in `dashboard/` (`just dashboard` on 127.0.0.1:5177). Screens cover the pipeline, review queue, curation sets, PNG editor, workflow and model library, prompt drafts, the LoRA plan, provenance, and local model presets. `just art-serve` serves the built desk on 127.0.0.1:8877 (#65).

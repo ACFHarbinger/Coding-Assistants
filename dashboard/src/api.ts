@@ -2,9 +2,10 @@
 
 export const DEFAULT_CONTROL_URL = "http://127.0.0.1:8877";
 
-export function controlBase(): string {
-  const raw = (import.meta.env.VITE_CONTROL_URL || DEFAULT_CONTROL_URL).trim();
-  const url = new URL(raw);
+let resolvedBase = "";
+
+function acceptBase(raw: string): string {
+  const url = new URL(raw.trim());
   if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
     throw new Error(`Control URL host must be loopback, not ${url.hostname}`);
   }
@@ -15,6 +16,22 @@ export function controlBase(): string {
     throw new Error("Control URL must not include credentials or a query");
   }
   return url.origin;
+}
+
+export function controlBase(): string {
+  if (resolvedBase) return resolvedBase;
+  return acceptBase(import.meta.env.VITE_CONTROL_URL || DEFAULT_CONTROL_URL);
+}
+
+/** Prefer the URL the Tauri shell publishes. The browser build keeps the default. */
+export async function initControl(): Promise<void> {
+  try {
+    const { invoke } = await import("@tauri-apps/api/core");
+    const published = await invoke<string>("control_url");
+    resolvedBase = acceptBase(published);
+  } catch {
+    resolvedBase = acceptBase(import.meta.env.VITE_CONTROL_URL || DEFAULT_CONTROL_URL);
+  }
 }
 
 async function read(response: Response): Promise<unknown> {

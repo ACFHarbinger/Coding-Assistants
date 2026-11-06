@@ -9,8 +9,8 @@ import unittest
 import urllib.error
 import urllib.request
 
-from artlab.png_edit import encode_png
-from artlab.server import main, serve
+from src.artlab.png_edit import encode_png
+from src.artlab.server import main, serve
 
 
 class ServerTests(unittest.TestCase):

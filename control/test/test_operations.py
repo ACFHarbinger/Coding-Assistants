@@ -7,11 +7,11 @@ import os
 import tempfile
 import unittest
 
-from artlab.jobs import JobError
-from desk.economy import add_entry, summary
-from desk.networks import network_plans
-from desk.stats import analyze, ingest_text, recorded_benchmarks
-from desk.studio import accept_variant, create_board
+from src.artlab.jobs import JobError
+from src.desk.economy import add_entry, summary
+from src.desk.networks import network_plans
+from src.desk.stats import analyze, ingest_text, recorded_benchmarks
+from src.desk.studio import accept_variant, create_board
 
 _SAMPLE = "\n".join(
     [

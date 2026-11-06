@@ -1,0 +1,5 @@
+# Loopback desk settings. The process refuses any host other than loopback.
+host: 127.0.0.1
+port: 8877
+comfy_url: http://127.0.0.1:8188
+llama_port: 9933
