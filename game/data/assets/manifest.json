@@ -208,7 +208,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Gem fractured at the Allure 7 threshold. Palette per RP-7A."
+      "notes": "Placeholder emblem: Gem fractured at the Allure 7 threshold. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/break_point-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.afterglow.art",

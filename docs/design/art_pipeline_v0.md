@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Break Point)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -361,17 +361,19 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/advance-locked.jpg` | Advance |
 | `game/art/concepts/cards/weave_guard-locked.jpg` | Weave Guard |
 | `game/art/concepts/cards/weave_strike-locked.jpg` | Weave Strike |
+| `game/art/concepts/cards/break_point-locked.jpg` | Break Point |
 
 The owner (Afonso / ACFHarbinger) locked Strike, Tempt, Block, Tease, and
-Energy on 2026-11-06, and Draw, Weave Guard, and Weave Strike on
-2026-11-07, from Cursor GenerateImage conversations. The tool did not
-return a model id, licence, seed, or workflow. `game/art/ai-register.csv`
-records the tool as `Cursor GenerateImage`, with version, licence, and
-seed `unknown` / `none`, and an empty prompt file. The image sha256 is in
-the register `notes`. Strike and Tempt are 720×1280 JPEGs, stored as
-provided. Block, Tease, Energy, Draw, Weave Guard, and Weave Strike are
-864×1152 RGB JPEGs, also stored as provided and not resized to 720×1280.
-They are not the 360×576 PNGs the card workflow ships.
+Energy on 2026-11-06, and Draw, Advance, Weave Guard, Weave Strike, and
+Break Point on 2026-11-07, from Cursor GenerateImage conversations. The
+tool did not return a model id, licence, seed, or workflow.
+`game/art/ai-register.csv` records the tool as `Cursor GenerateImage`, with
+version, licence, and seed `unknown` / `none`, and an empty prompt file.
+The image sha256 is in the register `notes`. Strike and Tempt are 720×1280
+JPEGs, stored as provided. Block, Tease, Energy, Draw, Advance, Weave Guard,
+Weave Strike, and Break Point are 864×1152 RGB JPEGs, also stored as
+provided and not resized to 720×1280. They are not the 360×576 PNGs the
+card workflow ships.
 Block is the updated Strike fighter for this card: deeper crimson-red hair
 matching Strike, warm tan skin matching Strike, blue eyes, a ready combat
 stance, a steel-blue kite/heater shield, a black leather strap harness,
@@ -429,6 +431,18 @@ lattice shield of sapphire and crimson. Its sha256 is
 Weave Strike matches that fighter and outfit and lunges with a braided
 lattice energy trail of sapphire and crimson. Its sha256 is
 `791e34a3343b612a6369387a8d0956cc9639670d3ed2d5b929db97f497cebc8b`.
+Break Point is an adult anime woman with long sleek midnight-black hair
+with deep crimson undertones, sharp gold-amber eyes, fair cool-ivory skin,
+a confident slight smile, a large bust and generous backside, shown
+full-body from her hair to both gold faceted heeled boots. She wears a
+narrow crimson crystal-scaled bandeau with gold faceted trim and a gold
+collar; long crimson opera gloves with gold crystal shoulder ornaments; and
+a short high-cut gold faceted hip sash with a star knot and trailing gold
+and burgundy panels. She holds in her right hand a large faceted gem
+cracked crimson above and gold below, with floating gem shards. The setting
+is a dark starry gem-lit background, and there is no gold picture frame
+around the image. Its sha256 is
+`300c0d1d33560017ae8dbf0a421b588e5ffebd21c22342e871246c4268951aef`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
@@ -436,12 +450,14 @@ hash, or seed produced these files.
 
 `card.strike.art.json`, `card.tempt.art.json`, `card.block.art.json`,
 `card.tease.art.json`, `card.energy.art.json`, `card.draw.art.json`,
-`card.advance.art.json`, `card.weave_guard.art.json`, and `card.weave_strike.art.json` 
-stay the T0 Illustrious recipes (slash emblem, thorned rose, layered hex shield,
+`card.advance.art.json`, `card.weave_guard.art.json`,
+`card.weave_strike.art.json`, and `card.break_point.art.json` stay the T0
+Illustrious recipes (slash emblem, thorned rose, layered hex shield,
 folding fan, faceted amber crystal orb, fanned cards with motion streaks,
 layered sapphire-and-crimson lattice shield, crossing sapphire and crimson
-slash arcs with a flip chevron). Each has a `locked_reference` object
-pointing at the JPEG.
+slash arcs with a flip chevron, a faceted gem cracked in two, one gold half
+below and one crimson half above the fracture line). Each has a
+`locked_reference` object pointing at the JPEG.
 `run_batch.py` does not read that field, and the `positive` text is
 unchanged. The placeholder PNGs under `game/assets/cards/` stay in place.
 Their manifest entries stay `status: placeholder`, `origin: human`, and
