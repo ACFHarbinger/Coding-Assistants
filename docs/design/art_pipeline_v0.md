@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -358,16 +358,18 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/tease-locked.jpg` | Tease |
 | `game/art/concepts/cards/energy-locked.jpg` | Energy |
 | `game/art/concepts/cards/draw-locked.jpg` | Draw |
+| `game/art/concepts/cards/advance-locked.jpg` | Advance |
 
 The owner (Afonso / ACFHarbinger) locked Strike, Tempt, Block, Tease, and
-Energy on 2026-11-06, and Draw on 2026-11-07, from Cursor GenerateImage
-conversations. The tool did not return a model id, licence, seed, or
-workflow. `game/art/ai-register.csv` records the tool as
+Energy on 2026-11-06, and Draw and Advance on 2026-11-07, from Cursor
+GenerateImage conversations. The tool did not return a model id, licence,
+seed, or workflow. `game/art/ai-register.csv` records the tool as
 `Cursor GenerateImage`, with version, licence, and seed `unknown` / `none`,
 and an empty prompt file. The image sha256 is in the register `notes`.
 Strike and Tempt are 720×1280 JPEGs, stored as provided. Block, Tease,
-Energy, and Draw are 864×1152 RGB JPEGs, also stored as provided and not
-resized to 720×1280. They are not the 360×576 PNGs the card workflow ships.
+Energy, Draw, and Advance are 864×1152 RGB JPEGs, also stored as provided
+and not resized to 720×1280. They are not the 360×576 PNGs the card
+workflow ships.
 Block is the updated Strike fighter for this card: deeper crimson-red hair
 matching Strike, warm tan skin matching Strike, blue eyes, a ready combat
 stance, a steel-blue kite/heater shield, a black leather strap harness,
@@ -400,16 +402,30 @@ burgundy ankle straps and heeled sandals, holding a fan of ornate
 dark-patterned playing cards with metallic borders amid amber motion
 streaks, against a starry night sky. Its sha256 is
 `6f5089e09f5871c67cadc60a9e78900bf5e0f44c14ec982a659409a8d6703426`.
+Advance is an adult anime crimson-and-gold duelist woman with long flowing
+fiery crimson-red hair, golden-amber eyes, a confident expression, warm tan
+skin, a very large bust and generous backside, shown full-body from her
+hair to both heeled boots. She wears a moderately ornate small crimson bra
+with a thin gold rim and light gold scrollwork only around the cup edges,
+a gold chain with a fleur-de-lis between the cups, and thin crimson
+straps; high-cut crimson panties with gold trim; gold filigree garter
+straps; a long open crimson coat-cape with gold embroidery; crimson
+gauntlets; and tall crimson heeled boots with gold filigree. She holds an
+ornate gold-hilted sword in her right hand. The setting is a dark night
+sky with a huge glowing orange diamond frame and rocky ember ground, and
+there is no gold picture frame around the image. Its sha256 is
+`91de3343917dc1f8ef7ef1d4e78766c2819288bc7e352384ce2405f50b39bd51`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
 hash, or seed produced these files.
 
 `card.strike.art.json`, `card.tempt.art.json`, `card.block.art.json`,
-`card.tease.art.json`, `card.energy.art.json`, and `card.draw.art.json`
-stay the T0 Illustrious recipes (slash emblem, thorned rose, layered hex
-shield, folding fan, faceted amber crystal orb, fanned cards with motion
-streaks). Each has a `locked_reference` object pointing at the JPEG.
+`card.tease.art.json`, `card.energy.art.json`, `card.draw.art.json`, and
+`card.advance.art.json` stay the T0 Illustrious recipes (slash emblem,
+thorned rose, layered hex shield, folding fan, faceted amber crystal orb,
+fanned cards with motion streaks, striding duelist silhouette with forward
+chevrons). Each has a `locked_reference` object pointing at the JPEG.
 `run_batch.py` does not read that field, and the `positive` text is
 unchanged. The placeholder PNGs under `game/assets/cards/` stay in place.
 Their manifest entries stay `status: placeholder`, `origin: human`, and
