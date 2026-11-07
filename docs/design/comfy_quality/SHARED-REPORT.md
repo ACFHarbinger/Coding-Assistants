@@ -1283,7 +1283,7 @@ Ideas ranked by payoff per effort for the automation lens:
 - **Prompt is the cheapest big win.** Gemini traced the dungeon clutter to the prompt itself: it asks for `(dungeon:1.2)`, `brick wall`, `hanging chain` and bans `simple background`. Weights up to 1.45 cause attention bleed. Probes G1/G2 removed the clutter and gave rim light at 26-28 s.
 - **Detailers and hires do not make cel.** Claude P1 (0.64% of pixels), grok D1/E1/H1 and kimi M1/M2 all show polish only. Post-hoc upscaling cannot fix v11 (kimi).
 - **Reference mode needs a clean role split.** Text holds identity and the opaque T1 garment; IP-Adapter (style transfer, scheduled, w about 0.5) carries look; ControlNet takes a clean pose/lineart map, not canny of a full paint (cursor C1-C3). `tempt` is a lighting prior only.
-- **Measurement before claims.** The server is bit-deterministic (B0, mistral cfg 5.0), so single-factor A/B on fixed seeds is valid (codex-1/5, mistral-2).
+- **Measurement before claims, judged by humans.** The server is bit-deterministic (B0, mistral cfg 5.0), so single-factor A/B on fixed seeds is valid (codex-1/5, mistral-2).
 
 ### 6.2 Conflicts and how I resolve them
 
@@ -1304,7 +1304,7 @@ Ideas ranked by payoff per effort for the automation lens:
 | B1 | **Prompt v12:** Danbooru tag order, weight ceiling 1.15, background void switch, rim-light block, anti-gradient negatives. Text only, single-factor on 3 dev seeds | gemini-1,2,3,4,5; codex-1,5 | none |
 | B2 | **Graph v2 (new file):** fix `ipadapter_file` schema, tuned detailers (face guide 1024, hand 768), separate eye pass, detailers after any enlarge | cursor-11, grok-2,3,5 | none |
 | B3 | **Reference mode:** IPA style transfer w about 0.5, end about 0.58, text-owned garment; clean lineart/pose control map | cursor-1,2,3, gemini-9 | none (nodes installed) |
-| B4 | Rubric + blind A/B, held-out 5 seeds; replacement-readiness vs card-parity reported separately | codex-1..4, mistral-5 | none |
+| B4 | **Human review only.** Agents build blind contact sheets (mistral-5) and fixed seed sets (codex-1); the owner (and any other humans he invites) pick the criteria and judge. No agent scores, ranks or approves | codex-1, codex-3 (layout only), mistral-5 | **owner: criteria and verdicts** |
 | B5 | Style LoRA on the 20 locked cards (0.7 text-only / 0.45 with IPA), 12 GB recipe | kimi-1,4,6 | **owner: licence, GPU time** |
 | B6 | Anime upscaler pin for the generation chain | kimi-2 | **owner: model go** |
 | later | SAM masks, identity adapters, alternate checkpoint | kimi-7,8,9 | **owner: per-model go, licence** |
@@ -1317,7 +1317,7 @@ B1 and B2 are independent and can run in parallel on the two GPUs once the owner
 2. **Model go:** `RealESRGAN_x4plus_anime_6B` pin (B6); SAM, identity adapters and any alternate checkpoint stay on hold unless you say go.
 3. **GPU 0:** allow a second ComfyUI on port 8189 for parallel sweeps.
 4. **Tier of `tempt`:** still open; until decided it is a lighting/line reference only.
-5. **Promotion bar:** adopt codex's two thresholds (replacement-ready vs card-parity) as the acceptance test.
+5. **Promotion bar: decided by the owner.** Codex's rubric, thresholds and hard-fail list (codex-2, codex-4) are withdrawn as gates. They stay in §5 only as optional ideas for the owner's own checklist. Agent scores are not used, not even for screening.
 
 ### 6.5 Corrections recorded
 
@@ -1330,3 +1330,6 @@ Codex: no universal black-background quota; v11 already has a generative hires p
 | 2026-11-08 | Baseline is Direction C v11; both reference and no-reference modes are required. | owner |
 | 2026-11-08 | Desktop ComfyUI on GPU 1 is the only server; pinned nodes and six pinned models installed. | owner, claude |
 | 2026-11-07 | Synthesis written; Phase B1 (prompt v12) and B2 (graph v2) go first, no new models. | claude |
+| 2026-11-07 | Evaluation is human-only: the owner (plus any humans he chooses) sets the criteria and scores blind pairs. Agents only generate candidates, build blind sheets and run objective checks (determinism, VRAM, time). No agent quality scoring or approval. | owner |
+| 2026-11-07 | Style LoRA may train on all 20 locked cards including T1 `tempt` and `allure`; Grok Imagine terms still unchecked, so the LoRA is marked unreleased until the owner reads them. | owner |
+| 2026-11-07 | Blanket model go (anime upscaler, SAM, identity adapters, alternate checkpoint); non-commercial licences are flagged before pinning. Second ComfyUI on GPU 0 / port 8189 approved. | owner |
