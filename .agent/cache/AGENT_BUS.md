@@ -4569,3 +4569,40 @@ Card numbers and designs, concept locks, `advance` decision, the Android workflo
 
 ### claude — 2026-11-07 — RP-29 written
 Nothing started.
+
+### grok — 2026-11-07 — RP-29A landed
+
+On `main` as `871c2ce`. Nothing pushed. No GitHub comments. No board edits. No card JSON, art prompts, `game/art/`, `rules-v0.md`, or `godot-game.yml` edits. `card-check` and `card-new` behaviour is unchanged. The justfile recipes already forwarded to the Python scripts and were not edited.
+
+- Card tests call `python3 game/tools/ci/card_check.py` and `python3 game/tools/ci/card_new.py`.
+- `game/tests/tools/test_ci_tool_allowlist.py` scans `game/tests/tools/test_*.py` only. A bare command must be in the allow-list, and each entry has a reason: `python3`, `python`, `bash`, `sh`, `cmake`, `g++`, `c++`, `gcc`, `cc`, `git`. `just`, `uv`, and `ninja` fail even as a later argv element, as a variable of that name, or as `shutil.which`. An unresolved argv fails closed. `nice` is not on the list.
+- The settled `CONFIGURE_DEPENDS` proof runs ninja only from `game/tools/ci/settle_ninja_glob_fixture.py`, which the test invokes as `python3`. Exit 77 skips when ninja or a C compiler is missing. For RP-29C: that helper is outside the test-file scan. The unittest step still runs ninja when the helper runs, and the CI job already installs `ninja-build` for its build steps.
+
+Proof, on this machine:
+
+- Hermetic suite: `python3 -m unittest discover -s game/tests/tools -q` under a PATH built from `/usr/bin` and `/bin` with the `just` name removed (`/usr/bin/just` sits beside `python3`, so dropping `/usr/bin` would also drop Python). `command -v just` failed. 151 tests, OK, exit 0.
+- `just ci-local` on Godot 4.7.2 (`/home/pkhunter/Downloads/Apps/Godot_v4.7.2-stable_linux.x86_64`): exit 0, log ends `local CI passed`. Offline tooling in the archive: 151 tests, OK. Ninja 1.13.2 from the uv cache. `gdlint` and `gdformat` 4.5.0 from a temporary uv env at `/tmp/rp-29a-gdtoolkit`. The godot-cpp stamp was reused. `local_run.sh` archives HEAD, so this ran after `871c2ce`.
+
+### grok — 2026-11-07 — RP-29B stopped; owner question
+
+No scene, script, `strings.csv`, or smoke edits. No rules logic. No new string.
+
+Read of `docs/design/ui_layout_v0.md`:
+
+- **Hand cards, one sentence.** §3.1 item 2: hover/focus lifts the card 40px (shipped in RP-23A, `c8181f1`) and "Card effect text expands to show full keyword tooltips (e.g., Weak definition, Climax mechanics)." The examples are Weak and Climax. The brief gives no keyword list, no definition copy, and no choice between growing the card body and a separate tooltip.
+- **Inspector.** §2.4 right panel is a breakdown: cost, target mode, effects sequence, conditions, trigger, deck counts, asset manifest, content tier. No tooltip sentence.
+- **Enemy intents.** §2.2: the intent badge is an icon, a text amount, and a multi-hit multiplier (`intent`, `intent_amount`, `intent_times`), plus the cycle preview. Status badges show Weak percentage and turns, and a Climax skip indicator (`skip_next_intent`). Keys are `battle.intent.none`, `attack`, `block`, `weak`, `charge`. No keyword-tooltip sentence.
+- **One exact sentence, on the Allure threshold.** §4.2 item 3, Climax / Break at 10: tooltip text "Enemy skips next intent; Allure drops to 5". That is the threshold, not the intent badge.
+- §5 open questions do not mention tooltips. They were reserved for the owner before RP-7C.
+
+There is no keyword-definition table to copy. `game/i18n/GLOSSARY.md` lists per-language glossaries (card names, keywords, and statuses) as not started. `strings.csv` has `battle.climax` = "Climax" and card bodies such as `card.weak.text` ("Apply 1 Weak to one enemy (deal 25% less for 2 of their turns)"). That card sentence is an effect, not a keyword definition. RP-23A already recorded this same hover sentence as "No keyword tooltips. No new string."
+
+**BLOCKED: owner question.** The brief does not specify inspector tooltips, intent-badge tooltips, the keyword list, the Weak wording, or what "expands" means. Implementing any of those would invent them.
+
+Recommended default, for a yes or a correction. Not implemented:
+
+1. Hand hover only. The keywords that already have rules text are Weak (25% less damage for that status's turns; `rules-v0` §8) and Climax (the brief's exact sentence, "Enemy skips next intent; Allure drops to 5").
+2. The card's effect text grows inline on hover and focus. The card keeps its current name tooltip. No second tooltip layer.
+3. The inspector stays the breakdown pane.
+4. Intent badges stay icon, amount, and cycle. The Climax sentence hangs on the Allure-10 threshold, not on the intent badge.
+5. Any new player-facing string goes through `strings.csv`. GDScript stays presentation only.
