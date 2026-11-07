@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 skirt-continuity prompt tests `character1.direction_c.v13-skirtA/B.json` (new files; V11 wording plus skirt-continuity tags, B also replaces the narrow center panel); blind pack `owner-pack-v3` (6 pairs vs V11 reruns) for owner review in the Blind pairs screen.
+
 - **dashboard:** "Blind pairs" screen and `/blind` desk routes (`control/src/desk/blind.py`): the owner and invited humans set their own criteria and record Left/Right/Neither/Cannot-tell per pair; the private mapping is never read or served before an explicit Reveal; submitted reviews are sealed; reveal shows counts only (no ranking or verdict) and exports CSV. 6 control tests.
 
 - Owner-locked Anchor conversation concept: JPEG at `game/art/concepts/cards/anchor-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/anchor.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.

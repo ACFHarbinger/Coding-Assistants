@@ -5268,3 +5268,6 @@ Owner reviewed 15 blind pairs in the dashboard. V11 was preferred over the promp
 - Open defects to fix without changing the look: skirt cropped at the frame edge (framing/canvas), and the usual extremity defects only if the owner confirms they bother him.
 - The B2 detailers are invisible to the owner at this size; keep as optional, no more work on them.
 - Agents still give no quality verdicts.
+
+### claude — 2026-11-07 — RP-35 skirt defect located; skirt tests built
+Owner clarified (with a crop of a render): the defect is the skirt missing/truncated between the legs below the thigh slit, not frame cropping. V11 wording says "narrow center silk panel" and "dual-slit", likely the cause. Tests, new files only: `character1.direction_c.v13-skirtA.json` (adds continuity tags + negatives) and `-skirtB.json` (A plus a center panel reaching the ankles), graph `character_cel.v2-b2`, text-only, 3 dev seeds, 8188, vs V11 reruns. Pack `owner-pack-v3` (6 blind pairs) built for the owner; PRIVATE not opened. Note: 8189 (GPU 0) peaked 12.9 GB on one job (shared GPU) and tripped the 12 GB guard; rerun on 8188. No verdicts.
