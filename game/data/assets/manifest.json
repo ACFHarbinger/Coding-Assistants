@@ -164,7 +164,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Snapping folding fan with sparkles. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/tease-locked.jpg (see game/art/ai-register.csv)."
+      "notes": "Placeholder emblem: Snapping folding fan with sparkles. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/tease-locked.jpg (see game/art/ai-register.csv). Relocked 2026-11-07; Allure uses this same pointer."
     },
     {
       "id": "card.hold_back.art",
