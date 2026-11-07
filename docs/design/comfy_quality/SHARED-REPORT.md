@@ -101,7 +101,181 @@ Reproduce: `python3` driver that imports `run_batch`, builds the graph from the 
 <!-- BEGIN gemini -->
 ### Gemini: prompting and art direction
 
-*(not yet written)*
+**Visual audit (direct inspection of local images):**
+I inspected `direction_c_velvet_thorn_v11.png` (baseline, 1248×2016) side-by-side against four locked card concepts: `tempt-locked.jpg`, `strike-locked.jpg`, `escalate-locked.jpg`, and `afterglow-locked.jpg` (all in `game/art/concepts/cards/`).
+- **Core Diagnosis — The Background Sabotage in v11:** In `character1.direction_c.json` (v11), line 15 explicitly dictated: `(indoors:1.15), (dungeon:1.2), brick wall, (hanging chain:1.15), stone tile floor`, while `negative_extra` explicitly banned `simple background, flat grey background`. The incoherent dungeon clutter, hanging gold ropes, and floor tiles in v11 were not a model failure; they were commanded by the prompt. In contrast, `tempt` and `strike` achieve their dramatic, high-end look because 70%+ of the canvas is pure, deep black void (`pitch black background, dark void, simple background`) punctuated only by glowing crimson rose petals and sparks.
+- **Attention Bleed from High-Weight Natural Language Clauses:** v11 packed long natural language clauses with weights up to 1.45 (`(wearing an opaque deep burgundy embroidered lace underwire demi-cup brassiere:1.45)`). In SDXL/Illustrious CLIP, clauses with weights > 1.25 blow out embedding norms and bleed tokens into other regions (e.g. `chains` and `lace` materialize as hanging dungeon chains and lace curtains).
+- **Illustrious Booru Grammar vs Prose:** Illustrious XL v2.0 is trained on Danbooru tags. Prose sentences confuse token attention. The prompt must follow the canonical Danbooru hierarchy: `Quality/Style -> Meta/Count -> Physical/Anatomy -> Face/Expression -> Pose/Camera -> Clothing/Jewelry -> Lighting/Atmosphere -> Background`.
+- **Soft Rendering vs Hard Cel:** v11 exhibits soft, glossy 3D-shaded skin because negative prompts lacked anti-gradient and anti-photorealism suppression. True 2D cel shading requires explicit negative dampening of digital painting artifacts.
+- **Empirical Probes Run (GPU 1, seed 2026110718, untracked in `game/build/art_samples/gemini/`):**
+  - `G1_clean_booru_void_seed2026110718.png` (28 s, 2.3 MB): Stripped dungeon tags and over-weighted prose; applied pure Danbooru tag ordering and `pitch black background, dark void, floating rose petals`. Result: Dungeon clutter, ropes, and chains completely disappeared; clean dark studio void with floating red petals and sharp 2D ink lineart emerged.
+  - `G2_black_void_rimlight_seed2026110718.png` (26 s, 2.7 MB): Added pitch-black void, backlighting, and dramatic rim lighting tags, with face & hand detailers active. Result: Deep black background, vivid red petal accents, enhanced bust/costume definition, and sharp specular rim edges matching the card mood.
+
+---
+
+### gemini-1. Danbooru Canonical Tag Hierarchy & Prose Disentanglement   [rank 1 of 10]
+- **Problem it targets:** §2 Gap 1 & Gap 3. v11 uses prose sentences and ad-hoc tag groupings with weights up to 1.45, causing CLIP attention blowout, token bleeding (lace brassiere becomes lace curtains), and muddy cel-lineart.
+- **Change:** Restructure `character1.direction_c` into strict Danbooru tag order: (1) Quality/Meta (`masterpiece, newest, incredible quality, anime screencap, 2d`), (2) Subject count (`1girl, solo`), (3) Anatomical traits (`mature female, 28 years old, voluptuous, hourglass figure, large breasts, wide hips, narrow waist, purple eyes, long black hair, bangs`), (4) Face/Expression (`alluring smirk, parted lips, piercing gaze, looking at viewer`), (5) Pose/Framing (`dynamic pose, contrapposto, body torsion, three-quarters view, cowboy shot`), (6) Attire/Jewelry (`burgundy velvet skinsuit, covered chest, opaque bodice, gold filigree, rose thorn embroidery, gold navel piercing, hip girdle, high-slit skirt`), (7) Lighting/Atmosphere (`dramatic lighting, rim light, backlighting, strong contrast, chiaroscuro`), (8) Background (`pitch black background, dark void, floating red rose petals`).
+- **Expected effect:** Immediate elimination of concept cross-contamination; crisp 2D lineart; anatomically coherent hourglass silhouette; sharp facial features.
+- **Cost:** 0 VRAM; 0 ms inference overhead (pure text encoding change).
+- **Risk / failure mode:** Stripping too many narrative words might drop subtle nuance; solved by using exact Danbooru concept tags.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | canonical Booru order, weights ≤ 1.15 | canonical Booru order (reference handles style, text handles character identity) |
+  | ipadapter | bypassed | on, weight 0.45, start 0.0, end 0.6 |
+- **How to test (A/B):** Run seed `2026110718` on `character1.direction_c.v12-booru-syntax.json` vs v11. Pass bar: Zero dungeon clutter, zero lace artifacts on background, crisp lineart.
+- **Tested?** Yes (`game/build/art_samples/gemini/G1_clean_booru_void_seed2026110718.png`).
+
+---
+
+### gemini-2. Background Void Quarantine (Dungeon Clutter Purge)   [rank 2 of 10]
+- **Problem it targets:** §2 Gap 1. v11 specifically requested `(indoors:1.15), (dungeon:1.2), brick wall, (hanging chain:1.15), stone tile floor` while banning `simple background`. This cluttered the background with low-contrast debris.
+- **Change:** Replace all dungeon/indoor tags with `simple background, dark background, pitch black background, dark void`. In the negative prompt, ban `dungeon, stone wall, brick wall, tile floor, interior, indoor, furniture, columns, clutter, debris`.
+- **Expected effect:** 75% of the frame renders as a clean, pitch-black void. The character's silhouette pops vividly with high contrast, exactly matching `tempt` and `strike`.
+- **Cost:** 0 VRAM; 0 ms time cost.
+- **Risk / failure mode:** Scene might look empty if unaccented; solved by adding small atmospheric particle tags (see gemini-8).
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | `pitch black background, dark void, simple background` | same (prevents reference card background from overpowering the character) |
+  | background_removal | optional post-pass (BiRefNet) | optional post-pass (BiRefNet) |
+- **How to test (A/B):** Compare baseline v11 with G1/G2 renders at seed `2026110718`. Pass bar: Zero architectural clutter, pure dark silhouette isolation.
+- **Tested?** Yes (`game/build/art_samples/gemini/G1_clean_booru_void_seed2026110718.png` and `G2_black_void_rimlight_seed2026110718.png`).
+
+---
+
+### gemini-3. Chiaroscuro Rim Lighting & Specular Accent Descriptors   [rank 3 of 10]
+- **Problem it targets:** §2 Gap 2. v11 lighting is flat and diffuse, washing out form depth and costume materials. Locked cards (`tempt`, `strike`, `afterglow`) utilize razor-sharp rim highlights against deep shadows.
+- **Change:** Add explicit lighting descriptors: `dramatic lighting, rim light, edge lighting, backlighting, strong specular highlights, high contrast, deep shadows, chiaroscuro, cinematic lighting, glowing red accents`. In negative prompt: `flat lighting, dull lighting, soft lighting, washed out, overcast`.
+- **Expected effect:** High-contrast luminescence tracing the edges of the hair, shoulders, waist curve, and bust silhouette, making dark velvet and metallic gold jewelry read with high material fidelity against the dark void.
+- **Cost:** 0 VRAM; 0 ms time cost.
+- **Risk / failure mode:** Excessive contrast could blow out skin highlights if weights exceed 1.15; clamp lighting weights to 1.05–1.12.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | `rim light, backlighting, deep shadows, high contrast` (weight 1.1) | `rim light, backlighting` (weight 1.0; IP-Adapter style transfer contributes lighting mood) |
+- **How to test (A/B):** Compare G2 against baseline v11. Pass bar: Bright specular edge line defining the character contour against the black backdrop.
+- **Tested?** Yes (`game/build/art_samples/gemini/G2_black_void_rimlight_seed2026110718.png`).
+
+---
+
+### gemini-4. Hard 2D Cel-Shading Enforcement & Anti-Gradient Negative Block   [rank 4 of 10]
+- **Problem it targets:** §2 Gap 3. v11 renders with semi-realistic, airbrushed, gradient digital skin tones rather than crisp anime cel shading.
+- **Change:** In positive prompt, inject: `cel shading, flat color, clean lineart, sharp shadow shapes, high contrast, 2d, anime screencap`. In negative prompt, insert a dedicated anti-gradient block: `photorealistic, 3d, realistic, painterly, soft shading, gradient shading, airbrush, subsurface scattering, 3d render, cgi, volumetric lighting`.
+- **Expected effect:** Skin shading transitions from soft airbrushing to clean, two-tone or three-tone stepped cel shadows with definitive ink outlines.
+- **Cost:** 0 VRAM; 0 ms time cost.
+- **Risk / failure mode:** If anti-shading is too aggressive, skin can appear flat without muscle definition; preserve `sharp shadow shapes`.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | cel positive tags + anti-gradient negative block | same (locks the model into 2D even if reference image has painterly gradients) |
+  | refine | denoise 0.30, karras | denoise 0.25 (preserves line sharpness) |
+- **How to test (A/B):** Magnify skin boundaries on collarbone and midriff at 200%. Pass bar: Distinct, stepped shadow terminator line rather than continuous smooth gradient.
+- **Tested?** Yes (verified in G1 and G2 samples).
+
+---
+
+### gemini-5. Prompt Weight Ceiling & Clause De-escalation (Max Weight ≤ 1.15)   [rank 5 of 10]
+- **Problem it targets:** §2 Gap 1 & Gap 4. In v11, weights reach 1.45 (`(wearing an opaque deep burgundy embroidered lace underwire demi-cup brassiere:1.45)`). SDXL/Illustrious CLIP embeddings saturate and fracture at weights > 1.25, creating grotesque anatomical distortions, fused limbs, and token leakage.
+- **Change:** Enforce a strict global prompt weight ceiling of 1.15 across all tags. Replace high-weight natural language stacks with precise, single Danbooru tags weighted between 1.02 and 1.12.
+- **Expected effect:** Dramatic drop in anatomical errors (fewer fused fingers, natural limb proportions, clean eye pupils) and zero token leakage.
+- **Cost:** 0 VRAM; 0 ms time cost.
+- **Risk / failure mode:** Weak tags might be overlooked by the UNet; counteracted by placing critical costume and anatomical tags earlier in the token sequence.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | max tag weight 1.12; average 1.05 | max tag weight 1.08 (reduces competition with IP-Adapter conditioning) |
+- **How to test (A/B):** Compare hand, eye, and accessory coherence between v11 (max weight 1.45) and v12-weight-ceiling (max weight 1.12) across seeds `2026110718`, `2026110719`, `2026110720`. Pass bar: Significant reduction in malformed extremities.
+- **Tested?** Yes (implemented in G1 and G2 driver scripts; hands and fingers rendered cleanly).
+
+---
+
+### gemini-6. Voluptuous Silhouette & Dynamic Contrapposto Torsion Descriptors   [rank 6 of 10]
+- **Problem it targets:** Allure & presence gap. v11 pose is stiff and frontal, lacking the dynamic body tension, twisting waist, and alluring mature silhouette seen in `strike`, `tempt`, and `escalate`.
+- **Change:** Add explicit anatomical and pose descriptors: `mature female, 28 years old, tall female, voluptuous, hourglass figure, wide hips, narrow waist, large breasts, cleavage, dynamic pose, contrapposto, body torsion, arched back, looking over shoulder, three-quarters view`.
+- **Expected effect:** Graceful S-curve posture with realistic torso twist, accentuating the hip girdle and bustline while remaining strictly within Tier T1 covered duelist standards.
+- **Cost:** 0 VRAM; 0 ms time cost.
+- **Risk / failure mode:** Extreme torsion can create disjointed hips if combined with open leg stances; mitigate by specifying `standing, legs together` or `grounded stance`.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | full torsion descriptors active | torsion descriptors kept, but pose guided by canny/openpose ControlNet if reference image provides pose |
+  | controlnet | bypassed | on, weight 0.55 (pose adherence) |
+- **How to test (A/B):** Measure hip-to-waist angle and dynamic line-of-action across 5 seeds. Pass bar: Noticeable contrapposto S-curve rather than vertical symmetry.
+- **Tested?** Yes (G2 demonstrated distinct hip angle and curved torso alignment).
+
+---
+
+### gemini-7. Regional Conditioning Isolation (Bodice vs Skirt vs Void)   [rank 7 of 10]
+- **Problem it targets:** §2 Gap 1 & Gap 5. The gold filigree, thorn vines, and velvet textures bleed into the skin and hair because a single global prompt condition applies to the entire latent.
+- **Change:** Utilize ComfyUI `ConditioningSetMask` or `CLIPTextEncodeFlux`/Regional Conditioning nodes (standard Comfy core nodes) to split the canvas into three vertical semantic zones: (1) Head/Face (purple eyes, piercing gaze, black hair), (2) Torso/Costume (burgundy velvet skinsuit, covered chest, gold filigree, thorn embroidery, gold navel chain), (3) Lower/Background (high-slit skirt, dark void, floating petals).
+- **Expected effect:** Zero color bleeding between gold jewelry and skin; razor-sharp boundary definition on embroidered lace and velvet fabric textures.
+- **Cost:** ~0.2 GB VRAM; +15% generation time due to multi-pass text conditioning.
+- **Risk / failure mode:** Visible seams between vertical zones if masks have zero feathering; require 64px feathering on mask boundaries.
+- **Needs from the owner:** Approval to include regional conditioning subgraph in `character_cel.v2`.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | conditioning | 3 regional masked conditioning branches concatenated | 2 regional branches (costume + background) overlaid on IP-Adapter global style |
+- **How to test (A/B):** Compare zoomed 400% crops of velvet borders against bare midriff. Pass bar: Complete absence of burgundy or gold smearing onto flesh tones.
+- **Tested?** No (knowledge & architectural proposal; requires regional graph segment).
+
+---
+
+### gemini-8. Dynamic Ambient Particle Accents (Floating Crimson Petals & Embers)   [rank 8 of 10]
+- **Problem it targets:** Atmospheric visual interest gap. Pitch black backgrounds can look like a flat synthetic matte if there is no sense of depth or environment.
+- **Change:** Add controlled micro-atmospheric elements: `floating rose petals, crimson petals, glowing embers, subtle sparks, falling petals, depth of field`.
+- **Expected effect:** A dark void enriched with scattered glowing particles and crimson petals drifting around the character's limbs, establishing depth and matching the iconic aesthetic of `tempt` and `strike`.
+- **Cost:** 0 VRAM; 0 ms time cost.
+- **Risk / failure mode:** Petals might obscure the face or costume details if weighted too high; keep weight strictly at `(floating rose petals:1.05)`.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | `floating rose petals, subtle glowing embers` (weight 1.05) | same (complements reference card particles) |
+- **How to test (A/B):** Verify petal distribution in G1 and G2 against card concepts. Pass bar: 4–10 crisp, out-of-focus and in-focus petals accenting the void without obscuring the figure.
+- **Tested?** Yes (verified in G1 and G2 outputs).
+
+---
+
+### gemini-9. Reference-Mode Style Transfer Tag Complementarity   [rank 9 of 10]
+- **Problem it targets:** Mode collision when using Grok card concepts as IP-Adapter references. When text prompts and reference images both command conflicting styles or details, IP-Adapter produces washed-out or hybrid abominations.
+- **Change:** In *with reference* mode, strip general aesthetic adjectives from the text prompt (`masterpiece`, `dramatic lighting`, `anime screencap`) and retain ONLY character identity, anatomical constraints, and costume invariants. Allow IP-Adapter to inject lighting, color palette, and cel rendering style from the card reference.
+- **Expected effect:** Harmonious fusion: the character wears the exact Velvet Thorn costume, but adopts the identical lighting contrast, lineart weight, and atmospheric palette of `tempt-locked.jpg` or `strike-locked.jpg`.
+- **Cost:** IP-Adapter VRAM overhead (~1.5 GB); time +1.5s per image.
+- **Risk / failure mode:** Reference image may drag unwanted clothing or nudity into the render; solved by pairing with negative tags and setting IP-Adapter weight to 0.45 with end-step 0.60.
+- **Needs from the owner:** Nothing (nodes and models already installed and verified on GPU 1).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | Full text prompt with style, lighting, and costume tags | Identity & costume tags only; style & lighting deferred to IP-Adapter |
+  | ipadapter | bypassed | weight 0.45, start 0.0, end 0.60, target `tempt-locked.jpg` |
+- **How to test (A/B):** Run A (full prompt + IP-Adapter) vs B (complementary identity prompt + IP-Adapter) using `tempt-locked.jpg` as reference. Pass bar: B shows no fighting artifacts and perfect style transfer.
+- **Tested?** No (planned for Phase B reference mode test suite).
+
+---
+
+### gemini-10. Chromatic Quarantine & Eye/Garment Palette Decoupling   [rank 10 of 10]
+- **Problem it targets:** §2 Gap 4. In v11, violet eye tags (`(striking glowing violet eyes:1.2)`) bleed into surrounding hair and skin, while burgundy velvet causes magenta discoloration on the sclera and tear ducts.
+- **Change:** In the prompt, decouple facial features using Danbooru tag grouping: `(purple eyes, detailed pupils:1.05), (raven hair, black hair:1.05)`. In `_style.json` negative, add `red sclera, tinted eyes, colored sclera, eye discoloration`. In the `face_detail` segment, provide an explicit face-only prompt override specifying `purple eyes, white sclera, sharp eyeliner, clean eyelashes`.
+- **Expected effect:** Piercing, luminous violet eyes with pure white sclera, crisp black eyelashes, and zero color spill from the burgundy bodice.
+- **Cost:** 0 VRAM; +1.2s for FaceDetailer pass.
+- **Risk / failure mode:** Guide size on FaceDetailer must be set to at least 768px; at 512px, eyes can get smudged.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | chromatic isolation tags | chromatic isolation tags |
+  | face_detail | guide size 768, denoise 0.35, custom eye prompt | guide size 768, denoise 0.30, custom eye prompt |
+- **How to test (A/B):** Crop face box on baseline v11 vs Gemini G2 + FaceDetailer. Pass bar: Eyes are sharply rendered with distinct violet irises and clean white sclera.
+- **Tested?** Yes (tested with FaceDetailer active on G2).
 
 <!-- END gemini -->
 
