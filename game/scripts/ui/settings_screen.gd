@@ -1,5 +1,7 @@
 extends Control
 
+const FocusOrder := preload("res://scripts/ui/focus_order.gd")
+
 var _tab_group := ButtonGroup.new()
 var _return_action: Callable = func() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
@@ -31,6 +33,7 @@ func _ready() -> void:
 	$Root/Footer/Defaults.pressed.connect(_restore)
 	$Root/Footer/Apply.pressed.connect(apply_settings)
 	_show_page("Display")
+	($Root/Header/Back as Control).grab_focus()
 
 
 func set_return_action(action: Callable) -> void:
@@ -71,6 +74,31 @@ func _back() -> void:
 	_return_action.call()
 
 
+func _wire_focus() -> void:
+	var chain: Array[Control] = []
+	FocusOrder.collect($Root/Header/Back, chain)
+	for tab_name in ["DisplayTab", "AudioTab", "GameplayTab", "AboutTab"]:
+		FocusOrder.collect($Root/Tabs.get_node(tab_name) as Control, chain)
+	for page in $Root/Pages.get_children():
+		if page is Control and (page as Control).visible:
+			_collect_interactive(page, chain)
+	FocusOrder.collect($Root/Footer/Defaults, chain)
+	FocusOrder.collect($Root/Footer/Apply, chain)
+	FocusOrder.link(chain)
+
+
+func _collect_interactive(node: Node, chain: Array[Control]) -> void:
+	for child in node.get_children():
+		if not child is Control:
+			continue
+		var control := child as Control
+		if not control.visible:
+			continue
+		if control is BaseButton or control is Slider:
+			FocusOrder.collect(control, chain)
+		_collect_interactive(control, chain)
+
+
 func _bind_tabs() -> void:
 	_tab_group.allow_unpress = false
 	_bind_tab($Root/Tabs/DisplayTab, "Display")
@@ -98,6 +126,7 @@ func _show_page(page: String) -> void:
 			button.text = caption
 	if page == "About":
 		_refresh_about_paths()
+	_wire_focus()
 
 
 func _tab_button(page: String) -> Button:

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Fight input and focus (RP-30C, #64): keyboard and gamepad actions select cards 1–5, cycle the target, play the armed card, end the turn, open the piles, and go back. Back uses the same close order as Escape. Buttons, sliders, enemy cards, and card frames show an energy-coloured focus ring, and the fight, card browser, and settings move focus in order. `fight_input_smoke.gd` drives the actions with `Input.parse_input_event`.
+
 - Pile viewers, combat log, and end-turn confirm (RP-30B, #64): the piles button lists draw, discard, and exhaust cards. Exhaust is collected from `CardExhausted` events because the snapshot has no exhaust pile. The combat log keeps the last 8 keyed events. End turn asks first only when energy remains and the bridge says a card is playable. Settings can turn that ask off.
 
 - Combat feedback (RP-30A, #64): the fight shows a floating damage or block number and a short hit flash from the snapshot events it already receives, and a brief screen shake when the step is the Climax/Break threshold. Reduced motion is a setting, default off. It keeps the numbers still and skips the flash and the shake. `combat_feedback_smoke.gd` checks that the nodes spawn and free.

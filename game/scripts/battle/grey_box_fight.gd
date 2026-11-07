@@ -11,6 +11,7 @@ const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
 const SETTINGS_SCENE := preload("res://scenes/ui/settings.tscn")
 const TelemetryLog := preload("res://scripts/telemetry/telemetry_log.gd")
+const FocusOrder := preload("res://scripts/ui/focus_order.gd")
 
 var _rules: Object
 var _state: Dictionary = {}
@@ -344,6 +345,7 @@ func _refresh_hand() -> void:
 		host.layout_cards.call_deferred()
 	_any_playable = any_playable
 	_update_target_marks()
+	_wire_fight_focus()
 
 
 func _on_enemy_mouse_entered(index: int) -> void:
@@ -453,9 +455,16 @@ func _open_piles() -> void:
 	var viewer: Control = PILE_SCRIPT.new()
 	viewer.name = "PileViewer"
 	viewer.z_index = 30
-	viewer.connect("closed", viewer.queue_free)
+	viewer.connect("closed", _on_piles_closed)
 	add_child(viewer)
 	_sync_piles()
+	_wire_fight_focus()
+
+
+func _on_piles_closed() -> void:
+	if has_node("PileViewer"):
+		$PileViewer.queue_free()
+	_wire_fight_focus.call_deferred()
 
 
 func _open_settings() -> void:
@@ -471,27 +480,162 @@ func _open_overlay(node_name: String, packed: PackedScene) -> void:
 	add_child(overlay)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+func _input(event: InputEvent) -> void:
+	if event.is_echo() or _overlay_open() or _fight_over():
 		return
+	if event.is_action_pressed("rp_target_cycle"):
+		_cycle_target()
+		get_viewport().set_input_as_handled()
+	elif _take_joypad_card(event):
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	var handled := false
+	if event.is_action_pressed("rp_back") or event.is_action_pressed("ui_cancel"):
+		_close_top_or_open_browser()
+		handled = true
+	elif not _overlay_open() and not _fight_over():
+		handled = _handle_fight_shortcut(event)
+	if handled:
+		get_viewport().set_input_as_handled()
+
+
+func _handle_fight_shortcut(event: InputEvent) -> bool:
+	for i in 5:
+		if event.is_action_pressed("rp_card_%d" % [i + 1]):
+			_select_hand_card(i)
+			return true
+	if event.is_action_pressed("rp_play"):
+		_play_armed()
+		return true
+	if event.is_action_pressed("rp_end_turn"):
+		_on_end_turn_pressed()
+		return true
+	if event.is_action_pressed("rp_open_piles"):
+		_open_piles()
+		return true
+	if event.is_action_pressed("rp_target_cycle"):
+		_cycle_target()
+		return true
+	return false
+
+
+func _take_joypad_card(event: InputEvent) -> bool:
+	if not event is InputEventJoypadButton:
+		return false
+	for i in 5:
+		if event.is_action_pressed("rp_card_%d" % [i + 1]):
+			_select_hand_card(i)
+			return true
+	return false
+
+
+func _select_hand_card(index: int) -> void:
+	var hand: Array = _state.get("hand", [])
+	if index < 0 or index >= hand.size():
+		return
+	_armed_index = index
+	_refresh_hand()
+	var host: Node = $Root/Hand
+	if index >= host.get_child_count():
+		return
+	var card := host.get_child(index) as Control
+	if card != null:
+		card.grab_focus()
+
+
+func _cycle_target() -> void:
+	var living := _living_enemy_indexes()
+	if living.is_empty():
+		_hovered_enemy = -1
+		_update_target_marks()
+		return
+	var next := 0
+	for i in living.size():
+		if living[i] == _hovered_enemy:
+			next = (i + 1) % living.size()
+			break
+		if living[i] > _hovered_enemy:
+			next = i
+			break
+	_hovered_enemy = living[next]
+	_update_target_marks()
+	var host: Node = $Root/Enemies
+	if _hovered_enemy >= host.get_child_count():
+		return
+	var enemy := host.get_child(_hovered_enemy) as Control
+	if enemy != null:
+		enemy.grab_focus()
+
+
+func _play_armed() -> void:
+	if _armed_index < 0:
+		return
+	var living := _living_enemy_indexes()
+	var target := 0
+	if not living.is_empty():
+		target = living[0]
+		if living.has(_hovered_enemy):
+			target = _hovered_enemy
+	play_card(_armed_index, target)
+
+
+func _overlay_open() -> bool:
+	return (
+		has_node("EndTurnConfirm")
+		or has_node("PileViewer")
+		or has_node("CardBrowserOverlay")
+		or has_node("SettingsOverlay")
+	)
+
+
+func _close_top_or_open_browser() -> void:
 	if has_node("EndTurnConfirm"):
 		_dismiss_end_turn()
-		get_viewport().set_input_as_handled()
+	elif has_node("PileViewer"):
+		$PileViewer.queue_free()
+	elif has_node("CardBrowserOverlay"):
+		get_node("CardBrowserOverlay").queue_free()
+	elif has_node("SettingsOverlay"):
+		get_node("SettingsOverlay").queue_free()
+	else:
+		_open_browser()
+	_wire_fight_focus.call_deferred()
+
+
+func _wire_fight_focus() -> void:
+	if has_node("EndTurnConfirm"):
+		var dialog: Array[Control] = []
+		FocusOrder.collect(find_child("EndTurnYes", true, false) as Control, dialog)
+		FocusOrder.collect(find_child("EndTurnNo", true, false) as Control, dialog)
+		FocusOrder.link(dialog)
+		if not dialog.is_empty():
+			dialog[0].grab_focus()
 		return
 	if has_node("PileViewer"):
-		$PileViewer.queue_free()
-		get_viewport().set_input_as_handled()
+		var piles: Array[Control] = []
+		FocusOrder.collect($PileViewer.find_child("Close", true, false) as Control, piles)
+		FocusOrder.link(piles)
+		if not piles.is_empty():
+			piles[0].grab_focus()
 		return
-	if has_node("CardBrowserOverlay"):
-		get_node("CardBrowserOverlay").queue_free()
-		get_viewport().set_input_as_handled()
+	if has_node("CardBrowserOverlay") or has_node("SettingsOverlay"):
 		return
-	if has_node("SettingsOverlay"):
-		get_node("SettingsOverlay").queue_free()
-		get_viewport().set_input_as_handled()
-		return
-	_open_browser()
-	get_viewport().set_input_as_handled()
+	var chain: Array[Control] = []
+	FocusOrder.collect($Root/Header/Settings, chain)
+	for child in $Root/Enemies.get_children():
+		FocusOrder.collect(child as Control, chain)
+	for child in $Root/Hand.get_children():
+		FocusOrder.collect(child as Control, chain)
+	FocusOrder.collect($Root/EndTurn, chain)
+	FocusOrder.collect($Root/Piles, chain)
+	if $Root/Result.visible:
+		for node_name in ["NextFight", "Restart", "ReturnMenu"]:
+			FocusOrder.collect($Root/Result.get_node(node_name) as Control, chain)
+	FocusOrder.link(chain)
 
 
 func _free_children(host: Node) -> void:
@@ -606,6 +750,7 @@ func _open_end_turn_confirm() -> void:
 	no.text = tr("battle.end_turn.confirm_no")
 	no.pressed.connect(_dismiss_end_turn)
 	row.add_child(no)
+	_wire_fight_focus()
 
 
 func _accept_end_turn() -> void:
@@ -616,3 +761,4 @@ func _accept_end_turn() -> void:
 func _dismiss_end_turn() -> void:
 	if has_node("EndTurnConfirm"):
 		$EndTurnConfirm.queue_free()
+	_wire_fight_focus.call_deferred()

@@ -13,8 +13,15 @@ const DEFAULT_ENEMY_IDS: Array[String] = [
 
 const TARGET_LIVING := Color(0.964706, 0.956863, 0.933333, 1)
 const TARGET_INVALID := Color(0.878431, 0.32549, 0.32549, 1)
+const FOCUS_RING := Color(0.960784, 0.65098, 0.137255, 1)
 
 var _index := 0
+
+
+func _ready() -> void:
+	focus_mode = Control.FOCUS_ALL
+	focus_entered.connect(_apply_focus_ring)
+	focus_exited.connect(_apply_focus_ring)
 
 
 func bind(index: int, row: Dictionary, explicit_id: String = "") -> void:
@@ -106,9 +113,27 @@ func _bind_art(index: int, row: Dictionary, explicit_id: String) -> void:
 				art_fallback.visible = true
 
 
+func _apply_focus_ring() -> void:
+	if not has_focus():
+		remove_theme_stylebox_override("panel")
+		return
+	var box := StyleBoxFlat.new()
+	var base := get_theme_stylebox("panel")
+	if base is StyleBoxFlat:
+		box = (base as StyleBoxFlat).duplicate() as StyleBoxFlat
+	box.set_border_width_all(3)
+	box.border_color = FOCUS_RING
+	add_theme_stylebox_override("panel", box)
+
+
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	var clicked := false
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		clicked = mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT
+	if clicked or event.is_action_pressed("ui_accept"):
 		target_chosen.emit(_index)
+		accept_event()
 
 
 func _intent_label(action: Dictionary) -> String:

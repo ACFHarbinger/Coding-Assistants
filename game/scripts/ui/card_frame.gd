@@ -10,6 +10,7 @@ const IDLE_BORDER := Color(0.0705882, 0.0745098, 0.109804, 1)
 const HOVER_COMPOSURE := Color(0.305882, 0.533333, 0.901961, 1)
 const HOVER_ABANDON := Color(0.878431, 0.32549, 0.32549, 1)
 const INSUFFICIENT_COST := Color(0.878431, 0.32549, 0.32549, 1)
+const FOCUS_RING := Color(0.960784, 0.65098, 0.137255, 1)
 
 var _armed := false
 var _hovered := false
@@ -107,23 +108,29 @@ func _notification(what: int) -> void:
 
 
 func _apply_border() -> void:
+	var box := _make_box(_border_color(), 3 if _armed else 2, true)
+	add_theme_stylebox_override("normal", box)
+	add_theme_stylebox_override("hover", box)
+	add_theme_stylebox_override("pressed", box)
+	add_theme_stylebox_override("disabled", box)
+	add_theme_stylebox_override("focus", _make_box(FOCUS_RING, 3, false))
+	var host := get_parent()
+	if host != null and host.has_method("layout_cards"):
+		host.layout_cards()
+
+
+func _make_box(color: Color, width: int, fill: bool) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.964706, 0.956863, 0.933333, 1)
-	box.set_border_width_all(3 if _armed else 2)
-	box.border_color = _border_color()
+	box.draw_center = fill
+	box.set_border_width_all(width)
+	box.border_color = color
 	box.set_corner_radius_all(6)
 	box.content_margin_left = 8
 	box.content_margin_top = 8
 	box.content_margin_right = 8
 	box.content_margin_bottom = 8
-	add_theme_stylebox_override("normal", box)
-	add_theme_stylebox_override("hover", box)
-	add_theme_stylebox_override("pressed", box)
-	add_theme_stylebox_override("disabled", box)
-	add_theme_stylebox_override("focus", box)
-	var host := get_parent()
-	if host != null and host.has_method("layout_cards"):
-		host.layout_cards()
+	return box
 
 
 func _border_color() -> Color:

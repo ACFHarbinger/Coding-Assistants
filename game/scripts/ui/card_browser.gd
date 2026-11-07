@@ -1,6 +1,7 @@
 extends Control
 
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
+const FocusOrder := preload("res://scripts/ui/focus_order.gd")
 
 var _kind_filter := "all"
 var _cost_filter := -1
@@ -24,6 +25,7 @@ func _ready() -> void:
 	if not _cards.is_empty():
 		_selected_id = str(_cards[0].get("id", ""))
 	_populate()
+	($Root/Header/Back as Control).grab_focus()
 
 
 func set_return_action(action: Callable) -> void:
@@ -87,6 +89,17 @@ func inspector_face_abandon() -> String:
 
 func _back() -> void:
 	_return_action.call()
+
+
+func _wire_focus() -> void:
+	var chain: Array[Control] = []
+	FocusOrder.collect($Root/Header/Back, chain)
+	for node_name in ["All", "Shared", "Allure", "CostAll", "Cost0", "Cost1", "Cost2"]:
+		FocusOrder.collect($Root/Filters.get_node(node_name) as Control, chain)
+	for child in $Root/Body/Scroll/Grid.get_children():
+		FocusOrder.collect(child as Control, chain)
+	FocusOrder.collect($Root/Body/Inspector/Preview as Control, chain)
+	FocusOrder.link(chain)
 
 
 func _bind_filters() -> void:
@@ -215,6 +228,7 @@ func _populate() -> void:
 	$Root/Header/Count.text = tr("ui.card_browser.count") % visible.size()
 	_refresh_filter_labels()
 	_refresh_inspector()
+	_wire_focus()
 
 
 func _highlight_grid() -> void:
