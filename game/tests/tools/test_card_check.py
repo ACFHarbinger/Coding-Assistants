@@ -143,6 +143,14 @@ class CardCheckTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("hard-coded player-facing text", result.stdout)
 
+    def test_deck_file_is_not_a_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deck.json"
+            path.write_text(json.dumps({"deck": ["strike"]}), encoding="utf-8")
+            result = run_check(path)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("no card objects", result.stdout)
+
     def test_just_recipe(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "strike.json"

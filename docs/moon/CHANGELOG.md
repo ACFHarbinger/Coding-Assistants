@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `just card-check` rejects a draft that contains no card object. A deck file such as `{"deck":["strike"]}` passes `rp_validate_cards` and used to exit 0 with no diagnostics (#36, #59).
+
 - Dependabot alert triage (RP-28F): of 24 open alerts, applied the patch-level lockfile fixes in the root `package-lock.json` — `brace-expansion` 1.1.18 → 1.1.21 and 5.0.9 → 5.0.12, `vite` 6.4.3 → 6.4.4 and 8.2.1 → 8.2.4 — resolving 17 alerts (all 6 high) on the next Dependabot scan. Reported, not applied (major or unfixable by a range-respecting bump): `glob` 13.0.6 → 14.0.2, `minimatch` 10.2.6 → 11.0.1 (root, dashboard, docs/dashboard), `katex` 0.16.47 → 0.18.2 (mermaid pins `^0.16.45`), `deepmerge` 4.3.1 (advisory lists no patched release), `glib` 0.18.5 → 0.20.0 in `dashboard/src-tauri/Cargo.lock`. Verified green: `npm ci --dry-run`, `npm run build --workspace docs/website` (astro + Storybook on vite 6.4.4), `npm run build` in `dashboard/`, `just art-test` (22 OK), deck `validate.py`.
 
 - CI schedules `first_run_notice_smoke.gd` and `build_stamp_smoke.gd` in `game/tools/ci/local_run.sh` and `.github/workflows/godot-game.yml`. A development launch with no packed commit removes a leftover `user://build_stamp.json`, so the playtest bundle labels that session `collected from a development checkout` (#44, #45).

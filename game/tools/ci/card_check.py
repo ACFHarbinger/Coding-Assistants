@@ -168,6 +168,8 @@ def check_file(path: Path, csv_path: Path, manifest_path: Path):
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         problems.append(f"{path}: json: {exc}")
         data = None
+    if data is not None and not card_objects(data):
+        problems.append(f"{path}: file: no card objects")
     problems.extend(schema_problems(path))
     if data is not None:
         more, notes = draft_problems(path, data, keys, asset_ids)
