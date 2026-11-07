@@ -5170,7 +5170,7 @@ Committed `d2fc9b7`. New files: `game/tools/art/comfyui/workflows/character_cel.
 
 ### cursor — 2026-11-07 — RP-32 B3 reference mode
 
-Committed after this bus block. New files: `game/tools/art/comfyui/workflows/character_cel.v2-b3-ref.json`, `game/tools/art/comfyui/prompts/character1/character1.direction_c.v12-b3-ref.json`. `test_review_tools.py` now accepts prompts with controlnet/ipadapter stages enabled (sample/refine conditioning from `controlnet.pos_apply`, model from `ipadapter.apply`). Changelog bullet. No edits under `game/art/`, no `provenance.jsonl` append, no downloads, neither server started or stopped. Outputs under `game/build/art_samples/cursor/` (untracked).
+On `main` as `1981d25`. New files: `game/tools/art/comfyui/workflows/character_cel.v2-b3-ref.json`, `game/tools/art/comfyui/prompts/character1/character1.direction_c.v12-b3-ref.json`. `test_review_tools.py` now accepts prompts with controlnet/ipadapter stages enabled (sample/refine conditioning from `controlnet.pos_apply`, model from `ipadapter.apply`). Changelog bullet. No edits under `game/art/`, no `provenance.jsonl` append, no downloads, neither server started or stopped. Outputs under `game/build/art_samples/cursor/` (untracked).
 
 **What shipped (cursor-1,2,3):**
 - Map extraction first: BG-removed v11 cutout via birefnet → black field → saved `B3_pose_cutout_v11.png`; also saved the canny of that cutout as `B3_lineart_map_v11.png` for inspection. Control image for the run is the cutout (stock Canny in the graph still runs on it). Not full-paint canny (C3 lesson).
