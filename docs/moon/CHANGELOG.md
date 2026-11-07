@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `generation/`: llama.cpp presets for the four local abliterated GGUF files, loopback start scripts for the 27B actor and the 9B caption assistant, a loopback ComfyUI start script, a model ledger synced from `models.lock.json`, and pointers at the existing segment workflows and style-LoRA trainer. The directory does not download weights (#65).
 
+- Bare-runner replay of the `cmake-native-tests` job (RP-29C, #36): `game/tools/ci/ci_bare.sh [ref]` runs the workflow's steps on a clean archive of the ref in a PATH that mirrors the runner (base image plus apt-installed `cmake`, `ninja-build`, `g++`, `git`; `just`/`uv`/`godot` denied), reusing the existing godot-cpp library through a stamp-guarded dependency provider with no downloads. Record in `game/docs/ci/RP-29C-BARE-RUNNER.md`: at `cb462fd` (before RP-29A) the offline suite fails with exactly the remote's two `FileNotFoundError: 'just'` errors; at `5c72c74` all ten steps pass (151 tests OK, ctest 6/6).
+
 ### Fixed
 
 - Offline tooling tests call `python3` on `card_check.py` and `card_new.py` instead of `just`, which `cmake-native-tests` does not install. A source check rejects a test that runs `just`, `uv`, `ninja`, or any other command outside the tools that job installs, and each allow-list entry has a reason (#36).
