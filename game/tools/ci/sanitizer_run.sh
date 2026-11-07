@@ -113,10 +113,11 @@ guard_godot_cpp() {
 
 # Rebuild the baseline binary in the existing game/build. A stale rp_sim is a
 # different source revision from the sanitized build, so a mismatch would not
-# be a sanitizer finding. Refuse to configure this tree.
+# be a sanitizer finding. Refuse to configure this tree. The compile step does
+# not run cmake_check_build_system, so a missed input cannot fetch godot-cpp.
 build_unsanitized_rp_sim() {
 	local build_dir="$ROOT/game/build"
-	local generated="" newer before after
+	local reasons before after generated_stamp="" lib_before dry=""
 	if [[ ! -f "$build_dir/CMakeCache.txt" ]]; then
 		echo "prerequisite: $build_dir is not configured (no CMakeCache.txt)."
 		echo "The unsanitized compare needs rp_sim built from these sources."
@@ -124,43 +125,151 @@ build_unsanitized_rp_sim() {
 		echo "Configure that tree, then re-run just sanitizers."
 		return 1
 	fi
-	if [[ -f "$build_dir/build.ninja" ]]; then
-		generated="$build_dir/build.ninja"
-	elif [[ -f "$build_dir/Makefile" ]]; then
-		generated="$build_dir/Makefile"
-	else
-		echo "prerequisite: $build_dir has no Makefile or build.ninja."
-		echo "This recipe will not configure game/build, because that fetches godot-cpp."
-		echo "Configure that tree, then re-run just sanitizers."
-		return 1
-	fi
-	if ! newer=$(python3 - "$generated" "$ROOT/game/CMakeLists.txt" "$build_dir/CMakeCache.txt" "$SRC" <<'PY'
+	if ! reasons=$(python3 - "$build_dir" 2>&1 <<'PY'
+import re
 import sys
 from pathlib import Path
 
-generated = Path(sys.argv[1])
+build = Path(sys.argv[1])
+cache = (build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
+generator = ""
+match = re.search(r"^CMAKE_GENERATOR:INTERNAL=(.*)$", cache, re.M)
+if match:
+    generator = match.group(1).strip()
+
+
+def resolve(raw):
+    path = Path(raw)
+    if not path.is_absolute():
+        path = build / path
+    return path
+
+
+def makefile_depends():
+    listed = build / "CMakeFiles" / "Makefile.cmake"
+    if not listed.is_file():
+        raise SystemExit("missing CMakeFiles/Makefile.cmake regeneration dependencies")
+    text = listed.read_text(encoding="utf-8", errors="replace")
+    found = re.search(r"set\(CMAKE_MAKEFILE_DEPENDS(.*?)\)", text, re.S)
+    if not found:
+        raise SystemExit("missing CMAKE_MAKEFILE_DEPENDS")
+    return re.findall(r'"([^"]*)"', found.group(1))
+
+
+def ninja_depends():
+    ninja = build / "build.ninja"
+    if not ninja.is_file():
+        raise SystemExit("missing build.ninja regeneration edge")
+    lines = ninja.read_text(encoding="utf-8", errors="replace").splitlines()
+    start = None
+    for index, line in enumerate(lines):
+        if line.startswith("build build.ninja:") and "RERUN_CMAKE" in line:
+            start = index
+            break
+    if start is None:
+        raise SystemExit("missing ninja RERUN_CMAKE edge")
+    chunks = []
+    for line in lines[start:]:
+        piece = line.strip()
+        continued = piece.endswith("$")
+        if continued:
+            piece = piece[:-1].strip()
+        chunks.append(piece)
+        if not continued:
+            break
+    joined = " ".join(chunks)
+    joined = re.sub(r"^build build\.ninja:\s+RERUN_CMAKE\s*", "", joined)
+    deps = []
+    for token in joined.split():
+        if token in {"|", "||"}:
+            continue
+        if token.startswith("$"):
+            raise SystemExit(f"unexpanded ninja regeneration input {token}")
+        deps.append(token)
+    if not deps:
+        raise SystemExit("ninja RERUN_CMAKE edge has no inputs")
+    return deps
+
+
+def expand_glob(kind, list_dirs, pattern):
+    parts = Path(pattern).parts
+    wild = None
+    for index, part in enumerate(parts):
+        if any(mark in part for mark in "*?["):
+            wild = index
+            break
+    if wild is None:
+        path = Path(pattern)
+        return [str(path)] if path.exists() else []
+    if wild != len(parts) - 1:
+        raise SystemExit(f"unparsed glob pattern {pattern}")
+    base = Path(*parts[:wild])
+    name = parts[-1]
+    if not base.is_dir():
+        found = []
+    elif kind == "GLOB_RECURSE":
+        found = list(base.rglob(name))
+    else:
+        found = list(base.glob(name))
+    if list_dirs == "false":
+        found = [path for path in found if path.is_file()]
+    return sorted(str(path) for path in found)
+
+
+def glob_reasons():
+    recorded = build / "CMakeFiles" / "VerifyGlobs.cmake"
+    if not recorded.is_file():
+        return []
+    text = recorded.read_text(encoding="utf-8", errors="replace")
+    blocks = re.findall(
+        r'file\((GLOB(?:_RECURSE)?)\s+NEW_GLOB\s+LIST_DIRECTORIES\s+(true|false)\s+"([^"]+)"\)\s*'
+        r"set\(OLD_GLOB(.*?)\)",
+        text,
+        re.S,
+    )
+    if "file(GLOB" in text and not blocks:
+        raise SystemExit("could not parse CMakeFiles/VerifyGlobs.cmake")
+    reasons = []
+    for kind, list_dirs, pattern, old_body in blocks:
+        old = re.findall(r'"([^"]*)"', old_body)
+        new = expand_glob(kind, list_dirs, pattern)
+        if new != old:
+            reasons.append(f"would reconfigure: glob mismatch {pattern}")
+    return reasons
+
+
+if generator == "Unix Makefiles":
+    generated = build / "Makefile"
+    depends = makefile_depends
+elif generator == "Ninja":
+    generated = build / "build.ninja"
+    depends = ninja_depends
+else:
+    raise SystemExit(f"unsupported CMAKE_GENERATOR {generator or '(missing)'}")
+if not generated.is_file():
+    raise SystemExit(f"missing generated build file {generated}")
 stamp = generated.stat().st_mtime
-candidates = [Path(sys.argv[2]), Path(sys.argv[3])]
-src = Path(sys.argv[4])
-lists = src / "CMakeLists.txt"
-if lists.is_file():
-    candidates.append(lists)
-cmake_dir = src / "cmake"
-if cmake_dir.is_dir():
-    candidates.extend(path for path in cmake_dir.rglob("*") if path.is_file())
-for path in candidates:
-    if path.is_file() and path.stat().st_mtime > stamp:
-        print(path)
+for raw in depends():
+    path = resolve(raw)
+    if path == generated:
+        continue
+    if not path.is_file():
+        print(f"would reconfigure: missing {path}")
+    elif path.stat().st_mtime > stamp:
+        print(f"would reconfigure: {path}")
+for reason in glob_reasons():
+    print(reason)
 PY
 	); then
-		echo "prerequisite: could not compare cmake input timestamps"
+		echo "prerequisite: could not read regeneration dependencies."
+		echo "$reasons"
+		echo "This recipe will not configure game/build, because that fetches godot-cpp."
 		return 1
 	fi
-	if [[ -n "$newer" ]]; then
-		echo "prerequisite: cmake inputs are newer than $generated."
-		echo "Building rp_sim would reconfigure game/build and can compile godot-cpp."
+	if [[ -n "$reasons" ]]; then
+		echo "prerequisite: building rp_sim would reconfigure game/build and can compile godot-cpp."
 		echo "Reconfigure that tree yourself, then re-run just sanitizers."
-		echo "$newer"
+		echo "$reasons"
 		return 1
 	fi
 	if [[ -z "${LIB:-}" || ! -f "$LIB" ]]; then
@@ -168,12 +277,91 @@ PY
 		echo "Refusing to fetch or build godot-cpp."
 		return 1
 	fi
-	echo "unsanitized configure inputs are not newer than $generated"
-	before=$(stat -c '%Y %s' "$LIB")
-	nice -n 19 cmake --build "$build_dir" --target rp_sim -j 2 || return 1
+	generated_stamp=$(python3 - "$build_dir" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+
+build = Path(sys.argv[1])
+digest = hashlib.sha256()
+for name in (
+    "Makefile",
+    "build.ninja",
+    "CMakeCache.txt",
+    "CMakeFiles/cmake.verify_globs",
+    "CMakeFiles/cmake.check_cache",
+):
+    path = build / name
+    digest.update(name.encode())
+    if path.is_file():
+        stat = path.stat()
+        digest.update(str(stat.st_mtime_ns).encode())
+        digest.update(str(stat.st_size).encode())
+    else:
+        digest.update(b"-")
+print(digest.hexdigest())
+PY
+	) || return 1
+	echo "unsanitized regeneration inputs are current"
+	lib_before=$(stat -c '%Y %s' "$LIB")
+	generator=$(sed -n 's/^CMAKE_GENERATOR:INTERNAL=//p' "$build_dir/CMakeCache.txt")
+	if [[ "$generator" == "Unix Makefiles" ]]; then
+		if [[ ! -f "$build_dir/CMakeFiles/Makefile2" ]]; then
+			echo "prerequisite: $build_dir/CMakeFiles/Makefile2 is missing."
+			echo "This recipe will not configure game/build, because that fetches godot-cpp."
+			return 1
+		fi
+		# dir/all does not depend on cmake_check_build_system, so make cannot
+		# re-run cmake or VerifyGlobs.cmake for this target.
+		nice -n 19 make -C "$build_dir" -f CMakeFiles/Makefile2 -j 2 CMakeFiles/rp_sim.dir/all || return 1
+	elif [[ "$generator" == "Ninja" ]]; then
+		if ! dry=$(ninja -C "$build_dir" -n rp_sim 2>&1); then
+			echo "$dry"
+			return 1
+		fi
+		if grep -E -q 'regenerate-during-build|check-build-system|VerifyGlobs|Re-running CMake' <<<"$dry"; then
+			echo "prerequisite: ninja would reconfigure game/build and can compile godot-cpp."
+			echo "Reconfigure that tree yourself, then re-run just sanitizers."
+			echo "$dry"
+			return 1
+		fi
+		nice -n 19 ninja -C "$build_dir" -j 2 rp_sim || return 1
+	else
+		echo "prerequisite: unsupported CMAKE_GENERATOR ${generator:-missing}."
+		return 1
+	fi
+	before=$(python3 - "$build_dir" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+
+build = Path(sys.argv[1])
+digest = hashlib.sha256()
+for name in (
+    "Makefile",
+    "build.ninja",
+    "CMakeCache.txt",
+    "CMakeFiles/cmake.verify_globs",
+    "CMakeFiles/cmake.check_cache",
+):
+    path = build / name
+    digest.update(name.encode())
+    if path.is_file():
+        stat = path.stat()
+        digest.update(str(stat.st_mtime_ns).encode())
+        digest.update(str(stat.st_size).encode())
+    else:
+        digest.update(b"-")
+print(digest.hexdigest())
+PY
+	) || return 1
+	if [[ "$before" != "$generated_stamp" ]]; then
+		echo "game/build was reconfigured while building unsanitized rp_sim"
+		return 1
+	fi
 	after=$(stat -c '%Y %s' "$LIB")
-	if [[ "$before" != "$after" ]]; then
-		echo "godot-cpp library changed while building unsanitized rp_sim ($before -> $after)"
+	if [[ "$lib_before" != "$after" ]]; then
+		echo "godot-cpp library changed while building unsanitized rp_sim ($lib_before -> $after)"
 		return 1
 	fi
 	if [[ ! -x "$UNSANITIZED" ]]; then
@@ -182,7 +370,7 @@ PY
 	fi
 	echo "unsanitized rp_sim built from the current sources: $UNSANITIZED"
 	echo "unsanitized mtime: $(stat -c '%y' "$UNSANITIZED")"
-	echo "godot-cpp stamp unchanged ($before)"
+	echo "godot-cpp stamp unchanged ($lib_before)"
 }
 
 guard_flags() {

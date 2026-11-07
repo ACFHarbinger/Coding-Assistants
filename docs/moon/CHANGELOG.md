@@ -58,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `just sanitizers` treats every generator regeneration input as a prerequisite, including installed CMake modules and the recorded `VerifyGlobs.cmake` results. The Unix Makefiles baseline compile uses `CMakeFiles/rp_sim.dir/all`, which does not run `cmake_check_build_system`, so a stale input cannot fetch godot-cpp (#33, #38).
+
+- The real-tree sanitizer baseline build is opt-in (`RP_SANITIZER_INTEGRATION=1`). Offline `unittest` discovery no longer requires `game/build/bin/libgodot-cpp` (#33, #38).
+
 - `just sanitizers` rebuilds unsanitized `game/build/rp_sim` from the current sources before comparing replay output with the ASan/UBSan binary. A missing configure, or cmake inputs newer than the generated build files, fails with a prerequisite message instead of configuring `game/build` (that would fetch godot-cpp). A stale baseline is no longer compared as if it were the same revision (#33, #38).
 
 - Card authoring guide: `status_damage_mod` defaults to `self`, matching `catalog.cpp` `default_target()`. An enemy debuff must set `"target": "single_enemy"`. Omitting it applies Weak to the player, and validation still succeeds.
