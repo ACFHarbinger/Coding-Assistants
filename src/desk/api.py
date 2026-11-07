@@ -11,6 +11,7 @@ from src.desk.blind import get_review, list_packs, pack_info, pair_image, reveal
 from src.desk.bible import bible
 from src.desk.browse import browse
 from src.desk.catalog import catalog
+from src.desk.gallery import image_file, list_dir
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
@@ -58,6 +59,8 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
 def claims(method: str, path: str) -> bool:
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
+    if path in {"/gallery", "/gallery/image"} and method == "GET":
+        return True
     if path == "/blind" and method == "GET":
         return True
     if re.fullmatch(r"/blind/[a-z0-9][a-z0-9-]{0,48}", path) and method == "GET":
@@ -97,6 +100,11 @@ def claims(method: str, path: str) -> bool:
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
     """Return (status, payload, content_type) or None."""
+    if method == "GET" and path == "/gallery":
+        return 200, list_dir((query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+    if method == "GET" and path == "/gallery/image":
+        data, ctype = image_file((query.get("path") or [""])[0])
+        return 200, data, ctype
     if method == "GET" and path == "/blind":
         return 200, list_packs(), "application/json; charset=utf-8"
     blind_pack = re.fullmatch(r"/blind/([a-z0-9][a-z0-9-]{0,48})", path)
