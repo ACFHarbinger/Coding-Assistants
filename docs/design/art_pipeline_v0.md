@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -364,18 +364,19 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/afterglow-locked.jpg` | Afterglow |
 | `game/art/concepts/cards/escalate-locked.jpg` | Escalate |
 | `game/art/concepts/cards/break_point-locked.jpg` | Break Point |
+| `game/art/concepts/cards/focus-locked.jpg` | Focus |
 
 The owner (Afonso / ACFHarbinger) locked Strike, Tempt, Block, Tease, and
 Energy on 2026-11-06, and Draw, Advance, Weave Guard, Weave Strike,
-Afterglow, Escalate, and Break Point on 2026-11-07, from Cursor
+Afterglow, Escalate, Break Point, and Focus on 2026-11-07, from Cursor
 GenerateImage conversations. The tool did not return a model id, licence,
 seed, or workflow.
 `game/art/ai-register.csv` records the tool as `Cursor GenerateImage`, with
 version, licence, and seed `unknown` / `none`, and an empty prompt file.
 The image sha256 is in the register `notes`. Strike and Tempt are 720×1280
 JPEGs, stored as provided. Block, Tease, Energy, Draw, Advance, Weave Guard,
-Weave Strike, Afterglow, Escalate, and Break Point are 864×1152 RGB JPEGs,
-also stored as provided and not resized to 720×1280. They are not the
+Weave Strike, Afterglow, Escalate, Break Point, and Focus are 864×1152 RGB
+JPEGs, also stored as provided and not resized to 720×1280. They are not the
 360×576 PNGs the card workflow ships.
 Block is the updated Strike fighter for this card: deeper crimson-red hair
 matching Strike, warm tan skin matching Strike, blue eyes, a ready combat
@@ -469,6 +470,18 @@ cracked crimson above and gold below, with floating gem shards. The setting
 is a dark starry gem-lit background, and there is no gold picture frame
 around the image. Its sha256 is
 `300c0d1d33560017ae8dbf0a421b588e5ffebd21c22342e871246c4268951aef`.
+Focus is an adult anime marksman woman with long sleek silver-white hair
+looking back over her shoulder, one visible steel-blue eye, fair skin, a
+full bust and generous backside, shown full-body from her hair to both
+gold-and-black heeled boots. She wears a gold bandeau covering the front
+of her chest showing some underboob and side; ornate gold-filigree black
+high-cut shorts; and long ornate black-and-gold gloves. She holds a
+black-and-gold sniper rifle. Her socks are mismatched: the nearer leg
+(viewer's left) is a tight black thigh-high with a gold cross motif, and
+the farther leg is a short black ankle sock above the matching heeled
+boot. Gold concentric crosshair rings with a glowing center sit behind
+her, and there is no gold picture frame around the image. Its sha256 is
+`f70a9734d8f716baf612a0f87cb49ea103a8d9eafdc7886ab44cf2e9d059d047`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
@@ -478,16 +491,17 @@ hash, or seed produced these files.
 `card.tease.art.json`, `card.energy.art.json`, `card.draw.art.json`,
 `card.advance.art.json`, `card.weave_guard.art.json`,
 `card.weave_strike.art.json`, `card.afterglow.art.json`,
-`card.escalate.art.json`, and `card.break_point.art.json` stay the T0
-Illustrious recipes (slash emblem, thorned rose, layered hex shield,
-folding fan, faceted amber crystal orb, fanned cards with motion streaks,
-layered sapphire-and-crimson lattice shield, crossing sapphire and crimson
-slash arcs with a flip chevron, sun rays breaking through a parting storm
-cloud onto a small green horizon disc, rising tiers of flame growing
-upward like steps, crimson and amber, small gauge marks at the side, a
-faceted gem cracked in two, one gold half below and one crimson half above
-the fracture line). Each has a `locked_reference` object pointing at the
-JPEG.
+`card.escalate.art.json`, `card.break_point.art.json`, and
+`card.focus.art.json` stay the T0 Illustrious recipes (slash emblem,
+thorned rose, layered hex shield, folding fan, faceted amber crystal orb,
+fanned cards with motion streaks, layered sapphire-and-crimson lattice
+shield, crossing sapphire and crimson slash arcs with a flip chevron, sun
+rays breaking through a parting storm cloud onto a small green horizon
+disc, rising tiers of flame growing upward like steps, crimson and amber,
+small gauge marks at the side, a faceted gem cracked in two, one gold half
+below and one crimson half above the fracture line, concentric crosshair
+rings with a glowing center dot, muted gold). Each has a `locked_reference`
+object pointing at the JPEG.
 `run_batch.py` does not read that field, and the `positive` text is
 unchanged. The placeholder PNGs under `game/assets/cards/` stay in place.
 Their manifest entries stay `status: placeholder`, `origin: human`, and
