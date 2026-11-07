@@ -11,6 +11,7 @@ export function Editor() {
   const [imageName, setImageName] = useState("");
   const [bucket, setBucket] = useState("inbox");
   const [crop, setCrop] = useState({ x: "", y: "", w: "", h: "", rotate: "" });
+  const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
   const [stamp, setStamp] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -41,6 +42,23 @@ export function Editor() {
     }
   }
 
+  function applyAspectPreset(ratioW: number, ratioH: number) {
+    const baseW = dims?.w || chosen?.width || 1024;
+    const baseH = dims?.h || chosen?.height || 1024;
+    const targetRatio = ratioW / ratioH;
+    const currentRatio = baseW / baseH;
+    let w = baseW;
+    let h = baseH;
+    if (currentRatio > targetRatio) {
+      w = Math.round(baseH * targetRatio);
+    } else {
+      h = Math.round(baseW / targetRatio);
+    }
+    const x = Math.max(0, Math.round((baseW - w) / 2));
+    const y = Math.max(0, Math.round((baseH - h) / 2));
+    setCrop((prev) => ({ ...prev, x: String(x), y: String(y), w: String(w), h: String(h) }));
+  }
+
   function payload(): Record<string, number | string> {
     const body: Record<string, number | string> = {};
     if (crop.w && crop.h) {
@@ -57,16 +75,22 @@ export function Editor() {
     <section className="card">
       <h2>Editor</h2>
       <p className="muted">Crop or turn a review PNG or a curation-set PNG. Empty crop fields leave the frame alone.</p>
-      <label htmlFor="edit-job">Review job</label>
-      <select id="edit-job" value={jobId} onChange={(event) => { setJobId(event.target.value); setStamp(Date.now()); }}>
-        <option value="">None</option>
-        {jobs.map((job) => <option key={job.id} value={job.id}>{job.asset_id || job.workflow} · {job.id.slice(0, 8)}</option>)}
-      </select>
-      <label htmlFor="edit-set">Curation set</label>
-      <select id="edit-set" value={setId} onChange={(event) => setSetId(event.target.value)}>
-        <option value="">None</option>
-        {sets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      <div className="grid">
+        <div>
+          <label htmlFor="edit-job">Review job</label>
+          <select id="edit-job" value={jobId} onChange={(event) => { setJobId(event.target.value); setDims(null); setStamp(Date.now()); }}>
+            <option value="">None</option>
+            {jobs.map((job) => <option key={job.id} value={job.id}>{job.asset_id || job.workflow} · {job.id.slice(0, 8)}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="edit-set">Curation set</label>
+          <select id="edit-set" value={setId} onChange={(event) => setSetId(event.target.value)}>
+            <option value="">None</option>
+            {sets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </div>
+      </div>
       {images.length > 0 && (
         <>
           <label htmlFor="edit-image">Set image</label>
@@ -74,6 +98,7 @@ export function Editor() {
             const next = images.find((item) => item.name === event.target.value);
             setImageName(event.target.value);
             setBucket(next?.bucket || "inbox");
+            setDims(next && next.width && next.height ? { w: next.width, h: next.height } : null);
             setJobId("");
           }}>
             <option value="">None</option>
@@ -81,7 +106,49 @@ export function Editor() {
           </select>
         </>
       )}
-      {preview && <img className="preview" alt="Current PNG" src={`${preview}&s=${stamp}`} />}
+      {preview && (
+        <div style={{ marginTop: "0.75rem" }}>
+          <img
+            className="preview"
+            alt="Current PNG"
+            src={`${preview}&s=${stamp}`}
+            onLoad={(event) => {
+              const target = event.currentTarget;
+              if (target.naturalWidth && target.naturalHeight) {
+                setDims({ w: target.naturalWidth, h: target.naturalHeight });
+              }
+            }}
+          />
+          {dims && (
+            <div className="row" style={{ marginTop: "0.4rem" }}>
+              <span className="badge badge-info">Dimensions: {dims.w}×{dims.h} px</span>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="row" style={{ marginTop: "0.6rem" }}>
+        <span className="muted" style={{ fontSize: "0.8rem" }}>Crop presets:</span>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            const baseW = dims?.w || chosen?.width || 1024;
+            const baseH = dims?.h || chosen?.height || 1024;
+            setCrop((prev) => ({ ...prev, x: "0", y: "0", w: String(baseW), h: String(baseH) }));
+          }}
+        >
+          Full frame
+        </button>
+        <button type="button" className="quiet" onClick={() => applyAspectPreset(1, 1)}>Square 1:1</button>
+        <button type="button" className="quiet" onClick={() => applyAspectPreset(3, 4)}>Card 3:4</button>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => setCrop((prev) => ({ ...prev, x: "", y: "", w: "", h: "" }))}
+        >
+          Clear crop
+        </button>
+      </div>
       <div className="row">
         {(["x", "y", "w", "h"] as const).map((key) => (
           <div key={key}>
