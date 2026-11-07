@@ -22,57 +22,57 @@ theme_override_constants/separation = 4
 alignment = 1
 
 [node name="T0" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T1" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T2" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T3" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T4" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T5" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T6" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T7" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T8" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T9" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="T10" type="ColorRect" parent="Layout/Ticks"]
-custom_minimum_size = Vector2(18, 10)
+custom_minimum_size = Vector2(18, 16)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 

@@ -48,6 +48,9 @@ func apply_settings() -> void:
 	if has_node("Root/Pages/Gameplay/ConfirmEndTurn"):
 		var confirm := $Root/Pages/Gameplay/ConfirmEndTurn as CheckButton
 		SessionSettings.set_confirm_end_turn(confirm.button_pressed)
+	if has_node("Root/Pages/Gameplay/ReducedMotion"):
+		var motion := $Root/Pages/Gameplay/ReducedMotion as CheckButton
+		SessionSettings.set_reduced_motion(motion.button_pressed)
 	SessionSettings.apply()
 	_load_from_session()
 	_refresh_about_paths()
@@ -235,6 +238,9 @@ func _load_from_session() -> void:
 	if has_node("Root/Pages/Gameplay/ConfirmEndTurn"):
 		var confirm := $Root/Pages/Gameplay/ConfirmEndTurn as CheckButton
 		confirm.set_pressed_no_signal(SessionSettings.is_confirm_end_turn())
+	if has_node("Root/Pages/Gameplay/ReducedMotion"):
+		var motion := $Root/Pages/Gameplay/ReducedMotion as CheckButton
+		motion.set_pressed_no_signal(SessionSettings.is_reduced_motion())
 	_refresh_percents()
 
 
@@ -298,6 +304,11 @@ func _bind_telemetry() -> void:
 		confirm.text = tr("ui.settings.confirm_end_turn")
 		confirm.set_pressed_no_signal(SessionSettings.is_confirm_end_turn())
 		confirm.toggled.connect(_on_confirm_end_turn_toggled)
+	if page.has_node("ReducedMotion"):
+		var motion := page.get_node("ReducedMotion") as CheckButton
+		motion.text = tr("ui.settings.reduced_motion")
+		motion.set_pressed_no_signal(SessionSettings.is_reduced_motion())
+		motion.toggled.connect(_on_reduced_motion_toggled)
 	var notice := Label.new()
 	notice.name = "TelemetryNotice"
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -326,6 +337,10 @@ func _on_telemetry_toggled(enabled: bool) -> void:
 
 func _on_confirm_end_turn_toggled(enabled: bool) -> void:
 	SessionSettings.set_confirm_end_turn(enabled)
+
+
+func _on_reduced_motion_toggled(enabled: bool) -> void:
+	SessionSettings.set_reduced_motion(enabled)
 
 
 func _open_telemetry_folder() -> void:

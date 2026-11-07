@@ -100,7 +100,7 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 232.0
-offset_bottom = 284.0
+offset_bottom = 308.0
 grow_horizontal = 2
 
 [node name="StanceRail" parent="Root" instance=ExtResource("7_stance")]
@@ -109,15 +109,15 @@ layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 232.0
-offset_bottom = 284.0
+offset_bottom = 308.0
 grow_horizontal = 2
 
 [node name="HudStrip" parent="Root" instance=ExtResource("3_hud")]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 288.0
-offset_bottom = 336.0
+offset_top = 312.0
+offset_bottom = 360.0
 grow_horizontal = 2
 
 [node name="Readout" type="Label" parent="Root"]
@@ -134,15 +134,15 @@ autowrap_mode = 3
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 340.0
-offset_bottom = 360.0
+offset_top = 364.0
+offset_bottom = 384.0
 grow_horizontal = 2
 
 [node name="Hand" type="Control" parent="Root"]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 360.0
+offset_top = 384.0
 offset_bottom = 612.0
 grow_horizontal = 2
 mouse_filter = 2

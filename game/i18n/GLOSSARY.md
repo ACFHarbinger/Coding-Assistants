@@ -226,6 +226,9 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.allure.band.mark.composure | I ◆ | |
 | battle.allure.band.mark.neutral | II ● | |
 | battle.allure.band.mark.abandon | III ▲ | |
+| battle.tick.filled | ■ | |
+| battle.tick.empty | □ | |
+| battle.tick.active | ● %s | |
 | battle.climax | Climax | |
 | battle.outcome.win | Victory | |
 | battle.outcome.loss | Defeat | |

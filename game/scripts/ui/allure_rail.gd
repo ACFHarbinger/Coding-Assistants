@@ -3,6 +3,8 @@ extends PanelContainer
 ## Horizontal Allure rail (owner §6 option A). Snapshot presentation only.
 
 const MAX_ALLURE := 10
+const MARK_INK := Color(0.0705882, 0.0745098, 0.109804, 1)
+const MARK_PAPER := Color(0.964706, 0.956863, 0.933333, 1)
 
 
 func bind(state: Dictionary) -> void:
@@ -26,9 +28,30 @@ func bind(state: Dictionary) -> void:
 	var ticks: HBoxContainer = $Layout/Ticks
 	for i in ticks.get_child_count():
 		var tick: ColorRect = ticks.get_child(i)
-		if i <= value:
+		var filled := i <= value
+		if filled:
 			tick.color = color
 		else:
 			tick.color = Color(0.305882, 0.32549, 0.415686, 1)
+		var mark := _ensure_mark(tick)
+		mark.text = tr("battle.tick.filled") if filled else tr("battle.tick.empty")
 	$Layout/Climax.visible = bool(state.get("climax_fired", false)) or value >= MAX_ALLURE
 	$Layout/Climax.text = tr("battle.climax")
+
+
+func _ensure_mark(tick: Control) -> Label:
+	var existing := tick.get_node_or_null("Mark")
+	if existing is Label:
+		return existing as Label
+	var mark := Label.new()
+	mark.name = "Mark"
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mark.add_theme_font_size_override("font_size", 12)
+	mark.add_theme_color_override("font_color", MARK_PAPER)
+	mark.add_theme_color_override("font_outline_color", MARK_INK)
+	mark.add_theme_constant_override("outline_size", 3)
+	tick.add_child(mark)
+	return mark

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Accessibility cues (RP-30D, #64): Allure ticks use a filled or empty shape, and stance ticks show their marks, so neither meter depends on colour alone. Settings has a reduced-motion toggle, default off, wired to the combat feedback from RP-30A. `accessibility_smoke.gd` checks the shapes, the toggle, and that label text still fits its control at 100%, 125%, and 150%. The scale factor still crops the top and bottom of the 1280×720 layout; that limit is on the bus.
+
 - Fight input and focus (RP-30C, #64): keyboard and gamepad actions select cards 1–5, cycle the target, play the armed card, end the turn, open the piles, and go back. Back uses the same close order as Escape. Buttons, sliders, enemy cards, and card frames show an energy-coloured focus ring, and the fight, card browser, and settings move focus in order. `fight_input_smoke.gd` drives the actions with `Input.parse_input_event`.
 
 - Pile viewers, combat log, and end-turn confirm (RP-30B, #64): the piles button lists draw, discard, and exhaust cards. Exhaust is collected from `CardExhausted` events because the snapshot has no exhaust pile. The combat log keeps the last 8 keyed events. End turn asks first only when energy remains and the bridge says a card is playable. Settings can turn that ask off.

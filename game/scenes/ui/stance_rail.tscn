@@ -22,11 +22,11 @@ horizontal_alignment = 1
 theme_override_font_sizes/font_size = 14
 
 [node name="ComposureTick" type="ColorRect" parent="Layout"]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
 
 [node name="AbandonTick" type="ColorRect" parent="Layout"]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 color = Color(0.305882, 0.32549, 0.415686, 1)
