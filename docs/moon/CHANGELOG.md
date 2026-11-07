@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Draw conversation concept: JPEG at `game/art/concepts/cards/draw-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/draw.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - Owner-locked Energy conversation concept: JPEG at `game/art/concepts/cards/energy-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/energy.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - Owner-locked Block and Tease conversation concepts: JPEGs at `game/art/concepts/cards/block-locked.jpg` and `tease-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as Cursor GenerateImage references (model, licence, and seed unknown). They are not ComfyUI or Illustrious renders and are not in `provenance.jsonl`. The T0 prompt recipes and `assets/cards/` placeholders stay; prompt `locked_reference` fields and manifest notes only point at the locked files.
