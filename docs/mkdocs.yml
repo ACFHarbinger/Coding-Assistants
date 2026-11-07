@@ -68,6 +68,15 @@ nav:
   - Roadmap:
       - Overview: moon/ROADMAP.md
       - Changelog: moon/CHANGELOG.md
+  - Localization:
+      - Translator Brief: localization/TRANSLATOR_BRIEF.md
+  - Playtest:
+      - Owner Questions: playtest/OWNER-QUESTIONS.md
+      - Owner To-Do List: playtest/OWNER-TODO.md
+      - Protocol: playtest/PROTOCOL.md
+      - Briefing: playtest/BRIEFING.md
+      - Survey: playtest/SURVEY.md
+      - Consent and Data: playtest/CONSENT_AND_DATA.md
   - Design:
       - Card Authoring Guide: design/card_authoring.md
       - Game Design Document: design/game_design_document.md

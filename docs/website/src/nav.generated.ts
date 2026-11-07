@@ -115,6 +115,60 @@ export const navTree: NavNode[] = [
     ]
   },
   {
+    "title": "Localization",
+    "kind": "section",
+    "children": [
+      {
+        "title": "Translator Brief",
+        "kind": "md",
+        "path": "/localization/TRANSLATOR_BRIEF",
+        "source": "docs/localization/TRANSLATOR_BRIEF.md"
+      }
+    ]
+  },
+  {
+    "title": "Playtest",
+    "kind": "section",
+    "children": [
+      {
+        "title": "Owner Questions",
+        "kind": "md",
+        "path": "/playtest/OWNER-QUESTIONS",
+        "source": "docs/playtest/OWNER-QUESTIONS.md"
+      },
+      {
+        "title": "Owner To-Do List",
+        "kind": "md",
+        "path": "/playtest/OWNER-TODO",
+        "source": "docs/playtest/OWNER-TODO.md"
+      },
+      {
+        "title": "Protocol",
+        "kind": "md",
+        "path": "/playtest/PROTOCOL",
+        "source": "docs/playtest/PROTOCOL.md"
+      },
+      {
+        "title": "Briefing",
+        "kind": "md",
+        "path": "/playtest/BRIEFING",
+        "source": "docs/playtest/BRIEFING.md"
+      },
+      {
+        "title": "Survey",
+        "kind": "md",
+        "path": "/playtest/SURVEY",
+        "source": "docs/playtest/SURVEY.md"
+      },
+      {
+        "title": "Consent and Data",
+        "kind": "md",
+        "path": "/playtest/CONSENT_AND_DATA",
+        "source": "docs/playtest/CONSENT_AND_DATA.md"
+      }
+    ]
+  },
+  {
     "title": "Design",
     "kind": "section",
     "children": [
@@ -306,6 +360,41 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "title": "Changelog",
     "path": "/moon/CHANGELOG",
     "source": "docs/moon/CHANGELOG.md"
+  },
+  {
+    "title": "Translator Brief",
+    "path": "/localization/TRANSLATOR_BRIEF",
+    "source": "docs/localization/TRANSLATOR_BRIEF.md"
+  },
+  {
+    "title": "Owner Questions",
+    "path": "/playtest/OWNER-QUESTIONS",
+    "source": "docs/playtest/OWNER-QUESTIONS.md"
+  },
+  {
+    "title": "Owner To-Do List",
+    "path": "/playtest/OWNER-TODO",
+    "source": "docs/playtest/OWNER-TODO.md"
+  },
+  {
+    "title": "Protocol",
+    "path": "/playtest/PROTOCOL",
+    "source": "docs/playtest/PROTOCOL.md"
+  },
+  {
+    "title": "Briefing",
+    "path": "/playtest/BRIEFING",
+    "source": "docs/playtest/BRIEFING.md"
+  },
+  {
+    "title": "Survey",
+    "path": "/playtest/SURVEY",
+    "source": "docs/playtest/SURVEY.md"
+  },
+  {
+    "title": "Consent and Data",
+    "path": "/playtest/CONSENT_AND_DATA",
+    "source": "docs/playtest/CONSENT_AND_DATA.md"
   },
   {
     "title": "Card Authoring Guide",
