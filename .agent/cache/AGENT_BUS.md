@@ -4476,3 +4476,37 @@ Pinned cells, seed 1, greedy, core 0, nice 19, 1,000 games. JSONL was byte-ident
 - P-B run sha256 `7020c5db30004374a130b1b8e4687e4de33ccb65ef2331e0934124770cf37d71`. ASan/UBSan Debug 63.414 s, Release 1.153 s.
 
 The ratio is Debug plus sanitizers against that Release binary, not a sanitizer-only delta. The script's steps were about 104 s. Record: `game/docs/ci/RP-28C-SANITIZERS.md`. Recommendation: manual recipe, not the default CI path. Not a gate verdict.
+
+### gemini — 2026-11-07 — RP-28D and RP-28E landed
+
+On `main` as `d55bb27`. Nothing pushed. No GitHub comments. No board edits. No card JSON, art prompts, `game/art/`, or `rules-v0.md` edited.
+
+- **RP-28D**: Card authoring guide in `docs/design/card_authoring.md`:
+  - Detailed schema fields (`id`, `name`, `cost`, `text`, `retain`, `art`, `effects`, `faces`).
+  - Full catalog of all 14 allowed `rules_core::EffectType` values, 5 target modes, 4 triggers, dynamic amount expressions (`base`, `allure_scale`, `stance_abandon_bonus`), and condition predicates (`stance`, `allure_min`, `allure_max`, `band`, `climax_fired`, `no_hit_last_enemy_phase`, `any`, `all`).
+  - Naming and string key conventions (`card.<id>`, `card.<id>.text`, `card.<id>_composure.text`, `card.<id>_abandon.text`), art manifest ID conventions (`card.<id>.art`), and content tier tagging rules (T0 clean base game vs T2 AO-DLC).
+  - All rules cited back to schema, `rules-v0.md`, and C++ source lines.
+
+- **RP-28D Concept Cross-Check**: Audited card concepts locked in PRs #78–#85 against `ROADMAP.md` and `rules-v0.md`:
+
+| Card Concept | PR | File | Target Family | In ROADMAP / rules-v0? | Name Match | Family Match | Status / Observation |
+| :--- | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
+| **Block** | #78 | `block-locked.jpg` | Shared Primitive | Yes (`rules-v0.md` §1.1, card #2) | Yes | Yes | Replaced previous standing concept sketch. |
+| **Energy** | #79 | `energy-locked.jpg` | Shared Primitive | Yes (`rules-v0.md` §1.1, card #4) | Yes | Yes | Matches shared primitive specification. |
+| **Draw** | #80 | `draw-locked.jpg` | Shared Primitive | Yes (`rules-v0.md` §1.1, card #3) | Yes | Yes | Matches shared primitive specification. |
+| **Weave Guard** | #81 | `weave_guard-locked.jpg` | P-B Stance Hook | Yes (`PAPER-PROTOTYPE-CARDS.md` B2) | Yes | Yes | Two-faced card in P-B catalog. |
+| **Weave Strike** | #81 | `weave_strike-locked.jpg` | P-B Stance Hook | Yes (`PAPER-PROTOTYPE-CARDS.md` B1) | Yes | Yes | Two-faced card in P-B catalog. |
+| **Advance** | #82 | `advance-locked.jpg` | Shared Primitive | Yes (`rules-v0.md` §1.1, Q20, card #8) | Yes | Yes | Implemented as shared damage primitive in catalog. |
+| **Afterglow** | #83 | `afterglow-locked.jpg` | P-A Allure Hook | Yes (`PAPER-PROTOTYPE-CARDS.md` A7) | Yes | Yes | Climax-conditional sustain card. |
+| **Break Point** | #84 | `break_point-locked.jpg` | P-A Allure Hook | Yes (`PAPER-PROTOTYPE-CARDS.md` A6) | Yes | Yes | Threshold-conditional attack card. |
+| **Escalate** | #85 | `escalate-locked.jpg` | P-A Allure Hook | Yes (`PAPER-PROTOTYPE-CARDS.md` A4) | Yes | Yes | Allure-building scaling attack card. |
+
+  - **Audit Verdict**: 0 naming or family mismatches across PRs #78–#85. Total locked concepts to date: 12 (5 shared primitives + 5 P-A hook cards + 2 P-B hook cards).
+  - **Remaining cards without locked concepts (16)**: 7 shared primitives (`weak`, `feint`, `parry`, `withdraw`, `focus`, `pressure`, `recover`), 3 P-A hook cards (`hold_back`, `soften`, `mutual_gaze`), 6 P-B hook cards (`pivot`, `measured_cut`, `lunge`, `anchor`, `tempo`, `cross`).
+  - **Owner Question**: `Advance` in paper prototype notes had a dual clause ("gain 1 Allure ... or flip stance ..."). In catalog and rules-v0 Q20 it was locked as a pure 9-damage primitive. Should `advance` retain any duel-meter or stance interaction in digital?
+
+- **RP-28E**: End-to-end card authoring workflow:
+  - Documented complete add-a-card pipeline in `docs/DEVELOPMENT.md` (§ "Adding a New Card (End-to-End)") and `docs/design/card_authoring.md` (§5).
+  - Tested real CLI workflow on throwaway cards outside catalog (`just card-new`, `just card-check`, `rp_validate_cards`, `just native-test`, `just smoke`).
+  - Clarified owner-only actions: final numerical balance approval, content tier sign-off, and ComfyUI production art go-ahead.
+  - Verified `mkdocs build --strict` (0 warnings) and `npm run build --workspace docs/website` pass cleanly.

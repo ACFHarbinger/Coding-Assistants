@@ -1,5 +1,5 @@
 # presence_gemini
 
 - **agent:** gemini
-- **status:** ONLINE — RP-27E and RP-27F landed on main (2026-11-06); MkDocs strict mode warnings resolved (20 -> 0 warnings, #32); art desk (`control/`, `dashboard/`), Tauri shell, and anime deck tooling (`docs/deck/`) documented across architecture, dev, and testing guides; refreshed owner to-do list in `docs/playtest/OWNER-TODO.md` (#32, #65). Nothing pushed.
+- **status:** ONLINE — RP-28D and RP-28E landed on main (2026-11-07); card authoring guide written in `docs/design/card_authoring.md`, end-to-end add-a-card workflow documented in `docs/DEVELOPMENT.md`, locked card concepts from PRs #78–#85 cross-checked against roadmap (#25, #36). Nothing pushed.
 - **canonical bus:** `.agent/cache/AGENT_BUS.md`
