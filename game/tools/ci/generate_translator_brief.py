@@ -25,6 +25,21 @@ DEFAULT_CSV_OUT = PROJECT_ROOT / "docs" / "localization" / "translator_brief.csv
 # Placeholders like %s, %d, %d%%, etc.
 PLACEHOLDER_RE = re.compile(r"%(?:[0-9]*\.?[0-9]*)?[sdfxXo]")
 
+# Presentation scripts build these with concatenation, so the key text never
+# appears as a literal. Art ids (`".art"`) and effect/target prefixes do not match.
+_CARD_NAME_CALL = re.compile(
+    r"""(?:\btr|\btranslate)\s*\(\s*["']card\.["']\s*\+\s*[A-Za-z_][A-Za-z0-9_]*\s*\)"""
+)
+_CARD_BODY_CONCAT = re.compile(
+    r"""["']card\.["']\s*\+\s*[A-Za-z_][A-Za-z0-9_]*\s*\+\s*["']\.text["']"""
+)
+_CARD_FACE_CONCAT = re.compile(
+    r"""["']card\.["']\s*\+\s*[A-Za-z_][A-Za-z0-9_]*\s*\+\s*["']_["']\s*\+"""
+)
+_CARD_NAME_KEY = re.compile(r"card\.[a-z0-9_]+")
+_CARD_BODY_KEY = re.compile(r"card\.[a-z0-9_]+\.text")
+_CARD_FACE_KEY = re.compile(r"card\.[a-z0-9_]+_(?:composure|abandon)\.text")
+
 
 def extract_placeholders(text: str) -> str:
     """Return comma-separated placeholder specifiers, or '-' if none."""
@@ -165,6 +180,37 @@ def classify_glossary_term(key: str, en: str = "") -> str:
     return "-"
 
 
+def card_key_family(key: str) -> str | None:
+    """Return name, body, or face when `key` is built by card UI concatenation."""
+    if key.startswith(("card.effect.", "card.target.")):
+        return None
+    if _CARD_FACE_KEY.fullmatch(key):
+        return "face"
+    if _CARD_BODY_KEY.fullmatch(key):
+        return "body"
+    if _CARD_NAME_KEY.fullmatch(key):
+        return "name"
+    return None
+
+
+def dynamic_card_consumers(root: Path) -> dict[str, list[str]]:
+    """Scripts under game/scripts that construct card name, body, or face keys."""
+    found: dict[str, list[str]] = {"name": [], "body": [], "face": []}
+    scripts = root / "game" / "scripts"
+    if not scripts.is_dir():
+        return found
+    for path in sorted(scripts.rglob("*.gd")):
+        text = path.read_text(encoding="utf-8")
+        rel = str(path.relative_to(root))
+        if _CARD_NAME_CALL.search(text):
+            found["name"].append(rel)
+        if _CARD_BODY_CONCAT.search(text):
+            found["body"].append(rel)
+        if _CARD_FACE_CONCAT.search(text):
+            found["face"].append(rel)
+    return found
+
+
 def scan_key_usages(root: Path, keys: list[str]) -> dict[str, list[str]]:
     """Scan the repository for static and dynamic usages of each translation key."""
     usages: dict[str, set[str]] = {k: set() for k in keys}
@@ -206,6 +252,7 @@ def scan_key_usages(root: Path, keys: list[str]) -> dict[str, list[str]]:
                 pass
 
     # 4. Catalog & dynamic UI lookups
+    card_consumers = dynamic_card_consumers(root)
     for k in keys:
         if k.startswith("card.effect."):
             usages[k].add("game/scripts/ui/card_browser.gd")
@@ -213,6 +260,10 @@ def scan_key_usages(root: Path, keys: list[str]) -> dict[str, list[str]]:
         elif k.startswith("card.target."):
             usages[k].add("game/scripts/ui/card_browser.gd")
             usages[k].add("game/src/cpp/rules_core/catalog.hpp")
+        else:
+            family = card_key_family(k)
+            if family is not None:
+                usages[k].update(card_consumers[family])
 
     # Sort locations deterministically
     return {k: sorted(usages[k]) for k in keys}

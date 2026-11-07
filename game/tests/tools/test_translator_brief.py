@@ -8,6 +8,7 @@ Standard library only.
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -76,6 +77,67 @@ class TestTranslatorBrief(unittest.TestCase):
             self.assertTrue(row["placeholders"], "Empty placeholders field")
             self.assertTrue(row["length_constraint"], "Empty length_constraint")
             self.assertTrue(row["glossary_term"], "Empty glossary_term")
+
+    def test_dynamic_card_keys_list_ui_scripts(self):
+        rows = {
+            row["key"]: row["where_used"]
+            for row in build_brief_rows(PROJECT_ROOT, STRINGS_CSV)
+        }
+        name = rows["card.strike"]
+        body = rows["card.strike.text"]
+        self.assertIn("game/data/cards/p_a/strike.json", name)
+        self.assertIn("game/scripts/ui/card_frame.gd", name)
+        self.assertIn("game/scripts/ui/card_browser.gd", name)
+        self.assertNotIn("game/scripts/ui/card_browser.gd", body)
+        self.assertIn("game/data/cards/p_a/strike.json", body)
+        self.assertIn("game/scripts/ui/card_frame.gd", body)
+        self.assertIn("game/scripts/ui/card_face.gd", body)
+        self.assertIn("game/scripts/ui/card_catalog_view.gd", body)
+        face = rows["card.weave_strike_composure.text"]
+        self.assertIn("game/data/cards/p_b/weave_strike.json", face)
+        self.assertIn("game/scripts/ui/card_face.gd", face)
+        self.assertNotIn("game/scripts/ui/card_frame.gd", face)
+        self.assertNotIn("game/scripts/ui/card_browser.gd", face)
+
+    def test_dynamic_card_families_follow_concatenation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ui = root / "game" / "scripts" / "ui"
+            ui.mkdir(parents=True)
+            (ui / "card_frame.gd").write_text(
+                'tr("card." + card_id)\n'
+                'tr("card." + card_id + ".text")\n'
+                'load_texture("card." + card_id + ".art")\n',
+                encoding="utf-8",
+            )
+            (ui / "card_browser.gd").write_text(
+                'tr("card." + _selected_id)\ntr("card.target." + mode)\n',
+                encoding="utf-8",
+            )
+            (ui / "card_face.gd").write_text(
+                'var trans_key := "card." + card_id + "_" + key + ".text"\n',
+                encoding="utf-8",
+            )
+            strings = root / "strings.csv"
+            strings.write_text(
+                "keys,en\n"
+                "card.strike,Strike\n"
+                "card.strike.text,Deal 6\n"
+                "card.weave_strike_composure.text,Deal 5\n"
+                "card.effect.damage,Damage\n",
+                encoding="utf-8",
+            )
+            rows = {row["key"]: row["where_used"] for row in build_brief_rows(root, strings)}
+        self.assertEqual(
+            rows["card.strike"],
+            "game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd",
+        )
+        self.assertEqual(rows["card.strike.text"], "game/scripts/ui/card_frame.gd")
+        self.assertEqual(
+            rows["card.weave_strike_composure.text"],
+            "game/scripts/ui/card_face.gd",
+        )
+        self.assertNotIn("card_frame.gd", rows["card.effect.damage"])
 
     def test_cli_check_passes(self):
         cmd = [sys.executable, str(GENERATOR_SCRIPT), "--check"]

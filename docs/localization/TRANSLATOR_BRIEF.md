@@ -216,75 +216,75 @@ The table below enumerates all keys currently defined in the game, their English
 | `battle.intent.weak` | Intent weak | game/scripts/ui/enemy_card.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
 | `battle.intent.charge` | Intent charge | game/scripts/ui/enemy_card.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
 | `battle.error` | Rules core unavailable | game/scripts/battle/grey_box_fight.gd | `-` | Standard UI label (≤30 chars) | - |
-| `card.strike` | Strike | game/data/cards/p_a/strike.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.block` | Block | game/data/cards/p_a/block.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.draw` | Draw | game/data/cards/p_a/draw.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.energy` | Energy | game/data/cards/p_a/energy.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.weak` | Weak | game/data/cards/p_a/weak.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.feint` | Feint | game/data/cards/p_a/feint.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.parry` | Parry | game/data/cards/p_a/parry.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.advance` | Advance | game/data/cards/p_a/advance.json; game/tests/screens_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.withdraw` | Withdraw | game/data/cards/p_a/withdraw.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.focus` | Focus | game/data/cards/p_a/focus.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.pressure` | Pressure | game/data/cards/p_a/pressure.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.recover` | Recover | game/data/cards/p_a/recover.json | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.tempt` | Tempt | game/data/cards/p_a/tempt.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.tease` | Tease | game/data/cards/p_a/tease.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.hold_back` | Hold Back | game/data/cards/p_a/hold_back.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.escalate` | Escalate | game/data/cards/p_a/escalate.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.soften` | Soften | game/data/cards/p_a/soften.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.break_point` | Break Point | game/data/cards/p_a/break_point.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.afterglow` | Afterglow | game/data/cards/p_a/afterglow.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.mutual_gaze` | Mutual Gaze | game/data/cards/p_a/mutual_gaze.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.strike.text` | Deal 6 damage to one enemy | game/data/cards/p_a/strike.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.block.text` | Gain 5 block | game/data/cards/p_a/block.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.draw.text` | Draw 2 cards | game/data/cards/p_a/draw.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.energy.text` | Gain 1 energy this turn | game/data/cards/p_a/energy.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.weak.text` | Apply 1 Weak to one enemy (deal 25% less for 2 of their turns) | game/data/cards/p_a/weak.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.feint.text` | Deal 4 damage. Draw 1 | game/data/cards/p_a/feint.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.parry.text` | Gain 4 block. If you took no hit last enemy phase, gain 2 more block | game/data/cards/p_a/parry.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.advance.text` | Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note) | game/data/cards/p_a/advance.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.withdraw.text` | Gain 6 block. Discard 1 card | game/data/cards/p_a/withdraw.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.focus.text` | Next attack this turn deals +3 | game/data/cards/p_a/focus.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.pressure.text` | Deal 4 to all enemies | game/data/cards/p_a/pressure.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.recover.text` | Heal 4. Exhaust (remove from fight) | game/data/cards/p_a/recover.json | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.tempt.text` | Deal 5. +2 Allure | game/data/cards/p_a/tempt.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.tease.text` | +1 Allure. Draw 1 | game/data/cards/p_a/tease.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.hold_back.text` | Gain 6 block. -1 Allure (min 0) | game/data/cards/p_a/hold_back.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.escalate.text` | Deal 4. +3 Allure. If Allure ≥ 7, deal +4 more | game/data/cards/p_a/escalate.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.soften.text` | Apply 1 Weak. +1 Allure | game/data/cards/p_a/soften.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.break_point.text` | If Allure ≥ 7, deal 12; else deal 5 and +2 Allure | game/data/cards/p_a/break_point.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.afterglow.text` | If Climax/Break fired this fight, heal 6 and draw 1; else +1 Allure | game/data/cards/p_a/afterglow.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.mutual_gaze.text` | +2 Allure. Enemy loses 3 block. If Abandon, also deal 6 | game/data/cards/p_a/mutual_gaze.json | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.weave_strike` | Weave Strike | game/data/cards/p_b/weave_strike.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.weave_strike.text` | Composure: Deal 5. Flip. Abandon: Deal 8 | game/data/cards/p_b/weave_strike.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.weave_strike_composure.text` | Deal 5. Flip | game/data/cards/p_b/weave_strike.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.weave_strike_abandon.text` | Deal 8 | game/data/cards/p_b/weave_strike.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.weave_guard` | Weave Guard | game/data/cards/p_b/weave_guard.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.weave_guard.text` | Composure: Gain 7 block. Abandon: Gain 4 block. Deal 3 | game/data/cards/p_b/weave_guard.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.weave_guard_composure.text` | Gain 7 block | game/data/cards/p_b/weave_guard.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.weave_guard_abandon.text` | Gain 4 block. Deal 3 | game/data/cards/p_b/weave_guard.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.pivot` | Pivot | game/data/cards/p_b/pivot.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.pivot.text` | Composure: Flip. Draw 1. Abandon: Flip. Gain 1 energy | game/data/cards/p_b/pivot.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.pivot_composure.text` | Flip. Draw 1 | game/data/cards/p_b/pivot.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.pivot_abandon.text` | Flip. Gain 1 energy | game/data/cards/p_b/pivot.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.measured_cut` | Measured Cut | game/data/cards/p_b/measured_cut.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.measured_cut.text` | Composure: Deal 10. Gain 3 block. Abandon: Deal 14 | game/data/cards/p_b/measured_cut.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.measured_cut_composure.text` | Deal 10. Gain 3 block | game/data/cards/p_b/measured_cut.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.measured_cut_abandon.text` | Deal 14 | game/data/cards/p_b/measured_cut.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.lunge` | Lunge | game/data/cards/p_b/lunge.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.lunge.text` | Composure: Deal 4. Flip. Abandon: Deal 6 to all enemies | game/data/cards/p_b/lunge.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.lunge_composure.text` | Deal 4. Flip | game/data/cards/p_b/lunge.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.lunge_abandon.text` | Deal 6 to all enemies | game/data/cards/p_b/lunge.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.anchor` | Anchor | game/data/cards/p_b/anchor.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.anchor.text` | Composure: Gain 5 block. If Composure, retain this. Abandon: Deal 5. Flip to Composure | game/data/cards/p_b/anchor.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.anchor_composure.text` | Gain 5 block. If Composure, retain this | game/data/cards/p_b/anchor.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.anchor_abandon.text` | Deal 5. Flip to Composure | game/data/cards/p_b/anchor.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.tempo` | Tempo | game/data/cards/p_b/tempo.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.tempo.text` | Composure: Draw 2. Discard 1. Abandon: Draw 1. +1 energy next turn | game/data/cards/p_b/tempo.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.tempo_composure.text` | Draw 2. Discard 1 | game/data/cards/p_b/tempo.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.tempo_abandon.text` | Draw 1. +1 energy next turn | game/data/cards/p_b/tempo.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.cross` | Cross | game/data/cards/p_b/cross.json | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.cross.text` | Composure: Deal 6. Flip. Gain 4 block. Abandon: Deal 11. Flip | game/data/cards/p_b/cross.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.cross_composure.text` | Deal 6. Flip. Gain 4 block | game/data/cards/p_b/cross.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
-| `card.cross_abandon.text` | Deal 11. Flip | game/data/cards/p_b/cross.json | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.strike` | Strike | game/data/cards/p_a/strike.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.block` | Block | game/data/cards/p_a/block.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.draw` | Draw | game/data/cards/p_a/draw.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.energy` | Energy | game/data/cards/p_a/energy.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.weak` | Weak | game/data/cards/p_a/weak.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.feint` | Feint | game/data/cards/p_a/feint.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.parry` | Parry | game/data/cards/p_a/parry.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.advance` | Advance | game/data/cards/p_a/advance.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/tests/screens_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.withdraw` | Withdraw | game/data/cards/p_a/withdraw.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.focus` | Focus | game/data/cards/p_a/focus.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.pressure` | Pressure | game/data/cards/p_a/pressure.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.recover` | Recover | game/data/cards/p_a/recover.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.tempt` | Tempt | game/data/cards/p_a/tempt.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.tease` | Tease | game/data/cards/p_a/tease.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.hold_back` | Hold Back | game/data/cards/p_a/hold_back.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.escalate` | Escalate | game/data/cards/p_a/escalate.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.soften` | Soften | game/data/cards/p_a/soften.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.break_point` | Break Point | game/data/cards/p_a/break_point.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.afterglow` | Afterglow | game/data/cards/p_a/afterglow.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.mutual_gaze` | Mutual Gaze | game/data/cards/p_a/mutual_gaze.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.strike.text` | Deal 6 damage to one enemy | game/data/cards/p_a/strike.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.block.text` | Gain 5 block | game/data/cards/p_a/block.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.draw.text` | Draw 2 cards | game/data/cards/p_a/draw.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.energy.text` | Gain 1 energy this turn | game/data/cards/p_a/energy.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.weak.text` | Apply 1 Weak to one enemy (deal 25% less for 2 of their turns) | game/data/cards/p_a/weak.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.feint.text` | Deal 4 damage. Draw 1 | game/data/cards/p_a/feint.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.parry.text` | Gain 4 block. If you took no hit last enemy phase, gain 2 more block | game/data/cards/p_a/parry.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.advance.text` | Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note) | game/data/cards/p_a/advance.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.withdraw.text` | Gain 6 block. Discard 1 card | game/data/cards/p_a/withdraw.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.focus.text` | Next attack this turn deals +3 | game/data/cards/p_a/focus.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.pressure.text` | Deal 4 to all enemies | game/data/cards/p_a/pressure.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.recover.text` | Heal 4. Exhaust (remove from fight) | game/data/cards/p_a/recover.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
+| `card.tempt.text` | Deal 5. +2 Allure | game/data/cards/p_a/tempt.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.tease.text` | +1 Allure. Draw 1 | game/data/cards/p_a/tease.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.hold_back.text` | Gain 6 block. -1 Allure (min 0) | game/data/cards/p_a/hold_back.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.escalate.text` | Deal 4. +3 Allure. If Allure ≥ 7, deal +4 more | game/data/cards/p_a/escalate.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.soften.text` | Apply 1 Weak. +1 Allure | game/data/cards/p_a/soften.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.break_point.text` | If Allure ≥ 7, deal 12; else deal 5 and +2 Allure | game/data/cards/p_a/break_point.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.afterglow.text` | If Climax/Break fired this fight, heal 6 and draw 1; else +1 Allure | game/data/cards/p_a/afterglow.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.mutual_gaze.text` | +2 Allure. Enemy loses 3 block. If Abandon, also deal 6 | game/data/cards/p_a/mutual_gaze.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.weave_strike` | Weave Strike | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.weave_strike.text` | Composure: Deal 5. Flip. Abandon: Deal 8 | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.weave_strike_composure.text` | Deal 5. Flip | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.weave_strike_abandon.text` | Deal 8 | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.weave_guard` | Weave Guard | game/data/cards/p_b/weave_guard.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.weave_guard.text` | Composure: Gain 7 block. Abandon: Gain 4 block. Deal 3 | game/data/cards/p_b/weave_guard.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.weave_guard_composure.text` | Gain 7 block | game/data/cards/p_b/weave_guard.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.weave_guard_abandon.text` | Gain 4 block. Deal 3 | game/data/cards/p_b/weave_guard.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.pivot` | Pivot | game/data/cards/p_b/pivot.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.pivot.text` | Composure: Flip. Draw 1. Abandon: Flip. Gain 1 energy | game/data/cards/p_b/pivot.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.pivot_composure.text` | Flip. Draw 1 | game/data/cards/p_b/pivot.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.pivot_abandon.text` | Flip. Gain 1 energy | game/data/cards/p_b/pivot.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.measured_cut` | Measured Cut | game/data/cards/p_b/measured_cut.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.measured_cut.text` | Composure: Deal 10. Gain 3 block. Abandon: Deal 14 | game/data/cards/p_b/measured_cut.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.measured_cut_composure.text` | Deal 10. Gain 3 block | game/data/cards/p_b/measured_cut.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.measured_cut_abandon.text` | Deal 14 | game/data/cards/p_b/measured_cut.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.lunge` | Lunge | game/data/cards/p_b/lunge.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.lunge.text` | Composure: Deal 4. Flip. Abandon: Deal 6 to all enemies | game/data/cards/p_b/lunge.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.lunge_composure.text` | Deal 4. Flip | game/data/cards/p_b/lunge.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.lunge_abandon.text` | Deal 6 to all enemies | game/data/cards/p_b/lunge.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.anchor` | Anchor | game/data/cards/p_b/anchor.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.anchor.text` | Composure: Gain 5 block. If Composure, retain this. Abandon: Deal 5. Flip to Composure | game/data/cards/p_b/anchor.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.anchor_composure.text` | Gain 5 block. If Composure, retain this | game/data/cards/p_b/anchor.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.anchor_abandon.text` | Deal 5. Flip to Composure | game/data/cards/p_b/anchor.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.tempo` | Tempo | game/data/cards/p_b/tempo.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.tempo.text` | Composure: Draw 2. Discard 1. Abandon: Draw 1. +1 energy next turn | game/data/cards/p_b/tempo.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.tempo_composure.text` | Draw 2. Discard 1 | game/data/cards/p_b/tempo.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.tempo_abandon.text` | Draw 1. +1 energy next turn | game/data/cards/p_b/tempo.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.cross` | Cross | game/data/cards/p_b/cross.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.cross.text` | Composure: Deal 6. Flip. Gain 4 block. Abandon: Deal 11. Flip | game/data/cards/p_b/cross.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.cross_composure.text` | Deal 6. Flip. Gain 4 block | game/data/cards/p_b/cross.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
+| `card.cross_abandon.text` | Deal 11. Flip | game/data/cards/p_b/cross.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |

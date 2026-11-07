@@ -92,8 +92,16 @@ run_step() {
 # --- Build the bare PATH -----------------------------------------------------
 # The runner's PATH is /usr/local/bin:/usr/bin:/bin (plus ~/.local/bin for pip
 # installs in the smoke job). Mirror the system dirs minus the denylist, then
-# add ninja (apt ninja-build on the runner; locally from the uv cache if absent).
-for dir in /usr/local/bin /usr/bin; do
+# add ninja (apt ninja-build on the runner; locally from the incoming PATH or
+# the uv cache when the system dirs do not have it).
+# RP_CI_BARE_SYSTEM_DIRS is a space-separated test hook. Unset, the dirs are
+# /usr/local/bin and /usr/bin.
+if [[ -n "${RP_CI_BARE_SYSTEM_DIRS:-}" ]]; then
+	read -r -a system_dirs <<< "$RP_CI_BARE_SYSTEM_DIRS"
+else
+	system_dirs=(/usr/local/bin /usr/bin)
+fi
+for dir in "${system_dirs[@]}"; do
 	[[ -d "$dir" ]] || continue
 	for f in "$dir"/*; do
 		[[ -e "$f" ]] || continue
@@ -104,8 +112,14 @@ for dir in /usr/local/bin /usr/bin; do
 		ln -sf "$f" "$BIN/$base"
 	done
 done
-if ! command -v ninja >/dev/null 2>&1; then
-	ninja_path=$(find "$HOME/.cache/uv" -name ninja -type f -print 2>/dev/null | head -n 1)
+# Check the constructed bin, not the incoming PATH. A venv or uv-cache ninja
+# makes `command -v ninja` succeed and used to skip this link; replacing PATH
+# then dropped it and the sanity check aborted.
+if [[ ! -e "$BIN/ninja" ]]; then
+	ninja_path=$(command -v ninja 2>/dev/null || true)
+	if [[ -z "$ninja_path" ]]; then
+		ninja_path=$(find "$HOME/.cache/uv" -name ninja -type f -print 2>/dev/null | head -n 1)
+	fi
 	if [[ -n "$ninja_path" ]]; then
 		ln -sf "$ninja_path" "$BIN/ninja"
 	fi
@@ -129,6 +143,12 @@ for tool in just uv godot; do
 done
 note listed "Bare PATH sanity" \
 	"python3 cmake ninja g++ git bash ctest resolve; just uv godot do not."
+
+# Offline test hook: prove the bare PATH, then stop before configure/build.
+if [[ "${RP_CI_BARE_SETUP_ONLY:-}" == 1 ]]; then
+	echo "bare ninja: $(command -v ninja)"
+	exit 0
+fi
 
 # --- godot-cpp reuse guard ---------------------------------------------------
 if [[ -z "$LIB" || ! -f "$LIB" ]]; then
