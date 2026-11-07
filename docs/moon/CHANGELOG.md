@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 round 11: `character1.direction_c.v21-designB-{hip,armsout,stride}.json` (pose generation), `v22-refine.json` (template for the `v5-refine` pass) and `bg_pass.py` scenes `boudoir`/`hall` with a feathered composite mask and `--grow`. Finding: plain-background wording makes generation add white lettering and shift hair colour; v20's room wording is safer and the background pass replaces the room afterwards.
+
 - **dashboard:** upgraded Stats, Economy, Training, Report, and Presets screens (`dashboard/src/screens/Stats.tsx`, `dashboard/src/screens/Economy.tsx`, `dashboard/src/screens/Training.tsx`, `dashboard/src/screens/Report.tsx`, `dashboard/src/screens/Presets.tsx`, `dashboard/test/screens.test.tsx`): added KPI summary cards and an encounter win-rate table in Stats; added revenue/cost/net KPI cards and semantic sale/cost badges in Economy; added readiness status badges and one-click copy buttons for commands and weekly markdown in Training, Report, and Presets.
 
 - **dashboard:** upgraded Library, Provenance, Studio, and Drafts screens (`dashboard/src/screens/Library.tsx`, `dashboard/src/screens/Provenance.tsx`, `dashboard/src/screens/Studio.tsx`, `dashboard/src/screens/Drafts.tsx`): added KPI summary counters, workflow/prompt search + issue filter, and formatted model ledger sizes/badges in Library; replaced the plain provenance list with a searchable table and row-limit selector (`40`/`100`/`200`) in Provenance; added board/draft search filters, status badges, and seed randomizers in Studio and Drafts.

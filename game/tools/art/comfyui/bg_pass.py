@@ -22,14 +22,17 @@ REPO = Path(__file__).resolve().parents[4]
 SAMPLES = (REPO / "game" / "build" / "art_samples").resolve()
 
 SCENES = {
+    "boudoir": ("masterpiece, best quality, no humans, scenery, empty luxurious dark purple gothic boudoir, "
+                "heavy velvet drapes, ornate gold candelabras with warm candlelight, polished dark marble floor "
+                "with soft reflections, a few rose petals on the floor, soft purple and warm amber lighting, "
+                "depth of field, blurry background, bokeh, painterly, muted colors"),
+    "hall": ("masterpiece, best quality, no humans, scenery, empty grand gothic hall, tall stone arches, "
+             "stained glass windows with soft light shafts, drifting dust, polished dark marble floor, "
+             "soft purple light, depth of field, blurry background, bokeh, muted colors"),
     "gothic": ("masterpiece, best quality, no humans, scenery, empty gothic dungeon hall interior, "
                "tall dark purple stone arches, black and white checkered marble floor, "
                "glowing purple crystal lanterns, iron chains hanging from the ceiling, "
                "deep red velvet drapes, a few drifting crimson rose petals, volumetric purple light, "
-               "dark moody atmosphere, detailed background, depth of field"),
-    "window": ("masterpiece, best quality, no humans, scenery, empty dark violet stone chamber, "
-               "a tall arched window with cold moonlight, black and white checkered marble floor, "
-               "soft purple glow, a few crimson rose petals on the floor, drifting dust, "
                "dark moody atmosphere, detailed background, depth of field"),
 }
 NEGATIVE = ("1girl, 2girls, person, people, woman, human, character, figure, face, hands, body, "
@@ -55,9 +58,12 @@ def graph_for(image_name, scene, seed, denoise, grow, opening=0):
             "seed": seed, "steps": 30, "cfg": 6.0, "sampler_name": "dpmpp_2m", "scheduler": "karras",
             "denoise": denoise}},
         "dec": {"class_type": "VAEDecode", "inputs": {"samples": ["ks", 0], "vae": ["vae", 0]}},
+        "fg_img": {"class_type": "MaskToImage", "inputs": {"mask": ["fg_grow", 0]}},
+        "fg_blur": {"class_type": "ImageBlur", "inputs": {"image": ["fg_img", 0], "blur_radius": 7, "sigma": 3.5}},
+        "fg_soft": {"class_type": "ImageToMask", "inputs": {"image": ["fg_blur", 0], "channel": "red"}},
         "comp": {"class_type": "ImageCompositeMasked", "inputs": {
             "destination": ["dec", 0], "source": ["img", 0], "x": 0, "y": 0, "resize_source": False,
-            "mask": ["fg_grow", 0]}},
+            "mask": ["fg_soft", 0]}},
         "save": {"class_type": "SaveImage", "inputs": {"images": ["comp", 0], "filename_prefix": "rp35_bg"}},
         "mask_preview": {"class_type": "MaskToImage", "inputs": {"mask": ["bg", 0]}},
         "save_mask": {"class_type": "SaveImage", "inputs": {"images": ["mask_preview", 0], "filename_prefix": "rp35_bgmask"}},
@@ -73,7 +79,7 @@ def graph_for(image_name, scene, seed, denoise, grow, opening=0):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("images", nargs="+")
-    ap.add_argument("--variant", choices=sorted(SCENES), default="gothic")
+    ap.add_argument("--variant", choices=sorted(SCENES), default="boudoir")
     ap.add_argument("--seed", type=int, default=2026110801)
     ap.add_argument("--denoise", type=float, default=0.97)
     ap.add_argument("--grow", type=int, default=8)

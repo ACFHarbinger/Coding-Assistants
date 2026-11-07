@@ -1,0 +1,30 @@
+{
+  "asset_id": "character1.direction_c.v22-refine",
+  "workflow": "character_cel.v5-refine",
+  "seed": 2026110718,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 26,
+  "cfg": 5.0,
+  "width": 1872,
+  "height": 3024,
+  "ship_width": 1872,
+  "ship_height": 3024,
+  "target": "build/art_samples/work/v22-refine.png",
+  "positive_prefix": "masterpiece, best quality, ultra highres, (anime cel shading:1.2), (hard-edged shadows:1.2), (flat colors:1.15), (clean ink lineart:1.15), sharp shadow shapes, anime screencap, (1girl:1.2), (solo:1.2), (full body:1.2), single view, (dark background:1.15), low-key lighting, no text, no border, no frame, no watermark",
+  "positive": "(solo:1.4), (1girl:1.35), (only one woman in the image:1.25), (adult woman:1.3), (mature female:1.3), 28 years old, mature face, sharp almond eyes, (violet eyes:1.35), (detailed violet irises:1.2), (very long dark purple hair past the hips:1.3), detailed hands, five fingers, detailed fingers, detailed skin, clean lineart, highly detailed, very aesthetic, indigo halter bikini top, black fingerless gloves, fishnet thigh-highs, garter straps, ruffled skirt, high-heeled sandals, dark gothic interior",
+  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, youthful, teen, teenager, young face, baby face, loli, shota, child, children, minor, underage, petite, flat chest, nude, naked, topless, exposed nipples, bare breasts, pasties, 2girls, multiple girls, multiple views, character sheet, reference sheet, collage, split screen, cropped, close-up, bound, restrained, suspended, crown, tiara, circlet, red eyes, short hair, bob cut, strapless corset, breastplate, plate armor, oversized sword, giant weapon, flower field, floral background, wall of flowers, bright background, magenta background, pink background, flat color background, border, frame, rectangle, daylight, holding object, crowd, extra people, barefoot, flat grey background, simple background, extra limbs, bad anatomy, bad hands, missing fingers, malformed limbs, gold pillar, gold column, throne, palace, ballroom, pantyhose, bodystocking, sheer tights, sheer pantyhose, high collar, turtleneck, cape, coat, cloak, robe, jacket, pointing, gesturing, plain red bra, strapless bra, soft lighting, realistic lighting, subsurface scattering, huge hair, hair covering the background, cave, rubble, outdoors, claws, cut-off skirt, truncated skirt, missing fabric, torn hem, skirt cut in half, see-through gap in skirt, cluttered background, pipe, pipes, cylinder, glass cup, goblet, jar, bottle, table, extra objects, bare hands, symmetrical outfit, matching cups, 2girls, 3girls, multiple girls, multiple people, duplicate, clone, twins, second woman, another woman, extra person, inset, close-up inset, split view, zoomed-in panel, picture-in-picture, messy hair, tangled hair, floating hair strands, hat, cap, maid headdress, headband, frame, border, halo outline, blurry, lowres, jpeg artifacts, fused fingers, extra fingers, missing fingers, bad hands, pink hair, blonde hair, orange hair, red hair, brown hair, white rectangle, white block",
+  "stages": {
+    "lora": false,
+    "ipadapter": false,
+    "controlnet": false,
+    "refine": false,
+    "face_detail": true,
+    "eye_detail": false,
+    "hand_detail": true,
+    "upscale": false
+  },
+  "notes": "RP-35 round 11 refinement template: init_image is replaced per image. Anime upscaler to 1872x3024, tiled-VAE resample at 0.28, face and hand detailers. Adults only; underage negatives unchanged. Round 11b: denoise 0.28 -> 0.18 and hair-colour guard after two of six outputs drifted to pink and blonde hair.",
+  "denoise": 0.18,
+  "init_image": "game/build/art_samples/work/in/IMAGE.png"
+}
