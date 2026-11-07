@@ -42,6 +42,9 @@ func apply_settings() -> void:
 	if has_node("Root/Pages/Gameplay/TelemetryToggle"):
 		var toggle := $Root/Pages/Gameplay/TelemetryToggle as CheckButton
 		SessionSettings.set_telemetry_enabled(toggle.button_pressed)
+	if has_node("Root/Pages/Gameplay/ConfirmEndTurn"):
+		var confirm := $Root/Pages/Gameplay/ConfirmEndTurn as CheckButton
+		SessionSettings.set_confirm_end_turn(confirm.button_pressed)
 	SessionSettings.apply()
 	_load_from_session()
 	_refresh_about_paths()
@@ -200,6 +203,9 @@ func _load_from_session() -> void:
 	if has_node("Root/Pages/Gameplay/TelemetryToggle"):
 		var toggle := $Root/Pages/Gameplay/TelemetryToggle as CheckButton
 		toggle.set_pressed_no_signal(SessionSettings.is_telemetry_enabled())
+	if has_node("Root/Pages/Gameplay/ConfirmEndTurn"):
+		var confirm := $Root/Pages/Gameplay/ConfirmEndTurn as CheckButton
+		confirm.set_pressed_no_signal(SessionSettings.is_confirm_end_turn())
 	_refresh_percents()
 
 
@@ -258,6 +264,11 @@ func _bind_telemetry() -> void:
 	toggle.text = tr("ui.settings.telemetry.toggle")
 	toggle.set_pressed_no_signal(SessionSettings.is_telemetry_enabled())
 	toggle.toggled.connect(_on_telemetry_toggled)
+	if page.has_node("ConfirmEndTurn"):
+		var confirm := page.get_node("ConfirmEndTurn") as CheckButton
+		confirm.text = tr("ui.settings.confirm_end_turn")
+		confirm.set_pressed_no_signal(SessionSettings.is_confirm_end_turn())
+		confirm.toggled.connect(_on_confirm_end_turn_toggled)
 	var notice := Label.new()
 	notice.name = "TelemetryNotice"
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -282,6 +293,10 @@ func _bind_telemetry() -> void:
 func _on_telemetry_toggled(enabled: bool) -> void:
 	SessionSettings.set_telemetry_enabled(enabled)
 	_refresh_about_paths()
+
+
+func _on_confirm_end_turn_toggled(enabled: bool) -> void:
+	SessionSettings.set_confirm_end_turn(enabled)
 
 
 func _open_telemetry_folder() -> void:

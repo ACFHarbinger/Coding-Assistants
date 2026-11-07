@@ -93,6 +93,7 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.bgm | BGM / Music | |
 | ui.settings.sfx | SFX / Combat Cues | |
 | ui.settings.reduced_motion | Reduced motion | |
+| ui.settings.confirm_end_turn | Confirm end turn | |
 | ui.settings.window.windowed | Windowed | |
 | ui.settings.window.fullscreen | Exclusive Fullscreen | |
 | ui.apply | Apply | |
@@ -239,6 +240,31 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.stance.passive.composure | Block +%d | |
 | battle.stance.passive.abandon | Damage +%d | |
 | battle.end_turn | End turn | |
+| battle.end_turn.confirm | End the turn with energy left? | |
+| battle.end_turn.confirm_yes | End turn | |
+| battle.end_turn.confirm_no | Keep playing | |
+| battle.pile.title | Piles | |
+| battle.pile.draw | Draw | |
+| battle.pile.discard | Discard | |
+| battle.pile.exhaust | Exhaust | |
+| battle.pile.empty | Empty | |
+| battle.pile.unknown | Card | |
+| battle.pile.close | Close | |
+| battle.log.title | Combat log | |
+| battle.log.turn_started | Turn %d started | |
+| battle.log.drawn | Drew %s | |
+| battle.log.played | Played %s | |
+| battle.log.discarded | Discarded %s | |
+| battle.log.exhausted | Exhausted %s | |
+| battle.log.ended | Turn ended | |
+| battle.log.climax | Climax | |
+| battle.log.healed | Healed %d | |
+| battle.log.skipped | Enemy %d skipped | |
+| battle.log.damage | %s took %d | |
+| battle.log.block | %s gained %d block | |
+| battle.log.block_lost | %s lost %d block | |
+| battle.actor.you | You | |
+| battle.actor.enemy | Enemy %d | |
 | battle.hand | Hand | |
 | battle.card.unplayable | 🔒 | |
 | battle.enemies | Enemies | |

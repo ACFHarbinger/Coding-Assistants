@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Pile viewers, combat log, and end-turn confirm (RP-30B, #64): the piles button lists draw, discard, and exhaust cards. Exhaust is collected from `CardExhausted` events because the snapshot has no exhaust pile. The combat log keeps the last 8 keyed events. End turn asks first only when energy remains and the bridge says a card is playable. Settings can turn that ask off.
+
 - Combat feedback (RP-30A, #64): the fight shows a floating damage or block number and a short hit flash from the snapshot events it already receives, and a brief screen shake when the step is the Climax/Break threshold. Reduced motion is a setting, default off. It keeps the numbers still and skips the flash and the shake. `combat_feedback_smoke.gd` checks that the nodes spawn and free.
 
 - Character 1 design brief (`docs/design/character_1_brief.md`, RP-30H, #55, #60): authored the Tier T1 design specification for Playable Character 1 (28-year-old adult Weaver-Duelist), anchored in the locked card style study. Defined anatomy and bearing, `360×576` sprite silhouette, named-colour palette (no hex), three T1 revealing couture outfit directions (`The Astral Weaver`, `The Sovereign Flame`, `The Velvet Thorn`) with visual-only shifts across P-A Allure bands and P-B stances, a six-state T1 expression sheet, and an eight-shot turnaround/colour-key plan.

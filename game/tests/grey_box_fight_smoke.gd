@@ -108,6 +108,9 @@ func _run() -> void:
 	)
 	expected_end = rules.call("step", expected_end, {"kind": "start_turn"}) as Dictionary
 	fight.get_node("Root/EndTurn").emit_signal("pressed")
+	var end_yes := fight.find_child("EndTurnYes", true, false)
+	if end_yes != null:
+		end_yes.emit_signal("pressed")
 	_assert_energy_and_hp(failures, "after end turn", fight.snapshot(), expected_end)
 	var next_turn: Dictionary = fight.snapshot()
 	if not bool(next_turn.get("player_phase", false)):

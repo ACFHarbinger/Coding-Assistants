@@ -4,6 +4,8 @@ extends Control
 
 const EVENT_CARD_PLAYED := 5
 const FEEDBACK_SCRIPT := preload("res://scripts/battle/combat_feedback.gd")
+const LOG_SCRIPT := preload("res://scripts/ui/combat_log.gd")
+const PILE_SCRIPT := preload("res://scripts/ui/pile_viewer.gd")
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
@@ -16,6 +18,8 @@ var _fight_seed: int = 1
 var _armed_index := -1
 var _hovered_enemy := -1
 var _enemy_hover_locked := false
+var _any_playable := false
+var _exhausted: Array = []
 
 
 func _ready() -> void:
@@ -23,8 +27,9 @@ func _ready() -> void:
 	CrashNote.install(self)
 	_bind_backdrop()
 	_ensure_feedback()
+	_ensure_log()
 	$Root/EndTurn.text = tr("battle.end_turn")
-	$Root/EndTurn.pressed.connect(end_turn)
+	$Root/EndTurn.pressed.connect(_on_end_turn_pressed)
 	$Root/HandLabel.text = tr("battle.hand")
 	$Root/EnemiesLabel.text = tr("battle.enemies")
 	$Root/Result/Restart.text = tr("battle.restart")
@@ -35,7 +40,7 @@ func _ready() -> void:
 	$Root/Result/ReturnMenu.pressed.connect(_return_to_menu)
 	$Root/Header/Settings.text = tr("ui.menu.settings")
 	$Root/Header/Settings.pressed.connect(_open_settings)
-	$Root/Piles.pressed.connect(_open_browser)
+	$Root/Piles.pressed.connect(_open_piles)
 	start_fight(1)
 
 
@@ -85,6 +90,7 @@ func _return_to_menu() -> void:
 func start_fight(fight_seed: int) -> void:
 	_fight_seed = fight_seed
 	_armed_index = -1
+	_reset_fight_presentation()
 	_release_rules()
 	if not ClassDB.class_exists("RulesCore"):
 		$Root/Readout.text = tr("battle.error")
@@ -140,6 +146,7 @@ func next_fight() -> void:
 	if snapshot.get("ok", true) == false:
 		return
 	_armed_index = -1
+	_reset_fight_presentation()
 	_state = snapshot
 	TelemetryLog.begin_fight(_state)
 	_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
@@ -154,6 +161,23 @@ func end_turn() -> void:
 			_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
 
 
+func _on_end_turn_pressed() -> void:
+	if _rules == null or _fight_over():
+		return
+	if _should_confirm_end_turn():
+		_open_end_turn_confirm()
+		return
+	end_turn()
+
+
+func _should_confirm_end_turn() -> bool:
+	if not SessionSettings.is_confirm_end_turn():
+		return false
+	if int(_state.get("energy", 0)) <= 0:
+		return false
+	return _any_playable
+
+
 func _commit(result: Variant, action: Dictionary = {}) -> bool:
 	if typeof(result) != TYPE_DICTIONARY:
 		return false
@@ -166,6 +190,7 @@ func _commit(result: Variant, action: Dictionary = {}) -> bool:
 	_refresh()
 	if has_node("Feedback"):
 		$Feedback.present(before, _state)
+	record_presentation(before, _state)
 	return true
 
 
@@ -275,6 +300,7 @@ func _refresh() -> void:
 	$Root/Result.bind(_state)
 	_refresh_enemies()
 	_refresh_hand()
+	_sync_piles()
 
 
 func _refresh_enemies() -> void:
@@ -299,15 +325,13 @@ func _refresh_hand() -> void:
 	_free_children(host)
 	var cards: Array = _state.get("hand", [])
 	var stance := int(_state.get("stance", 0))
+	var any_playable := false
 	for i in cards.size():
 		var card: Dictionary = cards[i]
+		var playable := not _fight_over() and _bridge_says_playable(i)
+		any_playable = any_playable or playable
 		var frame: Button = CARD_SCENE.instantiate()
-		frame.bind(
-			card,
-			not _fight_over() and _bridge_says_playable(i),
-			stance,
-			int(_state.get("energy", 0))
-		)
+		frame.bind(card, playable, stance, int(_state.get("energy", 0)))
 		frame.set_armed(i == _armed_index)
 		var hand_index := i
 		frame.pressed.connect(func() -> void: _on_card_pressed(hand_index))
@@ -318,6 +342,7 @@ func _refresh_hand() -> void:
 		host.add_child(frame)
 	if host.has_method("layout_cards"):
 		host.layout_cards.call_deferred()
+	_any_playable = any_playable
 	_update_target_marks()
 
 
@@ -421,6 +446,18 @@ func _open_browser() -> void:
 	_open_overlay("CardBrowserOverlay", BROWSER_SCENE)
 
 
+func _open_piles() -> void:
+	if has_node("PileViewer"):
+		_sync_piles()
+		return
+	var viewer: Control = PILE_SCRIPT.new()
+	viewer.name = "PileViewer"
+	viewer.z_index = 30
+	viewer.connect("closed", viewer.queue_free)
+	add_child(viewer)
+	_sync_piles()
+
+
 func _open_settings() -> void:
 	_open_overlay("SettingsOverlay", SETTINGS_SCENE)
 
@@ -436,6 +473,14 @@ func _open_overlay(node_name: String, packed: PackedScene) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
+		return
+	if has_node("EndTurnConfirm"):
+		_dismiss_end_turn()
+		get_viewport().set_input_as_handled()
+		return
+	if has_node("PileViewer"):
+		$PileViewer.queue_free()
+		get_viewport().set_input_as_handled()
 		return
 	if has_node("CardBrowserOverlay"):
 		get_node("CardBrowserOverlay").queue_free()
@@ -461,3 +506,113 @@ func _ensure_feedback() -> void:
 	var layer: Control = FEEDBACK_SCRIPT.new()
 	layer.name = "Feedback"
 	add_child(layer)
+
+
+func _ensure_log() -> void:
+	if has_node("Root/CombatLog"):
+		return
+	for path in ["EnemiesLabel", "Enemies", "AllureRail", "StanceRail", "HudStrip"]:
+		var panel := $Root.get_node(path) as Control
+		panel.offset_right = -276.0
+	var log: Control = LOG_SCRIPT.new()
+	log.name = "CombatLog"
+	log.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	log.offset_left = -268.0
+	log.offset_top = 36.0
+	log.offset_right = -8.0
+	log.offset_bottom = 328.0
+	$Root.add_child(log)
+
+
+func _reset_fight_presentation() -> void:
+	_exhausted.clear()
+	_any_playable = false
+	if has_node("Root/CombatLog"):
+		$Root/CombatLog.clear_log()
+	if has_node("PileViewer"):
+		$PileViewer.queue_free()
+	if has_node("EndTurnConfirm"):
+		$EndTurnConfirm.queue_free()
+
+
+func record_presentation(before: Dictionary, after: Dictionary) -> void:
+	_remember_exhaust(before, after)
+	if has_node("Root/CombatLog"):
+		$Root/CombatLog.record(before, after)
+	_sync_piles()
+
+
+func _remember_exhaust(before: Dictionary, after: Dictionary) -> void:
+	for raw in after.get("events", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var event: Dictionary = raw
+		if int(event.get("kind", 0)) != 23:
+			continue
+		var def_index := int(event.get("a", -1))
+		var card_id := _id_for_def(before, def_index)
+		if card_id.is_empty():
+			card_id = _id_for_def(after, def_index)
+		_exhausted.append({"def": def_index, "id": card_id})
+
+
+func _id_for_def(state: Dictionary, def_index: int) -> String:
+	for pile_name in ["hand", "draw_pile", "discard_pile"]:
+		for raw in state.get(pile_name, []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var card: Dictionary = raw
+			if int(card.get("def", -2)) == def_index:
+				return str(card.get("id", ""))
+	return ""
+
+
+func _sync_piles() -> void:
+	if not has_node("PileViewer"):
+		return
+	$PileViewer.bind(
+		_state.get("draw_pile", []), _state.get("discard_pile", []), _exhausted.duplicate(true)
+	)
+
+
+func _open_end_turn_confirm() -> void:
+	if has_node("EndTurnConfirm"):
+		return
+	var dim := ColorRect.new()
+	dim.name = "EndTurnConfirm"
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.z_index = 40
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(center)
+	var panel := PanelContainer.new()
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	var label := Label.new()
+	label.text = tr("battle.end_turn.confirm")
+	box.add_child(label)
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var yes := Button.new()
+	yes.name = "EndTurnYes"
+	yes.text = tr("battle.end_turn.confirm_yes")
+	yes.pressed.connect(_accept_end_turn)
+	row.add_child(yes)
+	var no := Button.new()
+	no.name = "EndTurnNo"
+	no.text = tr("battle.end_turn.confirm_no")
+	no.pressed.connect(_dismiss_end_turn)
+	row.add_child(no)
+
+
+func _accept_end_turn() -> void:
+	_dismiss_end_turn()
+	end_turn()
+
+
+func _dismiss_end_turn() -> void:
+	if has_node("EndTurnConfirm"):
+		$EndTurnConfirm.queue_free()

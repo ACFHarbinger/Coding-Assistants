@@ -19,6 +19,7 @@ const DEFAULT_LOCALE := "en"
 const DEFAULT_TELEMETRY := false
 const DEFAULT_AGE_CONFIRMED := false
 const DEFAULT_REDUCED_MOTION := false
+const DEFAULT_CONFIRM_END_TURN := true
 const AGE_SECTION := "first_run"
 const AGE_KEY := "age_confirmed"
 const PROTO_PA := "p_a"
@@ -35,10 +36,12 @@ static var prototype_id: String = PROTO_PA
 static var telemetry_enabled: bool = DEFAULT_TELEMETRY
 static var age_confirmed: bool = DEFAULT_AGE_CONFIRMED
 static var reduced_motion: bool = DEFAULT_REDUCED_MOTION
+static var confirm_end_turn: bool = DEFAULT_CONFIRM_END_TURN
 static var _stance_passives: Dictionary = {}
 static var _telemetry_loaded := false
 static var _age_loaded := false
 static var _reduced_motion_loaded := false
+static var _confirm_end_turn_loaded := false
 
 
 static func _static_init() -> void:
@@ -137,6 +140,18 @@ static func set_reduced_motion(enabled: bool) -> void:
 	_save_reduced_motion()
 
 
+static func is_confirm_end_turn() -> bool:
+	if not _confirm_end_turn_loaded:
+		load_persisted()
+	return confirm_end_turn
+
+
+static func set_confirm_end_turn(enabled: bool) -> void:
+	confirm_end_turn = enabled
+	_confirm_end_turn_loaded = true
+	_save_confirm_end_turn()
+
+
 static func load_persisted() -> void:
 	_telemetry_loaded = true
 	telemetry_enabled = DEFAULT_TELEMETRY
@@ -144,6 +159,8 @@ static func load_persisted() -> void:
 	age_confirmed = DEFAULT_AGE_CONFIRMED
 	_reduced_motion_loaded = true
 	reduced_motion = DEFAULT_REDUCED_MOTION
+	_confirm_end_turn_loaded = true
+	confirm_end_turn = DEFAULT_CONFIRM_END_TURN
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) != OK:
 		return
@@ -158,6 +175,11 @@ static func load_persisted() -> void:
 	)
 	if typeof(motion_value) == TYPE_BOOL:
 		reduced_motion = motion_value
+	var confirm_value: Variant = cfg.get_value(
+		"gameplay", "confirm_end_turn", DEFAULT_CONFIRM_END_TURN
+	)
+	if typeof(confirm_value) == TYPE_BOOL:
+		confirm_end_turn = confirm_value
 
 
 static func restore_defaults() -> void:
@@ -171,6 +193,7 @@ static func restore_defaults() -> void:
 	set_prototype(PROTO_PA)
 	set_telemetry_enabled(DEFAULT_TELEMETRY)
 	set_reduced_motion(DEFAULT_REDUCED_MOTION)
+	set_confirm_end_turn(DEFAULT_CONFIRM_END_TURN)
 	apply()
 
 
@@ -226,4 +249,11 @@ static func _save_reduced_motion() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value("accessibility", "reduced_motion", reduced_motion)
+	cfg.save(SETTINGS_PATH)
+
+
+static func _save_confirm_end_turn() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("gameplay", "confirm_end_turn", confirm_end_turn)
 	cfg.save(SETTINGS_PATH)
