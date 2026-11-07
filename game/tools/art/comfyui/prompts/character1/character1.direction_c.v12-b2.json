@@ -1,0 +1,28 @@
+{
+  "asset_id": "character1.direction_c.v12-b2",
+  "workflow": "character_cel.v2-b2",
+  "seed": 2026110718,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 32,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 1248,
+  "ship_height": 2016,
+  "target": "build/art_samples/grok/B2_v12_seed2026110718.png",
+  "positive_prefix": "masterpiece, best quality, ultra highres, (anime cel shading:1.2), (hard-edged shadows:1.2), (flat colors:1.15), (clean ink lineart:1.15), sharp shadow shapes, anime screencap, (1girl:1.2), (solo:1.2), (full body:1.2), single view, (dark background:1.15), low-key lighting, no text, no border, no frame, no watermark",
+  "positive": "1girl, solo, (adult woman:1.3), (mature female:1.3), 28 years old, mature face, defined jaw, sharp almond eyes, (violet eyes:1.35), (detailed violet irises:1.2), sultry smile, (very long hair:1.15), dark violet-black hair down her back, hair past the hips, braided sidelocks, gold filigree hair clasps, voluptuous hourglass figure, narrow waist, wide hips, standing, three-quarter view, contrapposto, looking at viewer, (arms at her sides:1.35), (arms down:1.25), hands relaxed, (deep burgundy:1.25), (wearing an opaque deep burgundy embroidered lace underwire demi-cup brassiere:1.45), (lace bra:1.25), (burgundy bra:1.25), covered breasts, opaque lace cups, midnight indigo lace, rosebud embroidery, small sapphire gems, (fine gold body chains:1.3), (gold chain:1.15), chains draped from the lower rim of the cups across the bare midriff, (ruby teardrop navel jewel:1.3), (navel piercing:1.15), bare stomach, (wearing an opaque V-front velvet hip girdle:1.35), (velvet:1.15), diamond-cut jewel clasp, (floor-length dual-slit silk skirt:1.3), (burgundy skirt:1.2), (long skirt:1.15), (side slit:1.2), opaque silk, sharp specular highlights, slits open to the hip bones, narrow center silk panel, bare thighs, (dark metal thorn vine:1.25), (thorns:1.15), thorn vine on one shoulder and coiled around one thigh only, gold floral upper-arm cuff, fingerless lace glove on one hand, dark silk sleeve on the other arm only, (wearing thigh-high glossy lace-up high-heeled gladiator sandals:1.25), (gladiator sandals:1.15), (high heels:1.1), burgundy and gold straps, a few floating crimson rose petals, (indoors:1.15), (dungeon:1.2), brick wall, (hanging chain:1.15), (dim purple light:1.1), light from the side, stone tile floor",
+  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, youthful, teen, teenager, young face, baby face, loli, shota, child, children, minor, underage, petite, flat chest, nude, naked, topless, exposed nipples, bare breasts, pasties, 2girls, multiple girls, multiple views, character sheet, reference sheet, collage, split screen, cropped, close-up, bound, restrained, suspended, arms above head, crown, tiara, circlet, red eyes, short hair, bob cut, strapless corset, breastplate, plate armor, oversized sword, giant weapon, flower field, floral background, wall of flowers, bright background, magenta background, pink background, flat color background, border, frame, rectangle, daylight, holding object, crowd, extra people, barefoot, flat grey background, simple background, extra limbs, bad anatomy, bad hands, missing fingers, malformed limbs, gold pillar, gold column, throne, palace, ballroom, pantyhose, bodystocking, sheer tights, sheer pantyhose, high collar, turtleneck, cape, coat, cloak, robe, jacket, hands on hips, pointing, gesturing, plain red bra, strapless bra, soft lighting, realistic lighting, subsurface scattering, huge hair, hair covering the background, cave, rubble, outdoors, claws",
+  "stages": {
+    "lora": false,
+    "ipadapter": false,
+    "controlnet": false,
+    "refine": true,
+    "face_detail": true,
+    "eye_detail": true,
+    "hand_detail": true,
+    "upscale": false
+  },
+  "notes": "RP-32 B2 text-only candidate. Same Direction C v11 wording and sampler. Graph is character_cel.v2-b2: ipadapter_file, face guide 1024, hand guide 768, eye pass, detailers after the optional enlarge. Dev seeds also run at 2026110719 and 2026110720. Adults only. Underage exclusions stay in negative_extra."
+}

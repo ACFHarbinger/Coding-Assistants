@@ -104,7 +104,10 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(refine["nodes"]["up"]["inputs"]["scale_by"], 1.5)
             self.assertEqual(refine["nodes"]["encode"]["class_type"], "VAEEncode")
             self.assertEqual(refine["nodes"]["resample"]["inputs"]["latent_image"], "@encode.LATENT")
-            self.assertEqual(refine["nodes"]["resample"]["inputs"]["denoise"], 0.4)
+            # character_cel v2 keeps the v11 hires denoise. Other workflows stay at 0.4.
+            expected_denoise = 0.35 if path.name.startswith("character_cel.v2") else 0.4
+            self.assertEqual(refine["nodes"]["resample"]["inputs"]["denoise"], expected_denoise,
+                             path.name)
             self.assertIn("vae", refine["inputs"])
 
     def test_filename_prefix_substitutes_asset_id(self):

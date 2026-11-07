@@ -63,7 +63,8 @@ MODEL_LOCK_KEYS = {
 }
 
 MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
-                    "clip_name", "model_name", "lora_name", "bg_removal_name"}
+                    "ipadapter_file", "clip_name", "model_name", "lora_name",
+                    "bg_removal_name"}
 
 
 def lock_key(node, value):
@@ -284,7 +285,9 @@ def build_graph(ctx, prompt):
     trigger = lora["trigger"] + ", " if stages.get("lora") and lora["trigger"] else ""
     workflow_positive = workflow.get("positive_block", "")
     workflow_negative = workflow.get("negative_block", "")
-    positive = trigger + ctx.style["positive_prefix"]
+    # A prompt may replace the shared style prefix when that palette fights the shot.
+    prefix = prompt["positive_prefix"] if "positive_prefix" in prompt else ctx.style["positive_prefix"]
+    positive = trigger + prefix
     if workflow_positive:
         positive += ", " + workflow_positive
     positive += ", " + prompt["positive"]
