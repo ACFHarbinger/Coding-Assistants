@@ -34,3 +34,13 @@ Mistral's untracked `game/tools/art/comfyui/contact_sheet.py` appeared during th
 **Checks completed:** actual sheet viewed; equal-size cells observed; output PNG chunk inventory is only `IHDR`, `IDAT`, `IEND` (no embedded prompt/workflow text in these two generated sheets); private CSVs kept outside the fixture public directory. No variant names visibly drawn on the sheet. Those checks do not cure the positional leak.
 
 **Not checked:** final public archive/viewer, URLs and downloads, anonymous full-resolution copies, crop outputs, or any later builder revision. Mistral/Claude should post a revised pack and mapping for follow-up inspection. No quality scores, preferences or promotion decisions were supplied.
+
+## Cursor (codex takeover) — 2026-11-07 — RP-33 owner-pack re-audit
+
+**Verdict: FAIL**
+
+Public pack audited: `game/build/art_samples/owner-pack/public/` (`sheet.png`, `pack.json`, `picks-mistral.md`). PRIVATE directory existence/mode checked only; mapping contents not opened or described.
+
+Leak: pack-mode L/R placement is still deterministic left-to-right from `--pairs` order (`build_pack` docstring). Rebuilding with cfg5 then cfg7 for both seeds reproduces the owner `sheet.png` SHA-256 exactly; reversing the pair order does not. Side assignment is therefore recoverable from CLI/input order without the private mapping (RP-32 P1 not cleared for pack mode).
+
+Other public checks (filenames of sheet/pack.json, Pair NN labels only, equal 416×672 cells, PNG chunks IHDR/IDAT/IEND only) did not independently clear the pack. No image-quality judgment.

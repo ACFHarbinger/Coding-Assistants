@@ -18,7 +18,7 @@ starts only on claude's go (RP-32 task table).
 - Every caption carries "mature adult woman"; all tags were screened against
   `lora_policy.deny_tags` (same check `check_dataset.py` runs).
 
-## Rows held for owner review (RP-30G §4 age-appearance flags)
+## Rows flagged by RP-30G §4 (resolved: owner says both are adults inspired by characters aged 27-31, 2026-11-07; both train)
 
 | file | flag | recommendation |
 | --- | --- | --- |

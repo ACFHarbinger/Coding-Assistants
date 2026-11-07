@@ -340,8 +340,13 @@ class SheetTests(unittest.TestCase):
             out = root / "sheet.png"
             mapping = root / "map.csv"
             box = [10, 5, 20, 20]
-            sheet.build_sheet([src], out, mapping, 64, 64, 1,
-                              crops={"a.png": {"face": box}})
+            orig_choice = sheet.secrets.choice
+            sheet.secrets.choice = lambda seq: "right"
+            try:
+                sheet.build_sheet([src], out, mapping, 64, 64, 1,
+                                  crops={"a.png": {"face": box}})
+            finally:
+                sheet.secrets.choice = orig_choice
             w, h, bpp, px = sheet.decode_png(out)
             # face crop pasted at top-right: cx = 64-20-4 = 40, cy = 4; the 2 px
             # accent border overwrites the crop edge, so compare the interior
@@ -355,8 +360,10 @@ class SheetTests(unittest.TestCase):
             self.assertEqual(tuple(px[(cy * 64 + cx) * 3:][:3]), sheet.CROP_BORDER)
             with mapping.open() as fh:
                 row = list(csv.DictReader(fh))[0]
-            self.assertEqual(json.loads(row["face_crop"])[:4], box)
-            self.assertEqual(json.loads(row["face_crop"])[4], 1)  # native 1:1
+            rendered = json.loads(row["face_crop"])
+            self.assertEqual(rendered[0][:4], box)
+            self.assertEqual(rendered[0][4], 1)  # native 1:1
+            self.assertIn(rendered[0][5], ("left", "right"))  # random side recorded
 
     def test_png_roundtrip_and_bad_input(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -369,6 +376,140 @@ class SheetTests(unittest.TestCase):
             bad.write_bytes(b"not a png")
             with self.assertRaises(ValueError):
                 sheet.decode_png(bad)
+
+    def test_random_crop_side(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "a.png"
+            self._png(src, 64, 64, 7)
+            box = [10, 5, 20, 20]
+            orig_choice = sheet.secrets.choice
+            try:
+                for side, expect_x in (("left", 4), ("right", 64 - 20 - 4)):
+                    sheet.secrets.choice = lambda seq, s=side: s
+                    out = root / f"sheet-{side}.png"
+                    mapping = root / f"map-{side}.csv"
+                    sheet.build_sheet([src], out, mapping, 64, 64, 1,
+                                      crops={"a.png": {"face": box}})
+                    w, h, bpp, px = sheet.decode_png(out)
+                    # the 2px accent border starts exactly at the inset origin
+                    got = tuple(px[(4 * 64 + expect_x) * 3:][:3])
+                    self.assertEqual(got, sheet.CROP_BORDER, side)
+                    with mapping.open() as fh:
+                        row = list(csv.DictReader(fh))[0]
+                    self.assertEqual(json.loads(row["face_crop"])[0][5], side)
+            finally:
+                sheet.secrets.choice = orig_choice
+
+
+class PackTests(unittest.TestCase):
+    def _png(self, path, w, h, seed_byte):
+        rgb = bytes(((x * 3 + y * 7 + seed_byte) % 256) for y in range(h) for x in range(w) for _ in range(3))
+        sheet.encode_png(path, w, h, rgb)
+        return rgb
+
+    def test_pack_labels_native_panels_privacy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            imgs = []
+            for i, (w, h) in enumerate([(64, 64), (48, 80), (64, 64), (32, 32)]):
+                p = root / f"img{i}.png"
+                self._png(p, w, h, i * 50)
+                imgs.append(p)
+            face_box = [8, 4, 24, 24]
+            hand_boxes = [[5, 30, 10, 12], [40, 30, 10, 12]]  # both hands
+            crops = {"img0.png": {"face": face_box},
+                     "img2.png": {"hand": hand_boxes}}
+            out_dir = root / "owner-pack"
+            summary = sheet.build_pack([[imgs[0], imgs[1]], [imgs[2], imgs[3]]],
+                                       out_dir, 64, 64, crops)
+            # layout
+            public_sheet = out_dir / "public" / "sheet.png"
+            public_meta = out_dir / "public" / "pack.json"
+            mapping = out_dir / "PRIVATE" / "mapping.csv"
+            self.assertTrue(public_sheet.exists() and public_meta.exists() and mapping.exists())
+            self.assertEqual(oct(mapping.stat().st_mode & 0o777), "0o600")
+            # privacy: public meta must not name sources
+            meta_text = public_meta.read_text(encoding="utf-8")
+            for p in imgs:
+                self.assertNotIn(p.name, meta_text)
+            # mapping: 4 rows, random ids, pair labels, L/R cells
+            with mapping.open() as fh:
+                rows = list(csv.DictReader(fh))
+            self.assertEqual(len(rows), 4)
+            ids = [r["id"] for r in rows]
+            self.assertEqual(len(set(ids)), 4)
+            self.assertEqual({r["pair"] for r in rows}, {"Pair 01", "Pair 02"})
+            self.assertEqual([r["cell"] for r in rows], ["L", "R", "L", "R"])
+            # sheet geometry: 2 cols, 2 pair-rows, second pair has native panels
+            w, h, bpp, px = sheet.decode_png(public_sheet)
+            self.assertEqual(w, 128)
+            label_h = 7 + 4
+            strip = max(24, 12) + label_h + 6
+            self.assertEqual(h, 2 * (64 + strip))  # both rows sized with strip budget
+            # pair label chips: identical within a pair, different across pairs
+            def chip_region(ox, oy):
+                cw = sheet.text_width("Pair 01") + 4
+                chh = label_h
+                return [px[((oy + 4 + y) * w + ox + 4 + x) * 3:][:3]
+                        for y in range(chh) for x in range(cw)]
+            pair0_left = chip_region(0, 0)
+            pair0_right = chip_region(64, 0)
+            pair1_left = chip_region(0, 64 + strip)
+            self.assertEqual(pair0_left, pair0_right)
+            self.assertNotEqual(pair0_left, pair1_left)
+            # native panels are pixel-exact crops at native size (interior,
+            # skipping the 2 px accent border drawn at the panel origin)
+            self.assertEqual(len(summary["panels"]), 3)  # 1 face + 2 hands
+            d0 = sheet.decode_png(imgs[0])
+            rgb0 = sheet.to_rgb(d0[0], d0[1], d0[2], d0[3])
+            d2 = sheet.decode_png(imgs[2])
+            rgb2 = sheet.to_rgb(d2[0], d2[1], d2[2], d2[3])
+            hand_iter = iter(hand_boxes)  # hand panels appear in sidecar order
+            for panel in summary["panels"]:
+                x, y, pw, ph = panel["rect"]
+                self.assertEqual((pw, ph), (24, 24) if panel["kind"] == "face" else (10, 12))
+                t = 2
+                if panel["kind"] == "face":
+                    box = face_box
+                    src_rgb, src_w = rgb0, 64
+                else:
+                    box = next(hand_iter)
+                    src_rgb, src_w = rgb2, 64
+                bx, by, bw, bh = box
+                for yy in range(t, ph - t):
+                    got = px[((y + yy) * w + x + t) * 3:][: (pw - 2 * t) * 3]
+                    want = src_rgb[((by + yy) * src_w + bx + t) * 3:][: (pw - 2 * t) * 3]
+                    self.assertEqual(tuple(got), tuple(want), panel)
+
+    def test_pack_side_placement_is_random_not_argument_order(self):
+        # audit P1: the first image of a pair must not always land on the left
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a, b = root / "a.png", root / "b.png"
+            self._png(a, 16, 16, 0)
+            self._png(b, 16, 16, 90)
+            first_cells = set()
+            for n in range(40):
+                out = root / f"o{n}"
+                sheet.build_pack([[a, b]], out, 16, 16)
+                with (out / "PRIVATE" / "mapping.csv").open() as fh:
+                    rows = list(csv.DictReader(fh))
+                first_cells.add(next(r["cell"] for r in rows if r["source"].endswith("a.png")))
+            self.assertEqual(first_cells, {"L", "R"})
+
+    def test_pack_rejects_bad_pairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                sheet.build_pack([["a.png"]], tmp, 64, 64)
+
+    def test_font_and_label(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            canvas = bytearray(40 * 12 * 3)
+            sheet.draw_text(canvas, 40, 2, 2, "PAIR 01")
+            lit = sum(1 for i in range(0, len(canvas), 3) if canvas[i:i + 3] != b"\x00\x00\x00")
+            self.assertGreater(lit, 20)
+            self.assertEqual(sheet.text_width("PAIR 01"), 6 * 7 - 1)
 
 
 if __name__ == "__main__":
