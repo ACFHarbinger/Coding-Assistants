@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # ASan + UBSan build of rules_core_tests, rp_sim, and rp_sim_tests.
 # Reuses the existing godot-cpp static library. Never configures or compiles it.
+# Before the replay compare, rebuild unsanitized game/build/rp_sim from the
+# current sources. Do not configure that tree: a configure fetches godot-cpp.
 # Manual recipe (just sanitizers). Not on the default CI path.
 set -uo pipefail
 
-ROOT=$(git rev-parse --show-toplevel)
+ROOT=${RP_SANITIZER_ROOT:-$(git rev-parse --show-toplevel)}
 cd "$ROOT"
 
 DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -107,6 +109,80 @@ guard_godot_cpp() {
 		return 1
 	fi
 	echo "godot-cpp stamp unchanged ($LIB_STAMP)"
+}
+
+# Rebuild the baseline binary in the existing game/build. A stale rp_sim is a
+# different source revision from the sanitized build, so a mismatch would not
+# be a sanitizer finding. Refuse to configure this tree.
+build_unsanitized_rp_sim() {
+	local build_dir="$ROOT/game/build"
+	local generated="" newer before after
+	if [[ ! -f "$build_dir/CMakeCache.txt" ]]; then
+		echo "prerequisite: $build_dir is not configured (no CMakeCache.txt)."
+		echo "The unsanitized compare needs rp_sim built from these sources."
+		echo "This recipe will not configure game/build, because that fetches godot-cpp."
+		echo "Configure that tree, then re-run just sanitizers."
+		return 1
+	fi
+	if [[ -f "$build_dir/build.ninja" ]]; then
+		generated="$build_dir/build.ninja"
+	elif [[ -f "$build_dir/Makefile" ]]; then
+		generated="$build_dir/Makefile"
+	else
+		echo "prerequisite: $build_dir has no Makefile or build.ninja."
+		echo "This recipe will not configure game/build, because that fetches godot-cpp."
+		echo "Configure that tree, then re-run just sanitizers."
+		return 1
+	fi
+	if ! newer=$(python3 - "$generated" "$ROOT/game/CMakeLists.txt" "$build_dir/CMakeCache.txt" "$SRC" <<'PY'
+import sys
+from pathlib import Path
+
+generated = Path(sys.argv[1])
+stamp = generated.stat().st_mtime
+candidates = [Path(sys.argv[2]), Path(sys.argv[3])]
+src = Path(sys.argv[4])
+lists = src / "CMakeLists.txt"
+if lists.is_file():
+    candidates.append(lists)
+cmake_dir = src / "cmake"
+if cmake_dir.is_dir():
+    candidates.extend(path for path in cmake_dir.rglob("*") if path.is_file())
+for path in candidates:
+    if path.is_file() and path.stat().st_mtime > stamp:
+        print(path)
+PY
+	); then
+		echo "prerequisite: could not compare cmake input timestamps"
+		return 1
+	fi
+	if [[ -n "$newer" ]]; then
+		echo "prerequisite: cmake inputs are newer than $generated."
+		echo "Building rp_sim would reconfigure game/build and can compile godot-cpp."
+		echo "Reconfigure that tree yourself, then re-run just sanitizers."
+		echo "$newer"
+		return 1
+	fi
+	if [[ -z "${LIB:-}" || ! -f "$LIB" ]]; then
+		echo "prerequisite: no libgodot-cpp*.a under $build_dir/bin."
+		echo "Refusing to fetch or build godot-cpp."
+		return 1
+	fi
+	echo "unsanitized configure inputs are not newer than $generated"
+	before=$(stat -c '%Y %s' "$LIB")
+	nice -n 19 cmake --build "$build_dir" --target rp_sim -j 2 || return 1
+	after=$(stat -c '%Y %s' "$LIB")
+	if [[ "$before" != "$after" ]]; then
+		echo "godot-cpp library changed while building unsanitized rp_sim ($before -> $after)"
+		return 1
+	fi
+	if [[ ! -x "$UNSANITIZED" ]]; then
+		echo "prerequisite: $UNSANITIZED is missing or not executable after the rp_sim build"
+		return 1
+	fi
+	echo "unsanitized rp_sim built from the current sources: $UNSANITIZED"
+	echo "unsanitized mtime: $(stat -c '%y' "$UNSANITIZED")"
+	echo "godot-cpp stamp unchanged ($before)"
 }
 
 guard_flags() {
@@ -225,7 +301,19 @@ echo "cmake: $(cmake --version | head -n 1)"
 echo "cxx_flags: $CXX_FLAGS"
 echo "exe_linker_flags: $EXE_FLAGS"
 
-for tool in cmake c++ ninja python3 taskset nice; do
+for tool in cmake c++ python3 nice; do
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		echo "missing required tool: $tool"
+		exit 1
+	fi
+done
+
+if [[ "${1:-}" == "--baseline-only" ]]; then
+	build_unsanitized_rp_sim
+	exit $?
+fi
+
+for tool in ninja taskset; do
 	if ! command -v "$tool" >/dev/null 2>&1; then
 		echo "missing required tool: $tool"
 		exit 1
@@ -248,6 +336,8 @@ echo "reusing godot-cpp: $LIB"
 echo "godot-cpp realpath: $(realpath "$LIB")"
 echo "godot-cpp stamp: $LIB_STAMP"
 echo "generated headers: $GEN"
+
+run_step "Build unsanitized rp_sim" build_unsanitized_rp_sim
 
 cat >"$REUSE" <<'EOF'
 function(rp_reuse_godot_cpp method dep_name)
@@ -309,27 +399,21 @@ run_step "P-B asan cell" run_cell p_b_asan "$BUILD/rp_sim" "$PB_ASAN" \
 	--run game/data/runs/p_b_run.json \
 	--max-turns 200 --max-actions 10000
 
-if [[ -x "$UNSANITIZED" ]]; then
-	echo
-	echo "unsanitized binary: $UNSANITIZED"
-	echo "unsanitized realpath: $(realpath "$UNSANITIZED")"
-	run_step "P-A unsanitized cell" run_cell p_a_unsanitized "$UNSANITIZED" "$PA_PLAIN" \
-		--seed 1 --games 1000 --policy greedy \
-		--cards game/data/cards/p_a --deck game/data/decks/p_a_full.json \
-		--encounter game/data/encounters/p_a/e1_sparring_partner.json \
-		--max-turns 200 --max-actions 10000
-	run_step "P-B unsanitized cell" run_cell p_b_unsanitized "$UNSANITIZED" "$PB_PLAIN" \
-		--seed 1 --games 1000 --policy greedy \
-		--cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \
-		--run game/data/runs/p_b_run.json \
-		--max-turns 200 --max-actions 10000
-	run_step "Compare P-A" compare_cells P-A "$PA_ASAN" "$PA_PLAIN"
-	run_step "Compare P-B" compare_cells P-B "$PB_ASAN" "$PB_PLAIN"
-else
-	echo
-	echo "unsanitized compare was not run ($UNSANITIZED is missing or not executable)"
-	printf '%s\t%s\n' "skipped" "unsanitized compare" >>"$RESULTS"
-fi
+echo
+echo "unsanitized binary: $UNSANITIZED"
+echo "unsanitized realpath: $(realpath "$UNSANITIZED")"
+run_step "P-A unsanitized cell" run_cell p_a_unsanitized "$UNSANITIZED" "$PA_PLAIN" \
+	--seed 1 --games 1000 --policy greedy \
+	--cards game/data/cards/p_a --deck game/data/decks/p_a_full.json \
+	--encounter game/data/encounters/p_a/e1_sparring_partner.json \
+	--max-turns 200 --max-actions 10000
+run_step "P-B unsanitized cell" run_cell p_b_unsanitized "$UNSANITIZED" "$PB_PLAIN" \
+	--seed 1 --games 1000 --policy greedy \
+	--cards game/data/cards/p_b --deck game/data/decks/p_b_full.json \
+	--run game/data/runs/p_b_run.json \
+	--max-turns 200 --max-actions 10000
+run_step "Compare P-A" compare_cells P-A "$PA_ASAN" "$PA_PLAIN"
+run_step "Compare P-B" compare_cells P-B "$PB_ASAN" "$PB_PLAIN"
 
 run_step "godot-cpp still unchanged" guard_godot_cpp
 echo

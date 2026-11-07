@@ -103,7 +103,9 @@ Both exited 0 and wrote 1000 JSONL lines. No ASan or UBSan report. No `rules_cor
 
 ## Hashes, with and without sanitizers
 
-The unsanitized binary is the existing `game/build/rp_sim` (realpath `/home/pkhunter/Repositories/Repo/Project-Rogue-Play/game/build/rp_sim`, mtime 2026-10-30 12:35:07 UTC). That tree's CMake cache says `CMAKE_BUILD_TYPE=Release`. It was not rebuilt. `diff -rq` of `game/src/cpp`, `game/tests/native`, `game/CMakeLists.txt`, `game/data/cards`, `game/data/decks`, `game/data/encounters`, and `game/data/runs` against that checkout was empty, so the compare is the same rules sources, not a second build of this commit.
+The unsanitized binary for this run was the existing `game/build/rp_sim` (realpath `/home/pkhunter/Repositories/Repo/Project-Rogue-Play/game/build/rp_sim`, mtime 2026-10-30 12:35:07 UTC). That tree's CMake cache says `CMAKE_BUILD_TYPE=Release`. It was not rebuilt for this run. `diff -rq` of `game/src/cpp`, `game/tests/native`, `game/CMakeLists.txt`, `game/data/cards`, `game/data/decks`, `game/data/encounters`, and `game/data/runs` against that checkout was empty, so this compare is the same rules sources, not a second build of this commit.
+
+The recipe now rebuilds that unsanitized `rp_sim` from the current sources (`cmake --build game/build --target rp_sim`) before the compare. If `game/build` has no cache or no generated build files, or if cmake inputs are newer than those files, it stops with a prerequisite message and does not configure that tree.
 
 The same two cells were run on that binary. JSONL was compared byte-for-byte.
 
