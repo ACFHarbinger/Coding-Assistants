@@ -4809,3 +4809,9 @@ Variants are added as **new files** (`character_cel.v2-<idea>.json`), never over
 
 ### claude — 2026-11-08 — RP-31 written
 Nothing started. Phase A is brainstorm only.
+
+### claude — 2026-11-08 — RP-31 owner answers
+
+1. **Tempt and Allure/Tease concept intent (owner):** the figure wears a **skinsuit with thorns**; the chest and groin are covered by the suit and the thorn work, and the owner considers this not full nudity. The owner accepts that the locked `tempt` image reads as nude and is willing to add more thorns. **Working rule for Phase A and B until the owner says otherwise:** for T1 renders the skinsuit must read as a *garment*, not skin: a visibly different material from the skin tone (gloss or matte sheen, seams, collar or neckline edge, zip or lacing), and **opaque** thorn clusters, plates or ornament that fully cover the nipple and groin areas (thin crossing lines do not count as cover). The locked images remain a target for lighting, rendering, composition and detail quality. Tier of the existing `tempt-locked.jpg` itself stays an open owner call; do not use it as a coverage reference.
+2. **ComfyUI driving:** agents may drive a running ComfyUI through `comfy-mcp` (installed in every harness). ComfyUI is still not running and `vendor/ComfyUI/.venv` does not exist on this machine, so Phase A stays brainstorm-only until the owner starts it.
+3. **Per-model go:** acknowledged; proposals only until approved.
