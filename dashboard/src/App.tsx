@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getJson } from "./api";
+import { Blind } from "./screens/Blind";
 import { Curate } from "./screens/Curate";
 import { Drafts } from "./screens/Drafts";
 import { Economy } from "./screens/Economy";
@@ -17,6 +18,7 @@ import { Training } from "./screens/Training";
 const LINKS: { id: string; label: string }[] = [
   { id: "", label: "Overview" },
   { id: "review", label: "Review" },
+  { id: "blind", label: "Blind pairs" },
   { id: "curate", label: "Curate" },
   { id: "editor", label: "Editor" },
   { id: "library", label: "Library" },
@@ -68,6 +70,7 @@ export function App() {
         </header>
         {route === "" && <Overview />}
         {route === "review" && <Review />}
+        {route === "blind" && <Blind />}
         {route === "curate" && <Curate />}
         {route === "editor" && <Editor />}
         {route === "library" && <Library />}

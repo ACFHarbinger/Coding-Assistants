@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **dashboard:** "Blind pairs" screen and `/blind` desk routes (`control/src/desk/blind.py`): the owner and invited humans set their own criteria and record Left/Right/Neither/Cannot-tell per pair; the private mapping is never read or served before an explicit Reveal; submitted reviews are sealed; reveal shows counts only (no ranking or verdict) and exports CSV. 6 control tests.
+
 - Owner-locked Anchor conversation concept: JPEG at `game/art/concepts/cards/anchor-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/anchor.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - **art/tools:** `contact_sheet.build_pack` now randomises which image of a pair lands left/right (private mapping only) and takes `start_index`; fixes audit P1. Owner review pack v2: 15 blind pairs (5 candidates x 3 seeds vs v11) in `game/build/art_samples/owner-pack-v2/public/`.

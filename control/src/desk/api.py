@@ -7,6 +7,7 @@ from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, rate_job
 from src.desk.assist import assist
+from src.desk.blind import get_review, list_packs, pack_info, pair_image, reveal, save_review
 from src.desk.bible import bible
 from src.desk.browse import browse
 from src.desk.catalog import catalog
@@ -39,6 +40,7 @@ from src.metrics.report import weekly_report
 from src.workflows.check import check_workflows
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
+_BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
 _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
 
@@ -56,6 +58,12 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
 def claims(method: str, path: str) -> bool:
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
+    if path == "/blind" and method == "GET":
+        return True
+    if re.fullmatch(r"/blind/[a-z0-9][a-z0-9-]{0,48}", path) and method == "GET":
+        return True
+    if _BLIND.fullmatch(path) and method in {"GET", "POST"}:
+        return True
     if path == "/ledger/hash" and method == "POST":
         return True
     if path == "/training/gate" and method == "POST":
@@ -89,6 +97,25 @@ def claims(method: str, path: str) -> bool:
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
     """Return (status, payload, content_type) or None."""
+    if method == "GET" and path == "/blind":
+        return 200, list_packs(), "application/json; charset=utf-8"
+    blind_pack = re.fullmatch(r"/blind/([a-z0-9][a-z0-9-]{0,48})", path)
+    if method == "GET" and blind_pack:
+        return 200, pack_info(blind_pack.group(1)), "application/json; charset=utf-8"
+    blind = _BLIND.fullmatch(path)
+    if blind:
+        pack, action = blind.groups()
+        payload = body or {}
+        if method == "GET" and action == "pair":
+            return 200, pair_image(pack, (query.get("n") or [""])[0]), "image/png"
+        if method == "GET" and action == "review":
+            return 200, get_review(pack, (query.get("reviewer") or [""])[0]), "application/json; charset=utf-8"
+        if method == "POST" and action == "review":
+            return 200, save_review(pack, str(payload.get("reviewer") or ""), payload.get("criteria") or [],
+                                    payload.get("picks") or {}, payload.get("submit") is True), "application/json; charset=utf-8"
+        if method == "POST" and action == "reveal":
+            return 200, reveal(pack, payload.get("confirm") is True), "application/json; charset=utf-8"
+        return None
     if method == "GET" and path == "/overview":
         return 200, overview(), "application/json; charset=utf-8"
     if method == "GET" and path == "/catalog":
