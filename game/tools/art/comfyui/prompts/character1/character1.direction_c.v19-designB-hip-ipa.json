@@ -25,5 +25,5 @@
     "upscale": false
   },
   "notes": "RP-35 round 9 (hip): txt2img with the owner's favourite as IP-Adapter style reference (graph v2-b3-ref, controlnet off), so the pose follows the text.",
-  "ipadapter_image": "game/build/art_samples/claude/ref/designB_ref.png"
+  "ipadapter_image": "game/build/art_samples/claude/designB_ref.png"
 }

@@ -26,5 +26,5 @@
   },
   "notes": "RP-35 round 9 (hair): as v18 at denoise 0.92 so pose tags can take effect.",
   "denoise": 0.92,
-  "controlnet_image": "game/build/art_samples/claude/ref/designB_ref.png"
+  "controlnet_image": "game/build/art_samples/claude/designB_ref.png"
 }

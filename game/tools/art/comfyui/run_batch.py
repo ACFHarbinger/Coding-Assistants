@@ -42,7 +42,7 @@ CORE_NODES = {
     "KSampler", "VAEDecode", "VAEEncode", "ImageScaleBy", "LoadImage", "Canny", "LoraLoader",
     "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
     "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
-    "RemoveBackground", "InvertMask", "JoinImageWithAlpha",
+    "RemoveBackground", "InvertMask", "JoinImageWithAlpha", "VAEEncodeTiled", "VAEDecodeTiled",
 }
 IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer"}
 NODE_PACK = {"FaceDetailer": "comfyui-impact-pack",
@@ -200,7 +200,7 @@ OUTPUT_SOCKETS = {
     "LoadBackgroundRemovalModel": ("BG_MODEL",), "RemoveBackground": ("MASK",),
     "InvertMask": ("MASK",), "JoinImageWithAlpha": ("IMAGE",),
     "UpscaleModelLoader": ("UPSCALE_MODEL",), "ImageUpscaleWithModel": ("IMAGE",),
-    "ImageScale": ("IMAGE",),
+    "ImageScale": ("IMAGE",), "VAEEncodeTiled": ("LATENT",), "VAEDecodeTiled": ("IMAGE",),
 }
 
 

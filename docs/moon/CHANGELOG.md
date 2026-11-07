@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** `character_cel.v5-refine.json` (enlarge a finished image with the pinned anime upscaler, low-denoise resample with a tiled VAE, face and hand detailers) and tiled-VAE nodes allowed in `run_batch.py`; the favourite design reference now lives at `game/build/art_samples/claude/designB_ref.png` (prompts v17-v20 updated); cleared the agent's 70 scratch render folders under `game/build/art_samples/claude/` at the owner's request.
+
 - **art:** RP-35 pose and background tools: `character_cel.v4-pose.json` (img2img from a reference plus an OpenPose ControlNet; new `init_image` and `pose_image` prompt fields in `run_batch.py`), `pose_maps.py` (procedural OpenPose skeleton maps, so no CMU preprocessor weights), pinned `xinsir_openpose_sdxl.safetensors` (Apache-2.0, sha256 verified) in `models.lock.json` and the models ledger, `bg_pass.py` (BiRefNet person mask, regenerate only the room, composite the original figure back; `--opening` drops thin lines such as card frames) and `character1.direction_c.v20-designB-*.json` pose prompts.
 
 - **dashboard:** upgraded Gallery and Blind pairs screens (`dashboard/src/screens/Gallery.tsx`, `dashboard/src/screens/Blind.tsx`, `dashboard/test/gallery.test.tsx`): added clickable path breadcrumbs, filename/seed search filter, Compact/Medium/Large thumbnail density toggle, automatic seed badge extraction, and keyboard navigation (`←`/`→`, `F`, `Esc`) in Gallery; added a review completion progress bar, `All pairs` vs `Unanswered only` filter, `Prev`/`Next` pair buttons, and `1`–`4` / `[` / `]` keyboard shortcuts in Blind pairs.

@@ -26,6 +26,6 @@
   },
   "notes": "RP-35 round 10 (hair): img2img of the favourite at 0.88 with an OpenPose ControlNet (xinsir, skeleton from pose_maps.py) to force the pose.",
   "denoise": 0.88,
-  "init_image": "game/build/art_samples/claude/ref/designB_ref.png",
+  "init_image": "game/build/art_samples/claude/designB_ref.png",
   "pose_image": "game/build/art_samples/claude/poses/pose_hair.png"
 }

@@ -26,5 +26,5 @@
   },
   "notes": "RP-35 round 7: img2img variation of the owner's favourite (v16-onecover seed 2026110730, copied to ref/designB_ref.png) at denoise 0.7: adds elbow-length fingerless gloves, fishnets strapped to the skirt belt, asymmetric top and skirt, cleaner background. Adults only, T1 opaque coverage and underage negatives unchanged.",
   "denoise": 0.7,
-  "controlnet_image": "game/build/art_samples/claude/ref/designB_ref.png"
+  "controlnet_image": "game/build/art_samples/claude/designB_ref.png"
 }
