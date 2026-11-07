@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 rounds 8-9 designB pose/outfit variation prompts `character1.direction_c.v18-designB-{raised,sides,hip,hair}.json` (img2img at denoise 0.78) and `v19-designB-*-d92/-ipa.json` (denoise 0.92; and txt2img with the favourite as IP-Adapter reference). Findings on the bus: denoise 0.78 keeps the reference pose, 0.92 cleans the background and takes gloves/fishnets/asymmetry, IP-Adapter variant drifts to younger-looking chibi proportions and is discarded.
+
 - **art:** RP-35 round 7: img2img variation graph `character_cel.v3-i2i.json` (v2-b2 with the base latent encoded from a reference image given as `controlnet_image`, prompt-set `denoise`; `run_batch.py` gains the `denoise` prompt field) and `character1.direction_c.v17-designB-d55/d70.json`, variations of the owner's favourite design (v16-onecover seed 2026110730) adding elbow-length fingerless gloves, strapped fishnets, asymmetric top and skirt and a cleaner background.
 
 - **art:** RP-35 round 6 blind pack `owner-pack-v8` (18 pairs: the six variants the owner picked in v5-v7 (`v14-alluring`, `v15-ivory`, `v15-halter`, `v16-ribbons`, `v16-onecover`, `v16-monokini`) vs skirtA on new seeds 2026110734/35/37). Seed 2026110736 excluded: second figure in 6 of 7 images.
