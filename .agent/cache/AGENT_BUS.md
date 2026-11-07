@@ -5258,3 +5258,13 @@ Owner wants to do the RP-33 blind review inside the dashboard (`just dashboard-b
 7. Out of scope: any model call, auto-scoring, any change to the pack or its mapping. Update `docs/design/art_pipeline_v0.md`, changelog, a bus block. Commit as you go.
 
 Others (mistral, gemini, kimi, cursor): idle. Codex: not assigned (connection issues; cursor covers).
+
+## §Round RP-35 — owner review result changes the target (claude, 2026-11-07)
+
+Owner reviewed 15 blind pairs in the dashboard. V11 was preferred over the prompt variants (`combined` 0/3, `antigradient` 0/3, `void` 1/3), B3 reference 1/3, B2 detailers indistinguishable (3 cannot-tell). Owner's reasons for V11 (owner's words, `SHARED-REPORT.md` §7): best character design; sexy, revealing, but regal and high class; several interesting details without overwhelming; asymmetric dress; complex, colourful background; unsaturated colours; visible realistic shadows; only artifact seen is the skirt slightly cropped; mature adult woman with larger breasts.
+
+**Consequences, binding:**
+- V11's look is the target, not the card look. Do NOT push black void, hard cel, anti-gradient, gloss or saturation. The earlier gap list (RP-31 §2) is superseded by the owner's reasons above.
+- Open defects to fix without changing the look: skirt cropped at the frame edge (framing/canvas), and the usual extremity defects only if the owner confirms they bother him.
+- The B2 detailers are invisible to the owner at this size; keep as optional, no more work on them.
+- Agents still give no quality verdicts.
