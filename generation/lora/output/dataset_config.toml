@@ -1,0 +1,13 @@
+[general]
+caption_extension = ".txt"
+# Text-encoder outputs are cached, so captions cannot be shuffled or dropped
+# (sdxl_train_network.py asserts this at startup).
+shuffle_caption = false
+
+[[datasets]]
+resolution = [1024, 1024]
+batch_size = 1
+
+[[datasets.subsets]]
+image_dir = "~/Repositories/Repo/Project-Rogue-Play/generation/lora/dataset"
+num_repeats = 10

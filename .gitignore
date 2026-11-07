@@ -53,3 +53,5 @@ __pycache__/
 # never committed; the manifest in each dataset records source and licence.
 game/tools/art/lora_training/dataset/
 game/tools/art/lora_training/output/
+*.npz
+*.safetensors
