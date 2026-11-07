@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Anchor conversation concept: JPEG at `game/art/concepts/cards/anchor-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/anchor.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - **art/tools:** `contact_sheet.build_pack` now randomises which image of a pair lands left/right (private mapping only) and takes `start_index`; fixes audit P1. Owner review pack v2: 15 blind pairs (5 candidates x 3 seeds vs v11) in `game/build/art_samples/owner-pack-v2/public/`.
 
 - **docs/art:** RP-33 owner-pack identity-leak re-audit (cursor taking over codex): **FAIL** — pack-mode L/R still follows `--pairs` order; cfg5-then-cfg7 rebuild matches `owner-pack/public/sheet.png`. Details in `docs/design/comfy_quality/RP32-BLIND-AUDIT.md`. No quality scores.
