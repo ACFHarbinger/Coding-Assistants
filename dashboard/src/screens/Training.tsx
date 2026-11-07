@@ -62,11 +62,28 @@ export function Training() {
         <p className="muted">The desk does not launch training. These are pinned module plans only.</p>
         {networks.length === 0 && !networksError && <p className="muted">Loading network plans.</p>}
         {networks.map((variant) => (
-          <article key={variant.id}>
-            <h3>{variant.id}</h3>
+          <article key={variant.id} style={{ borderBottom: "1px solid var(--border)", paddingBottom: "0.75rem", marginBottom: "0.75rem" }}>
+            <div className="toolbar" style={{ marginTop: 0 }}>
+              <h3 style={{ margin: 0 }}>{variant.id}</h3>
+              <span className={variant.available ? "badge badge-ok" : "badge badge-warn"}>
+                {variant.available ? "available" : "unavailable"}
+              </span>
+            </div>
             <p><code>{variant.module}</code> · dim {variant.dim} / alpha {variant.alpha}</p>
             {variant.available ? null : <p className="error">{variant.reason}</p>}
             <pre>{variant.command}</pre>
+            <div className="row compact">
+              <button
+                type="button"
+                className="quiet sm"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(variant.command);
+                  setMessage(`Copied ${variant.id} command.`);
+                }}
+              >
+                Copy command
+              </button>
+            </div>
             <p className="muted">{variant.note}</p>
           </article>
         ))}
@@ -77,10 +94,33 @@ export function Training() {
         {!plan && <p className="muted">Loading the pinned plan.</p>}
         {plan && (
           <>
-            <p>{plan.output_name} · {plan.resolution}px · {plan.epochs} epochs · {plan.repeats} repeats</p>
+            <p><strong>{plan.output_name}</strong> · {plan.resolution}px · {plan.epochs} epochs · {plan.repeats} repeats</p>
+            <div className="row compact" style={{ marginBottom: "0.5rem" }}>
+              <span className={plan.checkpoint_present ? "badge badge-ok" : "badge badge-error"}>
+                checkpoint: {plan.checkpoint_present ? "on disk" : "missing"}
+              </span>
+              <span className={plan.trainer_present ? "badge badge-ok" : "badge badge-error"}>
+                trainer: {plan.trainer_present ? "present" : "missing"}
+              </span>
+              <span className={plan.dataset_present ? "badge badge-ok" : "badge badge-warn"}>
+                dataset: {plan.dataset_present ? "present" : "missing"}
+              </span>
+            </div>
             <p>Checkpoint <code>{plan.checkpoint_key}</code> · {plan.checkpoint_present ? "on disk" : "missing"}</p>
             <p>sd-scripts <code>{plan.sd_scripts_commit.slice(0, 12)}</code> · trainer {plan.trainer_present ? "present" : "missing"} · dataset {plan.dataset_present ? "present" : "missing"}</p>
             <pre>{plan.command}</pre>
+            <div className="row compact">
+              <button
+                type="button"
+                className="quiet sm"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(plan.command);
+                  setMessage("Copied pinned plan command.");
+                }}
+              >
+                Copy plan command
+              </button>
+            </div>
             <ul>{plan.notes.map((note) => <li key={note}>{note}</li>)}</ul>
           </>
         )}
