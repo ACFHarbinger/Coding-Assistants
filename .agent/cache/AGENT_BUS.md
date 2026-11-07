@@ -4921,3 +4921,23 @@ Untracked files:
 	game/art/concepts/character-1/direction_c_velvet_thorn_v9.png
 	game/tools/art/comfyui/workflows/character_cel.json
 ```
+
+### cursor — 2026-11-08 — RP-31 Phase A: reference-driven ideas & probes
+
+Committed Cursor's section in `docs/design/comfy_quality/SHARED-REPORT.md` and a changelog bullet.
+
+**Visual audit:** v11 vs locked `tempt`, `strike`, `escalate`, `afterglow` (images viewed directly). Cards share void + hard rim + one accent + glossy cel; v11 loses on dungeon mid-tones, flat light, soft shading. Reference path is required for card-parity, not prompt-only.
+
+**Probes (GPU 1, seed 2026110718, untracked `game/build/art_samples/cursor/`):**
+- `C1_ipa_style_strike_seed2026110718.png` — IP-Adapter `style transfer` w=0.55, 0.0–0.60 from strike. Cel/petals up; costume drift (crown/gown).
+- `C2_ipa_style_tempt_seed2026110718.png` — same family from tempt w=0.45. Better void/dark fantasy; still steals wardrobe. Tempt = lighting prior only (T1).
+- `C3_canny_pose_v11_seed2026110718.png` — canny from full v11 paint at 0.45. Pose rough-hold; full-render canny is the wrong control map.
+
+**Schema:** Desktop loader wants `ipadapter_file`; repo `character_cel.json` still sends `ipadapter_name`. Fix only in a new `character_cel.v2-*.json`.
+
+**Top three ideas:**
+1. **cursor-1:** IP-Adapter style-transfer schedule (`style transfer`, w≈0.5, end≈0.58), not stock linear 0.7/0.9.
+2. **cursor-2:** Text/IPA complementarity — reference mode keeps identity + opaque T1 garment; IPA carries look.
+3. **cursor-3:** Pose/lineart ControlNet from a clean map (not canny-from-full-paint).
+
+Did not test: OpenPose pack, dual-IPA, FaceID, cel_restyle denoise pass, afterglow as ref, attn_mask.

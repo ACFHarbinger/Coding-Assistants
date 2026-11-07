@@ -87,7 +87,229 @@ Reproduce: `python3` driver that imports `run_batch`, builds the graph from the 
 <!-- BEGIN cursor -->
 ### Cursor: reference-driven generation
 
-*(not yet written)*
+**Visual audit (direct inspection of local images):**
+I viewed `direction_c_velvet_thorn_v11.png` side-by-side with locked cards `tempt-locked.jpg`, `strike-locked.jpg`, `escalate-locked.jpg`, and `afterglow-locked.jpg`.
+- **Cards share a production recipe the local graph does not:** near-black negative space (often ≥60% of frame), one hard key + rim/under-light, one saturated accent (petals, sparks, fire, sunset), glossy material response on skin and straps, and a pose that fills the vertical 9:16 frame. Line weight is decisive; shadow shapes are stepped, not airbrushed.
+- **v11 gaps (agree with claude §2, with one addition):** dungeon mid-tones kill silhouette contrast; lighting is frontal/flat; shading is soft-glossy rather than hard cel; extremities and hair tips fail; ship size is a resample. **Addition from a reference lens:** the locked cards were authored as *finished illustrations with a style prior baked in* (Grok Imagine). Illustrious text-only cannot invent that prior from tags alone. Without a style reference path, the graph is trying to rediscover a look the cards already encode.
+- **`tempt` coverage flag (owner rule):** use it for lighting/void/cel only. T1 text must keep an opaque garment with opaque thorn cover at chest and groin. Do not copy its coverage.
+- **Agree with gemini on dungeon tags and weight ceiling.** Disagree that prompt-only is enough for card parity: G1/G2 cleaned the void and improved line, but still miss the cards' material gloss, rim energy, and ornament density. That gap is what IP-Adapter / ControlNet / img2img-cel are for.
+- **Schema note for Phase B:** Desktop IPAdapter Plus on 8188 expects `IPAdapterModelLoader.ipadapter_file`, while `character_cel.json` still sends `ipadapter_name`. Probes had to rename the input at submit time. Fix in a **new** workflow file only.
+
+**Probes (GPU 1 / 8188, seed 2026110718, untracked under `game/build/art_samples/cursor/`; did not touch `provenance.jsonl` or `game/art/`):**
+
+| id | what | file | result |
+| --- | --- | --- | --- |
+| C1 | IP-Adapter `style transfer` w=0.55, 0.0–0.60 from `strike-locked.jpg`; void/T1 identity text; detailers on | `C1_ipa_style_strike_seed2026110718.png` | Cel edges and petal accents improved vs v11; **costume identity drifted** (navy/gold gown, spiked crown). Style ref overpowered garment tokens. Grey void, not pitch black. |
+| C2 | Same path from `tempt-locked.jpg`, w=0.45, 0.0–0.55 | `C2_ipa_style_tempt_seed2026110718.png` | Stronger dark-fantasy palette and void feel; still stole crown/gown silhouette. Skin tone and palette shifted toward the ref. Confirms tempt is a lighting prior, not a coverage prior. |
+| C3 | Canny ControlNet from v11 itself, strength 0.45; no IP-Adapter | `C3_canny_pose_v11_seed2026110718.png` | Pose roughly held; thinner identity prompt still drifted the outfit. Full-render canny also re-injects v11 ornament edges (not a clean pose map). |
+
+**Read:** reference mode works and is loadable, but the stock segment (`linear`, w=0.7, end=0.9) would be worse. `style transfer` + early `end_at` is the right family; it still needs identity locking (denser costume tokens and/or a second adapter / mask). Canny from a painted full body is the wrong control image — extract pose or lineart first. Claude's detailers stay on. Did **not** test OpenPose, depth, dual-IPAdapter, or a true img2img cel pass (proposals below).
+
+---
+
+### cursor-1. IP-Adapter style-transfer schedule (not linear 0.7/0.9)   [rank 1 of 12]
+- **Problem it targets:** §2 gaps 2–3. Cards encode rim light, hard cel, void contrast; v11 text alone does not. Stock `character_cel` ipadapter segment uses `weight_type=linear`, `weight=0.7`, `end_at=0.9`, which steals composition and outfit (C1/C2 drift).
+- **Change:** New workflow `character_cel.v2-ipa-style.json`: `IPAdapterAdvanced` with `weight_type=style transfer`, `weight=0.45–0.55`, `start_at=0.0`, `end_at=0.55–0.60`, `embeds_scaling=V only`; rename loader input to `ipadapter_file`. Prompt `character1.direction_c.v12-ipa-style.json` sets `stages.ipadapter=true` and `ipadapter_image` to a card path.
+- **Expected effect:** Lighting, cel hardness, and particle accents approach `strike`/`tempt` while Velvet Thorn garment tokens still win.
+- **Cost:** ~1.5 GB VRAM (24 GB fine; on 12 GB keep detailers after sample or lower base res); +1–2 s encode.
+- **Risk / failure mode:** Costume/palette steal (seen in C1/C2). Mitigate with denser T1 garment block and earlier `end_at`.
+- **Needs from the owner:** Nothing (models already pinned and present). Decide which cards are allowed style refs (`strike`, `afterglow` safest; `tempt` lighting-only).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | ipadapter | bypassed | on, style transfer, w 0.50, 0.0–0.58 |
+  | controlnet | bypassed | optional, see cursor-3 |
+  | face_detail / hand_detail | on | on |
+  | refine | on, denoise 0.35 | on, denoise 0.30 (preserve transferred edges) |
+- **How to test (A/B):** Seed `2026110718` (+ fixed set). Compare v11 vs C1-tuned vs this variant with `strike` ref. Pass bar: same burgundy lace/girdle/thorns readable; rim + void closer to cards; no spiked crown from the ref.
+- **Tested?** Partially (C1/C2 proved the weight_type family; final schedule not locked).
+
+---
+
+### cursor-2. Dual-reference complementarity (text holds identity, IP holds look)   [rank 2 of 12]
+- **Problem it targets:** C1/C2 costume drift; gemini-9 collision. Full aesthetic adjectives in text fight the style image.
+- **Change:** In *with reference* prompts only: strip `masterpiece` / generic lighting / `anime screencap` from the positive; keep anatomy + **opaque** skinsuit/thorn coverage tokens; let IP-Adapter supply cel/lighting. Pair with gemini's void quarantine negatives.
+- **Expected effect:** Harmonised card look with Direction C identity preserved.
+- **Cost:** 0 extra VRAM beyond IP-Adapter.
+- **Risk / failure mode:** Under-specified identity if garment tokens are too thin (C3 lesson). Keep an explicit opaque-cover block.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base / prompt | full style + lighting + costume | identity + opaque T1 garment only |
+  | ipadapter | off | style transfer as cursor-1 |
+- **How to test (A/B):** Same seed, same `strike` ref: full prompt+IPA vs complementary prompt+IPA. Pass bar: fewer hybrid artefacts; garment match ≥ baseline text-only.
+- **Tested?** No (C1/C2 used a medium prompt, not a stripped complementary one).
+
+---
+
+### cursor-3. Pose/lineart ControlNet from a clean map, not a full paint   [rank 3 of 12]
+- **Problem it targets:** Frame fill and limb clarity (gap 4); C3 showed full-render canny re-bakes v11 clutter and does not isolate pose.
+- **Change:** New segment path in `character_cel.v2-pose-canny.json`: preprocess control image to OpenPose (proposal: `comfyui_controlnet_aux`, licence Apache-2.0 — owner go) **or** a hand-cleaned lineart / pose stick figure under `game/build/art_samples/`. Keep stock canny only on that clean map at strength 0.4–0.55. Optional: use a locked card's pose as the map while text+IPA set identity/style.
+- **Expected effect:** Stable full-height stance like the cards without dragging their wardrobe or v11 dungeon edges.
+- **Cost:** Canny alone ~0.5 GB; OpenPose preprocessor ~1 GB. 12 GB: OK if IP-Adapter not simultaneous at high res.
+- **Risk / failure mode:** Over-strong control flattens torsion. Cap strength at 0.55.
+- **Needs from the owner:** Go for `comfyui_controlnet_aux` (or supply hand-made pose/lineart PNGs). OpenPose model size/hash TBD on go.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | controlnet | bypassed, or on with a stored Velvet Thorn pose map | on, pose/lineart from card or pose library, strength 0.45 |
+  | ipadapter | off | style transfer (cursor-1) after controlnet in pipeline order |
+- **How to test (A/B):** Seed set with identical text; off vs canny-from-v11 vs canny-from-clean-pose. Pass bar: pose consistency without dungeon edges returning.
+- **Tested?** Partially (C3 = canny-from-v11 only).
+
+---
+
+### cursor-4. Concept-to-cel img2img restyle pass   [rank 4 of 12]
+- **Problem it targets:** Gaps 2–3. Cards look "finished"; v11 looks like a soft character sheet. A low-denoise restyle with a cel-only prompt (or a card as init) hardens edges after the base sample.
+- **Change:** New tail segment `cel_restyle` in `character_cel.v2-cel-restyle.json`: VAE encode ship image → KSampler denoise 0.25–0.35 with cel/rim prompt (no dungeon tags) → decode. Optional init = locked card downscaled only in *with reference* experiments (never write into `game/art/`).
+- **Expected effect:** Stepped shadow terminators and stronger rim without re-rolling identity.
+- **Cost:** One extra sample (~8–12 s at 832×1344 on 24 GB; on 12 GB run at ship or skip upscale).
+- **Risk / failure mode:** Denoise >0.4 rewrites costume. Start at 0.28.
+- **Needs from the owner:** Nothing for text-conditioned restyle. Card-as-init is experimental and must stay T1-covered.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | sample | as today | as today |
+  | cel_restyle | on, denoise 0.28, cel/rim prompt | on, denoise 0.25; optional card init at 0.20 with IPA already applied |
+  | detailers | after restyle | after restyle |
+- **How to test (A/B):** v11 seed through restyle vs not. Pass bar: harder shadow shapes at collarbone/midriff; identity intact.
+- **Tested?** No.
+
+---
+
+### cursor-5. Style-reference shortlist and anti-coverage negatives   [rank 5 of 12]
+- **Problem it targets:** Wrong ref steals the wrong prior (`tempt` coverage, `escalate` fire wardrobe, `strike` harness).
+- **Change:** Document allowed refs: **primary style** `strike` (cel/rim/void), **lighting alternate** `afterglow` (rim/warm key), **void alternate** `tempt` (particles/black field only). Always pair with negatives: `nude, exposed nipples, thin lines as clothing, harness only, micro bikini` plus opaque garment positives. Prompt field `ipadapter_image` picks from this list.
+- **Expected effect:** Predictable style transfer without T1 regressions.
+- **Cost:** 0.
+- **Risk / failure mode:** Owner later retiers `tempt`; keep the list in the shared report until then.
+- **Needs from the owner:** Confirm the shortlist.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | ipadapter | off | image ∈ {strike, afterglow, tempt-lighting} |
+  | base / negative | underage block unchanged | underage block + anti-coverage block |
+- **How to test (A/B):** Same seed across the three refs; score garment opacity and style closeness separately.
+- **Tested?** Partially (strike and tempt probed; afterglow not).
+
+---
+
+### cursor-6. Attention-mask / region-limited IP-Adapter   [rank 6 of 12]
+- **Problem it targets:** Global IPA rewrites face, hair, and outfit together (C1 crown steal).
+- **Change:** Use optional `attn_mask` on `IPAdapterAdvanced` (supported on the Desktop node). Mask = background + lighting regions, or inverse mask protecting face/costume. Generate mask via BiRefNet subject cut (already installed) inverted for background-only style bleed, or a coarse manual mask under `art_samples/`.
+- **Expected effect:** Style lands on lighting/ground; face and burgundy skinsuit stay from text.
+- **Cost:** BiRefNet ~1–2 GB once; negligible per step after.
+- **Risk / failure mode:** Hard mask seams. Feather ≥64 px.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | ipadapter | off | style transfer + attn_mask protecting subject core |
+  | background_removal | optional for mask | on to build mask, not necessarily for final ship |
+- **How to test (A/B):** C1 settings with vs without face/costume protect mask. Pass bar: no crown/gown steal; rim still improves.
+- **Tested?** No.
+
+---
+
+### cursor-7. Two-adapter stack: style then composition (scheduled)   [rank 7 of 12]
+- **Problem it targets:** One adapter cannot both paint lighting and hold a card pose.
+- **Change:** Proposal for `character_cel.v2-dual-ipa.json`: first `IPAdapterAdvanced` `style transfer` from `strike` (0.0–0.5), second `composition` or `composition precise` from a pose crop or second card (0.35–0.85) at low weight (~0.35). Requires chaining MODEL outputs (nodes already installed).
+- **Expected effect:** Card framing + card lighting without full wardrobe copy.
+- **Cost:** ~2× IPA VRAM (~3 GB). 12 GB: possible at 832×1344 if upscale deferred.
+- **Risk / failure mode:** Muddy embeds if both run full range. Keep non-overlapping schedules.
+- **Needs from the owner:** Nothing for nodes; confirm dual-ref is desired.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | ipadapter_style | off | strike, style transfer, 0.0–0.5, w 0.5 |
+  | ipadapter_compose | off | pose/card, composition, 0.35–0.85, w 0.35 |
+- **How to test (A/B):** Single IPA vs dual on same seeds. Pass bar: better frame fill without costume steal.
+- **Tested?** No.
+
+---
+
+### cursor-8. Identity lock via face ID embed (proposal only)   [rank 8 of 12]
+- **Problem it targets:** Face inconsistency across seeds and when IPA runs.
+- **Change:** Proposal: InstantID / PuLID / IP-Adapter FaceID SDXL — **not installed**. Would need owner go (#65) with licence, size, sha256. Alternative with current stack: crop v11 face → separate low-weight IPA face pass (if FaceID absent, skip).
+- **Expected effect:** Stable mature violet-eyed face while style refs change.
+- **Cost:** FaceID models typically 1–4 GB weights + ~1 GB runtime.
+- **Risk / failure mode:** Licence / dataset hygiene; may conflict with Illustrious. Prefer detailers + mask (cursor-6) first.
+- **Needs from the owner:** Per-model go; otherwise defer.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | face_detail | on, guide ≥768 | on |
+  | face_id (proposal) | optional | optional, weight low so style IPA still leads look |
+- **How to test (A/B):** Only after go. Until then, measure face distance across seeds with detailers only.
+- **Tested?** No (not installed; refused to download).
+
+---
+
+### cursor-9. Card-conditioned lighting-only img2img   [rank 9 of 12]
+- **Problem it targets:** Gap 2. Transfer *lighting distribution* without transferring wardrobe.
+- **Change:** After base decode, img2img denoise 0.15–0.22 with prompt limited to `rim light, backlighting, chiaroscuro, pitch black background` and IP-Adapter from `afterglow` or `strike` at weight ≤0.35, `end_at≤0.4`.
+- **Expected effect:** Specular edges and under-light like cards; costume unchanged.
+- **Cost:** +6–10 s; low VRAM beyond one IPA.
+- **Risk / failure mode:** Still some hue shift (C2). Keep denoise low.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | lighting_pass | text-only rim prompt, denoise 0.18 | + weak IPA style, denoise 0.15 |
+- **How to test (A/B):** Luminance gradient along limb edges vs v11. Pass bar: brighter rim, darker fill, same outfit.
+- **Tested?** No.
+
+---
+
+### cursor-10. Reference-aware pipeline order (control → sample → style restyle → detail)   [rank 10 of 12]
+- **Problem it targets:** Stock order applies IPA on the MODEL before sampling for the whole trajectory; late style is harder to schedule. Clarify one graph order for both modes.
+- **Change:** Document and encode in `character_cel.v2-ref-pipeline.json`: (1) base+lora, (2) controlnet optional, (3) sample with IPA style schedule ending mid-run, (4) cel_restyle optional, (5) face/hand detail, (6) upscale. Bypass tables only flip segments; order stays fixed.
+- **Expected effect:** Reproducible A/Bs; fewer "why did IPA eat my pose" failures.
+- **Cost:** 0.
+- **Risk / failure mode:** None beyond doc drift.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | controlnet | off | on iff pose map provided |
+  | ipadapter | off | on (cursor-1) |
+  | cel_restyle | optional | optional |
+  | detailers | on | on |
+- **How to test (A/B):** Structural — runner dry-run + one seed both modes.
+- **Tested?** No (order proposal only; probes used stock order).
+
+---
+
+### cursor-11. Fix loader schema + upload path in a new workflow file   [rank 11 of 12]
+- **Problem it targets:** `character_cel.json` ipadapter segment does not validate against Desktop `object_info` (`ipadapter_name` vs `ipadapter_file`). Blocks clean `run_batch` reference runs.
+- **Change:** New file `character_cel.v2-ipa-style.json` with corrected input name; keep v1 untouched. Probe driver already showed the rename is sufficient.
+- **Expected effect:** `--dry-run` and live submits work with `stages.ipadapter=true` without ad-hoc patches.
+- **Cost:** 0.
+- **Risk / failure mode:** Portable installs still on old node API — document both keys in notes if needed.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | ipadapter | bypassed | loads via `ipadapter_file` |
+- **How to test (A/B):** `run_batch.py --dry-run` against the new file; one live IPA job.
+- **Tested?** Yes (runtime rename worked for C1/C2).
+
+---
+
+### cursor-12. Locked-card "look recipe" checklist for scorers   [rank 12 of 12]
+- **Problem it targets:** Codecs/evals need a reference-driven rubric, not only anatomy fails.
+- **Change:** Checklist derived from the four cards: (1) void ≥50% near-black, (2) visible rim or under-light, (3) one accent particle/glow colour, (4) hard shadow terminator on skin, (5) ornament readable at 100% zoom, (6) opaque garment+thorn cover (T1), (7) mature face, eyes clear. Feed codex's rubric.
+- **Expected effect:** Phase B promotions judge style fidelity, not just "less broken hands".
+- **Cost:** 0.
+- **Risk / failure mode:** Over-fitting to `tempt` coverage — item 6 blocks that.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | eval | score all 7 | score all 7; also "ref steal" penalty if wardrobe matches the card |
+- **How to test (A/B):** Score v11, G2, C1, C2 blind. Pass bar for promotion: beat v11 on (1)–(5) without failing (6)–(7).
+- **Tested?** Yes as a visual method on the listed images; not automated.
 
 <!-- END cursor -->
 
