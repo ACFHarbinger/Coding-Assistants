@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **dashboard:** upgraded Gallery and Blind pairs screens (`dashboard/src/screens/Gallery.tsx`, `dashboard/src/screens/Blind.tsx`, `dashboard/test/gallery.test.tsx`): added clickable path breadcrumbs, filename/seed search filter, Compact/Medium/Large thumbnail density toggle, automatic seed badge extraction, and keyboard navigation (`←`/`→`, `F`, `Esc`) in Gallery; added a review completion progress bar, `All pairs` vs `Unanswered only` filter, `Prev`/`Next` pair buttons, and `1`–`4` / `[` / `]` keyboard shortcuts in Blind pairs.
+
 - **dashboard:** upgraded the Overview screen and SVG bar charts (`dashboard/src/screens/Overview.tsx`, `dashboard/src/components/Bars.tsx`, `dashboard/test/bars.test.tsx`): added 7 interactive KPI stat tiles linking to each workflow stage, numbered pipeline step cards with semantic status badges and manual refresh, a proportional review-queue distribution bar + chart, and enhanced `Bars` with dashed guide lines, value labels, and native hover tooltips.
 
 - **dashboard:** upgraded the control dashboard shell and design system (`dashboard/src/App.tsx`, `dashboard/src/styles.css`, `dashboard/test/app-shell.test.tsx`): grouped the 15 navigation routes into `Command & Telemetry`, `Art Review & Blind`, and `Creation & Pipeline`, added a `/` keyboard-accessible quick-filter input, added three theme palettes (`Velvet`, `Obsidian`, `Paper`) persisted in `localStorage`, added header section breadcrumbs with live health indicator dot and manual `Check desk` action, and introduced reusable KPI stat tiles, status badges, progress bars, and thumbnail grids.
