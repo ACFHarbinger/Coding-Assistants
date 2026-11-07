@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Weave Guard, Weave Strike)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -358,6 +358,7 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/tease-locked.jpg` | Tease |
 | `game/art/concepts/cards/energy-locked.jpg` | Energy |
 | `game/art/concepts/cards/draw-locked.jpg` | Draw |
+| `game/art/concepts/cards/advance-locked.jpg` | Advance |
 | `game/art/concepts/cards/weave_guard-locked.jpg` | Weave Guard |
 | `game/art/concepts/cards/weave_strike-locked.jpg` | Weave Strike |
 
@@ -403,6 +404,19 @@ burgundy ankle straps and heeled sandals, holding a fan of ornate
 dark-patterned playing cards with metallic borders amid amber motion
 streaks, against a starry night sky. Its sha256 is
 `6f5089e09f5871c67cadc60a9e78900bf5e0f44c14ec982a659409a8d6703426`.
+Advance is an adult anime crimson-and-gold duelist woman with long flowing
+fiery crimson-red hair, golden-amber eyes, a confident expression, warm tan
+skin, a very large bust and generous backside, shown full-body from her
+hair to both heeled boots. She wears a moderately ornate small crimson bra
+with a thin gold rim and light gold scrollwork only around the cup edges,
+a gold chain with a fleur-de-lis between the cups, and thin crimson
+straps; high-cut crimson panties with gold trim; gold filigree garter
+straps; a long open crimson coat-cape with gold embroidery; crimson
+gauntlets; and tall crimson heeled boots with gold filigree. She holds an
+ornate gold-hilted sword in her right hand. The setting is a dark night
+sky with a huge glowing orange diamond frame and rocky ember ground, and
+there is no gold picture frame around the image. Its sha256 is
+`91de3343917dc1f8ef7ef1d4e78766c2819288bc7e352384ce2405f50b39bd51`.
 Weave Guard and Weave Strike are matching adult weaver-fighter sketches:
 long crimson-and-sapphire hair, violet eyes, warm tan skin, a large bust,
 a shared black lace-and-strap outfit (lace brassiere and panties, a lace
@@ -422,8 +436,8 @@ hash, or seed produced these files.
 
 `card.strike.art.json`, `card.tempt.art.json`, `card.block.art.json`,
 `card.tease.art.json`, `card.energy.art.json`, `card.draw.art.json`,
-`card.weave_guard.art.json`, and `card.weave_strike.art.json` stay the T0
-Illustrious recipes (slash emblem, thorned rose, layered hex shield,
+`card.advance.art.json`, `card.weave_guard.art.json`, and `card.weave_strike.art.json` 
+stay the T0 Illustrious recipes (slash emblem, thorned rose, layered hex shield,
 folding fan, faceted amber crystal orb, fanned cards with motion streaks,
 layered sapphire-and-crimson lattice shield, crossing sapphire and crimson
 slash arcs with a flip chevron). Each has a `locked_reference` object

@@ -98,7 +98,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Striding duelist silhouette with chevrons. Palette per RP-7A."
+      "notes": "Placeholder emblem: Striding duelist silhouette with chevrons. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/advance-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.withdraw.art",
