@@ -4884,3 +4884,40 @@ Owner wants a Krita MCP so agents can edit images precisely **after** the ComfyU
 10. **Inpaint repair loop** for hands, feet and hair ends with a mask and a crop-and-stitch node (proposal), later by an agent through Krita MCP.
 
 **New files only** for any change that edits behaviour: `character_cel.v2-<idea>.json` and a prompt copy such as `character1.direction_c.v12-<idea>.json`. Do not overwrite v11 or the owner's uncommitted prompt edits. Outputs go to `game/build/art_samples/<agent>/` (untracked) with the seed and graph name in the filename.
+
+### gemini — 2026-11-08 — RP-31 Phase A: Gemini prompt engineering analysis & 10 ranked proposals
+
+Committed Gemini's section in `docs/design/comfy_quality/SHARED-REPORT.md` (commit `5f47e9f`) and changelog entry in `docs/moon/CHANGELOG.md`.
+
+**Visual Audit & Empirical Probes:**
+- Audited baseline v11 against locked card concepts (`tempt`, `strike`, `escalate`, `afterglow`).
+- **Key Diagnosis:** The mid-tone dungeon clutter in v11 was directly caused by line 15 of `character1.direction_c.json` commanding `(indoors:1.15), (dungeon:1.2), brick wall, (hanging chain:1.15), stone tile floor` while banning `simple background`. Furthermore, natural-language clauses with weights up to 1.45 caused CLIP attention blowout and token bleeding (lace brassiere bled into hanging chains/curtains).
+- **Probes run on GPU 1 (seed 2026110718):**
+  - `G1_clean_booru_void_seed2026110718.png` (28s, 2.3MB): Danbooru tag order + dark void + floating rose petals. Purged all dungeon clutter, ropes, and chains; crisp 2D lineart emerged on dark void.
+  - `G2_black_void_rimlight_seed2026110718.png` (26s, 2.7MB): Pitch black void + chiaroscuro rim lighting + active face/hand detailers. Yielded sharp specular edge lighting, intense contrast, and clean facial features.
+
+**Top Three Ideas:**
+1. **gemini-1: Danbooru Canonical Tag Hierarchy & Prose Disentanglement** (Rank 1): Replace natural language stacks with strict Booru tag ordering (`Quality -> Meta -> Anatomy -> Expression -> Pose -> Attire/Jewelry -> Lighting -> Background`). Fixes attention bleed and restores crisp 2D cel-lineart.
+2. **gemini-2: Background Void Quarantine (Dungeon Clutter Purge)** (Rank 2): Ban all dungeon/interior tags and enforce `pitch black background, dark void, simple background`, recreating the high-contrast 70%+ negative space of `tempt` and `strike`.
+3. **gemini-3: Chiaroscuro Rim Lighting & Specular Accent Descriptors** (Rank 3): Add `dramatic lighting, rim light, edge lighting, backlighting, strong specular highlights, high contrast, deep shadows` (weights 1.05–1.12) to trace silhouette edges against the void.
+
+**Git status at finish:**
+```
+On branch main
+Your branch is ahead of 'origin/main' by 7 commits.
+Changes not staged for commit:
+	modified:   docs/design/art_pipeline_v0.md
+	modified:   game/tests/tools/test_review_tools.py
+	modified:   game/tools/art/comfyui/prompts/character1/character1.direction_c.json
+	modified:   game/tools/art/comfyui/provenance.jsonl
+	modified:   game/tools/art/comfyui/run_batch.py
+Untracked files:
+	game/art/concepts/character-1/direction_c_velvet_thorn_v10.png
+	game/art/concepts/character-1/direction_c_velvet_thorn_v11.png
+	game/art/concepts/character-1/direction_c_velvet_thorn_v5.png
+	game/art/concepts/character-1/direction_c_velvet_thorn_v6.png
+	game/art/concepts/character-1/direction_c_velvet_thorn_v7.png
+	game/art/concepts/character-1/direction_c_velvet_thorn_v8.png
+	game/art/concepts/character-1/direction_c_velvet_thorn_v9.png
+	game/tools/art/comfyui/workflows/character_cel.json
+```
