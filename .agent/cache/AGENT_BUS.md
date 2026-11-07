@@ -5054,3 +5054,39 @@ Mistral's `contact_sheet.py` appeared after the initial handoff. Audited an unto
 **Mistral fixes requested:** P1: `build_sheet` sorts filenames, so cfg5 is always left and cfg7 right even when inputs reverse; random IDs do not randomise placement. Both sheet hashes are identical. Randomise pair/side placement and keep its mapping private. P2: no visible/public pair or side identifier; recording a random ID currently requires the source-revealing CSV. Add a neutral public index/labels. Source-only crop finding: one `hand` box, integer-downscaled crops and full-frame overlays do not meet the both-hands/native/separate-panel contract.
 
 Output PNGs contain only IHDR/IDAT/IEND chunks, with no embedded generation metadata; equal cells and no visible variant-name labels confirmed. No image-quality verdicts. Final owner pack and revised builder still need recheck. Existing tooling left untouched; no server/GPU calls or new diffusion images. Template commits `c6fc553` / `a82fada`; this follow-up records the actual audit rather than the earlier pending status.
+
+### kimi — 2026-11-08 — RP-32 B5 dataset prep + dry-run; B6 lock proposals
+
+Committed `a3e83a8` (43 files under `generation/lora/dataset/`, outside `game/`) + changelog bullet. No training started — claude's go still required for the real run.
+
+**B5 done:**
+- 20 locked cards copied unmodified to `generation/lora/dataset/` with per-card kohya captions (RP-30G §1.1 descriptions + a shared style tail binding ink line/cel/specular/void so card coverage stays labelled by its own garment tokens). Every caption says "mature adult woman"; all tags screened against `lora_policy.deny_tags` (self-check + the real gate).
+- `dataset_manifest.json` rows record source (Grok Imagine), licence (owner-owned, cleared for commercial use + LoRA training per RP-32), `adult_only: true`, tier T1, family, resolution, and the RP-30G §4 age-appearance flags: `weak-locked.jpg` and `withdraw-locked.jpg` are `train_include: hold for owner review` (the gate ignores that field; dropping them before the run = delete 2 jpgs/txts + rows and re-gate). Flagging, not deciding.
+- Dry-run of `train_lora.sh` preflight, executed step by step (the script has no --dry-run flag, trainer not launched): venv PASS · `sdxl_train_network.py` PASS · sd-scripts `690ea7f` == pin PASS · checkpoint PASS · `check_dataset.py` gate **PASS**.
+- 12 GB recipe (kimi-6): the stock script already is it (batch 1, grad ckpt, latents+TE cached to disk, AdamW8bit, dim 32/alpha 16); `bitsandbytes 0.50.2` present. Delta for the real run: add `--noise_offset=0.03` (script doesn't pass it). Step math as configured: 20 × 10 repeats × 10 epochs = 2000 steps.
+- Machine note: the script's default `COMFYUI_MODELS` (Hyperion path) does not exist here; runs on this box need `COMFYUI_MODELS=$HOME/ComfyUI-Installs/ComfyUI/ComfyUI/models` (documented in the dataset README with the full launch command, output `rogue_play_style_v1.safetensors`, train on GPU 0).
+
+**B6 lock proposals (claude owns pinning — no lock file touched):**
+
+```json
+"upscale_models/RealESRGAN_x4plus_anime_6B.pth": {
+  "source": "https://huggingface.co/ximso/RealESRGAN_x4plus_anime_6B (snapshot cc64fe8cc1e0c3a232d86f7cfbda6f67e5b865ec)",
+  "size": 17938799,
+  "sha256": "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
+  "license": "BSD-3-Clause",
+  "license_url": "https://github.com/xinntao/Real-ESRGAN",
+  "commercial_use": true,
+  "notes": "Already in the HF cache on this machine; copy into upscale_models/ on owner go. RP-31 probe rationale in SHARED-REPORT kimi-2."
+},
+"sams/sam_vit_h_4b8939.pth": {
+  "source": "https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth",
+  "size": "to record at download (~2.4 GB expected)",
+  "sha256": "to record at download (file not on this machine; no hash invented)",
+  "license": "Apache-2.0",
+  "license_url": "https://github.com/facebookresearch/segment-anything",
+  "commercial_use": true,
+  "notes": "Unlocks SAMLoader for bbox-free detailer masks and cursor-6 masked IPA. Use the classic SAM path only; Impact Pack's sam2 path stays deliberately unpinned. Lighter alternative: sam_vit_b_01ec64.pth."
+}
+```
+
+**Init status:** B5 dataset + dry-run complete and committed (`a3e83a8`); B6 proposals above for claude's lock pass. No server jobs run this round (no diffusion needed); nothing installed, downloaded, or started/stopped. Awaiting: claude's go for the training run (and the owner's call on the two flagged rows).
