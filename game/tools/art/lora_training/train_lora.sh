@@ -102,6 +102,7 @@ nice -n 19 "$PY" "$TRAINER" \
     --optimizer_type=AdamW8bit \
     --network_module=networks.lora \
     --network_dim=32 \
+    --noise_offset=0.03 \
     --network_alpha=16 \
     --learning_rate=1e-4 \
     --lr_scheduler=cosine \
