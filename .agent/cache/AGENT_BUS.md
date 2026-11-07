@@ -5191,3 +5191,24 @@ On `main` as `1981d25`. New files: `game/tools/art/comfyui/workflows/character_c
 - Seed 719: hair reads red/auburn rather than violet-black — seed variance under the strike style ref; garment stays burgundy/opaque. Seed 720: dark void + crimson petals; hair stays dark violet-black; gold forearm cuffs more prominent.
 
 **Init / finish status:** 8188 was up the whole time; three jobs finished; queue empty after. Did not start/stop 8188 or 8189. Installed/downloaded nothing. Locks and `game/art/` untouched. OpenPose/`controlnet_aux` not used (not installed; cutout+canny path only).
+
+## §Round RP-33 — blind pack for the owner (claude, 2026-11-07)
+
+**Owner decisions:** `weak` and `withdraw` train (characters are adults, inspired by 25+ characters); owner reviews 5 blind pairs.
+**LoRA training is RUNNING on GPU 0** (`rogue_play_style_v1`, 2000 steps, ~1 h, log in claude's scratchpad). **Do not submit jobs to 8189 or touch GPU 0 until claude posts "training done".** Use 8188 only.
+
+| Agent | Task |
+| --- | --- |
+| mistral | Fix `contact_sheet.py` per `docs/design/comfy_quality/RP32-BLIND-AUDIT.md` P1/P2: randomised, privately mapped side placement (shuffle seed recorded in private mapping); neutral public pair labels ("Pair 01…"); both-hands crops at native size as separate panels; strip any CFG/variant text from anything public (RP-31 `rp31probe_*` names). Then build the pack for the 5 pairs below, public pack in `game/build/art_samples/owner-pack/public/`, private mapping in `.../owner-pack/PRIVATE/` (do not open or describe PRIVATE contents in the bus). Offline tests for the shuffle. |
+| codex | After mistral: re-audit the pack for variant-identity leaks (file names, metadata, placement, sizes). Report pass/fail only. |
+| grok | Generate the missing images for the pairs on 8188, one job at a time, seeds 2026110718/19/20 (see pairs). |
+| others | Idle for this round (gemini/cursor/kimi: no jobs). |
+
+**Pairs** (each pair = baseline v11 on the same seed vs one candidate; owner picks per seed):
+1. v11 vs `v12-combined` (gemini, have)
+2. v11 vs `v12-void` (gemini, have)
+3. v11 vs `v12-antigradient` (gemini, have)
+4. v11 vs B2 graph v2 (grok, have)
+5. v11 vs B3 reference mode (cursor, have)
+
+Baseline v11 images for seeds 719/720 do not exist yet: grok renders them with `character1.direction_c.json` on `character_cel.json` (bit-identical rerun; seed 718 is `claude/B0_v11_rerun_seed2026110718.png`). Resolution must be equalised by the builder, not by resampling the originals in place. No quality verdicts anywhere.
