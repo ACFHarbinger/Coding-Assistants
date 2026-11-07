@@ -97,14 +97,9 @@ class CardNewTest(unittest.TestCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn("not a card id", bad.stderr)
 
-    def test_just_recipe(self):
-        result = subprocess.run(
-            ["just", "card-new", "draft_probe", "stance"],
-            check=False,
-            capture_output=True,
-            text=True,
-            cwd=ROOT,
-        )
+    def test_stance_stub_prints_both_faces(self):
+        # just card-new forwards to python3 card_new.py. The runner does not install just.
+        result = run_new("draft_probe", "stance")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("card.draft_probe_composure.text,TODO", result.stdout)
         card = stub_from_output(result.stdout)

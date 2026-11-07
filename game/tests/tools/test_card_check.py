@@ -151,7 +151,8 @@ class CardCheckTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn("no card objects", result.stdout)
 
-    def test_just_recipe(self):
+    def test_recipe_command_accepts_a_valid_draft(self):
+        # just card-check forwards to this argv. The runner does not install just.
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "strike.json"
             path.write_text(
@@ -169,7 +170,7 @@ class CardCheckTest(unittest.TestCase):
             env = os.environ.copy()
             env["RP_VALIDATE_CARDS"] = str(VALIDATOR)
             result = subprocess.run(
-                ["just", "card-check", str(path)],
+                ["python3", str(CHECK), str(path)],
                 check=False,
                 capture_output=True,
                 text=True,

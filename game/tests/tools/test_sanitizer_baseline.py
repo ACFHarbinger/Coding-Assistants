@@ -7,13 +7,13 @@ The real-tree build is opt-in. Offline discovery does not run it:
 
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "game" / "tools" / "ci" / "sanitizer_run.sh"
+FIXTURE = ROOT / "game" / "tools" / "ci" / "settle_ninja_glob_fixture.py"
 
 
 def run_baseline(root, log_path, extra_env=None):
@@ -70,19 +70,6 @@ def write_ninja_tree(root, edge, mtimes):
             path.write_text("x\n", encoding="utf-8")
         os.utime(path, (mtime, mtime))
     return build
-
-
-def find_ninja():
-    found = shutil.which("ninja")
-    if found:
-        return found
-    cache = Path.home() / ".cache" / "uv"
-    if not cache.is_dir():
-        return None
-    for path in sorted(cache.glob("archive-v0/*/ninja-*.data/scripts/ninja")):
-        if os.access(path, os.X_OK):
-            return str(path)
-    return None
 
 
 class SanitizerBaselineTest(unittest.TestCase):
@@ -226,83 +213,31 @@ class SanitizerBaselineTest(unittest.TestCase):
             self.assertIn("unexpanded ninja regeneration input $cmake_lists", result.stdout)
 
     def test_settled_ninja_glob_dry_run_is_not_regeneration(self):
-        ninja = find_ninja()
-        if ninja is None:
-            self.skipTest("ninja is not installed")
-        compiler = shutil.which("gcc") or shutil.which("cc")
-        if compiler is None:
-            self.skipTest("a C compiler is not installed")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source = root / "fixture"
-            (source / "src").mkdir(parents=True)
-            (source / "CMakeLists.txt").write_text(
-                "\n".join(
-                    [
-                        "cmake_minimum_required(VERSION 3.16)",
-                        "project(globcheck C)",
-                        "file(GLOB sources CONFIGURE_DEPENDS",
-                        '  "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")',
-                        "add_executable(rp_sim ${sources})",
-                        "set_target_properties(rp_sim PROPERTIES",
-                        '  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")',
-                        "",
-                    ]
-                ),
-                encoding="utf-8",
+            settled = subprocess.run(
+                ["python3", str(FIXTURE), str(root)],
+                check=False,
+                capture_output=True,
+                text=True,
             )
-            (source / "src" / "main.c").write_text(
-                "int main(void) { return 0; }\n",
-                encoding="utf-8",
-            )
+            if settled.returncode == 77:
+                self.skipTest(settled.stderr.strip())
+            self.assertEqual(settled.returncode, 0, settled.stdout + settled.stderr)
+            self.assertIn("Re-running CMake", (root / "dry-run.out").read_text(encoding="utf-8"))
             build = root / "game" / "build"
-            env = os.environ.copy()
-            env["PATH"] = str(Path(ninja).parent) + os.pathsep + env.get("PATH", "")
-            configure = subprocess.run(
-                [
-                    "cmake",
-                    "-S",
-                    str(source),
-                    "-B",
-                    str(build),
-                    "-G",
-                    "Ninja",
-                    f"-DCMAKE_MAKE_PROGRAM={ninja}",
-                    f"-DCMAKE_C_COMPILER={compiler}",
-                    "-DCMAKE_BUILD_TYPE=Release",
-                ],
-                check=False,
-                capture_output=True,
-                text=True,
-                env=env,
-            )
-            self.assertEqual(configure.returncode, 0, configure.stdout + configure.stderr)
-            built = subprocess.run(
-                ["nice", "-n", "19", ninja, "-C", str(build), "-j", "2", "rp_sim"],
-                check=False,
-                capture_output=True,
-                text=True,
-                env=env,
-            )
-            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
-            dry = subprocess.run(
-                [ninja, "-C", str(build), "-n", "rp_sim"],
-                check=False,
-                capture_output=True,
-                text=True,
-                env=env,
-            )
-            self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
-            self.assertIn("Re-running CMake", dry.stdout + dry.stderr)
             library = build / "bin" / "libgodot-cpp.a"
-            library.parent.mkdir()
-            library.write_bytes(b"archive")
             binary = build / "rp_sim"
-            self.assertTrue(binary.is_file() and os.access(binary, os.X_OK), built.stdout)
+            self.assertTrue(binary.is_file() and os.access(binary, os.X_OK))
+            ninja_bin = (root / "ninja-bin.txt").read_text(encoding="utf-8").strip()
             ninja_file = build / "build.ninja"
             before = (ninja_file.stat().st_mtime_ns, ninja_file.stat().st_size)
             library_before = (library.stat().st_mtime_ns, library.stat().st_size)
-            result = run_baseline(root, root / "sanitizer.log", extra_env={"PATH": env["PATH"]})
+            result = run_baseline(
+                root,
+                root / "sanitizer.log",
+                extra_env={"PATH": ninja_bin + os.pathsep + os.environ.get("PATH", "")},
+            )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("built from the current sources", result.stdout)
             self.assertNotIn("would reconfigure", result.stdout)
