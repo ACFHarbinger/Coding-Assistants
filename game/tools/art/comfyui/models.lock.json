@@ -103,6 +103,16 @@
       "license_url": "https://github.com/xinntao/Real-ESRGAN",
       "commercial_use": true,
       "notes": "Anime-trained 4x upscaler for the character generation chain (RP-31 kimi-2). Owner go 2026-11-07. Hash verified from the local copy on 2026-11-07; not yet used by any committed graph."
+    },
+    "controlnet/xinsir_openpose_sdxl.safetensors": {
+      "source": "https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0/resolve/23f966cd5cfdd3f7729c903e243d87152162d2b7/diffusion_pytorch_model.safetensors",
+      "size": 2502139104,
+      "sha256": "b8524e557a7df60d081f5d4a0eb109967d107df217943bf88c2d99b9ebcc06c5",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0",
+      "commercial_use": true,
+      "notes": "OpenPose ControlNet for SDXL (RP-35 pose variation). Owner go 2026-11-07. Skeleton images are drawn procedurally by the repo, so no OpenPose body-model preprocessor (CMU non-commercial weights) is used. sha256 is the Hugging Face LFS oid and matches the local download."
     }
   },
   "excluded_models": [

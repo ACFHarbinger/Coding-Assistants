@@ -54,6 +54,8 @@ MODEL_LOCK_KEYS = {
     "Illustrious-XL-v2.0.safetensors": "checkpoints/Illustrious-XL-v2.0.safetensors",
     "sdxl_vae.safetensors": "vae/sdxl_vae.safetensors",
     "diffusion_pytorch_model.fp16.safetensors": "controlnet/diffusion_pytorch_model.fp16.safetensors",
+    "xinsir_openpose_sdxl.safetensors": "controlnet/xinsir_openpose_sdxl.safetensors",
+    "RealESRGAN_x4plus_anime_6B.pth": "upscale_models/RealESRGAN_x4plus_anime_6B.pth",
     "ip-adapter_sdxl_vit-h.safetensors": "ipadapter/ip-adapter_sdxl_vit-h.safetensors",
     "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
     "bbox/face_yolov8m.pt": "ultralytics/bbox/face_yolov8m.pt",
@@ -177,8 +179,8 @@ def validate_prompt(ctx, prompt):
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
-    if prompt.get("stages", {}).get("controlnet") and not prompt.get("controlnet_image"):
-        ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image")
+    if prompt.get("stages", {}).get("controlnet") and not (prompt.get("controlnet_image") or prompt.get("pose_image")):
+        ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
         ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
 
@@ -265,7 +267,7 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             return [node_id, slot]
         if token in params:
             resolved = params[token]
-            if token in ("controlnet_image", "ipadapter_image") and resolved:
+            if token in ("controlnet_image", "ipadapter_image", "init_image", "pose_image") and resolved:
                 return {"__upload__": resolved}
             return resolved
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
@@ -315,6 +317,8 @@ def build_graph(ctx, prompt):
         "controlnet_image": prompt.get("controlnet_image", ""),
         "ipadapter_image": prompt.get("ipadapter_image", ""),
         "denoise": float(prompt.get("denoise", 1.0)),
+        "init_image": prompt.get("init_image", ""),
+        "pose_image": prompt.get("pose_image", ""),
     }
     graph = {}
     producers = {}
