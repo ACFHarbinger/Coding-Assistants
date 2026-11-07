@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art/tools:** `contact_sheet.build_pack` now randomises which image of a pair lands left/right (private mapping only) and takes `start_index`; fixes audit P1. Owner review pack v2: 15 blind pairs (5 candidates x 3 seeds vs v11) in `game/build/art_samples/owner-pack-v2/public/`.
+
 - **docs/art:** RP-33 owner-pack identity-leak re-audit (cursor taking over codex): **FAIL** — pack-mode L/R still follows `--pairs` order; cfg5-then-cfg7 rebuild matches `owner-pack/public/sheet.png`. Details in `docs/design/comfy_quality/RP32-BLIND-AUDIT.md`. No quality scores.
 
 - **art (RP-33):** v11 baselines for seeds 2026110719 and 2026110720, replayed from the 13-node graph in `game/build/art_samples/claude/B0_v11_rerun_seed2026110718.png` (detailers off, `dpmpp_2m`/karras, cfg 5, hires denoise 0.35). Files: `game/build/art_samples/grok/B0_v11_rerun_seed2026110719.png` (22.9 s) and `…720.png` (22.2 s), both 1248×2016, on port 8188. Seed 2026110718 was not rerun.

@@ -482,6 +482,22 @@ class PackTests(unittest.TestCase):
                     want = src_rgb[((by + yy) * src_w + bx + t) * 3:][: (pw - 2 * t) * 3]
                     self.assertEqual(tuple(got), tuple(want), panel)
 
+    def test_pack_side_placement_is_random_not_argument_order(self):
+        # audit P1: the first image of a pair must not always land on the left
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a, b = root / "a.png", root / "b.png"
+            self._png(a, 16, 16, 0)
+            self._png(b, 16, 16, 90)
+            first_cells = set()
+            for n in range(40):
+                out = root / f"o{n}"
+                sheet.build_pack([[a, b]], out, 16, 16)
+                with (out / "PRIVATE" / "mapping.csv").open() as fh:
+                    rows = list(csv.DictReader(fh))
+                first_cells.add(next(r["cell"] for r in rows if r["source"].endswith("a.png")))
+            self.assertEqual(first_cells, {"L", "R"})
+
     def test_pack_rejects_bad_pairs(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):

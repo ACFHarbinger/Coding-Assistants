@@ -299,7 +299,7 @@ def _as_box_list(value):
     return [value]
 
 
-def build_pack(pairs, out_dir, cell_w, cell_h, crops=None):
+def build_pack(pairs, out_dir, cell_w, cell_h, crops=None, start_index=1):
     """Blind owner pack: public sheet + PRIVATE mapping.
 
     pairs: list of lists of image paths (each inner list is one pair; the sheet
@@ -319,6 +319,10 @@ def build_pack(pairs, out_dir, cell_w, cell_h, crops=None):
     if not pairs or any(len(p) != 2 for p in pairs):
         raise ValueError("each pair must have exactly 2 images")
     crops = crops or {}
+    # blind fix (audit P1): which image lands left/right is random per pair and
+    # recorded only in the private mapping (cell L/R), never a function of the
+    # --pairs argument order.
+    pairs = [list(secrets.SystemRandom().sample(list(p), 2)) for p in pairs]
     sheet_w = 2 * cell_w
     label_h = 7 + 4  # label chip height at scale 1
     rows = []
@@ -352,7 +356,7 @@ def build_pack(pairs, out_dir, cell_w, cell_h, crops=None):
     mapping = []
     panels_out = []
     for pi, row in enumerate(rows):
-        label = f"Pair {pi + 1:02d}"
+        label = f"Pair {start_index + pi:02d}"
         oy = pi * row_h
         for ci, img in enumerate(row["images"]):
             ox = ci * cell_w
