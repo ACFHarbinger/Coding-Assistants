@@ -25,6 +25,7 @@ button, input, textarea, select {
 }
 button { cursor: pointer; background: var(--accent); color: #1a120c; border-color: transparent; }
 button.quiet { background: transparent; color: var(--text); border-color: var(--line); }
+button.quiet[aria-current="true"] { background: var(--accent); color: #1a120c; border-color: var(--accent); font-weight: 700; }
 button:disabled { opacity: 0.55; cursor: default; }
 a { color: var(--ok); }
 .app { display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }

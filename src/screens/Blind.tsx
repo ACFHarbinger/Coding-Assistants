@@ -123,12 +123,47 @@ export function Blind() {
   const answered = info ? info.pairs.filter((n) => picks[n]).length : 0;
   const locked = sealed || Boolean(info?.revealed);
   const half = view !== "both";
-  const frameStyle = full
-    ? { width: half ? natural / 2 : natural, overflow: "auto" as const }
-    : { width: "100%", overflow: "hidden" as const };
+  const innerStyle = {
+    position: "relative" as const,
+    overflow: "hidden" as const,
+    width: full ? (half ? natural / 2 : natural) : "100%",
+  };
   const imgStyle = full
-    ? { width: natural, maxWidth: "none", marginLeft: view === "right" ? -natural / 2 : 0 }
-    : { width: half ? "200%" : "100%", maxWidth: "none", marginLeft: view === "right" ? "-100%" : 0 };
+    ? { display: "block", width: natural, maxWidth: "none", marginLeft: view === "right" ? -natural / 2 : 0 }
+    : { display: "block", width: half ? "200%" : "100%", maxWidth: "none", marginLeft: view === "right" ? "-100%" : 0 };
+  const sides: ("left" | "right")[] = view === "both" ? ["left", "right"] : [view];
+  const pickText = !pick
+    ? "No pick yet for this pair."
+    : pick.choice === "left" ? "You picked the LEFT image, as it appears on screen."
+    : pick.choice === "right" ? "You picked the RIGHT image, as it appears on screen."
+    : pick.choice === "neither" ? "You picked: neither."
+    : "You picked: cannot tell.";
+
+  function overlay(side: "left" | "right") {
+    const chosen = pick?.choice === side;
+    const pos = view === "both" ? { left: side === "left" ? 0 : "50%", width: "50%" } : { left: 0, width: "100%" };
+    return (
+      <div
+        key={side}
+        role="button"
+        tabIndex={locked ? -1 : 0}
+        aria-pressed={chosen}
+        aria-label={`Pick the ${side} image`}
+        onClick={() => { if (!locked) setPick({ choice: side }); }}
+        onKeyDown={(event) => { if (!locked && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); setPick({ choice: side }); } }}
+        style={{
+          position: "absolute", top: 0, bottom: 0, ...pos, boxSizing: "border-box",
+          border: chosen ? "8px solid #ffb400" : "2px dashed rgba(255,255,255,0.18)",
+          background: chosen ? "rgba(255,180,0,0.10)" : "transparent",
+          cursor: locked ? "default" : "pointer",
+        }}
+      >
+        <span style={{ position: "absolute", bottom: 8, left: 8, padding: "2px 8px", borderRadius: 4, fontWeight: 700, color: chosen ? "#1a120c" : "#fff", background: chosen ? "#ffb400" : "rgba(0,0,0,0.6)" }}>
+          {side === "left" ? "LEFT" : "RIGHT"}{chosen ? " ✓ your pick" : ""}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="grid">
@@ -175,13 +210,17 @@ export function Blind() {
             ))}
             <button type="button" className="quiet" onClick={() => setFull(!full)}>{full ? "Fit to window" : "Actual size (1:1)"}</button>
           </div>
-          <div style={frameStyle}>
-            {src && <img src={src} alt={`Pair ${current}`} style={imgStyle} onLoad={(event) => setNatural((event.target as HTMLImageElement).naturalWidth)} />}
+          <div style={{ overflow: "auto", maxWidth: "100%" }}>
+            <div style={innerStyle}>
+              {src && <img src={src} alt={`Pair ${current}`} style={imgStyle} onLoad={(event) => setNatural((event.target as HTMLImageElement).naturalWidth)} />}
+              {src && sides.map((side) => overlay(side))}
+            </div>
           </div>
+          <p><strong>{pickText}</strong> Left and right always mean the image's position on the screen, not on the computer. Click an image or a button to pick.</p>
           <h3>My pick</h3>
           <div className="row">
             {CHOICES.map((c) => (
-              <button key={c} type="button" className="quiet" disabled={locked} aria-current={pick?.choice === c ? "true" : undefined} onClick={() => setPick({ choice: c })}>{LABEL[c]}</button>
+              <button key={c} type="button" className="quiet" disabled={locked} aria-current={pick?.choice === c ? "true" : undefined} onClick={() => setPick({ choice: c })}>{pick?.choice === c ? "✓ " : ""}{c === "left" ? "Left image" : c === "right" ? "Right image" : LABEL[c]}</button>
             ))}
           </div>
           {criteria.filter((c) => c.trim()).map((text) => (
