@@ -4606,3 +4606,23 @@ Recommended default, for a yes or a correction. Not implemented:
 3. The inspector stays the breakdown pane.
 4. Intent badges stay icon, amount, and cycle. The Climax sentence hangs on the Allure-10 threshold, not on the intent badge.
 5. Any new player-facing string goes through `strings.csv`. GDScript stays presentation only.
+
+### mistral — 2026-11-07 — RP-29C done; RP-29F done
+
+On `main` as `3c6d24c` (29C) and `3180e3a` (29F). Nothing pushed. No GitHub comments. No board edits. No test edits (29C was read-only on `game/tests/**`). No card JSON, art prompts, `game/art/**`, `rules-v0.md`, or concept pages. `git status` clean at the end.
+
+**RP-29C — bare-runner reproduction (#36).** `game/tools/ci/ci_bare.sh [ref]` replays the `cmake-native-tests` steps on a clean `git archive` of the ref in a bare PATH (system dirs minus `just uv uvx godot godot4`; fails if any leaks in; sanity-checked for `python3 cmake ninja g++ git bash ctest`). godot-cpp is reused via a dependency provider with a stamp guard; no downloads, no `game/build` reconfigure. Facts, logs `/tmp/rp-ci-bare-pre29a.log` and `/tmp/rp-ci-bare-head.log`, record in `game/docs/ci/RP-29C-BARE-RUNNER.md`:
+
+- Ref `cb462fd` (before RP-29A): Configure/Build/stamp-guard exit 0; `Offline tooling regressions` fails with `Ran 150 tests ... FAILED (errors=2)` — exactly the remote red: `FileNotFoundError: [Errno 2] No such file or directory: 'just'` at `test_card_check.py:171` (`["just", "card-check", ...]`) and `test_card_new.py:101` (`["just", "card-new", ...]`). Remote at `db6e2e0` reported the same 2 errors on 141 tests.
+- Ref `HEAD` = `5c72c74` (after RP-29A `871c2ce`): all ten workflow steps exit 0 in workflow order; offline suite `Ran 151 tests ... OK`; ctest `100% tests passed, 0 tests failed out of 6`; summary `bare run passed`. The `settle_ninja_glob_fixture.py` helper runs ninja only via `python3` and is outside the test-file scan; the runner provides ninja for the build steps.
+- Re-ran the offline suite in the live tree at the new HEAD (`3180e3a`): 151 tests, OK.
+
+**RP-29F — Dependabot rescan and remaining alerts.** Fresh `gh api repos/ACFHarbinger/Project-Rogue-Play/dependabot/alerts?state=open` (2026-11-07 ~07:00Z): **8 open — 6 medium, 2 low, 0 high** (RP-28F projected 7; the new one is vite #269).
+
+- Applied: **vite 6.4.4 → 6.4.5** in root `package-lock.json` (#269, GHSA-8g5g-mxqh-grgj, `= 6.4.4` vulnerable → 6.4.5 patched). Every parent range of the hoisted `node_modules/vite` is `^6.x` (vitest peer `^6.4.0`, etc.), so the patch bump needs no manifest change. Scratch copy (`package.json` + workspace manifest + lock): hand-set version/resolved/integrity from the registry, `npm install --package-lock-only` keeps 6.4.5 with a 3-line diff, `npm ci --dry-run` rc=0. Applied to the real lock (`3180e3a`), reinstalled (`node_modules/vite` now 6.4.5), builds green: `npm run build --workspace docs/website` rc=0, `npm run build` in `dashboard/` rc=0, `just art-test` rc=0, deck `validate.py` rc=0, `npm run test:unit --workspace docs/website` rc=0.
+- Not applied, with the reason (no `--force`, no manifest changes):
+  - `minimatch` ≥7 <11.0.1 → 11.0.1 (#131 root, #127 dashboard, #129 docs/dashboard): parents declare `^10.2.2` (`@typescript-eslint/typescript-estree`, nested `glob`), `^10.2.5` (`typedoc`), `^10.0.1` (`@ts-morph/common`) — 11 is a major bump of third-party ranges.
+  - `glob` ≤14.0.1 → 14.0.2 (#130 root): parent `@joshwooding/vite-plugin-react-docgen-typescript` declares `^13.0.1`.
+  - `katex` <0.18.2 → 0.18.2 (#52 root): vulnerable copy is mermaid's nested one, mermaid pins `^0.16.45` (docs/website's own katex `^0.19.1` is already out of range).
+  - `deepmerge` #92 docs/dashboard: GHSA-gcqx-w48m-w2h4 lists no patched release (registry latest is 4.3.1).
+  - `glib` <0.20.0 → 0.20.0 (#128 dashboard/src-tauri/Cargo.lock): glib 0.18.5 is pulled transitively by the gtk3-rs family (`atk`, `cairo-rs`, `gdk`, `gdk-pixbuf`, `gdkx11`, …) whose `^0.18` ranges 0.20.0 does not satisfy; `dashboard/src-tauri/Cargo.toml` does not declare glib directly.
