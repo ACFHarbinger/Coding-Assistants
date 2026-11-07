@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **docs/art:** Team-lead synthesis of the RP-31 ComfyUI quality sprint (`SHARED-REPORT.md` §6): shared findings, six conflicts resolved, ranked Phase B plan (prompt v12, graph v2, reference mode, blind A/B, LoRA/upscaler gated) and five owner decisions.
+
 - **docs/art:** Mistral automation/tooling section of RP-31 in `docs/design/comfy_quality/SHARED-REPORT.md`: direct image audit of v11 against locked `tempt`/`strike`/`escalate`/`afterglow`, two measured probes on the Desktop ComfyUI (cfg 5.0 replicate of v11 is bit-identical, 28.3 s / 7.17 GB peak; cfg 7.0 differs, 24.2 s / 7.12 GB; samples in `game/build/art_samples/mistral/`, untracked), and 12 ranked tooling ideas — sweep driver with own manifest, graph-sha/seed determinism gate, VRAM+time budget guard, server-validating `--dry-run`, contact-sheet builder for blind A/B, comfy-mcp-fed lock proposals, pixel-diff stat, agent-run write guard + provenance-lite, minor-negative content-guard test, queue hygiene, offline tests, lock↔server model parity.
 
 - **docs/art:** Codex RP-31 visual failure analysis and 10 ranked evaluation proposals in `docs/design/comfy_quality/SHARED-REPORT.md`: fixed seed/prompt and reference-mode matrix, blind A/B rubric, contact-sheet contract, promotion thresholds, and cross-agent evidence corrections. Directly inspected v11 and four locked cards; no generation probes run.
