@@ -216,6 +216,7 @@ export function Blind() {
               {src && sides.map((side) => overlay(side))}
             </div>
           </div>
+          {!reviewer.trim() && <p className="error">Enter your reviewer name (left panel) and press Start or resume, or nothing can be saved. Picks made now stay on this page until you reload it.</p>}
           <p><strong>{pickText}</strong> Left and right always mean the image's position on the screen, not on the computer. Click an image or a button to pick.</p>
           <h3>My pick</h3>
           <div className="row">
