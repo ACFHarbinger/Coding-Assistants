@@ -124,6 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs/art:** the 20 locked card concepts were generated with Grok Imagine, not Cursor GenerateImage; the register, `art_bible.md` §3.4 and `art_pipeline_v0.md` now say so. Cursor only opened and merged the PRs that stored them. Model id, licence terms for commercial use and seed remain `unknown` pending the owner's check of the Grok Imagine terms.
 - **ci:** the dormant Android `CI` workflow is `workflow_dispatch`-only. The committed `gradle/wrapper/gradle-wrapper.jar` is not an official Gradle release jar, so validation failed on every push. Regenerate the wrapper (`gradle wrapper --gradle-version 8.7`) when Android revives. Owner decision 2026-11-07.
 - Replaced the locked Block conversation concept (`game/art/concepts/cards/block-locked.jpg`) with the updated Strike-fighter sketch the owner locked (sha256 `7f2e4e33ded0df7094b2a8ed1a80b21ea8b93aaa478101a672b086f90ccfdace`). The previous bronze standing pose (sha256 `83cc1c8ddea5e2ef3c162fd673e4eb0156e18767663d852044e4775434f4eca2`) is no longer the locked reference. Register notes match the new file. Tease is unchanged. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/block.png` placeholder stay.
 
