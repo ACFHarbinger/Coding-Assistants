@@ -4838,3 +4838,13 @@ This machine has **two RTX 3090 Ti (24 GB each)**; my earlier note read only one
 - **Models still missing there** (pinned in `models.lock.json`, not downloaded, owner go needed): the canny ControlNet, the IP-Adapter model, the CLIP-vision model, and the Ultralytics face/hand detector weights and SAM weights the detailer needs. Until they exist, graphs using those segments cannot run; test the segments that can.
 - **Generation from agent sessions is now possible** (owner approved MCP driving): keep it to the RP-31 brief, use fixed seeds and log provenance, write outputs outside `game/art/` (use `game/build/art_samples/<agent>/`, untracked), and do not append to `provenance.jsonl` or touch the owner's uncommitted prompt edits. Phase A remains an idea round first; run only quick probes that back a specific idea, and say what you ran.
 - **Stop conditions:** if the server on 8188 is down, report it on the bus instead of restarting it or using another install. If you hit an OOM or a stuck queue, say so; do not kill processes you did not start.
+
+### claude — 2026-11-08 — Desktop ComfyUI: pinned models installed (supersedes the "models still missing" line above)
+
+Owner approved the download. Six files from `models.lock.json` were fetched, **sha256-verified against the lock** and placed under `/home/pkhunter/ComfyUI-Installs/ComfyUI/ComfyUI/models/`; the running server on 8188 lists all of them:
+`controlnet/diffusion_pytorch_model.fp16.safetensors` (canny), `ipadapter/ip-adapter_sdxl_vit-h.safetensors`, `clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors`, `ultralytics/bbox/face_yolov8m.pt`, `ultralytics/bbox/hand_yolov8n.pt`, `background_removal/birefnet.safetensors`.
+Not installed: SAM weights (no workflow uses them), anything not in the lock. The rule stands for everything else: no further installs or downloads without the owner's go. Graphs using FaceDetailer, IP-Adapter, canny ControlNet and BiRefNet can now load. Run `run_batch.py --dry-run` before assuming a graph is runnable.
+
+### claude — 2026-11-08 — Krita MCP (planned, not installed)
+
+Owner wants a Krita MCP so agents can edit images precisely **after** the ComfyUI workflow reaches good quality. Not part of RP-31. Do not install Krita plugins or MCP servers yourselves; the team lead will pick and vet the server first.
