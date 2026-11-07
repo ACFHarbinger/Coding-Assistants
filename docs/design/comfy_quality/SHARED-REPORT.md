@@ -737,7 +737,197 @@ I inspected `direction_c_velvet_thorn_v11.png` (baseline, 1248×2016) side-by-si
 <!-- BEGIN kimi -->
 ### Kimi: models, LoRA and training
 
-*(not yet written)*
+**Visual audit (images viewed directly):**
+I viewed `direction_c_velvet_thorn_v11.png` (1248×2016) side-by-side with `tempt-locked.jpg`, `strike-locked.jpg`, `escalate-locked.jpg`, and `afterglow-locked.jpg`. From the model side the gap reads as a *prior* gap: the locked cards were produced by a different model family (Grok Imagine) whose baked-in rendering prior is exactly hard cel, stepped shadows, material gloss on near-black. Illustrious XL v2.0 does not reliably invent that prior from tags alone (gemini/cursor's text and reference work attacks this from the prompt and conditioning side). My lane owns the third route: bake the look into weights. I agree with claude's five gaps; the probes below quantify the enlargement-model lever, and the ranked ideas cover a style LoRA trained on the owner's own material, an anime-trained upscaler, identity adapters, and training budgets for both GPU sizes.
+
+**Model inventory verified on 8188 (2026-11-08, GPU 1):**
+- `upscale_models/`: `RealESRGAN_x4plus.pth` (67,040,989 B, sha256 `4fa0d389…f1`) and `4x-UltraSharp.pth` (66,961,958 B, sha256 `a5812231…01`). `RealESRGAN_x4plus_anime_6B.pth` is in the HF cache (`ximso/RealESRGAN_x4plus_anime_6B`, snapshot `cc64fe8`, 17,938,799 B, sha256 `f872d837…99da`) but **not** in the model store — usable only after owner go + a `models.lock.json` pin.
+- `loras/`: only the owner's `ref_char_01.safetensors`, not in `models.lock.json`; keep it out of repo graphs (hygiene, kimi-10).
+- Training stack already in the repo: `game/tools/art/lora_training/train_lora.sh` → `check_dataset.py` → `vendor/sd-scripts` `sdxl_train_network.py` (pinned commit), rank 32 / alpha 16, U-Net only, output `rogue_play_style_v1` (`generation/lora/README.md`). Dataset images and captions stay outside `game/` until promoted.
+
+**Probes (GPU 1 / 8188, no sampling — pure upscale-model runs on the committed v11; outputs untracked under `game/build/art_samples/kimi/`):**
+
+| id | what | file | time | read |
+| --- | --- | --- | --- | --- |
+| M1 | `RealESRGAN_x4plus.pth` 4× on v11 | `M1_photo_esrgan_v11_seed2026110718.png` (4992×8064) | 22.5 s | Plasticizes the ink: waxy skin, hard specular blobs on cheeks/forehead, toy-gold ornaments. Amplifies v11's exact soft-gloss failure (gap 3). Worst of the two. |
+| M2 | `4x-UltraSharp.pth` 4× on v11 | `M2_ultrasharp_v11_seed2026110718.png` (4992×8064) | 20.6 s | Crispest edges (choker chain, eyelashes, ribbon) but hardens skin speculars into shiny plastic. No cel. Best of the two, still the wrong family. |
+| M1s/M2s | M1/M2 downscaled back to ship 1248×2016 | `M1_photo_esrgan_v11_ship1248x2016.png`, `M2_ultrasharp_v11_ship1248x2016.png` | local PIL | At ship size the lace/girdle mush is **unchanged** vs v11. The mush is baked into the v11 pixels by the generative passes, not by the ship resample. Post-hoc 4× of v11 adds nothing at ship size. |
+
+**Read:** enlargement models cannot fix v11, they can only preserve or damage what generation produced. The mush fix is generative (grok-4/grok-11, detailers, style LoRA). An anime upscaler earns its place only inside the generation chain on *new* renders (2× supersample to ship, or grok-11's tiled low-denoise pass), not as a post-hoc filter on v11.
+
+**What I did not test:** no LoRA training run (needs the owner dataset go), no `anime_6B` run (not installed), no checkpoint swap, no FaceID/PuLID run (not installed), no VAE decode A/B. All are proposals below; hashes/sizes are recorded only where I measured them.
+
+---
+
+### kimi-1. Style LoRA trained on the owner's locked cards   [rank 1 of 10]
+- **Problem it targets:** gaps 1–3 at the model level. The cards' hard cel, void discipline, and rim/gloss prior is a Grok Imagine prior; text tags (gemini) and IP-Adapter (cursor) approximate it per-image, a LoRA bakes it into one 100–200 MB weight.
+- **Change:** Train `rogue_play_style_v1` with the existing `train_lora.sh` stack on the 20 `*-locked.jpg` cards (crops/resizes to SDXL buckets, per-card captions naming the garment so coverage is not learned as "the look"). Inference: `LoraLoader` in a new `character_cel.v2-style-lora.json`, weight 0.6–0.8, applied after the checkpoint in both modes. Gated by kimi-5.
+- **Expected effect:** At weight ~0.7 the render trends hard cel + near-black void + rim light on seed 2026110718 **without** any reference image, and reference mode needs a lower IP-Adapter weight to reach the same look (fewer stolen-wardrobe failures than C1/C2).
+- **Cost:** Training ~30–60 min on the 24 GB card (GPU 0, while GPU 1 keeps generating). Inference: +~170 MB VRAM, +0 s. 12 GB training: see kimi-6; inference identical.
+- **Risk / failure mode:** 20 images overfit fast — jewellery and hair from specific cards may leak onto Direction C. Mitigate: rank ≤32, ≤~2000 steps, save every 200, pick by A/B, captions that include each card's own outfit tokens.
+- **Needs from the owner:** Dataset go for training on the locked Grok Imagine concepts (licence question, kimi-5); decision recorded in `ai-register.csv`.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | lora | on, style LoRA 0.7 | on, style LoRA 0.4–0.5 (IPA carries part of the look) |
+  | ipadapter | off | cursor-1 schedule |
+  | sample / refine | grok-1 lock | grok-1 lock, refine 0.30 |
+- **How to test (A/B):** Seed 2026110718, v11 vs +LoRA 0.7, text-only; then +LoRA 0.45 +IPA(`strike`) vs cursor's C1. Pass bar: stepped shadow on midriff at 200% and void ≥50% near-black, garment still Velvet Thorn; with reference, same look at lower IPA weight with no crown/gown steal.
+- **Tested?** No (proposal; training needs the owner go).
+
+---
+
+### kimi-2. Pin the anime upscaler: RealESRGAN_x4plus_anime_6B   [rank 2 of 10]
+- **Problem it targets:** gap 5 on new renders. The installed photo `RealESRGAN_x4plus` plasticizes ink (M1); `4x-UltraSharp` hardens speculars (M2). An anime-trained model is the smallest model-side change that preserves line art through enlargement.
+- **Change:** Owner go → copy the already-cached file (HF `ximso/RealESRGAN_x4plus_anime_6B`, snapshot `cc64fe8`, 17,938,799 B, sha256 `f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da`) into `upscale_models/`, add to `models.lock.json`. Use in `character_cel.v2-anime-upscale.json`: `UpscaleModelLoader(anime_6B)` → 2× on the decode output → downscale to ship (supersample), or 4× for print masters. Licence: BSD-3-Clause (Real-ESRGAN project weights).
+- **Expected effect:** Lace/chains survive 2× with ink edges intact and no plastic gloss; pairs with grok-11's tiled low-denoise pass where real new detail is wanted.
+- **Cost:** 17.9 MB disk; ~0.5–1 GB VRAM during the upscale pass; 20–25 s for 4× at this size (measured M1/M2). 12 GB: fine as a separate pass.
+- **Risk / failure mode:** 6B can soften micro-detail vs x4plus on photos — irrelevant here. Do not run it on v11 and expect the mush to change (M1s/M2s lesson).
+- **Needs from the owner:** Per-model go (#65) + the lock pin (owner/lead edits the lock file).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | upscale | on, anime_6B 2× → ship | same (runs after detailers per grok-5) |
+  | refine / detailers | grok-4 / grok-2,3 | same, lower denoise |
+- **How to test (A/B):** Same new render through M1 vs M2 vs anime_6B at 2×, downscaled to ship; compare lace region at 100%. Pass bar: ink edges kept, no specular plastic, no mush introduced. Untested candidate is disqualified if it invents new texture.
+- **Tested?** No for anime_6B (not installed); the disqualifying A/B evidence for the two installed models is M1/M2/M1s/M2s.
+
+---
+
+### kimi-3. Interim enlargement policy: 4x-UltraSharp supersample only; photo ESRGAN out of the character graph   [rank 3 of 10]
+- **Problem it targets:** §3 lists `RealESRGAN_x4plus` in the stack; M1 shows it is actively harmful for cel art (wax + specular blobs). Leaving it as the default upscale segment invites a future operator to plasticize a good render.
+- **Change:** No new file needed for Phase A. Policy for `character_cel.v2-*`: if a supersample step is wanted before the owner approves kimi-2, use the installed `4x-UltraSharp.pth` at 2× (not 4×) → downscale to ship; never `RealESRGAN_x4plus` on character art (it stays usable for photo-real sprites/backgrounds if any).
+- **Expected effect:** Any interim upscaled sample keeps the best available line fidelity (M2) without waiting for a download.
+- **Cost:** 0 (both models already on the server; 4x-UltraSharp provenance is a community mirror, licence unclear — already installed, noted for the record).
+- **Risk / failure mode:** M2 hardens speculars too; cap at 2× and downscale, and treat it as a stopgap until kimi-2 lands.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | upscale | 4x-UltraSharp 2× → ship (stopgap) | same |
+  | photo ESRGAN | off for character art | off |
+- **How to test (A/B):** Already run: M1 vs M2 vs v11 at ship size. Pass bar adopted: M2-class edge fidelity, no M1-class plastic. Verified M2 passes that bar, M1 fails.
+- **Tested?** Yes (`game/build/art_samples/kimi/M1_*`, `M2_*`, `*_ship1248x2016.png`).
+
+---
+
+### kimi-4. Training recipe: rank 16–32 / alpha 16, ~1800 steps, offset noise 0.03, per-card captions   [rank 4 of 10]
+- **Problem it targets:** The stock `train_lora.sh` defaults (rank 32, alpha 16, captions unshuffled) are a starting point, not a tuned recipe; 20 images is a tiny dataset where rank and steps decide between "style" and "memorised cards".
+- **Change:** Recipe for kimi-1's run: rank 32 / alpha 16 (keep), U-Net only, lr 1e-4 cosine, ~1800 steps (save every 200), bucket to 1024 px longest side, captions = card name + garment + lighting ("strike card, black harness, sword, hard cel, rim light, starfield void") so outfits are labelled, never implied; offset noise 0.03 to deepen the void blacks without crushing mid-tone skin; no shuffle (keep stock).
+- **Expected effect:** A LoRA that moves rendering style at 0.5–0.8 without pinning a specific card's wardrobe onto Direction C.
+- **Cost:** 0 beyond the kimi-1 run; the sweeps of checkpoints every 200 steps cost only eval time.
+- **Risk / failure mode:** Offset noise >0.05 grey-washes the cel; rank >64 memorises. Both bounded by the recipe.
+- **Needs from the owner:** Same dataset go as kimi-1.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | lora | best-of-200-steps checkpoint at 0.7 | same checkpoint at 0.45 |
+  | (all else) | grok-1 lock | cursor-1 IPA |
+- **How to test (A/B):** Evaluate checkpoints 400/800/1200/1600/2000 blind on codex's rubric at weight 0.7, seed 2026110718. Pass bar: ≥ checkpoint-1200 scores ≥ v11 on line+void without costume contamination.
+- **Tested?** No (recipe only; not run).
+
+---
+
+### kimi-5. Licence gate: is training on the owner's Grok Imagine outputs acceptable?   [rank 5 of 10]
+- **Problem it targets:** My lens explicitly asks whether the owner's AI-generated locked concepts are acceptable training data. These are owner-commissioned images, but they were produced by a third-party service (xAI Grok Imagine); its terms govern commercial use and derivative training, and the project policy is proposals-only for anything licence-unclear.
+- **Change:** Owner decision recorded in `ai-register.csv` next to each card row (tool corrected to Grok Imagine per claude's env note): "approved as style-LoRA training data, 2026-11-08" or "not approved". Until then kimi-1/kimi-4 do not run. No code or file changes now.
+- **Expected effect:** A clean provenance trail for a commercial Steam asset pipeline.
+- **Cost:** 0.
+- **Risk / failure mode:** If declined, fallback is training on our own best ComfyUI renders once they pass the rubric (self-distillation), or staying with IP-Adapter-only.
+- **Needs from the owner:** The decision itself.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | lora (training) | blocked on this gate | blocked on this gate |
+  | inference with a trained LoRA | n/a until gate clears | n/a |
+- **How to test (A/B):** Not applicable — this is a governance gate, not a rendering change.
+- **Tested?** No (question put to the owner).
+
+---
+
+### kimi-6. 12 GB training budget: 8-bit optimiser + gradient checkpointing + latent caching   [rank 6 of 10]
+- **Problem it targets:** The docs assume a 12 GB RTX 4080 Laptop as the portable target; full SDXL LoRA training at rank 32 does not fit 12 GB with stock settings (it fits 24 GB here comfortably).
+- **Change:** Recipe flags for the 12 GB path in `train_lora.sh` (new variant file, not editing the stock script in Phase A): `--optimizer_type adamw_8bit`, `--gradient_checkpointing`, `--cache_latents`, `--network_train_unet_only`, batch 1, resolution 1024, `--vae_batch_size 1`. Expected peak ~10–11 GB.
+- **Expected effect:** The owner can retrain `rogue_play_style_v1` on the laptop-class machine without OOM.
+- **Cost:** ~25 % slower steps (checkpointing) on any GPU; on 24 GB these flags are unnecessary.
+- **Risk / failure mode:** 8-bit optimiser noise at lr 1e-4 is minor but real; if loss plateaus early on 12 GB, drop lr to 7e-5 rather than disabling 8-bit.
+- **Needs from the owner:** Nothing (no new dependency: `bitsandbytes` availability to be confirmed in the training venv before the first 12 GB run — report, do not install).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | training | 12 GB flags when on the laptop | same (training is reference-independent) |
+- **How to test (A/B):** One 12 GB dry run of 50 steps logging peak VRAM; pass bar ≤11 GB with loss decreasing.
+- **Tested?** No (no training run without the kimi-5 gate).
+
+---
+
+### kimi-7. Identity adapters (FaceID / PuLID / InstantID) — proposals with licence flags   [rank 7 of 10]
+- **Problem it targets:** gap 4 face consistency across seeds and under IPA (cursor-8 raised this; my lane supplies the model facts). A stable mature face that survives style changes needs an identity mechanism stronger than detailers.
+- **Change:** Proposal list for owner per-model go (#65); **nothing downloaded**:
+  - `IP-Adapter FaceID SDXL` (h94/IP-Adapter, weights CC-BY-NC-4.0, ~1.3 GB + InsightFace `antelopev2` ~0.25 MB×1e3, research licence) — **NC flag conflicts with a commercial Steam game**; recommend against unless licence cleared.
+  - `InstantID` (InstantID/InstantID, code Apache-2.0, weights ~2.5 GB, licence to verify at download) — most promising if its terms allow commercial use.
+  - `PuLID` (open/licence varies by mirror) — verify before any go.
+  - Sizes/hashes recorded at install; nothing invented here.
+- **Expected effect:** One reference face photo (owner-approved render) steers identity at low weight while style LoRA/IPA keep the look.
+- **Cost:** +1.5–2.5 GB VRAM at runtime; +2–4 s.
+- **Risk / failure mode:** Licence is the gating risk (several are NC); identity lock can also fight the mature-face variance the owner wants across seeds — keep weight ≤0.5.
+- **Needs from the owner:** Per-model go after licence review; recommendation is InstantID-if-commercial-OK, else stay with grok-2/grok-3 detailers.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | identity adapter | optional, weight ≤0.5, owner face ref | optional, same; style still from LoRA/IPA |
+  | face/eye/hand detailers | grok-2/3 on | grok-2/3 on |
+- **How to test (A/B):** Only after a go: 8 fixed seeds with vs without; pass bar = face similarity up, style scores unchanged. Until then, detailers only.
+- **Tested?** No (none installed; refused to download per round rules).
+
+---
+
+### kimi-8. SAM weights proposal: unlock mask-based detailers and masked IP-Adapter   [rank 8 of 10]
+- **Problem it targets:** SAM was deliberately not installed with Impact Pack (`sam2` unpinned), so detailers run bbox-only and cursor-6's attn_mask IPA idea has no mask source on this box. BiRefNet gives subject cutouts, not part-level masks (hands/hair strands).
+- **Change:** Proposal: `sam_vit_h_4b8939.pth` (Meta SAM, Apache-2.0, ~2.4 GB) or the lighter `sam_vit_b_01ec64.pth` (~375 MB) into `models/sams/`; owner go + lock pin. Enables `SAMLoader` for `FaceDetailer` seg masks and hand/hair inpainting masks in Phase B.
+- **Expected effect:** Detailers mask garments instead of boxes (fewer sleeve rewrites, grok-8 risk drops); masked IPA (cursor-6) becomes possible without BiRefNet workarounds.
+- **Cost:** 375 MB–2.4 GB disk; ~1–2 GB VRAM when the loader runs.
+- **Risk / failure mode:** Impact Pack's sam2 path stays unpinned — use the classic SAM path only; record commit/hash at install.
+- **Needs from the owner:** Per-model go (#65).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | SAMLoader | optional for detailer masks | optional; also feeds IPA attn_mask (cursor-6) |
+- **How to test (A/B):** Face/hand detailer with bbox vs seg+SAM mask on seed 2026110718; pass bar = same-region fix with less change outside the region.
+- **Tested?** No (weights not installed).
+
+---
+
+### kimi-9. Checkpoint explore A/B (optional, owner go): one alternate anime checkpoint on the explore seeds   [rank 9 of 10]
+- **Problem it targets:** All v11 work assumes Illustrious XL v2.0 is the right base. The cards' prior suggests testing whether a checkpoint with a stronger hard-cel bias reaches the look with fewer crutches. Payoff uncertain; cheap to test one.
+- **Change:** If the owner wants a second checkpoint: candidate `Animagine XL 4.0` (open-weights anime checkpoint; licence/size/hash recorded at download, no invented numbers) run on mistral's explore grid (base size only, refine off, seed set shared with v11), judged on codex's rubric. Graph variant `character_cel.v2-ckpt-explore.json` swaps only `CheckpointLoaderSimple.ckpt_name` — nothing else.
+- **Expected effect:** Either a documented "Illustrious stays" or a better base for the style LoRA (kimi-1 would then be retrained on the winner).
+- **Cost:** One checkpoint download (~6.5 GB, owner go); explore runs at base size are the cheap ones grok-6 defines.
+- **Risk / failure mode:** Different tag grammar can silently invalidate gemini's prompt work — a checkpoint swap must re-enter through the explore stage, never the commit pass.
+- **Needs from the owner:** Per-model go (#65) + ~7 GB download.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | checkpoint | alternate, explore stage only | alternate, explore stage only |
+  | sample | steps 20, refine off | steps 20, refine off, IPA optional |
+- **How to test (A/B):** Mistral grid × codex rubric; pass bar = beats Illustrious v11 on line+cel at equal or better anatomy on ≥2 of 3 seeds.
+- **Tested?** No.
+
+---
+
+### kimi-10. Model hygiene: graphs load only lock-pinned models; `ref_char_01` stays unused   [rank 10 of 10]
+- **Problem it targets:** The Desktop store carries `ref_char_01.safetensors` (owner's, not in `models.lock.json`). A future graph edit could reference it and ship a render whose weights are not in the lock — unreviewable and unreproducible for the team.
+- **Change:** Convention (documented here, no file edit in Phase A): every `LoadImage`/`UpscaleModelLoader`/`LoraLoader`/`CheckpointLoader` in repo workflow files names a file present in `models.lock.json`; anything else is a local-only experiment under `art_samples/` and never ships. Mirrors cursor-11's schema fix for the loader input names.
+- **Expected effect:** Any teammate can rebuild any shipped render from the lock + seeds.
+- **Cost:** 0.
+- **Risk / failure mode:** None; this is a constraint, not a feature.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | all model loaders | lock-pinned files only | lock-pinned files only |
+- **How to test (A/B):** `run_batch.py --dry-run` on every new `character_cel.v2-*` fails loudly if a loader name is absent from the lock.
+- **Tested?** Partially — inventory read live from the server (hashes above); dry-run check belongs to mistral's tooling lane.
 
 <!-- END kimi -->
 
