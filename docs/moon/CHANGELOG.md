@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **docs/art:** RP-32 owner-only blind-review template with blank criteria, pair records, recording sheet and reveal log; preparer contract and technical identity-leak checklist. Recorded Codex's pending audit of Mistral's sheets (not yet present), with no agent image-quality scores or approval.
+
 - **docs/art:** RP-31 evaluation is human-only (owner sets criteria and scores blind pairs; agents never score or approve); LoRA training on all 20 locked cards incl. T1 approved with licence flag; model go and second ComfyUI on GPU 0 recorded.
 
 - **docs/art:** Team-lead synthesis of the RP-31 ComfyUI quality sprint (`SHARED-REPORT.md` §6): shared findings, six conflicts resolved, ranked Phase B plan (prompt v12, graph v2, reference mode, blind A/B, LoRA/upscaler gated) and five owner decisions.
