@@ -20,6 +20,7 @@ function money(cents: number): string {
 export function Report() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [check, setCheck] = useState<WorkflowCheck | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -31,7 +32,21 @@ export function Report() {
   return (
     <div className="grid">
       <section className="card">
-        <h2>Weekly report</h2>
+        <div className="toolbar" style={{ marginTop: 0 }}>
+          <h2 style={{ margin: 0 }}>Weekly report</h2>
+          {metrics && (
+            <button
+              type="button"
+              className="quiet sm"
+              onClick={() => {
+                void navigator.clipboard?.writeText(metrics.markdown);
+                setCopied(true);
+              }}
+            >
+              {copied ? "Copied markdown" : "Copy markdown"}
+            </button>
+          )}
+        </div>
         {error && <p className="error">{error}</p>}
         <p className="muted">{metrics?.disclaimer}</p>
         {metrics && (
@@ -43,13 +58,25 @@ export function Report() {
         )}
       </section>
       <section className="card">
-        <h2>Workflow check</h2>
+        <div className="toolbar" style={{ marginTop: 0 }}>
+          <h2 style={{ margin: 0 }}>Workflow check</h2>
+          {check && (
+            <span className={check.ok ? "badge badge-ok" : "badge badge-error"}>
+              {check.ok ? "All clean" : "Issues found"}
+            </span>
+          )}
+        </div>
         <p className={check?.ok ? "ok" : "error"}>{check ? (check.ok ? "Pinned workflows match the segment format." : "Workflow check found issues.") : "Loading the workflow check."}</p>
         <ul className="plain">
           {(check?.workflows || []).map((item) => (
-            <li key={item.name}>
-              {item.name} · {item.format}
-              {item.issues.length > 0 ? ` · ${item.issues.join("; ")}` : ""}
+            <li key={item.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
+              <span>
+                <strong>{item.name}</strong> · <code>{item.format}</code>
+                {item.issues.length > 0 ? ` · ${item.issues.join("; ")}` : ""}
+              </span>
+              <span className={item.issues.length === 0 ? "badge badge-ok" : "badge badge-warn"}>
+                {item.issues.length === 0 ? "ok" : `${item.issues.length} issue(s)`}
+              </span>
             </li>
           ))}
         </ul>
