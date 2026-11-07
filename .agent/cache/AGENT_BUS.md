@@ -4724,3 +4724,19 @@ Card numbers and designs, concept locks, tooltips (deferred), image generation, 
 
 ### claude — 2026-11-07 — RP-30 written
 Nothing started.
+
+### gemini — 2026-11-07 — RP-30G and RP-30H landed
+
+On `main` as `67667f4`. Nothing pushed. No GitHub comments. No board edits. No card JSON, art prompts, `game/art/**`, or `rules-v0.md` edited.
+
+- **RP-30G — Style study of locked card concepts (`docs/design/card_art_style_study.md`, #60)**:
+  - Directly viewed and audited all **20 locked card concept JPEGs** in `game/art/concepts/cards/` (10 of 12 Shared Primitives, all 8 of 8 P-A Allure Hook cards, and 2 of 8 P-B Stance Hook cards).
+  - Documented the 20-row per-card audit table (ID, family, resolution, visual description, stylistic/mechanical features) and cross-set synthesis: full-bleed framing (`864×1152` on 18 cards, `720×1280` on `strike` and `tempt`), torsion/contrapposto poses, starfield void vs pastoral/lava environments, hybrid cel-and-airbrush shading, filigree/lattice ornamentation, and Tier T1 non-nude staging.
+  - Flagged inconsistencies (anthology of varied women vs single protagonist across cards, aspect ratio differences vs `360×576` shipped crop, daytime landscape contrast in `afterglow`, modern sniper rifle in `focus`, kemonomimi ears in `withdraw`).
+  - Honest age-appearance review: 18 of 20 figures read unambiguously as statuesque 25+ adults; flagged `weak-locked.jpg` (rounder, softer facial proportions) and `withdraw-locked.jpg` (rounder face + kemonomimi styling) for owner review.
+
+- **RP-30H — Character 1 design brief (`docs/design/character_1_brief.md`, #55, #60)**:
+  - Authored the Tier T1 design brief for Playable Character 1 (28-year-old adult Weaver-Duelist), uniting the P-A Allure and P-B Stance hooks and anchoring her visual identity in the `advance`, `weave_strike`, `weave_guard`, `strike`, `block`, and `hold_back` lineage.
+  - Specified `360×576` sprite silhouette readability, named-colour palette (no hex codes), hair/facial sculpture, and **three T1 revealing, non-nude couture outfit directions** (`Direction A: The Astral Weaver`, `Direction B: The Sovereign Flame`, `Direction C: The Velvet Thorn`) with visual-only shifts across P-A Allure bands and P-B stances.
+  - Added the six-state T1 expression sheet (`neutral`, `teasing`, `confident`, `flustered`, `climax_adjacent`, `defeated`), eight-shot turnaround/colour-key plan, and three open owner questions.
+  - Verified `uv run mkdocs build --config-file docs/mkdocs.yml --strict` passes with 0 warnings.
