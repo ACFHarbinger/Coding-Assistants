@@ -5,6 +5,7 @@ import { Curate } from "./screens/Curate";
 import { Drafts } from "./screens/Drafts";
 import { Economy } from "./screens/Economy";
 import { Editor } from "./screens/Editor";
+import { Gallery } from "./screens/Gallery";
 import { Library } from "./screens/Library";
 import { Overview } from "./screens/Overview";
 import { Presets } from "./screens/Presets";
@@ -19,6 +20,7 @@ const LINKS: { id: string; label: string }[] = [
   { id: "", label: "Overview" },
   { id: "review", label: "Review" },
   { id: "blind", label: "Blind pairs" },
+  { id: "gallery", label: "Gallery" },
   { id: "curate", label: "Curate" },
   { id: "editor", label: "Editor" },
   { id: "library", label: "Library" },
@@ -71,6 +73,7 @@ export function App() {
         {route === "" && <Overview />}
         {route === "review" && <Review />}
         {route === "blind" && <Blind />}
+        {route === "gallery" && <Gallery />}
         {route === "curate" && <Curate />}
         {route === "editor" && <Editor />}
         {route === "library" && <Library />}
