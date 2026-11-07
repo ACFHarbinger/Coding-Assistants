@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Hold Back conversation concept: JPEG at `game/art/concepts/cards/hold_back-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/hold_back.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - End-to-end card authoring workflow (RP-28E, #36): documented the card addition pipeline in `docs/DEVELOPMENT.md` and `docs/design/card_authoring.md`, detailing scaffolding via `just card-new`, offline validation via `just card-check` and `rp_validate_cards`, translation key registration in `strings.csv`, test suites, and owner-only balance and art approval boundaries.
 
 - Card authoring guide (`docs/design/card_authoring.md`) and concept cross-check (RP-28D, #25, #36): wrote the authoritative card authoring guide covering JSON schemas, all 14 allowed effect types, target modes, triggers, dynamic amount expressions, condition predicates, card families (12 shared primitives, 8 P-A Allure hook cards, 8 P-B Stance hook cards), and localization string key conventions. Audited locked card concepts from PRs #78–#85 against roadmap and `rules-v0.md` card lists.
