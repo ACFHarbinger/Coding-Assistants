@@ -1,0 +1,221 @@
+import { useEffect, useMemo, useState } from "react";
+import { getJson, pngUrl, postJson } from "../api";
+
+type Choice = "left" | "right" | "neither" | "cannot_tell";
+type Pick = { choice: Choice; note: string; criteria: Record<string, Choice | ""> };
+type Info = { pack: string; pairs: string[]; reviewers: { name: string; submitted: boolean }[]; revealed: boolean; choices: Choice[] };
+type Review = { exists: boolean; submitted: boolean; criteria?: string[]; picks?: Record<string, Pick> };
+type Reveal = {
+  pairs: { pair: string; left_is: string; variant: string; seed: string }[];
+  counts: Record<string, Record<string, number>>;
+  per_reviewer: Record<string, Record<string, Record<string, number>>>;
+  reviewers: string[];
+  csv: string;
+  note: string;
+};
+
+const LABEL: Record<Choice, string> = { left: "Left", right: "Right", neither: "Neither", cannot_tell: "Cannot tell" };
+const CHOICES: Choice[] = ["left", "right", "neither", "cannot_tell"];
+
+function errorText(reason: unknown, fallback: string): string {
+  return reason instanceof Error ? reason.message : fallback;
+}
+
+export function Blind() {
+  const [packs, setPacks] = useState<string[]>([]);
+  const [pack, setPack] = useState("");
+  const [info, setInfo] = useState<Info | null>(null);
+  const [reviewer, setReviewer] = useState(() => window.localStorage.getItem("blind.reviewer") || "");
+  const [criteria, setCriteria] = useState<string[]>([]);
+  const [picks, setPicks] = useState<Record<string, Pick>>({});
+  const [sealed, setSealed] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [view, setView] = useState<"both" | "left" | "right">("both");
+  const [full, setFull] = useState(false);
+  const [natural, setNatural] = useState(0);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getJson<{ packs: string[] }>("/blind")
+      .then((body) => {
+        setPacks(body.packs);
+        setPack(body.packs.includes("owner-pack-v2") ? "owner-pack-v2" : body.packs[0] || "");
+      })
+      .catch((reason: unknown) => setError(errorText(reason, "packs failed")));
+  }, []);
+
+  async function loadInfo(name: string) {
+    const body = await getJson<Info>(`/blind/${name}`);
+    setInfo(body);
+    if (!current || !body.pairs.includes(current)) setCurrent(body.pairs[0] || "");
+  }
+
+  useEffect(() => {
+    if (!pack) return;
+    setReveal(null);
+    loadInfo(pack).catch((reason: unknown) => setError(errorText(reason, "pack failed")));
+  }, [pack]);
+
+  async function loadReview() {
+    if (!pack || !reviewer.trim()) return;
+    setError("");
+    try {
+      window.localStorage.setItem("blind.reviewer", reviewer.trim());
+      const body = await getJson<Review>(`/blind/${pack}/review?reviewer=${encodeURIComponent(reviewer.trim())}`);
+      setSealed(body.submitted);
+      setCriteria(body.criteria || []);
+      setPicks(body.picks || {});
+      setMessage(body.submitted ? "This review is submitted and locked." : body.exists ? "Draft loaded." : "New review.");
+    } catch (reason: unknown) {
+      setError(errorText(reason, "load failed"));
+    }
+  }
+
+  function setPick(patch: Partial<Pick>) {
+    const old = picks[current] || { choice: "cannot_tell" as Choice, note: "", criteria: {} };
+    setPicks({ ...picks, [current]: { ...old, ...patch } });
+  }
+
+  async function save(submit: boolean) {
+    setError("");
+    setMessage("");
+    try {
+      const sendable: Record<string, Pick> = {};
+      for (const [n, p] of Object.entries(picks)) {
+        const per: Record<string, Choice> = {};
+        for (const [k, v] of Object.entries(p.criteria)) if (v) per[k] = v;
+        sendable[n] = { ...p, criteria: per };
+      }
+      const body = await postJson<{ submitted: boolean; answered: number }>(`/blind/${pack}/review`, { reviewer: reviewer.trim(), criteria, picks: sendable, submit });
+      setSealed(body.submitted);
+      setMessage(body.submitted ? "Submitted. Your picks are locked." : `Draft saved (${body.answered} answered).`);
+      await loadInfo(pack);
+    } catch (reason: unknown) {
+      setError(errorText(reason, "save failed"));
+    }
+  }
+
+  async function doReveal() {
+    if (!window.confirm("Reveal which side was which? Picks lock for everyone and cannot be changed afterwards.")) return;
+    setError("");
+    try {
+      setReveal(await postJson<Reveal>(`/blind/${pack}/reveal`, { confirm: true }));
+      await loadInfo(pack);
+    } catch (reason: unknown) {
+      setError(errorText(reason, "reveal failed"));
+    }
+  }
+
+  function downloadCsv() {
+    if (!reveal) return;
+    const url = URL.createObjectURL(new Blob([reveal.csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${pack}-reveal.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const src = useMemo(() => (pack && current ? pngUrl(`/blind/${pack}/pair?n=${current}`) : ""), [pack, current]);
+  const pick = picks[current];
+  const answered = info ? info.pairs.filter((n) => picks[n]).length : 0;
+  const locked = sealed || Boolean(info?.revealed);
+  const half = view !== "both";
+  const frameStyle = full
+    ? { width: half ? natural / 2 : natural, overflow: "auto" as const }
+    : { width: "100%", overflow: "hidden" as const };
+  const imgStyle = full
+    ? { width: natural, maxWidth: "none", marginLeft: view === "right" ? -natural / 2 : 0 }
+    : { width: half ? "200%" : "100%", maxWidth: "none", marginLeft: view === "right" ? "-100%" : 0 };
+
+  return (
+    <div className="grid">
+      <section className="card">
+        <h2>Blind pairs</h2>
+        <p className="muted">You choose the criteria and the verdicts. The desk records them and does not score, rank or approve anything. Which side is the baseline is hidden until you reveal.</p>
+        <label htmlFor="pack">Pack</label>
+        <select id="pack" value={pack} onChange={(event) => setPack(event.target.value)}>
+          {packs.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+        <label htmlFor="reviewer">Reviewer name</label>
+        <input id="reviewer" value={reviewer} onChange={(event) => setReviewer(event.target.value)} placeholder="Your name" />
+        <div className="row"><button type="button" onClick={loadReview} disabled={!reviewer.trim()}>Start or resume</button></div>
+        <h3>My criteria (optional)</h3>
+        <p className="muted">Add what you want to look at, such as hands or lighting. Each pair then gets an optional choice per criterion.</p>
+        {criteria.map((text, index) => (
+          <div className="row" key={index}>
+            <input value={text} disabled={locked} onChange={(event) => setCriteria(criteria.map((c, i) => (i === index ? event.target.value : c)))} />
+            <button type="button" className="quiet" disabled={locked} onClick={() => setCriteria(criteria.filter((_, i) => i !== index))}>Remove</button>
+          </div>
+        ))}
+        <div className="row"><button type="button" className="quiet" disabled={locked} onClick={() => setCriteria([...criteria, ""])}>Add criterion</button></div>
+        <p className={error ? "error" : "ok"}>{error || message}</p>
+        {info && <p className="muted">{answered} of {info.pairs.length} answered. Reviewers: {info.reviewers.map((r) => `${r.name}${r.submitted ? " (submitted)" : " (draft)"}`).join(", ") || "none"}.</p>}
+        <div className="row">
+          <button type="button" disabled={locked || !reviewer.trim()} onClick={() => save(false)}>Save draft</button>
+          <button type="button" disabled={locked || !reviewer.trim() || !info || answered < info.pairs.length} onClick={() => save(true)}>Submit and lock</button>
+          <button type="button" className="quiet" disabled={!info || info.reviewers.length === 0} onClick={doReveal}>Reveal</button>
+        </div>
+      </section>
+      {info && (
+        <section className="card">
+          <h2>Pair {current}</h2>
+          <div className="row">
+            {info.pairs.map((n) => (
+              <button key={n} type="button" className="quiet" aria-current={n === current ? "true" : undefined} onClick={() => setCurrent(n)}>
+                {n}{picks[n] ? " ✓" : ""}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            {(["both", "left", "right"] as const).map((v) => (
+              <button key={v} type="button" className="quiet" aria-current={view === v ? "true" : undefined} onClick={() => setView(v)}>{v === "both" ? "Both" : v === "left" ? "Left only" : "Right only"}</button>
+            ))}
+            <button type="button" className="quiet" onClick={() => setFull(!full)}>{full ? "Fit to window" : "Actual size (1:1)"}</button>
+          </div>
+          <div style={frameStyle}>
+            {src && <img src={src} alt={`Pair ${current}`} style={imgStyle} onLoad={(event) => setNatural((event.target as HTMLImageElement).naturalWidth)} />}
+          </div>
+          <h3>My pick</h3>
+          <div className="row">
+            {CHOICES.map((c) => (
+              <button key={c} type="button" className="quiet" disabled={locked} aria-current={pick?.choice === c ? "true" : undefined} onClick={() => setPick({ choice: c })}>{LABEL[c]}</button>
+            ))}
+          </div>
+          {criteria.filter((c) => c.trim()).map((text) => (
+            <div className="row" key={text}>
+              <span>{text}</span>
+              <select disabled={locked} value={pick?.criteria[text] || ""} onChange={(event) => setPick({ criteria: { ...(pick?.criteria || {}), [text]: event.target.value as Choice | "" } })}>
+                <option value="">no choice</option>
+                {CHOICES.map((c) => <option key={c} value={c}>{LABEL[c]}</option>)}
+              </select>
+            </div>
+          ))}
+          <label htmlFor="note">Notes</label>
+          <textarea id="note" disabled={locked} value={pick?.note || ""} onChange={(event) => setPick({ note: event.target.value })} />
+        </section>
+      )}
+      {reveal && (
+        <section className="card">
+          <h2>Revealed</h2>
+          <p className="muted">{reveal.note}</p>
+          <table>
+            <thead><tr><th>Candidate</th><th>Picked baseline</th><th>Picked candidate</th><th>Neither</th><th>Cannot tell</th></tr></thead>
+            <tbody>
+              {Object.entries(reveal.counts).map(([variant, c]) => (
+                <tr key={variant}><td>{variant}</td><td>{c.baseline || 0}</td><td>{c.candidate || 0}</td><td>{c.neither || 0}</td><td>{c.cannot_tell || 0}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>By pair</h3>
+          <ul className="plain">
+            {reveal.pairs.map((p) => <li key={p.pair}>Pair {p.pair}: {p.variant}, seed {p.seed}; left was the {p.left_is}</li>)}
+          </ul>
+          <div className="row"><button type="button" onClick={downloadCsv}>Download CSV</button></div>
+        </section>
+      )}
+    </div>
+  );
+}
