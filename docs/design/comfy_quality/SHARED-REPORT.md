@@ -934,7 +934,174 @@ I viewed `direction_c_velvet_thorn_v11.png` (1248×2016) side-by-side with `temp
 <!-- BEGIN codex -->
 ### Codex: evaluation and failure analysis
 
-*(not yet written)*
+**Evidence and limits.** I directly viewed v11 and `tempt`, `strike`, `escalate`, and `afterglow` locked JPGs. I read the current prompt, graph, RP-31 amendments, and Claude/Cursor/Grok/Gemini/Kimi sections. No generation, downloads, model changes, or independent reproduction of their probes was performed. B0's zero differing pixels and P1's 0.64% are **Claude's reported results**, not measurements by me. They justify retaining B0 as the regression anchor and treating detailers as local repairs; they do not establish cross-machine determinism or universal speedups. All thresholds below are proposed engineering gates, not calibrated statistical guarantees.
+
+**Visual failure taxonomy (direct observations):**
+
+| Failure | v11 evidence | Locked-card comparison and evaluation consequence |
+| --- | --- | --- |
+| F1: competing visual hierarchy | Gold hangings, purple lights and stone joints compete with the head and silhouette. | `tempt` isolates a purple rose; `strike` uses sword/hair diagonals; `escalate` uses coherent fiery stairs; `afterglow` uses a bright landscape. Score hierarchy, not percentage black. |
+| F2: weak lighting structure | Pale torso has broad smooth shading; background light does not strongly organise body shadows. | `strike` has discrete shoulder/back shadow shapes; `escalate` has warm contour light; `afterglow` has warm environmental light. Require coherent form lighting, not mandatory neon rims. |
+| F3: inconsistent ink/material separation | Hair ends and costume trim dissolve into thin marks; lace is less legible than the large folds. | `strike` separates belts, skin and hair with clean boundaries; `tempt` distinguishes thorn motifs and folded fabric. Preserve controlled gloss rather than banning every gradient. |
+| F4: extremity topology | Fingers are elongated and irregular; toes/straps are crowded and difficult to parse. | Judge plausible joints, attachment and occlusion at native size. Do not require five *visible* fingers when a pose naturally hides them. |
+| F5: face and identity | Violet eyes and dark hair read, but fringe obscures part of the face; expression is softer/rounder than several targets. | `escalate` and `tempt` give mature bearing without needing larger eyes. Sharpening alone must not change identity or make the face more youthful. Appearance review cannot establish a person's age. |
+| F6: detail without structure | Ornament density exceeds readable chains/lace construction. | Score recognisable loops, clasps and fabric boundaries, not edge count or invented jewellery. |
+| F7: framing shortcut | v11 includes head, hands and footwear in a full-body composition. | `strike` crops the legs; targets have differing aspect ratios. A larger face produced by cropping feet is not a valid full-body improvement. |
+
+**Corrections and contradictions for synthesis:**
+- Agree with Grok: v11 is **not merely a final resize**. The current graph decodes, enlarges ×1.5, encodes and samples at 1248×2016 (14 steps, denoise 0.35); the ship resize then matches those dimensions. The graph's `upscale` stage is another KSampler, not an ESRGAN loader. Kimi's post-hoc ESRGAN probes are a separate path and cannot establish what a generative enlargement will do.
+- Reject Cursor-12's universal ≥50% near-black rule and Gemini's unmeasured 70–75% canvas claims as acceptance gates. `afterglow` visibly contradicts a universal void requirement; Grok already notes this exception. Dark Direction C backgrounds are a useful art-direction choice, not the definition of card parity.
+- Gemini's G1/G2 change several variables. They support those prompt bundles; they do **not** isolate a causal weight threshold at 1.25, prove prose intrinsically fails, or prove missing anti-gradient negatives caused v11 softness. The current negative already includes `soft lighting` and `subsurface scattering`. Separate ablations are needed.
+- Cursor/Kimi's claim that text-only cannot reach the look is unproven by a few single-seed probes. Keep the required text-only branch independently eligible. Cursor-3's stored pose map and Kimi-7's face reference are **reference inputs**, even without a Grok card; they cannot be labelled text-only.
+- Grok-1's <25% changed-pixel criterion cannot judge sampler quality: a better composition can change most pixels. Grok-3's larger detailer delta likewise does not demonstrate a better hand. Judge semantic outcomes and report deltas only as diagnostics. One SDE seed does not establish a universally worse sampler.
+- Resolve Cursor-10/Grok-5 ordering by distinguishing **generative** upscale/restyle (before final detailers) from deterministic resize (after). A face-box pass with eye text is not an eye-only mask. An OpenPose stick map fed to the installed canny model is not evidence for a pose-trained ControlNet; test it as an edge-control experiment only.
+- Kimi-3's 2× recommendation is not directly tested by 4×-then-ship probes. Kimi-10 should separate model loaders from `LoadImage`: reference PNGs need content hashes/provenance, not entries in a model lock. Do not infer live schema compatibility or model hashes from an offline dry-run alone. Licence claims and missing model hashes elsewhere remain unverified here.
+
+### codex-1. Freeze a paired benchmark, including genuinely text-only runs   [rank 1 of 10]
+- **Problem it targets:** F1–F7; moving prompts and cherry-picked seeds make quality claims incomparable.
+- **Change:** Phase B benchmark manifest under `game/build/art_samples/codex/` snapshots effective positive/negative text, expanded API graph, input hashes and stage settings. Development seeds: `2026110718`, `2026110719`, `2026110720`; held-out promotion seeds: `2026110721` through `2026110725`. Fixed prompts: P0 = exact v11 identity/pose, P1 = P0 with clean dark background replacing dungeon terms and contradictory background negatives, P2 = P1 with only pose changed to three-quarter stance, one relaxed open hand clear of torso and both feet visible. All retain adult exclusions, T1 opaque clothing and identity; no skinsuit conversion disguised as syntax cleanup. Proposed new prompt copies: `character1.direction_c.v12-eval-p0/p1/p2.json` (not created here).
+- **Expected effect:** Gains survive more than the familiar v11 seed and one easy pose.
+- **Cost:** No extra evaluation VRAM on 24/12 GB; development minimum 3 seeds × P0 × 4 modes = 12 outputs per configuration. Promotion = 5 seeds × 3 prompts × 4 modes = 60 per configuration; generation time/peak memory must be measured, not extrapolated as a 12 GB guarantee.
+- **Risk / failure mode:** Tuning on held-out seeds invalidates their holdout status; freeze a fresh set before further selection if that happens.
+- **Needs from the owner:** Nothing for the proposal; lead schedules the Phase B budget.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | input / adapters | text only; no input images, IPA/control off | R-style: fixed `strike` + IPA; R-pose: one hashed clean edge map + control; R-both: both |
+  | sample → refine → decode → detail → ship | baseline 32/5/2m/karras; refine 14/0.35; detail off | same downstream settings; freeze adapter values per comparison |
+- **How to test (A/B):** Candidate vs matching control for every seed/prompt/mode. R controls use the minimal schema-corrected new graph; also show original B0 as historical anchor. Never credit merely enabling IPA to an unrelated candidate change.
+- **Tested?** No; protocol only. Existing B0/P1 need not be rerun without environment/input drift.
+
+### codex-2. Score quality with hard gates and an explicit rubric   [rank 2 of 10]
+- **Problem it targets:** F1–F7; attractive lighting can conceal bad hands or wardrobe theft.
+- **Change:** Use eight 0–4 dimensions: anatomy/hands/feet 20%; face/expression 10%; ink/cel boundaries 15%; colour/light/materials 15%; ornament structure 10%; Direction C identity 10%; composition/readability 10%; resemblance to the four-card rendering family 10%. Score 0 = broken/missing, 1 = major visible defects, 2 = usable with visible repair, 3 = clean at intended viewing size with minor native-size defects, 4 = convincing locked-card-level execution for that dimension. Total = sum(weight × score / 4). Add region notes for every 0–2 score.
+- **Expected effect:** Explicit strengths and failures, without confusing skin exposure, black pixels or sharpness with quality.
+- **Cost:** 0 added VRAM at either budget; allow approximately 3–5 reviewer minutes per pair (planning estimate).
+- **Risk / failure mode:** Reviewers differ; calibrate anchors first. A total must not average away a missing limb.
+- **Needs from the owner:** Final aesthetic acceptance; ambiguous adult appearance or T1 coverage stays unapproved pending review.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | evaluation | all dimensions; adult appearance and T1 gates | same, plus explicit reference wardrobe/face/pose leakage notes |
+  | generation | unchanged | unchanged |
+- **How to test (A/B):** Hard fail: ambiguous childlike appearance, T1 violation, missing/extra limb, severe hand topology failure, loss of required full-body framing, or material identity substitution. For skinsuit variants apply the owner's garment-readability and opaque thorn-cover rule. More coverage earns no bonus. See codex-4 for aggregate promotion.
+- **Tested?** Visual taxonomy grounded in five viewed images; rubric not yet calibrated by independent reviewers.
+
+### codex-3. Blind pairs and a reproducible contact-sheet contract   [rank 3 of 10]
+- **Problem it targets:** F3–F6; names, resolution and enthusiastic probe descriptions bias review.
+- **Change:** Specification for Mistral: opaque pair IDs; stable shuffled A/B positions with recorded shuffle seed `31031`; private mapping JSON; visible sheet contains no agent, sampler or candidate name. Letterbox full frames into equal 360×576 cells without stretching/cropping; separately provide native 100% face, both hands, feet, waist ornament and hair-tip crops, with coordinate sidecars and full-resolution links. Select corresponding semantic regions before blinding; mark occluded/missing regions explicitly. Keep target examples in a separate calibration panel.
+- **Expected effect:** Reviewers see both composition and repair detail without resolution advantage or authorship cues.
+- **Cost:** CPU-only; 0 GPU VRAM on 24/12 GB; sheet-build time unmeasured. No generative image editing required.
+- **Risk / failure mode:** Automatic boxes may miss broken hands; manual coordinate correction must be recorded and applied consistently.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | sheet / review | blind IDs and identical display sizes | same; reviewer knows intended pose/identity, not treatment mapping |
+- **How to test (A/B):** Two independent reviewers score before reveal; repeat 10% of pairs with reversed positions. Disagreements >1 point on any dimension require joint image review, not silent averaging. If only one reviewer is available, label results provisional. Validate mapping completeness, no missing outputs, aspect preservation and deterministic shuffling offline.
+- **Tested?** No; builder contract only, handed to Mistral rather than a duplicate implementation.
+
+### codex-4. Separate replacement readiness from card parity   [rank 4 of 10]
+- **Problem it targets:** Small P1-style repairs can be misreported as solving the entire gap.
+- **Change:** Define two release labels in the evaluation manifest. **Ready to replace v11:** each of T/R-style/R-pose/R-both passes independently across its 15 held-out images, zero hard failures, median score ≥75/100, paired median improvement ≥8 points, and ≥12/15 positive paired deltas; no rubric dimension's median regresses. **Card-parity candidate:** additionally median ≥3/4 on every dimension, ≥3 on ink and lighting for every image, followed by owner's visual acceptance. Ties do not count as wins.
+- **Expected effect:** A reference-mode success cannot hide a broken text-only branch, and local improvement remains accurately labelled.
+- **Cost:** 0 added VRAM at either budget; uses codex-1 images, no extra generation.
+- **Risk / failure mode:** These pragmatic thresholds may be too strict or loose; calibrate once before opening held-out results, never adjust to rescue a favourite.
+- **Needs from the owner:** Final promotion decision; these are proposed gates.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | promotion | own 15-image gate | separate 15-image gates for style, pose and combined |
+- **How to test (A/B):** Report every paired score, failed output and retry; no best-of replacement of failed seeds. A mode-specific experiment may pass its mode without claiming universal readiness.
+- **Tested?** No; no candidate scored or promoted by Codex.
+
+### codex-5. Attribute gains with single-factor and interaction tests   [rank 5 of 10]
+- **Problem it targets:** Gemini G1/G2 bundles and Cursor C1/C2 do not isolate the mechanism of improvement.
+- **Change:** New Phase B prompt variants for dungeon-removal-only, syntax-only, weights-only, and lighting-only; hold v11 costume wording fixed. Screen three development seeds. Then a 2×2 of winning prompt bundle off/on and IPA off/on; detailers fixed off for attribution, followed by a separate detailer comparison.
+- **Expected effect:** Discover whether a cheap text change carries both modes before escalating model complexity.
+- **Cost:** Four variants × three seeds = 12 text outputs, then 12 interaction outputs (reuse exact matching controls). No extra per-image VRAM on 24/12 GB except the existing reference path; timings unmeasured.
+- **Risk / failure mode:** Interactions mean the best isolated tags may not be the best bundle; retain the factorial result.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | prompt | change only named factor | same text factor; IPA settings fixed |
+  | refine / detailers | v11 refine; detail off | identical refine; detail off |
+- **How to test (A/B):** Score style and identity separately; a skinsuit, cowboy crop or new hairstyle is an identity/framing change, not a prompt-grammar win.
+- **Tested?** No; existing probes are useful bundled evidence, not these ablations.
+
+### codex-6. Measure local repair success and collateral damage   [rank 6 of 10]
+- **Problem it targets:** P1 0.64%, D1 1.32% and eye-pass deltas are change amounts, not quality scores.
+- **Change:** Annotate visible joints/digits, eye boundaries, hair-tip continuity and cuff integrity before/after. Record detector boxes, missed detections, edited-mask area, in-region and out-of-region pixel differences with an explicit channel threshold. Add feet/hair review even when detectors cover only faces/hands.
+- **Expected effect:** A successful tiny repair outranks a larger redraw that leaves anatomy broken.
+- **Cost:** CPU metrics, 0 extra GPU VRAM on both budgets; candidate detailer time/peak VRAM must be measured separately.
+- **Risk / failure mode:** A missed hand is a failed repair attempt, not evidence the output is safe; eye text over a face box can change the entire face.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | detail A/B | off vs one named repair, after generative passes | same; keep reference conditioning fixed |
+- **How to test (A/B):** Require the targeted anatomical defect to be resolved at 100%, no new defect or identity loss, and no visible seam outside the region. Report pixel deltas without a minimum-change success bar. Reuse P1/D1/E1 where provenance permits.
+- **Tested?** No independent probe scoring; builds on reported local effects without repeating B0/P1.
+
+### codex-7. Distinguish style transfer from reference copying   [rank 7 of 10]
+- **Problem it targets:** Cursor C1/C2 report crown/gown drift despite improved style.
+- **Change:** Lock an identity checklist from P0: adult character, violet eyes, long dark hair, burgundy/indigo clothing, gold ornament, specified asymmetrical sleeves/gloves, skirt/girdle and sandals; no crown or animal traits. Separately list permitted reference influence: line/shadow/material/light for R-style, pose only for R-pose. Compare `strike` and `afterglow` in a secondary style-reference stress test, with unchanged Direction C costume text.
+- **Expected effect:** Useful reference influence without swapping the character or mistaking copied composition for skill.
+- **Cost:** Three development seeds × two references per configuration; IPA memory on both GPU budgets unmeasured here; sequential runs only.
+- **Risk / failure mode:** Face similarity alone rewards copying the reference face. A black-haired character need not adopt `strike`'s red hair or `afterglow`'s blonde braid.
+- **Needs from the owner:** Nothing; `tempt` remains rendering-only, never coverage authority.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | identity checklist | same invariant text | same invariant text; explicit allowed transfer list |
+  | reference | none | one fixed hashed reference per trial; pose map separately identified |
+- **How to test (A/B):** Style score rises with no invariant loss. New costume concepts require their own benchmark and cannot silently replace P0.
+- **Tested?** No; reported C1/C2 failures motivate the gate.
+
+### codex-8. Evaluate at native size and intended display size   [rank 8 of 10]
+- **Problem it targets:** F3/F6/F7; a larger PNG or sharper noise can look like more detail.
+- **Change:** Pair full frames at 360×576 and matching native-size crops; retain each file's original dimensions. Evaluate coherent clasps/chain links/lace boundaries and silhouette first. Compare supersample candidates after identical final downsampling, while keeping native outputs for artifact inspection.
+- **Expected effect:** Count useful detail that survives display, without rewarding halos or painted-in jewellery.
+- **Cost:** CPU-only evaluation, 0 extra GPU VRAM on 24/12 GB; render costs belong to the candidate and must be recorded.
+- **Risk / failure mode:** Downsampling hides defects; enlargement exaggerates JPG/PNG differences. The two scales answer different questions.
+- **Needs from the owner:** Nothing; 360×576 is a benchmark view, not a newly mandated ship resolution.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | ship / evaluation | common display transform plus native crops | same transform, no aspect stretching |
+- **How to test (A/B):** Reject an upscale-only claim if no relevant dimension improves at common display size or if native crops gain halos. Do not use edge density as ornament quality.
+- **Tested?** Native images viewed; no new resizing or quantitative measurement run.
+
+### codex-9. Record real compute cost and preserve reproducibility scope   [rank 9 of 10]
+- **Problem it targets:** Claude P1's cached timing and Grok E1's cached base cannot establish end-to-end savings; 24 GB success cannot prove 12 GB support.
+- **Change:** Ask Mistral's manifest to record graph/prompt/model/reference hashes, server/node versions, seed per stochastic node, GPU, dimensions, queued/start/end times, cache reuse, executed stages and observed peak device memory. Report fresh-seed end-to-end timings separately from cached tail timings. No cache-clearing or server restart needed.
+- **Expected effect:** Honest latency/quality tradeoffs and a traceable baseline despite uncommitted owner inputs.
+- **Cost:** CPU metadata and memory sampling; negligible expected VRAM overhead on both budgets, instrumentation time unmeasured. A real 12 GB run remains a separate portability test.
+- **Risk / failure mode:** Device memory includes other jobs; tensor allocator figures miss some allocations. State measurement method and confounds; log OOM as a result, never omit it.
+- **Needs from the owner:** Access to a 12 GB environment only if portability certification is requested; GPU 0 still requires approval.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | provenance | effective text/graph hashes; no image inputs | additionally reference/control hashes and adapter settings |
+  | execution | existing GPU 1 server | same, one job at a time |
+- **How to test (A/B):** Compare like-for-like uncached workloads; report measured, estimated and unknown values separately. Revalidate B0 only when hashes/environment change, comparing decoded pixels rather than PNG bytes/metadata.
+- **Tested?** No timing or VRAM measurements by Codex; B0 reproducibility is limited to Claude's reported machine/run.
+
+### codex-10. Keep exploration and training evaluation out of the promotion set   [rank 10 of 10]
+- **Problem it targets:** Best-of-16 selection and a LoRA trained on all target images can exaggerate general quality.
+- **Change:** Explore freely on development seeds, recording rejection counts and cost per accepted output. Freeze candidate before holdout. If training is approved, partition original card identities into training and validation groups **before** crops/augmentation; all derivatives of one card stay in its group. Track which target images were training inputs and distinguish memorisation from transfer.
+- **Expected effect:** Reliable yield rather than one beautiful seed, and less misleading LoRA comparisons.
+- **Cost:** No added inference VRAM on either budget; validation consumes the scheduled benchmark. Training budget/licence remain Kimi's proposals, not measurements here.
+- **Risk / failure mode:** Twenty cards give a small validation set; report that limitation. Switching sampler/steps between explore and final is a new trajectory and must be evaluated at final settings.
+- **Needs from the owner:** Training-data/model approval only if Kimi's training proposal proceeds; nothing for inference evaluation.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | explore | base-only permitted, development seeds | same, fixed declared references |
+  | promotion | full frozen graph, held-out seeds | full frozen graph, mode-specific held-out results |
+- **How to test (A/B):** Report first-pass acceptance rate and total generation seconds divided by accepted images, including rejected/OOM jobs. Never promote only the selected seeds. A LoRA trained on `strike` must not claim independent generalisation from resemblance to `strike` alone.
+- **Tested?** No training or selection experiment run; proposed safeguards for Phase B.
 
 <!-- END codex -->
 

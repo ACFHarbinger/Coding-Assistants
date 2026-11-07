@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **docs/art:** Codex RP-31 visual failure analysis and 10 ranked evaluation proposals in `docs/design/comfy_quality/SHARED-REPORT.md`: fixed seed/prompt and reference-mode matrix, blind A/B rubric, contact-sheet contract, promotion thresholds, and cross-agent evidence corrections. Directly inspected v11 and four locked cards; no generation probes run.
+
 - **docs/art:** Kimi models/LoRA/training analysis and 10 ranked proposals in `docs/design/comfy_quality/SHARED-REPORT.md` (RP-31, #55, #60). Audited v11 against locked cards (`tempt`, `strike`, `escalate`, `afterglow`). Probed the two installed upscalers (`RealESRGAN_x4plus` photo vs `4x-UltraSharp`, 4× on v11 plus ship-size supersamples) on GPU 1 (`game/build/art_samples/kimi/`): photo ESRGAN plasticizes cel ink, UltraSharp is the stopgap, post-hoc 4× adds nothing at ship size. Ranked a style LoRA on the owner's locked cards (gated on an owner licence decision), the cached `RealESRGAN_x4plus_anime_6B` pin (hash + size recorded), a 12 GB training recipe, identity-adapter and SAM proposals with licence flags, and model-hygiene rules for lock-pinned loaders.
 
 - **docs/art:** Grok sampling and graph analysis and 12 ranked proposals in `docs/design/comfy_quality/SHARED-REPORT.md` (RP-31, #55, #60). Audited v11 against locked cards (`tempt`, `strike`, `escalate`, `afterglow`). Probed `dpmpp_2m_sde`, detailer guide 1024, a separate eye pass, and refine denoise 0.28 on GPU 1 at seed 2026110718 (`game/build/art_samples/grok/`). The commit sampler stays `dpmpp_2m` / karras. Detailers and the hires pass stay local polish.
