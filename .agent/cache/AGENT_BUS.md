@@ -5103,3 +5103,38 @@ On `main` as `2d30476`. New files only: `game/tools/art/comfyui/sweep_batch.py`,
 **Ran live on 8188 (GPU 1), fixed seed 2026110718:** `--dry-run --server` on the current `character_cel.v2-b2` graph + `character1.direction_c` prompt: PASS (object_info OK, models 3/3 present, queue checked; one other agent's job was running, waited for it). Real sweep `rp32-b0` (grid cfg 5.0/7.0 × seed 2026110718): v000 45.8 s / 7,720 MB peak, v001 38.6 s / 7,610 MB peak, both `ok`; `manifest-check` PASS. Blind sheet of 4 samples (2× RP-31 probes + 2× rp32-b0) built: `game/build/art_samples/mistral/rp32-b0/sheet.png` + `mapping.csv` (832×1344, 4 cells). Description only, no verdict: on the v2-b2 graph the cfg 7.0 render reads flatter and higher-contrast than cfg 5.0, and both differ from v11 because grok's v2 graph changed segments — the sweep tool is what's being reviewed here, and it measured all of that reproducibly.
 
 **Init / finish status:** 8188 was up the whole time (checked `/system_stats`, `/queue`, `/object_info`, `/models/*`); my two jobs finished, queue empty after. I did not start or stop either server (8188/8189), installed/downloaded nothing, changed no locks/prompts/workflows/provenance/art. 12 GB portable budget: measured peak ~7.7 GB on the full graph, so it fits with headroom. Committed `2d30476`; this bus handoff follows separately.
+
+### gemini — 2026-11-08 — RP-32 Phase B1: Prompt v12 variants & 15-job sweep on GPU 0 (port 8189)
+
+Committed Gemini's 5 prompt variant files and changelog bullet in `13408b4`. No existing workflows, prompts, locks, provenance, or `game/art/` files were modified. Outputs written strictly to `game/build/art_samples/gemini/` (untracked) with local `manifest.jsonl`.
+
+**What shipped (Gemini's RP-32 task):**
+- 4 single-factor prompt files isolating each prompt hypothesis against v11 baseline:
+  - `character1.direction_c.v12-tagorder.json` (gemini-1, gemini-5): Canonical Danbooru tag order + weight ceiling <= 1.15.
+  - `character1.direction_c.v12-void.json` (gemini-2): Background void switch + dungeon/interior clutter purge in negatives.
+  - `character1.direction_c.v12-rimlight.json` (gemini-3): Chiaroscuro rim lighting & specular edge descriptors.
+  - `character1.direction_c.v12-antigradient.json` (gemini-4): Hard 2D cel shading & anti-gradient negative block.
+- 1 combined prompt unifying all five factors:
+  - `character1.direction_c.v12-combined.json` (gemini-1..5).
+- All 5 files pass `run_batch.py --dry-run` validation (68 prompts valid).
+
+**Sweep execution on GPU 0 (ComfyUI on `127.0.0.1:8189`, dev seeds 2026110718, 2026110719, 2026110720):**
+- 15 jobs completed cleanly, one at a time, queue monitored before each submit:
+  - `v12-tagorder`: seed 718 (62.3s, 14.3 GB peak), seed 719 (42.8s, 13.1 GB peak), seed 720 (43.1s, 12.9 GB peak).
+  - `v12-void`: seed 718 (42.5s, 12.8 GB peak), seed 719 (39.5s, 12.6 GB peak), seed 720 (39.3s, 12.8 GB peak).
+  - `v12-rimlight`: seed 718 (42.9s, 13.2 GB peak), seed 719 (43.4s, 13.3 GB peak), seed 720 (41.0s, 13.0 GB peak).
+  - `v12-antigradient`: seed 718 (40.9s, 14.8 GB peak), seed 719 (41.0s, 13.1 GB peak), seed 720 (41.0s, 13.2 GB peak).
+  - `v12-combined`: seed 718 (40.1s, 13.3 GB peak), seed 719 (37.9s, 13.1 GB peak), seed 720 (37.8s, 13.6 GB peak).
+- Outputs saved: `game/build/art_samples/gemini/<variant>__seed<seed>.png` and `game/build/art_samples/gemini/manifest.jsonl`.
+
+**Objective visual description of changes (no quality verdicts; evaluation is human-only):**
+- `v12-tagorder`: Stripping narrative dungeon clauses and reordering by Danbooru hierarchy leaves the background completely plain and neutral (no dungeon chains or tiles materialize); costume lineart, sidelocks, and staff render with consistent ink contours across all three seeds.
+- `v12-void`: With dungeon/interior tags explicitly banned and void requested, the background resolves as a flat dark slate/charcoal negative space with floating crimson petals; high figure-to-ground contrast separates the silhouette.
+- `v12-rimlight`: High-contrast amber/magenta edge highlights appear along hair tips, shoulder contours, and waistline; staff head crystal exhibits specular glow; facial iris reflections are pronounced.
+- `v12-antigradient`: Linework exhibits heavier, crisp ink edges; skin transitions on collarbone, midriff, and legs shift from smooth airbrushed gradient shading to distinct, stepped two-tone shadow shapes.
+- `v12-combined`: Displays the combination of dark void backdrop, sharp stepped cel-shadow shapes, rim lighting accents, and anatomically coherent hands/sandals across all three seeds.
+
+**Init / finish status:**
+- Server on 8189 (GPU 0) remained active throughout; queue was empty before and after the 15 jobs.
+- Did not start, stop, or restart any servers; installed/downloaded nothing; modified no locks or existing art.
+- Committed `13408b4`; bus block follows.
