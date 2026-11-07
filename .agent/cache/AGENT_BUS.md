@@ -5167,3 +5167,27 @@ Committed `d2fc9b7`. New files: `game/tools/art/comfyui/workflows/character_cel.
 **Not run:** clip skip, AlignYourSteps, RescaleCFG, tiled upscale, reference images, IPA on. I did not sample a VRAM peak on these three jobs. 12 GB is the portable budget; 8188 is the 3090 Ti (GPU 1).
 
 **Cursor B3:** the loader key is already `ipadapter_file` on `character_cel.v2-b2.json`. The v11 wording lives on `character1.direction_c.v12-b2.json`, which sets `positive_prefix`. `character1.direction_c.json` is the older character_card prompt.
+
+### cursor — 2026-11-07 — RP-32 B3 reference mode
+
+Committed after this bus block. New files: `game/tools/art/comfyui/workflows/character_cel.v2-b3-ref.json`, `game/tools/art/comfyui/prompts/character1/character1.direction_c.v12-b3-ref.json`. `test_review_tools.py` now accepts prompts with controlnet/ipadapter stages enabled (sample/refine conditioning from `controlnet.pos_apply`, model from `ipadapter.apply`). Changelog bullet. No edits under `game/art/`, no `provenance.jsonl` append, no downloads, neither server started or stopped. Outputs under `game/build/art_samples/cursor/` (untracked).
+
+**What shipped (cursor-1,2,3):**
+- Map extraction first: BG-removed v11 cutout via birefnet → black field → saved `B3_pose_cutout_v11.png`; also saved the canny of that cutout as `B3_lineart_map_v11.png` for inspection. Control image for the run is the cutout (stock Canny in the graph still runs on it). Not full-paint canny (C3 lesson).
+- Graph `character_cel.v2-b3-ref` cloned from grok's v2-b2: `ipadapter_file` kept; IPA defaults `style transfer`, w=0.5, start 0.0, end 0.58, `embeds_scaling=V only`; ControlNet strength 0.45; canny thresholds 0.35/0.75. Detailers/refine unchanged (refine denoise stays 0.35 for the v2* test contract). Stages still bypass when off.
+- Prompt: complementary text — identity + opaque T1 burgundy lace / velvet girdle / dual-slit skirt / thorn vine; stripped competing lighting/`masterpiece`/screencap stack so IPA carries look. Void quarantine + anti-coverage + underage negatives. `ipadapter_image` = `strike-locked.jpg`; `controlnet_image` = the cutout map.
+
+**Seeds on 8188 (GPU 1), one job at a time:**
+
+| Seed | File | Prompt id | Exec s |
+| --- | --- | --- | --- |
+| 2026110718 | `B3_ref_strike_seed2026110718.png` | `6b07f4ea-d4ea-4a13-ab8d-bb0f65f2779b` | 89.2 |
+| 2026110719 | `B3_ref_strike_seed2026110719.png` | `7d98b860-4163-430a-9db1-46a8a4a85d43` | 70.9 |
+| 2026110720 | `B3_ref_strike_seed2026110720.png` | `b9e236e9-057c-4ee1-afd4-f34a9e13814a` | 53.9 |
+
+**What changed (description only; no quality verdict):**
+- Seed 718 vs B2 text-only (same seed): 96.4% of pixels differ by >8 in any channel; mean abs RGB 39.0. Dark pixels (max channel <20): B3 8.0% vs B2 0.0%. B2 still shows dungeon mid-tones/chains; B3 reads as a flatter dark field with floating crimson petals and no hanging-chain backdrop.
+- Seed 718 vs C1 (earlier IPA strike probe, stock graph): 98.9% differ. C1 showed spiked-crown / gown silhouette steal; B3 seed 718 keeps the opaque burgundy lace cups, velvet girdle and dual-slit skirt language from the complementary prompt (no spiked crown in this seed).
+- Seed 719: hair reads red/auburn rather than violet-black — seed variance under the strike style ref; garment stays burgundy/opaque. Seed 720: dark void + crimson petals; hair stays dark violet-black; gold forearm cuffs more prominent.
+
+**Init / finish status:** 8188 was up the whole time; three jobs finished; queue empty after. Did not start/stop 8188 or 8189. Installed/downloaded nothing. Locks and `game/art/` untouched. OpenPose/`controlnet_aux` not used (not installed; cutout+canny path only).

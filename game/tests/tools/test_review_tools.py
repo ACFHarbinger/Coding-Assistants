@@ -76,6 +76,8 @@ class ReviewTests(unittest.TestCase):
             prompt = json.loads(path.read_text())
             art.validate_prompt(ctx, prompt)
             graph = art.build_graph(ctx, prompt)
+            workflow = ctx.workflow(prompt["workflow"])
+            stages = {**workflow.get("stage_defaults", {}), **prompt.get("stages", {})}
             for node in graph.values():
                 for value in node["inputs"].values():
                     if isinstance(value, list):
@@ -83,10 +85,16 @@ class ReviewTests(unittest.TestCase):
                         self.assertIs(type(value[1]), int)
             self.assertEqual(graph["base.pos"]["inputs"]["clip"], ["base.ckpt", 1])
             self.assertNotIn("lora.lora", graph)
-            self.assertEqual(graph["sample.sample"]["inputs"]["positive"], ["base.pos", 0])
+            # ControlNet (when on) owns sample/refine conditioning; otherwise base.pos.
+            expected_pos = (
+                ["controlnet.pos_apply", 0] if stages.get("controlnet") else ["base.pos", 0]
+            )
+            self.assertEqual(graph["sample.sample"]["inputs"]["positive"], expected_pos)
             self.assertEqual(graph["sample.sample"]["inputs"]["latent_image"], ["base.latent", 0])
+            if stages.get("ipadapter"):
+                self.assertEqual(graph["sample.sample"]["inputs"]["model"], ["ipadapter.apply", 0])
             if "refine.resample" in graph:
-                self.assertEqual(graph["refine.resample"]["inputs"]["positive"], ["base.pos", 0])
+                self.assertEqual(graph["refine.resample"]["inputs"]["positive"], expected_pos)
                 self.assertEqual(graph["refine.resample"]["inputs"]["latent_image"][0], "refine.encode")
             self.assertIn("upscale_method", graph["ship.scale"]["inputs"])
             self.assertEqual(graph["ship.save"]["inputs"]["filename_prefix"],
