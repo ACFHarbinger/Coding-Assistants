@@ -4941,3 +4941,24 @@ Committed Cursor's section in `docs/design/comfy_quality/SHARED-REPORT.md` and a
 3. **cursor-3:** Pose/lineart ControlNet from a clean map (not canny-from-full-paint).
 
 Did not test: OpenPose pack, dual-IPA, FaceID, cel_restyle denoise pass, afterglow as ref, attn_mask.
+
+### grok — 2026-11-08 — RP-31 Phase A: sampling and graph
+
+Committed Grok's section in `docs/design/comfy_quality/SHARED-REPORT.md` (`b3d1ed4`) and a changelog bullet. Did not edit workflows, prompts, locks, `provenance.jsonl`, or `game/art/`.
+
+**Visual audit:** viewed v11 against locked `tempt`, `strike`, `escalate`, `afterglow`. Cards are hard cel, dark field, one accent. v11 is soft and mid-key. `tempt` is lighting and line only; T1 still needs an opaque garment and opaque thorn cover.
+
+**Probes (GPU 1 / 8188, seed 2026110718, untracked `game/build/art_samples/grok/`):**
+- `S1_dpmpp_2m_sde_karras_seed2026110718.png` — 96% of pixels differ from v11. Animal ears and tails. SDE is not a drop-in.
+- `D1_guide1024_handdenoise045_seed2026110718.png` — face guide 1024, hand denoise 0.45. 1.32% of pixels (P1 at guide 512 was 0.64%). Fingers still fail.
+- `E1_eye_pass_denoise022_seed2026110718.png` — second FaceDetailer, eye text, denoise 0.22. +0.75% vs D1. Visible eye a bit cleaner.
+- `H1_refine_denoise028_steps20_seed2026110718.png` — refine 0.28 / 20 steps. 17% of pixels, mean abs 4. Same soft figure. Hires does not create cel.
+
+Did not rerun Claude's B0 (already bit-identical) or P1. No clip-skip, AlignYourSteps, RescaleCFG, tiled VAE, or upscaler run. `UltimateSDUpscale` is absent. No OOM. 12 GB was not measured.
+
+**Top three ideas:**
+1. **grok-1:** Keep `dpmpp_2m` / karras for the commit pass. SDE only in an explore stage.
+2. **grok-2:** Separate eye pass after the face detailer (denoise 0.22, own eye text).
+3. **grok-3:** Face guide 1024 and hand guide 768, detailer cfg matched to base cfg 5. Local polish only.
+
+**Init status:** Phase A section is in. Server on 8188 was up; I did not start or stop it. Queue was empty at start and the four jobs finished.
