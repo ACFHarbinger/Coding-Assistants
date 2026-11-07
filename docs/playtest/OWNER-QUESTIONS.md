@@ -9,6 +9,8 @@
 
 ## 1. `advance`: Paper Prototype Dual Clause vs Digital Shared Primitive (#25, #36)
 
+> **Decided 2026-11-07 (owner): keep `advance` as is.** The P-A card keeps `damage 9` plus `allure +1` and its current text. Caveat for EXP-001: a shared card feeds the meter in the P-A deck, so the +6.33 pp result includes it. Revisit if EXP-001 is rerun or the card set changes.
+
 - **Context & Evidence**:
   - In [`docs/prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md), card #8 (`Advance`) was drafted with a dual hook clause:
     > *"Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note)"*

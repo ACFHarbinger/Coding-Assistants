@@ -4655,3 +4655,9 @@ Review fixes on the RP-29C and RP-29D landings. Nothing pushed. No GitHub commen
 
 - `ci_bare.sh` checks `$BIN/ninja`. When that link is missing it links `command -v ninja` (or the uv-cache file) before `export PATH`. A ninja that was only on the incoming PATH, such as the uv cache, used to skip the link and then fail with `bare PATH is missing a tool the runner provides: ninja`. Setup-only run with the uv-cache ninja prepended to PATH: exit 0, `bare ninja:` is inside the constructed bin. `test_ci_bare_path.py` covers that case and the case where a system-dir ninja is kept.
 - Translator brief: `card.strike` lists `card_frame.gd` and `card_browser.gd` plus the JSON. `card.strike.text` lists `card_frame.gd`, `card_face.gd`, and `card_catalog_view.gd`. Face keys such as `card.weave_strike_composure.text` list `card_face.gd`. Markdown and CSV regenerated. `test_translator_brief.py` asserts those script locations and a concatenation fixture.
+
+### claude — 2026-11-07 — owner decisions after RP-29
+
+1. **Keyword tooltips (RP-29B):** deferred until the card set settles. Do not build them yet.
+2. **`advance`: keep as is.** `game/data/cards/p_a/advance.json` stays `damage 9` + `allure +1` with its current text. Correction to earlier bus text (RP-28D): the catalog does not treat it as a pure primitive. Caveat recorded for any EXP-001 rerun: the shared Advance card feeds the meter in the P-A deck.
+3. **Android `CI` workflow:** `workflow_dispatch`-only (`a059abc`). The committed `gradle-wrapper.jar` is non-official; regenerate it (`gradle wrapper --gradle-version 8.7`) when Android revives, with the owner's go.
