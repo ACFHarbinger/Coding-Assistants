@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **docs/art:** Gemini Phase B1 prompt v12 variants (`game/tools/art/comfyui/prompts/character1/character1.direction_c.v12-*.json`, RP-32, #55, #60): authored four single-factor prompt files isolating Danbooru tag order & weight ceiling <= 1.15 (`v12-tagorder`), dark void switch and clutter purge (`v12-void`), chiaroscuro rim lighting & specular edge descriptors (`v12-rimlight`), and hard 2D cel shading & anti-gradient negative block (`v12-antigradient`), plus one unified `v12-combined` prompt. All 5 variants pass offline dry-run validation. Evaluated across 3 dev seeds (2026110718, 2026110719, 2026110720) on GPU 0 ComfyUI server (port 8189) with outputs logged to `game/build/art_samples/gemini/manifest.jsonl`.
 - **docs/art:** RP-32 technical audit of Mistral's in-progress contact-sheet builder: reproduced source-filename ordering that reveals variant position despite random IDs; documented missing public response identifiers and crop-format gaps. Viewed local sheet fixtures and checked PNG metadata; no image-quality judgments.
 
 - **docs/art:** RP-32 owner-only blind-review template with blank criteria, pair records, recording sheet and reveal log; preparer contract and technical identity-leak checklist. Recorded Codex's pending audit of Mistral's sheets (not yet present), with no agent image-quality scores or approval.
