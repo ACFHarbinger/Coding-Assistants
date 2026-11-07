@@ -314,6 +314,7 @@ def build_graph(ctx, prompt):
         "ship_height": prompt["ship_height"],
         "controlnet_image": prompt.get("controlnet_image", ""),
         "ipadapter_image": prompt.get("ipadapter_image", ""),
+        "denoise": float(prompt.get("denoise", 1.0)),
     }
     graph = {}
     producers = {}

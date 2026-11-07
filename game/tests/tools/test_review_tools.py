@@ -113,7 +113,7 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(refine["nodes"]["encode"]["class_type"], "VAEEncode")
             self.assertEqual(refine["nodes"]["resample"]["inputs"]["latent_image"], "@encode.LATENT")
             # character_cel v2 keeps the v11 hires denoise. Other workflows stay at 0.4.
-            expected_denoise = 0.35 if path.name.startswith("character_cel.v2") else 0.4
+            expected_denoise = 0.35 if path.name.startswith(("character_cel.v2", "character_cel.v3")) else 0.4
             self.assertEqual(refine["nodes"]["resample"]["inputs"]["denoise"], expected_denoise,
                              path.name)
             self.assertIn("vae", refine["inputs"])

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 round 7: img2img variation graph `character_cel.v3-i2i.json` (v2-b2 with the base latent encoded from a reference image given as `controlnet_image`, prompt-set `denoise`; `run_batch.py` gains the `denoise` prompt field) and `character1.direction_c.v17-designB-d55/d70.json`, variations of the owner's favourite design (v16-onecover seed 2026110730) adding elbow-length fingerless gloves, strapped fishnets, asymmetric top and skirt and a cleaner background.
+
 - **art:** RP-35 round 6 blind pack `owner-pack-v8` (18 pairs: the six variants the owner picked in v5-v7 (`v14-alluring`, `v15-ivory`, `v15-halter`, `v16-ribbons`, `v16-onecover`, `v16-monokini`) vs skirtA on new seeds 2026110734/35/37). Seed 2026110736 excluded: second figure in 6 of 7 images.
 
 - **art:** RP-35 round 5 prompt files `character1.direction_c.v16-strapless/monokini/onecover/scale/ribbons/corset.json`: varied top constructions and materials (strapless leather bustier, monokini top joined to the skirt, uneven coverage, gold scale halter, ribbon wrap, one-strap corset), single-character reinforcement and inset/panel negatives; T1 opaque coverage and underage negatives unchanged. Blind pack `owner-pack-v7` (18 pairs vs skirtA). Seed 2026110731 produced a second zoomed panel or figure in most outfits and is excluded.
