@@ -16,6 +16,15 @@ Usage:
     contact_sheet.py --images a.png b.png ... --out sheet.png --mapping map.csv \
         --cell 480x760 --cols 4 [--crops crops.json]
     contact_sheet.py --dir game/build/art_samples/mistral/rp32-b0 --out ... ...
+    contact_sheet.py pack --pairs "a.png,b.png;c.png,d.png" \
+        --out-dir game/build/art_samples/owner-pack --cell 416x672 [--crops crops.json]
+
+Pack mode (owner review): writes public/sheet.png with neutral "Pair NN"
+labels on cells and native-size crop panels under each pair row, plus
+public/pack.json (geometry only), and PRIVATE/mapping.csv (mode 0600) with
+the random IDs, sources, shas and crop boxes. Do not open PRIVATE/ before
+recording picks. In legacy single-sheet mode crop insets get a random side
+per image/kind; the mapping stays private.
 
 PNG only (8-bit RGB/RGBA, non-interlaced). Standard library only; no server
 needed, no image libraries. Deterministic layout: inputs are sorted by
@@ -114,6 +123,60 @@ def to_rgb(w, h, bpp, px):
     return bytes(out)
 
 
+# --- tiny 5x7 bitmap font for neutral public labels ("PAIR 01") --------------
+
+FONT_5X7 = {
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "I": ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+    "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    " ": ["00000"] * 7,
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+    "3": ["11111", "00010", "00100", "00010", "00001", "10001", "01110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+}
+LABEL_COLOR = (200, 200, 210)
+
+
+def draw_text(canvas, sheet_w, x, y, text, color=LABEL_COLOR, scale=1):
+    cx = x
+    for ch in text.upper():
+        glyph = FONT_5X7.get(ch, FONT_5X7[" "])
+        for gy, row in enumerate(glyph):
+            for gx, bit in enumerate(row):
+                if bit == "1":
+                    for sy in range(scale):
+                        for sx in range(scale):
+                            o = ((y + gy * scale + sy) * sheet_w + cx + gx * scale + sx) * 3
+                            if 0 <= o + 2 < len(canvas):
+                                canvas[o:o + 3] = bytes(color)
+        cx += 6 * scale
+    return cx - x
+
+
+def text_width(text, scale=1):
+    return len(text) * 6 * scale - scale
+
+
+def draw_label_chip(canvas, sheet_w, x, y, text, scale=1):
+    """Neutral public label on an opaque chip (top-left of a cell or panel)."""
+    w = text_width(text, scale) + 4 * scale
+    h = 7 * scale + 4 * scale
+    for yy in range(y, min(y + h, (len(canvas) // (sheet_w * 3)))):
+        base = yy * sheet_w * 3
+        for xx in range(x, min(x + w, sheet_w)):
+            canvas[base + xx * 3:base + xx * 3 + 3] = bytes(BG)
+    draw_text(canvas, sheet_w, x + 2 * scale, y + 2 * scale, text, scale=scale)
+    return w, h
+
+
 # --- scaling / compositing ----------------------------------------------------
 
 def scale_fit(w, h, rgb, cw, ch):
@@ -196,20 +259,25 @@ def build_sheet(image_paths, out_path, mapping_path, cell_w, cell_h, cols, crops
         entry = {"id": rid, "row": row, "col": col, "source": str(path),
                  "source_sha256_16": sha, "face_crop": "", "hand_crop": ""}
         for kind in ("face", "hand"):
-            box = (crops.get(Path(path).name) or {}).get(kind)
-            if not box:
-                continue
-            cw, ch, cpx = crop_rgb(w, h, rgb, box)
-            factor = 1
-            while cw // factor > cell_w // 3 or ch // factor > cell_h // 3:
-                factor += 1
-            if factor > 1:
-                cw, ch, cpx = scale_fit(cw, ch, cpx, cw // factor, ch // factor)
-            cx = ox + cell_w - cw - 4
-            cy = oy + 4 if kind == "face" else oy + cell_h - ch - 4
-            paste(canvas, sheet_w, cx, cy, cw, ch, cpx)
-            border(canvas, sheet_w, cx, cy, cw, ch, CROP_BORDER)
-            entry[f"{kind}_crop"] = json.dumps([box[0], box[1], box[2], box[3], factor])
+            boxes = (crops.get(Path(path).name) or {}).get(kind) or []
+            if boxes and not isinstance(boxes[0], list):
+                boxes = [boxes]
+            rendered = []
+            for box in boxes:
+                cw, ch, cpx = crop_rgb(w, h, rgb, box)
+                factor = 1
+                while cw // factor > cell_w // 3 or ch // factor > cell_h // 3:
+                    factor += 1
+                if factor > 1:
+                    cw, ch, cpx = scale_fit(cw, ch, cpx, cw // factor, ch // factor)
+                # builder fix: the inset side is random per image and crop kind
+                side = secrets.choice(("left", "right"))
+                cx = ox + 4 if side == "left" else ox + cell_w - cw - 4
+                cy = oy + 4 if kind == "face" else oy + cell_h - ch - 4
+                paste(canvas, sheet_w, cx, cy, cw, ch, cpx)
+                border(canvas, sheet_w, cx, cy, cw, ch, CROP_BORDER)
+                rendered.append([box[0], box[1], box[2], box[3], factor, side])
+            entry[f"{kind}_crop"] = json.dumps(rendered)
         mapping.append(entry)
     encode_png(out_path, sheet_w, sheet_h, bytes(canvas))
     with Path(mapping_path).open("w", newline="", encoding="utf-8") as fh:
@@ -223,6 +291,109 @@ def build_sheet(image_paths, out_path, mapping_path, cell_w, cell_h, cols, crops
             "ids": [m["id"] for m in mapping]}
 
 
+def _as_box_list(value):
+    if not value:
+        return []
+    if isinstance(value[0], list):
+        return value
+    return [value]
+
+
+def build_pack(pairs, out_dir, cell_w, cell_h, crops=None):
+    """Blind owner pack: public sheet + PRIVATE mapping.
+
+    pairs: list of lists of image paths (each inner list is one pair; the sheet
+    lays each pair out as one row of cells). Cells carry only the neutral
+    public label "Pair NN" — never a source name, variant or seed. Face/hand
+    crops go to native-size panels in a strip under the pair row (no
+    downscaling), each panel labeled with the same public pair label. Crop
+    inset side in legacy mode is random; panel placement is deterministic
+    left-to-right. The PRIVATE mapping (id -> source sha, crop boxes) is
+    written with mode 0600 and must not be opened before picks are recorded.
+    """
+    out_dir = Path(out_dir)
+    public = out_dir / "public"
+    private = out_dir / "PRIVATE"
+    public.mkdir(parents=True, exist_ok=True)
+    private.mkdir(parents=True, exist_ok=True)
+    if not pairs or any(len(p) != 2 for p in pairs):
+        raise ValueError("each pair must have exactly 2 images")
+    crops = crops or {}
+    sheet_w = 2 * cell_w
+    label_h = 7 + 4  # label chip height at scale 1
+    rows = []
+    strip_h = 0
+    prepared = []
+    for pair in pairs:
+        panels = []
+        for path in pair:
+            w, h, bpp, px = decode_png(path)
+            rgb = to_rgb(w, h, bpp, px)
+            entry_crops = {}
+            for kind in ("face", "hand"):
+                for box in _as_box_list((crops.get(Path(path).name) or {}).get(kind)):
+                    cw, ch, cpx = crop_rgb(w, h, rgb, box)  # native size, no resample
+                    side = secrets.choice(("left", "right"))
+                    panels.append({"source": str(path), "kind": kind, "box": box,
+                                   "w": cw, "h": ch, "px": cpx, "side": side})
+                    entry_crops.setdefault(kind, []).append(
+                        [box[0], box[1], box[2], box[3], cw, ch, side])
+            prepared.append({"path": str(path), "w": w, "h": h, "rgb": rgb,
+                             "sha": hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16],
+                             "crops": entry_crops})
+        rows.append({"images": prepared[-2:], "panels": panels})
+        if panels:
+            strip_h = max(strip_h, max(p["h"] for p in panels) + label_h + 6)
+    row_h = cell_h + (strip_h if strip_h else 0)
+    sheet_h = row_h * len(rows)
+    canvas = bytearray(sheet_w * sheet_h * 3)
+    for i in range(0, len(canvas), 3):
+        canvas[i:i + 3] = bytes(BG)
+    mapping = []
+    panels_out = []
+    for pi, row in enumerate(rows):
+        label = f"Pair {pi + 1:02d}"
+        oy = pi * row_h
+        for ci, img in enumerate(row["images"]):
+            ox = ci * cell_w
+            nw, nh, scaled = scale_fit(img["w"], img["h"], img["rgb"], cell_w, cell_h)
+            paste(canvas, sheet_w, ox + (cell_w - nw) // 2, oy + (cell_h - nh) // 2, nw, nh, scaled)
+            draw_label_chip(canvas, sheet_w, ox + 4, oy + 4, label)
+            mapping.append({"id": secrets.token_hex(4), "pair": label, "cell": "L" if ci == 0 else "R",
+                            "source": img["path"], "source_sha256_16": img["sha"],
+                            "crops": json.dumps(img["crops"])})
+        # native-size crop panels in the strip under the pair row
+        if row["panels"]:
+            py = oy + cell_h + 2
+            px_cursor = 4
+            for panel in row["panels"]:
+                draw_label_chip(canvas, sheet_w, px_cursor, py, label)
+                py_panel = py + label_h + 2
+                paste(canvas, sheet_w, px_cursor, py_panel, panel["w"], panel["h"], panel["px"])
+                border(canvas, sheet_w, px_cursor, py_panel, panel["w"], panel["h"], CROP_BORDER)
+                panels_out.append({"pair": label, "kind": panel["kind"],
+                                   "rect": [px_cursor, py_panel, panel["w"], panel["h"]],
+                                   "side": panel["side"]})
+                px_cursor += panel["w"] + 8
+    sheet_path = public / "sheet.png"
+    encode_png(sheet_path, sheet_w, sheet_h, bytes(canvas))
+    (public / "pack.json").write_text(json.dumps({
+        "pairs": len(rows), "cell": [cell_w, cell_h], "sheet": [sheet_w, sheet_h],
+        "label_format": "Pair NN (public, neutral)",
+        "note": "sources and crop boxes are in PRIVATE/mapping.csv — do not open before recording picks",
+    }, indent=1) + "\n", encoding="utf-8")
+    mapping_path = private / "mapping.csv"
+    with mapping_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["id", "pair", "cell", "source",
+                                                "source_sha256_16", "crops"])
+        writer.writeheader()
+        writer.writerows(mapping)
+    mapping_path.chmod(0o600)
+    return {"public_sheet": str(sheet_path), "public_meta": str(public / "pack.json"),
+            "private_mapping": str(mapping_path), "sheet": [sheet_w, sheet_h],
+            "pairs": len(rows), "panels": panels_out}
+
+
 def _parse_cell(text):
     m = re.fullmatch(r"(\d+)x(\d+)", text.strip())
     if not m:
@@ -232,21 +403,38 @@ def _parse_cell(text):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("command", nargs="?", choices=["pack"], default=None,
+                        help="'pack' selects pack mode (with --pairs/--out-dir)")
     parser.add_argument("--images", nargs="+", default=[])
     parser.add_argument("--dir", help="directory of PNGs (sorted by name)")
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--mapping", required=True)
+    parser.add_argument("--out", default=None, help="legacy mode: sheet PNG path")
+    parser.add_argument("--mapping", default=None, help="legacy mode: private mapping CSV path")
     parser.add_argument("--cell", default="480x760")
     parser.add_argument("--cols", type=int, default=4)
     parser.add_argument("--crops", help="JSON sidecar {filename: {face: [x,y,w,h], hand: [...]}}")
+    parser.add_argument("--pairs",
+                        help="pack mode: semicolon-separated pairs of images 'a.png,b.png;c.png,d.png'")
+    parser.add_argument("--out-dir", help="pack mode: owner-pack root (public/ + PRIVATE/)")
     args = parser.parse_args(argv)
+    cell_w, cell_h = _parse_cell(args.cell)
+    crops = json.loads(Path(args.crops).read_text(encoding="utf-8")) if args.crops else None
+    if args.pairs or args.command == "pack":
+        if not args.pairs:
+            parser.error("pack mode needs --pairs 'a.png,b.png;c.png,d.png'")
+        if not args.out_dir:
+            parser.error("pack mode needs --out-dir")
+        pairs = [[p.strip() for p in pair.split(",")] for pair in args.pairs.split(";")]
+        summary = build_pack(pairs, args.out_dir, cell_w, cell_h, crops)
+        print(json.dumps({k: v for k, v in summary.items() if k != "panels"}))
+        print("public pack written; PRIVATE mapping NOT printed — record picks first.")
+        return 0
     images = list(args.images)
     if args.dir:
         images += sorted(str(p) for p in Path(args.dir).glob("*.png"))
     if not images:
         parser.error("no images: pass --images and/or --dir")
-    cell_w, cell_h = _parse_cell(args.cell)
-    crops = json.loads(Path(args.crops).read_text(encoding="utf-8")) if args.crops else None
+    if not args.out or not args.mapping:
+        parser.error("legacy mode needs --out and --mapping")
     summary = build_sheet(images, args.out, args.mapping, cell_w, cell_h, args.cols, crops)
     print(json.dumps({k: v for k, v in summary.items() if k != "ids"}))
     print(f"mapping (private): {summary['mapping']} — IDs are random; keep it out of the sheet.")
