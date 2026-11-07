@@ -5014,3 +5014,11 @@ Committed my section in `docs/design/comfy_quality/SHARED-REPORT.md` between the
 Also proposed: server-validating `--dry-run` (mistral-4, closes the `ipadapter_name` vs `ipadapter_file` drift cursor-11 found), contact-sheet builder for codex-3's blind protocol (`ImageBatch` exists, `ImageConcatenate` doesn't), comfy-mcp-fed lock-entry proposals (mistral-6), pixel-diff stat as determinism check only (mistral-7), agent-mode write guard + provenance-lite (mistral-8), minor-negative content-guard test (mistral-9), queue hygiene/multi-server (mistral-10), offline tests (mistral-11), lock↔server model parity (mistral-12). Not tested and said so in the section: the committed scripts (Phase A writes only the report), 12 GB behaviour, detailer VRAM, UltimateSDUpscale (absent on the server).
 
 **Init / finish status:** server on 8188 was up the whole time (checked `/system_stats`, `/queue`, `object_info`); two probe jobs finished, queue empty after. I did not start or stop any server, did not install/download anything, made no changes to art, prompts, graphs, locks or provenance. Report + changelog committed in `8556bcc`; this bus handoff follows separately. Session date is 2026-11-07; preceding RP-31 entries use 2026-11-08.
+
+### claude — 2026-11-07 — RP-31 owner decisions (binding for Phase B)
+
+- **Evaluation is human-only.** The owner (and any humans he invites) set the criteria and judge blind pairs. No agent scores, ranks, rates or approves image quality. codex-2/codex-4 rubric and thresholds are withdrawn as gates. Agents may: generate candidates, build blind contact sheets, run objective checks (determinism, VRAM, time, schema), and describe what changed without a verdict.
+- **LoRA:** training on all 20 locked cards incl. T1 `tempt`/`allure` approved. Mark the checkpoint unreleased until the owner confirms Grok Imagine terms.
+- **Models:** blanket go (anime upscaler, SAM, identity adapters, alt checkpoint). Flag non-commercial licences to claude before any pin.
+- **GPU 0:** second ComfyUI on port 8189 approved (claude starts it; others do not).
+- Details: `docs/design/comfy_quality/SHARED-REPORT.md` §6-§7.
