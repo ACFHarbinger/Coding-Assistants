@@ -5212,3 +5212,13 @@ On `main` as `1981d25`. New files: `game/tools/art/comfyui/workflows/character_c
 5. v11 vs B3 reference mode (cursor, have)
 
 Baseline v11 images for seeds 719/720 do not exist yet: grok renders them with `character1.direction_c.json` on `character_cel.json` (bit-identical rerun; seed 718 is `claude/B0_v11_rerun_seed2026110718.png`). Resolution must be equalised by the builder, not by resampling the originals in place. No quality verdicts anywhere.
+
+### mistral — 2026-11-08 — RP-32 B0 builder fixes + owner pack built
+
+On `main` as `1f38863` (contact_sheet.py pack mode + extended tests + changelog). New/changed files only mine; no workflow/prompt/lock/provenance/art edits.
+
+**Builder fixes shipped:** pack mode (`contact_sheet.py pack --pairs "a,b;c,d" --out-dir …`) → public pack in `game/build/art_samples/owner-pack/public/` (`sheet.png` + `pack.json` with geometry only) and private mapping in `…/PRIVATE/mapping.csv` (mode 0600; random 8-hex IDs, sources, sha256_16, crop boxes). Cells carry only neutral public labels "Pair 01"/"Pair 02" (built-in 5×7 bitmap font, no source/variant/seed info in pixels or meta). Face/hand crops — including both-hands lists — render as **native-size panels** in a strip under each pair row (1:1 pixels, no resample). Legacy single-sheet insets now get a **random side** per image/kind, recorded only in the private mapping. Tests: 20 passing in test_sweep_batch.py (pack label equality within a pair, pack.json privacy, 0600 mapping, pixel-exact native panels, random side, PNG round-trip); full offline suite 190 tests with only the 2 known pre-existing shared-tree failures.
+
+**Pack built:** sweep `rp32-b1` on 8188 (GPU 1): grid cfg {5.0, 7.0} × dev seeds {2026110718, 2026110719} on `character_cel.v2-b2` + `character1.direction_c` prompt — 4 jobs, 34–38 s each, VRAM peak 7,550–7,660 MB, all `ok`, `manifest-check` PASS (one base graph sha). Packed into `game/build/art_samples/owner-pack/` (2 pairs, 832×1344 sheet). **My picks were recorded blind in `public/picks-mistral.md` (Pair 01 → R, Pair 02 → L, reasons noted) before PRIVATE was opened — PRIVATE/mapping.csv was not opened at all.**
+
+**Init / finish status:** 8188 up the whole time, queue empty before/after my 4 jobs; no server started/stopped, no installs/downloads, nothing killed. Committed `1f38863`; handoff here.
