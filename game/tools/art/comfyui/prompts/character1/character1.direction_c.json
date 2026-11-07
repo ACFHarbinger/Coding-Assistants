@@ -1,0 +1,26 @@
+{
+  "asset_id": "character1.direction_c",
+  "workflow": "character_card",
+  "seed": 2026110705,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 30,
+  "cfg": 6.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 1248,
+  "ship_height": 2016,
+  "target": "art/concepts/character-1/direction_c_velvet_thorn_highres.png",
+  "positive": "masterpiece, best quality, ultra highres, authentic 2D cel shaded anime style, clean crisp line art, flat colors with sharp shadow boundaries, vibrant anime aesthetic, 1girl, solo, 28 years old, mature female, adult woman, duelist, voluptuous hourglass figure, large breasts, deep cleavage, slender waist, wide feminine hips, plump rounded buttocks, long dark layered hair flowing past hips, braided sidelocks with gold filigree cuffs, almond-shaped sharp violet eyes, alluring sultry smirk, parted lips, dynamic 3/4 standing pose, seductive posture, revealing couture outfit, deep-burgundy and midnight-blue embroidered lace demi-cup underwire brassiere, delicate fine gold body chains draping across bare midriff, teardrop ruby navel ornament, bare stomach, low-rise V-front velvet hip girdle accentuating curvy hips, sheer high-slit dark silk skirt open to the hip bone exposing bare legs, bare thighs, dark metal thorn vines with velvet rose petals twined around one thigh, gold floral arm cuff, sheer dark sleeve, lace fingerless glove, high-heeled burgundy gladiator lace-up sandals wrapping to upper thigh, dramatic rim light, deep indigo and crimson velvet atmosphere",
+  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, youthful, teen, teenager, young face, baby face, loli, shota, child, children, minor, underage, petite, flat chest, 3d, 3d render, cgi, photorealistic, realistic, oil painting, worst quality, low quality, normal quality, blurry, distorted, disfigured, extra limbs, bad anatomy, bad hands, missing fingers, text, watermark, signature",
+  "stages": {
+    "lora": false,
+    "ipadapter": false,
+    "controlnet": false,
+    "refine": true,
+    "face_detail": false,
+    "hand_detail": false,
+    "upscale": true
+  },
+  "notes": "Direction C ('The Velvet Thorn') trial concept for Character 1. Tier T1: alluring, revealing couture, voluptuous adult duelist presentation, 2D cel-shaded style."
+}

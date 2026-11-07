@@ -89,8 +89,8 @@ Each direction below is designed at **Tier T1**: unapologetically sexy, alluring
   - *P-A Allure Bands*: In **Composure (0–3)**, the mantle hangs draped closer to her shoulders and the chest gem gleams cool amber; in **Neutral (4–6)**, the coat flares open off the shoulders; in **Abandon (7–10)**, the hem of the coat-cape radiates living flame-feather light (`escalate`) and the central pendant pulses bright ruby-gold.
   - *P-B Stances*: **Composure** renders the inner cape lining and filigree in cool silver-sapphire; **Abandon** shifts the lining and filigree to blazing molten gold and crimson.
 
-### Direction C: "The Velvet Thorn" (Jeweled Body Chains, Floral Lace & High-Slit Silk) [Tier: T1]
-*Derived from [`hold_back`](../../game/art/concepts/cards/hold_back-locked.jpg), [`tempt`](../../game/art/concepts/cards/tempt-locked.jpg), [`draw`](../../game/art/concepts/cards/draw-locked.jpg), and [`mutual_gaze`](../../game/art/concepts/cards/mutual_gaze-locked.jpg).*
+### Direction C: "The Velvet Thorn" (Jeweled Body Chains, Floral Lace & High-Slit Silk) [Tier: T1 — Owner Selected for Initial Trial]
+*Derived from [`hold_back`](../../game/art/concepts/cards/hold_back-locked.jpg), [`tempt`](../../game/art/concepts/cards/tempt-locked.jpg), [`draw`](../../game/art/concepts/cards/draw-locked.jpg), and [`mutual_gaze`](../../game/art/concepts/cards/mutual_gaze-locked.jpg). Selected by the owner (2026-11-07) as the first direction to test.*
 
 - **Upper Bodice**: An ornate deep-burgundy and midnight-blue embroidered lace demi-cup brassiere encrusted with small faceted sapphires and dark rosebuds. Twin fine gold chains drape from the lower inner rim of each cup down the bare abdomen to a teardrop gemstone navel ornament (`hold_back`, `soften`).
 - **Hips & Lower Body**: A V-front velvet hip girdle centered with a large diamond-cut jewel clasp above a floor-length, dual-slit silk hip skirt (`hold_back`, `mutual_gaze`). The skirt slits open all the way to the upper hip bones on both sides, leaving both legs completely bare from hip to ankle except for a narrow central silk panel.
@@ -135,5 +135,6 @@ When the owner executes the Character 1 reference generation pass in ComfyUI (`c
 ## 10. Open Questions for the Owner
 
 1. **Primary Outfit Selection**: Which of the three T1 outfit directions should be locked as Character 1's default arena costume for Month 1 (**Direction A: Astral Weaver**, **Direction B: Sovereign Flame**, or **Direction C: Velvet Thorn**)?
+   - *Update (2026-11-07)*: Owner selected **Direction C: "The Velvet Thorn"** as the first direction to trial.
 2. **Protagonist vs. Card Anthology Identity**: Should all 28 cards eventually depict Character 1 in varied outfits/poses, or should the card catalog remain an anthology of distinct adult duelists with Character 1 anchored specifically to the Crimson/Sapphire Weaver-Duelist look (`strike`, `block`, `advance`, `weave_strike`, `weave_guard`)?
 3. **Hair Colour Lock**: Do you prefer her canonical hair to be **solid Fiery Crimson** (`strike`, `block`, `advance`) or **Bicolour Crimson-and-Sapphire** (`weave_strike`, `weave_guard`), or should the sapphire locks appear dynamically when entering Composure/Stance mode?

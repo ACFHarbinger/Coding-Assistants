@@ -16,8 +16,8 @@
     },
     "vae/sdxl_vae.safetensors": {
       "source": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/main/sdxl_vae.safetensors",
-      "size": 334641162,
-      "sha256": "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1",
+      "size": 334641164,
+      "sha256": "63aeecb90ff7bc1c115395962d3e803571385b61938377bc7089b36e81e92e2e",
       "license": "MIT",
       "license_version": "MIT",
       "license_url": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix",

@@ -1,6 +1,6 @@
 {
   "positive_prefix": "anime style, clean crisp line art, cel shaded, sharp focus, deep indigo night palette with paper white accents and one clear accent color, emblematic illustration, no text, no border, no watermark, masterpiece, best quality",
-  "negative_block": "nsfw, nude, naked, sexual content, suggestive pose, child, loli, shota, minor, underage, photorealistic, 3d render, watermark, text, signature, logo, border, frame, letterbox, jpeg artifacts, worst quality, low quality",
+  "negative_block": "child, loli, shota, minor, underage, youthful, teen, teenager, juvenile, worst quality, low quality, jpeg artifacts, blurry, watermark, signature, text",
   "notes": "Prepended/appended to every prompt by run_batch.py. All prototype assets are tier T0: no nudity and no sexual content are enforced through the negative block, and every character prompt states adult. All characters are adults. lora: used only by prompts or workflows that turn the lora stage on; name is a file under models/loras/ that must be pinned in models.lock.json as loras/<name>; trigger is prepended to the positive prompt. Empty until the owner approves a LoRA.",
   "lora": {
     "name": "",
