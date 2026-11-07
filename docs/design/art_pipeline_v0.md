@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, and Weak)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -369,18 +369,19 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/soften-locked.jpg` | Soften |
 | `game/art/concepts/cards/mutual_gaze-locked.jpg` | Mutual Gaze |
 | `game/art/concepts/cards/pressure-locked.jpg` | Pressure |
+| `game/art/concepts/cards/weak-locked.jpg` | Weak |
 
 The owner (Afonso / ACFHarbinger) locked Strike, Tempt, Block, Tease, and
 Energy on 2026-11-06, and Draw, Advance, Weave Guard, Weave Strike,
 Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze,
-and Pressure on 2026-11-07, from Cursor GenerateImage conversations. The tool did not
+Pressure, and Weak on 2026-11-07, from Cursor GenerateImage conversations. The tool did not
 return a model id, licence, seed, or workflow.
 `game/art/ai-register.csv` records the tool as `Cursor GenerateImage`, with
 version, licence, and seed `unknown` / `none`, and an empty prompt file.
 The image sha256 is in the register `notes`. Strike and Tempt are 720×1280
 JPEGs, stored as provided. Block, Tease, Energy, Draw, Advance, Weave Guard,
 Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften,
-Mutual Gaze, and Pressure are 864×1152 RGB JPEGs, also stored as provided and not
+Mutual Gaze, Pressure, and Weak are 864×1152 RGB JPEGs, also stored as provided and not
 resized to 720×1280.
 They are not the 360×576 PNGs the card workflow ships.
 Block is the updated Strike fighter for this card: deeper crimson-red hair
@@ -537,6 +538,16 @@ glove. Concentric crimson impact rings radiate behind her on a black
 field, with crack-like spark bursts in the corners, and there is no gold
 picture frame around the image. Its sha256 is
 `05acb84dfe97e7156ba4579839b3cc3258bbe907d90818ff770cf3dba400073f`.
+Weak is an adult anime woman with short layered dark-violet hair and
+bangs, light purple eyes, a small smile, flushed cheeks, fair skin, and a
+large bust, shown full-body from the top of her hair to both bare feet.
+She reclines on a dark navy drape. A dark metal collar sits at her neck,
+and heavy iron chains wrap her chest, waist, hips, and upper thighs. One
+hand holds a hanging chain that ends in a cracked grey-steel sword with a
+brown wrapped hilt and crimson chevrons on the blade. An ornate dark
+filigree mark sits on her lower abdomen. There is no gold picture frame
+around the image. Its sha256 is
+`765e077fe0cb29df6982d05ea45afadc81adb239c05c438e5f608177679eb20c`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
@@ -548,8 +559,8 @@ hash, or seed produced these files.
 `card.weave_strike.art.json`, `card.afterglow.art.json`,
 `card.escalate.art.json`, `card.break_point.art.json`,
 `card.focus.art.json`, `card.hold_back.art.json`,
-`card.soften.art.json`, `card.mutual_gaze.art.json`, and
-`card.pressure.art.json` stay the T0
+`card.soften.art.json`, `card.mutual_gaze.art.json`,
+`card.pressure.art.json`, and `card.weak.art.json` stay the T0
 Illustrious recipes (slash emblem,
 thorned rose, layered hex shield, folding fan, faceted amber crystal orb,
 fanned cards with motion streaks, layered sapphire-and-crimson lattice
@@ -563,7 +574,9 @@ beneath a heavy locking bar, sapphire accents, a drooping petal melting
 over a dissolving shield outline, muted rose, two adult duelist profile
 silhouettes facing each other with glowing rose eyes connected by a thin
 gaze line, radiating impact rings from a central point reaching to all
-four corners, corner spark bursts, crimson). Each has a
+four corners, corner spark bursts, crimson, a sagging cracked sword with a drooping tip,
+desaturated grey steel, a small crimson down-chevron, melancholy
+composition). Each has a
 `locked_reference` object pointing at the JPEG.
 `run_batch.py` does not read that field, and the `positive` text is
 unchanged. The placeholder PNGs under `game/assets/cards/` stay in place.
