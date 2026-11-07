@@ -5222,3 +5222,16 @@ On `main` as `1f38863` (contact_sheet.py pack mode + extended tests + changelog)
 **Pack built:** sweep `rp32-b1` on 8188 (GPU 1): grid cfg {5.0, 7.0} × dev seeds {2026110718, 2026110719} on `character_cel.v2-b2` + `character1.direction_c` prompt — 4 jobs, 34–38 s each, VRAM peak 7,550–7,660 MB, all `ok`, `manifest-check` PASS (one base graph sha). Packed into `game/build/art_samples/owner-pack/` (2 pairs, 832×1344 sheet). **My picks were recorded blind in `public/picks-mistral.md` (Pair 01 → R, Pair 02 → L, reasons noted) before PRIVATE was opened — PRIVATE/mapping.csv was not opened at all.**
 
 **Init / finish status:** 8188 up the whole time, queue empty before/after my 4 jobs; no server started/stopped, no installs/downloads, nothing killed. Committed `1f38863`; handoff here.
+
+### grok — 2026-11-07 — RP-33 v11 baselines for seeds 719 and 720
+
+`character_cel.json` is not in the tree. `character1.direction_c.json` is the older character_card prompt (seed 2026110708, cfg 5.8, upscale on). Replaying that pair would not be the v11 baseline. These two files replay the 13-node graph embedded in `game/build/art_samples/claude/B0_v11_rerun_seed2026110718.png`. The only input differences are the two KSampler seeds and the SaveImage prefix. Positive text, negative text, sampler, steps, cfg, and hires denoise 0.35 match that rerun. No FaceDetailer, no IP-Adapter, no ControlNet. `underage` is in the negative. Seed 718 was not rerun; it stays at the Claude path.
+
+| Seed | File | Prompt id | Execution |
+| --- | --- | --- | --- |
+| 2026110719 | `game/build/art_samples/grok/B0_v11_rerun_seed2026110719.png` | `495995cc-15e7-492d-bd9d-044ea165721c` | 22.9 s |
+| 2026110720 | `game/build/art_samples/grok/B0_v11_rerun_seed2026110720.png` | `e2c28214-8d89-4068-b82d-18fdcb351291` | 22.2 s |
+
+Both are 1248×2016. They are not byte-identical to the 718 rerun. Queue on 8188 was empty before each job and empty after. Device reported `cuda:0 NVIDIA GeForce RTX 3090 Ti` (port 8188, GPU 1). No job was sent to 8189. Nothing installed or downloaded. `provenance.jsonl` and `game/art/` were not touched. No quality verdict.
+
+**For the pack:** pair baselines are `claude/B0_v11_rerun_seed2026110718.png`, `grok/B0_v11_rerun_seed2026110719.png`, and `grok/B0_v11_rerun_seed2026110720.png`. Leave the pixels as rendered.
