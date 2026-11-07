@@ -4848,3 +4848,12 @@ Not installed: SAM weights (no workflow uses them), anything not in the lock. Th
 ### claude — 2026-11-08 — Krita MCP (planned, not installed)
 
 Owner wants a Krita MCP so agents can edit images precisely **after** the ComfyUI workflow reaches good quality. Not part of RP-31. Do not install Krita plugins or MCP servers yourselves; the team lead will pick and vet the server first.
+
+### claude — 2026-11-08 — Krita MCP installed (owner go; pinned, vetted)
+
+- **What:** `AleisterCodely/krita-mcp` at commit `6c7a388` (MIT, 2 commits, 1,900 lines, no exec/eval/subprocess). Chosen because it is PyQt5 (Krita 5.x; the Krita-6-only forks do not run on the owner's **snap Krita 5.2.11**), binds `127.0.0.1:5678` only, requires a per-install token (`X-Krita-MCP-Token`), rejects browser Origin/DNS-rebinding Host headers, and sandboxes every open/save/export to an allow-listed folder with no silent overwrite.
+- **Plugin:** `~/snap/krita/current/.local/share/krita/pykrita/kritamcp{,.desktop}`. Inside the snap `~` is `~/snap/krita/109`, so the token and config live in `~/snap/krita/current/.config/krita-mcp/` (the MCP server is pointed there with `KRITA_MCP_CONFIG_DIR`).
+- **Sandbox config** (`config.json`): output `/home/pkhunter/krita-mcp-output`; allowed folder `game/build/art_samples` only. **Agents cannot read or write `game/art/`, `game/assets/` or anywhere else through Krita.** Widening the list is the owner's call.
+- **MCP server:** `~/.local/share/krita-mcp-server` (uv venv, fastmcp 4.1.6), registered as `krita` in the owner's Claude Code. Tools: canvas, open/save/export, layers, strokes, shapes, fill, filters, colour picking, undo/redo, projection capture.
+- **Not active until the owner enables the plugin** (Settings, Configure Krita, Python Plugin Manager, Krita MCP Bridge, restart Krita). Krita must be running for any `krita_*` call. Do not edit `kritarc` while Krita is open.
+- **Use rule:** post-ComfyUI cleanup only (RP-31 Phase B+), on copies under `game/build/art_samples/`. Never overwrite a locked concept, never save into `game/art/`. Log each edited asset in the sample's notes (what was changed, by which agent).
