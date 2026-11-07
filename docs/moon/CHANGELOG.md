@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 round 6 blind pack `owner-pack-v8` (18 pairs: the six variants the owner picked in v5-v7 (`v14-alluring`, `v15-ivory`, `v15-halter`, `v16-ribbons`, `v16-onecover`, `v16-monokini`) vs skirtA on new seeds 2026110734/35/37). Seed 2026110736 excluded: second figure in 6 of 7 images.
+
 - **art:** RP-35 round 5 prompt files `character1.direction_c.v16-strapless/monokini/onecover/scale/ribbons/corset.json`: varied top constructions and materials (strapless leather bustier, monokini top joined to the skirt, uneven coverage, gold scale halter, ribbon wrap, one-strap corset), single-character reinforcement and inset/panel negatives; T1 opaque coverage and underage negatives unchanged. Blind pack `owner-pack-v7` (18 pairs vs skirtA). Seed 2026110731 produced a second zoomed panel or figure in most outfits and is excluded.
 
 - **art:** RP-35 round 4 outfit variants `character1.direction_c.v15-onesh/harness/halter/ivory.json` (new asymmetric outfit blocks for top, brassiere and skirt on the v13-skirtA base; adults only, T1 opaque coverage and underage negatives unchanged) and blind pack `owner-pack-v6` (12 pairs vs skirtA).
