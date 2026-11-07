@@ -65,7 +65,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Drooping cracked blade (debuff). Palette per RP-7A."
+      "notes": "Placeholder emblem: Drooping cracked blade (debuff). Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/weak-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.feint.art",
@@ -109,7 +109,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Receding afterimages with retreat arrow. Palette per RP-7A."
+      "notes": "Placeholder emblem: Receding afterimages with retreat arrow. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/withdraw-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.focus.art",
@@ -131,7 +131,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Radiating impact rings, all enemies. Palette per RP-7A."
+      "notes": "Placeholder emblem: Radiating impact rings, all enemies. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/pressure-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.recover.art",
@@ -142,7 +142,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Emerald mending cross with rays (heal). Palette per RP-7A."
+      "notes": "Placeholder emblem: Emerald mending cross with rays (heal). Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/recover-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.tempt.art",
@@ -230,7 +230,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Two facing silhouettes with a gaze line. Palette per RP-7A."
+      "notes": "Placeholder emblem: Two facing silhouettes with a gaze line. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/mutual_gaze-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.weave_strike.art",
