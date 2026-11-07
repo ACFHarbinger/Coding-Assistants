@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getJson } from "./api";
 import { Blind } from "./screens/Blind";
 import { Curate } from "./screens/Curate";
@@ -16,32 +16,80 @@ import { Stats } from "./screens/Stats";
 import { Studio } from "./screens/Studio";
 import { Training } from "./screens/Training";
 
-const LINKS: { id: string; label: string }[] = [
-  { id: "", label: "Overview" },
-  { id: "review", label: "Review" },
-  { id: "blind", label: "Blind pairs" },
-  { id: "gallery", label: "Gallery" },
-  { id: "curate", label: "Curate" },
-  { id: "editor", label: "Editor" },
-  { id: "library", label: "Library" },
-  { id: "drafts", label: "Drafts" },
-  { id: "training", label: "Training" },
-  { id: "provenance", label: "Provenance" },
-  { id: "presets", label: "Presets" },
-  { id: "report", label: "Report" },
-  { id: "stats", label: "Stats" },
-  { id: "economy", label: "Economy" },
-  { id: "studio", label: "Studio" },
+export type ThemeId = "velvet" | "obsidian" | "parchment";
+
+export interface NavLinkItem {
+  id: string;
+  label: string;
+  group: string;
+  summary: string;
+}
+
+export const LINKS: NavLinkItem[] = [
+  { id: "", label: "Overview", group: "Command & Telemetry", summary: "Pipeline health, review queue counters, and quick jumps" },
+  { id: "report", label: "Report", group: "Command & Telemetry", summary: "Weekly telemetry digest, ledger summary, and workflow audit" },
+  { id: "stats", label: "Stats", group: "Command & Telemetry", summary: "Combat telemetry, Allure bands, card plays, and JSONL ingest" },
+  { id: "economy", label: "Economy", group: "Command & Telemetry", summary: "Local monetization ledger and SKU breakdown" },
+  { id: "gallery", label: "Gallery", group: "Art Review & Blind", summary: "Read-only browser for generated art samples" },
+  { id: "blind", label: "Blind pairs", group: "Art Review & Blind", summary: "Human-only A/B pair comparison and sealed reveal" },
+  { id: "review", label: "Review", group: "Art Review & Blind", summary: "Job queue, PNG attach, crop/rotate, and keep/reject decisions" },
+  { id: "curate", label: "Curate", group: "Art Review & Blind", summary: "Dataset inbox/kept/rejected buckets, captions, tags, and promotion" },
+  { id: "editor", label: "Editor", group: "Art Review & Blind", summary: "Non-destructive crop and rotation for review jobs and curation sets" },
+  { id: "studio", label: "Studio", group: "Creation & Pipeline", summary: "Asset boards, prompt variants, and human-gated acceptance" },
+  { id: "drafts", label: "Drafts", group: "Creation & Pipeline", summary: "Scratch prompts with optional local 9B wording assist" },
+  { id: "library", label: "Library", group: "Creation & Pipeline", summary: "Pinned workflows, prompt catalog, custom nodes, and model ledger" },
+  { id: "presets", label: "Presets", group: "Creation & Pipeline", summary: "Local LLM roles and tier T0/T1 content guard rules" },
+  { id: "training", label: "Training", group: "Creation & Pipeline", summary: "Pinned LoRA network plans and dataset preflight gate" },
+  { id: "provenance", label: "Provenance", group: "Creation & Pipeline", summary: "Immutable asset generation log and model hashes" },
 ];
+
+const GROUPS = ["Command & Telemetry", "Art Review & Blind", "Creation & Pipeline"];
 
 function currentRoute(): string {
   const name = window.location.hash.replace(/^#\/?/, "").split("/")[0] || "";
   return LINKS.some((link) => link.id === name) ? name : "";
 }
 
+function initialTheme(): ThemeId {
+  try {
+    if (typeof window !== "undefined" && window.localStorage && typeof window.localStorage.getItem === "function") {
+      const saved = window.localStorage.getItem("rp.desk.theme");
+      if (saved === "velvet" || saved === "obsidian" || saved === "parchment") {
+        return saved;
+      }
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  return "velvet";
+}
+
 export function App() {
   const [route, setRoute] = useState(currentRoute);
   const [health, setHealth] = useState("checking the desk");
+  const [healthState, setHealthState] = useState<"checking" | "online" | "offline">("checking");
+  const [filter, setFilter] = useState("");
+  const [theme, setTheme] = useState<ThemeId>(initialTheme);
+  const filterRef = useRef<HTMLInputElement | null>(null);
+
+  const checkHealth = useCallback(() => {
+    setHealthState("checking");
+    setHealth("checking the desk");
+    getJson<{ ok: boolean; service: string }>("/health")
+      .then((body) => {
+        if (body.ok) {
+          setHealthState("online");
+          setHealth(body.service);
+        } else {
+          setHealthState("offline");
+          setHealth("desk reported a problem");
+        }
+      })
+      .catch((error: unknown) => {
+        setHealthState("offline");
+        setHealth(error instanceof Error ? error.message : "desk is not reachable");
+      });
+  }, []);
 
   useEffect(() => {
     const onHash = () => setRoute(currentRoute());
@@ -50,25 +98,128 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    getJson<{ ok: boolean; service: string }>("/health")
-      .then((body) => setHealth(body.ok ? body.service : "desk reported a problem"))
-      .catch((error: unknown) => setHealth(error instanceof Error ? error.message : "desk is not reachable"));
+    checkHealth();
+  }, [checkHealth]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      if (typeof window !== "undefined" && window.localStorage && typeof window.localStorage.setItem === "function") {
+        window.localStorage.setItem("rp.desk.theme", theme);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const inInput = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+      if (event.key === "/" && !inInput) {
+        event.preventDefault();
+        filterRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  const activeLink = useMemo(() => LINKS.find((link) => link.id === route) || LINKS[0], [route]);
+
+  const filteredLinks = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return LINKS;
+    return LINKS.filter(
+      (link) =>
+        link.label.toLowerCase().includes(q) ||
+        link.group.toLowerCase().includes(q) ||
+        link.summary.toLowerCase().includes(q)
+    );
+  }, [filter]);
 
   return (
     <div className="app">
-      <nav>
-        <h1>Rogue Play desk</h1>
-        {LINKS.map((link) => (
-          <a key={link.id || "home"} href={`#/${link.id}`} aria-current={route === link.id ? "page" : undefined}>
-            {link.label}
-          </a>
-        ))}
+      <nav className="sidebar" aria-label="Desk navigation">
+        <div className="brand">
+          <h1>Rogue Play desk</h1>
+          <span className="brand-tag">Local</span>
+        </div>
+        <div className="nav-filter">
+          <input
+            ref={filterRef}
+            type="search"
+            aria-label="Filter screens"
+            placeholder="Filter screens (/)"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setFilter("");
+                filterRef.current?.blur();
+              } else if (event.key === "Enter" && filteredLinks.length > 0) {
+                window.location.hash = `#/${filteredLinks[0].id}`;
+              }
+            }}
+          />
+        </div>
+        <div className="nav-groups">
+          {GROUPS.map((group) => {
+            const items = filteredLinks.filter((link) => link.group === group);
+            if (items.length === 0) return null;
+            return (
+              <div key={group}>
+                <div className="nav-group-label">{group}</div>
+                {items.map((link) => (
+                  <a
+                    key={link.id || "home"}
+                    href={`#/${link.id}`}
+                    aria-current={route === link.id ? "page" : undefined}
+                    title={link.summary}
+                  >
+                    <span>{link.label}</span>
+                  </a>
+                ))}
+              </div>
+            );
+          })}
+          {filteredLinks.length === 0 && <p className="muted" style={{ padding: "0 0.45rem", fontSize: "0.85rem" }}>No matching screens.</p>}
+        </div>
+        <div className="sidebar-footer">
+          <span className="theme-Readout">Theme palette</span>
+          <div className="theme-switcher" role="group" aria-label="Theme palette">
+            {(["velvet", "obsidian", "parchment"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className="quiet"
+                aria-current={theme === t ? "true" : undefined}
+                onClick={() => setTheme(t)}
+              >
+                {t === "velvet" ? "Velvet" : t === "obsidian" ? "Obsidian" : "Paper"}
+              </button>
+            ))}
+          </div>
+        </div>
       </nav>
       <main>
         <header className="bar">
-          <strong>Rogue Play control</strong>
-          <span className="muted">{health}</span>
+          <div className="bar-title">
+            <span className="bar-eyebrow">{activeLink.group}</span>
+            <div className="bar-heading">
+              <strong>{activeLink.label}</strong>
+              <span className="muted">{activeLink.summary}</span>
+            </div>
+          </div>
+          <div className="bar-status">
+            <span className="status-pill" aria-live="polite">
+              <span className={`status-dot ${healthState}`} />
+              <span className="muted">{health}</span>
+            </span>
+            <button type="button" className="quiet sm" onClick={checkHealth} title="Re-check loopback control server health">
+              Check desk
+            </button>
+          </div>
         </header>
         {route === "" && <Overview />}
         {route === "review" && <Review />}

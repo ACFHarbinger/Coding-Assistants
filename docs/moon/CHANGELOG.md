@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **dashboard:** upgraded the control dashboard shell and design system (`dashboard/src/App.tsx`, `dashboard/src/styles.css`, `dashboard/test/app-shell.test.tsx`): grouped the 15 navigation routes into `Command & Telemetry`, `Art Review & Blind`, and `Creation & Pipeline`, added a `/` keyboard-accessible quick-filter input, added three theme palettes (`Velvet`, `Obsidian`, `Paper`) persisted in `localStorage`, added header section breadcrumbs with live health indicator dot and manual `Check desk` action, and introduced reusable KPI stat tiles, status badges, progress bars, and thumbnail grids.
+
 - **dashboard:** read-only "Gallery" screen and `/gallery` routes (`control/src/desk/gallery.py`) to browse generated images under `game/build/art_samples` (folders, thumbnails, previous/next, actual-size view); never serves `PRIVATE` or `reviews` folders; path sandbox; 3 control tests.
 
 - **art:** RP-35 rounds 8-9 designB pose/outfit variation prompts `character1.direction_c.v18-designB-{raised,sides,hip,hair}.json` (img2img at denoise 0.78) and `v19-designB-*-d92/-ipa.json` (denoise 0.92; and txt2img with the favourite as IP-Adapter reference). Findings on the bus: denoise 0.78 keeps the reference pose, 0.92 cleans the background and takes gloves/fishnets/asymmetry, IP-Adapter variant drifts to younger-looking chibi proportions and is discarded.
