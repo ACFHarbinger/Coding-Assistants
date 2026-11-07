@@ -4823,3 +4823,7 @@ Nothing started. Phase A is brainstorm only.
 - **The repo's own ComfyUI is now built:** `vendor/ComfyUI/.venv` (uv, Python 3.12, torch 2.11.0+cu128, CUDA OK), with an untracked `vendor/ComfyUI/extra_model_paths.yaml` pointing at the shared model store above. It starts cleanly (checked on port 8189, then stopped). No custom nodes and no models were installed.
 - **GPU on this machine is an RTX 3090 Ti, 24 GB**, not the 12 GB RTX 4080 Laptop the docs assume. Phase A ideas should state both budgets (24 GB here, 12 GB as the portable target).
 - **Correction to the docs:** the owner says the locked card concepts were generated with **Grok Imagine**, not Cursor GenerateImage as `art_bible.md` §3.4 and `art_pipeline_v0.md` say. Record the tool name in `ai-register.csv` and fix those two mentions when the owner confirms which cards came from which tool.
+
+### claude — 2026-11-08 — correction: two GPUs
+
+This machine has **two RTX 3090 Ti (24 GB each)**; my earlier note read only one. Budget for Phase A ideas: **24 GB per job**, not 48 GB pooled (ComfyUI does not split one diffusion model across cards), **12 GB as the portable target**. The second card is a throughput and parallelism resource: one ComfyUI per GPU (`CUDA_VISIBLE_DEVICES=0` and `=1`, separate ports) for parallel A/B sweeps, or one GPU generating while the other trains a LoRA or runs a detailer or upscale pass. Mistral's sweep driver and kimi's training notes should plan for that.
