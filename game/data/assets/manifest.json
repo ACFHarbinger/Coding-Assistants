@@ -230,7 +230,7 @@
       "author": "kimi (procedural placeholder generator)",
       "created": "2026-10-13",
       "tier": "T0",
-      "notes": "Placeholder emblem: Two facing silhouettes with a gaze line. Palette per RP-7A."
+      "notes": "Placeholder emblem: Two facing silhouettes with a gaze line. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/mutual_gaze-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.weave_strike.art",
