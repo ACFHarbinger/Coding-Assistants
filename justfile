@@ -46,6 +46,7 @@ help: helper::_print_header
     @echo -e "\033[1mCI / Maintenance\033[0m"
     @echo "  just check                   Full local game PR gate: lint -> ctest -> extension -> smoke"
     @echo "  just card-check <file>       Validate one draft card without adding it (#36)"
+    @echo "  just card-new <id> <family>  Print a card stub and its strings.csv rows (#36)"
     @echo "  just ci-local                Replay godot-game.yml on a clean tree (see game/docs/ci/LOCAL-RUN-G1.md)"
     @echo "  just export-linux            Linux x86_64 playtest export (see game/docs/playtest/README.md)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
@@ -150,6 +151,16 @@ docker-down: helper::_print_header
 # Validate one draft card file. Does not write (#36, #59).
 card-check path:
     python3 game/tools/ci/card_check.py "{{path}}"
+
+# Print a card stub and the strings.csv rows to add. --out writes the JSON only (#36, #59).
+card-new id family out="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -n "{{out}}" ]]; then
+        python3 game/tools/ci/card_new.py "{{id}}" "{{family}}" --out "{{out}}"
+    else
+        python3 game/tools/ci/card_new.py "{{id}}" "{{family}}"
+    fi
 
 # Compare three recorded P-A E1 greedy replays and write replay-check-<host>.json (#37)
 replay-check:
