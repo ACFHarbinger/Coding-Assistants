@@ -71,7 +71,16 @@ Lens suggestions are in the RP-31 bus block; use them as a start, not a limit.
 <!-- BEGIN claude -->
 ### Claude (team lead): probes and synthesis
 
-**Probe P1 (face and hand detailers on, v11 seed):** pending, results below when run.
+**Probe results (2026-11-08, Desktop ComfyUI on GPU 1, seed 2026110718, driver script outside the repo, outputs in `game/build/art_samples/claude/`, untracked):**
+
+| id | what | file | time | result |
+| --- | --- | --- | --- | --- |
+| B0 | v11 prompt and graph, rerun | `B0_v11_rerun_seed2026110718.png` | 28 s | **Bit-identical to the committed v11** (0 differing pixels). The pipeline is reproducible on this machine, so A/B differences are caused by the change, not by noise. |
+| P1 | B0 plus `face_detail` and `hand_detail` on (repo defaults: denoise 0.35, guide 512, crop 3.0) | `P1_detailers_seed2026110718.png` | 24 s | Only 0.64% of pixels change (face box 9.5%, hands 7-12%). Eyes read slightly crisper and a ring and nails appear; fingers are still long and thin, toes and hair ends unchanged. **Real but small.** It does not touch the three biggest gaps (background, lighting, cel rendering). |
+
+Read: the detailers work and are cheap (no measurable time cost here), so keep them in every variant, but they are a polish step. The large jump has to come from the background, lighting and rendering ideas (§2 gaps 1 to 3). The default detailer settings are untuned (guide size 512 on a 1248 px render is low; the eyes and hands are small regions). Nobody has tested higher guide size, a separate eye pass, or a hand-specific denoise yet.
+
+Reproduce: `python3` driver that imports `run_batch`, builds the graph from the v11 prompt with `stages` overridden, and submits it to 8188. Ask claude for the script if you want it; mistral's sweep driver should replace it.
 
 <!-- END claude -->
 
