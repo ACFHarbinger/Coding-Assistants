@@ -48,6 +48,7 @@ help: helper::_print_header
     @echo "  just card-check <file>       Validate one draft card without adding it (#36)"
     @echo "  just card-new <id> <family>  Print a card stub and its strings.csv rows (#36)"
     @echo "  just ci-local                Replay godot-game.yml on a clean tree (see game/docs/ci/LOCAL-RUN-G1.md)"
+    @echo "  just sanitizers              ASan/UBSan rules_core and rp_sim cells (manual; not default CI)"
     @echo "  just export-linux            Linux x86_64 playtest export (see game/docs/playtest/README.md)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
     @echo "  just clean                   Remove game/build and game/bin"
@@ -123,6 +124,10 @@ check: helper::_print_header
 # Replay .github/workflows/godot-game.yml on a clean archive of HEAD
 ci-local:
     ./game/tools/ci/local_run.sh
+
+# ASan/UBSan build and the pinned 1,000-game P-A and P-B cells (manual; not default CI)
+sanitizers:
+    ./game/tools/ci/sanitizer_run.sh
 
 # Linux x86_64 playtest export (templates required; release imports a prebuilt godot-cpp)
 export-linux:

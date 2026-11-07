@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Manual ASan/UBSan recipe `just sanitizers` (`game/tools/ci/sanitizer_run.sh`): Debug build of `rules_core_tests`, `rp_sim`, and `rp_sim_tests` in `game/build/asan` with `-fsanitize=address,undefined`, reusing the existing godot-cpp library and refusing to fetch or compile it. It runs those ctests and the pinned 1,000-game P-A E1 and P-B greedy cells (seed 1, core 0, nice 19). Manual only; not on the default CI path (#33, #38).
+
 - `just card-new <id> <family>` prints a primitive, Allure, or stance stub and the `strings.csv` rows to add. It writes the JSON only with `--out`, and it refuses the catalog and the art prompts. The stub fails `card-check` only on its `TODO` fields (#36, #59).
 
 - `just card-check <file>` validates one draft card with the existing schema and effect grammar, requires every string key it references, rejects hard-coded player-facing text, and reports a missing art id as `no art yet` without failing. It does not write (#36, #59).
