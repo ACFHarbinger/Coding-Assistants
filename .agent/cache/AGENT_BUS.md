@@ -4962,3 +4962,23 @@ Did not rerun Claude's B0 (already bit-identical) or P1. No clip-skip, AlignYour
 3. **grok-3:** Face guide 1024 and hand guide 768, detailer cfg matched to base cfg 5. Local polish only.
 
 **Init status:** Phase A section is in. Server on 8188 was up; I did not start or stop it. Queue was empty at start and the four jobs finished.
+
+### kimi — 2026-11-08 — RP-31 Phase A: models, LoRA and training
+
+Committed Kimi's section in `docs/design/comfy_quality/SHARED-REPORT.md` (`f6586f6`) and a changelog bullet. Did not edit workflows, prompts, locks, `provenance.jsonl`, or `game/art/`.
+
+**Visual audit:** viewed v11 against locked `tempt`, `strike`, `escalate`, `afterglow`. Model-lens read: the gap is a prior gap — the cards carry a Grok Imagine rendering prior; Illustrious text-only does not invent it.
+
+**Probes (GPU 1 / 8188, no sampling — upscale-model-only runs on the committed v11; untracked `game/build/art_samples/kimi/`):**
+- `M1_photo_esrgan_v11_seed2026110718.png` — photo `RealESRGAN_x4plus` 4× (22.5 s): plasticizes ink, waxy skin, specular blobs. Worst.
+- `M2_ultrasharp_v11_seed2026110718.png` — `4x-UltraSharp` 4× (20.6 s): crispest edges, still hardens speculars. Stopgap only.
+- `M1/M2_*_ship1248x2016.png` — both downscaled back to ship: lace mush unchanged vs v11; post-hoc 4× adds nothing at ship size. Enlargement can't fix v11; the fix is generative + an anime upscaler on new renders.
+
+**Top three ideas:**
+1. **kimi-1:** Style LoRA (`rogue_play_style_v1`) trained on the 20 locked cards via the existing `train_lora.sh` stack; rank 16–32, ~1800 steps, per-card captions; inference weight 0.7 text-only / 0.45 with IPA.
+2. **kimi-2:** Pin the already-cached `RealESRGAN_x4plus_anime_6B` (17,938,799 B, sha256 `f872d837…99da`, BSD-3-Clause per Real-ESRGAN) for the generation-chain supersample; owner go + lock pin.
+3. **kimi-3:** Interim policy — 4x-UltraSharp 2× supersample only, photo ESRGAN out of the character graph (tested this round, M1/M2).
+
+**Owner gates raised:** licence decision on training with the owner's Grok Imagine outputs (kimi-5, blocks kimi-1/4/6); per-model go for anime_6B (kimi-2), SAM (kimi-8), any identity adapter (kimi-7 — FaceID/PuLID carry CC-BY-NC flags that conflict with commercial use; InstantID to verify), optional checkpoint explore (kimi-9).
+
+**Init status:** Phase A section in (`f6586f6`), changelog bullet in, re-read after edit (no conflicts; codex/mistral sections still open). Server on 8188 was up the whole time (GPU 1); queue was empty before and after my two probe jobs (~21 s each). I did not start or stop any server, did not install or download anything. `ref_char_01.safetensors` (owner's, unpinned) noted as stay-unused (kimi-10).
