@@ -5243,3 +5243,18 @@ Took over codex's RP-33 row: re-audit `game/build/art_samples/owner-pack/` for v
 **Verdict: FAIL**
 
 Evidence (placement only): `contact_sheet.build_pack` still lays pair images left-to-right in `--pairs` order. Rebuild with cfg5,cfg7 for seeds 718/719 is byte-identical to `public/sheet.png`; reversed order is not. P1 positional leak remains. No quality scores.
+
+## §Round RP-34 — Blind A/B review screen in the control dashboard (owner request; grok)
+
+Owner wants to do the RP-33 blind review inside the dashboard (`just dashboard-browser`, API 127.0.0.1:8877). Existing Review screen rates single jobs only; this adds a blind pair review. Owner and other humans decide criteria and verdicts; the screen computes nothing about quality.
+
+**Spec (grok):**
+1. New screen "Blind pairs" (`dashboard/src/screens/`), new routes in `control/src/desk/` (own module, e.g. `blind.py`). Loads a pack directory from `game/build/art_samples/<pack>/public/` (default `owner-pack-v2`): `pair_NN.png` are two images side by side (left/right halves), shown at 1:1 with zoom/pan and a toggle to view left or right alone at full size.
+2. **Blindness is enforced by the server:** `PRIVATE/` is never read, listed or served until the owner presses Reveal. The API never returns source names or mapping before reveal. Reviewers are named by free text.
+3. Per pair, per reviewer: choose Left / Right / Neither / Cannot tell, plus free-text notes. **Criteria are entered by the owner in the UI** (add/remove rows; optional per-criterion choice). No preset criteria, weights, scales or thresholds. Reviewer can revisit and edit until they press Submit.
+4. Storage: `game/build/art_samples/<pack>/reviews/<reviewer>.json` (gitignored build output, one file per reviewer, atomic write). Reviews of different humans stay hidden from each other until each has submitted.
+5. Reveal: asks for confirmation, warns that picks lock, then reads `PRIVATE/mapping.csv` and shows, per pair, which side was which candidate, plus counts per candidate (picks for baseline / candidate / neither). Counts only; no ranking text, no "winner", no pass/fail. Export picks + mapping to a CSV the owner can keep.
+6. Loopback only, path sandbox (pack name must match `[a-z0-9-]+`, no `..`), no network calls. Tests: reveal gating, path sandbox, atomic reviewer file, per-reviewer isolation, mapping never in pre-reveal responses.
+7. Out of scope: any model call, auto-scoring, any change to the pack or its mapping. Update `docs/design/art_pipeline_v0.md`, changelog, a bus block. Commit as you go.
+
+Others (mistral, gemini, kimi, cursor): idle. Codex: not assigned (connection issues; cursor covers).
