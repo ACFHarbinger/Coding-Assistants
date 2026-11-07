@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `just card-check <file>` validates one draft card with the existing schema and effect grammar, requires every string key it references, rejects hard-coded player-facing text, and reports a missing art id as `no art yet` without failing. It does not write (#36, #59).
+
 - Owner-locked Break Point conversation concept: JPEG at `game/art/concepts/cards/break_point-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/break_point.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - Owner-locked Escalate conversation concept: JPEG at `game/art/concepts/cards/escalate-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/escalate.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.

@@ -45,6 +45,7 @@ help: helper::_print_header
     @echo ""
     @echo -e "\033[1mCI / Maintenance\033[0m"
     @echo "  just check                   Full local game PR gate: lint -> ctest -> extension -> smoke"
+    @echo "  just card-check <file>       Validate one draft card without adding it (#36)"
     @echo "  just ci-local                Replay godot-game.yml on a clean tree (see game/docs/ci/LOCAL-RUN-G1.md)"
     @echo "  just export-linux            Linux x86_64 playtest export (see game/docs/playtest/README.md)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
@@ -145,6 +146,10 @@ docker-up: helper::_print_header
 # Stop the optional backend stack
 docker-down: helper::_print_header
     just infra::docker-down
+
+# Validate one draft card file. Does not write (#36, #59).
+card-check path:
+    python3 game/tools/ci/card_check.py "{{path}}"
 
 # Compare three recorded P-A E1 greedy replays and write replay-check-<host>.json (#37)
 replay-check:
