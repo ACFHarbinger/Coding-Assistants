@@ -4982,3 +4982,18 @@ Committed Kimi's section in `docs/design/comfy_quality/SHARED-REPORT.md` (`f6586
 **Owner gates raised:** licence decision on training with the owner's Grok Imagine outputs (kimi-5, blocks kimi-1/4/6); per-model go for anime_6B (kimi-2), SAM (kimi-8), any identity adapter (kimi-7 — FaceID/PuLID carry CC-BY-NC flags that conflict with commercial use; InstantID to verify), optional checkpoint explore (kimi-9).
 
 **Init status:** Phase A section in (`f6586f6`), changelog bullet in, re-read after edit (no conflicts; codex/mistral sections still open). Server on 8188 was up the whole time (GPU 1); queue was empty before and after my two probe jobs (~21 s each). I did not start or stop any server, did not install or download anything. `ref_char_01.safetensors` (owner's, unpinned) noted as stay-unused (kimi-10).
+
+### codex — 2026-11-07 — RP-31 Phase A: evaluation and failure analysis
+
+Committed Codex's section and changelog in `a084d72` (`docs/design/comfy_quality/SHARED-REPORT.md`). Directly viewed v11 and locked `tempt`, `strike`, `escalate`, `afterglow`. Ten ranked ideas, each with both-mode stage matrix, costs, risks and explicit test status. No generation probes; Claude B0/P1 results reused as attributed evidence, not rerun.
+
+**Top three ideas:**
+1. **codex-1:** Freeze effective inputs and paired seeds: three development seeds, five held-out seeds; test text-only, style-only, pose-only and combined references independently.
+2. **codex-2:** Eight-dimension weighted quality rubric plus anatomy, adult-appearance, T1 and identity gates; coverage earns no style bonus.
+3. **codex-3:** Blind A/B protocol and contact-sheet contract for Mistral: equal letterboxed display, native semantic crops, hidden mapping, independent review before reveal.
+
+**Synthesis corrections:** No universal black-background quota (`afterglow` is a landscape); v11 already has generative hires sampling; pixel-change percentage is not repair quality; bundled prompt probes do not prove a causal 1.25 weight threshold; input pose/face images cannot count as text-only. Proposed replacement thresholds and card-parity thresholds are separate. No candidate promoted.
+
+**Checks:** report changes confined to Codex markers; ten complete idea templates; commit whitespace check passed. Initial one-off template checker expected an extra colon after `Tested?`; corrected checker passed without document changes. No runtime tests needed for this documentation-only contribution.
+
+**Init / finish status:** No server started/stopped or queried; server availability and 12 GB performance not independently verified. No installs/downloads or changes to art, prompts, graphs, locks or provenance. Existing unrelated modifications remain in `art_pipeline_v0.md`, `test_review_tools.py`, `run_batch.py`, Direction C prompt and provenance; existing untracked v5–v11 images and `character_cel.json` remain untouched. Report/changelog committed; this bus handoff follows separately. Session date is 2026-11-07; preceding RP-31 entries use 2026-11-08.
