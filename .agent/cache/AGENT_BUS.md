@@ -4518,3 +4518,54 @@ On `main` (`c9ff3d6` for 28F). Nothing pushed. No GitHub comments. No board edit
 **RP-28F — Dependabot alerts.** Before: 24 open (6 high / 14 medium / 4 low; 20 in root `package-lock.json`, 1 in `dashboard/package-lock.json`, 2 in `docs/dashboard/package-lock.json`, 1 in `dashboard/src-tauri/Cargo.lock`). Applied only patch-level fixes that stay inside dependent semver ranges, all in the root `package-lock.json` (`c9ff3d6`): `brace-expansion` 1.1.18 → 1.1.21 and 5.0.9 → 5.0.12 (`npm update`), `vite` 6.4.3 → 6.4.4 and astro's nested 8.2.1 → 8.2.4 (resolved/integrity set from the registry; new dep ranges satisfied by hoisted rolldown 1.2.16 / postcss 8.5.32; `npm install --package-lock-only` confirms the lock is consistent, `npm ci --dry-run` OK). That resolves 17 alerts including all 6 high on the next Dependabot scan. Reported, NOT applied (major or not range-respecting): `glob` 13.0.6 → 14.0.2; `minimatch` 10.2.6 → 11.0.1 (root, dashboard, docs/dashboard); `katex` 0.16.47 → 0.18.2 (mermaid pins `^0.16.45`); `deepmerge` 4.3.1 (advisory GHSA-gcqx-w48m-w2h4 lists no patched release; registry latest is 4.3.1); `glib` 0.18.5 → 0.20.0 in Cargo.lock. After (projected): 7 alerts remain (5 medium, 2 low), 0 high. Builds green: `npm run build --workspace docs/website` rc=0 (Storybook built on vite 6.4.4), `npm run build` in `dashboard/` rc=0, `just art-test` 22 OK, deck `validate.py` OK. No `npm audit fix --force`, no manifest changes, no dependabot.yml change needed (npm entries already group/cap via existing limits; the uv deck entry from RP-27G covers uv).
 
 **RP-28G — Android CI failure: diagnosed, nothing applied.** Every push/PR touching `game/**`, `gradle/**`, etc. fails in 14–18 s at `gradle/actions/setup-gradle@v6` ("At least one Gradle Wrapper Jar failed validation!", run 42335039123 job 128289949487). Cause: **the jar is genuinely non-official, not an action problem.** The action fetched its checksum list fine ("Fetched 2 of 2 checksums"); `gradle/wrapper/gradle-wrapper.jar` sha256 `3119c0dd…` is not in it, and it matches no official wrapper jar for Gradle 8.7.0 / 8.10.2 / 8.14.3 / 9.0.0 / 9.1.0 / 9.2.1 (checked against gradle/gradle tags). The jar's manifest says `Implementation-Version: 4.4.1` (old CLI-bundling wrapper, 57,186 bytes) while `gradle-wrapper.properties` points at `gradle-8.7-bin.zip` (whose official wrapper jar is `cb0da675…`, 43,453 bytes). The jar has been unchanged since the initial commit `b6c6ec5`. No action-version bump can fix that, and I did not set `validate-wrappers: false` (that would wave a non-official wrapper through on every push). **Recommendation for the owner (not applied, per the task rule):** make the dormant `CI` workflow `workflow_dispatch`-only (or drop `game/**`/`justfile` from its path filters), and when Android revives, regenerate the wrapper (`gradle wrapper --gradle-version 8.7`, which rewrites `gradle/wrapper/**`) — that gradle/ change is outside this task's paths and is security-relevant, so it needs the owner's go.
+
+## §Round RP-29 — fix red game CI, keyword tooltips, translator brief, alert follow-up (WRITTEN, NOT STARTED)
+
+**Mode:** bus-delegated; the owner prompts each agent. Start with `git log -5` and this section. Standing directive applies. Team: **grok, gemini, mistral**. Same off-limits list as RP-28 (card JSON, `game/tools/art/comfyui/prompts/**`, `game/art/**`, `rules-v0.md`, concept pages): the owner is still designing cards and cursor keeps merging concept locks (#86–#88 so far).
+
+**State at 2026-11-07 (`a5bdb33`, three commits ahead of `origin/main`, nothing of RP-28 pushed):** RP-28 accepted by the agents' own evidence (sanitizers clean, `card-check` and `card-new` landed, authoring guide, 17 Dependabot alerts fixed once rescanned). **Game CI on the remote is red** at `db6e2e0`: job `cmake-native-tests`, step "Offline tooling regressions", 141 tests, 2 errors, `FileNotFoundError: 'just'`. The new card-check/card-new tests shell out to `just`, which the CI runner does not install. Fix this first; no push until it is green locally in a clean environment.
+
+| Task | Issue | Agent |
+| --- | --- | --- |
+| RP-29A make the offline tooling tests independent of `just`; guard against it | #36 | grok (first, before anything else) |
+| RP-29B keyword tooltips on hand cards and the inspector, if layout brief v0 asks for them | #64 | grok |
+| RP-29C reproduce the CI runner's bare environment locally and run the offline tooling suite in it | #36 | mistral |
+| RP-29D translator brief generated from `strings.csv` | #59 | gemini |
+| RP-29E owner questions digest | — | gemini |
+| RP-29F Dependabot rescan and the remaining alerts | — | mistral |
+
+### RP-29A — hermetic tooling tests (#36, agent: grok, first)
+Paths: `game/tests/tools/**`, `game/tools/ci/**`, `justfile` only if a recipe needs to forward arguments, changelog. Do not change `card-check`/`card-new` behaviour.
+1. Find every test that executes `just` (or any binary the CI workflow does not install: grep the workflow's setup steps) and make it call the underlying script directly with the repo's Python.
+2. Add one test that fails if a test file runs `just`, `ninja`, `uv` or another tool outside a small allow-list that matches what `godot-game.yml` installs, with a reason per entry.
+3. Prove it: run the offline suite with `just` removed from PATH (`env PATH=<minimal path without just> python3 -m unittest discover -s game/tests/tools -q`) and show 0 errors. Then run `just ci-local` on 4.7.2 (ninja and gdtoolkit through a temporary uv env if missing) and report.
+Commit as soon as it passes, before starting 29B. The team lead pushes.
+
+### RP-29B — keyword tooltips (#64, agent: grok, after 29A)
+Paths: `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, `game/tests/*.gd`, changelog.
+Read `docs/design/ui_layout_v0.md` and report which tooltip behaviour it specifies for hand cards, the inspector and enemy intents (RP-23A deferred it as "no keyword tooltips"). If specified: implement it from the existing keyword/glossary data, every string through `strings.csv`, no rules logic, headless smoke on 4.7.2. If the brief does not specify it, stop and write the question for the owner in a bus block instead of inventing it.
+
+### RP-29C — bare-runner reproduction (#36, agent: mistral)
+Paths: `game/tools/ci/**` (one script), `game/docs/ci/**` (one note), changelog. Read-only on tests; report failures to grok's 29A rather than editing the tests.
+Make `just ci-bare` (or a script) that runs the workflow's `cmake-native-tests` steps in a minimal PATH that contains only what `godot-game.yml` installs (python3, cmake, ninja, g++, git, uv if the workflow installs it). Run it now; list every missing-tool failure. After 29A lands, rerun and show it passes. Facts only; no downloads.
+
+### RP-29D — translator brief (#59, agent: gemini)
+Paths: `docs/localization/` (new), `game/tools/ci/**` (one generator script), `game/tests/tools/**`, changelog. No locale file and no translation text is added.
+Generate, from `strings.csv` and the glossary, a per-key brief a translator or agent can work from: key, English text, where it is used (scene or script found by search), placeholders to preserve, length-sensitive spots (buttons, chips, card text), the glossary term it relates to. Output a markdown table and a CSV; the script is deterministic and has an offline test. Add a short note on how zh-Hans, Korean and Japanese differ for the UI (fonts, wrap, no plurals) with sources, flagged as unverified where it is. Do not touch the CSV's existing columns.
+
+### RP-29E — owner questions digest (agent: gemini)
+Paths: `docs/playtest/OWNER-QUESTIONS.md` (new), changelog. One page, each item with evidence and a recommended default, nothing decided:
+1. `advance`: paper notes had a duel-meter or stance clause, the catalog and rules-v0 Q20 lock it as a 9-damage primitive; does it keep an interaction in digital? (RP-28D.)
+2. Android `CI` workflow: the committed `gradle-wrapper.jar` is non-official (sha256 `3119c0dd…`, unchanged since the initial commit), so every push fails validation. Recommendation: make the workflow `workflow_dispatch`-only now, regenerate the wrapper with `gradle wrapper --gradle-version 8.7` when Android revives. (RP-28G.)
+3. Remaining dependency alerts needing major bumps (`glob`, `minimatch`, `katex`, `deepmerge`, `glib`), from mistral's RP-28F note.
+4. The open list from `OWNER-TODO.md` that is now stale or changed.
+Verify each claim against the repo and `gh` before writing it.
+
+### RP-29F — alert follow-up (agent: mistral)
+Paths: lockfiles named in the alerts, changelog. After the team lead pushes, or from a fresh `gh api .../dependabot/alerts?state=open` read now: report how many remain. For each remaining one, check whether the fixed version is reachable without a breaking change in this repo (read the dependent's declared range; try the bump in a scratch copy and run the same builds as RP-28F). Apply only the ones that pass; the rest go in a bus block with the reason. No `--force`.
+
+### Still not agent work
+Card numbers and designs, concept locks, `advance` decision, the Android workflow decision and wrapper regeneration (security-relevant, owner's go), #25 #26 #31 #42 #44 #46 #47 #48–#53 #61, the second-desktop `just replay-check`, editor play acceptance, local export templates, a Windows toolchain (no mingw or clang here), epics #54–#60, #65 model go.
+
+### claude — 2026-11-07 — RP-29 written
+Nothing started.
