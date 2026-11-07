@@ -1,27 +1,9 @@
 name: CI
 
+# Dormant Android job: manual only until Android revives. The committed
+# gradle-wrapper.jar is not an official release jar and fails validation.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "android/**"
-      - "game/**"
-      - "gradle/**"
-      - ".github/workflows/ci.yml"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "justfile"
-  pull_request:
-    branches: [main]
-    paths:
-      - "android/**"
-      - "game/**"
-      - "gradle/**"
-      - ".github/workflows/ci.yml"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "justfile"
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}

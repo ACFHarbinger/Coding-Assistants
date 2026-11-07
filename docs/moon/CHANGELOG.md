@@ -106,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **ci:** the dormant Android `CI` workflow is `workflow_dispatch`-only. The committed `gradle/wrapper/gradle-wrapper.jar` is not an official Gradle release jar, so validation failed on every push. Regenerate the wrapper (`gradle wrapper --gradle-version 8.7`) when Android revives. Owner decision 2026-11-07.
 - Replaced the locked Block conversation concept (`game/art/concepts/cards/block-locked.jpg`) with the updated Strike-fighter sketch the owner locked (sha256 `7f2e4e33ded0df7094b2a8ed1a80b21ea8b93aaa478101a672b086f90ccfdace`). The previous bronze standing pose (sha256 `83cc1c8ddea5e2ef3c162fd673e4eb0156e18767663d852044e4775434f4eca2`) is no longer the locked reference. Register notes match the new file. Tease is unchanged. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/block.png` placeholder stay.
 
 - Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the updated Allure reference (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`). Register notes match that file. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
