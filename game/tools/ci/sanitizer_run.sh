@@ -113,11 +113,12 @@ guard_godot_cpp() {
 
 # Rebuild the baseline binary in the existing game/build. A stale rp_sim is a
 # different source revision from the sanitized build, so a mismatch would not
-# be a sanitizer finding. Refuse to configure this tree. The compile step does
-# not run cmake_check_build_system, so a missed input cannot fetch godot-cpp.
+# be a sanitizer finding. Refuse to configure this tree. Regeneration inputs
+# are checked first. The Unix Makefiles compile does not run
+# cmake_check_build_system, so a missed input cannot fetch godot-cpp.
 build_unsanitized_rp_sim() {
 	local build_dir="$ROOT/game/build"
-	local reasons before after generated_stamp="" lib_before dry=""
+	local reasons before after generated_stamp="" lib_before=""
 	if [[ ! -f "$build_dir/CMakeCache.txt" ]]; then
 		echo "prerequisite: $build_dir is not configured (no CMakeCache.txt)."
 		echo "The unsanitized compare needs rp_sim built from these sources."
@@ -156,39 +157,140 @@ def makefile_depends():
     return re.findall(r'"([^"]*)"', found.group(1))
 
 
-def ninja_depends():
+def statement_continues(line):
+    # A trailing `$` continues. `$$` is a literal dollar and does not.
+    count = 0
+    index = len(line) - 1
+    while index >= 0 and line[index] == "$":
+        count += 1
+        index -= 1
+    return count % 2 == 1
+
+
+def iter_build_statements(lines):
+    index = 0
+    total = len(lines)
+    while index < total:
+        if not lines[index].startswith("build "):
+            index += 1
+            continue
+        parts = []
+        while index < total:
+            raw = lines[index]
+            index += 1
+            if statement_continues(raw):
+                parts.append(raw[:-1])
+                if index == total:
+                    raise SystemExit("unterminated ninja build statement")
+                continue
+            parts.append(raw)
+            break
+        yield "".join(parts)
+
+
+def tokenize_ninja(text):
+    tokens = []
+    current = []
+    index = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if char == "$":
+            if index + 1 >= length:
+                raise SystemExit("unexpanded ninja regeneration input $")
+            nxt = text[index + 1]
+            if nxt == "$":
+                current.append("$")
+                index += 2
+            elif nxt == " ":
+                current.append(" ")
+                index += 2
+            elif nxt == ":":
+                current.append(":")
+                index += 2
+            elif nxt == "{":
+                end = text.find("}", index + 2)
+                if end == -1:
+                    raise SystemExit(f"unexpanded ninja regeneration input {text[index:]}")
+                raise SystemExit(f"unexpanded ninja regeneration input {text[index:end + 1]}")
+            else:
+                end = index + 1
+                while end < length and text[end] not in " \t:|":
+                    end += 1
+                raise SystemExit(f"unexpanded ninja regeneration input {text[index:end]}")
+        elif char in " \t":
+            if current:
+                tokens.append("".join(current))
+                current = []
+            index += 1
+        elif char == "|":
+            if current:
+                tokens.append("".join(current))
+                current = []
+            if index + 1 < length and text[index + 1] == "|":
+                tokens.append("||")
+                index += 2
+            else:
+                tokens.append("|")
+                index += 1
+        elif char == ":":
+            if current:
+                tokens.append("".join(current))
+                current = []
+            tokens.append(":")
+            index += 1
+        else:
+            current.append(char)
+            index += 1
+    if current:
+        tokens.append("".join(current))
+    return tokens
+
+
+def parse_build_statement(statement):
+    tokens = tokenize_ninja(statement)
+    if len(tokens) < 3 or tokens[0] != "build" or ":" not in tokens:
+        raise SystemExit("ninja build statement has no rule")
+    colon = tokens.index(":")
+    outputs = tokens[1:colon]
+    rest = tokens[colon + 1 :]
+    if not outputs or not rest:
+        raise SystemExit("ninja build statement has no rule")
+    explicit = []
+    implicit = []
+    order_only = []
+    bucket = explicit
+    for token in rest[1:]:
+        if token == "|":
+            bucket = implicit
+        elif token == "||":
+            bucket = order_only
+        else:
+            bucket.append(token)
+    # Order-only inputs do not make the edge dirty. The phony `*_force`
+    # node is not an input of this edge, so it is not walked.
+    return outputs, rest[0], explicit + implicit
+
+
+def ninja_rerun():
+    # CMake 4.2 writes `build build.ninja <cmake_install.cmake>: RERUN_CMAKE`.
+    # The colon is glued to the last output. Every output is part of the edge.
     ninja = build / "build.ninja"
     if not ninja.is_file():
         raise SystemExit("missing build.ninja regeneration edge")
     lines = ninja.read_text(encoding="utf-8", errors="replace").splitlines()
-    start = None
-    for index, line in enumerate(lines):
-        if line.startswith("build build.ninja:") and "RERUN_CMAKE" in line:
-            start = index
-            break
-    if start is None:
-        raise SystemExit("missing ninja RERUN_CMAKE edge")
-    chunks = []
-    for line in lines[start:]:
-        piece = line.strip()
-        continued = piece.endswith("$")
-        if continued:
-            piece = piece[:-1].strip()
-        chunks.append(piece)
-        if not continued:
-            break
-    joined = " ".join(chunks)
-    joined = re.sub(r"^build build\.ninja:\s+RERUN_CMAKE\s*", "", joined)
-    deps = []
-    for token in joined.split():
-        if token in {"|", "||"}:
+    for statement in iter_build_statements(lines):
+        if "RERUN_CMAKE" not in statement:
             continue
-        if token.startswith("$"):
-            raise SystemExit(f"unexpanded ninja regeneration input {token}")
-        deps.append(token)
-    if not deps:
-        raise SystemExit("ninja RERUN_CMAKE edge has no inputs")
-    return deps
+        outputs, rule, inputs = parse_build_statement(statement)
+        if rule != "RERUN_CMAKE":
+            continue
+        if not any(Path(item).name == "build.ninja" for item in outputs):
+            continue
+        if not inputs:
+            raise SystemExit("ninja RERUN_CMAKE edge has no inputs")
+        return [resolve(item) for item in outputs], [resolve(item) for item in inputs]
+    raise SystemExit("missing ninja RERUN_CMAKE edge")
 
 
 def expand_glob(kind, list_dirs, pattern):
@@ -240,23 +342,39 @@ def glob_reasons():
 
 if generator == "Unix Makefiles":
     generated = build / "Makefile"
-    depends = makefile_depends
+    if not generated.is_file():
+        raise SystemExit(f"missing generated build file {generated}")
+    stamp = generated.stat().st_mtime
+    for raw in makefile_depends():
+        path = resolve(raw)
+        if path == generated:
+            continue
+        if not path.is_file():
+            print(f"would reconfigure: missing {path}")
+        elif path.stat().st_mtime > stamp:
+            print(f"would reconfigure: {path}")
 elif generator == "Ninja":
-    generated = build / "build.ninja"
-    depends = ninja_depends
+    # Ninja regenerates when any output is missing or older than an input.
+    # `build.ninja` alone is the wrong stamp: cmake_install.cmake can be older.
+    outputs, inputs = ninja_rerun()
+    oldest = None
+    for output in outputs:
+        if not output.is_file():
+            print(f"would reconfigure: missing {output}")
+            continue
+        mtime = output.stat().st_mtime_ns
+        if oldest is None or mtime < oldest:
+            oldest = mtime
+    output_set = set(outputs)
+    for path in inputs:
+        if path in output_set:
+            continue
+        if not path.is_file():
+            print(f"would reconfigure: missing {path}")
+        elif oldest is not None and path.stat().st_mtime_ns > oldest:
+            print(f"would reconfigure: {path}")
 else:
     raise SystemExit(f"unsupported CMAKE_GENERATOR {generator or '(missing)'}")
-if not generated.is_file():
-    raise SystemExit(f"missing generated build file {generated}")
-stamp = generated.stat().st_mtime
-for raw in depends():
-    path = resolve(raw)
-    if path == generated:
-        continue
-    if not path.is_file():
-        print(f"would reconfigure: missing {path}")
-    elif path.stat().st_mtime > stamp:
-        print(f"would reconfigure: {path}")
 for reason in glob_reasons():
     print(reason)
 PY
@@ -315,16 +433,9 @@ PY
 		# re-run cmake or VerifyGlobs.cmake for this target.
 		nice -n 19 make -C "$build_dir" -f CMakeFiles/Makefile2 -j 2 CMakeFiles/rp_sim.dir/all || return 1
 	elif [[ "$generator" == "Ninja" ]]; then
-		if ! dry=$(ninja -C "$build_dir" -n rp_sim 2>&1); then
-			echo "$dry"
-			return 1
-		fi
-		if grep -E -q 'regenerate-during-build|check-build-system|VerifyGlobs|Re-running CMake' <<<"$dry"; then
-			echo "prerequisite: ninja would reconfigure game/build and can compile godot-cpp."
-			echo "Reconfigure that tree yourself, then re-run just sanitizers."
-			echo "$dry"
-			return 1
-		fi
+		# Dry-run cannot restat a CONFIGURE_DEPENDS glob, so `ninja -n`
+		# prints "Re-running CMake" on a settled tree. The mtime and
+		# VerifyGlobs checks above are the regeneration veto.
 		nice -n 19 ninja -C "$build_dir" -j 2 rp_sim || return 1
 	else
 		echo "prerequisite: unsupported CMAKE_GENERATOR ${generator:-missing}."

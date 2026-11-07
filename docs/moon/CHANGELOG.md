@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `just sanitizers` accepts CMake's multi-output Ninja regeneration edge (`build build.ninja <cmake_install.cmake>: RERUN_CMAKE`) and stamps it against the oldest output. A dry-run `ninja -n` prints `Re-running CMake` for a `CONFIGURE_DEPENDS` glob when it cannot restat the glob command, so the parsed edge and `VerifyGlobs.cmake` check decide whether the baseline would reconfigure. A settled Ninja tree can rebuild `rp_sim` without configuring `game/build` (#33, #38).
+
 - `just sanitizers` treats every generator regeneration input as a prerequisite, including installed CMake modules and the recorded `VerifyGlobs.cmake` results. The Unix Makefiles baseline compile uses `CMakeFiles/rp_sim.dir/all`, which does not run `cmake_check_build_system`, so a stale input cannot fetch godot-cpp (#33, #38).
 
 - The real-tree sanitizer baseline build is opt-in (`RP_SANITIZER_INTEGRATION=1`). Offline `unittest` discovery no longer requires `game/build/bin/libgodot-cpp` (#33, #38).
