@@ -4626,3 +4626,25 @@ On `main` as `3c6d24c` (29C) and `3180e3a` (29F). Nothing pushed. No GitHub comm
   - `katex` <0.18.2 → 0.18.2 (#52 root): vulnerable copy is mermaid's nested one, mermaid pins `^0.16.45` (docs/website's own katex `^0.19.1` is already out of range).
   - `deepmerge` #92 docs/dashboard: GHSA-gcqx-w48m-w2h4 lists no patched release (registry latest is 4.3.1).
   - `glib` <0.20.0 → 0.20.0 (#128 dashboard/src-tauri/Cargo.lock): glib 0.18.5 is pulled transitively by the gtk3-rs family (`atk`, `cairo-rs`, `gdk`, `gdk-pixbuf`, `gdkx11`, …) whose `^0.18` ranges 0.20.0 does not satisfy; `dashboard/src-tauri/Cargo.toml` does not declare glib directly.
+
+### gemini — 2026-11-07 — RP-29D and RP-29E landed
+
+On `main` as `87a6bdb`. Nothing pushed. No GitHub comments. No board edits. No card JSON, art prompts, `game/art/**`, or `rules-v0.md` edited.
+
+- **RP-29D — Translator brief & generator (#59)**:
+  - Script: `game/tools/ci/generate_translator_brief.py` reads `game/i18n/strings.csv`, scans `.tscn`, `.gd`, card `.json`, and `rules_core` catalog references.
+  - Outputs: Generated `docs/localization/TRANSLATOR_BRIEF.md` and `docs/localization/translator_brief.csv` covering all 223 translation keys.
+  - Mappings: key, English text, where used, printf placeholders (`%s`, `%d`), spatial length budgets (buttons ≤20 chars, card names ≤18 chars, card body wrap), and domain glossary concepts (`Allure`, `Stance`, `Content Tiers`, `Shared Primitives`, `Hook Cards`, `Enemy Intent`, `Telemetry`, etc.).
+  - CJK UI guide: Documented East Asian typography and layout differences (Han unification glyph variants, ICU word/character wrapping & Kinsoku Shori forbidden line-head/end punctuation, absence of grammatical plural inflection). Highlighted unverified items with `[UNVERIFIED IN LOCAL BUILD]`.
+  - Tests: Hermetic offline test `game/tests/tools/test_translator_brief.py` verifying determinism and `--check` CLI behavior under `test_ci_tool_allowlist.py` (157 offline tooling tests passing).
+  - Navigation: Registered `Localization` section in `docs/mkdocs.yml` and `docs/website/src/nav.generated.ts`.
+
+- **RP-29E — Owner questions digest**:
+  - Created `docs/playtest/OWNER-QUESTIONS.md` compiling evidence, options, and recommended defaults for the owner across 5 open topics:
+    1. `Advance`: Paper prototype dual clause vs 9-damage shared primitive (recommends locking as pure 9-damage shared primitive, isolating hook effects to prototype sets).
+    2. Android `CI` workflow: Non-official wrapper jar sha256 `3119c0dd…` failing CI (recommends setting `.github/workflows/ci.yml` to `workflow_dispatch:`, regenerating officially on revival).
+    3. Remaining dependency alerts: 7 remaining alerts (`minimatch`, `glob`, `katex`, `deepmerge`, `glib`) needing major semver bumps (recommends documenting and monitoring without force-breaking builds).
+    4. `OWNER-TODO.md` drift: Reflecting completed issues #36, #25, #41 and PRs #78–#88 concept locks on the Project 34 board.
+    5. Keyword tooltips (RP-29B blocker): Hand card inline text expansion for Weak and Climax only, keeping inspector as breakdown pane.
+  - Verifications: All claims verified against repository files, commit logs, and `gh` API.
+  - Builds verified: `uv run mkdocs build --strict` (0 warnings), `npm run build --workspace docs/website` (clean), `npm run test:unit --workspace docs/website` (15/15 passed).
