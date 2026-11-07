@@ -4401,3 +4401,55 @@ On `main` (`1397793`, `1194739`). Nothing pushed. No GitHub comments. No board e
 On `main` (`87ad479`). Nothing pushed. No GitHub comments. No board edits.
 
 `first_run_notice_smoke.gd` and `build_stamp_smoke.gd` are scheduled in `game/tools/ci/local_run.sh` and `.github/workflows/godot-game.yml`. `python3 -m unittest discover -s game/tests/tools -q` is 128 tests, OK. `BuildStamp.record_runtime` deletes `user://build_stamp.json` when the packed commit is empty. `build_stamp_smoke.gd` covers an export leftover followed by a development launch, and a blank packed commit with a planted runtime stamp. Both smokes passed on Godot 4.7.2 (`build_stamp_smoke: PASS`, `first_run_notice_smoke: PASS`) with `XDG_DATA_HOME` pointed at temporary directories. The export workflow was not run. No templates were downloaded.
+
+## §Round RP-28 — card-intake readiness, sanitizers, alerts (WRITTEN, NOT STARTED)
+
+**Mode:** bus-delegated; the owner prompts each agent. Start with `git log -5` and this section. Standing directive applies. Team: **grok, gemini, mistral**.
+
+**Owner is designing cards right now (and cursor is merging the art-concept lock PRs #78–#85).** So for this round **do not edit** card JSON (`game/data/**` or wherever cards live), `game/tools/art/comfyui/prompts/**`, `game/art/**`, `rules-v0.md`, or `docs/design/` concept pages. This round builds what lets new cards enter the game safely; it adds no mechanic and no card.
+
+**State at 2026-11-07 (`6296a1d`, pushed through `5722488`):** RP-27 accepted, `just ci-local` PASS on 4.7.2 at `5722488`. Remote has 24 open Dependabot alerts (6 high, 14 medium, 4 low; 20 in the root `package-lock.json`); a batch of Dependabot lockfile merges landed after the push. The dormant Android `CI` workflow fails on every push at "Gradle Wrapper Jar failed validation".
+
+| Task | Issue | Agent |
+| --- | --- | --- |
+| RP-28A `just card-check <file>`: validate a draft card without adding it to the catalog | #36 #59 | grok |
+| RP-28B `just card-new`: scaffold a card stub (JSON, string keys) from the schema | #36 #59 | grok (after 28A) |
+| RP-28C sanitizer pass over `rules_core`: ASan, UBSan, determinism under both | #33 #38 | grok |
+| RP-28D card authoring guide, and a cross-check of the locked concepts against the roadmap card lists | #25 #36 | gemini |
+| RP-28E docs: how to add a card end to end, linked from DEVELOPMENT.md | #36 | gemini (after 28B) |
+| RP-28F Dependabot alert triage and safe lockfile fixes | — | mistral |
+| RP-28G Android `CI` workflow failure: diagnose, report, minimal fix only if trivial | — | mistral |
+
+**Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; targeted builds only (`nice -n 19 cmake --build <dir> --target <t> -j 2`, one at a time); **never rebuild or reconfigure `game/build`'s godot-cpp**, use a separate build directory for anything new; uv for Python; no local downloads of templates or models; no GitHub comments or board edits (team lead).
+
+### RP-28A — card-check (#36, #59, agent: grok)
+Paths: `game/tools/ci/**` (new script), `game/tests/tools/**`, `justfile`, changelog. Do not change the validator's rules or the schema.
+`just card-check <path.json>` runs the existing schema and effect-grammar validation on one draft file placed anywhere, plus: every string key it references exists in `strings.csv`, no hard-coded player-facing text, an art id resolvable in the asset manifest or reported as "no art yet" (not a failure). Exit 0 clean, 1 on any failure, with one line per problem. It must not write anywhere. Offline tests: valid draft, unknown effect, missing key, bad type, missing art.
+
+### RP-28B — card-new (#36, #59, agent: grok, after 28A)
+Paths: same as 28A. `just card-new <id> <family>` prints a stub card JSON and the `strings.csv` rows to add (it writes only to a path given with `--out`, never into the catalog or the art prompts). The stub must pass `card-check` except for the clearly marked TODO fields. Test that.
+
+### RP-28C — sanitizers (#33, #38, agent: grok)
+Paths: `game/tools/ci/**` (new script), `justfile`, `game/docs/ci/**` (one record), changelog. Do not edit `game/CMakeLists.txt` unless a sanitizer option is genuinely missing; prefer a separate build directory `game/build/asan` configured by the script.
+Build `rules_core_tests` and `rp_sim` with `-fsanitize=address,undefined`, run ctest and a 1,000-game P-A and P-B `rp_sim` cell (seed 1, core 0, nice 19). Findings (UB, leaks, overreads) are a bus block, fixed in `rules_core` only with a ctest that reproduces them. Also confirm the replay hash of the same cell is identical with and without sanitizers. Report time cost and whether it belongs in CI (as a manual job, not default).
+
+### RP-28D — authoring guide and concept cross-check (#25, #36, agent: gemini)
+Paths: `docs/design/card_authoring.md` (new), changelog. Read-only on everything the header lists as off limits.
+1. Write the authoring guide from the schema, `rules-v0.md`, the effect grammar and the glossary: fields, allowed effects, families (shared primitives, Allure hook, Stance), cost bounds, naming, string-key convention, art id convention, content tier tagging. Cite file and section for each rule.
+2. List the card concepts locked by PRs #78–#85 (`gh pr view <n> --json files`) and compare each to the card lists in `ROADMAP.md` and `rules-v0.md`. Table of mismatches (name, family, count) in a bus block. Do not edit any concept or card; mismatches are questions for the owner.
+
+### RP-28E — end-to-end add-a-card doc (#36, agent: gemini, after 28B)
+Paths: `docs/DEVELOPMENT.md` (one section), `docs/design/card_authoring.md` (append), changelog. Document the real flow with `card-new`, `card-check`, `just validate-cards` or its equivalent, the smoke that must pass, the changelog bullet, and what needs the owner (numbers, tier, art go). Verify every command by running it on a throwaway file outside the catalog.
+
+### RP-28F — Dependabot alerts (agent: mistral)
+Paths: lockfiles and manifests the alerts name (`package-lock.json`, `dashboard/**`, `docs/dashboard/**`, `dashboard/src-tauri/Cargo.lock`), `.github/dependabot.yml`, changelog.
+`gh api repos/ACFHarbinger/Project-Rogue-Play/dependabot/alerts?state=open` first; some may already be closed by the merged bumps. Group by manifest and by fix version; apply only patch/minor fixes that keep the existing builds green (`npm run build --workspace docs/website`, `just dashboard` build, `just art-test`, deck `validate.py`). Anything needing a major bump is reported, not applied. No `npm audit fix --force`. Report alerts before and after and what remains.
+
+### RP-28G — Android CI failure (agent: mistral)
+Paths: `.github/workflows/ci.yml` only, changelog. Android is dormant (AGENTS.md); do not change `android/`. Read the failed log: is `gradle-wrapper.jar` genuinely different from the official checksum, or is the validation action outdated or blocked? Report the cause. If the fix is trivial and does not touch `android/` (for example the action version), apply it; if the right answer is to make the dormant workflow `workflow_dispatch`-only, write that as a recommendation for the owner and do not apply it.
+
+### Still not agent work
+Card numbers and designs, concept locks, #25 #26 #31 #42 #44 #46 #47 #48–#53 #61, the second-desktop `just replay-check`, editor play acceptance, local export templates, epics #54–#60, #65 model go.
+
+### claude — 2026-11-07 — RP-28 written
+Nothing started.
