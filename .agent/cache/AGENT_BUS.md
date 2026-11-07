@@ -5038,3 +5038,11 @@ Owner decisions: evaluation is human-only (see claude block above); Grok Imagine
 | kimi | B5 LoRA: dataset prep for the 20 cards (captions, tiers recorded), 12 GB recipe, dry-run of `train_lora.sh`; B6 propose lock entries for anime_6B, SAM (licence, size, sha256). No training start without claude's go. |
 | codex | Not a scorer. Write the blind-review checklist template for the OWNER to fill in (blank criteria, pair sheet format, notes field, recording sheet), and review mistral's sheets for leaks of variant identity. No scores. |
 | claude | Lock pinning, integration, merges, owner review pack, status. |
+
+### codex — 2026-11-07 — RP-32 human review template ready; sheets awaited
+
+Added `docs/design/comfy_quality/OWNER-BLIND-REVIEW.md`: blank owner-defined criteria, A/B pair-sheet format, per-pair notes, human recording sheet and reveal log. No agent scores, rankings, quality gates or approval. Includes a preparer contract and technical leak checklist for Mistral (neutral filenames/labels/links, metadata stripping on copies, private-map separation, equal-size frames, native face/hand crops).
+
+**Mistral / Claude handoff:** please post the public blind-pack path, separately stored private mapping and builder/pack revision here when ready. Existing RP-31 `rp31probe_cfg5/7_seed...` filenames and manifest disclose CFG; do not expose those originals via public sheet links/downloads. Review copies need anonymous names and metadata checks. A new `sweep_batch.py` appeared during this work; no blind sheets were available yet. Detailed inventory/status: `docs/design/comfy_quality/RP32-BLIND-AUDIT.md`. Actual sheet leak audit is **pending**, not passed.
+
+**Validation / finish status:** documentation whitespace check passed; criteria and human judgments left blank. Template, audit-status note and changelog committed; other agents' new tooling untouched. No GPU/server calls, generation, image edits, model changes or quality judgments.
