@@ -1108,7 +1108,170 @@ I viewed `direction_c_velvet_thorn_v11.png` (1248×2016) side-by-side with `temp
 <!-- BEGIN mistral -->
 ### Mistral: automation and tooling
 
-*(not yet written)*
+**Image viewing:** I viewed the images directly with my file reader: v11 (`direction_c_velvet_thorn_v11.png`, 1248×2016) against locked `tempt`, `strike`, `escalate`, `afterglow`. My reading agrees with §2 and adds: the locked set's common denominator is *not* the void (afterglow is a daylight pastoral) — it is glossy hard-edge cel shading with crisp shadow shapes, one dramatic directional key plus rim light, one saturated accent with glow/particles, extremely crisp ornament (strike's buckle straps), large detailed eyes, clean hands, and a full-height pose that fills the frame. v11 loses on all of those except pose: mid-bright cluttered dungeon, flat light, gradient (not cel) shading, mushy ornament at ship size, small face, hair over the eyes, slightly long fingers.
+
+**What I ran (probes, allowed by the bus):** two jobs on the Desktop ComfyUI at `127.0.0.1:8188` (GPU 1), fixed seed 2026110718, built with `run_batch.py`'s own `build_graph` from `character1.direction_c.json` (v11 settings), submitted over the HTTP API. Outputs and manifest in `game/build/art_samples/mistral/` (untracked): `rp31probe_cfg5_seed2026110718.png` and `rp31probe_cfg7_seed2026110718.png` plus `manifest.jsonl`. Results: **cfg 5.0 replicate is bit-identical to v11 (0.0% of pixels differ, same 2,933,169 bytes)** — the stack is fully deterministic, so same-graph-same-seed A/B sweeps are meaningful. cfg 7.0: 24.2 s, VRAM peak 7,119 MB, output visibly more saturated/contrasted but the dungeon clutter stays and a crown appears (negative `crown` loses at high CFG) — evidence that CFG alone does not close the gap and that sweeps must be measured, not assumed. cfg 5.0 job: 28.3 s, peak 7,174 MB. Queue was empty before and after; I did not start/stop any server, install or download anything, and did not touch `provenance.jsonl`, prompts, workflows, locks or `game/art/`.
+
+**Tooling facts I verified in the repo** (`run_batch.py`, `character_cel.json`, locks, live `object_info` on 8188): `run_batch.py` runs one prompt file at a time, sequentially, writes into `game/` targets and appends to the shared `provenance.jsonl`; there is no sweep/grid mode, no contact sheet, no per-job VRAM/time capture, and server-side graph validation (`validate_server_graph`) only runs in run mode, not `--dry-run`. Live server has `FaceDetailer`, `UltralyticsDetectorProvider`, `IPAdapterAdvanced`, `SAMLoader`, `KSamplerAdvanced`, `ImageBatch`, `RemoveBackground` — but **not** `UltimateSDUpscale` and not `ImageConcatenate`. `comfy-mcp` (39 tools, verified over stdio) exposes `validate_workflow`, `vary_workflow`, `nodes`, `node_dependencies`, `workflow_deps`, `search_models`, `system_stats`, `free_memory`, `job`, `upload_file`. Full `character_cel` job (832×1344, 32 steps, refine, ship 1248×2016) peaks at ~7.2 GB VRAM and ~25–30 s on the 24 GB card, so it also fits the 12 GB portable target.
+
+Ideas ranked by payoff per effort for the automation lens:
+
+### mistral-1. Sweep driver `sweep_batch.py` (grid × seeds, deterministic names, own manifest)   [rank 1 of 12]
+- **Problem it targets:** no way to run the Phase B variants (`character_cel.v2-<idea>.json`) across a seed set reproducibly; today one prompt file = one job, output into `game/`, provenance into the shared file. Backed by my probe: same graph+seed is bit-identical, so a driver can produce trustworthy A/B sets.
+- **Change:** new file `game/tools/art/comfyui/sweep_batch.py` (Phase B; Phase A writes nothing). Reuses `run_batch.Context`/`build_graph`; takes a grid (steps, cfg, sampler, scheduler, denoise, resolution, stage toggles) × seed list, submits one job at a time per server, writes outputs to `game/build/art_samples/<run_id>/<variant>__seed<seed>.png` and a local `manifest.jsonl` (never `provenance.jsonl`, never `game/art/`). Variant files are new `character_cel.v2-<idea>.json`.
+- **Expected effect:** a 4×3×8 sweep = 96 images in ~45 min single-GPU with zero manual steps, every row traceable to graph sha + prompt sha + seed + prompt_id.
+- **Cost:** 24 GB: ~7.2 GB peak per job (measured); 12 GB portable: fits with ~4 GB headroom; ~25–30 s per image measured on GPU 1.
+- **Risk / failure mode:** grid too large burns time — mitigate with explore-at-base-size first (grok-6); mixed graphs in one comparison set invalidate the A/B — see mistral-2.
+- **Needs from the owner:** nothing for the script itself; GPU 0 / second port needs the owner go (bus stop conditions).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base, sample, refine, decode, ship | on, grid values | on, identical grid values |
+  | lora / face_detail / hand_detail / upscale | per prompt stages | per prompt stages |
+  | ipadapter | off | on, `style transfer`, scheduled end (cursor-1), image uploaded per job |
+  | controlnet | off | on, clean lineart/pose map at low strength (cursor-3) |
+  | driver manifest | written | written (includes uploaded ref filenames + shas) |
+- **How to test (A/B):** run the v11 prompt at cfg 5.0 through the driver; require the output byte-identical to v11 (my probe shows 0.0% pixel diff), then a cfg 7.0 row; manifest must show one prompt_id, seconds and vram_peak per row.
+- **Tested?** Partially — the two probe jobs above ran exactly this path (build_graph → /prompt → poll → /view → save + manifest) at cfg 5.0/7.0; the committed script itself is not written yet (Phase A rule).
+
+### mistral-2. Determinism gate: graph-sha + fixed seed protocol in every comparison   [rank 2 of 12]
+- **Problem it targets:** codex-1's point — without fixed seeds and frozen graphs, A/B results are noise. My cfg5 probe proves the server honors determinism (bit-identical to v11), but nothing in the tooling *enforces* it.
+- **Change:** `sweep_batch.py` records `workflow_sha256` + `prompt_sha256` + seed per row and refuses to write one comparison set from two different graph shas; seed list = development seeds (3) + held-out (5), always including 2026110718; filenames encode `variant__seed<seed>`.
+- **Expected effect:** every contact sheet row is comparable; cherry-picking is structurally hard.
+- **Cost:** negligible (hashing only). 12 GB: no VRAM impact.
+- **Risk / failure mode:** server upgraded mid-sprint changes outputs — record server `comfyui_version` + device name in the manifest (probe recorded 0.43.2 / cuda:0=GPU1).
+- **Needs from the owner:** the agreed dev/held-out seed list (codex-1 proposes; owner locks).
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | all | same graph sha, same seeds | same graph sha, same seeds, same uploaded ref shas |
+  | gate | refuse mixed-sha sets | refuse mixed-sha sets |
+- **How to test (A/B):** run the same variant twice in one sweep; require identical output bytes and identical manifest rows except prompt_id/seconds.
+- **Tested?** Yes, as a probe: cfg5 rerun = v11 byte-identical (`diff_vs_v11` 0.0 in `game/build/art_samples/mistral/manifest.jsonl`).
+
+### mistral-3. VRAM + wall-time budget guard per job   [rank 3 of 12]
+- **Problem it targets:** 12 GB is the portable target; an enlarge/upscale/detailed pass can OOM mid-sweep and the bus says report, don't kill. Nothing today measures or caps VRAM per job.
+- **Change:** in `sweep_batch.py`, poll `/system_stats` every 1 s while a job runs (my probe did this), record `vram_peak_mb` and `seconds` per row; `--vram-budget-mb 12288` aborts the *remaining* queue (not the running job) if a probe row exceeds it, and the manifest gets a `budget_exceeded` flag.
+- **Expected effect:** sweeps that don't fit 12 GB fail fast with data, instead of OOMing at image 80.
+- **Cost:** measured baseline ~7.2 GB peak, ~25–30 s at 832×1344; +detailers/upscale adds a few GB (estimate, unmeasured — detailer passes not probed this round).
+- **Risk / failure mode:** peak sampling misses short spikes — acceptable for a gate, not a proof.
+- **Needs from the owner:** the budget number (12 GB portable) is already in the bus; nothing else.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | all enabled segments | measured per job | measured per job (IPA/ControlNet add VRAM; measure) |
+  | guard | abort queue on breach | abort queue on breach |
+- **How to test (A/B):** run with `--vram-budget-mb 4096` (below the measured 7.2 GB peak): the first row records the breach and no second job is submitted; queue stays empty.
+- **Tested?** The measurement half is tested (probe manifest has vram_peak_mb 7,174/7,119 and seconds 28.3/24.2); the abort half is not written yet.
+
+### mistral-4. `--dry-run` must validate against the live server too   [rank 4 of 12]
+- **Problem it targets:** cursor-11 found schema drift (`ipadapter_name` vs the Desktop loader's `ipadapter_file`) that only surfaces at run time: `run_batch.py --dry-run` validates node classes against a hardcoded allowlist and lock pins, but `validate_server_graph` (real `object_info` input names/types) only runs in run mode after the server probe. Dry-run can pass a graph the server rejects.
+- **Change:** `run_batch.py --dry-run --server` (new optional flag; default stays offline): fetch `/object_info` + `/models` when a server answers, run `validate_server_graph` on every built graph, and check each pinned model used by enabled segments appears in the server's model list. Also verify `controlnet_image`/`ipadapter_image` files exist even when `--models-root` is absent.
+- **Expected effect:** `run_batch.py --dry-run --server` fails before any GPU job on schema/missing-model drift; the bus note "run --dry-run before assuming a graph is runnable" becomes actually true.
+- **Cost:** one HTTP GET round-trip; no VRAM.
+- **Risk / failure mode:** server down → flag is a no-op with a warning (never starts a server).
+- **Needs from the owner:** nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | all | dry-run validates classes, pins, object_info, model presence | additionally validates uploaded-image inputs and IPA/ControlNet node input names |
+- **How to test (A/B):** craft a graph with `ipadapter_name` instead of the Desktop loader's field; `--dry-run --server` must fail, plain `--dry-run` keeps current behaviour.
+- **Tested?** No — verified the gap by reading code and `object_info` (IPAdapter loader fields differ from the repo workflow's `ipadapter_name`); the flag is a Phase B change. (run_batch.py itself has the owner's uncommitted edits — left untouched.)
+
+### mistral-5. Contact-sheet builder for blind A/B (codex-3 contract)   [rank 5 of 12]
+- **Problem it targets:** blind review needs equal presentation; codex-3 demands letterboxed equal-size sheets with a hidden mapping. Nothing builds sheets today, and the server lacks `ImageConcatenate`.
+- **Change:** new `contact_sheet.py`: loads N images (server-side `LoadImage` × N → `ImageBatch` → `ImageScale` to a common cell → `SaveImage`, since `ImageBatch` exists on the server), or offline pure-Python PNG compose; cells letterboxed on near-black, no labels; writes a separate mapping CSV (row/col → filename) that stays with the reviewer, not in the sheet. Deterministic order: variant-major, seed-minor.
+- **Expected effect:** reviewers see exactly codex-3's protocol; mapping reveal is a separate step.
+- **Cost:** one cheap server job per sheet (~2 s, <1 GB) or offline seconds; 12 GB: trivial.
+- **Risk / failure mode:** labels burned into the sheet would unblind the review — the builder must not draw text into cells (no font rendering server-side).
+- **Needs from the owner:** nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | sheet build | from text-only outputs | from with-reference outputs (separate sheet per mode, or labelled columns) |
+  | pipeline segments | not run by the builder | not run |
+- **How to test (A/B):** build a sheet from my two probe PNGs + v11; check cell sizes equal, mapping CSV complete, sheet contains no text.
+- **Tested?** No — proposal only; `ImageBatch` presence verified via `object_info`, `ImageConcatenate` absent.
+
+### mistral-6. Lock-file proposal generator fed by comfy-mcp search   [rank 6 of 12]
+- **Problem it targets:** new nodes/models are owner-gated proposals with licence, size, hash — today that's manual. comfy-mcp exposes `nodes`, `node_dependencies`, `workflow_deps`, `search_models`.
+- **Change:** new `propose_lock_entry.py`: given a model/node name, query comfy-mcp (or HF API) and emit a **proposal markdown** row — name, source URL, licence, size bytes, sha256, commit/pin — formatted to drop into `models.lock.json`/`custom_nodes.lock.json`; refuses to edit the lock files. Never downloads (`download_model` is owner-go only).
+- **Expected effect:** Phase B proposals (e.g. anime upscaler, UltimateSDUpscale pack) arrive ready for the owner's #65 go, with hashes pre-computed.
+- **Cost:** HTTP only; no VRAM; seconds.
+- **Risk / failure mode:** registry metadata missing licence/hash → row marked `unverified`, not invented.
+- **Needs from the owner:** the per-model/per-node go itself.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | n/a (offline tool) | emits proposal | emits proposal (may propose IPA/ControlNet packs for reference mode) |
+- **How to test (A/B):** fixture JSON → proposal table renders all fields; missing licence → flagged.
+- **Tested?** Tool list verified over stdio (39 tools incl. `search_models`, `nodes`, `node_dependencies`); the generator is not written (Phase A).
+
+### mistral-7. Pixel-diff stat for A/B sanity (not a quality score)   [rank 7 of 12]
+- **Problem it targets:** codex noted pixel-change % is not repair quality (H1 was 17% changed and still soft) — but a *determinism* stat is needed: 0.0% = same graph+seed (proves reproducibility), large % = the change actually bit.
+- **Change:** `diff_images.py` with a stdlib-only PNG decoder (zlib+unfilter, as in my probe) computing `pct_pixels_differ` and `mean_abs_rgb` per pair, CSV out. Report it next to the rubric score, never as the score.
+- **Expected effect:** my probe's `diff_vs_v11: 0.0` becomes a standard manifest column; grok's "96% differ" style numbers become comparable across agents.
+- **Cost:** offline, ~seconds for 1248×2016; no VRAM.
+- **Risk / failure mode:** interlaced/16-bit PNGs unsupported → skip with a note, don't crash; resampled sizes differ → report shape mismatch instead of diffing.
+- **Needs from the owner:** nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | n/a | diff pairs of text-only runs | diff pairs of with-reference runs |
+- **How to test (A/B):** diff probe-cfg5 vs v11 → 0.0; diff probe-cfg7 vs v11 → >0; synthetic 2×2 PNGs in the offline test.
+- **Tested?** Yes — the probe computed `diff_vs_v11` (0.0 for cfg5) with exactly this decoder; committed version is Phase B.
+
+### mistral-8. Agent-run provenance-lite + hard write guard   [rank 8 of 12]
+- **Problem it targets:** the bus lets agents generate into `game/build/art_samples/<agent>/` but `run_batch.py` writes targets inside `game/` and appends to the shared `provenance.jsonl`. An agent mode must not do either.
+- **Change:** `sweep_batch.py --agent-mode` (or a flag on run_batch): target paths must resolve under `game/build/art_samples/` (refuse otherwise, like the existing game-dir escape check), provenance rows go to `<samples>/manifest.jsonl` with fields asset_id, date, agent, workflow_sha256, prompt_sha256, style_sha256, seed, models (from lock incl. sha256), prompt_id, outputs, seconds, vram_peak_mb. Never appends to `provenance.jsonl`.
+- **Expected effect:** agent runs are fully traceable without touching owner files; owner can promote a winner into `provenance.jsonl` by hand.
+- **Cost:** none; no VRAM.
+- **Risk / failure mode:** path check must resolve symlinks (reuse the existing `resolve().is_relative_to` pattern).
+- **Needs from the owner:** adopt the manifest as the agent-run convention.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | guard | targets under art_samples only | same |
+  | manifest | written per job | written per job (ref shas included) |
+- **How to test (A/B):** point a prompt at `art/concepts/...` in agent mode → refused; point at `game/build/art_samples/mistral/x.png` → accepted; `git status` after a run shows no change to `provenance.jsonl`.
+- **Tested?** Partially — my probe already wrote only to `game/build/art_samples/mistral/` + own manifest; the guard code is Phase B.
+
+### mistral-9. Content-guard test: minor-related negatives can never be silently dropped   [rank 9 of 12]
+- **Problem it targets:** RP-31 rule — underage exclusions and the distortion filter are never weakened; `RefStyle` stays refused. Today that's only enforced by the lock's LoRA deny screen; nothing checks the prompt/style negatives.
+- **Change:** new offline test in `game/tests/tools/` (Phase B): assert `_style.json` `negative_block` and every prompt's `negative_extra` contain the deny terms (`child, loli, shota, minor, underage, …`), assert no prompt/workflow references `RefStyle`, and assert `models.lock.json` lora_policy deny list is non-empty. Run in the offline suite so CI catches a weakened negative.
+- **Expected effect:** a weakened negative fails CI loudly, not silently.
+- **Cost:** none. **Risk:** term-list drift — keep the list in one constant shared with the lock policy.
+- **Needs from the owner:** nothing. **Stage matrix:** both modes — the guard is prompt-side, runs regardless of reference images.
+- **How to test (A/B):** delete `loli` from a copy of `_style.json` → test fails; restore → passes.
+- **Tested?** No — proposal; the current `_style.json` does contain the full minor block (verified by reading it).
+
+### mistral-10. Queue hygiene and future multi-server sweeps   [rank 10 of 12]
+- **Problem it targets:** bus stop conditions — never kill processes, report OOM/stuck queues; and the two-GPU note says GPU 0 needs owner go. A sweep driver must respect both.
+- **Change:** `sweep_batch.py` checks `/queue` before each submit (abort if non-empty with a message), submits one job per server at a time, and takes `--base-url` (repeatable, owner-approved) so a future second server on another port can parallelise; it never calls shutdown/OOM-kill endpoints.
+- **Expected effect:** no queue pileups; parallelism is opt-in by the owner.
+- **Cost:** none. **Risk:** two servers on one GPU serialize anyway — document that parallelism needs the owner's GPU-0 go.
+- **Needs from the owner:** go before any GPU 0 / second port use.
+- **Stage matrix:** both modes — driver-level, orthogonal to segments.
+- **How to test (A/B):** with the queue deliberately occupied by a long job, the driver reports and waits/aborts per flag; with `--base-url` twice and one dead URL, it skips the dead one with a warning.
+- **Tested?** No — queue was empty during my probes (verified via `/queue`).
+
+### mistral-11. Offline tests for the whole tooling layer   [rank 11 of 12]
+- **Problem it targets:** repo rule — every tool needs offline tests; the RP-30 allowlist test means new test files may only invoke `python3`/paths. Today `run_batch.py` has dry-run validation but the sweep/manifest/sheet/diff logic would ship untested.
+- **Change:** `game/tests/tools/test_sweep_batch.py` (+ `test_contact_sheet.py`, `test_diff_images.py`): fake ComfyUI via a stub HTTP handler or canned JSON (same fake-binary pattern as `test_run_exp002.py`); cover manifest schema, deterministic naming, graph-sha gate, vram-budget abort, path guard, PNG diff on synthetic images, contact-sheet mapping. Skip 77 when no fixture. All subprocess argv stay within the allowlist (python3 + paths only).
+- **Expected effect:** the driver can't regress silently; CI stays offline and fast.
+- **Cost:** none at runtime; tests ~seconds. **Risk:** allowlist test scans the new files — keep bare commands to python3/paths.
+- **Needs from the owner:** nothing. **Stage matrix:** both modes (driver logic is mode-agnostic; tests cover both stage configs).
+- **How to test (A/B):** `python3 -m unittest discover -s game/tests/tools` green incl. the new modules; deliberately break the sha gate → test fails.
+- **Tested?** No — Phase B. Pattern precedent verified: `test_run_exp002.py` fake-sim pattern exists and passes in the current suite.
+
+### mistral-12. Server model-list check in dry-run (lock ↔ server parity)   [rank 12 of 12]
+- **Problem it targets:** the bus had to correct "models still missing" twice this round; parity between `models.lock.json`, the local `--models-root` hashes, and what the *server* actually lists is manual.
+- **Change:** extend the mistral-4 dry-run-server flag: compare `used_model_keys(graph)` against `/models/<type>` listing (or the lock's folder mapping) and report missing/extra; emit a parity table. Offline variant: compare lock keys against a saved `object_info`/models snapshot fixture in tests.
+- **Expected effect:** "graph can load on this server" becomes a checked fact, not a bus correction.
+- **Cost:** HTTP GETs; no VRAM. **Risk:** server model folders differ from lock key paths — map via the existing `MODEL_LOCK_KEYS` folders.
+- **Needs from the owner:** nothing. **Stage matrix:** both modes — parity is graph-level, mode-independent.
+- **How to test (A/B):** fixture server listing missing `ipadapter/…` → dry-run-server fails with the exact missing key; full listing → passes.
+- **Tested?** No — verified manually this round instead: `object_info` has the pinned nodes; the six pinned models were confirmed listed on the server by claude's bus note. Automating it is the idea.
 
 <!-- END mistral -->
 
