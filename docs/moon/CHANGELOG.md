@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art/tools:** `sweep_batch.py` default `--vram-budget-mb` raised from 12288 to 14336 (owner request): GPU 0 is shared, and the portable 12 GB target is checked separately on clean 8188 runs (~7.5 GB peak).
+
 - **art:** RP-35 skirt-continuity prompt tests `character1.direction_c.v13-skirtA/B.json` (new files; V11 wording plus skirt-continuity tags, B also replaces the narrow center panel); blind pack `owner-pack-v3` (6 pairs vs V11 reruns) for owner review in the Blind pairs screen.
 
 - **dashboard:** "Blind pairs" screen and `/blind` desk routes (`control/src/desk/blind.py`): the owner and invited humans set their own criteria and record Left/Right/Neither/Cannot-tell per pair; the private mapping is never read or served before an explicit Reveal; submitted reviews are sealed; reveal shows counts only (no ranking or verdict) and exports CSV. 6 control tests.

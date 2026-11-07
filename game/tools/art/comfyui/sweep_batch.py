@@ -22,7 +22,7 @@ Usage:
     sweep_batch.py --prompt P.json --workflow character_cel --grid G.json \
         --seeds 2026110718,2026110719 --run-id rp32-b0 \
         --out game/build/art_samples/mistral/rp32-b0 \
-        --base-url http://127.0.0.1:8188 [--vram-budget-mb 12288] [--dry-run]
+        --base-url http://127.0.0.1:8188 [--vram-budget-mb 14336] [--dry-run]
     sweep_batch.py manifest-check MANIFEST.jsonl [--allow-mixed-graphs]
 
 Standard library only. Deterministic grid expansion; random IDs live in
@@ -421,7 +421,7 @@ def main(argv=None):
     run.add_argument("--out", required=True, help="must be under game/build/art_samples/")
     run.add_argument("--base-url", action="append", default=None,
                      help="repeatable; default http://127.0.0.1:8188")
-    run.add_argument("--vram-budget-mb", type=int, default=12288)
+    run.add_argument("--vram-budget-mb", type=int, default=14336)
     run.add_argument("--est-seconds", type=int, default=30, help="dry-run estimate per job")
     run.add_argument("--dry-run", action="store_true")
     run.add_argument("--server", action="store_true", help="with --dry-run: validate vs live server")
