@@ -141,7 +141,7 @@ Every card effect is validated against the C++ `EffectType` registry ([`catalog.
 | `"energy"` | `GainEnergy` | `self` | Grants immediate energy this turn. | `catalog.cpp:89` |
 | `"allure"` | `Allure` | `self` | Increments or decrements the duel meter ($[-10, 10]$). | `catalog.cpp:93` |
 | `"flip_stance"` | `FlipStance` | `self` | Inverts active stance, or sets explicit `"stance"`. | `catalog.cpp:97` |
-| `"status_damage_mod"` | `StatusDamageMod` | `single_enemy` | Percent damage adjustment (e.g. Weak: $-25\%$) for $N$ `turns`. | `catalog.cpp:101` |
+| `"status_damage_mod"` | `StatusDamageMod` | `self` | Percent damage adjustment (e.g. Weak: $-25\%$) for $N$ `turns`. An omitted `target` applies the modifier to the player. An enemy debuff must set `"target": "single_enemy"`. | `catalog.cpp:101`, `default_target` at `catalog.cpp:320` |
 | `"status_tick"` | `StatusTick` | `single_enemy` | Turn-based periodic damage applied at phase start. | `catalog.cpp:105` |
 | `"heal"` | `Heal` | `self` | Restores HP, capped at encounter starting HP. | `catalog.cpp:109`, `rules-v0.md` §8 |
 | `"discard"` | `Discard` | `self` | Discards the last $N$ cards in hand. | `catalog.cpp:113`, `rules-v0.md` §8 |
@@ -153,8 +153,8 @@ Every card effect is validated against the C++ `EffectType` registry ([`catalog.
 ### 4.2 Target Modes
 
 Specified via `"target"` ([`catalog.hpp:50-56`](../../game/src/cpp/rules_core/catalog.hpp#L50-L56)):
-- `"self"`: The player.
-- `"single_enemy"`: The targeted enemy (default for attack effects).
+- `"self"`: The player. This is also the default for `status_damage_mod`.
+- `"single_enemy"`: The targeted enemy (default for `damage`, `status_tick`, and `remove_block`). An enemy debuff must set this explicitly. Omitting `target` on Weak applies the modifier to the player, and validation still succeeds.
 - `"all_enemies"`: Every enemy currently active in the encounter.
 - `"random_enemy"`: Randomly selected active enemy.
 - `"front_enemy"`: The foremost enemy in encounter position.
