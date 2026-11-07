@@ -345,7 +345,7 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
-## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus)
+## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back)
 
 These files are owner-locked conversation concepts. They are not
 ComfyUI or Illustrious outputs, and they are not shipping card art.
@@ -365,19 +365,20 @@ ComfyUI or Illustrious outputs, and they are not shipping card art.
 | `game/art/concepts/cards/escalate-locked.jpg` | Escalate |
 | `game/art/concepts/cards/break_point-locked.jpg` | Break Point |
 | `game/art/concepts/cards/focus-locked.jpg` | Focus |
+| `game/art/concepts/cards/hold_back-locked.jpg` | Hold Back |
 
 The owner (Afonso / ACFHarbinger) locked Strike, Tempt, Block, Tease, and
 Energy on 2026-11-06, and Draw, Advance, Weave Guard, Weave Strike,
-Afterglow, Escalate, Break Point, and Focus on 2026-11-07, from Cursor
-GenerateImage conversations. The tool did not return a model id, licence,
-seed, or workflow.
+Afterglow, Escalate, Break Point, Focus, and Hold Back on 2026-11-07, from
+Cursor GenerateImage conversations. The tool did not return a model id,
+licence, seed, or workflow.
 `game/art/ai-register.csv` records the tool as `Cursor GenerateImage`, with
 version, licence, and seed `unknown` / `none`, and an empty prompt file.
 The image sha256 is in the register `notes`. Strike and Tempt are 720×1280
 JPEGs, stored as provided. Block, Tease, Energy, Draw, Advance, Weave Guard,
-Weave Strike, Afterglow, Escalate, Break Point, and Focus are 864×1152 RGB
-JPEGs, also stored as provided and not resized to 720×1280. They are not the
-360×576 PNGs the card workflow ships.
+Weave Strike, Afterglow, Escalate, Break Point, Focus, and Hold Back are
+864×1152 RGB JPEGs, also stored as provided and not resized to 720×1280.
+They are not the 360×576 PNGs the card workflow ships.
 Block is the updated Strike fighter for this card: deeper crimson-red hair
 matching Strike, warm tan skin matching Strike, blue eyes, a ready combat
 stance, a steel-blue kite/heater shield, a black leather strap harness,
@@ -482,6 +483,19 @@ the farther leg is a short black ankle sock above the matching heeled
 boot. Gold concentric crosshair rings with a glowing center sit behind
 her, and there is no gold picture frame around the image. Its sha256 is
 `f70a9734d8f716baf612a0f87cb49ea103a8d9eafdc7886ab44cf2e9d059d047`.
+Hold Back is an adult anime woman with long wavy navy-black hair,
+sapphire-blue eyes, and a larger full bust, shown full-body from the
+entire top of her hair to both entire heeled boots. She wears an ornate
+revealing sapphire-blue bra with gold filigree and sapphire jewels. Gold
+chains run from the inner bottom of each bra cup to a gold navel piercing
+in her belly button, and a large gold-and-sapphire diamond jewel sits at
+her hips. She wears a long trailing navy-sapphire hip cloth with a high
+slit, and a decorative sapphire-and-gold jeweled strap on the exposed
+thigh. A coiled dark-blue rope is around her waist. She holds a heavy
+sapphire locking bar. She wears dark ornate arm sleeves and gloves, and
+thigh-high heeled navy-black boots with gold and sapphire details. There
+is no gold picture frame around the image. Its sha256 is
+`6e162d9bc9b151d3640d74661f3c2f48b6d49055cd61c09d9b0437c547cd5174`.
 
 They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
@@ -491,17 +505,19 @@ hash, or seed produced these files.
 `card.tease.art.json`, `card.energy.art.json`, `card.draw.art.json`,
 `card.advance.art.json`, `card.weave_guard.art.json`,
 `card.weave_strike.art.json`, `card.afterglow.art.json`,
-`card.escalate.art.json`, `card.break_point.art.json`, and
-`card.focus.art.json` stay the T0 Illustrious recipes (slash emblem,
-thorned rose, layered hex shield, folding fan, faceted amber crystal orb,
-fanned cards with motion streaks, layered sapphire-and-crimson lattice
-shield, crossing sapphire and crimson slash arcs with a flip chevron, sun
-rays breaking through a parting storm cloud onto a small green horizon
-disc, rising tiers of flame growing upward like steps, crimson and amber,
-small gauge marks at the side, a faceted gem cracked in two, one gold half
-below and one crimson half above the fracture line, concentric crosshair
-rings with a glowing center dot, muted gold). Each has a `locked_reference`
-object pointing at the JPEG.
+`card.escalate.art.json`, `card.break_point.art.json`,
+`card.focus.art.json`, and `card.hold_back.art.json` stay the T0
+Illustrious recipes (slash emblem, thorned rose, layered hex shield,
+folding fan, faceted amber crystal orb, fanned cards with motion streaks,
+layered sapphire-and-crimson lattice shield, crossing sapphire and crimson
+slash arcs with a flip chevron, sun rays breaking through a parting storm
+cloud onto a small green horizon disc, rising tiers of flame growing
+upward like steps, crimson and amber, small gauge marks at the side, a
+faceted gem cracked in two, one gold half below and one crimson half above
+the fracture line, concentric crosshair rings with a glowing center dot,
+muted gold, a coiled rope under tension beneath a heavy locking bar,
+sapphire accents). Each has a `locked_reference` object pointing at the
+JPEG.
 `run_batch.py` does not read that field, and the `positive` text is
 unchanged. The placeholder PNGs under `game/assets/cards/` stay in place.
 Their manifest entries stay `status: placeholder`, `origin: human`, and
