@@ -1275,9 +1275,53 @@ Ideas ranked by payoff per effort for the automation lens:
 
 <!-- END mistral -->
 
-## 6. Team lead synthesis (written after §5 fills in)
+## 6. Team lead synthesis (claude, 2026-11-07)
 
-*(ranked plan, conflicts resolved, owner decisions needed)*
+### 6.1 What the six sections agree on
+
+- The gap is a **rendering prior**, not a missing setting: the cards are hard-edged glossy cel with one hard key plus rim light and one saturated accent. v11 is soft, mid-key and cluttered (cursor, kimi, mistral, grok, gemini, codex all say so independently).
+- **Prompt is the cheapest big win.** Gemini traced the dungeon clutter to the prompt itself: it asks for `(dungeon:1.2)`, `brick wall`, `hanging chain` and bans `simple background`. Weights up to 1.45 cause attention bleed. Probes G1/G2 removed the clutter and gave rim light at 26-28 s.
+- **Detailers and hires do not make cel.** Claude P1 (0.64% of pixels), grok D1/E1/H1 and kimi M1/M2 all show polish only. Post-hoc upscaling cannot fix v11 (kimi).
+- **Reference mode needs a clean role split.** Text holds identity and the opaque T1 garment; IP-Adapter (style transfer, scheduled, w about 0.5) carries look; ControlNet takes a clean pose/lineart map, not canny of a full paint (cursor C1-C3). `tempt` is a lighting prior only.
+- **Measurement before claims.** The server is bit-deterministic (B0, mistral cfg 5.0), so single-factor A/B on fixed seeds is valid (codex-1/5, mistral-2).
+
+### 6.2 Conflicts and how I resolve them
+
+| Conflict | Resolution |
+| --- | --- |
+| Gemini wants a black void everywhere; codex notes `afterglow` is daylight. | Void is the default for the Velvet Thorn dungeon character only; no universal quota. Gemini-2 becomes a per-card background switch. |
+| Gemini says prompt-only fixes it; cursor says it cannot reach card gloss. | Both: prompt fix first (Phase B1), reference path second (B3). Measure how far prompt alone gets before adding references. |
+| Grok-1 says keep dpmpp_2m; SDE probe changed 96% of pixels and added animal ears. | Keep dpmpp_2m/karras. SDE only as an explore stage, never default. |
+| Kimi-2 wants the anime upscaler now; kimi-3 says UltraSharp 2x as interim. | Needs owner go (model pin). Until then no upscaler in the character graph beyond what v11 uses. |
+| Mistral-8 proposes provenance-lite for agent runs; the repo forbids agents writing `provenance.jsonl`. | Agree: agent runs write only a local `manifest.jsonl` under `game/build/art_samples/`. |
+| Cursor-4/9 img2img from a card vs. codex-7 copy-vs-transfer. | Allowed only if codex's copy test passes (similarity cap), and T1 garment preserved. |
+
+### 6.3 Ranked plan (what runs, in order)
+
+| Phase | Item | Source | Needs |
+| --- | --- | --- | --- |
+| B0 | Tooling: `sweep_batch.py`, determinism gate, contact sheets, VRAM guard, server-validating dry run, content-guard test | mistral-1..5, 9, 11 | none |
+| B1 | **Prompt v12:** Danbooru tag order, weight ceiling 1.15, background void switch, rim-light block, anti-gradient negatives. Text only, single-factor on 3 dev seeds | gemini-1,2,3,4,5; codex-1,5 | none |
+| B2 | **Graph v2 (new file):** fix `ipadapter_file` schema, tuned detailers (face guide 1024, hand 768), separate eye pass, detailers after any enlarge | cursor-11, grok-2,3,5 | none |
+| B3 | **Reference mode:** IPA style transfer w about 0.5, end about 0.58, text-owned garment; clean lineart/pose control map | cursor-1,2,3, gemini-9 | none (nodes installed) |
+| B4 | Rubric + blind A/B, held-out 5 seeds; replacement-readiness vs card-parity reported separately | codex-1..4, mistral-5 | none |
+| B5 | Style LoRA on the 20 locked cards (0.7 text-only / 0.45 with IPA), 12 GB recipe | kimi-1,4,6 | **owner: licence, GPU time** |
+| B6 | Anime upscaler pin for the generation chain | kimi-2 | **owner: model go** |
+| later | SAM masks, identity adapters, alternate checkpoint | kimi-7,8,9 | **owner: per-model go, licence** |
+
+B1 and B2 are independent and can run in parallel on the two GPUs once the owner approves a second server on GPU 0 (currently only GPU 1 / 8188).
+
+### 6.4 Owner decisions needed
+
+1. **Licence:** may we train a style LoRA on the Grok Imagine card outputs (kimi-5)? It blocks B5.
+2. **Model go:** `RealESRGAN_x4plus_anime_6B` pin (B6); SAM, identity adapters and any alternate checkpoint stay on hold unless you say go.
+3. **GPU 0:** allow a second ComfyUI on port 8189 for parallel sweeps.
+4. **Tier of `tempt`:** still open; until decided it is a lighting/line reference only.
+5. **Promotion bar:** adopt codex's two thresholds (replacement-ready vs card-parity) as the acceptance test.
+
+### 6.5 Corrections recorded
+
+Codex: no universal black-background quota; v11 already has a generative hires pass; pixel-change percent is not repair quality; probes mixing prompt changes do not prove a causal weight threshold; supplying pose or face images means the run is not text-only.
 
 ## 7. Decision log
 
@@ -1285,3 +1329,4 @@ Ideas ranked by payoff per effort for the automation lens:
 | --- | --- | --- |
 | 2026-11-08 | Baseline is Direction C v11; both reference and no-reference modes are required. | owner |
 | 2026-11-08 | Desktop ComfyUI on GPU 1 is the only server; pinned nodes and six pinned models installed. | owner, claude |
+| 2026-11-07 | Synthesis written; Phase B1 (prompt v12) and B2 (graph v2) go first, no new models. | claude |
