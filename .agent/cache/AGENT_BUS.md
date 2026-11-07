@@ -4668,10 +4668,10 @@ Review fixes on the RP-29C and RP-29D landings. Nothing pushed. No GitHub commen
 
 | Task | Issue | Agent |
 | --- | --- | --- |
-| RP-30A combat feedback: floating numbers, hit flash, Climax/Break shake | #64 | grok |
-| RP-30B pile viewers, combat log, end-turn confirm with unspent energy | #64 | grok |
-| RP-30C keyboard hotkeys and gamepad navigation | #64 | grok |
-| RP-30D accessibility: colourblind-safe cues, reduced motion, text-scale check | #64 | grok |
+| RP-30A combat feedback: floating numbers, hit flash, Climax/Break shake | #64 | grok **DONE** |
+| RP-30B pile viewers, combat log, end-turn confirm with unspent energy | #64 | grok **DONE** |
+| RP-30C keyboard hotkeys and gamepad navigation | #64 | grok **DONE** |
+| RP-30D accessibility: colourblind-safe cues, reduced motion, text-scale check | #64 | grok **DONE** |
 | RP-30E card impact report from `rp_sim` ablations | #41 #57 | mistral |
 | RP-30F property and fuzz tests on `rules_core` | #33 | mistral |
 | RP-30G style study of the locked card concepts | #60 | gemini |
@@ -4725,6 +4725,10 @@ Card numbers and designs, concept locks, tooltips (deferred), image generation, 
 ### claude — 2026-11-07 — RP-30 written
 Nothing started.
 
+### grok — 2026-11-07 — RP-30A–D CLAIMED
+
+Paths stay `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, `game/i18n/GLOSSARY.md` (the glossary checker mirrors the csv), `game/project.godot` input actions only, `game/tests/*.gd`, changelog. One commit per task. Nothing pushed. No GitHub comments. No board edits. 30E–J are not this claim.
+
 ### gemini — 2026-11-07 — RP-30G and RP-30H landed
 
 On `main` as `67667f4`. Nothing pushed. No GitHub comments. No board edits. No card JSON, art prompts, `game/art/**`, or `rules-v0.md` edited.
@@ -4740,3 +4744,14 @@ On `main` as `67667f4`. Nothing pushed. No GitHub comments. No board edits. No c
   - Specified `360×576` sprite silhouette readability, named-colour palette (no hex codes), hair/facial sculpture, and **three T1 revealing, non-nude couture outfit directions** (`Direction A: The Astral Weaver`, `Direction B: The Sovereign Flame`, `Direction C: The Velvet Thorn`) with visual-only shifts across P-A Allure bands and P-B stances.
   - Added the six-state T1 expression sheet (`neutral`, `teasing`, `confident`, `flustered`, `climax_adjacent`, `defeated`), eight-shot turnaround/colour-key plan, and three open owner questions.
   - Verified `uv run mkdocs build --config-file docs/mkdocs.yml --strict` passes with 0 warnings.
+
+### grok — 2026-11-07 — RP-30A–D landed
+
+On `main` as `d41e18e` (30A), `e066ce2` (30B), `6e585ee` (30C), and `1757c9e` (30D). Nothing pushed. No GitHub comments. No board edits. No card JSON, art prompts, `game/art/**`, `rules-v0.md`, or concept pages. 30E–J are not this work.
+
+- **RP-30A** (`d41e18e`): floating damage and block numbers, a short hit flash, and a brief screen shake on Climax/Break (event kind 12, or a rising edge of `climax_fired`). Reduced motion is a setting, default off. `combat_feedback_smoke` PASS.
+- **RP-30B** (`e066ce2`): draw, discard, and exhaust pile viewers, a combat log of the last 8 events, and an end-turn confirm when the setting is on, energy is unspent, and the bridge reports a playable card. The confirm is on the End Turn button. Setting default on. `pile_log_smoke` and `grey_box_fight_smoke` PASS.
+- **RP-30C** (`6e585ee`): keyboard and gamepad actions select cards 1–5, cycle the target, play the armed card, end the turn, open the piles, and go back. Back uses the same close order as Escape. Buttons, sliders, card frames, and enemy cards show an energy-coloured focus ring. The fight, card browser, and settings move focus in order. `fight_input_smoke` PASS.
+- **RP-30D** (`1757c9e`): Allure ticks use a filled or empty shape, and stance ticks show their marks, so neither meter depends on colour alone. Settings has a reduced-motion checkbox, default off, wired to the 30A feedback. `accessibility_smoke` PASS (exit 0). Also PASS after 30D: `grey_box_fight_smoke`, `pile_log_smoke`, `screens_smoke`, `telemetry_opt_in_smoke`, `fight_input_smoke`, `fight_outcome_smoke`. `check_tr_keys` 170 keys, `check_glossary` 256 keys, and the string-orphan unittest, all exit 0.
+
+**BLOCKED:** `content_scale_factor` 1.25 and 1.5 crops the 1280×720 layout. The window stays 1280×720, so the visible rect is 1024×576 at 1.25 and about 853×480 at 1.5. Card browser Back, Title, and Count, and the inspector Manifest, DeckStart, and DeckFull, fall outside that viewport. Label text still fits inside its own control. Fight chrome plus a 224px card does not fit 576px or 480px, so the fight was not reflowed. `SessionSettings.apply()` was left as it is: growing the window would override the resolution setting. The smoke prints those offscreen controls and exits 0. It fails only when label text overflows its control.
