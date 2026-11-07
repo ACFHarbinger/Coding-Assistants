@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getJson, postJson } from "../api";
 
 interface Variant {
@@ -33,6 +33,7 @@ export function Studio() {
   const [brief, setBrief] = useState("");
   const [prompt, setPrompt] = useState("");
   const [seed, setSeed] = useState(1);
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [variantId, setVariantId] = useState("");
   const [jobId, setJobId] = useState("");
@@ -42,16 +43,29 @@ export function Studio() {
   const selectedBoard = boards.find((board) => board.id === selected) || null;
   const workflowNames = workflow && !workflows.includes(workflow) ? [workflow, ...workflows] : workflows;
 
+  const filteredBoards = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return boards;
+    return boards.filter(
+      (b) =>
+        b.asset_id.toLowerCase().includes(q) ||
+        b.workflow.toLowerCase().includes(q) ||
+        b.status.toLowerCase().includes(q) ||
+        b.brief.toLowerCase().includes(q),
+    );
+  }, [boards, query]);
+
   async function reload() {
     const body = await getJson<{ boards: Board[] }>("/studio/boards");
-    setBoards(body.boards);
+    setBoards(body.boards || []);
   }
 
   useEffect(() => {
     getJson<{ workflows: string[] }>("/workflows")
       .then((body) => {
-        setWorkflows(body.workflows);
-        setWorkflow((current) => current || body.workflows[0] || "");
+        const list = body.workflows || [];
+        setWorkflows(list);
+        setWorkflow((current) => current || list[0] || "");
       })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "workflows failed"));
     reload().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "boards failed"));
@@ -95,7 +109,17 @@ export function Studio() {
         <label htmlFor="studio-brief">Brief</label>
         <textarea id="studio-brief" value={brief} onChange={(event) => setBrief(event.target.value)} />
         <label htmlFor="studio-seed">Seed</label>
-        <input id="studio-seed" type="number" min={0} value={seed} onChange={(event) => setSeed(Number(event.target.value))} />
+        <div className="row compact" style={{ marginTop: "0.2rem" }}>
+          <input id="studio-seed" type="number" min={0} value={seed} onChange={(event) => setSeed(Number(event.target.value))} />
+          <button
+            type="button"
+            className="quiet sm"
+            style={{ flex: "0 0 auto" }}
+            onClick={() => setSeed(Math.floor(Math.random() * 900_000_000) + 100_000_000)}
+          >
+            Randomize
+          </button>
+        </div>
         <label htmlFor="studio-prompt">Prompt</label>
         <textarea id="studio-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
         <div className="row">
@@ -149,30 +173,52 @@ export function Studio() {
         <p className={error ? "error" : "ok"}>{error || message}</p>
       </section>
       <section className="card">
-        <h2>Boards</h2>
+        <h2>
+          <span>Boards</span>
+          <span className="badge">{filteredBoards.length} / {boards.length}</span>
+        </h2>
+        <input
+          type="search"
+          aria-label="Filter boards"
+          placeholder="Filter boards by asset_id, workflow, status…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         {boards.length === 0 && <p className="muted">No asset boards yet.</p>}
-        <ul className="plain">
-          {boards.map((board) => (
+        <ul className="plain" style={{ marginTop: "0.5rem" }}>
+          {filteredBoards.map((board) => (
             <li key={board.id}>
-              <button type="button" className="quiet" onClick={() => choose(board)}>
-                {board.status} · {board.asset_id || board.id}
+              <button
+                type="button"
+                className="quiet"
+                aria-current={board.id === selected ? "true" : undefined}
+                onClick={() => choose(board)}
+              >
+                <span>{board.status} · <strong>{board.asset_id || board.id}</strong></span>
+                <span className={board.status === "accepted" ? "badge badge-ok" : "badge badge-warn"}>{board.status}</span>
               </button>
             </li>
           ))}
         </ul>
         {selectedBoard && (
           <>
-            <h3>Variants</h3>
-            <p className="muted">{selectedBoard.workflow} · seed {selectedBoard.seed}</p>
+            <h3>Variants ({selectedBoard.variants.length})</h3>
+            <p className="muted"><code>{selectedBoard.workflow}</code> · seed <code>{selectedBoard.seed}</code></p>
             {selectedBoard.variants.length === 0 && <p className="muted">No variants yet.</p>}
             <ul className="plain">
               {selectedBoard.variants.map((variant) => (
                 <li key={variant.id}>
-                  <button type="button" className="quiet" onClick={() => {
-                    setVariantId(variant.id);
-                    setPrompt(variant.prompt);
-                  }}>
-                    {variant.source} · {variant.accepted ? "accepted" : "open"} · {variant.id}
+                  <button
+                    type="button"
+                    className="quiet"
+                    aria-current={variant.id === variantId ? "true" : undefined}
+                    onClick={() => {
+                      setVariantId(variant.id);
+                      setPrompt(variant.prompt);
+                    }}
+                  >
+                    <span>{variant.source} · {variant.accepted ? "accepted" : "open"} · <code>{variant.id}</code></span>
+                    <span className={variant.accepted ? "badge badge-ok" : "badge"}>{variant.accepted ? "accepted" : variant.source}</span>
                   </button>
                 </li>
               ))}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getJson, postJson } from "../api";
 import type { Draft } from "../types";
 
@@ -10,22 +10,36 @@ export function Drafts() {
   const [assetId, setAssetId] = useState("");
   const [prompt, setPrompt] = useState("");
   const [seed, setSeed] = useState(1);
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   async function reload() {
     const body = await getJson<{ drafts: Draft[] }>("/drafts");
-    setDrafts(body.drafts);
+    setDrafts(body.drafts || []);
   }
 
   useEffect(() => {
     getJson<{ workflows: string[] }>("/workflows").then((body) => {
-      setWorkflows(body.workflows);
-      setWorkflow(body.workflows[0] || "");
+      const list = body.workflows || [];
+      setWorkflows(list);
+      setWorkflow(list[0] || "");
     }).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "workflows failed"));
     reload().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "drafts failed"));
   }, []);
+
+  const filteredDrafts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return drafts;
+    return drafts.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.asset_id.toLowerCase().includes(q) ||
+        d.workflow.toLowerCase().includes(q) ||
+        d.status.toLowerCase().includes(q),
+    );
+  }, [drafts, query]);
 
   async function act(work: () => Promise<void>) {
     setError("");
@@ -50,7 +64,17 @@ export function Drafts() {
         <label htmlFor="draft-asset">Asset id</label>
         <input id="draft-asset" value={assetId} onChange={(event) => setAssetId(event.target.value)} />
         <label htmlFor="draft-seed">Seed</label>
-        <input id="draft-seed" type="number" min={0} value={seed} onChange={(event) => setSeed(Number(event.target.value))} />
+        <div className="row compact" style={{ marginTop: "0.2rem" }}>
+          <input id="draft-seed" type="number" min={0} value={seed} onChange={(event) => setSeed(Number(event.target.value))} />
+          <button
+            type="button"
+            className="quiet sm"
+            style={{ flex: "0 0 auto" }}
+            onClick={() => setSeed(Math.floor(Math.random() * 900_000_000) + 100_000_000)}
+          >
+            Randomize
+          </button>
+        </div>
         <label htmlFor="draft-prompt">Prompt</label>
         <textarea id="draft-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} />
         <div className="row">
@@ -74,19 +98,37 @@ export function Drafts() {
         <p className={error ? "error" : "ok"}>{error || message}</p>
       </section>
       <section className="card">
-        <h2>Saved</h2>
+        <h2>
+          <span>Saved</span>
+          <span className="badge">{filteredDrafts.length} / {drafts.length}</span>
+        </h2>
+        <input
+          type="search"
+          aria-label="Filter drafts"
+          placeholder="Filter drafts by title, asset_id, workflow…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         {drafts.length === 0 && <p className="muted">No drafts yet.</p>}
-        <ul className="plain">
-          {drafts.map((draft) => (
+        <ul className="plain" style={{ marginTop: "0.5rem" }}>
+          {filteredDrafts.map((draft) => (
             <li key={draft.id}>
-              <button type="button" className="quiet" onClick={() => {
-                setSelected(draft.id);
-                setTitle(draft.title);
-                setWorkflow(draft.workflow);
-                setAssetId(draft.asset_id);
-                setPrompt(draft.prompt);
-                setSeed(draft.seed);
-              }}>{draft.status} · {draft.title}</button>
+              <button
+                type="button"
+                className="quiet"
+                aria-current={draft.id === selected ? "true" : undefined}
+                onClick={() => {
+                  setSelected(draft.id);
+                  setTitle(draft.title);
+                  setWorkflow(draft.workflow);
+                  setAssetId(draft.asset_id);
+                  setPrompt(draft.prompt);
+                  setSeed(draft.seed);
+                }}
+              >
+                <span>{draft.status} · <strong>{draft.title}</strong></span>
+                <span className={draft.status === "accepted" ? "badge badge-ok" : "badge badge-warn"}>{draft.status}</span>
+              </button>
             </li>
           ))}
         </ul>
