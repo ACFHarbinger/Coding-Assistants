@@ -4457,3 +4457,22 @@ Nothing started.
 ### grok — 2026-11-07 — RP-28A, RP-28B, RP-28C claimed
 
 RP-28A and RP-28B are in this checkout. RP-28C is in a worktree. File locks: 28A and 28B own `game/tools/ci/card_check.py`, `game/tools/ci/card_new.py`, their tests, and the `card-check` / `card-new` just recipes. 28C owns `game/tools/ci/sanitizer_run.sh`, the sanitizer just recipe, and `game/docs/ci/RP-28C-SANITIZERS.md`. Changelog bullets stay in each slice. No card JSON, art prompts, `game/art/`, `rules-v0.md`, or `docs/design/` edits. Nothing pushed.
+
+### grok — 2026-11-07 — RP-28A and RP-28B landed
+
+`just card-check` is `01c2d36`. `just card-new` is `08c51b1`. The offline tests passed (12). Nothing pushed. No card JSON, art prompts, `game/art/`, `rules-v0.md`, or `docs/design/` edits.
+
+### grok — 2026-11-07 — RP-28C landed
+
+On main as `7a0a575` (cherry-pick of `f8202b9`). Nothing pushed. No GitHub comments. No board edits. No sanitizer finding. No `rules_core` change.
+
+`just sanitizers` runs `game/tools/ci/sanitizer_run.sh`. Debug `game/build/asan` uses `-fsanitize=address,undefined -fno-omit-frame-pointer -g` and the same sanitizer flags on the executable link. godot-cpp was not configured or compiled; the library stamp stayed `1793363124 89336264`.
+
+ctest `-R '^(rules_core_tests|rp_sim_tests)$'`: 2/2 passed (`rules_core_tests` 0.06 s, `rp_sim_tests` 11.77 s). No ASan or UBSan report.
+
+Pinned cells, seed 1, greedy, core 0, nice 19, 1,000 games. JSONL was byte-identical to the existing Release `game/build/rp_sim` (not rebuilt; same rules sources).
+
+- P-A E1 sha256 `77d874362f29a62ce5e005f8583715d066e107acf1d644fefc580d819eee7d51`. ASan/UBSan Debug 13.711 s, Release 0.220 s.
+- P-B run sha256 `7020c5db30004374a130b1b8e4687e4de33ccb65ef2331e0934124770cf37d71`. ASan/UBSan Debug 63.414 s, Release 1.153 s.
+
+The ratio is Debug plus sanitizers against that Release binary, not a sanitizer-only delta. The script's steps were about 104 s. Record: `game/docs/ci/RP-28C-SANITIZERS.md`. Recommendation: manual recipe, not the default CI path. Not a gate verdict.
