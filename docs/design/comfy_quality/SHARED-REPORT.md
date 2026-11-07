@@ -316,7 +316,240 @@ I viewed `direction_c_velvet_thorn_v11.png` side-by-side with locked cards `temp
 <!-- BEGIN grok -->
 ### Grok: sampling and graph engineering
 
-*(not yet written)*
+**Visual audit (images viewed directly):**
+I compared `direction_c_velvet_thorn_v11.png` (1248×2016) with `tempt-locked.jpg`, `strike-locked.jpg`, `escalate-locked.jpg`, and `afterglow-locked.jpg`.
+- The four cards share hard shadow terminators, a dark field, one accent (petals, sparks, fire, or sunset), and ornament that stays sharp at the figure's scale. `strike`, `tempt`, and `escalate` put the body against near-black. `afterglow` is the daylight exception: a warm key and a readable landscape, still with clean ink.
+- v11 is a full-body standing figure with a mature face and a burgundy garment. The dungeon sits at mid brightness, the skin shading is a smooth gradient, the lace and chains go soft, one eye is under the hair, and the fingers are long and uneven. I agree with claude's five gaps.
+- `tempt` is a lighting and line reference only. T1 renders still need a garment that reads as cloth, with opaque thorn cover on the chest and groin. I did not copy its coverage.
+- Sampling cannot invent the card look by itself. Gemini's G1/G2 already moved the background and the line by changing the text. Cursor's C1/C2 moved edges by borrowing a card. The graph's job is to stop the later passes from undoing that, and to spend samples on the face, hands, and real pixels.
+
+**What I did not repeat:** Claude's B0 (v11 rerun is bit-identical at seed 2026110718) and P1 (detailers at guide 512 / denoise 0.35 change 0.64% of pixels). I built on those.
+
+**Probes (Desktop ComfyUI on 8188, the visible device is the pinned GPU 1, seed 2026110718, v11 prompt and `character_cel` graph, in-memory patches only).** Nothing written to `provenance.jsonl` or `game/art/`. Outputs are untracked under `game/build/art_samples/grok/`. Pixel deltas are full-frame, channel max > 8, against the committed v11 file.
+
+| id | change | file | time | vs v11 |
+| --- | --- | --- | --- | --- |
+| S1 | `dpmpp_2m_sde` / karras, detailers off, refine still 0.35 / 14 steps | `S1_dpmpp_2m_sde_karras_seed2026110718.png` | 130 s cold | **96.08%** of pixels differ (mean abs 51.9). New picture: animal ears, huge tails, brighter dungeon. Hands still wrong. Cel still soft. |
+| D1 | detailers on; face guide 1024, max 1536, denoise 0.30, crop 2.5; hands guide 768, max 1024, denoise 0.45; cfg 5 | `D1_guide1024_handdenoise045_seed2026110718.png` | 48 s | **1.32%** (mean abs 0.26). About twice P1's full-frame change. Fingers still long. |
+| E1 | D1 plus a second FaceDetailer on the face crop, eye-only text, denoise 0.22, 12 steps, guide 768 | `E1_eye_pass_denoise022_seed2026110718.png` | 16 s (base cached from D1) | **1.40%** vs v11. **0.75%** vs D1. Irises read a little cleaner. Hair still covers one eye. |
+| H1 | refine denoise 0.28 and 20 steps; sampler stays `dpmpp_2m`; detailers off | `H1_refine_denoise028_steps20_seed2026110718.png` | 16 s (base cached) | **17.05%** (mean abs 4.0). Same pose and dungeon. Edges shift. The card cel look does not appear. |
+
+No OOM on this 24 GB card. I did not measure a 12 GB run. I did not test clip skip, AlignYourSteps, RescaleCFG, a hand-only prompt, tiled VAE, or any upscaler model.
+
+**Read:** `dpmpp_2m` / karras is the identity-stable commit sampler. An SDE sampler at the same seed is a different draw, so it belongs in an explore stage. Detailers are cheap local polish; a higher guide and an eye pass do not touch gaps 1–3. The 0.35 hires pass is where the 1248×2016 pixels are actually sampled (832×1.5 by 1344×1.5). The ship `ImageScale` is then a no-op. Soft lace is the lanczos enlarge plus a 0.35 resample of the same prompt. Lowering that denoise to 0.28 does not quantise the shadows.
+
+---
+
+### grok-1. Lock `dpmpp_2m` / karras for the commit pass   [rank 1 of 12]
+- **Problem it targets:** §2 gap 3, and a false A/B. S1 shows `dpmpp_2m_sde` at seed 2026110718 redraws 96% of the frame and adds animal ears. It does not harden cel on the v11 figure.
+- **Change:** Commit variant `character_cel.v2-sampler-lock.json` keeps base and refine on `dpmpp_2m` / karras, cfg 5.0, 32 base steps. `dpmpp_2m_sde` and `dpmpp_3m_sde` are allowed only in the explore stage (grok-6), each with its own seed label. Prompt file stays `character1.direction_c.json` for the commit pass.
+- **Expected effect:** Reviewers compare one figure. Sampler changes that rewrite identity are labelled as new seeds, not as quality wins.
+- **Cost:** 0 extra VRAM. Commit pass is today's ~30–50 s warm on 24 GB. 12 GB: same sampler, same cost.
+- **Risk / failure mode:** SDE can look sharper on a lucky seed. Promoting that seed without saying the sampler changed will be credited to the wrong idea.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | sample | `dpmpp_2m` / karras, cfg 5, 32 steps, denoise 1 | same |
+  | refine | same sampler, denoise 0.35, 14 steps | same sampler, denoise 0.30 so a style reference survives |
+  | explore sampler | optional `dpmpp_2m_sde`, separate files | off; reference mode uses the locked sampler |
+- **How to test (A/B):** Already run as S1 vs v11. Pass bar for a new sampler: under 25% of pixels changed, or a blind score that beats v11 on line and hands with the same costume. S1 fails that bar.
+- **Tested?** Yes (`game/build/art_samples/grok/S1_dpmpp_2m_sde_karras_seed2026110718.png`).
+
+---
+
+### grok-2. Separate eye pass after the face detailer   [rank 2 of 12]
+- **Problem it targets:** §2 gap 4. The face is small in the full-body frame and one eye is buried. P1's single face pass is real and small. E1 adds a second, weaker pass with eye text.
+- **Change:** New segment `eye_detail` in `character_cel.v2-eye-pass.json`, chained face → eye → hand. Second `FaceDetailer`, same `bbox/face_yolov8m.pt`, its own `CLIPTextEncode`: `detailed violet eyes, white sclera, sharp pupils, clean eyelashes, adult woman`. guide 768, max 1024, denoise 0.22, steps 12, cfg 5, crop factor 2.2, feather 8. No SAM (weights are not installed).
+- **Expected effect:** Cleaner iris and sclera on the visible eye. Hair across the other eye stays, because 0.22 denoise will not repaint the fringe.
+- **Cost:** A few seconds and one 768 crop. 24 GB fine. 12 GB fine if it runs after the base UNet pass, batch 1.
+- **Risk / failure mode:** Denoise above ~0.30 on a short prompt can genericise the face. E1 at 0.22 changed 0.75% of the frame versus D1 and did not move the body.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | face_detail | on, see grok-3 | on, denoise 0.25 |
+  | eye_detail | on, denoise 0.22, eye text | on, denoise 0.18, so a style reference keeps its eye rendering |
+  | hand_detail | after the eye pass | after the eye pass |
+- **How to test (A/B):** Seed 2026110718, D1 vs E1, crop the face. Pass bar: sharper violet iris on the visible eye, same costume, same hair line. E1 meets that on a look; it does not uncover the hidden eye.
+- **Tested?** Yes (`game/build/art_samples/grok/E1_eye_pass_denoise022_seed2026110718.png`).
+
+---
+
+### grok-3. Detailer guide sizes matched to the 1248 px figure   [rank 3 of 12]
+- **Problem it targets:** §2 gap 4. Stock `character_cel` uses face guide 512 and hand guide 384 on a 1248×2016 image. P1 showed that budget is low. D1 raises it.
+- **Change:** In `character_cel.v2-detailers.json`: face guide 1024, max 1536, denoise 0.30, crop 2.5, feather 8, steps 16, cfg 5.0 (the stock cfg 6 fights the base cfg 5). Hands guide 768, max 1024, denoise 0.40, crop 2.0, same cfg. `guide_size_for` stays true. Detector names stay `bbox/face_yolov8m.pt` and `bbox/hand_yolov8n.pt`.
+- **Expected effect:** Face and hand crops are resampled from more pixels. Full-frame delta stays small. This is polish on top of gemini's prompt and cursor's reference path.
+- **Cost:** D1 completed in 48 s warm with both detailers. 12 GB: same, as long as the 1248 refine fits.
+- **Risk / failure mode:** Hand denoise 0.45 (what D1 used) can redraw cuffs and still leave long fingers. grok-8 drops the hand denoise and adds a hand prompt. I would not ship 0.45.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | face_detail | on, guide 1024, denoise 0.30 | on, guide 1024, denoise 0.25 |
+  | hand_detail | on, guide 768, denoise 0.40 | on, guide 768, denoise 0.35 |
+  | sample / refine | v11 sampler lock | v11 sampler lock |
+- **How to test (A/B):** P1 (guide 512) vs D1 (guide 1024) at the same seed. Pass bar: face-box and hand-box delta larger than P1, body outside the boxes unchanged. I measured full-frame only: D1 is 1.32% vs P1's 0.64%. Box crops are still owed.
+- **Tested?** Yes, full frame (`game/build/art_samples/grok/D1_guide1024_handdenoise045_seed2026110718.png`). Hand denoise in that file is 0.45; the recommended 0.40 is not a separate file.
+
+---
+
+### grok-4. Keep one hires pass; do not ask it for cel   [rank 4 of 12]
+- **Problem it targets:** §2 gaps 3 and 5. Refine is decode → lanczos ×1.5 → encode → KSampler denoise 0.35, 14 steps. That is the only generative enlarge. Ship then scales 1248×2016 to 1248×2016. H1 at denoise 0.28 / 20 steps still looks like v11.
+- **Change:** `character_cel.v2-hires.json` keeps pixel-space refine (no `LatentUpscaleBy`). Commit values stay denoise 0.35 and 14 steps, about `0.35 × 32`. The stock `upscale` segment (another full-prompt KSampler at denoise 0.18, no extra scale) stays off. A third same-prompt pass would reprint the dungeon tags.
+- **Expected effect:** The enlarge path stops being treated as the cel fix. Style stays in the base prompt (gemini) or the reference (cursor). Hires only sharpens pixels that the base already decided.
+- **Cost:** The 1248×2016 latent is the VRAM peak. It fit in 24 GB. On 12 GB, if this OOM, drop `scale_by` to 1.25 (1040×1680) before touching the sampler.
+- **Risk / failure mode:** Denoise above ~0.45 on the v11 prompt rewrites costume. The v8 failure mode (short cel prompt at 0.30) stays retired.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | refine | on, lanczos ×1.5, denoise 0.35, 14 steps, full prompt | on, denoise 0.30, 12 steps |
+  | upscale segment | off | off |
+  | ship | lanczos to target, no-op when refine already matches | same |
+- **How to test (A/B):** v11 vs H1. Pass bar for a hires tweak that claims cel: stepped shadow on the midriff at 200%. H1 fails that bar (17% of pixels move, mean abs 4.0, same soft read).
+- **Tested?** Yes (`game/build/art_samples/grok/H1_refine_denoise028_steps20_seed2026110718.png`).
+
+---
+
+### grok-5. Detailers run after any generative enlarge   [rank 5 of 12]
+- **Problem it targets:** Pipeline order in `character_cel.json`: refine, decode, face, hand, upscale, ship. The upscale segment is a KSampler. If Phase B turns it on, it resamples the detailer output and blurs the eye pass.
+- **Change:** `character_cel.v2-order.json` pipeline: base, lora, ipadapter, controlnet, sample, refine, decode, upscale (off by default), face_detail, eye_detail, hand_detail, ship. One graph. Stages still bypass per prompt.
+- **Expected effect:** Eye and hand work survive later samples. With upscale off, the picture matches grok-2.
+- **Cost:** 0 when upscale is off.
+- **Risk / failure mode:** A detailer after a large tile pass costs another UNet load of the crop. On 12 GB, run one detailer at a time (the graph already does).
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | upscale | off | off, unless grok-11 is approved |
+  | face / eye / hand | after upscale in the node order | same order, lower denoise from grok-2 |
+- **How to test (A/B):** Dry-run the new file and confirm `hand_detail.detail` reads the eye image. One live seed with upscale forced on, then the same seed with detailers after it. Pass bar: the eye crop from grok-2 is still present after the later pass.
+- **Tested?** No. Order proposal only. Current probes follow the stock order, and upscale was off, so E1's eye pass did reach the ship image.
+
+---
+
+### grok-6. Explore at base size, commit on the full graph   [rank 6 of 12]
+- **Problem it targets:** Claude's seed-list item 2. A full v11 job spends the 1248 refine on every seed. S1 shows a sampler change is a new picture, so most seeds should be cheap.
+- **Change:** Explore prompt `character1.direction_c.v12-explore.json`: `stages.refine/face_detail/hand_detail/upscale` false, steps 20, ship equal to the base 832×1344. Commit prompt turns refine and detailers back on and pins `dpmpp_2m`. Mistral's driver can grid the explore stage. I am not specifying the scorer (codex).
+- **Expected effect:** 8–16 compositions for the cost of a few full jobs. Only the winner pays for hires and detailers.
+- **Cost:** Explore is the 832 latent only. Full commit is today's D1 cost. 12 GB explore is comfortable. Do not run two explores on GPU 1 at once; GPU 0 needs the owner's go.
+- **Risk / failure mode:** A winner at 832 can lose costume at the 0.35 refine. Commit must use the same prompt text as the explore, not a shorter cel string.
+- **Needs from the owner:** Nothing for GPU 1. Ask before a second server.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | explore sample | on, steps 20, refine off | on, steps 20, IP-Adapter as cursor-1, refine off |
+  | commit refine | on, grok-4 | on, denoise 0.30 |
+  | commit detailers | on, grok-2 and grok-3 | on, lower denoise |
+- **How to test (A/B):** Same seed, explore PNG vs the full v11. Pass bar: the explore is the same pose and costume, missing only fine lace. Time ratio logged by mistral.
+- **Tested?** No. S1 and H1 were full graphs.
+
+---
+
+### grok-7. Stay on one SDXL portrait bucket   [rank 7 of 12]
+- **Problem it targets:** §2 gap 5. Base 832×1344 is 1.12 MP, close to the SDXL 1024² bucket. The cards are 720×1280 and 864×1152. Generating at the card size would leave the SDXL bucket. The mush is the ×1.5 lanczos, described in grok-4.
+- **Change:** Keep 832×1344 in `character1.direction_c.v12-bucket.json`. Ship target stays 1248×2016 only because refine ×1.5 lands there. Do not add a second lanczos. A 1024×1536 base is a 24 GB experiment, not the 12 GB default.
+- **Expected effect:** Latent aspect stays legal. Quality work goes into denoise and detailers, not into a non-bucket canvas.
+- **Cost:** Unchanged. 1024×1536 base plus ×1.5 refine is a 12 GB OOM risk; leave it off that budget.
+- **Risk / failure mode:** Matching `afterglow`'s 3:4 crop by switching to 896×1152 changes the full-body framing the brief asks for. Keep the portrait bucket for Direction C.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | base latent | 832×1344 | 832×1344, same as the text path so ControlNet and IP-Adapter share a canvas |
+  | refine | ×1.5 | ×1.5, lower denoise |
+  | ship | 1248×2016 | 1248×2016 |
+- **How to test (A/B):** One seed at 832×1344 and one at 768×1344. Pass bar: the 832 figure is at least as coherent, and VRAM stays under the 12 GB estimate when refine is the only enlarge.
+- **Tested?** No. All probes used the v11 bucket.
+
+---
+
+### grok-8. Hand pass with its own prompt, denoise held at 0.35   [rank 8 of 12]
+- **Problem it targets:** §2 gap 4. D1 at hand denoise 0.45 still shows long, uneven fingers. The hand detailer currently reuses the full costume prompt, so the crop spends steps on lace and chains.
+- **Change:** `hand_detail` in `character_cel.v2-hands.json` gets its own encode: `adult woman, five fingers, relaxed hands, clean nails, cel shading`. guide 768, denoise 0.35, crop factor 1.8, steps 16, cfg 5, feather 8. Detector stays `bbox/hand_yolov8n.pt`.
+- **Expected effect:** The crop redraws fingers and leaves the sleeves alone.
+- **Cost:** Same order as the current hand pass.
+- **Risk / failure mode:** `hand_yolov8n` can miss a hand against lace. A missed box means no change, which is safe. Denoise above 0.45 starts inventing extra digits; D1 is the warning.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | hand_detail | on, hand text, denoise 0.35, after the eye pass | on, denoise 0.30 |
+  | face / eye | grok-2 | grok-2 |
+- **How to test (A/B):** D1 vs this pass, crop each hand. Pass bar: five readable digits, sleeve pattern outside the feather unchanged.
+- **Tested?** No. D1 used the full prompt at denoise 0.45.
+
+---
+
+### grok-9. One clip-skip A/B, then keep the winner   [rank 9 of 12]
+- **Problem it targets:** The graph never sets clip skip. `CLIPSetLastLayer` is on the server. Illustrious builds are usually shown at `stop_at_clip_layer` -2. This checkpoint may already have been saved with that expectation, or it may want the full CLIP. Nobody has measured it on v11.
+- **Change:** `character_cel.v2-clipskip.json` inserts `CLIPSetLastLayer` on the checkpoint CLIP, value -2, and points both encodes at it. Same seed, same sampler lock. If -2 washes the costume, the commit graph records -1 (no skip) and the node stays so the value is explicit.
+- **Expected effect:** Either crisper tag obedience or a documented reason to leave the CLIP alone.
+- **Cost:** 0 VRAM, 0 extra time.
+- **Risk / failure mode:** Applying -2 on a clip that was already skipped in training doubles the skip and drops the outfit tokens. One seed is enough to see that.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | clip | -2 for the A/B | the winner of the text-only A/B, same value |
+  | sample | grok-1 | grok-1 |
+- **How to test (A/B):** Seed 2026110718, v11 vs clip -2. Pass bar: costume tokens (burgundy, lace, girdle) still present, and line or eyes improve. If costume drops, keep -1.
+- **Tested?** No. Node is present. I did not run it.
+
+---
+
+### grok-10. AlignYourSteps on the base sample only   [rank 10 of 12]
+- **Problem it targets:** Karras on both passes is a guess. `AlignYourStepsScheduler` is installed (`model_type` SDXL). It often holds detail at fewer steps. The refine pass should keep karras so its short trajectory matches the denoise the graph already tunes.
+- **Change:** `character_cel.v2-ays.json` wires the base `KSamplerAdvanced` to `AlignYourStepsScheduler` at 28 steps, denoise 1. Refine stays karras, 14 steps, denoise 0.35. Sampler name stays `dpmpp_2m`.
+- **Expected effect:** A slightly cleaner base at the same or lower step count, without an SDE redraw.
+- **Cost:** Similar to 32-step karras. 12 GB unchanged.
+- **Risk / failure mode:** AYS plus a 0.35 karras refine can double-smooth. If the base gets softer, drop AYS. Do not put AYS on the refine.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | sample | AYS, 28 steps, `dpmpp_2m` | same |
+  | refine | karras, denoise 0.35 | karras, denoise 0.30 |
+- **How to test (A/B):** Seed 2026110718 vs v11. Pass bar: pixel change under the S1 disaster (well under 50%) and a sharper collar line. Reject if animal features or a new pose appear.
+- **Tested?** No.
+
+---
+
+### grok-11. Tiled VAE for a later enlarge; Ultimate SD Upscale stays a proposal   [rank 11 of 12]
+- **Problem it targets:** §2 gap 5 on 12 GB. A second generative enlarge at tile scale is how lace survives. `UltimateSDUpscale` is **not** on the server and **not** in `custom_nodes.lock.json`. `VAEEncodeTiled` and `VAEDecodeTiled` are core and already there.
+- **Change:** When an anime upscale model is pinned (kimi's lane; `RealESRGAN_x4plus` is the photo model and stays out of this graph), `character_cel.v2-tiled.json` does: lanczos or the anime model ×1.5, `VAEEncodeTiled` tile 512 overlap 64, KSampler denoise 0.20 with the commit prompt, `VAEDecodeTiled`, then detailers (grok-5). Ultimate SD Upscale, if the owner wants it later: `ssitu/ComfyUI_UltimateSDUpscale`, AGPL-3.0, Python only, no weights. I did not fetch it; record the commit hash at install. No hash invented here.
+- **Expected effect:** Lace and chain gain samples without a full-frame 4× latent. Detailers repair the tile seams' worst spots.
+- **Cost:** Tile encode keeps the peak near one 512 tile plus the cached UNet. 24 GB can also do the untiled refine we already run. 12 GB should use tiles if a second enlarge is added.
+- **Risk / failure mode:** Overlap under 64 leaves seams. Denoise above 0.30 on tiles reprints dungeon tags into the corners. Photo ESRGAN will plastic the ink.
+- **Needs from the owner:** Go before any new node or any upscaler file that is not already pinned. Nothing for the tiled-VAE experiment itself once the base image exists.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | refine | grok-4, untiled, the current peak | grok-4 at denoise 0.30 |
+  | tiled enlarge | off until an anime model is pinned; then denoise 0.20 | off, or denoise 0.15 if a style reference is already in the base |
+  | UltimateSDUpscale | absent | absent |
+  | detailers | after the tile pass | after the tile pass |
+- **How to test (A/B):** v11 vs a tiled 0.20 pass on the H1 image, seams checked at tile borders. Pass bar: lace readable at 100% and no new dungeon in the corners.
+- **Tested?** No. Nodes confirmed in `object_info` on 2026-11-08. Ultimate SD Upscale confirmed absent.
+
+---
+
+### grok-12. RescaleCFG stays off until a higher CFG asks for it   [rank 12 of 12]
+- **Problem it targets:** Stock face detailers use cfg 6 against a base cfg 5. `RescaleCFG` is installed and would matter if someone raises base cfg to chase line weight. At cfg 5 it is extra machinery.
+- **Change:** No node in the commit graph. If a sweep raises base cfg above 6, insert `RescaleCFG` at multiplier 0.7 on the model **before** IP-Adapter, in `character_cel.v2-rescale.json`, and set detailer cfg equal to the base cfg.
+- **Expected effect:** High CFG keeps line weight without a burnt rim. At the current cfg 5, the picture is unchanged, which is the point of leaving it out.
+- **Cost:** 0 while off. Multiplier is free at runtime.
+- **Risk / failure mode:** Rescale plus IP-Adapter style transfer dulls the card contrast cursor is trying to keep. Reference mode leaves RescaleCFG off.
+- **Needs from the owner:** Nothing.
+- **Stage matrix:**
+  | segment | no reference | with reference |
+  | --- | --- | --- |
+  | model | plain checkpoint at cfg 5 | plain checkpoint; IP-Adapter per cursor-1 |
+  | RescaleCFG | off | off |
+  | detailer cfg | 5.0, matching the base | 5.0 |
+- **How to test (A/B):** Only if a cfg-7 probe exists: with and without multiplier 0.7. Pass bar: less blown rim, same costume. I did not run cfg 7.
+- **Tested?** No. `RescaleCFG` is on the server. I left it unused on purpose.
 
 <!-- END grok -->
 
