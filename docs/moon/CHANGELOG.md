@@ -88,6 +88,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Card impact report CARD-IMPACT-001 (RP-30E, #41, #57): `game/tools/experiments/card_impact.py` ablates each distinct starting-deck card of P-A and P-B (scratch deck copies only, catalog untouched) over 10,000 paired seeds, greedy policy, core 0 / nice 19, and reports win-rate and mean-HP-lost changes with 95% intervals; results and caveats (deck thinning, P-A Allure-feeding including `advance`, P-B win-rate ceiling) in `game/docs/experiments/CARD-IMPACT-001.md`. Offline tests in `test_card_impact.py` (fake-sim driven run, pure-function stats, real mini-run determinism).
 
+- Property/fuzz coverage for `rules_core` (RP-30F, #33): `rp_sim_tests` now plays 25 seeded runs per catalog with uniformly random legal actions, checking hp bounds, `energy >= 0`, block >= 0, Allure in [0,10], pile conservation modulo Exhaust, and byte-identical `serialize_replay` logs on a same-seed replay. Release `rp_sim_tests` runs in 0.4 s total; under `just sanitizers` (ASan/UBSan) it passed in 20 s with the pinned cells byte-identical. Offline driver in `test_rules_fuzz.py`.
+
 ### Fixed
 
 - Translator brief rows for card names and card bodies list the scripts that build those keys. `card.<id>` includes `card_frame.gd` and `card_browser.gd`. `card.<id>.text` includes `card_frame.gd`, `card_face.gd`, and `card_catalog_view.gd`. Face lines `card.<id>_composure.text` and `card.<id>_abandon.text` include `card_face.gd`. The JSON catalog entry stays (#59).

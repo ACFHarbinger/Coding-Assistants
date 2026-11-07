@@ -4,6 +4,7 @@
 #include "rules_core/catalog.hpp"
 #include "rules_core/encounter.hpp"
 #include "rules_core/json.hpp"
+#include "rules_core/rng.hpp"
 #include "rules_core/run.hpp"
 
 #include <algorithm>
@@ -806,6 +807,191 @@ void test_resource_run_paths() {
 	std::filesystem::remove(resource);
 }
 
+// --- RP-30F (#33): property/fuzz over random legal-action sequences ----------
+//
+// For both catalogs, play full runs choosing uniformly among the legal
+// actions (probed through `step`; a probe that emits ActionRejected or
+// StateRejected is illegal), with the choices drawn from a fixed SplitMix64
+// stream per fight. After every step the state must satisfy the invariants
+// below and the run must not crash. Replaying the same seeds must give
+// byte-identical per-fight replay logs (serialize_replay).
+
+void fuzz_check(bool condition, const std::string &context) {
+	if (!condition) {
+		std::fprintf(stderr, "FAIL rp_sim_test.cpp fuzz: %s\n", context.c_str());
+		g_failures += 1;
+	}
+}
+
+void check_state_invariants(const rp::RulesState &state, const rp::CardCatalog &catalog,
+		std::size_t exhausted_this_fight, const std::string &ctx) {
+	fuzz_check(state.player_hp >= 0 && state.player_hp <= state.player_hp_max,
+			ctx + ": player_hp in [0, player_hp_max]");
+	fuzz_check(state.energy >= 0, ctx + ": energy >= 0");
+	fuzz_check(state.block >= 0 && state.retained_block >= 0, ctx + ": block >= 0");
+	fuzz_check(state.allure >= rp::kAllureMin && state.allure <= rp::kAllureMax,
+			ctx + ": allure in [0, 10]");
+	fuzz_check(state.turn >= 0, ctx + ": turn >= 0");
+	for (std::size_t i = 0; i < state.enemies.size(); ++i) {
+		fuzz_check(state.enemies[i].hp >= 0, ctx + ": enemy hp >= 0");
+	}
+	// Cards that Exhaust leave the fight instead of hitting the discard pile,
+	// so pile conservation is modulo the fight's CardExhausted count.
+	const std::size_t piles = state.hand.size() + state.draw_pile.size() + state.discard_pile.size();
+	fuzz_check(piles + exhausted_this_fight == catalog.starting_deck.size(),
+			ctx + ": hand+draw+discard+exhausted == deck size");
+	const int card_n = static_cast<int>(catalog.cards.size());
+	for (const rp::CardInstance &inst : state.hand) {
+		fuzz_check(inst.def >= 0 && inst.def < card_n, ctx + ": hand def index in range");
+	}
+	for (const rp::CardInstance &inst : state.draw_pile) {
+		fuzz_check(inst.def >= 0 && inst.def < card_n, ctx + ": draw def index in range");
+	}
+	for (const rp::CardInstance &inst : state.discard_pile) {
+		fuzz_check(inst.def >= 0 && inst.def < card_n, ctx + ": discard def index in range");
+	}
+}
+
+bool probe_rejected(const rp::RulesState &state, const rp::Action &action) {
+	rp::ReplayLog probe;
+	probe.reserve(64);
+	(void)rp::step(state, action, probe);
+	for (const rp::ReplayEvent &event : probe.events) {
+		if (event.kind == rp::EventKind::ActionRejected || event.kind == rp::EventKind::StateRejected) {
+			return true;
+		}
+	}
+	return false;
+}
+
+std::vector<rp::Action> fuzz_legal_actions(const rp::RulesState &state) {
+	std::vector<rp::Action> legal;
+	legal.push_back(rp::Action{rp::ActionKind::EndTurn, 0, 0});
+	if (state.player_phase) {
+		for (int hi = 0; hi < static_cast<int>(state.hand.size()); ++hi) {
+			for (int ti = 0; ti < static_cast<int>(state.enemies.size()); ++ti) {
+				const rp::Action play{rp::ActionKind::PlayCard, hi, ti};
+				if (!probe_rejected(state, play)) {
+					legal.push_back(play);
+				}
+			}
+		}
+	}
+	return legal;
+}
+
+struct FuzzRunResult {
+	std::vector<std::string> fight_logs;
+	long actions = 0;
+	int wins = 0;
+	int losses = 0;
+	int timeouts = 0;
+};
+
+FuzzRunResult fuzz_one_run(std::uint64_t run_seed, const rp::CardCatalog &catalog,
+		const rp::RunSession &run_template, int max_turns, int max_actions) {
+	rp::RunSession run = run_template;
+	run.run_seed = run_seed;
+	FuzzRunResult result;
+	rp::RulesState state = rp::make_run_fight(run, catalog);
+	long actions = 0;
+	const std::string ctx_base = "run " + std::to_string(run_seed);
+	for (int fight = 0; fight < run.fight_count(); ++fight) {
+		rp::ReplayLog log;
+		log.reserve(4096);
+		rp::SplitMix64 rng(run_seed ^ (0xF00DF00DULL + static_cast<std::uint64_t>(fight)));
+		const std::string ctx = ctx_base + " fight " + std::to_string(fight);
+		for (;;) {
+			if (rp::fight_won(state)) {
+				++result.wins;
+				break;
+			}
+			if (rp::fight_lost(state)) {
+				++result.losses;
+				break;
+			}
+			if (state.turn >= max_turns || actions >= max_actions) {
+				++result.timeouts;
+				break;
+			}
+			rp::Action action;
+			if (!state.player_phase) {
+				action = rp::Action{rp::ActionKind::StartTurn, 0, 0};
+			} else {
+				const std::vector<rp::Action> legal = fuzz_legal_actions(state);
+				fuzz_check(!legal.empty(), ctx + ": legal action list nonempty");
+				action = legal[static_cast<std::size_t>(rng.next() % legal.size())];
+			}
+			state = rp::step(state, action, log);
+			++actions;
+			std::size_t exhausted = 0;
+			for (const rp::ReplayEvent &event : log.events) {
+				if (event.kind == rp::EventKind::CardExhausted) {
+					++exhausted;
+				}
+			}
+			check_state_invariants(state, catalog, exhausted, ctx);
+		}
+		result.fight_logs.push_back(rp::serialize_replay(log));
+		result.actions += actions;
+		actions = 0;
+		if (fight + 1 < run.fight_count()) {
+			if (!rp::fight_won(state)) {
+				break; // lost or timed out mid-run: the run is over
+			}
+			const rp::NextFightResult nxt = rp::next_fight(run, state, catalog);
+			fuzz_check(nxt.ok, ctx + ": next_fight accepted after a win");
+			run = nxt.run;
+			state = nxt.state;
+		}
+	}
+	return result;
+}
+
+void test_fuzz_property_runs() {
+	const std::filesystem::path data_dir = std::filesystem::path(RP_GAME_DIR) / "data";
+	// CI budget: 25 seeded runs per catalog, replayed once for the
+	// determinism check, random legal actions only. Measured well under
+	// 30 s for both catalogs in a Release build.
+	constexpr int kGames = 25;
+	constexpr std::uint64_t kSeedBase = 0x5EED0000ULL;
+	for (const char *name : {"p_a", "p_b"}) {
+		const std::filesystem::path cards = data_dir / "cards" / name;
+		const std::filesystem::path deck = data_dir / "decks" / (std::string(name) + "_full.json");
+		const std::filesystem::path run_path = data_dir / "runs" / (std::string(name) + "_run.json");
+		const rp::CatalogLoadResult loaded = rp::load_catalog_dir(cards, deck);
+		CHECK(loaded.ok);
+		std::string err;
+		const rp::RunSession run = rp::load_run_file(run_path, err);
+		CHECK(err.empty());
+		CHECK(run.fight_count() > 0 && run.encounters.size() == static_cast<std::size_t>(run.fight_count()));
+
+		std::vector<FuzzRunResult> first;
+		first.reserve(kGames);
+		for (int g = 0; g < kGames; ++g) {
+			first.push_back(fuzz_one_run(kSeedBase + static_cast<std::uint64_t>(g), loaded.catalog, run,
+					rp::kDefaultMaxTurns, 10000));
+		}
+		for (int g = 0; g < kGames; ++g) {
+			const FuzzRunResult second = fuzz_one_run(kSeedBase + static_cast<std::uint64_t>(g),
+					loaded.catalog, run, rp::kDefaultMaxTurns, 10000);
+			CHECK(second.fight_logs == first[static_cast<std::size_t>(g)].fight_logs);
+			CHECK(second.actions == first[static_cast<std::size_t>(g)].actions);
+		}
+		long total_actions = 0;
+		int wins = 0, losses = 0, timeouts = 0;
+		for (const FuzzRunResult &r : first) {
+			total_actions += r.actions;
+			wins += r.wins;
+			losses += r.losses;
+			timeouts += r.timeouts;
+		}
+		std::fprintf(stderr, "fuzz %s: %d runs, %ld actions, fights won %d lost %d timeout %d\n",
+				name, kGames, total_actions, wins, losses, timeouts);
+		CHECK(wins > 0); // the fuzzer actually plays games, and sometimes wins them
+	}
+}
+
 } // namespace
 
 int main() {
@@ -828,6 +1014,7 @@ int main() {
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);
+	test_fuzz_property_runs();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_sim_tests: %d failed\n", g_failures);
