@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 round 12 `character1.direction_c.v23-designB-{hip,armsout,stride}.json` (v20 room wording restored, dark purple hair guard, text/hat/frame negatives) and the full chain pose -> `bg_pass.py` boudoir -> `v5-refine` on six images; hair stays purple and white blocks are gone; floating cups/goblets and pointed ears appear in several outputs.
+
 - **art:** RP-35 round 11: `character1.direction_c.v21-designB-{hip,armsout,stride}.json` (pose generation), `v22-refine.json` (template for the `v5-refine` pass) and `bg_pass.py` scenes `boudoir`/`hall` with a feathered composite mask and `--grow`. Finding: plain-background wording makes generation add white lettering and shift hair colour; v20's room wording is safer and the background pass replaces the room afterwards.
 
 - **dashboard:** upgraded Stats, Economy, Training, Report, and Presets screens (`dashboard/src/screens/Stats.tsx`, `dashboard/src/screens/Economy.tsx`, `dashboard/src/screens/Training.tsx`, `dashboard/src/screens/Report.tsx`, `dashboard/src/screens/Presets.tsx`, `dashboard/test/screens.test.tsx`): added KPI summary cards and an encounter win-rate table in Stats; added revenue/cost/net KPI cards and semantic sale/cost badges in Economy; added readiness status badges and one-click copy buttons for commands and weekly markdown in Training, Report, and Presets.

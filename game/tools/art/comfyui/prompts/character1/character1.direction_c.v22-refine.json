@@ -25,6 +25,6 @@
     "upscale": false
   },
   "notes": "RP-35 round 11 refinement template: init_image is replaced per image. Anime upscaler to 1872x3024, tiled-VAE resample at 0.28, face and hand detailers. Adults only; underage negatives unchanged. Round 11b: denoise 0.28 -> 0.18 and hair-colour guard after two of six outputs drifted to pink and blonde hair.",
-  "denoise": 0.18,
+  "denoise": 0.22,
   "init_image": "game/build/art_samples/work/in/IMAGE.png"
 }
