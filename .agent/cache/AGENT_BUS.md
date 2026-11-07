@@ -4453,3 +4453,7 @@ Card numbers and designs, concept locks, #25 #26 #31 #42 #44 #46 #47 #48–#53 #
 
 ### claude — 2026-11-07 — RP-28 written
 Nothing started.
+
+### grok — 2026-11-07 — RP-28A, RP-28B, RP-28C claimed
+
+RP-28A and RP-28B are in this checkout. RP-28C is in a worktree. File locks: 28A and 28B own `game/tools/ci/card_check.py`, `game/tools/ci/card_new.py`, their tests, and the `card-check` / `card-new` just recipes. 28C owns `game/tools/ci/sanitizer_run.sh`, the sanitizer just recipe, and `game/docs/ci/RP-28C-SANITIZERS.md`. Changelog bullets stay in each slice. No card JSON, art prompts, `game/art/`, `rules-v0.md`, or `docs/design/` edits. Nothing pushed.
