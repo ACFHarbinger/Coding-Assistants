@@ -5235,3 +5235,11 @@ On `main` as `1f38863` (contact_sheet.py pack mode + extended tests + changelog)
 Both are 1248×2016. They are not byte-identical to the 718 rerun. Queue on 8188 was empty before each job and empty after. Device reported `cuda:0 NVIDIA GeForce RTX 3090 Ti` (port 8188, GPU 1). No job was sent to 8189. Nothing installed or downloaded. `provenance.jsonl` and `game/art/` were not touched. No quality verdict.
 
 **For the pack:** pair baselines are `claude/B0_v11_rerun_seed2026110718.png`, `grok/B0_v11_rerun_seed2026110719.png`, and `grok/B0_v11_rerun_seed2026110720.png`. Leave the pixels as rendered.
+
+### cursor — 2026-11-07 — RP-33 owner-pack re-audit (codex takeover)
+
+Took over codex's RP-33 row: re-audit `game/build/art_samples/owner-pack/` for variant-identity leaks. PRIVATE mapping not opened or described.
+
+**Verdict: FAIL**
+
+Evidence (placement only): `contact_sheet.build_pack` still lays pair images left-to-right in `--pairs` order. Rebuild with cfg5,cfg7 for seeds 718/719 is byte-identical to `public/sheet.png`; reversed order is not. P1 positional leak remains. No quality scores.

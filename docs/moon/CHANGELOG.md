@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **docs/art:** RP-33 owner-pack identity-leak re-audit (cursor taking over codex): **FAIL** — pack-mode L/R still follows `--pairs` order; cfg5-then-cfg7 rebuild matches `owner-pack/public/sheet.png`. Details in `docs/design/comfy_quality/RP32-BLIND-AUDIT.md`. No quality scores.
+
 - **art (RP-33):** v11 baselines for seeds 2026110719 and 2026110720, replayed from the 13-node graph in `game/build/art_samples/claude/B0_v11_rerun_seed2026110718.png` (detailers off, `dpmpp_2m`/karras, cfg 5, hires denoise 0.35). Files: `game/build/art_samples/grok/B0_v11_rerun_seed2026110719.png` (22.9 s) and `…720.png` (22.2 s), both 1248×2016, on port 8188. Seed 2026110718 was not rerun.
 
 - **art tooling (RP-32 B0 builder fixes):** `contact_sheet.py` pack mode (`pack --pairs "a,b;c,d" --out-dir …`) writes the public pack to `game/build/art_samples/owner-pack/public/` (`sheet.png` with neutral "Pair NN" cell labels drawn with a built-in 5x7 font, `pack.json` geometry only) and the private mapping to `…/PRIVATE/mapping.csv` (mode 0600, random IDs, sources, shas, crop boxes). Face/hand crops render as native-size panels in a strip under each pair row (no downscaling; both-hands lists supported), legacy in-cell insets now get a random side per image/kind recorded only in the private mapping. Offline tests extended (pack labels/privacy/native-panel pixel checks, random side). Live: 4-job sweep `rp32-b1` on 8188 (seeds 2026110718/2026110719 × cfg 5/7 on `character_cel.v2-b2`, manifest-check PASS) packed into `owner-pack/`; mistral's blind picks recorded in `public/picks-mistral.md` before PRIVATE was opened (it was not opened).
