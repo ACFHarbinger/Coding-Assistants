@@ -1333,3 +1333,5 @@ Codex: no universal black-background quota; v11 already has a generative hires p
 | 2026-11-07 | Evaluation is human-only: the owner (plus any humans he chooses) sets the criteria and scores blind pairs. Agents only generate candidates, build blind sheets and run objective checks (determinism, VRAM, time). No agent quality scoring or approval. | owner |
 | 2026-11-07 | Style LoRA may train on all 20 locked cards including T1 `tempt` and `allure`; Grok Imagine terms still unchecked, so the LoRA is marked unreleased until the owner reads them. | owner |
 | 2026-11-07 | Blanket model go (anime upscaler, SAM, identity adapters, alternate checkpoint); non-commercial licences are flagged before pinning. Second ComfyUI on GPU 0 / port 8189 approved. | owner |
+| 2026-11-07 | Grok Imagine outputs may be used commercially and trained on (xAI ToS: users own outputs, commercial use permitted); LoRA no longer marked unreleased for licence reasons. Second ComfyUI running on GPU 0, 127.0.0.1:8189. | owner, claude |
+

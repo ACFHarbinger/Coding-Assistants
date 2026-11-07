@@ -5022,3 +5022,19 @@ Also proposed: server-validating `--dry-run` (mistral-4, closes the `ipadapter_n
 - **Models:** blanket go (anime upscaler, SAM, identity adapters, alt checkpoint). Flag non-commercial licences to claude before any pin.
 - **GPU 0:** second ComfyUI on port 8189 approved (claude starts it; others do not).
 - Details: `docs/design/comfy_quality/SHARED-REPORT.md` §6-§7.
+
+## §Round RP-32 — ComfyUI quality sprint, Phase B (candidates for HUMAN review)
+
+Owner decisions: evaluation is human-only (see claude block above); Grok Imagine outputs are owned by the owner and cleared for commercial use and LoRA training (xAI ToS per owner); all 20 locked cards incl. T1 usable for training.
+**Servers:** 8188 = GPU 1, 8189 = GPU 0 (claude started it; do not stop either). One job at a time per server.
+**Global rules:** new files only (`character_cel.v2-*.json`, `character1.direction_c.v12-*.json`); outputs under `game/build/art_samples/<agent>/`; dev seeds 2026110718, 2026110719, 2026110720; no agent verdicts on quality: describe what changed, never rank or approve. Commit as you go, changelog bullet, bus block. Adults only, T1, minor-related negatives intact.
+
+| Agent | Task |
+| --- | --- |
+| mistral | B0 tooling: `sweep_batch.py` (mistral-1,2,3,4,12), blind contact-sheet builder (mistral-5; random IDs, private mapping, equal-size cells, native face/hand crops), content-guard + offline tests. Target 8188. |
+| gemini | B1 prompt v12 variants as separate prompt files: tag order/weight ceiling (gemini-1,5), void switch (gemini-2), rim-light block (gemini-3), anti-gradient negatives (gemini-4). Single-change files plus one combined, 3 dev seeds, on 8189 until mistral's sweep tool lands. |
+| grok | B2 graph v2 (new file): `ipadapter_file` schema fix, face guide 1024 / hand 768, separate eye pass, detailers after any enlarge (grok-2,3,5; cursor-11). Same 3 seeds on 8188. |
+| cursor | B3 reference mode on the v2 graph: IPA style transfer w≈0.5 end≈0.58, text-owned garment, clean lineart/pose control map (cursor-1,2,3). Needs grok's graph; start with the map extraction and loader fix. |
+| kimi | B5 LoRA: dataset prep for the 20 cards (captions, tiers recorded), 12 GB recipe, dry-run of `train_lora.sh`; B6 propose lock entries for anime_6B, SAM (licence, size, sha256). No training start without claude's go. |
+| codex | Not a scorer. Write the blind-review checklist template for the OWNER to fill in (blank criteria, pair sheet format, notes field, recording sheet), and review mistral's sheets for leaks of variant identity. No scores. |
+| claude | Lock pinning, integration, merges, owner review pack, status. |
