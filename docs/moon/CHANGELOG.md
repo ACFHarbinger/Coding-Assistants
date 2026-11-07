@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- End-to-end card authoring workflow (RP-28E, #36): documented the card addition pipeline in `docs/DEVELOPMENT.md` and `docs/design/card_authoring.md`, detailing scaffolding via `just card-new`, offline validation via `just card-check` and `rp_validate_cards`, translation key registration in `strings.csv`, test suites, and owner-only balance and art approval boundaries.
+
+- Card authoring guide (`docs/design/card_authoring.md`) and concept cross-check (RP-28D, #25, #36): wrote the authoritative card authoring guide covering JSON schemas, all 14 allowed effect types, target modes, triggers, dynamic amount expressions, condition predicates, card families (12 shared primitives, 8 P-A Allure hook cards, 8 P-B Stance hook cards), and localization string key conventions. Audited locked card concepts from PRs #78–#85 against roadmap and `rules-v0.md` card lists.
+
 - Manual ASan/UBSan recipe `just sanitizers` (`game/tools/ci/sanitizer_run.sh`): Debug build of `rules_core_tests`, `rp_sim`, and `rp_sim_tests` in `game/build/asan` with `-fsanitize=address,undefined`, reusing the existing godot-cpp library and refusing to fetch or compile it. It runs those ctests and the pinned 1,000-game P-A E1 and P-B greedy cells (seed 1, core 0, nice 19). Manual only; not on the default CI path (#33, #38).
 
 - `just card-new <id> <family>` prints a primitive, Allure, or stance stub and the `strings.csv` rows to add. It writes the JSON only with `--out`, and it refuses the catalog and the art prompts. The stub fails `card-check` only on its `TODO` fields (#36, #59).

@@ -131,6 +131,56 @@ gdformat $(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/bu
 
 ---
 
+## Adding a New Card (End-to-End)
+
+Cards in Project Rogue Play are data-driven JSON files parsed by `rules_core` and validated offline before entering the catalog. A complete reference covering schemas, effect grammars, families, and constraints is provided in the [Card Authoring Guide](design/card_authoring.md).
+
+### The Real Flow
+
+1. **Scaffold with `just card-new`**:
+   ```bash
+   just card-new <id> <family> [out_path]
+   # Example:
+   just card-new quick_slash primitive /tmp/quick_slash.json
+   ```
+   Family presets: `primitive`, `allure`, `stance`. Prints the card JSON stub and required translation keys. `--out` writes only outside protected catalog trees (`game/data/`, `game/art/`, `game/tools/art/`).
+
+2. **Fill in Card Effects & Localization Keys**:
+   - Edit costs, target modes, amounts, and effect objects in the JSON draft.
+   - Append the required translation keys (`card.<id>` and `card.<id>.text`) to [`game/i18n/strings.csv`](../game/i18n/strings.csv). Player-facing text must never be hardcoded in the JSON.
+
+3. **Validate Draft with `just card-check`**:
+   ```bash
+   just card-check /tmp/quick_slash.json
+   ```
+   Validates schema compliance and effect grammar via `rp_validate_cards`, verifies string keys exist in `strings.csv`, and checks asset manifest IDs (reports `art: no art yet` if missing, which is non-fatal).
+
+4. **Integrate into Catalog & Decks**:
+   - Move the validated JSON into the appropriate catalog directory (`game/data/cards/p_a/` or `game/data/cards/p_b/`).
+   - If adding to playable decks, register the card ID in the corresponding deck file (e.g. `game/data/decks/p_a_full.json`).
+   - Run catalog-wide validation:
+     ```bash
+     game/build/rp_validate_cards game/data/cards/p_a
+     game/build/rp_validate_cards game/data/cards/p_b
+     ```
+
+5. **Pass Required Smokes & Test Suites**:
+   ```bash
+   just native-test                                  # Native CTest suite (pure rules_core parsing)
+   python3 -m unittest discover -s game/tests/tools # Offline string, manifest, and schema tests
+   just smoke                                        # Headless Godot engine smoke
+   ```
+
+6. **What Requires Owner Action**:
+   - **Balance & Equation Sign-Off**: Card numerical tuning, energy prices, and meter impact require owner design approval.
+   - **Content Tier Classification**: Authorizing whether a card belongs in T0 (clean base) or T2 (AO-DLC).
+   - **Art Generation Go-Ahead**: Production art passes via ComfyUI / Illustrious XL require explicit owner approval per model ([`.agent/AGENTS.md`](../.agent/AGENTS.md) §7).
+
+7. **Document in Changelog**:
+   Record the new card under `[Unreleased]` in [`docs/moon/CHANGELOG.md`](moon/CHANGELOG.md).
+
+---
+
 ## Python Tools & Offline Verification Tests
 
 The repository contains offline Python testing tools for card validation, translations, asset manifests, experiment analysis, and telemetry schemas:

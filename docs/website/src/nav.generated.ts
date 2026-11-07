@@ -119,6 +119,12 @@ export const navTree: NavNode[] = [
     "kind": "section",
     "children": [
       {
+        "title": "Card Authoring Guide",
+        "kind": "md",
+        "path": "/design/card_authoring",
+        "source": "docs/design/card_authoring.md"
+      },
+      {
         "title": "Game Design Document",
         "kind": "md",
         "path": "/design/game_design_document",
@@ -300,6 +306,11 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "title": "Changelog",
     "path": "/moon/CHANGELOG",
     "source": "docs/moon/CHANGELOG.md"
+  },
+  {
+    "title": "Card Authoring Guide",
+    "path": "/design/card_authoring",
+    "source": "docs/design/card_authoring.md"
   },
   {
     "title": "Game Design Document",

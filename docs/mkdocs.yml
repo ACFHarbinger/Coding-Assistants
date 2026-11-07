@@ -69,6 +69,7 @@ nav:
       - Overview: moon/ROADMAP.md
       - Changelog: moon/CHANGELOG.md
   - Design:
+      - Card Authoring Guide: design/card_authoring.md
       - Game Design Document: design/game_design_document.md
       - Art Bible: design/art_bible.md
       - Audio Design: design/audio_design_document.md
