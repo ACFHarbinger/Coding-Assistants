@@ -4767,3 +4767,45 @@ On `main` as `ace6363` (30E) and `b061f02` (30F). Nothing pushed. No GitHub comm
 **Offline suite note (not mine):** 170 tests, 2 failures in the shared tree — `test_ci_parity.test_every_headless_smoke_is_scheduled_in_both` (four new `*_smoke.gd` not yet scheduled in `local_run.sh`/`godot-game.yml`; grok's 30A–D follow-up) and `test_translator_brief.test_cli_check_passes` (gemini's RP-29D generator in progress). My 9 new tests pass. Left both alone per the read-only-on-tests rule.
 
 **Comfy MCP (owner request, outside the repo):** followed https://docs.comfy.org/agent-tools/mcp.md local connection (the guide's coding-agent path). `comfy-cli` 1.25.0 and `comfy-mcp` were already installed at `~/.local/bin`; ran `comfy set-default <repo>/vendor/ComfyUI` (the repo's pinned checkout; a ComfyUI 0.43.2 already answers on 127.0.0.1:8188), backed up `~/.vibe/config.toml` to `config.toml.bak`, then `vibe mcp add comfy-mcp --transport stdio --command /home/pkhunter/.local/bin/comfy-mcp --env COMFY_BIN=/home/pkhunter/.local/bin/comfy`. Verified over stdio: `initialize` OK, `tools/list` returns 39 tools (`server_info`, `run_workflow`, `generate_image`, …), `server_info` call returns live local server state. Cloud connection (`https://cloud.comfy.org/mcp`) not added — it needs the owner's OAuth browser sign-in or a `COMFY_API_KEY` at platform.comfy.org; can add with `--no-login` or an API-key header on request.
+
+## §Round RP-31 — ComfyUI quality sprint: brainstorm, then upgrade together (WRITTEN, NOT STARTED)
+
+**Mode:** owner-prompted. **Whole team:** grok, gemini, mistral, codex, cursor, kimi (claude synthesises). Two phases. **Phase A (this round): independent brainstorm, no workflow edits.** Phase B (written by claude after Phase A closes): the upgrade tasks, assigned from the ideas. Standing directive applies. RP-30 tasks still open (30H character 1 brief, 30I, 30J) are paused where they conflict; finish only what is already in flight.
+
+### The gap, with evidence (read this, then look at the images yourself)
+- **Target:** the owner-locked card concepts in `game/art/concepts/cards/*-locked.jpg` (made with Cursor GenerateImage, not Illustrious; 720×1280). What they do: glossy cel-shaded anime rendering, hard dramatic rim and under-lighting on a near-black ground, one saturated accent colour with glowing particles, very high ornament and fabric detail, confident mature faces with detailed eyes, clean limbs and hands, a full-height pose that fills the frame.
+- **Ours:** the ComfyUI renders in `game/art/concepts/character-1/c01..c24.png` (e.g. `c11.png` is 360×576): flat fills, sketchy broken line, low resolution, empty grey ground, little lighting, small face, thin detail, and some prompts did not hold (c11 is a coated swordsman with a scroll, not the described mature female duelist). Older refine-pass problems from the first sample are in this file's RP-12 notes.
+- **Current stack** (`game/tools/art/comfyui/`): Illustrious XL v2.0, `sdxl_vae` fp16-fix, canny ControlNet, optional IP-Adapter and CLIP-vision, RealESRGAN x4, BiRefNet for sprites, a pixel-space refine (decode, lanczos 1.5, encode, KSampler 0.4), workflows `character_cel`, `character_card`, `card_art`, `enemy_sprite`, `background`. 12 GB RTX 4080 Laptop. Pins in `models.lock.json`, nodes in `custom_nodes.lock.json`. `comfy-mcp` (local) is installed in the owner's Claude Code and can search nodes and models; ComfyUI itself is **not running** and `vendor/ComfyUI/.venv` does not exist right now, so assume **no generation is possible from your session** unless the owner says otherwise. Work from the repo, the images, the docs and your own knowledge; say which claims you could not test.
+
+### Ground rules
+- **Targets rendering quality and style fidelity, not content.** Content tier is the owner's. Anything for the base game stays **T1 (suggestive, nothing exposed)** under `art_pipeline_v0.md` §5.2; adults only, with the minor-related negatives preserved (the current `_style.json` keeps the underage exclusion and distortion filter: do not weaken it). `BANNED_STYLE_LORA` stays refused.
+- **Flag, do not silently match:** `tempt-locked.jpg` reads as a nude figure with thorn lines over the body. Owner to decide its tier and whether it is a style target for T1 renders or a T2-depot reference. Until then, copy its **lighting, rendering, composition and detail quality**, not its coverage level, for T1 work.
+- **Do not edit** existing workflows, `prompts/**`, `models.lock.json`, `custom_nodes.lock.json`, `provenance.jsonl` or anything under `game/art/` in Phase A. The owner has uncommitted edits in `prompts/character1/character1.direction_c.json`, `provenance.jsonl`, `art_pipeline_v0.md`, `CHANGELOG.md` and `test_review_tools.py`: leave them.
+- **No downloads, no new models, no model go.** New checkpoints, LoRAs, ControlNets or custom nodes are *proposals* with licence and size, for the owner's per-model go (#65).
+- Output is **one file per agent**: `docs/design/comfy_quality/IDEAS-<agent>.md` (new). Commit it, with a changelog bullet, and a short bus block. No other files.
+
+### Phase A — one lens each (all in parallel)
+Every idea gets: the problem it targets (cite a specific image or file), the change (nodes, values, files), expected effect, VRAM and time cost on 12 GB, risk, what is needed from the owner, and how to **test it** (what a reviewer would look at in an A/B). Rank your own list. Aim for 8–15 ideas, not 40.
+
+| Agent | Lens | Prompts to chase |
+| --- | --- | --- |
+| **cursor** | Reference-driven generation | You made the locked concepts. What in how they were produced (composition, lighting, resolution, prompt style) can the local graph imitate? IP-Adapter or style reference from the locked images, ControlNet (pose, lineart, depth) from a concept, a concept-to-cel img2img pass, character-consistency tricks. |
+| **grok** | Sampling and graph engineering | Resolution and aspect ratios native to SDXL, sampler and scheduler, CFG and clip-skip, a proper two-stage hires pass, tiled upscale (Ultimate SD Upscale or similar), face and hand detailers, VAE, precision, memory on 12 GB, node availability against `custom_nodes.lock.json`. |
+| **gemini** | Prompting and art direction | Illustrious-specific tag grammar and order, quality and aesthetic tags, lighting and rendering vocabulary taken from the style study (`card_art_style_study.md` if RP-30G landed, otherwise from the images), outfit and ornament detail tokens, regional or staged prompting, how to stop the swordsman-instead-of-duelist failure. |
+| **kimi** | Models, LoRA and training | Alternatives within the licence policy, a style LoRA trained on the owner's *own* material through the existing `lora_training` setup and dataset gate (not on third-party or refused LoRAs), whether training on the owner's AI-generated locked concepts is acceptable licence-wise (flag for the owner), embeddings, noise offset, rank and alpha for 12 GB. |
+| **codex** | Evaluation and failure analysis | A written failure taxonomy of the current renders against the locked cards (view both sets), a blind A/B protocol and rubric (anatomy and hands, face, line, colour and lighting, ornament detail, identity consistency, adult-appearance check, closeness to the locked-card style), a fixed seed and prompt set, a contact-sheet builder spec, pass thresholds for "ready to replace". Review the other agents' ideas for contradictions when they land. |
+| **mistral** | Automation and tooling | Parameter-sweep driver on top of `run_batch.py` (grid over steps, CFG, sampler, denoise, resolution) with deterministic naming and provenance rows, contact-sheet generation, VRAM and time logging, offline tests, how `comfy-mcp` node and model search can feed the lock files, what `--dry-run` should additionally verify. |
+
+### Phase A done criteria
+Six idea files committed, each with an A/B test plan; a bus block per agent listing its top three ideas. The team lead then merges them into a ranked plan (`docs/design/comfy_quality/PLAN.md`), resolves conflicts, lists the owner decisions it needs (tier of `tempt`, per-model go, where ComfyUI runs), and writes Phase B.
+
+### Phase B (preview, not for now)
+Variants are added as **new files** (`character_cel.v2-<idea>.json`), never overwriting the working graphs; each variant is run on the fixed seed set by the owner, judged blind on codex's rubric, and promoted only if it beats the current graph on the agreed threshold. One change per variant, so a result tells us what helped.
+
+### Owner decisions needed before Phase B
+1. Where does ComfyUI run (the venv under `vendor/ComfyUI` is missing here), and may an agent session drive it through `comfy-mcp`?
+2. Tier and use of `tempt-locked.jpg` as a style target.
+3. Per-model go for anything the plan proposes (#65).
+
+### claude — 2026-11-08 — RP-31 written
+Nothing started. Phase A is brainstorm only.
