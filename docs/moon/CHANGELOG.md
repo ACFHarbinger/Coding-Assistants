@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Afterglow conversation concept: JPEG at `game/art/concepts/cards/afterglow-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/afterglow.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - Owner-locked Advance conversation concept: JPEG at `game/art/concepts/cards/advance-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/advance.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - Owner-locked Weave Guard conversation concept: JPEG at `game/art/concepts/cards/weave_guard-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/weave_guard.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
