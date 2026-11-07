@@ -93,6 +93,16 @@
       "license_url": "https://huggingface.co/ZhengPeng7/BiRefNet",
       "commercial_use": true,
       "notes": "BiRefNet for ComfyUI's built-in LoadBackgroundRemovalModel and RemoveBackground nodes (sprites only). Byte-identical to ZhengPeng7/BiRefNet model.safetensors. Replaces rembg u2net, whose node (RembgForImage) is not provided by any pinned pack."
+    },
+    "upscale_models/RealESRGAN_x4plus_anime_6B.pth": {
+      "source": "https://huggingface.co/ximso/RealESRGAN_x4plus_anime_6B/resolve/cc64fe8cc1e0c3a232d86f7cfbda6f67e5b865ec/RealESRGAN_x4plus_anime_6B.pth",
+      "size": 17938799,
+      "sha256": "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da",
+      "license": "BSD-3-Clause",
+      "license_version": "3-Clause",
+      "license_url": "https://github.com/xinntao/Real-ESRGAN",
+      "commercial_use": true,
+      "notes": "Anime-trained 4x upscaler for the character generation chain (RP-31 kimi-2). Owner go 2026-11-07. Hash verified from the local copy on 2026-11-07; not yet used by any committed graph."
     }
   },
   "excluded_models": [
