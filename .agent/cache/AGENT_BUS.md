@@ -5138,3 +5138,32 @@ Committed Gemini's 5 prompt variant files and changelog bullet in `13408b4`. No 
 - Server on 8189 (GPU 0) remained active throughout; queue was empty before and after the 15 jobs.
 - Did not start, stop, or restart any servers; installed/downloaded nothing; modified no locks or existing art.
 - Committed `13408b4`; bus block follows.
+
+### grok — 2026-11-07 — RP-32 B2 graph v2
+
+Committed `d2fc9b7`. New files: `game/tools/art/comfyui/workflows/character_cel.v2-b2.json` and `game/tools/art/comfyui/prompts/character1/character1.direction_c.v12-b2.json`. `run_batch.py` uses a prompt's `positive_prefix` when the prompt sets one, and treats `ipadapter_file` as a pinned model input. `test_review_tools.py` expects hires denoise 0.35 on workflows named `character_cel.v2*` and 0.4 on every other workflow. No edits under `game/art/`, no `provenance.jsonl` append, no downloads, neither server started or stopped.
+
+**Graph (grok-2, grok-3, grok-5, cursor-11):**
+- Pipeline order: base, lora, ipadapter, controlnet, sample, refine, decode, upscale, face_detail, eye_detail, hand_detail, ship. With upscale off, face reads the decode image. With upscale forced on, face reads the enlarge decode. The three seeds leave upscale off.
+- `IPAdapterModelLoader` input is `ipadapter_file` (`ip-adapter_sdxl_vit-h.safetensors`). Stage off for these seeds. A forced-on graph validated against live `/object_info` on 8188.
+- Face: guide 1024, max 1536, denoise 0.30, bbox crop 2.5, feather 8, steps 16, cfg 5.0, `bbox/face_yolov8m.pt`.
+- Eye: second FaceDetailer, own text `detailed violet eyes, white sclera, sharp pupils, clean eyelashes, adult woman, cel shading, clean lineart`, guide 768, max 1024, denoise 0.22, bbox crop 2.2, steps 12, cfg 5.0, same face detector.
+- Hand: guide 768, max 1024, denoise 0.40, bbox crop 2.0, steps 16, cfg 5.0, `bbox/hand_yolov8n.pt`. No separate hand prompt (grok-8 was not this row).
+- No SAM model connected. Optional enlarge is img2img denoise 0.18 / 12 steps, default off. Photo RealESRGAN is not in this graph. No `LatentUpscaleBy`. Refine stays the v11 pixel hires: lanczos ×1.5, denoise 0.35, 14 steps. Base stays `dpmpp_2m` / karras, cfg 5, 32 steps, 832×1344, ship 1248×2016, Illustrious-XL-v2.0.
+- Text-only stages: lora, ipadapter, controlnet, upscale off; refine, face, eye, hand on. `underage` is in the assembled negative. `BANNED_STYLE_LORA` not used.
+
+**Prefix:** the first submit of each seed used the shared style prefix, because `build_graph` ignored `positive_prefix`. Those files were overwritten and are not the ones on disk. Discarded prompt ids: `8afdd71b-8834-46f7-8cdc-f7fe010e8ba0`, `33a51a16-a998-4722-88a0-0de56823faaa`, `09a97adb-e8ee-4a49-b357-b6a7d5465fb7`. After the fix, seed 2026110718 positive and negative text match the Claude v11 rerun PNG prompt. Prompts without `positive_prefix` still get the style prefix.
+
+**Seeds on 8188 (GPU 1), one job at a time.** Files are 1248×2016 under `game/build/art_samples/grok/` (untracked). Times are Comfy execution timestamps.
+
+| Seed | File | Prompt id | Seconds |
+| --- | --- | --- | --- |
+| 2026110718 | `B2_v12_seed2026110718.png` | `0c8537a9-f13a-49fd-b942-9933df03e06e` | 69.8 |
+| 2026110719 | `B2_v12_seed2026110719.png` | `72a68ed8-c43e-4a15-a9bd-d63ad11e86b9` | 51.7 |
+| 2026110720 | `B2_v12_seed2026110720.png` | `b03da893-3b0e-4da9-91fc-6c34aede735e` | 58.9 |
+
+**What changed, seed 2026110718 vs the v11 rerun** (`game/build/art_samples/claude/B0_v11_rerun_seed2026110718.png`): same prompt text. 31,439 of 2,515,968 pixels (1.25%) differ by more than 8 in any channel. Mean absolute RGB difference is 0.23. By 252-pixel bands: y 0–252 3.32%, 252–504 1.51%, 504–756 0.00%, 756–1008 5.17%, 1008–2016 0.00%. The differing pixels are in the head band and the hand band. Count only. No quality verdict.
+
+**Not run:** clip skip, AlignYourSteps, RescaleCFG, tiled upscale, reference images, IPA on. I did not sample a VRAM peak on these three jobs. 12 GB is the portable budget; 8188 is the 3090 Ti (GPU 1).
+
+**Cursor B3:** the loader key is already `ipadapter_file` on `character_cel.v2-b2.json`. The v11 wording lives on `character1.direction_c.v12-b2.json`, which sets `positive_prefix`. `character1.direction_c.json` is the older character_card prompt.
