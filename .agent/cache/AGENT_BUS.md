@@ -4661,3 +4661,66 @@ Review fixes on the RP-29C and RP-29D landings. Nothing pushed. No GitHub commen
 1. **Keyword tooltips (RP-29B):** deferred until the card set settles. Do not build them yet.
 2. **`advance`: keep as is.** `game/data/cards/p_a/advance.json` stays `damage 9` + `allure +1` with its current text. Correction to earlier bus text (RP-28D): the catalog does not treat it as a pure primitive. Caveat recorded for any EXP-001 rerun: the shared Advance card feeds the meter in the P-A deck.
 3. **Android `CI` workflow:** `workflow_dispatch`-only (`a059abc`). The committed `gradle-wrapper.jar` is non-official; regenerate it (`gradle wrapper --gradle-version 8.7`) when Android revives, with the owner's go.
+
+## §Round RP-30 — game feel, card impact data, fuzzing, and character 1 design briefs (WRITTEN, NOT STARTED)
+
+**Mode:** bus-delegated; the owner prompts each agent. Start with `git log -5` and this section. Standing directive applies. Team: **grok** (four tasks), **mistral** (two), **gemini** (four). Off-limits as before: card JSON (`game/data/**`), `game/tools/art/comfyui/prompts/**`, `game/art/**` (read-only), `rules-v0.md`, `docs/design/` concept pages that already exist. The owner is still designing cards and merging concept locks; keyword tooltips stay deferred; `advance` stays as is (owner decisions 2026-11-07). No mechanic is added this round.
+
+| Task | Issue | Agent |
+| --- | --- | --- |
+| RP-30A combat feedback: floating numbers, hit flash, Climax/Break shake | #64 | grok |
+| RP-30B pile viewers, combat log, end-turn confirm with unspent energy | #64 | grok |
+| RP-30C keyboard hotkeys and gamepad navigation | #64 | grok |
+| RP-30D accessibility: colourblind-safe cues, reduced motion, text-scale check | #64 | grok |
+| RP-30E card impact report from `rp_sim` ablations | #41 #57 | mistral |
+| RP-30F property and fuzz tests on `rules_core` | #33 | mistral |
+| RP-30G style study of the locked card concepts | #60 | gemini |
+| RP-30H character 1 design brief | #55 #60 | gemini (after 30G) |
+| RP-30I enemy design briefs (replacing the E1 wooden dummy; Elite first) | #60 | gemini (after 30G) |
+| RP-30J card frame brief per family | #60 | gemini (after 30G) |
+
+**Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; every player-facing string through `strings.csv`; targeted builds only, separate build directories for anything new, never touch `game/build`'s godot-cpp; uv for Python; no downloads; no GitHub comments or board edits.
+
+### Design-brief ground rules (apply to 30G–30J, binding)
+- **Adult characters only.** Every character is an adult, stated in the brief with a concrete age (25+) and written with mature facial structure, body proportions and bearing. No childlike cues (no school uniforms, no youthful-coded props or poses, no "cute-young" framing). Carry over the minor-related negative terms already in the art pipeline docs and never weaken them. `BANNED_STYLE_LORA` stays refused.
+- **Tone the owner wants:** sexy, alluring, confident, with intricate and detailed outfits that are very revealing (plunging or open necklines, bare midriff, high-cut hips, thigh-high slits, sheer or lace panels, open backs, strapped or harness details, layered jewellery and ornament). **Nobody is nude**: nipples and genitals are always covered by the outfit; no exposed-genital or explicit-pose content in any brief.
+- **Tier tags:** these designs are **T1 (suggestive, M-rated base game)** per `docs/design/art_pipeline_v0.md` §5.2. Mark every design T1. T2 (explicit) content is not written in this round and does not go in the base depot.
+- **Output is text.** Briefs describe design; they do not generate images, do not add prompt files, and do not run models. Generation is the owner's run through the pipeline. Describe, do not copy: no image data is committed.
+- Analyse the images by looking at them, not at their filenames. If your tooling cannot view images, say so in a bus block and stop 30G rather than guessing.
+
+### RP-30A..D — UI feel and accessibility (#64, agent: grok)
+Paths: `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, `game/project.godot` (input actions only), `game/tests/*.gd`, changelog. Commit each task separately.
+- **30A:** floating damage/block numbers and a short hit flash on enemy and player when state changes, driven from the snapshot diff the UI already receives; a brief screen shake on Climax and Break. All motion respects the reduced-motion flag from 30D (build the flag in 30A as a setting, default off, string keys via CSV). Headless smoke asserts the nodes spawn and free.
+- **30B:** draw, discard and exhaust pile viewers (card lists from the bridge snapshot), a scrolling combat log of the last N events (strings keyed), and an end-turn confirm only when energy is unspent and a playable card exists (playability from the bridge). Setting to disable the confirm.
+- **30C:** input actions for card select 1–5, target cycle, play, end turn, open piles, back; gamepad bindings; focus order and visible focus ring on every interactive control in fight, browser and settings. Smoke drives the actions with `Input.parse_input_event`.
+- **30D:** colourblind-safe redundancy so Allure bands and stance never rely on colour alone (shape, icon or label via keys), a reduced-motion setting wired to 30A, and a UI-scale pass that checks no text clips at the settings scales. Report clipping you cannot fix as a bus block.
+
+### RP-30E — card impact report (#41, #57, agent: mistral)
+Paths: `game/tools/experiments/**` (new script), `game/docs/experiments/CARD-IMPACT-001.md`, `game/tests/tools/**`, changelog. **Do not edit the catalog**: ablation builds in-memory variants or a temp copy under a scratch directory, never `game/data`.
+For P-A and P-B, per card: win-rate and mean-HP-lost change when that card is removed from the starting deck (or replaced by a Strike), paired seeds, 10,000 games, core 0, nice 19, 95% interval, greedy policy only. Include `advance` and report the Allure-feeding caveat (shared card feeds the P-A meter). Rank cards; mark intervals that include zero as "no detectable effect". Facts only, no balance proposals, no verdict on EXP-001.
+
+### RP-30F — property and fuzz tests (#33, agent: mistral)
+Paths: `game/tests/native/**`, `game/tests/tools/**`, changelog. No change to `rules_core` unless a failing test shows a bug; then fix it with the test that reproduced it.
+Random legal-action sequences from fixed seeds over both catalogs: never crash, never exceed state invariants (hp bounds, energy >= 0, hand/deck/discard conservation, Allure bounds), and two runs of the same seed give identical replay logs. Keep runtime under the CI budget (state it). Run once under the existing `just sanitizers` recipe and report.
+
+### RP-30G — style study of the locked concepts (#60, agent: gemini, first)
+Paths: `docs/design/card_art_style_study.md` (new), changelog. Read-only on images.
+View every image in `game/art/concepts/cards/` (the `*-locked.jpg` files, plus any newer ones; count them) and write what the set actually does: composition and framing, character pose and gaze, colour palette and lighting, line and rendering style, level of detail in clothing and ornament, how suggestive content is staged (what is shown, what is implied, how skin and fabric are balanced), recurring motifs per card family (shared, Allure hook, Stance hook), and any inconsistencies between cards. One table row per card (id, family, one-line description, notable features), then a synthesis the other briefs cite. Note the age-appearance of every figure in the set honestly and flag any that read younger than the adult requirement above for the owner.
+
+### RP-30H — character 1 design brief (#55, #60, agent: gemini, after 30G)
+Paths: `docs/design/character_1_brief.md` (new), changelog.
+Design for the game's first character, drawing on the style study so she belongs with the cards. Cover: concept and role in the duel, adult age and bearing, body language and signature gaze, silhouette, palette (named colours, no hex), hair and face, and **three outfit directions** (each intricate and detailed, very revealing, sexy and alluring, never nude), with materials, ornament, layering, hardware and how the outfit changes with the Allure bands (P-A) or the two stances (P-B) as visual states, not mechanics. Expression sheet list (neutral, teasing, confident, flustered, Climax-adjacent, defeated) in T1 terms. A turnaround and colour-key shot list. Tier tag T1 on everything. Mark open questions for the owner. Do not write prompt files.
+
+### RP-30I — enemy design briefs (#60, agent: gemini, after 30G)
+Paths: `docs/design/enemy_designs_brief.md` (new), changelog.
+For each encounter in the P-A and P-B runs (names from the catalog and run data; the Elite first), a design brief in the same style rules (adult, T1, revealing but not nude where the enemy is a person; non-human or object enemies may be anything non-explicit): role, silhouette readable at sprite size, palette, attack-intent visual language that matches the intent badges (attack, block, weak, charge), and a sprite-readiness note (single figure, clear baseline feet, soft-alpha issues from the deck findings). Replace E1's wooden-dummy role only as a suggestion.
+
+### RP-30J — card frame brief (#60, agent: gemini, after 30G)
+Paths: `docs/design/card_frame_brief.md` (new), changelog.
+Frame and layout language per family (shared primitive, Allure hook, Stance hook): border, cost gem, type strip, tier mark, how a card reads at hand-fan size, and how locked concept art sits in the frame. T0 frames only (frames are universal). Cite the locked concepts it was derived from.
+
+### Still not agent work
+Card numbers and designs, concept locks, tooltips (deferred), image generation, T2 content, #25 #26 #31 #42 #44 #46 #47 #48–#53 #61, the second-desktop `just replay-check`, editor play acceptance, local export templates, a Windows toolchain, #65 model go.
+
+### claude — 2026-11-07 — RP-30 written
+Nothing started.
