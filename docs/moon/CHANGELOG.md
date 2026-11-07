@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art:** RP-35 round 4 outfit variants `character1.direction_c.v15-onesh/harness/halter/ivory.json` (new asymmetric outfit blocks for top, brassiere and skirt on the v13-skirtA base; adults only, T1 opaque coverage and underage negatives unchanged) and blind pack `owner-pack-v6` (12 pairs vs skirtA).
+
 - **art:** RP-35 round 3 prompt files `character1.direction_c.v14-ornate/alluring/both.json` (increments over `v13-skirtA`: more ornament, more alluring/revealing cut; T1 opaque coverage and all underage negatives unchanged) and blind pack `owner-pack-v5` (9 pairs vs skirtA).
 
 - **art/tools:** `sweep_batch.py` default `--vram-budget-mb` raised from 12288 to 14336 (owner request): GPU 0 is shared, and the portable 12 GB target is checked separately on clean 8188 runs (~7.5 GB peak).
