@@ -3,6 +3,7 @@ extends Control
 ## Grey-box fight. Presentation only: every mutation is `RulesCore.step`.
 
 const EVENT_CARD_PLAYED := 5
+const FEEDBACK_SCRIPT := preload("res://scripts/battle/combat_feedback.gd")
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const ENEMY_SCENE := preload("res://scenes/ui/enemy_card.tscn")
 const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
@@ -21,6 +22,7 @@ func _ready() -> void:
 	GameI18n.install_csv()
 	CrashNote.install(self)
 	_bind_backdrop()
+	_ensure_feedback()
 	$Root/EndTurn.text = tr("battle.end_turn")
 	$Root/EndTurn.pressed.connect(end_turn)
 	$Root/HandLabel.text = tr("battle.hand")
@@ -162,6 +164,8 @@ func _commit(result: Variant, action: Dictionary = {}) -> bool:
 	_state = nxt
 	TelemetryLog.observe(before, _state, action)
 	_refresh()
+	if has_node("Feedback"):
+		$Feedback.present(before, _state)
 	return true
 
 
@@ -449,3 +453,11 @@ func _free_children(host: Node) -> void:
 	for child in host.get_children():
 		host.remove_child(child)
 		child.queue_free()
+
+
+func _ensure_feedback() -> void:
+	if has_node("Feedback"):
+		return
+	var layer: Control = FEEDBACK_SCRIPT.new()
+	layer.name = "Feedback"
+	add_child(layer)

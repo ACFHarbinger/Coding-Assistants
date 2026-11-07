@@ -92,6 +92,7 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.master | Master Volume | |
 | ui.settings.bgm | BGM / Music | |
 | ui.settings.sfx | SFX / Combat Cues | |
+| ui.settings.reduced_motion | Reduced motion | |
 | ui.settings.window.windowed | Windowed | |
 | ui.settings.window.fullscreen | Exclusive Fullscreen | |
 | ui.apply | Apply | |
@@ -214,6 +215,9 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.energy | Energy | |
 | battle.hp | HP | |
 | battle.block | Block | |
+| battle.feedback.damage | -%d | |
+| battle.feedback.block_gain | +%d | |
+| battle.feedback.block_loss | -%d | |
 | battle.allure | Allure | |
 | battle.allure.band.composure | Composure | |
 | battle.allure.band.neutral | Neutral | |

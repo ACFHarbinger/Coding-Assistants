@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Combat feedback (RP-30A, #64): the fight shows a floating damage or block number and a short hit flash from the snapshot events it already receives, and a brief screen shake when the step is the Climax/Break threshold. Reduced motion is a setting, default off. It keeps the numbers still and skips the flash and the shake. `combat_feedback_smoke.gd` checks that the nodes spawn and free.
+
 - Character 1 design brief (`docs/design/character_1_brief.md`, RP-30H, #55, #60): authored the Tier T1 design specification for Playable Character 1 (28-year-old adult Weaver-Duelist), anchored in the locked card style study. Defined anatomy and bearing, `360×576` sprite silhouette, named-colour palette (no hex), three T1 revealing couture outfit directions (`The Astral Weaver`, `The Sovereign Flame`, `The Velvet Thorn`) with visual-only shifts across P-A Allure bands and P-B stances, a six-state T1 expression sheet, and an eight-shot turnaround/colour-key plan.
 
 - Card art style study (`docs/design/card_art_style_study.md`, RP-30G, #60): visually audited all 20 owner-locked card conversation concepts in `game/art/concepts/cards/` (10 shared primitives, all 8 P-A Allure hook cards, and 2 P-B Stance hook cards). Documented framing, torsion poses, starfield vs atmospheric lighting, ink/cel-airbrush rendering, filigree/lattice costume ornamentation, T1 suggestive staging, family motifs, cross-card inconsistencies, and an adult age-appearance audit flagging `weak` and `withdraw` for owner review.

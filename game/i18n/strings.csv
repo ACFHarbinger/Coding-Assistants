@@ -82,6 +82,7 @@ ui.settings.defaults,Restore Defaults
 ui.settings.master,Master Volume
 ui.settings.bgm,BGM / Music
 ui.settings.sfx,SFX / Combat Cues
+ui.settings.reduced_motion,Reduced motion
 ui.settings.window.windowed,Windowed
 ui.settings.window.fullscreen,Exclusive Fullscreen
 ui.apply,Apply
@@ -113,6 +114,9 @@ battle.outcome.run_win,Run complete
 battle.energy,Energy
 battle.hp,HP
 battle.block,Block
+battle.feedback.damage,"-%d"
+battle.feedback.block_gain,"+%d"
+battle.feedback.block_loss,"-%d"
 battle.allure,Allure
 battle.format.game_state,"%s %d · %s %d · %s %d · %s %d %s · %s %s"
 battle.format.pile_counts,"%s %d · %s %d"

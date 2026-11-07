@@ -18,6 +18,7 @@ const DEFAULT_SCALE := 1.0
 const DEFAULT_LOCALE := "en"
 const DEFAULT_TELEMETRY := false
 const DEFAULT_AGE_CONFIRMED := false
+const DEFAULT_REDUCED_MOTION := false
 const AGE_SECTION := "first_run"
 const AGE_KEY := "age_confirmed"
 const PROTO_PA := "p_a"
@@ -33,9 +34,11 @@ static var locale: String = DEFAULT_LOCALE
 static var prototype_id: String = PROTO_PA
 static var telemetry_enabled: bool = DEFAULT_TELEMETRY
 static var age_confirmed: bool = DEFAULT_AGE_CONFIRMED
+static var reduced_motion: bool = DEFAULT_REDUCED_MOTION
 static var _stance_passives: Dictionary = {}
 static var _telemetry_loaded := false
 static var _age_loaded := false
+static var _reduced_motion_loaded := false
 
 
 static func _static_init() -> void:
@@ -122,11 +125,25 @@ static func set_age_confirmed(confirmed: bool) -> void:
 	_save_age_confirmed()
 
 
+static func is_reduced_motion() -> bool:
+	if not _reduced_motion_loaded:
+		load_persisted()
+	return reduced_motion
+
+
+static func set_reduced_motion(enabled: bool) -> void:
+	reduced_motion = enabled
+	_reduced_motion_loaded = true
+	_save_reduced_motion()
+
+
 static func load_persisted() -> void:
 	_telemetry_loaded = true
 	telemetry_enabled = DEFAULT_TELEMETRY
 	_age_loaded = true
 	age_confirmed = DEFAULT_AGE_CONFIRMED
+	_reduced_motion_loaded = true
+	reduced_motion = DEFAULT_REDUCED_MOTION
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) != OK:
 		return
@@ -136,6 +153,11 @@ static func load_persisted() -> void:
 	var age_value: Variant = cfg.get_value(AGE_SECTION, AGE_KEY, DEFAULT_AGE_CONFIRMED)
 	if typeof(age_value) == TYPE_BOOL:
 		age_confirmed = age_value
+	var motion_value: Variant = cfg.get_value(
+		"accessibility", "reduced_motion", DEFAULT_REDUCED_MOTION
+	)
+	if typeof(motion_value) == TYPE_BOOL:
+		reduced_motion = motion_value
 
 
 static func restore_defaults() -> void:
@@ -148,6 +170,7 @@ static func restore_defaults() -> void:
 	locale = DEFAULT_LOCALE
 	set_prototype(PROTO_PA)
 	set_telemetry_enabled(DEFAULT_TELEMETRY)
+	set_reduced_motion(DEFAULT_REDUCED_MOTION)
 	apply()
 
 
@@ -196,4 +219,11 @@ static func _save_age_confirmed() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value(AGE_SECTION, AGE_KEY, age_confirmed)
+	cfg.save(SETTINGS_PATH)
+
+
+static func _save_reduced_motion() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("accessibility", "reduced_motion", reduced_motion)
 	cfg.save(SETTINGS_PATH)
