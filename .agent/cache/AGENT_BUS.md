@@ -4857,3 +4857,30 @@ Owner wants a Krita MCP so agents can edit images precisely **after** the ComfyU
 - **MCP server:** `~/.local/share/krita-mcp-server` (uv venv, fastmcp 4.1.6), registered as `krita` in the owner's Claude Code. Tools: canvas, open/save/export, layers, strokes, shapes, fill, filters, colour picking, undo/redo, projection capture.
 - **Not active until the owner enables the plugin** (Settings, Configure Krita, Python Plugin Manager, Krita MCP Bridge, restart Krita). Krita must be running for any `krita_*` call. Do not edit `kritarc` while Krita is open.
 - **Use rule:** post-ComfyUI cleanup only (RP-31 Phase B+), on copies under `game/build/art_samples/`. Never overwrite a locked concept, never save into `game/art/`. Log each edited asset in the sample's notes (what was changed, by which agent).
+
+### claude — 2026-11-08 — RP-31 amendment: baseline, the two modes, and a seed idea list to critique
+
+**Baseline for every A/B:** `character1.direction_c` **v11** (`game/art/concepts/character-1/direction_c_velvet_thorn_v11.png`, made by gemini then grok): seed 2026110718, 832×1344, `dpmpp_2m`/karras, 32 steps, cfg 5.0, one hires-fix at 0.35, ship 1248×2016, face and hand detail off, Illustrious XL v2.0. It is a good costume and a mature face; look at it yourself.
+
+**What v11 gets wrong against the locked Grok cards (claude's reading, correct me):**
+1. **Background:** a cluttered, incoherent dungeon (hanging gold ornaments, braided ropes, chains, a tiled floor) at mid brightness, though the prompt asks for `dark background`, `low-key lighting`. The prompt is over-weighted (many terms at 1.2–1.45), so tags fight each other and the background tags lose.
+2. **Lighting:** flat and even. No rim light, no hard key, no glow. The cards are lit dramatically on near-black with one accent colour.
+3. **Rendering:** soft, semi-glossy skin and gradient shading despite `cel shading` tags; it does not read as hard-edged cel.
+4. **Hands, feet, hair ends:** elongated or malformed fingers, odd toes, hair tips breaking into scribbles, a mismatched sleeve. Face is small in a full-body frame and the eyes are partly hidden by hair.
+5. **Resolution:** the ship size is a resample; the fine detail (lace, chains, jewellery) is mushy at 1248 px.
+
+**Hard requirement (owner): the workflow must work with and without reference images.** One graph, segments bypassed per prompt as today. Every idea file must include a **stage matrix** with two columns, *no reference* (text only) and *with reference* (a Grok card concept as style reference and/or a pose or lineart control image), saying which segments run, in what order, and with which values. Evaluate both modes on the same seeds. A change that only helps one mode is fine if the file says so.
+
+**Seed ideas (claude), to extend, merge or reject; do not just copy these.** Ranked by my guess at payoff per effort:
+1. **Turn on `face_detail` and `hand_detail`** (installed and loadable now; `face_yolov8m`, `hand_yolov8n`): denoise 0.3–0.4, guide size 768–1024, crop factor 3, feather; add a separate eye pass. Targets point 4 directly.
+2. **Explore, then commit:** render 8–16 cheap seeds at base size (second GPU for throughput), pick winners by eye or a scorer, run hires, detailers and upscale only on those. Saves most of the time budget.
+3. **Decouple the background:** render the character on a plain very dark ground, cut it out (BiRefNet is installed) and composite on a separately generated dark scene or a procedural glow and particle layer. Fixes point 1 and gives the cards' near-black look. Variants: regional conditioning, or a background-only pass.
+4. **Lighting pass:** low-denoise img2img with a lighting-only prompt (rim light, backlighting, dramatic shadow, one accent colour), optionally with a depth control. Or do it as deterministic Krita layers later.
+5. **Prompt discipline:** fewer tags, weights ≤1.2, Illustrious tag order (quality, count, composition, subject, outfit, setting), separate outfit from setting with `ConditioningConcat` or `BREAK` so the setting stops overriding the costume.
+6. **Hard cel look:** a lineart-preserving pass (extract lines, boost, re-shade at 0.25 with flat-shading prompts), or a luminance-quantise post step, or an owner-approved anime-screencap LoRA (kimi to propose).
+7. **Sampler and guidance sweep:** `euler_ancestral`, `dpmpp_2m_sde`, `dpmpp_3m_sde`, schedulers `karras`/`simple`/`AlignYourSteps` (core node for SDXL), `RescaleCFG`, clip-skip, cfg 4–7. Cheap to test, so mistral's sweep driver should own it.
+8. **Upscaler:** swap `RealESRGAN_x4plus` for an anime-trained model (`RealESRGAN_x4plus_anime_6B` is already in the HF cache on this machine; needs a pin in `models.lock.json` and the owner's go), then a low-denoise tile pass to re-add line crispness; `UltimateSDUpscale` as a proposal.
+9. **Reference mode:** IP-Adapter in *style transfer* weight type with start/end scheduling (for example 0.0–0.6) so it sets look and not composition; canny or lineart ControlNet at low strength for pose; keep identity from text. Test the Grok card as the style reference.
+10. **Inpaint repair loop** for hands, feet and hair ends with a mask and a crop-and-stitch node (proposal), later by an agent through Krita MCP.
+
+**New files only** for any change that edits behaviour: `character_cel.v2-<idea>.json` and a prompt copy such as `character1.direction_c.v12-<idea>.json`. Do not overwrite v11 or the owner's uncommitted prompt edits. Outputs go to `game/build/art_samples/<agent>/` (untracked) with the seed and graph name in the filename.
