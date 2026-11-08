@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Tempo conversation concept: JPEG at `game/art/concepts/cards/tempo-locked.jpg` (1395×1856, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/tempo.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - Owner-locked Pivot conversation concept: JPEG at `game/art/concepts/cards/pivot-locked.jpg` (1384×1846, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/pivot.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - **dashboard:** Gallery zoom: thumbnail size slider with −/+ and presets (remembered per browser), Ctrl+wheel over the grid; viewer zoom with −/+ buttons, `+`/`-`/`0`/`F` keys and Ctrl+wheel (10%–400%, scrollable). `dist` rebuilt.
