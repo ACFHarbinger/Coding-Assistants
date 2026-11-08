@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **dashboard:** Gallery zoom: thumbnail size slider with −/+ and presets (remembered per browser), Ctrl+wheel over the grid; viewer zoom with −/+ buttons, `+`/`-`/`0`/`F` keys and Ctrl+wheel (10%–400%, scrollable). `dist` rebuilt.
+
 - **art:** RP-35 round 12 `character1.direction_c.v23-designB-{hip,armsout,stride}.json` (v20 room wording restored, dark purple hair guard, text/hat/frame negatives) and the full chain pose -> `bg_pass.py` boudoir -> `v5-refine` on six images; hair stays purple and white blocks are gone; floating cups/goblets and pointed ears appear in several outputs.
 
 - **art:** RP-35 round 11: `character1.direction_c.v21-designB-{hip,armsout,stride}.json` (pose generation), `v22-refine.json` (template for the `v5-refine` pass) and `bg_pass.py` scenes `boudoir`/`hall` with a feathered composite mask and `--grow`. Finding: plain-background wording makes generation add white lettering and shift hair colour; v20's room wording is safer and the background pass replaces the room afterwards.
