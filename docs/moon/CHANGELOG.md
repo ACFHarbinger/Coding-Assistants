@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Character 1 neutral c6 round (RP-36).** `character_clean.v1-ipa` (IPAdapter weight 0.35, end_at 0.6) with the c5 prompts. Note: `sweep_batch.py --workflow` only labels the manifest; the prompt's `workflow` field decides what runs.
 - **Character 1 neutral c5 round (RP-36).** c4 prompts with IPAdapter conditioning on `neutral-locked.jpg` (blue and white gloves). At weight 0.7 the output is flat and heavily saturated, so the setting needs lowering.
 - **Character 1 neutral c4 round (RP-36).** Owner-directed neutral outfit from `neutral-locked.jpg` (long overcoat, fur collar, teasing cap/colours/skirts, sheer bust cover) on `character_clean.v1`; blue-glove (`c4`) and white-glove (`c4w`) variants for owner comparison. Brief §6.3.1 records the decisions.
 - Character 1 neutral visual state is locked to approved conversation sketch v40a at `game/art/concepts/character-1/neutral-locked.jpg` (sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG). Character-state reference only. The teasing lock, card locks, `assets/cards/`, and `provenance.jsonl` are unchanged.
