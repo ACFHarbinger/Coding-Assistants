@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Character 1 neutral c7 round (RP-36).** New `character_clean.v1-i2i` workflow (init image to start latent, per-prompt denoise); c7 prompts restyle `neutral-locked.jpg` at denoise 0.5 and 0.62, blue and white gloves.
 - **Character 1 neutral c6 round (RP-36).** `character_clean.v1-ipa` (IPAdapter weight 0.35, end_at 0.6) with the c5 prompts. Note: `sweep_batch.py --workflow` only labels the manifest; the prompt's `workflow` field decides what runs.
 - **Character 1 neutral c5 round (RP-36).** c4 prompts with IPAdapter conditioning on `neutral-locked.jpg` (blue and white gloves). At weight 0.7 the output is flat and heavily saturated, so the setting needs lowering.
 - **Character 1 neutral c4 round (RP-36).** Owner-directed neutral outfit from `neutral-locked.jpg` (long overcoat, fur collar, teasing cap/colours/skirts, sheer bust cover) on `character_clean.v1`; blue-glove (`c4`) and white-glove (`c4w`) variants for owner comparison. Brief §6.3.1 records the decisions.
