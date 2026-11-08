@@ -26,9 +26,10 @@ SCENES = {
                 "heavy velvet drapes, ornate gold candelabras with warm candlelight, polished dark marble floor "
                 "with soft reflections, a few rose petals on the floor, soft purple and warm amber lighting, "
                 "depth of field, blurry background, bokeh, painterly, muted colors"),
-    "hall": ("masterpiece, best quality, no humans, scenery, empty grand gothic hall, tall stone arches, "
-             "stained glass windows with soft light shafts, drifting dust, polished dark marble floor, "
-             "soft purple light, depth of field, blurry background, bokeh, muted colors"),
+    "hall": ("masterpiece, best quality, no humans, scenery, empty grand gothic hall interior, tall stone arches, "
+             "tall stained glass windows with soft light, dark grey flagstone floor with clear square tiles in "
+             "perspective, matte stone, no reflections, dim warm candlelight, muted desaturated colors, "
+             "grey-violet stone, depth of field, blurry background, bokeh"),
     "gothic": ("masterpiece, best quality, no humans, scenery, empty gothic dungeon hall interior, "
                "tall dark purple stone arches, black and white checkered marble floor, "
                "glowing purple crystal lanterns, iron chains hanging from the ceiling, "
