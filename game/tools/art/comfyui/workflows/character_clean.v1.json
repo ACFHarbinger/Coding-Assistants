@@ -1,7 +1,7 @@
 {
   "format": "rp-comfy-segments@1",
   "asset_type": "character_card",
-  "description": "RP-36 clean baseline: Illustrious-XL used as trained (quality tags, tag-style prompt, no cel or anti-style overrides). One base pass at 832x1216, anime ESRGAN 1.5x hires pass at denoise 0.4, one face detailer. No eye/hand passes, no ControlNet.",
+  "description": "RP-36 clean baseline: Illustrious-XL used as trained (quality tags, tag-style prompt, no cel or anti-style overrides). One base pass at 832x1216, anime ESRGAN 1.5x hires pass at denoise 0.4, one face detailer. No eye/hand passes, no ControlNet. Optional OpenPose ControlNet (xinsir) via pose_image, off by default.",
   "pipeline": [
     "base",
     "lora",
@@ -176,21 +176,13 @@
         "source": {
           "class_type": "LoadImage",
           "inputs": {
-            "image": "${controlnet_image}"
-          }
-        },
-        "canny": {
-          "class_type": "Canny",
-          "inputs": {
-            "image": "@source.IMAGE",
-            "low_threshold": 0.4,
-            "high_threshold": 0.8
+            "image": "${pose_image}"
           }
         },
         "cn": {
           "class_type": "ControlNetLoader",
           "inputs": {
-            "control_net_name": "diffusion_pytorch_model.fp16.safetensors"
+            "control_net_name": "xinsir_openpose_sdxl.safetensors"
           }
         },
         "pos_apply": {
@@ -198,8 +190,8 @@
           "inputs": {
             "conditioning": "${positive}",
             "control_net": "@cn.CONTROL_NET",
-            "image": "@canny.IMAGE",
-            "strength": 0.7
+            "image": "@source.IMAGE",
+            "strength": 0.85
           }
         },
         "neg_apply": {
@@ -207,8 +199,8 @@
           "inputs": {
             "conditioning": "${negative}",
             "control_net": "@cn.CONTROL_NET",
-            "image": "@canny.IMAGE",
-            "strength": 0.7
+            "image": "@source.IMAGE",
+            "strength": 0.85
           }
         }
       }
