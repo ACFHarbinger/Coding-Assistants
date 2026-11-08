@@ -1,14 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { controlBase, getJson } from "../api";
 
 type Listing = { path: string; dirs: string[]; images: string[]; truncated: boolean };
-type ThumbSize = "compact" | "medium" | "large";
 
-const THUMB_WIDTH: Record<ThumbSize, string> = {
-  compact: "130px",
-  medium: "185px",
-  large: "260px",
-};
+const THUMB_MIN = 60;
+const THUMB_MAX = 700;
+const THUMB_PRESETS = [
+  { label: "Compact", px: 130 },
+  { label: "Medium", px: 185 },
+  { label: "Large", px: 260 },
+] as const;
+const ZOOM_MIN = 0.1;
+const ZOOM_MAX = 4;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+function loadThumb(): number {
+  try {
+    const v = Number(window.localStorage.getItem("gallery.thumbPx"));
+    return v >= THUMB_MIN && v <= THUMB_MAX ? v : 185;
+  } catch {
+    return 185;
+  }
+}
 
 function imageUrl(rel: string): string {
   return `${controlBase()}/gallery/image?path=${encodeURIComponent(rel)}`;
@@ -23,9 +37,11 @@ export function Gallery() {
   const [dir, setDir] = useState("claude");
   const [listing, setListing] = useState<Listing | null>(null);
   const [open, setOpen] = useState("");
-  const [full, setFull] = useState(false);
+  // zoom: null = fit to window; number = fraction of the image's natural size
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [natural, setNatural] = useState(0);
   const [query, setQuery] = useState("");
-  const [thumbSize, setThumbSize] = useState<ThumbSize>("medium");
+  const [thumbPx, setThumbPx] = useState<number>(loadThumb);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -53,6 +69,43 @@ export function Gallery() {
     return raw.filter((name) => name.toLowerCase().includes(q));
   }, [listing, query]);
 
+  const changeThumb = (px: number) => {
+    const v = Math.round(clamp(px, THUMB_MIN, THUMB_MAX));
+    setThumbPx(v);
+    try {
+      window.localStorage.setItem("gallery.thumbPx", String(v));
+    } catch {
+      /* per-viewer convenience only */
+    }
+  };
+  const zoomBy = (factor: number) =>
+    setZoom((z) => clamp((z ?? (natural ? Math.min(1, 920 / natural) : 1)) * factor, ZOOM_MIN, ZOOM_MAX));
+
+  // Native non-passive wheel listeners so Ctrl+wheel zooms the images, not the whole page.
+  const viewerRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const zoomRef = useRef({ zoomBy, changeThumb, thumbPx });
+  zoomRef.current = { zoomBy, changeThumb, thumbPx };
+  useEffect(() => {
+    const make = (kind: "viewer" | "grid") => (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const f = event.deltaY < 0 ? 1.1 : 1 / 1.1;
+      if (kind === "viewer") zoomRef.current.zoomBy(f);
+      else zoomRef.current.changeThumb(zoomRef.current.thumbPx * f);
+    };
+    const v = viewerRef.current;
+    const g = gridRef.current;
+    const onV = make("viewer");
+    const onG = make("grid");
+    v?.addEventListener("wheel", onV, { passive: false });
+    g?.addEventListener("wheel", onG, { passive: false });
+    return () => {
+      v?.removeEventListener("wheel", onV);
+      g?.removeEventListener("wheel", onG);
+    };
+  });
+
   const index = open ? filteredImages.indexOf(open) : -1;
 
   const step = (delta: number) => {
@@ -79,7 +132,16 @@ export function Gallery() {
         setOpen("");
       } else if (event.key === "f" || event.key === "F") {
         event.preventDefault();
-        setFull((f) => !f);
+        setZoom((z) => (z === null ? 1 : null));
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        zoomBy(1.25);
+      } else if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        zoomBy(0.8);
+      } else if (event.key === "0") {
+        event.preventDefault();
+        setZoom(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -199,24 +261,44 @@ export function Gallery() {
               <button type="button" className="quiet sm" onClick={() => step(1)}>
                 Next →
               </button>
-              <button type="button" className="quiet sm" onClick={() => setFull(!full)}>
-                {full ? "Fit to window (F)" : "Actual size 1:1 (F)"}
+              <button type="button" className="quiet sm" aria-label="Zoom out" onClick={() => zoomBy(0.8)}>
+                −
+              </button>
+              <span className="muted" style={{ fontSize: "0.82rem", minWidth: "3.2rem", textAlign: "center" }}>
+                {zoom === null ? "Fit" : `${Math.round(zoom * 100)}%`}
+              </span>
+              <button type="button" className="quiet sm" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
+                +
+              </button>
+              <button type="button" className="quiet sm" onClick={() => setZoom(null)}>
+                Fit (0)
+              </button>
+              <button type="button" className="quiet sm" onClick={() => setZoom(1)}>
+                1:1 (F)
               </button>
             </div>
             <div className="row compact" style={{ marginTop: 0 }}>
               <span className="muted" style={{ fontSize: "0.78rem" }}>
-                Keys: ← / → navigate · F zoom · Esc close
+                Keys: ← / → navigate · + / − zoom · 0 fit · F 1:1 · Ctrl+wheel zoom · Esc close
               </span>
               <button type="button" className="quiet sm" onClick={() => setOpen("")}>
                 Close
               </button>
             </div>
           </div>
-          <div style={{ overflow: "auto", maxWidth: "100%", textAlign: "center", background: "#090605", padding: "0.5rem", borderRadius: "6px" }}>
+          <div
+            ref={viewerRef}
+            style={{ overflow: "auto", maxWidth: "100%", maxHeight: "80vh", textAlign: "center", background: "#090605", padding: "0.5rem", borderRadius: "6px" }}
+          >
             <img
               src={imageUrl(join(open))}
               alt={open}
-              style={full ? { maxWidth: "none" } : { width: "100%", maxWidth: 920, height: "auto" }}
+              onLoad={(event) => setNatural(event.currentTarget.naturalWidth)}
+              style={
+                zoom === null || !natural
+                  ? { width: "100%", maxWidth: 920, height: "auto" }
+                  : { width: natural * zoom, maxWidth: "none", height: "auto" }
+              }
             />
           </div>
         </section>
@@ -237,15 +319,31 @@ export function Gallery() {
             <span className="muted" style={{ fontSize: "0.82rem" }}>
               Showing {filteredImages.length} of {allCount}
             </span>
-            {(["compact", "medium", "large"] as const).map((sz) => (
+            <button type="button" className="quiet sm" aria-label="Smaller thumbnails" onClick={() => changeThumb(thumbPx * 0.8)}>
+              −
+            </button>
+            <input
+              type="range"
+              aria-label="Thumbnail size"
+              min={THUMB_MIN}
+              max={THUMB_MAX}
+              step={5}
+              value={thumbPx}
+              onChange={(event) => changeThumb(Number(event.target.value))}
+              style={{ width: 140 }}
+            />
+            <button type="button" className="quiet sm" aria-label="Larger thumbnails" onClick={() => changeThumb(thumbPx * 1.25)}>
+              +
+            </button>
+            {THUMB_PRESETS.map((pre) => (
               <button
-                key={sz}
+                key={pre.label}
                 type="button"
                 className="quiet sm"
-                aria-current={thumbSize === sz ? "true" : undefined}
-                onClick={() => setThumbSize(sz)}
+                aria-current={thumbPx === pre.px ? "true" : undefined}
+                onClick={() => changeThumb(pre.px)}
               >
-                {sz === "compact" ? "Compact" : sz === "medium" ? "Medium" : "Large"}
+                {pre.label}
               </button>
             ))}
           </div>
@@ -255,7 +353,10 @@ export function Gallery() {
           <p className="muted">{allCount === 0 ? "No images in this folder. Pick a subfolder above." : "No images match your filter."}</p>
         )}
 
-        <div className="thumb-grid" style={{ "--thumb-size": THUMB_WIDTH[thumbSize] } as React.CSSProperties}>
+        <div
+          className="thumb-grid"
+          ref={gridRef}
+          style={{ "--thumb-size": `${thumbPx}px` } as React.CSSProperties}>
           {filteredImages.map((name) => {
             const seed = extractSeed(name);
             return (
