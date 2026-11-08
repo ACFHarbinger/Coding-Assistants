@@ -1,0 +1,31 @@
+{
+  "asset_id": "character1.neutral.c9w-coat",
+  "workflow": "character_clean.v1-inpaint",
+  "seed": 2026110738,
+  "sampler": "euler_ancestral",
+  "scheduler": "normal",
+  "steps": 28,
+  "cfg": 5.5,
+  "width": 832,
+  "height": 1216,
+  "ship_width": 1248,
+  "ship_height": 1824,
+  "target": "build/art_samples/work/c9w-coat.png",
+  "positive_prefix": "masterpiece, best quality, amazing quality, very aesthetic, absurdres, newest",
+  "positive": "1girl, solo, adult, mature female, dark navy hair, shoulder-length hair, bangs, purple eyes, half-closed eyes, light blush, closed mouth, royal blue pillbox cap, gold cap band, blue bow on cap, star emblem on cap, gold earrings, bright royal blue overcoat, vivid royal blue coat, double-breasted, gold buttons, gold piping, brown fur collar, open coat, long sleeves, sheer black high collar, sheer black fabric over breasts, black mesh bust cover, cleavage outline visible through sheer fabric, bra strap, harness, gold heart ring, layered frilled skirt, royal blue frilled miniskirt, short frilled skirt on right side, long frilled skirt covering left leg, asymmetrical skirt, bare right leg, thigh strap, gold heart thigh strap, crossed straps, black thighhigh on left leg only, sheer black thighhigh, royal blue ankle lace-up straps, black high heels, white glove, white gloves, large breasts, wide hips, narrow waist, curvy, standing, arms at sides, full body, looking at viewer, shy, guarded, dark grey background, simple background, royal blue frilled miniskirt, short frilled skirt, layered frills with gold trim, bare thigh, gold heart thigh strap, heart-shaped ring",
+  "negative_extra": "worst quality, low quality, bad quality, lowres, jpeg artifacts, signature, watermark, sketch, monochrome, pants, pantyhose, black headwear, 2girls, multiple girls, duplicate, clone, split screen, huge breasts, gigantic breasts, chibi, super deformed, black cap, black coat, grey coat, blue gloves, thighhighs on both legs, latex, shiny skirt, hair over eyes, hat over eyes, bare breasts, nipples, train, cape, long hair, white fur, white hair, navy coat, dark navy coat, pants, shorts, bare midriff",
+  "stages": {
+    "lora": false,
+    "ipadapter": false,
+    "controlnet": false,
+    "refine": true,
+    "face_detail": true,
+    "eye_detail": false,
+    "hand_detail": false,
+    "upscale": false
+  },
+  "notes": "RP-36 c9: inpaint of hip/skirt region on c8 outputs.",
+  "denoise": 0.85,
+  "init_image": "game/build/art_samples/work/c5/neutral_init_royal.png",
+  "pose_image": "game/build/art_samples/work/c5/mask_hips.png"
+}
