@@ -345,6 +345,21 @@ licence version and URL read from `models.lock.json`, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
+## Character 1 teasing-state lock
+
+`game/art/concepts/character-1/teasing-locked.jpg` is the owner-locked
+Character 1 teasing-state visual (approved conversation take teasing HQ
+v8b). It replaces the previous v122b file (sha256
+`b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`,
+412998 bytes). The current file is sha256
+`96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`,
+324510 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+HQ v8b is a full-body palace-corridor regeneration of the locked teasing
+outfit, with hat and shoes fully in frame. This is a character-state
+reference, not a card lock, not `game/art/concepts/cards/tease-locked.jpg`,
+and not a `provenance.jsonl` row. The ComfyUI `cNN.png` proposal set above
+is unchanged, and nothing under `game/assets/cards/` changes.
+
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, and Tempo)
 
 These files are owner-locked conversation concepts. They are not

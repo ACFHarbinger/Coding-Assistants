@@ -211,7 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Character 1's teasing-state visual is now locked to `game/art/concepts/character-1/teasing-locked.jpg` (v122b).
+- Replaced Character 1's teasing-state visual lock at `game/art/concepts/character-1/teasing-locked.jpg`. The previous v122b file (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes) is no longer the reference. The file is now teasing HQ v8b (sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG): a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Character-state reference only. The Tease card lock (`game/art/concepts/cards/tease-locked.jpg`) and `assets/cards/` are unchanged, and the file is not in `provenance.jsonl`.
 
 - **docs:** `docs/design/character_1_brief.md` now holds visual canon only (appearance, silhouette, palette, outfits, expressions, and production shots). Non-visual material is the §9 placeholder.
 
