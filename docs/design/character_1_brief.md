@@ -3,7 +3,7 @@
 > **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, narrative) has been removed and lives in the placeholder at the end, to be written later.
 > **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) §5.2).
 > **Compliance & Safety Mandate**: Character 1 is a **28-year-old adult woman** with mature facial bone structure, statuesque adult proportions (1:7.5 to 1:8 head-to-body ratio), and a clearly adult bearing. All minor-related exclusion terms in [`game/tools/art/comfyui/models.lock.json`](../../game/tools/art/comfyui/models.lock.json) (`lora_policy.deny_tags`) and [`game/tools/art/comfyui/prompts/_style.json`](../../game/tools/art/comfyui/prompts/_style.json) apply without exception. No school uniforms, juvenile props, or youthful-coded framing. `BANNED_STYLE_LORA` remains permanently refused. All outfits are glamorous, alluring, and revealing while maintaining opaque coverage over the bust and lower intimates (never nude).
-> **Working visual reference**: The teasing-state pose and outfit are taken from the Measured Cut concept line, specifically the approved direction of `v118g` (full-body military-cap idol look). Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not.
+> **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take `v122b`, full-body military-cap idol look). Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not.
 
 This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other adult duelists.
 
@@ -65,7 +65,7 @@ Her expression, pose, and outfit shift with her condition. Identity (face, hair,
 
 | State ID | Pose & Expression Direction | Outfit Direction |
 | :--- | :--- | :--- |
-| `teasing` | Canonical. Right hand behind her head, left hand on her thigh, weight in one hip, chin slightly dipped, half-lidded smile aimed at the viewer. | Canonical lingerie-military look described in §6.1 (from `v118g`). |
+| `teasing` | Canonical. Right hand behind her head, left hand on the mini-pants zipper (almost completely closed; gold zipper rails down the front; navel chain lining up with the open notch), weight in one hip, chin slightly dipped, half-lidded smile aimed at the viewer. | Canonical lingerie-military look described in §6.1, locked to [`teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (`v122b`). |
 | `climax_adjacent` | More seductive than `teasing`: deeper hip cock or back arch, heavier-lidded eyes, parted lips, warmer flush, a looser, more abandoned line through the neck and shoulders. | Same outfit *family* as `teasing` (same T1 coverage and pieces). Do not undress her further. Pose and face do the extra work. |
 | `neutral` | Shy and guarded. Weight more collected, arms closer to the body (one hand at the collar, sleeve, or midriff rather than behind the head), chin a little tucked, eyes softer or slightly averted, mouth closed or only faintly curved. | More covered, closer to the early buttoned-coat studies in `game/art/concepts/character-1/`. See §6.3. |
 | `flustered` | Shy and guarded like `neutral`, but visibly unsettled: brows drawn up, eyes wider, stronger blush across cheeks and nose, lips parted in a caught breath or a small bite of the lower lip, one shoulder pulled in. | Same more-covered direction as `neutral` (§6.3). |
@@ -76,9 +76,9 @@ Her expression, pose, and outfit shift with her condition. Identity (face, hair,
 
 ## 6. Outfit Specs [Tier: T1]
 
-### 6.1 Teasing (canonical) — from `v118g`
+### 6.1 Teasing (canonical) — locked to `teasing-locked.jpg` (`v122b`)
 
-This is the current lock-direction for her teasing state. Pieces, from head to toe:
+This is the current lock for her teasing state: [`game/art/concepts/character-1/teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take `v122b`). Pieces, from head to toe:
 
 - **Cap**: Small blue military peaked cap with a gold band and a blue bow.
 - **Collar & Chest Piece**: A high black collar with a gold zipper that continues down as a black chest piece and meets the top of the bust wrap. Two thin blue strings run from the collar down over the breasts.
@@ -86,7 +86,7 @@ This is the current lock-direction for her teasing state. Pieces, from head to t
 - **Corset**: Blue corset side panels starting just below the breasts (they do not join the bust wrap into a bodysuit) and continuing down toward the mini-pants. Thin straps under the breasts connect the two corset sides.
 - **Jacket**: Off-shoulder hanging blue jacket sleeves with gold piping around the elbows — sleeves only, not a cape and not a full coat in this state.
 - **Gloves**: Raised right arm (hand behind her head) wears a short blue fingerless glove only. Lowered left arm wears a close-fitting sheer smoky grey-black glove of the same stocking fabric as the thigh-high, covering the whole arm up to the shoulder. Do not put an opaque coloured glove on the left arm, and do not put the sheer glove on the right arm.
-- **Mini-Pants**: Small black hanging mini-pants with a visible front zipper, partly open, and two plain untied blue strings per hip (one near the top, one near the bottom) going to the backside. No bow and no knot.
+- **Mini-Pants**: Small black hanging mini-pants with a visible front zipper, almost completely closed, gold zipper rails down the front, and the navel chain lining up with the open notch. Her left hand is on that zipper. Two plain untied blue strings per hip (one near the top, one near the bottom) going to the backside. No bow and no knot.
 - **Midriff Jewelry**: An outlined gold heart on the midriff, connected by a gold chain to a blue sapphire on the lower abdomen, then a gold chain continuing toward the zipper. These are clothing/jewelry charms, not a requirement to show explicit anatomy.
 - **Side Skirts**: A large frilly blue half-skirt on her left side (viewer’s right) and a clearly smaller, shorter matching frilly side skirt on her right side (viewer’s left, the thigh-high side).
 - **Thigh-High**: Sheer dark smoky grey-black thigh-high on her right leg (viewer’s left) only, reaching toward the foot. Two black straps wrap the upper thigh with two diagonal straps crossing in an X, and a single outlined gold heart at the crossing — hollow, with skin showing through, no black fill inside the heart. The other leg is bare.
@@ -97,7 +97,7 @@ The owner’s note on this look: the lingerie-like clothing is accepted as fitti
 
 ### 6.2 Climax-adjacent
 
-Use the same piece list as §6.1. Do not remove garments, unzip further as a storytelling device beyond the already-partly-open zipper, or add nude skin where the teasing outfit already covers. The difference is performance: a more abandoned, seductive pose and a more intoxicated expression (see §5 and §7). Lighting may warm and the flush may deepen.
+Use the same piece list as §6.1. Do not remove garments, unzip further as a storytelling device beyond the already almost-completely-closed zipper, or add nude skin where the teasing outfit already covers. The difference is performance: a more abandoned, seductive pose and a more intoxicated expression (see §5 and §7). Lighting may warm and the flush may deepen.
 
 ### 6.3 Neutral and flustered — more covered, closer to the early studies
 
@@ -120,7 +120,7 @@ Exact buttons, coat length, and how much of the teasing lingerie remains visible
 | Expression ID | Eyebrows & Eyes | Mouth | Blush & Surface | Head, Shoulders & Hands |
 | :--- | :--- | :--- | :--- | :--- |
 | `neutral` | Soft, level brows; calm half-lidded gaze, slightly shy rather than challenging. | Closed lips with only a faint curve. | Light natural flush; no heavy sheen. | Chin a little tucked; shoulders collected; hands near the body or coat. |
-| `teasing` | One brow may sit slightly higher; half-lidded, unblinking eye contact with a playful glint. | Knowing smirk or a slight, confident smile. | Warm rose across the cheekbones. | Right hand behind the head, left hand on the thigh; weight in one hip; chin slightly dipped. |
+| `teasing` | One brow may sit slightly higher; half-lidded, unblinking eye contact with a playful glint. | Knowing smirk or a slight, confident smile. | Warm rose across the cheekbones. | Right hand behind the head, left hand on the mini-pants zipper; weight in one hip; chin slightly dipped. |
 | `confident` | Sharper, more angled brows; clearer, more direct focus. | Self-assured smile, optionally a hint of upper teeth. | Clean highlights along the jaw and collarbone. | Chin lifted; stance planted and open. |
 | `flustered` | Brows drawn together and slightly upturned; eyes wider, less half-lidded. | Lips parted in a caught breath, or a light bite of the lower lip. | Stronger coral-rose blush on cheeks, nose, and upper chest. | Head turned a little aside; one shoulder drawn in; guarded coat silhouette if wearing §6.3. |
 | `climax_adjacent` | Heavy, softly furrowed brows; half-closed misty eyes. | Parted lips, warmer exhaled expression — seductive, not explicit. | Deep rose flush on cheeks, collarbone, and shoulders; a light exertion sheen. | Head tilted back or toward the viewer; back arched or hip pushed further; same clothes as teasing. |
@@ -132,7 +132,7 @@ Exact buttons, coat length, and how much of the teasing lingerie remains visible
 
 When generating Character 1 reference sheets in ComfyUI (`character_card` workflow, `832×1344` base → `360×576` shipped), cover these shots. Keep the cap crown and both heel tips inside the frame on every full-body shot.
 
-1. **Shot 01 — Front Full-Body (`teasing`)**: The §6.1 outfit in the canonical `v118g` pose, hair-cap to heels.
+1. **Shot 01 — Front Full-Body (`teasing`)**: The §6.1 outfit in the canonical `v122b` pose from [`teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg), hair-cap to heels.
 2. **Shot 02 — Three-Quarter Combat / Arena Stance (`teasing` or `confident`)**: Weight-shifted three-quarter view that establishes the `360×576` silhouette (asymmetric skirts, hanging sleeves, one thigh-high).
 3. **Shot 03 — Side Profile Orthographic (`teasing`)**: Clean 90° profile for bust-to-ribcage projection, lumbar line, heel posture, and cap clearance.
 4. **Shot 04 — Rear Full-Body (`teasing`)**: Back view of the collar/chest piece attachment, hanging sleeves, hip strings, and asymmetric skirt volume. Sweep hair aside if it hides those callouts.
