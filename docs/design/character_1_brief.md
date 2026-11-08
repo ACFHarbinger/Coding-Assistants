@@ -113,6 +113,16 @@ Directional notes (to be locked in a later costume pass, not copied trait-for-tr
 
 Exact buttons, coat length, and how much of the teasing lingerie remains visible under the coat are open for a later visual pass.
 
+#### 6.3.1 Owner decisions for the neutral look (brainstorm, draft)
+
+- **Direction: "Option B", short jacket and skirt.** A fitted, cropped royal-indigo military jacket with gold piping, buttoned or zipped up to the black high collar, over a high-waisted black skirt. It keeps the two-mass teasing silhouette (short jacket plus skirt) so she reads as the same character at `360x576`.
+- **Coverage**: covered, but the figure stays clearly readable (fitted jacket, defined waist and hips). Not a shapeless coat.
+- **Asymmetry stays, muted.** Signs of her other self leak through in every state, to show that all her personality states are really part of her. Candidates: one short blue fingerless glove and one sheer smoky glove, a small side flounce on one hip only, a single sheer stocking, a small hollow gold heart on a thigh strap, a gold heart clasp or sapphire pin at the collar.
+- **Cap worn straight and correct** (the version of her that is trying hard); she adjusts it when nervous.
+- **Pose: undecided.** Candidates to test: arms crossed over the midsection, a hand adjusting the cap brim, standing at attention with hands behind the back, one hand holding the opposite upper arm. The owner wants image tests to choose which fits neutral. Rejected: the long dress coat (A), the held-closed greatcoat (C), and the coat over the teasing pieces (D) as the main direction.
+- **Test status**: first test round `n1` (poses above, seeds 738/739, `character1.neutral.n1-*.json` prompts, `pose_maps.py` guarded poses) is in progress; results are not yet reviewed by the owner (human-only evaluation).
+
+
 ---
 
 ## 7. Expression Sheet (Six States — Visual Only) [Tier: T1]

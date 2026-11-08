@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Owner-locked Lunge conversation concept: JPEG at `game/art/concepts/cards/lunge-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/lunge.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+- **docs:** `character_1_brief.md` §6.3.1 records the owner's neutral-look decisions (option B jacket and skirt, covered but readable, muted asymmetry, pose to be chosen by tests).
 - **docs:** `character_1_brief.md` §9 drafted from the owner brainstorm: Lieutenant Commander Charlotte, backstory (friend's cap), voice by state, Arc Whip / plasma pistol / sapphire charges, Strain and Command meters, Overdrive/Resonance rules and HP floor; marked draft with open items.
 
 - **dashboard:** Gallery zoom: thumbnail size slider with −/+ and presets (remembered per browser), Ctrl+wheel over the grid; viewer zoom with −/+ buttons, `+`/`-`/`0`/`F` keys and Ctrl+wheel (10%–400%, scrollable). `dist` rebuilt.
