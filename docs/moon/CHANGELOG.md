@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Character 1 neutral c10 round (RP-36).** Tight-mask inpaint (skirt hem plus one thigh) on the c8 outputs at denoise 0.9, with the new `composite_masked.py` pasting only the masked area back so pixels outside the mask are unchanged.
 - **Character 1 neutral c8/c9 rounds (RP-36).** c8: royal-blue recoloured init for the i2i workflow. c9: new `character_clean.v1-inpaint` workflow (mask in the `pose_image` slot, `ImageToMask`/`SetLatentNoiseMask` added to the node allowlist in `run_batch.py`) resamples the hip/skirt region of c8 outputs.
 - **Character 1 neutral c7 round (RP-36).** New `character_clean.v1-i2i` workflow (init image to start latent, per-prompt denoise); c7 prompts restyle `neutral-locked.jpg` at denoise 0.5 and 0.62, blue and white gloves.
 - **Character 1 neutral c6 round (RP-36).** `character_clean.v1-ipa` (IPAdapter weight 0.35, end_at 0.6) with the c5 prompts. Note: `sweep_batch.py --workflow` only labels the manifest; the prompt's `workflow` field decides what runs.
