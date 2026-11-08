@@ -199,7 +199,8 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 - **Resonance**: at any point during Overdrive she may spend both meters to end it immediately and perform the finisher.
 - **Always drops to `neutral`** when Overdrive ends, including when the meter runs dry.
 - **After Resonance**: a short recovery "crash" where Command resets and Strain halves *(open: tune)*.
-- **HP floor during Overdrive**: she takes much more damage in this state, but the HP she can lose is capped so that she never falls below **1 HP above the HP that would make her `defeated`**. She can therefore only become `defeated` by an attack that lands immediately **after** Overdrive ends. **Exception**: an attack with enough damage to kill her kills her regardless of Overdrive. *(open: how the floor interacts when she enters Overdrive already below the defeated threshold.)*
+- **HP floor during Overdrive**: she takes much more damage in this state, but the HP she can lose is capped so that she never falls below **1 HP above the HP that would make her `defeated`**. She can therefore only become `defeated` by an attack that lands immediately **after** Overdrive ends. **Exception**: an attack with enough damage to kill her kills her regardless of Overdrive.
+- **Entering Overdrive while `defeated`**: for the duration she temporarily has **1 HP above the defeated threshold** (the same as the floor above). When Overdrive ends, how she performed decides the result: either she **keeps that HP permanently** and exits to `neutral`, or she **drops straight back to `defeated`**. *(open: the performance test, e.g. a kill, a damage target, or Resonance finishing vs. running dry; candidate: keep the HP if she uses Resonance or scores a kill during Overdrive, lose it if the meter simply runs dry.)*
 
 ### 9.7 `defeated` recovery
 
@@ -210,6 +211,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 ### 9.8 Still open
 
 - Which actions speed up Strain decay.
+- The performance test for exiting Overdrive from `defeated` (§9.6).
 - Exact Strain cap, Command gain numbers, and crash details (playtest tuning).
 - Visual passes still to do: `neutral` and `flustered` coat outfits (§6.3), `defeated`, and an Overdrive look.
 - Relationships to other duelists, audio, and any systems detail beyond this draft.
