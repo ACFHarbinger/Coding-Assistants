@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Character 1 neutral c12 round (RP-36).** Low-denoise (0.4) tight inpaint of the bare thigh on the c11 seed-738 composites, positive-only cel-shading tags, hard-composited back; full-figure montage and thigh crop sheet.
 - **Character 1 neutral c11 round (RP-36).** Drawn heart-ring and A-strap guide on four c10 composites, re-inpainted at denoise 0.6 in a small box and hard-composited back; includes thigh crop sheets for c10 and c11.
 - **Character 1 neutral c10 round (RP-36).** Tight-mask inpaint (skirt hem plus one thigh) on the c8 outputs at denoise 0.9, with the new `composite_masked.py` pasting only the masked area back so pixels outside the mask are unchanged.
 - **Character 1 neutral c8/c9 rounds (RP-36).** c8: royal-blue recoloured init for the i2i workflow. c9: new `character_clean.v1-inpaint` workflow (mask in the `pose_image` slot, `ImageToMask`/`SetLatentNoiseMask` added to the node allowlist in `run_batch.py`) resamples the hip/skirt region of c8 outputs.
