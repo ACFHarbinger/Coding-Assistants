@@ -8,13 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-
-- Owner-locked Tempo conversation concept: JPEG at `game/art/concepts/cards/tempo-locked.jpg` (1395×1856, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/tempo.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
-
-- Owner-locked Pivot conversation concept: JPEG at `game/art/concepts/cards/pivot-locked.jpg` (1384×1846, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/pivot.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+- Owner-locked Lunge conversation concept: JPEG at `game/art/concepts/cards/lunge-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/lunge.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - **dashboard:** Gallery zoom: thumbnail size slider with −/+ and presets (remembered per browser), Ctrl+wheel over the grid; viewer zoom with −/+ buttons, `+`/`-`/`0`/`F` keys and Ctrl+wheel (10%–400%, scrollable). `dist` rebuilt.
-
 - **art:** RP-35 round 12 `character1.direction_c.v23-designB-{hip,armsout,stride}.json` (v20 room wording restored, dark purple hair guard, text/hat/frame negatives) and the full chain pose -> `bg_pass.py` boudoir -> `v5-refine` on six images; hair stays purple and white blocks are gone; floating cups/goblets and pointed ears appear in several outputs.
 
 - **art:** RP-35 round 11: `character1.direction_c.v21-designB-{hip,armsout,stride}.json` (pose generation), `v22-refine.json` (template for the `v5-refine` pass) and `bg_pass.py` scenes `boudoir`/`hall` with a feathered composite mask and `--grow`. Finding: plain-background wording makes generation add white lettering and shift hair colour; v20's room wording is safer and the background pass replaces the room afterwards.
@@ -48,7 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **art:** RP-35 round 4 outfit variants `character1.direction_c.v15-onesh/harness/halter/ivory.json` (new asymmetric outfit blocks for top, brassiere and skirt on the v13-skirtA base; adults only, T1 opaque coverage and underage negatives unchanged) and blind pack `owner-pack-v6` (12 pairs vs skirtA).
 
 - **art:** RP-35 round 3 prompt files `character1.direction_c.v14-ornate/alluring/both.json` (increments over `v13-skirtA`: more ornament, more alluring/revealing cut; T1 opaque coverage and all underage negatives unchanged) and blind pack `owner-pack-v5` (9 pairs vs skirtA).
-- Owner-locked Lunge conversation concept: JPEG at `game/art/concepts/cards/lunge-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/lunge.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - **art/tools:** `sweep_batch.py` default `--vram-budget-mb` raised from 12288 to 14336 (owner request): GPU 0 is shared, and the portable 12 GB target is checked separately on clean 8188 runs (~7.5 GB peak).
 
