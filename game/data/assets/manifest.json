@@ -307,7 +307,7 @@
       "author": "grok (procedural placeholder generator)",
       "created": "2026-10-14",
       "tier": "T0",
-      "notes": "Placeholder emblem: Pendulum beside two cards and an energy spark. Palette per RP-7A."
+      "notes": "Placeholder emblem: Pendulum beside two cards and an energy spark. Palette per RP-7A. Owner-locked conversation concept, not this file and not a ComfyUI render: res://art/concepts/cards/tempo-locked.jpg (see game/art/ai-register.csv)."
     },
     {
       "id": "card.cross.art",
