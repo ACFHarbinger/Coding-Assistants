@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Owner-locked Lunge conversation concept: JPEG at `game/art/concepts/cards/lunge-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/lunge.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - **art/tools:** `sweep_batch.py` default `--vram-budget-mb` raised from 12288 to 14336 (owner request): GPU 0 is shared, and the portable 12 GB target is checked separately on clean 8188 runs (~7.5 GB peak).
 
 - **art:** RP-35 skirt-continuity prompt tests `character1.direction_c.v13-skirtA/B.json` (new files; V11 wording plus skirt-continuity tags, B also replaces the narrow center panel); blind pack `owner-pack-v3` (6 pairs vs V11 reruns) for owner review in the Blind pairs screen.
