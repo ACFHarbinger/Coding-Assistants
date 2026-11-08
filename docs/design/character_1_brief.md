@@ -1,6 +1,6 @@
 # Character 1 Design Brief — Visual Canon
 
-> **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, narrative) has been removed and lives in the placeholder at the end, to be written later.
+> **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, meters) lives in the draft §9 at the end; it is a working draft, not locked.
 > **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) §5.2).
 > **Compliance & Safety Mandate**: Character 1 is a **28-year-old adult woman** with mature facial bone structure, statuesque adult proportions (1:7.5 to 1:8 head-to-body ratio), and a clearly adult bearing. All minor-related exclusion terms in [`game/tools/art/comfyui/models.lock.json`](../../game/tools/art/comfyui/models.lock.json) (`lora_policy.deny_tags`) and [`game/tools/art/comfyui/prompts/_style.json`](../../game/tools/art/comfyui/prompts/_style.json) apply without exception. No school uniforms, juvenile props, or youthful-coded framing. `BANNED_STYLE_LORA` remains permanently refused. All outfits are glamorous, alluring, and revealing while maintaining opaque coverage over the bust and lower intimates (never nude).
 > **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take `v122b`, full-body military-cap idol look). Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not.
@@ -143,18 +143,74 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 
 ---
 
-## 9. Placeholder — Non-Visual Material
+## 9. Non-Visual Material — DRAFT (owner brainstorm, not locked)
 
-**To be written later.**
+> **Status**: Draft from the owner's brainstorm session. Names, numbers and rules below are working proposals, not final. Items marked *(open)* still need a decision or playtest tuning.
 
-This section intentionally left as a stub. Do not invent a new personality, combat fantasy, or proper name here until the owner writes them. Topics that belong in a later pass include, without being limited to:
+### 9.1 Identity
 
-- Character name and titles
-- Concept and role in the duel
-- Personality, voice, and how she talks
-- Combat identity (what she fights with, how Prototype A Allure and Prototype B Weaver stances map to her, if at all)
-- Why her condition changes (meter bands, hits taken, card plays) beyond the visual table in §5
-- Relationships to other duelists shown on locked cards
-- Remaining production questions that are not visual (audio, writing, systems)
+- **Name / rank**: **Lieutenant Commander Charlotte**, 28.
+- **Concept**: A disciplined officer whose cold formality holds in a second self she does not fully trust. She reads as a shy, guarded professional until danger or winning momentum brings the other side out; then she takes control of the situation.
+- **Backstory**:
+  - **The cap**: it belonged to a childhood friend who died in front of her. She wears it as a promise and a wound. For now the friend is only *mentioned*, never named or explained (vague on purpose).
+  - **The discovery**: in that moment of extreme danger her bold side switched on and kept her alive. She is afraid of how natural it feels.
+  - **The uniform is the compromise**: the formal coat is the cold officer holding the line; the loosened pieces (sheer glove, hearts, zippers, hanging sleeves) are the other self leaking through. The outfit asymmetry is the two sides of her.
+- **Cap habit** (visual and animation tell): adjusts it when nervous; tips it with practised ease when confident or teasing; lets it slip when in Overdrive; holds it or reaches for it when defeated.
 
-The previous brief’s “Starlit Weaver-Duelist” fiction, three couture outfit directions (Astral Weaver, Sovereign Flame, Velvet Thorn), crimson/sapphire hair lock, bronze-tan skin, longsword-and-lattice-shield pairing, and open narrative questions are retired from this file until something in this placeholder replaces them on purpose.
+### 9.2 Voice
+
+| State | Voice |
+| :--- | :--- |
+| `neutral` | Short, cold, clipped sentences. Formal rank phrasing. |
+| `flustered` | Clipped sentences that break off; corrects herself with formality ("...Lieutenant Commander. Not 'Charlotte.'"). |
+| `confident`, `teasing` | Smooth, low, unhurried, charismatic. Uses names; lets silences work. |
+| Overdrive / `climax_adjacent` | Same smooth voice, breathier, less controlled. |
+| `defeated` | Back to clipped, quieter, formality cracking. |
+
+### 9.3 Combat kit
+
+- **Arc Whip** (main weapon): high-tech electric whip with gold chain links and a heart-clasp handle. Control weapon: multi-hit, chain, and a "lock" status that binds an enemy action or card.
+- **Plasma pistol** (sidearm): cheap, reliable ranged damage; usable in every state so she is never helpless when guarded.
+- **Sapphire charges**: the bust-wrap and midriff sapphires act as charge cells. They fill with her meters and change colour/glow when they "turn", unlocking explosive burst cards (cluster charge, whip-delivered detonator, area burst). Expensive, burst-heavy, consumed on use.
+
+### 9.4 Two meters
+
+- **Strain** (danger/stress side). Fills from damage taken by her *or her teammates*.
+  - Decays **slower** than Command; specific actions speed the decay *(open: which actions)*.
+  - Damage received by teammates is capped per turn *(open: placeholder 3 points per turn)*. Teammates' armour and other defensive stats reduce the Strain they give her, and healing a teammate in the same turn they take damage reduces it further.
+- **Command** (winning side). Fills **fast** from damage she deals herself (allies' damage does not count).
+  - Rises at a much faster rate when she deals **combo damage** or **kills an enemy**, enough to overtake Strain.
+  - Decays at end of turn if she has not dealt damage.
+
+### 9.5 States from the meters
+
+| Condition | State | Gameplay feel |
+| :--- | :--- | :--- |
+| Both low | `neutral` | Defensive and efficient. Plasma pistol and block cards strong; whip locks weaker. |
+| Strain high, Command low | `flustered` | Reactive. Counter cards; bonus when hit; miscast risk. |
+| Command rising, Strain low | `confident` -> `teasing` | Confident: balanced, whip combos unlock, cards cost less. Teasing: control (locks, baiting and punishing enemy actions). |
+| **Both full** | **Overdrive** (shown as `climax_adjacent`) | High risk, high reward: sapphire charges cheaper or free, whip attacks chain, defences drop. |
+| Low HP | `defeated` | Overrides the other state labels. Weak attacks, recovery effects. |
+
+### 9.6 Overdrive and Resonance
+
+- **Entry**: both meters full. Allowed while `defeated` (a dramatic comeback; show Overdrive visuals if she reaches it).
+- **Exit**: only two ways: **Resonance** or **running out of meter**. No turn timer.
+- **Resonance**: at any point during Overdrive she may spend both meters to end it immediately and perform the finisher.
+- **Always drops to `neutral`** when Overdrive ends, including when the meter runs dry.
+- **After Resonance**: a short recovery "crash" where Command resets and Strain halves *(open: tune)*.
+- **HP floor during Overdrive**: she takes much more damage in this state, but the HP she can lose is capped so that she never falls below **1 HP above the HP that would make her `defeated`**. She can therefore only become `defeated` by an attack that lands immediately **after** Overdrive ends. **Exception**: an attack with enough damage to kill her kills her regardless of Overdrive. *(open: how the floor interacts when she enters Overdrive already below the defeated threshold.)*
+
+### 9.7 `defeated` recovery
+
+- Triggered by low HP, not by a meter.
+- Meters keep running; she can recover by dealing damage.
+- Good states (`confident`, `teasing`, Overdrive) are harder to reach while `defeated`; reaching one **restores HP**.
+
+### 9.8 Still open
+
+- Which actions speed up Strain decay.
+- Exact Strain cap, Command gain numbers, and crash details (playtest tuning).
+- Visual passes still to do: `neutral` and `flustered` coat outfits (§6.3), `defeated`, and an Overdrive look.
+- Relationships to other duelists, audio, and any systems detail beyond this draft.
+- The retired "Starlit Weaver-Duelist" fiction (three couture directions, crimson/sapphire hair, bronze-tan skin, longsword-and-lattice-shield) stays retired.
