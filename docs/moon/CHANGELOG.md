@@ -203,6 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Character 1's teasing-state visual is now locked to `game/art/concepts/character-1/teasing-locked.jpg` (v122b).
+
 - **docs:** `docs/design/character_1_brief.md` now holds visual canon only (appearance, silhouette, palette, outfits, expressions, and production shots). Non-visual material is the §9 placeholder.
 
 - Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the approved standing-hug redesign (sha256 `87878722987ae81d238ecc99181d52eaa33d4786f2a5483eddbc94a0b0745efd`, 1296×1711, stored as provided). The purple-haired woman wears black stickers with ring piercings. The orange-haired woman wears a black strap with piercing rings and chains. Allure shares this same file. The previous lock (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`) is no longer the reference. Register notes match the new file. It stays a conversation concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
