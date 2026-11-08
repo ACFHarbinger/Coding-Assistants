@@ -1,18 +1,18 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "mobile-fortress.fullname" . }}
+  name: {{ include "rogue-play.fullname" . }}
   labels:
-    {{- include "mobile-fortress.labels" . | nindent 4 }}
+    {{- include "rogue-play.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      {{- include "mobile-fortress.labels" . | nindent 6 }}
+      {{- include "rogue-play.labels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "mobile-fortress.labels" . | nindent 8 }}
+        {{- include "rogue-play.labels" . | nindent 8 }}
     spec:
       containers:
         - name: backend

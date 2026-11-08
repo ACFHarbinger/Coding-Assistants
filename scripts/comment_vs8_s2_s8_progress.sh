@@ -26,4 +26,4 @@ if [[ -f scripts/comment_s8_mobile_export.sh ]]; then
   bash scripts/comment_s8_mobile_export.sh || true
 fi
 
-echo "Done commenting Project-Mobile-Fortress issues."
+echo "Done commenting Project-Rogue-Play issues."

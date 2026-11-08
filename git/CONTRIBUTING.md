@@ -1,13 +1,13 @@
-# Contributing to Mobile Fortress
+# Contributing to Rogue Play
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Android](https://img.shields.io/badge/Android-API_24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![CI](https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml/badge.svg)](https://github.com/ACFHarbinger/Project-Mobile-Fortress/actions/workflows/ci.yml)
+[![CI](https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml/badge.svg)](https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml)
 
 > **Version**: 2.0
 > **Last Updated**: 2026-08-03
 
-Thank you for your interest in contributing to Mobile Fortress! This document covers setup, style, and the PR process.
+Thank you for your interest in contributing to Rogue Play! This document covers setup, style, and the PR process.
 
 ---
 
@@ -34,8 +34,8 @@ Thank you for your interest in contributing to Mobile Fortress! This document co
 ### 1.2 Clone and bootstrap
 
 ```bash
-git clone https://github.com/ACFHarbinger/Project-Mobile-Fortress.git
-cd Project-Mobile-Fortress
+git clone https://github.com/ACFHarbinger/Project-Rogue-Play.git
+cd Project-Rogue-Play
 just --list
 ```
 

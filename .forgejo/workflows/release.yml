@@ -101,7 +101,7 @@ jobs:
       #     bundle exec fastlane supply \
       #       --aab app/build/outputs/bundle/release/app-release.aab \
       #       --track internal \
-      #       --package_name com.acfharbinger.mobilefortress
+      #       --package_name com.acfharbinger.rogueplay
 
       - name: Clean up keystore
         if: always()

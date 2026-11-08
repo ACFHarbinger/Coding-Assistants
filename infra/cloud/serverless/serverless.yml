@@ -1,7 +1,7 @@
 # infra/cloud/serverless/serverless.yml
 # Serverless Framework configuration.
 
-service: mobile-fortress-service
+service: rogue-play-service
 
 frameworkVersion: '3'
 

@@ -1,5 +1,5 @@
 {
-    "name": "Mobile Fortress Dev Environment (Android only — see .devcontainer/README.md)",
+    "name": "Rogue Play Dev Environment (Android only — see .devcontainer/README.md)",
     "build": {
         "dockerfile": "Dockerfile",
         "context": ".."

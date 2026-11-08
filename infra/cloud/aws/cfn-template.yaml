@@ -3,11 +3,11 @@
 
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Serverless Backend stack for the Mobile Fortress.
+Description: Serverless Backend stack for the Rogue Play.
 
 Resources:
   # DynamoDB Database Table
-  MobileFortressTable:
+  RoguePlayTable:
     Type: AWS::Serverless::SimpleTable
     Properties:
       PrimaryKey:
@@ -18,7 +18,7 @@ Resources:
         WriteCapacityUnits: 5
 
   # Lambda Function
-  MobileFortressFunction:
+  RoguePlayFunction:
     Type: AWS::Serverless::Function
     Properties:
       Handler: handler.lambda_handler
@@ -26,10 +26,10 @@ Resources:
       CodeUri: ./src
       Environment:
         Variables:
-          TABLE_NAME: !Ref MobileFortressTable
+          TABLE_NAME: !Ref RoguePlayTable
       Policies:
         - DynamoDBCrudPolicy:
-            TableName: !Ref MobileFortressTable
+            TableName: !Ref RoguePlayTable
       Events:
         ApiEvent:
           Type: Api

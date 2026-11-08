@@ -42,7 +42,7 @@ Godot presentation calls into C++:
 
 - Classic: \`game/main.gd\` → \`SimulationCore\`
 - Modular: \`game/scripts/battle/battle_root.gd\` → \`SimulationCore\`
-- Extension: \`game/mobile_fortress_core.gdextension\`
+- Extension: \`game/rogue_play_core.gdextension\`
 
 Roadmap: \`docs/moon/roadmaps/shared_core.md\` S3. Epic #129."
 

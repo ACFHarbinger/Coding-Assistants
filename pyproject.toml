@@ -1,7 +1,7 @@
 [project]
-name = "mobile-fortress-docs-tooling"
+name = "rogue-play-docs-tooling"
 version = "0.1.0"
-description = "Python tooling dependencies for Mobile Fortress — MkDocs Material for local browsing of docs/mkdocs.yml's portal (docs/website is the primary, deployed documentation site; see docs/website/README.md), plus the optional git/ repo-automation suite's CI dependencies (the `ci` extra)."
+description = "Python tooling dependencies for Rogue Play — MkDocs Material for local browsing of docs/mkdocs.yml's portal (docs/website is the primary, deployed documentation site; see docs/website/README.md), plus the optional git/ repo-automation suite's CI dependencies (the `ci` extra)."
 requires-python = ">=3.11"
 dependencies = [
     "mkdocs-material>=9.5,<10",

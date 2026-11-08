@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/acfharbinger/mobile-fortress-backend:{{ backend_version | default('latest') }}
+    image: ghcr.io/acfharbinger/rogue-play-backend:{{ backend_version | default('latest') }}
     restart: unless-stopped
     ports:
       - "8080:8080"

@@ -47,7 +47,7 @@ __pycache__/
 .venv/
 
 # Other stuff
-/**/mobile_fortress_docs_tooling.egg-info
+/**/rogue_play_docs_tooling.egg-info
 
 # LoRA training data and outputs (RP-12E): datasets are owner-sourced and
 # never committed; the manifest in each dataset records source and licence.

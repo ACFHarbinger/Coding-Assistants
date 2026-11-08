@@ -588,7 +588,7 @@ wheels = [
 ]
 
 [[package]]
-name = "mobile-fortress-docs-tooling"
+name = "rogue-play-docs-tooling"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

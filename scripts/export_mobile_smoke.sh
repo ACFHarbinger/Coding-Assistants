@@ -62,8 +62,8 @@ if grep -q 'name="Android Debug"' "$CORE_DIR/export_presets.cfg" 2>/dev/null; th
 else
   fail "Android Debug preset not found"
 fi
-if grep -q 'package/unique_name="com.acfharbinger.mobilefortress"' "$CORE_DIR/export_presets.cfg"; then
-  pass "Android package id com.acfharbinger.mobilefortress"
+if grep -q 'package/unique_name="com.acfharbinger.rogueplay"' "$CORE_DIR/export_presets.cfg"; then
+  pass "Android package id com.acfharbinger.rogueplay"
 else
   fail "Android package unique_name missing/wrong"
 fi
@@ -75,17 +75,17 @@ fi
 
 echo
 echo "-- GDExtension mobile library paths --"
-if grep -q 'android.debug.arm64' "$CORE_DIR/mobile_fortress_core.gdextension"; then
+if grep -q 'android.debug.arm64' "$CORE_DIR/rogue_play_core.gdextension"; then
   pass "gdextension declares android.arm64 library path"
 else
   warn "android.arm64 mapping absent — classic GDScript fallback is active"
 fi
-if [[ -f "$CORE_DIR/bin/libmobile_fortress_core.linux.x86_64.so" ]] || [[ -f "$CORE_DIR/bin/libmobile_fortress_core.so" ]]; then
+if [[ -f "$CORE_DIR/bin/librogue_play_core.linux.x86_64.so" ]] || [[ -f "$CORE_DIR/bin/librogue_play_core.so" ]]; then
   pass "desktop SimulationCore .so present (dev)"
 else
   warn "desktop .so missing — rebuild per BUILD_CPP.md (desktop only)"
 fi
-if [[ -f "$CORE_DIR/bin/libmobile_fortress_core.android.arm64.so" ]]; then
+if [[ -f "$CORE_DIR/bin/librogue_play_core.android.arm64.so" ]]; then
   pass "android.arm64 GDExtension binary present"
 else
   warn "android.arm64 .so not built (optional; classic GDScript fallback still exports)"
@@ -155,7 +155,7 @@ fi
 
 # Godot resolves export path relative to the project (--path), not CWD.
 mkdir -p "$CORE_DIR/exports/android"
-OUT_REL="exports/android/MobileFortress-debug.apk"
+OUT_REL="exports/android/RoguePlay-debug.apk"
 OUT_ABS="$(pwd)/$CORE_DIR/$OUT_REL"
 echo "-- Exporting Android Debug APK --"
 echo "  out: $OUT_ABS"

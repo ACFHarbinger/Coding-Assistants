@@ -1,6 +1,6 @@
 # infra/
 
-Infrastructure-as-code and edge configs for `Project-Mobile-Fortress`.
+Infrastructure-as-code and edge configs for `Project-Rogue-Play`.
 
 | Directory | Scope | Purpose |
 | --- | --- | --- |

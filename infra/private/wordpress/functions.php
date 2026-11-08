@@ -1,7 +1,7 @@
 <?php
 // infra/private/wordpress/functions.php
 
-function mobile_fortress_wp_setup() {
+function rogue_play_wp_setup() {
     // Add default posts and comments RSS feed links to head.
     add_theme_support( 'automatic-feed-links' );
 
@@ -11,7 +11,7 @@ function mobile_fortress_wp_setup() {
     // Register primary navigation menu.
     register_nav_menus(
         array(
-            'menu-1' => esc_html__( 'Primary', 'mobile_fortress-wp' ),
+            'menu-1' => esc_html__( 'Primary', 'rogue_play-wp' ),
         )
     );
 
@@ -29,9 +29,9 @@ function mobile_fortress_wp_setup() {
         )
     );
 }
-add_action( 'after_setup_theme', 'mobile_fortress_wp_setup' );
+add_action( 'after_setup_theme', 'rogue_play_wp_setup' );
 
-function mobile_fortress_wp_scripts() {
-    wp_enqueue_style( 'mobile_fortress-wp-style', get_stylesheet_uri(), array(), '1.0.0' );
+function rogue_play_wp_scripts() {
+    wp_enqueue_style( 'rogue_play-wp-style', get_stylesheet_uri(), array(), '1.0.0' );
 }
-add_action( 'wp_enqueue_scripts', 'mobile_fortress_wp_scripts' );
+add_action( 'wp_enqueue_scripts', 'rogue_play_wp_scripts' );

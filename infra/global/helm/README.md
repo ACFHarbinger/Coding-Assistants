@@ -6,6 +6,6 @@
 > against the same cluster/namespace.
 
 ```bash
-helm lint infra/global/helm/mobile-fortress
-helm install mobile-fortress infra/global/helm/mobile-fortress -f infra/global/helm/mobile-fortress/values.yaml
+helm lint infra/global/helm/rogue-play
+helm install rogue-play infra/global/helm/rogue-play -f infra/global/helm/rogue-play/values.yaml
 ```

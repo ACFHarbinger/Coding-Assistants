@@ -14,7 +14,7 @@ terraform {
   }
 
   # backend "s3" {
-  #   bucket = "mobile-fortress-tfstate"
+  #   bucket = "rogue-play-tfstate"
   #   key    = "backend/terraform.tfstate"
   #   region = "us-east-1"
   # }

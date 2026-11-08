@@ -1,8 +1,8 @@
-{{- define "mobile-fortress.fullname" -}}
+{{- define "rogue-play.fullname" -}}
 {{ .Release.Name }}-{{ .Chart.Name }}
 {{- end -}}
 
-{{- define "mobile-fortress.labels" -}}
+{{- define "rogue-play.labels" -}}
 app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}

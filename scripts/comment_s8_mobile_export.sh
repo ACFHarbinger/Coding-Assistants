@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 gh issue comment 129 --body "## S8 progress 2026-08-11 — export packaging + Android APK
 
-- \`game/export_presets.cfg\`: **Android Debug** (Gradle, minSdk 33, target 35, package \`com.acfharbinger.mobilefortress\`) + **iOS** (min 17.0)
+- \`game/export_presets.cfg\`: **Android Debug** (Gradle, minSdk 33, target 35, package \`com.acfharbinger.rogueplay\`) + **iOS** (min 17.0)
 - Docs: \`game/EXPORT_MOBILE.md\`
 - Smoke: \`bash scripts/export_mobile_smoke.sh\` (config); \`--export-android --require-templates\`
 - Templates: \`bash scripts/install_godot_export_templates.sh\` (~1.2GB) → \`~/.local/share/godot/export_templates/4.7.1.stable/\`
