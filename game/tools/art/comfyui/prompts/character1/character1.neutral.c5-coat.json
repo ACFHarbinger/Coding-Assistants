@@ -1,0 +1,30 @@
+{
+  "asset_id": "character1.neutral.c5-coat",
+  "workflow": "character_clean.v1",
+  "seed": 2026110738,
+  "sampler": "euler_ancestral",
+  "scheduler": "normal",
+  "steps": 28,
+  "cfg": 5.5,
+  "width": 832,
+  "height": 1216,
+  "ship_width": 1248,
+  "ship_height": 1824,
+  "target": "build/art_samples/work/c5-coat.png",
+  "positive_prefix": "masterpiece, best quality, amazing quality, very aesthetic, absurdres, newest",
+  "positive": "1girl, solo, adult, mature female, dark navy hair, shoulder-length hair, bangs, purple eyes, half-closed eyes, light blush, closed mouth, royal blue pillbox cap, gold cap band, blue bow on cap, star emblem on cap, gold earrings, long royal blue military overcoat, long coat, ankle-length coat, WW2 greatcoat, double-breasted, gold buttons, gold piping, brown fur collar, brown fur trim, open coat, flared coat, long sleeves, sheer black high collar, sheer black fabric over breasts, black mesh bust cover, cleavage outline visible through sheer fabric, bra strap, harness, gold heart ring, layered frilled skirt, royal blue frilled miniskirt, short frilled skirt on right side, long frilled skirt covering left leg, asymmetrical skirt, bare right leg, thigh strap, gold heart thigh strap, crossed straps, black thighhigh on left leg only, sheer black thighhigh, royal blue ankle lace-up straps, black high heels, royal blue glove, long royal blue glove, large breasts, wide hips, narrow waist, curvy, standing, arms at sides, full body, looking at viewer, shy, guarded, dark grey background, simple background",
+  "negative_extra": "worst quality, low quality, bad quality, lowres, jpeg artifacts, signature, watermark, sketch, monochrome, pants, pantyhose, black headwear, 2girls, multiple girls, duplicate, clone, split screen, huge breasts, gigantic breasts, chibi, super deformed, black cap, black coat, grey coat, white gloves, thighhighs on both legs, latex, shiny skirt, hair over eyes, hat over eyes, bare breasts, nipples, train, cape, long hair, white fur, white hair, lace-trimmed thighhighs",
+  "stages": {
+    "lora": false,
+    "ipadapter": true,
+    "controlnet": true,
+    "refine": true,
+    "face_detail": true,
+    "eye_detail": false,
+    "hand_detail": false,
+    "upscale": false
+  },
+  "notes": "RP-36 c5: c4 + IPAdapter conditioning on neutral-locked.jpg (padded square).",
+  "pose_image": "game/build/art_samples/work/n1poses/pose_attention.png",
+  "ipadapter_image": "game/build/art_samples/work/c5/neutral_ref_square.png"
+}
