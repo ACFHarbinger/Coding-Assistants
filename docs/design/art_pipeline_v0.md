@@ -360,6 +360,18 @@ reference, not a card lock, not `game/art/concepts/cards/tease-locked.jpg`,
 and not a `provenance.jsonl` row. The ComfyUI `cNN.png` proposal set above
 is unchanged, and nothing under `game/assets/cards/` changes.
 
+## Character 1 neutral-state lock
+
+`game/art/concepts/character-1/neutral-locked.jpg` is the owner-locked
+Character 1 neutral-state visual (approved conversation sketch v40a).
+The file is sha256
+`fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`,
+219202 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+This is a character-state reference, not a card lock, not
+`game/art/concepts/character-1/teasing-locked.jpg`, and not a
+`provenance.jsonl` row. The ComfyUI `cNN.png` proposal set above is
+unchanged, and nothing under `game/assets/cards/` changes.
+
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, and Tempo)
 
 These files are owner-locked conversation concepts. They are not
