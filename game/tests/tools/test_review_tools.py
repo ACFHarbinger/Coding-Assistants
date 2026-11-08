@@ -107,6 +107,13 @@ class ReviewTests(unittest.TestCase):
             self.assertNotIn("LatentUpscaleBy", json.dumps(workflow), path.name)
             refine = workflow["segments"]["refine"]
             self.assertEqual(refine["nodes"]["decode"]["class_type"], "VAEDecode")
+            if path.name.startswith("character_clean."):
+                # RP-36 clean workflow: anime ESRGAN 4x, then lanczos down to 1.5x, then resample at 0.4.
+                self.assertEqual(refine["nodes"]["up4"]["class_type"], "ImageUpscaleWithModel")
+                self.assertEqual(refine["nodes"]["down"]["inputs"]["scale_by"], 0.375)
+                self.assertEqual(refine["nodes"]["resample"]["inputs"]["denoise"], 0.4)
+                self.assertEqual(refine["nodes"]["resample"]["inputs"]["latent_image"], "@encode.LATENT")
+                continue
             self.assertEqual(refine["nodes"]["up"]["class_type"], "ImageScaleBy")
             self.assertEqual(refine["nodes"]["up"]["inputs"]["upscale_method"], "lanczos")
             self.assertEqual(refine["nodes"]["up"]["inputs"]["scale_by"], 1.5)
