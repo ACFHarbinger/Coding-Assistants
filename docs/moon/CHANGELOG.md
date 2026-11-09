@@ -9,25 +9,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Owner-locked Cross conversation concept v10f on 2026-11-08: JPEG at `game/art/concepts/cards/cross-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/cross.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
+- **Character 1 neutral c13 round (RP-36).** Two fixes for the airbrushed thigh gradient on the c11 seed-738 composites: denoise-0.65 inpaint of only the zone below the garter (hard-composited), and the new deterministic `posterize_skin.py` (2 or 3 brightness levels inside a mask).
+
+- **Character 1 neutral c12 round (RP-36).** Low-denoise (0.4) tight inpaint of the bare thigh on the c11 seed-738 composites, positive-only cel-shading tags, hard-composited back; full-figure montage and thigh crop sheet.
+
 - **Character 1 neutral c11 round (RP-36).** Drawn heart-ring and A-strap guide on four c10 composites, re-inpainted at denoise 0.6 in a small box and hard-composited back; includes thigh crop sheets for c10 and c11.
+
 - **Character 1 neutral c10 round (RP-36).** Tight-mask inpaint (skirt hem plus one thigh) on the c8 outputs at denoise 0.9, with the new `composite_masked.py` pasting only the masked area back so pixels outside the mask are unchanged.
+
 - **Character 1 neutral c8/c9 rounds (RP-36).** c8: royal-blue recoloured init for the i2i workflow. c9: new `character_clean.v1-inpaint` workflow (mask in the `pose_image` slot, `ImageToMask`/`SetLatentNoiseMask` added to the node allowlist in `run_batch.py`) resamples the hip/skirt region of c8 outputs.
+
 - **Character 1 neutral c7 round (RP-36).** New `character_clean.v1-i2i` workflow (init image to start latent, per-prompt denoise); c7 prompts restyle `neutral-locked.jpg` at denoise 0.5 and 0.62, blue and white gloves.
+
 - **Character 1 neutral c6 round (RP-36).** `character_clean.v1-ipa` (IPAdapter weight 0.35, end_at 0.6) with the c5 prompts. Note: `sweep_batch.py --workflow` only labels the manifest; the prompt's `workflow` field decides what runs.
+
 - **Character 1 neutral c5 round (RP-36).** c4 prompts with IPAdapter conditioning on `neutral-locked.jpg` (blue and white gloves). At weight 0.7 the output is flat and heavily saturated, so the setting needs lowering.
+
 - **Character 1 neutral c4 round (RP-36).** Owner-directed neutral outfit from `neutral-locked.jpg` (long overcoat, fur collar, teasing cap/colours/skirts, sheer bust cover) on `character_clean.v1`; blue-glove (`c4`) and white-glove (`c4w`) variants for owner comparison. Brief §6.3.1 records the decisions.
+
 - Character 1 neutral visual state is locked to approved conversation sketch v40a at `game/art/concepts/character-1/neutral-locked.jpg` (sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG). Character-state reference only. The teasing lock, card locks, `assets/cards/`, and `provenance.jsonl` are unchanged.
+
 - Owner-locked Lunge conversation concept: JPEG at `game/art/concepts/cards/lunge-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/lunge.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - **art:** RP-36 `character1.neutral.c3-{crossed,capbrim}.json`: tighter cap (royal blue, gold band, blue bow, sits high, eyes visible) and colour tags, dark blue-grey backdrop; 8 images.
+
 - **art:** RP-36 `character_clean.v1` gains an optional OpenPose ControlNet segment; `character1.neutral.c2-{crossed,capbrim}.json` (cropped jacket, mini skirt, single thigh-high) render 8 images (4 seeds x 2 poses) at ~46 s and ~9.9 GB each.
+
 - **art:** RP-36 clean baseline workflow `character_clean.v1` (Illustrious-XL used as trained: quality tags, tag-style prompt, euler_ancestral, anime-ESRGAN 1.5x hires at denoise 0.4, one face detailer; no cel/anti-style overrides) and `character1.neutral.c1-{grey,hall}.json` test prompts; ~33 s per image at ~7.5 GB, mean saturation 0.24.
+
 - **art:** RP-36 first rework of the character render chain: figure on plain grey (`character1.neutral.n2-*.json`, t2i via grey init at denoise 1.0, muted-colour tags and colour guards), `v5-refine`, then new `compose_asset.py` (BiRefNet matte with border/stray-shape cleanup, separate room render, saturation softening, contact shadow, RGBA cutout) and a calmer `hall` scene in `bg_pass.py`. Objective numbers on 4 images: saturated-pixel share 18% (n1) to ~0%, mean saturation 0.57 to 0.15-0.17. Blind pack `owner-pack-v9` (old vs new, 4 pairs) is waiting for the owner.
+
 - **chore:** Replaced remaining live "Mobile Fortress" mentions with Rogue Play (devcontainer, LICENSE, CONTRIBUTING, `infra/` incl. helm chart dir `mobile-fortress` -> `rogue-play` and image names, `pyproject.toml`/`uv.lock` package name, `.gitignore`, export smoke and issue scripts). Historical records (bus blocks, old reports, KEEP-WIPE-001, changelog history, ADR notes on the archived game) are left as written.
+
 - **art:** Character 1 neutral look test round `n1`: guarded OpenPose maps (`crossed`, `capbrim`, `attention`, `holdarm`) in `pose_maps.py` and `character1.neutral.n1-*.json` prompts (option B jacket and skirt, muted asymmetry); 8 images on seeds 738/739.
+
 - **docs:** `character_1_brief.md` §6.3.1 records the owner's neutral-look decisions (option B jacket and skirt, covered but readable, muted asymmetry, pose to be chosen by tests).
+
 - **docs:** `character_1_brief.md` §9 drafted from the owner brainstorm: Lieutenant Commander Charlotte, backstory (friend's cap), voice by state, Arc Whip / plasma pistol / sapphire charges, Strain and Command meters, Overdrive/Resonance rules and HP floor; marked draft with open items.
 
 - **dashboard:** Gallery zoom: thumbnail size slider with −/+ and presets (remembered per browser), Ctrl+wheel over the grid; viewer zoom with −/+ buttons, `+`/`-`/`0`/`F` keys and Ctrl+wheel (10%–400%, scrollable). `dist` rebuilt.
+
 - **art:** RP-35 round 12 `character1.direction_c.v23-designB-{hip,armsout,stride}.json` (v20 room wording restored, dark purple hair guard, text/hat/frame negatives) and the full chain pose -> `bg_pass.py` boudoir -> `v5-refine` on six images; hair stays purple and white blocks are gone; floating cups/goblets and pointed ears appear in several outputs.
 
 - **art:** RP-35 round 11: `character1.direction_c.v21-designB-{hip,armsout,stride}.json` (pose generation), `v22-refine.json` (template for the `v5-refine` pass) and `bg_pass.py` scenes `boudoir`/`hall` with a feathered composite mask and `--grow`. Finding: plain-background wording makes generation add white lettering and shift hair colour; v20's room wording is safer and the background pass replaces the room afterwards.
@@ -87,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **lora:** RP-32 B5 dataset prep for the style LoRA: 20 owner-locked card images copied to `generation/lora/dataset/` (outside `game/`) with per-card kohya captions (RP-30G descriptions + shared style tail, deny-tag screened) and a `dataset_manifest.json` recording licence (owner-cleared for training, RP-32), tier T1, and the RP-30G age-appearance flags on `weak`/`withdraw` (`train_include: hold for owner review`). Dry-run of `train_lora.sh` preflight passed 5/5 (venv, trainer, sd-scripts pin, checkpoint with the `COMFYUI_MODELS` override this machine needs, `check_dataset.py` gate). No training started (claude's go required); `--noise_offset=0.03` delta documented for the real run. B6 lock proposals posted on the bus: `RealESRGAN_x4plus_anime_6B` (cached, sha256 `f872d837…`, BSD-3-Clause) and SAM (Apache-2.0, hash at install).
 
 - **docs/art:** Gemini Phase B1 prompt v12 variants (`game/tools/art/comfyui/prompts/character1/character1.direction_c.v12-*.json`, RP-32, #55, #60): authored four single-factor prompt files isolating Danbooru tag order & weight ceiling <= 1.15 (`v12-tagorder`), dark void switch and clutter purge (`v12-void`), chiaroscuro rim lighting & specular edge descriptors (`v12-rimlight`), and hard 2D cel shading & anti-gradient negative block (`v12-antigradient`), plus one unified `v12-combined` prompt. All 5 variants pass offline dry-run validation. Evaluated across 3 dev seeds (2026110718, 2026110719, 2026110720) on GPU 0 ComfyUI server (port 8189) with outputs logged to `game/build/art_samples/gemini/manifest.jsonl`.
+
 - **docs/art:** RP-32 technical audit of Mistral's in-progress contact-sheet builder: reproduced source-filename ordering that reveals variant position despite random IDs; documented missing public response identifiers and crop-format gaps. Viewed local sheet fixtures and checked PNG metadata; no image-quality judgments.
 
 - **docs/art:** RP-32 owner-only blind-review template with blank criteria, pair records, recording sheet and reveal log; preparer contract and technical identity-leak checklist. Recorded Codex's pending audit of Mistral's sheets (not yet present), with no agent image-quality scores or approval.
@@ -102,9 +125,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **docs/art:** Kimi models/LoRA/training analysis and 10 ranked proposals in `docs/design/comfy_quality/SHARED-REPORT.md` (RP-31, #55, #60). Audited v11 against locked cards (`tempt`, `strike`, `escalate`, `afterglow`). Probed the two installed upscalers (`RealESRGAN_x4plus` photo vs `4x-UltraSharp`, 4× on v11 plus ship-size supersamples) on GPU 1 (`game/build/art_samples/kimi/`): photo ESRGAN plasticizes cel ink, UltraSharp is the stopgap, post-hoc 4× adds nothing at ship size. Ranked a style LoRA on the owner's locked cards (gated on an owner licence decision), the cached `RealESRGAN_x4plus_anime_6B` pin (hash + size recorded), a 12 GB training recipe, identity-adapter and SAM proposals with licence flags, and model-hygiene rules for lock-pinned loaders.
 
 - **docs/art:** Grok sampling and graph analysis and 12 ranked proposals in `docs/design/comfy_quality/SHARED-REPORT.md` (RP-31, #55, #60). Audited v11 against locked cards (`tempt`, `strike`, `escalate`, `afterglow`). Probed `dpmpp_2m_sde`, detailer guide 1024, a separate eye pass, and refine denoise 0.28 on GPU 1 at seed 2026110718 (`game/build/art_samples/grok/`). The commit sampler stays `dpmpp_2m` / karras. Detailers and the hires pass stay local polish.
+
 - **docs/art:** Cursor reference-driven analysis and 12 ranked proposals in `docs/design/comfy_quality/SHARED-REPORT.md` (RP-31, #55, #60). Audited v11 against locked cards (`tempt`, `strike`, `escalate`, `afterglow`); probed IP-Adapter `style transfer` from `strike`/`tempt` and canny pose-from-v11 on GPU 1 seed 2026110718 (`game/build/art_samples/cursor/`). Ranked style-transfer scheduling, text/IPA complementarity, clean pose maps, cel restyle, dual-IPA, and the Desktop `ipadapter_file` schema fix for a new workflow file.
+
 - **docs/art:** Gemini prompt engineering analysis and 10 ranked proposals in `docs/design/comfy_quality/SHARED-REPORT.md` (RP-31, #55, #60). Identified the background clutter root cause in v11 (explicit dungeon tags and clause weights up to 1.45), established canonical Danbooru tag hierarchy, background void quarantine, chiaroscuro rim lighting descriptors, hard 2D cel-shading anti-gradient blocks, and reference-mode style transfer complementarity. Verified with empirical probe runs G1 and G2 on GPU 1 with seed 2026110718 in `game/build/art_samples/gemini/`.
+
 - **docs/art:** `docs/design/comfy_quality/SHARED-REPORT.md`, the shared report the agent team writes ComfyUI quality analysis and ideas into (RP-31), with the v11 baseline, both reference modes and an idea template.
+
 - Character 1 Direction C prompt and negative prompt overhaul (`game/tools/art/comfyui/prompts/`, RP-30H, #55): stripped all restrictive pose, garment, and framing bans from `_style.json` and all 24 Character 1 prompt definitions, retaining only underage-exclusion and distortion filtering. Added `character1.direction_c.json` specifying Direction C ("The Velvet Thorn") with 2D cel-shaded anime styling, curvaceous adult duelist silhouette (hourglass figure, defined cleavage, bare midriff, low-rise V-front velvet hip girdle, high-slit silk skirt), and dual-stage latent refinement + RealESRGAN upscaling. Fixed `sdxl_vae.safetensors` sha256 in `models.lock.json` to match the local fp16-fix file. Recorded Direction C selection in `docs/design/character_1_brief.md`.
 
 - Accessibility cues (RP-30D, #64): Allure ticks use a filled or empty shape, and stance ticks show their marks, so neither meter depends on colour alone. Settings has a reduced-motion toggle, default off, wired to the combat feedback from RP-30A. `accessibility_smoke.gd` checks the shapes, the toggle, and that label text still fits its control at 100%, 125%, and 150%. The scale factor still crops the top and bottom of the 1280×720 layout; that limit is on the bus.
@@ -146,6 +173,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `just card-new <id> <family>` prints a primitive, Allure, or stance stub and the `strings.csv` rows to add. It writes the JSON only with `--out`, and it refuses the catalog and the art prompts. The stub fails `card-check` only on its `TODO` fields (#36, #59).
 
 - `just card-check <file>` validates one draft card with the existing schema and effect grammar, requires every string key it references, rejects hard-coded player-facing text, and reports a missing art id as `no art yet` without failing. It does not write (#36, #59).
+
 - Owner-locked Focus conversation concept: JPEG at `game/art/concepts/cards/focus-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/focus.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - Owner-locked Break Point conversation concept: JPEG at `game/art/concepts/cards/break_point-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/break_point.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
