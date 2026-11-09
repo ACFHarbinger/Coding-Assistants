@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Owner-locked Measured Cut conversation concept v18b on 2026-11-09: JPEG at `game/art/concepts/cards/measured_cut-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/measured_cut.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
+
 - Owner-locked Cross conversation concept v10f on 2026-11-08: JPEG at `game/art/concepts/cards/cross-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/cross.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - **Character 1 neutral c13 round (RP-36).** Two fixes for the airbrushed thigh gradient on the c11 seed-738 composites: denoise-0.65 inpaint of only the zone below the garter (hard-composited), and the new deterministic `posterize_skin.py` (2 or 3 brightness levels inside a mask).
