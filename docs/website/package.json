@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@tanstack/react-form": "^1.33.5",
-    "framer-motion": "^13.0.0",
+    "framer-motion": "^14.9.1",
     "highlight.js": "^11.11.1",
     "katex": "^0.19.1",
     "markdown-it": "^14.3.3",
