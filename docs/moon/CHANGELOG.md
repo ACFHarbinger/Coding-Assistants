@@ -218,6 +218,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `sweep_batch.py --workflow` now overrides the prompt's `workflow` field, so the flag changes the graph that runs and not only the manifest label and hash. Covered by a new test in `test_sweep_batch.py`.
 - Translator brief rows for card names and card bodies list the scripts that build those keys. `card.<id>` includes `card_frame.gd` and `card_browser.gd`. `card.<id>.text` includes `card_frame.gd`, `card_face.gd`, and `card_catalog_view.gd`. Face lines `card.<id>_composure.text` and `card.<id>_abandon.text` include `card_face.gd`. The JSON catalog entry stays (#59).
 
 - `ci_bare.sh` links ninja into the constructed bare bin when the system directories do not contain it. A ninja already visible on the incoming PATH (a virtualenv or the uv cache) used to skip that link, and the PATH replacement then aborted with `bare PATH is missing a tool the runner provides: ninja` (#36).

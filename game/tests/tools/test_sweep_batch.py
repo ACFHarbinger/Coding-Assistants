@@ -264,6 +264,17 @@ class RunSweepTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertFalse((out / "manifest.jsonl").exists())
 
+    def test_workflow_flag_overrides_prompt_workflow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args, out = self._args(tmp)
+            stale = dict(PROMPT, workflow="does_not_exist")
+            Path(args.prompt).write_text(json.dumps(stale))
+            client = FakeClient()
+            rc = sweep.run_sweep(args, clients=[client], samples_root=tmp)
+            self.assertEqual(rc, 0)
+            rows = [json.loads(l) for l in (out / "manifest.jsonl").read_text().splitlines()]
+            self.assertTrue(all(r["workflow"] == "test_wf" for r in rows))
+
     def test_run_writes_manifest_and_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             args, out = self._args(tmp, seeds="2026110718,2026110719")

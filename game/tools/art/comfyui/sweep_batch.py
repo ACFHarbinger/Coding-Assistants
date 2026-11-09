@@ -304,6 +304,8 @@ def run_sweep(args, clients=None, samples_root=None):
     workflow_name = args.workflow or prompt.get("workflow")
     if not workflow_name:
         raise ValueError("--workflow or prompt 'workflow' required")
+    # The flag must change what runs, not just the manifest label and hash.
+    prompt["workflow"] = workflow_name
     workflow_path = rb.WORKFLOWS_DIR / f"{workflow_name}.json"
     workflow_sha = sha256_bytes(workflow_path.read_bytes())
     style_sha = sha256_bytes((rb.PROMPTS_DIR / "_style.json").read_bytes())
