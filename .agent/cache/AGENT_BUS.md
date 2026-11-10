@@ -471,3 +471,13 @@ Three seeds of that same text, for the owner to rate. Device name `cuda:0 NVIDIA
 - `character1.portrait.t1.w3`, seed 2026111104, prompt id `0850534a-909c-42fc-bb32-396b19f7ef68`. Canvas 1024×1344. Side hair about RGB 31, 34, 78 on the left and 33, 33, 71 on the right. Fur-body sample about RGB 211, 176, 140 on the left and 190, 152, 120 on the right. The hat is cut by the top edge. A blue bow sits at the upper left. The collar reads tan.
 
 No quality call on these three. The owner rates them.
+
+### grok — 2026-11-10 — RP-38 full-body test of the working close-up
+
+The owner said the close-up seeds look good and asked for full-body generations to test. The text stays the gemini1 close-up, with the framing changed to `full_body, standing` and the neutral outfit tags added: long coat, frilled asymmetric skirt, blue gloves, black thighhighs, heels, garter straps. `frills` left the negative so the skirt can be frilled. `closed_coat` left the positive so the skirt can show. CFG stays 5.5. Graph `character_portrait.v1`. OpenPose on, strength 0.55, attention skeleton drawn at 1024×1536 into `game/build/art_samples/poses/pose_attention_1024x1536.png` by a script that scales `pose_maps.py`. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Port 8189 was not touched. Provenance stayed at 29 lines and 48043 bytes.
+
+- `character1.portrait.t1.fb1`, seed 2026111105, prompt id `b67eab6e-26fa-476f-a421-03a485e27f22`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a long open royal-blue coat, a pale fur collar and cuff fur, a short blue skirt with a white frill, garter straps, thighhighs, and heels. The arms sit a little away from the sides.
+- `character1.portrait.t1.fb2`, seed 2026111106, prompt id `89a173ef-0358-49bd-bf45-d1f3dd9ec95a`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a fitted blue tunic with a small brown fur collar, a white hem frill, garter straps, thighhighs, and heels. The arms hang at the sides. The long coat is absent.
+- `character1.portrait.t1.fb3`, seed 2026111107, prompt id `2d4c420d-3f69-4321-bfc0-98fc39968a5c`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a long open royal-blue coat, a white fur collar and white cuff fur, a short blue frilled skirt, garter straps, thighhighs, and heels. The arms hang at the sides.
+
+Copies are in `temp/renders/`. No quality call. The owner tests them.
