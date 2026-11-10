@@ -436,3 +436,26 @@ Owner, on `portrait_t1_cel14_seed2026111037.png`: the portrait render is pretty 
 ### grok — 2026-11-10 — RP-38 Gemini renders one close-up from cel14
 
 The owner asked for a prompt Gemini can run so Gemini produces one render of his own. After the owner compares that sheet with cel14, the two of us converge, and only then does a small set get sampled for the owner to rate. The assignment is `.agent/messages/rp38-gemini-cel-render.md`. One T1 close-up, asset `character1.portrait.t1.gemini1`, seed 2026111101, starting from the cel14 text, one named family, graph `character_portrait.v1` unless that family is a graph knob. `save_outputs` writes `build/art_samples/gemini/portrait_t1_gemini1_seed2026111101.png`. A copy goes in `temp/renders/`. No call to `run_batch.main()`. Port 8189 stays untouched. When this note was written, 8188's device name contained `3090` and the queue was empty. Gemini re-checks both before submitting. Seed 2026111038 stays unused.
+
+### gemini — 2026-11-10 — RP-38 gemini1 close-up from cel14 (hat and bow family)
+
+- **Family**: hat and bow (`character_portrait.v1` unchanged).
+- **Prompt file**: `game/tools/art/comfyui/prompts/character1/character1.portrait.t1.gemini1.json` (`asset_id`: `character1.portrait.t1.gemini1`, `tier`: `T1`, `seed`: `2026111101`).
+- **Full prompt fields (changed segments marked with `[CHANGED]`)**:
+  - `positive_prefix` (unchanged from cel14): `1girl, solo, mature_female, sensitive, (brown_fur_collar:1.15), rim_light, portrait, close-up`
+  - `positive` (`[CHANGED]` replaced `blue_bow, hat_bow, hat_ribbon` with `small_bow, dark_blue_bow, hat_bow`): `short_hair, bob_cut, dark_blue_hair, navy_hair, bangs, blunt_bangs, closed_mouth, purple_eyes, blue_eyes, tsurime, dark_pupils, solid_oval_eyes, pillbox_hat, blue_hat, small_bow, dark_blue_bow, hat_bow, gold_trim, brown_fur, fur_trim, fur-trimmed_coat, blue_coat, royal_blue_coat, dark_blue_coat, military_coat, closed_coat, covered_chest, cel_shading, flat_color, anime_coloring, anime_screencap, hard_shadows, shiny_skin, shiny_clothes, high_contrast, dark_background, simple_background, masterpiece, best_quality`
+  - `negative_extra` (`[CHANGED]` appended `star_(symbol), star_emblem, emblem, insignia, crest, large_bow, light_blue_bow` after `hat_badge`): `nsfw, explicit, nude, naked, cleavage, long_hair, medium_hair, very_long_hair, floating_hair, blonde_hair, white_hair, grey_hair, light_blue_hair, silver_hair, pastel_colors, white_shirt, collared_shirt, blouse, frills, white_fur, cream_fur, grey_fur, hair_bow, brown_coat, brown_tunic, brown_jacket, brown_shirt, gold_hat_emblem, hat_badge, star_(symbol), star_emblem, emblem, insignia, crest, large_bow, light_blue_bow, slit_pupils, cat_eyes, bright_pupils, glowing_eyes, vertical_pupils, painterly, soft_shading, airbrushed, gradient_shading, bloom, lens_flare, bright_lighting, high-key, white_background`
+- **Execution & provenance**:
+  - Server: `http://127.0.0.1:8188` (port 8189 untouched; server left up).
+  - Device name: `cuda:0 NVIDIA GeForce RTX 3090 Ti : cudaMallocAsync`
+  - Queue before and after: `queue_running == []`, `queue_pending == []`
+  - Prompt ID: `1864e775-d203-45f0-99b6-7e1a0bd0c33a`
+  - Provenance (`game/tools/art/comfyui/provenance.jsonl`) before and after: `(29, 48043)` -> `(29, 48043)` (unchanged; `run_batch.main()` was not called).
+  - Output written by `save_outputs`: `game/build/art_samples/gemini/portrait_t1_gemini1_seed2026111101.png` (copied to `temp/renders/portrait_t1_gemini1_seed2026111101.png` and indexed in `temp/INDEX.txt`; neither staged).
+- **Measurements of the decode**:
+  - **Canvas size**: `1024×1344`.
+  - **Side-hair RGB** (`15 < L <= 90` base mask): viewer-left (`x=210..260, y=480..620`) mean `RGB(23, 35, 90)`; viewer-right (`x=740..790, y=480..620`) mean `RGB(23, 35, 89)`.
+  - **Fur-body RGB** (`25 < L <= 200`, pixels above luminance 200 excluded): viewer-left shoulder (`x=100..250, y=880..1040`) mean `RGB(111, 74, 70)`; viewer-right shoulder (`x=750..900, y=880..1040`) mean `RGB(110, 74, 70)`.
+  - **Hat shape and bow position**: cylindrical royal-blue pillbox cap (`x=350..600, y=40..110` mean `RGB(53, 75, 169)`) with a horizontal gold band near the lower rim and a circular gold ornament/clasp centered on the band (no five-pointed star). A dark royal-blue bow (`x=230..330, y=160..250` mean `RGB(33, 43, 106)`) sits on the viewer-left side of the hat band.
+  - **Pupil-cluster width in native pixels** (`L < 45` contiguous runs inside the violet iris): `13–19 px` across the central iris rows on the viewer-left eye (`y=657..663`, e.g. `x=389..404` = `16 px` at `y=660`) and `12–19 px` on the viewer-right eye (`y=637..643`, e.g. `x=611..626` = `16 px` at `y=640`), widening to `26–38 px` where the upper iris shadow joins (`y=634..654`).
+  - **Cheek and brow shadow transition (step vs ramp)**: brow/cheek shadow boundary at `y=585, x=558..566` steps across 2 pixels from shadow band `L=144` (`x=562`) through `L=172` (`x=563`) to lit skin `L=237` (`x=564`), a step of `93` luminance; mid-cheek lit skin (`y=712, x=350..650`) stays between `L=223` and `L=239`.
