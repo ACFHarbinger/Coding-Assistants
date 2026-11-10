@@ -29,7 +29,7 @@ Mobile platforms (Android/iOS) are dormant and deferred until after the desktop 
 - **Turn Structure:** Player draws cards, assesses enemy intents, spends energy to play cards or change stance, and ends the turn.
 - **Stance Dynamics:** Switching stance modifies card values, added effects, and defensive postures without bloating deck size.
 - **Allure Meter:** Tracks tactical vulnerability and attraction (0–10). Crossing thresholds emits events (e.g. `allure_threshold_crossed`) that empower certain cards, penalize composure, or alter enemy tactics.
-- **Relationship Meter (owner, 2026-11-10):** one per pair of playable characters, persistent across runs. It fills when they fight together; its thresholds unlock pair combos and story scenes, and a full meter unlocks the pair's strongest combos when both are in their overdrive at once. First pair and template: Charlotte and Scarlett ([`character_2_brief.md`](character_2_brief.md) §2.3).
+- **Relationship Meter (owner, 2026-11-10):** one per pair of playable characters, persistent across runs. It fills when they fight together; its thresholds unlock pair combos and story scenes, and a full meter plus a pair-specific mini side-quest unlocks the pair's strongest combos when both are in their overdrive at once (for Charlotte and Scarlett the side-quest is defeating Thalassa). First pair and template: Charlotte and Scarlett ([`character_2_brief.md`](character_2_brief.md) §2.3).
 
 ### 3.2 Card & Deck Architecture (Month-One Prototype)
 - **Deck Size:** 20 cards per prototype:
