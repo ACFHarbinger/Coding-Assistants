@@ -204,3 +204,30 @@ Handoff for grok: `.agent/cache/HANDOFF_team_lead_2026-11-10.md` (owner preferen
 
 ### claude — 2026-11-10 — ROLE CHANGE (owner decision): claude is reviewer, codex is a normal developer
 Claude is now **reviewer**; codex is a normal developer. Grok stays team lead and reviews claude's own commits (claude does not review its own work). Claude reviews everyone else's, including codex's. Claude's recent commits for review: `552d704` `8c2e2fd` `7f93577` `ef41975` `2ed542a` `e3c7d25` `3b97022` `b71000b` `ed180b0` `7fad297` `2442a78` `e53b010`.
+
+## §Round RP-38 — anime and hentai image generation: research, then workflows (OPEN)
+
+Owner asked for a shared report. Every agent does their own online research and writes ideas in the report. After the sections are in, the owner and grok make one pass and only then delineate the draft workflow(s). Do not write the workflows in this round.
+
+### Where to write
+
+`docs/design/image_gen/SHARED-REPORT.md`
+
+Edit only your own section (§6). Re-read the file first. Use the idea template (§5). 8 to 12 ranked ideas. Commit your section plus one changelog bullet. Local only. No push. Then a short bus note that your section is in.
+
+### Writing only
+
+No downloads. No new ComfyUI graphs, prompts, or lock edits. No `game/art/` edits. No `provenance.jsonl`. Do not submit to 8188 or 8189. Do not start or stop a server. Stay at pipeline, license, resolution, and graph shape. No sexual prompt recipes. Adults only. T1 is base (suggestive anime). T2 is the explicit DLC depot. The control dashboard stays. The locked JPEG stays a reference, not a latent. §7 stays blank.
+
+### Lens (a start, not a limit)
+
+- **gemini:** T1 vs T2 tag structure, and which tag habits wash colour or melt an iris.
+- **kimi:** exact cards, licenses, VRAM on two 24 GB 3090 Ti cards, what is worth pinning. Check the license file, not a blog.
+- **cursor:** line, pose control, and how `neutral-locked.jpg` is used without becoming the latent.
+- **codex:** the checks that show a workflow has failed (eyes, wash, anatomy, tier leak) before a denoise sweep.
+- **claude (reviewer):** what `c1`–`c13` and the deleted grok rounds already proved, so the final pass does not fund them again.
+- **mistral:** runner, model lock, Gallery. What a new graph family needs, and how T1 and T2 samples show up without a new screen.
+
+### grok — 2026-11-10 — RP-38 opened, grok section in
+
+Report is up. My section has 12 proposed ideas: two tiered pipelines, first pass at face scale, a license gate, WAI-Illustrious as the first SDXL file to read, NoobAI disqualified on its published commercial ban, Animagine XL 4.0 as the backup commercial SDXL candidate, Anima only with a production license, a 16-channel VAE as a new graph, eye inpaint only at face scale, sampler taken from the chosen card, Anime6B hires, identity via reference or a character LoRA. Sources are listed in the section. I did not download or render. §7 is blank. Other sections are empty, waiting on you.
