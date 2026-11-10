@@ -216,6 +216,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 - **Always drops to `neutral`** when Overdrive ends, including when the meter runs dry.
 - **After Resonance**: a short recovery "crash" where Command resets and Strain halves *(open: tune)*.
 - **HP floor during Overdrive**: she takes much more damage in this state, but the HP she can lose is capped so that she never falls below **1 HP above the HP that would make her `defeated`**. She can therefore only become `defeated` by an attack that lands immediately **after** Overdrive ends. **Exception**: an attack with enough damage to kill her kills her regardless of Overdrive.
+- **Duet with Scarlett (owner, 2026-11-10)**: when the Charlotte and Scarlett relationship meter is full and both are in their overdrive on the same turn, their combos gain extra effects and a joint Resonance finisher becomes playable. The meter and the pairing are specified in `character_2_brief.md` §2.3; presentation stays `climax_adjacent` per §6.2.
 - **Entering Overdrive while `defeated`**: for the duration she temporarily has **1 HP above the defeated threshold** (the same as the floor above). When Overdrive ends, how she performed decides the result: either she **keeps that HP permanently** and exits to `neutral`, or she **drops straight back to `defeated`**.
   - **Performance test**: she keeps the HP if, during that Overdrive, she **kills an enemy**, performs a **"wombo combo" that deals a lot of damage**, or **helps her teammates deal a lot of damage**. Otherwise she drops back to `defeated`. *(open: the damage thresholds and how "helping teammates" is counted, for playtest tuning.)*
 
@@ -231,5 +232,5 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 - Damage thresholds and teammate-assist counting for the Overdrive-from-`defeated` test (§9.6).
 - Exact Strain cap, Command gain numbers, and crash details (playtest tuning).
 - Visual passes still to do: `neutral` and `flustered` coat outfits (§6.3), `defeated`, and an Overdrive look.
-- Relationships to other duelists, audio, and any systems detail beyond this draft.
+- Relationships to other duelists beyond Scarlett (`character_2_brief.md` §2.3) and Thalassa (§9.1), audio, and any systems detail beyond this draft.
 - The retired "Starlit Weaver-Duelist" fiction (three couture directions, crimson/sapphire hair, bronze-tan skin, longsword-and-lattice-shield) stays retired.

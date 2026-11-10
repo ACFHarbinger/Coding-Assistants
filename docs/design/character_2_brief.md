@@ -35,7 +35,7 @@ What this gives the design:
 - The missing teammate is Thalassa, and she does come back: captured, remade into the woman-and-kraken hybrid, and turned against the team by the betrayal she believes happened. She is the demo's boss. So Scarlett's "until she comes back" is answered at the end of stage 1, in the worst way, and the seat is Scarlett's for good. Scarlett also finally meets her contract, now standing between the target and Charlotte.
 - Character 3 is therefore still an open seat, not Thalassa.
 
-**Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice (she does not say who hired her). Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is spread across meta-progression as **touch milestones**: short scenes, one per milestone of runs completed with both in the party (for example first run cleared, fifth, tenth), each one a step in who is allowed to touch whom. Spreading them over several runs makes the obsession read as time passing instead of a switch flipping. The arc ends with one epilogue line where the stated reason has changed and she pretends it has not. The count and the milestones are open (§6).
+**Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice (she does not say who hired her). Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is paced by the **relationship meter** (§2.3): each threshold unlocks a short scene, one step in who is allowed to touch whom, so the obsession reads as time passing instead of a switch flipping. The full meter is the end of the arc (§2.3), and the epilogue line, where the stated reason has changed and she pretends it has not, comes after it.
 
 ### 2.1 Scarlett and Charlotte in play
 
@@ -51,6 +51,26 @@ She works best paired with Charlotte, by design. Combo candidates against the §
 Scarlett keeps proposing things, and Charlotte keeps saying no. That is the running bit. Scarlett wants to involve Charlotte in her BDSM interests; Charlotte is not happy about it, says so, and humours her a little anyway, and a little more as the arc goes on. The one concession that sticks: **Scarlett picked Charlotte's teasing and climax-adjacent outfits**, the far riskier ones, and Charlotte wears them because they work (and, Scarlett would say, because she wanted to). The guarded neutral coat is Charlotte's own choice; the lingerie-military look is Scarlett's. That retroactively explains the outfit split in [`character_1_brief.md`](character_1_brief.md) §6.
 
 Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loudly. The humour is Scarlett's persistence and Charlotte's clipped refusals, never Charlotte being pushed. Base game stays T1: the jokes are about proposals and outfits, not scenes.
+
+### 2.3 The relationship meter (owner decision 2026-11-10; shape is claude's proposal)
+
+**Owner's rule.** Characters have a relationship meter with each other. It fills while they fight together, and as it fills their relationship improves and so does their combined fighting ability. For Charlotte and Scarlett, a **full meter** means Scarlett helps Charlotte let go of the guilt she carries over Thalassa, Charlotte decides to start dating her, and far more powerful combo abilities unlock, above all when both go into climax overdrive at the same time.
+
+**Proposed shape.**
+
+- **Scope:** one meter per pair of characters, persistent across runs (meta-progression), never reset by a lost run. Scarlett's touch scenes are its thresholds.
+- **Fill:** fights won with both in the party, plus a small bonus for each §2.1 combo actually performed and for each hit Scarlett intercepts for Charlotte. Nothing fills it in a solo run.
+- **Thresholds and what they unlock:**
+  1. *Acquainted.* The tier-1 combos (Bound is close enough; Nobody touches her but me). Scarlett: "Temporary." barks.
+  2. *Tolerated.* The finisher-is-a-gift combo. First touch scene: Scarlett gives Charlotte everything at once. Charlotte's clipped refusals start to soften.
+  3. *Leaned on.* Perfume and the whip. Second touch scene: Charlotte gives ground. The guilt comes up for the first time, by name.
+  4. **Full.** The guilt scene: Scarlett, who has never once cared whether anyone deserved what happened to them, is the one person who can tell Charlotte that Thalassa's fall was not hers to carry, and be believed, because she has no reason to be kind. Charlotte decides to start dating her. Unlocks **Duet**.
+- **Duet (full meter only).** Scarlett's full-Heart glow is her overdrive (§4.3). When Charlotte is in Overdrive and Scarlett's Heart is full on the same turn, Duet is live: their combo cards gain a second effect, Scarlett's execute ignores its threshold against any enemy Charlotte has locked, and a **joint Resonance** card becomes playable: both spend their meters at once for a two-character finisher. Both are shown in `climax_adjacent`; the outfits are the same T1 pieces, the pose and lighting do the work, as Charlotte's §6.2 already rules. Scarlett's presentation at full Heart needs its own state in her visual pass (§6).
+- **One mechanical consequence of the guilt scene (proposal):** after it, damage Scarlett takes no longer feeds Charlotte's Strain at all (she trusts her to take it), which makes the intercept kit the backbone of the pair.
+- **Where it lives in the rules:** a per-pair integer in the save profile, threshold events the same way Allure emits `allure_threshold_crossed`, and a `relationship >= n` requirement on combo cards. The meter is party-only, so it rides on the hook (e) party and local co-op decisions (ROADMAP D6). If a solo run ever carries an AI partner or relay character, it fills there too.
+- **Order against the boss:** the full-meter scene can happen before or after Thalassa is beaten, because meta-progression does not know where a run ended. The scene text should work either way: before, it is about the guilt of leaving her; after, about the guilt of what the fight cost.
+
+Other pairs get their own meters and combos when they exist; the Charlotte and Scarlett pair is the first and sets the template.
 
 ---
 
@@ -112,7 +132,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 ## 6. Open decisions for the owner
 
 1. **Who hired Scarlett to kill Thalassa.** Open: the owner has not decided between a recurring character and a one-off plot device. Until then the client is never named in barks, which keeps both options free. (Which enemy took Thalassa is decided: the Twin Sovereigns, `enemy_bible.md` §5.1 and §6.2.) Thalassa's return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
-2. **Touch milestones**: how many, at which run counts, and which step each one takes.
+2. **Relationship meter numbers**: the fill amounts, the four threshold values, and whether the §2.3 tier assignment of the combos is the right order. Also Scarlett's full-Heart visual state for Duet.
 3. **Numbers**: Invitation thresholds, Heart gains and the execute threshold, for the paper cards and playtest.
 4. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.
 
