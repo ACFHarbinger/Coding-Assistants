@@ -430,6 +430,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **art research:** Codex RP-38 upgrade report records two single-change hypotheses after four assigned-seed renders: remove `rim_light` (brown/cream collar variation) and add `plain_hat_band` (one trim motif, one cropped/unassessable hat). Includes measurements, prompt ids and limitations; artifacts stay under `temp/`, provenance unchanged, no build-directory writes or working-prompt changes.
 - Control desk swarms: the Tauri shell starts the loopback API on 127.0.0.1:8877 when the port is free and stops only the process it spawned; Vitest and ESLint cover the dashboard; `python -m src.main report` and `GET /metrics` assemble telemetry and the local ledger; `GET /workflows/check` checks pinned workflows against the model lock. A Report screen shows both (#65).
 
 - Control package layout: `control/src`, `control/pyproject.toml`, `control/benchmark`, `control/config`, and `control/validation`. The CLI is `python -m src.main`. The dashboard is a Tauri shell (`just dashboard`) around the same loopback API, with `just dashboard-browser` for the Vite page (#65).

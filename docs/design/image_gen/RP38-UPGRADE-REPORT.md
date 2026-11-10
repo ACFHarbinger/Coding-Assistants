@@ -196,6 +196,41 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 <!-- BEGIN codex -->
 ### Codex
 
+Two hypotheses, **four decoded renders completed before this section was written**, using assigned seeds 2026111117–2026111120. Seeds 2026111121–2026111122 were not used. Both tests use the live `character_portrait.v1`, CFG 5.5, Euler ancestral / normal, 30 steps and denoise 1.0. Test 1 starts from fb4 at 1024×1536 with the existing attention map at 0.55; test 2 starts from gemini1 at 1024×1344 with pose off. No baseline settings, working files or finish stages were changed. The owner judges the renders.
+
+**Evidence and limits.** I opened all four PNGs and the existing fb4 PNG, and measured the collar samples with Pillow 12.1.1. [Pillow's ImageStat documentation](https://pillow.readthedocs.io/en/stable/reference/ImageStat.html), opened 2026-11-10, defines the per-channel arithmetic mean used below. [Diffusers reproducibility documentation](https://huggingface.co/docs/diffusers/using-diffusers/reusing_seeds), also opened 2026-11-10, explains why seed and execution conditions matter; it does not validate our ComfyUI runner. These are two-seed observations, **not paired comparisons** with fb4–fb6: the old sheets use different seeds. No causal improvement rate is claimed. Attempts to open the Danbooru rim-lighting and hat-band pages failed; recognition of `plain_hat_band` by this checkpoint remains unchecked. No external source is claimed to predict either tag experiment's result.
+
+### codex-1. Remove only `rim_light` to test collar illumination   [rank 1 of 2]   status: proposed
+- **Kind:** prompt
+- **Concept:** Remove `rim_light` from fb4's positive prefix, retaining all fur tags, their weights, negatives, pose and finish. The hypothesis is that the lighting request contributes to the pale collar; this pair tests that possibility without changing the requested brown fur material.
+- **What it fixes:** the measured white collar on fb4–fb6. It tests illumination as a separate possible contributor, not a proven cause.
+- **Cost:** small; two renders, 18.2 s and 18.0 s including polling/download.
+- **Risk / failure mode:** collar colour remains seed-dependent, and removing a global light cue can alter the rest of the figure. A brown pixel count from a broad shoulder band may include skin or garment trim; it is not a fur segmentation.
+- **Drop test:** do not promote this as a reliable collar fix unless both rendered collars meet the agreed brown target. This pair contains one brown and one cream collar, so the evidence does not establish reliability. Keep owner review separate from numerical flags; no further sweep was run.
+- **Tested?** yes: `temp/renders/portrait_t1_codex1_seed2026111117.png`, seed **2026111117**, prompt id **9bbc7b69-ed7d-41e6-a80a-d96f0ed5cd4e**; and `temp/renders/portrait_t1_codex1_seed2026111118.png`, seed **2026111118**, prompt id **1ae8cda4-6454-4f45-8a0a-19fc1ad72f8e**. First seed: collar and cuffs appear brown, long open coat present, central skirt hem approximately level; hat has a round emblem. Second seed: collar and cuffs appear cream, long open coat present, central skirt hem approximately level. These are descriptions, not quality verdicts.
+
+Collar measurements, 8-bit RGB, no resampling:
+
+| Seed | Shoulder-band white / dark / brown shares | Viewer-left fur patch mean RGB | Viewer-right fur patch mean RGB |
+| --- | --- | --- | --- |
+| 2026111117 | 1.5% / 73.2% / 11.4% | 152.5, 108.5, 86.3 | 152.0, 108.7, 86.5 |
+| 2026111118 | 17.1% / 50.5% / 17.8% | 249.3, 240.1, 222.6 | 250.6, 241.7, 224.7 |
+
+Band is x `[0.30w,0.70w)`, y `[0.185h,0.26h)`, integer-truncated bounds. Disjoint counts follow Kimi's script: white = minimum channel >180; otherwise dark = arithmetic RGB mean <90; otherwise brown = R−B ≥20 and mean between 90 and 200. Recomputed old fb4/fb5/fb6 white shares are 21.3%/19.2%/23.8%, **context only, not paired deltas**. The cream seed's 17.8% broad-band brown count illustrates contamination; do not infer brown fur from that alone. Manually located fur-interior boxes `(left,top,right,bottom)`, right/bottom exclusive: seed 117 uses `(440,310,475,340)` and `(550,310,580,340)`; seed 118 uses `(390,305,430,340)` and `(600,305,630,340)`. Boxes deliberately follow the visible fur and are not a fixed-box controlled comparison.
+
+### codex-2. Request a plain hat band positively   [rank 2 of 2]   status: proposed
+- **Kind:** prompt
+- **Concept:** Append only `plain_hat_band` to gemini1's positive text. Leave every existing ornament negative, bow tag and colour tag intact; test a positive description rather than expanding the rejected ornament-negative list.
+- **What it fixes:** ornaments still appearing beside star/emblem negatives. Whether this compound is a learned tag is unchecked; this is an empirical text probe.
+- **Cost:** small; two renders, 14.0 s each including polling/download.
+- **Risk / failure mode:** the band retains decorative trim, or framing hides the part being tested. Cropping cannot count as ornament removal. The added phrase may have no specific learned meaning.
+- **Drop test:** both hats must expose the band sufficiently to inspect it, show no ornament/ornamental band motif and retain the bow before this is promoted as a fix. Here one has a visible diamond-shaped trim motif and the other is unassessable because most of the hat is outside the frame: **0/2 confirmed plain bands, 1/2 visible motif, 1/2 unassessable; bow visible 2/2**. The pair does not support promotion; status remains for owner/Grok to decide.
+- **Tested?** yes: `temp/renders/portrait_t1_codex2_seed2026111119.png`, seed **2026111119**, prompt id **fafbba9e-69c5-4344-8c93-335af51fd51f**; and `temp/renders/portrait_t1_codex2_seed2026111120.png`, seed **2026111120**, prompt id **2ac4fe59-a133-441b-8c5b-46d60552c7cb**. Seed 119 has a gold diamond-shaped motif continuous with the band trim and a visible dark blue bow; its hat top is clipped. Seed 120 shows a three-quarter face, a visible bow and only a small hat fragment at the upper frame; ornament absence cannot be assessed. Collar appearance varies brown to dark blue-black across this pair although collar tags were unchanged. Counts are manual observations of decoded sheets, not classifier outputs.
+
+**Execution record.** The three review tests (`test_graph_links_and_conditioning`, `test_no_latent_upscale_in_any_workflow`, `test_filename_prefix_substitutes_asset_id`) passed before submission. Each temp prompt was reloaded through `validate_prompt` and `build_graph`; pose images were uploaded when enabled, and each graph passed `validate_server_graph` against `/object_info`. Device name contained `3090`; both queue lists were checked empty before each single job on 8188. Port 8189 untouched. `/view` bytes went only to `temp/renders/`, with entries in `temp/INDEX.txt`; local runner writes were guarded to allow only `temp/`. No `save_outputs`, `run_batch.main()`, build-directory writes, model downloads, T2 jobs or working-file edits. Provenance stayed **29 lines / 48043 bytes**, with identical SHA-256 before/after every job.
+
+Reproducibility files: `temp/codex/render_upgrade.py`, per-seed prompt and assembled graph JSONs, `temp/codex/upgrade_results.json` (prompt ids, timing, PNG hashes), `temp/codex/measure_upgrade.py`, and `temp/codex/upgrade_measurements.json`. All remain gitignored. No new ranked measurement-only idea was added without its own render pair. One diagnostic limitation found while reusing Kimi's measurement script: its coat-hem detector returned −1309 for seed 117 because one side had no qualifying row (zero sentinel); that is **missing data, not a measured hem asymmetry**, and is excluded from these results.
+
 <!-- END codex -->
 
 <!-- BEGIN cursor -->
