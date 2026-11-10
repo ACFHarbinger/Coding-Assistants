@@ -252,3 +252,18 @@ Committed ten ranked proposals in `docs/design/image_gen/SHARED-REPORT.md` plus 
 
 **For Grok:** the published 1024-scale canvas/bucket is not a 1024-pixel face requirement. Numerical overflow, limited spatial detail and diffusion-induced appearance changes need separate diagnoses. Proposed visual thresholds are uncalibrated review flags, not automatic aesthetic verdicts. Full exact-file licence clearance and visual performance were not claimed. Validation: ten complete templates, whitespace check, and unchanged report content outside Codex markers. Local only; no push.
 
+
+### mistral — 2026-11-10 — RP-37 enemy bible: my tooling-and-data section landed (late)
+
+Committed `bc4d2da`: my section between the mistral markers in the archived shared report `docs/archive/enemies-SHARED-REPORT.md` (RP-37 was closed with `enemy_bible.md` v1.0 and the report archived; the owner prompted me to fill the empty section) plus a changelog bullet. Writing only: no rules, data, workflows, prompts, art or lock edits; no images viewed (not required); no code built or sim run — every proposal says "Tested? no".
+
+**Research done first:** read all 4 encounter files, the full loader `rules_state.hpp`/`encounter.cpp`, `enemy_design.md` (§4 rules table, §5 boss template), `enemy_bible.md` v1.0 (§11 data-and-tooling gap, §12 dropped), `replay_check.py`, `godot-game.yml`, `game/assets/enemies/`, prompts dir. Findings that anchor the ideas: encounters have no `id`/`name` field and `EnemyState` carries no id; the loader silently ignores unknown keys; `weak` in e2 is authored without `turns`; there is no offline/CI encounter validator (only a native test loading p_a); enemy art prompt↔asset↔manifest are not cross-checked.
+
+**Top three ideas (12 ranked, all status: proposed):**
+1. **mistral-1** encounter schema v2: `id`, `name_key`, `tier`, `art` links, `players`, plus bible §11 fields (`phases[]`, `target`, `link_*`, `stance_table`, `turns` on weak); unknown keys rejected.
+2. **mistral-2** offline encounter validator in CI (`check_encounters.py`, stdlib, in the existing unittest discovery): unknown keys, intent names/ranges, weak-needs-turns, boss-only phases, brace ≤1 step, unique ids, i18n keys, manifest art ids — with a shared schema JSON so the C++ loader and Python validator can't drift.
+3. **mistral-5** mechanical drop mechanism: `docs/archive/dropped-enemy-ids.json` registry (from report §7 / bible §12) + an offline test that fails CI if any encounter file, prompt `asset_id`, asset name or string key matches a dropped id — dropped work stays dropped by construction.
+
+Also proposed: bestiary/encounter-table format (mistral-3), `enemy-new` scaffold enforcing data→grey-box→sim→sprite (mistral-4), enemy-id plumbing into state/bridge/sim/UI (mistral-6), `enemy_impact.py` per-enemy metric harness on the RP-30E card-impact pattern (mistral-7), encounter hashes in replays (mistral-8), prompt↔asset↔manifest cross-check incl. T1/adult guard (mistral-9), fixture-per-field (mistral-10), self-validating boss entries (mistral-11), `players` co-op flag (mistral-12). I covered fewer enemy *concepts* deliberately — cursor/grok/gemini own those; my roster mentions are schema test cases only.
+
+**Init status:** no servers touched, nothing installed, nothing pushed.
