@@ -22,17 +22,19 @@
 
 Three beats. Each one is a reason to stay that the last one did not have.
 
-1. **The defeat.** Charlotte is the first person to beat Scarlett. Scarlett worked her the way she works everything: get close, be wanted, strike first. It failed for the first time, because Charlotte's other self came out in the moment of danger, caught Scarlett's **bare** hand at the wrist, the hand nobody touches, held it long enough to make clear she could have ended it, and let her walk. By Scarlett's own code, someone who could have killed her and chose not to is an equal. That is the start of respect, and the first exception to her rule.
-2. **The stand-in.** She joins the team as a **temporary measure**, because another teammate is missing in action and a seat is open. Her terms: until the missing one comes back, and not a day longer. This is the selfish, deniable reason, and it is the only one she will say out loud.
-3. **The obsession.** Over the time she stands in, Charlotte is allowed to touch her, more than once. Almost no one had been allowed even once. Scarlett has no frame for that except the one she has for herself, so she falls for Charlotte, hard, and it turns into an obsession. When the question of leaving comes up, she stays, and the stated reason has changed: not the seat, not the debt, Charlotte. She is on the team to be at Charlotte's side. The anti-hero ending (protects the team, lets civilians burn unless told otherwise) is the same woman with two exceptions instead of none.
+1. **The defeat.** Scarlett had a contract on one of Charlotte's teammates. That teammate went missing in action on the previous mission, which Scarlett does not know. She finds Charlotte and demands to be told where the target is. Charlotte, in grief and guilt over the loss, freezes, and a fight starts. Scarlett works it the way she works everything: get close, be wanted, strike first. It fails for the first time, because Charlotte's other self comes out in the moment of danger, catches Scarlett's **bare** hand at the wrist, the hand nobody touches, holds it long enough to make clear she could end it, and does not. By Scarlett's own code, someone who could have killed her and chose not to is an equal. That is the start of respect, and the first exception to her rule.
+2. **The stand-in.** The attack on Charlotte would put her in jail. The deal: she surrenders her talents to the team as the replacement for the missing teammate instead. She calls it **temporary**: until the missing one comes back, and not a day longer. This is the selfish, deniable reason, and it is the only one she will say out loud.
+3. **The obsession.** Over the time she stands in, Scarlett lets Charlotte do whatever she wants to her. Almost no one had been allowed to touch her even once. Scarlett has no frame for that except the one she has for herself, so she falls for Charlotte, hard, and it turns into an obsession. The stated reason for staying changes: not the deal, not the seat, Charlotte. She is on the team to be at Charlotte's side. The anti-hero ending (protects the team, lets civilians burn unless told otherwise) is the same woman with two exceptions instead of none.
+
+**Charlotte's side of it.** At first Charlotte is adamant that Scarlett will not be a bother, and says so in clipped sentences. With time she understands that the "temporary" placement is permanent, and that it is permanent solely because of Scarlett's infatuation with her. She humours Scarlett more and more, and becomes more lenient about Scarlett wanting to touch *her* as well. Both directions of the touch rule move over the arc: Scarlett gives Charlotte everything at once; Charlotte gives ground slowly. (Base game: implication, barks and outfits only. Anything explicit is DLC-layer.)
 
 What this gives the design:
 
 - Scarlett's rule about touch is the whole arc. The team never works around it; it is the thing that moves.
-- Charlotte's bold self has a consequence in the world: the one time she acted without hesitating, she recruited an assassin and then kept her.
-- The missing teammate is a free seed for Character 3 (ROSTER-COOP-001 allows 2–3 characters in the demo). Who she is and whether she comes back is open (§6).
+- Charlotte's bold self has a consequence in the world: the one time she acted without hesitating, she caught an assassin and then kept her.
+- The missing teammate is a free seed for Character 3 (ROSTER-COOP-001 allows 2–3 characters in the demo). She is the reason Scarlett was there at all. Who she is, what happened on the previous mission, and whether she comes back are open (§6).
 
-**Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice. Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is spread across meta-progression, one touch beat per milestone of runs completed with both in the party, so it reads as time passing, and it ends with one epilogue line where the stated reason has changed and she pretends it has not.
+**Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice (she does not say who hired her). Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is spread across meta-progression as **touch milestones**: short scenes, one per milestone of runs completed with both in the party (for example first run cleared, fifth, tenth), each one a step in who is allowed to touch whom. Spreading them over several runs makes the obsession read as time passing instead of a switch flipping. The arc ends with one epilogue line where the stated reason has changed and she pretends it has not. The count and the milestones are open (§6).
 
 ### 2.1 Scarlett and Charlotte in play
 
@@ -45,7 +47,7 @@ She works best paired with Charlotte, by design. Combo candidates against the §
 
 ### 2.2 The comedy
 
-Scarlett keeps proposing things, and Charlotte keeps saying no. That is the running bit. Scarlett wants to involve Charlotte in her BDSM interests; Charlotte is not happy about it, says so, and humours her a little anyway. The one concession that sticks: **Scarlett picked Charlotte's teasing and climax-adjacent outfits**, the far riskier ones, and Charlotte wears them because they work (and, Scarlett would say, because she wanted to). The guarded neutral coat is Charlotte's own choice; the lingerie-military look is Scarlett's. That retroactively explains the outfit split in [`character_1_brief.md`](character_1_brief.md) §6.
+Scarlett keeps proposing things, and Charlotte keeps saying no. That is the running bit. Scarlett wants to involve Charlotte in her BDSM interests; Charlotte is not happy about it, says so, and humours her a little anyway, and a little more as the arc goes on. The one concession that sticks: **Scarlett picked Charlotte's teasing and climax-adjacent outfits**, the far riskier ones, and Charlotte wears them because they work (and, Scarlett would say, because she wanted to). The guarded neutral coat is Charlotte's own choice; the lingerie-military look is Scarlett's. That retroactively explains the outfit split in [`character_1_brief.md`](character_1_brief.md) §6.
 
 Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loudly. The humour is Scarlett's persistence and Charlotte's clipped refusals, never Charlotte being pushed. Base game stays T1: the jokes are about proposals and outfits, not scenes.
 
@@ -59,7 +61,7 @@ Keep the cane, the poisons and the suppressed firearm. The suggestion is to make
 - **Suppressed pocket pistol** (sidearm, garter-holstered). Low damage, always available, and **Quiet**: it does not break the lure (see §4). Charlotte's plasma pistol is loud. That one word is the difference between the two sidearms.
 - **Poison lipstick**. Her kiss marks are her own; her poison is her own too, and she is the only one immune. Applies **Venom** (damage over time that enemy block does not stop). Delivered by the blade and the needle, never by touch.
 - **Hatpin or ring needle**. A one-card Quiet poke that applies Venom at any distance. Cheap, never kills on its own.
-- **The chain** (choker to barbell, in the draft). A short leash: at contact distance it holds one enemy in place for a turn. Overlaps with Charlotte's Arc Whip lock, so either keep it contact-only and rare or drop it. Flagged, not recommended as a core card.
+- **The chain** (choker to barbell, in the draft). **Kept (owner).** A short leash: at contact distance it holds one enemy in place for a turn. It differs from Charlotte's Arc Whip lock by range: the whip locks from across the room, the chain only holds what is already In her hands.
 - **The candle**. Hot wax as a self-inflicted cost: a card that hurts her a little to charge the heart (§4.3). It is the sado-masochist part of the kit, framed as discipline, not as a scene.
 - **Perfume**. One card that lures every enemy one step at once. Powerful and dangerous, which is the point.
 
@@ -67,7 +69,7 @@ Not recommended: area explosives (Charlotte's sapphire bursts own that space), h
 
 ---
 
-## 4. Core mechanic (proposal): Invitation, Quiet, and the Heart
+## 4. Core mechanic (owner-accepted 2026-11-10, numbers open): Invitation, Quiet, and the Heart
 
 Charlotte's kit is two meters on herself that pick her state. Scarlett's kit should be **per-enemy** and **positional**, so the rules get tested from a different side. One proposal, three parts.
 
@@ -108,9 +110,9 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 6. Open decisions for the owner
 
-1. **The missing teammate**: who she is, whether she is Character 3, and whether she returns in the demo or stays a name. Her return is also the natural moment for Scarlett's "I'm staying anyway" beat.
-2. **Why Scarlett was there to lose to Charlotte**: a contract on Charlotte, a contract on someone Charlotte was guarding, or a salon duel she picked for sport. The cheapest is a contract on Charlotte; it needs no new character.
-3. **Mechanic**: Invitation/Quiet/Heart as the base of her ~26 own cards (ROSTER-COOP-001), or a different direction. This answers ROADMAP O16's follow-up once chosen. The §2.1 combos assume it.
-4. **Touch beats**: how many, and at which run milestones.
-5. **The chain**: keep as a rare contact-only hold, or drop it to keep binds Charlotte's.
-6. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.
+1. **The missing teammate**: who she is, whether she is Character 3, what happened on the previous mission, who hired Scarlett to kill her, and whether she returns in the demo or stays a name. Her return is the natural moment for Scarlett's "I'm staying anyway" beat.
+2. **Touch milestones**: how many, at which run counts, and which step each one takes.
+3. **Numbers**: Invitation thresholds, Heart gains and the execute threshold, for the paper cards and playtest.
+4. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.
+
+Decided 2026-11-10: the mechanic is Invitation/Quiet/Heart (§4), the chain stays (§3), the reason she was there is the contract on the missing teammate (§2).

@@ -549,4 +549,4 @@ From the Kimi swarm review (v1.2), decided on 2026-10-10 (v1.3):
 
 From v1.6 (2026-11-10):
 
-- **O16. Answered 2026-11-10.** Character counts become ranges, to be set by the measured cost per character. Character 2 uses different mechanics; later characters can mix earlier ones. Local co-op is wanted in the demo if achievable. Online co-op stays a stretch goal. Follow-up: pick character 2's core mechanic (open).
+- **O16. Answered 2026-11-10.** Character counts become ranges, to be set by the measured cost per character. Character 2 uses different mechanics; later characters can mix earlier ones. Local co-op is wanted in the demo if achievable. Online co-op stays a stretch goal. Follow-up answered 2026-11-10: character 2 is Scarlett, core mechanic Invitation/Quiet/Heart, `docs/design/character_2_brief.md` §4 (numbers open).
