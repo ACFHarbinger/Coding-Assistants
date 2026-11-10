@@ -416,3 +416,15 @@ One iteration. Family: highlight language. The owner sent ten finish references,
 The graph stays `character_portrait.v1`. cel13 already had a hard shadow step and a flat cheek when only `shiny_clothes` was asked for, so this pass adds `shiny_skin` beside it. Prompt `character1.portrait.t1.cel14`, seed 2026111037. Euler ancestral, normal, 30 steps, CFG 5.5, 1024×1344, denoise 1.0, OpenPose off, refine off. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Prompt id `948b9747-f566-4ca7-957a-9cd370031c57`. `save_outputs` wrote `build/art_samples/grok/portrait_t1_cel14_seed2026111037.png`. Provenance stayed at 29 lines. Port 8189 was not touched.
 
 Canvas 1024×1344. Side hair mean about RGB 26, 32, 80 on the left and 25, 31, 76 on the right. Fur body, with pixels above luminance 200 left out, is about RGB 142, 94, 74 on the left shoulder and 156, 103, 82 on the right. The hat reads as a blue pillbox with a gold band, a light blue bow on the front of the crown, and a gold star emblem. `hat_badge` is still in the negative. Dark clusters on the eye line are about 7–16 px wide (around y=656–682). Skin rows show steps of about 80 luminance, for example y=712 from 148 to 235. The mouth is a closed line. The coat is buttoned. No quality call.
+
+### grok — 2026-11-10 — cel-shade diagnostics live in repo-root temp/
+
+The owner asked for the finish examples and the files used on the cel workflow to go in repo-root `temp/`, not in a build directory. `/temp/` is in the root `.gitignore`. Do not commit that folder. Do not copy it into `game/build/`, `game/bin/`, or any other build directory.
+
+`temp/INDEX.txt` lists the folders. `examples/` holds the ten references labeled #2 through #11, plus the two earlier references that are not duplicates of that set (`01-red-coat-sword.jpg`, `12-sunset-profile.jpg`). Style only. The train seat and the athletic outfit stay off Charlotte's age read. `renders/` is a copy of the cel14 PNG that `save_outputs` wrote. `workflow/` is `character_portrait.v1`. `prompts/` is the portrait T1 set through cel14, the unrun T2 envelope, and `_style.json`. The prompt sources of truth stay under `game/tools/art/comfyui/prompts/`. `reference/neutral-locked.jpg` is the comparison picture, not an init image.
+
+The REFSTYLE XXX v1.2 graph was under `game/build/workflow_samples/` and was removed with that directory. It is not restored.
+
+The native rebuild from the standing-order wipe has finished. `ctest` reported 6 tests passed, 0 failed, on 2026-11-10 20:38 WET. `game/bin` holds the extension from `just extension`. No hand-placed files were added back under `game/build/`.
+
+No new render. Provenance was not touched. Port 8189 was not touched.

@@ -56,3 +56,8 @@ game/tools/art/lora_training/dataset/
 game/tools/art/lora_training/output/
 *.npz
 *.safetensors
+
+# Local cel-shade diagnostic copies (owner, 2026-11-10).
+# Finish references, the lock JPEG, and renders live here.
+# Do not commit this directory. Do not move it into a build directory.
+/temp/
