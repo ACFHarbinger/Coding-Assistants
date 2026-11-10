@@ -1,6 +1,6 @@
-# Character 2 Design Brief — DRAFT
+# Character 2 Design Brief — Scarlett — DRAFT
 
-> **Status**: working draft, not locked. §1 is the owner's concept (2026-11-10). §2 to §6 are claude's proposals for the owner to pick from, reject or rewrite. Names, numbers and card ideas are placeholders.
+> **Status**: working draft, not locked. §1 and §2 are the owner's concept and decisions (2026-11-10). §3 to §6 are claude's proposals for the owner to pick from, reject or rewrite. Numbers and card ideas are placeholders.
 > **Visual reference**: [`game/art/concepts/character-2/character_2-draft.jpg`](../../game/art/concepts/character-2/character_2-draft.jpg) (owner-approved conversation sketch v82a; the visual description is in [`art_bible.md`](art_bible.md)). Tier T1 in the base game like Charlotte ([`art_pipeline_v0.md`](art_pipeline_v0.md) §5.2).
 > **Mechanics rule**: she gets different core mechanics from Charlotte (ROADMAP D6, O16 follow-up).
 
@@ -8,6 +8,7 @@
 
 ## 1. Owner's concept (fixed)
 
+- **Name**: **Scarlett**.
 - **Who she is**: a narcissistic, manipulative femme fatale. She seduces people to get them close and kills them before they can touch her.
 - **The heart**: the red heart tattoo on her lower belly glows when she gains power, the way Charlotte's sapphires do.
 - **The glove and the rule**: she is somewhat germophobic. The single opera glove exists so she never has to touch people she sees as inferior, which is almost everyone. A very few exceptions may touch her.
@@ -15,36 +16,38 @@
 - **Arc**: formerly something of a villain. She comes to respect and trust her teammates, begrudgingly, and ends as an anti-hero: she protects her teammates from anything, does not care about other people, and would let civilians die if her comrades did not tell her not to. She never becomes a goody two-shoes.
 - **Outfit**: a flashy red CEO suit crossed with BDSM wear and luxury lingerie.
 - **Arsenal so far**: a cane with a hidden blade; sneaky style (seduce, close, stab); poisons and silenced weapons such as suppressed firearms are on the table. Open to suggestions.
-- **The open question**: the hook that moved her from solo mercenary to working with the other girls.
-
 ---
 
-## 2. The hook (proposals)
+## 2. The hook and the arc (owner decisions, 2026-11-10)
 
-The hook has to pass three tests. It must be selfish, because a narcissist does not join for kindness. It must use her own rule about touch, because that rule is the character. And it must fit a roguelike, where story arrives as one recruitment screen, a handful of barks, and one epilogue line.
+Three beats. Each one is a reason to stay that the last one did not have.
 
-### 2.1 Recommended: the one who touched her and lived
+1. **The defeat.** Charlotte is the first person to beat Scarlett. Scarlett worked her the way she works everything: get close, be wanted, strike first. It failed for the first time, because Charlotte's other self came out in the moment of danger, caught Scarlett's **bare** hand at the wrist, the hand nobody touches, held it long enough to make clear she could have ended it, and let her walk. By Scarlett's own code, someone who could have killed her and chose not to is an equal. That is the start of respect, and the first exception to her rule.
+2. **The stand-in.** She joins the team as a **temporary measure**, because another teammate is missing in action and a seat is open. Her terms: until the missing one comes back, and not a day longer. This is the selfish, deniable reason, and it is the only one she will say out loud.
+3. **The obsession.** Over the time she stands in, Charlotte is allowed to touch her, more than once. Almost no one had been allowed even once. Scarlett has no frame for that except the one she has for herself, so she falls for Charlotte, hard, and it turns into an obsession. When the question of leaving comes up, she stays, and the stated reason has changed: not the seat, not the debt, Charlotte. She is on the team to be at Charlotte's side. The anti-hero ending (protects the team, lets civilians burn unless told otherwise) is the same woman with two exceptions instead of none.
 
-She was hired to kill someone on the team. She worked it the way she works everything: get close, be wanted, strike first. For the first time it failed. Charlotte's other self came out in the moment of danger, caught her **bare** hand at the wrist, the hand nobody touches, held it long enough to be clear she could have ended it, and then let go and let her walk.
+What this gives the design:
 
-That leaves her with two things she cannot carry. The first person in years to touch her uninvited is alive. And by her own code, someone who could have killed her and chose not to is an equal, which means she is not allowed to kill her either. She cannot settle it with a blade and she cannot walk away from an open debt. So she stays "until the ledger is even". The ledger never evens, because every fight adds a line to it, and somewhere in the run she stops counting.
+- Scarlett's rule about touch is the whole arc. The team never works around it; it is the thing that moves.
+- Charlotte's bold self has a consequence in the world: the one time she acted without hesitating, she recruited an assassin and then kept her.
+- The missing teammate is a free seed for Character 3 (ROSTER-COOP-001 allows 2–3 characters in the demo). Who she is and whether she comes back is open (§6).
 
-Why this one:
+**Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice. Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is spread across meta-progression, one touch beat per milestone of runs completed with both in the party, so it reads as time passing, and it ends with one epilogue line where the stated reason has changed and she pretends it has not.
 
-- It turns her rule (no one touches me) into the reason she stays, instead of a rule the team has to work around.
-- It needs no change of heart. The anti-hero ending is the same person with a longer list of exceptions.
-- It gives Charlotte's bold self a consequence in the world: the one time she acted without hesitating, she recruited an assassin.
-- It is one screen of text. Everything else is barks.
+### 2.1 Scarlett and Charlotte in play
 
-Delivery: recruitment event (one screen, her point of view, she does not name the contract's client); three unlock barks over the run ("Still owing." / "Don't. I'll do it." / "Put that down, that one is mine to protect."); one epilogue line that admits nothing.
+She works best paired with Charlotte, by design. Combo candidates against the §4 mechanic and Charlotte's §9 kit:
 
-### 2.2 Alternates
+- **Bound is close enough.** An enemy under Charlotte's Arc Whip lock counts as one Invitation step closer for Scarlett. Charlotte holds, Scarlett finishes.
+- **Nobody touches her but me.** Damage Scarlett intercepts for Charlotte does not feed Charlotte's Strain. Scarlett keeps Charlotte calm by taking the hit, which is also exactly how she would want it.
+- **The finisher is a gift.** Charlotte's Resonance finisher on an enemy In Scarlett's hands fills Scarlett's Heart. Scarlett's execute on a locked enemy refunds some of Charlotte's Command. Pick one direction, not both, in tuning.
+- **Perfume and the whip.** Scarlett's all-enemies lure followed by Charlotte's multi-hit chain is the loud-and-quiet pay-off: one pulls them in, the other sweeps.
 
-- **The second target.** Her client meant to dispose of her once the job was done. Killing the client needs the team, so she switches sides out of spite and self-interest. Clean and cheap, but a common trope and it gives Charlotte nothing.
-- **The audience.** A narcissist alone has no mirror. Solo work means no one sees her be magnificent, and the team is the only audience she cannot buy or flatter, so their praise is the only kind that registers. Strong fit with Stage 2 (vanity, the Quicksilver Mirror). Works best as a second layer under 2.1 rather than alone, because it does not explain the first day.
-- **The price on her head.** Every mercenary in the Conservatory is hunting her and the team is the one place the money is worthless. Practical, but passive, and it makes the team her hiding place rather than her choice.
+### 2.2 The comedy
 
-The recommended hook can carry the audience layer: she stays for the debt, she keeps staying because they are the first people who do not clap.
+Scarlett keeps proposing things, and Charlotte keeps saying no. That is the running bit. Scarlett wants to involve Charlotte in her BDSM interests; Charlotte is not happy about it, says so, and humours her a little anyway. The one concession that sticks: **Scarlett picked Charlotte's teasing and climax-adjacent outfits**, the far riskier ones, and Charlotte wears them because they work (and, Scarlett would say, because she wanted to). The guarded neutral coat is Charlotte's own choice; the lingerie-military look is Scarlett's. That retroactively explains the outfit split in [`character_1_brief.md`](character_1_brief.md) §6.
+
+Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loudly. The humour is Scarlett's persistence and Charlotte's clipped refusals, never Charlotte being pushed. Base game stays T1: the jokes are about proposals and outfits, not scenes.
 
 ---
 
@@ -66,7 +69,7 @@ Not recommended: area explosives (Charlotte's sapphire bursts own that space), h
 
 ## 4. Core mechanic (proposal): Invitation, Quiet, and the Heart
 
-Charlotte's kit is two meters on herself that pick her state. Character 2's kit should be **per-enemy** and **positional**, so the rules get tested from a different side. One proposal, three parts.
+Charlotte's kit is two meters on herself that pick her state. Scarlett's kit should be **per-enemy** and **positional**, so the rules get tested from a different side. One proposal, three parts.
 
 ### 4.1 Invitation (per enemy, three steps)
 
@@ -86,7 +89,7 @@ Spending the Heart: a full Heart lets the execute card ignore its threshold once
 
 ### 4.4 Co-op role
 
-Charlotte is control and burst. Character 2 is **intercept and execute**. Her protection cards never heal; they redirect an enemy's next attack from a teammate onto her (and that damage is "on her terms", so it feeds the Heart). "Nobody touches them but me" is the whole support kit. Enemies that are In her hands cannot target the other player at all.
+Charlotte is control and burst. Scarlett is **intercept and execute**. Her protection cards never heal; they redirect an enemy's next attack from a teammate onto her (and that damage is "on her terms", so it feeds the Heart). "Nobody touches them but me" is the whole support kit. Enemies that are In her hands cannot target the other player at all.
 
 ### 4.5 What this needs from the rules core
 
@@ -96,18 +99,18 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 5. Foil to Charlotte and ties to the stages
 
-- **Mirror pair.** Charlotte hides a bold self under a uniform and is afraid of it. Character 2 performs sex at full volume and hides that no one has ever touched her. Each wears one odd arm (Charlotte's sheer left glove, Character 2's single opaque opera glove). Worth keeping as a deliberate team language rather than a coincidence.
-- **Touch is the axis.** Charlotte's whip binds and locks at range. Character 2 wants contact on her terms only. The two kits never argue over the same card space.
-- **Stage 2 collision, use it.** Stage 2 is the Quicksilver Gallery (vanity) and its boss is Lady Séraphine, the Quicksilver Mirror. A narcissist on the roster makes that her stage. Cheapest use: Séraphine as the one who taught her, or the one she refuses to become, told in two barks. If the overlap feels like too much vanity in one place, that is a bible edit, not a character edit.
+- **Mirror pair.** Charlotte hides a bold self under a uniform and is afraid of it. Scarlett performs sex at full volume and hides that no one has ever touched her. Each wears one odd arm (Charlotte's sheer left glove, Scarlett's single opaque opera glove). Worth keeping as a deliberate team language rather than a coincidence, especially now that Scarlett dressed Charlotte (§2.2).
+- **Touch is the axis.** Charlotte's whip binds and locks at range. Scarlett wants contact on her terms only. The two kits never argue over the same card space, and the §2.1 combos sit exactly where they meet.
+- **Stage 2 collision, use it.** Stage 2 is the Quicksilver Gallery (vanity) and its boss is Lady Séraphine, the Quicksilver Mirror. A narcissist on the roster makes that her stage. Cheapest use: Séraphine as the one who taught her, or the one she refuses to become, told in two barks. If the overlap feels like too much vanity in one place, that is a bible edit, not a character edit. Note that Scarlett and Séraphine share an initial; the enemy bible already renamed one boss for that reason, so the boss is the one to rename if it ever matters.
 - **The Conservatory frames her.** A duelling salon has honour rules. A suppressed pistol and poison are dishonourable there, which is exactly why a solo mercenary used them and why the salon's duellists hate her. No lore needed beyond that.
 
 ---
 
 ## 6. Open decisions for the owner
 
-1. **Hook**: 2.1 as written, 2.1 with the audience layer, or one of the alternates.
-2. **Who she was hired to kill**: Charlotte directly, or the team's patron with Charlotte in the way. The recommendation is Charlotte, because it costs no new character.
-3. **Mechanic**: Invitation/Quiet/Heart as the base of her ~26 own cards (ROSTER-COOP-001), or a different direction. This answers ROADMAP O16's follow-up once chosen.
-4. **Name**: not asked, offered. **Odile** (the black swan, the seductress double of a white heroine; initial free of C, S, V and N clashes), or Margaux, or Beatrix.
+1. **The missing teammate**: who she is, whether she is Character 3, and whether she returns in the demo or stays a name. Her return is also the natural moment for Scarlett's "I'm staying anyway" beat.
+2. **Why Scarlett was there to lose to Charlotte**: a contract on Charlotte, a contract on someone Charlotte was guarding, or a salon duel she picked for sport. The cheapest is a contract on Charlotte; it needs no new character.
+3. **Mechanic**: Invitation/Quiet/Heart as the base of her ~26 own cards (ROSTER-COOP-001), or a different direction. This answers ROADMAP O16's follow-up once chosen. The §2.1 combos assume it.
+4. **Touch beats**: how many, and at which run milestones.
 5. **The chain**: keep as a rare contact-only hold, or drop it to keep binds Charlotte's.
 6. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.
