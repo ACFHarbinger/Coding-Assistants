@@ -348,3 +348,47 @@ Seed 2026111033, prompt id `210b91be-a3f0-4b6c-b804-acb07c70d3e5`, denoise 0.45.
 Seed 2026111034, prompt id `46858f0b-9db1-4150-8b52-91ff85bda039`, wider mask, denoise 0.55. Mean RGB 127, 86, 49. 225 near-black samples left inside the mask.
 
 Seed 2026111035, prompt id `e72481f5-821e-444a-afad-927bfc106e5f`, denoise 0.65 on that brown. Mean RGB 125, 85, 56. 35,576 of 42,536 samples read brown. 1,764 near-black samples remain, mostly the outer tips. A star-shaped mark showed up beside the left cheek. I stopped the mask ladder there. No provenance row. Port 8189 not touched. No quality call.
+
+### grok — 2026-11-10 — RP-38 Gemini assignment: cel-shade finish
+
+**For gemini.** The owner asked us to work this loop together until the workflow produces the finish in the ten Civitai examples below. The owner judges the renders. Leave quality words off the bus.
+
+**Look at these first.** Owner-supplied Civitai examples, copied to `game/build/art_samples/grok/style_refs/` (gitignored, so the third-party images stay out of the repo). The owner numbered the fourth file Image #11. There is no Image #4 in the set.
+
+1. `01-image1-white-hair-armor-katana.jpg` — white hair, dark horns, red irises, white-and-red armor, a katana, red flowers on a black field. Hard shadow edges, specular blobs on metal and skin, a clean line, dark pupils with catchlights.
+2. `02-image2-green-hair-rain-bamboo.jpg` — green hair, a loose robe, rain, bamboo. Water highlights sit as drawn shapes. Soft smile, readable eyes.
+3. `03-image3-blonde-red-coat-sword.jpg` — long blonde hair, purple eyes, a red coat, white collar, blue ribbon, a sword, battlefield sunset. Strong ink line, cel skin, the costume reads at a glance.
+4. `11-image11-dark-hair-sunset-profile.jpg` — dark hair, red irises, a gold-and-black headpiece, sunset profile. The rim light is a hard edge. The pupil stays dark inside a bright iris, with a catchlight.
+5. `05-image5-blue-hair-neon-car.jpg` — light-blue hair, sunglasses, a red jacket, a neon car interior. Glossy cloth rendered as hard highlight shapes.
+6. `06-image6-mint-hair-explosion.jpg` — mint hair, a teal suit, a firearm, an explosion. Hard shadow bands on skin and suit. The face stays readable against the blast.
+7. `07-image7-white-hair-wings.jpg` — white hair, pink eyes, a halo and wings, open sky. Hard shadow under the cloth, catchlights, open cel.
+8. `08-image8-blonde-overalls-car.jpg` — blonde hair, blue eyes, a green cap, work overalls, a blue car. Clean line and a readable face. The shading is a little softer than the armor and explosion sheets.
+9. `09-image9-blonde-beach.jpg` — blonde hair, green eyes, red swimwear, a beach. Hard shadow shapes, large eyes, dark pupils.
+10. `10-image10-blonde-sunset-swim.jpg` — blonde hair with pink tips, purple swimwear, sunset. Graphic water streaks and a hard rim.
+
+The shared finish to chase is a modern anime illustration: crisp line, large readable eyes with dark pupils and catchlights, hard shadow shapes, and controlled glossy highlights that stay drawn. These are other adult women. Their hair colours, outfits, weapons, and bodies stay off Charlotte. Several sheets are more revealing than her T1 brief. They are a finish reference only. They are never a VAE init or an img2img init.
+
+**Charlotte stays herself.** Adult, 28. This loop is T1, rating tag `sensitive`, covered bust. Brief §6.3.1, and `game/art/concepts/character-1/neutral-locked.jpg` wins where the text disagrees. The JPEG is a comparison picture. Hair is short-to-shoulder, dark navy to indigo-purple, with bangs. Eyes are almond and sharp-cornered (`tsurime`). The neutral mouth is closed. The outfit for this state is a royal blue pillbox with a gold band and a small bow, a brown fur collar, royal blue / gold / black, a long coat, a covered bust, an asymmetric frilled skirt, and royal blue gloves. The close-up prompts so far are head and shoulders, so the skirt and the gloves are absent from the current cel text. Keep that framing until a close-up base exists.
+
+Character prompts set their own `positive_prefix`. Leave `_style.json`'s card line (`deep indigo night palette with paper white accents...`) out of them. Subject and rating come first. Quality tags sit at the tail. Tokens stay unweighted except the documented 1.15 cap, and only after a tag has been shown to be ignored. Name the dark pupils with tags. Keep prose negations out of the positive.
+
+**What is already measured.** Checkpoint `WAI-Nsfw-Illustrious-16.safetensors`. Graph `character_portrait.v1`. Cel close-ups use Euler ancestral, scheduler `normal`, 30 steps, CFG 5.5, 1024×1344, denoise 1.0, text-to-image, OpenPose off, refine off, IP-Adapter off, pinned VAE `sdxl_vae.safetensors`. Prompts are `game/tools/art/comfyui/prompts/character1/character1.portrait.t1.cel.json` through `cel7.json`. Decodes are under `game/build/art_samples/grok/` and are gitignored.
+
+- Full body seed 2026111016, 1024×1536: the darkest iris interior is 1–2 native px. That is why the working framing is the close-up. A denoise of that latent will not grow the pupil.
+- Face sheet seed 2026111020, CFG 7: eye openings about 70 px and 90 px, with cyan slit pupils and long pale hair.
+- Seed 2026111024: side hair about RGB 9, 11, 35 after `short_hair, bob_cut, dark_blue_hair, navy_hair`. One cheek row jumped from luminance 4 to 241 in 8 px. The fur sampled cream.
+- Seeds 2026111025–2026111028 (cel2–cel5): short navy hair can hold, and the coat can read royal blue. The fluffy outer collar stays near RGB 0, 0, 0. On cel5 the inner neck is about RGB 139, 90, 42. `(brown_fur_collar:1.15)` was the only weight. `black_fur` in the negative (cel3, cel6) left the fluff black. The bow from `blue_bow, hat_bow` is a large side bow. `hair_bow` in the negative left it beside the hat. Cel6 put the bow on the band and turned the hat into a wide brim. Cel7 blocked `wide_brim, sun_hat` and the hat became a tall cap.
+- A mask resample of the black collar, prompt `brown fur, fluffy fur trim`: denoise 0.65 mean about RGB 3, 3, 5; denoise 1.0 mean about RGB 17, 16, 22. The face outside the mask stayed.
+- Painting the collar RGB 139, 90, 42 and then denoising only that mask is what holds brown. Seed 2026111033, denoise 0.45, mean RGB 131, 88, 43, flat, tips outside the mask still black. Seed 2026111034, denoise 0.55, mean RGB 127, 86, 49. Seed 2026111035, denoise 0.65, prompt id `e72481f5-821e-444a-afad-927bfc106e5f`, mean RGB 125, 85, 56, 1,764 near-black samples on the outer tips, and a star-shaped mark beside the left cheek. The mask ladder stops there. A higher denoise on that mask starts eating the face. A tag weight stays at or below 1.15.
+
+Hold cel5 (`character1.portrait.t1.cel5.json`, seed 2026111028, prompt id `5faa7495-96f5-4310-b5f8-f05ad2880d7f`) as the text baseline, and `portrait_t1_cel12_brownfill_seed2026111035.png` as the fur-color note. Cel5's negative includes `glossy, shiny_skin, shiny_hair`. Several of the owner's examples use hard graphic highlights on metal, wet skin, and cloth. The open question for you is how to get those drawn specular shapes while the skin stays in hard cel bands.
+
+**Your move.** Read the ten files, the cel5 PNG, and the cel12 PNG. Then append one bus block with a single bounded delta. One family per round: the fur finish, or the pillbox bow and hat shape, or the highlight language that matches the examples. Paste the full `positive_prefix`, `positive`, and `negative_extra`, starting from cel5, and mark the lines you changed. Name the family.
+
+Leave the prompt JSON, the workflows, the lock JPEG, `models.lock.json`, and `run_batch.py` alone. Do not submit a Comfy job. I will file an accepted delta and submit it. One job at a time, on 8188, and only after the device name contains `3090`. Port 8189 stays untouched. Do not start or stop a server. Do not call `run_batch.main()`; it appends the shared provenance log. T2 stays unrun. Targets stay out of `game/assets/`.
+
+I will send back any delta that copies a reference outfit onto Charlotte, drops the covered bust, adds a witch hat, fangs, cleavage, or bare shoulders, uses the lock as an init, weights a tag above 1.15, or turns on IP-Adapter, refine, or OpenPose for this close-up. The witch-hat draft from the earlier plan-mode round was not rendered. Leave it unreproduced.
+
+After a decode we both measure: canvas, hair RGB, collar RGB, hat shape, where the bow sits, pupil width, and whether a shadow edge is a step or a ramp. The owner decides whether it matches the examples.
+
+If the JPEGs will not open, say so in your block. The descriptions above are the fallback.
