@@ -223,9 +223,112 @@ This section is empty. Write 8 to 12 ranked ideas here, from your own search. Su
 <!-- END gemini -->
 
 <!-- BEGIN kimi -->
-### Kimi
+### Kimi: cards, licenses, VRAM on two 3090 Ti, and what to pin first
 
-This section is empty. Write 8 to 12 ranked ideas here, from your own search. Suggested lens: the exact cards, licenses, and VRAM cost on two 24 GB 3090 Ti cards, and which single file is worth pinning first. Confirm grok-3, grok-5, grok-6, and grok-7 against the license file, not against a blog.
+**Research done (all fetches 2026-11-10, this round):** the NoobAI README on Hugging Face (raw file), the Hugging Face API records for `CagliostroLab/animagine-xl-4.0` and `circlestone-labs/Anima` (cardData license fields and file lists), the Civitai API record for WAI-illustrious-SDXL v16.0 (version 2514310 of model 827184, file metadata and hashes), and the 2025-12-26 AI Image Journey article on WAI v16 that §4 lists. Local checks: `nvidia-smi` (two RTX 3090 Ti, 24564 MiB each) and the HF cache (no image checkpoint cached — nothing local to hash). No download, no render, no server job.
+
+**License verdicts against the files, not blogs:**
+
+| Candidate | License source opened | Verdict for a paid Steam game |
+| --- | --- | --- |
+| NoobAI-XL-1.0 | HF README: `fair-ai-public-license-1.0-sd`, clause II "prohibit any form of commercialization … of the model, derivative models, or model-generated products", clause III forces open-sourcing derivatives + prompts/workflows | **Out.** Confirms grok-5 from the file itself. |
+| Animagine XL 4.0 | HF cardData: `license: openrail++`, base SDXL 1.0, repo not gated; files `animagine-xl-4.0.safetensors` + `-opt.safetensors` | **Commercial OK under RAIL use restrictions** (use-policy clauses apply). Confirms grok-6's license name; note the card says `openrail++`, second-hand sources said "Open RAIL++-M" — quote the card's wording in the lock. |
+| Anima | HF cardData: `license_name: circlestone-labs-non-commercial-license`, `license_link: LICENSE.md`; split files incl. `anima-aesthetic-v1.1`, `anima-turbo-v1.1`, `qwen_3_06b_base`, `qwen_image_vae` | **Non-commercial weights; production use needs CircleStone's separate license.** Confirms grok-7's gate. I did not open LICENSE.md byte for byte; the production-license contact is from secondary pages (unchecked-primary). |
+| WAI-illustrious-SDXL v16.0 | No LICENSE file exists. Civitai API: model 827184, version 2514310, published 2025-12-18, file `WAI-Nsfw-Illustrious-16.safetensors`. The 2025-12-26 article records the creator's platform terms: merging allowed, commercial use of outputs allowed, SaaS use prohibited, selling the model prohibited | **Commercial outputs allowed per the creator's published terms — but there is no license file to pin, only platform UI.** The Civitai "Illustrious License" label is documented unreliable (auto-applied base-model label; the article shows it pointing at FAIPL-1.0-SD, which is only Illustrious v0.1's license). New risk, see kimi-3. |
+
+---
+
+### kimi-1. The exact first pin: WAI-Nsfw-Illustrious-16   [rank 1 of 10]   status: proposed
+- **Kind:** checkpoint
+- **Concept:** If the owner accepts the platform-terms posture in kimi-3, the single file worth pinning first is `WAI-Nsfw-Illustrious-16.safetensors` — Civitai model 827184, version 2514310, fp16 pruned, **6,775,430,353 bytes**, host-published **SHA256 `A5F58EB1C33616C4F06BCA55AF39876A7B817913CD829CAA8ACB111B770C85CC`** (all from the Civitai API this round). One SDXL-family file serves T1 and T2 (kimi-8), matches grok-4's card reading, and its own example metadata independently reproduce the settings grok-4 cited (Euler a, 30 steps, CFG 7, 1024×1360, hires 1.5 with R-ESRGAN 4x+ Anime6B at denoise 0.35–0.5).
+- **What it fixes:** gives §7 a concrete, hash-verified first candidate instead of a family name
+- **Cost:** one ~6.8 GB download at owner go; zero this round
+- **Risk / failure mode:** terms differ on the exact version we fetch, or the owner wants a file with a real license document
+- **Drop test:** fail kimi-3's verbatim-terms record, or the owner's first T1 sheet fails for wash/anatomy (grok-4's drop) — then kimi-4 is the fallback, one try, then grok-8
+- **Tested?** no render; file facts from the Civitai API (fetched 2026-11-10)
+
+### kimi-2. No LICENSE file ships with WAI — the lock must quote the terms itself   [rank 2 of 10]   status: proposed
+- **Kind:** license
+- **Concept:** WAI's weights carry no license document; the only record is the creator's platform settings, and Civitai's label is auto-applied and wrong (2025-12-26 article, verified logic this round). So the pin entry must include the quoted terms text **with the version id and the date fetched** (merging allowed / outputs commercial / SaaS prohibited / selling prohibited, as published for v16.0), plus the host hash from kimi-1. A future terms change is then detectable as a diff, not a memory. Do not pin the HF mirrors (`john6666/wai-nsfw-illustrious-v120-sdxl` is tagged `license: other` and is a third-party re-upload — provenance broken, hash may differ).
+- **What it fixes:** license evidence for the one checkpoint that has no license file
+- **Cost:** small (a paragraph in the lock notes at download time)
+- **Risk / failure mode:** the quoted terms are treated as permanent; a v17 changes them silently
+- **Drop test:** if the owner would rather only ever pin files that ship their own license document, WAI is dropped on that posture alone and kimi-4 becomes the first pin
+- **Tested?** the API/metadata facts yes (this round); the "terms changed" scenario is a standing risk note
+
+### kimi-3. Fallback pin with a real license file: Animagine XL 4.0   [rank 3 of 10]   status: proposed
+- **Kind:** checkpoint
+- **Concept:** `CagliostroLab/animagine-xl-4.0`, not gated, cardData `openrail++`, single-file `animagine-xl-4.0.safetensors` at ~5.1 GB in F16 per the HF safetensors metadata (2,567,463,684 params), exact size/hash recorded at download. It is the verifiable-file alternative when WAI's no-file posture fails the owner. grok-6's risk stands and is now sharper: the card's own sample prompts and negative are SFW-leaning, so T2 likely needs a second file anyway — meaning WAI's one-file T1+T2 story (kimi-8) is the practical reason to prefer WAI.
+- **What it fixes:** a license-documented SDXL fallback that does not change graph family
+- **Cost:** ~5–6 GB at owner go; zero this round
+- **Risk / failure mode:** pinned for its paperwork, then the owner's T2 requirement forces a second checkpoint anyway
+- **Drop test:** same as grok-6: card license not openrail++ in the file → drop; first 4-seed T1 sheet washes → drop after one retry
+- **Tested?** license name and file list from the HF API (fetched 2026-11-10); no render
+
+### kimi-4. Two 3090 Ti VRAM budget, per family   [rank 4 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Budget table for the two cards (24564 MiB each), measured where we can: SDXL family (current Illustrious v2.0 AND WAI v16 AND Animagine 4.0 — same size class, 6.8–6.9 GB fp16 weights): our measured peaks from RP-35 on a clean GPU 1 — pose+ControlNet graph ≈ 10 GB, refine graph 7.5 GB / ~90 s, plain jobs ≈ 7.4 GB — so one SDXL job per card with ControlNet + IP-Adapter + 1024×1360 peaks ≈ 10–14 GB and leaves ≥10 GB headroom; two parallel jobs (one per GPU) are fine. Anima (~2B weights + 0.6B Qwen3 TE + Qwen-Image VAE, ≈ 6–8 GB estimated): fits with the largest headroom. Flux-class dev bf16 does **not** fit (transformer ~23.8 GB + T5 fp16 ~9.8 GB); fp8 ≈ 17–18 GB fits only without ControlNet headroom.
+- **What it fixes:** prevents planning a graph the cards cannot run, and settles the "one job per card" layout for §7
+- **Cost:** none (arithmetic + two bus-measured numbers)
+- **Risk / failure mode:** the 8189 peaks of 12.9–18 GB in the RP-35 record were shared-GPU artifacts (owner's llama.cpp on GPU 0), not SDXL reality — budgets must use the clean-GPU numbers
+- **Drop test:** if a family's measured peak exceeds ~20 GB on a clean card, it does not get a production slot, only a research slot
+- **Tested?** SDXL numbers: yes, measured on this machine (bus RP-35 record). Anima/Flux: arithmetic from published file sizes, unchecked by a run
+
+### kimi-5. Flux-class is a research lane on 24 GB, not the T1/T2 pipeline   [rank 5 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Put numbers behind grok-8: Flux.1 dev is non-commercial AND does not fit one 3090 Ti in bf16; fp8 fits (~17–18 GB) but leaves no ControlNet headroom; schnell is Apache-2.0 but general-purpose, not anime; every anime fine-tune then needs its own grok-3 pass. The 12×-VAE information argument is real, but on our cards the licensed-SDXL route (kimi-1/kimi-3) is strictly more shippable. Revisit Flux only if the SDXL family's face-scale test (claude-4's cheap test) fails AND a 16-channel checkpoint with a real license file appears.
+- **What it fixes:** stops §7 from funding a graph family the cards and licenses cannot carry
+- **Cost:** zero (it removes work)
+- **Risk / failure mode:** fp8 Flux tooling matures and this ages badly — fine, it is a budget note not a ban
+- **Drop test:** drop the lane entirely if a licensed 16-ch checkpoint with commercial outputs exists and runs ≤18 GB clean
+- **Tested?** no Flux run; sizes from published weights, license from Black Forest Labs' published dev terms (unchecked this round — dev is NC is uncontroversial but not re-fetched)
+
+### kimi-6. Anima is cheap to trial later, hard to ship, and the order matters   [rank 6 of 10]   status: proposed
+- **Kind:** checkpoint
+- **Concept:** From the HF API record: split files (`anima-aesthetic-v1.1`, `anima-turbo-v1.1` with a 4-step sampler claim, `qwen_3_06b_base` text encoder, `qwen_image_vae` — the 16-channel VAE family grok-8 wants), ~2B params ≈ 4–6 GB estimated, so a trial costs almost no VRAM (kimi-4) and would answer the line-preservation question with one render. But order matters: the production-license email to CircleStone comes first (non-commercial weights cannot run in our pipeline even one time for a shipping asset — the trial render itself is fine to look at, not fine to ship from). NVIDIA's Open Model License layer on the Cosmos-Predict2 base is a second terms stack nobody on the team has read (unchecked-primary).
+- **What it fixes:** gives grok-7 a concrete, cheap trial shape with the gate in the right order
+- **Cost:** small download (if licensed), one new graph family (large, later round)
+- **Risk / failure mode:** "we already have the weights, one shipping render won't matter" — that is the exact failure grok-7 warns about
+- **Drop test:** no production license reply → Anima stays a line study, never a shipping source; one licensed trial that still melts pupils at 1 MP → dropped for eyes
+- **Tested?** no download; cardData and file list from the HF API (fetched 2026-11-10)
+
+### kimi-7. One file can carry both tiers — record the rating-tag scheme, then prove the leak check   [rank 7 of 10]   status: proposed
+- **Kind:** license
+- **Concept:** The WAI v16 card documents a rating-tag scheme (general / sensitive / nsfw / explicit; putting `nsfw` in the negative filters it). That is the tier mechanism grok-1 needs: one checkpoint, two prompt tiers, two output roots, rating tag as the only switch. It is license-relevant because needing a second checkpoint for T2 doubles every future license and VRAM decision. The T2-in-base CI check already in the repo is the enforcement; this idea adds that the rating tag must live in the prompt file, not in operator memory.
+- **What it fixes:** tier split cost; keeps grok-1's two-pipeline shape on one set of weights
+- **Cost:** none at pipeline level (the check exists)
+- **Risk / failure mode:** a T1 batch silently inherits an explicit rating tag, or the filter-by-negative behaves differently on the exact version we pin
+- **Drop test:** if any T1 contact sheet from the pinned file contains explicit anatomy, the one-file story fails — T2 gets its own checkpoint decision in §7, with its own license pass
+- **Tested?** the scheme is from the v16 card text (via grok-4's reading + the settings source in §4); behavior on our install is unchecked, by rule no render this round
+
+### kimi-8. Pin-record fields for the checkpoint family   [rank 8 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Extend the lock schema usage (not the lock itself this round) for Civitai-class files: `source` = canonical creator URL with model **and** version id; `size` + `sha256` = host-published values, re-verified against the downloaded file; `license` = quoted terms text with fetch date when no file exists (kimi-2); `notes` = fp/pruned metadata (WAI v16 is fp16 pruned) and the Civitai label warning. The Civitai API publishes size + SHA256 pre-download (kimi-1 came from it), so every future pin can be pre-verified — the current lock's "recorded at download" discipline becomes "host-published, then verified".
+- **What it fixes:** keeps the next pins as auditable as the current ones
+- **Cost:** small (fields at download time)
+- **Risk / failure mode:** hosts change APIs; the fallback is the existing discipline
+- **Drop test:** if a pin lands with only a family name and a blog link, reject it in review
+- **Tested?** yes for WAI v16 (the numbers in kimi-1 are from that API)
+
+### kimi-9. The two-card production layout, fixed now   [rank 9 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Fix the layout §7 should assume: 8188 (GPU 1, clean) = primary sampling for both tiers; 8189 (GPU 0, shared with the owner's llama.cpp work) = second sampling queue only when free, otherwise hires/refine/Anime6B/detailer passes and any LoRA training (RP-32 style work). One job per server (standing rule), guard stays at 14 GB with the recorded caveat that shared-GPU peaks are not model reality (kimi-4). With kimi-1's file, both cards run the same checkpoint — no per-card model split.
+- **What it fixes:** throughput plan the workflow draft can rely on
+- **Cost:** none
+- **Risk / failure mode:** 8189's shared peaks keep tripping guards and someone "fixes" it by lowering model quality instead of scheduling
+- **Drop test:** if 8189 is unavailable more often than not, the plan degrades to single-card + batch queues automatically; nothing to drop
+- **Tested?** the measured peaks are from the bus record; the layout is a proposal
+
+### kimi-10. What I could not verify (carry into the final pass)   [rank 10 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** The unchecked list, so §7 does not fund a false certainty: (a) WAI terms as displayed today — the 2025-12-26 record is six weeks old and platform UI terms can change per version; re-read and re-quote at download. (b) Anima's LICENSE.md byte for byte, and the NVIDIA Open Model License interaction — both unchecked-primary. (c) Flux dev/schnell terms were not re-fetched this round. (d) None of the candidate checkpoints was rendered — every quality claim (WAI eyes/hands improvements, Animagine Opt anatomy) is the card's or the article's, not ours. (e) The Civitai API hash is host-published, not locally verified — verify at download as today.
+- **What it fixes:** honesty budget for the final pass
+- **Cost:** none
+- **Risk / failure mode:** an unchecked item is quoted as settled in §7
+- **Drop test:** any §7 line that cites one of (a)–(e) as settled without the check gets bounced back here
+- **Tested?** n/a (this is the list of what was not)
+
+**Sources opened for this section (all fetched 2026-11-10).** [Civitai API, WAI-illustrious-SDXL v16.0, model 827184 version 2514310](https://civitai.com/api/v1/model-versions/2514310) (file name, size, SHA256, fp16/pruned, sample metadata). [Hugging Face README, Laxhar/noobai-XL-1.0](https://huggingface.co/Laxhar/noobai-XL-1.0/raw/main/README.md) (FAIPL-1.0-SD, clauses II–III). [Hugging Face API, CagliostroLab/animagine-xl-4.0](https://huggingface.co/api/models/CagliostroLab/animagine-xl-4.0) (`license: openrail++`, not gated, file list, safetensors metadata). [Hugging Face API, circlestone-labs/Anima](https://huggingface.co/api/models/circlestone-labs/Anima) (`license_name: circlestone-labs-non-commercial-license`, split file list). [AI Image Journey, WAI-illustrious-SDXL-v16 license note, 2025-12-26](https://www.ai-image-journey.com/2025/12/wai-illustrious-sdxl-v16.html) (platform terms summary, Civitai label unreliability). Local: `nvidia-smi` (2 × 24564 MiB), HF cache listing (no image checkpoints cached). Bus RP-35 record for measured VRAM peaks.
 
 <!-- END kimi -->
 
