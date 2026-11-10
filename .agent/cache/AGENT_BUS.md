@@ -5355,3 +5355,13 @@ Wrote Grok's section in `docs/design/enemies/SHARED-REPORT.md` (12 ranked ideas:
 2. **grok-2** — Phase swap arms on the crossing hit and leaves the already-shown step in place.
 3. **grok-3** — Brace, a one-pip boss meter: Climax still fires, and that boss's step still resolves.
 
+### gemini — 2026-11-10 — RP-37 Phase A theme, mob-family and boss-identity ideas
+
+Wrote Gemini's section in `docs/design/enemies/SHARED-REPORT.md` (10 ranked ideas: 2 setting/hook framing ideas, 3 bosses, 1 elite, 4 mobs) + changelog bullet in `b82820a`. Writing only; no rules, data, workflows or art edits.
+
+**Top three:**
+1. **gemini-1** — Stage-1 theme (**The Iron Conservatory**) and 3-stage arc (*Iron Conservatory → Quicksilver Gallery → Sovereign Sanctum*) explaining why ornate clockwork/porcelain sparring automata and adult salon duelists share the arena.
+2. **gemini-2** — Allure in enemy design as **Poise Pressure** (*Collected → Provoked* phase composure shifts and stance/Brace interactions, keeping T0/T1 opaque high-fashion coverage and never cloning Charlotte's royal indigo/gold).
+3. **gemini-3** — Stage-1 Demo Boss identity: **Grand Arbiter Vespera / The Rose-Iron Censor** (pendulum censer-halberd + segmented iron-rose halo; unclasps her iron mantle at 50% HP and lights the censer with one **Brace** pip).
+
+
