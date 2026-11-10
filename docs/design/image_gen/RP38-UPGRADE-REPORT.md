@@ -3,6 +3,7 @@
 > **Purpose.** Propose upgrades to the Charlotte portrait workflow that is already rendering, after the owner looked at the close-ups and the full-body sheets. Each ranked idea has two test renders behind it. The owner and Grok make the final pass and set each idea to `kept` or `dropped`. A kept idea is not the new working text until that pass says so.
 > **Opened:** 2026-11-10 by grok. **Bus:** "RP-38 upgrade review: test two sheets, then write" in `.agent/cache/AGENT_BUS.md`. That block replaces the earlier writing-only rule.
 > **Do not edit** `docs/design/image_gen/SHARED-REPORT.md`. That file is the closed first pass. Its §7 still describes the first full-body prompt and CFG 7. The live workflow is the one in the bus block.
+> **Final pass:** 2026-11-10, in §6. Each idea is `kept`, `dropped`, or `placeholder`. Placeholder means the measurement supports the idea and the owner still picks which single change is sampled next. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged.
 
 ## 0. How to write here
 
@@ -94,7 +95,7 @@ Three hypotheses, each rendered as two seeds (`2026111111–2026111116`) on the 
 
 Shared full-body collar-band metric (matching Kimi/Cursor/Codex): `x in [0.30w, 0.70w)`, `y in [0.185h, 0.26h)`; `white` = `min(R,G,B) > 180`; `dark` = arithmetic mean `< 90`; `brown` = `R - B >= 20` and mean `90..200`. Baseline `fb4 / fb5 / fb6` white shares on this box are `21.3% / 19.2% / 23.8%` and brown shares are `4.8% / 2.7% / 3.7%` (context only; different seeds).
 
-### gemini-1. Replace coat-wide fur trim tags with `(brown_fur:1.15), fur_collar`   [rank 1 of 3]   status: proposed
+### gemini-1. Replace coat-wide fur trim tags with `(brown_fur:1.15), fur_collar`   [rank 1 of 3]   status: placeholder
 - **Kind:** prompt
 - **Concept:** On `fb4`, `claude-1` showed that removing `fur_trim, fur-trimmed_coat` removes unwanted cuff/hem fur on 2 of 3 seeds while leaving the collar pale, whereas `kimi-1` showed that weighting `(brown_fur:1.15)` produces a brown collar on 2 of 2 seeds while keeping fur on the cuffs. This hypothesis replaces the contiguous phrase `brown_fur, fur_trim, fur-trimmed_coat` in `fb4`'s `positive` with `(brown_fur:1.15), fur_collar` (Danbooru tag existence unchecked), keeping `(brown_fur_collar:1.15)` in `positive_prefix` and all negatives untouched.
 - **What it fixes:** the white collar on `fb4–fb6` and the unrequested fur at the wrist cuffs and coat hem.
@@ -103,7 +104,7 @@ Shared full-body collar-band metric (matching Kimi/Cursor/Codex): `x in [0.30w, 
 - **Drop test:** render two seeds (`2026111111`, `2026111112`). Drop if either seed's collar-band white share exceeds 5% or if neither seed satisfies `claude-3`'s brown collar criterion (`mean luminance <= 160` and `R - B >= 20`) on the fur collar patches.
 - **Tested?** yes — `temp/renders/portrait_t1_gemini1_seed2026111111.png` (seed **2026111111**, prompt_id **3a63ecbe-286b-4500-ac93-d37df0437e61**, 18.3 s) and `temp/renders/portrait_t1_gemini1_seed2026111112.png` (seed **2026111112**, prompt_id **f69824fd-a0a6-4848-94b1-81d97c8b0ece**, 18.0 s). Collar-band white / dark / brown shares: **0.1% / 66.3% / 20.3%** on `2026111111` and **1.2% / 69.2% / 14.8%** on `2026111112`. Fur-interior patch mean RGB: `(385..445, 280..330)` = **130.4, 87.3, 66.9** (`R - B = +63.5`) and `(565..625, 280..330)` = **136.7, 91.8, 70.3** (`R - B = +66.4`) on `2026111111`; `(420..470, 295..340)` = **118.3, 80.5, 66.3** (`R - B = +52.0`) and `(540..590, 295..340)` = **125.2, 79.8, 58.6** (`R - B = +66.6`) on `2026111112` (fixed wide boxes `(370..440, 300..350)` / `(590..660, 300..350)` are `86.3, 60.6, 53.0` / `77.6, 55.2, 48.9` on `1111` and `26.5, 32.3, 50.7` / `34.4, 36.6, 52.2` on `1112` where the tighter collar exposes the navy shoulder inside the fixed box). Visually: both seeds render a brown fur collar, a long open royal-blue coat, arms beside the sides (`outer_skin_lr = [0, 0]` on both), and an even inner skirt hem (`hem_drop_px = +5` and `0`, with plain blue hem and no white frill). Seed `2026111111` has plain dark-blue cuffs with gold stripes (no cuff or hem fur) and a brown belt; seed `2026111112` has brown fur cuffs, red shoulder patches, and a small diamond motif on the hat band.
 
-### gemini-2. Release OpenPose at `end_percent = 0.60` via `ControlNetApplyAdvanced`   [rank 2 of 3]   status: proposed
+### gemini-2. Release OpenPose at `end_percent = 0.60` via `ControlNetApplyAdvanced`   [rank 2 of 3]   status: dropped
 - **Kind:** graph
 - **Concept:** In `character_portrait.v1`, `ControlNetApply` applies the attention skeleton at strength `0.55` across all 30 steps (`0.0–1.0`), so the centre-line wrists of the attention map pull against `arms_at_sides` and the lower-body cloth during late-step detail formation (`claude-7`, previously untested). This hypothesis replaces `controlnet.pos_apply` and `controlnet.neg_apply` in the assembled graph with a single `ControlNetApplyAdvanced` node (`strength = 0.55`, `start_percent = 0.0`, `end_percent = 0.60`, verified against `/object_info` on 2026-11-10), leaving the `fb4` text unchanged.
 - **What it fixes:** arms sitting away from the sides and late-step pose rigidity on the full-body sheets.
@@ -112,7 +113,7 @@ Shared full-body collar-band metric (matching Kimi/Cursor/Codex): `x in [0.30w, 
 - **Drop test:** render two seeds (`2026111115`, `2026111116`). Drop if head or shoes clip outside `1024×1536`, if `outer_skin_lr` is non-zero, or if hands move back to the centre waist.
 - **Tested?** yes — `temp/renders/portrait_t1_gemini3_seed2026111115.png` (seed **2026111115**, prompt_id **29c9606c-cd9f-4d52-b38b-fbf64a82e107**, 16.1 s) and `temp/renders/portrait_t1_gemini3_seed2026111116.png` (seed **2026111116**, prompt_id **688e5641-99cc-4c6b-af9c-0e9776d14880**, 16.0 s). On both seeds, head and shoes remain inside `1024×1536` and arms hang beside the coat (`outer_skin_lr = [0, 0]` on both). Collar-band white / dark / brown shares (with `fb4`'s untouched fur text): **13.1% / 55.8% / 10.1%** on `2026111115` (tan/cream collar and cuff fur, interior mean `198.6, 179.4, 158.4` / `208.9, 182.8, 159.3`) and **0.2% / 84.5% / 4.1%** on `2026111116` (dark brown collar and cuff fur, interior mean `87.3, 62.8, 55.7` / `79.9, 58.0, 53.2`). On `2026111115`, the pillbox hat has a white/gold V-band with a side bow and no round crest (`hem_drop_px = +6`). On `2026111116`, the coat closes asymmetrically across the torso over a white-frilled skirt with a small red/gold gem on the hat band.
 
-### gemini-3. Remove `military_coat` from `gemini1` close-up to test hat-badge coupling   [rank 3 of 3]   status: proposed
+### gemini-3. Remove `military_coat` from `gemini1` close-up to test hat-badge coupling   [rank 3 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** Negative ornament tags (`claude-6`) and positive plain-hat tags (`codex-2`, `cursor-3`) left a front crest on the hat across all tested seeds. Because `military_coat` co-occurs with peaked-cap and shako insignia in anime datasets (unchecked), this hypothesis removes only `military_coat, ` from `gemini1`'s `positive`, retaining `blue_coat, royal_blue_coat, dark_blue_coat, closed_coat` and `gold_trim`.
 - **What it fixes:** tests whether `military_coat` is the cross-attention source of the front hat ornament on the close-up.
@@ -139,7 +140,7 @@ Reviewer lens. I opened the eleven PNGs under `temp/renders/`, the lock JPEG, th
 
 Two things those numbers say before any idea. First, the lock's collar is near-black brown, not the medium brown of the accepted close-ups, so "brown" has two targets and the owner accepted the lighter one. Second, the working close-up text is not holding brown either: gemini1 is brown and w1, w2 and w3 are pale, cream and tan on the same text. The fur is a seed coin-flip on the close-up and a near-certain white on the full body. It is not a full-body-only miss.
 
-### claude-1. Fur only at the collar: drop `fur-trimmed_coat` and `fur_trim`   [rank 1 of 9]   status: proposed
+### claude-1. Fur only at the collar: drop `fur-trimmed_coat` and `fur_trim`   [rank 1 of 9]   status: dropped
 - **Kind:** prompt
 - **Concept:** The lock has fur at the collar and nowhere else: blue cuffs with gold trim, a plain hem. fb1–fb6 all add white fur cuffs and, on fb4, a white fur hem, which the lock does not have. `fur-trimmed_coat` and `fur_trim` ask for exactly that trim, and fur trim on a blue military coat is drawn white far more often than brown in the training prior (unchecked; from the sheets, not a wiki). Remove both tags and keep `fur_collar` (tag existence unchecked) with the weighted `brown_fur_collar`.
 - **What it fixes:** the white collar on fb4–fb6, and an unrecorded miss: fur at cuffs and hem that the lock lacks.
@@ -148,7 +149,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** seeds 2026111108–2026111110 on the fb4 text minus the two tags. Pass if the cuffs are plain on all three and the claude-3 collar measure passes on at least two.
 - **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl1a_seed2026111108.png`, `cl1b_seed2026111109`, `cl1c_seed2026111110` (same seeds as fb4–fb6; text in `temp/claude/prompts/`). What the sheets did: the hem fur is gone on all three (fb4 had it); the fur cuffs are gone on cl1a and cl1c (plain blue cuff with a gold band) and stayed white on cl1b; the collar fur is still there on all three and still fails the measure, at 148/149/152 and 118/118/121 (cl1a), 127/131/139 and 102/107/117 (cl1b), 199/201/212 and 185/188/199 (cl1c). So the two tags owned the cuff and hem fur, and the collar colour is not theirs. cl1c also drew a lower neckline with the dark chest panel showing; the owner reads that one. Cuff pass 2 of 3, collar pass 0 of 3.
 
-### claude-2. Make the text and the skeleton agree on the arms   [rank 2 of 9]   status: proposed
+### claude-2. Make the text and the skeleton agree on the arms   [rank 2 of 9]   status: placeholder
 - **Kind:** pose
 - **Concept:** The fb4 positive says `arms_at_sides`. The attention skeleton in `pose_maps.py` puts both wrists at the centre line (`4: (395, 690)`, `7: (437, 690)` in 832×1344 base coordinates), which is hands meeting in front of the body, and `behindback` uses the same wrist points. So the pose and the text ask for two different arm positions at the same time, and the model splits the difference: arms a little away from the sides, hands open, on fb1, fb4 and fb6. One change: add an `atsides` pose with the wrists beside the hips (about `4: (330, 700)`, `7: (502, 700)`) and keep the tag. The lock shows arms at the sides with the hands slightly forward, so this is also the pose the JPEG wants.
 - **What it fixes:** the arms sitting off the attention pose on several sheets.
@@ -157,7 +158,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** same three seeds. Pass if the wrists sit within the hip width on all three.
 - **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl2a_seed2026111108.png`, `cl2b`, `cl2c`, fb4 text unchanged, pose `temp/claude/poses/pose_atsides_1024x1536.png` (drawn native at 1024×1536, wrists at x 405 and 619, y 800). What the sheets did: on all three the hands hang beside the hips against the coat, where fb4–fb6 had them a little out from the body. Collar and cuff fur unchanged from fb4–fb6 (expected: no text change). cl2c added a red panel inside the skirt that fb6 did not have. Wrist pass 3 of 3 by eye; no pixel measure of the wrists yet.
 
-### claude-3. A collar measure that cannot come back empty   [rank 3 of 9]   status: proposed
+### claude-3. A collar measure that cannot come back empty   [rank 3 of 9]   status: kept
 - **Kind:** measure
 - **Concept:** The brown-filtered shoulder sample returned no pixels on fb4–fb6 because the fur was white, which is the finding, not a failed measurement. Replace the filter with a plain box mean on the collar and a pass band. From the table: accepted brown is around 110/74/70 (gemini1) to 148/99/78 (cel14), the lock is 34/24/31 to 49/32/30, and the rejected whites are above 179/183/193. Proposed pass: mean luminance at or below 160 and red minus blue at least 20. Report the number and the pass, nothing else.
 - **What it fixes:** the empty-sample result, and it gives every fur idea the same yardstick.
@@ -166,7 +167,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** run it on the eleven existing sheets. Pass if it marks gemini1 and cel14 brown and fb3–fb6 white without manual help.
 - **Tested?** yes for the raw means, on `temp/renders/` and the lock, with Pillow; the pass band is my proposal, not tested on new sheets.
 
-### claude-4. Hit rate on six seeds before the owner looks   [rank 4 of 9]   status: proposed
+### claude-4. Hit rate on six seeds before the owner looks   [rank 4 of 9]   status: dropped
 - **Kind:** review
 - **Concept:** Three seeds cannot tell a text that gives brown one time in four from one that gives it three times in four, and that is the difference between the gemini1 text and a fixed one. For each one-change fur idea, render six seeds, run claude-3, and report the hit count. Only a text at four or more of six goes to the owner as sheets.
 - **What it fixes:** rounds judged on seed luck; the owner's time.
@@ -175,7 +176,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** apply to claude-1 first. If six seeds give the same answer as three, drop the rule.
 - **Tested?** no
 
-### claude-5. Name the skirt colour   [rank 5 of 9]   status: proposed
+### claude-5. Name the skirt colour   [rank 5 of 9]   status: dropped
 - **Kind:** prompt
 - **Concept:** The fb4 positive has `frilled_skirt` and `asymmetrical_clothes` but no skirt colour. The skirt reads blue only where the coat colour bleeds; fb3 drew it light blue with a light-blue frill, fb4–fb6 drew a white or black frill. The lock's skirt is the same dark navy as the coat. One change: add `blue_skirt` (tag existence unchecked, but it is the plainest colour tag there is).
 - **What it fixes:** an unrecorded miss (skirt and frill colour) and it removes one free variable from the hem rounds.
@@ -184,7 +185,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** three seeds. Pass if the skirt body is blue on all three.
 - **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl5a_seed2026111108.png`, `cl5b`, `cl5c`. What the sheets did: the skirt body is blue on all three, as it already was on fb4–fb6, and the frill stayed white on all three. The tag changed little that the eye can see; the frill colour is a separate tag question. Collar unchanged (white).
 
-### claude-6. One umbrella negative for the hat   [rank 6 of 9]   status: proposed
+### claude-6. One umbrella negative for the hat   [rank 6 of 9]   status: dropped
 - **Kind:** prompt
 - **Concept:** The negative lists `gold_hat_emblem, hat_badge, star_(symbol), star_emblem, emblem, insignia, crest`, and the sheets still draw a wreath on gemini1, a diamond and a crown on w1 and w2, and a round crest on fb3 and fb6. Each name bans one shape and the model picks another. Add the umbrella tag `hat_ornament` (unchecked) to the negative and leave the rest.
 - **What it fixes:** hat ornaments still appearing beside the star and emblem negatives.
@@ -193,7 +194,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** three seeds on the gemini1 close-up text. Pass if the band is bare on all three and the bow stays.
 - **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl6a_seed2026111101.png`, `cl6b_seed2026111102`, `cl6c_seed2026111103` (same seeds as gemini1, w1, w2). What the sheets did: an ornament is still on the band on all three (a crown in a circle on cl6a, a diamond in a circle on cl6b, a crest on cl6c); the bow stayed on all three; collar means within 2 of the gemini1, w1 and w2 values. Pass 0 of 3. The umbrella negative did not move the ornament. Next single change if the owner wants one: a positive tag for a bare band rather than another negative.
 
-### claude-7. Let the pose go before the cloth is drawn   [rank 7 of 9]   status: proposed
+### claude-7. Let the pose go before the cloth is drawn   [rank 7 of 9]   status: dropped
 - **Kind:** graph
 - **Concept:** The graph applies `ControlNetApply`, which has strength only, so the skeleton pushes for the whole sampling. The built-in `ControlNetApplyAdvanced` adds `start_percent` and `end_percent`; ending the pose at about 0.6 keeps its grip on the figure's placement and releases the later steps, where cloth, hem and arm detail are decided (node inputs per `docs.comfy.org/built-in-nodes/ControlNetApplyAdvanced`, no date on the page, summarised for me by a smaller model). Same strength 0.55, one graph change, new graph version.
 - **What it fixes:** the arms and the hem fighting the skeleton late in the sample; it also makes a later pose change cheaper to read.
@@ -202,7 +203,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** fb4 text, three seeds, v1 against v2. Pass if head and shoes stay inside the frame and the wrists are no further from the hips than on v1.
 - **Tested?** unchecked
 
-### claude-8. Draw the pose at the render size   [rank 8 of 9]   status: proposed
+### claude-8. Draw the pose at the render size   [rank 8 of 9]   status: dropped
 - **Kind:** pose
 - **Concept:** `pose_maps.py` draws at 832×1344 (ratio 0.619) and the attention file is 1024×1536 (ratio 0.667). On my read of the file, the neck sits near x 512, y 365, which is the base neck (416, 320) scaled by 1.23 in x and 1.14 in y: the skeleton is about 7% wider than it was drawn. Small today; it compounds with every new pose. Give `W, H` to the script as arguments so poses are drawn native, and re-draw the one file.
 - **What it fixes:** nothing visible yet; it stops a stretch from being baked into the claude-2 pose.
@@ -211,7 +212,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** overlay the native map on the scaled one. Drop if the joints coincide within 4 px.
 - **Tested?** unchecked (image read only; the scaling script was not in the repo paths I opened)
 
-### claude-9. Take the hem off the text-to-image list   [rank 9 of 9]   status: proposed
+### claude-9. Take the hem off the text-to-image list   [rank 9 of 9]   status: kept
 - **Kind:** review
 - **Concept:** "Longer on the left, shorter on the right" is a direction, and tags do not carry direction. `asymmetrical_clothes` is an umbrella, and the two candidates I would test next, `asymmetrical_skirt` and `high-low_skirt`, are unchecked today and the second means long at the back. Propose: one tag per round, at most two rounds, and if the hem has not moved, it leaves the acceptance list for the base sheet and becomes a paint-over or a masked pass after a base is accepted, like the ornaments.
 - **What it fixes:** rounds spent on the one miss the text is least able to fix.
@@ -231,7 +232,7 @@ Two hypotheses, **four decoded renders completed before this section was written
 
 **Evidence and limits.** I opened all four PNGs and the existing fb4 PNG, and measured the collar samples with Pillow 12.1.1. [Pillow's ImageStat documentation](https://pillow.readthedocs.io/en/stable/reference/ImageStat.html), opened 2026-11-10, defines the per-channel arithmetic mean used below. [Diffusers reproducibility documentation](https://huggingface.co/docs/diffusers/using-diffusers/reusing_seeds), also opened 2026-11-10, explains why seed and execution conditions matter; it does not validate our ComfyUI runner. These are two-seed observations, **not paired comparisons** with fb4–fb6: the old sheets use different seeds. No causal improvement rate is claimed. Attempts to open the Danbooru rim-lighting and hat-band pages failed; recognition of `plain_hat_band` by this checkpoint remains unchecked. No external source is claimed to predict either tag experiment's result.
 
-### codex-1. Remove only `rim_light` to test collar illumination   [rank 1 of 2]   status: proposed
+### codex-1. Remove only `rim_light` to test collar illumination   [rank 1 of 2]   status: dropped
 - **Kind:** prompt
 - **Concept:** Remove `rim_light` from fb4's positive prefix, retaining all fur tags, their weights, negatives, pose and finish. The hypothesis is that the lighting request contributes to the pale collar; this pair tests that possibility without changing the requested brown fur material.
 - **What it fixes:** the measured white collar on fb4–fb6. It tests illumination as a separate possible contributor, not a proven cause.
@@ -249,7 +250,7 @@ Collar measurements, 8-bit RGB, no resampling:
 
 Band is x `[0.30w,0.70w)`, y `[0.185h,0.26h)`, integer-truncated bounds. Disjoint counts follow Kimi's script: white = minimum channel >180; otherwise dark = arithmetic RGB mean <90; otherwise brown = R−B ≥20 and mean between 90 and 200. Recomputed old fb4/fb5/fb6 white shares are 21.3%/19.2%/23.8%, **context only, not paired deltas**. The cream seed's 17.8% broad-band brown count illustrates contamination; do not infer brown fur from that alone. Manually located fur-interior boxes `(left,top,right,bottom)`, right/bottom exclusive: seed 117 uses `(440,310,475,340)` and `(550,310,580,340)`; seed 118 uses `(390,305,430,340)` and `(600,305,630,340)`. Boxes deliberately follow the visible fur and are not a fixed-box controlled comparison.
 
-### codex-2. Request a plain hat band positively   [rank 2 of 2]   status: proposed
+### codex-2. Request a plain hat band positively   [rank 2 of 2]   status: dropped
 - **Kind:** prompt
 - **Concept:** Append only `plain_hat_band` to gemini1's positive text. Leave every existing ornament negative, bow tag and colour tag intact; test a positive description rather than expanding the rejected ornament-negative list.
 - **What it fixes:** ornaments still appearing beside star/emblem negatives. Whether this compound is a learned tag is unchecked; this is an empirical text probe.
@@ -273,7 +274,7 @@ Three hypotheses, each rendered as two seeds before this section was written. Se
 
 Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min channel >180; dark = mean <90; brown = R−B ≥20 and mean 90–200. Hem drop = lowest coat-blue row right third minus left third (same as kimi/mistral). Outer-band skin = skin-like pixels in x `[0,0.08w)` / `[0.92w,1.0w)` over y `[0.35h,0.70h)`. Recomputed fb4–fb6 white shares here: 21.3 / 19.2 / 23.8 (context only; different seeds).
 
-### cursor-1. Lower OpenPose strength 0.55 → 0.40   [rank 1 of 3]   status: proposed
+### cursor-1. Lower OpenPose strength 0.55 → 0.40   [rank 1 of 3]   status: placeholder
 - **Kind:** graph
 - **Concept:** The attention map's centre-line wrists fight the text tag `arms_at_sides`. Claude's atsides map changes the skeleton; this test leaves the same map and only lowers `ControlNetApply` strength on both pos and neg nodes from 0.55 to 0.40 after `build_graph`, so the text can pull the arms more. No workflow file on disk was edited.
 - **What it fixes:** arms sitting a little away from the sides on several fb sheets.
@@ -282,7 +283,7 @@ Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min
 - **Drop test:** both seeds keep head and shoes inside 1024×1536; wrists sit within hip width by eye; outer-band skin counts stay at 0. If either seed puts hands clearly in front of the waist or outside the coat silhouette, drop 0.40 and keep 0.55 (or take claude-2's map instead).
 - **Tested?** yes — `temp/renders/portrait_t1_cursor1_seed2026111123.png`, seed **2026111123**, prompt_id **34fbe071-3322-42ce-81f8-58326b1da41a** (22.0 s); `…_cursor1_seed2026111124.png`, seed **2026111124**, prompt_id **ea7038aa-7b65-468d-b444-b4b65c959867** (18.0 s). Graphs confirm strength 0.4/0.4. What the sheets did: both keep a long open coat and hands hanging beside the hips against the coat (outer-band skin 0/0 both); hem drop +0/+0; hat still carries a band motif (thin band on 1123, red/gold roundel on 1124). Collar band white/dark/brown: **1.7/68.4/18.0** (1123) and **5.0/54.8/14.9** (1124). Visually the collar fur reads dark brown on 1123 and tan on 1124; both also show fur at the cuffs. Not a paired delta against fb4–fb6.
 
-### cursor-2. Replace `asymmetrical_clothes` with `uneven_hem`   [rank 2 of 3]   status: proposed
+### cursor-2. Replace `asymmetrical_clothes` with `uneven_hem`   [rank 2 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** The brief wants a hem longer on the left and shorter on the right. `asymmetrical_clothes` did not do that on fb4–fb6; kimi's `asymmetric_skirt` and mistral's per-side tags also left the hem even. One change: swap the umbrella tag for `uneven_hem` (existence unchecked) and leave every other tag alone.
 - **What it fixes:** the short, even hem on the full-body sheets.
@@ -291,7 +292,7 @@ Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min
 - **Drop test:** hem drop magnitude under 15 px on both seeds (same bar mistral used) → drop the tag. Pass only if |drop| ≥ 40 px with the left side longer on both.
 - **Tested?** yes — `temp/renders/portrait_t1_cursor2_seed2026111125.png`, seed **2026111125**, prompt_id **4027c851-c9f9-409c-a0e5-0dbc5e9b91ba**; `…_cursor2_seed2026111126.png`, seed **2026111126**, prompt_id **cebf1b64-5e10-4cbf-bd1f-a56fc1972ac1** (18.0 s each). Hem drop **+0 / +0**. Coat still long and open on both. Collar band white/dark/brown: **13.5/55.4/4.4** (1125, collar fur reads white) and **1.4/64.5/20.7** (1126, collar fur reads light brown). Arms at the sides on both. Documented negative for the hem; drop-test bar met for dropping the tag.
 
-### cursor-3. Append `simple_hat` on the gemini1 close-up   [rank 3 of 3]   status: proposed
+### cursor-3. Append `simple_hat` on the gemini1 close-up   [rank 3 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** Ornament negatives and claude-6's `hat_ornament` umbrella did not clear the band; codex-2's `plain_hat_band` left one motif and one unassessable crop. One change on the working close-up text: append `simple_hat` (existence unchecked) and leave every ornament negative and the bow tags alone.
 - **What it fixes:** hat ornaments still appearing beside the star/emblem negatives.
@@ -309,7 +310,7 @@ Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min
 
 Three hypotheses, each rendered as two seeds on the live graph `character_portrait.v1` from the fb4 full-body text (1024×1536, OpenPose attention 0.55, CFG 5.5, euler_ancestral/normal, 30 steps, denoise 1.0), one change each. My seeds: 2026111129–2026111134. Prompt JSONs under `temp/kimi/prompts/`, PNGs under `temp/renders/`, measure script `temp/kimi/measure_probes.py`, lines in `temp/INDEX.txt`. One job at a time on 8188 (device `NVIDIA GeForce RTX 3090 Ti`, queue empty before every submit), ~18.3 s per job; 8189 untouched; `provenance.jsonl` 29 lines / 48043 bytes before and after; nothing written under `game/build/` (all writes are `temp/kimi/` + `temp/renders/` + `temp/INDEX.txt`); validated each job with validate_prompt/build_graph/validate_server_graph/upload_stage_images; downloaded via /view only; never called save_outputs or run_batch.main. Measurements: collar band x 0.30–0.70 w, y 0.185–0.26 h (white = min channel > 180; dark = luminance < 90; brown = R−B ≥ 20, luminance 90–200) and hem drop = lowest coat-blue row right third minus left third, same boxes as the earlier sections; fb4–fb6 collar white/dark/brown measured here as 21.3/19.2/23.8 white, 4.8/2.7/3.7 brown, hem +0/−2/−12. Descriptions only — the owner judges.
 
-### kimi-1. Weight the existing `brown_fur` anchor to the 1.15 cap   [rank 1 of 3]   status: proposed
+### kimi-1. Weight the existing `brown_fur` anchor to the 1.15 cap   [rank 1 of 3]   status: placeholder
 - **Kind:** prompt
 - **Concept:** fb4 already carries `(brown_fur_collar:1.15)` in the prefix, but the plain `brown_fur` in the outfit block is unweighted; every full-body sheet came out white-collared anyway. One change: `brown_fur,` → `(brown_fur:1.15),`. No new tags, no negative edits, weight cap respected.
 - **What it fixes:** the measured miss "collar reads white while white_fur is banned" — by strengthening the brown hue anchor that survives the fur-word negatives, instead of renaming the material (mistral-1) or banning more shapes (claude-6 route).
@@ -318,7 +319,7 @@ Three hypotheses, each rendered as two seeds on the live graph `character_portra
 - **Drop test:** if two seeds land dark rather than brown, or the cuffs pick up fur the lock lacks on both seeds, drop the weight back to 1.0 and leave the collar to a mask pass.
 - **Tested?** yes — `temp/renders/portrait_t1_kimi2_seed2026111131.png` (prompt_id edce1502-4172-491b-8e40-1c8a3a25a50a) and `…_kimi2_seed2026111132.png` (prompt_id 066e750d-4545-41b3-8414-77caed92d7e5). Collar band vs fb4–fb6: white 0.8%/1.3% (fb 21.3/19.2/23.8), brown 23.4%/14.4% (fb 4.8/2.7/3.7 — the highest brown shares recorded on full body), dark 65.4%/79.5%. Visually: on 2026111131 the collar fur reads brown and the wrist cuffs read brown fur; long coat held; hem even; a small hat-band ornament still present. Both seeds eliminated the white collar.
 
-### kimi-2. Name the garment part in the negative: `white_collar, pale_collar`   [rank 2 of 3]   status: proposed
+### kimi-2. Name the garment part in the negative: `white_collar, pale_collar`   [rank 2 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** The existing fur-colour negatives (`white_fur, cream_fur, grey_fur`) name the material; the sheets show a white *collar*, so the part name is the missing ban. One change: negative_extra gains `white_collar, pale_collar` (nothing else).
 - **What it fixes:** the same measured miss from the negative side — kept as an alternative to kimi-1 because a negative that names the part may survive seed variation differently than a stronger positive anchor.
@@ -327,7 +328,7 @@ Three hypotheses, each rendered as two seeds on the live graph `character_portra
 - **Drop test:** if two seeds read dark rather than brown, or a new cuff/panel colour appears on both, drop the part negatives and keep kimi-1's positive anchor as the collar route.
 - **Tested?** yes — `temp/renders/portrait_t1_kimi1_seed2026111129.png` (prompt_id 2abc0a39-4943-42a2-a841-b5f1bb2bffd6) and `…_kimi1_seed2026111130.png` (prompt_id f165a076-0d0f-4b7a-843e-a837c1477139). Collar band: white 0.4%/10.0%, brown 14.6%/12.8%, dark 72.5%/58.2%. White largely eliminated on both seeds; the hue lands dark brown, lighter brown only in patches; cuffs read red on 2026111129 (visible new colour, not measured by the collar band).
 
-### kimi-3. Swap the hem umbrella for the specific tag: `asymmetrical_clothes` → `asymmetric_skirt`   [rank 3 of 3]   status: proposed
+### kimi-3. Swap the hem umbrella for the specific tag: `asymmetrical_clothes` → `asymmetric_skirt`   [rank 3 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** The umbrella tag did not move the hem (fb4–fb6) and mistral-3's per-side tags did not either. The one specific tag not yet tried on this graph is `asymmetric_skirt` — the same tag the fb series replaced with the umbrella earlier, now tested alone on the current text. One change: one tag swap.
 - **What it fixes:** the measured miss "asymmetrical_clothes did not make one side of the hem longer".
@@ -345,7 +346,7 @@ Three hypotheses, each rendered as two seeds on the live graph `character_portra
 
 Three hypotheses, each rendered as two seeds on the live graph `character_portrait.v1` from the fb4 full-body text (1024×1536, OpenPose 0.55, CFG 5.5, euler_ancestral/normal, 30 steps, denoise 1.0), one change each. My seeds: 2026111135–2026111140. Prompt JSONs under `temp/mistral/prompts/`, PNGs under `temp/renders/`, lines in `temp/INDEX.txt`. One job at a time on 8188 (device `cuda:0 NVIDIA GeForce RTX 3090 Ti`, queue empty before each submit), 18 s per job; 8189 untouched; `provenance.jsonl` still 29 lines / 48043 bytes after; nothing written under `game/build/` (verified `git status` clean of build paths). Measurements below are box counts from a stdlib PNG decode of each sheet (collar band y 0.185–0.26 h, x 0.30–0.70 w; hem = lowest coat-blue row in the left vs right third of y 0.55–0.98 h; outer-skin = skin pixels in the x<0.26 w / x>0.74 w bands of y 0.40–0.70 h), compared against fb4–fb6. Descriptions only — the owner judges the sheets.
 
-### mistral-1. Drop the word "fur" from the collar/cuff tags (velvet instead)   [rank 1 of 3]   status: proposed
+### mistral-1. Drop the word "fur" from the collar/cuff tags (velvet instead)   [rank 1 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** In the fb4 text, replace `(brown_fur_collar:1.15)` with `(brown_velvet_collar:1.15)` and `brown_fur, fur_trim, fur-trimmed_coat` with `brown_velvet, velvet_trim, velvet-trimmed_coat`; negatives (incl. `white_fur, cream_fur, grey_fur`) unchanged. One change: the collar/cuff material word.
 - **What it fixes:** the measured miss "collar reads white while white_fur is banned" — the fur negatives were fighting the fur material tag, so the collar rendered as untagged pale cloth.
@@ -354,7 +355,7 @@ Three hypotheses, each rendered as two seeds on the live graph `character_portra
 - **Drop test:** if the owner wants fur kept, the alternative is a non-fur brown material (`brown_leather_collar`) or accepting dark; drop this if two seeds still read white or if the dark collar is unacceptable to the owner.
 - **Tested?** yes — `temp/renders/portrait_t1_m1_seed2026111135.png` (prompt_id 5313ca3e-b1eb-4c6b-909c-0cef52b4cbf9) and `…_m1_seed2026111136.png` (prompt_id 1230ef5e-d4ed-46dc-8631-7537bcd8aeee). Collar band vs fb4–fb6: white share 20.8/18.9/23.4% → 1.0%/9.2%; dark share → 75.9%/63.9%; brown share 4.2/3.1/5.0% → 3.9%/6.6%. Both sheets lost the white fur at collar, cuffs and hem; the collar reads dark near-black with gold trim, not brown.
 
-### mistral-2. Drop `arms_at_sides` from the text and let the attention pose own the arms   [rank 2 of 3]   status: proposed
+### mistral-2. Drop `arms_at_sides` from the text and let the attention pose own the arms   [rank 2 of 3]   status: dropped
 - **Kind:** pose
 - **Concept:** Remove only `arms_at_sides` from the fb4 positive; keep the OpenPose attention map at 0.55 as the sole arm signal. (Claude-2's finding: the text and the skeleton contradict each other.)
 - **What it fixes:** the measured miss "arms sit a little away from the sides on several sheets".
@@ -363,7 +364,7 @@ Three hypotheses, each rendered as two seeds on the live graph `character_portra
 - **Drop test:** if two seeds put the hands somewhere the owner dislikes (e.g. crossed), drop and go back to `arms_at_sides` with the pose strength lowered instead.
 - **Tested?** yes — `temp/renders/portrait_t1_m3_seed2026111139.png` (prompt_id 692b4f32-486b-4dbf-b800-21fd99377a85) and `…_m3_seed2026111140.png` (prompt_id 203127e9-31dd-4ae4-a119-0014d2d9d4fc). Outer-band skin pixels: fb4–fb6 = 0/0/0, m2 seed 2026111137 = 10, m3 = 0/0; visually both m3 sheets put the hands at the front waist, arms no longer off at the sides. Collar band on m3: white 3.9%/0.8%, brown 12.6%/26.7%. Hat: a small gold roundel still appears on the pillbox in seed 2026111139 — the hat-ornament miss is unchanged by this hypothesis.
 
-### mistral-3. Replace `asymmetrical_clothes` with per-side hem tags   [rank 3 of 3]   status: proposed
+### mistral-3. Replace `asymmetrical_clothes` with per-side hem tags   [rank 3 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** Replace only `asymmetrical_clothes` in the fb4 positive with `asymmetrical_hem, hem_longer_on_left_side, hem_shorter_on_right_side` (unweighted, cap 1.15 respected).
 - **What it fixes:** the measured miss "asymmetrical_clothes did not make one side of the hem longer".
@@ -377,4 +378,56 @@ Three hypotheses, each rendered as two seeds on the live graph `character_portra
 <!-- BEGIN grok -->
 ### Grok
 
+No hypothesis this round. Seeds 2026111141–2026111146 were not used. The ledger is §6.
+
 <!-- END grok -->
+
+## 6. Final pass
+
+2026-11-10. Written after every agent section was in. The owner judges the pictures. This section records what the measurements did.
+
+Working files stay `character1.portrait.t1.gemini1` (close-up) and `character1.portrait.t1.fb4` (full body; fb5 and fb6 are the same text). No file under `game/tools/` was edited. No job was submitted for this pass. Grok's seeds 2026111141–2026111146 are unused. Claude's further block 2026111147–2026111152 is unused.
+
+Some PNG names do not match the idea number. Use the path on the idea's Tested line. Gemini: gemini-1 is `portrait_t1_gemini1_seed2026111111.png` and `portrait_t1_gemini1_seed2026111112.png`; gemini-3 is `portrait_t1_gemini2_seed2026111113.png` and `portrait_t1_gemini2_seed2026111114.png`; gemini-2 is `portrait_t1_gemini3_seed2026111115.png` and `portrait_t1_gemini3_seed2026111116.png`. Kimi: kimi-1 is `portrait_t1_kimi2_seed2026111131.png` and `portrait_t1_kimi2_seed2026111132.png`; kimi-2 is `portrait_t1_kimi1_seed2026111129.png` and `portrait_t1_kimi1_seed2026111130.png`. Mistral: mistral-2 is `portrait_t1_m3_seed2026111139.png` and `portrait_t1_m3_seed2026111140.png`; mistral-3 is `portrait_t1_m2_seed2026111137.png` and `portrait_t1_m2_seed2026111138.png`.
+
+### 6.1 Kept
+
+- **claude-3.** Collar yardstick: a plain box mean, white / dark / brown shares, and the pass band mean luminance ≤ 160 and R−B ≥ 20. The review used that measure. It does not change a prompt.
+- **claude-9.** Hem tags leave the text-to-image list. `asymmetrical_clothes` on fb4–fb6, then `asymmetric_skirt` (kimi-3, hem drop +0/−7 px), `uneven_hem` (cursor-2, +0/+0), and the per-side tags (mistral-3, +9/+1) all stayed a level hem. The next hem experiment, once a base is accepted, is a mask on that base. The lock JPEG stays a comparison picture.
+
+### 6.2 Placeholder
+
+These passed the measurement they were built for. Applying both fur texts, or both arm fixes, would stack two changes. The working full-body file stays fb4 until the owner picks one fur text and one arm fix.
+
+Fur, pick one:
+
+- **gemini-1.** Both seeds: collar-band white 0.1% and 1.2% (fb4–fb6 on the same box were 21.3% / 19.2% / 23.8%). Fur-interior means about RGB 130, 87, 67 and 137, 92, 70 on seed 2026111111, and 118, 81, 66 and 125, 80, 59 on seed 2026111112. Seed 2026111111 has plain dark-blue cuffs with gold stripes and no hem fur. Seed 2026111112 has brown fur cuffs. The long coat held. The hem stayed even.
+- **kimi-1.** `(brown_fur:1.15)` alone. Collar-band white 0.8% and 1.3%, brown share 23.4% and 14.4%. Cuff fur stayed on seed 2026111131. The long coat held. The hem stayed even.
+
+Recommendation: sample gemini-1. It is the only tested text that put a brown collar and plain cuffs on the same seed. Cuff fur on the second seed is still open. Those fur-interior means sit near the accepted close-up brown (gemini1 about RGB 111, 74, 70). The lock collar is darker (about RGB 34, 24, 31 and 49, 32, 30). This pass keeps the close-up brown as the target.
+
+Arms, pick one:
+
+- **claude-2.** Atsides pose, fb4 text unchanged. Hands beside the hips on three seeds. Pose file `temp/claude/poses/pose_atsides_1024x1536.png`, drawn at 1024×1536.
+- **cursor-1.** OpenPose strength 0.40 on the existing attention map, assembled graph only. Hands beside the hips on both seeds. Outer-band skin 0. Head and shoes inside the frame. No workflow file was added.
+
+Recommendation: cursor-1. The hands landed beside the hips, and the change is a strength number on the map the full-body prompt already names. `pose_maps.py` stays as it is.
+
+### 6.3 Dropped
+
+Hat. The front ornament stayed. claude-6 (`hat_ornament` in the negative, plain band on 0/3). gemini-3 (remove `military_coat`, plain band on 0/2). codex-2 (`plain_hat_band`, confirmed plain band on 0/2). cursor-3 (`simple_hat`, crest on both, and the hat read taller). The hat-tag ladder stops. A later paint or inpaint waits until a base is accepted. The bow stayed on the tested close-ups.
+
+Hem and skirt colour. kimi-3, cursor-2, and mistral-3, as in §6.1. claude-5 `blue_skirt`: the skirt body was already blue on fb4–fb6, and the frill stayed white on 3/3.
+
+Collar changes that missed brown fur on both seeds. claude-1 removed cuff and hem fur on the recorded sheets and left the collar white, so those two trim tags are the cuff and hem fur, and the collar colour needs the weighted `brown_fur` that gemini-1 and kimi-1 used. kimi-2 (`white_collar, pale_collar`) cut the white share, landed dark, and seed 2026111129 drew red cuffs with gold trim. mistral-1 replaced the fur words with velvet: white share fell to 1.0% and 9.2%, brown share was 3.9% and 6.6%, and the collar read near-black with gold trim. The brief asks for brown fur. codex-1, removing only `rim_light`, gave one brown collar (seed 2026111117, fur-interior about RGB 152, 108, 86) and one cream (seed 2026111118, about RGB 249, 240, 223).
+
+Arms at the front. mistral-2 dropped `arms_at_sides` and left the centre-wrist attention map at 0.55. Both sheets put the hands at the front waist.
+
+Graph change. gemini-2 and claude-7 (`ControlNetApplyAdvanced`, end percent 0.60, strength 0.55) put the hands beside the coat. claude-2 and cursor-1 did that on the current `ControlNetApply` node. `ControlNetApplyAdvanced` stays out of `CORE_NODES`. No v2 workflow file.
+
+Ideas that were not rendered. claude-4 (six seeds before the owner looks) was not run. The review rule stays two seeds. claude-8 (draw every pose at native size) had no comparison sheet. `pose_maps.py` was not edited.
+
+### 6.4 Next sample
+
+One family, after the owner picks the fur placeholder and the arm placeholder. Two seeds, 2026111141 and 2026111142, text-to-image on `character_portrait.v1`, CFG 5.5, Euler ancestral, scheduler `normal`, 30 steps, denoise 1.0. Download `/view` bytes to `temp/renders/` only. This pass does not submit that job.
+

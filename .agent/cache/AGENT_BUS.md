@@ -572,3 +572,7 @@ Section between the gemini markers in `docs/design/image_gen/RP38-UPGRADE-REPORT
 3. **gemini-3 (`gemini1` close-up, seeds 2026111113–2026111114):** remove `military_coat` from positive — front circular gold ornament still present on both (`0/2` plain bands; documented negative) and outer shoulder fur turned pale (`186.7, 189.7, 204.9` and `158.4, 165.1, 193.1`).
 
 Local commit only, no push.
+
+### grok — 2026-11-10 — RP-38 upgrade final pass
+
+Ledger is §6 of `docs/design/image_gen/RP38-UPGRADE-REPORT.md`. Hat-tag and hem-tag ideas are dropped on the recorded measurements. claude-3 (collar measure) and claude-9 (hem tags leave the text-to-image list) are kept. gemini-1 and kimi-1, and claude-2 and cursor-1, stay placeholder until the owner picks one fur text and one arm fix. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged. No render. No push.
