@@ -22,7 +22,7 @@
 
 Three beats. Each one is a reason to stay that the last one did not have.
 
-1. **The defeat.** Scarlett had a contract on one of Charlotte's teammates. That teammate went missing in action on the previous mission, which Scarlett does not know. She finds Charlotte and demands to be told where the target is. Charlotte, in grief and guilt over the loss, freezes, and a fight starts. Scarlett works it the way she works everything: get close, be wanted, strike first. It fails for the first time, because Charlotte's other self comes out in the moment of danger, catches Scarlett's **bare** hand at the wrist, the hand nobody touches, holds it long enough to make clear she could end it, and does not. By Scarlett's own code, someone who could have killed her and chose not to is an equal. That is the start of respect, and the first exception to her rule.
+1. **The defeat.** Scarlett had a contract on one of Charlotte's teammates: **Thalassa, Charlotte's mentor** (the stage-1 boss, [`enemy_bible.md`](enemy_bible.md) §5.1). Thalassa went missing in action on the previous mission, after saving Charlotte and being left for dead by a team that did not know she was alive, which Scarlett does not know. She finds Charlotte and demands to be told where the target is. Charlotte, in grief and guilt over the loss, freezes, and a fight starts. Scarlett works it the way she works everything: get close, be wanted, strike first. It fails for the first time, because Charlotte's other self comes out in the moment of danger, catches Scarlett's **bare** hand at the wrist, the hand nobody touches, holds it long enough to make clear she could end it, and does not. By Scarlett's own code, someone who could have killed her and chose not to is an equal. That is the start of respect, and the first exception to her rule.
 2. **The stand-in.** The attack on Charlotte would put her in jail. The deal: she surrenders her talents to the team as the replacement for the missing teammate instead. She calls it **temporary**: until the missing one comes back, and not a day longer. This is the selfish, deniable reason, and it is the only one she will say out loud.
 3. **The obsession.** Over the time she stands in, Scarlett lets Charlotte do whatever she wants to her. Almost no one had been allowed to touch her even once. Scarlett has no frame for that except the one she has for herself, so she falls for Charlotte, hard, and it turns into an obsession. The stated reason for staying changes: not the deal, not the seat, Charlotte. She is on the team to be at Charlotte's side. The anti-hero ending (protects the team, lets civilians burn unless told otherwise) is the same woman with two exceptions instead of none.
 
@@ -32,7 +32,8 @@ What this gives the design:
 
 - Scarlett's rule about touch is the whole arc. The team never works around it; it is the thing that moves.
 - Charlotte's bold self has a consequence in the world: the one time she acted without hesitating, she caught an assassin and then kept her.
-- The missing teammate is a free seed for Character 3 (ROSTER-COOP-001 allows 2–3 characters in the demo). She is the reason Scarlett was there at all. Who she is, what happened on the previous mission, and whether she comes back are open (§6).
+- The missing teammate is Thalassa, and she does come back: captured, remade into the woman-and-kraken hybrid, and turned against the team by the betrayal she believes happened. She is the demo's boss. So Scarlett's "until she comes back" is answered at the end of stage 1, in the worst way, and the seat is Scarlett's for good. Scarlett also finally meets her contract, now standing between the target and Charlotte.
+- Character 3 is therefore still an open seat, not Thalassa.
 
 **Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice (she does not say who hired her). Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is spread across meta-progression as **touch milestones**: short scenes, one per milestone of runs completed with both in the party (for example first run cleared, fifth, tenth), each one a step in who is allowed to touch whom. Spreading them over several runs makes the obsession read as time passing instead of a switch flipping. The arc ends with one epilogue line where the stated reason has changed and she pretends it has not. The count and the milestones are open (§6).
 
@@ -110,7 +111,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 6. Open decisions for the owner
 
-1. **The missing teammate**: who she is, whether she is Character 3, what happened on the previous mission, who hired Scarlett to kill her, and whether she returns in the demo or stays a name. Her return is the natural moment for Scarlett's "I'm staying anyway" beat.
+1. **Thalassa's loose ends**: who hired Scarlett to kill her, and which enemy captured and changed her (the enemy bible names Boss 3's authority as the natural candidate). Her return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
 2. **Touch milestones**: how many, at which run counts, and which step each one takes.
 3. **Numbers**: Invitation thresholds, Heart gains and the execute threshold, for the paper cards and playtest.
 4. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.

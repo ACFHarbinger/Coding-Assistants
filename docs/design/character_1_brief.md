@@ -169,6 +169,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 - **Backstory**:
   - **The cap**: it belonged to a childhood friend who died in front of her. She wears it as a promise and a wound. For now the friend is only *mentioned*, never named or explained (vague on purpose).
   - **The discovery**: in that moment of extreme danger her bold side switched on and kept her alive. She is afraid of how natural it feels.
+  - **The mentor (owner, 2026-11-10)**: Thalassa taught her. On the mission before the game starts Thalassa saved her and was left for dead by a team that did not know she was alive; she was captured, changed, and comes back as the stage-1 boss believing she was betrayed (`enemy_bible.md` §5.1). Charlotte's grief and guilt over her are why she freezes when Scarlett demands to know where Thalassa is (`character_2_brief.md` §2).
   - **The uniform is the compromise**: the formal coat is the cold officer holding the line; the loosened pieces (sheer glove, hearts, zippers, hanging sleeves) are the other self leaking through. The outfit asymmetry is the two sides of her.
 - **Cap habit** (visual and animation tell): adjusts it when nervous; tips it with practised ease when confident or teasing; lets it slip when in Overdrive; holds it or reaches for it when defeated.
 
