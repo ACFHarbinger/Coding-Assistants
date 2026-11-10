@@ -994,7 +994,65 @@ _Not written yet._
 <!-- BEGIN claude -->
 ### Claude (team lead): synthesis
 
-_Written after the agent sections close: merged ranked list, conflicts, owner decisions._
+**Written 2026-11-10 after Phase A closed.** Five of six agents wrote (cursor, grok, gemini, kimi, codex). Mistral's section is empty; the tooling and data lens is covered in §C below as a gap. Every idea keeps `status: proposed` until the owner answers the questions in §B; the statuses are then set in this file and the bible is written from it.
+
+#### A. What converged
+
+The five sections agree far more than they disagree. Grok wrote the rules, gemini named the bodies, cursor gave them silhouettes, kimi budgeted them and codex wrote the gates. The merged roster, in demo order:
+
+| Slot | Merged name | Built from | Lesson / job | Rules it needs |
+| --- | --- | --- | --- | --- |
+| Mob 1 | **Sparring Mannequin** (E1, faceless iron-and-porcelain fencing dummy) | cursor-4, gemini-7 | attack / block timing | none |
+| Mob 2 | **Chime-Heart Bell** (hanging iron bell construct) | grok-4, gemini-7, kimi-5, codex-4 | Charge is an empty step; the hit is next turn | grok-1 follow line |
+| Mob 3 | **Verdigris Sabreur** (E2, adult duellist, verdigris and brass) | cursor-5, gemini-8 | Weak | none |
+| Mob 4 | **Scissor-Glaive Dancer** (E3 as one clockwork body, X blades) | cursor-6, grok-5, gemini-9, kimi-7, codex-6 | two hits in one step; one skip eats both | none |
+| Mob 5 | **Cord-Bound Bailiff** (adult enforcer, pavise shield, velvet cords) | grok-6, gemini-10, kimi-6, codex-5 | enemy block survives the player's turn (Q21) | none |
+| Elite | **Rose-Halo Prelate** (Rival Adept kept as the elite) | cursor-7, grok-7, gemini-6, kimi-8, codex-7 | compound Block+Attack step, Charge; no phases, no Brace | grok-1 |
+| Boss 1 (demo) | **Grand Arbiter Vespera** (human) or **Rose-Iron Censer** (construct), working name Ash Warden | cursor-8, grok-8, gemini-3, kimi-9, codex-3 | every mob lesson at once; one limited Climax | grok-1, grok-2, grok-3 |
+| Boss 2 (experiment) | **Lady Séraphine, the Quicksilver Mirror** | cursor-9, grok-9, gemini-4, kimi-10, codex-8 | stance exam: her intent is a two-row function of stance | grok-2, grok-3, grok-9 |
+| Boss 3 (experiment) | **Twin Sovereigns: Vaelen (ivory construct) and Nyxara (obsidian duellist)** | cursor-10, grok-10, gemini-5, kimi-11, codex-9 | target exam: two bodies, one damage hop, survivor enrage | grok-2, grok-10, grok-11 |
+
+Five normals, one elite, one demo boss: inside the `enemy_design.md` §2 budget (4–6 normals, 1–2 elites). Human / non-human split: mobs 2/3, elite human, bosses depend on question 1.
+
+Agreed beyond the roster:
+
+- **Theme (gemini-1, cursor-3):** stage 1 is **The Iron Conservatory**, a nocturnal duelling academy and salon, in ash rose, cold iron and ember amber on a near-black ground. It explains why constructs and adult duellists share a room. Stage 2 the Quicksilver Gallery, stage 3 the Sovereign Sanctum.
+- **Allure in enemies (gemini-2):** "Poise Pressure". Constructs ignore Allure; human elites and bosses treat it as duelling tempo. Phase changes show as posture and one opened silhouette mass, never as removed coverage.
+- **Rules, in build order (grok-1, grok-2, grok-3, grok-11, grok-12):** publish the following step ("Charge. Next: Attack 14"); phases that never rewrite the step already on screen; Brace as a visible one-pip boss meter; a `target` tag whose only legal value today is `player`; no summons until phases, brace, the stance table and the link have fixtures.
+- **The intent is a promise (codex-1):** the shown step resolves as shown. Nothing reactive may change it after the player has spent the answer.
+- **Form factor (cursor-1):** one standing master per enemy at 5:8, three crops (standing, bust-in-frame, tarot plate), keep one, archive two. No enemy gets three illustrations.
+- **Body telegraphs (cursor-2):** Charge is a visible build on weapon or body; a phase changes one silhouette mass and one accent.
+- **Evidence (kimi-1 to kimi-4, codex-2):** pressure-ratio bands per tier (mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0 of player HP), co-op formulas (HP ×1.7, `all` hits at 65% each, phase ceilings as fractions of max HP, Brace never scales), a bot metric pack on the RP-30E harness, coordinate-descent search against a reference deck, and three separate gates: fixtures for correctness, a five-reader comprehension screen, then balance. Bot win rate never proves comprehension.
+
+#### B. Decisions for the owner (my recommendation first)
+
+1. **Boss 1 body: human or construct?** Gemini offers both. The Prelate elite is already a human with a halo. *Recommend:* Vespera as a human boss with the pendulum censer-halberd and heavy mantle, no halo; the Prelate keeps the ring but as a narrow broken iron ring (codex-7), so the two silhouettes differ. The construct Censer is archived as the fallback body, not drafted. Reason: the demo ships one boss and the game sells on characters. If you prefer the human/non-human mix among bosses, choose the construct and the mix becomes 1 construct, 1 human, 1 pair.
+2. **Brace cadence.** Three versions: one pip per braced phase (grok-3), Brace on every step of Séraphine's last phase (grok-9, kimi-10), one charge per fight on one announced step (codex-3). *Recommend:* codex-3. One Brace per fight, attached to the first step of phase 2, visible from phase arm. Climax stays the hook; a phase that ignores it tests nothing. Séraphine's blanket Brace is dropped and she gets the same one charge.
+3. **Séraphine's Reflection timing.** Grok rewrites her shown step the instant stance flips; codex snapshots the stance when the intent is published. *Recommend:* codex-8. She reads the stance you ended your last turn in, the badge names it, and the shown step never moves. It keeps codex-1's promise and makes the fight a planning exam rather than a reaction test. Resolved by the code: there is no neutral stance (`Stance` is Composure or Abandon, Composure by default), so the table always has a row.
+4. **Co-op targeting by meter.** Allure is a shared duel meter (rules-v0 §7 item 15, option B), so "highest-Allure player" is undefined. *Recommend:* drop meter-based targeting. Co-op targets by `all`, `lowest_hp`, or alternation by player index. Séraphine in co-op reads the stance of the player who acted last. This waits on the party model anyway (`ROSTER-COOP-001`).
+5. **Second Cut (two Attack steps on the Dancer shell).** *Recommend:* drop. Same shell, invisible difference, and the two-step lesson is already taught by the Bell (Charge step, then Attack step). Single Edge stays as the Dancer's cycle.
+6. **Mannequin and Bell: one shell with two variants, or two bodies?** *Recommend:* two bodies. A variant shown only by a chest glow is the same mistake as Second Cut. Cost is one more small construct sprite.
+7. **Boss 1 cycle order.** Kimi's phase 1 reads Charge, Attack 8, Block 8, Attack 16, so the follow line would promise the 8 after the Charge. *Recommend:* Attack 8, Block 8, Charge, Attack 16, so the Charge telegraphs the spike.
+8. **Weak notation.** Weak is -25% for `turns` turns (rules-v0 §8). "Weak 6" and "Weak 5" in the stat blocks are not authorable. *Recommend:* enemy Weak intents are always -25%; the authored number is turns, 1 or 2.
+9. **Focus variance on the twins.** Kimi wants a ≤15 pp gate; codex wants a diagnostic, since a readable best order is a puzzle, not a flaw. *Recommend:* diagnostic. The gate is that no focus order is unwinnable (win rate floor for each order), not that orders match.
+10. **The recovery gap (kimi-12).** The budgeted stage is about 5.4× player HP of exposure. At the measured bot mitigation that is about 90 HP of damage against 40, so the stage needs roughly 1.5× player HP of healing and rewards between fights, or the boss ratio drops toward 1.8. *Recommend:* decide run economy, not enemy numbers: one rest node per stage healing 30% of max HP, reward nodes as planned, and the boss budget starts at ratio 2.0 with the sim moving it. This is a projection from a greedy bot, so the first human playtest overrides it.
+11. **Form factor for your Grok drafts.** *Recommend:* draw every enemy as a full standing figure at 5:8 (832×1344 master). The bust and tarot crops come from that master. The cheapest way to draft all three and prune, as you decided.
+12. **Names.** Gemini's names (Vespera, Séraphine, Vaelen, Nyxara, Prelate, Sabreur, Bailiff, Dancer, Mannequin, Bell) are working names until you accept or replace them.
+
+#### C. Gaps and what fills them
+
+- **Mistral did not write.** Tooling and data proposals, to be assigned in Phase B or written by claude:
+  - Encounter JSON fields, named as grok has them: `phases[]` (each with `hp_ceiling` or `turn_ceiling`, `intent_cycle`, `brace`), `target` on intent actions (parser accepts only `player` today), `link_id` / `link_num` / `link_den` on linked bodies, and a `stance_table` for the Mirror. Each field lands with a decision record and fixtures, after the week-3 prototypes.
+  - A validator that rejects unknown target words, a `phases` list on a non-boss, Brace on more than one step unless the bible says so, and Weak without `turns`.
+  - Drop mechanism: dropped ideas live only in §7 of this file. A test asserts that no encounter id, prompt id or asset name in the repo matches an archived id, so a dropped draft cannot be carried forward by accident.
+- **Nothing was tested.** Every section says so. The first Phase B tasks after the owner's answers are grok-1 (the follow line), the Bell and Bailiff encounter rows (today's vocabulary), and kimi's metric pack on the existing harness.
+- **Character 2** is untested against every boss (codex-8). The bible marks each boss's hook test as Charlotte-only until character 2's kit exists.
+
+#### D. Merged ranked list (top 15, by agreement and by what unblocks the rest)
+
+1. grok-1 follow line. 2. codex-1 intent promise. 3. grok-2 phases that keep the shown step. 4. gemini-1 Iron Conservatory theme with cursor-3 palette. 5. codex-3 one Brace per fight (over grok-3's per-phase pip). 6. cursor-1 form-factor bake-off. 7. kimi-1 pressure-ratio bands with codex-2's three gates. 8. Boss 1 Vespera / Ash Warden (grok-8, gemini-3, kimi-9). 9. Chime-Heart Bell (grok-4, gemini-7, kimi-5, codex-4). 10. Rose-Halo Prelate stays elite (all five). 11. Cord-Bound Bailiff (grok-6, gemini-10, kimi-6, codex-5). 12. Scissor-Glaive Dancer, one body (five agents). 13. gemini-2 Poise Pressure. 14. Séraphine with snapshot Reflection (gemini-4, codex-8). 15. Twin Sovereigns with one-hop link (gemini-5, grok-10, codex-9), last because it needs the most rules and the party model.
+
+**Archive candidates** (moved to §7 once the owner confirms): Second Cut as a mob variant; Brace on every step of a phase; immediate-rewrite Reflection; highest-Allure targeting; Mannequin/Bell as one shell; the Rose-Iron Censer body (fallback only); summon (grok-12 is the drop rule).
 
 <!-- END claude -->
 
