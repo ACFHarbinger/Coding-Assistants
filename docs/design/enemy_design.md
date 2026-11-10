@@ -21,17 +21,17 @@ The prototype run is three fights with no rewards and no bosses. There is no bos
 
 Both reference games use three acts, each ending in a boss. The plan:
 
-- **A run is three stages. Each stage ends in a boss.** Between bosses: normal fights, one or two elites, rest and reward nodes.
-- **Demo: all three bosses.** This replaces "1 act" in the roadmap. It is a larger demo than before, so the demo stages should be short. A reasonable first cut is 4–5 fights per stage, giving 12–15 fights per run, with the full-length stages reserved for the paid release.
-- **Co-op covers the same run.** A two-player run goes through the same three bosses, with HP and some intents scaled (section 6).
+- **The full game is three stages. Each stage ends in a boss.** Between bosses: normal fights, one or two elites, rest and reward nodes.
+- **Demo: one full stage with its boss** (owner, 2026-11-10; D7). **Three bosses are developed now,** so the three-stage loop can be tested in experiments. Bosses that fail the tests are dropped and kept only as placeholders.
+- **Co-op covers the same run.** A two-player run goes through the same bosses, with HP and some intents scaled (section 6).
 
 ### Content budget for the demo [S]
 
-| | Have | Demo target | Gap |
+| | Have | Target [S] | Gap |
 | --- | --- | --- | --- |
-| Normal enemies | 3 | 9–12 (3–4 per stage, some reused across stages with changed numbers) | 6–9 |
-| Elites | 1 | 3–5 (1–2 per stage) | 2–4 |
-| Bosses | 0 | 3 | 3 |
+| Normal enemies | 3 | 4–6 for the demo stage; 9–12 for three stages | 1–3 now, 6–9 later |
+| Elites | 1 | 1–2 for the demo stage; 3–5 for three stages | 0–1 now, 2–4 later |
+| Bosses | 0 | 3 developed (1 ships in the demo) | 3 |
 | Boss phases / new intent types | 0 | see section 4 | rules code |
 
 Bosses dominate the cost: each needs rules support, a larger illustration, a distinct sprite, and playtesting for both one and two players. Budget a boss at several times a normal enemy. Record hours for the first boss and reset these numbers from it, as for characters (`ROSTER-COOP-001`).
@@ -130,10 +130,13 @@ tier tag (T0 / T1) and notes:
 | E3 Twin Blades | first multi-body idea | two weapons or two figures; needs the multi-body rule |
 | Rival Adept | boss 1 or stage-1 elite | halo ring and rose gem are the visual hook |
 
-## 9. Open questions for the owner
+## 9. Owner answers (2026-11-10) and what is still open
 
-1. The demo has three bosses, which means three stages. Is "short stages in the demo" acceptable, or should the demo be one full stage plus two boss-only encounters?
-2. Which hooks must bosses test: Allure, stance, both, and the new character 2 mechanic once picked?
-3. Humans, non-humans, or a mix? Which enemy themes do you want (rival duellists, spirits, constructs, something else)?
-4. Which enemy form factor for the first drafts (`ui_layout_v0.md` question 3)?
-5. Are the three boss slots above acceptable placeholders, or do you have bosses in mind?
+Answered:
+1. One full stage in the demo, not three short ones.
+2. Bosses can have their own special mechanics, like a playable character.
+3. A mix of human and non-human enemies; themes come out of the brainstorm.
+4. Draft every form factor, then keep what works and drop the rest. Dropped drafts must not be carried forward.
+5. Develop three bosses; failing ones become placeholders.
+
+The brainstorm is `docs/design/enemies/SHARED-REPORT.md` (RP-37). The result is `docs/design/enemy_bible.md`, which will replace this draft. Still open: stage theme, boss names and mechanics, which hooks each boss tests, and the keep/drop thresholds.

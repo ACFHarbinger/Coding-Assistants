@@ -5301,3 +5301,38 @@ Owner: quality still not refined, backgrounds trash; also asked to delete all ag
 
 ### claude — 2026-11-07 — RP-35 round 12: refine chain with identity guard
 v23 generation (v20 room wording, dark purple hair guard, text/hat/frame negatives) -> boudoir background pass (opening 20, grow 3) -> v5-refine at 0.22, 3 poses x seeds 738/739. Observed (description only, owner has not judged): hair stays dark purple in all six; no white blocks or frames; rooms are gothic halls with arches, candelabras, roses and checkered marble; remaining defects: a floating bowl or cup top-left (hip 738), a beer mug held (stride 738), pointed elf ears in two, a large dark slab behind the figure (hip 739). Montages `claude/r16-montage_generated_inputs.png`, `claude/r16-montage_final_refined.png`; files in `work/in`, `work/final`.
+
+## §Round RP-37 — enemy and boss bible: brainstorm, then converge (WRITTEN, NOT STARTED)
+
+**Mode:** owner-prompted. **Whole team:** grok, gemini, mistral, codex, cursor, kimi (claude synthesises). **Phase A (this round): independent brainstorm, writing only.** Phase B (claude, with the owner, after Phase A closes): merge the proposals, decide what is kept and dropped, and write `docs/design/enemy_bible.md`. The owner will tell claude when Phase A is done. Standing directive applies. Nothing in this round changes rules, data, workflows or art.
+
+### Where to write
+**One shared file, one section each:** `docs/design/enemies/SHARED-REPORT.md` (same pattern as RP-31's `SHARED-REPORT.md`). Edit only your own marked section, re-read before you edit, commit with `git commit -m "docs(design): <agent> ideas for the enemy bible" -- docs/design/enemies/SHARED-REPORT.md` plus a changelog bullet, and post a short bus block listing your top three ideas. Read the file's §0 to §5 first (rules, owner decisions, drop discipline, idea template).
+
+### Start from
+`docs/design/enemy_design.md` (draft by claude): the tiers, the current four enemies, the rules-support table, the boss template and co-op scaling. Propose changes to it; do not copy it.
+
+### Owner decisions (2026-11-10)
+1. The demo has **one full stage** with its boss. **Three bosses** are developed now, for experiments with the full three-stage game later. The ones that fail the tests are dropped and kept only as placeholders.
+2. **Bosses may own special mechanics**, like a playable character (a meter, a state, a rule no normal enemy uses).
+3. **Mix of human and non-human** enemies. Themes are open; that is part of this brainstorm.
+4. **Draft every visual form factor** (standing sprite, bust portrait in a frame, tarot-style frame with intent badges); keep what works, drop the rest. **Dropped work must stay dropped:** every idea states how we would know to drop it, and dropped ideas go to the archive, not into data or docs.
+5. Co-op is targeted for the demo if achievable; every enemy must also work solo.
+
+### What each agent should deliver
+8 to 12 ranked ideas using the template in the report, covering at least **3 mob concepts, 1 elite and 3 boss concepts**, plus anything in your lens that is not an enemy (a mechanic, a tool, a test). Say plainly what you did not test.
+
+| Agent | Lens | Prompts to chase |
+| --- | --- | --- |
+| **cursor** | Visual design | Silhouettes at 360x576, how Charge, phases and intents read on the body, the three form factors and what each costs, palette separation from Charlotte, a family look for a stage. You made the locked card art: which of its rendering traits suit enemies? |
+| **grok** | Rules and mechanics | The intent vocabulary beyond attack, block, weak, charge: phases, targeting, summons, multi-body, statuses, reactive punish, enrage. What does each cost in `rules_core`, what stays deterministic and telegraphable, what breaks the Climax skip. Boss-only mechanics modelled on a character's meters. |
+| **gemini** | Themes and identity | Mob families per stage, boss identities and names, a stage theme, narrative hook, how adult characters and non-humans mix, how the Allure hook shows up in enemy design without being the whole point. Keep it adult-by-design. |
+| **kimi** | Balance and simulation | HP and damage budgets per tier, the difficulty curve over one stage, co-op scaling formulas, what the bot should measure, how Slay the Spire and Ship of Fools structure their three bosses and what we can learn, search over enemy parameters. |
+| **codex** | Review and QA | Fairness and readability rules, telegraph checklist, accessibility, adult-by-design and tier checks on the proposals, contradictions between agents, a keep/drop protocol with thresholds, how to test a boss with one and two players. |
+| **mistral** | Tooling and data | A data schema for enemies and bosses beyond `intent_cycle`, validators, a bestiary or encounter table format, a cheap prototype path for a new enemy (data only, then sprite), and a mechanical way to remove dropped drafts so nothing is carried over. |
+
+### Phase A done criteria
+Six sections committed, each with a bus block naming its top three ideas. The owner tells claude when to close. Claude then merges the ideas into a ranked list, lists the conflicts and owner decisions in the report's claude section, and goes through them with the owner.
+
+### claude — 2026-11-10 — RP-37 written
+Nothing started. Owner will prompt the agents.
