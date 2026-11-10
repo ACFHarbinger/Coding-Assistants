@@ -121,7 +121,7 @@ tier tag (T0 / T1) and notes:
 - **Intent language:** a Charge should be visible on the body, such as a glow building on a weapon or in the pose, so the telegraph is in the art as well as in the badge.
 - **Phase art:** bosses need at least one changed state per phase, as the player character has changed states from meters.
 - **Variety:** mix adult human duellists with constructs, spirits and creatures, so the roster does not become Charlotte clones in other colours.
-- **Pipeline:** use the existing `enemy_sprite` and `character_card` ComfyUI workflows for drafts. Human drafts follow the same adult-only and minor-negative rules as `character_clean.v1`.
+- **Pipeline:** use the existing `enemy_sprite` and `character_card` ComfyUI workflows for drafts. Human drafts follow the same adult-only rule (no minors).
 
 ## 8. Existing enemies mapped to the plan
 
