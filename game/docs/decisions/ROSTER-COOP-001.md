@@ -1,0 +1,68 @@
+# ROSTER-COOP-001 — second character from the start, and co-op on the roadmap
+
+**Status: PROPOSED (2026-11-10).** The owner asked for a second character early and for co-op on the roadmap. The per-stage character counts, the co-op staging and the card targets below are my suggestions and need the owner's acceptance. `ROADMAP.md` v1.6 carries them as **[S]** until then.
+
+## Why
+
+The owner wants two characters in the design from the start so the rules, UI and data do not get shaped around one character, and wants co-op to be possible, as in Slay the Spire 2. Co-op needs at least two characters. The earlier plan (`docs/moon/reports/roguelike_deckbuilder_plan.md` §4.5, historical) listed co-op as a version-1 non-goal; this record replaces that for the live plan.
+
+## Roster per stage
+
+| Stage | Before (v1.5) | Now [S] |
+| --- | --- | --- |
+| Month-one prototypes | 1 character | 1 playable, 2nd character on paper |
+| Vertical slice | 1 character, ~25 cards | 2 characters, ~25 cards each (12 shared + ~13 own) |
+| Demo | 1 character, 35–45 cards | **2 characters**, 35–45 cards each |
+| First paid release | 2 characters | **3 characters** |
+| 1.0 | 3 characters | **4 characters** |
+
+## Co-op staging [S]
+
+1. **Now to month 4: party-ready, not co-op.** No new rules code may assume one player. Design only: the co-op rules are written on paper in pair 4 (hook (e), lanes / party relay).
+2. **Month 4: prototype.** Hook (e) is tested with two characters on one machine (hot-seat), in `rp_sim` first. This shows whether the rules work before any networking.
+3. **Vertical slice to demo: local 2-player** only if the month-4 result is good. The demo may ship without it.
+4. **First paid release or 1.0: online co-op** is a stretch goal and a separate decision, because it needs netcode, lockstep or rollback on the deterministic core, and its own QA. The deterministic, seeded core helps here, but it does not make this cheap.
+
+## What the code assumes today
+
+`RulesState` (`game/src/cpp/rules_core/rules_state.hpp:149`) holds one player as scalar fields: `player_hp`, `player_hp_max`, one hand, one energy pool, one block. `EncounterDef` carries a single `player_hp`. Allure and stance are single values. Actions have no player index, and enemy intents target "the player". Card JSON has no `character` field, so the two prototype folders `p_a/` and `p_b/` stand in for characters but are really hook prototypes.
+
+None of this is wrong for month one. The risk is building more on it. Suggested rules for new code:
+
+- Add a `character` field to cards (`neutral` or a character id) and to starting decks.
+- Put per-player state in a `PlayerState` struct and have `RulesState` hold a list of one. Do this when the week-3 prototypes are done, not mid-prototype.
+- Give `Action` a player index and enemy intents a target. Keep one player in all tests.
+- Keep anything in GDScript that reads player state behind the `RulesCore` bridge, so it does not need to change when the list grows.
+
+## Card audit
+
+Counts come from `game/data/cards/` and `docs/prototypes/PAPER-PROTOTYPE-CARDS.md`.
+
+| Pool | Cards now | Notes |
+| --- | --- | --- |
+| Shared primitives | 12 | strike, block, draw, energy, weak, feint, parry, advance, withdraw, focus, pressure, recover. Advance and Parry mention Allure or stance in their paper text, so a few are not fully neutral. |
+| Allure hook cards (P-A) | 8 | Tempt, Tease, Hold Back, Escalate, Soften, Break Point, Afterglow, Mutual Gaze |
+| Stance hook cards (P-B) | 8 | Weave Strike, Weave Guard, Pivot, Measured Cut, Lunge, Anchor, Tempo, Cross; only 8 cards are in `data/cards/p_b/`, each two-faced |
+| Character 2 | 0 | not started |
+
+Target for the demo is 35–45 cards per character. With a shared pool of about 12, each character needs roughly 24–30 cards of their own.
+
+| | Have | Needed (own cards) | Gap |
+| --- | --- | --- | --- |
+| Character 1 (Charlotte) | 16 prototype hook cards | ~26 | ~10, plus balance of the 16 |
+| Character 2 | 0 | ~26 | ~26 |
+| Shared neutral | 12 | ~12 | 0, but audit the non-neutral ones |
+
+**So we do not have enough for a second character.** About 36 new cards are needed for a two-character demo. The vertical slice (~25 per character) needs about 13 own cards each, so roughly 10 new cards beyond what exists, and none for Charlotte if the 16 are kept.
+
+Caveats:
+- The 16 hook cards belong to two competing prototypes. Whether Charlotte keeps both Allure and stance is a month-one decision (`HOOK-001`), so the gap may move.
+- Character 2's mechanic is undecided. If she reuses Allure and stance, her cards are mostly rebalanced variants. If she gets a different state, she needs new rules code too. A different archetype is the better test for "not Charlotte-shaped"; this is the owner's call.
+- Card art for ~36 more cards is separate from this count.
+
+## Open questions for the owner
+
+1. Do the 2/3/4 counts above stand, or should they differ?
+2. Does character 2 share Charlotte's hooks, or get a different core mechanic?
+3. Is local co-op in the demo wanted, or is month 4 only a go/no-go test?
+4. Online co-op: keep as a stretch goal, or drop it for 1.0?

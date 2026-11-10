@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | Pair 2 | Month 2 | (g) Budgeted route map · (b) Puzzle encounters & counterfactual ledger | Test navigation and tactical optimization hooks |
 | Pair 3 | Month 3 | (d) Visible probability manipulation · (a) Forecast | Contrast two distinct information manipulation mechanics |
-| Pair 4 | Month 4 | (e) Lanes / party relay · (h) ML / optimization hook | Evaluate multi-character vs. AI-coach mechanics |
+| Pair 4 | Month 4 | (e) Lanes / party relay · (h) ML / optimization hook | Evaluate multi-character (including a hot-seat co-op test) vs. AI-coach mechanics |
 
 Following Pair 4, the final hook combination is locked in `HOOK-FINAL.md`.
 
@@ -38,6 +38,6 @@ Following Pair 4, the final hook combination is locked in `HOOK-FINAL.md`.
 
 ## 3. Months 5–12: Vertical Slice, Demo, and Launch
 
-- **Months 5–8:** Build vertical slice (1 character, ~25 cards, 1 act); open Steam store page with M-rated survey; establish DLC depot split and CI checks; resolve EA-001 (Early Access vs. full launch).
-- **Months 9–12:** English-only public Steam Demo; participate in Steam Next Fest; validate wishlist gates (target ≥ 8,000 for launch go/no-go).
-- **Commercial Release:** Full launch on Steam; Simplified Chinese, Korean, and Japanese localizations delivered via machine translation with human review.
+- **Months 5–8:** Build vertical slice (2 characters, ~25 cards each, 1 act; local 2-player co-op if the month-4 test passes); open Steam store page with M-rated survey; establish DLC depot split and CI checks; resolve EA-001 (Early Access vs. full launch).
+- **Months 9–12:** English-only public Steam Demo with 2 characters; participate in Steam Next Fest; validate wishlist gates (target ≥ 8,000 for launch go/no-go).
+- **Commercial Release:** Full launch on Steam with 3 characters at first paid release and 4 at 1.0; online co-op is a stretch goal decided after the demo; Simplified Chinese, Korean, and Japanese localizations delivered via machine translation with human review.

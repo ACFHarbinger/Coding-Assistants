@@ -15,7 +15,7 @@ As defined in [`docs/moon/ROADMAP.md` §1 and §2](../../docs/moon/ROADMAP.md#L1
 - **Genre & Platform:** Anime roguelike deckbuilder for desktop (Steam) first.
 - **Architecture:** Pure deterministic C++20 simulation core (`rules_core`) without Godot dependencies, with Godot 4.7.2 presentation client via GDExtension (`RulesCore`).
 - **Encounters & Scope for Month One (D3):**
-  - **Characters:** 1 character for the demo prototype ([`ROADMAP.md` §1](../../docs/moon/ROADMAP.md#L20)).
+  - **Characters:** 1 playable character for the month-one prototypes. The demo plan is now 2 characters ([`ROADMAP.md` §1 and D6](../../docs/moon/ROADMAP.md)); rules code should not assume a single player (`ROSTER-COOP-001`).
   - **Deck Size:** 20 cards per prototype ([`ROADMAP.md` §2 D3](../../docs/moon/ROADMAP.md#L52-L57)).
     - 12 shared primitives: Strike, Block, Draw, Energy, one status primitive (Weak), plus Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover (Q20, locked 2026-10-13).
     - 8 hook cards: specific to Prototype A (Allure) or Prototype B (Stance).
