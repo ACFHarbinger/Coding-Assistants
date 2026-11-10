@@ -330,3 +330,11 @@ Seed 2026111026 adds only `black_fur` to that negative. Prompt id `06ab37eb-ce95
 Cel4, seed 2026111027, prompt id `d883eed4-4eaf-4294-aca2-42b959b216cd`. `rim_light` next to the fur tag, bow tags next to `pillbox_hat`, `hair_bow` in the negative. The outer fur is still black. The bow is still in the hair beside the hat.
 
 Cel5, seed 2026111028, prompt id `5faa7495-96f5-4310-b5f8-f05ad2880d7f`. The only change is `(brown_fur_collar:1.15)`. At y=920 the inner neck has brown pixels around RGB 139, 90, 42. The fluffy outer collar on the same rows is about RGB 0, 0, 0. The bow is still beside the hat. No other weight. No provenance row. Port 8189 not touched. No quality call.
+
+### grok — 2026-11-10 — RP-38 fur tag and fur mask
+
+Cel6, seed 2026111029, prompt id `2c5adef9-48af-42c1-8a74-9f1df5c67d18`. Dropped the word collar and added `black_fur` to the negative. Fluff at y=980 is about RGB 0, 0, 0. The inner neck is about RGB 141, 100, 53. The bow landed on the hat band, and the hat became a wide brim.
+
+Cel7, seed 2026111030, prompt id `883794cc-91f3-43e5-b185-0d5c2bacc16a`. Only `(brown_fur:1.15)`, plus `wide_brim` and `sun_hat` in the negative. Shoulder fluff is still about RGB 3, 3, 6. The hat became a tall cap. The bow is on the side of the hat.
+
+Then a mask of the near-black collar on the cel5 sheet, same checkpoint, CFG 5.5, prompt `brown fur, fluffy fur trim`. Denoise 0.65, prompt id `11a80305-87b5-4a6e-91a9-b461e608703b`, mean inside the mask about RGB 3, 3, 5. Denoise 1.0, prompt id `c55de853-2325-4790-8fc7-cd17859acbc5`, mean about RGB 17, 16, 22. The face outside the mask stayed. The fluff did not turn brown. No provenance row. Port 8189 not touched. No quality call.

@@ -1,0 +1,24 @@
+{
+  "asset_id": "character1.portrait.t1.cel6",
+  "workflow": "character_portrait.v1",
+  "tier": "T1",
+  "seed": 2026111029,
+  "sampler": "euler_ancestral",
+  "scheduler": "normal",
+  "steps": 30,
+  "cfg": 5.5,
+  "width": 1024,
+  "height": 1344,
+  "ship_width": 1024,
+  "ship_height": 1344,
+  "denoise": 1.0,
+  "target": "build/art_samples/grok/portrait_t1_cel6_seed2026111029.png",
+  "positive_prefix": "1girl, solo, mature_female, sensitive, brown_fur, rim_light, portrait, close-up",
+  "positive": "short_hair, bob_cut, dark_blue_hair, navy_hair, bangs, blunt_bangs, closed_mouth, purple_eyes, blue_eyes, tsurime, dark_pupils, solid_oval_eyes, pillbox_hat, blue_hat, blue_bow, hat_bow, hat_ribbon, gold_trim, brown_fur, fur_trim, fur-trimmed_coat, blue_coat, royal_blue_coat, dark_blue_coat, military_coat, closed_coat, covered_chest, cel_shading, flat_color, anime_coloring, anime_screencap, hard_shadows, high_contrast, dark_background, simple_background, masterpiece, best_quality",
+  "negative_extra": "nsfw, explicit, nude, naked, cleavage, long_hair, medium_hair, very_long_hair, floating_hair, blonde_hair, white_hair, grey_hair, light_blue_hair, silver_hair, pastel_colors, white_shirt, collared_shirt, blouse, frills, white_fur, cream_fur, grey_fur, black_fur, hair_bow, brown_coat, brown_tunic, brown_jacket, brown_shirt, gold_hat_emblem, hat_badge, slit_pupils, cat_eyes, bright_pupils, glowing_eyes, vertical_pupils, painterly, soft_shading, glossy, shiny_skin, shiny_hair, gradient_shading, bloom, lens_flare, bright_lighting, high-key, white_background",
+  "stages": {
+    "controlnet": false,
+    "refine": false
+  },
+  "notes": "RP-38 cel round 6. Cel5 put brown on the inner neck cloth and left the fluffy collar black. This round drops the word collar from the fur tag and adds black_fur to the negative. Same graph, CFG 5.5. Not an init from the lock."
+}
