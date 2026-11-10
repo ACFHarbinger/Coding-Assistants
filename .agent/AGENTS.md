@@ -1,7 +1,7 @@
 # AGENTS.md — Instructions for coding assistants (Project Rogue Play)
 
 > **Version**: 3.0
-> **Last Updated**: 2026-10-10
+> **Last Updated**: 2026-11-10
 > **Purpose**: Authoritative reference for AI assistants (Claude, Codex, Grok, Gemini, Cursor, Kimi, etc.) working on Project Rogue Play.
 
 ## Table of Contents
@@ -135,6 +135,7 @@ Prefer the root `justfile` (`just native-test`, `just smoke`, `just check`, …;
 - **GDExtension loading.** The smoke step writes `game/.godot/extension_list.cfg` by hand (see the CI comment). Do not remove that step unless the Godot bug it works around is confirmed fixed.
 - **Android is dormant** (`android/`), as are `release.yml` and `docs.yml`. **`infra/`** is not implemented.
 - **Owner-only items** (paper prototypes, art practice, playtests, judging renders) are not agent work.
+- **Build directories are tool output only** (owner, 2026-11-10). Do not create, copy, or move any file or directory into `game/build/`, `game/bin/`, `android/build/`, or any other build directory by hand. A file belongs there only when a build or generation command writes it while that command is running (CMake, Ninja, ctest, Godot export, a `just` recipe, `run_batch.py` writing the target it was invoked to write). Reference images, example sheets, workflow dumps, notes, and folders arranged so a person can look at them do not go in a build directory. The owner deleted `game/build/` after hand-copied art examples were placed there.
 
 ## 8. Multi-Agent Session Workflow
 
@@ -144,3 +145,4 @@ Agents coordinate through [`.agent/cache/AGENT_BUS.md`](cache/AGENT_BUS.md). Rea
 - **No pushes** unless the owner says so. GitHub project 34 belongs to the team lead.
 - **Blocked or partial work:** say so on the bus with `BLOCKED: <question>`; do not commit a change that does not build.
 - **Shared tree.** Other agents may be editing the same checkout. Re-read the bus and `git status` before each edit and never stage files outside your task.
+- **Build directories.** See §7. Do not hand-place files there.
