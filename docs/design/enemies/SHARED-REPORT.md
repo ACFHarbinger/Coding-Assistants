@@ -244,7 +244,199 @@ Lens suggestions are in the RP-37 bus block; use them as a start, not a limit.
 <!-- BEGIN grok -->
 ### Grok: Rules and mechanics: intent vocabulary, phases, targeting, determinism, rules_core cost
 
-_Not written yet._
+**Evidence read:** `docs/design/enemy_design.md`; `game/docs/rules-v0.md` §7–§9; `EnemyState`, `IntentKind` and `IntentAction` in `game/src/cpp/rules_core/rules_state.hpp`; `resolve_enemies`, `execute_intent_action` and `show_intent_at` in `rules_state.cpp`; Charlotte's draft meters in `character_1_brief.md` §9 (Strain, Command, Overdrive). Cursor's visual section was already in this file. No art judged. No `rp_sim` run. Amounts below are cycle shapes for the rules, and the balance pass owns the numbers.
+
+**What the code does today.** `IntentKind` is `attack`, `block`, `weak`, `charge`. A cycle step is one or more actions. `times` repeats an action inside the step. The step that resolves is `intent_cycle[turn % length]`. `Charge` appends a log line and leaves HP and block unchanged; a heavier hit exists only when a later step says so. Climax sets `skip_next_intent` on every living enemy. The skip consumes the whole step, and the index keeps moving with the turn, so the consumed step does not come back. Enemy block clears at the start of that enemy's phase, then the new block intent is applied, so a block intent survives the player's next turn. `RulesState` has one `player_hp`. There is no phase, no target field, no summon, and no boss meter.
+
+**Build order.** Ideas 1–3 are the rules. Ideas 4–6 are mobs that teach those rules on the current vocabulary where they can. Idea 7 keeps the elite on today's code. Ideas 8–10 are the three bosses. Ideas 11–12 are the co-op and summon boundaries.
+
+---
+
+### grok-1. Publish the following step   [rank 1 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** The snapshot shows the step that will resolve at the end of this player turn. It does not show the step after that. A Charge turn therefore looks like an empty intent unless the player has memorised the cycle. Fill `follow_kind`, `follow_amount` and `follow_times` from the step after the shown one, with the same pure function as `show_intent_at`. The client prints both: "Charge. Next: Attack 14."
+- **Abilities / intents:** current four; no new kind
+- **Hook it tests:** Charge literacy, Climax timing
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** the follow line is text; body glow stays in the visual lane
+- **Human / non-human:** every enemy
+- **Solo vs. co-op:** same fields; co-op adds a target word later (grok-11)
+- **Rules support needed:** two or three integers on `EnemyState`, copied into the bridge snapshot. Computed, not authored
+- **Cost:** small
+- **Risk / failure mode:** the follow line disagrees with the step that actually comes next after a phase arm or a stance-reactive boss
+- **Drop test:** a headless fixture for Charge-then-Attack asserts the follow fields equal the next step. If a playtest still treats Charge as "nothing next turn," the line is failing and the wording changes before any new intent kind is added
+- **Tested?** no; read from `show_intent_at` and `cycle_step`
+
+### grok-2. Phase swap that leaves the shown step in place   [rank 2 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** A boss carries an ordered list of phases. Each phase has an HP ceiling, a cycle, and a brace flag (grok-3). When a hit during the player turn drops HP to or under the next ceiling, set `phase_armed`. The intent already on screen still resolves. The follow fields switch to the next phase's first step, and a "phase" badge appears on that same turn. After that step resolves, `phase` advances and `show_intent_at` reads the new cycle. HP at 0 does not arm a phase.
+- **Abilities / intents:** current vocabulary inside each cycle; the badge is a flag, not an intent that deals damage
+- **Hook it tests:** phase change, Climax on the boundary step
+- **Boss-only mechanic (if boss):** the phase list is boss data. Mobs and the elite leave it empty
+- **Visual hook / silhouette:** one mass change per phase, owned by the visual lane; the rules badge is enough for grey-box
+- **Human / non-human:** any boss
+- **Solo vs. co-op:** the ceiling is the boss's own HP. It does not watch one player's actions. Co-op scaling changes max HP, and the ceiling is a fraction of that max so the phase still arrives
+- **Rules support needed:** `enemy_design.md` §4 "phases." Replay event with enemy index, new phase, ceiling. The shown `intent` fields stay stable until resolve
+- **Cost:** medium (state, parser, bridge, tests). Small beside a boss illustration
+- **Risk / failure mode:** rewriting the shown intent when the threshold is crossed, so the hit the player already read never happens; or arming the phase only at resolve, so the player never sees the badge on the crossing turn
+- **Drop test:** one fixture drops the boss across the ceiling and asserts the shown kind is unchanged and the follow kind is the new cycle. A second fixture skips that boundary step and asserts the phase still advances. If either assertion is awkward to explain, the phase rule is the wrong one
+- **Tested?** no
+
+### grok-3. Brace, a one-pip boss meter   [rank 3 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** A phase may set `brace`. While the shown step has brace, Climax still emits `Climax` and still drops Allure to 5, and this enemy's `skip_next_intent` stays clear. Every other living enemy still skips. Brace is one pip, visible from the start of the player turn, spent when that step resolves. It is the boss-owned meter: a single published charge, like Command's "full" state, with one spend rule.
+- **Abilities / intents:** no new damage kind. The pip sits on the shown step
+- **Hook it tests:** Climax skip is limited once per braced phase
+- **Boss-only mechanic (if boss):** Brace. Mobs and elites leave the pip off
+- **Visual hook / silhouette:** a pip or a locked-stance pose; the word "Brace" is on the intent line either way
+- **Human / non-human:** any boss
+- **Solo vs. co-op:** the pip is on the enemy, so a second player does not gain a second skip or remove the brace. Allure is still the shared meter (rules-v0 §7 item 15)
+- **Rules support needed:** a bool on the phase and on `EnemyState`. The Climax loop already walks living enemies; it skips the braced one. New replay field on `Climax` or a `BraceHeld` event with the enemy index
+- **Cost:** small once grok-2 exists
+- **Risk / failure mode:** brace that appears only when Allure hits 10, after the player has spent the turn building it; or brace on every phase, which deletes the skip
+- **Drop test:** fixture with a braced boss and a second enemy: Allure reaches 10, the boss's step resolves, the other enemy logs `IntentSkipped`. If playtests still win the braced phase by the skip alone, the pip is not visible and the idea drops until the badge is fixed
+- **Tested?** no. Climax behaviour read from `rules_state.cpp` (skip set on each living enemy, whole step consumed)
+
+### grok-4. Mob — Pace Bell   [rank 4 of 12]   status: proposed
+- **Kind:** mob
+- **Concept:** A non-human iron bell on a post. Its cycle is Charge, then a single heavy Attack, then Block. It exists so the Charge/skip fact is something the player practices before a boss. Skipping the Charge consumes the empty step; the heavy Attack is the next turn. Skipping the Attack consumes the hit.
+- **Abilities / intents:** `charge`, `attack`, `block` (amounts left to the balance pass)
+- **Hook it tests:** Charge, Climax timing, block on the third step
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** a bell mass wider than the post. Charge is the follow line plus a swing pose. Dominant colour stays out of Charlotte's blue and gold
+- **Human / non-human:** object. No face, so no age cues
+- **Solo vs. co-op:** same cycle. With one player the attack hits that player. With two, grok-11's `all` tag is the only change
+- **Rules support needed:** grok-1 for the readable Charge. No new intent kind
+- **Cost:** small (one encounter row)
+- **Risk / failure mode:** players read Charge as stored power. The follow line is what prevents that reading
+- **Drop test:** after two fights, if players still describe the bell as "powering up a hit that Climax cancels," drop the bell or change the cycle to Attack / Attack so the lesson is honest. Keep the enemy only if the sentence they say matches the resolve order
+- **Tested?** no
+
+### grok-5. Mobs — Single Edge and Second Cut   [rank 5 of 12]   status: proposed
+- **Kind:** mob
+- **Concept:** Two adult duellists with the same damage shape and different step structure. Single Edge is one step, Attack with `times` 2: one Climax consumes both hits. Second Cut is two Attack steps: one Climax consumes the first, and the follow line shows the second still coming. Twin Blades can become Second Cut when the multi-body boss is the place that actually has two bodies.
+- **Abilities / intents:** `attack` only, either `times` 2 or two steps
+- **Hook it tests:** Climax granularity, multi-hit tempo
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** Single Edge is one raised blade. Second Cut is two blades at different heights. Both adult, T0, opaque, no Charlotte palette
+- **Human / non-human:** adult humans
+- **Solo vs. co-op:** same steps. Neither body splits until grok-10
+- **Rules support needed:** none beyond grok-1. `times` already repeats inside `execute_intent_action`; a skip already wraps the whole step
+- **Cost:** small
+- **Risk / failure mode:** the two rows feel identical because the badge hides `times`, or Second Cut is read as two enemies
+- **Drop test:** the intent line for Single Edge contains the hit count, and Second Cut's follow line names the next attack. If a grey-box player cannot say which fight loses both hits to one skip, merge them back into one row and keep E3's current cycle
+- **Tested?** no. `times` behaviour read from `execute_intent_action`
+
+### grok-6. Mob — Rope Guard   [rank 6 of 12]   status: proposed
+- **Kind:** mob
+- **Concept:** An adult human guard whose cycle is Block, then Attack, then Weak. The block intent lands at the start of the enemy phase and, under Q21, is still there when the player plays cards. The mob is the lesson that enemy block survives the player's turn. E1 can stay the opener that only alternates Attack and Block; Rope Guard is the one that puts the block on the turn before the player's damage.
+- **Abilities / intents:** `block`, `attack`, `weak`
+- **Hook it tests:** enemy block lifetime, Weak
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** a tall wrapped shield as the mass, rope rather than plate. Adult face, T0 street clothes
+- **Human / non-human:** adult human
+- **Solo vs. co-op:** Weak hits the shared fight in solo. In co-op the Weak target is the player named by grok-11, defaulting to the one who will act next once a player list exists
+- **Rules support needed:** none. Q21 is already implemented
+- **Cost:** small
+- **Risk / failure mode:** another Attack/Block body that does not teach the timing, because the block step is easy to miss
+- **Drop test:** watch one seeded fight. If the player's first damaging card after the block step meets the guard's block, the lesson is present. If players only ever hit on the empty-block turn, the cycle order is wrong and the row is rewritten or dropped
+- **Tested?** no. Block clear order read from `resolve_enemies`
+
+### grok-7. Elite — Rival Adept stays an elite   [rank 7 of 12]   status: proposed
+- **Kind:** elite
+- **Concept:** Leave the current Rival Adept cycle on today's four intents: Attack, Block+Attack, Charge, heavy Attack. Give it grok-1's follow line and no phase list and no brace pip. The elite is the exam of the mob lessons in one longer cycle. The demo boss is a different body (grok-8), so beating the elite never depends on phase code.
+- **Abilities / intents:** the authored cycle in `enemy_design.md` §1
+- **Hook it tests:** Charge plus a multi-action step. A Climax on Block+Attack consumes both the block and the hit, because they share a step
+- **Boss-only mechanic (if boss):** n/a while it stays elite
+- **Visual hook / silhouette:** keep the halo and rose gem already named in the draft. Charge uses the follow line; the halo can agree with it
+- **Human / non-human:** adult human, T0 or T1, suggestive only if a later art pass has a reason beyond the portrait
+- **Solo vs. co-op:** HP scales when co-op numbers exist. The cycle does not change. The heavy step's target tag becomes `all` under grok-11
+- **Rules support needed:** none for the solo elite
+- **Cost:** small
+- **Risk / failure mode:** the elite and the stage boss share a cycle and a silhouette, so the boss phase has nothing left to add
+- **Drop test:** if the first boss's phase-1 cycle matches this elite step for step, move the Adept to placeholder and give its reward slot to Pace Bell's elite form later. Promotion into the boss is the fallback, and it waits on that failure
+- **Tested?** no
+
+### grok-8. Boss — Ash Warden (demo stage boss)   [rank 8 of 12]   status: proposed
+- **Kind:** boss
+- **Concept:** The one boss the demo stage needs. A tall iron construct, two phases, current intent kinds only. Phase 1 cycles Charge, Attack, Block, heavy Attack. At half HP, grok-2 arms. The shown step still resolves. Phase 2 cycles Attack `times` 2, Weak, heavy Attack, and that first phase-2 step carries one Brace pip. If the fight is still going when the phase-2 cycle has looped twice, the follow step becomes a plain heavy Attack and stays there, using the same phase list with a turn ceiling beside the HP ceiling. Working name only.
+- **Abilities / intents:** `charge`, `attack`, `block`, `weak`. Brace on one step
+- **Hook it tests:** every mob lesson at once, plus one limited Climax
+- **Boss-only mechanic (if boss):** Brace (grok-3), plus the turn ceiling as a second phase row rather than a hidden enrage
+- **Visual hook / silhouette:** a post-and-lintel mass, wider than Pace Bell, with one new plate in phase 2. Colour from the stage family, outside Charlotte's blue and gold
+- **Human / non-human:** non-human construct
+- **Solo vs. co-op:** solo uses the cycle as written. Co-op raises max HP by the §6 factor and keeps the half-HP fraction. The heavy steps take `all` once grok-11 exists. Brace stays one pip
+- **Rules support needed:** grok-1, grok-2, grok-3. Turn ceiling is a phase row whose trigger is `turn >= N` instead of HP, checked at the same arm point
+- **Cost:** medium in rules, large once portrait and phase art are counted
+- **Risk / failure mode:** phase 2's brace is invisible; the turn ceiling arrives before half HP and skips the phase the fight was built to show; Climax on phase 1 still ends the fight before half HP
+- **Drop test:** seeded solo fights at the demo deck. The brace step must resolve on a turn where Allure hit 10 at least once in the sample. Fights that end before half HP more often than they reach it mean the HP ceiling is late or the damage is high, and the row changes before any new status is added. If the turn ceiling fires first in most seeds, drop the turn row and keep the HP phase
+- **Tested?** no
+
+### grok-9. Boss — Mirror Duellist (stage-2 experiment)   [rank 9 of 12]   status: proposed
+- **Kind:** boss
+- **Concept:** An adult duellist whose shown step is a pure function of the player's stance. Composure shows Block. Abandon shows Attack. Flipping stance during the player turn rewrites that boss's shown step immediately, so the badge matches the stance at every moment before End Turn. The last stance is what resolves. Phase 3 is the same table with Brace on every step of that phase. No random choice and no copy of the player's last card.
+- **Abilities / intents:** `block` and `attack`, selected by stance. Brace in the last phase
+- **Hook it tests:** stance flip, Climax limit
+- **Boss-only mechanic (if boss):** Reflection, the stance table. It is boss-owned state in the same sense as a character stance: visible, deterministic, and the cause of the next intent
+- **Visual hook / silhouette:** a mirrored guard. The visual lane owns the glass motif. The rules badge is the stance name next to the intent
+- **Human / non-human:** adult human, T0
+- **Solo vs. co-op:** solo reads the one stance. Co-op reads the stance of the player with the highest Allure, and the badge names that player. Until a player list exists, the boss is solo-only and stays out of the demo
+- **Rules support needed:** on each stance change, recompute this enemy's shown step from the table. Phase list from grok-2. A script or a general predicate is a larger machine; this table is two rows
+- **Cost:** medium
+- **Risk / failure mode:** the shown step updates late, so the player ends the turn into a hit they did not see; or the table grows to card types and becomes a puzzle language
+- **Drop test:** a fixture flips stance twice and asserts the shown kind after the second flip, then resolves that kind. If explaining the table takes longer than the two rows, drop Reflection and keep a published cycle. If the boss cannot be played solo without a second stance source, it is already solo-safe; drop it from the demo stage if it needs the co-op target
+- **Tested?** no
+
+### grok-10. Boss — Twin Posts (stage-3 experiment)   [rank 10 of 12]   status: proposed
+- **Kind:** boss
+- **Concept:** Two constructs in the enemy list, each with its own HP and cycle, sharing a `link_id`. The fight is already won when every enemy HP is 0. While both live, damage that gets through one post's block also applies one hop to the other: `floor(dealt * 1 / 2)`, then that post's block. The hop does not hop again. When one HP hits 0, the survivor arms grok-2 into a heavy Attack cycle. The player chooses the target the way SingleEnemy already works.
+- **Abilities / intents:** `attack` and `block` on each post. The link is not an intent; it is a consequence printed on both badges ("linked")
+- **Hook it tests:** target choice, burst against a shared pool
+- **Boss-only mechanic (if boss):** Link, one deterministic hop. The survivor phase is grok-2
+- **Visual hook / silhouette:** two posts of different heights. A bar between them is the link badge, and it leaves when the link breaks
+- **Human / non-human:** non-human. Two adult humans are a later art swap with the same rules
+- **Solo vs. co-op:** solo already picks an enemy index. Co-op can assign each post a player tag (grok-11) and still keeps the link. The demo does not need this boss
+- **Rules support needed:** `enemy_design.md` §4 multi-body, implemented as two `EnemyState` rows plus `link_id`, `link_num`, `link_den`. Replay `LinkDamage` with source index, dest index, amount. Order is ascending enemy index. Lethal on the source still applies the hop from the damage that landed
+- **Cost:** large (ordering, block, death, skip, phase arm all meet)
+- **Risk / failure mode:** the hop ignores block, double-applies, or changes which body the player thought they hit. Two full-size sprites also fight the layout; that drop belongs to the visual lane
+- **Drop test:** one page of fixtures: hop uses the damage after the source block, the dest block reduces the hop, a dead dest takes no hop, a hop never creates a second hop, Climax skips only the braced or unbraced step it was shown. If the page grows a special case that the badge cannot say, drop the link and keep two bodies plus the survivor phase
+- **Tested?** no
+
+### grok-11. Target tag that solo ignores   [rank 11 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** Add `target` on `IntentAction`, default `player`. The parser accepts `player` and rejects every other word, including `random`, `lowest_hp` and `all`. Solo resolution stays `wound_player`. When a player list exists, `all` and `lowest_hp` and `highest_allure` become legal, and the shown intent includes the chosen name. The choice is a pure function of the public snapshot, sorted by player index on ties. No combat-stream roll for a target.
+- **Abilities / intents:** the tag sits beside the current kinds
+- **Hook it tests:** co-op telegraph, solo parity
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** a name on the badge
+- **Human / non-human:** every enemy
+- **Solo vs. co-op:** solo behaviour is unchanged because the only legal value hits the only player. Co-op is a parser change plus a player list, not a rewrite of the cycles
+- **Rules support needed:** `enemy_design.md` §4 targeting. `RulesState` is still one player (`ROSTER-COOP-001`)
+- **Cost:** small now, medium when the second player arrives
+- **Risk / failure mode:** accepting `all` before two players exist, so a tag does something the snapshot cannot show; or rolling a target and printing it after the player has ended the turn
+- **Drop test:** the encounter parser rejects a fixture whose target is `random`. If a future co-op task needs a hidden roll to feel fair, this idea is the wrong one and that task has to say so before it lands
+- **Tested?** no
+
+### grok-12. Summon stays out of the demo   [rank 12 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** A summon inserts an `EnemyState` during `resolve_enemies`. Indices after the insert move, Climax's living-enemy walk may or may not include the new row, and the 1–3 layout gains a body the player did not see at the start of the turn. The demo bosses use phases, brace, a stance table, and a link between rows that were there at fight start. New bodies wait until those four have fixtures.
+- **Abilities / intents:** none added
+- **Hook it tests:** spawn, which the draft lists and this round does not spend
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** n/a
+- **Human / non-human:** n/a
+- **Solo vs. co-op:** a summon is the same problem in both
+- **Rules support needed:** `enemy_design.md` §4 summon, explicitly deferred
+- **Cost:** large if built now
+- **Risk / failure mode:** a half-specified add that ships as an index shift with no telegraph
+- **Drop test:** this idea is the drop rule. Any proposal that adds an enemy mid-resolve goes to the archive unless it also names the telegraph turn, the index rule, and whether the new body is inside that Climax. Missing any of the three, it is out
+- **Tested?** no
+
+**Top three for the bus:** grok-1 (publish the following step), grok-2 (phase swap that keeps the shown step), grok-3 (Brace, one pip, boss-only).
+
+**Demo roster this implies:** Pace Bell, Single Edge, Second Cut, Rope Guard, Rival Adept, Ash Warden. Mirror Duellist and Twin Posts are the other two bosses, for later stage experiments. E1 and E2 can stay beside them as the simpler openers; they need no new rules.
+
+**Not judged:** HP and damage budgets, co-op percentages, art, names beyond these working titles, whether Ash Warden's turn ceiling belongs in the first build. Summon, Vulnerable, and a general intent script are outside this set. `enemy.damage_percent` today scales the enemy's own outgoing hit; it is not an incoming-damage status.
 
 <!-- END grok -->
 
