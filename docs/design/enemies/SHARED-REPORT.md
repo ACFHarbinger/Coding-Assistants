@@ -614,7 +614,199 @@ Lens suggestions are in the RP-37 bus block; use them as a start, not a limit.
 <!-- BEGIN kimi -->
 ### Kimi: Balance and simulation: HP and damage budgets, difficulty curve, co-op scaling, bot tests, comparison with Slay the Spire and Ship of Fools bosses
 
-_Not written yet._
+**Evidence read:** `docs/design/enemy_design.md` (tiers, §6 co-op scaling); the four encounter JSONs in `game/data/encounters/p_a/` (player HP 40; E1 22 HP, E2 28, E3 34, Elite 45 with the authored cycles); card data (`strike` = 6 damage / 1 energy; sample decks draw 5, 3 energy); `rules-v0.md` §7–§9 via the other sections; the RP-30E experiment numbers (greedy policy, 10,000 paired games: p_a win rate 87.91%, mean HP lost 29.40 of 40). No `rp_sim` run was made this round (writing only); every number below is proposed from arithmetic on those anchors and must be re-derived by the sim before adoption.
+
+**Measured anchors I use:**
+- Current per-fight *exposure* (sum of unmitigated enemy damage over a fight at authored numbers, assuming design-length fights): E1 ≈ 0.5× player HP, E2 ≈ 0.6×, E3 ≈ 0.75×, Elite ≈ 1.15×. The whole current p_a run cost the greedy bot 29.4/40 HP ⇒ the bot mitigates roughly 55–60% of exposure with block/Weak/Climax.
+- Player output: a starting hand runs ~12–15 damage/turn; rewards should lift boss-fight output to ~18–25/turn. HP budgets below assume that growth.
+
+**Reference games, compressed:** *Slay the Spire* runs three acts, each ending in a boss whose pattern is a published cycle with a spike every N turns; difficulty scaling (Ascension) changes numbers, never the pattern; the final boss owns a soft enrage so decks cannot stall forever. *Ship of Fools* is the co-op lesson: its boss mechanics divide responsibilities between players and the helm rotates — hits change *who* is threatened, not only how hard. Shared lesson for our three bosses: Boss 1 is a readable duel (telegraph exam), Boss 2 a deck-consistency/stance exam, Boss 3 a target-management exam; each owns one special rule (owner decision 2), and a *turn ceiling* (not hidden enrage) guarantees every fight ends.
+
+---
+
+### kimi-1. Pressure-ratio budgets: the one rule behind every number   [rank 1 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** Express every fight budget as **pressure ratio** = expected unmitigated exposure ÷ player HP (40), with bands per tier: mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0 (solo). Fight length stays inside the §3 targets (mob 3–5, elite 5–7, boss 8–12 turns). Any enemy row must state its ratio; any sim change that moves a fight outside its band or length target is a retune request, not a silent commit. This is the acceptance rule the other sections' numbers get judged by.
+- **Abilities / intents:** n/a (budget framework over existing vocabulary)
+- **Hook it tests:** all — it is the envelope
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** n/a
+- **Human / non-human:** n/a
+- **Solo vs. co-op:** solo ratios as above; co-op measured against TTK invariance (kimi-2), not raw ratio
+- **Rules support needed:** none
+- **Cost:** small (a line in the bible + a sim assertion)
+- **Risk / failure mode:** ratio becomes folklore and numbers drift; fights get tuned by feel again
+- **Drop test:** if two consecutive tuning rounds adjust numbers without quoting measured exposure, the framework is not being used — drop it from the bible rather than pretending it governs
+- **Tested?** no (framework only; anchors measured from authored data)
+
+### kimi-2. Co-op scaling formulas (numbers for §6)   [rank 2 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** Turn the draft's "+60–80% HP" into exact, sim-checkable rules: (a) enemy HP ×1.7 for two players, tuned so boss TTK stays within ±15% of solo TTK (two players deal ≈1.75× damage, so ×1.7 starts right); (b) new `all` target hits each player for **65% of the solo amount, rounded down** (A16 → 10 to each, total 20 ≈ 1.25× solo — damage rises less than HP, per §6); (c) phase ceilings stay a **fraction of max HP**, so phases arrive in the same turn window solo or co-op (±1 turn); (d) invariants: Brace stays one pip (co-op gains no second Climax skip), Allure stays the shared meter, and no single-target intent may exceed 50% of one player's HP unless it sat on a badge for a full turn.
+- **Abilities / intents:** the `target` tag values `all`/`lowest_hp`/`highest_allure` from grok-11
+- **Hook it tests:** Climax skip fairness, co-op telegraph, solo parity
+- **Boss-only mechanic (if boss):** bosses are where `all` and Brace first combine; the pip never scales
+- **Visual hook / silhouette:** a name/target word on the badge (grok-11); no art change
+- **Human / non-human:** all enemies
+- **Solo vs. co-op:** this *is* the co-op column; solo behaviour unchanged
+- **Rules support needed:** §6 acceptance plus the 50%-of-HP fairness cap as a validator rule
+- **Cost:** small (formulas + sim runs)
+- **Risk / failure mode:** ×1.7 under-tuned for synergistic duo decks (TTK collapses) or over-tuned for uncoordinated ones
+- **Drop test:** if co-op boss TTK lands outside ±15% of solo in the first 2,000-game paired run, adjust the multiplier once; if it still misses after two adjustments, co-op numbers go per-boss manual and the formula is dropped from the bible
+- **Tested?** no (formulas proposed; 1.75× party-damage factor assumed, to be measured)
+
+### kimi-3. Bot metric pack: what every enemy/boss trial must report   [rank 3 of 12]   status: proposed
+- **Kind:** tooling
+- **Concept:** Extend the RP-30E harness (it already runs 10k paired games in seconds) so each enemy or boss trial prints: (1) win rate + mean HP lost (existing); (2) fight length p50/p90 vs the tier's target band; (3) **skip value** — % of enemy steps consumed by Climax and % of those that ate a "big" step (≥12 damage or compound), so we can see a boss dying to the skip (target: <50% on a boss with Brace); (4) **danger density** — max unmitigated damage one enemy phase can deal from the shown intents (hard cap 24 = 60% of 40, except Charge/Brace-tagged spikes); (5) **focus variance** (multi-body only) — win-rate spread across target orders; (6) Weak uptime and block efficiency (damage prevented ÷ block granted); (7) telegraph fidelity asserted at 100% by construction (resolved damage was badged ≥1 turn ahead — assert, don't sample).
+- **Abilities / intents:** n/a
+- **Hook it tests:** all, measured rather than argued
+- **Boss-only mechanic (if boss):** metrics 3 and 5 are the boss keep/drop evidence
+- **Visual hook / silhouette:** n/a
+- **Human / non-human:** n/a
+- **Solo vs. co-op:** run the pack twice per enemy; report both rows
+- **Rules support needed:** none (reads the existing replay log)
+- **Cost:** small (aggregation over the existing log format)
+- **Risk / failure mode:** metric theatre — numbers reported, never enforced as gates
+- **Drop test:** if a trial lands in the bible without its metric row, the pack failed and the bible must say so
+- **Tested?** no (proposed; RP-30E proves the harness can carry it)
+
+### kimi-4. Parameter search: coordinate descent, not vibe   [rank 4 of 12]   status: proposed
+- **Kind:** tooling
+- **Concept:** Each new enemy enters sim as a search, not a guess: fix a **reference deck** (the current p_a catalog, greedy policy), then hill-climb (hp, per-intent amounts, cycle order) one coordinate at a time against kimi-1's bands and the win-rate band (proposed: mob 75–90%, elite 55–75%, boss 40–60% vs the reference deck), paired seeds as in RP-30E. Report the feasible **region**, not one point, so art/rules can trade inside it. Sweep driver belongs to mistral; this is the objective function it optimises.
+- **Abilities / intents:** n/a
+- **Hook it tests:** keeps numbers honest as cards change (re-run on every card balance patch)
+- **Boss-only mechanic (if boss):** boss searches also fix the phase ceiling and the turn-ceiling row as coordinates
+- **Visual hook / silhouette:** n/a
+- **Human / non-human:** n/a
+- **Solo vs. co-op:** solo search first; co-op re-check at kimi-2's multiplier
+- **Rules support needed:** none
+- **Cost:** small (sims are seconds; ~40–80 runs per enemy)
+- **Risk / failure mode:** over-fitting the greedy bot (it never misreads a telegraph); keep the grey-box pass as a second gate
+- **Drop test:** if two enemies in a row ship at the search's centre without a human look, the search is decoration — drop it to a verification-only role
+- **Tested?** no
+
+### kimi-5. Mob — Chime-Heart Bell (Charge lesson) numbers   [rank 5 of 12]   status: proposed
+- **Kind:** mob
+- **Concept:** The gemini-7/grok-4 Charge construct with a budget: HP 26 (2–3 damage turns), cycle **Charge, Attack 11, Block 6**; exposure 17 per 3-turn loop ≈ 0.55 ratio. The A11 is the first hit that punishes ignoring the follow line (gemini-7's "Next: Heavy Attack" display) yet never one-shots from 40.
+- **Abilities / intents:** `charge`, `attack` 11, `block` 6 (current vocabulary)
+- **Hook it tests:** Charge literacy, Climax timing (skip the Charge and the A11 still comes — grok-4's honest lesson)
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** ember chest-bell glow on the Charge turn (gemini-7, cursor-2)
+- **Human / non-human:** non-human construct
+- **Solo vs. co-op:** unchanged cycle; co-op HP ×1.7; `all` tag never on a mob
+- **Rules support needed:** grok-1 follow line
+- **Cost:** small
+- **Risk / failure mode:** A11 reads as unfair in fight two of the stage, before the player owns block tools
+- **Drop test:** sim: reference-deck win rate <75% ⇒ drop A11 to 9; grey-box: players eat A11 unblocked twice ⇒ the lesson, not the number, is failing — gemini-7's drop rule applies
+- **Tested?** no (numbers derived, not simulated)
+
+### kimi-6. Mob — Cord-Bound Bailiff (block-retention lesson) numbers   [rank 6 of 12]   status: proposed
+- **Kind:** mob
+- **Concept:** grok-6/gemini-10 as a tempo tax, not a wall: HP 32, cycle **Block 10, Attack 8, Weak**; exposure ≈ 0.6 ratio, of which a third is the Block turn. The fight teaches Q21 (enemy block survives the player's next turn) and rewards non-damage turns (Allure build, stance) instead of making the player stare at a padded shield.
+- **Abilities / intents:** `block` 10, `attack` 8, `weak`
+- **Hook it tests:** Q21 block retention, Weak timing, non-damage tempo
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** tall pavise + ash-rose cords (gemini-10)
+- **Human / non-human:** adult human (31yo per gemini-10)
+- **Solo vs. co-op:** unchanged cycle; co-op Weak names its target once grok-11 lands
+- **Rules support needed:** none (Q21 live)
+- **Cost:** small
+- **Risk / failure mode:** with Weak on top of Block the fight drags past the 5-turn mob cap
+- **Drop test:** sim fight length p90 >6 turns ⇒ Block 10 → 8, then Weak moves to step 1; if still >6, gemini-10's drop applies (mob pool stays at 3)
+- **Tested?** no
+
+### kimi-7. Mob — Scissor-Glaive Dancer (step granularity lesson) numbers   [rank 7 of 12]   status: proposed
+- **Kind:** mob
+- **Concept:** E3 stays one body (cursor-6/gemini-9) and carries grok-5's two-variant lesson with a shared shell: HP 30. **Variant A (Single Edge):** `Attack 5×2, Block 8, Attack 12` — one Climax eats both 5s because they share a step. **Variant B (Second Cut):** `Attack 5, Attack 5, Block 8, Attack 12` — the same damage, two steps, so one Climax leaves the follow line showing "Attack 5". Same exposure ≈ 0.7 ratio; the only difference is step structure, which is the thing being taught.
+- **Abilities / intents:** `attack` 5 with `times` 2 vs two steps; `block` 8; `attack` 12
+- **Hook it tests:** Climax granularity, multi-hit vs block
+- **Boss-only mechanic (if boss):** n/a (true multi-body is Boss 3's lane)
+- **Visual hook / silhouette:** the X-blade mass (cursor-6); the two variants differ only by a chest glow overlay if a second sprite is unaffordable (gemini-9)
+- **Human / non-human:** non-human clockwork dancer (gemini-9)
+- **Solo vs. co-op:** single unit both modes
+- **Rules support needed:** none beyond grok-1
+- **Cost:** small
+- **Risk / failure mode:** two variants of one shell is invisible; players read them as the same mob with random damage
+- **Drop test:** grok-5's rule: if a grey-box player cannot say which variant loses both 5s to one skip, merge to Variant A only and archive Second Cut for the boss where steps matter more
+- **Tested?** no
+
+### kimi-8. Elite — Rose-Halo Prelate (exam gate) numbers   [rank 8 of 12]   status: proposed
+- **Kind:** elite
+- **Concept:** gemini-6/grok-7 with the exam budgeted: HP 50 (+11% on today's 45), authored cycle kept — **Attack 9, Block 10 + Attack 6, Charge, Attack 16** — exposure ≈ 1.2 ratio over 5–7 turns. One detail worth enforcing: the Climax that lands on the compound step consumes *both* the block and the 6, so a well-timed skip is visibly better than average — the elite should be where the player proves they read steps, not where they out-stat the fight.
+- **Abilities / intents:** as authored today
+- **Hook it tests:** Charge + compound-step skip (the mob lessons in one longer cycle)
+- **Boss-only mechanic (if boss):** n/a (stays elite; phases and Brace belong to the boss)
+- **Visual hook / silhouette:** rose-quartz halo (cursor-7); no numbers on art
+- **Human / non-human:** adult human (29yo per gemini-6)
+- **Solo vs. co-op:** HP 85; the post-Charge A16 becomes `all` at 10 each (kimi-2); no other change
+- **Rules support needed:** none beyond grok-1
+- **Cost:** small
+- **Risk / failure mode:** elite and Boss 1 silhouette/cycle overlap (grok-7's warning)
+- **Drop test:** sim: elite beaten in <4 turns with the A16 unseen in >50% of runs ⇒ HP 50 → 58 before any cycle change; grey-box: if she is confused with the boss at 360×576, cursor-7's restyle applies
+- **Tested?** no (authored numbers read from `elite_rival_adept.json`)
+
+### kimi-9. Boss 1 — Ash Warden / Grand Arbiter Vespera (demo boss) numbers   [rank 9 of 12]   status: proposed
+- **Kind:** boss
+- **Concept:** grok-8/gemini-3 with the full budget. Solo HP **110**, phase ceiling 55 (fraction of max). Phase 1: **Charge, Attack 8, Block 8, Attack 16** (exposure 32/loop, spike on the telegraphed 16). Phase 2 (grok-2 arms on the crossing hit): **Attack 8×2 with the Brace pip, Weak 6, Attack 16**; plus grok-8's honest enrage — a **turn ceiling row**: from turn 14 the follow step is a plain Attack 12 loop, so stalls die without a hidden enrage. Total design exposure ≈ 95 over 10–12 turns ≈ 2.4 ratio. Sim acceptance: fights reach half HP in ≥50% of runs, the braced step resolves on an Allure-10 turn at least once per 20 runs, skip value <50%.
+- **Abilities / intents:** current four + Brace (grok-3) + phase rows (grok-2)
+- **Hook it tests:** every mob lesson at once, one limited Climax, block-vs-big-hit
+- **Boss-only mechanic (if boss):** Brace pip + turn-ceiling phase row
+- **Visual hook / silhouette:** owned by gemini-3/cursor (halo/censer or construct plates); numbers only require the phase-2 state to be visible
+- **Human / non-human:** either per gemini-3's fork
+- **Solo vs. co-op:** HP 187; `all` amounts per kimi-2 (A16→10 each, A8×2→5 each); Brace stays one pip; ceiling still 50%
+- **Rules support needed:** grok-1/2/3 as specified there
+- **Cost:** medium rules, large art (as grok-8 said)
+- **Risk / failure mode:** turn ceiling fires before half HP and skips the phase the fight exists to show; Climax on phase 1 ends the fight before 55
+- **Drop test:** sim seeds: fights ending before the ceiling >50% ⇒ HP +15 and re-run; turn ceiling first in most seeds ⇒ drop the ceiling row (grok-8's own rule); brace unseen >30% ⇒ badge fix before any stat move, then grok-3's drop
+- **Tested?** no (arithmetic from anchors; the acceptance numbers are the sim's to confirm)
+
+### kimi-10. Boss 2 — Lady Séraphine, the Quicksilver Mirror (stance exam) numbers   [rank 10 of 12]   status: proposed
+- **Kind:** boss
+- **Concept:** grok-9/gemini-4 budgeted. Solo HP **95**, three phases at 66% / 33% ceilings. Stance table (grok-9): **Composure → Block 10 + Weak 5**, **Abandon → Attack 9 ×2**; no neutral row — neutral stance reads as Composure, so a deck that never flips still sees a defended boss, not a blank one. Phase 3 (≤33%): same table, every step Braced (one pip per step, grok-3). Exposure ≈ 8–9/turn, 10–11 turns ≈ 2.2 ratio. Deck-dependency check in sim: reference deck must contain ≥1 stance flip in ≥95% of boss hands before this boss is allowed to keep the table.
+- **Abilities / intents:** `block`, `weak`, `attack` selected by stance; Brace in P3
+- **Hook it tests:** stance flips, Allure timing, skip limitation
+- **Boss-only mechanic (if boss):** the stance table + P3 blanket Brace
+- **Visual hook / silhouette:** mirror disc (cursor-9/gemini-4)
+- **Human / non-human:** adult human (30yo per gemini-4)
+- **Solo vs. co-op:** HP 162; co-op reads the highest-Allure player's stance and names them (grok-9/11)
+- **Rules support needed:** grok-2/3/9
+- **Cost:** medium rules, large art
+- **Risk / failure mode:** a no-flip deck turns the boss into a stats check; mid-turn badge rewrites feel like cheating (grok-9)
+- **Drop test:** sim: reference-deck win rate <40% **or** the stance-flip presence check above fails ⇒ table simplifies to a fixed alternating cycle and Reflection is archived (gemini-4's rule); grey-box: no intentional stance flip in a full fight ⇒ same
+- **Tested?** no
+
+### kimi-11. Boss 3 — The Twin Sovereigns (target-management exam) numbers   [rank 11 of 12]   status: proposed
+- **Kind:** boss
+- **Concept:** grok-10/gemini-5/cursor-10 budgeted as two bodies: **Vaelen** HP 60, `Block 8, Attack 8, Weak 6`; **Nyxara** HP 70, `Attack 7×2, Charge, Attack 14`; link = one post-block hop at ½ (grok-10). Combined 130 HP ≈ the other bosses' solo HP once the link's effective HP discount (≈10%) is counted; exposure ≈ 16/turn while both live, ≈ 9/turn after the first falls ≈ 2.5 ratio over 10–12 turns. Survivor arms the heavy cycle (grok-2). **Focus variance is the acceptance metric**: win-rate spread across focus orders must be ≤15 pp, else the link math is punishing the "wrong" target and the fight is a trap.
+- **Abilities / intents:** per-body cycles + `link` passive (grok-10)
+- **Hook it tests:** target splitting, burst timing, co-op role division
+- **Boss-only mechanic (if boss):** the link hop + survivor phase
+- **Visual hook / silhouette:** ivory construct vs obsidian duelist (gemini-5)
+- **Human / non-human:** one of each (gemini-5)
+- **Solo vs. co-op:** co-op ×1.7 each, body-to-player tags (grok-11); solo keeps single-target choice
+- **Rules support needed:** grok-2/10/11
+- **Cost:** large (largest)
+- **Risk / failure mode:** focus-order swing >35% (gemini-5's drop), layout overflow (cursor-10), link timing unreadable
+- **Drop test:** sim: focus-variance >15 pp after one link retune ⇒ drop the link, keep two bodies + survivor phase; layout: two standing sprites + badges overlap at 1280×720 ⇒ ship the merged single body (cursor-10) and archive true twin
+- **Tested?** no
+
+### kimi-12. The demo-stage curve, and the recovery gap it exposes   [rank 12 of 12]   status: proposed
+- **Kind:** mechanic
+- **Concept:** Order the demo stage and add the budgets: Mannequin A (E1, 22 HP, ratio 0.5) → Verdigris Sabreur (E2, 28 HP, 0.6) → Scissor-Glaive (30 HP, 0.7) → **branch: Prelate elite** (50 HP, 1.2) → **Vespera/Ash Warden** (110 HP, 2.4). Cumulative stage exposure ≈ 5.4× player HP; at the measured ~58% mitigation that projects to ≈ 90 HP-equivalent of damage taken against a 40 HP pool — **so the stage as budgeted is unplayable without recovery**: it needs ≈ 1.5× player HP of healing/rest/reward value between fights (draft §2 already plans rest and reward nodes; this quantifies them), or the boss ratio comes down toward 1.8. That trade is a claude/owner decision; the framework makes it visible now instead of at playtest.
+- **Abilities / intents:** n/a
+- **Hook it tests:** the whole stage as one economy
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** n/a
+- **Human / non-human:** n/a
+- **Solo vs. co-op:** recovery scales with player count or fights do — pick one in Phase B (rewards ×2 players vs enemy ×1.7 keeps the gap)
+- **Rules support needed:** none yet; reward/rest node values when those nodes are designed
+- **Cost:** small (table + decision)
+- **Risk / failure mode:** the recovery number is treated as a heal-sponge excuse and fights stay over-tuned
+- **Drop test:** if the first stage playtest needs >2 rest nodes to survive, the per-fight bands — not the node values — are wrong; re-derive from sim
+- **Tested?** no (projection from the measured mitigation anchor)
+
+**Top three for the bus:** kimi-1 (pressure-ratio bands as the acceptance rule), kimi-2 (co-op formulas: ×1.7 HP, 65% `all`, pip invariants), kimi-12 (stage curve exposes a ~1.5× HP recovery gap that must be decided).
+
+**Not judged / not tested:** any art question; rules_core feasibility beyond citing grok's section; the sim runs every number here is waiting for (mistral's driver + my metric pack); fairness/accessibility wording (codex); schema fields (mistral). All enemy identities above inherit the cursor/gemini/grok sections — my numbers attach to their bodies, and if their bodies drop, the numbers go with them.
 
 <!-- END kimi -->
 
