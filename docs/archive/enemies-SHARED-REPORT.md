@@ -987,7 +987,191 @@ Lens suggestions are in the RP-37 bus block; use them as a start, not a limit.
 <!-- BEGIN mistral -->
 ### Mistral: Tooling and data: enemy and boss data schema, validators, sprite pipeline, cheap prototyping, and how abandoned drafts get removed
 
-_Not written yet._
+_Written late (owner prompted after Phase B closed; the bible v1.0 is out). Statuses below are `proposed` — they are tooling for the bible's open items, not new enemy designs. My research this round: read `game/data/encounters/**` (4 files), the loader `game/src/cpp/rules_core/encounter.cpp` (all 211 lines), `EnemyState`/`EncounterDef` in `rules_state.hpp`, `enemy_design.md` (tiers, §4 rules-support table, §5 boss template), `enemy_bible.md` v1.0 (§11 data-and-tooling, §12 dropped), `replay_check.py`, the CI workflow, `game/assets/enemies/`, and the prompts dir. I did not view images (not required by §0.5) and wrote no code — this round is writing only. What I did not test: every validator/script below is proposed, not built; no sim runs._
+
+Why I cover fewer enemy concepts: the lens assigned to me is tooling and data, and cursor/grok/gemini already own the visual and rules concepts. Instead of duplicating their roster, my enemy-facing ideas use the merged roster (Mannequin, Chime-Heart Bell, Sabreur, Dancer, Bailiff, Prelate, Thalassa, Séraphine, Twin Sovereigns) as schema and validator test cases. Concrete facts that shape the tooling: (a) encounter JSON has **no `id`/`name` field** — the file name is the only id, and `EnemyState` carries no id either, so phases/links/i18n/drop-tests all need id plumbing; (b) the loader silently ignores unknown keys, so a typo'd field passes — the offline validator must reject unknown keys; (c) encounters are only validated by a native test loading `p_a` (`validator_test.cpp`), there is **no offline/CI encounter validator** — the workflow's validate step covers cards only; (d) `weak` intents are authored without `turns` in e2 (`{"intent":"weak"}`), while rules-v0 §8 says Weak is -25% for N turns — the schema must make `turns` required; (e) enemy art lives as `game/assets/enemies/<id>.png` + `_sprite.png` with `prompts/enemy.<id>.art.json` sidecars, and nothing cross-checks prompt ↔ asset ↔ manifest today.
+
+Ideas ranked:
+
+### mistral-1. Encounter schema v2 with ids, tier and art links   [rank 1 of 12]   status: proposed
+- **Kind:** tooling (data schema)
+- **Concept:** Version the encounter format (`"format": "rp-encounter@2"`) and extend it: `id` (unique, kebab-case, matches file name), `name_key` + `intent text keys` into `strings.csv`, `tier` (`mob|elite|boss`), `art: {sprite, portrait}` asset ids, `players` (default 1), plus the bible-§11 fields as they land (`phases[]`, `target`, `link_*`, `stance_table`, `turns` on weak). Loader rejects unknown keys under v2.
+- **Abilities / intents:** n/a (schema). `weak` gains required `turns` (1 or 2 per rules-v0 §8); `charge` unchanged.
+- **Hook it tests:** all — this is the carrier for every hook's data (phases for Climax limits, link for twins, stance_table for Séraphine).
+- **Boss-only mechanic (if boss):** `phases[]` with `hp_ceiling|turn_ceiling`, `brace: true` on at most one step (bible decision), `target: "player"` only until the party model.
+- **Visual hook / silhouette:** `art.sprite` / `art.portrait` point at `game/assets/enemies/<id>*.png` entries in the asset manifest.
+- **Human / non-human:** schema field `body: human|construct|hybrid` drives the adult-by-design check (human rows must carry an age note in the bible, enforced by codex's checklist, not by the schema).
+- **Solo vs. co-op:** `players: 1|2`; co-op-only fields (`target` ≠ player) rejected while `players` is 1.
+- **Rules support needed:** loader change in `encounter.cpp` + `EnemyState.id`; bridge snapshot field. None of it changes `step` semantics.
+- **Cost:** small-to-medium rules code, doc, fixtures. Tests: one fixture per field in `game/tests/native/fixtures/encounters/`.
+- **Risk / failure mode:** unknown-key rejection breaks existing v1 files — migrate all 5 encounter files in the same commit that lands the loader flag, or keep v1 accepted with a warning until migration.
+- **Drop test:** n/a (tooling). Drop if the owner prefers schema-less files; then ids stay filename-only and the drop-test (mistral-5) keys on file names.
+- **Tested?** No — read the loader and current files only; no code written.
+
+### mistral-2. Offline encounter validator in CI   [rank 2 of 12]   status: proposed
+- **Kind:** tooling (validator)
+- **Concept:** `game/tools/ci/check_encounters.py` (stdlib, mirrors `check_card_strings.py`): validates every `game/data/encounters/**/*.json` against the schema — unknown keys, intent names, amount/times ranges, `weak` requires `turns`, `phases` only when `tier: boss`, `brace` on ≤1 step, unique ids, `name_key` present in `strings.csv`, `art` ids resolvable in the asset manifest. Plus a ctest case and a workflow validate step (proposed; workflow edit is Phase B).
+- **Abilities / intents:** catches the e2-style bare `{"intent":"weak"}`.
+- **Hook it tests:** n/a.
+- **Boss-only mechanic (if boss):** phase/brace/target rules above.
+- **Visual hook / silhouette:** art-id resolution is the visual pipeline's gate.
+- **Human / non-human:** flags `body: human` rows missing the adult note in the bible (cross-file check, report-only).
+- **Solo vs. co-op:** rejects co-op fields at `players: 1`.
+- **Rules support needed:** none — pure Python over JSON + csv + manifest.
+- **Cost:** small; ~200 lines + tests. Runs offline in the existing unittest discovery.
+- **Risk / failure mode:** schema drift between validator and loader — single source: generate the validator's field list from a shared JSON (`encounter.schema.json`) that the C++ loader also reads via a codegen step or a test asserting both lists match (offline test compares the two).
+- **Drop test:** if the owner wants no new CI surface, keep it as a manual `just` recipe instead of a workflow step.
+- **Tested?** No — proposed. Precedent verified: `check_card_strings.py`/`check_manifest_ids.py` already run in the offline suite.
+
+### mistral-3. Bestiary / encounter table for runs and stages   [rank 3 of 12]   status: proposed
+- **Kind:** tooling (data format)
+- **Concept:** `game/data/encounters/bestiary.json`: an ordered table — `stages: [{id, rows: [{encounter: "p_a/e1…", kind: mob|elite|boss, weight, min_players}]}]` — so `runs/*.json` reference table rows (`{"bestiary": "p_a_stage1", "row": 2}`) instead of hardcoded paths, and stage assembly (5 mobs → elite → boss per bible §2) is data, not code.
+- **Abilities / intents:** n/a.
+- **Hook it tests:** stage curve (kimi-12's recovery gap) becomes editable data.
+- **Boss-only mechanic (if boss):** `kind: boss` rows must be last in a stage; validator enforces.
+- **Visual hook / silhouette:** each row may override art for stage variants.
+- **Human / non-human:** row-level `body` override.
+- **Solo vs. co-op:** `min_players` gates co-op rows; run validator checks the run's player count.
+- **Rules support needed:** `load_run_json` learns the table reference; sim/bridge read rows through it. Small.
+- **Cost:** small. Tests: offline validator + one native fixture run.
+- **Risk / failure mode:** indirection hides which file a run uses — mitigate by having the validator print resolved paths in `--verbose` and by keeping one encounter file per row.
+- **Drop test:** drop if the owner prefers direct paths in run files (current state); then this is skipped entirely.
+- **Tested?** No.
+
+### mistral-4. `enemy-new` scaffold + cheap prototype path (data → grey box → sim → sprite)   [rank 4 of 12]   status: proposed
+- **Kind:** tooling (prototype path)
+- **Concept:** `game/tools/ci/enemy_new.py` mirroring `card_new.py`: prints a v2 encounter row, the `strings.csv` rows, the `prompts/enemy.<id>.art.json` stub and the grey-box smoke assertion; writes only with `--out`; refuses existing ids and any id in the dropped registry (mistral-5). Enforced order: validated data row → grey-box badge smoke (`game/tests/*_smoke.gd`) → `rp_sim --encounter` cell → sprite prompt. The tool refuses to emit the art prompt until the row passes `check_encounters.py` and the sim cell has run (checks a stamp file).
+- **Abilities / intents:** stub carries the current four intents with `turns` on weak.
+- **Hook it tests:** any; the point is a new enemy is data-only until it proves readable in grey box.
+- **Boss-only mechanic (if boss):** stub includes `tier: boss` + empty `phases: []`, which the validator rejects until filled — so a boss cannot ship phase-less by accident.
+- **Visual hook / silhouette:** sprite prompt stub only after gates; placeholder sprite is the existing grey box, never polished (per §2 placeholder rule).
+- **Human / non-human:** `body` field required; human stubs must include the adult note or the validator warns.
+- **Solo vs. co-op:** stub has `players: 1`; co-op variant is a second row, not a fork.
+- **Rules support needed:** none for the tool; the stamp is a file under `game/build/` (untracked).
+- **Cost:** small (script + 2 tests: refuses dropped id, refuses art before stamp).
+- **Risk / failure mode:** stamp files can be forged — acceptable, it is a convenience gate, not security; CI's validator is the real gate.
+- **Drop test:** the tool itself is dropped if the owner prefers hand-written rows (card-new precedent says the pattern is wanted).
+- **Tested?** No — proposed; pattern verified against `card_new.py`/`card_check.py`.
+
+### mistral-5. Mechanical drop mechanism: dropped-id registry + repo scan   [rank 5 of 12]   status: proposed
+- **Kind:** tooling (drop discipline)
+- **Concept:** `docs/archive/dropped-enemy-ids.json` — every id/name/slug from §7 and bible §12 (e.g. `vespera`, `rose-iron-censer`, `ash-warden`, `second-cut`, `summon`). An offline test (`test_dropped_ids.py`) scans `game/data/**`, `game/tools/art/comfyui/prompts/**`, `game/assets/**`, `game/i18n/strings.csv`, run files and this report's §7 for any occurrence of a dropped id as a file name, JSON id, prompt asset_id or string key, and fails CI with the exact location. Dropped work stays dropped by construction: reviving one requires deleting it from the registry in the same commit, which is visible in review.
+- **Abilities / intents:** n/a.
+- **Hook it tests:** n/a.
+- **Boss-only mechanic (if boss):** covers dropped boss bodies/mechanics.
+- **Visual hook / silhouette:** covers dropped art (prompt/asset ids).
+- **Human / non-human:** n/a.
+- **Solo vs. co-op:** n/a.
+- **Rules support needed:** none; pure file scan.
+- **Cost:** tiny. Test runtime milliseconds.
+- **Risk / failure mode:** false positives on substrings (`bell` inside `doorbell`) — match whole tokens: file stems, JSON string values equal to the id, and `asset_id == id`; document the matching rule in the registry header.
+- **Drop test:** n/a.
+- **Tested?** No — but the matching rule is specified precisely enough to implement mechanically.
+
+### mistral-6. Enemy id plumbing into state, bridge, sim and UI   [rank 6 of 12]   status: proposed
+- **Kind:** tooling + mechanic enabler
+- **Concept:** carry `id`/`name_key` from the encounter file into `EnemyState` (index-stable) and the bridge snapshot, so the Godot UI, combat log, telemetry and `rp_sim` JSONL can name enemies (`"enemy": "chime_heart_bell"`). Needed by phases (per-body cycles), links (twin bodies), the drop scan, and i18n intent text. Uses the merged roster as fixtures: 5 mobs, Prelate elite, Thalassa/Séraphine/Twins bosses.
+- **Abilities / intents:** intents stay per-body; the id is the key, not a mechanic.
+- **Hook it tests:** enables per-boss hook telemetry in the bot metric pack (kimi-3).
+- **Boss-only mechanic (if boss):** `link_id` on twin bodies resolves through the id table.
+- **Visual hook / silhouette:** id → asset id mapping for the sprite shown.
+- **Human / non-human:** n/a.
+- **Solo vs. co-op:** ids must be unique per fight; validator enforces.
+- **Rules support needed:** `EnemyState` field + bridge + snapshot serializer; determinism unaffected (id is data, not RNG).
+- **Cost:** small rules change + bridge + smokes.
+- **Risk / failure mode:** replay logs change shape (new field) — bump the replay format version and pin in cross-machine replay test.
+- **Drop test:** if the owner prefers filename-only ids, the sim/UI use the file stem; this idea drops.
+- **Tested?** No.
+
+### mistral-7. `enemy_impact.py` — per-enemy ablation/metric harness on the RP-30E pattern   [rank 7 of 12]   status: proposed
+- **Kind:** tooling (simulation harness)
+- **Concept:** a sibling of `game/tools/experiments/card_impact.py` (built in RP-30E, 10k paired seeds, greedy, core 0/nice 19, 95% intervals): `enemy_impact.py --encounter-dir game/data/encounters --deck … --run …` runs every encounter (and, later, every bestiary row) on the fixed seed set and reports win rate / mean HP lost / turns per enemy with paired intervals, plus per-intent-step breakdown. This is the executor for kimi-3's metric pack and codex-2's balance gate — today nothing measures an enemy in isolation; EXP-001 measured policies.
+- **Abilities / intents:** all current intents; new intents get rows automatically.
+- **Hook it tests:** each enemy's hook test (bible §9) becomes a measured row.
+- **Boss-only mechanic (if boss):** phase steps appear in the breakdown once phases land.
+- **Visual hook / silhouette:** n/a.
+- **Human / non-human:** rows carry `body` for filtering.
+- **Solo vs. co-op:** `--players 2` once the party model lands; until then solo only.
+- **Rules support needed:** none — uses `rp_sim --encounter`, already present.
+- **Cost:** small (script + offline test with a fake sim, same pattern as `test_card_impact.py`).
+- **Risk / failure mode:** greedy-bot numbers are projections (kimi-12 says human playtests override) — label outputs "bot projection, not a verdict".
+- **Drop test:** drop if the owner prefers EXP-style one-off scripts; the pattern is already proven though.
+- **Tested?** No — but the card-side twin ran green in RP-30E (151→170 offline tests OK; determinism proven).
+
+### mistral-8. Encounter hash in replays/telemetry (data-drift gate)   [rank 8 of 12]   status: proposed
+- **Kind:** tooling (determinism gate)
+- **Concept:** extend `replay_check.py` (which pins e1 today) to hash every encounter file (fnv1a over the canonical parsed def, like `log_fnv1a`) and record it in the replay header/manifest; a data edit then shows up as a hash change in the diff, so balance A/Bs never mix enemy-data versions silently. Pairs with the sweep manifest from RP-32 (graph sha ↔ encounter sha).
+- **Abilities / intents:** n/a.
+- **Hook it tests:** n/a.
+- **Boss-only mechanic (if boss):** phase ceilings hashed with the def.
+- **Visual hook / silhouette:** n/a.
+- **Human / non-human:** n/a.
+- **Solo vs. co-op:** hash includes `players`.
+- **Rules support needed:** serializer for EncounterDef (canonical JSON of the parsed struct) — small.
+- **Cost:** small.
+- **Risk / failure mode:** hash changes on key-order edits — canonicalize (sorted keys) before hashing.
+- **Drop test:** n/a.
+- **Tested?** No; `log_fnv1a` precedent exists in sim output.
+
+### mistral-9. Prompt ↔ asset ↔ manifest cross-check for enemy art   [rank 9 of 12]   status: proposed
+- **Kind:** tooling (art pipeline)
+- **Concept:** extend the encounter validator (mistral-2) or add `check_enemy_art.py`: for each `prompts/enemy.<id>.art.json`, assert `asset_id` matches the id, the target asset exists under `game/assets/enemies/` and in `manifest.json`, the referenced string keys exist, and the prompt's tier tag matches the bible (T0/T1; hybrid boss Thalassa marked T1 with opaque-coverage tags per the owner's working rule). Catches orphan sprites and tier leaks before a render is wasted.
+- **Abilities / intents:** n/a.
+- **Hook it tests:** T1/Allure staging rules for enemies (gemini-2 Poise Pressure never strips coverage).
+- **Boss-only mechanic (if boss):** boss art prompts additionally require the bible's visual-hook line.
+- **Visual hook / silhouette:** this is the silhouette gate: one 5:8 standing master, three crops, per cursor-1.
+- **Human / non-human:** human enemy prompts must contain the adult wording and the minor negatives intact (same guard as `test_art_content_guard.py` from RP-32).
+- **Solo vs. co-op:** n/a.
+- **Rules support needed:** none.
+- **Cost:** small; reuses the RP-32 content guard.
+- **Risk / failure mode:** prompt files are owner-edited mid-flight — validator must only fail on structural/tier issues, never on wording.
+- **Drop test:** n/a.
+- **Tested?** No — but the RP-32 guard's pattern is proven in the offline suite.
+
+### mistral-10. Fixture-per-field for every new rules field   [rank 10 of 12]   status: proposed
+- **Kind:** tooling (test fixtures)
+- **Concept:** `game/tests/native/fixtures/encounters/` — one minimal encounter per new field (`phase_hp_ceiling.json`, `brace_once.json`, `target_player.json`, `link_twins.json`, `stance_table.json`, `weak_turns.json`), each with a decision-record reference; `validator_test.cpp` loads them all and asserts the parsed values, so a loader change that drops a field fails ctest. Mirrors the cards' `fixtures/` pattern.
+- **Abilities / intents:** covers every new intent word grok adds (beyond attack/block/weak/charge).
+- **Hook it tests:** all.
+- **Boss-only mechanic (if boss):** most fixtures are boss fixtures.
+- **Visual hook / silhouette:** n/a.
+- **Human / non-human:** n/a.
+- **Solo vs. co-op:** `players: 2` fixture for co-op fields.
+- **Rules support needed:** none — fixtures only.
+- **Cost:** tiny per field.
+- **Risk / failure mode:** fixtures rot — the offline test asserts the fixtures dir is referenced by the native test (no orphans).
+- **Drop test:** n/a.
+- **Tested?** No.
+
+### mistral-11. Boss entries as self-validating data   [rank 11 of 12]   status: proposed
+- **Kind:** tooling (schema)
+- **Concept:** encode `enemy_design.md` §5's boss-entry template into the schema: a `tier: boss` row must carry `job`, `hook_test`, `phases` (non-empty), `co_op` note and `visual_hook` (free text in the JSON or a bible reference); the validator enforces presence, codex's checklist reads the same fields. Boss data is then reviewable by machine before any art.
+- **Abilities / intents:** n/a.
+- **Hook it tests:** each boss names its hook test as data.
+- **Boss-only mechanic (if boss):** this is the boss-rule.
+- **Visual hook / silhouette:** `visual_hook` field + palette field (named colours, no hex — validator regex).
+- **Human / non-human:** `body` required on bosses too (Thalassa = hybrid).
+- **Solo vs. co-op:** `co_op` field required.
+- **Rules support needed:** none beyond mistral-1.
+- **Cost:** small.
+- **Risk / failure mode:** free-text fields invite essays — cap lengths in the validator (e.g. ≤ 280 chars).
+- **Drop test:** n/a.
+- **Tested?** No.
+
+### mistral-12. Co-op data path: `players` in encounter and run files   [rank 12 of 12]   status: proposed
+- **Kind:** tooling + mechanic enabler
+- **Concept:** `players: 2` on encounter and run files, threaded to `rp_sim --players 2` (and later the bridge) so co-op scaling (HP ×1.7 per bible §7) is data-driven and testable in the sim before any party UI exists; validator rejects `target` ≠ `player` and link fields while `players` is 1.
+- **Abilities / intents:** co-op targeting words (`all`, `lowest_hp`) parse but are rejected until the party model — the loader knows them, the validator gates them.
+- **Hook it tests:** Twin Sovereigns' target exam.
+- **Boss-only mechanic (if boss):** boss co-op behaviour from the bible.
+- **Visual hook / silhouette:** n/a.
+- **Human / non-human:** n/a.
+- **Solo vs. co-op:** this is the solo/co-op switch; default 1 keeps every current file valid.
+- **Rules support needed:** party model is `ROSTER-COOP-001` — this only carries the data flag until then.
+- **Cost:** small.
+- **Risk / failure mode:** a `players: 2` file run on today's single-player core must fail loudly, not mis-simulate — validator + sim guard.
+- **Drop test:** drop if co-op moves off the demo scope; the field is ignored at players=1 anyway.
+- **Tested?** No.
 
 <!-- END mistral -->
 
