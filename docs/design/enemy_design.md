@@ -1,5 +1,7 @@
 # Enemy Design Document: Project Rogue Play
 
+> **SUPERSEDED (2026-11-10) by [`enemy_bible.md`](enemy_bible.md)**, written from the RP-37 brainstorm (`enemies/SHARED-REPORT.md`) with the owner's decisions. The bible is the source of truth for roster, rules, visuals, tests and dropped ideas. This draft is kept for the record only; do not edit it or cite it for new work.
+
 > **Status**: DRAFT (2026-11-10). The owner's direction: follow the run loop of Slay the Spire and Ship of Fools, with about three bosses per run, and have that in the demo so there is enough for a full co-op run. Everything marked **[S]** is a suggestion and not decided.
 > **What this is**: the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. Abilities and numbers live in `game/data/encounters/`; this file holds the design intent, the roster plan, the boss template and the visual direction.
 > **Tier and safety**: enemies are T0 or T1 like the rest of the base game (`art_pipeline_v0.md` §5.2). Every enemy that looks human is a clearly adult character, with no minor-coded traits, no school settings and no `chibi` styling. The negative prompts used for the player character apply to enemies too.

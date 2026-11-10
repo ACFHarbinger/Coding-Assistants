@@ -1,0 +1,178 @@
+# Enemy Bible: Project Rogue Play
+
+> **Status:** v1.0, 2026-11-10. Owner-approved roster and rules from round RP-37 (`docs/design/enemies/SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
+> **What this is:** the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. It fixes who the enemies are, what each one teaches, the rules they all follow, how they look, how they are tested, and what was dropped so it is not carried forward.
+> **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
+
+## 1. World and tone
+
+**Stage 1: The Iron Conservatory.** A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise under pressure against each other and against clockwork sparring constructs. That is why faceless automata and adult duellists share a room. The three-stage arc, for later experiments: **The Iron Conservatory** (form, Charge, block discipline), **The Quicksilver Gallery** (vanity, stance reading), **The Sovereign Sanctum** (two targets, linked authority).
+
+**Palette of stage 1:** ash rose, cold iron, ember amber on a near-black ground. Every stage-1 enemy uses that family with one dominant named colour of its own. Royal blue, navy and gold are Charlotte's and are never an enemy's dominant colour.
+
+**Allure in enemies is poise pressure.** Constructs ignore Allure and teach pure arithmetic. Human elites and bosses treat Allure, stance and Strain as duelling tempo: they bait, brace and read. Phase changes show as posture and one opened silhouette mass (a mantle cast off, a halo lit, a mirror cracked), never as removed coverage.
+
+**Adults only, T0 or T1.** Every humanoid or part-human enemy is a clearly adult character (27–35 by design, mature proportions, 1:7.5–1:8 head-to-body). No minor-coded traits, no school settings, no `chibi`, and the minor-related negative prompts stay as they are. Suggestive is allowed at T1 where it serves the Allure hook, never as the only point of an enemy. **Tentacle and bind imagery** (Boss 1) is a combat threat in the base game: strikes and binds framed like any weapon, opaque coverage on both sides, nothing sexualised in the contact. Any explicit treatment belongs only to the separable DLC layer and is outside this bible.
+
+## 2. Run structure and economy
+
+- **Full game:** three stages, each ending in a boss. **Demo:** one full stage with its boss (ROADMAP D7). All three bosses are developed so the three-stage loop can be tested; a boss that fails §9 is dropped to placeholder.
+- **Stage 1 order:** Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → **Boss 1**. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape).
+- **Recovery (owner, 2026-11-10):** rest stops are a staple of the genre and the stage has them. **One rest node per stage heals one third of max HP [H].** Reward nodes give cards as planned. Some characters will have abilities or cards that heal or protect, and run objects (artifacts, potions) give further help; those systems are not designed here and are open items for the run-structure document. Kimi's projection (stage exposure ≈ 5.4× player HP against ≈ 58% bot mitigation) is why recovery exists; the first human playtest overrides the projection.
+- **Co-op** runs the same stage with the §7 scaling. Every enemy must work solo.
+
+## 3. Rules every enemy follows
+
+1. **The intent is a promise.** The step shown during the player's turn is the step that resolves. Nothing that happens during the player's turn may rewrite it: not an HP threshold, not a stance flip, not a card. Changes take effect on the next published step.
+2. **Publish the following step.** The snapshot shows the step that resolves this turn and the one after it ("Charge. Next: Attack 16"). Computed from the cycle, never authored by hand.
+3. **Charge is an empty step.** Skipping it with Climax consumes nothing of value; the hit is the next step and still comes. The Bell exists to teach this.
+4. **Phases.** A boss has an ordered list of phases, each with an HP ceiling (a fraction of max HP) or a turn ceiling, and its own cycle. When a hit crosses the ceiling the phase *arms*: the shown step still resolves, a phase badge appears, the following-step line already shows the new cycle. HP at 0 arms nothing.
+5. **Brace, once per fight.** A boss owns one Brace. It sits on the first step of phase 2, is visible from the moment the phase arms, and is spent when that step resolves or when it absorbs a Climax skip. While Braced, Climax still fires, Allure still drops, every other living enemy still skips; only the braced step resolves. Brace never refreshes, never scales with player count, and never appears on mobs or elites.
+6. **Targets.** Each intent action carries `target`. The only legal value today is `player`. When a player list exists: `all`, `lowest_hp`, and alternation by player index. Never random. Never ranked by Allure, which is a shared duel meter (rules-v0 §7 item 15).
+7. **Weak** is always −25% outgoing damage for a stated number of the target's turns (rules-v0 §8). Enemy data states turns, 1 or 2; no other amount.
+8. **Multi-hit** is one action with `times`; a skip eats the whole step, including a compound Block + Attack.
+9. **Enemy block** is set on the enemy's turn and survives the player's next turn (Q21). The Bailiff teaches it.
+10. **No summons.** Nothing adds a body mid-fight until phases, Brace, the stance table and the link all have fixtures, and then only with a telegraph turn, an index rule and a Climax rule written first.
+11. **Everything is deterministic and data-driven:** pure `step(state, action)` over seeded streams, replay events for phase arm, brace spend, link damage and target choice.
+
+## 4. Roster
+
+| Slot | Name | Body | HP solo [H] | Cycle [H] | Teaches |
+| --- | --- | --- | --- | --- | --- |
+| Mob | **Sparring Mannequin** (was E1) | construct | 22 | Attack 6, Attack 8, Block 5 | attack / block timing |
+| Mob | **Chime-Heart Bell** | construct | 26 | Charge, Attack 11, Block 6 | Charge is empty; the hit is next |
+| Mob | **Verdigris Sabreur** (was E2) | adult human | 28 | Attack 7, Weak (1 turn), Attack 10 | Weak |
+| Mob | **Scissor-Glaive Dancer** (was E3) | construct | 30 | Attack 5×2, Block 8, Attack 12 | two hits in one step |
+| Mob | **Cord-Bound Bailiff** | adult human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |
+| Elite | **Rose-Halo Prelate** (was Rival Adept) | adult human | 50 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 | compound step and Charge, the mob lessons in one cycle |
+| Boss 1 (demo) | **Grand Arbiter Thalassa, the Iron Tide** | adult woman and kraken hybrid | 110 | §5.1 | every lesson at once; one limited Climax |
+| Boss 2 (experiment) | **Lady Séraphine, the Quicksilver Mirror** | adult woman | 95 | §6.1 | stance exam |
+| Boss 3 (experiment) | **The Twin Sovereigns: Vaelen and Nyxara** | construct and adult woman | 60 + 70 | §6.2 | target exam, co-op exam |
+
+Human / non-human: mobs 2/3, elite human, bosses hybrid / human / construct-plus-human.
+
+Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0. Fight length targets: mob 3–5 turns, elite 5–7, boss 8–12. Bot win-rate bands against the reference deck [H]: mob 75–90%, elite 55–75%, boss 40–60%. These are tuning hypotheses, not rejection gates (§9).
+
+## 5. Stage 1 entries
+
+### 5.0 Mobs and elite
+
+**Sparring Mannequin.** Faceless wrought-iron and cracked-porcelain fencing dummy: T-bar peg shoulders, narrow pedestal base, blank visor. Dominant colour cracked ivory with dark iron. No carved face, so no age reading. Drop test: if testers call it a toy or ignore its block lesson, replace with a shield-rack construct.
+
+**Chime-Heart Bell.** A hollow bronze bell hung in an iron frame, wider than its post, with an amber striker. Charge shows as the bell glowing ember and the striker drawing back; the badge reads "Charge. Next: Attack 11". Dominant colour charcoal iron with ember bronze. Drop tests: reference-deck win rate under 75% lowers Attack 11 to 9; if testers still describe Charge as "a hit Climax cancels" after the follow line is shown, the lesson is failing and the Bell goes.
+
+**Verdigris Sabreur.** A 27-year-old duellist in a verdigris tailored waistcoat, charcoal breeches and a heavy brass parrying gauntlet, hooked disarming sabre, dark auburn hair tied back. S-curve fencing stance; the raised gauntlet is the unique mass. Weak is a wrist-bind and a mocking salute. Drop test: beside Charlotte at 360×576, if hue reads too close, shift the cloth to burgundy-plum.
+
+**Scissor-Glaive Dancer.** One porcelain-and-carmine automaton with two interlocking scissor-glaive arms raised in an X above the shoulders and a rotating janus mask; mature proportions, no doll styling. Dominant colour burnt carmine with gunmetal and bone porcelain. The badge groups "5 × 2" as one action. Drop test: if the X is not the first shape named at ship size, thicken the blades.
+
+**Cord-Bound Bailiff.** A 31-year-old salon enforcer, tall and broad-shouldered, behind an iron-rimmed upholstered pavise shield, thick braided ash-rose velvet barrier ropes looped over the shoulders, opaque corset-cuirass. Wide rectangular silhouette. The shield art must not imply permanent armour: the Block number lives on the badge and expires like any enemy block. Drop tests: fight length p90 over 6 turns lowers Block 10 to 8, then moves Weak to step 1; if testers already learn block retention from the Mannequin, the Bailiff is cut and the mob pool is four.
+
+**Rose-Halo Prelate (elite).** A 29-year-old senior instructor in oxblood crimson and blackened steel, framed by a narrow **broken iron ring** set with a rose-quartz gem (the ring stays with her; Boss 1 has none). Charge fills the ring with ember. No phases, no Brace: the elite is where a well-timed Climax visibly eats the whole Block 10 + Attack 6 step, and that is a success, not a bug. Co-op: HP 85 [H], the Attack 16 becomes `all` at 10 each. Drop tests: if she is beaten in under 4 turns with Attack 16 unseen in more than half of runs, HP 50 → 58 before any cycle change; if she is confused with the boss at ship size, restyle the ring before anything else.
+
+### 5.1 Boss 1: Grand Arbiter Thalassa, the Iron Tide (demo boss)
+
+- **Identity (owner, 2026-11-10):** the Conservatory's chief examiner, an adult woman from the waist up and a kraken below and behind. The hybrid is a staple of ecchi anime and is the game's first clearly non-human-but-human boss. Working name **Thalassa** (Greek, the sea; first letter T, distinct from Séraphine, Vaelen and Nyxara). Alternatives if the owner prefers: Ondine, Calypso, Morwenna.
+- **Role in one line:** the stage exam: every mob lesson in one fight, and the one fight where Climax is refused once.
+- **Hook it tests:** Charge literacy, block against a telegraphed spike, Weak, two hits in one step, and spending or holding Allure around a single announced Brace.
+- **Body and silhouette.** Phase 1: tall, formal, symmetrical. Wrought-iron half-plate and a heavy ash-rose velvet mantle; the tentacles are gathered beneath the mantle and read as a dark gown train pooling on the marble. Weapon: a long pendulum censer-halberd that swings like a metronome. Phase 2: the mantle is cast off and the tentacles unfurl into a wide low mass around her, the single silhouette change the visual rules allow; ember rings light along the tentacles and the censer. She remains opaquely dressed above the waist in both phases.
+- **Palette:** ash rose and blackened iron for the woman; dark wine-black for the tentacle flesh with ember-amber rings as the phase accent. No blue, no gold.
+- **Phase 1 cycle [H]:** Attack 8 (halberd), Block 8, Charge, Attack 16 (the censer sweep). The Charge telegraphs the 16; the badge reads "Charge. Next: Attack 16".
+- **Phase 2 [H], arms at 55 HP (50% of max):** Attack 8 ×2 (two tentacle strikes) with the **Brace** on this first step, Weak 1 turn (an ink-black bind across the arms), Attack 16. The shown phase-1 step still resolves on the crossing turn.
+- **Turn ceiling [H]:** from turn 14 the following step becomes Attack 12 and loops, an honest enrage so stalls end.
+- **Exposure [H]:** ≈ 95 over 10–12 turns, ratio ≈ 2.4.
+- **Co-op [H]:** HP 187; the two Attack 16s become `all` at 10 each; Attack 8 ×2 becomes 5 ×2 to each player; Brace stays one; the ceiling stays 50%.
+- **Rules support:** following step (§3.2), phases (§3.4), Brace (§3.5). No new status: the bind is Weak.
+- **Later hook:** if a bind or lock status is ever added (the `enemy_design` draft listed one for Charlotte's Arc Whip), the tentacles are its natural owner. Not in this version.
+- **Visual drafts:** full standing figure at 5:8 (832×1344), one per phase. Phase 2 must still read as the same character; if testers take the unfurled form for a different enemy, keep the mantle drop and shrink the tentacle mass.
+- **Drop tests:** fights ending before 55 HP in more than half of seeded runs raise HP by 15 and re-run; turn ceiling firing before half HP in most seeds drops the ceiling row; Brace unseen by testers in more than 30% of runs fixes the badge before any stat moves; if Brace is still mistaken for ordinary Block after one revision, the boss becomes a phase-only placeholder.
+- **Tier:** T1. The hybrid is suggestion and threat, not contact.
+
+## 6. Bosses developed for the three-stage experiments
+
+### 6.1 Boss 2: Lady Séraphine, the Quicksilver Mirror (stage 2)
+
+- **Identity:** a 30-year-old silver-haired glass-rapier virtuoso who fights before a levitating razor-rimmed mercury mirror. High-necked silver-and-amethyst fencing dress, opaque. Palette liquid silver, smoked amethyst, alabaster.
+- **Mechanic, Reflection (owner: option B).** Her step is a two-row function of the stance the player **ended their last turn in**, read when the intent is published and written on the mirror badge ("Reflects: Composure"). Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The shown step never moves during the player's turn; flipping stance now changes her *next* published step. Stance is always Composure or Abandon in the rules core, so the table always has a row.
+- **Phases [H]:** HP 95; ceilings at 66% and 33%. Phase 2 adds one Charge before the Abandon row's attack. Phase 3 (≤ 33%): the mirror shatters into an orbiting crown of glass blades; **one Brace** on its first step (§3.5), not on every step.
+- **Co-op:** reads the stance of the player who acted last and names them on the badge. Solo-only until the party model exists; not a demo fight.
+- **Drop tests:** a legal deck with no stance-flip cards must have a viable route (sim, paired seeds); if she needs guaranteed flips, Reflection is archived and she keeps her look over a fixed alternating cycle. Comprehension screen: five fresh readers predict which stance she is reading; 9 of 10 correct or revise once, then drop.
+
+### 6.2 Boss 3: The Twin Sovereigns, Vaelen and Nyxara (stage 3)
+
+- **Identity:** **Vaelen, the Ivory Reliquary**, a wide blocky construct of carved bone-porcelain and oxidised bronze that shields and anchors; **Nyxara, the Obsidian Thorn**, a slender 31-year-old sovereign in dark emerald and obsidian velvet with twin whip-swords. Extreme shape contrast, left and right, joined by an emerald-amber tether line.
+- **Mechanic, Sovereign Tether.** Two bodies in the enemy list with their own HP and cycles. While both live, damage that gets through one body's block applies **one hop** of half (floor) to the other, then that body's block; the hop never hops again. Direct hit and linked hit are previewed separately. When one falls, the tether breaks and the survivor arms a heavy cycle (§3.4). No extra immediate action on a death.
+- **Cycles [H]:** Vaelen HP 60: Block 8, Attack 8, Weak 1 turn. Nyxara HP 70: Attack 7 ×2, Charge, Attack 14. Combined ≈ 130, ratio ≈ 2.5.
+- **Co-op:** each body tags a player; the link stays.
+- **Layout:** two standing sprites at half width or staggered depth. If both cannot plant feet at 1280×720 without badges overlapping, ship a merged single sovereign and mark the true pair as placeholder.
+- **Focus variance** (win-rate spread across target orders) is recorded as a diagnostic. The gate is that no focus order is unwinnable, not that orders match: a readable best order is a puzzle.
+- **Drop tests:** one page of fixtures (source death, destination death, both, overkill, block on both, skip, survivor transition); if the hop needs a special case the badge cannot say, drop the link and keep two bodies plus survivor phase.
+
+## 7. Co-op scaling [H]
+
+- Enemy HP ×1.7 for two players, tuned so boss time-to-kill stays within ±15% of solo.
+- `all` hits each player for 65% of the solo amount, floored, multiplicity preserved ("5 ×2 to each player").
+- Phase ceilings are fractions of max HP, so phases arrive in the same turn window.
+- Brace is one pip in every mode; co-op gains no second skip and Allure stays the shared meter.
+- No single-target intent exceeds 50% of one player's HP unless it sat on a badge for a full turn; threat is summed per target across all bodies and hits.
+- Targeting by visible rule only (§3.6). If the formula misses after two adjustments, co-op numbers go per-boss by hand.
+
+## 8. Visual direction
+
+- **Form-factor bake-off.** Every enemy is drawn once as a full standing figure on a 5:8 canvas (832×1344 master, 360×576 ship). Three crops come from that master: standing arena sprite (BiRefNet cutout), bust in a tactical frame, tarot plate with intent badges outside the art. One form ships; the other two crops are archived with a reason. Decided by a 1280×720 grey-box with two enemies: if testers cannot tell the foes apart from silhouette alone within a second, bust-only is out; if badges hide the Charge glow, tarot is out for that tier. The owner's Grok drafts follow the same 5:8 standing rule.
+- **Card traits that carry over:** near-black ground, one jewel accent, one geometric emblem behind the figure for the intent family, heavy outer ink, weapon as a second silhouette mass. **Not carried over for mobs:** midriff couture and body chains on every foe; frames baked into the sprite (the UI owns frames).
+- **Body telegraphs.** Charge is a visible build on weapon or body (ember along an edge, a ring filling, the Bell's striker drawing back). A phase changes one silhouette mass and one accent, never the whole wardrobe. Badges stay; art agrees with them and is never the only telegraph.
+- **Bosses** get a portrait for the fight header, one standing sprite per phase, and two portrait expressions (collected, then provoked).
+- **Pipeline:** `enemy_sprite` and `character_card` ComfyUI workflows for drafts; human and hybrid drafts use the `character_clean.v1` adult-only negatives.
+
+## 9. Evidence and keep/drop
+
+Three gates, in order; a bot win rate never proves comprehension.
+
+1. **Correctness:** headless fixtures per mechanic (follow line equals the next step; phase crossing keeps the shown step; a skipped boundary step still advances the phase; Brace absorbs one skip while the other enemy logs `IntentSkipped`; stance snapshot; link hop ordering). Zero failures to promote.
+2. **Comprehension:** five fresh readers predict two critical turns after one explanation; 9 of 10 correct on target, hit count and skip. One revision, then the confusing feature is dropped.
+3. **Balance:** 1,000+ paired seeds per mode, deck and policy on the RP-30E harness, with holdout seeds. Metric pack per trial: win rate and HP lost; fight-length p50/p90 against the tier band; skip value (share of enemy steps eaten by Climax, and how many were big steps; target under 50% on a braced boss); danger density (max unmitigated damage one enemy phase can deal, summed per target); focus variance (diagnostic); Weak uptime and block efficiency; telegraph fidelity asserted by construction. Numbers enter the bible only with their metric row.
+4. **Search:** each new enemy is tuned by coordinate descent (HP, amounts, order) against the reference deck inside the §4 bands; report the feasible region, not one point. Re-run on every card balance patch.
+
+Pre-register draft version, deck, policy, seeds, player count and pass criteria before a trial. One revision before a failing feature goes to §12.
+
+## 10. Build order (Phase B)
+
+1. Following-step line (`follow_kind`, `follow_amount`, `follow_times` on `EnemyState`, copied to the bridge) with a Charge-then-Attack fixture.
+2. Encounter rows for the Bell and the Bailiff on today's vocabulary; rename E1–E3 in data and prompts.
+3. Kimi's metric pack over the existing replay log, then the first sims of the five mobs and the elite.
+4. Phases and Brace (decision record, parser, bridge, fixtures), then Boss 1's rows and the turn ceiling.
+5. Boss 1 visual drafts: standing master per phase, three crops, the bake-off.
+6. Target tag with `player` as the only legal value; the stance table; the link. Bosses 2 and 3 as solo experiments.
+7. Rest node and reward values with the run-structure document.
+
+Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001` does for characters.
+
+## 11. Data and tooling (the lens mistral left empty)
+
+- **Encounter JSON fields**, named as in the rules: `phases[]` (`hp_ceiling` or `turn_ceiling`, `intent_cycle`, `brace`), `target` on each intent action, `link_id` / `link_num` / `link_den` on linked bodies, `stance_table` for the Mirror, `turns` on every `weak`. Each field lands with a decision record and fixtures, after the week-3 prototypes.
+- **Validator** rejects: a `target` other than `player` until the party model exists; `phases` on a non-boss; `brace` on more than one step; `weak` without `turns`; any enemy id or asset name that matches §12.
+- **Cheap prototype path:** data row first, grey-box with badges, sim, then a sprite. No art before a row has passed gate 1.
+- **Drop mechanism:** §12 is the only place a dropped idea lives. A test asserts that no encounter id, prompt id or asset name in the repo matches an archived id.
+
+## 12. Dropped (do not carry forward)
+
+| Dropped | Reason |
+| --- | --- |
+| Boss 1 as pure human (Vespera) or pure construct (Rose-Iron Censer / Ash Warden body) | owner chose a woman-and-kraken hybrid; the name Vespera clashed with Vaelen's initial |
+| Brace once per phase; Brace on every step of a final phase | one Brace per fight; a phase that ignores Climax tests nothing |
+| Cursor's Charge Meter pierce on Boss 1 | double-counts with Charge and Brace |
+| Reflection that rewrites the shown step the instant stance flips | breaks the intent promise; snapshot at publication kept |
+| Targeting by highest Allure or Command | Allure is a shared duel meter; no per-player rank exists |
+| Second Cut (two Attack steps on the Dancer shell) | same shell, invisible difference; the Bell already teaches two steps |
+| Mannequin and Bell as one shell with a glow variant | variants that differ by a glow are not read; two bodies instead |
+| Focus variance ≤ 15 pp as a gate | a readable best order is a puzzle; kept as a diagnostic |
+| Summons | no telegraph turn, index rule or Climax rule; deferred by grok-12 |
+| Three separate illustrations per enemy for the form factors | one master, three crops |
+
+## 13. Open items
+
+1. Final names: Thalassa (or an alternative) and the rest of Gemini's working names.
+2. Rest-node heal value, reward values, artifacts and potions: run-structure document.
+3. Character 2's kit against every boss; each hook test is Charlotte-only until then.
+4. Party model (`ROSTER-COOP-001`): until it exists, Boss 2 and Boss 3 are solo experiments and `target` accepts only `player`.
+5. Form factor: decided by the bake-off, not before it.

@@ -1054,8 +1054,39 @@ Agreed beyond the roster:
 
 **Archive candidates** (moved to §7 once the owner confirms): Second Cut as a mob variant; Brace on every step of a phase; immediate-rewrite Reflection; highest-Allure targeting; Mannequin/Bell as one shell; the Rose-Iron Censer body (fallback only); summon (grok-12 is the drop rule).
 
+#### E. Owner answers (2026-11-10) and statuses
+
+1. **Boss 1 body:** neither pure human nor construct. A **woman and kraken hybrid**, a half-human half-monster staple of ecchi anime. Tentacles are a combat threat at T1 (strikes and binds, opaque coverage); explicit treatment is DLC-layer only.
+2. **Brace:** once per fight.
+3. **Reflection:** option B, the snapshot of the stance the player ended their last turn in.
+4. **Mobs:** five distinct bodies.
+5. **Recovery:** rest stops, as in the genre. Some characters will have healing or protective abilities and cards, and run objects (artifacts, potions) will help; those are run-structure items.
+6. **Names:** Vespera renamed, because every boss name starts with a different letter and Vaelen has V. Working name **Thalassa, the Iron Tide** (alternatives offered: Ondine, Calypso, Morwenna). Other working names kept until replaced.
+
+The housekeeping items (no meter-ranked targeting, Boss 1 cycle reordered so Charge telegraphs the 16, Weak authored as turns, focus variance as a diagnostic, 5:8 standing masters) are applied in the bible.
+
+**Result:** `docs/design/enemy_bible.md` v1.0. Statuses per idea:
+
+| Status | Ideas |
+| --- | --- |
+| **kept** | cursor-1, 2, 3, 4, 5, 6, 7, 9; grok-1, 2, 3 (cadence per codex-3), 4, 6, 7, 11, 12; gemini-1, 2, 4 (timing per codex-8), 5, 6, 8, 9, 10; kimi-1, 2, 3, 4, 5, 6, 8, 12 (resolved as rest stops); codex-1, 2, 3, 4, 5, 6, 7, 8, 9, 10 |
+| **kept with changes** | cursor-8 / grok-8 / gemini-3 / kimi-9 (Boss 1 body is the hybrid, no halo, cycle reordered, Charge Meter dropped); cursor-10 / grok-10 / gemini-5 / kimi-11 (variance is a diagnostic); grok-9 / kimi-10 (snapshot timing, one Brace, no neutral row); grok-5 / kimi-7 (Single Edge only); gemini-7 (two bodies, not one shell) |
+| **placeholder** | the merged single-body Twin Sovereign (cursor-10 fallback), used only if the two-sprite layout fails |
+| **dropped** | see §7 |
+
 <!-- END claude -->
 
 ## 7. Archive of dropped ideas
 
-_Empty. One line per dropped idea with the reason._
+Closed 2026-11-10 with the owner. Nothing here goes into data, prompts, art or docs; `enemy_bible.md` §12 mirrors this list and §11 asks for a test that no repo id matches it.
+
+- **Vespera as a pure-human Boss 1, and the Rose-Iron Censer / Ash Warden construct body** (gemini-3, grok-8 body, cursor-8 body): owner chose a woman-and-kraken hybrid; the name clashed with Vaelen's initial.
+- **Brace once per phase** (grok-3 cadence) and **Brace on every step of a final phase** (grok-9, kimi-10): one Brace per fight; a phase that ignores Climax tests nothing.
+- **Charge Meter pierce** (cursor-8 boss mechanic): double-counts with Charge and Brace.
+- **Immediate-rewrite Reflection** (grok-9 timing): breaks the intent promise; codex-8's snapshot kept.
+- **Targeting by highest Allure or Command** (cursor-9, grok-9, gemini-4, gemini-8 co-op notes): Allure is a shared duel meter; no per-player rank exists.
+- **Second Cut as a mob variant** (grok-5, kimi-7 variant B): same shell, invisible difference; the Bell already teaches two steps.
+- **Mannequin and Bell as one shell with a glow variant** (gemini-7 fallback): a glow-only variant is not read; two bodies.
+- **Focus variance ≤ 15 pp as a gate** (kimi-11): a readable best order is a puzzle; kept as a diagnostic only.
+- **Summons** (enemy_design §4 row): no telegraph turn, index rule or Climax rule; grok-12 is the standing drop rule.
+- **Three illustrations per enemy for the three form factors**: one master, three crops (cursor-1).
