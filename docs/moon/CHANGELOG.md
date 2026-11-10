@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **art (owner, 2026-11-10):** the full-body sheets still need work, and the owner called the quality much better than the earlier renders. Iteration continues from `character1.portrait.t1.fb1` on `character_portrait.v1`.
+
 - **art (owner, 2026-11-10):** the working close-up is Gemini's hat-and-bow text on `character_portrait.v1`. The owner called `portrait_t1_gemini1_seed2026111101.png` pretty good and said to use this workflow for the portrait work. cel14 stays the earlier held sheet. The lock JPEG stays the identity comparison picture.
 
 - **art (owner, 2026-11-10):** cel14 is the held portrait direction. The owner called `portrait_t1_cel14_seed2026111037.png` pretty good and said the cel-shade work is getting somewhere. Later close-ups start from prompt `character1.portrait.t1.cel14` on `character_portrait.v1`. The lock JPEG stays the identity comparison picture.
@@ -18,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Content tiers (owner, 2026-11-10; ROADMAP v1.7, D8, O8 closed):** there is no clean (T0) cut of the game. The suggestive layer is core and mechanics, cards and enemies may depend on it; no mobile or stricter-platform version is planned. **T0** stays in the manifest only as the tag for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images). T1 (suggestive, base) and T2 (explicit, DLC depot) remain the two player-facing tiers and differ only in presentation. Definitions updated in the GDD §4 (with the new principle), `rules-v0.md` §5.2, ROADMAP §3, `enemy_bible.md` §1, GLOSSARY, DOCUMENTATION_STANDARDS, ARCHITECTURE, technical design document, art bible, art pipeline header, playtest BRIEFING, `card_authoring.md`, DEVELOPMENT and `ui_layout_v0.md`. Code, prompts, the manifest token and the generated translator brief are unchanged; UI strings that say "T0 (Clean Base)" are a follow-up.
 
 ### Added
+- **art:** full-body round 2, coat and skirt family. `character1.portrait.t1.fb4` through `fb6` (seeds 2026111108–2026111110) are the fb1 text with `long_coat, open_coat` in the prefix, `asymmetrical_clothes` in place of `asymmetric_skirt`, and `short_coat, cropped_jacket, tunic` in the negative. Prompt ids `6e7a5a0d-4475-4e50-9f11-e19809349a7d`, `b53b54bf-17de-4102-ab16-30bb9c763173`, `31e47e02-d14c-414b-a759-3f1741696e48`. `save_outputs` wrote them under `game/build/art_samples/grok/`. Copies are in `temp/renders/`. Provenance stayed at 29 lines.
+
 - **art:** three full-body tests of the working close-up text, `character1.portrait.t1.fb1` through `fb3` (seeds 2026111105–2026111107). 1024×1536, CFG 5.5, OpenPose attention at 0.55. Prompt ids `b67eab6e-26fa-476f-a421-03a485e27f22`, `89a173ef-0358-49bd-bf45-d1f3dd9ec95a`, `2d4c420d-3f69-4321-bfc0-98fc39968a5c`. The pose map was drawn into `game/build/art_samples/poses/` by the pose script. `save_outputs` wrote the PNGs under `game/build/art_samples/grok/`. Copies are in `temp/renders/`. Provenance stayed at 29 lines.
 
 - **art:** three rating seeds of the working close-up, `character1.portrait.t1.w1` through `w3` (seeds 2026111102–2026111104). Same text as `character1.portrait.t1.gemini1`. Prompt ids `83808fb9-d929-433a-81ac-0df69aa16584`, `1e91a6cf-a1fd-424e-9c5b-9ca6562c27fd`, `0850534a-909c-42fc-bb32-396b19f7ef68`. `save_outputs` wrote them under `game/build/art_samples/grok/`. Copies are in `temp/renders/`. Provenance stayed at 29 lines. The owner rates them.

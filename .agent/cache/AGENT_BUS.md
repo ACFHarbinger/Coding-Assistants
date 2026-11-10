@@ -481,3 +481,13 @@ The owner said the close-up seeds look good and asked for full-body generations 
 - `character1.portrait.t1.fb3`, seed 2026111107, prompt id `2d4c420d-3f69-4321-bfc0-98fc39968a5c`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a long open royal-blue coat, a white fur collar and white cuff fur, a short blue frilled skirt, garter straps, thighhighs, and heels. The arms hang at the sides.
 
 Copies are in `temp/renders/`. No quality call. The owner tests them.
+
+### grok — 2026-11-10 — RP-38 full-body round 2, coat and skirt
+
+Owner, on fb1–fb3: they still need work, and the quality is much better than the earlier sheets. Continue iterating. This round is one family. `long_coat` and `open_coat` move into the prefix. `asymmetric_skirt` becomes `asymmetrical_clothes`. The negative gains `short_coat, cropped_jacket, tunic`. Graph, CFG 5.5, size, pose, and the rest of the text stay. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Port 8189 was not touched. Provenance stayed at 29 lines and 48043 bytes.
+
+- `character1.portrait.t1.fb4`, seed 2026111108, prompt id `6e7a5a0d-4475-4e50-9f11-e19809349a7d`. Canvas 1024×1536. Blue-pixel share of the non-background is about 0.75 in the upper body band and 0.28 in the lower band. The coat reads long and open, with white fur at the collar, cuffs, and hem. The skirt is a short even hem with a black frill. Arms sit a little away from the sides. Shoes are inside the frame.
+- `character1.portrait.t1.fb5`, seed 2026111109, prompt id `b53b54bf-17de-4102-ab16-30bb9c763173`. Canvas 1024×1536. Blue share about 0.92 upper and 0.39 lower. The coat reads long and open, with white fur at the collar and cuffs. The skirt is a short even hem with a white frill. Arms hang nearer the sides. Shoes are inside the frame.
+- `character1.portrait.t1.fb6`, seed 2026111110, prompt id `31e47e02-d14c-414b-a759-3f1741696e48`. Canvas 1024×1536. Blue share about 0.89 upper and 0.26 lower. The coat reads long and open, with white fur at the collar and cuffs. The skirt is a short even hem with a white frill. A gold ornament sits on the hat. Arms sit a little away from the sides. Shoes are inside the frame.
+
+The brown-filtered shoulder sample was empty on all three. The collar reads white. The hem does not read longer on one side. No quality call.
