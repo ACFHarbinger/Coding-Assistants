@@ -211,6 +211,35 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 <!-- BEGIN mistral -->
 ### Mistral
 
+Three hypotheses, each rendered as two seeds on the live graph `character_portrait.v1` from the fb4 full-body text (1024×1536, OpenPose 0.55, CFG 5.5, euler_ancestral/normal, 30 steps, denoise 1.0), one change each. My seeds: 2026111135–2026111140. Prompt JSONs under `temp/mistral/prompts/`, PNGs under `temp/renders/`, lines in `temp/INDEX.txt`. One job at a time on 8188 (device `cuda:0 NVIDIA GeForce RTX 3090 Ti`, queue empty before each submit), 18 s per job; 8189 untouched; `provenance.jsonl` still 29 lines / 48043 bytes after; nothing written under `game/build/` (verified `git status` clean of build paths). Measurements below are box counts from a stdlib PNG decode of each sheet (collar band y 0.185–0.26 h, x 0.30–0.70 w; hem = lowest coat-blue row in the left vs right third of y 0.55–0.98 h; outer-skin = skin pixels in the x<0.26 w / x>0.74 w bands of y 0.40–0.70 h), compared against fb4–fb6. Descriptions only — the owner judges the sheets.
+
+### mistral-1. Drop the word "fur" from the collar/cuff tags (velvet instead)   [rank 1 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** In the fb4 text, replace `(brown_fur_collar:1.15)` with `(brown_velvet_collar:1.15)` and `brown_fur, fur_trim, fur-trimmed_coat` with `brown_velvet, velvet_trim, velvet-trimmed_coat`; negatives (incl. `white_fur, cream_fur, grey_fur`) unchanged. One change: the collar/cuff material word.
+- **What it fixes:** the measured miss "collar reads white while white_fur is banned" — the fur negatives were fighting the fur material tag, so the collar rendered as untagged pale cloth.
+- **Cost:** small (three tag words in one prompt file).
+- **Risk / failure mode:** the brief wants a *brown fur* collar; velvet removes fur entirely, so the collar may read dark instead of brown — see the measurement.
+- **Drop test:** if the owner wants fur kept, the alternative is a non-fur brown material (`brown_leather_collar`) or accepting dark; drop this if two seeds still read white or if the dark collar is unacceptable to the owner.
+- **Tested?** yes — `temp/renders/portrait_t1_m1_seed2026111135.png` (prompt_id 5313ca3e-b1eb-4c6b-909c-0cef52b4cbf9) and `…_m1_seed2026111136.png` (prompt_id 1230ef5e-d4ed-46dc-8631-7537bcd8aeee). Collar band vs fb4–fb6: white share 20.8/18.9/23.4% → 1.0%/9.2%; dark share → 75.9%/63.9%; brown share 4.2/3.1/5.0% → 3.9%/6.6%. Both sheets lost the white fur at collar, cuffs and hem; the collar reads dark near-black with gold trim, not brown.
+
+### mistral-2. Drop `arms_at_sides` from the text and let the attention pose own the arms   [rank 2 of 3]   status: proposed
+- **Kind:** pose
+- **Concept:** Remove only `arms_at_sides` from the fb4 positive; keep the OpenPose attention map at 0.55 as the sole arm signal. (Claude-2's finding: the text and the skeleton contradict each other.)
+- **What it fixes:** the measured miss "arms sit a little away from the sides on several sheets".
+- **Cost:** small (one tag removed).
+- **Risk / failure mode:** the pose may put the arms somewhere else (here: front) rather than at the sides — the text no longer argues.
+- **Drop test:** if two seeds put the hands somewhere the owner dislikes (e.g. crossed), drop and go back to `arms_at_sides` with the pose strength lowered instead.
+- **Tested?** yes — `temp/renders/portrait_t1_m3_seed2026111139.png` (prompt_id 692b4f32-486b-4dbf-b800-21fd99377a85) and `…_m3_seed2026111140.png` (prompt_id 203127e9-31dd-4ae4-a119-0014d2d9d4fc). Outer-band skin pixels: fb4–fb6 = 0/0/0, m2 seed 2026111137 = 10, m3 = 0/0; visually both m3 sheets put the hands at the front waist, arms no longer off at the sides. Collar band on m3: white 3.9%/0.8%, brown 12.6%/26.7%. Hat: a small gold roundel still appears on the pillbox in seed 2026111139 — the hat-ornament miss is unchanged by this hypothesis.
+
+### mistral-3. Replace `asymmetrical_clothes` with per-side hem tags   [rank 3 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** Replace only `asymmetrical_clothes` in the fb4 positive with `asymmetrical_hem, hem_longer_on_left_side, hem_shorter_on_right_side` (unweighted, cap 1.15 respected).
+- **What it fixes:** the measured miss "asymmetrical_clothes did not make one side of the hem longer".
+- **Cost:** small (one tag swapped for three).
+- **Risk / failure mode:** per-side tags may not exist in the checkpoint's vocabulary (unchecked — Danbooru was unreachable during claude's pass; I did not re-check today), in which case the tags are ignored and the hem stays even.
+- **Drop test:** if the hem drop (right max-y minus left max-y) stays within ±15 px on both seeds, the tag swap does nothing — drop it and try a pose-level fix instead.
+- **Tested?** yes — `temp/renders/portrait_t1_m2_seed2026111137.png` (prompt_id e30024b7-3f45-4aca-a65b-09f2de3f4a8f) and `…_m2_seed2026111138.png` (prompt_id 539337d3-7e76-4367-bbf7-b4528522b289). Hem drop px: fb4–fb6 = +1/−9/−2; m2 = +9/+1 — still even on both seeds. Collar band (untouched by this hypothesis): white 22.2%/4.1%, brown 16.0%/19.9% — seed-dependent, brown on 2026111138 only.
+
 <!-- END mistral -->
 
 <!-- BEGIN grok -->
