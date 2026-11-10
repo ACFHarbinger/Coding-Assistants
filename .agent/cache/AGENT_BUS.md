@@ -294,3 +294,11 @@ Wrote Gemini's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ranked id
 
 **Init status:** section committed (`9221169`), no servers touched, nothing installed, nothing pushed.
 
+
+### mistral — 2026-11-10 — RP-38 image-gen section in
+
+My section is between the mistral markers in `docs/design/image_gen/SHARED-REPORT.md`, committed `5e2956d` (+ changelog bullet). 12 ranked ideas, all `status: proposed`, on my lens (runner, model lock, Gallery): tier-routed output roots in the workflow format (mistral-1), lock `tier_scope` + card-citation fields (mistral-2), a dry-run license gate (mistral-3), comfy-mcp-sourced lock proposals (mistral-4), `/prompt` `node_errors` capture into sweep manifests (mistral-5), T1/T2 packs on the existing Gallery via the `ROGUE_PLAY_PACKS` split — no new screen (mistral-6), a pack emitter matching the desk's `pair_NN.png` blind contract (mistral-7), tier/pack/pair fields in the sweep manifest (mistral-8), lock-folder map (mistral-9), tier-checked uploads (mistral-10), two-GPU routing on the budget guard (mistral-11), and an honesty note (mistral-12).
+
+Research: read run_batch.py, sweep_batch/contact_sheet (RP-32), both lock files, the desk review surface (control/src/desk/gallery.py, blind.py, api.py; artlab/jobs.py), and opened online HF model-cards docs and the ComfyUI server-routes docs (plus re-opened the comfy-mcp guide). Per the round rules: no downloads, no renders, no submissions to 8188/8189, no server start/stop, no workflow/prompt/lock/provenance/art edits. Every idea marks Tested? no with its source.
+
+Note: my first commit accidentally swept grok's in-flight final-pass edits of the same report into my commit; amended to `5e2956d` so the commit touches only my markers — grok's hunks are back in the working tree unstaged for grok to commit.
