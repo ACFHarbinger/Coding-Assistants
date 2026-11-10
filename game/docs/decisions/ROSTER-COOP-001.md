@@ -1,6 +1,6 @@
 # ROSTER-COOP-001 — second character from the start, and co-op on the roadmap
 
-**Status: PROPOSED (2026-11-10).** The owner asked for a second character early and for co-op on the roadmap. The per-stage character counts, the co-op staging and the card targets below are my suggestions and need the owner's acceptance. `ROADMAP.md` v1.6 carries them as **[S]** until then.
+**Status: ACCEPTED with changes (owner answers, 2026-11-10).** Counts are ranges, character 2 uses different mechanics, local co-op is targeted for the demo, online co-op is a stretch goal. The range tops and the co-op staging details are still my estimates [S].
 
 ## Why
 
@@ -8,20 +8,22 @@ The owner wants two characters in the design from the start so the rules, UI and
 
 ## Roster per stage
 
-| Stage | Before (v1.5) | Now [S] |
+| Stage | Before (v1.5) | Now (floor–top) |
 | --- | --- | --- |
 | Month-one prototypes | 1 character | 1 playable, 2nd character on paper |
 | Vertical slice | 1 character, ~25 cards | 2 characters, ~25 cards each (12 shared + ~13 own) |
-| Demo | 1 character, 35–45 cards | **2 characters**, 35–45 cards each |
-| First paid release | 2 characters | **3 characters** |
-| 1.0 | 3 characters | **4 characters** |
+| Demo | 1 character, 35–45 cards | **2–3 characters**, 35–45 cards each |
+| First paid release | 2 characters | **3–5 characters** |
+| 1.0 | 3 characters | **4–6 characters** |
 
-## Co-op staging [S]
+The floor is the commitment. The top is reached only if the measured hours per character allow it: log the hours for character 2 (brief, art, cards, rules code, tests) and reset the ranges from that number at the month-4 vertical-slice plan.
+
+## Co-op staging
 
 1. **Now to month 4: party-ready, not co-op.** No new rules code may assume one player. Design only: the co-op rules are written on paper in pair 4 (hook (e), lanes / party relay).
 2. **Month 4: prototype.** Hook (e) is tested with two characters on one machine (hot-seat), in `rp_sim` first. This shows whether the rules work before any networking.
-3. **Vertical slice to demo: local 2-player** only if the month-4 result is good. The demo may ship without it.
-4. **First paid release or 1.0: online co-op** is a stretch goal and a separate decision, because it needs netcode, lockstep or rollback on the deterministic core, and its own QA. The deterministic, seeded core helps here, but it does not make this cheap.
+3. **Vertical slice to demo: local 2-player**, targeted for the demo. The owner wants it if achievable; a bad month-4 result is the trigger to re-scope.
+4. **First paid release or 1.0: online co-op** is a stretch goal (owner, 2026-11-10) and a separate decision, because it needs netcode, lockstep or rollback on the deterministic core, and its own QA. The deterministic, seeded core helps here, but it does not make this cheap.
 
 ## What the code assumes today
 
@@ -60,9 +62,11 @@ Caveats:
 - Character 2's mechanic is undecided. If she reuses Allure and stance, her cards are mostly rebalanced variants. If she gets a different state, she needs new rules code too. A different archetype is the better test for "not Charlotte-shaped"; this is the owner's call.
 - Card art for ~36 more cards is separate from this count.
 
+## Character 2 and mechanics
+
+Character 2 gets different core mechanics from Charlotte. That tests whether the rules are character-shaped, but it means new rules code and an effect type or state beyond Allure and stance, so her ~26 cards cannot be reused variants. Later characters may mix mechanics from the first two or three once those work, which should make them cheaper and pull the top of each range up. The shared pool of 12 stays neutral; the audit should clean Advance and Parry.
+
 ## Open questions for the owner
 
-1. Do the 2/3/4 counts above stand, or should they differ?
-2. Does character 2 share Charlotte's hooks, or get a different core mechanic?
-3. Is local co-op in the demo wanted, or is month 4 only a go/no-go test?
-4. Online co-op: keep as a stretch goal, or drop it for 1.0?
+1. What is character 2's core mechanic? Her Grok draft may suggest one.
+2. If the month-4 hot-seat test is poor, drop local co-op from the demo or extend the test?

@@ -18,7 +18,7 @@ report `docs/moon/reports/roguelike_deckbuilder_plan.agent.final.md` with its re
 | --- | --- |
 | Game | Anime roguelike deckbuilder. Desktop (Steam) first. Mobile is ignored until after 1.0 |
 | Engine | Godot **4.7.2** (current stable **[V]**). GDScript client plus a C++ rules core via GDExtension, built in the existing `game/` directory |
-| Scope | **[S]** Demo: 2 characters. First paid release: 3 characters. 1.0: 4 characters (v1.6; was 1 / 2 / 3). Co-op is on the roadmap (D6) |
+| Scope | Demo: 2–3 characters. First paid release: 3–5. 1.0: 4–6 (v1.6; was 1 / 2 / 3). The range is resolved by the measured cost per character (D6). Local co-op targeted for the demo; online co-op is a stretch goal |
 | Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
 | Adult content | Desktop: a gameplay mechanic in an **M-rated** base game. Explicit layer as a **Steam Adults-Only DLC** (preferred). Later mobile build: cosmetic only, suggestive |
 | AI art | Concept references only, for now. Models: Illustrious XL, Animagine XL 4.0, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
@@ -40,7 +40,7 @@ replaced at your request (all work stays in `game/`).
   character, two states), and a binary state is easy to simulate and search. Forecast (a), the
   puzzles and ledger (b) and probability manipulation (d) sit beside (f) rather than inside it, so
   they are queued for later (§5).
-- **D6. Two characters from the start, and co-op on the roadmap.** *(Suggested 2026-11-10; the owner asked for it, the numbers are mine [S]. Record: `game/docs/decisions/ROSTER-COOP-001.md`.)* One character risks tuning the rules, UI and data around her. So the plan adds a second character early (concept drafting now, paper cards in month 2–3), raises the count at each stage to 2 / 3 / 4, and puts co-op in the roadmap: party-ready code now, a hot-seat test with hook (e) in month 4, local 2-player at the slice or demo only if that test is good, online co-op as a stretch goal decided after the demo. The card audit found about 36 cards missing for a two-character demo (see the record). This replaces the "no co-op" non-goal in the historical plan `reports/roguelike_deckbuilder_plan.md` §4.5.
+- **D6. Two characters from the start, and co-op on the roadmap.** *(Owner-directed 2026-11-10, answers in O16 on the same day; the ranges are my first estimate [S]. Record: `game/docs/decisions/ROSTER-COOP-001.md`.)* One character risks tuning the rules, UI and data around her. So the plan adds a second character early (concept drafting now, paper cards in month 2–3) and gives each stage a **range** of characters, because the real number depends on what each character costs: demo 2–3, first paid release 3–5, 1.0 4–6. The floor is the commitment; the top is what we reach if the measured cost per character allows. Character 2 gets **different core mechanics** from Charlotte, to test that the rules are not shaped around her. Later characters may mix and match mechanics from the first two or three once those work. Co-op: party-ready code now, a hot-seat test with hook (e) in month 4, **local 2-player in the demo if achievable**, and online co-op as a **stretch goal**. The card audit found about 36 cards missing for a two-character demo (see the record). This replaces the "no co-op" non-goal in the historical plan `reports/roguelike_deckbuilder_plan.md` §4.5.
 - **D2. Code layout: everything in `game/`.** *(Replaced 2026-10-10 at your request.)* There is no
   separate project. All work happens in the existing `game/` directory, which keeps its name, so
   the CI path filters (`game/**`) and the CMake commands stay pointed at it. Its current
@@ -459,11 +459,11 @@ the €500 cap).
 | Month 2 | Hook pair 2. Run EXP-002 (seed checker). First MCTS bot. Steamworks account. Drawabox L2 and the 250-box challenge. Bot-checked content manifest with T0/T1/T2 tags |
 | Month 2 | (adds, D6) Character 2 draft brief and paper card list; `RulesState` gets a per-player struct and a `character` field on cards, once the week-3 prototypes are done |
 | Month 3 | Hook pair 3. Review the excluded model licences (O4). Character 1 concept sheet locked from your own drawings plus references; character 2 concept draft. First playtest with 5 strangers |
-| Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (**2 characters**, ~25 cards each, 1 act). Co-op rules on paper and a hot-seat test of hook (e) in `rp_sim` (D6) |
-| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op if the month-4 test passed (D6). Store page. Depot split rehearsed (base vs. DLC, T2 check in CI). Discord opens |
+| Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (**2 characters**, ~25 cards each, 1 act). Record hours spent on character 2 to set the ranges. Co-op rules on paper and a hot-seat test of hook (e) in `rp_sim` (D6) |
+| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op, targeted for the demo and kept if the month-4 test passed (D6). Store page. Depot split rehearsed (base vs. DLC, T2 check in CI). Discord opens |
 | Months 5–8, localization | Translation keys exist from week 1. Add a glossary (card names, keywords, statuses per language), pseudo-localization for overflow, CJK fonts (Noto CJK, OFL), and an MT pipeline on open-weight models whose licence allows commercial use, run on the 3090s. Review step: LLM batch QA (§6), then a human pass where needed |
-| Demo (~months 9–12 at this pace) | **2 characters**, 35–45 cards each (about 36 new cards beyond today's pool, D6), 1 act, **English only**; Next Fest; then the EA-001 decision against §8's gates |
-| First paid release / 1.0 | 3 characters at the first paid release and 4 at 1.0 (D6). Online co-op is a stretch goal, decided after the demo, because it needs netcode and its own QA |
+| Demo (~months 9–12 at this pace) | **2–3 characters**, 35–45 cards each (about 36 new cards beyond today's pool, D6), 1 act, **English only**; Next Fest; then the EA-001 decision against §8's gates |
+| First paid release / 1.0 | 3–5 characters at the first paid release and 4–6 at 1.0 (D6). Later characters may reuse mechanics from earlier ones. Online co-op is a stretch goal, decided after the demo, because it needs netcode and its own QA |
 | Launch | Simplified Chinese, Korean and Japanese (MT plus manual review); paid review only for strings the QA flags |
 
 **EA-001: Early Access vs. full launch (O9).** Compare (b) a full launch by default with (c) an
@@ -544,6 +544,6 @@ From the Kimi swarm review (v1.2), decided on 2026-10-10 (v1.3):
   1.0 (with O8).
 - **O15. Closed.** Animagine XL 4.0 is allowed (§7).
 
-From v1.6 (2026-11-10), awaiting the owner:
+From v1.6 (2026-11-10):
 
-- **O16.** Do the 2 / 3 / 4 character counts stand? Does character 2 share Charlotte's hooks or get a different core mechanic? Is local co-op wanted in the demo, and is online co-op kept for 1.0? (`ROSTER-COOP-001.md`, open questions.)
+- **O16. Answered 2026-11-10.** Character counts become ranges, to be set by the measured cost per character. Character 2 uses different mechanics; later characters can mix earlier ones. Local co-op is wanted in the demo if achievable. Online co-op stays a stretch goal. Follow-up: pick character 2's core mechanic (open).

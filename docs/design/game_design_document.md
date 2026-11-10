@@ -56,6 +56,6 @@ All narrative and visual assets are tagged by content tier:
 
 ## 5. Scope & Release Targets
 
-- **Demo:** 2 characters, 35–45 cards each, 1 act, English only.
-- **First Paid Release:** 3 characters.
-- **Version 1.0:** 4 characters, full localized campaign (Simplified Chinese, Korean, Japanese via MT plus review).
+- **Demo:** 2–3 characters, 35–45 cards each, 1 act, English only.
+- **First Paid Release:** 3–5 characters (range set by the measured cost per character).
+- **Version 1.0:** 4–6 characters, full localized campaign (Simplified Chinese, Korean, Japanese via MT plus review).
