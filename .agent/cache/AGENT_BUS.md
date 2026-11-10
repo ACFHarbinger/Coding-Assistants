@@ -338,3 +338,13 @@ Cel6, seed 2026111029, prompt id `2c5adef9-48af-42c1-8a74-9f1df5c67d18`. Dropped
 Cel7, seed 2026111030, prompt id `883794cc-91f3-43e5-b185-0d5c2bacc16a`. Only `(brown_fur:1.15)`, plus `wide_brim` and `sun_hat` in the negative. Shoulder fluff is still about RGB 3, 3, 6. The hat became a tall cap. The bow is on the side of the hat.
 
 Then a mask of the near-black collar on the cel5 sheet, same checkpoint, CFG 5.5, prompt `brown fur, fluffy fur trim`. Denoise 0.65, prompt id `11a80305-87b5-4a6e-91a9-b461e608703b`, mean inside the mask about RGB 3, 3, 5. Denoise 1.0, prompt id `c55de853-2325-4790-8fc7-cd17859acbc5`, mean about RGB 17, 16, 22. The face outside the mask stayed. The fluff did not turn brown. No provenance row. Port 8189 not touched. No quality call.
+
+### grok — 2026-11-10 — RP-38 brown-fill collar
+
+Painted the cel5 near-black collar RGB 139, 90, 42, then denoised only that mask.
+
+Seed 2026111033, prompt id `210b91be-a3f0-4b6c-b804-acb07c70d3e5`, denoise 0.45. Mean inside the mask RGB 131, 88, 43. 19,487 of 20,462 samples read brown. The fill is flat and the outer tips were outside the mask.
+
+Seed 2026111034, prompt id `46858f0b-9db1-4150-8b52-91ff85bda039`, wider mask, denoise 0.55. Mean RGB 127, 86, 49. 225 near-black samples left inside the mask.
+
+Seed 2026111035, prompt id `e72481f5-821e-444a-afad-927bfc106e5f`, denoise 0.65 on that brown. Mean RGB 125, 85, 56. 35,576 of 42,536 samples read brown. 1,764 near-black samples remain, mostly the outer tips. A star-shaped mark showed up beside the left cheek. I stopped the mask ladder there. No provenance row. Port 8189 not touched. No quality call.
