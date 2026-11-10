@@ -813,7 +813,174 @@ Lens suggestions are in the RP-37 bus block; use them as a start, not a limit.
 <!-- BEGIN codex -->
 ### Codex: Review and QA: fairness, readability, testability, adult-by-design and tier checks, contradictions between proposals, drop criteria
 
-_Not written yet._
+**Evidence read (2026-11-10):** RP-37 bus, report sections above, `enemy_design.md`, `rules-v0.md` §7–9, and the four `game/data/encounters/p_a/*.json` files. This is a proposed review framework and roster treatment, not a verdict on unbuilt encounters. No simulation, human playtest, image inspection or accessibility test was run. Numbers below are proposed screening thresholds for owner review, not measured results or final balance requirements.
+
+### codex-1. The intent is a promise   [rank 1 of 10]   status: proposed
+- **Kind:** mechanic
+- **Concept:** Every shown step states target, damage per hit, hit count, status amount/duration, and whether Climax skips it. Separate “resolves this turn” from “following step”; label conditional previews. An HP phase crossing must not replace the current promise. Reactive changes need a preview before the triggering card is committed, or must wait until the next turn.
+- **Abilities / intents:** Attack, Block, Weak, Charge; proposed phases, Brace and Reflection.
+- **Hook it tests:** planning, skip timing, phase fairness.
+- **Boss-only mechanic (if boss):** n/a; contract covers all enemies.
+- **Visual hook / silhouette:** numbered action groups; target name and icon; text accompanies colour and glow.
+- **Human / non-human:** all; neither art nor animation is the only source of rules information.
+- **Solo vs. co-op:** show combined incoming damage per player, including all enemy bodies and repeated hits; count response opportunities in player decisions, not animation time.
+- **Rules support needed:** explicit current/following intent snapshots and deterministic preview rules for proposed mechanics.
+- **Cost:** medium (preview plumbing and interaction fixtures).
+- **Risk / failure mode:** a technically accurate badge appears only after the player has irreversibly spent the answer.
+- **Drop test:** zero unexplained preview/resolution mismatches in fixtures for threshold crossing, Weak, block, skip, death and co-op targeting. Any mismatch blocks promotion; after one repair/retest, simplify or drop the responsible mechanic if it still cannot honour the promise.
+- **Tested?** no; contract derived from the written rules.
+
+### codex-2. Keep/drop requires three separate kinds of evidence   [rank 2 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Review correctness first, comprehension second, balance third. A bot win rate cannot prove that a player understood a fight. Pre-register the draft version, deck, policy, seeds, player count, turn unit and pass criteria; allow one revision before recommending a failing feature for the archive. Claude and owner decide its status.
+- **Abilities / intents:** all proposed encounter behaviour, including exact whole-step skip semantics.
+- **Hook it tests:** reproducibility and whether decisions are understandable and consequential.
+- **Boss-only mechanic (if boss):** n/a.
+- **Visual hook / silhouette:** test standing, bust and tarot at the same actual gameplay footprint, with static/reduced-motion and greyscale views as well as normal presentation.
+- **Human / non-human:** human-like constructs also require clearly adult design; evaluate final assets, not merely age labels in prompts. T0/T1 coverage and mechanical information must remain valid in every phase.
+- **Solo vs. co-op:** separate results for one and two players; swap player seats, test legal decks without stance-flip access, and test target ties. Do not claim character-2 coverage until its kit exists.
+- **Rules support needed:** replay fixtures and trial metadata; co-op tests wait for a specified party model.
+- **Cost:** medium; paper comprehension trials precede polished art.
+- **Risk / failure mode:** arbitrary win-rate targets select enemies tailored to one bot, or a tiny human sample is reported as population evidence.
+- **Drop test:** correctness requires zero failures in the defined fixture suite. For an initial comprehension screen, five fresh readers each predict two critical turns after one explanation; require at least 9/10 correct target, hit-count and skip predictions. Treat failure as a revision signal, then recommend dropping the confusing feature if the repeat screen fails. Simulate 1,000 paired seeds per supported mode/deck/policy, publish uncertainty and use separate holdout seeds; Kimi's 40–60% win rate and ±15% duration bands remain tuning hypotheses, not automatic rejection gates. Archive discarded mechanics and their parameter sets together; placeholders retain identity only.
+- **Tested?** no; sample sizes and gates proposed, no participants recruited.
+
+### codex-3. Vespera: a breakable ceremonial guard   [rank 3 of 10]   status: proposed
+- **Kind:** boss
+- **Concept:** Keep Gemini's censer-and-halo identity and Grok's phase promise, but make Brace one guarded step at the start of phase two, visible before that player turn begins. Spend it when that step resolves or consumes a skip; do not refill it throughout the phase. The player may delay Climax or spend it knowing only this step resists.
+- **Abilities / intents:** Charge, Attack, Block, Weak; one guarded step and two phases.
+- **Hook it tests:** saving defence for a known spike and choosing when to build Allure.
+- **Boss-only mechanic (if boss):** Ceremonial Guard, one Brace charge per fight, attached to a specified future step; never retroactively protects a skipped current step.
+- **Visual hook / silhouette:** adult arbiter with oxblood mantle and broad iron halo; an intact guard segment breaks on expenditure, with a persistent text badge.
+- **Human / non-human:** clearly adult human; T0 base, T1 optional without changing the information shown.
+- **Solo vs. co-op:** same single charge; target and every hit displayed before either player commits a response. HP scaling remains a trial parameter.
+- **Rules support needed:** phase state, one-shot guard state, explicit ordering for phase crossing plus Climax on the same card.
+- **Cost:** medium.
+- **Risk / failure mode:** phase transition silently cancels a skip already earned, or a guard icon looks like ordinary Block.
+- **Drop test:** fixtures must preserve a previously earned current-step skip and allow normal skipping after the guarded step. Apply codex-2 comprehension screen to guard versus Block. If the distinction still fails after revision, drop Guard and retain a phase-only boss experiment.
+- **Tested?** no; proposed alternative to repeated Brace, not approved rules.
+
+### codex-4. Mob — Pace Bell, with an honest wind-up   [rank 4 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** A squat iron bell automaton teaches that Charge is an empty step, not a cancellable spell. Its queued heavy attack remains visible when the Charge step is skipped. Keep this lesson separate from Weak or reactive mechanics.
+- **Abilities / intents:** Charge → Attack → Block; amounts await balance trials.
+- **Hook it tests:** choosing which whole step to skip.
+- **Boss-only mechanic (if boss):** n/a.
+- **Visual hook / silhouette:** broad hanging bell, charcoal frame, amber striker; the next-hit badge remains when Charge animation is skipped.
+- **Human / non-human:** non-human object, T0; no childlike face.
+- **Solo vs. co-op:** one explicitly named target per strike; a shared lesson without needing simultaneous actions.
+- **Rules support needed:** existing cycle plus following-step display; co-op targeting later.
+- **Cost:** small solo prototype.
+- **Risk / failure mode:** “Charge” implies that interrupting the preparation cancels the follow-up.
+- **Drop test:** ask readers to predict the turn after skipping Charge. If codex-2's comprehension screen still fails after a clearer “Pause; next: Attack” label, drop this teaching pattern; do not silently change Charge semantics for this mob.
+- **Tested?** no; extends grok-4/kimi-5 with a specific misunderstanding test.
+
+### codex-5. Mob — Cord-Bound Bailiff, a visible block window   [rank 5 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** An adult court enforcer raises a rectangular shield before a striking turn. Teach when to spend damage into Block and when to build resources; the displayed shield must expire exactly when ordinary enemy Block expires.
+- **Abilities / intents:** Block → Attack → Attack; no retained-block exception.
+- **Hook it tests:** block lifetime and damage timing.
+- **Boss-only mechanic (if boss):** n/a.
+- **Visual hook / silhouette:** tall shield rectangle, rust cloth and pale rope bindings; numerical Block remains outside the illustration.
+- **Human / non-human:** mature adult human, practical T0 clothing.
+- **Solo vs. co-op:** one enemy Block pool; both players see the remainder after the first player's hit.
+- **Rules support needed:** current Block rules; shared target state once co-op exists.
+- **Cost:** small.
+- **Risk / failure mode:** persistent shield art suggests permanent armour, or players confuse ordinary Block with retention.
+- **Drop test:** comprehension screen must correctly identify the vulnerable turn and remaining Block after two attacks. Drop the retained-armour visual implication if it fails; do not add a new status to explain the art.
+- **Tested?** no; current block lifetime checked in rules-v0 §7 item 21.
+
+### codex-6. Mob — Scissor-Glaive Dancer, two hits in one step   [rank 6 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** Keep E3 as one clockwork body with two blades. Introduce the simultaneous two-hit version first; only add the separate-turn Second Cut variant if players can distinguish it without memorising a recolour.
+- **Abilities / intents:** current E3 Attack 5×2 → Block 8 → Attack 12 as the control.
+- **Hook it tests:** multi-hit arithmetic, Block depletion, one skip consuming both hits.
+- **Boss-only mechanic (if boss):** n/a.
+- **Visual hook / silhouette:** adult-proportioned porcelain automaton, vermilion crossed blades; “5 × 2” in one outlined action group.
+- **Human / non-human:** non-human humanoid with mature proportions, T0; no doll-child styling.
+- **Solo vs. co-op:** both hits name their target; splitting them across players would be a separate authored pattern, never an implicit scale change.
+- **Rules support needed:** none for solo control; target mapping for co-op.
+- **Cost:** small; medium if a second variant is retained.
+- **Risk / failure mode:** two blades or two badges imply two independently skippable turns.
+- **Drop test:** readers predict one Climax removing both hits and calculate Block between hits in codex-2's screen. Drop Second Cut if that variant confuses the distinction after revision; keep the existing one-body control.
+- **Tested?** current JSON inspected; no playtest.
+
+### codex-7. Elite — Rose-Halo Prelate, the combined-action exam   [rank 7 of 10]   status: proposed
+- **Kind:** elite
+- **Concept:** Keep Rival Adept's existing compound Block + Attack turn as the exam after the mob lessons. Give this elite no Brace or phase immunity: players should see the payoff from timing Climax to remove the complete compound step.
+- **Abilities / intents:** existing Attack 9 → [Block 10 + Attack 6] → Charge → Attack 16.
+- **Hook it tests:** compound-step skip, defence and tempo.
+- **Boss-only mechanic (if boss):** n/a; reserve new state for bosses.
+- **Visual hook / silhouette:** adult prelate with narrow ash-rose robes and a broken iron ring, visually distinct from Vespera's broad halo and censer.
+- **Human / non-human:** clearly mature adult human, T0 or optional T1.
+- **Solo vs. co-op:** compound actions remain one step; explicitly show which player receives Attack 6 and that Block belongs to the enemy.
+- **Rules support needed:** current vocabulary; grouping and target presentation.
+- **Cost:** small solo; co-op depends on party support.
+- **Risk / failure mode:** treating a successful timed skip as proof the enemy is broken and adding immunity that erases the lesson.
+- **Drop test:** require the comprehension screen to predict both skipped actions. Evaluate the fight across decks and seeds; if it is consistently trivial regardless of timing, revise its budget once before dropping its elite role. A single strong skip is a success case, not a failure.
+- **Tested?** current elite JSON inspected; no balance claims.
+
+### codex-8. Séraphine: reflection with a response window   [rank 8 of 10]   status: proposed
+- **Kind:** boss
+- **Concept:** Snapshot the selected player's stance when publishing the boss's next intent and hold that promise through the response turn. Show the alternative stance outcomes in an inspectable two-row rule. This trades Grok's immediate rewriting for predictable timing and avoids demanding that a stance card be in every hand.
+- **Abilities / intents:** stance-selected Block/Weak or Attack; phases optional after the basic table works.
+- **Hook it tests:** preparing next turn's stance and surviving imperfect draws.
+- **Boss-only mechanic (if boss):** Reflection Memory, a visible sampled stance with its sample time; no blanket final-phase Climax immunity.
+- **Visual hook / silhouette:** mature adult duellist, silver mirror disc and plum coat; the recorded stance is written on the disc badge.
+- **Human / non-human:** adult human, T0 base; identity does not depend on revealing clothing.
+- **Solo vs. co-op:** propose visibly alternating the observed player at each publication, with stable player-index tie/order rules. Do not use “highest Allure” until co-op meter ownership is decided.
+- **Rules support needed:** stance snapshot, publication timing and party target selection; this is a new alternative, not current behaviour.
+- **Cost:** medium.
+- **Risk / failure mode:** memory feels disconnected from the current stance, or a no-flip deck faces an unwinnable wall.
+- **Drop test:** include a legal deck with no stance flips in paired trials and demonstrate a viable damage/defence route without the hook. Apply the comprehension screen to which stance is being read. If the boss needs guaranteed flip draws or explanations still fail after revision, drop Reflection and retain its visual identity as a placeholder.
+- **Tested?** no; character-2 compatibility remains untested and unspecified.
+
+### codex-9. Twin Sovereigns: one link, no chain reaction   [rank 9 of 10]   status: proposed
+- **Kind:** boss
+- **Concept:** Use two non-human royal constructs: a wide ivory shield bearer and a tall obsidian spear bearer. Keep Grok's one-hop damage link, but preview the direct hit and the linked hit separately. Killing either body schedules the survivor phase without granting an extra immediate action.
+- **Abilities / intents:** Attack, Block, one-hop linked damage, survivor phase.
+- **Hook it tests:** focus choice, block and paired threats without requiring two humans.
+- **Boss-only mechanic (if boss):** Shared Crown: a displayed link fraction, no recursion, deterministic death/phase ordering.
+- **Visual hook / silhouette:** wide ivory versus tall obsidian masses, explicit link icon and labels independent of colour; reduced-motion mode keeps both readable.
+- **Human / non-human:** non-human constructs, T0; any later humanoid art must be adult by design.
+- **Solo vs. co-op:** solo sees the aggregate threat from both bodies; co-op shows each recipient. Two bodies must never gain an unpreviewed combined spike through target reassignment.
+- **Rules support needed:** linked damage, source overkill definition, destination Block ordering, simultaneous deaths, stable IDs and phase publication.
+- **Cost:** large; keep an unlinked two-body control for comparison.
+- **Risk / failure mode:** focusing either target is mechanically identical, or lethal overkill creates unexpected link damage.
+- **Drop test:** fixtures cover source death, destination death, both deaths, overkill, Block on both bodies, skip and survivor transition. If one revision cannot explain the hop on a short badge or produce a meaningful target tradeoff versus the unlinked control, drop the link. Do not force focus win rates to match: a readable tactical advantage can be intentional.
+- **Tested?** no; no arithmetic or implementation verdict on the proposed link.
+
+### codex-10. Resolve contradictions before spending on content   [rank 10 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Keep a short decision list in the synthesis so alternative mechanics do not silently become cumulative requirements. Choose one interpretation per prototype; version it before comparing outcomes.
+- **Abilities / intents:** Brace cadence, Reflection timing, Charge previews, Weak, targets and link damage.
+- **Hook it tests:** consistency across rules, UI and encounter data.
+- **Boss-only mechanic (if boss):** n/a.
+- **Visual hook / silhouette:** phase assets cannot remove intent badges, change tier accidentally or serve as the sole target indicator.
+- **Human / non-human:** apply adult/T0–T1 checks to every phase and all three form factors; no asset was visually reviewed here.
+- **Solo vs. co-op:** mutual duel Allure in rules-v0 §7 item 15 does not settle ownership among two players. A shared meter cannot rank players by “highest Allure” without another definition.
+- **Rules support needed:** owner decisions first; no new runtime framework proposed.
+- **Cost:** small writing cost; prevents incompatible implementations.
+- **Risk / failure mode:** agents use identical words for different rules, and later tests appear to agree while exercising different encounters.
+- **Drop test:** block promotion of any prototype with unresolved current-step versus following-step semantics, Brace refresh, meter ownership, Weak duration/unit or damage-target interpretation. Choose one branch or leave the mechanic a placeholder; do not ship both accidentally.
+- **Tested?** textual comparison only; contradictions below are unresolved proposals, not shipped defects.
+
+**Specific decisions for Claude and the owner:**
+
+| Conflict or uncertainty | Proposed resolution / experiment |
+| --- | --- |
+| Grok's one-pip wording versus every-step Brace in Mirror phase 3 (grok-9/kimi-10) | Define refresh explicitly. Compare codex-3's one guarded step with a phase-only control; do not equate disabling Climax with testing it. Current rules guarantee every living enemy a skip, so any exception needs a rules decision. |
+| grok-2 preserves a published step; grok-9 rewrites it during card play | Pick snapshot Reflection (codex-8), or require pre-commit card previews for the reactive version. Immediate post-card badge updates alone do not prove informed consent to the move. |
+| Shared Allure versus “highest-Allure player” targeting | Decide party meter ownership first; visible alternating observation is a provisional alternative. No co-op implementation is authorised by this brainstorm. |
+| kimi-9 puts Charge before Attack 8, while describing Attack 16 as the telegraphed spike | A following-step display would associate Charge with 8. Reorder the draft cycle or explicitly announce the later 16; do not make the body glow promise a different next hit. |
+| kimi-9 “Weak 6”, kimi-10 “Weak 5” | Specify percent and duration. Current rules describe -25% with turns; these shorthand numbers are insufficient to author safely. |
+| kimi-9 co-op “A8×2→5 each” | Preserve multiplicity explicitly: if scaling each hit by 65% and flooring, write “5×2 to each player”; include all four damage events in total threat. |
+| kimi-10 calls neutral a stance | rules-v0 distinguishes the Neutral Allure band from Composure/Abandon stances. Select the actual state field; do not create a third stance implicitly. |
+| kimi-3's 100% telegraph fidelity and damage caps | Specify the preview snapshot and response window, verify fixtures, and aggregate per target across enemies. A cap on one intent does not cap a two-body turn. Exposure ratios and bot mitigation do not establish human survivability or a measured recovery requirement. |
+| kimi-11 focus-variance ≤15 pp | Record variance as a diagnostic. Decide whether a dominant focus order is a readable intended puzzle before rejecting it; equal outcomes can erase target choice. |
+| Demo scope wording | Owner decisions and §1 take priority: one full stage ships, three bosses are experiments. The opening sentence of enemy_design.md still describes a full three-boss demo; repair in synthesis, not by expanding scope. |
+
+**Top three for the bus:** codex-1 (intent promise and response window), codex-2 (separate correctness, comprehension and balance gates), codex-3 (Vespera's one guarded step preserves the value of Climax). All ten remain proposed. Nothing was implemented, simulated, rendered or approved; owner-led human tests are future work.
 
 <!-- END codex -->
 

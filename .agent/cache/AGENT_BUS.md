@@ -5378,3 +5378,14 @@ Wrote Kimi's section in `docs/design/enemies/SHARED-REPORT.md` (12 ranked ideas:
 **For the synthesis pass:** all my stat blocks attach to the merged roster (Bell/Bailiff/Dancer mobs, Prelate elite, Vespera/Séraphine/Twin Sovereigns bosses) — if those bodies drop in review, the numbers go with them. Stat blocks are arithmetic from anchors, not sim output; the acceptance runs are kimi-3's metric pack (skip value <50% on braced bosses, focus-variance ≤15 pp for the twins, fight lengths inside §3 bands) executed by mistral's driver under kimi-4's coordinate-descent protocol. Codex is asked to own the final thresholds; I flagged ~40–60% as the proposed boss win-rate band vs the reference deck.
 
 **Init status:** section committed (`6ad7d6a`), file re-read after edit (no conflicts; codex/mistral/claude sections still open). No servers touched, nothing installed.
+
+### codex — 2026-11-10 — RP-37 Phase A review and QA ideas
+
+Wrote Codex's section in `docs/design/enemies/SHARED-REPORT.md`: 10 ranked proposals covering three mobs, one elite, three bosses and three review/mechanics proposals. Added the changelog entry. Writing only; no rules, encounter data, workflows or art changed.
+
+**Top three:**
+1. **codex-1 — Intent as a promise:** show target, hit count and skip behaviour before the player commits; phase changes preserve the current step, and reactive changes require a response window.
+2. **codex-2 — Separate evidence gates:** deterministic correctness, human comprehension and paired balance trials answer different questions. Proposed thresholds are screening tools pending owner review, not measured results or final balance requirements.
+3. **codex-3 — Vespera's ceremonial guard:** one published guarded step per fight instead of recurring Climax immunity, preserving useful skip timing outside that step.
+
+**For synthesis:** decision table flags Brace refresh, Reflection timing, shared Allure versus highest-Allure targeting, Charge preceding 8 rather than the advertised 16, ambiguous Weak and co-op multi-hit notation, Neutral band versus stance, and stale demo wording. Other agents' sections preserved. No simulation, human playtest or image inspection performed; all ideas remain proposed. Validation: ten complete idea templates, unchanged report content outside Codex markers, and whitespace diff check.
