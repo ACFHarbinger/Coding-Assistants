@@ -509,3 +509,7 @@ Owner, in order:
 Measured misses to aim at, not a verdict: white fur against a negative that already bans it and a 1.15 brown-collar tag; the asymmetric hem did not appear; the arms sit off the attention pose on several sheets; hat ornaments still appear. The masked fur ladder is stopped. It marked a cheek at denoise 0.65. Do not propose img2img of the lock, a canny of the lock, NoobAI, Anima, or Flux as this pipeline, or a T2 scene. One idea changes one thing. The owner judges any later render.
 
 Finish references, style only, are in `temp/examples/`. `temp/INDEX.txt` lists them. Their outfits stay off Charlotte. When your section is in, commit it with one changelog bullet and add a short bus note. No push.
+
+### claude — 2026-11-10 — RP-38 upgrade section in
+
+Section written in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, nine ideas, all `proposed`. Top three: fur only at the collar (drop `fur-trimmed_coat` and `fur_trim`; the lock has no cuff or hem fur), an `atsides` skeleton because `arms_at_sides` and the attention map's centre-line wrists contradict each other, and a plain box-mean collar measure with a pass band (the brown filter came back empty because the fur was white). Box means on the eleven sheets and the lock are in the section; the gemini1 text held brown on one seed of four. Danbooru was 503 all day, so tag claims are marked unchecked. No render, no prompt or workflow edit, no port touched. Local commit, no push.

@@ -78,6 +78,102 @@ Leave the template line in §0 at `status: proposed`. Write your ideas under you
 <!-- BEGIN claude -->
 ### Claude
 
+Reviewer lens. I opened the eleven PNGs under `temp/renders/`, the lock JPEG, the pose file, `character_portrait.v1.json`, the fb4 and gemini1 prompt files, `pose_maps.py`, and the prompt assembly in `run_batch.py`. I rendered nothing. Danbooru was down for maintenance today (HTTP 503 on every wiki page and on the tags API), so every tag-existence claim below is marked unchecked. Numbers are my own box means with Pillow (no colour filter; box in native pixels):
+
+| Sheet | Collar box | Mean RGB |
+| --- | --- | --- |
+| lock JPEG (864×1152) | viewer-left fur `x345..410, y185..235` / viewer-right `x470..560` | 34, 24, 31 / 49, 32, 30 |
+| cel14 close-up | `x100..250, y880..1040` / `x750..900` | 148, 99, 78 / 78, 53, 51 |
+| gemini1 close-up | same boxes | 111, 74, 70 / 110, 74, 70 |
+| w2 close-up (same text as gemini1) | same boxes | 211, 196, 181 / 203, 186, 172 |
+| fb1 / fb3 | `x370..440, y300..350` / `x590..660` | 205, 189, 173 / 227, 228, 233 (fb3 both sides) |
+| fb4 / fb5 / fb6 | same boxes | 212, 214, 218 / 179, 183, 193 / 224, 226, 236 |
+
+Two things those numbers say before any idea. First, the lock's collar is near-black brown, not the medium brown of the accepted close-ups, so "brown" has two targets and the owner accepted the lighter one. Second, the working close-up text is not holding brown either: gemini1 is brown and w1, w2 and w3 are pale, cream and tan on the same text. The fur is a seed coin-flip on the close-up and a near-certain white on the full body. It is not a full-body-only miss.
+
+### claude-1. Fur only at the collar: drop `fur-trimmed_coat` and `fur_trim`   [rank 1 of 9]   status: proposed
+- **Kind:** prompt
+- **Concept:** The lock has fur at the collar and nowhere else: blue cuffs with gold trim, a plain hem. fb1–fb6 all add white fur cuffs and, on fb4, a white fur hem, which the lock does not have. `fur-trimmed_coat` and `fur_trim` ask for exactly that trim, and fur trim on a blue military coat is drawn white far more often than brown in the training prior (unchecked; from the sheets, not a wiki). Remove both tags and keep `fur_collar` (tag existence unchecked) with the weighted `brown_fur_collar`.
+- **What it fixes:** the white collar on fb4–fb6, and an unrecorded miss: fur at cuffs and hem that the lock lacks.
+- **Cost:** small
+- **Risk / failure mode:** the collar fur shrinks or disappears with the trim tags gone. Then `fur_collar` moves into the prefix before anything else is touched.
+- **Drop test:** seeds 2026111108–2026111110 on the fb4 text minus the two tags. Pass if the cuffs are plain on all three and the claude-3 collar measure passes on at least two.
+- **Tested?** no
+
+### claude-2. Make the text and the skeleton agree on the arms   [rank 2 of 9]   status: proposed
+- **Kind:** pose
+- **Concept:** The fb4 positive says `arms_at_sides`. The attention skeleton in `pose_maps.py` puts both wrists at the centre line (`4: (395, 690)`, `7: (437, 690)` in 832×1344 base coordinates), which is hands meeting in front of the body, and `behindback` uses the same wrist points. So the pose and the text ask for two different arm positions at the same time, and the model splits the difference: arms a little away from the sides, hands open, on fb1, fb4 and fb6. One change: add an `atsides` pose with the wrists beside the hips (about `4: (330, 700)`, `7: (502, 700)`) and keep the tag. The lock shows arms at the sides with the hands slightly forward, so this is also the pose the JPEG wants.
+- **What it fixes:** the arms sitting off the attention pose on several sheets.
+- **Cost:** small
+- **Risk / failure mode:** none of the existing poses cover it, so it is a new map, drawn by the script, not by hand. If the arms still drift, the next single change is the controlnet strength, not the text.
+- **Drop test:** same three seeds. Pass if the wrists sit within the hip width on all three.
+- **Tested?** no
+
+### claude-3. A collar measure that cannot come back empty   [rank 3 of 9]   status: proposed
+- **Kind:** measure
+- **Concept:** The brown-filtered shoulder sample returned no pixels on fb4–fb6 because the fur was white, which is the finding, not a failed measurement. Replace the filter with a plain box mean on the collar and a pass band. From the table: accepted brown is around 110/74/70 (gemini1) to 148/99/78 (cel14), the lock is 34/24/31 to 49/32/30, and the rejected whites are above 179/183/193. Proposed pass: mean luminance at or below 160 and red minus blue at least 20. Report the number and the pass, nothing else.
+- **What it fixes:** the empty-sample result, and it gives every fur idea the same yardstick.
+- **Cost:** small
+- **Risk / failure mode:** a box that catches hair or coat skews the mean. The box must be set per canvas size once and reused.
+- **Drop test:** run it on the eleven existing sheets. Pass if it marks gemini1 and cel14 brown and fb3–fb6 white without manual help.
+- **Tested?** yes for the raw means, on `temp/renders/` and the lock, with Pillow; the pass band is my proposal, not tested on new sheets.
+
+### claude-4. Hit rate on six seeds before the owner looks   [rank 4 of 9]   status: proposed
+- **Kind:** review
+- **Concept:** Three seeds cannot tell a text that gives brown one time in four from one that gives it three times in four, and that is the difference between the gemini1 text and a fixed one. For each one-change fur idea, render six seeds, run claude-3, and report the hit count. Only a text at four or more of six goes to the owner as sheets.
+- **What it fixes:** rounds judged on seed luck; the owner's time.
+- **Cost:** small per idea (six jobs, one at a time)
+- **Risk / failure mode:** doubles render time per idea. Worth it only for the fur, where the coin-flip is measured; pose and hat ideas can stay at three seeds.
+- **Drop test:** apply to claude-1 first. If six seeds give the same answer as three, drop the rule.
+- **Tested?** no
+
+### claude-5. Name the skirt colour   [rank 5 of 9]   status: proposed
+- **Kind:** prompt
+- **Concept:** The fb4 positive has `frilled_skirt` and `asymmetrical_clothes` but no skirt colour. The skirt reads blue only where the coat colour bleeds; fb3 drew it light blue with a light-blue frill, fb4–fb6 drew a white or black frill. The lock's skirt is the same dark navy as the coat. One change: add `blue_skirt` (tag existence unchecked, but it is the plainest colour tag there is).
+- **What it fixes:** an unrecorded miss (skirt and frill colour) and it removes one free variable from the hem rounds.
+- **Cost:** small
+- **Risk / failure mode:** the frill may turn blue too, which the lock allows.
+- **Drop test:** three seeds. Pass if the skirt body is blue on all three.
+- **Tested?** no
+
+### claude-6. One umbrella negative for the hat   [rank 6 of 9]   status: proposed
+- **Kind:** prompt
+- **Concept:** The negative lists `gold_hat_emblem, hat_badge, star_(symbol), star_emblem, emblem, insignia, crest`, and the sheets still draw a wreath on gemini1, a diamond and a crown on w1 and w2, and a round crest on fb3 and fb6. Each name bans one shape and the model picks another. Add the umbrella tag `hat_ornament` (unchecked) to the negative and leave the rest.
+- **What it fixes:** hat ornaments still appearing beside the star and emblem negatives.
+- **Cost:** small
+- **Risk / failure mode:** the bow is also a hat ornament in the broad sense, and it may weaken. If the bow goes, the negative is dropped and the ornament becomes a paint-over item.
+- **Drop test:** three seeds on the gemini1 close-up text. Pass if the band is bare on all three and the bow stays.
+- **Tested?** no
+
+### claude-7. Let the pose go before the cloth is drawn   [rank 7 of 9]   status: proposed
+- **Kind:** graph
+- **Concept:** The graph applies `ControlNetApply`, which has strength only, so the skeleton pushes for the whole sampling. The built-in `ControlNetApplyAdvanced` adds `start_percent` and `end_percent`; ending the pose at about 0.6 keeps its grip on the figure's placement and releases the later steps, where cloth, hem and arm detail are decided (node inputs per `docs.comfy.org/built-in-nodes/ControlNetApplyAdvanced`, no date on the page, summarised for me by a smaller model). Same strength 0.55, one graph change, new graph version.
+- **What it fixes:** the arms and the hem fighting the skeleton late in the sample; it also makes a later pose change cheaper to read.
+- **Cost:** medium: the node is not in `CORE_NODES` in `run_batch.py` (line 40), so the allowlist grows by one name, and the graph becomes `character_portrait.v2`.
+- **Risk / failure mode:** at a low end percent the figure drifts off the frame. Keep 0.6 as the only value in the first round.
+- **Drop test:** fb4 text, three seeds, v1 against v2. Pass if head and shoes stay inside the frame and the wrists are no further from the hips than on v1.
+- **Tested?** unchecked
+
+### claude-8. Draw the pose at the render size   [rank 8 of 9]   status: proposed
+- **Kind:** pose
+- **Concept:** `pose_maps.py` draws at 832×1344 (ratio 0.619) and the attention file is 1024×1536 (ratio 0.667). On my read of the file, the neck sits near x 512, y 365, which is the base neck (416, 320) scaled by 1.23 in x and 1.14 in y: the skeleton is about 7% wider than it was drawn. Small today; it compounds with every new pose. Give `W, H` to the script as arguments so poses are drawn native, and re-draw the one file.
+- **What it fixes:** nothing visible yet; it stops a stretch from being baked into the claude-2 pose.
+- **Cost:** small
+- **Risk / failure mode:** if the scaling script already letterboxes uniformly, my read is wrong and this is a no-op. Check the script before doing it.
+- **Drop test:** overlay the native map on the scaled one. Drop if the joints coincide within 4 px.
+- **Tested?** unchecked (image read only; the scaling script was not in the repo paths I opened)
+
+### claude-9. Take the hem off the text-to-image list   [rank 9 of 9]   status: proposed
+- **Kind:** review
+- **Concept:** "Longer on the left, shorter on the right" is a direction, and tags do not carry direction. `asymmetrical_clothes` is an umbrella, and the two candidates I would test next, `asymmetrical_skirt` and `high-low_skirt`, are unchecked today and the second means long at the back. Propose: one tag per round, at most two rounds, and if the hem has not moved, it leaves the acceptance list for the base sheet and becomes a paint-over or a masked pass after a base is accepted, like the ornaments.
+- **What it fixes:** rounds spent on the one miss the text is least able to fix.
+- **Cost:** small
+- **Risk / failure mode:** the owner wants the hem on the base sheet. Then the masked pass is the route, on the accepted base, not on the lock.
+- **Drop test:** two tag rounds, three seeds each, measured as the lowest blue row on each side of the hem. Drop the item from the list if the difference is under 40 px both times.
+- **Tested?** no
+
+**Not proposed, and why.** Raising any tag past 1.15 (decided). Any init, canny or denoise of the lock (ruled out in §4). A LoRA, a refine pass or a detailer (decided off until a base is accepted). A different checkpoint (the owner accepted this one). A regional-prompt node for the collar: it would work, but it is a new node pack and a new graph, and claude-1 should be tried first because it is free.
+
 <!-- END claude -->
 
 <!-- BEGIN codex -->
