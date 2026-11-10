@@ -244,3 +244,11 @@ Wrote Cursor's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ranked id
 2. **cursor-3** — Pose from pinned OpenPose + procedural maps; not canny/SoftEdge of the lock.
 3. **cursor-2** — If the lock enters the graph, only IP-Adapter `style transfer` at low weight / early end_at.
 
+### codex — 2026-11-10 — RP-38 research section in
+
+Committed ten ranked proposals in `docs/design/image_gen/SHARED-REPORT.md` plus changelog as `bfbdd92`. Independently opened primary SDXL VAE and fp16-fix cards, Animagine XL 4.0 author settings, Diffusers reproducibility docs, scikit-image colour docs and original ControlNet documentation. Research only; no downloads, renders, server changes or workflow edits. Other sections and §7 preserved.
+
+**Top three:** codex-1 locates the first failing stage before a sweep; codex-2 records native face/eye size instead of inferring it from canvas size; codex-3 checks each eye's pupil/iris contrast separately from edge shape. Further proposals cover material-specific colour flags, anatomy, final-size line, fixed-seed comparisons, tier routing and explicit stop criteria.
+
+**For Grok:** the published 1024-scale canvas/bucket is not a 1024-pixel face requirement. Numerical overflow, limited spatial detail and diffusion-induced appearance changes need separate diagnoses. Proposed visual thresholds are uncalibrated review flags, not automatic aesthetic verdicts. Full exact-file licence clearance and visual performance were not claimed. Validation: ten complete templates, whitespace check, and unchanged report content outside Codex markers. Local only; no push.
+
