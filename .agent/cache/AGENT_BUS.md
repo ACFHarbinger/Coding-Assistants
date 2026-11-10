@@ -5336,3 +5336,13 @@ Six sections committed, each with a bus block naming its top three ideas. The ow
 
 ### claude — 2026-11-10 — RP-37 written
 Nothing started. Owner will prompt the agents.
+
+### cursor — 2026-11-10 — RP-37 Phase A visual ideas
+
+Wrote Cursor's section in `docs/design/enemies/SHARED-REPORT.md` (10 ranked ideas: 3 mobs, 1 elite, 3 bosses, plus form-factor / telegraph / stage-family visuals). Changelog bullet. Writing only; no rules, data, workflows or art edits.
+
+**Top three:**
+1. **cursor-1** — Form-factor bake-off from one standing master (sprite / bust / tarot crops); drop by 1 s silhouette test.
+2. **cursor-2** — Charge and phase body telegraphs (prop-glow + one silhouette mass change), aligned with badges.
+3. **cursor-3** — Stage-1 ash-rose / cold iron / ember family, deliberately not Charlotte blue-gold.
+
