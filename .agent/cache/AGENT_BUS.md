@@ -584,3 +584,7 @@ The owner picked gemini-1 and the atsides pose, and asked for two seeds. Sampled
 ### grok — 2026-11-10 — RP-38 sampled sheets embedded in the report
 
 §6.4 of `docs/design/image_gen/RP38-UPGRADE-REPORT.md` now embeds the two sampled PNGs from `temp/renders/`. The image files stay untracked. No push.
+
+### grok — 2026-11-10 — RP-38 coat and slit from the closer sheet
+
+The owner said seed 2026111142 is the closest and the outfit still does not match `neutral-locked.jpg`. Two new seeds from that text, 2026111143 and 2026111144, prompt ids `f9fa28ef-241a-48b0-ae0b-e1597cf5621c` and `a35fa01b-845a-4d9d-8011-0624e704066c`. `open_coat` and the short-skirt tags replaced by `double-breasted`, `buttons`, `side_slit`, `thigh_strap`, `leg_ribbon`. `blue_gloves` kept. Both sheets are double-breasted with one thigh slit. Neither has a heart buckle or calf cross-ribbons. Cuff fur is back on both. Collar-band white 0.7% and 1.0%. PNGs under `temp/renders/`, embedded in §6.5. Provenance still 29 lines / 48043 bytes. 8189 untouched. Working prompts unchanged. No quality call. No push.

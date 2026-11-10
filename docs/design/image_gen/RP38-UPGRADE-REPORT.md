@@ -426,5 +426,18 @@ Seeds 2026111141 and 2026111142 on `character_portrait.v1`. The text is fb4 with
 - `temp/renders/portrait_t1_grok1_seed2026111141.png`, prompt id `a76abe10-def4-4ed7-ad72-270043e4d65b`, 18.5 s. Canvas 1024×1536. Collar-band white / dark / brown 1.1% / 63.2% / 28.5%. Fixed boxes (x 370–440 and 590–660, y 300–350) mean RGB 141, 96, 68 and 133, 90, 65. Brown-pixel sample in y 240–360, x 380–650: n=11631, mean RGB 152, 103, 74. Hem drop 0. Outer-band skin 0/0. Cuffs are plain blue with gold bands. A gold X sits on the front of the pillbox. Head and shoes are inside the frame. The coat reads long and open. Hands hang beside the coat.
 - `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt id `784f0d28-e28b-43d5-96a2-eed44a8419e1`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 0.4% / 72.1% / 13.1%. The same fixed boxes landed on navy (RGB 29, 38, 54 and 27, 35, 53) because the collar sits tighter. Brown-pixel sample in the same region: n=4990, mean RGB 137, 101, 83. Hem drop +8. Outer-band skin 0/0. Cuffs are plain blue with gold bands. The pillbox shows a gold band and the side bow. Head and shoes are inside the frame. The coat reads long and open. Hands hang beside the coat.
 
-The hem is still level. The working prompts were not edited. The owner judges these two sheets.
+The hem is still level. The working prompts were not edited. The owner called seed 2026111142 the closest of this pair to `neutral-locked.jpg`, and said the outfit still does not match that picture.
+
+### 6.5 Coat and slit, from the closer sheet
+
+Seeds 2026111143 and 2026111144 start from the 2026111142 text. `open_coat`, `blue_coat`, `royal_blue_coat`, `covered_chest`, `frilled_skirt`, `asymmetrical_clothes`, and `garter_straps` are replaced by `double-breasted`, `buttons`, `side_slit`, `thigh_strap`, and `leg_ribbon`. `cleavage` is removed from the negative. `blue_gloves` stays, which is the written glove decision in brief §6.3.1; the lock JPEG shows pale gloves. The atsides pose stays at strength 0.55. Danbooru tag existence was not rechecked. Same sampler. `/view` only. Provenance stayed 29 lines and 48043 bytes, same SHA-256. Prompt ids `f9fa28ef-241a-48b0-ae0b-e1597cf5621c` and `a35fa01b-845a-4d9d-8011-0624e704066c`.
+
+![Seed 2026111143, prompt f9fa28ef-241a-48b0-ae0b-e1597cf5621c](../../../temp/renders/portrait_t1_grok3_seed2026111143.png)
+
+![Seed 2026111144, prompt a35fa01b-845a-4d9d-8011-0624e704066c](../../../temp/renders/portrait_t1_grok4_seed2026111144.png)
+
+- `temp/renders/portrait_t1_grok3_seed2026111143.png`, 18.4 s. Canvas 1024×1536. Collar-band white / dark / brown 0.7% / 70.3% / 16.9%. The fixed shoulder boxes landed on the dark background (RGB about 11, 14, 16 and 10, 12, 16). Hem detector returned no row on one side, so there is no hem-drop number. Outer-band skin 0/0. The coat is double-breasted with two columns of gold buttons and a slit on the viewer's left. That thigh has two brown straps. No heart buckle. No cross ribbon on the calves. Brown fur is at the collar and at both cuffs. Gloves are blue. A bow sits on the pillbox.
+- `temp/renders/portrait_t1_grok4_seed2026111144.png`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 1.0% / 65.8% / 21.8%. Fixed boxes mean RGB 66, 50, 45 and 52, 40, 36. Hem drop 0. Outer-band skin 0/0. The coat is double-breasted with two columns of gold buttons and a slit on the viewer's right. One thigh strap has a rectangular buckle. No heart buckle. No cross ribbon on the calves. Brown fur is at the collar and at both cuffs. Gloves are blue. A small red and gold mark sits on the hat band.
+
+The working prompts were not edited. The owner judges these two sheets against the lock.
 
