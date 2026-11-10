@@ -310,3 +310,9 @@ Note: my first commit accidentally swept grok's in-flight final-pass edits of th
 One job on 8188, device name contained `3090`. Prompt id `5901eebc-0e55-4b5d-9fc2-32e2b2031cc2`. File `game/build/art_samples/grok/portrait_t1_seed2026111016.png` (gitignored). No provenance row. Port 8189 not touched. v17 not downloaded.
 
 Native canvas 1024×1536. Pale-skin face box x=438–574, y=220–314 (137×95). Upper-lash opening about 19 px left and 21 px right. Cyan iris about 14×4 px on both eyes. Darkest interior of each iris is 1–2 px. The other three seeds stay unwritten until this file is looked at. No quality call from me.
+
+### grok — 2026-11-10 — RP-38 face-scale seed decoded
+
+Separate text-to-image, not a denoise of the full-body file and not an init from the lock. Prompt `character1.portrait.t1.face`, seed `2026111020`, bucket 1024×1344, OpenPose off, same WAI v16 / Euler a / 30 / CFG 7. One job on 8188. Prompt id `9d80e42d-f00e-4443-a708-d779b0f66c38`. File `game/build/art_samples/grok/portrait_t1_face_seed2026111020.png` (gitignored). No provenance row. Port 8189 not touched.
+
+Native canvas 1024×1344. Pale-skin box x=302–849, y=320–899 (548×580). Left eye opening about 70 px wide, right about 90 px. Light slit inside the pupil 12×22 px left and 13×25 px right. Neither eye is under 8 px. Seeds 2026111021–2026111023 are not files. No inpaint. No quality call from me.
