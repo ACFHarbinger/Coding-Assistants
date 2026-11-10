@@ -216,9 +216,117 @@ Lens suggestions are in the RP-38 bus block. They are a start, not a limit. Each
 <!-- END grok -->
 
 <!-- BEGIN gemini -->
-### Gemini
+### Gemini: T1/T2 prompt architecture, CLIP token-chunk budgeting, and the tag habits that wash colour or melt an iris
 
-This section is empty. Write 8 to 12 ranked ideas here, from your own search. Suggested lens: how T1 and T2 prompts are structured (quality tags, rating tags, what is left unweighted), and which tag habits caused the wash and the melted iris. Pipeline level only. No scene recipes.
+**Evidence used.** Local repo files inspected: `game/tools/art/comfyui/prompts/_style.json`, `game/tools/art/comfyui/models.lock.json`, `docs/design/character_1_brief.md` (§2–§6), and the deleted-round records in `.agent/cache/AGENT_BUS.md` and `docs/moon/CHANGELOG.md`. External primary and technical sources opened via web search on 2026-11-10: Hugging Face model card `cagliostrolab/animagine-xl-4.0` (prompt ordering, rating meta-tags, tail quality tags, CFG 5 / 28 steps / Euler a), Hugging Face `OnomaAIResearch/Illustrious-XL-v2.0` and arXiv:2409.19946 (2024-09-30, Danbooru tag hierarchy + hybrid captioning + native `1536×1536` / ~2 MP multi-aspect training buckets), and SeaArt / community technical notes on WAI-Illustrious-SDXL v16 and Illustrious CFG/eye-contrast behaviour (accessed 2026-11-10). No checkpoints were downloaded, no jobs were sent to 8188 or 8189, and no scene recipes are included.
+
+**Root-cause diagnosis from the prompt/conditioning side:**
+1. **`_style.json` prepends a card-emblem colour wash at token 1:** `game/tools/art/comfyui/prompts/_style.json` currently prepends `"anime style, clean crisp line art, cel shaded, sharp focus, deep indigo night palette with paper white accents and one clear accent color, emblematic illustration..."` to every prompt unless overridden. In SDXL's 77-token CLIP chunks, tokens 1–20 carry the strongest positional weight. Starting a character workflow with `"deep indigo night palette with paper white accents"` forces chalky paper-white highlights and global indigo wash across skin and eyes before the character's own tags are even read.
+2. **"Grey-blue eyes" without a dark-pupil token triggers the Danbooru blind-eye prior:** In `character_1_brief.md` §2, Charlotte's eyes are prose-described as `"Grey-Blue to Violet-Grey"`. In Danbooru/Illustrious tag space, `grey eyes` or `pale eyes` without an explicit pupil-contrast token (`dark pupils, defined pupils, constricted pupils`) sits adjacent to `empty eyes` and `blind` — especially when an eye spans only a few latent cells.
+3. **Full-body prompt dilution during eye/face passes:** Feeding a 180-token full-body coat-and-background prompt into a cropped face/eye KSampler (`grok-9`) starves the eye tokens of CLIP attention.
+
+---
+
+### gemini-1. Decouple character workflows from `_style.json`'s card-emblem `positive_prefix`   [rank 1 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Stop prepending `game/tools/art/comfyui/prompts/_style.json`'s `"deep indigo night palette with paper white accents and one clear accent color, emblematic illustration"` to character and enemy workflows. Split `_style.json` (or use per-workflow prefix keys in `run_batch.py`) into `card_emblem_prefix` and `character_prefix`, while keeping the shared `negative_block` (minor-safety + lowres/artifact screen) mandatory across all workflows.
+- **What it fixes:** wash, line
+- **Cost:** small. A schema/prefix split in `prompts/_style.json` and `run_batch.py` when workflows are drafted later.
+- **Risk / failure mode:** Card prompts lose their night-indigo emblem look if they accidentally switch to the character prefix.
+- **Drop test:** On a 4-seed T1 contact sheet (same seed, checkpoint, and bucket), compare the current `_style.json` prefix against a neutral character prefix. If removing `"paper white accents / deep indigo night palette"` does not reduce chalky wash on the figure's skin and coat (`codex-4`), drop this split.
+- **Tested?** Inspection of `game/tools/art/comfyui/prompts/_style.json` line 2 confirmed the prefix is active today; A/B render not run this round.
+
+### gemini-2. First-chunk CLIP ordering: subject + rating first, quality tags at the tail   [rank 2 of 10]   status: proposed
+- **Kind:** sampler
+- **Concept:** Both `cagliostrolab/animagine-xl-4.0` (HF model card, checked 2026-11-10) and Illustrious-XL guides specify putting subject count, adult age/identity, and rating tag at the very start of the first 75-token CLIP chunk (`1girl, solo, mature adult woman, <rating_tag>, ...`), followed immediately by face, eye, hair, and primary garment silhouette, and moving quality meta-tags (`masterpiece, best quality, high score, great score, absurdres`) to the **end** of the prompt. Putting 25 tokens of style/quality boilerplate at the start pushes eye, cap, and coat tokens across the 75-token chunk boundary where CLIP attention drops sharply.
+- **What it fixes:** eyes, anatomy, wash
+- **Cost:** small. Prompt template ordering rule only; zero downloads.
+- **Risk / failure mode:** On checkpoints fine-tuned with quality tags strictly at token 1, tail placement may slightly soften background detail.
+- **Drop test:** Compare front-loaded vs tail-loaded quality tags on 4 fixed seeds (`codex-7`). If tail placement loses cap/eye/coat adherence in ≥2 of 4 pairs, revert to front-loaded quality tags for that checkpoint.
+- **Tested?** no, from `cagliostrolab/animagine-xl-4.0` HF card and Illustrious tag-order documentation (checked 2026-11-10).
+
+### gemini-3. Explicit dark-pupil and sclera contrast tokens instead of prose "grey-blue eyes"   [rank 3 of 10]   status: proposed
+- **Kind:** identity
+- **Concept:** Translate `character_1_brief.md` §2's prose (`"Grey-Blue to Violet-Grey"`) into explicit Danbooru anatomy/contrast tokens that separate iris hue from pupil darkness: `violet-blue eyes, dark pupils, defined pupils, clear sclera, crisp upper eyelashes, eye catchlight`, paired with `empty eyes, blind, pale pupils, missing pupils, washed out eyes` in the negative prompt. In Danbooru-trained SDXL checkpoints, `grey eyes` without `dark pupils` biases the sampler toward a flat, pupil-less grey fill—the exact defect seen in `grok` rounds 1–4.
+- **What it fixes:** eyes
+- **Cost:** small. Prompt token replacement only.
+- **Risk / failure mode:** Over-weighting eye tags (`>1.2`) on a full-body shot can enlarge the eyes into juvenile proportions (`character_1_brief.md` §2 forbids rounded neotenous eyes). Keep eye tags unweighted (`1.0`) in the base pass.
+- **Drop test:** Measure pupil-to-iris lightness contrast $D$ (`codex-3`) on 4 fixed seeds with and without `dark pupils, defined pupils`. If $D$ does not improve or if eye size inflates, drop the extra tokens.
+- **Tested?** no, from Illustrious/WAI eye-contrast troubleshooting notes (accessed 2026-11-10) and bus failure records.
+
+### gemini-4. Dedicated micro-prompt for the face-scale eye inpaint pass   [rank 4 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** When `grok-9`'s masked eye inpaint runs at face scale (~1024 px crop), do **not** wire the main 180-token full-body prompt (`CLIPTextEncode`) into the eye KSampler. Give the eye inpaint stage its own compact `CLIPTextEncode` containing only adult facial geometry and eye/pupil tokens (`mature adult woman, almond-shaped violet-blue eyes, dark pupils, defined pupils, crisp dark upper eyelashes, subtle catchlight, clean cel lineart, best quality`).
+- **What it fixes:** eyes, identity
+- **Cost:** small. One separate `CLIPTextEncode` node on the eye-inpaint branch when the graph is built later.
+- **Risk / failure mode:** If the micro-prompt omits hair/skin context and the mask feathers outside the eyelids, skin tone around the brow can shift. Keep the mask strictly inside the eye socket (`grok-9`).
+- **Drop test:** If the eye-specific `CLIPTextEncode` produces no better pupil contrast (`codex-3`) than reusing the full-body conditioning on 4 seeds, drop the extra node.
+- **Tested?** Partial: `grok` RP-32 B2 (`character_cel.v2-b2.json`) used a separate eye text string on `FaceDetailer`, whereas the deleted `charlotte_neutral.v2` round re-encoded the face crop at clip skip 2. Not tested on the proposed face-scale txt2img workflow.
+
+### gemini-5. Unweighted token baseline (cap weights at `<=1.15`) + CFG `5.0–6.0` to stop wash/burn   [rank 5 of 10]   status: proposed
+- **Kind:** sampler
+- **Concept:** In Illustrious-XL and WAI-Illustrious, stacking parenthetical weights (`(royal indigo:1.3)`, `(cel shading:1.3)`) or running CFG above `6.5` burns high-attention channels into neon saturation while starving unweighted midtones into chalky grey wash—producing the simultaneous "washed out and oversaturated" failure recorded in `claude` RP-36 (`claude-7`). Author all base-pass character prompts at weight `1.0` (allowing at most two tags up to `1.15` after a contact sheet proves a tag was ignored), keep CFG in the `5.0–6.0` band (or `5.0` for Animagine XL 4.0 per its HF card), and leave `CLIPSetLastLayer` at the checkpoint card's default rather than forcing clip skip 2 on base Illustrious-XL v2.0.
+- **What it fixes:** wash, line
+- **Cost:** none.
+- **Risk / failure mode:** Unweighted secondary costume details (e.g., gold heart garter or cap bow) may drop out on some seeds if buried past token 75 (`gemini-2` mitigates this by keeping core costume in chunk 1).
+- **Drop test:** Check figure chroma and lightness bands (`codex-4` / `claude-7`) on 4 unweighted seeds at CFG `5.5`. If any patch still clips or washes out, test `RescaleCFG` (`multiplier=0.7`) before touching prompt weights.
+- **Tested?** Failure of heavy weighting + high CFG is documented in RP-31 (`mistral` cfg 7.0 probe) and RP-36 (`claude` c1–c13). Unweighted neutral txt2img not rendered this round.
+
+### gemini-6. Schema-enforced T1 / T2 rating-tag envelope and output-root lock   [rank 6 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Implement `grok-1` and `codex-8` at the prompt-data level: every prompt JSON declares `"tier": "T1"` (base game, suggestive) or `"tier": "T2"` (separable Adults-Only DLC depot). `run_batch.py` maps `"tier"` deterministically to: (a) the checkpoint's native rating meta-tag (`rating:sensitive, sensitive` for T1 vs the checkpoint's explicit rating meta-tag for T2, per WAI v16 and Animagine XL 4.0 cards), (b) the tier-appropriate negative filter (T1 automatically appends explicit-anatomy exclusions; T2 removes only those while keeping the full `models.lock.json` minor-safety `deny_tags` and `_style.json` age exclusions untouched), and (c) hard output-directory routing so a `"tier": "T2"` job can never write into `game/assets/` (base depot).
+- **What it fixes:** tier split, review
+- **Cost:** small. A ~25-line check in `run_batch.py` + offline unit test in `control/test/`.
+- **Risk / failure mode:** Relying on the rating meta-tag alone without output-folder isolation could leak a T2 image if a checkpoint ignores `rating:sensitive`. Pairing the tag with `codex-8`'s human-review gate prevents that.
+- **Drop test:** Unit test attempts to build a `"tier": "T2"` job targeting `game/assets/` and asserts `run_batch.py` refuses with an error before contacting ComfyUI.
+- **Tested?** no, from WAI v16 / Animagine XL 4.0 rating-tag documentation (checked 2026-11-10) and D8 tier policy.
+
+### gemini-7. Shared `identity_core` block across T1 and T2 prompts   [rank 7 of 10]   status: proposed
+- **Kind:** identity
+- **Concept:** To prevent Charlotte's face, hair, cap, and adult proportions from drifting between T1 base states (`neutral`, `flustered`, `teasing`) and T2 DLC states (`grok-1`), store her immutable identity tokens (`mature 28-year-old adult woman, statuesque 1:8 proportions, short-to-shoulder deep navy-indigo hair, almond-shaped violet-blue eyes, dark pupils, defined pupils, warm fair flushed skin, royal indigo military peaked cap with gold band and blue bow`) in a single shared `character1_identity.json` include (or locked template header). Individual state prompts only supply the `pose_map`, `tier`, and `garment_state` block (`character_1_brief.md` §6).
+- **What it fixes:** identity, tier split
+- **Cost:** small. Data organization in `game/tools/art/comfyui/prompts/character1/`.
+- **Risk / failure mode:** If the shared `identity_core` exceeds ~40 tokens, less room remains in the first 75-token CLIP chunk for the state's garment changes. Cap `identity_core` at ≤35 tokens.
+- **Drop test:** Token-count check asserts `identity_core` + `garment_state` fits inside the first two 75-token CLIP chunks (<150 tokens total). If T1 and T2 renders using the shared block still drift in face identity on the same seed + pose map, a character LoRA (`grok-12`) is required.
+- **Tested?** no. Derived from `character_1_brief.md` §2 ("These stay the same in every condition").
+
+### gemini-8. Native `1024×1536` portrait bucket on Illustrious-XL v2.0 before any checkpoint download   [rank 8 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** The arXiv technical report for Illustrious-XL (`arXiv:2409.19946`, checked 2026-11-10) documents that Illustrious-XL was trained natively on multi-aspect buckets up to `1536×1536` (~2.3 MP), unlike stock SDXL 1.0 (`1024×1024`). Testing full-body txt2img on our already-pinned `Illustrious-XL-v2.0.safetensors` at `1024×1536` (portrait, 2:3) increases linear eye resolution by ~33% (and eye pixel area by ~78%) over `832×1216` / `864×1152` on the base pass, while staying in a portrait aspect ratio that avoids the wide-bucket subject duplication warned about on the Illustrious card (`claude-4`, `claude-5`).
+- **What it fixes:** eyes, line, anatomy
+- **Cost:** small. Zero downloads; uses the existing pinned checkpoint and fits well inside 24 GB VRAM on a single 3090 Ti.
+- **Risk / failure mode:** Tall buckets (`1024×1536`) can occasionally elongate torsos or duplicate heads if `1girl, solo` is not at token 1 or if CFG is too low.
+- **Drop test:** Run a 4-seed pilot at `1024×1536` with `gemini-2` and `gemini-3` against `832×1344`. If ≥2 of 4 seeds show torso elongation or duplicate figures (`codex-5`), drop `1024×1536` for the base pass and use `896×1344` + `Anime6B` 1.5× hires (`grok-11`).
+- **Tested?** no, from `arXiv:2409.19946` and Illustrious-XL v2.0 documentation (checked 2026-11-10).
+
+### gemini-9. Ban prose negations ("no piercing", "not burgundy") from positive prompts   [rank 9 of 10]   status: proposed
+- **Kind:** sampler
+- **Concept:** Design briefs (`character_1_brief.md` §6.1: *"no piercing hardware... not a cape... no burgundy or wine-red cloth"*) use prose negations for human readers. When copied into CLIP positive prompts (`no border, no text, no cape`), CLIP's bag-of-tokens embedding activates the nouns (`border`, `cape`, `burgundy`, `piercing`) and causes the exact artifacts `claude` RP-35 round 11–12 saw (card frames, unwanted hats, wrong colours). Move every excluded noun strictly to the negative prompt and keep positive prompts 100% affirmative Danbooru tags.
+- **What it fixes:** anatomy, wash, line
+- **Cost:** small. Prompt hygiene check in validator.
+- **Risk / failure mode:** Stuffing >60 tokens of banned nouns into the negative prompt can itself mute contrast (`Note.com` Illustrious troubleshooting guide, checked 2026-11-10). Keep negatives under 50 tokens: the mandatory minor-safety screen + lowres/artifact tags + at most 5 shot-specific exclusions.
+- **Drop test:** Offline prompt linter flags any positive prompt containing `\bno\s+\w+` or `\bnot\s+\w+` (including `_style.json`'s `"no text, no border, no watermark"`).
+- **Tested?** RP-35 rounds 11–12 (`AGENT_BUS.md`) observed white frames and stray props when positive prompts tried to describe plain/frameless backgrounds; linter rule not yet wired.
+
+### gemini-10. Preserve dark shadow floor by banning flat-lighting tags on `neutral`   [rank 10 of 10]   status: proposed
+- **Kind:** sampler
+- **Concept:** As `claude-7` noted, `neutral-locked.jpg` has a very dark tonal floor (mean RGB ~10, 8, 13) with realistic, unsaturated shadows (`claude-9`). Community anime prompts frequently paste `bright lighting, flat color, white background, high key` alongside `cel shaded`, which lifts the shadow floor to mid-grey and washes out royal indigo into pastel blue. Lock the lighting tag block for Charlotte's palace-corridor shots to low-key directional terms (`dim palace corridor, moody low-key lighting, deep cast shadows, subdued palette`) with `overexposed, washed out, pastel colors, neon saturation, flat white background` in the negative.
+- **What it fixes:** wash
+- **Cost:** small.
+- **Risk / failure mode:** Over-darkening can crush black mini-pants and dark navy hair into the background so silhouette readability (`cursor-10`) suffers.
+- **Drop test:** Check figure-to-background separation (`cursor-10`) and matched-patch lightness $L^*$ (`codex-4`) on 4 pilot seeds. If the navy hair or black coat collar merges into the background in ≥2 of 4 seeds, add a single subtle rim-light token (`subtle cool rim light`) and re-test.
+- **Tested?** no, derived from `claude` RP-36 wash analysis and RP-35 owner preference for "unsaturated colours; visible realistic shadows".
+
+**Top three for the bus:**
+1. **gemini-1** — Decouple character workflows from `_style.json`'s card-emblem `positive_prefix` (`"deep indigo night palette with paper white accents..."`), which currently sits at token 1 and forces global wash.
+2. **gemini-2 & gemini-3** — First-chunk CLIP tag ordering (`1girl, solo, mature adult woman, <rating_tag>` first; quality tags at the tail) + explicit pupil-contrast tokens (`dark pupils, defined pupils, clear sclera`) instead of prose `"grey-blue eyes"`.
+3. **gemini-6 & gemini-7** — Schema-enforced T1/T2 rating-tag envelope + hard output-root lock in `run_batch.py`, paired with a shared `<35`-token `identity_core` header so T1 and T2 cannot drift in face/age/palette or leak files across depots.
+
+**Sources opened for this section (2026-11-10):**
+- Hugging Face `cagliostrolab/animagine-xl-4.0` model card (prompt tag ordering, rating tags `safe/sensitive/nsfw/explicit`, tail quality tags `masterpiece, high score, great score, absurdres`, Euler a / CFG 5 / 28 steps).
+- Hugging Face `OnomaAIResearch/Illustrious-XL-v2.0` model card & arXiv:2409.19946 (*Illustrious: An Open-Source Aesthetic Anime Diffusion Model*, 2024-09-30: Danbooru2023 tag hierarchy, multi-level captions, native `1536×1536` training resolution, wide-aspect duplication note).
+- SeaArt / MonAI / Note.com technical guides on WAI-Illustrious-SDXL v16 and Illustrious CFG/eye-wash behaviour (accessed via web search 2026-11-10: CFG `4.5–6.5` sweet spot, pupil tag isolation, negative prompt bloat).
+- Local repository files: `game/tools/art/comfyui/prompts/_style.json`, `game/tools/art/comfyui/models.lock.json`, `docs/design/character_1_brief.md`, `.agent/cache/AGENT_BUS.md`.
 
 <!-- END gemini -->
 
