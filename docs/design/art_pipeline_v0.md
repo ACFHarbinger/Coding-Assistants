@@ -374,31 +374,37 @@ unchanged, and nothing under `game/assets/cards/` changes.
 ## Character 2 design draft
 
 `game/art/concepts/character-2/character_2-draft.jpg` is an owner-approved
-conversation concept draft for Character 2 (GenerateImage sketch v73a).
+conversation concept draft for Character 2 (GenerateImage sketch v82a).
 It is a design draft, not a final lock. Status is `owner_approved_draft`,
 origin `conversation_concept`, tool `Cursor GenerateImage`, and
 `pipeline_output` is false. The file is sha256
-`dd6cf42ed097362feea3d2586edf5282c2412df50b53f5109e8968a02f2bcb93`,
-371618 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+`546ce438bd77caa5faf9fbf8978649912a204916fc16aa3122526330b0f3c255`,
+390988 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes.
 
 Character 2 is an original adult character, a haughty blonde narcissist
-with a sadomasochistic streak. She has bright golden blonde long wavy
-hair, teal-blue eyes and plum-violet lipstick, and is shown reclining
-on a crimson bed against a dim crimson wall. Her tongue is out but her
-eyes stay cold and bored, with no blush. She wears a spiked black
-choker with a chain held in her bare hand that runs to a gold-cased
-ruby barbell piercing on one breast, a black lace cup on the other
-breast, self-kiss marks on both breasts and a red welt mark, a crimson
+with a sadomasochistic streak, and a germophobic killer who lets only
+her very few equals touch her. She has fairer warm skin, bright golden
+blonde long wavy hair, teal-blue eyes and plum-violet lipstick, and is
+shown reclining on a crimson bed against a dim crimson wall. Her tongue
+is out but her eyes stay cold and bored, with no blush. Wax droplets
+with short drips, from a candle, cross her collarbone and the top of
+her bust. She wears a spiked black choker with a chain held in her bare
+hand that runs to a gold-cased ruby barbell piercing on one breast, a
+black lace cup on the other breast, self-kiss marks on both breasts,
+and a single matte red diagonal welt on her left breast, a crimson
 lace-up underbust corset, an open crimson coat, one long black opera
-glove on the arm at her chin, small ruby drop earrings, and a thin
-crimson belt with gold O-rings above her hips. Below that are a glowing
-red heart crest on her lower belly, a thin black hip strap with a gold
-clasp and a single pearl strand down the middle, garter straps, a grid
-of red spike-dot marks on her inner thigh, sheer black pants with the
-bottom-up zippers opened to her thighs, crimson stiletto heels, and a
-black cane with a ruby head lying on the bed. Anime cel-shaded.
+glove, small ruby drop earrings, and a thin crimson belt with gold
+O-rings above her hips. The gloved hand holds a lit red candle raised
+beside her face, and that glove's fingers and palm are covered in
+glossy dark red paint that reads as blood, while her bare hand stays
+spotless and clean. Below that are a glowing red heart crest on her
+lower belly, a thin black hip strap with a gold clasp and a single
+pearl strand down the middle, garter straps, a grid of red spike-dot
+marks on her inner thigh, sheer black pants with the bottom-up zippers
+opened to her thighs, crimson stiletto heels, and a black cane with a
+ruby head lying on the bed. Anime cel-shaded.
 
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 
