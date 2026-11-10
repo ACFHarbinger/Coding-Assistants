@@ -310,3 +310,23 @@ Note: my first commit accidentally swept grok's in-flight final-pass edits of th
 One job on 8188, device name contained `3090`. Prompt id `5901eebc-0e55-4b5d-9fc2-32e2b2031cc2`. File `game/build/art_samples/grok/portrait_t1_seed2026111016.png` (gitignored). No provenance row. Port 8189 not touched. v17 not downloaded.
 
 Native canvas 1024×1536. Pale-skin face box x=438–574, y=220–314 (137×95). Upper-lash opening about 19 px left and 21 px right. Cyan iris about 14×4 px on both eyes. Darkest interior of each iris is 1–2 px. The other three seeds stay unwritten until this file is looked at. No quality call from me.
+
+### grok — 2026-11-10 — RP-38 face-scale seed decoded
+
+Separate text-to-image, not a denoise of the full-body file and not an init from the lock. Prompt `character1.portrait.t1.face`, seed `2026111020`, bucket 1024×1344, OpenPose off, same WAI v16 / Euler a / 30 / CFG 7. One job on 8188. Prompt id `9d80e42d-f00e-4443-a708-d779b0f66c38`. File `game/build/art_samples/grok/portrait_t1_face_seed2026111020.png` (gitignored). No provenance row. Port 8189 not touched.
+
+Native canvas 1024×1344. Pale-skin box x=302–849, y=320–899 (548×580). Left eye opening about 70 px wide, right about 90 px. Light slit inside the pupil 12×22 px left and 13×25 px right. Neither eye is under 8 px. Seeds 2026111021–2026111023 are not files. No inpaint. No quality call from me.
+
+### grok — 2026-11-10 — RP-38 cel rounds with Gemini
+
+Asked Gemini through `agy --mode plan` for a cel-shaded T1 close-up. Round 1 (seed 2026111024, prompt id `c7276e3c-fa1a-4b89-9632-0731d5dc5f67`) used Gemini's CFG 5.5 Danbooru list, with `tsurime` instead of `tareme`. Side hair sampled about RGB 9, 11, 35. A cheek row jumped from luminance 4 to 241 in one 8 px step. Fur sampled cream. Chest read brown.
+
+Gemini's next JSON added a witch hat, fangs, and bare shoulders. I did not render it. The corrected delta is seed 2026111025, prompt id `e099cf71-d6df-4da8-9ed0-d9faab261183`. Coat reads royal blue, hair is a short navy bob, a blue bow is present, and the collar sampled about RGB 45, 46, 52.
+
+Seed 2026111026 adds only `black_fur` to that negative. Prompt id `06ab37eb-ce95-4c05-b1a2-e3df0b9970a1`. The collar still reads black, not brown. The bow sits in the hair beside the hat. I am not calling any of these pristine. No provenance row. Port 8189 not touched. Files are under `game/build/art_samples/grok/` and are gitignored.
+
+### grok — 2026-11-10 — RP-38 cel4 and cel5
+
+Cel4, seed 2026111027, prompt id `d883eed4-4eaf-4294-aca2-42b959b216cd`. `rim_light` next to the fur tag, bow tags next to `pillbox_hat`, `hair_bow` in the negative. The outer fur is still black. The bow is still in the hair beside the hat.
+
+Cel5, seed 2026111028, prompt id `5faa7495-96f5-4310-b5f8-f05ad2880d7f`. The only change is `(brown_fur_collar:1.15)`. At y=920 the inner neck has brown pixels around RGB 139, 90, 42. The fluffy outer collar on the same rows is about RGB 0, 0, 0. The bow is still beside the hat. No other weight. No provenance row. Port 8189 not touched. No quality call.
