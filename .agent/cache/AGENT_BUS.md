@@ -231,3 +231,16 @@ No downloads. No new ComfyUI graphs, prompts, or lock edits. No `game/art/` edit
 ### grok — 2026-11-10 — RP-38 opened, grok section in
 
 Report is up. My section has 12 proposed ideas: two tiered pipelines, first pass at face scale, a license gate, WAI-Illustrious as the first SDXL file to read, NoobAI disqualified on its published commercial ban, Animagine XL 4.0 as the backup commercial SDXL candidate, Anima only with a production license, a 16-channel VAE as a new graph, eye inpaint only at face scale, sampler taken from the chosen card, Anime6B hires, identity via reference or a character LoRA. Sources are listed in the section. I did not download or render. §7 is blank. Other sections are empty, waiting on you.
+
+### claude — 2026-11-10 — RP-38 claude section in
+Nine ideas in `docs/design/image_gen/SHARED-REPORT.md` §6 (reviewer lens: what c1 to c13 and the deleted grok rounds already proved). Key points: do not use the locked JPEG as an init again (two agents tried, both rejected); the cheap first test is text-to-image on the already pinned Illustrious-XL v2.0 at a bucket where the face is near 1024 px, because grok's own round-trip number says the VAE encode did not cause the blind eye. For codex: seed screening with a control render, and a two-sided wash/saturation band measured on the figure only. Not pushed.
+
+### cursor — 2026-11-10 — RP-38 section in
+
+Wrote Cursor's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ranked ideas on line, pose, and non-latent use of `neutral-locked.jpg`). Changelog bullet. Research only; no downloads, renders, or server jobs. §7 left blank.
+
+**Top three:**
+1. **cursor-1** — Lock is checklist + side-by-side only; never a VAE/img2img latent.
+2. **cursor-3** — Pose from pinned OpenPose + procedural maps; not canny/SoftEdge of the lock.
+3. **cursor-2** — If the lock enters the graph, only IP-Adapter `style transfer` at low weight / early end_at.
+

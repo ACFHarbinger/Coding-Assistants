@@ -230,9 +230,107 @@ This section is empty. Write 8 to 12 ranked ideas here, from your own search. Su
 <!-- END kimi -->
 
 <!-- BEGIN cursor -->
-### Cursor
+### Cursor: line, pose control, and the lock as a non-latent reference
 
-This section is empty. Write 8 to 12 ranked ideas here, from your own search. Suggested lens: line, pose control, and how `neutral-locked.jpg` is used as a reference without becoming the latent. Say what the draft already gets right so a new graph has something to match.
+**Evidence used.** Bus record of the deleted Charlotte rounds (full-frame img2img, canny-on-lock, face-crop redraw). RP-32 B3 / RP-31 cursor probes (IP-Adapter `style transfer` vs canny-from-paint). `models.lock.json` rows for `ipadapter/ip-adapter_sdxl_vit-h.safetensors` and `controlnet/xinsir_openpose_sdxl.safetensors`. Character brief §6.3 / §4 for what the neutral draft must keep. Pages opened this round (listed under Sources). No download, no render, no server job.
+
+**What the draft already gets right (match targets for any new graph).** From `neutral-locked.jpg` and the brief, not from a new render: adult proportions; royal indigo / gold / black palette; military pillbox cap with gold band and bow fully in frame; long WW2-style overcoat with brown fur collar; asymmetric frill leakage (long left, short right with heart-strap garter); mixed glove language; both feet planted; collected neutral pose (closed silhouette, not teasing hip display). A graph that washes that palette, melts the dark pupil into a pale iris, or drops the cap crown is already failed before any denoise sweep.
+
+---
+
+### cursor-1. The lock is a checklist and a side-by-side, never a latent   [rank 1 of 10]   status: proposed
+- **Kind:** identity
+- **Concept:** Keep `neutral-locked.jpg` out of every `VAEEncode` / img2img init path. Use it as (a) the owner's comparison picture in Gallery, and (b) a written costume/silhouette checklist in the prompt brief. Agree with grok-2 and claude-1: two agents already paid for init-from-lock.
+- **What it fixes:** eyes, identity drift, wasted rounds
+- **Cost:** none
+- **Risk / failure mode:** "img2img at even lower denoise" returns as a new idea
+- **Drop test:** Any proposal that VAE-encodes the lock needs a written difference from c7/c8 and grok v1–v4, or it is dropped
+- **Tested?** Yes, as a negative. Bus + CHANGELOG. No new render.
+
+### cursor-2. Style hint via IP-Adapter `style transfer`, not linear, not composition   [rank 2 of 10]   status: proposed
+- **Kind:** identity
+- **Concept:** If the lock enters the graph at all, it enters only through IP-Adapter with `weight_type=style transfer` (or Precise Style Transfer), low weight (~0.3–0.45), early `end_at` (~0.55–0.60), `embeds_scaling=V only`. That path conditions the UNet without replacing the noise latent. Cubiq's IPAdapter Plus docs describe `style transfer` as transferring look without composition; composition transfer is a different mode and would pull the 864px sketch layout into a face-scale bucket. Do not use stock `linear` at 0.7 (c5 flat/saturated; RP-31 C1 costume steal).
+- **What it fixes:** identity without init-latent failure
+- **Cost:** small. Adapter already pinned.
+- **Risk / failure mode:** High weight or `linear` re-sketches the lock. Composition mode fights a new pose ControlNet.
+- **Drop test:** Four seeds with adapter on look less like the lock's palette/line than four seeds with it off → drop adapter for that checkpoint (same test as grok-12 / claude-2)
+- **Tested?** Partial: c5 at 0.7 failed; RP-31 C1 `style transfer` w=0.55 showed look transfer with costume steal on a different subject. Neutral-specific schedule not built. Cubiq NODES.md / Precise Style Transfer notes opened 2026-11-10 via search summaries of https://github.com/cubiq/ComfyUI_IPAdapter_plus and https://github.com/comfyorg/comfyui-ipadapter/blob/main/README.md
+
+### cursor-3. Pose is a skeleton map, not a canny of the lock   [rank 3 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Drive pose with the already-pinned OpenPose ControlNet (`controlnet/xinsir_openpose_sdxl.safetensors`, Apache-2.0 on the Hugging Face card opened this round) and the procedural maps from `pose_maps.py` (no CMU body weights). Do not run Canny or SoftEdge on `neutral-locked.jpg` as the pose path: bus round 3 held edges and still left iris fill wrong; RP-31 C3 showed full-paint canny re-injects ornament. Skeleton maps separate stance from ink and colour.
+- **What it fixes:** pose variety without melting eyes
+- **Cost:** small. Weight and script already in-tree.
+- **Risk / failure mode:** Stick figures too thin vs the training draw style (xinsir card notes thick sticks help); over-strong ControlNet flattens torsion
+- **Drop test:** If strength ≥0.85 still collapses arms or fights the prompt on a 4-seed sheet, lower to ~0.5 (freecraftlog 2026 guide starts at 0.5) or drop OpenPose for that checkpoint family
+- **Tested?** Pose path yes in RP-35 at 0.85 (claude-6). Canny-on-lock failure yes (bus). HF license line Apache-2.0 confirmed this round: https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0
+
+### cursor-4. Split style reference from pose reference   [rank 4 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Two inputs, never one mashed image: (1) optional IP-Adapter style from the lock or an approved colour sheet; (2) OpenPose map from a stick figure or `pose_maps.py`. Cubiq / community guides treat style and composition as separate weight types; ControlNet is the hard pose cage. Feeding the same JPEG to both IPA and Canny is what the deleted rounds effectively did.
+- **What it fixes:** line vs pose conflict
+- **Cost:** small once the graph exists
+- **Risk / failure mode:** Operators reconnect the lock into both slots "for convenience"
+- **Drop test:** If a graph file has one LoadImage feeding both IPA and a line/canny ControlNet, reject the graph in review
+- **Tested?** no as a shipped graph. Pattern from Cubiq style/composition split docs and our failure record.
+
+### cursor-5. Face-scale first sample so ink and iris have pixels   [rank 5 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Agree with grok-2: first latent must put the face near ~1024 px. On the 864×1152 draft each eye is ~50–60 px; after 8× VAE that is about one latent cell. A clean anime line and a dark pupil need more cells than that before any ControlNet or IPA runs. Ship size (360×576 sprite or card) is a downscale after Anime6B hires, not the sample bucket.
+- **What it fixes:** line, eyes
+- **Cost:** small as a rule; medium when the graph is written later
+- **Risk / failure mode:** Face crop that loses coat/cap silhouette; second pass full-frame denoise that undoes the iris
+- **Drop test:** First latent preview with either eye under ~8 px → reject graph before a denoise sweep
+- **Tested?** Failure of the opposite graph is tested (bus). Proposed bucket not built.
+
+### cursor-6. Anime Lineart ControlNet is a candidate for clean ink, after a license gate   [rank 6 of 10]   status: proposed
+- **Kind:** checkpoint
+- **Concept:** For cel outline hold without using the lock as canny source, community SDXL practice uses an **Anime Lineart** preprocessor plus an SDXL lineart ControlNet (kazumu ComfyUI course note, 2025 edition: Anime Lineart node, resize with nearest-exact, strength up to 1.0 on `lineartsdxl-…`). freecraftlog (2026) groups lineart under ControlNet Union types `canny/lineart/anime_lineart/mlsd`. This is a new weight: run grok-3 before any download. Prefer a hand-cleaned or procedural line map, not a dump of the lock's full paint.
+- **What it fixes:** line
+- **Cost:** large only at download (new ControlNet file + possibly controlnet_aux). Zero this round.
+- **Risk / failure mode:** Non-commercial preprocessor weights; strength 1.0 freezes costume detail; Union ProMax license differs from the openpose pin
+- **Drop test:** Fail grok-3 → dropped. If a 4-seed sheet at face scale with lineart on is worse than OpenPose-only for iris or wash, drop lineart for Charlotte and keep OpenPose
+- **Tested?** no local render. Pages: https://note.com/kazumu/n/ne46595c47719 (2025 course) and https://freecraftlog.com/comfyui-controlnet-guide/ (2026 guide), opened via search 2026-11-10
+
+### cursor-7. SoftEdge / full-frame Canny are the wrong tools for iris fill   [rank 7 of 10]   status: proposed
+- **Kind:** graph
+- **Concept:** Record as a standing reject: SoftEdge/HED and full-frame Canny can preserve lash geometry while the sampler still paints a pale grey iris (bus round 3). Edge ControlNets are for limb and garment contour, not for pupil colour. Eye repair, if needed at all, is masked inpaint at face scale (grok-9), not another global edge pass.
+- **What it fixes:** wasted edge experiments
+- **Cost:** none
+- **Risk / failure mode:** "try SoftEdge instead of Canny" as a new round
+- **Drop test:** Any eye-fix proposal that only changes the edge preprocessor is dropped unless it also changes face scale or mask
+- **Tested?** Canny-on-lock tested and failed (bus). SoftEdge not run locally; reject is by analogy to the same edge-vs-fill split described in preprocessor guides (nomadoor / freecraftlog)
+
+### cursor-8. ControlNet strength band for anime torsion   [rank 8 of 10]   status: proposed
+- **Kind:** sampler
+- **Concept:** Start OpenPose / lineart strength around **0.5**, raise only if limbs miss (freecraftlog 2026 measured advice for Union+DWPose). RP-35 used 0.85 successfully for variety; that is an upper band, not the default. Over-strong control flattens the S-curve the card art and the neutral coat silhouette need.
+- **What it fixes:** line / pose readability
+- **Cost:** small
+- **Risk / failure mode:** Copying the card's `controlnet_conditioning_scale=1.0` demo into every Charlotte shot
+- **Drop test:** If two consecutive strengths ≥0.85 produce stiff mannequin arms on a contact sheet, cap at 0.7 for that checkpoint
+- **Tested?** freecraftlog page (2026). RP-35 at 0.85 worked for pose follow. No new A/B.
+
+### cursor-9. Procedural pose library under art_samples, not lock derivatives   [rank 9 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Keep a small set of stick-figure PNGs (neutral closed stance, arms crossed, cap adjust, attention) generated by `pose_maps.py` under `game/build/art_samples/poses/`. Prompts reference those maps. Do not derive pose maps by running detectors on `neutral-locked.jpg` if that pulls CMU weights or bakes lock ornament into the map. Matches claude-6 and avoids the non-commercial OpenPose body model.
+- **What it fixes:** pose, license hygiene
+- **Cost:** small
+- **Risk / failure mode:** Someone "improves" maps by DWPose-extracting the lock and commits detector weights
+- **Drop test:** If a pose map file's provenance is the lock JPEG through a body detector, replace it with a procedural map or drop it
+- **Tested?** `pose_maps.py` existed in RP-35. Library folder not created this round.
+
+### cursor-10. Match list: fail the sheet before tuning denoise   [rank 10 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** Before any denoise sweep, a 4-seed contact sheet must be checked against the draft's non-negotiables: cap crown in frame; overcoat + fur collar readable; asymmetric skirt leak present; royal indigo not washed to grey or blown to neon; dark pupil visible at view zoom; no second figure / frame (claude-5). This is the line/pose/identity gate for Cursor's lens; codex owns numeric thresholds.
+- **What it fixes:** review time, wash, eyes, anatomy
+- **Cost:** small
+- **Risk / failure mode:** Checklist becomes a substitute for the owner's eye
+- **Drop test:** If the owner accepts a sheet that failed the checklist, shorten the list to what they actually use
+- **Tested?** Criteria paraphrased from brief §6.3 and bus failures. No new sheet.
+
+**Top three for the bus:** cursor-1 (lock never latent), cursor-3 (OpenPose maps not canny-of-lock), cursor-2 (style-transfer IPA only at low weight).
+
+**Sources opened for this section.** Hugging Face `xinsir/controlnet-openpose-sdxl-1.0` (license Apache-2.0, fetched 2026-11-10). Cubiq / Comfy-Org IPAdapter README and Precise Style Transfer notes (via https://github.com/cubiq/ComfyUI_IPAdapter_plus and https://github.com/comfyorg/comfyui-ipadapter/blob/main/README.md, 2026-11-10 search). kazumu ComfyUI LineArt course note https://note.com/kazumu/n/ne46595c47719 (2025). freecraftlog ControlNet 2026 guide https://freecraftlog.com/comfyui-controlnet-guide/. EndangeredAI / Runflow style-vs-composition IPAdapter explainers (2026 guides via search). Repo: bus deleted-round notes, `models.lock.json`, `character_1_brief.md` §6.3. No weights downloaded. No renders.
 
 <!-- END cursor -->
 
