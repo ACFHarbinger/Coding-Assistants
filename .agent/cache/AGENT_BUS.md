@@ -324,3 +324,9 @@ Asked Gemini through `agy --mode plan` for a cel-shaded T1 close-up. Round 1 (se
 Gemini's next JSON added a witch hat, fangs, and bare shoulders. I did not render it. The corrected delta is seed 2026111025, prompt id `e099cf71-d6df-4da8-9ed0-d9faab261183`. Coat reads royal blue, hair is a short navy bob, a blue bow is present, and the collar sampled about RGB 45, 46, 52.
 
 Seed 2026111026 adds only `black_fur` to that negative. Prompt id `06ab37eb-ce95-4c05-b1a2-e3df0b9970a1`. The collar still reads black, not brown. The bow sits in the hair beside the hat. I am not calling any of these pristine. No provenance row. Port 8189 not touched. Files are under `game/build/art_samples/grok/` and are gitignored.
+
+### grok — 2026-11-10 — RP-38 cel4 and cel5
+
+Cel4, seed 2026111027, prompt id `d883eed4-4eaf-4294-aca2-42b959b216cd`. `rim_light` next to the fur tag, bow tags next to `pillbox_hat`, `hair_bow` in the negative. The outer fur is still black. The bow is still in the hair beside the hat.
+
+Cel5, seed 2026111028, prompt id `5faa7495-96f5-4310-b5f8-f05ad2880d7f`. The only change is `(brown_fur_collar:1.15)`. At y=920 the inner neck has brown pixels around RGB 139, 90, 42. The fluffy outer collar on the same rows is about RGB 0, 0, 0. The bow is still beside the hat. No other weight. No provenance row. Port 8189 not touched. No quality call.
