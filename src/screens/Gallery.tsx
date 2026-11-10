@@ -24,8 +24,9 @@ function loadThumb(): number {
   }
 }
 
-function imageUrl(rel: string): string {
-  return `${controlBase()}/gallery/image?path=${encodeURIComponent(rel)}`;
+function imageUrl(rel: string, version = 0): string {
+  const bust = version ? `&v=${version}` : "";
+  return `${controlBase()}/gallery/image?path=${encodeURIComponent(rel)}${bust}`;
 }
 
 function extractSeed(name: string): string | null {
@@ -43,16 +44,21 @@ export function Gallery() {
   const [query, setQuery] = useState("");
   const [thumbPx, setThumbPx] = useState<number>(loadThumb);
   const [error, setError] = useState("");
+  // Bumped by the Reload button: re-reads the folder from disk and busts the image cache.
+  const [reloadTick, setReloadTick] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setError("");
+    setLoading(true);
     getJson<Listing>(`/gallery?dir=${encodeURIComponent(dir)}`)
       .then(setListing)
       .catch((reason: unknown) => {
         setListing(null);
         setError(reason instanceof Error ? reason.message : "gallery failed");
-      });
-  }, [dir]);
+      })
+      .finally(() => setLoading(false));
+  }, [dir, reloadTick]);
 
   const join = (name: string) => (dir ? `${dir}/${name}` : name);
   const up = () => {
@@ -213,6 +219,15 @@ export function Gallery() {
           >
             Top
           </button>
+          <button
+            type="button"
+            className="quiet sm"
+            disabled={loading}
+            title="Re-read this folder from disk to pick up new galleries and images"
+            onClick={() => setReloadTick((n) => n + 1)}
+          >
+            {loading ? "Reloading…" : "↻ Reload"}
+          </button>
         </div>
 
         {(listing?.dirs || []).length > 0 && (
@@ -291,7 +306,7 @@ export function Gallery() {
             style={{ overflow: "auto", maxWidth: "100%", maxHeight: "80vh", textAlign: "center", background: "#090605", padding: "0.5rem", borderRadius: "6px" }}
           >
             <img
-              src={imageUrl(join(open))}
+              src={imageUrl(join(open), reloadTick)}
               alt={open}
               onLoad={(event) => setNatural(event.currentTarget.naturalWidth)}
               style={
@@ -367,7 +382,7 @@ export function Gallery() {
                 aria-current={name === open ? "true" : undefined}
                 onClick={() => setOpen(name)}
               >
-                <img src={imageUrl(join(name))} alt={name} loading="lazy" />
+                <img src={imageUrl(join(name), reloadTick)} alt={name} loading="lazy" />
                 <span className="thumb-caption">{name}</span>
                 {seed && (
                   <span className="badge" style={{ marginTop: "0.25rem", fontSize: "0.68rem" }}>
