@@ -206,6 +206,37 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 <!-- BEGIN kimi -->
 ### Kimi
 
+Three hypotheses, each rendered as two seeds on the live graph `character_portrait.v1` from the fb4 full-body text (1024×1536, OpenPose attention 0.55, CFG 5.5, euler_ancestral/normal, 30 steps, denoise 1.0), one change each. My seeds: 2026111129–2026111134. Prompt JSONs under `temp/kimi/prompts/`, PNGs under `temp/renders/`, measure script `temp/kimi/measure_probes.py`, lines in `temp/INDEX.txt`. One job at a time on 8188 (device `NVIDIA GeForce RTX 3090 Ti`, queue empty before every submit), ~18.3 s per job; 8189 untouched; `provenance.jsonl` 29 lines / 48043 bytes before and after; nothing written under `game/build/` (all writes are `temp/kimi/` + `temp/renders/` + `temp/INDEX.txt`); validated each job with validate_prompt/build_graph/validate_server_graph/upload_stage_images; downloaded via /view only; never called save_outputs or run_batch.main. Measurements: collar band x 0.30–0.70 w, y 0.185–0.26 h (white = min channel > 180; dark = luminance < 90; brown = R−B ≥ 20, luminance 90–200) and hem drop = lowest coat-blue row right third minus left third, same boxes as the earlier sections; fb4–fb6 collar white/dark/brown measured here as 21.3/19.2/23.8 white, 4.8/2.7/3.7 brown, hem +0/−2/−12. Descriptions only — the owner judges.
+
+### kimi-1. Weight the existing `brown_fur` anchor to the 1.15 cap   [rank 1 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** fb4 already carries `(brown_fur_collar:1.15)` in the prefix, but the plain `brown_fur` in the outfit block is unweighted; every full-body sheet came out white-collared anyway. One change: `brown_fur,` → `(brown_fur:1.15),`. No new tags, no negative edits, weight cap respected.
+- **What it fixes:** the measured miss "collar reads white while white_fur is banned" — by strengthening the brown hue anchor that survives the fur-word negatives, instead of renaming the material (mistral-1) or banning more shapes (claude-6 route).
+- **Cost:** small (one weight string in one prompt file).
+- **Risk / failure mode:** the extra weight may also brown the cuffs — on seed 2026111131 the cuffs read brown fur, which the lock does have at the collar but not at the cuffs (claude-1 removed cuff fur deliberately).
+- **Drop test:** if two seeds land dark rather than brown, or the cuffs pick up fur the lock lacks on both seeds, drop the weight back to 1.0 and leave the collar to a mask pass.
+- **Tested?** yes — `temp/renders/portrait_t1_kimi2_seed2026111131.png` (prompt_id edce1502-4172-491b-8e40-1c8a3a25a50a) and `…_kimi2_seed2026111132.png` (prompt_id 066e750d-4545-41b3-8414-77caed92d7e5). Collar band vs fb4–fb6: white 0.8%/1.3% (fb 21.3/19.2/23.8), brown 23.4%/14.4% (fb 4.8/2.7/3.7 — the highest brown shares recorded on full body), dark 65.4%/79.5%. Visually: on 2026111131 the collar fur reads brown and the wrist cuffs read brown fur; long coat held; hem even; a small hat-band ornament still present. Both seeds eliminated the white collar.
+
+### kimi-2. Name the garment part in the negative: `white_collar, pale_collar`   [rank 2 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** The existing fur-colour negatives (`white_fur, cream_fur, grey_fur`) name the material; the sheets show a white *collar*, so the part name is the missing ban. One change: negative_extra gains `white_collar, pale_collar` (nothing else).
+- **What it fixes:** the same measured miss from the negative side — kept as an alternative to kimi-1 because a negative that names the part may survive seed variation differently than a stronger positive anchor.
+- **Cost:** small (two tags in the negative).
+- **Risk / failure mode:** the collar goes dark-but-not-brown (the model removes white without picking brown), and colour displacement can surface elsewhere — on seed 2026111129 the cuffs came out red with gold trim, which no fb sheet showed.
+- **Drop test:** if two seeds read dark rather than brown, or a new cuff/panel colour appears on both, drop the part negatives and keep kimi-1's positive anchor as the collar route.
+- **Tested?** yes — `temp/renders/portrait_t1_kimi1_seed2026111129.png` (prompt_id 2abc0a39-4943-42a2-a841-b5f1bb2bffd6) and `…_kimi1_seed2026111130.png` (prompt_id f165a076-0d0f-4b7a-843e-a837c1477139). Collar band: white 0.4%/10.0%, brown 14.6%/12.8%, dark 72.5%/58.2%. White largely eliminated on both seeds; the hue lands dark brown, lighter brown only in patches; cuffs read red on 2026111129 (visible new colour, not measured by the collar band).
+
+### kimi-3. Swap the hem umbrella for the specific tag: `asymmetrical_clothes` → `asymmetric_skirt`   [rank 3 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** The umbrella tag did not move the hem (fb4–fb6) and mistral-3's per-side tags did not either. The one specific tag not yet tried on this graph is `asymmetric_skirt` — the same tag the fb series replaced with the umbrella earlier, now tested alone on the current text. One change: one tag swap.
+- **What it fixes:** the measured miss "asymmetrical_clothes did not make one side of the hem longer".
+- **Cost:** small (one tag swapped).
+- **Risk / failure mode:** the tag may not exist in the checkpoint's vocabulary (Danbooru was unreachable during claude's pass; I did not re-check either — unchecked), in which case nothing changes; the collar dimension rides along as seed noise.
+- **Drop test:** mistral-3's bar: hem drop within ±15 px on both seeds means the tag swap does nothing. That condition is met, so this idea is a documented negative result unless the owner wants one more tag round (claude-9's cap: at most two, then the hem leaves the base-sheet list).
+- **Tested?** yes — `temp/renders/portrait_t1_kimi3_seed2026111133.png` (prompt_id 4c19f8fb-00f4-41c2-b0a1-5598e3582ed1) and `…_kimi3_seed2026111134.png` (prompt_id ef7ae801-ed78-4ae7-91d2-57178b3eb370). Hem drop +0/−7 px (fb +0/−2/−12; mistral-3 +9/+1) — still even on both seeds. Collar band on the untouched dimension: white 17.9%/36.5%, brown 23.2%/2.9% — collar colour still seed-dependent without a collar-targeted change. Visually on 2026111133: long coat panels even both sides, white frill even, red under-skirt panel at the centre split.
+
+**Not tested by me:** any change to the working prompts on disk, the pose map (claude-2's atsides stands), the hat ornament beyond observing it on my sheets, the close-up text, and any second-weight change — one hypothesis stayed one change. Danbooru tag existence remains unchecked (503 during the round); kimi-1/kimi-2 used only tags already present in fb4.
+
 <!-- END kimi -->
 
 <!-- BEGIN mistral -->
