@@ -202,7 +202,7 @@ def build(D):
         "size, sha256) or --dry-run fails; run_batch.py reads ss_tag_frequency from its metadata and refuses it if any tag is "
         f"on lora_policy.deny_tags ({len(model_lock()['lora_policy']['deny_tags'])} entries: minors and minor-coded tags). A "
         "LoRA without tag metadata needs a training_screen_waiver. Unknown licence → production_blocker on every asset it "
-        "produced. BANNED_STYLE_LORA fails the screen and is not used."), refs=("L", "AP"), lab=True)
+        "produced."), refs=("L", "AP"), lab=True)
     for j, (t, sub, k) in enumerate([("models/loras/<file>", "shared model store", "dim"), ("lock entry", "source, licence, sha256", "teal"),
                                      ("deny_tags screen", "ss_tag_frequency", "rose"), ("_style.json", "name, strengths, trigger", "teal"),
                                      ("stage on", "workflow or prompt", "solid")]):

@@ -119,10 +119,6 @@
     {
       "name": "NoobAI-XL, FLUX.2 [dev]",
       "reason": "Excluded for commercial restrictions by art bible section 3.1 and the owner decision of 2026-10-14."
-    },
-    {
-      "name": "BANNED_STYLE_LORA.safetensors (sha256 62201e6301e672ac91f2100b4b438a3b20c99f485af7f801bdbbd55e68b61633)",
-      "reason": "Fails the lora_policy training screen: the file's embedded training metadata tags one image loli and four shota or onee-shota, in a set that is mostly explicit sexual content. Not usable under the 2026-10-14 rule. No source or licence recorded."
     }
   ],
   "lora_policy": {

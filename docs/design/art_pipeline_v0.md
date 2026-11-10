@@ -240,8 +240,6 @@ entry it produced; `rp_validate_assets` rejects an unknown licence without a blo
 blocker on a `production_ready` asset. To list blocked assets:
 `jq -r '.assets[] | select(.production_blocker) | .id' game/data/assets/manifest.json`.
 
-`BANNED_STYLE_LORA` fails the screen (its tags include loli and shota) and is not used.
-
 The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
 `python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models`.
 
