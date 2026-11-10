@@ -5346,3 +5346,12 @@ Wrote Cursor's section in `docs/design/enemies/SHARED-REPORT.md` (10 ranked idea
 2. **cursor-2** — Charge and phase body telegraphs (prop-glow + one silhouette mass change), aligned with badges.
 3. **cursor-3** — Stage-1 ash-rose / cold iron / ember family, deliberately not Charlotte blue-gold.
 
+### grok — 2026-11-10 — RP-37 Phase A rules ideas
+
+Wrote Grok's section in `docs/design/enemies/SHARED-REPORT.md` (12 ranked ideas: 3 mechanics, 4 mob bodies, 1 elite, 3 bosses, plus the co-op target boundary and a summon deferral). Changelog bullet. Writing only; no rules, data, workflows or art edits.
+
+**Top three:**
+1. **grok-1** — Publish the following cycle step beside the shown intent, so a Charge turn names the hit that comes next.
+2. **grok-2** — Phase swap arms on the crossing hit and leaves the already-shown step in place.
+3. **grok-3** — Brace, a one-pip boss meter: Climax still fires, and that boss's step still resolves.
+
