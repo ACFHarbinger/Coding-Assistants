@@ -443,7 +443,171 @@ Lens suggestions are in the RP-37 bus block; use them as a start, not a limit.
 <!-- BEGIN gemini -->
 ### Gemini: Themes, lore, naming, mob families and boss identity; art direction
 
-_Not written yet._
+**Evidence read:** `docs/design/enemy_design.md`; `docs/design/character_1_brief.md` (§1–§9: Charlotte as a 28-year-old Lieutenant Commander with royal indigo/navy/antique-gold palette, Arc Whip, plasma pistol, sapphire charge cells, and Strain/Command/Overdrive states); `game/docs/rules-v0.md` (§7–§9: Allure 0–10, Climax skip at 10, Composure/Abandon stances, Weak); placeholder prompts `game/tools/art/comfyui/prompts/enemy.*.json`; and the Cursor and Grok sections above. No rules code, data files, workflows, or images were generated or modified.
+
+**Thematic diagnosis:** Right now the four existing enemies (`Sparring Partner`, `Street Duelist`, `Twin Blades`, `Rival Adept`) read like disconnected genre tropes (a wooden post, a modern street brawler, a generic dual-wielder, a robed mage), while Charlotte's locked visual canon (`teasing-locked.jpg` in a palace corridor, aristocratic military-couture) has a very specific high-class nocturnal atmosphere. If enemies share one stage family theme, mixing non-human constructs with adult human rivals stops feeling like a budget workaround and starts feeling intentional.
+
+---
+
+### gemini-1. Stage-1 theme & three-stage world arc: The Iron Conservatory   [rank 1 of 10]   status: proposed
+- **Kind:** visual | mechanic
+- **Concept:** Anchor the demo stage in **The Iron Conservatory**—an aristocratic nocturnal dueling academy and velvet salon where officers, courtesan-fencers, and clockwork sparring automata test poise under pressure. This immediately explains why non-human training constructs (dummies, chime-bells, porcelain mannequins) stand alongside adult human duelists in the same room. For the three-boss experimental arc: **Stage 1 (The Iron Conservatory)** tests form, Charge, and block discipline; **Stage 2 (The Quicksilver Gallery)** tests vanity, mirror-stance reading, and composure; **Stage 3 (The Sovereign Sanctum)** tests dual-target coordination and linked authority.
+- **Abilities / intents:** n/a (setting & faction coherence across all encounters)
+- **Hook it tests:** narrative and visual cohesion between Charlotte's military-salon look (`character_1_brief.md`), the Allure/Composure hook, and a mixed human/construct roster
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** wrought iron, ash-rose velvet drapery, oxidized bronze clockwork, and candlelit marble (aligns with `cursor-3` ash-rose/iron/ember family while strictly excluding Charlotte's royal indigo, navy, and gold)
+- **Human / non-human:** justifies a 50/50 split—brass/porcelain salon automata for clean geometric silhouettes and 27–35yo adult salon duelists for human rivalry
+- **Solo vs. co-op:** in solo, fights read as Charlotte's formal officer examination; in co-op, as a paired exhibition match in the same arena ring
+- **Rules support needed:** none
+- **Cost:** small (naming, prompt vocabulary, and encounter grouping)
+- **Risk / failure mode:** prompts drift back into generic medieval dungeon stones/chains (the v11 background problem) or modern streetwear
+- **Drop test:** if two enemy drafts from Stage 1 placed side-by-side do not look like they belong to the same building, or if playtesters describe the roster as "random fantasy mobs," drop the split and force every Stage-1 mob to wear the Conservatory iron-rose seal
+- **Tested?** no (from `character_1_brief.md` and `enemy_design.md` review)
+
+### gemini-2. How Allure shows up in enemies: "Poise Pressure", never forced strip   [rank 2 of 10]   status: proposed
+- **Kind:** mechanic | visual
+- **Concept:** Define the Allure hook in enemy design as **psychological poise and dueling dominance**, not explicit undressing. Normal constructs are indifferent to Allure (teaching pure Attack/Block/Charge math at T0), while human elites and bosses treat Allure, Composure/Abandon, and Strain as **dueling tempo**: they taunt, bait stance flips, or brace against Climax (`grok-3`). Visually, T1 humanoid enemies express phase changes through posture and composure (unclasping a heavy velvet mantle, a sharper half-lidded smirk, or a heated ember flush on the weapon/halo)—staying opaquely dressed in high-class T0/T1 couture so the Allure mechanic never makes T1 content mandatory to win (`enemy_design.md` §4).
+- **Abilities / intents:** ties into `weak`, stance-reactive intents (`grok-9`), and `brace` (`grok-3`)
+- **Hook it tests:** Allure thresholds, Climax skip, and Charlotte's `neutral` vs `teasing` / `flustered` tone
+- **Boss-only mechanic (if boss):** humanoid bosses get two portrait expressions (`Collected` in Phase 1 -> `Provoked / Unbound` in Phase 2) matching their phase transition (`grok-2`)
+- **Visual hook / silhouette:** Phase 1 silhouette is formal, symmetrical, and guarded; Phase 2 opens one outer silhouette mass (cape splits, halo ignites, mirror cracks) while keeping opaque T0/T1 garment coverage intact
+- **Human / non-human:** non-humans stay T0 mechanical/sculptural; humans are 27–35yo tall adult duelists (1:7.5–1:8 head-to-body ratio, defined cheekbones, zero minor-coded or school traits)
+- **Solo vs. co-op:** same visual states; in co-op, taunt/meter-reading intents name the targeted player on the badge (`grok-11`)
+- **Rules support needed:** phase state flag in encounter snapshot (`grok-2`, `cursor-2`)
+- **Cost:** small in rules; medium in art (one phase-expression/mantle variant per boss)
+- **Risk / failure mode:** humanoid enemies look like palette-swapped Charlottes, or T1 suggestive framing overshadows combat readability
+- **Drop test:** if an enemy's intent or phase state cannot be understood with its portrait hidden (badges + sprite silhouette only), or if any draft drifts toward Charlotte's lingerie-military cut, drop the T1 styling on that enemy and lock it to T0 formal duelist attire
+- **Tested?** no
+
+### gemini-3. Boss 1 (Demo Stage Boss) — Grand Arbiter Vespera, "The Iron Censor"   [rank 3 of 10]   status: proposed
+- **Kind:** boss
+- **Concept:** Unify `enemy_design.md`'s Stage-1 boss slot and `grok-8` (`Ash Warden`) into a commanding Stage-1 exam boss: **Grand Arbiter Vespera** (or, if we want a pure non-human Stage-1 boss, her towering reliquary automaton **The Rose-Iron Censor**). She is a 32-year-old Conservatory chief examiner in wrought-iron half-plate and a heavy ash-rose velvet mantle, wielding a long pendulum censer-halberd that swings like a metronome to telegraph `Charge -> Heavy Attack`. At 50% HP (`grok-2`), she casts off the iron mantle, her segmented rose-iron halo ignites with ember fire, and she enters Phase 2 with one **Brace** pip (`grok-3`) that refuses a single Climax skip.
+- **Abilities / intents:** Phase 1: `Charge`, `Attack`, `Block`, `Heavy Attack` (with `grok-1` follow line). Phase 2 (<=50% HP): `Attack x2` (with **Brace** pip), `Weak`, `Heavy Attack`
+- **Hook it tests:** Charge literacy, Block vs. big hit, Weak, and the rule that Climax cannot skip a Braced boss turn for free
+- **Boss-only mechanic (if boss):** **Arbiter's Brace** (`grok-3` one-pip boss meter on Phase 2 entry): Climax still fires and resets Allure to 5, and other enemies skip, but Vespera's braced double-strike still resolves once
+- **Visual hook / silhouette:** wide pendulum censer-halberd + segmented iron halo ring behind the shoulders; dominant **ash rose, blackened wrought iron, and ember amber**. Phase 2 drops the heavy shoulder mantle and lights the censer and halo with ember flames
+- **Human / non-human:** works as a 32yo tall adult woman in formal T0/T1 iron-and-velvet arbiter armour, OR as a faceless porcelain-and-iron reliquary construct if we want zero human overlap with the Elite (`gemini-6`)
+- **Solo vs. co-op:** solo runs the authored cycle; co-op scales HP (+60–80%) and tags the heavy censer sweep as `all` (`grok-11`), while keeping Brace at 1 pip
+- **Rules support needed:** `grok-1` (follow step), `grok-2` (phase arm at 50% HP), `grok-3` (Brace pip)
+- **Cost:** medium in rules, large in art (sprite + portrait + Phase 2 state)
+- **Risk / failure mode:** if Rival Adept stays the Stage-1 Elite (`gemini-6`), Vespera must not look like the same robed figure; the pendulum halberd and heavy iron mantle/construct frame must dominate her silhouette
+- **Drop test:** if players confuse Vespera's silhouette with the Elite at 360×576, switch Boss 1 to the non-human **Rose-Iron Censor** construct body (`grok-8`) and keep the human portrait only for the Elite. If Phase 2's Brace pip goes unnoticed in >30% of test runs, drop the second phase cycle change and make the Brace pip pulse on a single heavy hit
+- **Tested?** no
+
+### gemini-4. Boss 2 (Stage-2 Experiment) — Lady Séraphine, "The Quicksilver Mirror"   [rank 4 of 10]   status: proposed
+- **Kind:** boss
+- **Concept:** Give `The Mirror Duellist` (`enemy_design.md` §5, `cursor-9`, `grok-9`) a distinct adult character identity that contrasts with Charlotte's fiery electric whip: **Lady Séraphine**, a 30-year-old silver-haired glass-rapier virtuoso who fights in front of a levitating, razor-rimmed mercury mirror disc. She never initiates her own tempo in Phases 1–2; instead, her **Glass Reflection** state reads the player's current stance (`Composure` -> she shows `Block + Weak`; `Abandon` -> she shows a high-damage piercing `Attack`) and updates her intent badge the instant the player flips stance. At 33% HP (Phase 3), the mercury mirror shatters into an orbiting crown of glass blades and gains **Brace**.
+- **Abilities / intents:** deterministic stance-table intents (`Composure` -> defensive/debuff step; `Abandon` -> heavy multi-hit `Attack`); Phase 3 adds `Brace` (`grok-3`)
+- **Hook it tests:** deliberate stance switching (`Composure` vs. `Abandon`), Allure timing, and reading live intent updates before pressing End Turn
+- **Boss-only mechanic (if boss):** **Quicksilver Reflection** (`grok-9` two-row stance lookup table + Phase 3 shattered-mirror Brace)
+- **Visual hook / silhouette:** floating circular mercury-glass disc behind a poised fencing lunge (rapier extended forward); palette of **liquid silver, smoked amethyst, and alabaster** (zero blue/gold). Phase 3 shatters the disc into a jagged sunburst silhouette
+- **Human / non-human:** 30yo adult human woman, tall 1:8 fencing proportions, high-necked silver-and-amethyst fencing dress (T1 glamorous, fully opaque bust and hips, no minor traits)
+- **Solo vs. co-op:** in solo, mirrors Charlotte's stance; in co-op, mirrors the stance of the player with the highest Allure (or highest Command) and prints that player's name on the mirror badge
+- **Rules support needed:** `grok-2` (phases), `grok-3` (Brace), `grok-9` (stance-table recompute on stance flip)
+- **Cost:** medium in rules, large in art
+- **Risk / failure mode:** if a player deck has no stance-flip cards in hand, Séraphine locks into one intent; or players don't realize flipping stance mid-turn changes her badge
+- **Drop test:** in grey-box testing, if players do not intentionally flip stance to change her intent at least once per fight, or if the stance table requires more than two lines of badge text to explain, drop Reflection and relegate Séraphine to a placeholder with a fixed alternating stance cycle
+- **Tested?** no
+
+### gemini-5. Boss 3 (Stage-3 Experiment) — The Twin Sovereigns: Vaelen & Nyxara   [rank 5 of 10]   status: proposed
+- **Kind:** boss
+- **Concept:** Realize `The Twin Sovereigns` / `Twin Posts` (`enemy_design.md` §5, `cursor-10`, `grok-10`) as an asymmetric human-plus-construct royal pair so their silhouettes never collide: **Vaelen, The Ivory Reliquary** (a broad, towering non-human construct of carved bone-porcelain and oxidized bronze that shields and anchors) and **Nyxara, The Obsidian Thorn** (a slender 31-year-old adult sovereign in dark emerald and obsidian velvet who strikes with twin whip-swords). While both live, a glowing **Sovereign Tether** links them (`grok-10`: 50% post-block damage hops once to the partner). Killing either shatters the tether and triggers **Widowed Sovereignty** (Phase 2 enrage on the survivor).
+- **Abilities / intents:** Vaelen cycles `Block`, `Attack`, `Weak`; Nyxara cycles `Attack x2`, `Charge`, `Heavy Attack`; shared `Link` passive (`grok-10`)
+- **Hook it tests:** multi-target prioritization, cleave/splash efficiency, block-strip timing, and co-op role splitting
+- **Boss-only mechanic (if boss):** **Sovereign Tether** (`grok-10` deterministic 50% post-block damage hop) + survivor phase transition (`grok-2`)
+- **Visual hook / silhouette:** extreme shape contrast—one wide, blocky **ivory-and-bronze** pillar construct on the left, one tall, sweeping **obsidian-and-emerald** S-curve duelist on the right, joined by an emerald-amber tether line
+- **Human / non-human:** paired non-human construct (Vaelen) + 31yo adult human woman (Nyxara, T1 regal opaque gown, mature facial geometry)
+- **Solo vs. co-op:** solo fights both with standard `SingleEnemy` target selection; co-op assigns Vaelen's pressure to one player and Nyxara's strikes to the other (`grok-11`)
+- **Rules support needed:** `grok-2` (survivor phase), `grok-10` (linked damage hop across two `EnemyState` entries)
+- **Cost:** large (two distinct sprites + link rule + survivor phase)
+- **Risk / failure mode:** two sprites plus a third mob slot would overflow the 1280×720 arena; or players cannot tell whether damage hop happens before or after block
+- **Drop test:** if two standing sprites plus their intent badges overlap at 1280×720, or if solo win rate swings by >35% depending on which twin is focused first, drop the two-body split for the demo and use a single merged construct (`cursor-10`) as placeholder
+- **Tested?** no
+
+### gemini-6. Elite — The Rose-Halo Prelate (Stage-1 Elite Identity)   [rank 6 of 10]   status: proposed
+- **Kind:** elite
+- **Concept:** Keep `Rival Adept` as the Stage-1 Elite (`grok-7`, `cursor-7`) and sharpen her identity so she is clearly a mid-stage gatekeeper rather than the final boss: **The Rose-Halo Prelate**, a 29-year-old senior Conservatory instructor in deep oxblood-crimson and blackened steel, framed by a floating iron ring set with a glowing rose quartz gem. She is the first human enemy to use `Charge -> Heavy Attack` alongside a compound `Block 10 + Attack 6` step, testing whether the player can either burst through block or time a Climax skip on her charged turn.
+- **Abilities / intents:** authored Elite cycle (`Attack 9`, `Block 10 + Attack 6`, `Charge`, `Attack 16`) with `grok-1` follow-step display
+- **Hook it tests:** Charge telegraph reading (`grok-1`), compound `Block + Attack` step skipping, and Weak timing before a 16-damage swing
+- **Boss-only mechanic (if boss):** n/a (stays Elite; no phases and no Brace pip)
+- **Visual hook / silhouette:** floating circular iron halo behind the head + rose chest gem (`enemy.elite_rival_adept.sprite.json`); palette of **oxblood crimson, tarnished iron, and rose quartz**
+- **Human / non-human:** 29yo adult human woman, T0/T1 ornate duelist vestments, mature proportions
+- **Solo vs. co-op:** +HP in co-op; the 16-damage post-Charge attack gains the `all` target tag (`grok-11`)
+- **Rules support needed:** `grok-1` follow-step text only; otherwise works on today's code
+- **Cost:** small (already in encounter JSON and prompt catalog; only needs palette/prompt refinement)
+- **Risk / failure mode:** if Boss 1 (`gemini-3`) also wears a halo, their silhouettes could look too similar
+- **Drop test:** if Boss 1 keeps the iron halo, drop the halo from the Elite and give the Prelate a **crossed twin-banner** back crest instead; if players beat the Elite in under 4 turns without ever seeing `Attack 16`, raise Elite HP before touching her cycle
+- **Tested?** yes, data and placeholder prompt inspected (`game/data/encounters/p_a/elite_rival_adept.json`, `enemy.elite_rival_adept.sprite.json`)
+
+### gemini-7. Mob 1 — Chime-Heart Mannequin (E1 + Grok-4 Pace Bell Fusion)   [rank 7 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** Upgrade E1 (`Sparring Partner`) and merge it with `grok-4` (`Pace Bell`) into the Conservatory's signature opener construct: the **Chime-Heart Mannequin**. Instead of a "friendly carved face" wooden post (`enemy.e1_sparring_partner.sprite.json`, which risks looking toy-like or juvenile), it is a faceless, articulated **wrought-iron andacked-porcelain fencing dummy** with a hollow bronze bell suspended inside its ribcage. Variant A (`Sparring Mannequin`) runs E1's `Attack / Attack / Block` opener; Variant B (`Chime-Heart Bell`) runs `Charge / Heavy Attack / Block` with the chest bell glowing ember-orange during `Charge`.
+- **Abilities / intents:** Variant A: `Attack 6, Attack 8, Block 5`; Variant B: `Charge, Heavy Attack, Block` (`grok-4`)
+- **Hook it tests:** basic block timing (A) and the fundamental rule that `Charge` does 0 damage now and `Next: Heavy Attack` resolves next turn (B)
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** rigid T-bar peg shoulders, narrow pedestal base, and a glowing bronze bell in the hollow chest; **cracked ivory porcelain, dark iron, and ember bronze**
+- **Human / non-human:** non-human construct (faceless fencing visor; zero age/human ambiguity)
+- **Solo vs. co-op:** identical cycle; can pair one Mannequin + one human Duelist in multi-enemy encounters with zero silhouette overlap
+- **Rules support needed:** `grok-1` follow line for Variant B
+- **Cost:** small (one prompt update to remove the carved face + one encounter JSON for the Bell variant)
+- **Risk / failure mode:** Variant A and Variant B look too similar if they share the exact same sprite
+- **Drop test:** if we do not paint a second bell-post sprite, keep only the **Chime-Heart Mannequin** sprite and distinguish the `Charge` variant by an ember chest-glow overlay; if players still misread `Charge` after `grok-1` is shown, drop Variant B
+- **Tested?** prompt inspected (`enemy.e1_sparring_partner.sprite.json`)
+
+### gemini-8. Mob 2 — Verdigris Sabreur (E2 Street Duelist Re-theme)   [rank 8 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** Re-theme E2 (`Street Duelist`) from generic modern "streetwear" (`enemy_design.md` §8) into a sharp Stage-1 Conservatory rival: the **Verdigris Sabreur** (or **Salon Foil**), a 27-year-old adult duelist in a **verdigris-green tailored waistcoat, high-waisted charcoal breeches, and a heavy brass parrying gauntlet**, wielding a hooked disarming sabre. Her signature move (`Weak`) represents a calculated wrist-bind and mocking salute that cuts the player's outgoing damage.
+- **Abilities / intents:** `Attack 7, Weak, Attack 10` (existing E2 cycle)
+- **Hook it tests:** playing around `Weak` (spending block/meter-build turns while Weakened, saving sapphire burst for clear turns)
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** exaggerated asymmetric parrying gauntlet + sweeping sabre guard in **verdigris green, charcoal, and antique brass** (distinct S-curve fencer stance)
+- **Human / non-human:** 27yo adult human duelist (T0/T1 tailored waistcoat, mature facial features, tied-back dark auburn hair)
+- **Solo vs. co-op:** in co-op, `Weak` targets the player with the highest Command or next turn order (`grok-11`)
+- **Rules support needed:** none (works on current E2 data)
+- **Cost:** small (rename + prompt palette lock to verdigris/charcoal)
+- **Risk / failure mode:** green/brass drifts toward Charlotte's navy/gold if lighting is too cool
+- **Drop test:** place her 360×576 sprite next to Charlotte (`teasing-locked.jpg`); if hue distance is too close, shift her dominant cloth from verdigris to **deep burgundy-plum**
+- **Tested?** yes, E2 data inspected (`game/data/encounters/p_a/e2_street_duelist.json`)
+
+### gemini-9. Mob 3 — Clockwork Gemini / Scissor-Glaive Dancer (E3 Multi-Hit Identity)   [rank 9 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** Solve the E3 `Twin Blades` problem (`cursor-6`, `grok-5`): we want a multi-hit enemy in Stage 1 without spending two full human sprites before Boss 3. Make E3 a single **Clockwork Gemini Dancer**—an ornate porcelain-and-crimson automaton with **two interlocking scissor-glaive arms** (forming the giant X silhouette from `cursor-6`) and a rotating janus mask. This single sprite supports both `grok-5` variants: **Single Edge** (`Attack 5 x2` in one step—one Climax skips both blades) and **Second Cut** (two consecutive `Attack` steps—Climax skips only the first blade).
+- **Abilities / intents:** `Attack 5 x2, Block 8, Attack 12` (current E3) or `grok-5` split-step variant
+- **Hook it tests:** multi-hit vs. flat block, and Climax step granularity (`times: 2` in one step vs. two separate steps)
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** oversized X-shaped scissor-glaives rising above the shoulders (`cursor-6`); palette of **burnt carmine, gunmetal iron, and bone porcelain**
+- **Human / non-human:** non-human clockwork dancer construct (keeps the human/non-human ratio balanced and avoids drawing two human bodies in one mob slot)
+- **Solo vs. co-op:** single unit in both modes
+- **Rules support needed:** none (uses existing `times: 2` and step cycles)
+- **Cost:** small (one sprite, no multi-body code required for Stage 1)
+- **Risk / failure mode:** players expect "Twin Blades" to have two separate HP bars because of the name
+- **Drop test:** rename "Twin Blades" to **Scissor-Glaive Dancer** (or **Cross-Blade Automaton**) so no player expects two HP bars; if the `grok-5` Single Edge vs. Second Cut split confuses testers, drop Second Cut and keep only the `Attack x2` step
+- **Tested?** yes, E3 data inspected (`game/data/encounters/p_a/e3_twin_blades.json`)
+
+### gemini-10. Mob 4 — Cord-Bound Bailiff (Grok-6 Rope Guard Identity & Whip Foil)   [rank 10 of 10]   status: proposed
+- **Kind:** mob
+- **Concept:** Give `grok-6` (`Rope Guard`) a thematic identity that belongs to the Iron Conservatory and acts as a direct foil to Charlotte's Arc Whip: the **Cord-Bound Bailiff**, a 31-year-old heavy salon enforcer draped in thick braided **ash-rose velvet barrier ropes** and bracing behind a tall, iron-rimmed upholstered pavise shield. Her cycle (`Block -> Attack -> Weak`) teaches players that enemy block gained on the enemy turn persists through the player's next turn (Q21), forcing the player to either break the velvet-padded shield or build Allure/Command while she turtles.
+- **Abilities / intents:** `Block`, `Attack`, `Weak` (`grok-6`)
+- **Hook it tests:** Q21 enemy block retention across the player turn + non-damage turn utility (building Allure or switching stance when an enemy blocks)
+- **Boss-only mechanic (if boss):** n/a
+- **Visual hook / silhouette:** tall vertical pavise shield + heavy braided ash-rose velvet cords looped across the shoulders (wide rectangular silhouette, distinct from the Sabreur's S-curve and the Dancer's X-blades)
+- **Human / non-human:** 31yo adult human woman, tall broad-shouldered guard stance, T0/T1 heavy tailored uniform with opaque corset-cuirass
+- **Solo vs. co-op:** same cycle; in co-op, `Weak` names its target player via `grok-11`
+- **Rules support needed:** none (Q21 block persistence is already live in `rules_core`)
+- **Cost:** small (one encounter JSON + one sprite)
+- **Risk / failure mode:** fights drag past 5 turns if her `Block` number is tuned too high for early Stage-1 decks
+- **Drop test:** in `rp_sim` and grey-box runs, if fights with the Bailiff average >6 turns or if players already learn Q21 block retention from E1 (`Chime-Heart Mannequin`), drop the Bailiff and keep the Stage-1 mob pool at 3 mobs
+- **Tested?** no
+
+**Top three for the bus:**
+1. **gemini-1** — Stage-1 theme (**The Iron Conservatory**) and 3-stage arc (*Conservatory -> Quicksilver Gallery -> Sovereign Sanctum*) uniting adult duelists and clockwork sparring constructs.
+2. **gemini-2** — Allure in enemy design as **Poise Pressure** (Collected -> Provoked phase composure shifts and stance/Brace interactions, never forced strip or Charlotte palette clones).
+3. **gemini-3** — Stage-1 Demo Boss identity: **Grand Arbiter Vespera / The Rose-Iron Censor** (pendulum censer-halberd, iron-rose halo, Phase 2 mantle drop + `Brace` pip).
+
+**What I did not test or judge:**
+- Exact HP/damage numbers and co-op scaling multipliers (deferred to Kimi's balance/sim pass).
+- C++ `rules_core` implementation details beyond verifying alignment with `grok-1..3` and `grok-8..10`.
+- JSON schema/validator wiring (deferred to Mistral) and formal QA gate thresholds (deferred to Codex).
 
 <!-- END gemini -->
 
