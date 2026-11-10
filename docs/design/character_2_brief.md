@@ -111,7 +111,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 6. Open decisions for the owner
 
-1. **Thalassa's loose ends**: who hired Scarlett to kill her, and which enemy captured and changed her (the enemy bible names Boss 3's authority as the natural candidate). Her return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
+1. **Who hired Scarlett to kill Thalassa.** Open: the owner has not decided between a recurring character and a one-off plot device. Until then the client is never named in barks, which keeps both options free. (Which enemy took Thalassa is decided: the Twin Sovereigns, `enemy_bible.md` §5.1 and §6.2.) Thalassa's return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
 2. **Touch milestones**: how many, at which run counts, and which step each one takes.
 3. **Numbers**: Invitation thresholds, Heart gains and the execute threshold, for the paper cards and playtest.
 4. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.
