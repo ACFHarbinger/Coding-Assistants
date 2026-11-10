@@ -35,7 +35,7 @@ The project enforces **"one rules core, two presentation tiers"**:
 
 - Allure meter values (0–10) and threshold events are identical across builds.
 - Assets are classified in content manifests into tiers:
-  - **T0 (Clean):** Universal UI, cards, and all-ages assets.
+  - **T0 (Neutral asset tag):** UI, frames, system text and other assets with no adult content. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
   - **T1 (Suggestive):** Base-game M-rated assets (suggestive portraits and text).
   - **T2 (Explicit):** Explicit illustrations and text variants reserved exclusively for the Steam Adults-Only DLC depot.
 - CI validation checks enforce that no T2 assets are packaged into the base game depot.

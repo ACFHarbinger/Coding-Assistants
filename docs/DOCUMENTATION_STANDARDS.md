@@ -94,7 +94,7 @@ func end_player_turn() -> void:
 
 Assets must be classified and tagged in manifests (`game/art/ai-register.csv` or scene metadata) according to the project content tiers:
 
-- **T0 (Clean):** SFW, universal assets suitable for all audiences and store surfaces.
+- **T0 (Neutral asset tag):** assets with no adult content, suitable for store surfaces and marketing. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
 - **T1 (Suggestive):** Base-game M-rated assets (suggestive poses, flirtation dialogue, romance framing).
 - **T2 (Explicit):** Explicit illustrations and text variants reserved strictly for the Steam Adults-Only DLC depot.
 

@@ -59,7 +59,7 @@ A standalone headless C++20 CLI executable designed for high-throughput automate
 
 The project adheres to the architectural principle of **"one rules core, two presentation tiers"**:
 - The C++ `rules_core` tracks the adult content mechanic purely in neutral, mathematical terms: an **Allure** meter (0–10), **Composure/Abandon** states, and threshold events. All card numbers, probabilities, and win-rates are identical across tiers.
-- **T0 (Clean)**: SFW, universal assets suitable for all audiences and store surfaces.
+- **T0 (Neutral asset tag)**: assets with no adult content, suitable for store surfaces and marketing. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
 - **T1 (Suggestive)**: Base game presentation (portraits, flirtation dialogue, suggestive scene cards) providing a complete M-rated experience.
 - **T2 (Explicit)**: Explicit illustrations and text variants packaged exclusively into a separable Steam Adults-Only DLC depot.
 - Content manifests strictly enforce tier separation; CI gates prevent T2 assets from entering the base depot.

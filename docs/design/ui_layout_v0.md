@@ -11,7 +11,7 @@
 The aesthetic follows the **anime style** duelist aesthetic established in [`docs/design/art_bible.md`](art_bible.md):
 - **Clean anime line-art framing:** Crisp, high-contrast borders and readable silhouettes over painterly noise.
 - **Duelist tension & composure:** Visual clarity prioritizes combat state comprehension at a glance. Duelist composure, stance shifts, and Allure tension are foregrounded.
-- **Adult-by-design presentation:** SFW, elegant M-rated base game presentation (T0/T1 content tiers) with mature duelist aesthetics, complying with roadmap §3 and the art bible.
+- **Adult-by-design presentation:** Elegant M-rated base game presentation (T1, with T0-tagged neutral UI assets; no clean cut, ROADMAP D8) with mature duelist aesthetics, complying with roadmap §3 and the art bible.
 
 ### 1.1 Proposed Palette Roles
 

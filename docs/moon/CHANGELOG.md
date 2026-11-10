@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Content tiers (owner, 2026-11-10; ROADMAP v1.7, D8, O8 closed):** there is no clean (T0) cut of the game. The suggestive layer is core and mechanics, cards and enemies may depend on it; no mobile or stricter-platform version is planned. **T0** stays in the manifest only as the tag for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images). T1 (suggestive, base) and T2 (explicit, DLC depot) remain the two player-facing tiers and differ only in presentation. Definitions updated in the GDD §4 (with the new principle), `rules-v0.md` §5.2, ROADMAP §3, `enemy_bible.md` §1, GLOSSARY, DOCUMENTATION_STANDARDS, ARCHITECTURE, technical design document, art bible, art pipeline header, playtest BRIEFING, `card_authoring.md`, DEVELOPMENT and `ui_layout_v0.md`. Code, prompts, the manifest token and the generated translator brief are unchanged; UI strings that say "T0 (Clean Base)" are a follow-up.
+
 ### Added
 
 - **docs/design:** New `docs/design/enemy_bible.md` v1.0, closing RP-37 with the owner's answers: stage 1 is The Iron Conservatory; roster of five mobs (Sparring Mannequin, Chime-Heart Bell, Verdigris Sabreur, Scissor-Glaive Dancer, Cord-Bound Bailiff), the Rose-Halo Prelate elite, demo Boss 1 **Grand Arbiter Thalassa, the Iron Tide** (an adult woman and kraken hybrid, T1, tentacles as combat threat only; working name), and experiment bosses Lady Séraphine (stance snapshot Reflection) and the Twin Sovereigns (one-hop tether); rules every enemy follows (intent promise, following-step line, phases that keep the shown step, one Brace per fight, visible-rule targeting, Weak as turns, no summons); rest stops as recovery; co-op formulas; form-factor bake-off from one 5:8 master; three evidence gates and metric pack; build order; data schema and drop mechanism; the dropped list. All numbers are hypotheses for the sim. `SHARED-REPORT.md` gets the owner answers, per-idea statuses and the §7 archive; `enemy_design.md` is marked superseded; GDD and ROADMAP pointers updated.

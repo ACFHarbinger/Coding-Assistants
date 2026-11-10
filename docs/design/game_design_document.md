@@ -42,9 +42,11 @@ Mobile platforms (Android/iOS) are dormant and deferred until after the desktop 
 ## 4. Content Tiers & Adult-by-Design Rules
 
 All narrative and visual assets are tagged by content tier:
-- **T0 (Clean):** Universal UI, cards, and all-ages presentation.
-- **T1 (Suggestive):** Base-game M-rated assets (suggestive poses, flirtation dialogue, romance themes).
+- **T0 (Neutral asset tag):** assets with no adult content at all: UI frames, system text, card frames, icons, constructs, and store-page or marketing images. It is a manifest tag only. **There is no T0 cut of the game** (owner decision, 2026-11-10; ROADMAP D8).
+- **T1 (Suggestive):** Base-game M-rated assets (suggestive poses, flirtation dialogue, romance themes). This is the game.
 - **T2 (Explicit):** Explicit illustrations and text variants restricted exclusively to the Steam Adults-Only DLC depot.
+
+**The suggestive layer is core, not optional.** Mechanics, cards and enemies may depend on it in text and art, and nothing is designed so that it still works with that layer removed. A clean cut for other platforms (mobile, stricter consoles) is not a goal: it would tie every mechanic to a version of the game nobody is asked to want, and the market it reaches would not buy a suggestive-encounter deckbuilder anyway. Players choose between T1 and T2, with or without nudity, and both play the identical game: T1 and T2 differ only in presentation, never in cards or numbers.
 
 ### Adult-by-Design Standard
 - All characters are clearly adults in design and text.

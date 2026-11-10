@@ -281,7 +281,7 @@ just smoke
 ### Step 7: Owner Actions (What Cannot Be Automated)
 Certain steps strictly require human owner decisions:
 - **Balance & Numbers Approval**: Final energy costs, damage scaling, and Allure deltas require owner sign-off.
-- **Content Tier Classification**: Authorizing whether a card belongs in T0 (base game) or T2 (DLC depot).
+- **Content Tier Classification**: Authorizing whether a card's presentation is T1 (base game) or has a T2 variant (DLC depot); T0 is the tag for neutral assets such as frames, not a card tier (ROADMAP D8).
 - **AI Art Model Go-Ahead**: Production art passes via ComfyUI / Illustrious XL require explicit owner execution per model ([`.agent/AGENTS.md`](../../.agent/AGENTS.md) §7).
 
 ### Step 8: Document in Changelog

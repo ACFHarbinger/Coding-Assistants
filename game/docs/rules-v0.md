@@ -127,8 +127,8 @@ Citing [`docs/moon/ROADMAP.md` §3 ("The tension: adult content as a mechanic vs
 
 ### 5.2 Content Tiers (T0 / T1 / T2)
 Every visual and narrative asset must carry a tier tag in the project content manifest:
-- **T0 (Clean):** Universal, all-ages assets. Core UI frames, system text, card layout frames, and non-suggestive gameplay elements.
-- **T1 (Suggestive — M-Rated Base Game):** Base game presentation. Flirtation and romance-coded text, suggestive character portraits, costume adjustments, and suggestive scene cards. The base game is a complete, satisfying M-rated product without the DLC.
+- **T0 (Neutral asset tag):** assets with no adult content: core UI frames, system text, card layout frames, icons, constructs, store-page and marketing images. A manifest tag only. There is no T0 cut of the game and no rule or card is designed to work with the suggestive layer removed (owner, 2026-11-10; ROADMAP D8).
+- **T1 (Suggestive — M-Rated Base Game):** Base game presentation. Flirtation and romance-coded text, suggestive character portraits, costume adjustments, and suggestive scene cards. The base game is a complete, satisfying M-rated product without the DLC, and the suggestive layer is core to its mechanics.
 - **T2 (Explicit — Adults-Only DLC Depot Only):** Optional Steam Adults-Only DLC presentation pack. Explicit illustrations, scene variants, and text variants keyed to the same event IDs. Adds no cards, no mechanics, and no numerical differences.
 - **Enforcement:** A CI build check fails the build if any `T2` file is detected in the base game depot ([`ROADMAP.md` §3, line 93](../../docs/moon/ROADMAP.md#L93)).
 

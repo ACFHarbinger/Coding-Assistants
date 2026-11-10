@@ -6,7 +6,7 @@
 | Adult-by-Design | Core content standard: all characters are clearly adults, consent is explicit in every scene, no school settings or minor-coded traits, and content adheres strictly to platform and payment rules. |
 | Allure | The core adult mechanic meter (values 0–10) evaluated deterministically in `rules_core`, triggering threshold events and modifying card evaluations. |
 | Composure / Abandon | Dual character psychological/tactical states associated with the Allure meter that modify card effects and trigger scene variations. |
-| Content Tiers (T0 / T1 / T2) | Content manifest classification: **T0** = clean/universal; **T1** = suggestive (M-rated base game); **T2** = explicit (Steam Adults-Only DLC depot only). |
+| Content Tiers (T0 / T1 / T2) | Content manifest classification: **T0** = neutral asset tag (no adult content; a tag only, there is no T0 cut of the game, ROADMAP D8); **T1** = suggestive (M-rated base game, the core presentation); **T2** = explicit (Steam Adults-Only DLC depot only). |
 | EA-001 | Decision task evaluating Steam Early Access eligibility for mature-themed titles vs. a direct full 1.0 release. |
 | EXP-001 | Month-one balance experiment testing whether the Allure meter creates a meaningful decision delta across 10,000 seeded bot games. |
 | EXP-002 | Seed checker experiment using search over `rules_core` to classify seeds as unwinnable (<2%), trivial, or interesting. |

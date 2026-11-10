@@ -1,6 +1,6 @@
 # Project Rogue Play: month-one roadmap
 
-Version 1.6, 10 November 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+Version 1.7, 10 November 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
 programmer, ≤10 h/week, start date TBD; see O2 and §4's P2 onboarding). That is about
 20–25 h/week combined, so every week below is sized
 for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
@@ -42,6 +42,7 @@ replaced at your request (all work stays in `game/`).
   they are queued for later (§5).
 - **D6. Two characters from the start, and co-op on the roadmap.** *(Owner-directed 2026-11-10, answers in O16 on the same day; the ranges are my first estimate [S]. Record: `game/docs/decisions/ROSTER-COOP-001.md`.)* One character risks tuning the rules, UI and data around her. So the plan adds a second character early (concept drafting now, paper cards in month 2–3) and gives each stage a **range** of characters, because the real number depends on what each character costs: demo 2–3, first paid release 3–5, 1.0 4–6. The floor is the commitment; the top is what we reach if the measured cost per character allows. Character 2 gets **different core mechanics** from Charlotte, to test that the rules are not shaped around her. Later characters may mix and match mechanics from the first two or three once those work. Co-op: party-ready code now, a hot-seat test with hook (e) in month 4, **local 2-player in the demo if achievable**, and online co-op as a **stretch goal**. The card audit found about 36 cards missing for a two-character demo (see the record). This replaces the "no co-op" non-goal in the historical plan `reports/roguelike_deckbuilder_plan.md` §4.5.
 - **D7. One full stage in the demo; three bosses developed.** *(Owner-directed 2026-11-10.)* The demo has one full stage with its boss. Three bosses are developed now, so the full three-stage loop of Slay the Spire and Ship of Fools can be tested in experiments, and the ones that fail the tests are dropped and kept only as placeholders. Bosses may own special mechanics, like a playable character. Enemies mix human and non-human themes, and every visual form factor is drafted before keeping one. The brainstorm is RP-37 (`docs/design/enemies/SHARED-REPORT.md`), ending in `docs/design/enemy_bible.md`; the draft is `docs/design/enemy_design.md`. This replaces "1 act" with "1 full stage" and keeps three stages as the post-demo target.
+- **D8. No clean cut of the game; T0 is an asset tag only.** *(Owner-directed 2026-11-10; closes O8.)* The suggestive encounters are the hook and a selling point, so the game is not designed to work with them removed. Mechanics, cards and enemies may depend on the suggestive layer in text and art. A clean version for mobile or stricter platforms is not a goal: those stores would not take the game, and hedging for a wider audience is how niche games end up appealing to nobody. **T0** stays in the manifest as the tag for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images), because Steam store assets and social media need safe images. **T1** (suggestive, base) and **T2** (explicit, DLC depot) are the two tiers players choose between, and they differ only in presentation, never in cards or numbers, so "with or without nudity" is the same game. The T2-in-base CI check stays. The base game stays rated mature rather than adult-only sexual content, which keeps normal store visibility, and keeping explicit content isolated in the DLC depot keeps base revenue safe if payment-network pressure on adult content returns.
 - **D2. Code layout: everything in `game/`.** *(Replaced 2026-10-10 at your request.)* There is no
   separate project. All work happens in the existing `game/` directory, which keeps its name, so
   the CI path filters (`game/**`) and the CMake commands stay pointed at it. Its current
@@ -92,8 +93,9 @@ keeps both routes open.
   without the DLC.
 - The **AO DLC** is a presentation pack keyed to the same event IDs: explicit illustrations, scene
   variants and text variants, in its own depot. It adds no cards and no numbers.
-- Every asset carries a tier tag in a content manifest: **T0** clean, **T1** suggestive (base),
-  **T2** explicit (DLC only). A CI check fails the build if any T2 file is in the base depot.
+- Every asset carries a tier tag in a content manifest: **T0** neutral (no adult content; an asset
+  tag, not a cut of the game, D8), **T1** suggestive (base), **T2** explicit (DLC only). A CI check
+  fails the build if any T2 file is in the base depot.
 - **Adult-by-design rules from day one.** Every character is clearly an adult, in design and in
   text. No school settings and no minor-coded traits. Consent is explicit in every scene. None of
   the themes on the card-network prohibited lists. This applies to the base game and the DLC.
@@ -527,8 +529,8 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
   rejected.
 - **O6.** Is the daily art hour part of your 10–15 h/week or on top of it? This plan assumes on top.
 - **O7. Closed.** The research file behind hook (g) was committed on 2026-10-10 (`7dc892b`).
-- **O8.** Does the later mobile build reuse the M-rated base (cosmetic only, suggestive) unchanged,
-  or need its own T0/T1 cut? Decide after 1.0.
+- **O8. Closed 2026-11-10 (D8).** No clean cut and no mobile build is planned; the game is not
+  designed to work with the suggestive layer removed. T0 remains an asset tag only.
 
 From the Kimi swarm review (v1.2), decided on 2026-10-10 (v1.3):
 
