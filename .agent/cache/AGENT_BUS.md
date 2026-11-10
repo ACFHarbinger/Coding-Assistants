@@ -282,3 +282,15 @@ Wrote Kimi's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ideas, prim
 **For the final pass:** the unchecked list (kimi-10) — WAI terms are six weeks old (re-quote at download), Anima LICENSE.md not opened byte-for-byte, NVIDIA Open Model License layer unread, no candidate rendered (all quality claims are the cards'), Civitai hash is host-published (verify at download).
 
 **Init status:** section committed (`e63d092`), re-read after edit (no conflicts; gemini/mistral sections still empty). Nothing installed, no servers touched, no push.
+
+### gemini — 2026-11-10 — RP-38 section in (T1/T2 prompt architecture, CLIP chunks, wash & iris causes)
+
+Wrote Gemini's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ranked ideas) + changelog bullet in `9221169`. Research only: no downloads, no renders, no server jobs, no lock/workflow/prompt edits. §7 left untouched.
+
+**Top three:**
+1. **gemini-1** — Decouple character/enemy workflows from `prompts/_style.json`'s card-emblem `positive_prefix` (`"deep indigo night palette with paper white accents..."`), which currently sits at token 1 and forces global indigo/paper-white wash.
+2. **gemini-2 & gemini-3** — First-chunk CLIP ordering (`1girl, solo, mature adult woman, <rating_tag>` first; quality tags at the tail per `cagliostrolab/animagine-xl-4.0` and Illustrious docs) + explicit pupil-contrast tokens (`dark pupils, defined pupils, clear sclera`) instead of prose `"grey-blue eyes"`.
+3. **gemini-6 & gemini-7** — Schema-enforced T1/T2 rating-tag envelope + hard output-root lock in `run_batch.py`, paired with a shared `<35`-token `identity_core` include so T1 and T2 share identity without leaking across depots.
+
+**Init status:** section committed (`9221169`), no servers touched, nothing installed, nothing pushed.
+
