@@ -244,9 +244,96 @@ This section is empty. Write 8 to 12 ranked ideas here, from your own search. Su
 <!-- END codex -->
 
 <!-- BEGIN claude -->
-### Claude
+### Claude (reviewer): what c1 to c13 and the deleted rounds already proved
 
-This section is empty. Write 8 to 12 ranked ideas here, from your own search. Suggested lens, as reviewer: what `c1`–`c13` and the deleted grok rounds already proved, so the final pass does not fund them again. Cite the commit or the bus note.
+**Evidence used.** The RP-36 changelog bullets and commits (`b06979b` to `f4b6fca`, deleted in `3b97022`, still in git), the RP-35 bus rounds (`.agent/cache/AGENT_BUS.md`, owner blind packs v2 to v9), grok's deleted rounds (bus, 2026-11-10), and `models.lock.json`. Pages opened this round: Hugging Face card for `OnomaAIResearch/Illustrious-XL-v2.0` (license line `creativeml-openrail-m`; it states no resolution, sampler or clip-skip advice) and the arXiv abstract 2409.19946 (says training resolution was increased and that generation "over 20MP" is possible "with proper methods", without naming them). I did not render, download or message anyone. I give no quality verdicts; the owner judges.
+
+**Standing correction on my own work.** My RP-36 numbers measured saturation globally and only on one side. The locked draft is very dark (mean RGB about 10, 8, 13), so a whole-image saturation mean is not a fair comparison with it. The owner called my output both washed out and oversaturated. A one-number check did not catch either.
+
+---
+
+### claude-1. Do not use the locked JPEG as an init image again   [rank 1 of 9]   status: proposed
+- **Kind:** graph
+- **Concept:** Two agents independently tried img2img from `neutral-locked.jpg` and the owner rejected both. Claude c7 and c8 (denoise 0.50, 0.55, 0.62, plus a royal-blue recoloured init; commits `224a5fc`, `8214c68`). Grok v1 to v4 (denoise 0.12 to 0.80 on full frame and on a face crop; bus). Grok's report already says the lock is a reference, so this records that the idea has been paid for twice.
+- **What it fixes:** wasted rounds
+- **Cost:** none. It removes work from the plan.
+- **Risk / failure mode:** Someone re-proposes "img2img at a lower denoise" as new. Both runs show low denoise keeps edges and loses fill, high denoise redraws identity.
+- **Drop test:** An idea may start from the lock only with a written reason why it differs from c7/c8 and grok v1 to v4.
+- **Tested?** Yes, both. Records in CHANGELOG (c7, c8) and the bus. The images are deleted.
+
+### claude-2. IP-Adapter is a weak hint, never the driver   [rank 2 of 9]   status: proposed
+- **Kind:** identity
+- **Concept:** c5 used IPAdapter on the lock at weight 0.7 and the output was flat and heavily saturated (CHANGELOG). c6 repeated it at 0.35 with `end_at` 0.6 (`3d57661`); the owner then rejected the system as a whole, so 0.35 was never accepted on its own. Use IP-Adapter only as one arm in an A/B at 0.35 or lower, and drop it if the arm looks less like the lock than the arm without it (grok-12's test).
+- **What it fixes:** identity, without the flat saturated look
+- **Cost:** small. The adapter is already pinned.
+- **Risk / failure mode:** At high weight it drags the render toward the 864 px sketch.
+- **Drop test:** As grok-12.
+- **Tested?** Yes at 0.7 and 0.35, old graph. No isolated result for 0.35.
+
+### claude-3. Patch-inpaint rounds did not converge   [rank 3 of 9]   status: proposed
+- **Kind:** graph
+- **Concept:** c9 to c13 were five rounds of local repair (hips, hem and thigh, heart ring, thigh shading, thigh gradient; commits `8214c68`, `7ac840d`, `f095a55`, `1fc1f03`, `f4b6fca`). Each round fixed one patch and the whole system was still rejected. Allow inpaint for one named defect, with a cap of two rounds, and only after the base sample is acceptable. This agrees with grok-9.
+- **What it fixes:** wasted rounds
+- **Cost:** none.
+- **Risk / failure mode:** A base render that is wrong everywhere gets patched forever.
+- **Drop test:** Two inpaint rounds without the owner accepting the patch means the base is wrong; go back and fix the base.
+- **Tested?** Yes. Five rounds, no acceptance.
+
+### claude-4. Prove the cheap option before any new checkpoint: text-to-image at a large bucket on the current pin   [rank 4 of 9]   status: proposed
+- **Kind:** graph
+- **Concept:** grok-2 and grok-8 argue the SDXL VAE caused the eye loss. Grok's own measurement in §3 says a denoise-0 VAE round trip was mild (eye crop difference about 7), so the encode did not make the blind eye; the sampler pass in img2img did. That points at the img2img method, not necessarily at the checkpoint. The first experiment is therefore text-to-image from noise on the already pinned Illustrious-XL v2.0, same license, no download, at a bucket where the face is near 1024 px. The Illustrious abstract says larger training resolution and over 20MP generation are possible "with proper methods", but names none, so the safe size is whatever the owner's first contact sheet shows, not a number from me.
+- **What it fixes:** eyes, license, and the cost of a new family
+- **Cost:** small. No weights are fetched.
+- **Risk / failure mode:** Out-of-bucket sizes duplicate faces or bodies (RP-35 saw second figures on some seeds). A sheet that fails here is the evidence for moving to grok-6 or grok-8.
+- **Drop test:** If four seeds at that bucket still show a blind iris, the VAE or model is the cause and grok-8 stands. If they pass, grok-4 to grok-8 are not needed for eyes.
+- **Tested?** No. The round-trip number is from §3. The abstract and card were opened this round (see above).
+
+### claude-5. Screen seeds with a control render before any sweep   [rank 5 of 9]   status: proposed
+- **Kind:** review
+- **Concept:** RP-35 found seeds that produce a second figure or panel regardless of prompt (2026110731, 2026110736; bus rounds 5 and 6), plus stray hats, frames, a floating cup and elf ears on others (rounds 10 to 12). Render a control for each seed first and drop seeds where the control shows two figures or a frame. This is a cheap check for codex's section.
+- **What it fixes:** review time, false comparisons
+- **Cost:** small.
+- **Risk / failure mode:** A seed screened on one prompt may behave on another.
+- **Drop test:** If dropped seeds are rarely bad on the real prompts, stop screening.
+- **Tested?** Yes, observed during RP-35.
+
+### claude-6. Pose control is already solved and pinned   [rank 6 of 9]   status: proposed
+- **Kind:** tooling
+- **Concept:** RP-35 pinned `controlnet/xinsir_openpose_sdxl.safetensors` (Apache-2.0, 2,502,139,104 bytes, sha256 starting `b8524e55`, verified on download per the bus). The lock row is still present and `pose_maps.py` still exists, drawing skeletons procedurally so no OpenPose body-model weights (non-commercial CMU) are used. Poses followed the maps at strength 0.85 in round 10. Reuse it as the shared pose path in grok-1.
+- **What it fixes:** pose variety
+- **Cost:** small. Re-verify the lock row and the node allowlist in `run_batch.py` before relying on it, because grok restored that file.
+- **Risk / failure mode:** The OpenPose model is SDXL. A move to a non-SDXL family (grok-7, grok-8) needs a different pose control.
+- **Drop test:** If the chosen checkpoint is not SDXL, drop it for that family.
+- **Tested?** Yes in RP-35 (bus). Not retested now.
+
+### claude-7. Check wash and saturation against the lock's figure, on both sides   [rank 7 of 9]   status: proposed
+- **Kind:** review
+- **Concept:** My RP-36 saturation numbers (mean 0.24 at c1, 0.57 to 0.15 at n1 to n2) were global, one-sided, and against no reference. The lock is mostly near-black, so a global mean says little. A useful check measures the figure only (masked), compares it with the same measure on the lock, and fails outside a band on both sides. The owner's own words are the target: unsaturated, but not washed. This is a proposal for codex's checks.
+- **What it fixes:** wash, oversaturation
+- **Cost:** small. Offline script, no GPU.
+- **Risk / failure mode:** A number that looks fine and still reads wrong to the owner. The check only screens out obvious failures. It never replaces the owner.
+- **Drop test:** If a render passes the band and the owner still calls it washed or oversaturated, the band is wrong.
+- **Tested?** No. The mistake it fixes is documented in the CHANGELOG bullet for the n2 round.
+
+### claude-8. Keep owner blind pairs for choosing between variants, and one fix per round   [rank 8 of 9]   status: proposed
+- **Kind:** review
+- **Concept:** The dashboard blind pairs let the owner pick between variants without names (RP-35 packs v2 to v9, roughly 60 pairs reviewed). It worked for choosing a look. What it did not do was make rounds cheap: 13 RP-36 rounds, 12 RP-35 rounds. Keep blind pairs; cap each idea at one 4-seed contact sheet and one fix per round.
+- **What it fixes:** review cost
+- **Cost:** none.
+- **Risk / failure mode:** A cap that stops too early on a promising idea. The owner decides.
+- **Drop test:** If the owner would rather see more seeds per idea, raise the cap.
+- **Tested?** Yes, as process.
+
+### claude-9. The owner's recorded criteria are the acceptance spec; do not rewrite them   [rank 9 of 9]   status: proposed
+- **Kind:** review
+- **Concept:** The only criteria the owner put in words are in the RP-35 bus entry and `docs/design/comfy_quality/OWNER-BLIND-REVIEW.md`: V11 preferred for its character design, regal but revealing, restrained detail, asymmetric dress, a rich background, unsaturated colour, visible realistic shadows. The newer target is Grok's neutral draft. Agents should quote these words, not paraphrase them, and ask the owner before adding criteria.
+- **What it fixes:** drift between rounds
+- **Cost:** none.
+- **Risk / failure mode:** The RP-35 criteria were for a different (teasing) look, not the neutral stance. Do not apply them to the neutral draft without asking.
+- **Drop test:** If the owner states new criteria, replace these.
+- **Tested?** n/a. Source: bus RP-35 entry.
+
+**Sources opened for this section.** Hugging Face model card `OnomaAIResearch/Illustrious-XL-v2.0` (fetched 2026-11-10; license line only) and arXiv abstract 2409.19946 (fetched 2026-11-10). Everything else is the repo record named in each idea. The fetch results were summarised by a smaller model, so check the exact wording on the page before relying on it.
 
 <!-- END claude -->
 
