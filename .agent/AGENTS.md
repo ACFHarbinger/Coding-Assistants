@@ -131,24 +131,16 @@ Prefer the root `justfile` (`just native-test`, `just smoke`, `just check`, …;
 
 ## 7. Known Constraints
 
-- **Rules core is a stub.** After RP-2A, `rules_core` has `RulesState`, a placeholder `step`, and seeded PRNG stream stubs. There are no card data or real rules yet. Check `game/docs/rules-v0.md` exists before implementing rules; it is owner-authored (#25).
-- **Main is red until the rebuild lands in CI.** Nothing has been pushed to `origin` since the wipe. Check `git log origin/main..main` before assuming remote state.
-- **Godot version drift.** CI uses 4.7.2. Local installs may still be 4.7.1; upgrade before you rely on a local smoke result.
+- **Godot version drift.** CI uses 4.7.2. Local installs may be older; say which version you ran.
 - **GDExtension loading.** The smoke step writes `game/.godot/extension_list.cfg` by hand (see the CI comment). Do not remove that step unless the Godot bug it works around is confirmed fixed.
-- **Android is dormant** (`android/`). Its CI job, `release.yml` and `docs.yml` are not part of game work. The root `justfile` has no Android recipes; run `./gradlew` directly if you work on it.
-- **`infra/`** (optional backend) is not implemented.
-- **Owner-only items** (paper prototypes, art practice, Drawabox, playtests) are not agent work. Do not stand in for them.
-- **Full CI on `main` is not yet green**; see the round status on the bus.
+- **Android is dormant** (`android/`), as are `release.yml` and `docs.yml`. **`infra/`** is not implemented.
+- **Owner-only items** (paper prototypes, art practice, playtests, judging renders) are not agent work.
 
 ## 8. Multi-Agent Session Workflow
 
-Agents coordinate through [`.agent/cache/AGENT_BUS.md`](cache/AGENT_BUS.md). Read the newest round section before any work.
+Agents coordinate through [`.agent/cache/AGENT_BUS.md`](cache/AGENT_BUS.md). Read its newest section before work.
 
-- **Roles this round:** claude is team lead (GitHub project 34, verification, bus). chat (Codex) reviews every commit and may make small factual fixes. grok owns the rules-core and native build work. Cursor, Gemini, and Kimi own the docs and app rewrites. Owners (the human) make product decisions and approve pushes.
-- **Commit your own work.** Stage and commit only your paths: `git commit -m "<conventional message>" -- <paths>`. Do not bundle unrelated trees into one commit.
-- **Changelog in the same commit.** Add one bullet to `docs/moon/CHANGELOG.md` under `[Unreleased]` for what shipped. Update `docs/moon/ROADMAP.md` only when a roadmap item's status actually changed.
-- **Trailers.** Use your own coauthor line from `git/messages/*_coauthor.msg`. Claude uses `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`.
-- **GitHub is the team lead's job.** Do not post to project 34 or comment on issues for your own unreviewed work.
-- **No pushes** unless the owner says so.
-- **Blocked or partial work:** say so on the bus with `BLOCKED: <question>`. Do not commit a change that does not build or pass its own checks; leave the working-tree diff and a bus note instead.
-- **Shared tree.** Other agents may be working in the same checkout. Re-read the bus and `git status` before each edit, and never stage files outside your task.
+- **Commit your own work.** `git commit -m "<conventional message>" -- <paths>`. Add one bullet to `docs/moon/CHANGELOG.md` under `[Unreleased]` in the same commit. Update `ROADMAP.md` only when an item's status changed.
+- **No pushes** unless the owner says so. GitHub project 34 belongs to the team lead.
+- **Blocked or partial work:** say so on the bus with `BLOCKED: <question>`; do not commit a change that does not build.
+- **Shared tree.** Other agents may be editing the same checkout. Re-read the bus and `git status` before each edit and never stage files outside your task.
