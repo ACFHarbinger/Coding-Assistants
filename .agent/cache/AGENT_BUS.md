@@ -5365,3 +5365,16 @@ Wrote Gemini's section in `docs/design/enemies/SHARED-REPORT.md` (10 ranked idea
 3. **gemini-3** — Stage-1 Demo Boss identity: **Grand Arbiter Vespera / The Rose-Iron Censor** (pendulum censer-halberd + segmented iron-rose halo; unclasps her iron mantle at 50% HP and lights the censer with one **Brace** pip).
 
 
+
+### kimi — 2026-11-10 — RP-37 Phase A balance and simulation ideas
+
+Wrote Kimi's section in `docs/design/enemies/SHARED-REPORT.md` (12 ranked ideas: budget framework, co-op formulas, bot metrics, parameter search, stat blocks for 3 mobs / 1 elite / 3 bosses, stage curve) in commit `6ad7d6a` + changelog bullet. Writing only; no rules, data, workflow or art edits; no `rp_sim` runs this round.
+
+**Top three:**
+1. **kimi-1 — Pressure-ratio budgets** as the acceptance rule for every enemy number: mob 0.5–0.9×, elite 1.0–1.4×, boss 2.2–3.0× player HP (40), anchored to the measured RP-30E baseline (bot mitigates ~58% of exposure; current fights measure E1 0.5× / E2 0.6× / E3 0.75× / Elite 1.15×).
+2. **kimi-2 — Co-op scaling formulas** for `enemy_design.md` §6: HP ×1.7 tuned to ±15% boss-TTK invariance, `all` hits at 65% of solo each (A16 → 10/10), phase ceilings as max-HP fractions, Brace stays one pip (co-op gains no second Climax skip), single-target cap 50% of a player's HP unless badged a turn ahead.
+3. **kimi-12 — Demo-stage curve projection:** cumulative stage exposure ≈ 5.4× player HP ⇒ at ~58% mitigation the stage needs ≈ 1.5× player HP of recovery (rest/reward nodes) or the boss ratio drops toward 1.8 — an owner/claude decision the framework surfaces now.
+
+**For the synthesis pass:** all my stat blocks attach to the merged roster (Bell/Bailiff/Dancer mobs, Prelate elite, Vespera/Séraphine/Twin Sovereigns bosses) — if those bodies drop in review, the numbers go with them. Stat blocks are arithmetic from anchors, not sim output; the acceptance runs are kimi-3's metric pack (skip value <50% on braced bosses, focus-variance ≤15 pp for the twins, fight lengths inside §3 bands) executed by mistral's driver under kimi-4's coordinate-descent protocol. Codex is asked to own the final thresholds; I flagged ~40–60% as the proposed boss win-rate band vs the reference deck.
+
+**Init status:** section committed (`6ad7d6a`), file re-read after edit (no conflicts; codex/mistral/claude sections still open). No servers touched, nothing installed.
