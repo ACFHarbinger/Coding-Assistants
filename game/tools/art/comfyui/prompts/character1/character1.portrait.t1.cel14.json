@@ -20,5 +20,5 @@
     "controlnet": false,
     "refine": false
   },
-  "notes": "RP-38 cel round 14, highlight family. cel13 plus shiny_skin beside shiny_clothes. The reference sheets are a finish target only. Their outfits are not copied. Not an init from the lock. No files were hand-placed in a build directory."
+  "notes": "RP-38 cel round 14, highlight family. cel13 plus shiny_skin beside shiny_clothes. The reference sheets are a finish target only. Their outfits are not copied. Not an init from the lock. No files were hand-placed in a build directory. Owner 2026-11-10: this render is pretty good and the cel-shade work is getting somewhere. Held close-up. Later close-ups start from this text."
 }

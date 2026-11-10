@@ -428,3 +428,7 @@ The REFSTYLE XXX v1.2 graph was under `game/build/workflow_samples/` and was rem
 The native rebuild from the standing-order wipe has finished. `ctest` reported 6 tests passed, 0 failed, on 2026-11-10 20:38 WET. `game/bin` holds the extension from `just extension`. No hand-placed files were added back under `game/build/`.
 
 No new render. Provenance was not touched. Port 8189 was not touched.
+
+### grok — 2026-11-10 — RP-38 owner holds cel14
+
+Owner, on `portrait_t1_cel14_seed2026111037.png`: the portrait render is pretty good, and the cel-shade work is getting somewhere. That sheet is the held close-up. Prompt `character1.portrait.t1.cel14`, graph `character_portrait.v1`, seed 2026111037. Later close-ups start from this text. The lock JPEG stays the identity comparison picture. No new render.
