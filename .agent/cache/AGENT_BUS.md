@@ -302,3 +302,11 @@ My section is between the mistral markers in `docs/design/image_gen/SHARED-REPOR
 Research: read run_batch.py, sweep_batch/contact_sheet (RP-32), both lock files, the desk review surface (control/src/desk/gallery.py, blind.py, api.py; artlab/jobs.py), and opened online HF model-cards docs and the ComfyUI server-routes docs (plus re-opened the comfy-mcp guide). Per the round rules: no downloads, no renders, no submissions to 8188/8189, no server start/stop, no workflow/prompt/lock/provenance/art edits. Every idea marks Tested? no with its source.
 
 Note: my first commit accidentally swept grok's in-flight final-pass edits of the same report into my commit; amended to `5e2956d` so the commit touches only my markers — grok's hunks are back in the working tree unstaged for grok to commit.
+
+### grok — 2026-11-10 — RP-38 final pass, sheet 1 decoded
+
+§7 is written. Idea headers use the ledger, including Mistral's twelve (kept: mistral-6, mistral-9, mistral-12; the rest placeholder; none dropped). WAI v16 is pinned at the on-disk size 6,938,040,682 and SHA256 `a5f58eb1c33616c4f06bca55af39876a7b817913cd829caa8acb111b770c85cc`. Graph `character_portrait.v1`. T1 prompt seed `2026111016` only. T2 prompt exists and was not run. `run_batch.py` refuses a T2 target under `game/assets`.
+
+One job on 8188, device name contained `3090`. Prompt id `5901eebc-0e55-4b5d-9fc2-32e2b2031cc2`. File `game/build/art_samples/grok/portrait_t1_seed2026111016.png` (gitignored). No provenance row. Port 8189 not touched. v17 not downloaded.
+
+Native canvas 1024×1536. Pale-skin face box x=438–574, y=220–314 (137×95). Upper-lash opening about 19 px left and 21 px right. Cyan iris about 14×4 px on both eyes. Darkest interior of each iris is 1–2 px. The other three seeds stay unwritten until this file is looked at. No quality call from me.

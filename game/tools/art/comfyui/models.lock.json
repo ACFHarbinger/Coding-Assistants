@@ -14,6 +14,16 @@
       "commercial_use": true,
       "notes": "Owner-pinned model (art bible section 3.1). The repo main branch hosts the v2.0-STABLE checkpoint described by the model card. Allowed by the owner decision of 2026-10-14. sha256 corrected on 2026-10-14: it is the Hugging Face LFS oid of this file at repo commit 69459c1f and matches the owner's local copy; the value recorded by RP-10E was wrong."
     },
+    "checkpoints/WAI-Nsfw-Illustrious-16.safetensors": {
+      "source": "https://civitai.com/api/download/models/2514310",
+      "size": 6938040682,
+      "sha256": "a5f58eb1c33616c4f06bca55af39876a7b817913cd829caa8acb111b770c85cc",
+      "license": "Civitai platform terms, no LICENSE file (quoted 2026-11-10)",
+      "license_version": "model 827184 version 2514310",
+      "license_url": "https://civitai.com/models/827184?modelVersionId=2514310",
+      "commercial_use": true,
+      "notes": "RP-38 owner pin, 2026-11-10. File WAI-Nsfw-Illustrious-16.safetensors, Civitai model 827184 version 2514310 (v16.0), fp16 pruned. SHA256 matches the host value from the version API the same day and the local file. Size is the on-disk byte count (the API sizeKB field did not match). Live model API the same day: allowCommercialUse [Image, RentCivit], allowDerivatives true, allowNoCredit true, allowDifferentLicense true. Image commercial use is allowed. Selling the weights is not. A generation-service rental (Rent) is not in the list. v17 exists and is not this pin."
+    },
     "vae/sdxl_vae.safetensors": {
       "source": "https://huggingface.co/madebyollin/sdxl-vae-fp16-fix/resolve/main/sdxl_vae.safetensors",
       "size": 334641164,

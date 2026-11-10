@@ -243,6 +243,17 @@ class ReviewTests(unittest.TestCase):
             result = subprocess.run(["bash", "-c", command + "\n" + body + "\n" + name], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
 
+    def test_t2_prompt_cannot_target_base_assets(self):
+        ctx = art.Context()
+        prompt = json.loads((art.PROMPTS_DIR / "character1" / "character1.portrait.t2.json").read_text())
+        art.validate_prompt(ctx, prompt)
+        self.assertEqual(ctx.errors, [])
+        self.assertEqual(prompt["tier"], "T2")
+        prompt["target"] = "assets/characters/charlotte.png"
+        ctx = art.Context()
+        art.validate_prompt(ctx, prompt)
+        self.assertTrue(any("game/assets" in x for x in ctx.errors))
+
 
 if __name__ == "__main__":
     unittest.main()

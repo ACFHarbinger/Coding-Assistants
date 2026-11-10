@@ -53,6 +53,7 @@ PACK_NODES = IMPACT_NODES | IPADAPTER_NODES
 
 MODEL_LOCK_KEYS = {
     "Illustrious-XL-v2.0.safetensors": "checkpoints/Illustrious-XL-v2.0.safetensors",
+    "WAI-Nsfw-Illustrious-16.safetensors": "checkpoints/WAI-Nsfw-Illustrious-16.safetensors",
     "sdxl_vae.safetensors": "vae/sdxl_vae.safetensors",
     "diffusion_pytorch_model.fp16.safetensors": "controlnet/diffusion_pytorch_model.fp16.safetensors",
     "xinsir_openpose_sdxl.safetensors": "controlnet/xinsir_openpose_sdxl.safetensors",
@@ -180,6 +181,10 @@ def validate_prompt(ctx, prompt):
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
+    rel_target = Path(prompt.get("target", ""))
+    if prompt.get("tier") == "T2" and (rel_target.is_absolute() or ".." in rel_target.parts
+                                        or (rel_target.parts and rel_target.parts[0] == "assets")):
+        ctx.errors.append(f"{pid}: T2 target must stay out of game/assets")
     if prompt.get("stages", {}).get("controlnet") and not (prompt.get("controlnet_image") or prompt.get("pose_image")):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
