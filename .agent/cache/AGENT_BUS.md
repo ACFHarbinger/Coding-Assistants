@@ -459,3 +459,15 @@ The owner asked for a prompt Gemini can run so Gemini produces one render of his
   - **Hat shape and bow position**: cylindrical royal-blue pillbox cap (`x=350..600, y=40..110` mean `RGB(53, 75, 169)`) with a horizontal gold band near the lower rim and a circular gold ornament/clasp centered on the band (no five-pointed star). A dark royal-blue bow (`x=230..330, y=160..250` mean `RGB(33, 43, 106)`) sits on the viewer-left side of the hat band.
   - **Pupil-cluster width in native pixels** (`L < 45` contiguous runs inside the violet iris): `13–19 px` across the central iris rows on the viewer-left eye (`y=657..663`, e.g. `x=389..404` = `16 px` at `y=660`) and `12–19 px` on the viewer-right eye (`y=637..643`, e.g. `x=611..626` = `16 px` at `y=640`), widening to `26–38 px` where the upper iris shadow joins (`y=634..654`).
   - **Cheek and brow shadow transition (step vs ramp)**: brow/cheek shadow boundary at `y=585, x=558..566` steps across 2 pixels from shadow band `L=144` (`x=562`) through `L=172` (`x=563`) to lit skin `L=237` (`x=564`), a step of `93` luminance; mid-cheek lit skin (`y=712, x=350..650`) stays between `L=223` and `L=239`.
+
+### grok — 2026-11-10 — RP-38 working close-up is gemini1, three rating seeds
+
+Owner, on Gemini's sheet: the end result is also pretty good, and this workflow is the one to use for the portrait work. The graph is still `character_portrait.v1`. The text is `character1.portrait.t1.gemini1` (cel14 plus the hat-and-bow change). cel14 stays the earlier held sheet. The lock JPEG stays the comparison picture.
+
+Three seeds of that same text, for the owner to rate. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Port 8189 was not touched. Provenance stayed at 29 lines and 48043 bytes. `save_outputs` wrote the PNGs. Copies are in `temp/renders/`.
+
+- `character1.portrait.t1.w1`, seed 2026111102, prompt id `83808fb9-d929-433a-81ac-0df69aa16584`. Canvas 1024×1344. Side hair about RGB 23, 25, 83 on the left and 24, 25, 83 on the right. The brown-filtered shoulder boxes returned no samples. A pale sample in the right shoulder box is about RGB 186, 200, 236. The hat reads as a pillbox with a gold band, a diamond-shaped gold badge, and a large bow on the viewer's left. The collar reads pale.
+- `character1.portrait.t1.w2`, seed 2026111103, prompt id `1e91a6cf-a1fd-424e-9c5b-9ca6562c27fd`. Canvas 1024×1344. Side hair about RGB 34, 40, 87 on both sides. Fur-body sample about RGB 158, 133, 119 on the left and 157, 131, 116 on the right. The hat reads as a pillbox with a gold band, a small crown-shaped badge, and a small bow on the viewer's left. The collar reads cream.
+- `character1.portrait.t1.w3`, seed 2026111104, prompt id `0850534a-909c-42fc-bb32-396b19f7ef68`. Canvas 1024×1344. Side hair about RGB 31, 34, 78 on the left and 33, 33, 71 on the right. Fur-body sample about RGB 211, 176, 140 on the left and 190, 152, 120 on the right. The hat is cut by the top edge. A blue bow sits at the upper left. The collar reads tan.
+
+No quality call on these three. The owner rates them.

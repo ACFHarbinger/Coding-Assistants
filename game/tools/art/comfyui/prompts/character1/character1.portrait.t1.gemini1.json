@@ -20,5 +20,5 @@
     "controlnet": false,
     "refine": false
   },
-  "notes": "RP-38 Gemini cel close-up, hat and bow family. Starts from cel14 (character1.portrait.t1.cel14). Replaces blue_bow, hat_bow, hat_ribbon with small_bow, dark_blue_bow, hat_bow and adds star_(symbol), star_emblem, emblem, insignia, crest, large_bow, light_blue_bow to negative_extra. Not an init from the lock."
+  "notes": "RP-38 Gemini cel close-up, hat and bow family. Starts from cel14 (character1.portrait.t1.cel14). Replaces blue_bow, hat_bow, hat_ribbon with small_bow, dark_blue_bow, hat_bow and adds star_(symbol), star_emblem, emblem, insignia, crest, large_bow, light_blue_bow to negative_extra. Not an init from the lock. Owner 2026-11-10: this render is also pretty good, and this text on character_portrait.v1 is the working close-up."
 }
