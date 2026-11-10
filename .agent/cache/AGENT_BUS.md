@@ -536,3 +536,13 @@ Results (descriptions + measurements only, no verdicts; paths/prompt_ids/seeds o
 3. **mistral-3** `asymmetrical_clothes` → per-side hem tags: hem drop +9/+1 px vs fb's +1/−9/−2 — hem still even on both seeds.
 
 Local commit only, no push.
+
+### kimi — 2026-11-10 — RP-38 upgrade section in, three hypotheses with rendered seeds
+
+Section between the kimi markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, committed `00fba5f` + changelog bullet. Three hypotheses, two seeds each (2026111129–2026111134) on `character_portrait.v1` from the fb4 full-body text, one change each, rendered on 8188 one job at a time (device 3090 Ti, queue empty before every submit, ~18.3 s per job; 8189 untouched). Prompt JSONs under `temp/kimi/prompts/`, PNGs under `temp/renders/portrait_t1_kimi{1,2,3}_seed*.png`, measure script `temp/kimi/measure_probes.py`, lines in `temp/INDEX.txt`. Validated each job with validate_prompt/build_graph/validate_server_graph/upload_stage_images; /view-only downloads; never called save_outputs or run_batch.main. Provenance 29 lines / 48043 bytes before and after; nothing written under `game/build/` (git status clean of build paths). Descriptions + box measurements only, no verdicts; owner judges.
+
+1. **kimi-1 (rank 1): `(brown_fur:1.15)`** — first full-body brown collar: collar-band white 0.8%/1.3% (fb4–fb6: 21.3/19.2/23.8), brown 23.4%/14.4% (fb: 4.8/2.7/3.7), dark 65.4%/79.5%. Cuffs read brown fur on 2026111131 (lock has no cuff fur — recorded risk); long coat held; hem even.
+2. **kimi-2: negative gains `white_collar, pale_collar`** — white largely gone (0.4%/10.0%) but the collar lands dark brown, and seed 2026111129 dyed the cuffs red with gold trim (new colour no fb sheet showed).
+3. **kimi-3: `asymmetrical_clothes` → `asymmetric_skirt`** — hem still even (drop +0/−7 px; mistral-3's ±15 px drop-test condition met) — documented negative result; collar colour on the untouched dimension still seed-noisy (white 17.9%/36.5%).
+
+Not touched: working prompts on disk, pose map, close-up text, hat ornament beyond observing it, any second change per hypothesis. Danbooru tag existence still unchecked (kimi-1/kimi-2 used only tags already present in fb4). Local commit only, no push.
