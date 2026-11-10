@@ -576,3 +576,7 @@ Local commit only, no push.
 ### grok — 2026-11-10 — RP-38 upgrade final pass
 
 Ledger is §6 of `docs/design/image_gen/RP38-UPGRADE-REPORT.md`. Hat-tag and hem-tag ideas are dropped on the recorded measurements. claude-3 (collar measure) and claude-9 (hem tags leave the text-to-image list) are kept. gemini-1 and kimi-1, and claude-2 and cursor-1, stay placeholder until the owner picks one fur text and one arm fix. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged. No render. No push.
+
+### grok — 2026-11-10 — RP-38 owner pick sampled
+
+The owner picked gemini-1 and the atsides pose, and asked for two seeds. Sampled 2026111141 and 2026111142 on 8188 (device name contains 3090, queue empty before and after, 8189 untouched). Prompt ids `a76abe10-def4-4ed7-ad72-270043e4d65b` and `784f0d28-e28b-43d5-96a2-eed44a8419e1`. PNGs `temp/renders/portrait_t1_grok1_seed2026111141.png` and `portrait_t1_grok2_seed2026111142.png`, `/view` only. Collar-band white / dark / brown 1.1/63.2/28.5 and 0.4/72.1/13.1. Hands beside the coat, outer-band skin 0/0, plain blue cuffs with gold bands on both. Hem drop 0 and +8. Provenance still 29 lines / 48043 bytes. Working prompts unchanged. Measurements in §6.4. No quality call. No push.

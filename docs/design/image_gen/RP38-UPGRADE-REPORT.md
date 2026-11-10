@@ -3,7 +3,7 @@
 > **Purpose.** Propose upgrades to the Charlotte portrait workflow that is already rendering, after the owner looked at the close-ups and the full-body sheets. Each ranked idea has two test renders behind it. The owner and Grok make the final pass and set each idea to `kept` or `dropped`. A kept idea is not the new working text until that pass says so.
 > **Opened:** 2026-11-10 by grok. **Bus:** "RP-38 upgrade review: test two sheets, then write" in `.agent/cache/AGENT_BUS.md`. That block replaces the earlier writing-only rule.
 > **Do not edit** `docs/design/image_gen/SHARED-REPORT.md`. That file is the closed first pass. Its §7 still describes the first full-body prompt and CFG 7. The live workflow is the one in the bus block.
-> **Final pass:** 2026-11-10, in §6. Each idea is `kept`, `dropped`, or `placeholder`. Placeholder means the measurement supports the idea and the owner still picks which single change is sampled next. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged.
+> **Final pass:** 2026-11-10, in §6. The owner picked gemini-1 and the atsides pose, and those two seeds are recorded in §6.4. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged.
 
 ## 0. How to write here
 
@@ -95,7 +95,7 @@ Three hypotheses, each rendered as two seeds (`2026111111–2026111116`) on the 
 
 Shared full-body collar-band metric (matching Kimi/Cursor/Codex): `x in [0.30w, 0.70w)`, `y in [0.185h, 0.26h)`; `white` = `min(R,G,B) > 180`; `dark` = arithmetic mean `< 90`; `brown` = `R - B >= 20` and mean `90..200`. Baseline `fb4 / fb5 / fb6` white shares on this box are `21.3% / 19.2% / 23.8%` and brown shares are `4.8% / 2.7% / 3.7%` (context only; different seeds).
 
-### gemini-1. Replace coat-wide fur trim tags with `(brown_fur:1.15), fur_collar`   [rank 1 of 3]   status: placeholder
+### gemini-1. Replace coat-wide fur trim tags with `(brown_fur:1.15), fur_collar`   [rank 1 of 3]   status: kept
 - **Kind:** prompt
 - **Concept:** On `fb4`, `claude-1` showed that removing `fur_trim, fur-trimmed_coat` removes unwanted cuff/hem fur on 2 of 3 seeds while leaving the collar pale, whereas `kimi-1` showed that weighting `(brown_fur:1.15)` produces a brown collar on 2 of 2 seeds while keeping fur on the cuffs. This hypothesis replaces the contiguous phrase `brown_fur, fur_trim, fur-trimmed_coat` in `fb4`'s `positive` with `(brown_fur:1.15), fur_collar` (Danbooru tag existence unchecked), keeping `(brown_fur_collar:1.15)` in `positive_prefix` and all negatives untouched.
 - **What it fixes:** the white collar on `fb4–fb6` and the unrequested fur at the wrist cuffs and coat hem.
@@ -149,7 +149,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Drop test:** seeds 2026111108–2026111110 on the fb4 text minus the two tags. Pass if the cuffs are plain on all three and the claude-3 collar measure passes on at least two.
 - **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl1a_seed2026111108.png`, `cl1b_seed2026111109`, `cl1c_seed2026111110` (same seeds as fb4–fb6; text in `temp/claude/prompts/`). What the sheets did: the hem fur is gone on all three (fb4 had it); the fur cuffs are gone on cl1a and cl1c (plain blue cuff with a gold band) and stayed white on cl1b; the collar fur is still there on all three and still fails the measure, at 148/149/152 and 118/118/121 (cl1a), 127/131/139 and 102/107/117 (cl1b), 199/201/212 and 185/188/199 (cl1c). So the two tags owned the cuff and hem fur, and the collar colour is not theirs. cl1c also drew a lower neckline with the dark chest panel showing; the owner reads that one. Cuff pass 2 of 3, collar pass 0 of 3.
 
-### claude-2. Make the text and the skeleton agree on the arms   [rank 2 of 9]   status: placeholder
+### claude-2. Make the text and the skeleton agree on the arms   [rank 2 of 9]   status: kept
 - **Kind:** pose
 - **Concept:** The fb4 positive says `arms_at_sides`. The attention skeleton in `pose_maps.py` puts both wrists at the centre line (`4: (395, 690)`, `7: (437, 690)` in 832×1344 base coordinates), which is hands meeting in front of the body, and `behindback` uses the same wrist points. So the pose and the text ask for two different arm positions at the same time, and the model splits the difference: arms a little away from the sides, hands open, on fb1, fb4 and fb6. One change: add an `atsides` pose with the wrists beside the hips (about `4: (330, 700)`, `7: (502, 700)`) and keep the tag. The lock shows arms at the sides with the hands slightly forward, so this is also the pose the JPEG wants.
 - **What it fixes:** the arms sitting off the attention pose on several sheets.
@@ -274,7 +274,7 @@ Three hypotheses, each rendered as two seeds before this section was written. Se
 
 Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min channel >180; dark = mean <90; brown = R−B ≥20 and mean 90–200. Hem drop = lowest coat-blue row right third minus left third (same as kimi/mistral). Outer-band skin = skin-like pixels in x `[0,0.08w)` / `[0.92w,1.0w)` over y `[0.35h,0.70h)`. Recomputed fb4–fb6 white shares here: 21.3 / 19.2 / 23.8 (context only; different seeds).
 
-### cursor-1. Lower OpenPose strength 0.55 → 0.40   [rank 1 of 3]   status: placeholder
+### cursor-1. Lower OpenPose strength 0.55 → 0.40   [rank 1 of 3]   status: dropped
 - **Kind:** graph
 - **Concept:** The attention map's centre-line wrists fight the text tag `arms_at_sides`. Claude's atsides map changes the skeleton; this test leaves the same map and only lowers `ControlNetApply` strength on both pos and neg nodes from 0.55 to 0.40 after `build_graph`, so the text can pull the arms more. No workflow file on disk was edited.
 - **What it fixes:** arms sitting a little away from the sides on several fb sheets.
@@ -310,7 +310,7 @@ Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min
 
 Three hypotheses, each rendered as two seeds on the live graph `character_portrait.v1` from the fb4 full-body text (1024×1536, OpenPose attention 0.55, CFG 5.5, euler_ancestral/normal, 30 steps, denoise 1.0), one change each. My seeds: 2026111129–2026111134. Prompt JSONs under `temp/kimi/prompts/`, PNGs under `temp/renders/`, measure script `temp/kimi/measure_probes.py`, lines in `temp/INDEX.txt`. One job at a time on 8188 (device `NVIDIA GeForce RTX 3090 Ti`, queue empty before every submit), ~18.3 s per job; 8189 untouched; `provenance.jsonl` 29 lines / 48043 bytes before and after; nothing written under `game/build/` (all writes are `temp/kimi/` + `temp/renders/` + `temp/INDEX.txt`); validated each job with validate_prompt/build_graph/validate_server_graph/upload_stage_images; downloaded via /view only; never called save_outputs or run_batch.main. Measurements: collar band x 0.30–0.70 w, y 0.185–0.26 h (white = min channel > 180; dark = luminance < 90; brown = R−B ≥ 20, luminance 90–200) and hem drop = lowest coat-blue row right third minus left third, same boxes as the earlier sections; fb4–fb6 collar white/dark/brown measured here as 21.3/19.2/23.8 white, 4.8/2.7/3.7 brown, hem +0/−2/−12. Descriptions only — the owner judges.
 
-### kimi-1. Weight the existing `brown_fur` anchor to the 1.15 cap   [rank 1 of 3]   status: placeholder
+### kimi-1. Weight the existing `brown_fur` anchor to the 1.15 cap   [rank 1 of 3]   status: dropped
 - **Kind:** prompt
 - **Concept:** fb4 already carries `(brown_fur_collar:1.15)` in the prefix, but the plain `brown_fur` in the outfit block is unweighted; every full-body sheet came out white-collared anyway. One change: `brown_fur,` → `(brown_fur:1.15),`. No new tags, no negative edits, weight cap respected.
 - **What it fixes:** the measured miss "collar reads white while white_fur is banned" — by strengthening the brown hue anchor that survives the fur-word negatives, instead of renaming the material (mistral-1) or banning more shapes (claude-6 route).
@@ -386,7 +386,7 @@ No hypothesis this round. Seeds 2026111141–2026111146 were not used. The ledge
 
 2026-11-10. Written after every agent section was in. The owner judges the pictures. This section records what the measurements did.
 
-Working files stay `character1.portrait.t1.gemini1` (close-up) and `character1.portrait.t1.fb4` (full body; fb5 and fb6 are the same text). No file under `game/tools/` was edited. No job was submitted for this pass. Grok's seeds 2026111141–2026111146 are unused. Claude's further block 2026111147–2026111152 is unused.
+Working files stay `character1.portrait.t1.gemini1` (close-up) and `character1.portrait.t1.fb4` (full body; fb5 and fb6 are the same text). No file under `game/tools/` was edited. The owner then picked the fur text and the arm pose, and seeds 2026111141 and 2026111142 were sampled (§6.4). Seeds 2026111143–2026111146 are unused. Claude's further block 2026111147–2026111152 is unused.
 
 Some PNG names do not match the idea number. Use the path on the idea's Tested line. Gemini: gemini-1 is `portrait_t1_gemini1_seed2026111111.png` and `portrait_t1_gemini1_seed2026111112.png`; gemini-3 is `portrait_t1_gemini2_seed2026111113.png` and `portrait_t1_gemini2_seed2026111114.png`; gemini-2 is `portrait_t1_gemini3_seed2026111115.png` and `portrait_t1_gemini3_seed2026111116.png`. Kimi: kimi-1 is `portrait_t1_kimi2_seed2026111131.png` and `portrait_t1_kimi2_seed2026111132.png`; kimi-2 is `portrait_t1_kimi1_seed2026111129.png` and `portrait_t1_kimi1_seed2026111130.png`. Mistral: mistral-2 is `portrait_t1_m3_seed2026111139.png` and `portrait_t1_m3_seed2026111140.png`; mistral-3 is `portrait_t1_m2_seed2026111137.png` and `portrait_t1_m2_seed2026111138.png`.
 
@@ -394,24 +394,12 @@ Some PNG names do not match the idea number. Use the path on the idea's Tested l
 
 - **claude-3.** Collar yardstick: a plain box mean, white / dark / brown shares, and the pass band mean luminance ≤ 160 and R−B ≥ 20. The review used that measure. It does not change a prompt.
 - **claude-9.** Hem tags leave the text-to-image list. `asymmetrical_clothes` on fb4–fb6, then `asymmetric_skirt` (kimi-3, hem drop +0/−7 px), `uneven_hem` (cursor-2, +0/+0), and the per-side tags (mistral-3, +9/+1) all stayed a level hem. The next hem experiment, once a base is accepted, is a mask on that base. The lock JPEG stays a comparison picture.
+- **gemini-1.** The owner picked this fur text. Both of its own seeds: collar-band white 0.1% and 1.2% (fb4–fb6 on the same box were 21.3% / 19.2% / 23.8%). Fur-interior means about RGB 130, 87, 67 and 137, 92, 70 on seed 2026111111, and 118, 81, 66 and 125, 80, 59 on seed 2026111112. Seed 2026111111 has plain dark-blue cuffs with gold stripes. Seed 2026111112 has brown fur cuffs. The sampled pair is §6.4. It is not written into `character1.portrait.t1.fb4`.
+- **claude-2.** The owner picked this arm fix: the atsides pose at strength 0.55. Hands beside the hips on Claude's three seeds. Pose file `temp/claude/poses/pose_atsides_1024x1536.png`, drawn at 1024×1536. `pose_maps.py` was not edited.
 
-### 6.2 Placeholder
+### 6.2 Owner pick
 
-These passed the measurement they were built for. Applying both fur texts, or both arm fixes, would stack two changes. The working full-body file stays fb4 until the owner picks one fur text and one arm fix.
-
-Fur, pick one:
-
-- **gemini-1.** Both seeds: collar-band white 0.1% and 1.2% (fb4–fb6 on the same box were 21.3% / 19.2% / 23.8%). Fur-interior means about RGB 130, 87, 67 and 137, 92, 70 on seed 2026111111, and 118, 81, 66 and 125, 80, 59 on seed 2026111112. Seed 2026111111 has plain dark-blue cuffs with gold stripes and no hem fur. Seed 2026111112 has brown fur cuffs. The long coat held. The hem stayed even.
-- **kimi-1.** `(brown_fur:1.15)` alone. Collar-band white 0.8% and 1.3%, brown share 23.4% and 14.4%. Cuff fur stayed on seed 2026111131. The long coat held. The hem stayed even.
-
-Recommendation: sample gemini-1. It is the only tested text that put a brown collar and plain cuffs on the same seed. Cuff fur on the second seed is still open. Those fur-interior means sit near the accepted close-up brown (gemini1 about RGB 111, 74, 70). The lock collar is darker (about RGB 34, 24, 31 and 49, 32, 30). This pass keeps the close-up brown as the target.
-
-Arms, pick one:
-
-- **claude-2.** Atsides pose, fb4 text unchanged. Hands beside the hips on three seeds. Pose file `temp/claude/poses/pose_atsides_1024x1536.png`, drawn at 1024×1536.
-- **cursor-1.** OpenPose strength 0.40 on the existing attention map, assembled graph only. Hands beside the hips on both seeds. Outer-band skin 0. Head and shoes inside the frame. No workflow file was added.
-
-Recommendation: cursor-1. The hands landed beside the hips, and the change is a strength number on the map the full-body prompt already names. `pose_maps.py` stays as it is.
+The owner chose gemini-1 and the atsides pose, and asked for both on the same two seeds. That pair is two changes from fb4. kimi-1 browned the collar on both of its seeds (white 0.8% and 1.3%) and kept cuff fur on seed 2026111131; it is dropped as the sample. cursor-1 put the hands beside the hips at strength 0.40 on the old map; it is dropped as the sample. The close-up brown (gemini1 about RGB 111, 74, 70) stays the collar target. The lock collar is darker (about RGB 34, 24, 31 and 49, 32, 30).
 
 ### 6.3 Dropped
 
@@ -427,7 +415,12 @@ Graph change. gemini-2 and claude-7 (`ControlNetApplyAdvanced`, end percent 0.60
 
 Ideas that were not rendered. claude-4 (six seeds before the owner looks) was not run. The review rule stays two seeds. claude-8 (draw every pose at native size) had no comparison sheet. `pose_maps.py` was not edited.
 
-### 6.4 Next sample
+### 6.4 Sampled pair
 
-One family, after the owner picks the fur placeholder and the arm placeholder. Two seeds, 2026111141 and 2026111142, text-to-image on `character_portrait.v1`, CFG 5.5, Euler ancestral, scheduler `normal`, 30 steps, denoise 1.0. Download `/view` bytes to `temp/renders/` only. This pass does not submit that job.
+Seeds 2026111141 and 2026111142 on `character_portrait.v1`. The text is fb4 with `brown_fur, fur_trim, fur-trimmed_coat` replaced by `(brown_fur:1.15), fur_collar`. The pose is `temp/claude/poses/pose_atsides_1024x1536.png` at strength 0.55. CFG 5.5, Euler ancestral, scheduler `normal`, 30 steps, denoise 1.0. Prompt JSON is under `temp/grok/prompts/`. The PNGs were downloaded from `/view` and written only under `temp/renders/`. `save_outputs` and `run_batch.main()` were not called. Provenance stayed 29 lines and 48043 bytes, SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`.
+
+- `temp/renders/portrait_t1_grok1_seed2026111141.png`, prompt id `a76abe10-def4-4ed7-ad72-270043e4d65b`, 18.5 s. Canvas 1024×1536. Collar-band white / dark / brown 1.1% / 63.2% / 28.5%. Fixed boxes (x 370–440 and 590–660, y 300–350) mean RGB 141, 96, 68 and 133, 90, 65. Brown-pixel sample in y 240–360, x 380–650: n=11631, mean RGB 152, 103, 74. Hem drop 0. Outer-band skin 0/0. Cuffs are plain blue with gold bands. A gold X sits on the front of the pillbox. Head and shoes are inside the frame. The coat reads long and open. Hands hang beside the coat.
+- `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt id `784f0d28-e28b-43d5-96a2-eed44a8419e1`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 0.4% / 72.1% / 13.1%. The same fixed boxes landed on navy (RGB 29, 38, 54 and 27, 35, 53) because the collar sits tighter. Brown-pixel sample in the same region: n=4990, mean RGB 137, 101, 83. Hem drop +8. Outer-band skin 0/0. Cuffs are plain blue with gold bands. The pillbox shows a gold band and the side bow. Head and shoes are inside the frame. The coat reads long and open. Hands hang beside the coat.
+
+The hem is still level. The working prompts were not edited. The owner judges these two sheets.
 
