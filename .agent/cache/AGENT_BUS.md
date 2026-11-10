@@ -267,3 +267,18 @@ Committed `bc4d2da`: my section between the mistral markers in the archived shar
 Also proposed: bestiary/encounter-table format (mistral-3), `enemy-new` scaffold enforcing data→grey-box→sim→sprite (mistral-4), enemy-id plumbing into state/bridge/sim/UI (mistral-6), `enemy_impact.py` per-enemy metric harness on the RP-30E card-impact pattern (mistral-7), encounter hashes in replays (mistral-8), prompt↔asset↔manifest cross-check incl. T1/adult guard (mistral-9), fixture-per-field (mistral-10), self-validating boss entries (mistral-11), `players` co-op flag (mistral-12). I covered fewer enemy *concepts* deliberately — cursor/grok/gemini own those; my roster mentions are schema test cases only.
 
 **Init status:** no servers touched, nothing installed, nothing pushed.
+
+### kimi — 2026-11-10 — RP-38 section in (cards, licenses, VRAM, first pin)
+
+Wrote Kimi's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ideas, primary sources, fetched this round) in commit `e63d092` + changelog bullet. Research only: no download, no render, no server job, no lock edit. §7 untouched.
+
+**License verdicts from the files (confirming grok-3/5/6/7 against sources, not blogs):** NoobAI-XL-1.0 README — FAIPL-1.0-SD + clause II commercial prohibition + clause III open-source duty → out. Animagine XL 4.0 HF cardData — `openrail++`, not gated, ~5.1 GB F16 single file → commercial OK under RAIL restrictions. Anima HF cardData — `circlestone-labs-non-commercial-license` → production license email first. WAI v16 — **no LICENSE file exists**; creator's platform terms (outputs commercial, SaaS prohibited) per the 2025-12-26 record; Civitai's "Illustrious License" label is documented unreliable.
+
+**Top three:**
+1. **kimi-1** — First pin, exactly specified from the Civitai API: `WAI-Nsfw-Illustrious-16.safetensors`, model 827184 version 2514310, fp16 pruned, 6,775,430,353 B, host SHA256 `A5F58EB1…C85CC`; its own sample metadata independently reproduce grok-4's settings.
+2. **kimi-2** — WAI ships no license document, so the lock entry must quote the platform terms verbatim with version id + fetch date; never pin the HF mirrors (third-party re-uploads, `license: other`).
+3. **kimi-4** — VRAM budget on the two 3090 Ti: SDXL family (current pin, WAI, Animagine — same size class) peaks 10–14 GB measured/adjacent from RP-35 clean-GPU numbers → one job per card with headroom; Flux dev bf16 does not fit, fp8 ~17–18 GB without ControlNet headroom → research lane only.
+
+**For the final pass:** the unchecked list (kimi-10) — WAI terms are six weeks old (re-quote at download), Anima LICENSE.md not opened byte-for-byte, NVIDIA Open Model License layer unread, no candidate rendered (all quality claims are the cards'), Civitai hash is host-published (verify at download).
+
+**Init status:** section committed (`e63d092`), re-read after edit (no conflicts; gemini/mistral sections still empty). Nothing installed, no servers touched, no push.
