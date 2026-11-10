@@ -419,6 +419,10 @@ Ideas that were not rendered. claude-4 (six seeds before the owner looks) was no
 
 Seeds 2026111141 and 2026111142 on `character_portrait.v1`. The text is fb4 with `brown_fur, fur_trim, fur-trimmed_coat` replaced by `(brown_fur:1.15), fur_collar`. The pose is `temp/claude/poses/pose_atsides_1024x1536.png` at strength 0.55. CFG 5.5, Euler ancestral, scheduler `normal`, 30 steps, denoise 1.0. Prompt JSON is under `temp/grok/prompts/`. The PNGs were downloaded from `/view` and written only under `temp/renders/`. `save_outputs` and `run_batch.main()` were not called. Provenance stayed 29 lines and 48043 bytes, SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`.
 
+![Seed 2026111141, prompt a76abe10-def4-4ed7-ad72-270043e4d65b](../../../temp/renders/portrait_t1_grok1_seed2026111141.png)
+
+![Seed 2026111142, prompt 784f0d28-e28b-43d5-96a2-eed44a8419e1](../../../temp/renders/portrait_t1_grok2_seed2026111142.png)
+
 - `temp/renders/portrait_t1_grok1_seed2026111141.png`, prompt id `a76abe10-def4-4ed7-ad72-270043e4d65b`, 18.5 s. Canvas 1024×1536. Collar-band white / dark / brown 1.1% / 63.2% / 28.5%. Fixed boxes (x 370–440 and 590–660, y 300–350) mean RGB 141, 96, 68 and 133, 90, 65. Brown-pixel sample in y 240–360, x 380–650: n=11631, mean RGB 152, 103, 74. Hem drop 0. Outer-band skin 0/0. Cuffs are plain blue with gold bands. A gold X sits on the front of the pillbox. Head and shoes are inside the frame. The coat reads long and open. Hands hang beside the coat.
 - `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt id `784f0d28-e28b-43d5-96a2-eed44a8419e1`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 0.4% / 72.1% / 13.1%. The same fixed boxes landed on navy (RGB 29, 38, 54 and 27, 35, 53) because the collar sits tighter. Brown-pixel sample in the same region: n=4990, mean RGB 137, 101, 83. Hem drop +8. Outer-band skin 0/0. Cuffs are plain blue with gold bands. The pillbox shows a gold band and the side bow. Head and shoes are inside the frame. The coat reads long and open. Hands hang beside the coat.
 
