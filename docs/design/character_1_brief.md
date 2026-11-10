@@ -2,7 +2,7 @@
 
 > **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, meters) lives in the draft §9 at the end; it is a working draft, not locked.
 > **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) §5.2).
-> **Compliance & Safety Mandate**: Character 1 is a **28-year-old adult woman** with mature facial bone structure, statuesque adult proportions (1:7.5 to 1:8 head-to-body ratio), and a clearly adult bearing. All minor-related exclusion terms in [`game/tools/art/comfyui/models.lock.json`](../../game/tools/art/comfyui/models.lock.json) (`lora_policy.deny_tags`) and [`game/tools/art/comfyui/prompts/_style.json`](../../game/tools/art/comfyui/prompts/_style.json) apply without exception. No school uniforms, juvenile props, or youthful-coded framing. All outfits are glamorous, alluring, and revealing while maintaining opaque coverage over the bust and lower intimates (never nude).
+> **Who she is**: a **28-year-old adult woman** with mature facial bone structure and statuesque proportions (1:7.5 to 1:8 head-to-body ratio). Outfits are glamorous, alluring and revealing, with opaque coverage over the bust and lower intimates.
 > **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces the previous v122b lock (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes). HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not. The neutral-state pose and outfit are locked to [`game/art/concepts/character-1/neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG).
 
 This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other adult duelists.
@@ -13,7 +13,7 @@ This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance 
 
 - **Stated Age**: **28 years old**.
 - **Anatomical Canon**: Tall, statuesque 7.5-to-8-head anime figure. Broad, poised shoulders; a very full, sculpted bust; a defined waist and ribcage taper; long legs; and generous hip-to-thigh curvature with a fuller backside.
-- **Bearing**: Changes with her condition (see §6). At rest she reads as a mature, self-possessed adult woman — never youthful or childlike. Even in shy or flustered states, facial structure and body proportions stay fully adult.
+- **Bearing**: Changes with her condition (see §6). At rest she reads as a mature, self-possessed adult woman Even in shy or flustered states, her facial structure and body proportions stay adult.
 
 ---
 

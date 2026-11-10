@@ -12,7 +12,7 @@
   "ship_height": 576,
   "target": "art/concepts/character-1/c05.png",
   "positive": "full body, standing, head to boots in frame, shoes visible, wide shot of one figure, mature female, adult woman, late twenties, 29 years old, mature face, defined jaw, feminine presentation, dark hair in a low twist, anime duelist, solo, single character, one figure, concept reference, plain dark background, dark hair pinned in a low twist, fully clothed adult, long dark indigo duelist coat closed to the knees, paper-white lapels and inner lining, high collar, long trousers, tall boots, no shorts, covered legs, mood composed, upright poised stance, chin level, calm steady eyes, hands relaxed at her sides, cool silver accent on the sash and coat trim, full shot",
-  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, youthful, teen, teenager, young, young face, baby face, loli, shota, child, children, minor, underage, petite",
+  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, young, young face, baby face, children, petite",
   "stages": {
     "lora": false,
     "ipadapter": false,

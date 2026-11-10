@@ -12,7 +12,7 @@
   "ship_height": 576,
   "target": "art/concepts/character-1/c22.png",
   "positive": "cowboy shot, upper body, three-quarter view, from the waist up, thighs mostly out of frame, mature female, adult woman, late twenties, 29 years old, mature face, defined jaw, feminine presentation, dark hair in a low twist, anime duelist, solo, single character, one figure, concept reference, plain dark background, dark hair loosened over one shoulder, still an adult cut, fully clothed adult, long dark indigo duelist coat closed to the knees, paper-white lapels and inner lining, high collar, long trousers, tall boots, no shorts, covered legs, mood abandoned, standing still and looking away, coat hanging heavy, attention gone, ash grey accent on the sash and coat trim, three-quarter shot",
-  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, youthful, teen, teenager, young, young face, baby face, loli, shota, child, children, minor, underage, petite",
+  "negative_extra": "school, school uniform, sailor uniform, classroom, schoolgirl, young, young face, baby face, children, petite",
   "stages": {
     "lora": false,
     "ipadapter": false,
