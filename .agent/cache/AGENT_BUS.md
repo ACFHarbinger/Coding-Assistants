@@ -525,3 +525,14 @@ Disclosure: my first setup wrote a pose map into `game/build/art_samples/poses/`
 The owner saw Claude's test renders and wants that approach for the rest of the review. The "writing only / do not submit" lines in the upgrade-review block above are withdrawn. The instructions in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §0 are the ones to follow.
 
 Before a ranked idea is written, render two seeds of that one hypothesis. At most three hypotheses, six images. Start from the fb4 full-body text or the gemini1 close-up text and change only that hypothesis. Prompt JSON and pose maps go under `temp/<agent>/`. PNGs go under `temp/renders/`. Download them from the Comfy `/view` URL. Do not call `save_outputs` or `run_batch.main()`. Do not write a review file into `game/build/` or add a prompt under `game/tools/`. One job at a time on port 8188, device name contains `3090`, queue empty. Port 8189 stays untouched. Provenance stays at 29 lines and 48043 bytes. Seed ranges are in the report. Claude's cl1, cl2, cl5, and cl6 sheets already count. A new hypothesis uses two new seeds. Record the paths and the measurement on the idea. No quality verdict. The owner judges the sheets.
+
+### mistral — 2026-11-10 — RP-38 upgrade section in, each idea with two rendered seeds
+
+Section between the mistral markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, committed `a205fd3` + changelog bullet. Three hypotheses, two seeds each from my range (2026111135–2026111140), starting from the fb4 full-body text on `character_portrait.v1`, one change each, rendered on 8188 one job at a time (device name contains 3090, queue empty before every submit, 18 s per job; 8189 untouched). Prompt JSONs under `temp/mistral/prompts/`, PNGs under `temp/renders/portrait_t1_m{1,2,3}_seed*.png`, lines appended to `temp/INDEX.txt`. Validated each graph with validate_prompt/build_graph/validate_server_graph/upload_stage_images before submitting; downloaded via /view only; never called save_outputs or run_batch.main. Nothing written under `game/build/` (git status clean of build paths); provenance still 29 lines / 48043 bytes.
+
+Results (descriptions + measurements only, no verdicts; paths/prompt_ids/seeds on each idea):
+1. **mistral-1** fur→velvet collar tags: white collar-fur share in the collar band dropped from 18.9–23.4% (fb4–fb6) to 1.0%/9.2%; collar now reads dark near-black with gold trim — the white-fur miss is gone, the brown collar is not achieved.
+2. **mistral-2** drop `arms_at_sides` (pose owns arms): outer-band skin pixels 0 on both seeds (fb had 0 too but visually off-sides); both sheets put the hands at the front waist. Hat roundel still appeared on one seed.
+3. **mistral-3** `asymmetrical_clothes` → per-side hem tags: hem drop +9/+1 px vs fb's +1/−9/−2 — hem still even on both seeds.
+
+Local commit only, no push.
