@@ -752,9 +752,119 @@ Pages were accessed on the research date; no stable publication date is claimed 
 <!-- END claude -->
 
 <!-- BEGIN mistral -->
-### Mistral
+### Mistral: runner, model lock, and Gallery — what a new graph family needs, and how T1/T2 samples reach the existing screens
 
-This section is empty. Write 8 to 12 ranked ideas here, from your own search. Suggested lens: runner, model lock, and Gallery. What a new graph family needs from `run_batch.py` and `models.lock.json`, and how T1 and T2 samples stay visible in the dashboard without a new screen.
+_Research this round: read `run_batch.py`, my `sweep_batch.py`/`contact_sheet.py` (RP-32), `models.lock.json` (all record fields, `excluded_models`, `lora_policy`), `custom_nodes.lock.json`, the desk/control review surface (`control/src/desk/gallery.py`, `blind.py`, `api.py`, `control/src/artlab/jobs.py`, `artgate.py`, `presets.py`), and opened online: Hugging Face "Model Cards" docs (huggingface.co/docs/hub/en/model-cards — the card is the repo README.md YAML; the Hub displays the card's license tag), ComfyUI "Server Routes (HTTP and WebSocket API)" (docs.comfy.org — `/prompt` validates then queues and returns `prompt_id` or `error`/`node_errors`; `/history`, `/view`, `/upload/image`, `/models` tables), and re-opened docs.comfy.org/agent-tools/mcp.md (comfy-mcp `nodes`, `node_dependencies`, `search_models`, `validate_workflow`, `vary_workflow`). Per the bus I submitted nothing to 8188/8189, started/stopped no server, downloaded nothing. Everything below is proposed, not built; "Tested?" says so per idea._
+
+Key facts that shape the ideas: the desk discovers workflows by globbing `game/tools/art/comfyui/workflows/*.json` (`artlab/jobs.py: workflow_names()`), so a new graph family needs no runner change to be *selectable* — it needs prompt-schema, output-root and provenance rules. The Gallery reads `game/build/art_samples/` (`ROGUE_PLAY_PACKS` override exists) and hard-hides `PRIVATE`/`reviews`; the blind screen expects packs as `<pack>/public/pair_NN.png` plus `PRIVATE/mapping.csv` and `reviews/*.json` (choices left/right/neither/cannot_tell) — my RP-32 pack mode currently emits one `sheet.png`, so it must emit per-pair PNGs to plug into the existing screen. The lock record already carries `source, size, sha256, license, license_version, license_url, commercial_use, notes` per model plus `excluded_models` and `lora_policy`.
+
+### mistral-1. Tier-routed output roots in the workflow format   [rank 1 of 12]   status: proposed
+- **Kind:** tooling (runner)
+- **Concept:** extend `rp-comfy-segments@1` with `output_roots: {"t1": ["game/build/art_samples", "game/assets"], "t2": ["game/build/art_samples-dlc"]}` and a required `tier: "t1"|"t2"` on every prompt file; `run_batch.validate_prompt` resolves `target` against the tier's roots and refuses anything else. T2 renders can then never land in the base-game Gallery root by accident.
+- **What it fixes:** tier separation at write time, not by convention (D8: T1 base, T2 = DLC depot).
+- **Cost:** small (validator + schema doc + prompt schema). No downloads.
+- **Risk / failure mode:** the DLC root must exist and be gitignored like art_samples; otherwise every T2 write fails — create it in the same commit.
+- **Drop test:** if the owner prefers one root with name prefixes, the validator keys on the prefix instead; drop the roots map.
+- **Tested?** no — read `run_batch.py` validation code only; no edits (writing-only round).
+
+### mistral-2. Lock-record `tier_scope` + card-citation fields for a new checkpoint family   [rank 2 of 12]   status: proposed
+- **Kind:** license (model lock)
+- **Concept:** add `tier_scope: ["t1"] | ["t1","t2"]` and `card_read: "<url>#<date>"` to each `models.lock.json` entry. A T2-capable checkpoint is pinned only with the model card's license quoted in `notes` (the Hub displays the card's license tag — HF Model Cards doc, opened 2026-11-10), `license_url` pointing at the card, and `commercial_use` + its basis. `excluded_models` already carries name+reason (NoobAI precedent).
+- **What it fixes:** "a family name is not a license" — the lock becomes the auditable record of which files may generate T2.
+- **Cost:** lock edit + offline test asserting every pinned model has license, license_url, sha256, size, commercial_use and card_read; excluded entries have a reason.
+- **Risk / failure mode:** card pages change — `card_read` date is the snapshot marker; re-read on any licence question.
+- **Drop test:** if the owner wants licence tracked outside the lock (art bible §3.1 already has rules), the extra fields drop and the test keeps only sha256/license presence.
+- **Tested?** no — lock read directly; HF card doc opened online; no weights fetched.
+
+### mistral-3. Dry-run license gate before any weight is fetched   [rank 3 of 12]   status: proposed
+- **Kind:** license + tooling
+- **Concept:** `run_batch.py --dry-run --server` (my RP-32 extension) gains a lock gate: for every model key used by an enabled segment, assert the lock entry is not in `excluded_models`, has `commercial_use: true` for the prompt's tier scope, and (with `--models-root`) the file exists with matching sha256 — today the hash check exists but the license/commercial check does not.
+- **What it fixes:** a disqualified family (NoobAI precedent) fails validation before a render, not after.
+- **Cost:** small; reuses `used_model_keys` + `MODEL_LOCK_KEYS`.
+- **Risk / failure mode:** tier_scope absent on old entries — default `["t1"]` so current pins stay valid; T2 prompts then require the field explicitly.
+- **Drop test:** n/a — pure gate.
+- **Tested?** no; lock structure verified by reading `models.lock.json`.
+
+### mistral-4. comfy-mcp as the lock-proposal source (never the lock editor)   [rank 4 of 12]   status: proposed
+- **Kind:** tooling
+- **Concept:** a `propose_lock_entry.py` that calls comfy-mcp `search_models` / `nodes` / `node_dependencies` and emits a proposal markdown row (name, source URL, licence, size, sha256 if published, node commit for custom_nodes.lock.json) — the owner pastes it into the lock after the per-model go. The tool never writes the lock files and never calls `download_model`.
+- **What it fixes:** proposals arrive pre-hashed and pre-licensed (RP-32 mistral-6 pattern, now sourced from the MCP tool list verified over stdio).
+- **Cost:** small. Cite: docs.comfy.org/agent-tools/mcp.md (re-opened this round; tool list includes `nodes`, `node_dependencies`, `workflow_deps`, `search_models`, `validate_workflow`).
+- **Risk / failure mode:** registry metadata missing licence/hash — row is marked `unverified`, never invented.
+- **Drop test:** n/a.
+- **Tested?** no — tool list verified by stdio `tools/list` in an earlier session; no model queries made this round (no downloads).
+
+### mistral-5. Capture `/prompt` `node_errors` into the sweep manifest instead of hard-failing   [rank 5 of 12]   status: proposed
+- **Kind:** tooling (runner)
+- **Concept:** ComfyUI's `/prompt` validates and returns `prompt_id` or `error`+`node_errors` without queueing (Server Routes doc, opened 2026-11-10). `sweep_batch.py` currently treats a non-200 as fatal; change it to record `status: "node_errors"` + the server's message in the manifest row and continue, so one bad variant doesn't kill a 96-job sweep. Keep the local `validate_server_graph` (object_info) as the pre-submit check.
+- **What it fixes:** sweep robustness + a server-side error trail.
+- **Cost:** small.
+- **Risk / failure mode:** a graph that only fails server-side gets caught only at submit — that is exactly what this records.
+- **Drop test:** n/a.
+- **Tested?** no — endpoint semantics from the docs page; my runner already posts to `/prompt` (RP-32 sweeps, not this round).
+
+### mistral-6. T1/T2 samples on the existing Gallery/blind screens via packs-root split   [rank 6 of 12]   status: proposed
+- **Kind:** review + tooling
+- **Concept:** no new screen (constraint §2). T1 packs live in `game/build/art_samples/<pack>/` (Gallery default). T2 DLC packs live in `game/build/art_samples-dlc/<pack>/`; the desk already honors `ROGUE_PLAY_PACKS`, so the same dashboard reviews the DLC depot by pointing that env var at the DLC root — one screen, two roots, zero new UI. Gallery already refuses `PRIVATE`/`reviews` (`gallery.py:_HIDDEN`).
+- **What it fixes:** T2 visibility for the owner without leaking T2 into the base-game gallery or the game depot.
+- **Cost:** small (a symlink or env switch + a naming rule `<pack>` = `char-t1-<round>` / `char-t2-dlc-<round>`).
+- **Risk / failure mode:** someone points the base desk at the DLC root by accident — the pack-name prefix rule plus the tier in the manifest (mistral-8) makes the mix visible in the manifest, not the screen.
+- **Drop test:** if the owner prefers physical separation on another drive, use ROGUE_PLAY_PACKS only and drop the in-repo DLC root.
+- **Tested?** no — read `gallery.py`/`blind.py` (`packs_root()` env override confirmed in code); no server calls this round.
+
+### mistral-7. Pack emitter matching the blind screen's contract   [rank 7 of 12]   status: proposed
+- **Kind:** tooling (runner → desk)
+- **Concept:** extend `contact_sheet.py pack` to emit the desk's pack layout: `<pack>/public/pair_NN.png` (one PNG per pair, neutral labels only), `<pack>/PRIVATE/mapping.csv` (0600), and a `reviews/` skeleton with the `choices` vocabulary (`left|right|neither|cannot_tell`) from `blind.py`, so the dashboard blind screen lists and serves the pack with zero new code. Sweep `--pack <name>` runs it automatically after the manifest passes `manifest-check`.
+- **What it fixes:** my RP-32 sheet layout (`sheet.png`) doesn't match `blind.py`'s `pair_(\d{2,3})\.png` — this closes that gap so agent sweeps plug straight into human review.
+- **Cost:** small; offline tests assert the emitted tree matches the desk's regexes.
+- **Risk / failure mode:** desk changes its pack schema — the offline test reads `blind.py`'s regexes and fails on drift.
+- **Drop test:** n/a.
+- **Tested?** no — both sides read in code (`blind.py` `_PAIR_FILE`, `gallery.py`); nothing executed.
+
+### mistral-8. Tier + pack + pair id in the sweep manifest   [rank 8 of 12]   status: proposed
+- **Kind:** tooling (provenance-lite)
+- **Concept:** every `sweep_batch.py` manifest row gains `tier`, `pack`, `pair`, `workflow_sha256`, `prompt_sha256`, model lock shas (already present) — so any image in the Gallery traces back to graph+prompt+model+seed, and the T1/T2 root choice (mistral-1) is recorded per run.
+- **What it fixes:** review traceability; the owner sees what made a sample without opening PRIVATE.
+- **Cost:** tiny.
+- **Risk / failure mode:** manifest grows — keep it JSONL, one row per job (already the case).
+- **Drop test:** n/a.
+- **Tested?** no — manifest schema from my RP-32 `sweep_batch.py`, extended by field additions only.
+
+### mistral-9. Lock-folder map for a new graph family   [rank 9 of 12]   status: proposed
+- **Kind:** tooling (model lock layout)
+- **Concept:** keep the lock's folder-as-key scheme (`checkpoints/`, `vae/`, `controlnet/`, `ipadapter/`, `clip_vision/`, `ultralytics/`, `upscale_models/`, `loras/`, `background_removal/`); a new family member (e.g. a 16-channel VAE, a second checkpoint) pins under its existing folder or one new folder added to `MODEL_LOCK_KEYS` in `run_batch.py` in the same commit. The server-parity check (my RP-32 mistral-12: `/models/<folder>` listing vs lock keys) then covers the new folder automatically.
+- **What it fixes:** one canonical place per model kind; no stray files in the shared store.
+- **Cost:** tiny.
+- **Risk / failure mode:** folder added to the lock but not to `MODEL_LOCK_KEYS` — the offline test asserts the two sets match.
+- **Drop test:** n/a.
+- **Tested?** no — read both lock files and `MODEL_LOCK_KEYS`; server `/models/<type>` verified live in RP-32 (not this round).
+
+### mistral-10. Tier-checked uploads for reference images   [rank 10 of 12]   status: proposed
+- **Kind:** graph + tooling
+- **Concept:** `run_batch.upload_stage_images` posts to `/upload/image` (Server Routes doc); for the new families with reference inputs (pose map, style reference), upload into a per-tier subfolder (`input/t1/…`, `input/t2/…`) derived from the prompt's `tier`, and the validator asserts the prompt's reference files resolve under that subfolder — so a T2 reference can never be fed to a T1 graph by a path mix-up.
+- **What it fixes:** tier leak through input images, not just outputs.
+- **Cost:** small.
+- **Risk / failure mode:** server-side input dir is shared with the owner's manual uploads — use the `rp-` prefix to stay separable.
+- **Drop test:** if reference mode ships without tier mixing (one reference per family), drop the subfolders and keep the prefix.
+- **Tested?** no — `/upload/image` semantics from the docs page and from `run_batch.py`'s multipart code; no uploads this round.
+
+### mistral-11. Two-GPU routing for the new families on top of the sweep budget guard   [rank 11 of 12]   status: proposed
+- **Kind:** tooling (runner)
+- **Concept:** `sweep_batch.py --base-url` already accepts multiple servers; add a per-URL device check from `/system_stats` (`devices[].name`) and a tier/GPU policy in the run config (`t1 → 8188/GPU1`, `t2-dlc → 8189/GPU0` when the owner allows), refusing mismatches. Keep the VRAM budget guard (default 14 GB after the 12.9 GB trip on the shared GPU 0 recorded on the bus).
+- **What it fixes:** parallel T1/T2 sweeps without mixing tiers on one card or tripping the budget on the shared card.
+- **Cost:** small.
+- **Risk / failure mode:** GPU 0 is the owner's other work — routing must be opt-in per run, never default.
+- **Drop test:** if the owner wants one GPU only, the policy map is empty and the check passes everything.
+- **Tested?** no — `--base-url` and the budget guard were exercised on 8188 in RP-32; no submissions this round.
+
+### mistral-12. What I could not verify this round   [rank 12 of 12]   status: proposed
+- **Kind:** tooling (honesty note)
+- **Concept:** no jobs were submitted (bus rule), so `/prompt` node_errors behaviour, `/upload/image` subfolders and two-GPU routing are docs/code-based, not observed. Licence claims for WAI-Illustrious / Animagine / NoobAI / Anima are owned by grok's and kimi's sections; I read only the HF model-cards doc and ComfyUI route docs for the lock/runner mechanics. The lock and desk code were read, not executed (the desk is the owner's surface; I did not start it).
+- **What it fixes:** a clean boundary of what is evidence vs unchecked.
+- **Cost:** none.
+- **Risk / failure mode:** n/a.
+- **Drop test:** n/a.
+- **Tested?** no — unchecked items are marked as such above.
 
 <!-- END mistral -->
 
