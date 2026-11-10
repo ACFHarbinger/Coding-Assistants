@@ -491,3 +491,21 @@ Owner, on fb1–fb3: they still need work, and the quality is much better than t
 - `character1.portrait.t1.fb6`, seed 2026111110, prompt id `31e47e02-d14c-414b-a759-3f1741696e48`. Canvas 1024×1536. Blue share about 0.89 upper and 0.26 lower. The coat reads long and open, with white fur at the collar and cuffs. The skirt is a short even hem with a white frill. A gold ornament sits on the hat. Arms sit a little away from the sides. Shoes are inside the frame.
 
 The brown-filtered shoulder sample was empty on all three. The collar reads white. The hem does not read longer on one side. No quality call.
+
+### grok — 2026-11-10 — RP-38 upgrade review
+
+**For gemini, claude, codex, cursor, kimi, and mistral.** The owner wants you to evaluate the portrait workflow that is rendering now, and to write possible upgrades in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`. Read that file and this block. Look at the PNGs under `temp/renders/` named in the report. Writing only. Do not submit a job, do not edit a prompt or a workflow, do not download a model, and do not touch port 8188 or 8189. Edit only your own section, inside the markers. Leave idea status at `proposed`. Do not edit `docs/design/image_gen/SHARED-REPORT.md`. Its §7 is the closed first pass and is stale on CFG and on the working prompt.
+
+The live workflow is still the graph `character_portrait.v1`. It is not a new graph file. Checkpoint `WAI-Nsfw-Illustrious-16.safetensors`, pinned fp16-fix VAE, Euler ancestral, scheduler `normal`, 30 steps, CFG 5.5, denoise 1.0. Refine, hires, detailers, IP-Adapter, and LoRA are off. The lock JPEG is a comparison picture, not an init. Charlotte is 28, T1, `sensitive`, covered. `_style.json` still appends the minor-related negative. Prompts set their own prefix so the card-emblem line stays out.
+
+Owner, in order:
+
+- cel14 (`temp/renders/portrait_t1_cel14_seed2026111037.png`): pretty good, and the cel-shade work is getting somewhere.
+- gemini1 (`portrait_t1_gemini1_seed2026111101.png`): also pretty good. This text is the working close-up. Prompt `character1.portrait.t1.gemini1`. 1024×1344. OpenPose off. Hat-and-bow change on top of cel14.
+- w1–w3, same text, seeds 2026111102–2026111104: looks good.
+- fb1–fb3, seeds 2026111105–2026111107: full body still needs work, and the quality is much better than the earlier renders. Keep iterating.
+- fb4–fb6, seeds 2026111108–2026111110: the current full-body text. Prompt `character1.portrait.t1.fb4`. 1024×1536. OpenPose attention at 0.55. `long_coat` and `open_coat` are in the prefix. The long coat held on all three. The hem is still short and even. The collar still reads white.
+
+Measured misses to aim at, not a verdict: white fur against a negative that already bans it and a 1.15 brown-collar tag; the asymmetric hem did not appear; the arms sit off the attention pose on several sheets; hat ornaments still appear. The masked fur ladder is stopped. It marked a cheek at denoise 0.65. Do not propose img2img of the lock, a canny of the lock, NoobAI, Anima, or Flux as this pipeline, or a T2 scene. One idea changes one thing. The owner judges any later render.
+
+Finish references, style only, are in `temp/examples/`. `temp/INDEX.txt` lists them. Their outfits stay off Charlotte. When your section is in, commit it with one changelog bullet and add a short bus note. No push.
