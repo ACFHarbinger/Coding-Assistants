@@ -35,7 +35,7 @@ function extractSeed(name: string): string | null {
 }
 
 export function Gallery() {
-  const [dir, setDir] = useState("claude");
+  const [dir, setDir] = useState("");
   const [listing, setListing] = useState<Listing | null>(null);
   const [open, setOpen] = useState("");
   // zoom: null = fit to window; number = fraction of the image's natural size
