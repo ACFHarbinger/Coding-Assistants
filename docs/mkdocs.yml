@@ -11,8 +11,7 @@ site_dir: ../site
 exclude_docs: |
   website/
   dashboard/README.md
-  moon/reports/
-  moon/research/
+  archive/
 
 validation:
   nav:

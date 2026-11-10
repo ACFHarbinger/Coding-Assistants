@@ -16,8 +16,8 @@ Every view has a deep link, for example `index.html#/deckwright/avenues` or `ind
 |---|---|---|---|
 | `bc-543cf4c6` | Field plan | Interactive brief (Next.js 15) | `src/agents/field/`, route `#/field` |
 | `bc-d207fbce` | Deckwright atlas | Multi-page atlas with avenue explorer (Next.js 16) | `src/agents/deck/`, routes `#/deckwright/...` |
-| `bc-d60925d3` | Written plan | Nine-part plan | `docs/moon/reports/written-plan-bc-d60925d3/`, routes `#/docs/plan/...` |
-| `bc-803d1a63` | Research dossier | Nine-part research dossier | `docs/moon/research/research-dossier-bc-803d1a63/`, routes `#/docs/dossier/...` |
+| `bc-d60925d3` | Written plan | Nine-part plan | `docs/archive/moon/reports/written-plan-bc-d60925d3/`, routes `#/docs/plan/...` |
+| `bc-803d1a63` | Research dossier | Nine-part research dossier | `docs/archive/moon/research/research-dossier-bc-803d1a63/`, routes `#/docs/dossier/...` |
 
 The written plan and the dossier are imported from their `docs/moon` folders at build time,
 so there is one copy of each document.

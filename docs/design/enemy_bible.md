@@ -1,6 +1,6 @@
 # Enemy Bible: Project Rogue Play
 
-> **Status:** v1.0, 2026-11-10. Owner-approved roster and rules from round RP-37 (`docs/design/enemies/SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
+> **Status:** v1.0, 2026-11-10. Owner-approved roster and rules from round RP-37 (`docs/archive/enemies-SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
 > **What this is:** the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. It fixes who the enemies are, what each one teaches, the rules they all follow, how they look, how they are tested, and what was dropped so it is not carried forward.
 > **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
 

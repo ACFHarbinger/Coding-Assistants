@@ -1,25 +1,25 @@
-// The two written plans, imported straight from docs/moon/reports and docs/moon/research so the dashboard never
+// The two written plans, imported straight from docs/archive/moon/reports and docs/archive/moon/research so the dashboard never
 // carries a second copy. esbuild bundles them as text at build time.
-import d00 from "../../../moon/reports/written-plan-bc-d60925d3/docs/00-executive-summary.md";
-import d01 from "../../../moon/reports/written-plan-bc-d60925d3/docs/01-market-analysis.md";
-import d02 from "../../../moon/reports/written-plan-bc-d60925d3/docs/02-distribution-and-monetization.md";
-import d03 from "../../../moon/reports/written-plan-bc-d60925d3/docs/03-tech-stack.md";
-import d04 from "../../../moon/reports/written-plan-bc-d60925d3/docs/04-ml-and-optimization-opportunities.md";
-import d05 from "../../../moon/reports/written-plan-bc-d60925d3/docs/05-ai-assisted-art-pipeline.md";
-import d06 from "../../../moon/reports/written-plan-bc-d60925d3/docs/06-art-learning-roadmap.md";
-import d07 from "../../../moon/reports/written-plan-bc-d60925d3/docs/07-production-plan.md";
-import d08 from "../../../moon/reports/written-plan-bc-d60925d3/docs/08-sources.md";
-import dReadme from "../../../moon/reports/written-plan-bc-d60925d3/REPO_README.md";
-import r00 from "../../../moon/research/research-dossier-bc-803d1a63/docs/00-executive-summary.md";
-import r01 from "../../../moon/research/research-dossier-bc-803d1a63/docs/01-market-analysis.md";
-import r02 from "../../../moon/research/research-dossier-bc-803d1a63/docs/02-distribution-monetization-compliance.md";
-import r03 from "../../../moon/research/research-dossier-bc-803d1a63/docs/03-tech-stack.md";
-import r04 from "../../../moon/research/research-dossier-bc-803d1a63/docs/04-ml-and-optimization.md";
-import r05 from "../../../moon/research/research-dossier-bc-803d1a63/docs/05-ai-augmented-development.md";
-import r06 from "../../../moon/research/research-dossier-bc-803d1a63/docs/06-art-learning-path.md";
-import r07 from "../../../moon/research/research-dossier-bc-803d1a63/docs/07-roadmap-budget-risks.md";
-import r08 from "../../../moon/research/research-dossier-bc-803d1a63/docs/08-sources.md";
-import rReadme from "../../../moon/research/research-dossier-bc-803d1a63/REPO_README.md";
+import d00 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/00-executive-summary.md";
+import d01 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/01-market-analysis.md";
+import d02 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/02-distribution-and-monetization.md";
+import d03 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/03-tech-stack.md";
+import d04 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/04-ml-and-optimization-opportunities.md";
+import d05 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/05-ai-assisted-art-pipeline.md";
+import d06 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/06-art-learning-roadmap.md";
+import d07 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/07-production-plan.md";
+import d08 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/08-sources.md";
+import dReadme from "../../../archive/moon/reports/written-plan-bc-d60925d3/REPO_README.md";
+import r00 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/00-executive-summary.md";
+import r01 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/01-market-analysis.md";
+import r02 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/02-distribution-monetization-compliance.md";
+import r03 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/03-tech-stack.md";
+import r04 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/04-ml-and-optimization.md";
+import r05 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/05-ai-augmented-development.md";
+import r06 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/06-art-learning-path.md";
+import r07 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/07-roadmap-budget-risks.md";
+import r08 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/08-sources.md";
+import rReadme from "../../../archive/moon/research/research-dossier-bc-803d1a63/REPO_README.md";
 
 export type Doc = { slug: string; file: string; text: string; title: string; short: string };
 export type DocSet = { key: "plan" | "dossier"; agent: string; name: string; folder: string; docs: Doc[] };

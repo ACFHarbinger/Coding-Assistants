@@ -4,7 +4,7 @@
 
 ## Why
 
-The owner wants two characters in the design from the start so the rules, UI and data do not get shaped around one character, and wants co-op to be possible, as in Slay the Spire 2. Co-op needs at least two characters. The earlier plan (`docs/moon/reports/roguelike_deckbuilder_plan.md` §4.5, historical) listed co-op as a version-1 non-goal; this record replaces that for the live plan.
+The owner wants two characters in the design from the start so the rules, UI and data do not get shaped around one character, and wants co-op to be possible, as in Slay the Spire 2. Co-op needs at least two characters. The earlier plan (`docs/archive/moon/reports/roguelike_deckbuilder_plan.md` §4.5, historical) listed co-op as a version-1 non-goal; this record replaces that for the live plan.
 
 ## Roster per stage
 

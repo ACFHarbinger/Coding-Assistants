@@ -141,4 +141,4 @@ Answered:
 4. Draft every form factor, then keep what works and drop the rest. Dropped drafts must not be carried forward.
 5. Develop three bosses; failing ones become placeholders.
 
-The brainstorm is `docs/design/enemies/SHARED-REPORT.md` (RP-37). The result is `docs/design/enemy_bible.md`, which will replace this draft. Still open: stage theme, boss names and mechanics, which hooks each boss tests, and the keep/drop thresholds.
+The brainstorm is `docs/archive/enemies-SHARED-REPORT.md` (RP-37). The result is `docs/design/enemy_bible.md`, which will replace this draft. Still open: stage theme, boss names and mechanics, which hooks each boss tests, and the keep/drop thresholds.
