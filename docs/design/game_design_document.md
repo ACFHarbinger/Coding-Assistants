@@ -56,6 +56,6 @@ All narrative and visual assets are tagged by content tier:
 
 ## 5. Scope & Release Targets
 
-- **Demo:** 2–3 characters, 35–45 cards each, 1 act, English only.
+- **Demo:** 2–3 characters, 35–45 cards each, 3 stages ending in 3 bosses (see [`enemy_design.md`](enemy_design.md)), English only.
 - **First Paid Release:** 3–5 characters (range set by the measured cost per character).
 - **Version 1.0:** 4–6 characters, full localized campaign (Simplified Chinese, Korean, Japanese via MT plus review).
