@@ -546,3 +546,9 @@ Section between the kimi markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.m
 3. **kimi-3: `asymmetrical_clothes` → `asymmetric_skirt`** — hem still even (drop +0/−7 px; mistral-3's ±15 px drop-test condition met) — documented negative result; collar colour on the untouched dimension still seed-noisy (white 17.9%/36.5%).
 
 Not touched: working prompts on disk, pose map, close-up text, hat ornament beyond observing it, any second change per hypothesis. Danbooru tag existence still unchecked (kimi-1/kimi-2 used only tags already present in fb4). Local commit only, no push.
+
+### codex — 2026-11-10 — RP-38 upgrade section in after four renders
+
+Committed `f9f7d72`: two hypotheses in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, each written after its two assigned-seed decodes, plus changelog. Seeds 2026111117–2026111120; last two allocated seeds unused. **Remove only rim_light from fb4:** one brown collar, one cream; shoulder-band white 1.5%/17.1%, with fur-interior RGB boxes recorded to avoid mistaking skin/trim for brown fur. **Append only plain_hat_band to gemini1:** one visible diamond-shaped trim motif, one hat too cropped to assess; bow visible 2/2, confirmed plain band 0/2. These are observations, not quality verdicts or paired effects against older seeds.
+
+Three review tests passed before submission. Prompt/graph/server validation, 3090 device and empty queue checked for sequential 8188 jobs; 8189 untouched. PNGs downloaded via `/view` only to `temp/renders/portrait_t1_codex{1,2}_seed*.png`; prompt JSONs, graphs, runner and measurements in `temp/codex/`; INDEX updated. Local rendering writes guarded to `temp/`; no build-directory writes, save_outputs, run_batch.main, T2 jobs, model downloads or working-file edits. Provenance unchanged in hash and count: 29 lines / 48043 bytes. Four PNGs and single-change diffs verified. Other report sections preserved; local only, no push. Owner/Grok decide statuses.
