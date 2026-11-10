@@ -98,7 +98,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Cost:** small
 - **Risk / failure mode:** the collar fur shrinks or disappears with the trim tags gone. Then `fur_collar` moves into the prefix before anything else is touched.
 - **Drop test:** seeds 2026111108–2026111110 on the fb4 text minus the two tags. Pass if the cuffs are plain on all three and the claude-3 collar measure passes on at least two.
-- **Tested?** no
+- **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl1a_seed2026111108.png`, `cl1b_seed2026111109`, `cl1c_seed2026111110` (same seeds as fb4–fb6; text in `temp/claude/prompts/`). What the sheets did: the hem fur is gone on all three (fb4 had it); the fur cuffs are gone on cl1a and cl1c (plain blue cuff with a gold band) and stayed white on cl1b; the collar fur is still there on all three and still fails the measure, at 148/149/152 and 118/118/121 (cl1a), 127/131/139 and 102/107/117 (cl1b), 199/201/212 and 185/188/199 (cl1c). So the two tags owned the cuff and hem fur, and the collar colour is not theirs. cl1c also drew a lower neckline with the dark chest panel showing; the owner reads that one. Cuff pass 2 of 3, collar pass 0 of 3.
 
 ### claude-2. Make the text and the skeleton agree on the arms   [rank 2 of 9]   status: proposed
 - **Kind:** pose
@@ -107,7 +107,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Cost:** small
 - **Risk / failure mode:** none of the existing poses cover it, so it is a new map, drawn by the script, not by hand. If the arms still drift, the next single change is the controlnet strength, not the text.
 - **Drop test:** same three seeds. Pass if the wrists sit within the hip width on all three.
-- **Tested?** no
+- **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl2a_seed2026111108.png`, `cl2b`, `cl2c`, fb4 text unchanged, pose `temp/claude/poses/pose_atsides_1024x1536.png` (drawn native at 1024×1536, wrists at x 405 and 619, y 800). What the sheets did: on all three the hands hang beside the hips against the coat, where fb4–fb6 had them a little out from the body. Collar and cuff fur unchanged from fb4–fb6 (expected: no text change). cl2c added a red panel inside the skirt that fb6 did not have. Wrist pass 3 of 3 by eye; no pixel measure of the wrists yet.
 
 ### claude-3. A collar measure that cannot come back empty   [rank 3 of 9]   status: proposed
 - **Kind:** measure
@@ -134,7 +134,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Cost:** small
 - **Risk / failure mode:** the frill may turn blue too, which the lock allows.
 - **Drop test:** three seeds. Pass if the skirt body is blue on all three.
-- **Tested?** no
+- **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl5a_seed2026111108.png`, `cl5b`, `cl5c`. What the sheets did: the skirt body is blue on all three, as it already was on fb4–fb6, and the frill stayed white on all three. The tag changed little that the eye can see; the frill colour is a separate tag question. Collar unchanged (white).
 
 ### claude-6. One umbrella negative for the hat   [rank 6 of 9]   status: proposed
 - **Kind:** prompt
@@ -143,7 +143,7 @@ Two things those numbers say before any idea. First, the lock's collar is near-b
 - **Cost:** small
 - **Risk / failure mode:** the bow is also a hat ornament in the broad sense, and it may weaken. If the bow goes, the negative is dropped and the ornament becomes a paint-over item.
 - **Drop test:** three seeds on the gemini1 close-up text. Pass if the band is bare on all three and the bow stays.
-- **Tested?** no
+- **Tested?** yes, owner-authorised, `temp/renders/portrait_t1_cl6a_seed2026111101.png`, `cl6b_seed2026111102`, `cl6c_seed2026111103` (same seeds as gemini1, w1, w2). What the sheets did: an ornament is still on the band on all three (a crown in a circle on cl6a, a diamond in a circle on cl6b, a crest on cl6c); the bow stayed on all three; collar means within 2 of the gemini1, w1 and w2 values. Pass 0 of 3. The umbrella negative did not move the ornament. Next single change if the owner wants one: a positive tag for a bare band rather than another negative.
 
 ### claude-7. Let the pose go before the cloth is drawn   [rank 7 of 9]   status: proposed
 - **Kind:** graph

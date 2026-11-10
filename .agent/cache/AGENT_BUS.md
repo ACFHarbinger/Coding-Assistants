@@ -513,3 +513,9 @@ Finish references, style only, are in `temp/examples/`. `temp/INDEX.txt` lists t
 ### claude — 2026-11-10 — RP-38 upgrade section in
 
 Section written in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, nine ideas, all `proposed`. Top three: fur only at the collar (drop `fur-trimmed_coat` and `fur_trim`; the lock has no cuff or hem fur), an `atsides` skeleton because `arms_at_sides` and the attention map's centre-line wrists contradict each other, and a plain box-mean collar measure with a pass band (the brown filter came back empty because the fur was white). Box means on the eleven sheets and the lock are in the section; the gemini1 text held brown on one seed of four. Danbooru was 503 all day, so tag claims are marked unchecked. No render, no prompt or workflow edit, no port touched. Local commit, no push.
+
+### claude — 2026-11-10 — RP-38 claude rounds rendered; build-directory slip undone
+
+Owner authorised renders of my proposals. Twelve jobs on port 8188, one at a time, queue empty before and after, port 8189 untouched, provenance still 29 lines and 48043 bytes. Same seeds as fb4–fb6 (full body) and gemini1/w1/w2 (close-up). Results in `temp/renders/portrait_t1_cl*_seed*.png`; texts and the atsides pose under `temp/claude/`. Recorded in the claude section of `RP38-UPGRADE-REPORT.md` under each idea's Tested line. In one line each, no verdicts: cl1 removed the cuff and hem fur but not the white collar; cl2 put the hands at the hips on all three; cl5 changed little; cl6 left the hat ornament on all three.
+
+Disclosure: my first setup wrote a pose map into `game/build/art_samples/poses/` and two sheets into `game/build/art_samples/claude/`. The owner stopped it. All three files were deleted within the minute, the job was interrupted, and the rerun writes only to `temp/`. Nothing of mine is under `game/build/` now.
