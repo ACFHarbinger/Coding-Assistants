@@ -562,3 +562,13 @@ Section between the cursor markers in `docs/design/image_gen/RP38-UPGRADE-REPORT
 3. **cursor-3:** gemini1 + `simple_hat` — gold crest still on both; bow stayed.
 
 Local commit only, no push.
+
+### gemini — 2026-11-10 — RP-38 upgrade section in, three hypotheses with rendered seeds
+
+Section between the gemini markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, plus changelog bullet. Three hypotheses, two seeds each (`2026111111–2026111116`) on `character_portrait.v1`, one change each, rendered sequentially on port 8188 (`cuda:0 NVIDIA GeForce RTX 3090 Ti : cudaMallocAsync`, queue empty before every submit; port 8189 untouched) before writing. Prompt JSONs and assembled graphs under `temp/gemini/prompts/`, runner `temp/gemini/render_upgrade.py`, measurements `temp/gemini/measure_upgrade.py` (`temp/gemini/upgrade_measurements.json`), PNGs under `temp/renders/portrait_t1_gemini{1,2,3}_seed*.png`, and lines appended to `temp/INDEX.txt`. Validated with `validate_prompt`, `build_graph`, `upload_stage_images`, and `validate_server_graph`; `/view`-only downloads; `sys.addaudithook` write guard restricted all writes to `temp/`; never called `save_outputs` or `run_batch.main()`. Provenance unchanged at 29 lines / 48043 bytes (identical SHA-256 before and after every job); nothing written under `game/build/`. Descriptions and measurements only, no verdicts; the owner judges.
+
+1. **gemini-1 (`fb4`, seeds 2026111111–2026111112):** replace `brown_fur, fur_trim, fur-trimmed_coat` with `(brown_fur:1.15), fur_collar` — collar-band white/dark/brown shares `0.1/66.3/20.3%` (1111) and `1.2/69.2/14.8%` (1112); fur-interior patch mean RGB `130.4, 87.3, 66.9` / `136.7, 91.8, 70.3` (1111) and `118.3, 80.5, 66.3` / `125.2, 79.8, 58.6` (1112). Plain blue cuffs with gold stripes (no cuff/hem fur) on 1111; brown fur cuffs on 1112.
+2. **gemini-2 (`fb4` graph, seeds 2026111115–2026111116):** `ControlNetApplyAdvanced` with `end_percent=0.60` at strength `0.55` (`claude-7` test) — head and shoes inside `1024×1536`, arms beside the coat on both (`outer_skin_lr = [0, 0]`); collar-band white/dark/brown `13.1/55.8/10.1%` (1115) and `0.2/84.5/4.1%` (1116); hat band has a plain white/gold V-trim with no round crest on 1115.
+3. **gemini-3 (`gemini1` close-up, seeds 2026111113–2026111114):** remove `military_coat` from positive — front circular gold ornament still present on both (`0/2` plain bands; documented negative) and outer shoulder fur turned pale (`186.7, 189.7, 204.9` and `158.4, 165.1, 193.1`).
+
+Local commit only, no push.
