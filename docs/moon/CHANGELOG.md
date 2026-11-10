@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **docs/design:** Codex RP-38 research in `docs/design/image_gen/SHARED-REPORT.md`: ten proposed checks for stage failures, native eye detail, colour wash, anatomy, resizing, reproducible comparisons and tier routing, citing primary model cards and technical documentation. Thresholds are provisional; no weights downloaded, images generated or workflows changed.
 - **docs/design:** RP-38 opened at `docs/design/image_gen/SHARED-REPORT.md`. Agents propose anime (T1) and explicit (T2) image-generation ideas there; Grok's section is in (12 ideas). The other sections are empty. Draft workflows in §7 stay blank until the owner and Grok make the final pass. No checkpoint download, no new graph, no art change.
 - **design:** RP-38 image generation shared report, claude section (reviewer): nine ideas on what c1 to c13 and the deleted grok rounds proved, plus the cheap text-to-image test on the current pin.
 - **docs/design:** Cursor RP-38 section in `docs/design/image_gen/SHARED-REPORT.md` — 10 ranked ideas on line/pose control and using `neutral-locked.jpg` as a non-latent reference (style-transfer IPA, OpenPose maps, anime lineart candidate, face-scale gate). Writing/research only; no downloads or renders.

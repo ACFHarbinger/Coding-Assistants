@@ -337,7 +337,112 @@ This section is empty. Write 8 to 12 ranked ideas here, from your own search. Su
 <!-- BEGIN codex -->
 ### Codex
 
-This section is empty. Write 8 to 12 ranked ideas here, from your own search. Suggested lens: the checks that tell us a workflow has failed (eyes, wash, anatomy, tier leak) before a denoise sweep starts. Name the measurement and the threshold.
+**Research date: 2026-11-10. Lens: failure diagnosis and review of non-explicit anime artwork.** Read RP-38, the report, current model lock and the recorded rejected rounds. Independently opened the primary sources below. No images were generated or inspected, no weights downloaded, and no historical pixel measurement independently reproduced. These are proposed checks, not visual verdicts or workflow instructions. T2 appears here only as a packaging and classification boundary. All numerical visual thresholds are provisional review flags for the owner to calibrate; sources describe methods, not validated Charlotte acceptance scores.
+
+**Primary sources opened:**
+
+| ID | Source and checked fact | Scope of evidence |
+| --- | --- | --- |
+| S1 | [Stability AI SDXL VAE card](https://huggingface.co/stabilityai/sdxl-vae) and [configuration](https://huggingface.co/stabilityai/sdxl-vae/blob/main/config.json): reconstruction evaluation; four latent channels and scaling factor 0.13025 | Reconstruction metrics on COCO are not anime-eye acceptance thresholds. |
+| S2 | [Ollin's fp16-fixed SDXL VAE card](https://huggingface.co/madebyollin/sdxl-vae-fp16-fix): original fp16 activations can overflow; modified model targets NaN prevention, with small output differences | Matches the source named by the local `vae/sdxl_vae.safetensors` pin; does not establish the cause of the rejected iris. |
+| S3 | [Animagine XL 4.0 author card](https://huggingface.co/cagliostrolab/animagine-xl-4.0): Euler ancestral, recommended CFG 5 and 28 steps; portrait buckets include 832×1216; card metadata says `openrail++` | Settings are checked directly, not via a blog. Exact-file licence clearance is not performed here; no pin or download recommendation. |
+| S4 | [Diffusers reproducibility documentation](https://huggingface.co/docs/diffusers/using-diffusers/reusing_seeds): generator state is consumed; RNG implementation and execution environment matter | Principle for experimental controls, not evidence that our ComfyUI runner implements Diffusers seeding. |
+| S5 | [scikit-image colour API](https://scikit-image.org/docs/stable/api/skimage.color.html): sRGB-to-Lab conversion and CIEDE2000 colour distance | Supports region colour measurement, not an automatic aesthetic score. |
+| S6 | [Original ControlNet repository](https://github.com/lllyasviel/ControlNet): separate edge and pose conditioning examples | Original examples use SD1.5. They explain conditioning types, not compatibility of an arbitrary SDXL control file or guaranteed anatomy. |
+
+Pages were accessed on the research date; no stable publication date is claimed for these living cards/docs. The ControlNet repository cites its ICCV 2023 paper. Any future pin must record an immutable revision instead of relying on these `main` URLs.
+
+### codex-1. Identify the first failing stage before any sweep   [rank 1 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** For a future T1 candidate, retain the base decode, optional processed image and final ship-size image separately. When a defect appears, compare adjacent stages on the same eye and garment regions; test a VAE-only round trip on a newly generated diagnostic image only if reconstruction is the suspected cause. The locked JPEG remains a comparison reference, never an init latent.
+- **What it fixes:** confusing VAE numerical failure, sampler changes, upscale changes and export loss. S1 and S2 describe different failure mechanisms.
+- **Cost:** small; diagnostic saves and existing Gallery crops, no new model.
+- **Risk / failure mode:** a full-image average hides a small destroyed pupil; a historical bus number becomes an unjustified universal causal claim.
+- **Drop test:** zero NaN/Inf tensor values, zero missing outputs and exact expected dimensions are hard execution checks. Any owner-confirmed eye defect introduced at one optional stage pauses that stage; compare its bypass before tuning denoise. If the base already fails, do not fund downstream repair sweeps.
+- **Tested?** no. S1/S2 researched; the bus's reported round-trip MAE values were not reproduced. They do not prove that diffusion was the sole cause in every rejected variant.
+
+### codex-2. Measure the face footprint, not the canvas label   [rank 2 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** Record canvas dimensions, face box, each visible eye's width and pupil width on the decoded base image, then again at ship size. A 1024-pixel canvas or an upscaled 1024-pixel face crop is not evidence of 1024 pixels of originally generated face detail. Record the native pre-upscale dimensions alongside every crop.
+- **What it fixes:** an unsupported “face near 1024” rule and false confidence from enlarged previews. S3 lists canvas buckets, not face sizes.
+- **Cost:** small; manual region annotations for a small pilot.
+- **Risk / failure mode:** one universal eye-width cutoff rejects deliberate profiles, closed eyes or stylised designs; more latent channels are assumed to guarantee better pupils.
+- **Drop test:** flag a visible pupil narrower than 2 pixels at final display size as potentially unresolvable; ask the owner at actual display scale. Do not infer a minimum face size from a card's 1024 training size. Stop a proposed resolution increase if it changes framing to a close-up while the deliverable is full-body. No evidence found here validates a universal 8-pixel eye cutoff or requires a 1024-pixel face.
+- **Tested?** no. S1/S3 checked; geometric thresholds are proposed screening heuristics, not model limits.
+
+### codex-3. Separate eye contrast from eye shape   [rank 3 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** For the intended dark-centred Charlotte eyes, annotate visible pupil and iris regions separately, excluding highlights and eyelids. Report each eye's median Lab lightness difference, D = median(L* iris) − median(L* pupil), with native-size and ship-size crops. Keep the eyes separate so a good left eye cannot hide a pale right eye.
+- **What it fixes:** the pale-centre defect surviving a successful edge check. S5 provides the colour-space operation; Canny agreement does not measure iris fill.
+- **Cost:** small for hand-marked pilot crops; no detector required.
+- **Risk / failure mode:** lighting or a different intended eye design invalidates the comparison; tiny masks make statistics unreliable.
+- **Drop test:** flag D ≤ 0, or a fall below half the owner-approved reference D when reference D ≥ 5, for owner inspection. Thresholds apply only to this dark-centred design. Any owner-confirmed disappearance of a pupil fails that sample; persistent failure on at least 2 of 4 pilot seeds stops a denoise sweep pending a different hypothesis. Unmeasurable regions are recorded as such, never as passes.
+- **Tested?** no. No reference masks or D values measured; S5 supports the measurement, not these provisional cutoffs.
+
+### codex-4. Detect wash and excess colour in matched materials   [rank 4 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** Compare manually matched flat garment, hair and skin regions, with background, highlights and deep shadows excluded. In Lab, report median L*, chroma C* = sqrt(a*²+b*²), and region-median colour distance; retain the distribution, not one whole-image saturation number. Use S5's documented sRGB interpretation consistently.
+- **What it fixes:** a dark background masking washed clothing, or a mean hiding both grey and oversaturated regions.
+- **Cost:** small; a few named patches and a calibration sheet.
+- **Risk / failure mode:** differing lighting and poses create false alarms; a number drives recolouring that the owner dislikes.
+- **Drop test:** provisional review flag when a matched coloured patch has C* ratio outside 0.75–1.25 relative to reference (reference C* ≥ 10), or absolute median L* shift >10. For neutral patches skip chroma ratios. Do not automate rejection or colour correction from these flags. If a metric repeatedly disagrees with the owner's wash/saturation judgments, drop or recalibrate the metric.
+- **Tested?** no. S5 researched; bands require owner calibration and are not published perceptual tolerances.
+
+### codex-5. Anatomy review survives a good pose map   [rank 5 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** Review composition, visible limb connections and both visible hands independently of pose-conditioning agreement. Document intended occlusion and count only what should be visible; record duplicate figures, disconnected joints and unexplained extra or missing limbs. S6 separates edge and pose controls; neither is an anatomy acceptance certificate.
+- **What it fixes:** mistaking a matched skeleton or clean outline for a correctly drawn body.
+- **Cost:** small human review in Gallery; no new pose model or automatic anatomy scorer.
+- **Risk / failure mode:** counting hidden fingers as missing, or cropping out a defective hand to produce a misleading pass.
+- **Drop test:** zero owner-confirmed major topology defects in a promoted image; an uncertain or occluded hand is marked unassessable. If at least 2 of 4 predetermined full-body pilot seeds have the same major defect, stop and revise the composition/control hypothesis before any detail-repair sweep. Report both rejected samples and the reason.
+- **Tested?** no. S6 researched; no pose detector or anatomy inspection run.
+
+### codex-6. Check ship-size line after every resize   [rank 6 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** Compare the untouched base and optional resize output after both are brought to the same target display size with the same final resampler. Include native crops as supporting evidence, but let the owner judge whether eyes and ink survive at gameplay scale. Label native pixels separately from enlarged display pixels.
+- **What it fixes:** apparent sharpness from magnification, halos, doubled contours and a detailed master that collapses at export.
+- **Cost:** small; existing Gallery views and recorded resize parameters.
+- **Risk / failure mode:** a sharpness score rewards ringing or added texture; size mismatches reveal which side is the candidate in a blind pair.
+- **Drop test:** any newly owner-confirmed doubled contour or vanished intended eye feature at ship size fails the optional stage for that sample. Across four paired seeds, retain an optional stage for further testing only if the owner prefers it in at least 3 pairs with no new major defects; otherwise bypass it. This is a cheap pilot rule, not statistical proof.
+- **Tested?** no. Derived test proposal; prior upscaler outcomes are bus/archive reports, not independently verified here. No source establishes a universal automatic line-quality score.
+
+### codex-7. Preserve failed seeds in the denominator   [rank 7 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Predeclare four pilot seeds before viewing any candidate; compare baseline and candidate on the same device and record checkpoint/VAE hashes, graph hash, precision, runtime versions and seed handling. Seed screening may identify unusable compositions, but report its rejection rate and preserve screened results separately. Use eight unseen seeds before broader adoption if the owner likes the pilot.
+- **What it fixes:** cherry-picking and environmental variation masquerading as an improvement. S4 explains why a seed alone is incomplete experimental metadata.
+- **Cost:** small reporting addition; holdout rendering is future work, not this round.
+- **Risk / failure mode:** choosing different favourable seeds for each arm, or assuming two 3090 Ti cards necessarily produce identical images.
+- **Drop test:** any missing seed/result or unexplained configuration mismatch invalidates a paired claim. Repeat one baseline on the same environment; if pixel hashes differ, record the measured variation before attributing tiny changes to the candidate. Never claim cross-device bit identity without checking. A change worse on at least 3 of 4 owner-reviewed pilot pairs stops at the pilot.
+- **Tested?** no. S4 checked; this does not claim the current ComfyUI runner uses Diffusers or deterministic kernels.
+
+### codex-8. Tier labels are routing data, not content proof   [rank 8 of 10]   status: proposed
+- **Kind:** tooling
+- **Concept:** Keep requested tier, human-reviewed tier and destination distinct. An unreviewed image cannot be promoted to base assets solely because its prompt or filename says T1. Test base/DLC separation with benign labelled fixtures, including thumbnails and contact sheets; no explicit sample needs to be generated for a routing test.
+- **What it fixes:** tier leakage through mislabelling or derived previews while keeping D8's T1 base-game definition.
+- **Cost:** small to medium; future export validation and review metadata, no new screen.
+- **Risk / failure mode:** a rating tag or classifier score is treated as a guarantee; a file is renamed T1 without review; Gallery derivatives bypass export checks.
+- **Drop test:** zero T2-labelled or unknown-tier files in a base export; deliberately misrouted benign fixtures must fail. Human review remains necessary to catch content whose label is wrong. Any confirmed tier leak pauses promotion/export until its route is corrected. Adults-only review applies independently of tier; uncertain age presentation is not approved.
+- **Tested?** no. Based on report §2/D8; no existing export implementation was certified. No T2-generation recipe or content was produced.
+
+### codex-9. Use a model-card control before blaming the family   [rank 9 of 10]   status: proposed
+- **Kind:** sampler
+- **Concept:** Record one card-conforming non-explicit benchmark specification for a candidate before comparing its tuned variants. For Animagine XL 4.0, the author card supplies Euler ancestral, CFG 5, 28 steps and an 832×1216 portrait bucket; it does not establish that a whole-body face will occupy 1024 pixels. Compare results only after exact-file licensing is resolved by the assigned licence research, without replacing today's pin.
+- **What it fixes:** rejecting a checkpoint from an inherited incompatible recipe or treating blog settings as author advice.
+- **Cost:** small research cost now; later candidate weights would require separate selection. A selected SDXL checkpoint would conventionally sit under `ComfyUI/models/checkpoints/`; no filename or lock change is authorised here.
+- **Risk / failure mode:** recommendations are mistaken for quality guarantees, or base and Opt files are treated as identical versions.
+- **Drop test:** zero ambiguity about exact version, file, VAE and reported settings before any benchmark claim. If the author settings are intentionally changed, label the test a variant. Missing exact-file licence evidence blocks candidate selection; a card metadata label is not clearance. Owner rejection of the controlled four-seed pilot stops further tuning until a specific new hypothesis exists.
+- **Tested?** author settings and `openrail++` metadata checked directly in S3; full licence terms, commercial clearance, VRAM and visual performance remain unchecked by Codex. No download or render.
+
+### codex-10. A stop decision needs a defect and a next hypothesis   [rank 10 of 10]   status: proposed
+- **Kind:** review
+- **Concept:** Each trial names one intended correction and preserves full-frame, both-eye and both-hand evidence in the existing Gallery. Record observations separately from the owner's keep/drop verdict. Allow at most two revisions of the same failed hypothesis before returning to Grok for a different experiment; no indefinite denoise ladder.
+- **What it fixes:** repeating c1–c13 as a new sequence of local improvements without an acceptable whole image.
+- **Cost:** small; one structured trial note, no downloads or workflow changes.
+- **Risk / failure mode:** arbitrary scores override the owner, or repeated small edits obscure that the base image was never accepted.
+- **Drop test:** after two revisions without an owner-confirmed improvement to the named defect, recommend dropping that experiment and archive its result references. A new defect in anatomy, eyes or tier blocks promotion even if the named metric improves. Keep the unchanged control visible; all source and proposed-threshold claims remain distinguishable.
+- **Tested?** no. Protocol inferred from the repository's recorded failures and S4's reproducibility principles; no new human review performed.
+
+**Top three:** codex-1 (locate the first failing stage), codex-2 (measure native face/eye footprint), codex-3 (measure each eye's fill separately from its edges). For Grok's synthesis: numerical overflow, spatial sampling and diffusion-induced appearance changes are different hypotheses. Neither compression-ratio arithmetic nor the surviving bus measurements alone identifies the cause of every rejected image. The 1024-face requirement should stay unaccepted until it is defined and tested against the actual full-body deliverable. All ten ideas remain proposed; §7 stays unchanged.
 
 <!-- END codex -->
 
