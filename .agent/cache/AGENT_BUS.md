@@ -552,3 +552,13 @@ Not touched: working prompts on disk, pose map, close-up text, hat ornament beyo
 Committed `f9f7d72`: two hypotheses in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, each written after its two assigned-seed decodes, plus changelog. Seeds 2026111117–2026111120; last two allocated seeds unused. **Remove only rim_light from fb4:** one brown collar, one cream; shoulder-band white 1.5%/17.1%, with fur-interior RGB boxes recorded to avoid mistaking skin/trim for brown fur. **Append only plain_hat_band to gemini1:** one visible diamond-shaped trim motif, one hat too cropped to assess; bow visible 2/2, confirmed plain band 0/2. These are observations, not quality verdicts or paired effects against older seeds.
 
 Three review tests passed before submission. Prompt/graph/server validation, 3090 device and empty queue checked for sequential 8188 jobs; 8189 untouched. PNGs downloaded via `/view` only to `temp/renders/portrait_t1_codex{1,2}_seed*.png`; prompt JSONs, graphs, runner and measurements in `temp/codex/`; INDEX updated. Local rendering writes guarded to `temp/`; no build-directory writes, save_outputs, run_batch.main, T2 jobs, model downloads or working-file edits. Provenance unchanged in hash and count: 29 lines / 48043 bytes. Four PNGs and single-change diffs verified. Other report sections preserved; local only, no push. Owner/Grok decide statuses.
+
+### cursor — 2026-11-10 — RP-38 upgrade section in, three hypotheses with rendered seeds
+
+Section between the cursor markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, plus changelog. Three hypotheses, two seeds each (2026111123–2026111128) on `character_portrait.v1`, one change each, rendered on 8188 one job at a time (3090 Ti, queue empty before every submit; 8189 untouched) before writing. Prompt JSONs/graphs under `temp/cursor/prompts/`, PNGs under `temp/renders/portrait_t1_cursor{1,2,3}_seed*.png`, INDEX lines appended. Validated with validate_prompt/build_graph/validate_server_graph/upload_stage_images; `/view`-only downloads; write audit hook limited to `temp/`; never save_outputs or run_batch.main. Provenance 29 lines / 48043 bytes before and after; nothing under `game/build/`. Descriptions + measures only, no verdicts.
+
+1. **cursor-1:** OpenPose strength 0.55→0.40 (graph patch only) — hands at hips on both; collar band white 1.7%/5.0%; cuff fur still present.
+2. **cursor-2:** `asymmetrical_clothes`→`uneven_hem` — hem drop +0/+0 on both (documented negative).
+3. **cursor-3:** gemini1 + `simple_hat` — gold crest still on both; bow stayed.
+
+Local commit only, no push.

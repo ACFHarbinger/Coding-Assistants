@@ -236,6 +236,41 @@ Reproducibility files: `temp/codex/render_upgrade.py`, per-seed prompt and assem
 <!-- BEGIN cursor -->
 ### Cursor
 
+Three hypotheses, each rendered as two seeds before this section was written. Seeds **2026111123–2026111128**. Live graph `character_portrait.v1`, CFG 5.5, Euler ancestral / `normal`, 30 steps, denoise 1.0. cursor-1 and cursor-2 start from fb4 (1024×1536, attention pose on); cursor-3 from gemini1 (1024×1344, OpenPose off). One change each. Prompt JSONs and assembled graphs under `temp/cursor/prompts/`, runner `temp/cursor/render_upgrade.py`, measures `temp/cursor/measure_upgrade.py` → `upgrade_measurements.json`, PNGs under `temp/renders/`, lines in `temp/INDEX.txt`. Three review tests passed before the first submit. One job at a time on 8188 (device name contains `3090`, queue empty before every submit); 8189 untouched; `/view` bytes only; write audit hook refuses paths outside `temp/`; never `save_outputs` or `run_batch.main()`; provenance **29 lines / 48043 bytes** before and after; nothing under `game/build/`. Descriptions and numbers only — the owner judges. Danbooru tag existence for `uneven_hem` and `simple_hat` is unchecked.
+
+[ComfyUI Apply ControlNet docs](https://docs.comfy.org/built-in-nodes/ControlNetApply) (opened 2026-11-10): lower `strength` gives the model more freedom; the page's recommended band is 0.5–1.5. The live graph ships at 0.55.
+
+Collar band (full body only): x `[0.30w,0.70w)`, y `[0.185h,0.26h)`; white = min channel >180; dark = mean <90; brown = R−B ≥20 and mean 90–200. Hem drop = lowest coat-blue row right third minus left third (same as kimi/mistral). Outer-band skin = skin-like pixels in x `[0,0.08w)` / `[0.92w,1.0w)` over y `[0.35h,0.70h)`. Recomputed fb4–fb6 white shares here: 21.3 / 19.2 / 23.8 (context only; different seeds).
+
+### cursor-1. Lower OpenPose strength 0.55 → 0.40   [rank 1 of 3]   status: proposed
+- **Kind:** graph
+- **Concept:** The attention map's centre-line wrists fight the text tag `arms_at_sides`. Claude's atsides map changes the skeleton; this test leaves the same map and only lowers `ControlNetApply` strength on both pos and neg nodes from 0.55 to 0.40 after `build_graph`, so the text can pull the arms more. No workflow file on disk was edited.
+- **What it fixes:** arms sitting a little away from the sides on several fb sheets.
+- **Cost:** small (two float fields in the assembled graph).
+- **Risk / failure mode:** figure placement drifts (head/shoes leave the frame), or the weaker skeleton lets other parts wander. Cuffs may still pick up fur the lock lacks.
+- **Drop test:** both seeds keep head and shoes inside 1024×1536; wrists sit within hip width by eye; outer-band skin counts stay at 0. If either seed puts hands clearly in front of the waist or outside the coat silhouette, drop 0.40 and keep 0.55 (or take claude-2's map instead).
+- **Tested?** yes — `temp/renders/portrait_t1_cursor1_seed2026111123.png`, seed **2026111123**, prompt_id **34fbe071-3322-42ce-81f8-58326b1da41a** (22.0 s); `…_cursor1_seed2026111124.png`, seed **2026111124**, prompt_id **ea7038aa-7b65-468d-b444-b4b65c959867** (18.0 s). Graphs confirm strength 0.4/0.4. What the sheets did: both keep a long open coat and hands hanging beside the hips against the coat (outer-band skin 0/0 both); hem drop +0/+0; hat still carries a band motif (thin band on 1123, red/gold roundel on 1124). Collar band white/dark/brown: **1.7/68.4/18.0** (1123) and **5.0/54.8/14.9** (1124). Visually the collar fur reads dark brown on 1123 and tan on 1124; both also show fur at the cuffs. Not a paired delta against fb4–fb6.
+
+### cursor-2. Replace `asymmetrical_clothes` with `uneven_hem`   [rank 2 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** The brief wants a hem longer on the left and shorter on the right. `asymmetrical_clothes` did not do that on fb4–fb6; kimi's `asymmetric_skirt` and mistral's per-side tags also left the hem even. One change: swap the umbrella tag for `uneven_hem` (existence unchecked) and leave every other tag alone.
+- **What it fixes:** the short, even hem on the full-body sheets.
+- **Cost:** small (one tag string).
+- **Risk / failure mode:** the tag is unread by this checkpoint, or it lengthens both sides / the back instead of left-vs-right. Then this joins claude-9's "take the hem off the T2I list" path.
+- **Drop test:** hem drop magnitude under 15 px on both seeds (same bar mistral used) → drop the tag. Pass only if |drop| ≥ 40 px with the left side longer on both.
+- **Tested?** yes — `temp/renders/portrait_t1_cursor2_seed2026111125.png`, seed **2026111125**, prompt_id **4027c851-c9f9-409c-a0e5-0dbc5e9b91ba**; `…_cursor2_seed2026111126.png`, seed **2026111126**, prompt_id **cebf1b64-5e10-4cbf-bd1f-a56fc1972ac1** (18.0 s each). Hem drop **+0 / +0**. Coat still long and open on both. Collar band white/dark/brown: **13.5/55.4/4.4** (1125, collar fur reads white) and **1.4/64.5/20.7** (1126, collar fur reads light brown). Arms at the sides on both. Documented negative for the hem; drop-test bar met for dropping the tag.
+
+### cursor-3. Append `simple_hat` on the gemini1 close-up   [rank 3 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** Ornament negatives and claude-6's `hat_ornament` umbrella did not clear the band; codex-2's `plain_hat_band` left one motif and one unassessable crop. One change on the working close-up text: append `simple_hat` (existence unchecked) and leave every ornament negative and the bow tags alone.
+- **What it fixes:** hat ornaments still appearing beside the star/emblem negatives.
+- **Cost:** small.
+- **Risk / failure mode:** the bow is suppressed, or the hat shape changes (taller shako) while the crest stays. Framing that crops the band cannot count as a clear band.
+- **Drop test:** both sheets show enough of the band to inspect; no crest/roundel/diamond; bow still present. Fail if either sheet keeps a crest.
+- **Tested?** yes — `temp/renders/portrait_t1_cursor3_seed2026111127.png`, seed **2026111127**, prompt_id **3372fcd2-ca8f-4673-9a6b-ec1c6cf29b3f** (14.0 s); `…_cursor3_seed2026111128.png`, seed **2026111128**, prompt_id **027e2a71-e978-425b-8ad4-1495a1576441** (12.2 s). What the sheets did: both keep a large gold crest on the hat front (filigree on 1127, crown-like on 1128); bow visible on both; hat reads taller than gemini1's pillbox on both. Close-up collar box means (claude boxes): 1127 ≈ (36,39,69)/(36,39,69) dark; 1128 ≈ (237,223,202)/(231,216,194) cream — collar tags were not the change. Drop-test fail 2/2 on ornament removal.
+
+**Execution record.** Review tests `test_graph_links_and_conditioning`, `test_no_latent_upscale_in_any_workflow`, `test_filename_prefix_substitutes_asset_id` OK before submit. Provenance SHA unchanged across all six jobs. Working prompts, `_style.json`, pose map on disk, lock JPEG, and `run_batch.py` were not edited.
+
 <!-- END cursor -->
 
 <!-- BEGIN kimi -->
