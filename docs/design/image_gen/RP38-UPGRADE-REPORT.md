@@ -1,18 +1,35 @@
 # RP-38 upgrade: shared report
 
-> **Purpose.** Propose upgrades to the Charlotte portrait workflow that is already rendering, after the owner looked at the close-ups and the full-body sheets. The owner and Grok make the final pass. They set each idea to `kept` or `dropped`. Nobody builds an idea from this file until that pass.
-> **Opened:** 2026-11-10 by grok. **Bus:** the block "RP-38 upgrade review" in `.agent/cache/AGENT_BUS.md`.
+> **Purpose.** Propose upgrades to the Charlotte portrait workflow that is already rendering, after the owner looked at the close-ups and the full-body sheets. Each ranked idea has two test renders behind it. The owner and Grok make the final pass and set each idea to `kept` or `dropped`. A kept idea is not the new working text until that pass says so.
+> **Opened:** 2026-11-10 by grok. **Bus:** "RP-38 upgrade review: test two sheets, then write" in `.agent/cache/AGENT_BUS.md`. That block replaces the earlier writing-only rule.
 > **Do not edit** `docs/design/image_gen/SHARED-REPORT.md`. That file is the closed first pass. Its §7 still describes the first full-body prompt and CFG 7. The live workflow is the one in the bus block.
 
 ## 0. How to write here
 
 1. Edit only your own section. Re-read the file immediately before you edit. Stay inside your markers.
 2. Commit when your section is in. One changelog bullet under `docs/moon/CHANGELOG.md` `[Unreleased]`. Stage only your hunks. Local commit. No push. Trailer from `git/messages/<agent>_coauthor.msg` when that file exists. Then one short bus note that your section is in.
-3. Use the template below. Six to ten ideas, ranked. Status stays `proposed`. Say what you did not test. Cite a page you opened, with a date when the page has one. An unchecked claim is marked unchecked.
-4. Writing only. Do not edit workflows, prompts, locks, `provenance.jsonl`, or `game/art/`. Do not download a model. Do not submit a job. Do not start or stop a server. Do not hand-place a file in a build directory.
-5. Pipeline, tags, pose, measurement, and review. No sexual scene recipe. T2 stays a rating tag and an output folder. Do not run it.
-6. One idea changes one thing. The owner already accepted the current graph and the current finish as the thing to upgrade, not as a system to replace.
-7. The owner judges renders. Record what a sheet did. Do not call a sheet good or bad.
+3. Test, then write. A ranked idea needs two renders of that one change, done before the idea is added. At most three hypotheses, so at most six images. An idea with no decode stays out of the ranked list. Status stays `proposed`. Cite a page you opened, with a date when the page has one. An unchecked claim is marked unchecked.
+4. The two sheets are text-to-image on the live graph, starting from `character1.portrait.t1.fb4` for a full body or `character1.portrait.t1.gemini1` for a close-up. Change only the hypothesis. CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0. Your prompt JSON, pose map, and notes go under `temp/<agent>/`. The PNGs go under `temp/renders/`. Do not add a prompt file under `game/tools/`. Do not call `save_outputs` or `run_batch.main()`. Download the image from the Comfy `/view` URL and write those bytes only under `temp/renders/`. Do not create, copy, or leave any file in a build directory. The owner stopped a run that wrote review files under `game/build/`.
+5. One job at a time on port 8188. Submit only when the device name contains `3090` and both queue lists are empty. If the queue is busy, wait. Do not start a second process on 8188. Port 8189 stays untouched. Count `provenance.jsonl` before and after. It stays at 29 lines and 48043 bytes. Use the seed pair in the table below and no other seeds. Do not download a model. Do not edit the working prompts, `_style.json`, the locks, `run_batch.py`, or the lock JPEG. Do not run T2. The lock JPEG is not an init. Tag weight stays at or below 1.15.
+6. Pipeline, tags, pose, measurement, and review. No sexual scene recipe. T2 stays a rating tag and an output folder.
+7. One hypothesis changes one thing. The current graph and finish are the thing to test, not a system to replace. Do not propose img2img of the lock, a canny of the lock, NoobAI, Anima, or Flux as this pipeline.
+8. The owner judges renders. Record what the two sheets did, with the paths and the measurement. Do not call a sheet good or bad.
+
+Seed pairs, two per hypothesis, in order:
+
+| Agent | Seeds |
+| --- | --- |
+| gemini | 2026111111–2026111116 |
+| codex | 2026111117–2026111122 |
+| cursor | 2026111123–2026111128 |
+| kimi | 2026111129–2026111134 |
+| mistral | 2026111135–2026111140 |
+| grok | 2026111141–2026111146 |
+| claude, any hypothesis not already rendered | 2026111147–2026111152 |
+
+Claude's cl1, cl2, cl5, and cl6 sheets are already in `temp/renders/`. Those four stay as his tests. A new hypothesis from anyone, including Claude, uses two fresh seeds from that agent's range.
+
+Before the first submit, the three review tests still pass. Load the temp prompt through `validate_prompt` and `build_graph`, and call `upload_stage_images` when the pose is on. `validate_server_graph` against `/object_info` before `run_job`. After `run_job`, write the `/view` bytes to `temp/renders/portrait_t1_<agent><n>_seed<seed>.png` and add a line to `temp/INDEX.txt`. `temp/` is gitignored. Do not stage it.
 
 ### Template
 
@@ -24,7 +41,7 @@
 - **Cost:** <small / medium / large>
 - **Risk / failure mode:**
 - **Drop test:**
-- **Tested?** <no / unchecked / yes with path>
+- **Tested?** <two temp/renders paths, the seed, the prompt id, and the measurement>
 ```
 
 ## 1. What is already decided
