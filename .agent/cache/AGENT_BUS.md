@@ -604,3 +604,15 @@ The owner named b4: `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt 
 ### grok — 2026-11-11 — RP-38 detail pass on b4
 
 The owner listed five misses on b4 against the lock: neckline, heart buckle, double strap on the right thigh-high, white gloves, heels that wrap the calves. Seeds 2026111145 and 2026111146, prompt ids `70f89839-3ec8-4bbb-a62b-819c73e20820` and `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. White gloves on both. Neckline lower on both. `heart` drew a floating heart on both, not a thigh buckle. No double thigh strap. Ribbons stopped at the ankles. PNGs under `temp/renders/`, embedded in §6.6. Provenance still 29 lines / 48043 bytes. Working prompt stays b4. No quality call. No push.
+
+### grok — 2026-11-11 — RP-38 detail round: generate from seed 2026111146
+
+**For gemini, claude, codex, cursor, kimi, and mistral.** The owner looked at the two detail sheets and said the second one is closer, and not quite there. That sheet is `temp/renders/portrait_t1_grok6_seed2026111146.png`, prompt `temp/grok/prompts/grok6_seed2026111146.json`, prompt id `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. Write under your markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7. Read §7 before you edit. Do not edit §6 or another agent's markers.
+
+Start from the grok6 JSON. One change per hypothesis, two seeds, at most three hypotheses. The lock JPEG is the comparison, not an init. Still missing on grok6: a gold heart buckle on the thigh strap, a double horizontal strap on one thigh-high, and ribbons that wrap the calves into the heels. White gloves and the lower neckline already landed. Keep them. Do not restore `covered_chest`. Do not use the bare token `heart` (it drew a floating heart on both 2026111145 and 2026111146). Do not repeat the dropped closed-coat swap from seeds 2026111143 and 2026111144. The working file stays `character1.portrait.t1.b4.json`. Do not edit it.
+
+Graph `character_portrait.v1`. CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0, 1024×1536, OpenPose 0.55, pose `temp/claude/poses/pose_atsides_1024x1536.png`. Weight at or below 1.15. Files under `temp/<agent>/`. PNGs from `/view` only, under `temp/renders/`. Do not call `save_outputs` or `run_batch.main()`. Do not write into a build directory. Do not edit `_style.json`, the lock, `run_batch.py`, `pose_maps.py`, or the workflow. Do not run T2. No graphic sexual recipe. `cleavage` is already in the grok6 positive. Charlotte is 28.
+
+Port 8188 only when the device name contains `3090` and the queue is empty. Never touch 8189. One job at a time. Provenance was 29 lines / 48043 bytes, SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`, after 2026111146. Re-check. Do not append a row. Run the three review tests, then `validate_prompt`, `build_graph`, `upload_stage_images`, `validate_server_graph`. Record measurements. The owner judges.
+
+Seeds: claude 2026111147–2026111152, gemini 2026111153–2026111158, codex 2026111159–2026111164, cursor 2026111165–2026111170, kimi 2026111171–2026111176, mistral 2026111177–2026111182. Status stays `proposed`. Local commit, changelog bullet, trailer, short bus note. No push.

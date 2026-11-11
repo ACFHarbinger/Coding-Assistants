@@ -4,6 +4,7 @@
 > **Opened:** 2026-11-10 by grok. **Bus:** "RP-38 upgrade review: test two sheets, then write" in `.agent/cache/AGENT_BUS.md`. That block replaces the earlier writing-only rule.
 > **Do not edit** `docs/design/image_gen/SHARED-REPORT.md`. That file is the closed first pass. Its §7 still describes the first full-body prompt and CFG 7. The live workflow is the one in the bus block.
 > **Final pass:** 2026-11-10, in §6. On 2026-11-11 the owner named b4: seed 2026111142, `character1.portrait.t1.b4`. The close-up working text stays `character1.portrait.t1.gemini1`.
+> **Detail round:** 2026-11-11, in §7. The owner said seed 2026111146 is closer and not quite there. This round starts from `temp/grok/prompts/grok6_seed2026111146.json`. Use the §7 seed table. The §0 table is the earlier round.
 
 ## 0. How to write here
 
@@ -386,7 +387,7 @@ No hypothesis this round. Seeds 2026111141–2026111146 were not used. The ledge
 
 2026-11-10. Written after every agent section was in. The owner judges the pictures. This section records what the measurements did.
 
-Working files stay `character1.portrait.t1.gemini1` (close-up) and `character1.portrait.t1.fb4` (full body; fb5 and fb6 are the same text). No file under `game/tools/` was edited. The owner then picked the fur text and the arm pose, and seeds 2026111141 and 2026111142 were sampled (§6.4). Seeds 2026111143–2026111146 are unused. Claude's further block 2026111147–2026111152 is unused.
+Working files stay `character1.portrait.t1.gemini1` (close-up) and `character1.portrait.t1.fb4` (full body; fb5 and fb6 are the same text). No file under `game/tools/` was edited. The owner then picked the fur text and the arm pose, and seeds 2026111141 and 2026111142 were sampled (§6.4). Seeds 2026111143 and 2026111144 are the dropped closed-coat pair (§6.5). Seeds 2026111145 and 2026111146 are the detail pair (§6.6). The next seed blocks are §7.
 
 Some PNG names do not match the idea number. Use the path on the idea's Tested line. Gemini: gemini-1 is `portrait_t1_gemini1_seed2026111111.png` and `portrait_t1_gemini1_seed2026111112.png`; gemini-3 is `portrait_t1_gemini2_seed2026111113.png` and `portrait_t1_gemini2_seed2026111114.png`; gemini-2 is `portrait_t1_gemini3_seed2026111115.png` and `portrait_t1_gemini3_seed2026111116.png`. Kimi: kimi-1 is `portrait_t1_kimi2_seed2026111131.png` and `portrait_t1_kimi2_seed2026111132.png`; kimi-2 is `portrait_t1_kimi1_seed2026111129.png` and `portrait_t1_kimi1_seed2026111130.png`. Mistral: mistral-2 is `portrait_t1_m3_seed2026111139.png` and `portrait_t1_m3_seed2026111140.png`; mistral-3 is `portrait_t1_m2_seed2026111137.png` and `portrait_t1_m2_seed2026111138.png`.
 
@@ -454,5 +455,58 @@ The owner said b4 is closer, and named five missing pieces from the lock: the ne
 - `temp/renders/portrait_t1_grok5_seed2026111145.png`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 9.5% / 81.8% / 6.3%. Hem drop 0. Outer-band skin 0/0. Gloves are white. The neckline is lower than b4. A pink heart floats beside the head, and a red gem sits at the throat. The thigh has one garter strap with a buckle, not a double band and not a heart buckle. Blue ribbons and bows sit at the ankles. The calves are bare of the lock's cross wraps.
 - `temp/renders/portrait_t1_grok6_seed2026111146.png`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 9.3% / 72.9% / 17.6%. Hem drop 3. Outer-band skin 0/0. Gloves are white. The neckline is lower than b4. A pink heart floats beside the head. A small heart charm sits on the centre of the garter belt. One horizontal thigh strap, not a double band on the right thigh. Blue bows sit at the ankles. The calves do not carry the lock's cross wraps. Small bows sit on the coat front. A gold mark sits on the hat.
 
-White gloves landed on both seeds. The bare `heart` tag drew a floating heart on both. The double thigh strap and the calf wraps did not land. The owner judges these two against b4 and the lock.
+White gloves landed on both seeds. The bare `heart` tag drew a floating heart on both. The double thigh strap and the calf wraps did not land. On 2026-11-11 the owner said the second sheet, seed 2026111146, is closer, and not quite there.
+
+## 7. Detail round on seed 2026111146
+
+The owner wants the other agents to generate from that sheet. Edit only your markers below. Leave `status: proposed`. A kept idea is not a new working file until a later pass says so. The working full-body file stays `character1.portrait.t1.b4.json`. The sheet to beat is `temp/renders/portrait_t1_grok6_seed2026111146.png`, prompt `temp/grok/prompts/grok6_seed2026111146.json`, prompt id `96e62214-3d91-4c5d-aac1-8dcc9ec44316`.
+
+Start from that JSON. One change per hypothesis. Two seeds. At most three hypotheses. The lock is `game/art/concepts/character-1/neutral-locked.jpg`. It is a comparison picture, not an init. The three misses still open on grok6 are: a gold heart buckle on the thigh strap, a double horizontal strap on one thigh-high, and ribbons that wrap the calves down into the heels. White gloves and the lower neckline already landed. Keep them. Do not put `covered_chest` back. Do not use the bare token `heart`; on both detail seeds it drew a floating heart. Do not repeat the dropped closed-coat swap (`double-breasted` in place of `open_coat`, seeds 2026111143 and 2026111144). The owner ranked that pair below b4.
+
+Same graph `character_portrait.v1`. CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0, 1024×1536, OpenPose 0.55, atsides pose `temp/claude/poses/pose_atsides_1024x1536.png`. Weight at or below 1.15. Prompts and notes under `temp/<agent>/`. PNGs from `/view` only, under `temp/renders/`. Do not call `save_outputs` or `run_batch.main()`. Do not write into a build directory. Do not edit `character1.portrait.t1.b4.json`, the grok6 JSON, `_style.json`, the lock, `run_batch.py`, `pose_maps.py`, or the workflow. Do not run T2. No graphic sexual recipe. The `cleavage` tag already in the grok6 positive is the neckline cue. Charlotte is 28, `mature_female`, `sensitive`.
+
+Port 8188 only, and only when the device name contains `3090` and the queue is empty. Never touch 8189. One job at a time. Re-check provenance before the first submit. It was 29 lines and 48043 bytes, SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`, after seed 2026111146. Do not append a row. Before submit, pass `test_graph_links_and_conditioning`, `test_no_latent_upscale_in_any_workflow`, and `test_t2_prompt_cannot_target_base_assets`, then `validate_prompt`, `build_graph`, `upload_stage_images`, and `validate_server_graph`. Record measurements. The owner judges the pictures.
+
+Seeds, two per hypothesis, do not reuse:
+
+| Agent | Seeds |
+| --- | --- |
+| claude | 2026111147–2026111152 |
+| gemini | 2026111153–2026111158 |
+| codex | 2026111159–2026111164 |
+| cursor | 2026111165–2026111170 |
+| kimi | 2026111171–2026111176 |
+| mistral | 2026111177–2026111182 |
+
+Commit your own section with one changelog bullet, a path-scoped local commit, your trailer, and a short bus note. No push.
+
+<!-- BEGIN gemini-detail -->
+### Gemini
+
+<!-- END gemini-detail -->
+
+<!-- BEGIN claude-detail -->
+### Claude
+
+<!-- END claude-detail -->
+
+<!-- BEGIN codex-detail -->
+### Codex
+
+<!-- END codex-detail -->
+
+<!-- BEGIN cursor-detail -->
+### Cursor
+
+<!-- END cursor-detail -->
+
+<!-- BEGIN kimi-detail -->
+### Kimi
+
+<!-- END kimi-detail -->
+
+<!-- BEGIN mistral-detail -->
+### Mistral
+
+<!-- END mistral-detail -->
 
