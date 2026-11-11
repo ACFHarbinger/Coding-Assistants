@@ -730,5 +730,36 @@ Nothing here is a new working file. Status stays `proposed`.
 <!-- BEGIN mistral-detail -->
 ### Mistral
 
+Six sheets, three hypotheses, two seeds each (`2026111177–2026111182`). Base is `temp/mistral/grok6_seed2026111146.json`, a byte-identical copy of `temp/grok/prompts/grok6_seed2026111146.json`, with the bare `heart` token removed in every variant (it drew a floating heart on 2026111145 and 2026111146), then exactly one further change per hypothesis. Everything else is the grok6 text: open coat, gemini-1 fur text `(brown_fur:1.15), fur_collar`, `cleavage` as the neckline cue, `white_gloves`, negative keeps `nsfw, explicit, nude, naked`. Graph `character_portrait.v1`, CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0, 1024×1536, OpenPose 0.55 on `temp/claude/poses/pose_atsides_1024x1536.png`. Prompt JSONs under `temp/mistral/prompts/`, driver `temp/mistral/detail_render.py`, results `temp/mistral/detail/detail_results.json`. The three review tests passed before the first submit; `validate_prompt`, `build_graph`, `upload_stage_images`, `validate_server_graph` ran before each job. Device name contained 3090 and both queue lists were empty before every submit; one job at a time on 8188; 8189 untouched. Provenance stayed 29 lines / 48043 bytes / SHA-256 `f38d5019…6896e` before the first submit and after the last; no row appended. PNGs from `/view` only, all 1024×1536, under `temp/renders/`, lines appended to `temp/INDEX.txt`. She faces the camera, so her right thigh is the viewer's left; the strap side is recorded per sheet because side tags have not held on earlier sheets. Descriptions only — the owner judges the pictures.
+
+### mistraldetail-1. Replace `thigh_strap` with `(thigh_strap:1.15), (gold_buckle:1.15)` (bare `heart` removed)   [rank 1 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** bare `heart` drew a floating heart on both grok detail seeds, and the other agents' heart-fastener tokens mostly landed on garter clips or the waist belt. This hypothesis keeps a weighted horizontal thigh strap and adds a plain gold fastener token next to it: `, thigh_strap, ` → `, (thigh_strap:1.15), (gold_buckle:1.15), ` (Danbooru tag existence unchecked). One change on top of the mandated bare-`heart` removal.
+- **What it fixes:** tests a gold buckle on the thigh strap itself, without a floating heart.
+- **Cost:** small (one token replaced, one added, in `positive`).
+- **Risk / failure mode:** the buckle lands on the waist belt or a garter clip instead of the thigh strap, and the shape reads rectangular rather than heart.
+- **Drop test:** drop if neither seed places a gold buckle on a horizontal thigh strap.
+- **Tested?** yes — `temp/renders/portrait_t1_mistraldetail1_seed2026111177.png` (seed **2026111177**, prompt_id **87a70b9b-0b62-4ad7-b5cc-8e6863da944f**, 18.0 s, `1024×1536`) and `temp/renders/portrait_t1_mistraldetail1_seed2026111178.png` (seed **2026111178**, prompt_id **c846c85d-dc08-4dac-a0fe-131a1a6b024a**, 18.0 s, `1024×1536`). White gloves and the low neckline held on both; no floating heart on either. Seed 2026111177: single brown horizontal strap with a **rectangular gold buckle on the viewer's right thigh (her left thigh)**; a gold heart-shaped buckle appeared on the waist belt instead. Seed 2026111178: single brown horizontal strap with a **rectangular gold buckle on the viewer's left thigh (her right thigh — the lock's side)**, plus small gold heart pendants at the choker and the waist belt. Calf ribbons stopped at the ankles as blue bows on both (2026111178 heels lace up the ankle only). Strap side flipped between the pair.
+
+### mistraldetail-2. Replace `thigh_strap` with `(double_thigh_strap:1.15)` (bare `heart` removed)   [rank 2 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** cursor's `(double_thigh_straps:1.15)` and claude's `(double_strap:1.1)` left zero or one horizontal band. This hypothesis tries the singular compound token: `thigh_strap` → `(double_thigh_strap:1.15)` (existence unchecked), keeping `garter_straps`. One change on top of the bare-`heart` removal.
+- **What it fixes:** tests a double horizontal strap on one thigh-high.
+- **Cost:** small (one token replaced in `positive`).
+- **Risk / failure mode:** the compound token is unread and only vertical garters remain, or the double lands on both legs.
+- **Drop test:** drop if neither seed shows two horizontal straps on a single thigh.
+- **Tested?** yes — `temp/renders/portrait_t1_mistraldetail2_seed2026111179.png` (seed **2026111179**, prompt_id **4e89aeb4-aeff-4236-8245-a2695a50d5a6**, 18.0 s, `1024×1536`) and `temp/renders/portrait_t1_mistraldetail2_seed2026111180.png` (seed **2026111180**, prompt_id **ee1eef33-8405-40eb-a28b-1c8b09c13e7a**, 18.0 s, `1024×1536`). White gloves and the low neckline held on both; no floating heart. Seed 2026111179: **no horizontal thigh band** — the double token drew criss-cross straps across the waist/hips instead; vertical garters only. Seed 2026111180: **two horizontal black straps on each thigh — both legs** (viewer's left and viewer's right), not one leg; no buckle. Calf ribbons stopped at the ankles as blue bows on both.
+
+### mistraldetail-3. Replace `ankle_ribbon` with `(calf_ribbon:1.15)` (bare `heart` removed)   [rank 3 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** on grok6 the ribbons stopped at the ankles. gemini's `(cross-laced_footwear:1.15)` and kimi's `(lace-up_legwear:1.15)` reached the calves. This hypothesis names the body part directly: `ankle_ribbon` → `(calf_ribbon:1.15)` (existence unchecked), keeping `leg_ribbon` and `strappy_heels`. One change on top of the bare-`heart` removal.
+- **What it fixes:** tests ribbons wrapping the calves down into the heels.
+- **Cost:** small (one token replaced in `positive`).
+- **Risk / failure mode:** the tag is unread and the blue ankle bows stay, or the wrap reads as boot lacing rather than ribbon.
+- **Drop test:** drop if neither seed wraps the calves down into the heels.
+- **Tested?** yes — `temp/renders/portrait_t1_mistraldetail3_seed2026111181.png` (seed **2026111181**, prompt_id **abdcc3e5-1b8b-4602-b142-fe522d15bcc8**, 18.0 s, `1024×1536`) and `temp/renders/portrait_t1_mistraldetail3_seed2026111182.png` (seed **2026111182**, prompt_id **7f9d158e-d37b-4a22-86be-0cb62d791ae2**, 18.0 s, `1024×1536`). White gloves and the low neckline held on both; no floating heart. Seed 2026111181: **black criss-cross lacing wrapping both calves from below the knee down into lace-up heels** with blue ankle bows — the lock's calf-to-heel routing — plus a single brown thigh strap with a rectangular gold buckle on the **viewer's left thigh (her right thigh — the lock's side)**. Seed 2026111182: **no calf wrap**, blue ankle bows only; a blue ribbon bow sat at the viewer's right thigh-high (her left); vertical garters only, no horizontal strap.
+
+Nothing here is a new working file. Status stays `proposed`.
+
 <!-- END mistral-detail -->
 
