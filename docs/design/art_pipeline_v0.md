@@ -406,6 +406,35 @@ marks on her inner thigh, sheer black pants with the bottom-up zippers
 opened to her thighs, crimson stiletto heels, and a black cane with a
 ruby head lying on the bed. Anime cel-shaded.
 
+## Character 3 design draft
+
+`game/art/concepts/character-3/character_3-draft.jpg` is an owner-approved
+conversation concept draft for Character 3 (GenerateImage sketch v37j).
+It is a design draft, not a final lock. Status is `owner_approved_draft`,
+origin `conversation_concept`, tool `Cursor GenerateImage`, and
+`pipeline_output` is false. The file is sha256
+`cf1397714199b79bf99a56ee62afeaa44693ab2e20a0c5726a9c7603e76253c6`,
+354150 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+It is not a ComfyUI or Illustrious render, not a card lock, and not a
+`provenance.jsonl` row. Nothing under `game/assets/` changes.
+
+Character 3 is an original adult character, a masochistic catgirl who
+deliberately invites pain. Drawn in the same mature anime cel-shaded
+style as Thalassa and Character 2, solo, full body. She has long
+voluminous curly magenta-pink hair with two braids, pink cat ears and
+a pink cat tail, pink eyes, a heavy blush and her tongue out, and tan
+skin with stitched scar lines. She reclines on dark red cushions with
+her knees spread wide; one hand holds a black riding crop to her lips
+and the other rests on her inner thigh helping spread her knees. She
+wears a black strap web across her chest and torso, white heart-shaped
+pasties set in silver metal hearts with silver ball ends, a black
+choker with silver heart rings, a navel heart piercing, an open
+magenta coat slipping off her arms, a black belt with a silver buckle,
+a heart-padlock pouch and a pouch holding small purple and green
+vials, a hanging silver chain, navy lace-up panties with a silver
+heart charm hanging from the bottom of the laces, and black stirrup
+thigh-high stockings with bare feet. Anime cel-shaded.
+
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 
 These files are owner-locked conversation concepts. They are not
