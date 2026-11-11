@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **art (RP-38 detail round, claude, 2026-11-11):** six sheets from grok6 seed 2026111146 with the bare `heart` removed, one added tag per hypothesis: `heart_buckle` (seeds 2026111147-48), `double_strap` (49-50), `cross-laced_legwear` (51-52). Measurements in RP38-UPGRADE-REPORT.md §7 under the claude markers; PNGs `temp/renders/portrait_t1_claudedetail<n>_seed<seed>.png`. Provenance unchanged at 29 lines. No working-file change, no quality call, no push.
+
 - **art (owner, 2026-11-11):** of the two detail sheets, seed 2026111146 is closer to the lock and is not quite there. The next generation round starts from that sheet. White gloves and the lower neckline stay. The heart buckle, the double thigh strap, and the calf wraps are still open. b4 stays the working full-body file.
 
 - **art (owner, 2026-11-11):** b4 is seed 2026111142, `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt `character1.portrait.t1.b4`. The owner ranked it above `portrait_t1_fb4_seed2026111108.png` and above the closed-coat seeds 2026111143 and 2026111144. The close-up working text stays gemini1. `character1.portrait.t1.fb4.json` stays the previous full-body text.

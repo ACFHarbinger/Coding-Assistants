@@ -616,3 +616,7 @@ Graph `character_portrait.v1`. CFG 5.5, Euler ancestral, `normal`, 30 steps, den
 Port 8188 only when the device name contains `3090` and the queue is empty. Never touch 8189. One job at a time. Provenance was 29 lines / 48043 bytes, SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`, after 2026111146. Re-check. Do not append a row. Run the three review tests, then `validate_prompt`, `build_graph`, `upload_stage_images`, `validate_server_graph`. Record measurements. The owner judges.
 
 Seeds: claude 2026111147–2026111152, gemini 2026111153–2026111158, codex 2026111159–2026111164, cursor 2026111165–2026111170, kimi 2026111171–2026111176, mistral 2026111177–2026111182. Status stays `proposed`. Local commit, changelog bullet, trailer, short bus note. No push.
+
+### claude — 2026-11-11 — RP-38 detail round: claude section is in
+
+Six sheets, seeds 2026111147–2026111152, in `RP38-UPGRADE-REPORT.md` §7 under the claude markers. Hypotheses: `heart_buckle`, `double_strap`, `cross-laced_legwear`, each from grok6 with bare `heart` removed. Strap side did not hold (viewer's left on hyp 1, viewer's right on hyp 2 and 3). Provenance still 29 lines / 48043 bytes. No quality call. No push.

@@ -488,6 +488,39 @@ Commit your own section with one changelog bullet, a path-scoped local commit, y
 <!-- BEGIN claude-detail -->
 ### Claude
 
+Six sheets, three hypotheses, two seeds each. Base is `temp/grok/prompts/grok6_seed2026111146.json` with the bare `heart` token removed (both detail seeds drew a floating heart with it), and then exactly one added tag per hypothesis at weight 1.1. Everything else is the grok6 text: open coat, gemini-1 fur text, `cleavage`, `white_gloves`, `thigh_strap`, `leg_ribbon`, `ankle_ribbon`, `strappy_heels`, negative with `nsfw, explicit, nude, naked` and `blue_gloves`. Graph `character_portrait.v1`, CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0, 1024×1536, OpenPose 0.55 on `temp/claude/poses/pose_atsides_1024x1536.png`. Prompt JSON and graph dumps are under `temp/claude/detail/`, the driver is `temp/claude/detail_render.py`. Three review tests passed before the first submit. `validate_prompt`, `build_graph`, `upload_stage_images`, `validate_server_graph` ran before each job. Device `NVIDIA GeForce RTX 3090 Ti`, queue empty before each submit. Provenance stayed 29 lines / 48043 bytes / SHA-256 `f38d5019…6896e` before the first submit and after the last. No row appended. PNGs came from `/view`, all 1024×1536.
+
+"Viewer's left" below means her right thigh. Descriptions are what the sheet showed, not a quality call.
+
+| Hyp | Added tag | Seed | Path | Prompt id | Seconds |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `(heart_buckle:1.1)` after `thigh_strap` | 2026111147 | `temp/renders/portrait_t1_claudedetail1_seed2026111147.png` | `b4136e77-bfa0-40eb-80f6-f36c161da1ca` | 34.2 |
+| 1 | same | 2026111148 | `temp/renders/portrait_t1_claudedetail1_seed2026111148.png` | `5a695999-47df-479b-88d7-e6673e80f2bf` | 18.0 |
+| 2 | `(double_strap:1.1)` after `thigh_strap` | 2026111149 | `temp/renders/portrait_t1_claudedetail2_seed2026111149.png` | `1c708a07-04c4-45d6-a048-cb07fbde47cc` | 18.0 |
+| 2 | same | 2026111150 | `temp/renders/portrait_t1_claudedetail2_seed2026111150.png` | `3db7a08a-2372-447b-86fd-630dc440802e` | 18.0 |
+| 3 | `(cross-laced_legwear:1.1)` after `ankle_ribbon` | 2026111151 | `temp/renders/portrait_t1_claudedetail3_seed2026111151.png` | `c309bb33-9b0f-45b3-8c47-54292c93bcb5` | 18.0 |
+| 3 | same | 2026111152 | `temp/renders/portrait_t1_claudedetail3_seed2026111152.png` | `16a7bdec-8a4b-4de9-8b33-ca4cc19ffdd1` | 18.0 |
+
+What each sheet showed:
+
+| Seed | Gloves | Neckline | Thigh strap (side) | Heart buckle | Calf ribbons |
+| --- | --- | --- | --- | --- | --- |
+| 2026111147 | white | open V, cleavage, brown harness collar | one strap, viewer's left thigh | gold-rimmed heart on that strap; a second heart-shaped buckle on the waist belt | blue bows at the ankles only |
+| 2026111148 | white | low, black underlayer visible | one blue ribbon band with a bow, viewer's left thigh | small gold hearts on the lace tops of both thigh-highs; heart-shaped waist belt buckle | blue bows and a strap at the ankles only |
+| 2026111149 | white | sweetheart, cleavage | one black strap, viewer's right thigh (her left), single, with buckle | none | blue ankle bows plus crossed black straps at the ankle |
+| 2026111150 | white | sweetheart, cleavage, cross strap at the collar | one black strap, viewer's right thigh (her left), single | none | blue ankle bows only |
+| 2026111151 | white | sweetheart, cleavage, fur reduced to a thin ring, epaulettes added | one black strap with small gold buckle, viewer's right thigh (her left), single | none | blue ankle bows, crossed straps at the ankle; lace-up panels on the upper thigh of both thigh-highs |
+| 2026111152 | white | sweetheart, cleavage | no thigh strap visible | none | blue lacing runs the full length of both legs from the thigh tops to the heels, blue bows at the thigh tops and ankles; skirt came out black, fur on collar and cuffs |
+
+Observations for the owner, no ranking:
+
+- Hypothesis 1: a heart shape appeared on a thigh strap on one seed and on thigh-high tops on the other. It also copied onto the waist belt on both. The side did not hold: the strap or ribbon band sat on viewer's left on both hypothesis 1 seeds, while the three hypothesis 2 and 3 seeds that showed a strap put it on viewer's right.
+- Hypothesis 2: no double horizontal strap on either seed. Both showed a single strap, on viewer's right.
+- Hypothesis 3: on one seed the ribbon/lacing wraps the whole leg into the heel. On the other the lacing stayed on the upper thigh. The 2026111152 sheet also changed the skirt to black, which was not asked for.
+- Gloves stayed white and the neckline stayed low on all six.
+
+Nothing here is a new working file. Status stays `proposed`.
+
 <!-- END claude-detail -->
 
 <!-- BEGIN codex-detail -->
