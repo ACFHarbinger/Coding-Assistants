@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **art (owner, 2026-11-11):** seeds 2026111143 and 2026111144, the closed double-breasted coat with a side slit, are worse than fb4. That tag swap is dropped. The full-body working text stays `character1.portrait.t1.fb4`. Seed 2026111142 stays the closer sheet of the previous pair and does not replace fb4.
+
 - **art (owner, 2026-11-10):** the full-body sheets still need work, and the owner called the quality much better than the earlier renders. Iteration continues from `character1.portrait.t1.fb1` on `character_portrait.v1`.
 
 - **art (owner, 2026-11-10):** the working close-up is Gemini's hat-and-bow text on `character_portrait.v1`. The owner called `portrait_t1_gemini1_seed2026111101.png` pretty good and said to use this workflow for the portrait work. cel14 stays the earlier held sheet. The lock JPEG stays the identity comparison picture.
