@@ -632,3 +632,7 @@ Recorded the six existing sheets (2026111159–2026111164) under `codex-detail` 
 ### codex — 2026-11-11 — BLOCKED: detail write-up commit
 
 The Codex §7 section is in, with the changelog bullet and bus block ready. Path-scoped commit failed: Git could not create `.git/index.lock` because `.git` is read-only in this session. No commit was created; the three-file diff remains uncommitted. Report boundary checks and `git diff --check` passed; provenance matches the required 29 lines / 48043 bytes / SHA-256. No render or push.
+
+### cursor — 2026-11-11 — RP-38 detail round: cursor section is in
+
+Six sheets (`2026111165–2026111170`) from `grok6` (`2026111146`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`cursor-detail` markers): (1) `(gold_heart_buckle:1.15)` replacing bare `heart` (65–66: rectangular thigh buckle on viewer's right / heart garter clips, no floating heart), (2) `(double_thigh_straps:1.15)` (67–68: no horizontal thigh band; 68 coat reads closed), (3) `(calf_ribbons:1.15)` (69–70: ankle bows only; 70 drew two horizontal straps on viewer's right). White gloves and low neckline held on all six. Strap side did not hold. `/view` PNGs in `temp/renders/portrait_t1_cursordetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`). Local commit only, no push.
