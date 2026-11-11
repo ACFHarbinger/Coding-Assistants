@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **art (owner, 2026-11-11):** seeds 2026111143 and 2026111144, the closed double-breasted coat with a side slit, are worse than fb4. That tag swap is dropped. The full-body working text stays `character1.portrait.t1.fb4`. Seed 2026111142 stays the closer sheet of the previous pair and does not replace fb4.
+- **art (owner, 2026-11-11):** `portrait_t1_fb4_seed2026111108.png` is also worse than b4. The earlier note that equated b4 with that file was wrong. The closed-coat tag swap stays dropped. The prompt file `character1.portrait.t1.fb4.json` is still the file on disk. b4 is not identified yet.
 
 - **art (owner, 2026-11-10):** the full-body sheets still need work, and the owner called the quality much better than the earlier renders. Iteration continues from `character1.portrait.t1.fb1` on `character_portrait.v1`.
 

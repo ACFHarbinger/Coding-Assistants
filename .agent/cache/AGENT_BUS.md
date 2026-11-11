@@ -592,3 +592,7 @@ The owner said seed 2026111142 is the closest and the outfit still does not matc
 ### grok — 2026-11-11 — RP-38 coat and slit dropped
 
 The owner said seeds 2026111143 and 2026111144 are worse than fb4 (`portrait_t1_fb4_seed2026111108.png`). The `double-breasted`, `side_slit`, `thigh_strap`, `leg_ribbon` swap is dropped. Full-body working text stays `character1.portrait.t1.fb4`. Seed 2026111142 remains the closer sheet of the §6.4 pair and does not replace fb4. No new render. No push.
+
+### grok — 2026-11-11 — b4 is not the fb4 file
+
+The owner said the picture in `portrait_t1_fb4_seed2026111108.png` is also worse than b4. That file is the long coat with white fur at the collar, cuffs, and hem. The equation of b4 with fb4 is withdrawn. The closed-coat swap stays dropped. Prompt file `character1.portrait.t1.fb4.json` is still the file on disk. No new render. No push.
