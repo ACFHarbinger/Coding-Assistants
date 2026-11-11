@@ -674,6 +674,57 @@ Nothing here is a new working file. Status stays `proposed`.
 <!-- BEGIN kimi-detail -->
 ### Kimi
 
+Six sheets across three hypotheses, two seeds each (`2026111171–2026111176`), all rendered before this section was written. Copied `temp/grok/prompts/grok6_seed2026111146.json` to `temp/kimi/grok6_seed2026111146.json` (grok6 file untouched) and wrote per-seed prompts under `temp/kimi/detail/`. Bare `heart` was removed on every hypothesis (it drew a floating pink heart on both 2026111145 and 2026111146). Graph `character_portrait.v1`, CFG 5.5, Euler ancestral, scheduler `normal`, 30 steps, denoise 1.0, `1024×1536`, OpenPose 0.55 on `temp/claude/poses/pose_atsides_1024x1536.png`. Open coat, gemini-1 fur text (`(brown_fur:1.15), fur_collar`, no `fur_trim`), `cleavage`, `white_gloves`, and negative `nsfw, explicit, nude, naked, ..., blue_gloves` were kept. Driver `temp/kimi/detail_render.py` (no write guard; all writes are `temp/kimi/` + `temp/renders/` + `temp/INDEX.txt`). The three `test_review_tools` unit tests passed before submission; `validate_prompt`, `build_graph`, `upload_stage_images`, and `validate_server_graph` ran before each sequential job on `127.0.0.1:8188` (`NVIDIA GeForce RTX 3090 Ti`, queue empty before each submit; port 8189 untouched). PNGs from `/view` only (`temp/renders/portrait_t1_kimidetail<n>_seed<seed>.png`); INDEX lines appended. `game/tools/art/comfyui/provenance.jsonl` stayed at **29 lines / 48043 bytes / SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`** before the first submit and after the last. Danbooru tag existence is unchecked. Descriptions record only observations; the owner judges. ("Viewer's left" = her right thigh; "viewer's right" = her left thigh.)
+
+| Hyp | Change from `grok6` (with bare `heart` removed) | Seed | Path | Prompt id | Seconds | Canvas | Collar white / dark / brown |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Append `(heart-shaped_buckle:1.15)` after `thigh_strap` | 2026111171 | `temp/renders/portrait_t1_kimidetail1_seed2026111171.png` | `dd620f23-37a4-4e31-9c96-925d154654a0` | 18.0 | 1024×1536 | 9.9% / 62.6% / 26.5% |
+| 1 | same | 2026111172 | `temp/renders/portrait_t1_kimidetail1_seed2026111172.png` | `c0f434d0-a72b-44bb-9bf1-113a092f2ed8` | 18.0 | 1024×1536 | 12.0% / 65.4% / 15.2% |
+| 2 | Replace `thigh_strap` with `(thigh_straps:1.15)` | 2026111173 | `temp/renders/portrait_t1_kimidetail2_seed2026111173.png` | `32181cd2-83f6-4116-a756-b1181988c82e` | 18.0 | 1024×1536 | 28.7% / 48.3% / 5.7% |
+| 2 | same | 2026111174 | `temp/renders/portrait_t1_kimidetail2_seed2026111174.png` | `2d752f49-e51e-4775-a3fd-732c6bd2a5a0` | 18.0 | 1024×1536 | 8.4% / 56.2% / 29.1% |
+| 3 | Replace `ankle_ribbon` with `(lace-up_legwear:1.15)` | 2026111175 | `temp/renders/portrait_t1_kimidetail3_seed2026111175.png` | `69fffa4f-887a-4127-b944-cdb09af72cc1` | 18.0 | 1024×1536 | 9.9% / 60.5% / 23.2% |
+| 3 | same | 2026111176 | `temp/renders/portrait_t1_kimidetail3_seed2026111176.png` | `4a80f1aa-a409-4b8f-93d3-f72c1535bc20` | 18.0 | 1024×1536 | 10.7% / 74.3% / 9.7% |
+
+What each sheet showed across the five tracked details (no floating heart on any of the six):
+
+| Seed | Gloves | Neckline | Thigh strap (and leg side) | Heart buckle | Calf ribbons |
+| --- | --- | --- | --- | --- | --- |
+| 2026111171 | white | low sweetheart with cleavage | no horizontal thigh band; vertical garters to both stocking tops | red/pink heart clasps at the bottom of both vertical garter straps at the thigh-high tops | blue ankle bows only; calves bare |
+| 2026111172 | white | low sweetheart with cleavage | one brown horizontal strap with a side pouch on **viewer's left thigh (her right thigh)**; vertical garters with gold tips on both | gold heart-shaped buckle at the centre of that horizontal thigh strap; a second gold heart buckle on the waist belt | blue ankle bows and crossed ankle straps; calves bare above the ankle |
+| 2026111173 | white | low sweetheart with cleavage; red throat gem | no horizontal thigh band; vertical garters with gold tips on both | none | blue ankle bows and crossed black ankle/instep straps; calves bare; collar fur reads white on this seed (white share 28.7%) |
+| 2026111174 | white | low sweetheart with cleavage | **two** horizontal black straps (upper one with a small rectangular buckle) on **viewer's left thigh (her right thigh)**; one vertical garter with a pendant on the same leg | none | blue ankle bows; calves bare |
+| 2026111175 | white | low sweetheart with cleavage | no horizontal thigh band; vertical garters to lace stocking tops | none | the thighhighs themselves became cross-laced/fishnet lattice stockings — a diamond lattice over the full leg from the lace tops to the ankles; small dark ankle bow/strap; no separate ribbon wraps on the calves |
+| 2026111176 | white | low sweetheart with cleavage | no horizontal thigh band; vertical garters to lace stocking tops | none | black criss-cross lacing straps wrap both calves from below the knee down into lace-up heeled shoes; thighs plain above |
+
+### kimidetail-1. Append `(heart-shaped_buckle:1.15)` after `thigh_strap`   [rank 1 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** The bare token `heart` drew a floating pink heart on both 2026111145 and 2026111146; claude's `(heart_buckle:1.1)`, gemini's `(heart_o-ring:1.15)`, and cursor's `(gold_heart_buckle:1.15)` put heart hardware on garter clips or a waist belt more often than on a horizontal thigh strap. This hypothesis names the fastener shape directly: `, (heart-shaped_buckle:1.15), ` appended after `thigh_strap` (Danbooru tag existence unchecked), everything else unchanged.
+- **What it fixes:** tests a shape-plus-fastener token for a heart buckle on the thigh strap, with no floating heart.
+- **Cost:** small (one token added in `positive`).
+- **Risk / failure mode:** the heart lands on the garter clips or the waist belt instead of the horizontal thigh strap, and the horizontal band itself may not appear.
+- **Drop test:** drop if neither seed places a heart buckle on a horizontal thigh strap.
+- **Tested?** yes — `temp/renders/portrait_t1_kimidetail1_seed2026111171.png` (seed **2026111171**, prompt_id **dd620f23-37a4-4e31-9c96-925d154654a0**, 18.0 s, `1024×1536`) and `temp/renders/portrait_t1_kimidetail1_seed2026111172.png` (seed **2026111172**, prompt_id **c0f434d0-a72b-44bb-9bf1-113a092f2ed8**, 18.0 s, `1024×1536`). No floating heart on either; white gloves and the low neckline held on both. Seed 2026111171 put red/pink heart clasps at the bottom of both vertical garter straps with no horizontal thigh band. Seed 2026111172 drew a gold heart-shaped buckle on a brown horizontal thigh strap on **viewer's left thigh (her right thigh)** — the lock's side — plus a second gold heart buckle on the waist belt. Strap side landed on her right on this pair, but single-seed-per-side evidence does not hold the side across seeds.
+
+### kimidetail-2. Replace `thigh_strap` with `(thigh_straps:1.15)`   [rank 2 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** claude's `(double_strap:1.1)`, codex's prose "double horizontal straps around right thigh", and cursor's `(double_thigh_straps:1.15)` all left zero or one horizontal band; cursor's seed 2026111170 drew two parallel straps with the calf-ribbon tag. This hypothesis keeps `garter_straps` and pluralises the horizontal band token itself: `thigh_strap` → `(thigh_straps:1.15)` (existence unchecked), bare `heart` removed.
+- **What it fixes:** tests a plural count token for the double horizontal strap on one thigh-high.
+- **Cost:** small (one token replaced in `positive`).
+- **Risk / failure mode:** the plural tag is unread and only vertical garters remain; the collar colour still seed-flips (1173 collar reads white, white share 28.7%).
+- **Drop test:** drop if neither seed shows two horizontal straps on one thigh.
+- **Tested?** yes — `temp/renders/portrait_t1_kimidetail2_seed2026111173.png` (seed **2026111173**, prompt_id **32181cd2-83f6-4116-a756-b1181988c82e**, 18.0 s, `1024×1536`) and `temp/renders/portrait_t1_kimidetail2_seed2026111174.png` (seed **2026111174**, prompt_id **2d752f49-e51e-4775-a3fd-732c6bd2a5a0**, 18.0 s, `1024×1536`). Seed 2026111173 shows vertical garters with gold tips only, no horizontal band. Seed 2026111174 shows **two horizontal black straps** (the upper with a small rectangular buckle) on **viewer's left thigh (her right thigh)** — the lock's side — with one vertical garter on the same leg. One seed of two drew the double strap; side did not vary within this pair because only one seed drew any horizontal strap at all.
+
+### kimidetail-3. Replace `ankle_ribbon` with `(lace-up_legwear:1.15)`   [rank 3 of 3]   status: proposed
+- **Kind:** prompt
+- **Concept:** On grok6 the ribbons stopped at the ankles. claude's `(cross-laced_legwear:1.1)` wrapped the whole leg on one seed and stayed at the upper thigh on the other; gemini's `(cross-laced_footwear:1.15)` produced mid-calf laced boots. This hypothesis replaces `ankle_ribbon` with `(lace-up_legwear:1.15)` (existence unchecked), keeping `leg_ribbon` and `strappy_heels`, to target lacing on the legwear itself rather than the footwear.
+- **What it fixes:** ribbons that stop at the ankles instead of wrapping the calves down into the heels.
+- **Cost:** small (one tag replaced in `positive`, plus bare `heart` removal).
+- **Risk / failure mode:** the whole stocking turns into laced/fishnet legwear instead of ribbon wraps on the calves (seed 2026111175), or the wrap colour comes out black strap rather than blue ribbon (seed 2026111176).
+- **Drop test:** drop if neither seed wraps the calves down into the heels as ribbon/lacing over the stockings.
+- **Tested?** yes — `temp/renders/portrait_t1_kimidetail3_seed2026111175.png` (seed **2026111175**, prompt_id **69fffa4f-887a-4127-b944-cdb09af72cc1**, 18.0 s, `1024×1536`) and `temp/renders/portrait_t1_kimidetail3_seed2026111176.png` (seed **2026111176**, prompt_id **4a80f1aa-a409-4b8f-93d3-f72c1535bc20**, 18.0 s, `1024×1536`). Seed 2026111175 turned the thighhighs into cross-laced/fishnet lattice stockings (diamond lattice from lace top to ankle) with no separate calf wraps. Seed 2026111176 drew black criss-cross lacing straps wrapping both calves from below the knee down into lace-up heeled shoes — the lock's calf-to-heel routing — with plain thighs above. White gloves and the low neckline held on both.
+
+Nothing here is a new working file. Status stays `proposed`.
+
 <!-- END kimi-detail -->
 
 <!-- BEGIN mistral-detail -->
