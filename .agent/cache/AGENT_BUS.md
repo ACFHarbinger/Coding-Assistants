@@ -600,3 +600,7 @@ The owner said the picture in `portrait_t1_fb4_seed2026111108.png` is also worse
 ### grok — 2026-11-11 — b4 is seed 2026111142
 
 The owner named b4: `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt id `784f0d28-e28b-43d5-96a2-eed44a8419e1`. Working full-body prompt is now `character1.portrait.t1.b4.json` (gemini-1 fur text on the atsides pose). `character1.portrait.t1.fb4.json` stays the previous text. Close-up stays gemini1. No new render. No push.
+
+### grok — 2026-11-11 — RP-38 detail pass on b4
+
+The owner listed five misses on b4 against the lock: neckline, heart buckle, double strap on the right thigh-high, white gloves, heels that wrap the calves. Seeds 2026111145 and 2026111146, prompt ids `70f89839-3ec8-4bbb-a62b-819c73e20820` and `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. White gloves on both. Neckline lower on both. `heart` drew a floating heart on both, not a thigh buckle. No double thigh strap. Ribbons stopped at the ankles. PNGs under `temp/renders/`, embedded in §6.6. Provenance still 29 lines / 48043 bytes. Working prompt stays b4. No quality call. No push.

@@ -443,3 +443,16 @@ On 2026-11-11 the owner said seeds 2026111143 and 2026111144 are worse than b4, 
 
 ![b4, seed 2026111142](../../../temp/renders/portrait_t1_grok2_seed2026111142.png)
 
+### 6.6 Details on b4
+
+The owner said b4 is closer, and named five missing pieces from the lock: the neckline, the heart buckle, a double strap on the right thigh-high, white gloves, and heels whose ribbons wrap the calves. Seeds 2026111145 and 2026111146 keep the b4 coat, fur text, and atsides pose. `covered_chest` and `blue_gloves` come out. `cleavage` moves from the negative into the positive, unweighted. Added `thigh_strap`, `heart`, `leg_ribbon`, `ankle_ribbon`, `strappy_heels`, and `white_gloves`. `blue_gloves` is in the negative. Danbooru tag existence was not rechecked. Prompt ids `70f89839-3ec8-4bbb-a62b-819c73e20820` and `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. Provenance stayed 29 lines and 48043 bytes. The working file stays `character1.portrait.t1.b4`.
+
+![Seed 2026111145, prompt 70f89839-3ec8-4bbb-a62b-819c73e20820](../../../temp/renders/portrait_t1_grok5_seed2026111145.png)
+
+![Seed 2026111146, prompt 96e62214-3d91-4c5d-aac1-8dcc9ec44316](../../../temp/renders/portrait_t1_grok6_seed2026111146.png)
+
+- `temp/renders/portrait_t1_grok5_seed2026111145.png`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 9.5% / 81.8% / 6.3%. Hem drop 0. Outer-band skin 0/0. Gloves are white. The neckline is lower than b4. A pink heart floats beside the head, and a red gem sits at the throat. The thigh has one garter strap with a buckle, not a double band and not a heart buckle. Blue ribbons and bows sit at the ankles. The calves are bare of the lock's cross wraps.
+- `temp/renders/portrait_t1_grok6_seed2026111146.png`, 18.0 s. Canvas 1024×1536. Collar-band white / dark / brown 9.3% / 72.9% / 17.6%. Hem drop 3. Outer-band skin 0/0. Gloves are white. The neckline is lower than b4. A pink heart floats beside the head. A small heart charm sits on the centre of the garter belt. One horizontal thigh strap, not a double band on the right thigh. Blue bows sit at the ankles. The calves do not carry the lock's cross wraps. Small bows sit on the coat front. A gold mark sits on the hat.
+
+White gloves landed on both seeds. The bare `heart` tag drew a floating heart on both. The double thigh strap and the calf wraps did not land. The owner judges these two against b4 and the lock.
+
