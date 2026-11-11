@@ -575,6 +575,44 @@ Nothing here is a new working file. Status stays `proposed`.
 <!-- BEGIN codex-detail -->
 ### Codex
 
+status: proposed
+
+Write-up of the six existing sheets only; no job submitted, render performed, or seed allocated in this pass. Sources are `temp/codex/detail/detail_results.json` and the six `temp/codex/detail/codex<n>_seed<seed>.json` prompt files. Each hypothesis uses a copy of the grok6 text with the bare `heart` token removed. The owner judges; these are observations, not rankings or quality verdicts.
+
+The prompt files retain `open_coat`, `cleavage`, `white_gloves`, the brown-fur wording, and the negative coverage terms including `blue_gloves`. Settings recorded in the files: `character_portrait.v1`, CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0, 1024×1536, atsides pose `temp/claude/poses/pose_atsides_1024x1536.png`; saved graph dumps specify OpenPose strength 0.55.
+
+Three hypotheses, each status: proposed:
+
+1. **Attach the heart to the thigh hardware** (1159–1160): append `(gold heart-shaped buckle attached to thigh strap:1.1)` to the positive text. This tests whether explicit material, shape, and attachment wording puts the heart on the thigh strap. Gold heart shapes appear on thigh hardware on both sheets and also on a waist belt on both; the number and side of thigh bands differ.
+2. **Specify two horizontal bands and a side** (1161–1162): replace `thigh_strap` with `(double horizontal straps around right thigh:1.1)`, retaining `garter_straps`. This tests explicit count, orientation, and placement. Neither sheet shows horizontal thigh bands; both show vertical garters and crossed bands across the torso.
+3. **Describe calf-to-heel ribbon routing** (1163–1164): replace `ankle_ribbon` with `(ribbons crisscrossing around calves into high heels:1.1)`, retaining `leg_ribbon` and `strappy_heels`. This tests extending the wraps above the ankles. Both sheets show ankle bows/bands, with no criss-cross wrapping up the calves.
+
+All six PNGs were opened and measured at 1024×1536; their SHA-256 values match `detail_results.json`. Seconds and prompt ids below are from that existing results file, not new timings. Collar measurements use the existing Codex fixed-band method: crop `(307, 284, 716, 399)` (right/bottom exclusive), white if minimum RGB >180, otherwise dark if mean RGB <90, otherwise brown if R−B ≥20 and mean RGB 90–200. Percentages use all pixels in the box, including background, skin, and clothing; unclassified pixels explain totals below 100%. They are not isolated fur-colour scores.
+
+| Hyp | Seed | Path | Prompt id | Seconds | PNG bytes | Collar white / dark / brown |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026111159 | `temp/renders/portrait_t1_codexdetail1_seed2026111159.png` | `761e4948-b103-4601-9c3a-c378a796d07f` | 18.0 | 1011729 | 9.5% / 57.0% / 26.0% |
+| 1 | 2026111160 | `temp/renders/portrait_t1_codexdetail1_seed2026111160.png` | `db4eb2d4-58ba-48c4-99be-ee76e24b5177` | 18.0 | 913624 | 21.1% / 64.6% / 3.3% |
+| 2 | 2026111161 | `temp/renders/portrait_t1_codexdetail2_seed2026111161.png` | `44df8ebe-3e59-401c-a742-9c5eb3057825` | 18.0 | 984525 | 5.9% / 66.0% / 22.7% |
+| 2 | 2026111162 | `temp/renders/portrait_t1_codexdetail2_seed2026111162.png` | `521a749b-c8dd-4dd3-a7ff-e6eb281ae6f6` | 18.0 | 1358131 | 10.5% / 64.8% / 23.9% |
+| 3 | 2026111163 | `temp/renders/portrait_t1_codexdetail3_seed2026111163.png` | `5a83465c-177e-40dc-9531-37639ed51f2a` | 18.0 | 1030041 | 11.5% / 72.7% / 12.0% |
+| 3 | 2026111164 | `temp/renders/portrait_t1_codexdetail3_seed2026111164.png` | `6fb2acd5-dd30-4f59-ad22-42474b2a1539` | 18.0 | 1154560 | 13.7% / 55.5% / 25.6% |
+
+Viewer's left means her right; viewer's right means her left. Stocking tops are counted separately from horizontal thigh straps.
+
+| Seed | Gloves | Neckline | Thigh strap | Heart buckle | Calf ribbons |
+| --- | --- | --- | --- | --- | --- |
+| 2026111159 | White on both hands; blue/gold cuffs | Low gold-edged neckline with cleavage; brown neck piece and gold pendant | One brown horizontal band on viewer's right thigh, with side pouch; vertical garters on both | Gold heart-shaped hardware on that thigh band and a separate heart-shaped waist buckle | Blue ankle bows/bands and crossed black straps over ankles/instep; no calf wraps |
+| 2026111160 | White on both hands; white fur at cuffs | Low V with cleavage and black underlayer; throat gem; white shoulder fur | One black horizontal band on each thigh, joined to vertical garters; pouch at viewer's left | Gold heart-shaped clasps on both thigh bands and a larger heart-shaped waist buckle | Blue ankle bows/bands and crossed black ankle/instep straps; no calf wraps |
+| 2026111161 | White on both hands | Low sweetheart with cleavage; crossed gold-edged bands below neck piece | No horizontal thigh band visible; one vertical garter to each lace stocking top | None visible | Blue ankle bows/bands and short black shoe straps; no calf wraps |
+| 2026111162 | White on both hands; black/gold cuffs | Low sweetheart with cleavage; brown fur neck ring | No horizontal thigh band visible; one vertical garter to each lace stocking top | None visible | Blue ankle bows, with dark band on viewer's left ankle and blue on viewer's right; no calf wraps |
+| 2026111163 | White on both hands | Low sweetheart with cleavage; brown/gold neck piece | One black horizontal band on each thigh, crossing vertical garters | None visible; rectangular metallic connectors on thigh bands | Black ankle bows/bands; no calf wraps |
+| 2026111164 | White on both hands | Low sweetheart with cleavage; crossed dark neck straps and blue pendant | One brown horizontal band on viewer's left thigh; vertical garters on both | None visible; rectangular thigh-band connector | Black ankle bows/bands and crossed black ankle/instep straps; red ribbon hangs from viewer's left stocking top; no calf wraps |
+
+No floating heart is visible on any of the six sheets. White gloves and the low neckline are visible on all six. The horizontal thigh-band counts (viewer's left / right) are 0/1, 1/1, 0/0, 0/0, 1/1, 1/0 in seed order; none shows two horizontal bands on one thigh. These six different seeds do not provide paired same-seed controls, so the observations do not isolate wording effects from seed variation.
+
+Provenance verified during this write-up: **29 lines / 48043 bytes / SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`**. No provenance row appended. Working assets remain unchanged; all three hypotheses stay proposed pending owner judgement.
+
 <!-- END codex-detail -->
 
 <!-- BEGIN cursor-detail -->

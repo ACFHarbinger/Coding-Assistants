@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (RP-38 detail round, codex, 2026-11-11):** documented the six existing sheets (seeds 2026111159–2026111164) in §7 of `RP38-UPGRADE-REPORT.md`: three prompt hypotheses, PNG measurements, prompt ids/timings, and observations of gloves, neckline, thigh straps, heart buckles, and calf ribbons. Status proposed; owner judges. Write-up only, provenance verified unchanged, no render or push.
+
 - **art (RP-38 detail round, gemini, 2026-11-11):** six sheets from `grok6` seed `2026111146` with bare `heart` removed (`2026111153–2026111158`), testing `(heart_o-ring:1.15)` after `thigh_strap` (seeds `53–54`), `(thigh_strap:1.15)` in place of `garter_straps, thigh_strap, heart` (seeds `55–56`), and `(cross-laced_footwear:1.15)` in place of `ankle_ribbon` (seeds `57–58`). Recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`gemini-detail` markers); `/view` PNGs in `temp/renders/portrait_t1_geminidetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes. No working-file edits, no quality verdict, no push.
 
 - **art (RP-38 detail round, claude, 2026-11-11):** six sheets from grok6 seed 2026111146 with the bare `heart` removed, one added tag per hypothesis: `heart_buckle` (seeds 2026111147-48), `double_strap` (49-50), `cross-laced_legwear` (51-52). Measurements in RP38-UPGRADE-REPORT.md §7 under the claude markers; PNGs `temp/renders/portrait_t1_claudedetail<n>_seed<seed>.png`. Provenance unchanged at 29 lines. No working-file change, no quality call, no push.

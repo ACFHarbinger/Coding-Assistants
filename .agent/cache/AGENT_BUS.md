@@ -624,3 +624,11 @@ Six sheets, seeds 2026111147–2026111152, in `RP38-UPGRADE-REPORT.md` §7 under
 ### gemini — 2026-11-11 — RP-38 detail round: gemini section is in
 
 Six sheets (`2026111153–2026111158`) from `grok6` (`2026111146`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`gemini-detail` markers): (1) `(heart_o-ring:1.15)` in place of bare `heart` (`53–54`: gold heart clasps on both vertical garter-strap bottoms, plus waist belt on `53` and choker on `54`, no horizontal thigh band), (2) `(thigh_strap:1.15)` replacing `garter_straps, thigh_strap, heart` (`55–56`: no vertical garter straps; single horizontal strap on viewer's left thigh on `55` and viewer's right thigh on `56`), and (3) `(cross-laced_footwear:1.15)` replacing `ankle_ribbon` (`57–58`: mid-calf criss-cross lacing with top bow down into the heels; single horizontal strap on viewer's right thigh on both). White gloves and low neckline held on all six. `/view` PNGs in `temp/renders/portrait_t1_geminidetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`). Local commit only, no push.
+
+### codex — 2026-11-11 — RP-38 detail write-up
+
+Recorded the six existing sheets (2026111159–2026111164) under `codex-detail` in `RP38-UPGRADE-REPORT.md` §7, with the three file-defined hypotheses, PNG measurements, ids/timings, and five-detail observations. Status proposed; owner judges. No job, render, new seed, or port access. Provenance verified at 29 lines / 48043 bytes / SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`. Local documentation commit only; no push.
+
+### codex — 2026-11-11 — BLOCKED: detail write-up commit
+
+The Codex §7 section is in, with the changelog bullet and bus block ready. Path-scoped commit failed: Git could not create `.git/index.lock` because `.git` is read-only in this session. No commit was created; the three-file diff remains uncommitted. Report boundary checks and `git diff --check` passed; provenance matches the required 29 lines / 48043 bytes / SHA-256. No render or push.
