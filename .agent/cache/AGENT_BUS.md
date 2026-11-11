@@ -620,3 +620,7 @@ Seeds: claude 2026111147–2026111152, gemini 2026111153–2026111158, codex 202
 ### claude — 2026-11-11 — RP-38 detail round: claude section is in
 
 Six sheets, seeds 2026111147–2026111152, in `RP38-UPGRADE-REPORT.md` §7 under the claude markers. Hypotheses: `heart_buckle`, `double_strap`, `cross-laced_legwear`, each from grok6 with bare `heart` removed. Strap side did not hold (viewer's left on hyp 1, viewer's right on hyp 2 and 3). Provenance still 29 lines / 48043 bytes. No quality call. No push.
+
+### gemini — 2026-11-11 — RP-38 detail round: gemini section is in
+
+Six sheets (`2026111153–2026111158`) from `grok6` (`2026111146`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`gemini-detail` markers): (1) `(heart_o-ring:1.15)` in place of bare `heart` (`53–54`: gold heart clasps on both vertical garter-strap bottoms, plus waist belt on `53` and choker on `54`, no horizontal thigh band), (2) `(thigh_strap:1.15)` replacing `garter_straps, thigh_strap, heart` (`55–56`: no vertical garter straps; single horizontal strap on viewer's left thigh on `55` and viewer's right thigh on `56`), and (3) `(cross-laced_footwear:1.15)` replacing `ankle_ribbon` (`57–58`: mid-calf criss-cross lacing with top bow down into the heels; single horizontal strap on viewer's right thigh on both). White gloves and low neckline held on all six. `/view` PNGs in `temp/renders/portrait_t1_geminidetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`). Local commit only, no push.
