@@ -1,0 +1,185 @@
+{
+  "format": "rp-comfy-segments@1",
+  "asset_type": "character_portrait",
+  "description": "Character portrait graph with optional IP-Adapter style transfer segment. Base generation on WAI-Nsfw-Illustrious-16 with EmptyLatentImage. The optional style segment borrows flat cel shading, contour line weight, and hard specular catchlights without transferring outfit or facial identity.",
+  "pipeline": [
+    "base",
+    "style",
+    "sample",
+    "decode",
+    "ship"
+  ],
+  "stage_defaults": {
+    "style": false
+  },
+  "segments": {
+    "base": {
+      "required": true,
+      "inputs": [],
+      "outputs": {
+        "model": "@ckpt.model",
+        "clip": "@ckpt.clip",
+        "vae": "@vae.vae",
+        "positive": "@pos.conditioning",
+        "negative": "@neg.conditioning",
+        "empty_latent": "@latent.LATENT"
+      },
+      "nodes": {
+        "ckpt": {
+          "class_type": "CheckpointLoaderSimple",
+          "inputs": {
+            "ckpt_name": "WAI-Nsfw-Illustrious-16.safetensors"
+          }
+        },
+        "vae": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "sdxl_vae.safetensors"
+          }
+        },
+        "pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${positive}",
+            "clip": "@ckpt.clip"
+          }
+        },
+        "neg": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${negative}",
+            "clip": "@ckpt.clip"
+          }
+        },
+        "latent": {
+          "class_type": "EmptyLatentImage",
+          "inputs": {
+            "width": "${width}",
+            "height": "${height}",
+            "batch_size": 1
+          }
+        }
+      }
+    },
+    "style": {
+      "required": false,
+      "inputs": [
+        "model"
+      ],
+      "outputs": {
+        "model": "@apply.MODEL"
+      },
+      "nodes": {
+        "ipa_model": {
+          "class_type": "IPAdapterModelLoader",
+          "inputs": {
+            "ipadapter_file": "ip-adapter_sdxl_vit-h.safetensors"
+          }
+        },
+        "clipvis": {
+          "class_type": "CLIPVisionLoader",
+          "inputs": {
+            "clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+          }
+        },
+        "ref": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${ipadapter_image}"
+          }
+        },
+        "apply": {
+          "class_type": "IPAdapterAdvanced",
+          "inputs": {
+            "model": "${model}",
+            "ipadapter": "@ipa_model.IPADAPTER",
+            "clip_vision": "@clipvis.CLIP_VISION",
+            "image": "@ref.IMAGE",
+            "weight": 0.35,
+            "weight_type": "style transfer",
+            "combine_embeds": "concat",
+            "start_at": 0.0,
+            "end_at": 0.6,
+            "embeds_scaling": "V only"
+          }
+        }
+      }
+    },
+    "sample": {
+      "required": true,
+      "inputs": [
+        "model",
+        "positive",
+        "negative",
+        "empty_latent"
+      ],
+      "outputs": {
+        "latent": "@sample.LATENT"
+      },
+      "nodes": {
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "${positive}",
+            "negative": "${negative}",
+            "latent_image": "${empty_latent}",
+            "seed": "${seed}",
+            "steps": "${steps}",
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": "${denoise}"
+          }
+        }
+      }
+    },
+    "decode": {
+      "required": true,
+      "inputs": [
+        "latent",
+        "vae"
+      ],
+      "outputs": {
+        "image": "@decode.IMAGE"
+      },
+      "nodes": {
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": "${latent}",
+            "vae": "${vae}"
+          }
+        }
+      }
+    },
+    "ship": {
+      "required": true,
+      "inputs": [
+        "image"
+      ],
+      "outputs": {},
+      "nodes": {
+        "scale": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "upscale_method": "lanczos",
+            "image": "${image}",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "save": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": "@scale.IMAGE",
+            "filename_prefix": "rp/${asset_id}"
+          }
+        }
+      }
+    }
+  },
+  "positive_block": "(cel shading:1.15), (flat colors:1.1), (clean ink lineart:1.1), (hard-edged shadows:1.1), sharp shadow boundaries, crisp specular catchlights",
+  "negative_block": "bad quality, worst quality, worst detail, sketch, censor, photorealistic, 3d, realistic lighting, soft shading, gradient shading, airbrushed, blurry, extra limbs, bad anatomy, bad hands, missing fingers, extra fingers, empty eyes, blind"
+}

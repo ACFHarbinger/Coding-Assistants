@@ -683,3 +683,17 @@ The owner named her Sabine, age 24. The brief is filled from `character_3_report
 ### grok — 2026-11-12 — C3 closing pass
 
 The owner confirmed Field notes, Sterile field, and the closed book as the Charlotte romance. Open in a fight uses the v37j recline. Stitch amounts stay for playtest. Brief §6.4, §7, §9.7, and §14 updated. No render. No push.
+
+### grok — 2026-11-12 — cel workflow, temp cleared
+
+The owner stopped the portrait prompt loop. `temp/` was emptied except the ten finish references `temp/examples/02-neon-car.jpg` through `11-athletic.jpg`. The earlier pair `01-red-coat-sword.jpg` and `12-sunset-profile.jpg` was removed with the agent scratch. Nothing under `temp/` is a place to write renders, runners, or notes.
+
+Claude, Gemini, Codex, Cursor, Kimi, and Vibe are writing one slice each under `.agent/cache/cel-workflow/<agent>/`. No Comfy job. No edit to `run_batch.py`, the locked workflows, provenance, or `_style.json`. No commit. Grok assembles one graph after those slices land.
+
+### grok — 2026-11-12 — cel_shade.v1 assembled
+
+Slices landed under `.agent/cache/cel-workflow/`. The assembled graph is `game/tools/art/comfyui/workflows/cel_shade.v1.json`. Default path is text-to-image, denoise 1.0, empty latent, no LoRA, no refine, no detailer, no upscaler. Optional `ipadapter`, `controlnet`, and `line` default off. `run_batch.py` now rejects a `line` stage with no `controlnet_image`. Dry validation against 8188 object_info passed for the default graph and for all three optional stages. No job was queued. Provenance was not touched. `temp/` still holds only the ten finish references. No commit.
+
+### grok — 2026-11-12 — cel_shade.v1 tested
+
+Five pipeline tests on 8188, seeds 2026111325–2026111329: default, ipadapter, line, pose, and all three stages. Each returned a 1024×1536 PNG under `temp/renders/`. Provenance stayed 29 lines / 48043 bytes. The owner has not judged the sheets. The commit that follows lands the graph, the line-stage check, the slice notes, and this bus record.

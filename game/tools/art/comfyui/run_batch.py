@@ -189,6 +189,8 @@ def validate_prompt(ctx, prompt):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
         ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
+    if prompt.get("stages", {}).get("line") and not prompt.get("controlnet_image"):
+        ctx.errors.append(f"{pid}: line stage on without controlnet_image")
 
 
 # Symbolic socket names used by the checked-in segment format, in API output order.

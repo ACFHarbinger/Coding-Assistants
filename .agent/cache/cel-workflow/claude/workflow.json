@@ -1,0 +1,138 @@
+{
+  "format": "rp-comfy-segments@1",
+  "asset_type": "character_portrait",
+  "description": "Cel sampler slice. Text-to-image on WAI-Nsfw-Illustrious-16, EmptyLatentImage, denoise 1.0, no init image, no LoRA, no ControlNet, no IP-Adapter, no upscaler, no detailer. Only the KSampler settings and the style prompt blocks are tuned for flat color and crisp contour. Recommended sampler values are in NOTES.md; the runner supplies them as tokens.",
+  "pipeline": [
+    "base",
+    "sample",
+    "decode",
+    "ship"
+  ],
+  "stage_defaults": {},
+  "segments": {
+    "base": {
+      "required": true,
+      "inputs": [],
+      "outputs": {
+        "model": "@ckpt.model",
+        "clip": "@ckpt.clip",
+        "vae": "@vae.vae",
+        "positive": "@pos.conditioning",
+        "negative": "@neg.conditioning",
+        "empty_latent": "@latent.LATENT"
+      },
+      "nodes": {
+        "ckpt": {
+          "class_type": "CheckpointLoaderSimple",
+          "inputs": {
+            "ckpt_name": "WAI-Nsfw-Illustrious-16.safetensors"
+          }
+        },
+        "vae": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "sdxl_vae.safetensors"
+          }
+        },
+        "pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${positive}",
+            "clip": "@ckpt.clip"
+          }
+        },
+        "neg": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${negative}",
+            "clip": "@ckpt.clip"
+          }
+        },
+        "latent": {
+          "class_type": "EmptyLatentImage",
+          "inputs": {
+            "width": "${width}",
+            "height": "${height}",
+            "batch_size": 1
+          }
+        }
+      }
+    },
+    "sample": {
+      "required": true,
+      "inputs": [
+        "model",
+        "positive",
+        "negative",
+        "empty_latent"
+      ],
+      "outputs": {
+        "latent": "@sample.LATENT"
+      },
+      "nodes": {
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "${positive}",
+            "negative": "${negative}",
+            "latent_image": "${empty_latent}",
+            "seed": "${seed}",
+            "steps": "${steps}",
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": "${denoise}"
+          }
+        }
+      }
+    },
+    "decode": {
+      "required": true,
+      "inputs": [
+        "latent",
+        "vae"
+      ],
+      "outputs": {
+        "image": "@decode.IMAGE"
+      },
+      "nodes": {
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": "${latent}",
+            "vae": "${vae}"
+          }
+        }
+      }
+    },
+    "ship": {
+      "required": true,
+      "inputs": [
+        "image"
+      ],
+      "outputs": {},
+      "nodes": {
+        "scale": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "upscale_method": "lanczos",
+            "image": "${image}",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "save": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": "@scale.IMAGE",
+            "filename_prefix": "rp/${asset_id}"
+          }
+        }
+      }
+    }
+  },
+  "positive_block": "flat color, cel shading, hard-edged shadow shapes, sharp specular highlight shapes, thin clean lineart, crisp contour, anime screencap",
+  "negative_block": "bad quality, worst quality, worst detail, sketch, photorealistic, 3d, extra limbs, bad anatomy, bad hands, missing fingers, extra fingers, empty eyes, blind, blurry, soft shading, gradient shading, airbrushed, painterly, film grain, jpeg artifacts, thick outline, mushy lines"
+}
