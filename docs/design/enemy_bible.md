@@ -2,16 +2,17 @@
 
 > **Status:** v1.1, 2026-11-12. v1.0 (2026-11-10) is the owner-approved roster and rules from round RP-37 (`docs/archive/enemies-SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
 > **v1.1 (owner, 2026-11-12):** the game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks. Humanoid enemies are clearly adult, aged 21–35. Boss 1's body, silhouette, palette and tier follow approved design draft v85c. Phase 2's wider tentacle unfurl and flame flare is an open item for the owner. Story, foil, mechanics and numbers stay.
+> **Boss 2 (owner, 2026-11-12):** Lady Séraphine is this slot (Boss 2, stage 2, The Quicksilver Gallery). The silver-haired mirror virtuoso and that personality are replaced by the machine-boss draft v18a: a mad scientist and engineer, cute-plus-hot, blue electricity, ground and aerial drones. **Lady Séraphine** is a temporary working name. `TODO(owner): rename.` Reflection, the phase ceilings, and the [H] numbers stay. The mirror picture does not. A stage may have more than one elite. A second stage elite is being designed. Details are TBD.
 > **What this is:** the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. It fixes who the enemies are, what each one teaches, the rules they all follow, how they look, how they are tested, and what was dropped so it is not carried forward.
 > **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
 
 ## 1. World and tone
 
-**Stage 1: The Iron Conservatory.** A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise under pressure against each other and against clockwork sparring constructs. That is why faceless automata and adult duellists share a room. The three-stage arc, for later experiments: **The Iron Conservatory** (form, Charge, block discipline), **The Quicksilver Gallery** (vanity, stance reading), **The Sovereign Sanctum** (two targets, linked authority).
+**Stage 1: The Iron Conservatory.** A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise under pressure against each other and against clockwork sparring constructs. That is why faceless automata and adult duellists share a room. The three-stage arc, for later experiments: **The Iron Conservatory** (form, Charge, block discipline), **The Quicksilver Gallery** (stance reading), **The Sovereign Sanctum** (two targets, linked authority). The old "vanity" word on the Gallery was the mirror personality. That personality is replaced (§6.1).
 
 **Palette of stage 1:** ash rose, cold iron, ember amber on a near-black ground. Every stage-1 enemy uses that family with one dominant named colour of its own. Royal blue, navy and gold are Charlotte's and are never an enemy's dominant colour.
 
-**Allure in enemies is poise pressure.** Constructs ignore Allure and teach pure arithmetic. Human elites and bosses treat Allure, stance and Strain as duelling tempo: they bait, brace and read. Phase changes show as posture and one opened silhouette mass (tentacles unfurling, a halo lit, a mirror cracked). That mass may change coverage when the change serves the Allure hook.
+**Allure in enemies is poise pressure.** Constructs ignore Allure and teach pure arithmetic. Human elites and bosses treat Allure, stance and Strain as duelling tempo: they bait, brace and read. Phase changes show as posture and one opened silhouette mass (tentacles unfurling, a halo lit, a machine mass on Boss 2). Boss 2's old mirror-crack read is replaced (§6.1). The new phase mass is still open. That mass may change coverage when the change serves the Allure hook.
 
 **Adults only, Steam base game.** The game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure and gameplay hooks. Constructs and other assets with no adult content carry the neutral T0 tag, which is a manifest tag and not a cut of the game (ROADMAP D8). Every humanoid or part-human enemy is a clearly adult character (21–35 by design, mature proportions, 1:7.5–1:8 head-to-body). No minor-coded traits, no school settings, no `chibi`, and the minor-related negative prompts stay as they are. Tentacle and bind imagery (Boss 1) is a combat threat in that same base game, and suggestive or explicit contact is allowed where it serves the Allure hook.
 
@@ -19,6 +20,7 @@
 
 - **Full game:** three stages, each ending in a boss. **Demo:** one full stage with its boss (ROADMAP D7). All three bosses are developed so the three-stage loop can be tested; a boss that fails §9 is dropped to placeholder.
 - **Stage 1 order:** Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → **Boss 1**. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape).
+- **Elites (owner, 2026-11-12):** a stage may have more than one elite. A second stage elite is being designed now. Details are TBD. No name, body, cycle, or lesson is assigned to it here.
 - **Recovery (owner, 2026-11-10):** rest stops are a staple of the genre and the stage has them. **One rest node per stage heals one third of max HP [H].** Reward nodes give cards as planned. Some characters will have abilities or cards that heal or protect, and run objects (artifacts, potions) give further help; those systems are not designed here and are open items for the run-structure document. Kimi's projection (stage exposure ≈ 5.4× player HP against ≈ 58% bot mitigation) is why recovery exists; the first human playtest overrides the projection.
 - **Co-op** runs the same stage with the §7 scaling. Every enemy must work solo.
 
@@ -47,10 +49,12 @@
 | Mob | **Cord-Bound Bailiff** | adult human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |
 | Elite | **Rose-Halo Prelate** (was Rival Adept) | adult human | 50 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 | compound step and Charge, the mob lessons in one cycle |
 | Boss 1 (demo) | **Grand Arbiter Thalassa, the Iron Tide** | adult woman, tentacles from the back | 110 | §5.1 | every lesson at once; one limited Climax |
-| Boss 2 (experiment) | **Lady Séraphine, the Quicksilver Mirror** | adult woman | 95 | §6.1 | stance exam |
+| Boss 2 (experiment) | **Lady Séraphine** (working name) | adult woman, ground and aerial drones | 95 | §6.1 | stance exam |
 | Boss 3 (experiment) | **The Twin Sovereigns: Vaelen and Nyxara** | construct and adult woman | 60 + 70 | §6.2 | target exam, co-op exam |
 
-Human / non-human: mobs 2/3, elite human, bosses woman with back tentacles / human / construct-plus-human.
+Human / non-human: mobs 2/3, elite human, bosses woman with back tentacles / woman with drones / construct-plus-human.
+
+**Lady Séraphine** on the Boss 2 row is a temporary working name. `TODO(owner): rename.` The epithet "the Quicksilver Mirror" is retired with the old look (§6.1, §12).
 
 Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0. Fight length targets: mob 3–5 turns, elite 5–7, boss 8–12. Bot win-rate bands against the reference deck [H]: mob 75–90%, elite 55–75%, boss 40–60%. These are tuning hypotheses, not rejection gates (§9).
 
@@ -93,14 +97,17 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 
 ## 6. Bosses developed for the three-stage experiments
 
-### 6.1 Boss 2: Lady Séraphine, the Quicksilver Mirror (stage 2)
+### 6.1 Boss 2: Lady Séraphine (stage 2, The Quicksilver Gallery)
 
-- **Identity:** a 30-year-old silver-haired glass-rapier virtuoso who fights before a levitating razor-rimmed mercury mirror. High-necked silver-and-amethyst fencing dress, opaque. Palette liquid silver, smoked amethyst, alabaster.
-- **Visual draft (2026-11-12):** [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a). Design draft, not a final lock. Written notes in [`art_bible.md`](art_bible.md) §3.9 and [`boss_2_brief.md`](boss_2_brief.md). The identity sentence above is unchanged. Where it conflicts with the machine-boss concept, the brief holds the TODO and this file is not rewritten.
-- **Mechanic, Reflection (owner: option B).** Her step is a two-row function of the stance the player **ended their last turn in**, read when the intent is published and written on the mirror badge ("Reflects: Composure"). Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The shown step never moves during the player's turn; flipping stance now changes her *next* published step. Stance is always Composure or Abandon in the rules core, so the table always has a row.
-- **Phases [H]:** HP 95; ceilings at 66% and 33%. Phase 2 adds one Charge before the Abandon row's attack. Phase 3 (≤ 33%): the mirror shatters into an orbiting crown of glass blades; **one Brace** on its first step (§3.5), not on every step.
+- **Name:** **Lady Séraphine** is the temporary working name for this slot. `TODO(owner): rename.` She will probably need a new name that fits the new look. The epithet "the Quicksilver Mirror" is retired with the old appearance.
+- **Identity (owner, 2026-11-12):** Boss 2, the stage-2 experiment. An original adult woman, a mad scientist and engineer, the machine boss. She fights with technology. Blue electricity. Ground drones and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. Cute is welcome. Nothing `chibi`, and nothing that could appeal to children. She must clearly read as adult. This replaces the silver-haired glass-rapier virtuoso, the levitating mercury mirror, the opaque silver-and-amethyst fencing dress, and that personality. The old sentence's age of 30 is not carried forward. Age stays inside 21–35. `TODO(owner): a single age.`
+- **Slot:** stage 2, **The Quicksilver Gallery**. Boss number 2. The stance exam stays the lesson. The stage name stays.
+- **Visual draft (2026-11-12):** [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a). Design draft, not a final lock. Written notes in [`art_bible.md`](art_bible.md) §3.9 and [`boss_2_brief.md`](boss_2_brief.md). v18a is full-body: orange hair in twin braids, freckles, blue eyes, a big confident grin, lab goggles pushed up on the forehead, an open white lab coat slipped off the shoulders, red combat boots, denim cutoff shorts with an open fly over fishnet, a control gauntlet crackling with blue electricity, a battery cell on the thigh with a coiled cable, a small yellow high-voltage warning triangle sticker on her upper left breast, X-tape on the chest, and the drones. Ground and aerial. The drone design is settled. Lineage: v15e, then v16b (goggles and the thigh battery), then v17a (coat off the shoulders), then v18a (the sticker). A shorter micro-denim was explored and not adopted.
+- **Contrast:** technology, against Thalassa's living kraken tentacles (§5.1) and the Twin Sovereigns' flesh-grafting (§6.2).
+- **Mechanic, Reflection (owner: option B).** Her step is a two-row function of the stance the player **ended their last turn in**, read when the intent is published and written on the badge ("Reflects: Composure"). Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The shown step never moves during the player's turn; flipping stance now changes her *next* published step. Stance is always Composure or Abandon in the rules core, so the table always has a row. The badge is not a mercury mirror. That prop is the old look.
+- **Phases [H]:** HP 95; ceilings at 66% and 33%. Phase 2 adds one Charge before the Abandon row's attack. Phase 3 (≤ 33%): **one Brace** on its first step (§3.5), not on every step. The shattered mirror and the orbiting crown of glass blades are the old phase-3 picture and are replaced. `TODO(owner): the phase-3 mass on the v18a body.` §3.5 also says the one Brace sits on the first step of phase 2. Which sentence owns the Brace step is unchanged by this rewrite and stays for the owner.
 - **Co-op:** reads the stance of the player who acted last and names them on the badge. Solo-only until the party model exists; not a demo fight.
-- **Drop tests:** a legal deck with no stance-flip cards must have a viable route (sim, paired seeds); if she needs guaranteed flips, Reflection is archived and she keeps her look over a fixed alternating cycle. Comprehension screen: five fresh readers predict which stance she is reading; 9 of 10 correct or revise once, then drop.
+- **Drop tests:** a legal deck with no stance-flip cards must have a viable route (sim, paired seeds); if she needs guaranteed flips, Reflection is archived and she keeps the v18a look over a fixed alternating cycle. Comprehension screen: five fresh readers predict which stance she is reading; 9 of 10 correct or revise once, then drop.
 
 ### 6.2 Boss 3: The Twin Sovereigns, Vaelen and Nyxara (stage 3)
 
@@ -156,7 +163,7 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 
 ## 11. Data and tooling (the lens mistral left empty)
 
-- **Encounter JSON fields**, named as in the rules: `phases[]` (`hp_ceiling` or `turn_ceiling`, `intent_cycle`, `brace`), `target` on each intent action, `link_id` / `link_num` / `link_den` on linked bodies, `stance_table` for the Mirror, `turns` on every `weak`. Each field lands with a decision record and fixtures, after the week-3 prototypes.
+- **Encounter JSON fields**, named as in the rules: `phases[]` (`hp_ceiling` or `turn_ceiling`, `intent_cycle`, `brace`), `target` on each intent action, `link_id` / `link_num` / `link_den` on linked bodies, `stance_table` for Boss 2 (Lady Séraphine, working name), `turns` on every `weak`. Each field lands with a decision record and fixtures, after the week-3 prototypes.
 - **Validator** rejects: a `target` other than `player` until the party model exists; `phases` on a non-boss; `brace` on more than one step; `weak` without `turns`; any enemy id or asset name that matches §12.
 - **Cheap prototype path:** data row first, grey-box with badges, sim, then a sprite. No art before a row has passed gate 1.
 - **Drop mechanism:** §12 is the only place a dropped idea lives. A test asserts that no encounter id, prompt id or asset name in the repo matches an archived id.
@@ -174,13 +181,16 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 | Mannequin and Bell as one shell with a glow variant | variants that differ by a glow are not read; two bodies instead |
 | Focus variance ≤ 15 pp as a gate | a readable best order is a puzzle; kept as a diagnostic |
 | Summons | no telegraph turn, index rule or Climax rule; deferred by grok-12 |
+| Boss 2 as the Quicksilver Mirror: silver hair, glass rapier, levitating mercury mirror, opaque silver-and-amethyst fencing dress, mirror-crack phase silhouette, the epithet "the Quicksilver Mirror", the stated age 30 | owner, 2026-11-12: same slot and the same Reflection rules; draft v18a replaces that appearance and that personality |
 | Three separate illustrations per enemy for the form factors | one master, three crops |
 
 ## 13. Open items
 
-1. Final names: Thalassa (or an alternative) and the rest of Gemini's working names.
+1. Final names: Thalassa (or an alternative) and the rest of Gemini's working names. **Lady Séraphine** is temporary. `TODO(owner): rename` Boss 2 so the name fits the machine-boss look.
 2. Rest-node heal value, reward values, artifacts and potions: run-structure document.
 3. Character 2's kit against every boss; each hook test is Charlotte-only until then.
 4. Party model (`ROSTER-COOP-001`): until it exists, Boss 2 and Boss 3 are solo experiments and `target` accepts only `player`.
 5. Form factor: decided by the bake-off, not before it.
 6. Boss 1 phase 2 visual (owner, open): the tentacles unfurl wider and the green flames flare. v85c fixes the standing body; the phase-2 read is still the owner's to set.
+7. Elites (owner, 2026-11-12): a stage may have more than one elite. A second stage elite is being designed now. Details TBD.
+8. Boss 2 phase-3 silhouette on the v18a body. The mirror crown is dropped (§12). Which sentence owns the one Brace, §3.5 or §6.1, is still both on file.
