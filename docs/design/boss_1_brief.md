@@ -3,7 +3,7 @@
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-10 through 2026-11-12 and from `enemy_bible.md` v1.1 on this branch. Anything not decided is a `TODO(owner)`.
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.1). She is a clearly adult woman, in the 21–35 enemy range.
 > **Visual reference**: [`game/art/concepts/thalassa/thalassa-draft.jpg`](../../game/art/concepts/thalassa/thalassa-draft.jpg) (owner-approved conversation sketch v85c, sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v85c note is in [`art_bible.md`](art_bible.md) §3.6. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §5.1.
-> **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil.
+> **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).
 
 Where this file and `enemy_bible.md` §5.1 disagree, the conflict is listed under §9.7. This brief does not edit the bible.
 
@@ -153,8 +153,8 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 - **Role**: Chief examiner of the Conservatory. Stage-1 boss. The demo boss. The fight is an exam she still runs.
 - **Body**: Fully human. Tomboyish ex-soldier. Violet suckered kraken tentacles from her back, a modest number. Woman and kraken hybrid in the roster sense: the tentacles are the non-human part, not a kraken body below the waist.
 - **Who she was**: Former military comrade and mentor of Character 1, Charlotte. She helped Charlotte overcome her shyness and survive in the real world. On the mission before the game she saved Charlotte. The team, not knowing she was alive, left her for dead (`enemy_bible.md` §5.1, `character_1_brief.md` §9.1, `character_2_brief.md` §2).
-- **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). Vaelen, the surgeon, grafted the tentacles. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX".
-- **Who she is now**: She turned, bitter, and is Charlotte's foil. She comes back as the stage-1 boss. She is the teammate Scarlett was contracted to kill, and the empty seat Scarlett fills.
+- **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The one who struck from behind was Nyxara. Vaelen, the surgeon, grafted the tentacles. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX". With Thalassa that bond is willing devotion, not a breaking (§9.8).
+- **Who she is now**: She is Charlotte's foil, and she is devoted to Nyxara (§9.8). Any bitterness is toward the squad she believes failed her loyalty, not toward Nyxara. She comes back as the stage-1 boss. She is the teammate Scarlett was contracted to kill, and the empty seat Scarlett fills.
 - **One line she has**: "I only ever saw one of them" (`enemy_bible.md` §5.1). `TODO(owner): any other spoken line.`
 - **Scarlett's client**: `TODO(owner): who placed the contract. Recurring character or one-off. Unnamed until then.`
 
@@ -197,6 +197,7 @@ Decided in `enemy_bible.md` §5.1. Kept here. The mantle image in that paragraph
 - The cap on Charlotte's head is a promise kept to the dead. The bible's foil line puts a mantle on Thalassa's shoulders as the uniform of the living who left her.
 - With Scarlett present, Scarlett stands between Thalassa and Charlotte. The contract was on Thalassa.
 - The fourth threshold of the Charlotte and Scarlett meter needs Thalassa defeated in a run with both in the party (`character_2_brief.md` §2.3). A kill with only one of them present does not count.
+- The second self in the contrast above is the remaking. Her bond with Nyxara is willing (§9.8).
 
 ### 9.5 What this needs from the rules core
 
@@ -232,3 +233,12 @@ TODO(owner): reconcile `enemy_bible.md` §5.1 with v85c and the session notes. T
 - **Tentacle light.** Session note: violet-flaming back tentacles, and green as her power colour. §5.1: violet glow on the tentacles, green flame as the accent.
 - **Jacket.** The session note and this brief include the cropped tactical or field jacket. The §5.1 body bullet does not mention it.
 - **Pistol phase.** §5.1 labels phase-1 Attack 8 as the pistol and phase-1 Attack 16 as the green-flame shot. The session notes put a kraken vehicle in phase 1 and her own body in phase 2. Which phase holds the pistol is not decided.
+
+### 9.8 Thalassa and Nyxara
+
+Design lore only. No numbers and no fight rules. The drawings in §2, §3, and §6, and the body bullet in `enemy_bible.md` §5.1, stay as written. The same account is in `enemy_bible.md` §5.1 and §6.2, and in [`boss_3_brief.md`](boss_3_brief.md) §9.8.
+
+- **The officer, and Vaelen.** Thalassa was a military officer, loyal to the death to her old squad. She is the ex-soldier, and Charlotte's mentor, in §9.1. She defeated Nyxara's sister Vaelen. No one had ever done that. The capture beat's "she beat one" is Vaelen. Wounded, struck from behind by the other twin, she was captured. That other twin is Nyxara.
+- **The tentacles and the brand.** The twins gave her the tentacles. Vaelen grafts; Nyxara brands (§9.1). The brand reads "Master NYX", Nyxara's glowing heart brand, the mark already described on the body. This subsection does not change that drawing. The brand binds the people Nyxara brands, her pets, so they cannot rebel against her.
+- **Why she stayed.** Nyxara saw that Thalassa was strong enough to become her most powerful pet. While she tended the wounds she treated Thalassa with extraordinary care, and she showed Thalassa that she would be loyal to her. In Thalassa's view her old squad had never given her that loyalty. The team left her not knowing she was alive. The grievance in §9.4 is that reading, and the betrayal did not happen as she believes. It is not why she stayed. Once she had recovered she did not go back to them. She had come to feel an extreme affection and loyalty toward Nyxara, and she wanted to remain with her. She is willing and devoted. Write her as someone who stays because she wants to. Do not write the bond as coercion, or her as dragged, broken, or fighting the brand.
+- **A match for the twins.** Over time she grows into a powerful opponent in her own right, a match for the twins. That is why she is a boss, and not a kept trophy of the stage-3 pair. Nyxara comes to feel true affection for her. Thalassa is the greatest and most loyal of anyone Nyxara has ever branded, and the two of them share a bond Nyxara does not give the others she has marked. Nyxara is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one.
