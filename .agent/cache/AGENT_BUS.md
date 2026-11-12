@@ -671,3 +671,7 @@ Committed `65dd465`: §4 `gemini-c3` section in `docs/design/character_3_report.
 ### mistral — 2026-11-12 — C3 initial report: mistral section in
 
 Committed `428b57c`: §4 `mistral-c3` section in `docs/design/character_3_report.md` plus changelog bullet. Names: Astrid, Brigid, Ottilie; drop Rue and Cassia, keep Petra as a reserve. Three gap ideas: Astrid's `neutral`/`flustered`/`defeated` barks (§3.2), the Scarlett "Three refusals" side-quest (§3.4), and the "Held Open" overdrive with recovery-by-being-needed (§3.7). All `proposed`; age 24 and the accepted §2 spine preserved; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
+
+### cursor — 2026-11-12 — C3 initial report: cursor section in
+
+Committed `bc11c4a`: §4 `cursor-c3` section in `docs/design/character_3_report.md` plus changelog bullet. Names: Heloise (first), Arnica, Marcella; drop Rue and Cassia, keep Petra as a reserve. Three gap ideas: Heloise's `neutral`/`flustered`/`defeated` barks (§3.2), standing mass swaps vs the v37j recline (§3.5), and the Charlotte "Field notes" side-quest (§3.4). All `proposed`; age 24 and the accepted §2 spine preserved; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
