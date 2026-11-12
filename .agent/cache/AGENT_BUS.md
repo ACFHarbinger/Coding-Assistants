@@ -683,3 +683,19 @@ The owner named her Sabine, age 24. The brief is filled from `character_3_report
 ### grok — 2026-11-12 — C3 closing pass
 
 The owner confirmed Field notes, Sterile field, and the closed book as the Charlotte romance. Open in a fight uses the v37j recline. Stitch amounts stay for playtest. Brief §6.4, §7, §9.7, and §14 updated. No render. No push.
+
+### cursor — 2026-11-12 — Thalassa and Nyxara lore
+
+Design lore only, in `enemy_bible.md` §5.1 and §6.2 (**Thalassa and Nyxara**), `boss_1_brief.md` §9.8, `boss_3_brief.md` §9.8, with pointers in `character_1_brief.md` §9.1 and `character_2_brief.md` §2. Thalassa defeated Vaelen, was branded by Nyxara, and stays willing and devoted. §5.1 visuals unchanged. No numbers, no fight rules, no render.
+
+### cursor — 2026-11-12 — Thalassa's glow is Nyxara's red
+
+Same sections. Her brand and tattoos once glowed violet and now glow red, Nyxara's red. That is full freedom, even to kill Nyxara, and the measure of Nyxara's trust. She stays devoted. Body, silhouette, and palette lines not rewritten. No numbers, no fight rules, no render.
+
+### cursor — 2026-11-12 — Thalassa's Reward
+
+Same lore PR. New section **Thalassa's Reward** after the devotion and before the red glow, in `enemy_bible.md` §5.1 and §6.2 and both boss §9.8. Adult, eager, suggestive. No numbers, no fight rules, no render.
+
+### cursor — 2026-11-12 — Thalassa phase glow
+
+`enemy_bible.md` §5.1 **Phases, appearance** and `boss_1_brief.md` §5, §6.2, §6.3, §9.3. Phase 1 tattoos and brand glow purple/violet. Phase 2 they turn red, and her tentacles gain a red glow like Nyxara's tentacle arm. That red is Nyxara's trust: freedom and the power to defeat her opponents. Other phase-2 appearance is TBD. Relationship subsections updated to the same split. No numbers, no fight rules, no render.
