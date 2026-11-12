@@ -191,6 +191,30 @@ export const navTree: NavNode[] = [
         "source": "docs/design/art_bible.md"
       },
       {
+        "title": "Art Pipeline v0",
+        "kind": "md",
+        "path": "/design/art_pipeline_v0",
+        "source": "docs/design/art_pipeline_v0.md"
+      },
+      {
+        "title": "Image Generation and HITL",
+        "kind": "md",
+        "path": "/design/image_generation_hitl_guide",
+        "source": "docs/design/image_generation_hitl_guide.md"
+      },
+      {
+        "title": "Women's Clothing Design Guide",
+        "kind": "md",
+        "path": "/design/womens_clothing_design_guide",
+        "source": "docs/design/womens_clothing_design_guide.md"
+      },
+      {
+        "title": "Poses and Romance Scenes",
+        "kind": "md",
+        "path": "/design/poses_and_romance_scenes_guide",
+        "source": "docs/design/poses_and_romance_scenes_guide.md"
+      },
+      {
         "title": "Audio Design",
         "kind": "md",
         "path": "/design/audio_design_document",
@@ -410,6 +434,26 @@ export const searchIndex: { title: string; path: string; source: string }[] = [
     "title": "Art Bible",
     "path": "/design/art_bible",
     "source": "docs/design/art_bible.md"
+  },
+  {
+    "title": "Art Pipeline v0",
+    "path": "/design/art_pipeline_v0",
+    "source": "docs/design/art_pipeline_v0.md"
+  },
+  {
+    "title": "Image Generation and HITL",
+    "path": "/design/image_generation_hitl_guide",
+    "source": "docs/design/image_generation_hitl_guide.md"
+  },
+  {
+    "title": "Women's Clothing Design Guide",
+    "path": "/design/womens_clothing_design_guide",
+    "source": "docs/design/womens_clothing_design_guide.md"
+  },
+  {
+    "title": "Poses and Romance Scenes",
+    "path": "/design/poses_and_romance_scenes_guide",
+    "source": "docs/design/poses_and_romance_scenes_guide.md"
   },
   {
     "title": "Audio Design",
