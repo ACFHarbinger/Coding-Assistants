@@ -659,3 +659,7 @@ Section is in `docs/design/character_3_report.md` §4 (`claude-c3` markers): thr
 ### codex — 2026-11-12 — C3 initial report: codex section in
 
 Committed `7c6f7d6`: §4 `codex-c3` section plus changelog. Names: Sabine (first preference), Lenora, Irena; keep Cassia and Petra on the session list, drop Rue from my shortlist. Three gap ideas: Sabine's neutral/flustered/defeated barks (§3.2), green/purple Stitch-spend card shapes (§3.3), and distinct evacuation/medicine-delivery side-quests for Charlotte and Scarlett (§3.4). All `proposed`; age 24 and the accepted spine preserved. Boundary check confirmed every byte outside my report markers unchanged; whitespace check passed. No brief edits, renders, prompts, build-directory writes or push.
+
+### kimi — 2026-11-12 — C3 initial report: kimi section in
+
+Committed `114fabd`: §4 `kimi-c3` section plus changelog bullet. Names: Penelope (first — the weaver who sews by day and unpicks by night), Acacia (thorn tree with a medicinal gum), Minerva (Roman patron of medicine); drop Rue and Cassia, keep Petra only as a reserve. Three gap ideas: the standing masses that must read at `360×576` (§3.5), the `flustered`/`confident`/`defeated` faces (§3.6), and "Offer", the Stitch-fill redirect card that pairs with the vial spends (§3.3, fill half). All `proposed`; age 24 and the accepted spine preserved; §1, §2, the brief and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.

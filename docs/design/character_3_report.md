@@ -149,6 +149,36 @@ Name preferences, not name locks; the accepted age of **24** and the rest of §2
 
 ### Kimi
 
+Names checked against the repo's docs and game data: none of my three appears anywhere, and initials stay clear of Charlotte (C), Scarlett (S), Thalassa (T), Vaelen (V) and Nyxara (N). All three are full adult names a 24-year-old peer can introduce herself with; none has a cute short form the game or the barks would ever use.
+
+### kimi-name-1. Penelope   status: proposed
+- **Why:** the mortal weaver of the Odyssey who sewed the shroud by day and unpicked it by night is the one classical figure whose whole story is the sew-and-reopen loop this character lives on, and a long, dry, adult classic on a 24-year-old sounds exactly like the clinical voice that says "That one was mine."
+
+### kimi-name-2. Acacia   status: proposed
+- **Why:** a thorn tree that bleeds a medicinal gum, so the name puts the offered prick and the carried cure in one plant — she invites the sting and keeps the vials on the same belt — and it stays in the session's own botanical lane (rue, cassia) while being impossible to say softly.
+
+### kimi-name-3. Minerva   status: proposed
+- **Why:** the Roman patron of medicine and measured skill gives a composed 24-year-old practitioner a name that thanks the enemy without smiling about it, and its Latin register sits beside Vespera in this world without echoing Thalassa's Greek sea.
+
+**Ranking, for the owner's opinion only:** Penelope first (the name is her loop), Acacia second (closest to the session's own lane), Minerva third (register-fits but the stiffest).
+
+**The three session names.**
+- **Rue: drop.** One soft syllable reads as a pet name next to Scarlett — it is also a child character in a well-known young-adult series — and the "regret" meaning parks Charlotte's guilt lane inside the masochist's name, which §2 gives to Charlotte.
+- **Cassia: drop.** The cinnamon-bark meaning is genuinely hers (an astringent bark), but the initial C lists her beside Charlotte on every card and party screen, and "Cass" spoken is half a syllable from "Scar"; the collisions cost more than the meaning pays.
+- **Petra: keep as a reserve.** Hard, adult, and "stone" is precisely someone who stands in front of the hit; it duplicates claude's Perpetua only if that name is picked, so it stays behind my three and claude's.
+
+### kimi-1. The standing masses that must read at `360×576`   status: proposed
+- **Fills:** §3 gap 5, standing masses.
+- **Idea:** at sprite size she reads as four masses, in priority order: (1) the ear-and-curl crown — both ears must break the hair silhouette or she collapses into one magenta puff; (2) the open coat as a single magenta trapezoid held off the shoulders by the elbows — coat-off-the-shoulders is the state read, and at 360 wide it must be one mass, not two lapels; (3) the belt cluster — pouch, the two vial dots (green, purple), hanging chain — as the only light accent on the black core, because the vials are the kit read; (4) the leg baseline split by two skin-tone foot pixels — the bare feet are the only skin below the hem and they stop the stockings from fusing into one black column with the coat shadow. The crop hangs at her side as a single thin diagonal that doubles as a facing cue, and the tail is the S-curve mid-mass behind the legs that keeps a coated silhouette from reading as a coat rack. The stitched scar lines never read at this size; they are a zoom feature, not a sprite feature, and spending art effort on them at `360×576` is wasted.
+
+### kimi-2. Faces for `flustered`, `confident`, and `defeated`   status: proposed
+- **Fills:** §3 gap 6, faces.
+- **Idea:** one line each, matched to the §2 voice notes. **Flustered** (someone will not hit her): inner brows knit and lifted, eyes rounder with the heart pupils shrunk small, tongue pulled back in, blush spread to the ears with both ears tipped outward — the face of a request refused. **Confident** (she thanks the enemy): half-lidded pleased eyes, pupils blown wide into full hearts, small closed-lip smile, tongue touching the corner of the mouth, blush high and hard-edged — gratitude delivered mid-blow. **Defeated** (annoyed the hitting stopped): cheek down, eyes half open and dull with the hearts gone small and dark, mouth a flat line, one ear folded flat — irritation that it ended, not pain that it happened. All three keep the v37j face base (pink eyes, heavy blush, tongue out) so identity holds across states, and all three stay inside the T1 ceiling.
+
+### kimi-3. "Offer" — the Stitch-fill card shape   status: proposed
+- **Fills:** §3 gap 3, two card shapes (the fill half; codex's two cards are the spend half).
+- **Idea:** gap 3 asks for two card shapes, each of which spends or fills Stitch, and the crop is reserved as the taunt prop — codex's Close the Wound and Set the Seam cover the two spends (green and purple vials), so the fill half is still open. **Offer** (working title) is a zero-damage card that fills the meter by asking: she taps her own collar with the crop and marks one enemy, and if that enemy's next step is an attack it is allowed to aim at her, the attack is redirected onto her; the hit she pulls fills Stitch double, because a taken hit fills it as the spine says and a hit pulled off an ally fills it as the spine's own exception says. The redirect only applies where the fight's targeting rules already permit the enemy to choose her, so boss scripts are never broken, and if the marked step is blocked, stunned, or taken away by the fight's own rules, nothing fills — the card pays out for reading the intent, which is the same skill she turns on wounds. No damage number, no second meter, the crop stays a prop and the vials stay the spends; it slots next to whichever spend cards survive into the two-shape loop the gap asks for.
+
 <!-- END kimi-c3 -->
 
 <!-- BEGIN mistral-c3 -->
