@@ -169,6 +169,39 @@ Name preferences, not name locks; the accepted age of **24** and the rest of §2
 
 ### Cursor
 
+Checked against the repo's docs and game data: none of Heloise, Arnica, or Marcella appears anywhere. Initials stay clear of Charlotte (C), Scarlett (S), Thalassa (T), Vaelen (V), and Nyxara (N). None comes from the study frames, none is a cute or idol nickname, and no short form of any of them belongs in the game or the barks. The owner's age lock (**24**) and the accepted §2 spine stand untouched.
+
+### cursor-name-1. Heloise   status: proposed
+- **Why:** Héloïse wrote through mutilation and exile with a composed adult voice, so the name fits a 24-year-old peer who invites the blow and then calmly stitches what it leaves.
+- **Session names:** drop **Rue** (one soft syllable reads as a pet name beside Scarlett, and "regret" belongs to Charlotte's guilt lane); drop **Cassia** (shares Charlotte's `C` on every card list, and "Cass" crowds "Scar" aloud); keep **Petra** as a reserve (hard, adult, "stone" for someone who stands in front of the hit).
+
+### cursor-name-2. Arnica   status: proposed
+- **Why:** arnica is the bruise flower turned into a poultice, so a 24-year-old who welcomes the contusion and carries the green vial already has both halves of her trade in one adult botanical name that is not Rue or Cassia.
+- **Session names:** drop **Rue** and **Cassia**; keep **Petra** in reserve behind Heloise and Arnica.
+
+### cursor-name-3. Marcella   status: proposed
+- **Why:** the martial root gives a 24-year-old field stitcher a name that plants herself in the path of the blow, then claims the wound as work rather than as theatre.
+- **Session names:** drop **Rue** and **Cassia**; keep **Petra** if the owner wants two hard syllables and none of the three above.
+
+**Ranking, for the owner's opinion only:** Heloise first (the composed endurance matches the clinical voice), Arnica second (bruise-and-cure in one word), Marcella third (clearest "stand in the way" sound).
+
+**The three session names.**
+- **Rue: drop.** Soft one-syllable pet-name risk next to Scarlett; "regret" parks Charlotte's guilt inside the masochist's name.
+- **Cassia: drop.** Meaning fits a bark herb, but the `C` initial and the "Cass"/"Scar" collision cost more than it pays.
+- **Petra: keep as a reserve.** Adult and hard; "stone" is the intercept stance. It stays behind my three.
+
+### cursor-1. Heloise's three barks (`neutral`, `flustered`, `defeated`)   status: proposed
+- **Fills:** §3 gap 2, voice samples.
+- **Idea:** **Neutral:** "Heloise. That cut was spoken for." **Flustered (when the hit is refused or turned away):** "Don't spare me — the vial is already open." **Defeated:** "You stopped. I hadn't finished the seam." Delivery stays clinical and pleased until refusal breaks her composure; defeat is annoyance that the hitting ended, not fear of the blow. T1 only. No scene.
+
+### cursor-2. Standing mass swaps vs the v37j recline   status: proposed
+- **Fills:** §3 gap 5, standing masses.
+- **Idea:** the spine already says standing is a different presentation from the recline; at `360×576` that difference has to be three mass swaps, not a smaller copy of v37j. (1) Coat worn closed or half-on as a single magenta column from shoulder to mid-thigh — not the off-the-shoulders open trapezoid of teasing — so the guarded read is coat-as-armor, not coat-as-drape. (2) Crop at her side as a thin vertical or slight diagonal against the black stocking core — not at the lips — so the taunt prop reads as kit on the hip, not as the face accent. (3) Weight on both bare feet with the tail as a side S-curve and the belt vials as two colour dots on the black midsection — the recline's cushion mass and spread-knee silhouette stay out of standing entirely. Ears, curls, and the two braids still crown the head as in every state; stitch lines and heart pupils do not need to resolve at this size. This is the standing checklist beside kimi's priority masses: same identity constants, different combat silhouette.
+
+### cursor-3. Charlotte side-quest, "Field notes"   status: proposed
+- **Fills:** §3 gap 4, pair meters (Charlotte).
+- **Idea:** the hook says she stayed with the wounded on the mission Thalassa was lost on; Charlotte still carries that mission as guilt. The quest opens at "Tolerated" on a rest node: Heloise dictates the names of the wounded she stayed with while Charlotte writes them into her field book — not Thalassa's name, and not a romance beat. It completes when, in three later fights, Charlotte lets an intercept resolve without cancelling it and then speaks one of those written names in a bark (a roll-call, not a confession). Reward: the pair's side-quest gate clears, and hits Heloise intercepts for Charlotte stop feeding Charlotte's Strain the way watching someone enjoy a wound she still feels guilty about had been doing. No Thalassa defeat gate (that stays Charlotte–Scarlett), no touch scene, T1 only: a rest-node list and three combat barks.
+
 <!-- END cursor-c3 -->
 
 <!-- BEGIN kimi-c3 -->
