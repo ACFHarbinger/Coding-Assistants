@@ -76,6 +76,8 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 
 **Dr. Verity Nightshade (elite, planned).** Owner, 2026-11-12. A second stage elite, planned alongside the Rose-Halo Prelate. A green-haired alchemist-scientist. Design in progress. No image yet. No HP, cycle, lesson, age, or encounter-order slot is assigned. The stage-1 order above still names only the Prelate.
 
+- **Visual draft (2026-11-12):** [`game/art/concepts/nightshade/nightshade-draft.jpg`](../../game/art/concepts/nightshade/nightshade-draft.jpg).
+
 ### 5.1 Boss 1: Grand Arbiter Thalassa, the Iron Tide (demo boss)
 
 - **Identity (owner, 2026-11-10; body revised 2026-11-12):** the Conservatory's chief examiner, a fully human-bodied adult woman and tomboyish ex-soldier, with violet suckered kraken tentacles fanning from her back. The tentacles are a staple of ecchi anime and make her the game's first clearly non-human-but-human boss. Working name **Thalassa** (Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara). Aster was formerly Séraphine. Alternatives if the owner prefers: Ondine, Calypso, Morwenna.
