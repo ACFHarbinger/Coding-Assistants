@@ -59,9 +59,9 @@ Readable masses on the v85c body:
 3. **Back fan**: A modest number of violet suckered tentacles from the back. Do not overdo them. They also form the bust cups (small suction tips) and the full-coverage tentacle panties.
 4. **Feet**: Black combat boots, or at most block heels. Never high heels. Fingerless gloves on the hands. One hand holds the raised green-flame pistol.
 
-Phase 1 adds a kraken-like vehicle she pilots. That mass is not designed. `TODO(owner): the vehicle's silhouette, how it separates from her body at 360×576, and which masses above stay visible while she is driving it.`
+Phase 1 adds a kraken-like vehicle she pilots. That mass is not designed. Her tattoos and her brand glow purple/violet. `TODO(owner): the vehicle's silhouette, how it separates from her body at 360×576, and which masses above stay visible while she is driving it.`
 
-Phase 2 drops the vehicle. She fights with her own body and a few tentacles. An earlier picture of that rig was backpack-like. The art is open (§6.3).
+Phase 2 drops the vehicle. She fights with her own body and a few tentacles. Confirmed: her tattoos and brand turn red, and her tentacles gain a red glow similar to Nyxara's tentacle arm (§5, §6.3). Every other phase-2 appearance change is TBD, including an earlier backpack-like rig (§6.3).
 
 Full-body framing for reference shots: hair, boots, pistol and the tentacle fan in frame.
 
@@ -69,12 +69,12 @@ Full-body framing for reference shots: hair, boots, pistol and the tentacle fan 
 
 ## 5. Phase-Dependent Presentation [Tier: Steam base]
 
-Player-state rows in `character_1_brief.md` §5 become phases here. Identity (face, hair, marks, adult proportions, palette) does not change. She stays in control in both phases.
+Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, and adult proportions stay. She stays in control in both phases. The change from phase 1 to phase 2 is not fully decided. One change is confirmed.
 
 | Phase | What is decided | What is open |
 | :--- | :--- | :--- |
-| Phase 1 | She pilots and drives a kraken-like tentacle monster. | `TODO(owner): the vehicle's design, her pose on it, and how much of the v85c outfit reads while she is driving it.` |
-| Phase 2 | The kraken is destroyed. She fights with her own body plus a few tentacles. The earlier picture was a backpack-like rig. v85c is the approved draft of the body, not a lock. | `TODO(owner): the phase-2 art. The wider unfurl and the flame flare are still open.` |
+| Phase 1 | She pilots and drives a kraken-like tentacle monster. Her tattoos and her brand glow purple/violet. | `TODO(owner): the vehicle's design, her pose on it, and how much of the v85c outfit reads while she is driving it.` |
+| Phase 2 | The kraken is destroyed. She fights with her own body plus a few tentacles. Her tattoos and brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). v85c is the approved draft of the body, not a lock, and it reads as the phase-1 glow. | `TODO(owner): every other phase-2 appearance change. TBD, including a wider unfurl, a green-flame flare, and the earlier backpack-like rig.` |
 | `teasing` | Personality is teasing, cocky, unguarded. The v85c pose has her tongue out, with tendrils at the mouth. | `TODO(owner): a teasing state separate from the draft pose, if one is wanted.` |
 | `defeated` | Not decided. Her art does not show her captured or distressed. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
 
@@ -103,15 +103,15 @@ Approved conversation sketch v85c: [`game/art/concepts/thalassa/thalassa-draft.j
 
 ### 6.2 Phase 1 — kraken vehicle
 
-Decided: she pilots and drives a kraken-like tentacle monster.
+Decided: she pilots and drives a kraken-like tentacle monster. Her tattoos and her brand glow purple/violet.
 
-`TODO(owner): the vehicle. No silhouette, material, colour beyond the violet kraken flesh, weapon mount, or cockpit read is decided. Do not treat the v85c body shot as the vehicle.`
+`TODO(owner): the vehicle. No silhouette, material, colour beyond the violet kraken flesh, weapon mount, or cockpit read is decided. Do not treat the v85c body shot as the vehicle. Other phase-1 appearance, besides that purple/violet glow, is TBD.`
 
 ### 6.3 Phase 2 — own body, few tentacles
 
-Decided: the kraken is destroyed. She fights with her own body plus a few tentacles. An earlier picture was a backpack-like rig. v85c is the body draft.
+Decided, and not the whole phase: the kraken is destroyed. She fights with her own body plus a few tentacles. Her tattoos and her brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (`enemy_bible.md` §5.1, **Phases, appearance**; §9.8). v85c is the body draft and reads as the phase-1 glow.
 
-TODO(owner): the phase-2 art, including whether the tentacles unfurl wider and the flames flare. That read is still open. `enemy_bible.md` §5.1 currently writes it as the phase-2 silhouette change. See §9.7.
+`TODO(owner): every other phase-2 appearance change is TBD.` That includes a wider tentacle unfurl, a green-flame flare, and an earlier backpack-like rig. The phase picture is not fully decided. See §9.7.
 
 ---
 
@@ -173,6 +173,7 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 The session notes leave exact HP, intents and phase mechanics open. The bible's current hypotheses, all **[H]**, are recorded here so the brief matches the file. They are not owner locks.
 
 - **Phase count**: 2. Decided.
+- **Phase appearance**: Not fully decided. One change is confirmed (`enemy_bible.md` §5.1, **Phases, appearance**). Phase 1: her tattoos and her brand glow purple/violet. Phase 2: they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). Every other phase-2 appearance change is TBD.
 - **Phase 1, story**: She pilots a kraken-like tentacle monster.
 - **Phase 2, story**: That kraken is destroyed. She fights with her own body and a few tentacles.
 - **Solo HP [H]**: 110. Phase 2 arms at 55 HP (50% of max).
@@ -212,7 +213,7 @@ Nothing new is decided beyond the bible. Phases, Brace, following step, Weak, an
 3. Skin reading: tan in the session note, dark in the bible (§9.7).
 4. Whether the back tentacles are violet-flaming, violet-glowing, or both, beside the green pistol flame (§3, §9.7).
 5. Phase-1 kraken vehicle design (§6.2).
-6. Phase-2 art, including the wider unfurl and the flame flare (§6.3).
+6. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The red glow is the confirmed change (§5, §9.3).
 7. Which phase wears v85c, and which phase owns the pistol (§9.3, §9.7).
 8. Exact HP, intents and phase mechanics. The [H] rows are hypotheses (§9.3).
 9. Dialogue beyond "I only ever saw one of them" (§9.2).
@@ -228,7 +229,7 @@ Nothing new is decided beyond the bible. Phases, Brace, following step, Weak, an
 TODO(owner): reconcile `enemy_bible.md` §5.1 with v85c and the session notes. This brief does not change the bible.
 
 - **Mantle.** The foil sentence still says the mantle on her shoulders is the uniform of the living who left her. v85c and the session notes give her a cropped tactical or field jacket, not a mantle. Half-plate, the censer-halberd, a kraken body below the waist, and the opaque-coverage rule are already gone from the body and tier bullets in v1.1. The mantle line is the costume sentence that is still there.
-- **Which picture is which phase.** The session notes: phase 1 she pilots a kraken-like monster; phase 2 that kraken is destroyed and she fights with her own body and a few tentacles. §5.1 instead reads phase 1 as the v85c body with the fan gathered, and phase 2 as that fan unfurling wider while the flames flare. The session notes also say that wider unfurl and flame flare are still open.
+- **Which picture is which phase.** The session notes: phase 1 she pilots a kraken-like monster; phase 2 that kraken is destroyed and she fights with her own body and a few tentacles. An older §5.1 reading had phase 2 as the fan unfurling wider while the flames flare. That unfurl and that flare are TBD (§6.3). The confirmed phase change, in both files, is the glow: purple/violet in phase 1, red in phase 2 (§5, `enemy_bible.md` §5.1 **Phases, appearance**).
 - **Skin.** Session note on v85c: tan. §5.1 palette and `art_bible.md` §3.6: dark skin.
 - **Tentacle light.** Session note: violet-flaming back tentacles, and green as her power colour. §5.1: violet glow on the tentacles, green flame as the accent.
 - **Jacket.** The session note and this brief include the cropped tactical or field jacket. The §5.1 body bullet does not mention it.
@@ -240,6 +241,6 @@ Design lore only. No numbers and no fight rules. The drawings in §2, §3, and �
 
 - **The officer, and Vaelen.** Thalassa was a military officer, loyal to the death to her old squad. She is the ex-soldier, and Charlotte's mentor, in §9.1. She defeated Nyxara's sister Vaelen. No one had ever done that. The capture beat's "she beat one" is Vaelen. Wounded, struck from behind by the other twin, she was captured. That other twin is Nyxara.
 - **The tentacles and the brand.** The twins gave her the tentacles. Vaelen grafts; Nyxara brands (§9.1). The brand reads "Master NYX", Nyxara's glowing heart brand, the mark already described on the body. On her other pets the brand binds them so they cannot rebel against her.
-- **The red glow.** Thalassa's brand and her tattoos once glowed violet. They now glow red, the same red as Nyxara's. That change means Nyxara has given her full freedom to do whatever she wants, even to kill Nyxara herself, and it shows how completely Nyxara trusts her. The bind on Nyxara's other pets stays. On Thalassa it does not. She remains willing and devoted. The violet scales tattoo and the pink heart in §2, §3, and §6 are not rewritten here. The present glow of the brand and of the tattoos is red.
+- **The red glow.** The look of the two phases is not fully decided (§5, §6.3, `enemy_bible.md` §5.1 **Phases, appearance**). One change is confirmed. In phase 1 her tattoos and her brand glow purple/violet. In phase 2 they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. That red is Nyxara's trust. She is granting Thalassa full freedom and the power to defeat her opponents, even the freedom to kill Nyxara herself. The bind on Nyxara's other pets stays. On Thalassa it does not. She remains willing and devoted. Every other phase-2 appearance change is TBD. The violet scales tattoo and the pink heart in §2, §3, and §6.1 are the v85c sheet. That sheet is not rewritten here. It reads as the phase-1 glow.
 - **Why she stayed.** Nyxara saw that Thalassa was strong enough to become her most powerful pet. While she tended the wounds she treated Thalassa with extraordinary care, and she showed Thalassa that she would be loyal to her. In Thalassa's view her old squad had never given her that loyalty. The team left her not knowing she was alive. The grievance in §9.4 is that reading, and the betrayal did not happen as she believes. It is not why she stayed. Once she had recovered she did not go back to them. She had come to feel an extreme affection and loyalty toward Nyxara, and she wanted to remain with her. She is willing and devoted. Write her as someone who stays because she wants to. Do not write the bond as coercion, or her as dragged, broken, or fighting the brand.
 - **A match for the twins.** Over time she grows into a powerful opponent in her own right, a match for the twins. That is why she is a boss, and not a kept trophy of the stage-3 pair. Nyxara comes to feel true affection for her. Thalassa is the greatest and most loyal of anyone Nyxara has ever branded, and the two of them share a bond Nyxara does not give the others she has marked. Nyxara is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one.
