@@ -106,6 +106,32 @@ Checked against the repo: none of these names appears in the docs or the game da
 
 ### Gemini
 
+Checked against the repository docs and data: none of these three names appears in the project, none comes from the study frames, and all three avoid the initials of Charlotte (`C`), Scarlett (`S`), and Thalassa (`T`) as well as cute or idol nicknames. The owner's age lock (**24**) and the accepted §2 spine stand untouched.
+
+### gemini-name-1. Veronica   status: proposed
+- **Why:** named both for the figure who stepped into the crowd to press her cloth to a bleeding face and for *Veronica officinalis* (speedwell, the traditional wound-herb), it gives a 24-year-old stitcher a composed, four-syllable adult name that joins stepping toward blood with closing the cut.
+- **Session names:** drop **Rue** (one soft syllable reads like a pet nickname and "regret" belongs to Charlotte's guilt, not her pleasure); drop **Cassia** (shares Charlotte's `C` initial in compact UI and "Cass" crowds "Scar" aloud); keep **Petra** on the reserve list (crisp, adult, and "stone" suits someone who plants herself in front of the blow).
+
+### gemini-name-2. Bryony   status: proposed
+- **Why:** bryony is a bitter hedgerow vine whose root was steeped into poultices for contusions while stinging raw skin on contact, fitting a 24-year-old peer who treats the bruise she invites and the vials on her belt as two halves of the same trade.
+- **Session names:** drop **Rue** and **Cassia**; keep **Petra** as the strongest session fallback.
+
+### gemini-name-3. Lucina   status: proposed
+- **Why:** the Roman title for the power that brings a body through acute pain into relief gives a 24-year-old practitioner a clean, unsentimental name that matches her clinical gratitude when an enemy lands a hit.
+- **Session names:** drop **Rue** and **Cassia**; keep **Petra** in reserve if the owner prefers two hard syllables over three or four.
+
+### gemini-1. Veronica's three barks (`neutral`, `flustered`, `defeated`)   status: proposed
+- **Fills:** §3 gap 2, voice samples.
+- **Idea:** **Neutral:** "Veronica. Stand behind me—that cut has my name on it, and I brought enough thread for both of us." **Flustered (when an attack is turned away from her or refused):** "Wait—why did you step out of range? I already unstoppered the vial for that one." **Defeated:** "No, don't call it off now—the seam was finally pulling tight." All three lines stay strictly T1 and clinical: her composure only slips when she is denied the hit, and defeat reads as annoyance that the fight stopped rather than fear of the blow.
+
+### gemini-2. "Tap the Collar" and "Split the Dose"   status: proposed
+- **Fills:** §3 gap 3, two card shapes.
+- **Idea:** **Tap the Collar** (fills Stitch): she raps the riding crop against her own silver heart choker to claim an enemy's next single-target attack for herself, redirecting the hit off the targeted ally and gaining bonus Stitch when the blow lands on her (the crop never strikes the enemy). **Split the Dose** (spends Stitch): she uncorks one belt vial using her current Stitch—choosing either the **green vial** to mend an ally's HP and clear one physical debuff, or the **purple vial** to brace her own skin so the next hit she takes deals reduced HP damage while still filling Stitch as if unreduced. Together the two cards express the whole loop—pull the blow with the crop, turn the wound into medicine or durability with the vials—without a second meter or a weapon attack.
+
+### gemini-3. "Stitches Hold" — overdrive and recovery from `defeated`   status: proposed
+- **Fills:** §3 gap 7, overdrive and recovery.
+- **Idea:** When **Stitch** reaches its cap from taken and intercepted hits, she enters her overdrive (**Stitches Hold**, shown in `climax_adjacent` using the same T1 v37j pieces with faintly pink stitch lines and the crop held between her teeth), where every hit she takes immediately triggers a free minor green-vial mend on the lowest-HP ally and her vial spends cost half Stitch until the turn ends without her taking damage. If she drops into `defeated`, she recovers to her standing read as soon as an ally spends or receives a green-vial heal or an enemy splash hit lands on her while down, converting her accumulated Stitch into the recovery threshold with no second meter.
+
 <!-- END gemini-c3 -->
 
 <!-- BEGIN codex-c3 -->
