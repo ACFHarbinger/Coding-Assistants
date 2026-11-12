@@ -2,6 +2,8 @@
 
 Status: APPROVED — owner answers recorded 2026-10-12 (section 7). Implement from this file; the answers override the drafter's options.
 
+**Content tiers, 2026-11-12 (owner):** §4.1 and §5. Explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The DLC-only T2 rule is superseded. No number in this file was changed.
+
 **Context & Scope Authority:**
 This document defines the baseline game rules, effect grammar, and mechanic definitions for Project Rogue Play.
 All contents are derived strictly from [`docs/moon/ROADMAP.md`](../../docs/moon/ROADMAP.md) v1.3 (§1, §2, §3, §4) and the kept skeleton documented in [`KEEP-WIPE-001.md`](decisions/KEEP-WIPE-001.md).
@@ -90,8 +92,8 @@ As specified in [`docs/moon/ROADMAP.md` §2 D3, lines 52–57](../../docs/moon/R
 ## 4. Allure Meter and Stance Definitions
 
 ### 4.1 Allure Meter (Hook f)
-Established in [`docs/moon/ROADMAP.md` §3, lines 84–96](../../docs/moon/ROADMAP.md#L64-L96) and [§4 Week 3, line 171](../../docs/moon/ROADMAP.md#L171):
-- **Core Principle:** The adult mechanic lives entirely within the C++ `rules_core` in neutral terms. Rules, numerical balance, and win rates are identical with or without explicit DLC.
+Established in [`docs/moon/ROADMAP.md` §3](../../docs/moon/ROADMAP.md) and [§4 Week 3](../../docs/moon/ROADMAP.md):
+- **Core Principle:** The adult mechanic lives in the C++ `rules_core`. **Owner, 2026-11-12:** explicit content is part of the Steam/PC base game and may affect gameplay. The earlier sentence that rules and win rates are identical with or without an explicit DLC is superseded. The range below is unchanged.
 - **Range:** Integer scale bounded from `0` to `10`.
 - **States:** A binary character psychological/tactical state designated `Composure / Abandon`.
 - **Events:** Emits discrete state events, notably `allure_threshold_crossed` and `meter_changed` ([`ROADMAP.md` lines 85, 173](../../docs/moon/ROADMAP.md#L85-L173)).
@@ -119,21 +121,21 @@ Established in [`docs/moon/ROADMAP.md` §2 D1, lines 34–41](../../docs/moon/RO
 
 ## 5. Content Tiers and Adult-by-Design Rules
 
-Citing [`docs/moon/ROADMAP.md` §3 ("The tension: adult content as a mechanic vs. a separable AO DLC")](../../docs/moon/ROADMAP.md#L64-L124):
+Citing [`docs/moon/ROADMAP.md` §3](../../docs/moon/ROADMAP.md):
 
-### 5.1 One Rules Core, Two Presentation Tiers
-- **Unified Logic:** The C++ `rules_core` executes identical code, data tables, and PRNG streams regardless of whether the Adults-Only DLC is installed. Win rates, card math, and simulation replays remain byte-identical.
+### 5.1 One rules core
+- **One simulation:** The C++ `rules_core` is the only rules implementation. Replays stay byte-identical for the same seed. **Owner, 2026-11-12:** there is not a second presentation whose install leaves the numbers unchanged. This note does not change any number in this file.
 - **Event-Keyed Presentation:** Presentation layers bind to neutral `rules_core` event IDs (e.g. `allure_threshold_crossed`).
 
 ### 5.2 Content Tiers (T0 / T1 / T2)
 Every visual and narrative asset must carry a tier tag in the project content manifest:
 - **T0 (Neutral asset tag):** assets with no adult content: core UI frames, system text, card layout frames, icons, constructs, store-page and marketing images. A manifest tag only. There is no T0 cut of the game and no rule or card is designed to work with the suggestive layer removed (owner, 2026-11-10; ROADMAP D8).
-- **T1 (Suggestive — M-Rated Base Game):** Base game presentation. Flirtation and romance-coded text, suggestive character portraits, costume adjustments, and suggestive scene cards. The base game is a complete, satisfying M-rated product without the DLC, and the suggestive layer is core to its mechanics.
-- **T2 (Explicit — Adults-Only DLC Depot Only):** Optional Steam Adults-Only DLC presentation pack. Explicit illustrations, scene variants, and text variants keyed to the same event IDs. Adds no cards, no mechanics, and no numerical differences.
-- **Enforcement:** A CI build check fails the build if any `T2` file is detected in the base game depot ([`ROADMAP.md` §3, line 93](../../docs/moon/ROADMAP.md#L93)).
+- **T1 (Suggestive):** Flirtation and romance-coded text, suggestive character portraits, costume adjustments, and suggestive scene cards in the Steam/PC base game.
+- **T2 (Explicit):** Explicit illustrations, scene variants, and text in the Steam/PC base game. Explicit content may affect gameplay (owner, 2026-11-12). The earlier rule that T2 is an Adults-Only DLC and adds no cards, no mechanics, and no numerical differences is superseded.
+- **Enforcement:** A validator check that rejects a T2 asset unless `depot` is `dlc` is still in the tree. This documentation pass does not change that check.
 
-### 5.3 Adult-by-Design Standard (Roadmap §3, lines 94–96)
-All assets and narrative content across both base game and DLC must adhere to these mandatory standards from day one:
+### 5.3 Adult-by-Design Standard (Roadmap §3)
+All assets and narrative content must adhere to these mandatory standards from day one:
 1. **Adult Characters Only:** Every character is clearly an adult in visual construction and narrative lore.
 2. **No Minor Coding:** Strictly no school settings, school uniforms, or minor-coded visual/personality traits.
 3. **Explicit Consent:** Consent is unambiguous and explicit in every scene and narrative interaction.

@@ -1,6 +1,6 @@
 # Translation glossary
 
-**Status:** English source only. Translations are not in this change.
+**Status:** English source only. Translations are not in this change. **Owner, 2026-11-12:** explicit content is in the Steam/PC base game and may affect gameplay. Rows below copy `strings.csv` and were not rewritten. Some English cells still say the older depot wording.
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 

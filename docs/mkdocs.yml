@@ -79,6 +79,15 @@ nav:
   - Design:
       - Card Authoring Guide: design/card_authoring.md
       - Game Design Document: design/game_design_document.md
+      - Lore Bible: design/lore_bible.md
+      - Enemy Bible: design/enemy_bible.md
+      - Boss Voice Lines: design/boss_voice_lines.md
+      - Character 1 Brief: design/character_1_brief.md
+      - Character 2 Brief: design/character_2_brief.md
+      - Character 3 Brief: design/character_3_brief.md
+      - Boss 1 Brief: design/boss_1_brief.md
+      - Boss 2 Brief: design/boss_2_brief.md
+      - Boss 3 Brief: design/boss_3_brief.md
       - Art Bible: design/art_bible.md
       - Art Pipeline v0: design/art_pipeline_v0.md
       - Image Generation and HITL: design/image_generation_hitl_guide.md

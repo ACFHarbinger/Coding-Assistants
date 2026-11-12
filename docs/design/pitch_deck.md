@@ -14,7 +14,7 @@
 
 - **Genre Saturation:** Over 300 deckbuilders shipped in 2026 alone; the median title receives fewer than 60 reviews. Clones lacking a distinct mechanical or thematic identity struggle for visibility.
 - **Underserved Niche:** High commercial demand exists for anime-aesthetic roguelikes, yet adult-themed titles rarely feature rigorous, competitive deckbuilder mechanics.
-- **The Solution:** A high-skill, deterministic deckbuilder with adult content as an intrinsic gameplay mechanic, released as an M-rated base game on Steam with an Adults-Only DLC layer.
+- **The Solution:** A high-skill, deterministic deckbuilder for Steam/PC, with adult content as a gameplay mechanic. Explicit content is part of the base game and may affect play (owner, 2026-11-12). There is no separate Adults-Only DLC.
 
 ---
 
@@ -22,9 +22,7 @@
 
 1. **Stance-Weaving Duelist (Hook c):** Every card has two faces. Stances switch tactical priorities instantly without inflating deck draw pools.
 2. **Adult Content as a Mechanic (Hook f):** The Allure meter (0–10) alters combat outcomes and character states dynamically.
-3. **One Rules Core, Two Presentation Tiers:**
-   - Base game: SFW / M-rated suggestive presentation maximizing store reach and streaming visibility.
-   - Separate Steam AO DLC: Explicit presentation pack keyed to the same event IDs without altering game balance.
+3. **One game (owner, 2026-11-12):** Explicit adult content is in the Steam/PC base game and may affect gameplay. The earlier split, a suggestive base plus a separate Steam AO DLC that did not change balance, is superseded.
 4. **Data-Driven & Deterministic:** C++20 simulation core running high-throughput bots (≥1,000 games/min) ensures competitive balance.
 
 ---

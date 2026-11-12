@@ -4,8 +4,8 @@ import { Link } from "react-router-dom";
 /**
  * HomeView — Rogue Play product home (/).
  *
- * Self-contained landing page drawn from docs/moon/ROADMAP.md v1.3 (the
- * source of truth). Rogue Play is an anime roguelike deckbuilder; month one
+ * Self-contained landing page drawn from docs/moon/ROADMAP.md (the source
+ * of truth). Rogue Play is an anime roguelike deckbuilder; month one
  * (starting 12 Oct 2026) builds the rules core and two throwaway
  * prototypes, so there is no game data on this page yet — only status.
  */
@@ -136,8 +136,7 @@ export default function HomeView() {
           <p className="hero-desc">
             An anime roguelike deckbuilder — desktop (Steam) first, mobile deferred until after
             1.0. A Godot 4.7.2 + GDScript client drives a deterministic C++20 rules core via
-            GDExtension: one rules core, two presentation tiers, built around a month-one
-            prototype sprint.
+            GDExtension, built around a month-one prototype sprint.
           </p>
           <div className="hero-actions">
             <Link to="/docs" className="btn btn-primary">
@@ -188,8 +187,7 @@ export default function HomeView() {
               <h3 style={{ marginTop: 0 }}>P-B — “Stance-weaving duelist”</h3>
               <p style={{ color: "var(--text-muted)" }}>
                 Hook (c): every card has two faces, and the stance picks which one fires. The
-                binary stance state carries the Allure/Composure tension in a form that is
-                complete without explicit content.
+                binary stance state carries the Allure/Composure tension as its own hook.
               </p>
             </div>
           </div>
@@ -200,16 +198,13 @@ export default function HomeView() {
         </section>
 
         <section className="roadmap-section">
-          <h2 className="section-title">One Rules Core, Two Presentation Tiers</h2>
+          <h2 className="section-title">Adult Content in the Base Game</h2>
           <div className="panel">
             <p style={{ marginTop: 0, color: "var(--text-muted)" }}>
-              The base game is M-rated — suggestive art, flirtation and romance-coded text, no
-              explicit content in any base-game file — and it is complete without the DLC. The
-              explicit layer ships as a separable Steam Adults-Only DLC: a presentation pack keyed
-              to the same event IDs that adds no cards and no numbers. Every asset carries a
-              content-tier tag: <strong>T0</strong> clean, <strong>T1</strong> suggestive (base),
-              <strong>T2</strong> explicit (DLC only). A CI check fails the build if any T2 file
-              lands in the base depot.
+              Explicit adult content is part of the Steam/PC base game and may affect play. There
+              is one game, not a separate Adults-Only DLC. Assets are tagged <strong>T0</strong>{" "}
+              (no adult content), <strong>T1</strong> suggestive, and <strong>T2</strong> explicit.
+              Every character is a consenting adult: no school settings and no minor-coded traits.
             </p>
           </div>
         </section>

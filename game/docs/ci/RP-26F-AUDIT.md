@@ -1,9 +1,9 @@
 # Status Drift Audit: Roadmap, Board, CI Evidence, and Codebase (RP-26F)
 
-> **Audit Context**: Round RP-26 Task 26F (Issues #32, #43)  
-> **Auditor**: Gemini Code Assist  
-> **Date**: 2026-10-30  
-> **Audited Baseline**: Commit `c7bf15b` on branch `main`  
+> **Audit Context**: Round RP-26 Task 26F (Issues #32, #43)
+> **Auditor**: Gemini Code Assist
+> **Date**: 2026-10-30
+> **Audited Baseline**: Commit `c7bf15b` on branch `main`
 > **Sources of Truth Evaluated**:
 > - Product Scope & Gates: [`docs/moon/ROADMAP.md`](../../../docs/moon/ROADMAP.md) (v1.5)
 > - Change History: [`docs/moon/CHANGELOG.md`](../../../docs/moon/CHANGELOG.md)
@@ -143,5 +143,5 @@ The following items cannot be performed by agents and require human owner action
 | **Gate G1 (#26, #32)** | Play 5 solo paper prototype fights each for P-A Allure and P-B Stance using printable cut sheets (`docs/design/print/`). | Required for formal, non-provisional Gate G1 closure. |
 | **Playtester Builds (#45)** | Install official Godot 4.7.2 export templates (`templates/4.7.2.stable`) and configure Windows export toolchain. | Agents cannot download binaries or export templates per AGENTS.md §7. |
 | **Playtest Sessions (#44)** | Conduct cross-play (U + P2) and schedule 3–5 adult testers using the RP-26E playtester pack (`docs/playtest/`). | Agents cannot fabricate playtest data or stand in for human testers. |
-| **Strategic Decisions (#48–#53)** | Resolve decisions O2 (P2 start date), O6 (art hour scope), O1 (AO-DLC shape), EA-001 (Early Access vs full launch), O4 (AI model licences), O8/O14 (mobile content cut). | Strategic product governance. |
+| **Strategic Decisions (#48–#53)** | Resolve decisions O2 (P2 start date), O6 (art hour scope), EA-001 (Early Access vs full launch), and O4 (AI model licences). **Owner, 2026-11-12:** O1 (AO-DLC shape) and O8/O14 (mobile content cut) are superseded by explicit content in the Steam/PC base game. Issues #25, #50, and #53 were not edited. | Strategic product governance. |
 | **AI Art Models (#65)** | Provide explicit go per model before generating production-ready card/enemy art passes. | Governed by AGENTS.md §7 and art bible §3.3. |
