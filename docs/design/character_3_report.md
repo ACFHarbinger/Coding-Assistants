@@ -112,6 +112,31 @@ Checked against the repo: none of these names appears in the docs or the game da
 
 ### Codex
 
+Name preferences, not name locks; the accepted age of **24** and the rest of §2 stand. These are sound-and-character judgments, not claims about name meanings or medical traditions.
+
+### codex-name-1. Sabine   status: proposed
+- **Why:** Sabine has a composed, precise sound that suits a 24-year-old peer whose invitation to take a hit is as matter-of-fact as her offer to stitch the wound afterward.
+
+### codex-name-2. Lenora   status: proposed
+- **Why:** Lenora gives a 24-year-old stitcher a warm, unhurried voice, making her pleasure in an incoming blow an unsettling contrast to the care she takes closing wounds.
+
+### codex-name-3. Irena   status: proposed
+- **Why:** Irena sounds direct enough for a 24-year-old field practitioner to introduce herself without ceremony, then calmly claim both the next hit and the work of stitching it closed.
+
+**Session names:** **Rue — drop from my shortlist:** its regret association would make Charlotte's guilt too prominent in her name; **Cassia — keep:** its softer sound can carry the contrast between welcoming pain and careful treatment; **Petra — keep:** its clipped delivery suits her clinical confidence. These are preferences, not exclusions based on age or initials. My first choice is **Sabine**, with **Petra** the strongest session candidate; use the full name in barks, without a cute nickname.
+
+### codex-1. Sabine's three barks   status: proposed
+- **Fills:** §3 gap 2, voice samples.
+- **Idea:** **Sabine, neutral:** “My wound. Your medicine.” **Flustered, after someone refuses her the hit:** “You could have left that one for me.” **Defeated:** “Already? I wasn't finished.” The delivery stays clinical and pleased until refusal interrupts her composure; defeat leaves her irritated that the hitting stopped, without making her sound like Scarlett issuing orders.
+
+### codex-2. Two doses, one reserve   status: proposed
+- **Fills:** §3 gap 3, two card shapes.
+- **Idea:** **Close the Wound** spends Stitch through the green vial to heal a selected party member, including herself; **Set the Seam** spends Stitch through the purple vial to harden her against the next enemy phase. Both draw on the same reserve, so the choice is whether to treat damage already taken or prepare to receive the next hit. These are the accepted two spends expressed as cards, with values left open; neither adds a meter or turns the crop into a damage weapon.
+
+### codex-3. Trust earned through field work   status: proposed
+- **Fills:** §3 gap 4, one side-quest for each pair meter.
+- **Idea:** **Charlotte — “Finish the Evacuation”:** escort an injured courier together; Charlotte secures the route while the stitcher treats the courier, completing the quest when the patient reaches safety and establishing trust in her judgment without resolving Charlotte's guilt. **Scarlett — “Sealed Delivery”:** retrieve a medicine case together and deliver treatment to a wounded teammate through the green vial while respecting Scarlett's refusal of contact; completion earns practical cooperation, without making Scarlett accept an offered hit. Each quest supplies its pair's side-quest gate alongside a full relationship meter; neither uses Thalassa's defeat, grants romance, or rewrites the accepted refusal joke.
+
 <!-- END codex-c3 -->
 
 <!-- BEGIN cursor-c3 -->
