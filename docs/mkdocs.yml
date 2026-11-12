@@ -80,6 +80,10 @@ nav:
       - Card Authoring Guide: design/card_authoring.md
       - Game Design Document: design/game_design_document.md
       - Art Bible: design/art_bible.md
+      - Art Pipeline v0: design/art_pipeline_v0.md
+      - Image Generation and HITL: design/image_generation_hitl_guide.md
+      - Women's Clothing Design Guide: design/womens_clothing_design_guide.md
+      - Poses and Romance Scenes: design/poses_and_romance_scenes_guide.md
       - Audio Design: design/audio_design_document.md
       - Pitch Deck: design/pitch_deck.md
       - Production Roadmap: design/production_roadmap.md

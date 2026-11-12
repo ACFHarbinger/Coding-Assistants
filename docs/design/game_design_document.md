@@ -62,3 +62,32 @@ All narrative and visual assets are tagged by content tier:
 - **Demo:** 2–3 characters, 35–45 cards each, 1 full stage with its boss, 3 bosses developed for later three-stage experiments (see [`enemy_bible.md`](enemy_bible.md)), English only.
 - **First Paid Release:** 3–5 characters (range set by the measured cost per character).
 - **Version 1.0:** 4–6 characters, full localized campaign (Simplified Chinese, Korean, Japanese via MT plus review).
+
+---
+
+## 6. Higher difficulty: duo bosses (proposal)
+
+> **Status:** proposal from Afonso, 2026-11-12. Not a roadmap item, not encounter data, and not a lock. No difficulty or ascension document exists under `docs/design/`; this section is the record. Sentences he did not state are marked **proposal** or **TBD**. No numbers are set. Boss-author notes are in [`enemy_bible.md`](enemy_bible.md) §6.3.
+
+### Goal
+
+Higher difficulty should change what you fight. Afonso: "in harder difficulty runs, some (or all) end stages have bosses which combine earlier-difficulty bosses, so harder runs aren't just stat changes, which is something I felt was a limitation in games like Slay the Spire." The contrast is with pure stat-scaling ascension in Slay the Spire, where the same fights return and only the numbers move.
+
+### Rule
+
+On higher difficulty tiers, some or all stage-end boss fights become duo fights. A duo pairs bosses the player met on lower tiers or in earlier stages: Afonso's "bosses which combine earlier-difficulty bosses." Which stages do this, and how many of the stage-end fights, is **TBD per tier**. The tier list is **TBD**.
+
+### Template and pairings (proposal)
+
+The Twin Sovereigns, Vaelen and Nyxara, are already a native duo ([`enemy_bible.md`](enemy_bible.md) §6.2). **Proposal:** that fight could serve as the template for a two-body stage-end boss. **Proposal:** lore-linked pairs are good candidates. One example is Nyxara with Thalassa, her branded pet (Nyxara's "Master NYX" brand, [`boss_1_brief.md`](boss_1_brief.md) §9.1). Which pairs are used is **TBD**.
+
+### Open questions
+
+Questions only. None of these is decided.
+
+- How do HP and intent pacing work when two bosses share the fight?
+- Do the two bosses share phases, or does each keep her own?
+- Do partners have synergy or combo mechanics?
+- Do rewards change for a duo fight?
+- How are pairings chosen?
+- How does a duo stay readable on screen?
