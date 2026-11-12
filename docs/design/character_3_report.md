@@ -211,5 +211,33 @@ Names checked against the repo's docs and game data: none of my three appears an
 
 ### Mistral
 
+Names checked against the repo's docs and game data: none of Astrid, Brigid, or Ottilie appears anywhere, and the initials stay clear of Charlotte (C), Scarlett (S), Thalassa (T), Vaelen (V), and Nyxara (N). None comes from the study frames in the brief §2.1, none is Charlotte, Scarlett, or Thalassa, and none is a cute or idol nickname — no short form of any of them is one the game or the barks would use. The owner's age lock (**24**) and the accepted §2 spine stand untouched.
+
+### mistral-name-1. Astrid   status: proposed
+- **Why:** "god-strength" in Old Norse suits a 24-year-old who plants herself in front of the blow, and the hard two-syllable Scandinavian sound reads adult on a card without softening into a pet name.
+
+### mistral-name-2. Brigid   status: proposed
+- **Why:** the Celtic patron of healing and of the forge mends what is broken under heat, so the name carries both halves of her trade — the hit she invites and the wound she closes — in one spoken word.
+
+### mistral-name-3. Ottilie   status: proposed
+- **Why:** the Germanic "prosperous in battle" gives a 24-year-old field stitcher a name that claims the whole fight as ground she owns, distinctive on a card and never cute.
+
+**The three session names.**
+- **Rue: drop.** One soft syllable reads as a pet name beside Scarlett, and "regret" parks Charlotte's guilt lane inside the masochist's name, which §2 gives to Charlotte.
+- **Cassia: drop.** The astringent-bark meaning is genuinely hers, but the C initial lists her beside Charlotte on every card and party screen, and "Cass" spoken crowds "Scar".
+- **Petra: keep as a reserve.** Hard, adult, and "stone" is exactly someone who stands in front of the hit; it stays behind my three and only matters if none of the proposed names is picked.
+
+### mistral-1. Astrid's three barks   status: proposed
+- **Fills:** §3 gap 2, voice samples.
+- **Idea:** **Neutral:** "Astrid. Stand behind me — I brought thread for that one." **Flustered, when someone refuses her the hit:** "Don't step out of range; I already unstoppered the vial." **Defeated:** "Already? The seam wasn't even pulling yet." All three stay T1 and clinical: composed and pleased until the refusal interrupts her, and defeat reads as annoyance that the hitting stopped, not fear of the blow. No scene.
+
+### mistral-2. Scarlett side-quest, "Three refusals"   status: proposed
+- **Fills:** §3 gap 4, pair meters (Scarlett).
+- **Idea:** the §2 bit — she offers the hit, Scarlett will not touch her, and she is pleased by the refusal — becomes a checklist: in three separate fights the stitcher must play the offer (the Stitch-filling redirect) and have Scarlett refuse it, with no touch card played on either of them, and each enjoyed refusal raises the pair meter one threshold. The quest completes on the third refusal and rewards the rule form of the bit: from then on, when Scarlett refuses an offered hit, the stitcher's Stitch rises by one for free. No touch, no scene, no romance clock with Charlotte, and nothing from Thalassa's gate.
+
+### mistral-3. "Held Open" overdrive, and rising when there is work   status: proposed
+- **Fills:** §3 gap 7, overdrive and recovery.
+- **Idea:** at full Stitch she enters her overdrive **Held Open**: vial spends cost half Stitch and every hit she takes still fills the meter, but the meter drops by one at the end of each turn she is not hit, so the state has to be fed by pain rather than held by staying safe. She gets up from `defeated` the moment an ally takes damage while she is down, spending two Stitch — being needed is what stands her up, which matches the voice note that defeat is annoyance the hitting stopped. No second meter, no HP number.
+
 <!-- END mistral-c3 -->
 
