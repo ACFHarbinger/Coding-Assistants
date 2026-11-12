@@ -2,9 +2,11 @@
 
 > RP-10E, 2026-10-14. Owner decision (#65): AI-assisted art with **Illustrious XL
 > v2.0**, anime style per the art bible, high quality and fidelity. All
-> card-art prompts carry the **T0** asset tag (no nudity, no sexual content)
-> and character art is **T1**; every character is an adult. T0 is a manifest
-> tag, not a cut of the game (ROADMAP D8, 2026-11-10). Generation itself is the owner's run: this document
+> card-art prompts carry the **T0** asset tag (no nudity, no sexual content).
+> Character and enemy art in the Steam base game may be suggestive or explicit
+> where it serves the Allure and gameplay hooks; every character is an adult.
+> T0 is a manifest tag, not a cut of the game (ROADMAP D8, 2026-11-10).
+> Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
 > server and run one script. For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
@@ -419,16 +421,17 @@ sha256
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes.
 
-Grand Arbiter Thalassa is an original adult woman and kraken hybrid
-(`enemy_bible.md` §5.1). Sketch v85c is full-body: dark skin, short
-dark hair, green eyes, standing against a dark ground with a mass of
-purple tentacles. Her tongue is out as tongue tendrils. She wears a
-choker with a pink heart, small dogtags, and a violet scales-of-justice
-tattoo under the collarbone. One hand holds a raised green-flame
-pistol; black fingerless gloves and black combat boots. Purple
-tentacles form tentacle bust cups and full-coverage tentacle panties.
-Below the navel the text reads "Master NYX" with a pink heart. Anime
-cel-shaded.
+Grand Arbiter Thalassa is an original adult woman, fully human-bodied,
+a tomboyish ex-soldier (`enemy_bible.md` §5.1). Sketch v85c is
+full-body. A modest number of violet suckered kraken tentacles fan from
+her back; she stays confident and in control of them. The tentacles act
+as her bust cups and as full-coverage panties. Tongue tendrils sit at
+her mouth. She wears small dogtags on a neck chain, a neck heart mark,
+black combat boots and fingerless gloves, and holds a raised pistol
+wreathed in green flame. A violet scales-of-justice tattoo under the
+collarbone is the Arbiter mark. Below the navel the text reads
+"Master NYX" with a pink heart. Dark skin, violet tentacle glow, green
+flame accent, near-black ground. Anime cel-shaded.
 
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 

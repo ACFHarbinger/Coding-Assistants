@@ -52,7 +52,7 @@ Every model version, file hash, and license must be logged in `game/art/ai-regis
 - The generation pipeline lives in `game/tools/art/comfyui/` (see `docs/design/art_pipeline_v0.md`); prompts are data files, one per asset, with a shared style block prepended to every positive prompt and a shared negative block appended to every negative prompt.
 - The style block fixes the anime direction, the RP-7A palette roles, clean line art, and "no text, no border, no watermark". Cards ship full-bleed; the UI frame adds borders.
 - **LoRAs (owner decision 2026-10-14):** anime LoRAs, including ones trained on adult NSFW art, are allowed. A LoRA must be pinned in `models.lock.json` with source and hash, and must pass the training-tag screen (no minors or minor-coded tags; deny list in the lock). If its licence is unknown, every asset it produced carries `production_blocker` in the manifest and stays a placeholder until a licence is found or the asset is removed.
-- Card art prompts carry the **T0** tag (the negative block excludes nudity and sexual content) and character art is **T1**; every character prompt states adult characters. T0 is an asset tag, not a version of the game (ROADMAP D8).
+- Card art prompts in this pipeline carry the **T0** tag (the negative block excludes nudity and sexual content). Character and enemy art in the Steam base game may be suggestive or explicit where it serves the Allure and gameplay hooks. Every character prompt states adult characters. T0 is an asset tag, not a version of the game (ROADMAP D8).
 - Every AI asset records model, licence, source, and seed/prompt reference in `game/data/assets/manifest.json`; the machine-readable pins are `models.lock.json`.
 
 ### 3.4 Conversation concepts and locked references
@@ -68,13 +68,13 @@ Character 2 is an original adult character, a haughty blonde narcissist with a s
 
 `game/art/concepts/thalassa/thalassa-draft.jpg` is an owner-approved conversation concept draft for Boss 1, Grand Arbiter Thalassa (GenerateImage sketch v85c). It is a design draft, not a final lock, not a card, and not a shipping asset. Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. The file is sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG, stored as provided. It is not a ComfyUI or Illustrious render and it is not in `provenance.jsonl`.
 
-Grand Arbiter Thalassa is an original adult woman and kraken hybrid (`enemy_bible.md` §5.1). Sketch v85c is full-body: dark skin, short dark hair, green eyes, standing against a dark ground with a mass of purple tentacles. Her tongue is out as tongue tendrils. She wears a choker with a pink heart, small dogtags, and a violet scales-of-justice tattoo under the collarbone. One hand holds a raised green-flame pistol; black fingerless gloves and black combat boots. Purple tentacles form tentacle bust cups and full-coverage tentacle panties. Below the navel the text reads "Master NYX" with a pink heart. Anime cel-shaded. Adult only: no school-uniform or juvenile styling.
+Grand Arbiter Thalassa is an original adult woman, fully human-bodied, a tomboyish ex-soldier (`enemy_bible.md` §5.1). Sketch v85c is full-body. A modest number of violet suckered kraken tentacles fan from her back; she stays confident and in control of them. The tentacles act as her bust cups and as full-coverage panties. Tongue tendrils sit at her mouth. She wears small dogtags on a neck chain, a neck heart mark, black combat boots and fingerless gloves, and holds a raised pistol wreathed in green flame. A violet scales-of-justice tattoo under the collarbone is the Arbiter mark. Below the navel the text reads "Master NYX" with a pink heart. Dark skin, violet tentacle glow, green flame accent, near-black ground. Anime cel-shaded. Adult only: no school-uniform or juvenile styling.
 
 ---
 
-## 4. Content Tiers & Depot Separation
+## 4. Content Tiers
 
-Assets must be tagged in manifests by content tier:
+The game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure and gameplay hooks. Assets are still tagged in manifests:
 - **T0 (Neutral asset tag):** UI, frames, card frames and other art with no adult content. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
-- **T1 (Suggestive):** M-rated base game assets (suggestive poses, romance-coded scenes).
-- **T2 (Explicit):** Explicit illustrations and uncensored scenes reserved strictly for the Steam Adults-Only DLC depot.
+- **T1 (Suggestive):** suggestive poses and romance-coded scenes in the base game.
+- **T2 (Explicit):** explicit illustrations and uncensored scenes in the base game, where they serve the Allure and gameplay hooks.
