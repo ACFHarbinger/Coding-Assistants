@@ -175,6 +175,25 @@ Approved scene illustrations, stored as provided. Not locks.
 - **Focus variance** (win-rate spread across target orders) is recorded as a diagnostic. The gate is that no focus order is unwinnable, not that orders match: a readable best order is a puzzle.
 - **Drop tests:** one page of fixtures (source death, destination death, both, overkill, block on both, skip, survivor transition); if the hop needs a special case the badge cannot say, drop the link and keep two bodies plus survivor phase.
 
+### 6.3 Duo bosses on higher difficulty (proposal)
+
+> **Status:** proposal from Afonso, 2026-11-12. Not a roster row, not encounter data, and not a §9 result. The same note is in [`game_design_document.md`](game_design_document.md) §6. Sentences he did not state are marked **proposal** or **TBD**. No numbers are set. §6.1 and §6.2 are unchanged.
+
+**Goal.** Higher difficulty should change what you fight. Afonso: "in harder difficulty runs, some (or all) end stages have bosses which combine earlier-difficulty bosses, so harder runs aren't just stat changes, which is something I felt was a limitation in games like Slay the Spire." The contrast is with pure stat-scaling ascension in Slay the Spire, where the same fights return and only the numbers move.
+
+**Rule.** On higher difficulty tiers, some or all stage-end boss fights become duo fights pairing bosses the player met on lower tiers or in earlier stages. Which stages, and how many of those fights, is **TBD per tier**. The tier list is **TBD**.
+
+**Template and candidates (proposal).** Vaelen and Nyxara, the Twin Sovereigns (§6.2), are already a native duo. **Proposal:** that fight could serve as the template. **Proposal:** lore-linked pairs are good candidates. One example is Nyxara with Thalassa, her branded pet (the "Master NYX" brand, [`boss_1_brief.md`](boss_1_brief.md) §9.1; the capture is in §5.1 and §6.2). Which pairs are used is **TBD**.
+
+**Open questions.** Questions only:
+
+- How do HP and intent pacing work for two bosses?
+- Do they share phases, or does each keep her own?
+- Do partners have synergy or combo mechanics?
+- Do rewards change?
+- How are pairings chosen?
+- How does the duo stay readable on screen?
+
 ## 7. Co-op scaling [H]
 
 - Enemy HP ×1.7 for two players, tuned so boss time-to-kill stays within ±15% of solo.
@@ -248,3 +267,4 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 6. Boss 1 phase appearance (owner, 2026-11-12): the change between phases is not fully decided. Confirmed: phase 1 tattoos and brand glow purple/violet; phase 2 they turn red, and her tentacles gain a red glow similar to Nyxara's tentacle arm (§5.1, **Phases, appearance**). That red is Nyxara's trust. Every other phase-2 appearance change, including a wider unfurl and a green-flame flare, is TBD. v85c remains the standing-body draft.
 7. Elites (owner, 2026-11-12): a stage may have more than one elite. **Dr. Verity Nightshade**, a green-haired alchemist-scientist, is planned alongside the Rose-Halo Prelate. Design in progress. No image yet. Cycle, lesson, and encounter order are still open (§5.0).
 8. Boss 2 phase-3 silhouette on the v18a body. The mirror crown is dropped (§12). Which sentence owns the one Brace, §3.5 or §6.1, is still both on file.
+9. Higher-difficulty duo bosses (proposal, Afonso, 2026-11-12): §6.3 and [`game_design_document.md`](game_design_document.md) §6. Not a roster change.
