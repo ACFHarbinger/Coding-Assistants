@@ -406,6 +406,30 @@ marks on her inner thigh, sheer black pants with the bottom-up zippers
 opened to her thighs, crimson stiletto heels, and a black cane with a
 ruby head lying on the bed. Anime cel-shaded.
 
+## Boss 1 design draft
+
+`game/art/concepts/thalassa/thalassa-draft.jpg` is an owner-approved
+conversation concept draft for Boss 1, Grand Arbiter Thalassa
+(GenerateImage sketch v85c). It is a design draft, not a final lock.
+Status is `owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. The file is
+sha256
+`dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`,
+329185 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+It is not a ComfyUI or Illustrious render, not a card lock, and not a
+`provenance.jsonl` row. Nothing under `game/assets/` changes.
+
+Grand Arbiter Thalassa is an original adult woman and kraken hybrid
+(`enemy_bible.md` §5.1). Sketch v85c is full-body: dark skin, short
+dark hair, green eyes, standing against a dark ground with a mass of
+purple tentacles. Her tongue is out as tongue tendrils. She wears a
+choker with a pink heart, small dogtags, and a violet scales-of-justice
+tattoo under the collarbone. One hand holds a raised green-flame
+pistol; black fingerless gloves and black combat boots. Purple
+tentacles form tentacle bust cups and full-coverage tentacle panties.
+Below the navel the text reads "Master NYX" with a pink heart. Anime
+cel-shaded.
+
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 
 These files are owner-locked conversation concepts. They are not
