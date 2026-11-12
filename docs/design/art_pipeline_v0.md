@@ -509,6 +509,42 @@ black heeled boots. Her left hand is a bone claw with scalpel tips and
 crimson suture thread wrapped at the wrist with a trailing end, a
 mid-surgery look, with no blood on the tips. Anime cel-shaded.
 
+## Boss 2 design draft — Aster Kensington, PhD
+
+`game/art/concepts/boss-2/boss_2-draft.jpg` is an owner-approved
+conversation concept draft for Boss 2, **Aster Kensington, PhD**, stage
+2, The Quicksilver Gallery (GenerateImage sketch v18a). Full name Aster
+Kensington. She is a doctor. Short form Aster. She was formerly the
+Lady Séraphine slot. It is a design draft, not a final lock. Status is
+`owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. The file is
+sha256
+`886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`,
+362712 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+It is not a ComfyUI or Illustrious render, not a card lock, and not a
+`provenance.jsonl` row. Nothing under `game/assets/` changes. The fight
+notes are in `boss_2_brief.md` and `enemy_bible.md` §6.1.
+
+Aster is this slot. The silver-haired glass-rapier virtuoso,
+the mercury mirror, and that personality are replaced. She is an
+original character, clearly adult, a mad-scientist/engineer woman, the
+machine boss. She fights with technology. That contrasts with
+Thalassa's living kraken tentacles and the Twin Sovereigns'
+flesh-grafting. The appeal is cute-plus-hot: freckles and a big grin,
+plus a curvy figure. Cute is welcome. Nothing chibi, and nothing that
+could appeal to children. She must clearly read as adult. Sketch v18a
+is full-body. Orange hair in twin braids, freckles, blue eyes, and a
+big confident grin. Lab goggles are pushed up on her forehead. An open
+white lab coat is slipped off her shoulders. She wears red combat boots
+and denim cutoff shorts with an open fly over fishnet. A control
+gauntlet crackles with blue electricity. A battery cell sits on her
+thigh with a coiled cable. A small yellow high-voltage warning triangle
+sticker is on her upper left breast. X-tape crosses her chest. She
+commands ground drones and aerial drones, and that drone design is
+settled. Lineage: v15e, then v16b (goggles and the thigh battery), then
+v17a (coat off the shoulders), then v18a (the high-voltage sticker). A
+shorter micro-denim was explored and not adopted. Anime cel-shaded.
+
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 
 These files are owner-locked conversation concepts. They are not
