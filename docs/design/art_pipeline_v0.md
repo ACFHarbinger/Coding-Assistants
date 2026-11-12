@@ -2,9 +2,11 @@
 
 > RP-10E, 2026-10-14. Owner decision (#65): AI-assisted art with **Illustrious XL
 > v2.0**, anime style per the art bible, high quality and fidelity. All
-> card-art prompts carry the **T0** asset tag (no nudity, no sexual content)
-> and character art is **T1**; every character is an adult. T0 is a manifest
-> tag, not a cut of the game (ROADMAP D8, 2026-11-10). Generation itself is the owner's run: this document
+> card-art prompts carry the **T0** asset tag (no nudity, no sexual content).
+> Character and enemy art in the Steam base game may be suggestive or explicit
+> where it serves the Allure and gameplay hooks; every character is an adult.
+> T0 is a manifest tag, not a cut of the game (ROADMAP D8, 2026-11-10).
+> Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
 > server and run one script. For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
@@ -406,6 +408,31 @@ marks on her inner thigh, sheer black pants with the bottom-up zippers
 opened to her thighs, crimson stiletto heels, and a black cane with a
 ruby head lying on the bed. Anime cel-shaded.
 
+## Boss 1 design draft
+
+`game/art/concepts/thalassa/thalassa-draft.jpg` is an owner-approved
+conversation concept draft for Boss 1, Grand Arbiter Thalassa
+(GenerateImage sketch v85c). It is a design draft, not a final lock.
+Status is `owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. The file is
+sha256
+`dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`,
+329185 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+It is not a ComfyUI or Illustrious render, not a card lock, and not a
+`provenance.jsonl` row. Nothing under `game/assets/` changes.
+
+Grand Arbiter Thalassa is an original adult woman, fully human-bodied,
+a tomboyish ex-soldier (`enemy_bible.md` §5.1). Sketch v85c is
+full-body. A modest number of violet suckered kraken tentacles fan from
+her back; she stays confident and in control of them. The tentacles act
+as her bust cups and as full-coverage panties. Tongue tendrils sit at
+her mouth. She wears small dogtags on a neck chain, a neck heart mark,
+black combat boots and fingerless gloves, and holds a raised pistol
+wreathed in green flame. A violet scales-of-justice tattoo under the
+collarbone is the Arbiter mark. Below the navel the text reads
+"Master NYX" with a pink heart. Dark skin, violet tentacle glow, green
+flame accent, near-black ground. Anime cel-shaded.
+
 ## Character 3 design draft
 
 `game/art/concepts/character-3/character_3-draft.jpg` is an owner-approved
@@ -434,6 +461,53 @@ a heart-padlock pouch and a pouch holding small purple and green
 vials, a hanging silver chain, navy lace-up panties with a silver
 heart charm hanging from the bottom of the laces, and black stirrup
 thigh-high stockings with bare feet. Anime cel-shaded.
+
+## Twin Sovereigns design drafts
+
+`game/art/concepts/twin-sovereigns/nyxara-draft.jpg` and
+`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg` are
+owner-approved conversation concept drafts for Boss 3, the Twin
+Sovereigns, Vaelen and Nyxara (GenerateImage sketches v17a and v3d).
+They are design drafts, not final locks. Status is
+`owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. Nyxara solo
+v17a is sha256
+`933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`,
+146879 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+The pair draft v3d is sha256
+`5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`,
+229460 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+They are not ComfyUI or Illustrious renders, not card locks, and not
+`provenance.jsonl` rows. Nothing under `game/assets/` changes. Vaelen's
+approved v9c design is described in `boss_3_brief.md`. Its solo image
+is not in the repo.
+
+Nyxara and Vaelen are original characters, clearly adult. They are
+twins and share a face. The palette is deep crimson / oxblood mixed
+with black, with neither colour dominating. No green; green is
+Thalassa's power colour. Nyxara (v17a) has long black straight hair
+with blunt bangs, red eyes, black lipstick, and a playful smirk. She
+wears black studded heart bra cups with a black heart lock, a crimson
+brocade underbust corset strapped to garters, a glowing red heart
+tattoo on heart panties, fishnets with crimson thigh bands, padlocked
+crimson ankle cuffs, black platform heels, purple drop earrings, and a
+black/red feathered long coat. A red multi-tail flogger sits on one
+strap on her left thigh: black leather with crimson trim, a crimson/red
+heart buckle, and a black holster sheath with crimson trim and
+stitching. One arm is a violet grafted tentacle ending in five small
+soft tentacle fingers, not claws. That violet is Thalassa's, the shared
+kraken-flesh link. The pair draft (v3d) puts Nyxara on the left,
+leaning close, her human hand on Vaelen's arm, and Vaelen on the right
+with the claw lowered, with the same flogger strap and holster. Vaelen,
+as approved in v9c and shown in that pair draft, has silver/white long
+straight hair with bangs, red eyes, black lipstick, and a stoic
+expression. She wears a black latex cutout bodysuit, a sleeveless long
+coat with crimson lining, black opera gloves, a thin black garter belt
+with a crimson lace frill and a red gem, double thigh straps with a
+scalpel holster and crimson vials, black thigh-high stockings, and
+black heeled boots. Her left hand is a bone claw with scalpel tips and
+crimson suture thread wrapped at the wrist with a trailing end, a
+mid-surgery look, with no blood on the tips. Anime cel-shaded.
 
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 
