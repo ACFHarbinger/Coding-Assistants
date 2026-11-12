@@ -70,6 +70,36 @@ The spine does not specify these. An idea names which gap it fills.
 
 ### Claude
 
+Checked against the repo: none of these names appears in the docs or the game data. Initials stay clear of Charlotte (C), Scarlett (S), Thalassa (T), Vaelen (V), and Nyxara (N). All three have a short form that is cute (a pet name, a nickname). The game and the barks should never use it, and Scarlett is the one who will try.
+
+### claude-name-1. Perpetua   status: proposed
+- **Why:** Saint Perpetua was a young woman of the third century who guided the executioner's hand to the blow meant for her, so the name already says "she offered the hit", it sounds like "perpetual", and four syllables read as a grown woman, not a pet.
+
+### claude-name-2. Damiana   status: proposed
+- **Why:** it is the feminine form of Damian, who with Cosmas is the patron saint of surgeons and who survived his tortures, so a stitcher who endures pain carries both halves in one adult-sounding name.
+
+### claude-name-3. Agatha   status: proposed
+- **Why:** Saint Agatha is the patron saint of nurses and was martyred under torture, and a 24-year-old with an old, dry name suits a voice that is clinical and pleased ("That one was mine.").
+
+**Ranking, for the owner's opinion only:** Perpetua first (the story of the name is her hook), Damiana second (easiest to say and to write on a card), Agatha third (reads oldest).
+
+**The three session names.**
+- **Rue: drop.** The meaning (the bitter herb, regret) fits, but it is one soft syllable, it is the name of a child in a well-known young-adult series, and next to Scarlett it reads as a pet name, which §3 rules out.
+- **Cassia: drop.** It starts with C like Charlotte on every card and party list, and "Cass" sits too close to "Scar" in a spoken line.
+- **Petra: keep as a reserve.** It is adult, hard, and "stone" fits someone who stands in the way, but it is the same initial and nearly the same sense as Perpetua, so it only stays if Perpetua is not picked.
+
+### claude-1. Charlotte's side-quest, "Count the stitches"   status: proposed
+- **Fills:** §3 gap 4, pair meters (Charlotte).
+- **Idea:** until it is done, a hit this character intercepts for Charlotte does feed Charlotte's Strain, which is the opposite of Scarlett's intercept (`character_2_brief.md` §2.1) and is the rule form of "Charlotte hates watching someone enjoy a wound she still feels guilty about". The quest opens at the second threshold, "Tolerated", on a rest node: Charlotte holds the lamp while the stitcher sews one of her own scars shut and tells her the names of the wounded she stayed with. It completes when, in a later fight, Charlotte lets one intercept resolve without cancelling it and then plays the green vial on the stitcher. After that, intercepted damage stops feeding Strain for this pair. There is no Thalassa gate and no romance beat. The scene is a lamp, a needle, and a list of names.
+
+### claude-2. Scarlett's side-quest, "Sterile field"   status: proposed
+- **Fills:** §3 gap 4, pair meters (Scarlett).
+- **Idea:** Scarlett's Soiled status (`character_2_brief.md` §4.1) is the germophobia as a rule, and the stitcher's green vial is the only cure in the party that never needs a hand on the patient. The quest: clear Soiled off Scarlett with the green vial in three separate fights, with no touch card played on her in any of them. Scarlett is pleased that the rule was kept and offended that the stitcher plainly enjoyed keeping it, which is the offered-hit and refused-hit bit from §2 turned into a checklist. Reward at the full meter: when Scarlett is Soiled, a thrown green vial clears it for free and the stitcher's Stitch rises by one. No touch, no scene, and nothing from Charlotte's or Thalassa's arc.
+
+### claude-3. Overdrive and recovery   status: proposed
+- **Fills:** §3 gap 7, overdrive and recovery.
+- **Idea:** Stitch full is her overdrive, called **Open**. While it lasts the purple vial costs nothing and the green vial heals one extra ally. Hits she takes while Open still add to the meter, so the state feeds itself, and it ends when she spends the meter on a vial or on a Resonance finisher. She cannot hold it by staying unhurt, because the meter falls each turn unless something hits her. She gets up from `defeated` by the rule in `character_1_brief.md` §9.7, reaching a good state, with one rule of her own: a hit she takes while `defeated` adds two to Stitch instead of one, so being hit is how she climbs. No second meter, and no HP number.
+
 <!-- END claude-c3 -->
 
 <!-- BEGIN gemini-c3 -->
