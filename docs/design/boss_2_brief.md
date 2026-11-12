@@ -1,6 +1,6 @@
 # Boss 2 Design Brief — Aster Kensington, PhD — DRAFT
 
-> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` on this branch. Anything not decided is a `TODO(owner)`.
+> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` v1.3. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** her employer is the Conservatory. She has a canon scientific collaboration with Vaelen, and they are an additional duo-boss pairing (§9.1).
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is an original character, a clearly adult woman, in the 21–35 enemy range.
 > **Visual reference**: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a, sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v18a note is in [`art_bible.md`](art_bible.md) §3.9. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.1.
 > **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Display name **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
@@ -164,7 +164,7 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 - **Slot**: Boss 2. Stage 2. **The Quicksilver Gallery** (`enemy_bible.md` §1, §4 and §6.1). The roster row calls the slot an experiment and says it teaches the stance exam. This file is `boss_2_brief.md` because that is the repo's number. `enemy_design.md` §5 still shows the old placeholder, The Mirror Duellist. The live entry is the bible.
 - **Who she is**: An original character, clearly adult, in the 21–35 range. A mad scientist and engineer. She fights with technology. Blue electricity. She commands ground drones and aerial drones. The drone design is settled.
 - **Contrast**: Technology, against Thalassa's living kraken tentacles (Boss 1, [`boss_1_brief.md`](boss_1_brief.md)) and the Twin Sovereigns' flesh-grafting (Boss 3, [`boss_3_brief.md`](boss_3_brief.md)).
-- **Story**: `TODO(owner): employer, how she meets the run, and any tie to Thalassa, the twins, Charlotte, or Scarlett. None of that is decided.` The earlier Scarlett note that she taught Scarlett, or that Scarlett refuses to become her, belonged to the mirror personality (`character_2_brief.md` §5). It is not carried forward as fact.
+- **Story (owner, 2026-11-12):** Her employer is the **Conservatory**. She has a canon scientific collaboration with **Vaelen**. Vaelen, in her work as a less-than-reputable medical doctor, feeds Aster interesting and useful knowledge. They are an additional duo-boss pairing. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. The fight note is [`enemy_bible.md`](enemy_bible.md) §6.1 and §6.3. Story context is in [`lore_bible.md`](lore_bible.md). `TODO(owner): how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett.` No foil with Charlotte is decided (§9.4). The earlier Scarlett note that she taught Scarlett, or that Scarlett refuses to become her, belonged to the mirror personality (`character_2_brief.md` §5). It is not carried forward as fact.
 
 ### 9.2 Voice
 
@@ -198,7 +198,7 @@ No foil between Aster and Charlotte is decided. The decided contrast is the thre
 
 - She fights with technology. Thalassa fights with living kraken tentacles. The Twin Sovereigns fight by flesh-grafting.
 - Thalassa's foil to Charlotte stays in `enemy_bible.md` §5.1, [`boss_1_brief.md`](boss_1_brief.md) §9.4, and [`character_1_brief.md`](character_1_brief.md) §9.1. This brief does not rewrite it.
-- `TODO(owner): any direct foil, bark, or relationship meter with Charlotte, Scarlett, Thalassa, or the twins. None is in the notes.`
+- `TODO(owner): any direct foil, bark, or relationship meter with Charlotte, Scarlett, or Thalassa. None is in the notes.` The scientific collaboration with Vaelen, and the duo pairing, are canon (§9.1). They are not a foil and not a move list.
 
 ### 9.5 What this needs from the rules core
 
@@ -222,7 +222,7 @@ Nothing new is decided beyond the bible. The on-file shape is the stance table, 
 12. Lock or replace every [H] number (§9.3).
 13. Voice lines beyond the badge (§9.2).
 14. NSFW gameplay hooks, rewards, and music cues (§9.3).
-15. Story: employer, and any tie to Thalassa, the twins, Charlotte, or Scarlett (§9.1, §9.4).
+15. Story still open: how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett (§9.1, §9.4). Her employer is the Conservatory. The Vaelen collaboration is canon.
 16. Expression-sheet rows and the turnaround shots (§7, §8).
 17. The 360×576 read of the body and both drone kinds (§4).
 18. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).

@@ -173,7 +173,7 @@ Cards in Project Rogue Play are data-driven JSON files parsed by `rules_core` an
 
 6. **What Requires Owner Action**:
    - **Balance & Equation Sign-Off**: Card numerical tuning, energy prices, and meter impact require owner design approval.
-   - **Content Tier Classification**: Authorizing whether a card's presentation is T1 (base game) or has a T2 variant (AO-DLC); T0 is the tag for neutral assets such as frames, not a card tier (ROADMAP D8).
+   - **Content Tier Classification**: Authorizing whether a card's presentation is T1 (suggestive) or T2 (explicit). Both may appear in the Steam/PC base game (owner, 2026-11-12; ROADMAP D8). T0 is the tag for neutral assets such as frames, not a card tier. The earlier AO-DLC limit on T2 is superseded.
    - **Art Generation Go-Ahead**: Production art passes via ComfyUI / Illustrious XL require explicit owner approval per model ([`.agent/AGENTS.md`](../.agent/AGENTS.md) §7).
 
 7. **Document in Changelog**:

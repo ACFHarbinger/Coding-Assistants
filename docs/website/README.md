@@ -14,7 +14,7 @@ A single SPA that combines:
 
 1. **Product home** (`/`) — the Rogue Play landing page: what the game is, the month-one
    prototype sprint (P-A "Allure meter", P-B "stance-weaving duelist"), gates G1–G4, the stack,
-   and the "one rules core, two presentation tiers" content model. Rendered by
+   and the content model in [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §3 (owner, 2026-11-12: explicit content is in the Steam/PC base game). The landing copy in `src/frameworks/react/views/HomeView.tsx` still states the older DLC split and was not changed in this docs pass. Rendered by
    `src/frameworks/react/views/HomeView.tsx`.
 2. **Documentation portal** (`/docs/...` and other nav routes) — every page in
    [`docs/mkdocs.yml`](../mkdocs.yml)'s `nav:` tree, plus a curated list of repo-wide guides

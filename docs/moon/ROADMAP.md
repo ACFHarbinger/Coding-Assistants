@@ -1,6 +1,6 @@
 # Project Rogue Play: month-one roadmap
 
-Version 1.7, 10 November 2026 (PT). Owners: **U** (you, 10–15 h/week) and **P2** (second
+Version 1.7, 10 November 2026 (PT). **Note, 12 November 2026:** D4, D8, §3, O1, O11, and O14. Explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The DLC-only T2 rule is superseded. Owners: **U** (you, 10–15 h/week) and **P2** (second
 programmer, ≤10 h/week, start date TBD; see O2 and §4's P2 onboarding). That is about
 20–25 h/week combined, so every week below is sized
 for roughly 22 hours of programming. The daily art hour is on top of that (see open item O6).
@@ -20,7 +20,7 @@ report `docs/archive/moon/reports/roguelike_deckbuilder_plan.agent.final.md` wit
 | Engine | Godot **4.7.2** (current stable **[V]**). GDScript client plus a C++ rules core via GDExtension, built in the existing `game/` directory |
 | Scope | Demo: 2–3 characters. First paid release: 3–5. 1.0: 4–6 (v1.6; was 1 / 2 / 3). The range is resolved by the measured cost per character (D6). Local co-op targeted for the demo; online co-op is a stretch goal |
 | Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
-| Adult content | Desktop: a gameplay mechanic in an **M-rated** base game. Explicit layer as a **Steam Adults-Only DLC** (preferred). Later mobile build: cosmetic only, suggestive |
+| Adult content | Steam/PC base game: adult content is a gameplay mechanic, and explicit content is allowed in that game and may affect play (owner, 2026-11-12). No separate Adults-Only DLC and no mobile content cut |
 | AI art | Concept references only, for now. Models: Illustrious XL, Animagine XL 4.0, SDXL, FLUX.1 [schnell], Apache-2.0 Qwen-Image |
 | Art practice | About 1 h/day: Drawabox, then Proko, then anime style. Paper first, then Krita with your pen tablet. Little or no outside help |
 | Budget | €100–500/month. Paid software is fine within that. No legal or tax planning in this roadmap |
@@ -29,20 +29,20 @@ report `docs/archive/moon/reports/roguelike_deckbuilder_plan.agent.final.md` wit
 
 ## 2. Decisions I made for you
 
-Status on 10 October 2026: you accepted D1 and D3–D5 and the AO-DLC approach in §3. D2 was
+Status on 10 October 2026: you accepted D1 and D3–D5 and, at that date, the AO-DLC approach in §3. That approach was superseded on 12 November 2026 (§3). D2 was
 replaced at your request (all work stays in `game/`).
 
 - **D1. Second hook for month one: (c) the stance-weaving duelist.** *(Accepted.)* Hook (f) needs a
   state on the character that changes what cards do, and stance-weaving is exactly that: every card
   has two faces and the stance picks one. It can carry the Allure/Composure tension in a form that
-  is complete without explicit content (which the AO DLC needs, §3). It works with **one
+  is complete as its own hook (§3). It works with **one
   character**, as the demo does; party, relay and lanes (e) need two or more. Art cost is low (one
   character, two states), and a binary state is easy to simulate and search. Forecast (a), the
   puzzles and ledger (b) and probability manipulation (d) sit beside (f) rather than inside it, so
   they are queued for later (§5).
 - **D6. Two characters from the start, and co-op on the roadmap.** *(Owner-directed 2026-11-10, answers in O16 on the same day; the ranges are my first estimate [S]. Record: `game/docs/decisions/ROSTER-COOP-001.md`.)* One character risks tuning the rules, UI and data around her. So the plan adds a second character early (concept drafting now, paper cards in month 2–3) and gives each stage a **range** of characters, because the real number depends on what each character costs: demo 2–3, first paid release 3–5, 1.0 4–6. The floor is the commitment; the top is what we reach if the measured cost per character allows. Character 2 gets **different core mechanics** from Charlotte, to test that the rules are not shaped around her. Later characters may mix and match mechanics from the first two or three once those work. Co-op: party-ready code now, a hot-seat test with hook (e) in month 4, **local 2-player in the demo if achievable**, and online co-op as a **stretch goal**. The card audit found about 36 cards missing for a two-character demo (see the record). This replaces the "no co-op" non-goal in the historical plan `reports/roguelike_deckbuilder_plan.md` §4.5.
 - **D7. One full stage in the demo; three bosses developed.** *(Owner-directed 2026-11-10.)* The demo has one full stage with its boss. Three bosses are developed now, so the full three-stage loop of Slay the Spire and Ship of Fools can be tested in experiments, and the ones that fail the tests are dropped and kept only as placeholders. Bosses may own special mechanics, like a playable character. Enemies mix human and non-human themes, and every visual form factor is drafted before keeping one. The brainstorm is RP-37 (`docs/archive/enemies-SHARED-REPORT.md`), ending in `docs/design/enemy_bible.md`; the draft is `docs/design/enemy_design.md`. This replaces "1 act" with "1 full stage" and keeps three stages as the post-demo target.
-- **D8. No clean cut of the game; T0 is an asset tag only.** *(Owner-directed 2026-11-10; closes O8.)* The suggestive encounters are the hook and a selling point, so the game is not designed to work with them removed. Mechanics, cards and enemies may depend on the suggestive layer in text and art. A clean version for mobile or stricter platforms is not a goal: those stores would not take the game, and hedging for a wider audience is how niche games end up appealing to nobody. **T0** stays in the manifest as the tag for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images), because Steam store assets and social media need safe images. **T1** (suggestive, base) and **T2** (explicit, DLC depot) are the two tiers players choose between, and they differ only in presentation, never in cards or numbers, so "with or without nudity" is the same game. The T2-in-base CI check stays. The base game stays rated mature rather than adult-only sexual content, which keeps normal store visibility, and keeping explicit content isolated in the DLC depot keeps base revenue safe if payment-network pressure on adult content returns.
+- **D8. No clean cut of the game; T0 is an asset tag only.** *(Owner-directed 2026-11-10; closes O8.)* The suggestive encounters are the hook and a selling point, so the game is not designed to work with them removed. Mechanics, cards and enemies may depend on the suggestive layer in text and art. A clean version for mobile or stricter platforms is not a goal: those stores would not take the game, and hedging for a wider audience is how niche games end up appealing to nobody. **T0** stays in the manifest as the tag for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images), because Steam store assets and social media need safe images. **Owner, 2026-11-12:** **T1** (suggestive) and **T2** (explicit) may both appear in the Steam/PC base game, and explicit content may affect gameplay. The earlier rule that T2 lives only in a DLC depot, and that T1 and T2 differ only in presentation, is superseded. It dates from when mobile was also a target. There is one game, not a deckbuilder with an optional explicit coat and not two presentations to maintain. A validator check that still rejects a T2 asset unless `depot` is `dlc` was not changed in this documentation pass.
 - **D2. Code layout: everything in `game/`.** *(Replaced 2026-10-10 at your request.)* There is no
   separate project. All work happens in the existing `game/` directory, which keeps its name, so
   the CI path filters (`game/**`) and the CMake commands stay pointed at it. Its current
@@ -59,73 +59,33 @@ replaced at your request (all work stays in `game/`).
   and real reward choices over a 5–6-fight run, small enough for paper play and the solver to
   cover, and P2 can data-drive it in a week. 12 cards (Deck) can't show whether a meter creates
   real choices; 30 (Field) costs a week we don't have.
-- **D4. Base-rating target.** *(Accepted.)* M-rated base: suggestive art, flirtation and
-  romance-coded text, no explicit sexual content in any base-game file. Explicit material lives
-  only in the DLC depot (§3).
+- **D4. Base-rating target.** *(Accepted 2026-10-10; superseded in part 2026-11-12.)* The October wording kept explicit sexual content out of every base-game file and in a DLC depot. **Owner, 2026-11-12:** explicit adult content is allowed in the Steam/PC base game and may affect gameplay (§3). Adult-by-design rules in §3 are unchanged.
 - **D5. Communities in month one: a devlog plus a mailing list, both SFW.** *(Accepted.)* Discord
   comes later (§8).
 
-## 3. The tension: adult content as a mechanic vs. a separable AO DLC
+## 3. Adult content in the Steam/PC base game
 
-You chose both "adult content is a gameplay mechanic" and "the explicit layer ships as a Steam
-Adults-Only DLC on an M-rated base game". These pull against each other:
+**Owner, 2026-11-12.** Explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier rule that T2 lives only in a Steam Adults-Only DLC is superseded. It dates from when mobile was also a target. The game is Steam/PC only. There is one game to support: adult mechanics are part of play, not an optional coat on a normal deckbuilder, and there are not two presentations to maintain.
 
-1. **The base game must be complete without the DLC.** If the mechanic only makes sense with
-   explicit scenes, the base game is a demo of the DLC. Reviewers will say so, and the M rating
-   becomes hard to defend.
-2. **Steam asks you to disclose all adult content in your builds, even content players can't
-   reach [V].** So explicit assets can't hide in the base depot behind a flag. They have to be in a
-   separate DLC depot that only owners download.
-3. **New explicit content after launch has been sent down a separate, reviewed DLC path rather than
-   accepted as a patch** (reported for an AO game in Sept 2025 [V]). Plan the explicit content as
-   DLC drops from day one.
-4. **Balance.** If the DLC changes the numbers, the simulation, the balance and every experiment
-   have to run twice.
+The October 2026 approach ("one rules core, two presentation tiers", open decision O1, and O11's explicit layer in an AO DLC) is superseded by this note. O14's separate mobile content cut is superseded the same way.
 
-**Recommended approach: "one rules core, two presentation tiers"** *(accepted 2026-10-10)*. This
-keeps both routes open.
-
-- The mechanic lives entirely in the C++ rules core, in neutral terms: an **Allure** meter (0–10),
-  a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read
-  them. The rules, numbers and win rates are identical with or without the DLC.
-- The **base game** presents those events as complete M-rated content: portraits, flirt lines,
-  costume changes, a suggestive scene card. You can understand, enjoy and master the mechanic
-  without the DLC.
-- The **AO DLC** is a presentation pack keyed to the same event IDs: explicit illustrations, scene
-  variants and text variants, in its own depot. It adds no cards and no numbers.
-- Every asset carries a tier tag in a content manifest: **T0** neutral (no adult content; an asset
-  tag, not a cut of the game, D8), **T1** suggestive (base), **T2** explicit (DLC only). A CI check
-  fails the build if any T2 file is in the base depot.
+- The mechanic lives in the C++ rules core, in neutral terms: an **Allure** meter (0–10), a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read them. Explicit content may affect gameplay. This note does not change any number in `rules-v0.md`.
+- Every asset carries a tier tag in a content manifest: **T0** neutral (no adult content; an asset tag, not a cut of the game, D8), **T1** suggestive, **T2** explicit. T1 and T2 may both appear in the base game.
 - **Adult-by-design rules from day one.** Every character is clearly an adult, in design and in
   text. No school settings and no minor-coded traits. Consent is explicit in every scene. None of
-  the themes on the card-network prohibited lists. This applies to the base game and the DLC.
+  the themes on the card-network prohibited lists. This applies to the base game.
 
-**Open decision O1 (yours):** (a) presentation-only DLC, recommended above; (b) the DLC also adds
-mechanics (extra Allure cards or events), which makes it worth more but splits balance; (c) a
-single Adults-Only SKU, which is simpler but loses the M-rated base's store reach; (d) re-theme the
-mechanic as non-sexual (romance or trust) and keep explicit content purely cosmetic. Prototype A in
-week 3 is built so that (a), (b) and (d) are still possible.
-
-**Adult-content model (O11, decided 2026-10-10):** keep yours: M-rated base, adult content as a
-mechanic, explicit layer in an AO DLC. Fallback (b): M-rated base with the DLC capped at partial
-nudity. Switch to (b) if any of these fire: Valve review feedback against the DLC or its AO
-survey; the EA mature-themes policy (EA-001) closing every route you want; AO regional blocks
-(Germany, China, Australian RC) cutting reach you need; payment or platform action against
-comparable AO DLC (Rule 15 delistings, processor pressure). Re-check at the Steam page and before
-the DLC submission.
-
-**Further Steam constraints (added in v1.2):**
+**Further Steam constraints (added in v1.2; the product split was updated 2026-11-12):**
 
 - **Early Access and "mature themes" [V].** Since about late August 2025, Valve has rejected Early
   Access submissions for games with "mature themes" ("unable to support the Early Access model of
   development for a game with mature themes"), with no published definition. Your release path
-  (Early Access only if the demo does well) may therefore not be open to an M-rated base with a
-  sexual mechanic, even with the explicit layer in a separate DLC. Decision task EA-001 (§9).
+  (Early Access only if the demo does well) may therefore not be open to a base game with a
+  sexual mechanic. Decision task EA-001 (§9).
 - **No links to adult patches on Steam surfaces [K].** Valve has not allowed official discussion
   or links to external adult patches on store pages, hubs or guides since 2017. That matters only
-  if O1 ever moves to an off-Steam patch.
-- **AO-flagged apps are geolocked in Germany and China [K].** One more reason to keep the base app
-  M-rated and the AO material in DLC.
+  if distribution ever moves to an off-Steam patch.
+- **AO-flagged apps are geolocked in Germany and China [K].** A store-rating fact. It is not a reason to split the game into a base title and an explicit DLC.
 
 ## 4. Month one, week by week
 
@@ -420,16 +380,15 @@ Platform rules to plan around (re-check before posting adult material):
 | --- | --- |
 | itch.io | Paid adult NSFW pages are still deindexed from browse and search (Aug 2026 [V]). Free NSFW pages are indexed with content warnings. Use it for free SFW builds and devlogs only |
 | Reddit | NSFW posts only with NSFW tags, in subreddits that allow them. Most dev subs are SFW-only. Post SFW devlog material to dev and genre subs |
-| Discord | Adult content only in age-restricted channels; age-restricted servers are excluded from Discovery. **Later:** open a server at the vertical slice with an 18+ channel once DLC content exists |
-| X | Adult media allowed if marked as sensitive; marked media may get less reach. Keep the main account SFW; consider a separate 18+ account at the DLC stage |
+| Discord | Adult content only in age-restricted channels; age-restricted servers are excluded from Discovery. **Later:** open a server at the vertical slice with an 18+ channel for the base game's adult content (owner, 2026-11-12: that content is not a separate DLC) |
+| X | Adult media allowed if marked as sensitive; marked media may get less reach. Keep the main account SFW; a separate 18+ account can carry adult art for the base game |
 
 **Where to post SFW material [K]:** genre subs (r/roguelikes, r/deckbuildergames) rather than
 dev-promotion subs, whose "supportive" wishlists convert poorly. Anime art travels on X, Bluesky
 and Pixiv.
 
 **Steam:** open the Steamworks partner account in month 2–3 (the $100 Steam Direct fee is
-recoupable). Open the store page at the vertical slice, with an M-rated survey for the base game.
-The DLC page comes later, with its own AO survey.
+recoupable). Open the store page at the vertical slice. Explicit content is part of that base game (owner, 2026-11-12), so there is no separate Adults-Only DLC page to plan.
 
 **Wishlist gates (O5, adopted 2026-10-10 from the Kimi swarm):**
 
@@ -463,7 +422,7 @@ the €500 cap).
 | Month 2 | (adds, D6) Character 2 draft brief and paper card list; `RulesState` gets a per-player struct and a `character` field on cards, once the week-3 prototypes are done |
 | Month 3 | Hook pair 3. Review the excluded model licences (O4). Character 1 concept sheet locked from your own drawings plus references; character 2 concept draft. First playtest with 5 strangers |
 | Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (**2 characters**, ~25 cards each, 1 stage). Record hours spent on character 2 to set the ranges. Co-op rules on paper and a hot-seat test of hook (e) in `rp_sim` (D6) |
-| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op, targeted for the demo and kept if the month-4 test passed (D6). Store page. Depot split rehearsed (base vs. DLC, T2 check in CI). Discord opens |
+| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op, targeted for the demo and kept if the month-4 test passed (D6). Store page. Content manifest keeps T0/T1/T2 tags; explicit content ships in the base game (owner, 2026-11-12). Discord opens |
 | Months 5–8, localization | Translation keys exist from week 1. Add a glossary (card names, keywords, statuses per language), pseudo-localization for overflow, CJK fonts (Noto CJK, OFL), and an MT pipeline on open-weight models whose licence allows commercial use, run on the 3090s. Review step: LLM batch QA (§6), then a human pass where needed |
 | Demo (~months 9–12 at this pace) | **2–3 characters**, 35–45 cards each (about 36 new cards beyond today's pool, D6), **1 full stage with its boss, and 3 bosses developed for three-stage experiments (D7; `docs/design/enemy_bible.md`)**, **English only**; Next Fest; then the EA-001 decision against §8's gates |
 | First paid release / 1.0 | 3–5 characters at the first paid release and 4–6 at 1.0 (D6). Later characters may reuse mechanics from earlier ones. Online co-op is a stretch goal, decided after the demo, because it needs netcode and its own QA |
@@ -500,9 +459,9 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 
 | Risk | Signal | Mitigation |
 | --- | --- | --- |
-| (f) is controversial or confusing to testers | Low comfort ratings at G4 | Comfort question in every session; O1(d) as a fallback |
-| The base game feels like a DLC demo | Testers ask "where's the rest?" | §3: complete T1 presentation, identical rules |
-| Payment or platform pressure on adult content (itch.io 2025, card networks) | Policy changes | Keep everything SFW in public; DLC only on Steam; the mailing list as the owned channel |
+| (f) is controversial or confusing to testers | Low comfort ratings at G4 | Comfort question in every session |
+| Adult mechanics feel bolted on | Testers describe an optional coat on a normal deckbuilder | §3: one Steam/PC game; explicit content may affect play |
+| Payment or platform pressure on adult content (itch.io 2025, card networks) | Policy changes | Store and social images stay T0; the mailing list is the owned channel |
 | Not enough hours | Gates slip two weeks running | Cut to one prototype per pair; never cut the determinism check |
 | Research track eats game time | Experiments with no decision attached | Every EXP ends with a decision; research takes ≤30% of U's hours |
 | Art progress feels slow | Skipped practice days | Track sessions, not quality; weekly devlog page; the O13 art evaluation decides any commissions |
@@ -513,12 +472,11 @@ Calendar estimates assume 20–25 h/week and will move. Re-plan at the end of ev
 | Balance backlash in a public build (StS2 2026 pattern) [K] | Review score drops after a patch | Beta branch for balance changes; every patch run through EXP-003; publish the data |
 | AI-art stigma in the anime community [K] | Accusations; filtered by players | Draw first, AI second; keep process files; disclose plainly |
 | Burnout over a multi-year part-time project [K] | Missed gates plus low motivation | Planned pauses are allowed; scope cuts before crunch; fixed card budget per act |
-| Mobile stores reject suggestive art [K] | Google Play bans sexually suggestive illustrated poses | Plan kept (cosmetic, suggestive); review against Google Play policy after 1.0 (O14) |
+| Mobile stores reject suggestive art [K] | Google Play bans sexually suggestive illustrated poses | Not a current target. There is no mobile content cut (owner, 2026-11-12; O14) |
 
 ## 12. Open items
 
-- **O1.** AO-DLC shape: presentation-only (recommended), mechanics DLC, a single AO SKU, or
-  re-theme (§3).
+- **O1. Superseded 2026-11-12.** Explicit adult content is in the Steam/PC base game and may affect gameplay (§3). The presentation-only DLC, mechanics DLC, single AO SKU, and re-theme options are not the current model. Issue #50 was not edited.
 - **O2. Answered 2026-10-13.** P2 starts later; start date TBD. Weeks 1–2 were re-planned (§4,
   P2 onboarding). Follow-up: set P2's start date (#48 stays open for that).
 - **O3. Closed 2026-10-10.** Illustrious XL: your licence review found that the most recent
@@ -537,14 +495,12 @@ From the Kimi swarm review (v1.2), decided on 2026-10-10 (v1.3):
 - **O9. Converted to decision task EA-001 (§9).** Full launch by default vs. an EA build without
   the sexual mechanic; decide before the store page opens.
 - **O10. Closed.** ML/optimisation is hook (h) in pair 4 (§5) and stays a research track.
-- **O11. Closed, with triggers.** Your adult-content model stays; fallback (b) and its triggers
-  are in §3.
+- **O11. Superseded 2026-11-12.** The 2026-10-10 AO-DLC model is replaced by §3. Issue #50 was not edited.
 - **O12. Closed.** English-only demo; zh-Hans, Korean and Japanese at launch via MT plus review
   (§9).
 - **O13. Closed, with an evaluation.** Nothing commissioned first; capsule-only, then heroes, as
   fallbacks (§8).
-- **O14. Closed.** Mobile stays cosmetic and suggestive; review against Google Play policy after
-  1.0 (with O8).
+- **O14. Superseded 2026-11-12.** There is no mobile content cut. The game is Steam/PC only (with O8 and §3). Issue #53 was not edited.
 - **O15. Closed.** Animagine XL 4.0 is allowed (§7).
 
 From v1.6 (2026-11-10):

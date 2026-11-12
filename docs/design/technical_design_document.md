@@ -29,16 +29,15 @@
 
 ---
 
-## 3. Presentation Tiers & Content Separation
+## 3. Presentation and content tiers
 
-The project enforces **"one rules core, two presentation tiers"**:
+**Owner, 2026-11-12.** Explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier "one rules core, two presentation tiers" split is superseded.
 
-- Allure meter values (0–10) and threshold events are identical across builds.
+- Allure meter values (0–10) and threshold events stay as specified in `rules-v0.md`. This note does not change any number.
 - Assets are classified in content manifests into tiers:
   - **T0 (Neutral asset tag):** UI, frames, system text and other assets with no adult content. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
-  - **T1 (Suggestive):** Base-game M-rated assets (suggestive portraits and text).
-  - **T2 (Explicit):** Explicit illustrations and text variants reserved exclusively for the Steam Adults-Only DLC depot.
-- CI validation checks enforce that no T2 assets are packaged into the base game depot.
+  - **T1 (Suggestive):** suggestive portraits and text in the base game.
+  - **T2 (Explicit):** explicit illustrations and text in the base game. A validator check that still rejects a T2 asset unless `depot` is `dlc` was not changed in this documentation pass.
 
 ---
 

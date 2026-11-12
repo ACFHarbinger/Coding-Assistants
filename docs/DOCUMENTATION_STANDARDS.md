@@ -95,10 +95,10 @@ func end_player_turn() -> void:
 Assets must be classified and tagged in manifests (`game/art/ai-register.csv` or scene metadata) according to the project content tiers:
 
 - **T0 (Neutral asset tag):** assets with no adult content, suitable for store surfaces and marketing. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
-- **T1 (Suggestive):** Base-game M-rated assets (suggestive poses, flirtation dialogue, romance framing).
-- **T2 (Explicit):** Explicit illustrations and text variants reserved strictly for the Steam Adults-Only DLC depot.
+- **T1 (Suggestive):** Suggestive poses, flirtation dialogue, and romance framing in the Steam/PC base game.
+- **T2 (Explicit):** Explicit illustrations and text in the Steam/PC base game (owner, 2026-11-12). The earlier rule that T2 is reserved for a Steam Adults-Only DLC is superseded.
 
-CI checks reject any build where a T2 asset is included in the base game depot.
+A validator check that rejects a T2 asset unless `depot` is `dlc` is still in the tree. This documentation pass does not change that check. Adult-by-design guardrails are unchanged: consenting adults, no minor-coded traits.
 
 ---
 

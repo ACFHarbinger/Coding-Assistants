@@ -166,13 +166,12 @@ def build(D):
     acard(s, 6.75, 4.1, 6.0, 2.45, "Never commit", "Unreviewed candidates\nOver-size intermediates\nPrivate references", accent=ROSE, bs=12.5)
 
     s = D.slide(IN, "Content tiers are packaging metadata", "Defined in docs/DOCUMENTATION_STANDARDS.md; enforced by the validator", notes=(
-        "Tier definitions are quoted from docs/DOCUMENTATION_STANDARDS.md: T0 clean, T1 suggestive (base-game M-rated), T2 "
-        "explicit and reserved for the Adults-Only DLC depot. validate_assets.cpp fails any T2 entry without depot 'dlc'. "
+        "Tier definitions follow docs/DOCUMENTATION_STANDARDS.md as of 2026-11-12: T0 is a tag for assets with no adult content, T1 is suggestive, and T2 is explicit in the Steam/PC base game. Explicit content may affect gameplay. validate_assets.cpp still fails a T2 entry unless depot is 'dlc'; that check was not changed in the docs pass. "
         "This course and every image in it are T0; the decks contain no explicit imagery or generation instructions. All "
         "characters are adults."), refs=("AP",), lab=True)
-    for j, (t, d, c, rule) in enumerate([("T0  Clean", "SFW, all audiences and store surfaces", TEAL, "every asset today"),
-                                         ("T1  Suggestive", "Base-game M-rated: poses, flirtation, romance framing", AMBER, "base depot allowed"),
-                                         ("T2  Explicit", "Adults-Only DLC depot only", ROSE, "validator: depot must be dlc")]):
+    for j, (t, d, c, rule) in enumerate([("T0  Clean", "No adult content; store surfaces and marketing", TEAL, "manifest tag only"),
+                                         ("T1  Suggestive", "Suggestive poses, flirtation, romance framing", AMBER, "base game"),
+                                         ("T2  Explicit", "In the Steam/PC base game (2026-11-12)", ROSE, "validator still wants depot dlc")]):
         acard(s, 0.6 + j * 4.1, 2.35, 3.95, 2.6, t, d + "\n\n→ " + rule, accent=c, bs=12.5)
     acard(s, 0.6, 5.2, 12.15, 1.35, "No silent fallback", "A T2 asset never substitutes for a missing T0/T1 asset; packaging checks run before any "
           "release claim. Adult status is a design property reviewed in every image.", accent=VIOLET, bs=12.5)

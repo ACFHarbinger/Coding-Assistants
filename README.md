@@ -2,7 +2,7 @@
 
 # Project Rogue Play
 
-**An anime roguelike deckbuilder developed for desktop (Steam) first — featuring an adult content gameplay mechanic in an M-rated base game alongside a stance-weaving duelist hook, built with a Godot 4.7.2 presentation client and a deterministic C++20 rules core via GDExtension.**
+**An anime roguelike deckbuilder developed for desktop (Steam) first — adult content is a gameplay mechanic in the base game, including explicit content (owner, 2026-11-12), alongside a stance-weaving duelist hook, built with a Godot 4.7.2 presentation client and a deterministic C++20 rules core via GDExtension.**
 
 <a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml"><img alt="Godot CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml/badge.svg"></a>
 <a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml"><img alt="Android CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml/badge.svg"></a>
@@ -29,7 +29,7 @@
 
 **Rogue Play** is an anime roguelike deckbuilder targeting desktop (Steam) first. The game pairs a deterministic, data-driven combat engine with innovative dual-hook design:
 
-1. **Adult content as a mechanic (Hook f):** Represented cleanly in the C++ rules core as an **Allure** meter (0–10) and **Composure/Abandon** states with associated threshold triggers. The game follows a *"one rules core, two presentation tiers"* design: the base game provides a complete M-rated experience (portraits, dialogue, suggestive cards), while explicit content is delivered through a separable Steam Adults-Only DLC pack. Assets are strictly partitioned across content tiers: **T0** (clean), **T1** (suggestive base), and **T2** (explicit DLC only).
+1. **Adult content as a mechanic (Hook f):** Represented in the C++ rules core as an **Allure** meter (0–10) and **Composure/Abandon** states with associated threshold triggers. **Owner, 2026-11-12:** explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier "one rules core, two presentation tiers" split, with explicit content only in a Steam Adults-Only DLC, is superseded. It dates from when mobile was also a target. There is one game, not an optional explicit coat and not two presentations to maintain. Assets are still tagged **T0** (no adult content; a manifest tag, not a cut of the game), **T1** (suggestive), and **T2** (explicit). T1 and T2 may both appear in the base game. Adult-by-design guardrails stay: consenting adults, no minor-coded traits.
 2. **The stance-weaving duelist (Hook c):** Cards feature two faces where the active combat stance dictates behavior, enabling tight tactical choices and synergy with the Allure/Composure tension.
 
 Mobile platforms (Android/iOS) are dormant and intentionally deferred until after the desktop 1.0 release.

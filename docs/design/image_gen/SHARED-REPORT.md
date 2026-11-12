@@ -3,6 +3,8 @@
 > **Purpose.** One place where the agent team proposes how to generate anime (T1) and explicit (T2) images, after the Charlotte neutral ComfyUI system was thrown out. The owner and Grok make a final pass over the finished sections, set each idea to `kept` or `dropped`, and only then write the draft workflow(s) in §7.
 > **Round:** RP-38 (see `.agent/cache/AGENT_BUS.md`). **Opened:** 2026-11-10 by grok.
 > **Final pass:** 2026-11-10, owner and Grok. The decisions are in §7. Idea headers in §6 use the status from that pass.
+>
+> **Owner, 2026-11-12:** the DLC-only T2 rule in this report is superseded. Explicit content is allowed in the Steam/PC base game and may affect gameplay. Ideas below that send T2 only to a DLC depot predate that decision and were not rewritten. Adult-by-design guardrails are unchanged.
 
 ## 0. How to write in this file
 
@@ -25,7 +27,7 @@ The owner asked for draft workflow(s) for **anime** image generation and **henta
 ## 2. Standing constraints
 
 - **Adults only.** Characters are adults. Minor-coded traits stay out. The minor-related negative already assembled from `game/tools/art/comfyui/prompts/_style.json`, and the `deny_tags` screen in `models.lock.json`, stay as they are. Do not add a new ban list in this round.
-- **Tiers (owner decision D8, 2026-11-10).** There is no T0 cut of the game. T1 (suggestive) is the base game. T2 (explicit) is the separable Adults-Only DLC depot. T0 remains only the manifest tag for assets with no adult content (UI, frames, system text, store page). Write T1 and T2. Do not design a clean cut.
+- **Tiers (owner, 2026-11-12; supersedes the 2026-11-10 D8 wording in this file).** There is no T0 cut of the game. T0 remains the manifest tag for assets with no adult content (UI, frames, system text, store page). T1 (suggestive) and T2 (explicit) may both appear in the Steam/PC base game, and explicit content may affect gameplay. Do not design a clean cut.
 - **The control dashboard stays.** `dashboard/` and `control/` (loopback API on `127.0.0.1:8877`) are the review surface. No new screen in this round.
 - **The locked draft stays a picture, not a latent.** `game/art/concepts/character-1/neutral-locked.jpg` is untouched. It is the owner's reference for Charlotte's neutral look. It is not the init image of the next graph.
 - **The current pin stays until the owner picks.** `models.lock.json` still pins Illustrious-XL-v2.0 (`commercial_use: true`, CreativeML OpenRAIL-M). Nothing in this report replaces that pin.

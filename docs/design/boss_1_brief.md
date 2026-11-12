@@ -1,11 +1,11 @@
 # Boss 1 Design Brief — Grand Arbiter Thalassa — DRAFT
 
-> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-10 through 2026-11-12 and from `enemy_bible.md` v1.1 on this branch. Anything not decided is a `TODO(owner)`.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.1). She is a clearly adult woman, in the 21–35 enemy range.
+> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-10 through 2026-11-12 and from `enemy_bible.md` v1.3. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** the name Thalassa is final; skin is tan; phase 1 is the pistol; who hired Scarlett is an intentional mystery. How she is both Grand Arbiter and devoted to Nyxara, and how her capture fits the run, stay open.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a clearly adult woman, in the 21–35 enemy range.
 > **Visual reference**: [`game/art/concepts/thalassa/thalassa-draft.jpg`](../../game/art/concepts/thalassa/thalassa-draft.jpg) (owner-approved conversation sketch v85c, sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v85c note is in [`art_bible.md`](art_bible.md) §3.6. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §5.1.
 > **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).
 
-Where this file and `enemy_bible.md` §5.1 disagree, the conflict is listed under §9.7. This brief does not edit the bible.
+Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is listed under §9.7. Items the v1.3 bible already reconciled are marked there as decided. How she is both Grand Arbiter and devoted to Nyxara stays open.
 
 ---
 
@@ -19,12 +19,12 @@ Where this file and `enemy_bible.md` §5.1 disagree, the conflict is listed unde
 
 ## 2. Hair, Face & Constant Signature Features [Tier: Steam base]
 
-These stay the same in both phases. The phase-1 vehicle and the phase-2 tentacle read may change; the person does not.
+These stay the same in both phases. The person does not. Phase 1 is the pistol (owner, 2026-11-12).
 
 - **Hair**: Short, dark purple-brown (session note on v85c).
 - **Eyes**: Green.
 - **Face**: Tongue-out pose with a cluster of mini tentacle tendrils going into her mouth. `TODO(owner): facial structure, brows, and whether the tongue-out pose is every shot or the draft pose only.`
-- **Skin**: Tan, in the session note on v85c. `enemy_bible.md` §5.1 and `art_bible.md` §3.6 say dark skin. See §9.7.
+- **Skin**: **Tan** (owner, 2026-11-12), matching `enemy_bible.md` §5.1 and `art_bible.md` §3.6.
 - **Neck**: Small dogtags on a neck chain. A neck heart mark.
 - **Arbiter mark**: A violet scales-of-justice tattoo under the collarbone.
 - **Brand**: The text "Master NYX" with a pink heart below the navel. Nyxara branded her (session). See §9.1.
@@ -36,7 +36,7 @@ These stay the same in both phases. The phase-1 vehicle and the phase-2 tentacle
 
 Named colours only, as in `character_1_brief.md` §3.
 
-- **Skin tone**: **Tan** in the session note. The bible palette says **dark skin**. See §9.7.
+- **Skin tone**: **Tan** (owner, 2026-11-12).
 - **Hair**: **Dark purple-brown**.
 - **Eyes**: **Green**.
 - **Power colour**: **Green**, the flames. The raised pistol is wreathed in green flame.
@@ -73,8 +73,8 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, 
 
 | Phase | What is decided | What is open |
 | :--- | :--- | :--- |
-| Phase 1 | She pilots and drives a kraken-like tentacle monster. Her tattoos and her brand glow purple/violet. | `TODO(owner): the vehicle's design, her pose on it, and how much of the v85c outfit reads while she is driving it.` |
-| Phase 2 | The kraken is destroyed. She fights with her own body plus a few tentacles. Her tattoos and brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). v85c is the approved draft of the body, not a lock, and it reads as the phase-1 glow. | `TODO(owner): every other phase-2 appearance change. TBD, including a wider unfurl, a green-flame flare, and the earlier backpack-like rig.` |
+| Phase 1 | She fights with her own body and the green-flame pistol (owner, 2026-11-12). Her tattoos and her brand glow purple/violet. The earlier note that put a kraken vehicle in phase 1 is superseded. | `TODO(owner): whether a kraken vehicle appears in some other form. Not decided.` |
+| Phase 2 | She fights with her own body and a few tentacles. Her tattoos and brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). v85c is the approved draft of the standing body, not a lock, and it reads as the phase-1 glow. | `TODO(owner): every other phase-2 appearance change. TBD, including a wider unfurl, a green-flame flare, and the earlier backpack-like rig.` |
 | `teasing` | Personality is teasing, cocky, unguarded. The v85c pose has her tongue out, with tendrils at the mouth. | `TODO(owner): a teasing state separate from the draft pose, if one is wanted.` |
 | `defeated` | Not decided. Her art does not show her captured or distressed. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
 
@@ -99,19 +99,19 @@ Approved conversation sketch v85c: [`game/art/concepts/thalassa/thalassa-draft.j
 - **Boots**: Combat boots, or at most block heels. Never high heels.
 - **Control**: She is confident and in control of the tentacles.
 
-`TODO(owner): which of these pieces are also worn in the phase-1 vehicle, and which exist only on the body.`
+`TODO(owner): any piece on v85c that is not part of the phase-1 pistol read.` Phase 1 is that pistol on this body (owner, 2026-11-12).
 
-### 6.2 Phase 1 — kraken vehicle
+### 6.2 Phase 1 — the pistol
 
-Decided: she pilots and drives a kraken-like tentacle monster. Her tattoos and her brand glow purple/violet.
+Decided (owner, 2026-11-12): phase 1 is the pistol. She fights with her own body and the green-flame pistol. Her tattoos and her brand glow purple/violet. The earlier session note that put a kraken vehicle in phase 1 is superseded (`enemy_bible.md` §5.1, **Phases, story**).
 
-`TODO(owner): the vehicle. No silhouette, material, colour beyond the violet kraken flesh, weapon mount, or cockpit read is decided. Do not treat the v85c body shot as the vehicle. Other phase-1 appearance, besides that purple/violet glow, is TBD.`
+`TODO(owner): whether a kraken vehicle appears in some other form. That is not phase 1.`
 
 ### 6.3 Phase 2 — own body, few tentacles
 
-Decided, and not the whole phase: the kraken is destroyed. She fights with her own body plus a few tentacles. Her tattoos and her brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (`enemy_bible.md` §5.1, **Phases, appearance**; §9.8). v85c is the body draft and reads as the phase-1 glow.
+Decided, and not the whole phase: she fights with her own body and a few tentacles. Her tattoos and her brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (`enemy_bible.md` §5.1, **Phases, appearance**; §9.8). v85c is the standing-body draft and reads as the phase-1 glow.
 
-`TODO(owner): every other phase-2 appearance change is TBD.` That includes a wider tentacle unfurl, a green-flame flare, and an earlier backpack-like rig. The phase picture is not fully decided. See §9.7.
+`TODO(owner): every other phase-2 appearance change is TBD.` That includes a wider tentacle unfurl, a green-flame flare, and an earlier backpack-like rig. Whether a kraken vehicle appears in some other form is not decided. See §9.7.
 
 ---
 
@@ -148,15 +148,14 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 ### 9.1 Identity
 
-- **Working name**: **Thalassa** (Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara). Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**.
-- **Name still open**: `TODO(owner): final name and title wording.` Alternatives already on file if the owner prefers them: Ondine, Calypso, Morwenna (`enemy_bible.md` §5.1).
+- **Name**: **Thalassa** (owner, 2026-11-12). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. The alternatives Ondine, Calypso, and Morwenna are dropped. How she is both Grand Arbiter and devoted to Nyxara stays open (`enemy_bible.md` §13; [`lore_bible.md`](lore_bible.md) §11).
 - **Role**: Chief examiner of the Conservatory. Stage-1 boss. The demo boss. The fight is an exam she still runs.
 - **Body**: Fully human. Tomboyish ex-soldier. Violet suckered kraken tentacles from her back, a modest number. Woman and kraken hybrid in the roster sense: the tentacles are the non-human part, not a kraken body below the waist.
 - **Who she was**: Former military comrade and mentor of Character 1, Charlotte. She helped Charlotte overcome her shyness and survive in the real world. On the mission before the game she saved Charlotte. The team, not knowing she was alive, left her for dead (`enemy_bible.md` §5.1, `character_1_brief.md` §9.1, `character_2_brief.md` §2).
 - **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The one who struck from behind was Nyxara. Vaelen, the surgeon, grafted the tentacles. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX". With Thalassa that bond is willing devotion, not a breaking (§9.8).
 - **Who she is now**: She is Charlotte's foil, and she is devoted to Nyxara (§9.8). Any bitterness is toward the squad she believes failed her loyalty, not toward Nyxara. She comes back as the stage-1 boss. She is the teammate Scarlett was contracted to kill, and the empty seat Scarlett fills.
 - **One line she has**: "I only ever saw one of them" (`enemy_bible.md` §5.1). `TODO(owner): any other spoken line.`
-- **Scarlett's client**: `TODO(owner): who placed the contract. Recurring character or one-off. Unnamed until then.`
+- **Scarlett's client**: An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed in every bark.
 
 ### 9.2 Voice
 
@@ -174,8 +173,8 @@ The session notes leave exact HP, intents and phase mechanics open. The bible's 
 
 - **Phase count**: 2. Decided.
 - **Phase appearance**: Not fully decided. One change is confirmed (`enemy_bible.md` §5.1, **Phases, appearance**). Phase 1: her tattoos and her brand glow purple/violet. Phase 2: they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). Every other phase-2 appearance change is TBD.
-- **Phase 1, story**: She pilots a kraken-like tentacle monster.
-- **Phase 2, story**: That kraken is destroyed. She fights with her own body and a few tentacles.
+- **Phase 1, story**: The pistol (owner, 2026-11-12). She fights with her own body and the green-flame pistol. The earlier kraken-vehicle note for this phase is superseded.
+- **Phase 2, story**: Her own body and a few tentacles, with the confirmed red glow. Whether a kraken vehicle appears in some other form is not decided.
 - **Solo HP [H]**: 110. Phase 2 arms at 55 HP (50% of max).
 - **Phase 1 cycle [H]**: Attack 8 (the bible labels this the pistol), Block 8, Charge, Attack 16 (the bible labels this the green-flame shot). Badge: "Charge. Next: Attack 16".
 - **Phase 2 cycle [H]**: Attack 8 ×2 (two tentacle strikes) with the one **Brace** on that first step, Weak 1 turn (an ink-black bind across the arms), Attack 16. The shown phase-1 step still resolves on the crossing turn.
@@ -184,18 +183,18 @@ The session notes leave exact HP, intents and phase mechanics open. The bible's 
 - **Co-op [H]**: HP 187. The two Attack 16s become `all` at 10 each. Attack 8 ×2 becomes 5 ×2 to each player. Brace stays one. The ceiling stays 50%.
 - **Rules**: following step, phases, one Brace per fight. The bind is Weak. No new status in this version.
 - **What the fight teaches**: Charge literacy, block against a telegraphed spike, Weak, two hits in one step, and spending or holding Allure around one announced Brace. The one fight where Climax is refused once.
-- `TODO(owner): lock or replace every [H] number and the pistol-versus-vehicle labelling. The phase-1 cycle in the bible puts the pistol on the phase the session notes describe as the kraken vehicle.`
+- `TODO(owner): lock or replace every [H] number.` Phase 1 is the pistol (owner, 2026-11-12). The [H] labels that put the pistol on phase-1 Attack 8 and the green-flame shot on phase-1 Attack 16 stand as labels. The numbers themselves are not locks.
 - `TODO(owner): card rewards on defeat. None are decided.`
 - `TODO(owner): music cues. None are decided.`
 
 ### 9.4 Foil to Charlotte
 
-Decided in `enemy_bible.md` §5.1. Kept here. The mantle image in that paragraph conflicts with v85c; see §9.7. The foil itself stays.
+Decided in `enemy_bible.md` §5.1. Kept here. The foil itself stays. The mantle image is dropped (v1.3); v85c gives her a cropped tactical or field jacket.
 
 - She taught Charlotte the line Charlotte holds. "Every lesson at once" is personal.
 - Charlotte's danger brought out a second self she is afraid of. Thalassa had a second self forced on her, and she is not afraid of it.
 - Charlotte carries guilt for a wound she did not cause. Thalassa carries a grievance for a betrayal that did not happen the way she believes.
-- The cap on Charlotte's head is a promise kept to the dead. The bible's foil line puts a mantle on Thalassa's shoulders as the uniform of the living who left her.
+- The cap on Charlotte's head is a promise kept to the dead. An older foil line put a mantle on Thalassa's shoulders. That image is dropped. The jacket is the costume on file.
 - With Scarlett present, Scarlett stands between Thalassa and Charlotte. The contract was on Thalassa.
 - The fourth threshold of the Charlotte and Scarlett meter needs Thalassa defeated in a run with both in the party (`character_2_brief.md` §2.3). A kill with only one of them present does not count.
 - The second self in the contrast above is the remaking. Her bond with Nyxara is willing (§9.8).
@@ -208,32 +207,40 @@ Nothing new is decided beyond the bible. Phases, Brace, following step, Weak, an
 
 ### 9.6 Still open
 
-1. Final name and title wording (§9.1).
-2. A single age inside 21–35 (§1).
-3. Skin reading: tan in the session note, dark in the bible (§9.7).
-4. Whether the back tentacles are violet-flaming, violet-glowing, or both, beside the green pistol flame (§3, §9.7).
-5. Phase-1 kraken vehicle design (§6.2).
-6. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The red glow is the confirmed change (§5, §9.3).
-7. Which phase wears v85c, and which phase owns the pistol (§9.3, §9.7).
-8. Exact HP, intents and phase mechanics. The [H] rows are hypotheses (§9.3).
-9. Dialogue beyond "I only ever saw one of them" (§9.2).
-10. Teasing and defeated presentations (§5, §7).
-11. Card rewards and music cues (§9.3).
-12. Who hired Scarlett (§9.1).
-13. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
-14. Jacket, glove, boot and dogtag named colours (§3).
-15. The bible conflicts in §9.7. This file does not resolve them.
+1. A single age inside 21–35 (§1). The name Thalassa is final (§9.1).
+2. Whether the back tentacles are violet-flaming, violet-glowing, or both, beside the green pistol flame (§3, §9.7).
+3. Whether a kraken vehicle appears in some other form. Phase 1 is the pistol (§6.2).
+4. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The red glow is the confirmed change (§5, §9.3).
+5. Exact HP, intents and phase mechanics. The [H] rows are hypotheses (§9.3).
+6. Dialogue beyond "I only ever saw one of them" (§9.2). Draft lines, changeable, are in [`boss_voice_lines.md`](boss_voice_lines.md).
+7. Teasing and defeated presentations (§5, §7).
+8. Card rewards and music cues (§9.3).
+9. How she is both Grand Arbiter and devoted to Nyxara (§9.1). Not decided. Proposals, not canon, are in [`lore_bible.md`](lore_bible.md) and `enemy_bible.md` §13.
+10. How her capture fits the run, beyond the existing warning. Not decided. The same proposals apply. This brief does not pick one.
+11. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
+12. Jacket, glove, boot and dogtag named colours (§3).
+13. The tentacle-light conflict in §9.7.
 
-### 9.7 Bible conflicts with v85c — TODO, bible not edited
+Who hired Scarlett is an intentional mystery, not an open TODO (§9.1). Skin is tan.
 
-TODO(owner): reconcile `enemy_bible.md` §5.1 with v85c and the session notes. This brief does not change the bible.
+### 9.7 Reconciled with the bible (v1.3), and what stays open
 
-- **Mantle.** The foil sentence still says the mantle on her shoulders is the uniform of the living who left her. v85c and the session notes give her a cropped tactical or field jacket, not a mantle. Half-plate, the censer-halberd, a kraken body below the waist, and the opaque-coverage rule are already gone from the body and tier bullets in v1.1. The mantle line is the costume sentence that is still there.
-- **Which picture is which phase.** The session notes: phase 1 she pilots a kraken-like monster; phase 2 that kraken is destroyed and she fights with her own body and a few tentacles. An older §5.1 reading had phase 2 as the fan unfurling wider while the flames flare. That unfurl and that flare are TBD (§6.3). The confirmed phase change, in both files, is the glow: purple/violet in phase 1, red in phase 2 (§5, `enemy_bible.md` §5.1 **Phases, appearance**).
-- **Skin.** Session note on v85c: tan. §5.1 palette and `art_bible.md` §3.6: dark skin.
+`enemy_bible.md` v1.3 records the decisions below. This list is the status, not a new lock.
+
+Decided (owner, 2026-11-12), matching the bible:
+
+- **Name.** Thalassa is final. Ondine, Calypso, and Morwenna are dropped.
+- **Skin.** Tan. `art_bible.md` §3.6 matches.
+- **Phase 1.** The pistol. She fights with her own body and the green-flame pistol. The earlier kraken-vehicle-in-phase-1 note is superseded.
+- **Jacket.** Cropped tactical or field jacket. The mantle foil image is dropped.
+- **Phase 2 body.** Her own body and a few tentacles, with the confirmed red glow. v85c is the standing-body draft and reads as the phase-1 glow.
+
+Still open:
+
 - **Tentacle light.** Session note: violet-flaming back tentacles, and green as her power colour. §5.1: violet glow on the tentacles, green flame as the accent.
-- **Jacket.** The session note and this brief include the cropped tactical or field jacket. The §5.1 body bullet does not mention it.
-- **Pistol phase.** §5.1 labels phase-1 Attack 8 as the pistol and phase-1 Attack 16 as the green-flame shot. The session notes put a kraken vehicle in phase 1 and her own body in phase 2. Which phase holds the pistol is not decided.
+- **A kraken vehicle in some other form**, and every other phase-2 appearance change.
+- **Grand Arbiter and devotion.** How she is both stays open and may need some changes. This brief does not pick a proposal.
+- **Capture in the run.** How it fits beyond her warning stays open.
 
 ### 9.8 Thalassa and Nyxara
 

@@ -1,8 +1,8 @@
 # Owner Action & Acceptance To-Do List
 
-> **Source of Truth Reference**: Refreshed from [`game/docs/ci/RP-26F-AUDIT.md`](../../game/docs/ci/RP-26F-AUDIT.md), verified against repository commits up to `4fb7293`, GitHub Issues, and Project 34 governance board.  
-> **Last Updated**: 2026-11-06 (Round RP-27)  
-> **Auditor**: Gemini Code Assist  
+> **Source of Truth Reference**: Refreshed from [`game/docs/ci/RP-26F-AUDIT.md`](../../game/docs/ci/RP-26F-AUDIT.md), verified against repository commits up to `4fb7293`, GitHub Issues, and Project 34 governance board.
+> **Last Updated**: 2026-11-06 (Round RP-27)
+> **Auditor**: Gemini Code Assist
 
 ---
 
@@ -60,10 +60,10 @@ All technical deliverables across Gates G1, G2, and G3 have been developed, auto
 | :--- | :--- | :--- | :--- |
 | **#48** | Decision O2 | Is P2 confirmed, and from which start date? | Sets start date for P2 onboarding (#61) and co-development. |
 | **#49** | Decision O6 | Is the daily art hour inside the 10–15 h/week or on top? | Establishes solo development budget and timeline pace. |
-| **#50** | Decision O1 | What is the exact AO-DLC shape? (Presentation-only vs mechanics DLC vs single AO SKU) | Defines Steam depot packaging architecture. |
+| **#50** | Decision O1 | Superseded 2026-11-12: explicit content is in the Steam/PC base game and may affect gameplay. The AO-DLC shape question is not the current model. | Issue #50 was not edited. Owner updates the issue. |
 | **#51** | Decision EA-001 | Early Access vs. direct full launch? | Directs marketing lead-up and content scope for launch. |
 | **#52** | Decision O4 | Review NoobAI-XL and FLUX.2 [dev] commercial licences. | Scheduled for Month 3 before permitting new base models. |
-| **#53** | Decision O8/O14 | Mobile build content cut (post-1.0). | Determine whether mobile SKU needs a dedicated T0/T1 cut or cosmetic re-theme. |
+| **#53** | Decision O8/O14 | Superseded 2026-11-12: there is no mobile content cut. The game is Steam/PC only. | Issue #53 was not edited. Owner updates the issue. |
 | **#65** | AI Art Models | Explicit approval per AI model for production art passes. | Governed by AGENTS.md §7; requires owner approval before running production generation. |
 
 ---
@@ -80,7 +80,7 @@ All technical deliverables across Gates G1, G2, and G3 have been developed, auto
 
 | Issue | Title | GitHub State | Project 34 State | Working Tree / Commit Reality | Alignment Status |
 | :---: | :--- | :---: | :---: | :--- | :---: |
-| **#25** | Rules v0 and content tiers | OPEN | In review | `game/docs/rules-v0.md` committed. | Minor board lag; ready to close. |
+| **#25** | Rules v0 and content tiers | OPEN | In review | `game/docs/rules-v0.md` §5 updated 2026-11-12. Issue not edited. | Content-tier decision affects this issue. Not closed here. |
 | **#26** | Paper prototypes P-A & P-B | OPEN | Backlog | Printable cut sheets committed in `docs/design/print/`. | Awaiting owner physical play. |
 | **#27** | Keep/wipe review (KEEP-WIPE-001) | CLOSED | Done | Clean skeleton verified; historical wipe recorded. | In agreement. |
 | **#28** | Godot pin 4.7.1 → 4.7.2 | CLOSED | Done | Pinned in CI and local runner. | In agreement. |

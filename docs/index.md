@@ -22,6 +22,16 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 
 ## Design references
 
+- [Game Design Document](design/game_design_document.md) — pillars, content tiers, and the duo-boss note
+- [Lore Bible](design/lore_bible.md) — world, people, and open questions (draft, 2026-11-12)
+- [Enemy Bible](design/enemy_bible.md) — roster, fight rules, and stage entries (v1.3)
+- [Boss Voice Lines](design/boss_voice_lines.md) — draft barks, changeable
+- [Character 1 Brief](design/character_1_brief.md) — Charlotte
+- [Character 2 Brief](design/character_2_brief.md) — Scarlett
+- [Character 3 Brief](design/character_3_brief.md) — Sabine
+- [Boss 1 Brief](design/boss_1_brief.md) — Thalassa
+- [Boss 2 Brief](design/boss_2_brief.md) — Aster Kensington
+- [Boss 3 Brief](design/boss_3_brief.md) — Vaelen and Nyxara
 - [Art Bible](design/art_bible.md) — adult-by-design rules, content tiers, and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
 - [Image Generation and HITL](design/image_generation_hitl_guide.md) — hosted and local generation, the human review loop, and provenance

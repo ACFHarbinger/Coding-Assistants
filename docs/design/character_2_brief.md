@@ -1,6 +1,6 @@
 # Character 2 Design Brief — Scarlett — DRAFT
 
-> **Status**: working draft, not locked. §1 and §2 are the owner's concept and decisions (2026-11-10). §3 to §6 are claude's proposals for the owner to pick from, reject or rewrite. Numbers and card ideas are placeholders.
+> **Status**: working draft, not locked. §1 and §2 are the owner's concept and decisions (2026-11-10). §3 to §6 are claude's proposals for the owner to pick from, reject or rewrite. Numbers and card ideas are placeholders. **Owner, 2026-11-12:** explicit content may be in the base game and may affect play (§1). Who hired Scarlett is an intentional mystery (§6), deliberately withheld, not a TODO.
 > **Visual reference**: [`game/art/concepts/character-2/character_2-draft.jpg`](../../game/art/concepts/character-2/character_2-draft.jpg) (owner-approved conversation sketch v82a; the visual description is in [`art_bible.md`](art_bible.md)). Tier T1 in the base game like Charlotte ([`art_pipeline_v0.md`](art_pipeline_v0.md) §5.2).
 > **Mechanics rule**: she gets different core mechanics from Charlotte (ROADMAP D6, O16 follow-up).
 
@@ -12,7 +12,7 @@
 - **Who she is**: a narcissistic, manipulative femme fatale. She seduces people to get them close and kills them before they can touch her.
 - **The heart**: the red heart tattoo on her lower belly glows when she gains power, the way Charlotte's sapphires do.
 - **The glove and the rule**: she is somewhat germophobic. The single opera glove exists so she never has to touch people she sees as inferior, which is almost everyone. A very few exceptions may touch her.
-- **Sexuality**: sado-masochist with a lot of sexual energy on display, but a virgin. Her only sexual experience is with herself; the lipstick marks on her bust are her own. (Base game: implication only. Anything explicit is DLC-layer and outside this brief.)
+- **Sexuality**: sado-masochist with a lot of sexual energy on display, but a virgin. Her only sexual experience is with herself; the lipstick marks on her bust are her own. (Owner, 2026-11-12: explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier DLC-only limit is superseded. Adult-by-design guardrails stay.)
 - **Arc**: formerly something of a villain. She comes to respect and trust her teammates, begrudgingly, and ends as an anti-hero: she protects her teammates from anything, does not care about other people, and would let civilians die if her comrades did not tell her not to. She never becomes a goody two-shoes.
 - **Outfit**: a flashy red CEO suit crossed with BDSM wear and luxury lingerie.
 - **Arsenal so far**: a cane with a hidden blade; sneaky style (seduce, close, stab); poisons and silenced weapons such as suppressed firearms are on the table. Open to suggestions.
@@ -26,7 +26,7 @@ Three beats. Each one is a reason to stay that the last one did not have.
 2. **The stand-in.** The attack on Charlotte would put her in jail. The deal: she surrenders her talents to the team as the replacement for the missing teammate instead. She calls it **temporary**: until the missing one comes back, and not a day longer. This is the selfish, deniable reason, and it is the only one she will say out loud.
 3. **The obsession.** Over the time she stands in, Scarlett lets Charlotte do whatever she wants to her. Almost no one had been allowed to touch her even once. Scarlett has no frame for that except the one she has for herself, so she falls for Charlotte, hard, and it turns into an obsession. The stated reason for staying changes: not the deal, not the seat, Charlotte. She is on the team to be at Charlotte's side. The anti-hero ending (protects the team, lets civilians burn unless told otherwise) is the same woman with two exceptions instead of none.
 
-**Charlotte's side of it.** At first Charlotte is adamant that Scarlett will not be a bother, and says so in clipped sentences. With time she understands that the "temporary" placement is permanent, and that it is permanent solely because of Scarlett's infatuation with her. She humours Scarlett more and more, and becomes more lenient about Scarlett wanting to touch *her* as well. Both directions of the touch rule move over the arc: Scarlett gives Charlotte everything at once; Charlotte gives ground slowly. (Base game: implication, barks and outfits only. Anything explicit is DLC-layer.)
+**Charlotte's side of it.** At first Charlotte is adamant that Scarlett will not be a bother, and says so in clipped sentences. With time she understands that the "temporary" placement is permanent, and that it is permanent solely because of Scarlett's infatuation with her. She humours Scarlett more and more, and becomes more lenient about Scarlett wanting to touch *her* as well. Both directions of the touch rule move over the arc: Scarlett gives Charlotte everything at once; Charlotte gives ground slowly. (Owner, 2026-11-12: explicit content may be in the base game and may affect play. The earlier DLC-only limit is superseded.)
 
 What this gives the design:
 
@@ -72,7 +72,7 @@ Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loud
 
 **After the full meter (owner).** They act differently from then on, and it shows outside combat. They are commonly glued together. Scarlett always wants to hug Charlotte and tries to fondle her in public. Charlotte partially allows it and stops her when she goes slightly too far, at which point Scarlett embarrasses her further with lines like "but you let me do far more to you in private, why can't we do it here?". Deep down Charlotte enjoys it, because it means someone has full faith in her after she lost faith in herself.
 
-Delivery: camp, map and victory-screen idles for the pair (a hug, a wandering hand, Charlotte moving it back), a post-full bark set for both, and Charlotte's `flustered` expression doing the work on her side. T1 throughout: opaque coverage, the "far more in private" line is the implication, and anything beyond it is DLC-layer. Charlotte's stop is still a stop; the joke is Scarlett's commentary, not her ignoring it.
+Delivery: camp, map and victory-screen idles for the pair (a hug, a wandering hand, Charlotte moving it back), a post-full bark set for both, and Charlotte's `flustered` expression doing the work on her side. Coverage and how explicit a scene is may both be in the base game (owner, 2026-11-12). Charlotte's stop is still a stop; the joke is Scarlett's commentary, not her ignoring it.
 
 **Template for other pairs.** Each pair gets its own meter, its own mini side-quest as the gate on the fourth threshold, and its own combo set built on the Charlotte and Scarlett one. The side-quest should be something the pair did together in the story, the way beating Thalassa is for these two.
 
@@ -135,7 +135,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 6. Open decisions for the owner
 
-1. **Who hired Scarlett to kill Thalassa.** Open: the owner has not decided between a recurring character and a one-off plot device. Until then the client is never named in barks, which keeps both options free. (Which enemy took Thalassa is decided: the Twin Sovereigns, `enemy_bible.md` §5.1 and §6.2.) Thalassa's return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
+1. **Who hired Scarlett to kill Thalassa.** An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed in barks. (Which enemy took Thalassa is decided: the Twin Sovereigns, `enemy_bible.md` §5.1 and §6.2.) Thalassa's return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
 2. **Relationship meter numbers**: the fill amounts, the four threshold values, and whether the §2.3 tier assignment of the combos is the right order. Also Scarlett's full-Heart visual state for Duet.
 3. **Numbers**: Invitation thresholds, Heart gains and the execute threshold, for the paper cards and playtest.
 4. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.

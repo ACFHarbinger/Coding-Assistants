@@ -1,12 +1,12 @@
 # Card Authoring Guide
 
-> **Authoritative References**:  
-> - Effect Grammar & Turn Rules: [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) (§1, §2, §3, §7, §8)  
-> - Core Parser & Effect Definitions: `game/src/cpp/rules_core/catalog.hpp` and `catalog.cpp`  
-> - Prototype Card Specifications: [`docs/prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)  
-> - Card Schema Validator: `game/tools/validate_cards.cpp` (`rp_validate_cards`)  
-> - Draft Inspection Tool: [`game/tools/ci/card_check.py`](../../game/tools/ci/card_check.py) (`just card-check`)  
-> - Stub Generator: [`game/tools/ci/card_new.py`](../../game/tools/ci/card_new.py) (`just card-new`)  
+> **Authoritative References**:
+> - Effect Grammar & Turn Rules: [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) (§1, §2, §3, §7, §8)
+> - Core Parser & Effect Definitions: `game/src/cpp/rules_core/catalog.hpp` and `catalog.cpp`
+> - Prototype Card Specifications: [`docs/prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)
+> - Card Schema Validator: `game/tools/validate_cards.cpp` (`rp_validate_cards`)
+> - Draft Inspection Tool: [`game/tools/ci/card_check.py`](../../game/tools/ci/card_check.py) (`just card-check`)
+> - Stub Generator: [`game/tools/ci/card_new.py`](../../game/tools/ci/card_new.py) (`just card-new`)
 
 ---
 
@@ -230,7 +230,7 @@ just card-new flurry primitive
 just card-new flurry primitive /tmp/flurry.json
 ```
 
-Supported family presets: `primitive`, `allure`, `stance`.  
+Supported family presets: `primitive`, `allure`, `stance`.
 `card-new` refuses to overwrite files inside the active catalog (`game/data/`), art tree (`game/art/`), or prompt folders (`game/tools/art/`).
 
 ### Step 2: Edit Effects and Numbers
@@ -281,7 +281,7 @@ just smoke
 ### Step 7: Owner Actions (What Cannot Be Automated)
 Certain steps strictly require human owner decisions:
 - **Balance & Numbers Approval**: Final energy costs, damage scaling, and Allure deltas require owner sign-off.
-- **Content Tier Classification**: Authorizing whether a card's presentation is T1 (base game) or has a T2 variant (DLC depot); T0 is the tag for neutral assets such as frames, not a card tier (ROADMAP D8).
+- **Content Tier Classification**: Authorizing whether a card's presentation is T1 (suggestive) or T2 (explicit). Both may appear in the Steam/PC base game, and explicit content may affect gameplay (owner, 2026-11-12). T0 is the tag for neutral assets such as frames, not a card tier (ROADMAP D8). The earlier DLC-only T2 rule is superseded.
 - **AI Art Model Go-Ahead**: Production art passes via ComfyUI / Illustrious XL require explicit owner execution per model ([`.agent/AGENTS.md`](../../.agent/AGENTS.md) §7).
 
 ### Step 8: Document in Changelog

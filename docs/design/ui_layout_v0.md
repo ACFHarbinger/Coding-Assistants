@@ -1,7 +1,7 @@
 # UI Layout Brief v0: Prototype Screens
 
-> **Status:** APPROVED by the owner on 2026-10-14 (answers in §6). Amendments need a new dated decision in §6.  
-> **Source of Truth:** [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §1 & §4, [`docs/design/art_bible.md`](art_bible.md), and approved rules decisions in [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §7 and §8.  
+> **Status:** APPROVED by the owner on 2026-10-14 (answers in §6). Amendments need a new dated decision in §6.
+> **Source of Truth:** [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §1 & §4, [`docs/design/art_bible.md`](art_bible.md), and approved rules decisions in [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §7 and §8.
 > **Target Display:** Desktop first (Steam), 16:9 baseline at 1920×1080, responsive scaling down to 1280×720 windowed. No rules logic in UI code (presentation only via `RulesCore` bridge).
 
 ---
@@ -367,9 +367,9 @@ The prototype UI consists of five primary screens:
 |                                                                                                   |
 | ------------------------------------------------------------------------------------------------- |
 |                                                                                                   |
-|  CONTENT TIER & STEAM DEPOT INFO (Roadmap §3 & Art Bible §4)                                      |
-|  Active Base Build: Tier T0 / T1 (M-Rated Base Deckbuilder)                                       |
-|  Steam Adults-Only DLC: Depots Separated (No T2 assets present in base build)                      |
+|  CONTENT TIERS (Roadmap §3 & Art Bible §4, owner 2026-11-12)                                       |
+|  T0 is a tag only. T1 and T2 may both appear in the Steam/PC base game.                           |
+|  Explicit content may affect play. The shipped settings string was not rewritten here.            |
 |                                                                                                   |
 +---------------------------------------------------------------------------------------------------+
 | [RESTORE DEFAULTS: ui.settings.defaults]                               [SAVE & APPLY: ui.apply]   |
@@ -380,7 +380,7 @@ The prototype UI consists of five primary screens:
 - **Header:** Back button (`ui.back`) and Settings title (`ui.settings.title`).
 - **Category Tabs:** Horizontal tab bar switching between Display, Audio, Gameplay, and Content Tier Information.
 - **Option Controls Form:** Grid of setting labels alongside OptionButton dropdowns and HSlider controls.
-- **Content Tier Disclosure Box:** Explicit informational container detailing the roadmap §3 "one rules core, two presentation tiers" model and confirming the clean M-rated base build status.
+- **Content Tier Disclosure Box:** States the roadmap §3 rule (owner, 2026-11-12): T0 is a manifest tag, and T1 and T2 may both appear in the Steam/PC base game. Explicit content may affect play. The string `ui.settings.tier.depot` in `game/i18n/strings.csv` still uses the older depot wording and was not changed in this pass.
 - **Footer:** Restore Defaults button and Save & Apply button.
 
 #### 2.5.3 Data Bindings & Bridge Interfaces

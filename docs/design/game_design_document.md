@@ -2,6 +2,8 @@
 
 *Authoritative design specifications for Project Rogue Play, derived from [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).*
 
+*Content tiers, 2026-11-12 (owner):* explicit adult content is allowed in the Steam/PC base game and may affect gameplay. §2 pillar 3, §4, and §6 record that note.
+
 ---
 
 ## 1. High Concept & Genre
@@ -16,9 +18,7 @@ Mobile platforms (Android/iOS) are dormant and deferred until after the desktop 
 
 1. **Tactical Stance Weaving (Hook c):** Cards feature two distinct faces. The duelist's active combat stance dictates which face executes, allowing dynamic shifts between offensive aggression, tactical parries, and resource building.
 2. **Adult Content as a Mechanic (Hook f):** Character interactions and psychological pressure are modeled mathematically in the rules core via an **Allure** meter (0–10) and **Composure/Abandon** states, triggering tactical threshold events.
-3. **One Rules Core, Two Presentation Tiers:** The simulation math, card effects, and win-rates are identical across all editions:
-   - **M-Rated Base Game:** Complete suggestive presentation (portraits, dialogue, flirtation framing) meeting mainstream store requirements.
-   - **Steam Adults-Only DLC:** Optional presentation pack providing explicit scene variants and illustrations keyed to the same event IDs.
+3. **One game, adult mechanics included (owner, 2026-11-12):** Explicit adult content is allowed in the Steam/PC base game and may affect gameplay. There is not a separate Adults-Only DLC, and not two presentations of the same deckbuilder. The simulation stays deterministic and data-driven (pillar 4). T0 remains a manifest tag for assets with no adult content.
 4. **Deterministic Simulation:** The entire combat rules engine is deterministic, seeded, and data-driven in C++20, supporting reproducible replays and high-throughput bot simulation.
 
 ---
@@ -44,10 +44,10 @@ Mobile platforms (Android/iOS) are dormant and deferred until after the desktop 
 
 All narrative and visual assets are tagged by content tier:
 - **T0 (Neutral asset tag):** assets with no adult content at all: UI frames, system text, card frames, icons, constructs, and store-page or marketing images. It is a manifest tag only. **There is no T0 cut of the game** (owner decision, 2026-11-10; ROADMAP D8).
-- **T1 (Suggestive):** Base-game M-rated assets (suggestive poses, flirtation dialogue, romance themes). This is the game.
-- **T2 (Explicit):** Explicit illustrations and text variants restricted exclusively to the Steam Adults-Only DLC depot.
+- **T1 (Suggestive):** Suggestive poses, flirtation dialogue, and romance themes in the Steam/PC base game.
+- **T2 (Explicit):** Explicit illustrations and text in the Steam/PC base game (owner, 2026-11-12). The earlier rule that T2 lives only in a Steam Adults-Only DLC is superseded.
 
-**The suggestive layer is core, not optional.** Mechanics, cards and enemies may depend on it in text and art, and nothing is designed so that it still works with that layer removed. A clean cut for other platforms (mobile, stricter consoles) is not a goal: it would tie every mechanic to a version of the game nobody is asked to want, and the market it reaches would not buy a suggestive-encounter deckbuilder anyway. Players choose between T1 and T2, with or without nudity, and both play the identical game: T1 and T2 differ only in presentation, never in cards or numbers.
+**Explicit adult content is part of play.** It may affect gameplay. The game is Steam/PC only. There is one game to support, not a deckbuilder with an optional explicit coat, and not two presentations to maintain. T0 stays a manifest tag. A validator check that still rejects a T2 asset unless `depot` is `dlc` was not changed in this documentation pass.
 
 ### Adult-by-Design Standard
 - All characters are clearly adults in design and text.
@@ -67,7 +67,7 @@ All narrative and visual assets are tagged by content tier:
 
 ## 6. Higher difficulty: duo bosses (proposal)
 
-> **Status:** proposal from Afonso, 2026-11-12. Not a roadmap item, not encounter data, and not a lock. No difficulty or ascension document exists under `docs/design/`; this section is the record. Sentences he did not state are marked **proposal** or **TBD**. No numbers are set. Boss-author notes are in [`enemy_bible.md`](enemy_bible.md) §6.3.
+> **Status:** the higher-difficulty structure is a proposal from Afonso, 2026-11-12. Not a roadmap item, not encounter data, and not a lock. The Vaelen–Aster scientific collaboration, and the two lore-linked pairings below, are owner decisions the same day. Which stages use them is still **TBD**. No difficulty or ascension document exists under `docs/design/`; this section and [`enemy_bible.md`](enemy_bible.md) §6.3 are the record. Story context is in [`lore_bible.md`](lore_bible.md). Sentences he did not state are marked **proposal** or **TBD**. No numbers are set.
 
 ### Goal
 
@@ -79,7 +79,12 @@ On higher difficulty tiers, some or all stage-end boss fights become duo fights.
 
 ### Template and pairings (proposal)
 
-The Twin Sovereigns, Vaelen and Nyxara, are already a native duo ([`enemy_bible.md`](enemy_bible.md) §6.2). **Proposal:** that fight could serve as the template for a two-body stage-end boss. **Proposal:** lore-linked pairs are good candidates. One example is Nyxara with Thalassa, her branded pet (Nyxara's "Master NYX" brand, [`boss_1_brief.md`](boss_1_brief.md) §9.1). Which pairs are used is **TBD**.
+The Twin Sovereigns, Vaelen and Nyxara, are already a native duo ([`enemy_bible.md`](enemy_bible.md) §6.2). **Proposal:** that fight could serve as the template for a two-body stage-end boss.
+
+**Lore-linked pairings (owner, 2026-11-12).** Two examples are on file. Which stages, how many fights, and the tier list remain **TBD**. The fight note is [`enemy_bible.md`](enemy_bible.md) §6.3. Story context is in [`lore_bible.md`](lore_bible.md).
+
+- **Nyxara with Thalassa**, her branded and willing favourite.
+- **Vaelen with Aster.** They have a canon scientific collaboration. Aster, a somewhat wild PhD employed by the Conservatory, is willing to do anything in the search for knowledge. Vaelen, in her work as a less-than-reputable medical doctor, feeds her interesting and useful findings. That collaboration is canon. It does not lock a stage, a difficulty tier, or a move list. Fight ideas for how they might share a battle are proposals in the enemy bible, not a lock.
 
 ### Open questions
 
