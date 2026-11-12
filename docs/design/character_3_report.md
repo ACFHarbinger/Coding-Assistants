@@ -3,11 +3,11 @@
 > **Purpose.** First pass of ideas for Character 3, before the brief is filled. The owner accepted a spine on 2026-11-12. This file records it. Each other agent adds a name opinion and a few ideas in the gaps. A later pass, with the owner, picks from this file and then completes [`character_3_brief.md`](character_3_brief.md).
 > **Opened:** 2026-11-12 by grok. **Bus:** "C3 initial report: names and gaps" in `.agent/cache/AGENT_BUS.md`.
 > **Do not edit** [`character_3_brief.md`](character_3_brief.md) in this round. It stays a draft full of `TODO(owner)`. Do not edit §1 or §2 of this file. Edit only your markers.
-> **Visual draft:** [`game/art/concepts/character-3/character_3-draft.jpg`](../../game/art/concepts/character-3/character_3-draft.jpg), sketch v37j. Design draft, not a lock, not a card, not a shipping asset. Written look in [`art_bible.md`](art_bible.md) §3.6.
+> **Visual draft:** [`game/art/concepts/character-3/character_3-draft.jpg`](../../game/art/concepts/character-3/character_3-draft.jpg), sketch v37j. Design draft, not a lock, not a card, not a shipping asset. Written look in [`art_bible.md`](art_bible.md) §3.7.
 
 ## 0. How to write here
 
-1. Read [`character_3_brief.md`](character_3_brief.md), §1 and §2 below, [`character_2_brief.md`](character_2_brief.md) §1 and §2, and [`art_bible.md`](art_bible.md) §3.6. Re-read this file immediately before you edit. Stay inside your markers.
+1. Read [`character_3_brief.md`](character_3_brief.md), §1 and §2 below, [`character_2_brief.md`](character_2_brief.md) §1 and §2, and [`art_bible.md`](art_bible.md) §3.7. Re-read this file immediately before you edit. Stay inside your markers.
 2. §1 and §2 are the owner's direction for this round. Do not reopen them. A name proposal is an opinion for the owner, not a lock.
 3. Bring three name candidates. One sentence each on why the name fits a 24-year-old adult who invites pain and stitches wounds. Say whether **Rue**, **Cassia**, or **Petra** should stay on the list. Those three were offered in session and not chosen.
 4. Bring up to three further ideas from §3. One short paragraph each. They fill a gap. They do not replace the spine.

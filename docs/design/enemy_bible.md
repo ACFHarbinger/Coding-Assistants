@@ -1,6 +1,7 @@
 # Enemy Bible: Project Rogue Play
 
-> **Status:** v1.0, 2026-11-10. Owner-approved roster and rules from round RP-37 (`docs/archive/enemies-SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
+> **Status:** v1.1, 2026-11-12. v1.0 (2026-11-10) is the owner-approved roster and rules from round RP-37 (`docs/archive/enemies-SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
+> **v1.1 (owner, 2026-11-12):** the game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks. Humanoid enemies are clearly adult, aged 21–35. Boss 1's body, silhouette, palette and tier follow approved design draft v85c. Phase 2's wider tentacle unfurl and flame flare is an open item for the owner. Story, foil, mechanics and numbers stay.
 > **What this is:** the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. It fixes who the enemies are, what each one teaches, the rules they all follow, how they look, how they are tested, and what was dropped so it is not carried forward.
 > **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
 
@@ -10,9 +11,9 @@
 
 **Palette of stage 1:** ash rose, cold iron, ember amber on a near-black ground. Every stage-1 enemy uses that family with one dominant named colour of its own. Royal blue, navy and gold are Charlotte's and are never an enemy's dominant colour.
 
-**Allure in enemies is poise pressure.** Constructs ignore Allure and teach pure arithmetic. Human elites and bosses treat Allure, stance and Strain as duelling tempo: they bait, brace and read. Phase changes show as posture and one opened silhouette mass (a mantle cast off, a halo lit, a mirror cracked), never as removed coverage.
+**Allure in enemies is poise pressure.** Constructs ignore Allure and teach pure arithmetic. Human elites and bosses treat Allure, stance and Strain as duelling tempo: they bait, brace and read. Phase changes show as posture and one opened silhouette mass (tentacles unfurling, a halo lit, a mirror cracked). That mass may change coverage when the change serves the Allure hook.
 
-**Adults only, T1.** Enemies are T1 like the rest of the base game; constructs and other assets with no adult content carry the neutral T0 tag, which is a manifest tag and not a cut of the game (ROADMAP D8). Every humanoid or part-human enemy is a clearly adult character (27–35 by design, mature proportions, 1:7.5–1:8 head-to-body). No minor-coded traits, no school settings, no `chibi`, and the minor-related negative prompts stay as they are. Suggestive is allowed at T1 where it serves the Allure hook, never as the only point of an enemy. **Tentacle and bind imagery** (Boss 1) is a combat threat in the base game: strikes and binds framed like any weapon, opaque coverage on both sides, nothing sexualised in the contact. Any explicit treatment belongs only to the separable DLC layer and is outside this bible.
+**Adults only, Steam base game.** The game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure and gameplay hooks. Constructs and other assets with no adult content carry the neutral T0 tag, which is a manifest tag and not a cut of the game (ROADMAP D8). Every humanoid or part-human enemy is a clearly adult character (21–35 by design, mature proportions, 1:7.5–1:8 head-to-body). No minor-coded traits, no school settings, no `chibi`, and the minor-related negative prompts stay as they are. Tentacle and bind imagery (Boss 1) is a combat threat in that same base game, and suggestive or explicit contact is allowed where it serves the Allure hook.
 
 ## 2. Run structure and economy
 
@@ -45,11 +46,11 @@
 | Mob | **Scissor-Glaive Dancer** (was E3) | construct | 30 | Attack 5×2, Block 8, Attack 12 | two hits in one step |
 | Mob | **Cord-Bound Bailiff** | adult human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |
 | Elite | **Rose-Halo Prelate** (was Rival Adept) | adult human | 50 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 | compound step and Charge, the mob lessons in one cycle |
-| Boss 1 (demo) | **Grand Arbiter Thalassa, the Iron Tide** | adult woman and kraken hybrid | 110 | §5.1 | every lesson at once; one limited Climax |
+| Boss 1 (demo) | **Grand Arbiter Thalassa, the Iron Tide** | adult woman, tentacles from the back | 110 | §5.1 | every lesson at once; one limited Climax |
 | Boss 2 (experiment) | **Lady Séraphine, the Quicksilver Mirror** | adult woman | 95 | §6.1 | stance exam |
 | Boss 3 (experiment) | **The Twin Sovereigns: Vaelen and Nyxara** | construct and adult woman | 60 + 70 | §6.2 | target exam, co-op exam |
 
-Human / non-human: mobs 2/3, elite human, bosses hybrid / human / construct-plus-human.
+Human / non-human: mobs 2/3, elite human, bosses woman with back tentacles / human / construct-plus-human.
 
 Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0. Fight length targets: mob 3–5 turns, elite 5–7, boss 8–12. Bot win-rate bands against the reference deck [H]: mob 75–90%, elite 55–75%, boss 40–60%. These are tuning hypotheses, not rejection gates (§9).
 
@@ -71,23 +72,24 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 
 ### 5.1 Boss 1: Grand Arbiter Thalassa, the Iron Tide (demo boss)
 
-- **Identity (owner, 2026-11-10):** the Conservatory's chief examiner, an adult woman from the waist up and a kraken below and behind. The hybrid is a staple of ecchi anime and is the game's first clearly non-human-but-human boss. Working name **Thalassa** (Greek, the sea; first letter T, distinct from Séraphine, Vaelen and Nyxara). Alternatives if the owner prefers: Ondine, Calypso, Morwenna.
+- **Identity (owner, 2026-11-10; body revised 2026-11-12):** the Conservatory's chief examiner, a fully human-bodied adult woman and tomboyish ex-soldier, with violet suckered kraken tentacles fanning from her back. The tentacles are a staple of ecchi anime and make her the game's first clearly non-human-but-human boss. Working name **Thalassa** (Greek, the sea; first letter T, distinct from Séraphine, Vaelen and Nyxara). Alternatives if the owner prefers: Ondine, Calypso, Morwenna.
+- **Visual draft (2026-11-11, adopted in v1.1):** [`game/art/concepts/thalassa/thalassa-draft.jpg`](../../game/art/concepts/thalassa/thalassa-draft.jpg) (owner-approved conversation sketch v85c; the standing body in this section follows it; phase 2's exact read is an open item). Written description also in [`art_bible.md`](art_bible.md) §3.6.
 - **Story (owner, 2026-11-10):** Thalassa was **Charlotte's mentor and teammate**. On the mission before the game starts she saved Charlotte, and the team, not knowing she was alive, left her for dead. The enemy captured her and remade her into the hybrid she is now, and the perceived betrayal turned her against the team. She is the teammate Scarlett was contracted to kill and the empty seat Scarlett fills (`character_2_brief.md` §2). She comes back, as the stage-1 boss. **Who took her (owner):** the Twin Sovereigns (§6.2). She thought she was fighting one enemy, beat that one, and was struck from behind by the other; she fell, or so it seemed. She lost to the exact thing stage 3 teaches, two targets with linked authority, and she is the first voice in the game to hint at it ("I only ever saw one of them"). Who placed Scarlett's contract is open: the owner has not decided whether the client is a recurring character or a one-off plot device, so the client stays unnamed in every bark until then.
 - **Foil to Charlotte (owner direction).** The examiner is the woman who taught Charlotte the line she holds. Everything the fight tests, Charlotte learned from her, which is why "every lesson at once" is personal. Charlotte's danger brought out a second self she is afraid of; Thalassa's danger had a second self forced on her, and she is not afraid of it. Charlotte carries guilt for a wound she did not cause; Thalassa carries a grievance for a betrayal that never happened. The cap on Charlotte's head is a promise kept to the dead; the mantle on Thalassa's shoulders is the uniform of the living who left her. Keep the fight framed as an exam she still runs, not a rant: the examiner's bearing is the foil, and the bitterness is one or two lines at the phase change. With Scarlett in the party, one bark: the contract was on this woman, and Scarlett now stands between her and Charlotte.
 - **Role in one line:** the stage exam: every mob lesson in one fight, and the one fight where Climax is refused once.
 - **Hook it tests:** Charge literacy, block against a telegraphed spike, Weak, two hits in one step, and spending or holding Allure around a single announced Brace.
-- **Body and silhouette.** Phase 1: tall, formal, symmetrical. Wrought-iron half-plate and a heavy ash-rose velvet mantle; the tentacles are gathered beneath the mantle and read as a dark gown train pooling on the marble. Weapon: a long pendulum censer-halberd that swings like a metronome. Phase 2: the mantle is cast off and the tentacles unfurl into a wide low mass around her, the single silhouette change the visual rules allow; ember rings light along the tentacles and the censer. She remains opaquely dressed above the waist in both phases.
-- **Palette:** ash rose and blackened iron for the woman; dark wine-black for the tentacle flesh with ember-amber rings as the phase accent. No blue, no gold.
-- **Phase 1 cycle [H]:** Attack 8 (halberd), Block 8, Charge, Attack 16 (the censer sweep). The Charge telegraphs the 16; the badge reads "Charge. Next: Attack 16".
+- **Body and silhouette (v85c).** Fully human-bodied, tomboyish ex-soldier. A modest number of violet suckered kraken tentacles fan from her back. She stays confident and in control of them. The tentacles act as her bust cups and as full-coverage panties. Tongue tendrils sit at her mouth. She wears small dogtags on a neck chain, a neck heart mark, black combat boots and fingerless gloves, and holds a raised pistol wreathed in green flame. A violet scales-of-justice tattoo under the collarbone is the Arbiter mark. Below the navel the text reads "Master NYX" with a pink heart. Phase 1: tall and in control, the tentacle fan gathered at that modest width. Phase 2, an open item for the owner: the tentacles unfurl wider and the green flames flare, the single silhouette change. The standing figure is approved design draft v85c.
+- **Palette:** violet and purple tentacles with a violet glow, green flame as the accent, dark skin, near-black ground. No blue and no gold as a dominant colour.
+- **Phase 1 cycle [H]:** Attack 8 (pistol), Block 8, Charge, Attack 16 (the green-flame shot). The Charge telegraphs the 16; the badge reads "Charge. Next: Attack 16".
 - **Phase 2 [H], arms at 55 HP (50% of max):** Attack 8 ×2 (two tentacle strikes) with the **Brace** on this first step, Weak 1 turn (an ink-black bind across the arms), Attack 16. The shown phase-1 step still resolves on the crossing turn.
 - **Turn ceiling [H]:** from turn 14 the following step becomes Attack 12 and loops, an honest enrage so stalls end.
 - **Exposure [H]:** ≈ 95 over 10–12 turns, ratio ≈ 2.4.
 - **Co-op [H]:** HP 187; the two Attack 16s become `all` at 10 each; Attack 8 ×2 becomes 5 ×2 to each player; Brace stays one; the ceiling stays 50%.
 - **Rules support:** following step (§3.2), phases (§3.4), Brace (§3.5). No new status: the bind is Weak.
 - **Later hook:** if a bind or lock status is ever added (the `enemy_design` draft listed one for Charlotte's Arc Whip), the tentacles are its natural owner. Not in this version.
-- **Visual drafts:** full standing figure at 5:8 (832×1344), one per phase. Phase 2 must still read as the same character; if testers take the unfurled form for a different enemy, keep the mantle drop and shrink the tentacle mass.
+- **Visual drafts:** full standing figure at 5:8 (832×1344), one per phase, from the v85c master. Phase 2 must still read as the same character; if testers take the wider fan for a different enemy, keep the unfurl and shrink the tentacle mass. The exact phase-2 flare is an open item for the owner.
 - **Drop tests:** fights ending before 55 HP in more than half of seeded runs raise HP by 15 and re-run; turn ceiling firing before half HP in most seeds drops the ceiling row; Brace unseen by testers in more than 30% of runs fixes the badge before any stat moves; if Brace is still mistaken for ordinary Block after one revision, the boss becomes a phase-only placeholder.
-- **Tier:** T1. The hybrid is suggestion and threat, not contact.
+- **Tier:** Steam base game. Suggestive and explicit content is allowed where it serves the Allure and gameplay hooks. v85c is the approved design draft for the standing figure.
 
 ## 6. Bosses developed for the three-stage experiments
 
@@ -179,3 +181,4 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 3. Character 2's kit against every boss; each hook test is Charlotte-only until then.
 4. Party model (`ROSTER-COOP-001`): until it exists, Boss 2 and Boss 3 are solo experiments and `target` accepts only `player`.
 5. Form factor: decided by the bake-off, not before it.
+6. Boss 1 phase 2 visual (owner, open): the tentacles unfurl wider and the green flames flare. v85c fixes the standing body; the phase-2 read is still the owner's to set.

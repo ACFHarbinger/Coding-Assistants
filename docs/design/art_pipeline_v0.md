@@ -2,9 +2,11 @@
 
 > RP-10E, 2026-10-14. Owner decision (#65): AI-assisted art with **Illustrious XL
 > v2.0**, anime style per the art bible, high quality and fidelity. All
-> card-art prompts carry the **T0** asset tag (no nudity, no sexual content)
-> and character art is **T1**; every character is an adult. T0 is a manifest
-> tag, not a cut of the game (ROADMAP D8, 2026-11-10). Generation itself is the owner's run: this document
+> card-art prompts carry the **T0** asset tag (no nudity, no sexual content).
+> Character and enemy art in the Steam base game may be suggestive or explicit
+> where it serves the Allure and gameplay hooks; every character is an adult.
+> T0 is a manifest tag, not a cut of the game (ROADMAP D8, 2026-11-10).
+> Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
 > server and run one script. For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
@@ -405,6 +407,31 @@ pearl strand down the middle, garter straps, a grid of red spike-dot
 marks on her inner thigh, sheer black pants with the bottom-up zippers
 opened to her thighs, crimson stiletto heels, and a black cane with a
 ruby head lying on the bed. Anime cel-shaded.
+
+## Boss 1 design draft
+
+`game/art/concepts/thalassa/thalassa-draft.jpg` is an owner-approved
+conversation concept draft for Boss 1, Grand Arbiter Thalassa
+(GenerateImage sketch v85c). It is a design draft, not a final lock.
+Status is `owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. The file is
+sha256
+`dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`,
+329185 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+It is not a ComfyUI or Illustrious render, not a card lock, and not a
+`provenance.jsonl` row. Nothing under `game/assets/` changes.
+
+Grand Arbiter Thalassa is an original adult woman, fully human-bodied,
+a tomboyish ex-soldier (`enemy_bible.md` §5.1). Sketch v85c is
+full-body. A modest number of violet suckered kraken tentacles fan from
+her back; she stays confident and in control of them. The tentacles act
+as her bust cups and as full-coverage panties. Tongue tendrils sit at
+her mouth. She wears small dogtags on a neck chain, a neck heart mark,
+black combat boots and fingerless gloves, and holds a raised pistol
+wreathed in green flame. A violet scales-of-justice tattoo under the
+collarbone is the Arbiter mark. Below the navel the text reads
+"Master NYX" with a pink heart. Dark skin, violet tentacle glow, green
+flame accent, near-black ground. Anime cel-shaded.
 
 ## Character 3 design draft
 
