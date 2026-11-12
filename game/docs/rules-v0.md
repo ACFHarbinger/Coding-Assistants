@@ -129,7 +129,7 @@ Citing [`docs/moon/ROADMAP.md` §3](../../docs/moon/ROADMAP.md):
 
 ### 5.2 Content Tiers (T0 / T1 / T2)
 Every visual and narrative asset must carry a tier tag in the project content manifest:
-- **T0 (Neutral asset tag):** assets with no adult content: core UI frames, system text, card layout frames, icons, constructs, store-page and marketing images. A manifest tag only. There is no T0 cut of the game and no rule or card is designed to work with the suggestive layer removed (owner, 2026-11-10; ROADMAP D8).
+- **T0 (Neutral asset tag):** assets with no adult content: core UI frames, system text, card layout frames, icons, store-page and marketing images. A manifest tag only. **Owner, 2026-11-12: everything else is T1 at minimum, cards and enemies (constructs included) among them.** There is no T0 cut of the game and no rule or card is designed to work with the suggestive layer removed (owner, 2026-11-10; ROADMAP D8).
 - **T1 (Suggestive):** Flirtation and romance-coded text, suggestive character portraits, costume adjustments, and suggestive scene cards in the Steam/PC base game.
 - **T2 (Explicit):** Explicit illustrations, scene variants, and text in the Steam/PC base game. Explicit content may affect gameplay (owner, 2026-11-12). The earlier rule that T2 is an Adults-Only DLC and adds no cards, no mechanics, and no numerical differences is superseded.
 - **Enforcement:** A validator check that rejects a T2 asset unless `depot` is `dlc` is still in the tree. This documentation pass does not change that check.

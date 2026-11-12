@@ -77,7 +77,7 @@ The documented world is a set of staged duelling spaces, not a named continent, 
 
 **Owner decision, 2026-11-12:** explicit adult content is allowed in the Steam/PC base game, and adult mechanics may affect gameplay. The earlier rule that T2 lives only in a Steam Adults-Only DLC is **stale**. It dates from when mobile was also a target. The game is now Steam/PC only. There is one game to support, not a deckbuilder with an optional NSFW coat, and not two parallel presentations to maintain.
 
-T0 remains a manifest tag for assets with no adult content (UI, frames, constructs, store-page and marketing images). There is still no T0 cut of the game. T1 (suggestive) and T2 (explicit) may both appear in the base game. Adult-by-design guardrails below still apply.
+T0 remains a manifest tag for assets with no adult content (UI, frames, icons, store-page and marketing images). Owner, 2026-11-12: everything else is T1 at minimum, enemies and constructs included. There is still no T0 cut of the game. T1 (suggestive) and T2 (explicit) may both appear in the base game. Adult-by-design guardrails below still apply.
 
 **Same documentation pass, 2026-11-12:** [`game_design_document.md`](game_design_document.md) §4, [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D8, the repository `README.md`, [`../DOCUMENTATION_STANDARDS.md`](../DOCUMENTATION_STANDARDS.md), [`character_2_brief.md`](character_2_brief.md) §1, and the other docs that stated the DLC-only T2 rule were brought in line. Issues #25, #50, and #53 were not edited.
 

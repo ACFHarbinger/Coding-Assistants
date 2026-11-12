@@ -93,6 +93,6 @@ Aster is this slot. The silver-haired glass-rapier virtuoso, the mercury mirror,
 ## 4. Content Tiers
 
 The game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure and gameplay hooks. Assets are still tagged in manifests:
-- **T0 (Neutral asset tag):** UI, frames, card frames and other art with no adult content. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
+- **T0 (Neutral asset tag):** UI, frames, card frames and other art with no adult content. A manifest tag only; there is no T0 cut of the game (ROADMAP D8). Owner, 2026-11-12: everything else is T1 at minimum, cards and enemies included.
 - **T1 (Suggestive):** suggestive poses and romance-coded scenes in the base game.
 - **T2 (Explicit):** explicit illustrations and uncensored scenes in the base game, where they serve the Allure and gameplay hooks.

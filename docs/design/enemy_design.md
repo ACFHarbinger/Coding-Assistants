@@ -4,7 +4,7 @@
 
 > **Status**: DRAFT (2026-11-10). The owner's direction: follow the run loop of Slay the Spire and Ship of Fools, with about three bosses per run, and have that in the demo so there is enough for a full co-op run. Everything marked **[S]** is a suggestion and not decided.
 > **What this is**: the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. Abilities and numbers live in `game/data/encounters/`; this file holds the design intent, the roster plan, the boss template and the visual direction.
-> **Tier and safety**: enemies are T0 or T1 like the rest of the base game (`art_pipeline_v0.md` §5.2). Every enemy that looks human is a clearly adult character, with no minor-coded traits, no school settings and no `chibi` styling. The negative prompts used for the player character apply to enemies too.
+> **Tier and safety**: enemies are T1 at minimum, T2 where the design calls for it (owner, 2026-11-12; `art_pipeline_v0.md` §5.2). Every enemy that looks human is a clearly adult character, with no minor-coded traits, no school settings and no `chibi` styling. The negative prompts used for the player character apply to enemies too.
 
 ## 1. What exists today
 
@@ -103,7 +103,7 @@ co-op behaviour:
 visual hook / silhouette:
 palette (named colours, no hex):
 sprite size and portrait size:
-tier tag (T0 / T1) and notes:
+tier tag (T1 / T2) and notes:
 ```
 
 ## 6. Co-op scaling [S]

@@ -94,7 +94,7 @@ func _assert_browser(failures: Array[String]) -> void:
 		var expected := primary + "\n" + secondary
 		if str(browser.inspector_effects_text()) != expected:
 			failures.append("inspector effects '%s'" % browser.inspector_effects_text())
-	var tier_phrase: String = tr("ui.card_browser.tier") % tr("ui.card_browser.tier.t0")
+	var tier_phrase: String = tr("ui.card_browser.tier") % tr("ui.card_browser.tier.t1")
 	if str(browser.inspector_tier_text()) != tier_phrase:
 		failures.append("inspector tier '%s'" % browser.inspector_tier_text())
 	browser.set_kind_filter("allure")

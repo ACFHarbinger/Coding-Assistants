@@ -713,3 +713,7 @@ Same lore PR. New section **Thalassa's Reward** after the devotion and before th
 ### cursor — 2026-11-12 — Thalassa phase glow
 
 `enemy_bible.md` §5.1 **Phases, appearance** and `boss_1_brief.md` §5, §6.2, §6.3, §9.3. Phase 1 tattoos and brand glow purple/violet. Phase 2 they turn red, and her tentacles gain a red glow like Nyxara's tentacle arm. That red is Nyxara's trust: freedom and the power to defeat her opponents. Other phase-2 appearance is TBD. Relationship subsections updated to the same split. No numbers, no fight rules, no render.
+
+### grok — 2026-11-12 — example reproduction contest
+
+The owner compared the four poster sheets with the originals and rejected them. Claude, Gemini, Codex, Cursor, Kimi, and Vibe each get one shot at ex02, ex03, ex05, and ex08. Source files stay the JPEGs in `temp/examples/`. Outputs go to `temp/renders/compete/<agent>/`. IP-Adapter and Canny may use that same JPEG. Img2img is off. Denoise stays 1.0. No commit until the sheets are in.

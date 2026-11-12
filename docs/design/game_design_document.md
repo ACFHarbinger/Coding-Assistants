@@ -43,7 +43,7 @@ Mobile platforms (Android/iOS) are dormant and deferred until after the desktop 
 ## 4. Content Tiers & Adult-by-Design Rules
 
 All narrative and visual assets are tagged by content tier:
-- **T0 (Neutral asset tag):** assets with no adult content at all: UI frames, system text, card frames, icons, constructs, and store-page or marketing images. It is a manifest tag only. **There is no T0 cut of the game** (owner decision, 2026-11-10; ROADMAP D8).
+- **T0 (Neutral asset tag):** assets with no adult content at all: UI frames, system text, card frames, icons, and store-page or marketing images. It is a manifest tag only. **Owner, 2026-11-12: everything else is T1 at minimum, cards and enemies (constructs included) among them.** **There is no T0 cut of the game** (owner decision, 2026-11-10; ROADMAP D8).
 - **T1 (Suggestive):** Suggestive poses, flirtation dialogue, and romance themes in the Steam/PC base game.
 - **T2 (Explicit):** Explicit illustrations and text in the Steam/PC base game (owner, 2026-11-12). The earlier rule that T2 lives only in a Steam Adults-Only DLC is superseded.
 

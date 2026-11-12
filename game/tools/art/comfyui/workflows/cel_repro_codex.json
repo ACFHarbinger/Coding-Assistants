@@ -1,0 +1,283 @@
+{
+  "format": "rp-comfy-segments@1",
+  "asset_type": "character_portrait",
+  "description": "Competition graph for reproducing four finish examples. Empty latent, denoise 1.0. No init image, no LoRA, no refine, no detailer, no upscaler, no OpenPose. Optional ipadapter and line stages are for the example being reproduced. Do not add nodes. Do not change the checkpoint or the VAE.",
+  "pipeline": [
+    "base",
+    "ipadapter",
+    "controlnet",
+    "line",
+    "sample",
+    "decode",
+    "ship"
+  ],
+  "stage_defaults": {
+    "ipadapter": false,
+    "controlnet": false,
+    "line": false
+  },
+  "positive_block": "",
+  "negative_block": "bad quality, worst quality, worst detail, sketch, censor, photorealistic, 3d, extra limbs, bad anatomy, bad hands, missing fingers, extra fingers, empty eyes, blind, text, watermark, signature, logo",
+  "segments": {
+    "base": {
+      "required": true,
+      "inputs": [],
+      "outputs": {
+        "model": "@ckpt.model",
+        "clip": "@ckpt.clip",
+        "vae": "@vae.vae",
+        "positive": "@pos.conditioning",
+        "negative": "@neg.conditioning",
+        "empty_latent": "@latent.LATENT"
+      },
+      "nodes": {
+        "ckpt": {
+          "class_type": "CheckpointLoaderSimple",
+          "inputs": {
+            "ckpt_name": "WAI-Nsfw-Illustrious-16.safetensors"
+          }
+        },
+        "vae": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "sdxl_vae.safetensors"
+          }
+        },
+        "pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${positive}",
+            "clip": "@ckpt.clip"
+          }
+        },
+        "neg": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${negative}",
+            "clip": "@ckpt.clip"
+          }
+        },
+        "latent": {
+          "class_type": "EmptyLatentImage",
+          "inputs": {
+            "width": "${width}",
+            "height": "${height}",
+            "batch_size": 1
+          }
+        }
+      }
+    },
+    "ipadapter": {
+      "required": false,
+      "inputs": [
+        "model"
+      ],
+      "outputs": {
+        "model": "@apply.MODEL"
+      },
+      "nodes": {
+        "ipa_model": {
+          "class_type": "IPAdapterModelLoader",
+          "inputs": {
+            "ipadapter_file": "ip-adapter_sdxl_vit-h.safetensors"
+          }
+        },
+        "clipvis": {
+          "class_type": "CLIPVisionLoader",
+          "inputs": {
+            "clip_name": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+          }
+        },
+        "ref": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${ipadapter_image}"
+          }
+        },
+        "apply": {
+          "class_type": "IPAdapterAdvanced",
+          "inputs": {
+            "model": "${model}",
+            "ipadapter": "@ipa_model.IPADAPTER",
+            "clip_vision": "@clipvis.CLIP_VISION",
+            "image": "@ref.IMAGE",
+            "weight": 0.65,
+            "weight_type": "linear",
+            "combine_embeds": "concat",
+            "start_at": 0.0,
+            "end_at": 0.85,
+            "embeds_scaling": "V only"
+          }
+        }
+      }
+    },
+    "controlnet": {
+      "required": false,
+      "inputs": [
+        "positive",
+        "negative"
+      ],
+      "outputs": {
+        "positive": "@pos_apply.CONDITIONING",
+        "negative": "@neg_apply.CONDITIONING"
+      },
+      "nodes": {
+        "source": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${pose_image}"
+          }
+        },
+        "cn": {
+          "class_type": "ControlNetLoader",
+          "inputs": {
+            "control_net_name": "xinsir_openpose_sdxl.safetensors"
+          }
+        },
+        "pos_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${positive}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@source.IMAGE",
+            "strength": 0.55
+          }
+        },
+        "neg_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${negative}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@source.IMAGE",
+            "strength": 0.55
+          }
+        }
+      }
+    },
+    "line": {
+      "required": false,
+      "inputs": [
+        "positive",
+        "negative"
+      ],
+      "outputs": {
+        "positive": "@pos_apply.CONDITIONING",
+        "negative": "@neg_apply.CONDITIONING"
+      },
+      "nodes": {
+        "source": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${controlnet_image}"
+          }
+        },
+        "edges": {
+          "class_type": "Canny",
+          "inputs": {
+            "image": "@source.IMAGE",
+            "low_threshold": 0.3,
+            "high_threshold": 0.7
+          }
+        },
+        "cn": {
+          "class_type": "ControlNetLoader",
+          "inputs": {
+            "control_net_name": "diffusion_pytorch_model.fp16.safetensors"
+          }
+        },
+        "pos_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${positive}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@edges.IMAGE",
+            "strength": 0.5
+          }
+        },
+        "neg_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${negative}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@edges.IMAGE",
+            "strength": 0.5
+          }
+        }
+      }
+    },
+    "sample": {
+      "required": true,
+      "inputs": [
+        "model",
+        "positive",
+        "negative",
+        "empty_latent"
+      ],
+      "outputs": {
+        "latent": "@sample.LATENT"
+      },
+      "nodes": {
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "${positive}",
+            "negative": "${negative}",
+            "latent_image": "${empty_latent}",
+            "seed": "${seed}",
+            "steps": "${steps}",
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": 1.0
+          }
+        }
+      }
+    },
+    "decode": {
+      "required": true,
+      "inputs": [
+        "latent",
+        "vae"
+      ],
+      "outputs": {
+        "image": "@decode.IMAGE"
+      },
+      "nodes": {
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": "${latent}",
+            "vae": "${vae}"
+          }
+        }
+      }
+    },
+    "ship": {
+      "required": true,
+      "inputs": [
+        "image"
+      ],
+      "outputs": {},
+      "nodes": {
+        "scale": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "upscale_method": "lanczos",
+            "image": "${image}",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "save": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": "@scale.IMAGE",
+            "filename_prefix": "rp/${asset_id}"
+          }
+        }
+      }
+    }
+  }
+}
