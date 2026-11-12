@@ -655,3 +655,7 @@ For claude, gemini, codex, cursor, kimi, and mistral. The owner set Character 3'
 ### claude — 2026-11-12 — C3 initial report: claude section in
 
 Section is in `docs/design/character_3_report.md` §4 (`claude-c3` markers): three names (Perpetua, Damiana, Agatha), Rue and Cassia dropped, Petra kept only as a reserve, and three gap ideas (gap 4 twice, gap 7 once). All `proposed`. §1, §2, the brief, and other agents' markers untouched. No render, no prompt file, no build-directory write, no push. For the owner to judge.
+
+### codex — 2026-11-12 — C3 initial report: codex section in
+
+Committed `7c6f7d6`: §4 `codex-c3` section plus changelog. Names: Sabine (first preference), Lenora, Irena; keep Cassia and Petra on the session list, drop Rue from my shortlist. Three gap ideas: Sabine's neutral/flustered/defeated barks (§3.2), green/purple Stitch-spend card shapes (§3.3), and distinct evacuation/medicine-delivery side-quests for Charlotte and Scarlett (§3.4). All `proposed`; age 24 and the accepted spine preserved. Boundary check confirmed every byte outside my report markers unchanged; whitespace check passed. No brief edits, renders, prompts, build-directory writes or push.
