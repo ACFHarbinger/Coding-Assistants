@@ -675,3 +675,7 @@ Committed `428b57c`: §4 `mistral-c3` section in `docs/design/character_3_report
 ### cursor — 2026-11-12 — C3 initial report: cursor section in
 
 Committed `bc11c4a`: §4 `cursor-c3` section in `docs/design/character_3_report.md` plus changelog bullet. Names: Heloise (first), Arnica, Marcella; drop Rue and Cassia, keep Petra as a reserve. Three gap ideas: Heloise's `neutral`/`flustered`/`defeated` barks (§3.2), standing mass swaps vs the v37j recline (§3.5), and the Charlotte "Field notes" side-quest (§3.4). All `proposed`; age 24 and the accepted §2 spine preserved; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
+
+### grok — 2026-11-12 — C3 owner pass: Sabine
+
+The owner named her Sabine, age 24. The brief is filled from `character_3_report.md` §5. Cards are Offer, Close the Wound, and Set the Seam. Overdrive is Open. Charlotte's gate is Field notes. Scarlett's gate is Sterile field, then the optional bare hand. Romance can be either or both. Agent sections were not rewritten. No render. No push.

@@ -1,35 +1,38 @@
-# Character 3 Design Brief — DRAFT
+# Character 3 Design Brief — Sabine — DRAFT
 
-> **Status**: working draft, not locked. Owner sessions of 2026-11-11, plus the v37j visual draft already in the repo. Nothing in this file is a final lock. Items marked `TODO(owner)` are not decided; this brief does not guess them.
-> **Scope**: §1 to §8 follow [`character_1_brief.md`](character_1_brief.md) (visual canon: age and bearing, face and hair, palette, silhouette, states, outfits, expressions, turnaround), and §9.1 to §9.8 keep that file's non-visual subsection headings. §9's title and §10 to §14 follow [`character_2_brief.md`](character_2_brief.md) (owner's concept, hook and arc, arsenal, core mechanic, foil, open decisions). Where a heading names a Charlotte lock or a Scarlett mechanic, the section is kept and the body says Character 3 has no such decision yet.
-> **Visual reference**: [`game/art/concepts/character-3/character_3-draft.jpg`](../../game/art/concepts/character-3/character_3-draft.jpg) (owner-approved conversation sketch v37j; sha256 `cf1397714199b79bf99a56ee62afeaa44693ab2e20a0c5726a9c7603e76253c6`, 354150 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. The written look is in [`art_bible.md`](art_bible.md) §3.7 and [`art_pipeline_v0.md`](art_pipeline_v0.md). It is a design draft, not a final lock, not a card, and not a shipping asset. It is not a ComfyUI or Illustrious render and it is not in `provenance.jsonl`.
-> **Who she is**: an **original character**, clearly an **adult**. A literal masochist: she deliberately invites pain. Not a dominatrix; that is Character 2's lane. Third playable, so the game is not built around one character.
-> **Content tier**: the visual headings below keep Character 1's `[Tier: T1]` tag so the section pattern matches. That tag is not a decision that this draft ships in the base game. TODO(owner): confirm T1 or T2. The pipeline's standing line is that character art is T1 and every character is an adult ([`art_pipeline_v0.md`](art_pipeline_v0.md) header). No tier was chosen for v37j in the sessions.
-> **Mechanics rule**: not chosen. The only direction on file is tank and/or healer, with a kit built around taking hits (§12). ROADMAP D6 lets later characters mix earlier mechanics once those work; that permission is not a decision for her.
+> **Status**: working draft. Owner sessions of 2026-11-11 and 2026-11-12. The decisions below are the owner's. The v37j JPEG is still a design draft, not a final picture lock. Items still marked `TODO(owner)` are not decided.
+> **Scope**: §1 to §8 follow [`character_1_brief.md`](character_1_brief.md). §9 to §14 follow [`character_2_brief.md`](character_2_brief.md). The shared pass that produced these decisions is [`character_3_report.md`](character_3_report.md) §5.
+> **Visual reference**: [`game/art/concepts/character-3/character_3-draft.jpg`](../../game/art/concepts/character-3/character_3-draft.jpg) (owner-approved conversation sketch v37j; sha256 `cf1397714199b79bf99a56ee62afeaa44693ab2e20a0c5726a9c7603e76253c6`, 354150 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. The written look is in [`art_bible.md`](art_bible.md) §3.7 and [`art_pipeline_v0.md`](art_pipeline_v0.md). It is the `teasing` pose. It is not a card and not a shipping asset. It is not a ComfyUI or Illustrious render and it is not in `provenance.jsonl`.
+> **Who she is**: **Sabine**, an original adult, 24. A literal masochist: she deliberately invites pain. Scarlett is the dominatrix. Charlotte is the officer. Sabine is the stitcher. She is not Thalassa.
+> **Content tier**: **T1**. v37j's coverage is the ceiling: pasties, panties, coat, stockings. Anything past that coverage stays out of this brief.
+> **Mechanics**: one meter, **Stitch**. She is the tank and the healer because the same hits fill the meter, and the two vials spend it (§12).
 
 ---
 
 ## 1. Adult Age, Proportions & Bearing [Tier: T1]
 
-- **Stated age**: TODO(owner). The session notes give the project range for humans as 21–35. They do not pick her number inside that range.
-- **Original, and clearly adult**: required. Mature style, the same mature anime cel-shaded finish as Thalassa and Character 2. Never chibi. Never cutesy. Always drawn solo.
-- **Anatomical canon**: TODO(owner). No head-to-body ratio, height, or measured proportions were decided. Do not copy proportions off the study frames in §2. The study's "very large bust" is not canon.
-- **Non-human traits on the approved draft**: pink cat ears and a pink cat tail. TODO(owner): whether any further non-human trait is canon. Do not add any that the v37j written look does not list.
-- **Bearing**: guard-down poses are where the masochism shows (owner). The one such pose on file is the v37j recline (§5, §6.1). TODO(owner): bearing at rest, in combat, and in any guarded state.
+- **Stated age**: **24**. Younger than Charlotte, who is 28, and still her peer. The cat ears and the tail do not change how the age is said. She is an adult.
+- **Original, and clearly adult**: required. Mature anime cel-shaded finish, the same family as Thalassa and Scarlett. Never chibi. Never cutesy. Always drawn solo. The game and the barks use **Sabine**. They do not use a short form.
+- **Anatomical canon**: the v37j draft is the proportion reference. No separate head-to-body ratio. The study frame's "very large bust" is not a spec (§2.1).
+- **Non-human traits**: pink cat ears and a pink cat tail. No further non-human trait.
+- **Bearing**:
+  - **Neutral and flustered**: coat worn, crop at her side, small closed smile, stitches quiet. Clinical.
+  - **Confident**: coat off the shoulders, crop at her side, she thanks the enemy for the hit.
+  - **Teasing and `climax_adjacent`**: the v37j recline. Guard down. This is where the masochism shows.
+  - **`defeated`**: she drops, crop on the ground, annoyed that the hitting stopped. Outfit stays on.
 
 ---
 
 ## 2. Hair, Face & Constant Signature Features [Tier: T1]
 
-On the v37j draft these are what the written look records. TODO(owner): which of them stay in every state. States are not designed yet (§5), so constancy is not decided. Outfit, pose, and expression may change later; what must not change is still open.
+These stay in every state. Outfit, pose, and expression change. These do not.
 
-- **Facial structure**: TODO(owner). No note on jaw, nose, or eye shape beyond "pink eyes", a heavy blush, and her tongue out. The study's scornful half-lidded glare is not this draft (§2.1).
-- **Eyes**: pink, on the approved draft. TODO(owner): whether the v6d heart pupils (§9) are still in v37j. The written v37j entry says pink eyes and does not say heart pupils.
+- **Eyes**: pink, with **heart pupils**. The approved picture shows them. At `360×576` they do not have to resolve. They do on a portrait and on a face callout.
 - **Hair**: long, voluminous, curly, magenta-pink, with two braids. Pink cat ears. A pink cat tail.
-- **Skin**: tan, with stitched scar lines. The study frames are fair-skinned; that is not this draft (§2.1).
-- **Signature headwear**: TODO(owner). None is listed on v37j.
-- **Marks**: stitched scar lines are on the draft. The v6d base also had glowing pink cracks and some blood welts, and the owner said some blood fits her masochism (§9). TODO(owner): which of those v6d marks are still in the approved draft. This brief does not add marks the v37j written entry does not list.
-- **Jewelry constants**: on the draft, silver heart hardware (the choker rings, the metal hearts around the pasties, the navel heart, the charm on the laces). TODO(owner): which of these are identity, and which are this outfit only.
+- **Skin**: tan.
+- **Marks**: stitched scar lines in every state. They are a zoom feature. They do not have to read at `360×576`. A little blood is allowed on guard-down (`teasing`, `climax_adjacent`) and on `defeated` only. Glowing pink cracks stay out. The thrown-up arm from v6d stays out.
+- **Signature headwear**: none. The ears are the crown.
+- **Jewelry constant**: the black choker with silver heart rings. The pasties, the navel heart, and the charm on the laces are the teasing outfit, not identity.
 
 ### 2.1 Study reference (not canon, never a generation ref)
 
@@ -37,282 +40,241 @@ Owner, 2026-11-11. Copyrighted frames, for study only. Do not use them as genera
 
 The study was a fair-skinned woman, long wavy pink hair in loose curls, side ponytails tied with dark purple ribbons plus a small side braid, pinkish-violet eyes, a scornful half-lidded glare, a black choker, a very large bust, and a cream ribbed sleeveless turtleneck.
 
-Where that list disagrees with v37j, v37j is the draft: tan skin, not fair; two braids in voluminous curls, not side ponytails with purple ribbons; pink eyes with a heavy blush and tongue out, not a scornful glare; no cream turtleneck. The bust size and the ribbon details stay in the study. They are not canon.
+Where that list disagrees with v37j, v37j is the draft: tan skin, not fair; two braids in voluminous curls, not side ponytails with purple ribbons; pink eyes with heart pupils, a heavy blush, and tongue out on the teasing pose, not a scornful glare; no cream turtleneck. The bust size and the ribbon details stay in the study. They are not canon.
 
 ---
 
 ## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: T1]
 
-Per [`art_pipeline_v0.md`](art_pipeline_v0.md) (§"Fixes from the first no-LoRA style sample", item 4), colours are named in words, not hex. The names below are the colours in the v37j written look. TODO(owner): the palette lock. These are draft colours, not a lock.
+Named colours only. These are the lock for the draft.
 
-- **Skin tone**: **Tan**, with stitched scar lines.
-- **Primary hair colour**: **Magenta-Pink**, long and curly. Cat ears and tail are the same pink.
-- **Eye colour**: **Pink**.
-- **Cloth on the draft**: **Black** (strap web, choker, belt, stirrup stockings), **Magenta** (open coat), **Navy** (lace-up panties), **White** (heart-shaped pasties).
-- **Metal**: **Silver** (heart settings, ball ends, choker rings, belt buckle, navel heart, heart charm, hanging chain).
-- **Small objects**: one **Purple** vial and one **Green** vial, in a pouch. Healer flavour only (§11). Not a card.
-- **Setting of the draft**: **Dark Red** cushions.
-- **Portrait background**: TODO(owner). The draft's cushions are not a portrait-background decision.
-- **State lighting**: TODO(owner). No rule yet for how light or flush changes by state.
-
----
-
-## 4. Silhouette & Sprite Readability (`360×576`) [Tier: T1]
-
-TODO(owner): the standing silhouette at the shipped `360×576` size. Character 1's four masses (crown, cinched core, hip drapes, leg baseline) are hers. They are not copied here, because no standing read was decided for Character 3.
-
-What is on file is a reclining full-body draft: knees spread, one hand at her lips with the crop, the other on an inner thigh, both feet bare. That pose is not a standing sprite and has not been tested at `360×576`.
-
-TODO(owner): which masses have to read at sprite size, whether the cat ears and tail are part of that read, and whether the open coat is a silhouette mass or costume only. Full-body framing is how v37j was drawn (solo, full body). A standing ground plane and a BiRefNet cutout are not decided.
+- **Skin tone**: **Tan**, with dark stitch lines.
+- **Primary hair colour**: **Magenta-Pink**. Cat ears and tail are the same pink.
+- **Eye colour**: **Pink**, heart pupils.
+- **Coat**: **Magenta**, worn as a column when guarded, open and off the shoulders when the guard is down.
+- **Straps, belt, stockings, crop**: **Black**.
+- **Metal**: **Silver** on the choker, the pasty settings, the buckle, the chain, and the heart charms.
+- **Vials**: one **Purple**, one **Green**. They are the kit read.
+- **Panties**: **Navy**, lace-up, with a silver heart charm.
+- **Blood**, when present: a small amount on a stitch, guard-down and `defeated` only.
+- **Teasing setting**: **Dark red** cushions.
+- **Other portraits and the standing shots**: a **dark warm** empty ground. The cushion pattern is the teasing pose, not every card.
 
 ---
 
-## 5. State-Dependent Presentation [Tier: T1]
+## 4. Silhouette & Readability Requirements [Tier: T1]
 
-Identity may stay put while expression, pose, and outfit change. Which traits are identity is still TODO(owner) (§2). Visual states in the Character 1 sense (neutral, teasing, and the rest) are open. The table keeps her state ids so the section matches. No row is assigned. Do not treat v37j as `teasing` or as any other id until the owner says so.
+Target combat read is `360×576`, full body. Stitch lines and heart pupils are zoom features.
 
-The only drawn presentation is the v37j draft: solo, full body, reclining on dark red cushions, knees spread, tongue out, heavy blush, one hand holding a black riding crop to her lips, the other on her inner thigh. Guard-down, which is where the owner said the masochism shows.
+**Neutral and flustered**, three mass swaps away from the recline:
 
-| State ID | Pose & Expression Direction | Outfit Direction |
-| :--- | :--- | :--- |
-| `teasing` | TODO(owner). Not assigned. v37j is not labeled this. | TODO(owner). |
-| `climax_adjacent` | TODO(owner). | TODO(owner). Do not invent a further stage of undress. |
-| `neutral` | TODO(owner). | TODO(owner). |
-| `flustered` | TODO(owner). | TODO(owner). |
-| `confident` | TODO(owner). | TODO(owner). |
-| `defeated` | TODO(owner). Outfit stays non-nude if this state is used. That limit is the Character 1 rule, kept here so the section matches; it is not a Character 3 decision beyond "clearly adult". | TODO(owner). |
+1. The coat is worn as one magenta column from shoulder to mid-thigh.
+2. The crop is a thin line at her side, against the black legs.
+3. Weight is on both bare feet. The tail is a side S-curve. The belt shows two vial dots, green and purple.
 
----
+**Confident**, the combat state read:
 
-## 6. Outfit Specs [Tier: T1]
+1. Both ears break the curl crown. If they do not, she is one magenta puff.
+2. The coat is one magenta trapezoid held off the shoulders by the elbows.
+3. The belt cluster, pouch, two vial dots, and hanging chain, is the light accent on the black core.
+4. Two skin-tone feet split the black stockings. The crop is one thin diagonal and also the facing cue. The tail is the S-curve behind the legs.
 
-### 6.1 Teasing (canonical) — not locked; the draft on file is v37j
-
-Character 1's teasing outfit is locked. Character 3 has no teasing lock. This section is the approved **draft** pose and clothes, sketch v37j, [`game/art/concepts/character-3/character_3-draft.jpg`](../../game/art/concepts/character-3/character_3-draft.jpg) (sha256 `cf1397714199b79bf99a56ee62afeaa44693ab2e20a0c5726a9c7603e76253c6`, 354150 bytes, 864×1152 RGB JPEG). It is not a final lock. Pieces, as the written entry records them:
-
-- **Hair and ears**: long voluminous curly magenta-pink hair with two braids. Pink cat ears. Pink cat tail.
-- **Face**: pink eyes, a heavy blush, tongue out.
-- **Skin**: tan, with stitched scar lines.
-- **Pose**: reclining on dark red cushions, knees spread wide. One hand holds a black riding crop to her lips. The other rests on her inner thigh and helps spread her knees. Bare feet.
-- **Chest and torso**: a black strap web. White heart-shaped pasties set in silver metal hearts with silver ball ends.
-- **Neck**: a black choker with silver heart rings.
-- **Navel**: a heart piercing.
-- **Coat**: an open magenta coat slipping off her arms.
-- **Belt**: black, with a silver buckle. A heart-padlock pouch, and a pouch holding small purple and green vials. A hanging silver chain.
-- **Bottoms**: navy lace-up panties, with a silver heart charm hanging from the bottom of the laces.
-- **Legs**: black stirrup thigh-high stockings, feet bare.
-- **Do not include**: school-uniform or juvenile styling; chibi or cutesy proportions; a second person in frame; the study turtleneck, purple ribbons, or side ponytails (§2.1). TODO(owner): anything else that must stay out.
-
-Early outfit directions that are not this draft are in §9. They are not alternate canon outfits.
-
-### 6.2 Climax-adjacent
-
-TODO(owner). No second outfit and no rule that this state uses the same pieces as §6.1. Do not invent one.
-
-### 6.3 Neutral and flustered
-
-TODO(owner). No guarded outfit, coat, or pose. Character 1's neutral lock is not hers.
-
-#### 6.3.1 Owner decisions for the neutral look (brainstorm, draft)
-
-TODO(owner). No neutral-look brainstorm was held, and there is no option list and no lock. Character 1's Option B and her later coat notes are not this character.
+**Teasing**: the v37j recline. Spread knees, crop at the lips, cushions. That silhouette is not the standing sprite.
 
 ---
 
-## 7. Expression Sheet (Six States — Visual Only) [Tier: T1]
+## 5. Core State & Expression Chart [Tier: T1]
 
-The only expression on file is the v37j face: pink eyes, heavy blush, tongue out, in the reclining pose. It is not mapped to a row. Every other cell is open.
-
-| Expression ID | Eyebrows & Eyes | Mouth | Blush & Surface | Head, Shoulders & Hands |
-| :--- | :--- | :--- | :--- | :--- |
-| `neutral` | TODO(owner). | TODO(owner). | TODO(owner). | TODO(owner). |
-| `teasing` | TODO(owner). | TODO(owner). | TODO(owner). | TODO(owner). |
-| `confident` | TODO(owner). | TODO(owner). | TODO(owner). | TODO(owner). |
-| `flustered` | TODO(owner). | TODO(owner). | TODO(owner). | TODO(owner). |
-| `climax_adjacent` | TODO(owner). | TODO(owner). | TODO(owner). The v37j heavy blush is the draft face, not this row. | TODO(owner). The v37j hands (crop at the lips, hand on the inner thigh) are the draft pose, not this row. |
-| `defeated` | TODO(owner). | TODO(owner). | TODO(owner). | TODO(owner). |
+| State id | Bearing & pose | Outfit read |
+| --- | --- | --- |
+| `neutral` | Standing. Coat worn. Crop at her side. Small closed smile. Stitches quiet. | Guarded column. Vials on the belt. |
+| `flustered` | Same stance as `neutral`. Someone refused her the hit. | Same as `neutral`. |
+| `confident` | Standing. Coat off the shoulders. She is taking the hit and she is pleased. | Off-shoulder trapezoid. Crop at her side. |
+| `teasing` | v37j. Reclining, knees spread, crop at the lips, the other hand on the inner thigh, tongue out, heavy blush. | Open coat, strap web, pasties, navy lace-up panties, black stirrup stockings, bare feet. |
+| `climax_adjacent` | Same pose family as `teasing`. Crop between the teeth. Stitches faintly pink. | Same pieces as `teasing`. Coverage does not drop. |
+| `defeated` | Down. Crop on the ground. One ear folded. Annoyed the hitting stopped. | The outfit she was wearing stays on. A little blood on one stitch. |
 
 ---
 
-## 8. Turnaround & Colour-Key Shot List [Tier: T1]
+## 6. Outfit States [Tier: T1]
 
-Character 1's list is eight shots from a locked teasing outfit and a locked neutral outfit. Character 3 has neither lock, and no turnaround has been drawn. The shot ids are kept so the section matches. TODO(owner): which of these to produce, at what size, and from which state. v37j is a reclining full-body draft, not Shot 01 below.
+One wardrobe. The coat and the crop change position. Coverage does not drop past v37j.
 
-1. **Shot 01 — Front Full-Body**: TODO(owner). Not v37j, until a state id and a standing or front read are chosen.
-2. **Shot 02 — Three-Quarter Combat / Arena Stance**: TODO(owner).
-3. **Shot 03 — Side Profile Orthographic**: TODO(owner).
-4. **Shot 04 — Rear Full-Body**: TODO(owner). The tail has to be considered here once a rear shot exists. No rear design yet.
-5. **Shot 05 — Guarded Full-Body (`neutral`)**: TODO(owner). No neutral outfit.
-6. **Shot 06 — Guarded Full-Body (`flustered`)**: TODO(owner).
-7. **Shot 07 — Abandoned Full-Body (`climax_adjacent`)**: TODO(owner).
-8. **Shot 08 — Upper-Body Portrait & Ornament Callout**: TODO(owner).
+### 6.1 Teasing — the v37j draft
+
+The approved JPEG. Open magenta coat off the arms, black strap web, white heart pasties in silver settings, black choker, navel heart, belt with the heart-padlock pouch and the purple and green vials, hanging silver chain, navy lace-up panties with a silver heart charm, black stirrup thigh-highs, bare feet. Crop at the lips. Tongue out. This is the ceiling.
+
+### 6.2 Guarded — `neutral` and `flustered`
+
+The same pieces, with the coat worn as the column in §4. The chest hardware is not the read. The vials stay visible. The crop is at her side.
+
+### 6.3 Confident
+
+The coat is off the shoulders, as in §4. The crop stays at her side until a card puts it on the collar (§11).
+
+### 6.4 `climax_adjacent` and Open
+
+Same pieces as §6.1. Stitches faintly pink. Crop between the teeth. This is the overdrive look (§12). Pose and blush do the work.
+
+### 6.5 `defeated`
+
+No wardrobe change. Crop dropped. A little blood on one stitch.
 
 ---
 
-## 9. Owner's concept (fixed)
+## 7. Expression Sheet Requirements [Tier: T1]
 
-Decided in the 2026-11-11 sessions. Not a lock of name, age, or kit.
+| State | Brows & eyes | Mouth | Blush & ears | Pose |
+| --- | --- | --- | --- | --- |
+| `neutral` | Level. Heart pupils present. | Small closed smile. Tongue in. | Blush low. Ears up. | Coat column. Crop at the side. |
+| `flustered` | Inner brows knit and lifted. Eyes rounder. Heart pupils small. | Tongue pulled in. | Blush to the ears. Both ears tipped outward. | Same body as `neutral`. The face is a request refused. |
+| `confident` | Half-lidded, pleased. Heart pupils wide. | Small closed smile. Tongue at the corner. | Blush high and hard-edged. Ears up. | Coat off the shoulders. |
+| `teasing` | The v37j face. | Tongue out. Crop at the lips. | Heavy blush. | The recline. |
+| `climax_adjacent` | Same family as `teasing`, softer from the pleasure of the hit. | Crop between the teeth. | Heavy blush. Stitches faintly pink. | Recline, or the confident stance if the fight keeps her standing. Coverage unchanged. |
+| `defeated` | Eyes half open and dull. Heart pupils small and dark. | Flat line. | One ear folded flat. Cheek down. | Crop on the ground. |
 
-- **Name**: TODO(owner). No name was chosen. Do not borrow one from the study frames.
-- **Seat**: the third playable character, so the game is not built around one character. [`character_2_brief.md`](character_2_brief.md) §2 already says Character 3 is an open seat, not Thalassa. That still holds. She is not Thalassa and she is not Scarlett.
-- **Who she is**: a pure, literal masochist. She deliberately invites pain. Guard-down poses show it. She is not a dominatrix. That is Character 2's lane.
-- **Body**: original adult. Cat ears and a cat tail are on the approved draft. Clearly adult in the face and the body. Never chibi or cutesy. Always drawn solo. Mature anime cel-shaded, the same finish as Thalassa and Character 2.
-- **Design path** (owner, 2026-11-11), so the rejected looks stay rejected:
-  - **v1b** (purple halter) and **v1h** (idol: underboob turtleneck, leather shorts, garters) were early favourites. They are not the approved draft.
-  - **v2 through v4** were rejected as cutesy and cluttered. Do not bring them back.
-  - **v6d** became the base: reclining on red cushions, an arm thrown up, a riding crop, glowing pink cracks plus some blood welts, cat ears and a tail, heart pupils, tongue out. The owner said some blood fits her masochism.
-  - **v37j** is the approved design draft (§6.1). It is not a lock. The written v37j entry keeps the recline, the crop, the cat ears and tail, the tongue, and the blush, and it records stitched scar lines rather than restating the glowing cracks, the blood welts, the heart pupils, or the thrown-up arm. TODO(owner): which v6d traits still hold when the picture and the written entry disagree. Do not treat an unlisted v6d trait as canon.
-- **Sexuality and tone**: the masochism is literal and invited. TODO(owner): what the base game may show and what is DLC-layer. This brief does not write scenes. Base-game implication versus explicit content was not decided for her (see the tier TODO in the header).
-- **Arc**: TODO(owner). No villain, anti-hero, or other arc was chosen. See §10.
+---
 
-### 9.1 Identity
+## 8. Turnaround & Detail Requirements [Tier: T1]
 
-The bullets in §9 are the identity that was decided: original adult, literal masochist, not a dominatrix, third playable, cat ears and tail on the draft, name still open. TODO(owner): rank, backstory, and any habit that would be an animation tell. None of Charlotte's cap story is hers.
+None of these shots exist yet. When they are drawn, the state is fixed as follows. Full body unless noted.
 
-### 9.2 Voice
+| Shot | State | Must read |
+| --- | --- | --- |
+| 01 Front | `confident` | Ears, off-shoulder coat, vial dots, bare feet, crop diagonal. |
+| 02 Three-quarter | `confident` | Tail starting, coat as one trapezoid. |
+| 03 Side | `confident` | Coat depth, crop, one ear. |
+| 04 Rear | `confident` | Tail as an S-curve. Both ears still break the hair. |
+| 05 Front | `neutral` | Coat column, crop at the side, vials. |
+| 06 Front | `flustered` | Same body as 05. The face from §7. |
+| 07 | `climax_adjacent` | v37j pieces, pink stitches, crop in the teeth. |
+| 08 Portrait | `neutral` | Heart pupils and the silver heart choker. |
 
-TODO(owner): the whole voice. The state rows match Character 1 so the table is the same shape. No line of dialogue was written for her. Do not draft barks here.
+---
 
-| State | Voice |
-| :--- | :--- |
-| `neutral` | TODO(owner). |
-| `flustered` | TODO(owner). |
-| `confident`, `teasing` | TODO(owner). |
-| Overdrive / `climax_adjacent` | TODO(owner). She has no overdrive yet (§12). |
-| `defeated` | TODO(owner). |
+## 9. Owner's concept
 
-### 9.3 Combat kit
+- **Name**: **Sabine**.
+- **Age**: 24.
+- **Who she is**: the stitcher who stayed with the wounded on the mission Thalassa was lost on. She joins because this party lets her stand in the way of the hit. She wants the blow, and she closes what it leaves.
+- **The meter**: **Stitch**. It fills when she is hit, including a hit she pulls off an ally. The green vial and the purple vial spend it.
+- **The crop**: a taunt prop. She puts it to her own collar to invite the next hit. It is not a blade and it does not strike the enemy.
+- **Lane**: literal masochist. Scarlett holds the dominatrix lane. Sabine does not give orders the way Scarlett does, and she does not carry Charlotte's guilt.
 
-TODO(owner). No weapon is decided. The crop and the vials are in §11 as costume until the owner says they are kit. This heading is Character 1's. It does not give her an Arc Whip, a pistol, or sapphire charges.
+### 9.1 Backstory
 
-### 9.4 Two meters
+She was on the mission Thalassa was lost on, as the one who stayed with the wounded. She kept their names. Charlotte has not heard that list. Sabine's own stitch lines are the work of that staying, and of every hit she has invited since. She is not the mentor and she is not the boss of that stage.
 
-TODO(owner). No meter count was chosen. This heading is Character 1's. It is not a decision that she has two meters. See §12.3.
+### 9.2 Hook and arc
 
-### 9.5 States from the meters
+She joins to be hit in someone else's place, and to turn that wound into medicine. The arc with Charlotte is whether Charlotte can trust that pleasure and still give an order. The arc with Scarlett is the offer and the refusal. Sabine is pleased when Scarlett will not touch her. Scarlett is offended that the boundary was enjoyed.
 
-TODO(owner). See §12.6. There is no meter-to-state table.
+She can accept a romance with Charlotte, with Scarlett, or with both. Declining one leaves that pair as comrades. Charlotte and Scarlett's own dating ending stays on their meter. It is specified in [`character_2_brief.md`](character_2_brief.md) §2.3. Sabine does not replace it.
 
-### 9.6 Overdrive and Resonance
+### 9.3 Arsenal
 
-TODO(owner). See §12.6. No entry, exit, finisher, or HP floor.
+See §11. The crop, the green vial, and the purple vial are the kit. The silver hearts are costume.
+
+### 9.4 Core mechanic
+
+See §12.
+
+### 9.5 Foil
+
+See §13.
+
+### 9.6 Overdrive — Open
+
+- **Entry**: Stitch full.
+- **Look**: §6.4.
+- **While it lasts**: the purple vial hardens her and spends no Stitch. The green vial heals its target and one extra ally. Hits she takes still fill Stitch.
+- **Feed**: at the end of a turn she was not hit, Stitch falls. She cannot hold Open by staying safe.
+- **End**: Open ends when Stitch is no longer full. Spending the green vial spends the meter and ends it. The free purple vial does not.
+- **No Resonance**: she does not use Charlotte's Resonance or Scarlett's. There is no joint finisher in this brief.
 
 ### 9.7 `defeated` recovery
 
-TODO(owner). See §12.6. No HP threshold and no recovery rule.
+- Triggered by low HP.
+- A hit she takes while `defeated` adds **two** Stitch instead of one.
+- When Stitch reaches full while she is `defeated`, she enters Open and stands. That climb is how she gets up. She does not get up by dealing damage.
+- No HP number in this draft. TODO(owner): the defeated threshold, at playtest.
 
 ### 9.8 Still open
 
-The list is §14. Nothing under §9.3 to §9.7 is decided.
+- Stitch cap, vial amounts, and the harden amount. Playtest tuning.
+- The defeated HP threshold (§9.7).
+- The eight turnaround drawings (§8).
+- Whether `climax_adjacent` in a fight uses the recline or the confident stance. Coverage is the same either way.
 
 ---
 
-## 10. The hook and the arc
+## 10. Hook and arc
 
-TODO(owner): the whole section. No recruitment, no reason she stays, no relationship to Charlotte or to Scarlett, and no enemy tie was decided. Do not invent three beats.
+§9.2 is the arc. The pair gates are below. Each pair has a relationship meter that fills while they fight together, on the same shape as Charlotte and Scarlett: the full fighting benefit needs the meter full and the side-quest done. Romance is a separate yes after that gate.
 
-What is already true around her, from other briefs, and is not her story:
+### 10.1 With Charlotte — "Field notes"
 
-- She is the open seat, not Thalassa ([`character_2_brief.md`](character_2_brief.md) §2). Thalassa is Charlotte's mentor and the stage-1 boss.
-- Charlotte and Scarlett already have a pair arc and a relationship meter. That meter is theirs. It is not a template that has been filled in for any pair that includes Character 3.
+From Cursor's proposal, under the name Sabine. Owner, 2026-11-12, after the shared pass.
 
-### 10.1 In play with the others
+The quest opens at the second threshold, Tolerated, on a rest node. Sabine dictates the names of the wounded she stayed with. Charlotte writes them in her field book. The list does not include Thalassa.
 
-TODO(owner): paired combos with Charlotte, with Scarlett, or with both. No combo was proposed in the sessions. Do not copy Scarlett's §2.1 list onto her.
+It completes when, in three later fights, Charlotte lets one of Sabine's intercepts resolve without cancelling it, and speaks one of those written names as a bark. A roll-call, not a confession.
 
-### 10.2 Tone with the others
+**Either way**, after the third name, hits Sabine intercepts for Charlotte stop feeding Charlotte's Strain.
 
-TODO(owner): how she speaks to them and what the running bit is, if there is one. Charlotte and Scarlett's comedy rule is theirs (§2.2 of the Character 2 brief). It was not extended to her.
+**Romance, optional.** At the next rest, Charlotte can close the book and stay. If she stays, that pair is dating. Sabine does not thank her for the wound. If Charlotte leaves it as the book and the order, they stay officer and stitcher, and the Strain rule has still changed. No Thalassa gate. T1: a list, three barks, and a closed book.
 
-### 10.3 Relationship meters
+### 10.2 With Scarlett — "Sterile field"
 
-TODO(owner): whether she has a meter with Charlotte, with Scarlett, or with both; what fills it; what the thresholds unlock; and what the mini side-quest is. The owner rule that pairs have a meter lives in the GDD and in [`character_2_brief.md`](character_2_brief.md) §2.3. The only pair specified there is Charlotte and Scarlett. Do not assign her their Thalassa side-quest or their Duet.
+The quest is three fights in which Sabine's green vial clears Scarlett's Soiled, and no touch card is played on Scarlett. Scarlett is pleased the rule was kept and offended that Sabine enjoyed keeping it.
+
+**Either way**, after the third vial, a thrown green vial clears Scarlett's Soiled and Sabine gains one Stitch.
+
+**Romance, optional, after that gate.** Scarlett offers the bare hand once, for a stitch Sabine needs on herself. Sabine waits if Scarlett takes the hand back. If the player accepts, that pair is dating, and the touch is the one Scarlett chose. If the player declines, the refusal joke continues and the thrown-vial reward still stands. No scene past that offer. T1.
+
+### 10.3 What she does not inherit
+
+She does not use Strain, Command, Invitation, or Quiet. She does not date Charlotte on Scarlett's clock. Beating Thalassa is the Charlotte–Scarlett gate, not Sabine's.
 
 ---
 
 ## 11. Arsenal
 
-TODO(owner): weapons, tools, and cards. No arsenal was decided. This section does not propose one.
+| Piece | Role |
+| --- | --- |
+| Riding crop | The **Offer** card. She taps her own collar with it and marks one enemy. If that enemy's next step is an attack the fight already allows to aim at her, the attack lands on her and Stitch fills double. If the step is blocked or taken away, nothing fills. The crop deals no damage. |
+| Green vial | **Close the Wound**. Spends Stitch. Heals a chosen party member, including herself. |
+| Purple vial | **Set the Seam**. Spends Stitch. Hardens her against the next hit. During Open this vial is free. |
 
-Two objects are on the draft. They are costume until the owner says otherwise:
-
-- **Black riding crop**, held to her lips in v37j. On the v6d base an arm was thrown up with a crop. TODO(owner): weapon, prop, or both.
-- **Small purple vial and small green vial**, in a pouch on the belt. The session notes call them healer flavour. TODO(owner): whether they are a kit piece, a consumable, or cloth only.
-
-Not recommended is itself a decision, and none was made. TODO(owner): what she must not carry so she does not take Charlotte's or Scarlett's card space.
-
----
-
-## 12. Core mechanic
-
-Owner direction, 2026-11-11, and nothing finer: **tank and/or healer**, and the kit is **built around taking hits**. Exact mechanics are TBD. Numbers, cards, and statuses are not in this file.
-
-TODO(owner): tank, healer, or both. TODO(owner): the rule that makes "taking hits" a mechanic rather than a pose. TODO(owner): whether she reuses a piece of Charlotte (Strain, Command, Overdrive) or of Scarlett (Invitation, Quiet, Heart), mixes them, or uses neither. D6 says a later character may mix once the first mechanics work. That is permission, not her design.
-
-### 12.1 Per-target or on herself
-
-TODO(owner). Charlotte's meters are on herself. Scarlett's Invitation is per enemy. Which test Character 3 is for was not chosen. "Taking hits" says the damage lands on her. It does not say how that is tracked.
-
-### 12.2 Loud, Quiet, or other attack tags
-
-TODO(owner). Do not give her Scarlett's Loud/Quiet split by default.
-
-### 12.3 Meters
-
-TODO(owner): whether she has a meter, how many, what fills them, and what they spend on. Do not assume two meters, and do not assume a heart glow. The hearts on the draft are costume (§6.1) until a meter is decided.
-
-### 12.4 Co-op role
-
-The direction is tank and/or healer, which is a support shape, and it is not a rule. TODO(owner): what she does for a partner, whether she heals, redirects, or soaks, and what that does to Charlotte's Strain or to anyone else's meters. Healing other people was set aside for Scarlett because Scarlett does not touch people. That reason is Scarlett's. It is not a ban on healing for Character 3. It is also not a decision that Character 3 heals.
-
-### 12.5 What this needs from the rules core
-
-TODO(owner), after a mechanic exists. This brief adds no `rules_core` type, no card, and no status.
-
-### 12.6 States, overdrive, recovery
-
-Character 1's §9.5, §9.6, and §9.7 are her Strain/Command table, Overdrive, Resonance, and `defeated` recovery. None of that was chosen for Character 3.
-
-- **States from meters**: TODO(owner). The visual ids in §5 are unassigned.
-- **Overdrive and Resonance**: TODO(owner). No entry, no exit, no finisher, no HP floor.
-- **`defeated` recovery**: TODO(owner). No HP threshold and no recovery rule.
+She does not carry a whip, a cane-blade, or a pistol.
 
 ---
 
-## 13. Foil to Charlotte and ties to the stages
+## 12. Core mechanic — Stitch
 
-What was decided:
+- One meter. It fills when she takes damage, including damage she pulls off an ally.
+- Two spends: Close the Wound, Set the Seam. Offer fills it and does not spend it.
+- Numbers are TODO(owner), at playtest.
+- She is the party's soak. Scarlett intercepts so Charlotte does not have to feel the hit. Sabine intercepts so the wound becomes a vial.
 
-- **Not the same lane as Scarlett.** Scarlett is the dominatrix-side sado-masochist: she performs, she controls who touches her, she kills before contact. Character 3 invites pain. She is the masochist, literally. The two do not share that role.
-- **Not Charlotte's officer.** No rank, no cap, no uniform compromise, and no second self were decided for her.
-- **Not Thalassa.** The open seat in [`character_2_brief.md`](character_2_brief.md) §2 stays open in the sense that Thalassa is not being rewritten into this character. Character 3 is a new playable, drawn as her own draft.
+### Co-op
 
-TODO(owner):
-
-- Any tie to Charlotte, to Scarlett, or to an enemy, including who she has met and why she would fight beside them.
-- Whether a stage is "hers" the way the Quicksilver Gallery is proposed for Scarlett. No stage was named.
-- A deliberate team language (a shared prop, a shared colour, a shared tell). The hearts on her draft are not automatically Scarlett's heart tattoo or Charlotte's sapphire charges.
-- One bark, if she is a foil to a boss. None was written.
+Offer pulls one legal hit onto her. Close the Wound is the party heal. She does not clear Strain by herself. The Strain change is the Charlotte side-quest reward (§10.1), and only for hits she intercepts for Charlotte.
 
 ---
 
-## 14. Open decisions for the owner
+## 13. Foil
 
-1. **Name.**
-2. **Age**, as a number in the adult range the sessions stated for humans (21–35), and whether the cat ears and tail change how that is said.
-3. **Proportions.** No ratio. The study bust is not canon.
-4. **Which v6d traits survive on v37j**: heart pupils, glowing pink cracks, blood welts, the thrown-up arm.
-5. **Palette lock**, and the portrait background. Draft colour names are in §3. No hex.
-6. **Standing silhouette** at `360×576`, and which traits are constant in every state.
-7. **State ids** for the v37j pose, then neutral, teasing, flustered, confident, climax-adjacent, and defeated: pose, expression, and outfit for each.
-8. **Turnaround.** None of the eight shots in §8 exists.
-9. **Content tier** for this draft: T1 or T2. The `[Tier: T1]` headings are the Character 1 pattern, not a lock.
-10. **Backstory, hook, and arc.** How she meets Charlotte and Scarlett, and any enemy tie.
-11. **Voice**, per state. No barks yet.
-12. **Arsenal.** Whether the crop and the purple and green vials are kit or costume.
-13. **Mechanic.** Tank, healer, or both; the taking-hits rule; meters; cards; whether any of Charlotte's or Scarlett's rules are reused.
-14. **Overdrive, Resonance, and `defeated` recovery**, if she has them.
-15. **Relationship meters** with Charlotte and with Scarlett, including the side-quest on each pair.
-16. **Co-op role** beyond the tank/healer direction, and what `rules_core` would have to grow.
+- **Charlotte** feels guilty for wounds. Sabine enjoys the one she takes and then closes it. The field book is how Charlotte is allowed to hear the names without Sabine turning them into a joke.
+- **Scarlett** will not be touched. Sabine offers the hit and is pleased by the no. The bare hand, if it happens, is Scarlett's choice, and Sabine does not grab it.
+- **Thalassa** is the lost mentor and the stage-1 boss. Sabine was the stitcher who stayed. She does not replace either role.
 
-Decided 2026-11-11: she is an original adult; she is a literal masochist and not a dominatrix; she is the third playable; the look path runs through the rejected cutesy rounds to the v6d base and the v37j draft; v37j is a draft, not a lock. The file is `game/art/concepts/character-3/character_3-draft.jpg`.
+---
+
+## 14. Open decisions
+
+- Stitch cap, heal amount, harden amount, and the defeated HP threshold.
+- The eight drawings in §8.
+- Standing versus recline for in-fight `climax_adjacent` (§9.8).
+
+Decided 2026-11-12: the name is Sabine, the age is 24, the tier is T1, the meter is Stitch, the cards are Offer, Close the Wound, and Set the Seam, the overdrive is Open, and the two pair gates are Field notes and Sterile field, with romance optional on either or both.

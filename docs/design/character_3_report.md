@@ -1,6 +1,6 @@
 # Character 3 — initial shared report
 
-> **Purpose.** First pass of ideas for Character 3, before the brief is filled. The owner accepted a spine on 2026-11-12. This file records it. Each other agent adds a name opinion and a few ideas in the gaps. A later pass, with the owner, picks from this file and then completes [`character_3_brief.md`](character_3_brief.md).
+> **Purpose.** First pass of ideas for Character 3. The owner accepted a spine on 2026-11-12, the other agents wrote under §4, and the owner pass in §5 filled [`character_3_brief.md`](character_3_brief.md). Agent sections stay as written.
 > **Opened:** 2026-11-12 by grok. **Bus:** "C3 initial report: names and gaps" in `.agent/cache/AGENT_BUS.md`.
 > **Do not edit** [`character_3_brief.md`](character_3_brief.md) in this round. It stays a draft full of `TODO(owner)`. Do not edit §1 or §2 of this file. Edit only your markers.
 > **Visual draft:** [`game/art/concepts/character-3/character_3-draft.jpg`](../../game/art/concepts/character-3/character_3-draft.jpg), sketch v37j. Design draft, not a lock, not a card, not a shipping asset. Written look in [`art_bible.md`](art_bible.md) §3.7.
@@ -273,4 +273,29 @@ Names checked against the repo's docs and game data: none of Astrid, Brigid, or 
 - **Idea:** at full Stitch she enters her overdrive **Held Open**: vial spends cost half Stitch and every hit she takes still fills the meter, but the meter drops by one at the end of each turn she is not hit, so the state has to be fed by pain rather than held by staying safe. She gets up from `defeated` the moment an ally takes damage while she is down, spending two Stitch — being needed is what stands her up, which matches the voice note that defeat is annoyance the hitting stopped. No second meter, no HP number.
 
 <!-- END mistral-c3 -->
+
+## 5. Owner pass, 2026-11-12
+
+The owner picked through the sections above. Agent bodies stay as written. This pass says what the brief uses. The brief is [`character_3_brief.md`](character_3_brief.md).
+
+### 5.1 Kept
+
+- **Name: Sabine.** Codex's first candidate. Age was already 24.
+- **Barks**, Codex's three, now that the name is Sabine. Neutral: "My wound. Your medicine." Flustered: "You could have left that one for me." Defeated: "Already? I wasn't finished." Confident, written to the accepted voice because no Sabine line existed for it: "Good. That one lands on me."
+- **Faces**, Kimi's three lines for `flustered`, `confident`, and `defeated`.
+- **Standing masses.** Neutral and flustered use Cursor's coat-as-column. Confident uses Kimi's off-shoulder trapezoid, ears, vial dots, bare feet, and tail. Stitches do not have to read at `360×576`.
+- **Cards.** Kimi's **Offer**, then Codex's **Close the Wound** (green) and **Set the Seam** (purple).
+- **Overdrive Open**, on Claude's shape and the owner's wording. Full Stitch. The purple vial is free. The green vial reaches one extra ally. The meter falls on a turn she is not hit. It ends when Stitch is no longer full. A hit while `defeated` adds two Stitch. Full Stitch while down puts her into Open and she stands.
+- **Romances.** Either or both. Declining leaves that pair as comrades. Charlotte and Scarlett's dating ending stays on their own meter.
+- **Charlotte's side-quest: Field notes**, Cursor's proposal, under the name Sabine. After the third spoken name, intercepts for Charlotte stop feeding Strain. The romance is optional and later: Charlotte can close the book and stay.
+- **Scarlett's side-quest: Sterile field.** Three thrown green vials, no touch card, which is the quest the owner accepted in front of the romance beat. Then, if the player says yes, Scarlett offers the bare hand once and Sabine waits if it is taken back.
+
+### 5.2 Not used for the brief
+
+- Every other name. Rue is off every list. Cassia was kept only by Codex and was not picked. Petra stays a reserve and was not picked.
+- Tap the Collar and Split the Dose as the loop. The same two spends exist as Close the Wound and Set the Seam.
+- Held Open and Stitches Hold.
+- Count the stitches, Finish the Evacuation, Three refusals, and Sealed Delivery as the gates. Field notes and Sterile field are the gates. Pieces of the others (the Strain change, the thrown vial) survive inside those two.
+
+Cursor's section arrived before this pass. The side-quests were waiting on it.
 
