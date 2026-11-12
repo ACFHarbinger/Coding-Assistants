@@ -462,6 +462,53 @@ vials, a hanging silver chain, navy lace-up panties with a silver
 heart charm hanging from the bottom of the laces, and black stirrup
 thigh-high stockings with bare feet. Anime cel-shaded.
 
+## Twin Sovereigns design drafts
+
+`game/art/concepts/twin-sovereigns/nyxara-draft.jpg` and
+`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg` are
+owner-approved conversation concept drafts for Boss 3, the Twin
+Sovereigns, Vaelen and Nyxara (GenerateImage sketches v17a and v3d).
+They are design drafts, not final locks. Status is
+`owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. Nyxara solo
+v17a is sha256
+`933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`,
+146879 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+The pair draft v3d is sha256
+`5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`,
+229460 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
+They are not ComfyUI or Illustrious renders, not card locks, and not
+`provenance.jsonl` rows. Nothing under `game/assets/` changes. Vaelen's
+approved v9c design is described in `boss_3_brief.md`. Its solo image
+is not in the repo.
+
+Nyxara and Vaelen are original characters, clearly adult. They are
+twins and share a face. The palette is deep crimson / oxblood mixed
+with black, with neither colour dominating. No green; green is
+Thalassa's power colour. Nyxara (v17a) has long black straight hair
+with blunt bangs, red eyes, black lipstick, and a playful smirk. She
+wears black studded heart bra cups with a black heart lock, a crimson
+brocade underbust corset strapped to garters, a glowing red heart
+tattoo on heart panties, fishnets with crimson thigh bands, padlocked
+crimson ankle cuffs, black platform heels, purple drop earrings, and a
+black/red feathered long coat. A red multi-tail flogger sits on one
+strap on her left thigh: black leather with crimson trim, a crimson/red
+heart buckle, and a black holster sheath with crimson trim and
+stitching. One arm is a violet grafted tentacle ending in five small
+soft tentacle fingers, not claws. That violet is Thalassa's, the shared
+kraken-flesh link. The pair draft (v3d) puts Nyxara on the left,
+leaning close, her human hand on Vaelen's arm, and Vaelen on the right
+with the claw lowered, with the same flogger strap and holster. Vaelen,
+as approved in v9c and shown in that pair draft, has silver/white long
+straight hair with bangs, red eyes, black lipstick, and a stoic
+expression. She wears a black latex cutout bodysuit, a sleeveless long
+coat with crimson lining, black opera gloves, a thin black garter belt
+with a crimson lace frill and a red gem, double thigh straps with a
+scalpel holster and crimson vials, black thigh-high stockings, and
+black heeled boots. Her left hand is a bone claw with scalpel tips and
+crimson suture thread wrapped at the wrist with a trailing end, a
+mid-surgery look, with no blood on the tips. Anime cel-shaded.
+
 ## Locked card conversation concepts (Strike, Tempt, Block, Tease, Energy, Draw, Advance, Weave Guard, Weave Strike, Afterglow, Escalate, Break Point, Focus, Hold Back, Soften, Mutual Gaze, Pressure, Weak, Recover, Withdraw, Anchor, Lunge, Pivot, Tempo, Cross, Measured Cut, Feint, and Parry)
 
 These files are owner-locked conversation concepts. They are not
