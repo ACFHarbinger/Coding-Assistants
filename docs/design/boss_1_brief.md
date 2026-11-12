@@ -148,7 +148,7 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 ### 9.1 Identity
 
-- **Working name**: **Thalassa** (Greek, the sea; first letter T, distinct from Aster, Vaelen and Nyxara). Aster was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**.
+- **Working name**: **Thalassa** (Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara). Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**.
 - **Name still open**: `TODO(owner): final name and title wording.` Alternatives already on file if the owner prefers them: Ondine, Calypso, Morwenna (`enemy_bible.md` §5.1).
 - **Role**: Chief examiner of the Conservatory. Stage-1 boss. The demo boss. The fight is an exam she still runs.
 - **Body**: Fully human. Tomboyish ex-soldier. Violet suckered kraken tentacles from her back, a modest number. Woman and kraken hybrid in the roster sense: the tentacles are the non-human part, not a kraken body below the waist.

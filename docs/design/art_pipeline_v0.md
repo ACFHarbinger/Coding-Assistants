@@ -509,11 +509,12 @@ black heeled boots. Her left hand is a bone claw with scalpel tips and
 crimson suture thread wrapped at the wrist with a trailing end, a
 mid-surgery look, with no blood on the tips. Anime cel-shaded.
 
-## Boss 2 design draft — Aster, the machine boss
+## Boss 2 design draft — Aster Kensington, PhD
 
 `game/art/concepts/boss-2/boss_2-draft.jpg` is an owner-approved
-conversation concept draft for Boss 2, **Aster**, stage 2, The
-Quicksilver Gallery (GenerateImage sketch v18a). She was formerly the
+conversation concept draft for Boss 2, **Aster Kensington, PhD**, stage
+2, The Quicksilver Gallery (GenerateImage sketch v18a). Full name Aster
+Kensington. She is a doctor. Short form Aster. She was formerly the
 Lady Séraphine slot. It is a design draft, not a final lock. Status is
 `owner_approved_draft`, origin `conversation_concept`, tool
 `Cursor GenerateImage`, and `pipeline_output` is false. The file is

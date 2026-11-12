@@ -2,7 +2,7 @@
 
 > **Status:** v1.1, 2026-11-12. v1.0 (2026-11-10) is the owner-approved roster and rules from round RP-37 (`docs/archive/enemies-SHARED-REPORT.md`). This file replaces the draft `enemy_design.md`. Numbers marked **[H]** are hypotheses from arithmetic on the current data; the simulator and the first human playtest own them. Nothing here is in game data yet.
 > **v1.1 (owner, 2026-11-12):** the game is Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks. Humanoid enemies are clearly adult, aged 21–35. Boss 1's body, silhouette, palette and tier follow approved design draft v85c. Phase 2's wider tentacle unfurl and flame flare is an open item for the owner. Story, foil, mechanics and numbers stay.
-> **Boss 2 (owner, 2026-11-12):** **Aster** is this slot (Boss 2, stage 2, The Quicksilver Gallery). She was formerly the Lady Séraphine slot. The silver-haired mirror virtuoso and that personality are replaced by the machine-boss draft v18a: a mad scientist and engineer, cute-plus-hot, blue electricity, ground and aerial drones. Reflection, the phase ceilings, and the [H] numbers stay. The mirror picture does not. A stage may have more than one elite. A second stage elite is being designed. Details are TBD.
+> **Boss 2 (owner, 2026-11-12):** **Aster Kensington, PhD** is this slot (Boss 2, stage 2, The Quicksilver Gallery). Short form Aster. She was formerly the Lady Séraphine slot. She is a doctor. The silver-haired mirror virtuoso and that personality are replaced by the machine-boss draft v18a: a mad scientist and engineer, cute-plus-hot, blue electricity, ground and aerial drones. Reflection, the phase ceilings, and the [H] numbers stay. The mirror picture does not. A stage may have more than one elite. A second stage elite, **Dr. Verity Nightshade**, is planned alongside the Rose-Halo Prelate. Design in progress. No image yet.
 > **What this is:** the enemy equivalent of `character_1_brief.md` and `card_authoring.md`. It fixes who the enemies are, what each one teaches, the rules they all follow, how they look, how they are tested, and what was dropped so it is not carried forward.
 > **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
 
@@ -20,7 +20,7 @@
 
 - **Full game:** three stages, each ending in a boss. **Demo:** one full stage with its boss (ROADMAP D7). All three bosses are developed so the three-stage loop can be tested; a boss that fails §9 is dropped to placeholder.
 - **Stage 1 order:** Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → **Boss 1**. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape).
-- **Elites (owner, 2026-11-12):** a stage may have more than one elite. A second stage elite is being designed now. Details are TBD. No name, body, cycle, or lesson is assigned to it here.
+- **Elites (owner, 2026-11-12):** a stage may have more than one elite. Alongside the Rose-Halo Prelate, a second stage elite is planned: **Dr. Verity Nightshade**, a green-haired alchemist-scientist. Design in progress. No image yet. Her cycle, lesson, and place in the stage order are not assigned (§5.0).
 - **Recovery (owner, 2026-11-10):** rest stops are a staple of the genre and the stage has them. **One rest node per stage heals one third of max HP [H].** Reward nodes give cards as planned. Some characters will have abilities or cards that heal or protect, and run objects (artifacts, potions) give further help; those systems are not designed here and are open items for the run-structure document. Kimi's projection (stage exposure ≈ 5.4× player HP against ≈ 58% bot mitigation) is why recovery exists; the first human playtest overrides the projection.
 - **Co-op** runs the same stage with the §7 scaling. Every enemy must work solo.
 
@@ -49,18 +49,18 @@
 | Mob | **Cord-Bound Bailiff** | adult human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |
 | Elite | **Rose-Halo Prelate** (was Rival Adept) | adult human | 50 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 | compound step and Charge, the mob lessons in one cycle |
 | Boss 1 (demo) | **Grand Arbiter Thalassa, the Iron Tide** | adult woman, tentacles from the back | 110 | §5.1 | every lesson at once; one limited Climax |
-| Boss 2 (experiment) | **Aster** (was Lady Séraphine) | adult woman, ground and aerial drones | 95 | §6.1 | stance exam |
+| Boss 2 (experiment) | **Aster Kensington, PhD** (was Lady Séraphine) | adult woman, ground and aerial drones | 95 | §6.1 | stance exam |
 | Boss 3 (experiment) | **The Twin Sovereigns: Vaelen and Nyxara** | construct and adult woman | 60 + 70 | §6.2 | target exam, co-op exam |
 
 Human / non-human: mobs 2/3, elite human, bosses woman with back tentacles / woman with drones / construct-plus-human.
 
-**Aster** on the Boss 2 row was formerly the Lady Séraphine slot. The epithet "the Quicksilver Mirror" is retired with the old look (§6.1, §12).
+**Aster Kensington, PhD** on the Boss 2 row was formerly the Lady Séraphine slot. Short form Aster. The epithet "the Quicksilver Mirror" is retired with the old look (§6.1, §12). The second stage elite, Dr. Verity Nightshade, is not a roster row yet (§5.0).
 
 Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0. Fight length targets: mob 3–5 turns, elite 5–7, boss 8–12. Bot win-rate bands against the reference deck [H]: mob 75–90%, elite 55–75%, boss 40–60%. These are tuning hypotheses, not rejection gates (§9).
 
 ## 5. Stage 1 entries
 
-### 5.0 Mobs and elite
+### 5.0 Mobs and elites
 
 **Sparring Mannequin.** Faceless wrought-iron and cracked-porcelain fencing dummy: T-bar peg shoulders, narrow pedestal base, blank visor. Dominant colour cracked ivory with dark iron. No carved face, so no age reading. Drop test: if testers call it a toy or ignore its block lesson, replace with a shield-rack construct.
 
@@ -74,9 +74,11 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 
 **Rose-Halo Prelate (elite).** A 29-year-old senior instructor in oxblood crimson and blackened steel, framed by a narrow **broken iron ring** set with a rose-quartz gem (the ring stays with her; Boss 1 has none). Charge fills the ring with ember. No phases, no Brace: the elite is where a well-timed Climax visibly eats the whole Block 10 + Attack 6 step, and that is a success, not a bug. Co-op: HP 85 [H], the Attack 16 becomes `all` at 10 each. Drop tests: if she is beaten in under 4 turns with Attack 16 unseen in more than half of runs, HP 50 → 58 before any cycle change; if she is confused with the boss at ship size, restyle the ring before anything else.
 
+**Dr. Verity Nightshade (elite, planned).** Owner, 2026-11-12. A second stage elite, planned alongside the Rose-Halo Prelate. A green-haired alchemist-scientist. Design in progress. No image yet. No HP, cycle, lesson, age, or encounter-order slot is assigned. The stage-1 order above still names only the Prelate.
+
 ### 5.1 Boss 1: Grand Arbiter Thalassa, the Iron Tide (demo boss)
 
-- **Identity (owner, 2026-11-10; body revised 2026-11-12):** the Conservatory's chief examiner, a fully human-bodied adult woman and tomboyish ex-soldier, with violet suckered kraken tentacles fanning from her back. The tentacles are a staple of ecchi anime and make her the game's first clearly non-human-but-human boss. Working name **Thalassa** (Greek, the sea; first letter T, distinct from Aster, Vaelen and Nyxara). Aster was formerly Séraphine. Alternatives if the owner prefers: Ondine, Calypso, Morwenna.
+- **Identity (owner, 2026-11-10; body revised 2026-11-12):** the Conservatory's chief examiner, a fully human-bodied adult woman and tomboyish ex-soldier, with violet suckered kraken tentacles fanning from her back. The tentacles are a staple of ecchi anime and make her the game's first clearly non-human-but-human boss. Working name **Thalassa** (Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara). Aster was formerly Séraphine. Alternatives if the owner prefers: Ondine, Calypso, Morwenna.
 - **Visual draft (2026-11-11, adopted in v1.1):** [`game/art/concepts/thalassa/thalassa-draft.jpg`](../../game/art/concepts/thalassa/thalassa-draft.jpg) (owner-approved conversation sketch v85c; the standing body in this section follows it; phase 2's exact read is an open item). Written description also in [`art_bible.md`](art_bible.md) §3.6.
 - **Story (owner, 2026-11-10):** Thalassa was **Charlotte's mentor and teammate**. On the mission before the game starts she saved Charlotte, and the team, not knowing she was alive, left her for dead. The enemy captured her and remade her into the hybrid she is now, and the perceived betrayal turned her against the team. She is the teammate Scarlett was contracted to kill and the empty seat Scarlett fills (`character_2_brief.md` §2). She comes back, as the stage-1 boss. **Who took her (owner):** the Twin Sovereigns (§6.2). She thought she was fighting one enemy, beat that one, and was struck from behind by the other; she fell, or so it seemed. She lost to the exact thing stage 3 teaches, two targets with linked authority, and she is the first voice in the game to hint at it ("I only ever saw one of them"). Who placed Scarlett's contract is open: the owner has not decided whether the client is a recurring character or a one-off plot device, so the client stays unnamed in every bark until then.
 - **Foil to Charlotte (owner direction).** The examiner is the woman who taught Charlotte the line she holds. Everything the fight tests, Charlotte learned from her, which is why "every lesson at once" is personal. Charlotte's danger brought out a second self she is afraid of; Thalassa's danger had a second self forced on her, and she is not afraid of it. Charlotte carries guilt for a wound she did not cause; Thalassa carries a grievance for a betrayal that never happened. The cap on Charlotte's head is a promise kept to the dead; the mantle on Thalassa's shoulders is the uniform of the living who left her. Keep the fight framed as an exam she still runs, not a rant: the examiner's bearing is the foil, and the bitterness is one or two lines at the phase change. With Scarlett in the party, one bark: the contract was on this woman, and Scarlett now stands between her and Charlotte.
@@ -97,10 +99,10 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 
 ## 6. Bosses developed for the three-stage experiments
 
-### 6.1 Boss 2: Aster (stage 2, The Quicksilver Gallery)
+### 6.1 Boss 2: Aster Kensington, PhD (stage 2, The Quicksilver Gallery)
 
-- **Name (owner, 2026-11-12):** **Aster**. She was formerly the Lady Séraphine slot. That working name is retired. The epithet "the Quicksilver Mirror" is retired with the old appearance.
-- **Identity (owner, 2026-11-12):** Boss 2, the stage-2 experiment. An original adult woman, a mad scientist and engineer, the machine boss. She fights with technology. Blue electricity. Ground drones and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. Cute is welcome. Nothing `chibi`, and nothing that could appeal to children. She must clearly read as adult. This replaces the silver-haired glass-rapier virtuoso, the levitating mercury mirror, the opaque silver-and-amethyst fencing dress, and that personality. The old sentence's age of 30 is not carried forward. Age stays inside 21–35. `TODO(owner): a single age.`
+- **Name (owner, 2026-11-12):** **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired. The epithet "the Quicksilver Mirror" is retired with the old appearance.
+- **Identity (owner, 2026-11-12):** Boss 2, the stage-2 experiment. An original adult woman, a doctor, a mad scientist and engineer, the machine boss. She fights with technology. Blue electricity. Ground drones and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. Cute is welcome. Nothing `chibi`, and nothing that could appeal to children. She must clearly read as adult. This replaces the silver-haired glass-rapier virtuoso, the levitating mercury mirror, the opaque silver-and-amethyst fencing dress, and that personality. The old sentence's age of 30 is not carried forward. Age stays inside 21–35. `TODO(owner): a single age.`
 - **Slot:** stage 2, **The Quicksilver Gallery**. Boss number 2. The stance exam stays the lesson. The stage name stays.
 - **Visual draft (2026-11-12):** [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a). Design draft, not a final lock. Written notes in [`art_bible.md`](art_bible.md) §3.9 and [`boss_2_brief.md`](boss_2_brief.md). v18a is full-body: orange hair in twin braids, freckles, blue eyes, a big confident grin, lab goggles pushed up on the forehead, an open white lab coat slipped off the shoulders, red combat boots, denim cutoff shorts with an open fly over fishnet, a control gauntlet crackling with blue electricity, a battery cell on the thigh with a coiled cable, a small yellow high-voltage warning triangle sticker on her upper left breast, X-tape on the chest, and the drones. Ground and aerial. The drone design is settled. Lineage: v15e, then v16b (goggles and the thigh battery), then v17a (coat off the shoulders), then v18a (the sticker). A shorter micro-denim was explored and not adopted.
 - **Contrast:** technology, against Thalassa's living kraken tentacles (§5.1) and the Twin Sovereigns' flesh-grafting (§6.2).
@@ -163,7 +165,7 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 
 ## 11. Data and tooling (the lens mistral left empty)
 
-- **Encounter JSON fields**, named as in the rules: `phases[]` (`hp_ceiling` or `turn_ceiling`, `intent_cycle`, `brace`), `target` on each intent action, `link_id` / `link_num` / `link_den` on linked bodies, `stance_table` for Boss 2 (Aster, formerly Lady Séraphine), `turns` on every `weak`. Each field lands with a decision record and fixtures, after the week-3 prototypes.
+- **Encounter JSON fields**, named as in the rules: `phases[]` (`hp_ceiling` or `turn_ceiling`, `intent_cycle`, `brace`), `target` on each intent action, `link_id` / `link_num` / `link_den` on linked bodies, `stance_table` for Boss 2 (Aster Kensington, formerly Lady Séraphine), `turns` on every `weak`. Each field lands with a decision record and fixtures, after the week-3 prototypes.
 - **Validator** rejects: a `target` other than `player` until the party model exists; `phases` on a non-boss; `brace` on more than one step; `weak` without `turns`; any enemy id or asset name that matches §12.
 - **Cheap prototype path:** data row first, grey-box with badges, sim, then a sprite. No art before a row has passed gate 1.
 - **Drop mechanism:** §12 is the only place a dropped idea lives. A test asserts that no encounter id, prompt id or asset name in the repo matches an archived id.
@@ -186,11 +188,11 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 
 ## 13. Open items
 
-1. Final names: Thalassa (or an alternative) and the rest of Gemini's working names. Boss 2 is **Aster** (formerly Lady Séraphine).
+1. Final names: Thalassa (or an alternative) and the rest of Gemini's working names. Boss 2 is **Aster Kensington, PhD** (formerly Lady Séraphine).
 2. Rest-node heal value, reward values, artifacts and potions: run-structure document.
 3. Character 2's kit against every boss; each hook test is Charlotte-only until then.
 4. Party model (`ROSTER-COOP-001`): until it exists, Boss 2 and Boss 3 are solo experiments and `target` accepts only `player`.
 5. Form factor: decided by the bake-off, not before it.
 6. Boss 1 phase 2 visual (owner, open): the tentacles unfurl wider and the green flames flare. v85c fixes the standing body; the phase-2 read is still the owner's to set.
-7. Elites (owner, 2026-11-12): a stage may have more than one elite. A second stage elite is being designed now. Details TBD.
+7. Elites (owner, 2026-11-12): a stage may have more than one elite. **Dr. Verity Nightshade**, a green-haired alchemist-scientist, is planned alongside the Rose-Halo Prelate. Design in progress. No image yet. Cycle, lesson, and encounter order are still open (§5.0).
 8. Boss 2 phase-3 silhouette on the v18a body. The mirror crown is dropped (§12). Which sentence owns the one Brace, §3.5 or §6.1, is still both on file.

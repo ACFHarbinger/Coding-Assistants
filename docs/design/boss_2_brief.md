@@ -1,9 +1,9 @@
-# Boss 2 Design Brief — Aster — DRAFT
+# Boss 2 Design Brief — Aster Kensington, PhD — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` on this branch. Anything not decided is a `TODO(owner)`.
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is an original character, a clearly adult woman, in the 21–35 enemy range.
 > **Visual reference**: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a, sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v18a note is in [`art_bible.md`](art_bible.md) §3.9. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.1.
-> **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Her name is **Aster**. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
+> **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Display name **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
 
 This file is `boss_2_brief.md` because `enemy_bible.md` §4 and §6.1 number this woman Boss 2. The old Quicksilver Mirror appearance and personality are replaced. The stage and the boss number stay.
 
@@ -155,11 +155,11 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 ## 9. Non-Visual Material — DRAFT
 
-> **Status**: The slot, the name Aster, the new look, and the new personality are owner decisions from 2026-11-12. She was formerly the Lady Séraphine slot. Reflection and the phase rows are the slot's rules from `enemy_bible.md` §6.1. Hypothesis numbers are marked **[H]** and are not locks. The session does not replace those numbers.
+> **Status**: The slot, the name Aster Kensington, PhD, the new look, and the new personality are owner decisions from 2026-11-12. She was formerly the Lady Séraphine slot. Reflection and the phase rows are the slot's rules from `enemy_bible.md` §6.1. Hypothesis numbers are marked **[H]** and are not locks. The session does not replace those numbers.
 
 ### 9.1 Identity
 
-- **Name**: **Aster** (owner, 2026-11-12). She was formerly the Lady Séraphine slot. That working name is retired. The epithet "the Quicksilver Mirror" is retired.
+- **Name**: **Aster Kensington, PhD** (owner, 2026-11-12). Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired. The epithet "the Quicksilver Mirror" is retired.
 - **Concept label**: the machine boss. A mad-scientist/engineer woman. The label describes the role. It is not a title.
 - **Slot**: Boss 2. Stage 2. **The Quicksilver Gallery** (`enemy_bible.md` §1, §4 and §6.1). The roster row calls the slot an experiment and says it teaches the stance exam. This file is `boss_2_brief.md` because that is the repo's number. `enemy_design.md` §5 still shows the old placeholder, The Mirror Duellist. The live entry is the bible.
 - **Who she is**: An original character, clearly adult, in the 21–35 range. A mad scientist and engineer. She fights with technology. Blue electricity. She commands ground drones and aerial drones. The drone design is settled.
@@ -234,7 +234,7 @@ Owner, 2026-11-12: this woman is the Boss 2 slot. The old appearance and the old
 
 - **Look.** Retired: a 30-year-old silver-haired glass-rapier virtuoso, a levitating razor-rimmed mercury mirror, a high-necked silver-and-amethyst fencing dress, opaque, palette liquid silver, smoked amethyst, alabaster. Current draft: v18a, as in §6.1 of this file.
 - **Personality.** Retired: the mirror virtuoso, and the vanity reading that went with her. Current: mad scientist and engineer, cute-plus-hot, a big confident grin, in command of her machines.
-- **Name.** **Aster.** She was formerly the Lady Séraphine slot. That working name is retired.
+- **Name.** **Aster Kensington, PhD.** Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired.
 - **Epithet.** "The Quicksilver Mirror" is retired. The stage name The Quicksilver Gallery stays.
 - **Phase picture.** Retired: the mirror shatters into an orbiting crown of glass blades. The phase-3 rule (the ceiling, and a Brace on a first step) stays on file. The picture is `TODO(owner)`.
 - **Age.** The old sentence's 30 is retired with that identity. The range 21–35 stays. A single age is `TODO(owner)`.

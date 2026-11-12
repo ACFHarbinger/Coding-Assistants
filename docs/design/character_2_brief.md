@@ -128,7 +128,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 - **Mirror pair.** Charlotte hides a bold self under a uniform and is afraid of it. Scarlett performs sex at full volume and hides that no one has ever touched her. Each wears one odd arm (Charlotte's sheer left glove, Scarlett's single opaque opera glove). Worth keeping as a deliberate team language rather than a coincidence, especially now that Scarlett dressed Charlotte (§2.2).
 - **Touch is the axis.** Charlotte's whip binds and locks at range. Scarlett wants contact on her terms only. The two kits never argue over the same card space, and the §2.1 combos sit exactly where they meet.
-- **Stage 2.** Stage 2 is the Quicksilver Gallery and its boss is **Aster**, formerly Lady Séraphine, the machine boss (`enemy_bible.md` §6.1, `boss_2_brief.md`). The silver mirror and the vanity double are replaced. `TODO(owner): any tie between Scarlett and Aster. The earlier "taught her / the one she refuses to become" note belonged to that old personality and is not fact.`
+- **Stage 2.** Stage 2 is the Quicksilver Gallery and its boss is **Aster Kensington, PhD**, formerly Lady Séraphine, the machine boss (`enemy_bible.md` §6.1, `boss_2_brief.md`). Short form Aster. The silver mirror and the vanity double are replaced. `TODO(owner): any tie between Scarlett and Aster. The earlier "taught her / the one she refuses to become" note belonged to that old personality and is not fact.`
 - **The Conservatory frames her.** A duelling salon has honour rules. A suppressed pistol and poison are dishonourable there, which is exactly why a solo mercenary used them and why the salon's duellists hate her. No lore needed beyond that.
 
 ---
