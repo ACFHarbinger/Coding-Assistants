@@ -85,7 +85,7 @@ Each boss gets a one-line job, a hook test, a phase plan and a visual hook. The 
 | Co-op change | +HP; hits both players on the big turn | targets the player with the most Allure or Strain | each body picks a different player |
 | Visual hook | the existing gold halo ring and rose gem; tall, ornate, dark robes | glass or mirror motif; same pose as the player, reversed palette | two figures, one light, one dark, framed together |
 
-The live Boss 2 is [`enemy_bible.md`](enemy_bible.md) §6.1, not the Mirror Duellist cell. Working name **Lady Séraphine**. `TODO(owner): rename.` She is the machine boss (draft v18a): a mad scientist and engineer, cute-plus-hot, blue electricity, ground and aerial drones. The glass or mirror motif in the cell is the old look and is replaced. Stage 2 and the Boss 2 number stay. The vanity reading is retired with that look.
+The live Boss 2 is [`enemy_bible.md`](enemy_bible.md) §6.1, not the Mirror Duellist cell. Her name is **Aster**. She was formerly the Lady Séraphine slot. She is the machine boss (draft v18a): a mad scientist and engineer, cute-plus-hot, blue electricity, ground and aerial drones. The glass or mirror motif in the cell is the old look and is replaced. Stage 2 and the Boss 2 number stay. The vanity reading is retired with that look.
 
 Why these: the first boss is within current rules once phases exist. The second tests the hooks that make Rogue Play different. The third needs the party-ready code from `ROSTER-COOP-001`, which is why it is last and can ship in a simpler solo form first.
 

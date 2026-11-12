@@ -1,9 +1,9 @@
-# Boss 2 Design Brief — Lady Séraphine — DRAFT
+# Boss 2 Design Brief — Aster — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` on this branch. Anything not decided is a `TODO(owner)`.
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is an original character, a clearly adult woman, in the 21–35 enemy range.
 > **Visual reference**: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a, sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v18a note is in [`art_bible.md`](art_bible.md) §3.9. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.1.
-> **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Working name **Lady Séraphine**. `TODO(owner): rename.` The name is temporary. She will probably need a new one that fits this look. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
+> **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Her name is **Aster**. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
 
 This file is `boss_2_brief.md` because `enemy_bible.md` §4 and §6.1 number this woman Boss 2. The old Quicksilver Mirror appearance and personality are replaced. The stage and the boss number stay.
 
@@ -155,11 +155,11 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 ## 9. Non-Visual Material — DRAFT
 
-> **Status**: The slot, the working name, the new look, and the new personality are owner decisions from 2026-11-12. Reflection and the phase rows are the slot's rules from `enemy_bible.md` §6.1. Hypothesis numbers are marked **[H]** and are not locks. The session does not replace those numbers.
+> **Status**: The slot, the name Aster, the new look, and the new personality are owner decisions from 2026-11-12. She was formerly the Lady Séraphine slot. Reflection and the phase rows are the slot's rules from `enemy_bible.md` §6.1. Hypothesis numbers are marked **[H]** and are not locks. The session does not replace those numbers.
 
 ### 9.1 Identity
 
-- **Working name**: **Lady Séraphine**. Temporary. `TODO(owner): rename.` The owner expects a new name that fits the machine-boss look. Do not treat the name as locked. The epithet "the Quicksilver Mirror" is retired.
+- **Name**: **Aster** (owner, 2026-11-12). She was formerly the Lady Séraphine slot. That working name is retired. The epithet "the Quicksilver Mirror" is retired.
 - **Concept label**: the machine boss. A mad-scientist/engineer woman. The label describes the role. It is not a title.
 - **Slot**: Boss 2. Stage 2. **The Quicksilver Gallery** (`enemy_bible.md` §1, §4 and §6.1). The roster row calls the slot an experiment and says it teaches the stance exam. This file is `boss_2_brief.md` because that is the repo's number. `enemy_design.md` §5 still shows the old placeholder, The Mirror Duellist. The live entry is the bible.
 - **Who she is**: An original character, clearly adult, in the 21–35 range. A mad scientist and engineer. She fights with technology. Blue electricity. She commands ground drones and aerial drones. The drone design is settled.
@@ -194,11 +194,11 @@ The look and the personality are replaced. The slot's Reflection table is not. T
 
 ### 9.4 Foil to Charlotte
 
-No foil between Lady Séraphine and Charlotte is decided. The decided contrast is the three boss bodies.
+No foil between Aster and Charlotte is decided. The decided contrast is the three boss bodies.
 
 - She fights with technology. Thalassa fights with living kraken tentacles. The Twin Sovereigns fight by flesh-grafting.
 - Thalassa's foil to Charlotte stays in `enemy_bible.md` §5.1, [`boss_1_brief.md`](boss_1_brief.md) §9.4, and [`character_1_brief.md`](character_1_brief.md) §9.1. This brief does not rewrite it.
-- `TODO(owner): any direct foil, bark, or relationship meter with Charlotte, Scarlett, Thalassa, or the twins. None is in the notes.` Scarlett and the working name Séraphine share an initial (`character_2_brief.md` §5). The rename in §9.1 is the owner's if that matters.
+- `TODO(owner): any direct foil, bark, or relationship meter with Charlotte, Scarlett, Thalassa, or the twins. None is in the notes.`
 
 ### 9.5 What this needs from the rules core
 
@@ -208,26 +208,25 @@ Nothing new is decided beyond the bible. The on-file shape is the stance table, 
 
 ### 9.6 Still open
 
-1. `TODO(owner): rename.` Lady Séraphine is the temporary working name (§9.1).
-2. A single age inside 21–35. The old 30 is not carried forward (§1, §9.7).
-3. Height, and any proportion callout beyond the curvy figure (§1).
-4. Named skin colour, and the other unnamed colours in §3 (§2, §3).
-5. Dominant colour, and whether the blue electricity may be that colour (§3).
-6. Which hand wears the gauntlet, and which thigh carries the battery (§4, §6.1).
-7. Pieces visible in v18a that the session list does not name (§6.1).
-8. What v15e showed (§6.1).
-9. Any further revision of v18a. A shorter micro-denim was explored and not adopted (§6.1).
-10. How phase 1, phase 2, and phase 3 wear v18a, including the phase-3 mass (§5, §6.2, §6.3).
-11. Which sentence owns the one Brace, §3.5 or §6.1 (§5, §9.3).
-12. How the drones and the blue electricity show the Reflection rows, and how that meets the summons rule (§9.3, §9.5).
-13. Lock or replace every [H] number (§9.3).
-14. Voice lines beyond the badge (§9.2).
-15. NSFW gameplay hooks, rewards, and music cues (§9.3).
-16. Story: employer, and any tie to Thalassa, the twins, Charlotte, or Scarlett (§9.1, §9.4).
-17. Expression-sheet rows and the turnaround shots (§7, §8).
-18. The 360×576 read of the body and both drone kinds (§4).
-19. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
-20. A stage theme word, if "stance reading" is not the whole Gallery theme now that vanity is retired (`enemy_bible.md` §1).
+1. A single age inside 21–35. The old 30 is not carried forward (§1, §9.7).
+2. Height, and any proportion callout beyond the curvy figure (§1).
+3. Named skin colour, and the other unnamed colours in §3 (§2, §3).
+4. Dominant colour, and whether the blue electricity may be that colour (§3).
+5. Which hand wears the gauntlet, and which thigh carries the battery (§4, §6.1).
+6. Pieces visible in v18a that the session list does not name (§6.1).
+7. What v15e showed (§6.1).
+8. Any further revision of v18a. A shorter micro-denim was explored and not adopted (§6.1).
+9. How phase 1, phase 2, and phase 3 wear v18a, including the phase-3 mass (§5, §6.2, §6.3).
+10. Which sentence owns the one Brace, §3.5 or §6.1 (§5, §9.3).
+11. How the drones and the blue electricity show the Reflection rows, and how that meets the summons rule (§9.3, §9.5).
+12. Lock or replace every [H] number (§9.3).
+13. Voice lines beyond the badge (§9.2).
+14. NSFW gameplay hooks, rewards, and music cues (§9.3).
+15. Story: employer, and any tie to Thalassa, the twins, Charlotte, or Scarlett (§9.1, §9.4).
+16. Expression-sheet rows and the turnaround shots (§7, §8).
+17. The 360×576 read of the body and both drone kinds (§4).
+18. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
+19. A stage theme word, if "stance reading" is not the whole Gallery theme now that vanity is retired (`enemy_bible.md` §1).
 
 ### 9.7 Old appearance and personality — replaced
 
@@ -235,6 +234,7 @@ Owner, 2026-11-12: this woman is the Boss 2 slot. The old appearance and the old
 
 - **Look.** Retired: a 30-year-old silver-haired glass-rapier virtuoso, a levitating razor-rimmed mercury mirror, a high-necked silver-and-amethyst fencing dress, opaque, palette liquid silver, smoked amethyst, alabaster. Current draft: v18a, as in §6.1 of this file.
 - **Personality.** Retired: the mirror virtuoso, and the vanity reading that went with her. Current: mad scientist and engineer, cute-plus-hot, a big confident grin, in command of her machines.
+- **Name.** **Aster.** She was formerly the Lady Séraphine slot. That working name is retired.
 - **Epithet.** "The Quicksilver Mirror" is retired. The stage name The Quicksilver Gallery stays.
 - **Phase picture.** Retired: the mirror shatters into an orbiting crown of glass blades. The phase-3 rule (the ceiling, and a Brace on a first step) stays on file. The picture is `TODO(owner)`.
 - **Age.** The old sentence's 30 is retired with that identity. The range 21–35 stays. A single age is `TODO(owner)`.

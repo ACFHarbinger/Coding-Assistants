@@ -509,22 +509,22 @@ black heeled boots. Her left hand is a bone claw with scalpel tips and
 crimson suture thread wrapped at the wrist with a trailing end, a
 mid-surgery look, with no blood on the tips. Anime cel-shaded.
 
-## Boss 2 design draft — Lady Séraphine, the machine boss
+## Boss 2 design draft — Aster, the machine boss
 
 `game/art/concepts/boss-2/boss_2-draft.jpg` is an owner-approved
-conversation concept draft for Boss 2, stage 2, The Quicksilver Gallery
-(GenerateImage sketch v18a). Working name **Lady Séraphine**.
-`TODO(owner): rename.` The name is temporary. It is a design draft,
-not a final lock. Status is `owner_approved_draft`, origin
-`conversation_concept`, tool `Cursor GenerateImage`, and
-`pipeline_output` is false. The file is sha256
+conversation concept draft for Boss 2, **Aster**, stage 2, The
+Quicksilver Gallery (GenerateImage sketch v18a). She was formerly the
+Lady Séraphine slot. It is a design draft, not a final lock. Status is
+`owner_approved_draft`, origin `conversation_concept`, tool
+`Cursor GenerateImage`, and `pipeline_output` is false. The file is
+sha256
 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`,
 362712 bytes, 864×1152 RGB JPEG, stored as provided and not resized.
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes. The fight
 notes are in `boss_2_brief.md` and `enemy_bible.md` §6.1.
 
-Lady Séraphine is this slot. The silver-haired glass-rapier virtuoso,
+Aster is this slot. The silver-haired glass-rapier virtuoso,
 the mercury mirror, and that personality are replaced. She is an
 original character, clearly adult, a mad-scientist/engineer woman, the
 machine boss. She fights with technology. That contrasts with
