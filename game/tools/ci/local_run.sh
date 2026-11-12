@@ -303,6 +303,14 @@ run_step "Grey-box fight headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/grey_box_fight_smoke.gd
 run_step "Fight outcome headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/fight_outcome_smoke.gd
+run_step "Combat feedback headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/combat_feedback_smoke.gd
+run_step "Pile log headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/pile_log_smoke.gd
+run_step "Fight input headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/fight_input_smoke.gd
+run_step "Accessibility headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/accessibility_smoke.gd
 run_step "Screens headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/screens_smoke.gd
 run_step "Run headless smoke" \

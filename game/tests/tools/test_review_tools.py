@@ -102,9 +102,26 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(ctx.errors, [])
 
     def test_no_latent_upscale_in_any_workflow(self):
+        # cel_shade.v1 samples at denoise 1.0 and ships with ImageScale.
+        # It has no hires refine pass. Every other graph keeps that pass,
+        # and the pass stays in pixel space (no LatentUpscaleBy).
+        no_hires = {"cel_shade.v1.json"}
         for path in sorted(art.WORKFLOWS_DIR.glob("*.json")):
             workflow = json.loads(path.read_text())
-            self.assertNotIn("LatentUpscaleBy", json.dumps(workflow), path.name)
+            blob = json.dumps(workflow)
+            self.assertNotIn("LatentUpscaleBy", blob, path.name)
+            if path.name in no_hires:
+                self.assertNotIn("refine", workflow["segments"], path.name)
+                self.assertNotIn("refine", workflow.get("pipeline", []), path.name)
+                self.assertNotIn("ImageUpscaleWithModel", blob, path.name)
+                self.assertNotIn("ImageScaleBy", blob, path.name)
+                scale = workflow["segments"]["ship"]["nodes"]["scale"]
+                self.assertEqual(scale["class_type"], "ImageScale", path.name)
+                self.assertEqual(scale["inputs"]["upscale_method"], "lanczos", path.name)
+                self.assertEqual(scale["inputs"]["width"], "${ship_width}", path.name)
+                self.assertEqual(scale["inputs"]["height"], "${ship_height}", path.name)
+                continue
+            self.assertIn("refine", workflow["segments"], path.name)
             refine = workflow["segments"]["refine"]
             self.assertEqual(refine["nodes"]["decode"]["class_type"], "VAEDecode")
             if path.name.startswith("character_clean."):
