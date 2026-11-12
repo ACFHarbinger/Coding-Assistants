@@ -114,7 +114,7 @@ The coat is off the shoulders, as in §4. The crop stays at her side until a car
 
 ### 6.4 `climax_adjacent` and Open
 
-Same pieces as §6.1. Stitches faintly pink. Crop between the teeth. This is the overdrive look (§12). Pose and blush do the work.
+Same pieces as §6.1. Stitches faintly pink. Crop between the teeth. In a fight, Open uses this recline, the v37j pose. The confident stance stays the standing combat read when she is not Open. Pose and blush do the work.
 
 ### 6.5 `defeated`
 
@@ -130,7 +130,7 @@ No wardrobe change. Crop dropped. A little blood on one stitch.
 | `flustered` | Inner brows knit and lifted. Eyes rounder. Heart pupils small. | Tongue pulled in. | Blush to the ears. Both ears tipped outward. | Same body as `neutral`. The face is a request refused. |
 | `confident` | Half-lidded, pleased. Heart pupils wide. | Small closed smile. Tongue at the corner. | Blush high and hard-edged. Ears up. | Coat off the shoulders. |
 | `teasing` | The v37j face. | Tongue out. Crop at the lips. | Heavy blush. | The recline. |
-| `climax_adjacent` | Same family as `teasing`, softer from the pleasure of the hit. | Crop between the teeth. | Heavy blush. Stitches faintly pink. | Recline, or the confident stance if the fight keeps her standing. Coverage unchanged. |
+| `climax_adjacent` | Same family as `teasing`, softer from the pleasure of the hit. | Crop between the teeth. | Heavy blush. Stitches faintly pink. | The v37j recline, including when Open happens in a fight. Coverage unchanged. |
 | `defeated` | Eyes half open and dull. Heart pupils small and dark. | Flat line. | One ear folded flat. Cheek down. | Crop on the ground. |
 
 ---
@@ -196,7 +196,7 @@ See §13.
 
 - Triggered by low HP.
 - A hit she takes while `defeated` adds **two** Stitch instead of one.
-- When Stitch reaches full while she is `defeated`, she enters Open and stands. That climb is how she gets up. She does not get up by dealing damage.
+- When Stitch reaches full while she is `defeated`, she enters Open and leaves `defeated`. Open is the recline in §6.4. She does not get up by dealing damage.
 - No HP number in this draft. TODO(owner): the defeated threshold, at playtest.
 
 ### 9.8 Still open
@@ -204,7 +204,6 @@ See §13.
 - Stitch cap, vial amounts, and the harden amount. Playtest tuning.
 - The defeated HP threshold (§9.7).
 - The eight turnaround drawings (§8).
-- Whether `climax_adjacent` in a fight uses the recline or the confident stance. Coverage is the same either way.
 
 ---
 
@@ -275,6 +274,5 @@ Offer pulls one legal hit onto her. Close the Wound is the party heal. She does 
 
 - Stitch cap, heal amount, harden amount, and the defeated HP threshold.
 - The eight drawings in §8.
-- Standing versus recline for in-fight `climax_adjacent` (§9.8).
 
-Decided 2026-11-12: the name is Sabine, the age is 24, the tier is T1, the meter is Stitch, the cards are Offer, Close the Wound, and Set the Seam, the overdrive is Open, and the two pair gates are Field notes and Sterile field, with romance optional on either or both.
+Decided 2026-11-12: the name is Sabine, the age is 24, the tier is T1, the meter is Stitch, the cards are Offer, Close the Wound, and Set the Seam, the overdrive is Open and uses the v37j recline in a fight, and the two pair gates are Field notes and Sterile field, with romance optional on either or both. Stitch amounts stay for playtest.

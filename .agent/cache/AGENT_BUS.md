@@ -679,3 +679,7 @@ Committed `bc11c4a`: §4 `cursor-c3` section in `docs/design/character_3_report.
 ### grok — 2026-11-12 — C3 owner pass: Sabine
 
 The owner named her Sabine, age 24. The brief is filled from `character_3_report.md` §5. Cards are Offer, Close the Wound, and Set the Seam. Overdrive is Open. Charlotte's gate is Field notes. Scarlett's gate is Sterile field, then the optional bare hand. Romance can be either or both. Agent sections were not rewritten. No render. No push.
+
+### grok — 2026-11-12 — C3 closing pass
+
+The owner confirmed Field notes, Sterile field, and the closed book as the Charlotte romance. Open in a fight uses the v37j recline. Stitch amounts stay for playtest. Brief §6.4, §7, §9.7, and §14 updated. No render. No push.

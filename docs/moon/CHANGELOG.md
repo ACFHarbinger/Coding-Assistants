@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-12):** Sabine's Open pose in a fight is the v37j recline. Field notes, Sterile field, and the closed-book romance stay as written. Stitch amounts stay for playtest. `character_3_brief.md` §6.4, §7, §9.7, and §14.
 - **docs (Character 3 report, cursor, 2026-11-12):** wrote the `cursor-c3` markers in `docs/design/character_3_report.md` §4: three name candidates for the 24-year-old (Heloise, Arnica, Marcella), drop Rue and Cassia and keep Petra as a reserve, and three gap ideas (Heloise's `neutral`/`flustered`/`defeated` barks for §3.2, standing mass swaps vs the v37j recline for §3.5, and the Charlotte "Field notes" side-quest for §3.4). All status `proposed`; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
 
 - **docs (Character 3 report, mistral, 2026-11-12):** wrote the `mistral-c3` markers in `docs/design/character_3_report.md` §4: three name candidates for the 24-year-old (Astrid, Brigid, Ottilie), drop Rue and Cassia and keep Petra as a reserve, and three gap ideas (Astrid's `neutral`/`flustered`/`defeated` barks for §3.2, the Scarlett "Three refusals" side-quest for §3.4, and the "Held Open" overdrive with recovery-by-being-needed for §3.7). All status `proposed`; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
