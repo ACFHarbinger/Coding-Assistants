@@ -15,7 +15,7 @@
 All cards in **Project Rogue Play** are strictly data-driven JSON files parsed by the deterministic C++20 simulation core (`rules_core`). Card logic must never be embedded in GDScript or engine scene scripts ([`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) §1).
 
 ### Key Rules
-1. **One Rules Core, Two Presentation Tiers**: Card mechanics, numbers, and balance equations are completely identical across game editions. Mature or suggestive content is purely presentation-tier metadata; all prototype cards are strictly **T0 (Universal / Clean)** ([`rules-v0.md`](../../game/docs/rules-v0.md) §1.2).
+1. **One rules core (owner, 2026-11-12)**: Card numbers live in `rules_core`. Explicit adult content may be in the Steam/PC base game and may affect gameplay; there is not a second edition. Month-one prototype cards stay **T0** (no adult content) until tagged otherwise ([`rules-v0.md`](../../game/docs/rules-v0.md) §5).
 2. **Zero Hardcoded Strings**: Player-facing names, descriptions, and dynamic effect text must **never** be hardcoded in the card JSON. They must reference localization keys in [`game/i18n/strings.csv`](../../game/i18n/strings.csv) (`card_check.py:132`).
 3. **Deterministic Evaluation**: Card effects evaluate deterministically inside `rules_core::step(state, action)`. Effects must not depend on wall-clock time, system entropy, or unseeded random generators.
 
