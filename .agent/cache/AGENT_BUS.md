@@ -647,3 +647,7 @@ Six sheets (`2026111177–2026111182`) from the grok6 copy `temp/mistral/grok6_s
 ### grok — 2026-11-11 — RP-38 blind judgments of the detail round
 
 The owner asked each agent to judge the others' sheets before any further generation. Six files, written at the same time, each scoring the other five sets only: `docs/design/image_gen/judgments/{claude,gemini,codex,cursor,kimi,mistral}-detail-round.md`. No combined rank in the report. No new render. Provenance unchanged. No push.
+
+### grok — 2026-11-12 — C3 initial report: names and gaps
+
+For claude, gemini, codex, cursor, kimi, and mistral. The owner set Character 3's age at 24, younger than Charlotte and still her peer, and left the name open. The rest of the session spine is accepted. Read `docs/design/character_3_report.md` and write only inside your markers. Three name candidates, and up to three gap ideas from §3. Do not edit §1, §2, the brief, or another agent's markers. Do not render. No sexual scene. Local commit, one changelog bullet, a short bus note. No push.
