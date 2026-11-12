@@ -1,0 +1,246 @@
+# Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT
+
+> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-12 and from `enemy_bible.md` v1.1. Anything not decided is a `TODO(owner)`.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.1). They are original characters, clearly adult women, in the 21–35 enemy range.
+> **Visual references**: Nyxara solo [`game/art/concepts/twin-sovereigns/nyxara-draft.jpg`](../../game/art/concepts/twin-sovereigns/nyxara-draft.jpg) (owner-approved conversation sketch v17a, sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The pair [`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg`](../../game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg) (owner-approved conversation sketch v3d, sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Design drafts, not final locks. The written notes are in [`art_bible.md`](art_bible.md) §3.8. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.2. Vaelen's v9c design is approved. Its image is not in this set. It is described here only.
+> **Who they are**: Boss 3, the stage-3 experiment, The Sovereign Sanctum. The Twin Sovereigns, Vaelen and Nyxara. The session concept name is The Flesh-Smiths. `enemy_bible.md` v1.1 §4 and §6.2, and `enemy_design.md`, already number this pair Boss 3. This file is `boss_3_brief.md` because that is the repo's number.
+
+Where this file and `enemy_bible.md` §6.2 disagree, the conflict is listed under §9.7. This brief does not edit the bible.
+
+---
+
+## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
+
+- **Stated age**: `TODO(owner): pick a single age for each twin inside 21–35.` The range is decided (`enemy_bible.md` §1, v1.1). The session notes do not give either woman a number. The 31 on Nyxara sits inside the old §6.2 identity sentence. See §9.7.
+- **Anatomical canon**: Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). They share the same face. They are twins. Vaelen is tall. `TODO(owner): height and build beyond "tall" for Vaelen, and any proportion callout the drafts do not already show for Nyxara.`
+- **Bearing**: Vaelen is a stoic surgeon. She rebuilds captives' bodies. Nyxara is a playful sadist. She breaks captives' minds. Original characters, clearly adult.
+
+---
+
+## 2. Hair, Face & Constant Signature Features [Tier: Steam base]
+
+The face is shared. Hair, expression and the grafted arm are not.
+
+- **Face**: The same face on both. `TODO(owner): facial structure, brows, and any mark that is on the shared face rather than on one twin.`
+- **Nyxara's hair**: Long, black, straight, with blunt bangs.
+- **Vaelen's hair**: Silver/white, long, straight, with bangs.
+- **Eyes**: Red, both.
+- **Mouth**: Black lipstick, both. Nyxara's expression is a playful smirk. Vaelen's expression is stoic.
+- **Nyxara's arm**: A violet grafted tentacle arm, ending in five small soft tentacle fingers. Not claws. The violet is Thalassa's. It is the shared kraken-flesh link. `TODO(owner): which arm is the tentacle. The notes do not name a side.`
+- **Vaelen's hand**: The left hand is a bone claw. See §6.1.
+- **Do not include**: School settings, juvenile styling, `chibi`, or green. Green is Thalassa's power colour. The violet tentacle arm is the exception, and it is violet, not green.
+
+---
+
+## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: Steam base]
+
+Named colours only, as in `character_1_brief.md` §3.
+
+- **Primary theme**: **Deep crimson / oxblood** mixed with **black**. The owner wants a red and black mix. One colour does not dominate.
+- **Forbidden**: **Green**. Green is Thalassa's power colour. The twins do not use it.
+- **Kraken flesh**: **Violet**, on Nyxara's grafted tentacle arm only. It stays Thalassa's violet.
+- **Eyes**: **Red**.
+- **Lips**: **Black**.
+- **Nyxara accents named in the session**: crimson brocade, crimson thigh bands, crimson ankle cuffs, a crimson/red heart buckle, a glowing red heart tattoo, purple drop earrings, a black/red feathered coat.
+- **Vaelen accents named in the session**: crimson coat lining, a crimson lace frill, a red gem, crimson vials, crimson suture thread.
+- **Dominant-colour rule**: Royal blue, navy and gold stay Charlotte's and are never an enemy's dominant colour (`enemy_bible.md` §1).
+- `TODO(owner): a named skin colour. The session notes do not give one.`
+- `TODO(owner): a named ground colour for the drafts. The notes do not give one.`
+
+---
+
+## 4. Silhouette & Sprite Readability (`360×576`) [Tier: Steam base]
+
+The character briefs use a `360×576` standing sprite. The bible asks for one 5:8 master (832×1344) and, for this pair, two standing sprites at half width or staggered depth (`enemy_bible.md` §6.2 and §8). v17a and v3d are 864×1152. They are the drafts, not those masters.
+
+Readable masses on Nyxara (v17a):
+
+1. **Head**: Long black straight hair with blunt bangs.
+2. **Torso**: Black studded heart bra cups with a black heart lock, a crimson brocade underbust corset, a black/red feathered long coat.
+3. **Arm**: The violet tentacle arm, five soft fingers, not claws.
+4. **Leg and feet**: Fishnets, crimson thigh bands, one strap and holster on her left thigh with the red multi-tail flogger, padlocked crimson ankle cuffs, black platform heels.
+
+Readable masses on Vaelen (v9c notes; no solo file in this set):
+
+1. **Head**: Silver/white long straight hair with bangs. The same face as Nyxara.
+2. **Torso**: Black latex cutout bodysuit, sleeveless long coat with crimson lining.
+3. **Hand**: Left-hand bone claw with scalpel tips, lowered in the pair draft.
+4. **Legs**: Double thigh straps with a scalpel holster and crimson vials, black thigh-high stockings, black heeled boots.
+
+The pair draft puts Nyxara on the left, leaning close, her human hand on Vaelen's arm, and Vaelen on the right with the claw lowered.
+
+`TODO(owner): the 360×576 read of two bodies, and the bible's 1280×720 test (both sprites and their badges plant without overlap, or the fight ships a merged single sovereign and the true pair stays a placeholder).`
+
+Full-body framing for reference shots: hair, heels or boots, the tentacle hand, the claw, and the flogger in frame.
+
+---
+
+## 5. Phase-Dependent Presentation [Tier: Steam base]
+
+Player-state rows in `character_1_brief.md` §5 become phases here. Identity (shared face, each twin's hair, the palette, adult proportions) does not change. The session has not decided phases.
+
+| Phase | What is decided | What is open |
+| :--- | :--- | :--- |
+| Both live | Two original adult women. Twins. Same face. Nyxara playful, Vaelen stoic. | `TODO(owner): the phase list, and whether "both live" is phase 1.` |
+| One falls | The bible says the tether breaks and the survivor arms a heavy cycle (`enemy_bible.md` §6.2). The session has not locked that. | `TODO(owner): the survivor presentation, and whether a phase exists.` |
+| `teasing` | Nyxara's bearing is playful. The v17a expression is a smirk. | `TODO(owner): a teasing state separate from the draft, if one is wanted. Vaelen's bearing is stoic.` |
+| `defeated` | Not decided. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
+
+`TODO(owner): climax-adjacent, flustered, neutral and confident rows. The notes name the two bearings. They do not name a state table.`
+
+---
+
+## 6. Outfit Specs [Tier: Steam base]
+
+### 6.1 Body drafts — v17a, v9c, and duo v3d, not locks
+
+**Nyxara.** Approved conversation sketch v17a: [`game/art/concepts/twin-sovereigns/nyxara-draft.jpg`](../../game/art/concepts/twin-sovereigns/nyxara-draft.jpg) (sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The session names v15g as the base and v17a as the current file. Pieces from the session note:
+
+- **Hair and face**: Long black straight hair with blunt bangs. Red eyes. Black lipstick. Playful smirk.
+- **Bust**: Black studded heart bra cups with a black heart lock.
+- **Corset**: Crimson brocade underbust corset, strapped to garters.
+- **Lower**: A glowing red heart tattoo on heart panties.
+- **Legs**: Fishnets with crimson thigh bands. Padlocked crimson ankle cuffs. Black platform heels.
+- **Flogger**: A red multi-tail flogger, carried on one strap on her left thigh. The strap is black leather with crimson trim and a crimson/red heart buckle. The holster sheath is black with crimson trim and stitching. The session says that sheath was added in v16/v17.
+- **Arm**: Violet grafted tentacle arm. Five small soft tentacle fingers. Not claws.
+- **Coat and jewelry**: Black/red feathered long coat. Purple drop earrings.
+
+**Vaelen.** Approved design v9c. The solo image is not in this set. Pieces from the session note:
+
+- **Hair and face**: Silver/white long straight hair with bangs. The same face as Nyxara. Red eyes. Black lipstick. Stoic expression.
+- **Body**: Black latex cutout bodysuit. Sleeveless long coat with crimson lining. Black opera gloves.
+- **Hip**: A thin black garter belt with a crimson lace frill and a red gem. The session calls the feel regal.
+- **Thighs**: Double thigh straps with a scalpel holster and crimson vials. Black thigh-high stockings. Black heeled boots.
+- **Left hand**: A bone claw with scalpel tips. Crimson suture thread wrapped at the wrist, with a trailing end. The session calls it a mid-surgery look. No blood on the tips.
+
+`TODO(owner): which arm wears an opera glove when the left hand is the claw.`
+
+**Duo.** Approved conversation sketch v3d: [`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg`](../../game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg) (sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Pose from the session: the more dynamic pair pose. The owner rejected stiff "forced photo together" poses. Nyxara is on the left, leaning close, her human hand on Vaelen's arm. Vaelen is on the right, claw lowered. The flogger strap and holster match the Nyxara solo. v3d is the pair draft. It is not a substitute file for Vaelen's v9c solo.
+
+`TODO(owner): any mark, trim or accessory visible in v17a or v3d that the session list does not name. Unlisted pieces are not canon until the owner names them.`
+
+### 6.2 Phase 1 — not decided
+
+The session leaves phases open. The bible's two-body fight, while both live, is the on-file hypothesis (§9.3). It is not an owner lock.
+
+`TODO(owner): phase 1. No silhouette change, outfit change, or intent row is decided for it.`
+
+### 6.3 Phase 2 — not decided
+
+The bible says that when one twin falls, the survivor arms a heavy cycle (`enemy_bible.md` §6.2). The session has not locked a second phase or a survivor outfit.
+
+`TODO(owner): phase 2, including whether the survivor changes silhouette. See §9.3 and §9.7.`
+
+---
+
+## 7. Expression Sheet (Visual Only) [Tier: Steam base]
+
+The two bearings and the pair pose are decided. Empty cells are not guesses.
+
+| Expression ID | What is decided | Eyes, mouth, body |
+| :--- | :--- | :--- |
+| Nyxara draft (v17a) | Playful smirk. | Red eyes. Black lipstick. `TODO(owner): brows, gaze, and which arm is the tentacle.` |
+| Vaelen (v9c) | Stoic. The solo image is not in this set. | Red eyes. Black lipstick. `TODO(owner): a sheet row, and a file.` |
+| Duo (v3d) | Nyxara on the left, leaning close, human hand on Vaelen's arm. Vaelen on the right, claw lowered. | `TODO(owner): whether the pair shot keeps the smirk and the stoic face.` |
+| `teasing` | Nyxara's bearing is playful. | `TODO(owner): a sheet row distinct from v17a.` |
+| `defeated` | Not decided. | `TODO(owner): whether this row exists.` |
+| Phase change | Not decided. | `TODO(owner): the faces if a phase change is kept.` |
+
+---
+
+## 8. Turnaround & Colour-Key Shot List [Tier: Steam base]
+
+v17a is one full-body front draft of Nyxara. v3d is one full-body front draft of the pair. Neither is a turnaround. Neither is a lock. Vaelen has no solo file here. The bible still asks for a 5:8 standing master.
+
+1. **Shot 01 — Nyxara draft (v17a)**: The solo file above. Front, full body.
+2. **Shot 02 — Pair draft (v3d)**: The duo file above. Nyxara left, Vaelen right.
+3. **Shot 03 — Vaelen solo (v9c)**: `TODO(owner): the approved v9c image. It is not in this set.`
+4. **Shot 04 — Three-quarter arena read**: `TODO(owner): the 360×576 pair, once the phase reads exist.`
+5. **Shot 05 — Side and rear**: `TODO(owner): tentacle arm, bone claw, both coats, the flogger holster.`
+6. **Shot 06 — Mark callout**: Glowing red heart tattoo, heart lock, suture thread at the claw wrist. `TODO(owner): a waist-up plate. Not drawn yet.`
+
+---
+
+## 9. Non-Visual Material — DRAFT
+
+> **Status**: Decided facts are from the owner sessions (2026-11-12) and from `enemy_bible.md` v1.1. Hypothesis numbers in the bible are marked **[H]** and are not locks. The session notes still list HP, phases, intents, the two-boss mechanic, voice, rewards, NSFW gameplay hooks, and the run tie as open.
+
+### 9.1 Identity
+
+- **Working names**: **Vaelen** and **Nyxara**. Pair name in the bible and in `enemy_design.md`: **The Twin Sovereigns**. Session concept name: **The Flesh-Smiths**.
+- **Epithets in the bible**: Vaelen, the Ivory Reliquary. Nyxara, the Obsidian Thorn. `TODO(owner): whether those epithets stay, or whether The Flesh-Smiths replaces them.`
+- **Slot**: Boss 3. Stage 3. The Sovereign Sanctum (`enemy_bible.md` §1, §4 and §6.2). The roster row calls the slot an experiment and says it teaches the target exam and the co-op exam. `enemy_design.md` also lists The Twin Sovereigns as the boss at the end of stage 3. This file is `boss_3_brief.md` because that is the repo's number.
+- **Who they are**: Original characters, clearly adult women. Twins. They share the same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies. Nyxara is the playful sadist who breaks captives' minds.
+- **Thalassa**: They captured Thalassa (Boss 1) and made her tentacles and her "Master NYX" brand. Nyxara is the "NYX" Thalassa is branded for. [`boss_1_brief.md`](boss_1_brief.md) §9.1 records the same sessions as Vaelen grafting the tentacles and Nyxara branding her. The bible's capture beat stays: Thalassa thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2).
+- **Run tie**: `TODO(owner): how Thalassa's capture ties into the run.` The bible already says the two-target lesson of this fight is the one she failed, so the player arrives already warned by her. The session still lists the run tie as open. This brief does not add a scene, a gate, or a reward for it.
+- **Scarlett's client**: `TODO(owner): who placed the contract. Recurring character or one-off. Unnamed until then.` That open item lives on Thalassa and Scarlett (`boss_1_brief.md` §9.1, `character_2_brief.md` §2). Nothing in the twin notes names the client.
+
+### 9.2 Voice
+
+| Moment | What is decided |
+| :--- | :--- |
+| Thalassa, about them | One line is hers, not theirs: "I only ever saw one of them" (`enemy_bible.md` §5.1). |
+| Either twin | `TODO(owner): voice lines. None are in the notes.` |
+| Defeat, phase change, the brand, the graft | `TODO(owner): a voice table. None is decided.` |
+
+### 9.3 Phases and intents
+
+The session notes leave HP, phases, the move list, and the mechanic of fighting two bosses open. The bible's current text, including every **[H]** number, is recorded here so the brief matches the file. These rows are not owner locks.
+
+- **Bodies**: Two. Vaelen and Nyxara. Each has her own HP and cycle in the bible.
+- **Mechanic on file, not locked by the session**: Sovereign Tether (`enemy_bible.md` §6.2). While both live, damage that gets through one body's block applies one hop of half (floor) to the other, then that body's block. The hop never hops again. Direct hit and linked hit are previewed separately. When one falls, the tether breaks and the survivor arms a heavy cycle. No extra immediate action on a death.
+- **Cycles [H]**: Vaelen HP 60: Block 8, Attack 8, Weak 1 turn. Nyxara HP 70: Attack 7 ×2, Charge, Attack 14. Combined about 130, ratio about 2.5.
+- **Co-op on file**: Each body tags a player. The link stays. Until the party model exists, Boss 3 is a solo experiment and `target` accepts only `player` (`enemy_bible.md` §13 item 4).
+- **Layout on file**: Two standing sprites at half width or staggered depth. If both cannot plant feet at 1280×720 without badges overlapping, ship a merged single sovereign and mark the true pair as placeholder.
+- **Focus variance**: Recorded in the bible as a diagnostic. The gate on file is that no focus order is unwinnable.
+- **What the roster says the fight teaches**: the target exam and the co-op exam (`enemy_bible.md` §4).
+- `TODO(owner): lock or replace every [H] number, the Sovereign Tether, and the survivor cycle. The session has not decided the mechanic of fighting two bosses.`
+- `TODO(owner): NSFW gameplay hooks. None are decided.` The base game may include suggestive and explicit content where it serves the Allure hooks (`enemy_bible.md` §1). That permission is not a move list.
+- `TODO(owner): rewards on defeat. None are decided.`
+- `TODO(owner): music cues. None are in the notes.`
+
+### 9.4 Foil to Charlotte
+
+No foil between the twins and Charlotte is decided. The decided link runs through Thalassa.
+
+- They took Charlotte's mentor. Thalassa's foil to Charlotte stays in `enemy_bible.md` §5.1, [`boss_1_brief.md`](boss_1_brief.md) §9.4, and [`character_1_brief.md`](character_1_brief.md) §9.1. This brief does not rewrite it.
+- Scarlett stands between Thalassa and Charlotte when Scarlett is in the party. That bark is about Thalassa (`enemy_bible.md` §5.1). It is not a twin line.
+- The fourth threshold of the Charlotte and Scarlett meter is defeating Thalassa in a run with both in the party (`character_2_brief.md` §2.3). It is not a Twin Sovereigns kill.
+- `TODO(owner): any direct foil, bark, or relationship meter between the twins and Charlotte or Scarlett. None is in the notes.`
+
+### 9.5 What this needs from the rules core
+
+Nothing new is decided beyond the bible, and the session has not locked the bible's two-body mechanic. The on-file shape, if the owner keeps it, is two bodies, a link hop, and a survivor phase (`enemy_bible.md` §6.2). §11 already names `link_id`, `link_num` and `link_den` as future fields. They are not in game data.
+
+`TODO(owner): any boss rule that is not already in that list. Do not add one here.`
+
+### 9.6 Still open
+
+1. A single age for each twin inside 21–35, and what to do with the 31 in the old Nyxara sentence (§1, §9.7).
+2. Height and build beyond the notes (§1).
+3. Shared-face structure, and which arm is the tentacle (§2).
+4. Named skin colour and named ground colour (§3).
+5. Which arm wears Vaelen's opera glove when the left hand is the claw (§6.1).
+6. Pieces visible in v17a or v3d that the session list does not name (§6.1).
+7. Vaelen's v9c solo file. Approved. Not in this set (§6.1, §8).
+8. Phase 1 and phase 2, including the survivor read (§5, §6.2, §6.3).
+9. Exact HP, intents, and the mechanic of fighting two bosses. The [H] rows and the Sovereign Tether are hypotheses on file (§9.3, §9.7).
+10. Voice lines (§9.2).
+11. NSFW gameplay hooks, rewards, and music cues (§9.3).
+12. How Thalassa's capture ties into the run (§9.1).
+13. Epithets versus the name The Flesh-Smiths (§9.1).
+14. Any direct foil or meter with Charlotte or Scarlett (§9.4).
+15. Who hired Scarlett. Still open on Thalassa's brief, not decided here (§9.1).
+16. The 360×576 pair and the 1280×720 badge test (§4).
+17. Expression-sheet rows and the turnaround shots (§7, §8).
+18. The bible conflicts in §9.7. This file does not resolve them.
+
+### 9.7 Bible conflicts with the Flesh-Smiths concept — TODO, bible not edited
+
+TODO(owner): reconcile `enemy_bible.md` §6.2, the Boss 3 roster cell, and the human/non-human summary line with the 2026-11-12 Flesh-Smiths concept. This brief does not change the bible.
+
+- **Body.** §4 lists Boss 3 as "construct and adult woman". The summary line still ends "construct-plus-human". The session replaces that pair with two adult women who share a face. Vaelen is a surgeon woman. She is not a construct of carved bone-porcelain and oxidised bronze.
+- **Vaelen.** §6.2: the Ivory Reliquary, a wide blocky construct that shields and anchors. v9c: a tall stoic woman in a black latex cutout bodysuit and a crimson-lined coat. Her left hand is a bone claw with scalpel tips. The claw is a hand in the session note. It is not a construct body.
+- **Nyxara.** §6.2: the Obsidian Thorn, a slender 31-year-old sovereign in dark emerald and obsidian velvet with twin whip-swords. The session: a playful sadist, long black straight hair with blunt bangs, crimson/oxblood and black, a red multi-tail flogger, and a violet tentacle arm. No green. The 31 is part of that old sentence. The session does not confirm it.
+- **Tether colour.** §6.2 joins them with an emerald-amber tether line. The session forbids green on the twins. The violet on Nyxara's arm is Thalassa's kraken flesh, not a green tether.
+- **Mechanic and numbers.** §6.2 states the Sovereign Tether and the [H] cycles (Vaelen 60, Nyxara 70, and the listed intents). The session leaves HP, phases, intents, and the mechanic of fighting two bosses undecided. Those sentences stay in the bible until the owner reconciles them.
