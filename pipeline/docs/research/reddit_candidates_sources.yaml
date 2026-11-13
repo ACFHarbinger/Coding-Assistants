@@ -126,8 +126,8 @@ reddit:
         core: [yuri, wholesomeyuri]       # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
         maybe: [yurigif]                  # 111,561 GIFs
       yaoi_bara:
-        core: [baramanga]                 # 120,802 bara art
-        maybe: [Yaoi_IRL]                 # 39,930 memes
+        core: []
+        maybe: []
       tentacles:
         core: []
         maybe: [Tentai, consentacles]     # CSV group is maybe for Tentai; 238,092 consensual, 18+
@@ -402,6 +402,8 @@ reddit:
       # Taste/scope reject, not a safety reject.
       rejected:
         - yaoi                # not needed for this project (owner decision)
+        - Yaoi_IRL            # not needed for this project (owner decision)
+        - baramanga           # not needed for this project (owner decision)
       # Relevance, not a safety reject.
       not_a_candidate:
         - awwnime             # Owner decision 2026-11-13: not a candidate. Owner check: basically no suggestive content, so not useful for this dataset. This is a relevance note, not a safety reject.
