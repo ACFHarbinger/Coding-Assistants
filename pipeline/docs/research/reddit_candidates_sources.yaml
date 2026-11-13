@@ -66,6 +66,7 @@ reddit:
         - yuri                # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
         - wholesomeyuri       # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
         - VtubersNSFW         # Owner decision 2026-11-13: accepted. Owner check: mostly mature women.
+        - VshojoLewds         # Afonso, 13 Nov 2026: accepted but hit or miss, contains some lolis; needs filters. Per-job age filter and review tags apply.
       maybe: &reddit_maybe
         # Large but mixed-media or kink/franchise-specific
         - rule34              # 4,275,655 — not anime-only
@@ -106,7 +107,6 @@ reddit:
         # Pass 3 — uniform genre (a school-uniform theme is not itself a reject)
         - hentaiuniform       # 26,081 — smaller
         # Pass 3 — VTuber / mixed
-        - VshojoLewds         # 59,621 — generally adult-appearing talents
         - hentaicaptions       # MAYBE. Stills with caption overlays (extra text in training images).
         - hentai_irl           # MAYBE/low. Meme/screenshot sister of r/anime_irl.
         - AnalHentai           # MAYBE. Smaller anal-focus 2D sub.
@@ -204,12 +204,17 @@ reddit:
         - HighschoolDxDr34    # Owner decision 2026-11-13: accepted. Owner check: very solid. Per-character block on Koneko, the only loli-looking character.
         - Taimanin            # Owner decision 2026-11-13: accepted. Owner check: ok.
         - MisatoHentai        # Owner decision 2026-11-13: accepted. Owner check: only Misato, a mature woman in both appearance and canonical age.
+        - ZeroTwoHentai       # Afonso, 13 Nov 2026: accepted, with a warning for possible shota; may need tag filtering. Per-job age filter and review tags apply.
+        - Mitsurihentai       # Afonso, 13 Nov 2026: accepted, with a warning for possible loli. Per-job age filter and review tags apply.
+        - Shinobuhentai       # Afonso, 13 Nov 2026: accepted, with a warning for possible loli. Per-job age filter and review tags apply.
+        - RiasHentai          # Afonso, 13 Nov 2026: accepted; characters shown are large-breasted mature women.
+        - Metroid34           # Afonso, 13 Nov 2026: accepted; characters shown are large-breasted mature women.
+        - GuiltyGearR34       # Afonso, 13 Nov 2026: accepted; mostly large-breasted mature women (checked beyond the anime).
       maybe:
         # Already in pass 2
         - AzurLewd            # 178,305 — age filter; young-looking shipgirl mix unverified
         - AzurLaneXXX         # 46,743 — additional AL NSFW; same appearance-conditional review
         - HighschoolDxD       # 129,438 mixed; posts unverified, so how many blocks the franchise needs is unverified; Koneko is appearance-conditional review, not an unconditional tag block
-        - RiasHentai          # 55,568 — Rias shrine; appearance unverified from posts
         - HighSchoolDxDLovers # 26,747 — pass 3; mixed, smaller
         - KillLaKill          # 106,181 mixed; lead appearance unverified from posts
         - MonsterMusume       # 90,071 mixed art; roster appearance unverified
@@ -235,8 +240,6 @@ reddit:
         - Bleach_Hentai          # 341,257 — very high engagement; appearance-conditional review (mix unverified)
         - saohentai              # 173,710 — appearance-conditional review for Silica/others, not an unconditional tag block
         - DemonSlayer34          # 436,009 — appearance-conditional review for Nezuko et al.; r/NezukoLewds is maybe, not a hard reject
-        - Mitsurihentai          # 108,474 — Mitsuri shrine; appearance unverified from posts
-        - Shinobuhentai          # 95,492 — Shinobu shrine; appearance unverified from posts
         - DakiHentai             # 43,542 — Daki shrine; form mix unverified
         - SpyXFamilyHentai       # 136,333 — official Anya design is a small child (99.5 cm); suggested §10.4 tag; post mix unverified; owner should inspect
         - evangelionr34          # 56,906 — appearance-conditional review for child-looking pilots (posts unverified)
@@ -256,7 +259,6 @@ reddit:
         - CallOfTheNightHentai   # 23,418 — Nazuna appearance unverified from posts
         - BlackCloverHentaii     # 134,728
         - FairyTail_R34          # 83,708 — appearance-conditional review for Wendy, not an unconditional tag block
-        - ZeroTwoHentai          # 141,803 — Zero Two shrine; appearance unverified from posts
         - Keijo                  # 7,379 — maybe; appearance unverified from posts
         # Pass 3 — companions pass 2 searched for and missed (wrong slug)
         - onepiecehentaiz        # 435,518 — r/OnePiece34 banned (410); appearance-conditional review for Tama et al.
@@ -271,10 +273,8 @@ reddit:
         - PrincessConnectNSFW    # 17,750 — younger-looking mix unverified; appearance-conditional review
         - Xenoblade_R34          # 47,964 — broader than r/ChurchOfPyra
         - ZeldaPorn              # 87,734 — appearance-conditional review for child-looking Zelda/Midna forms
-        - Metroid34              # 82,142 — Samus appearance unverified from posts
         - SexySamus              # 21,864 — maybe/low shrine
         - StreetFighter_R34      # 163,429 — maybe/low, mixed live/cosplay
-        - GuiltyGearR34          # 43,366
         - FinalFantasy_Rule34    # 88,493
         - finalfantasynsfw       # 128,777 — maybe/low, mixed media
         - ffxivnsfw              # 24,571 — maybe/low
@@ -293,7 +293,7 @@ reddit:
         - AzureLane           # 233,160
         - fairytail           # 192,824 — NSFW: r/FairyTail_R34; Wendy is appearance-conditional review
         - ShokugekiNoSoma     # 172,788 — school setting does not exclude
-        - DarlingInTheFranxx  # 154,729 — NSFW: r/ZeroTwoHentai; appearance unverified from posts
+        - DarlingInTheFranxx  # 154,729 — NSFW companion r/ZeroTwoHentai is accepted (Afonso, 13 Nov 2026: warning for possible shota; may need tag filtering)
         - KanojoOkarishimasu  # 101,695 discussion; canonical age is not a safety pass
         - WutheringWaves      # 540,209 — no NSFW companion found
         - ZenlessZoneZero     # 482,458 — NSFW companion now r/ZenlessZoneNSFW
