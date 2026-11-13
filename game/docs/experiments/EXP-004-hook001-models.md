@@ -3,6 +3,9 @@
 Measurement only, 2026-11-13. This file does not decide HOOK-001, does not
 change P-A or P-B card numbers, and does not lock balance. Thresholds taken
 from the test plan are **[H]** and stay hypotheses. `HOOK-001.md` is not written.
+The transfer bullet in this file failed on the control. [EXP-005](EXP-005-hook001-transfer.md)
+replaces that score, keeps the 5pp bar, and records model 5. The sim numbers
+here stand.
 
 HP lost on the 3-fight run is `40 - hp_end` when `hp_end > 0`, otherwise 40.
 A loss is the full starting pool. Win rate is reported. The greedy policies
