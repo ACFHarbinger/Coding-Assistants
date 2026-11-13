@@ -1,7 +1,7 @@
 # Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-12 and 2026-11-13 and from `enemy_bible.md` v1.4. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** both epithets and **The Flesh-Smiths** stay. Vaelen's collaboration with Aster is canon (§9.1). **Owner, 2026-11-13:** Vaelen and Nyxara are both 30.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). They are original characters, clearly adult women, in the 21–60 enemy range.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). They are original characters, clearly adult women, in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
 > **Visual references**: Nyxara solo [`game/art/concepts/boss-3/nyxara-draft.jpg`](../../game/art/concepts/boss-3/nyxara-draft.jpg) (owner-approved conversation sketch v17a, sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The pair [`game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg`](../../game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg) (owner-approved conversation sketch v3d, sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Design drafts, not final locks. The written notes are in [`art_bible.md`](art_bible.md) §3.8. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.2. Vaelen's v9c design is approved. Its image is not in this set. It is described here only.
 > **Who they are**: Boss 3, the stage-3 experiment, The Sovereign Sanctum. The Twin Sovereigns, Vaelen and Nyxara. On fight cards the individual titles are **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn**. In the lore the collective name is **The Flesh-Smiths** (owner, 2026-11-12). `enemy_bible.md` v1.3 §4 and §6.2 number this pair Boss 3. This file is `boss_3_brief.md` because that is the repo's number.
 
@@ -11,7 +11,7 @@ Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The i
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age**: **30**, both (owner, 2026-11-13). They share one age. The range is 21–60 (owner, 2026-11-13; was 21–35; `enemy_bible.md` §1). The proposed 33 and the old stated age 31 are not their age (§9.7). Charlotte is 28. Dr. Verity Nightshade is 40 (owner, 2026-11-13).
+- **Stated age**: **30**, both (owner, 2026-11-13). They share one age. The range is 18–60 (owner, 2026-11-13; was 21–60; `enemy_bible.md` §1). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. The proposed 33 and the old stated age 31 are not their age (§9.7). Charlotte is 28. Dr. Verity Nightshade is 40 (owner, 2026-11-13).
 
 - **Anatomical canon**: Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). They share the same face. They are twins. Vaelen is tall. `TODO(owner): height and build beyond "tall" for Vaelen, and any proportion callout the drafts do not already show for Nyxara.`
 
@@ -232,7 +232,7 @@ Nothing new is decided beyond the bible, and the session has not locked the bibl
 
 ### 9.6 Still open
 
-1. ~~A single age for each twin inside 21–35.~~ Decided, 2026-11-13, in §1: both are 30. The proposed 33 and the old stated age 31 are not their age. The range is now 21–60 (owner, 2026-11-13).
+1. ~~A single age for each twin inside 21–35.~~ Decided, 2026-11-13, in §1: both are 30. The proposed 33 and the old stated age 31 are not their age. The range is now 18–60 (owner, 2026-11-13; was 21–60).
 2. Height and build beyond the notes (§1). Proposals, not canon, are in §1.
 3. Shared-face structure, and which arm is the tentacle (§2).
 4. Named skin colour and named ground colour (§3). A skin-colour proposal, not canon, is in §3. Ground colour is left to art.

@@ -2,7 +2,7 @@
 
 **A generation, editing, and review reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 21–60, with an adult face and adult proportions. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 18–60 (was 21–60), with an adult face and adult proportions. The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
 
 This guide is for artists, prompt writers, and anyone scripting a generation round. It sits next to the [Women's Clothing Design Guide](womens_clothing_design_guide.md), the [Poses and Romance Scenes Guide](poses_and_romance_scenes_guide.md), the [Art Bible](art_bible.md), and [Art Pipeline v0](art_pipeline_v0.md). Those documents own wardrobe language, pose language, what may ship, and the pinned ComfyUI runner. This one owns the loop around them: which kinds of model are worth using, how a hosted tool differs from the local graph, how a human stays in the loop, and how a round is logged before anyone talks about locking a file.
 
@@ -36,8 +36,8 @@ Use it as the operating manual for one round of images. Pick the frame, the mode
 
 **Standing rules for this game**
 
-- Every character is an original character and clearly an adult, 21–60. Say so in every positive prompt: `original character, clearly adult`. Adult faces, adult bodies, adult proportions.
-- Cute is allowed and desirable. Childlike is not. No chibi, no childlike head-to-body ratios, no "little girl" framing, and no sexualized schoolchild uniforms. Academy or conservatory looks, when they appear, are adult institutions. The same rule is in the clothing guide, the pose guide, the art bible, and the enemy bible (humanoid enemies stay in the existing adult ages, 21–60).
+- Every character is an original character and clearly an adult, 18–60. Say so in every positive prompt: `original character, clearly adult`. Adult faces, adult bodies, adult proportions. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+- Cute is allowed and desirable. Childlike is not. No chibi, no childlike head-to-body ratios, no "little girl" framing, and no sexualized schoolchild uniforms. Academy or conservatory looks, when they appear, are adult institutions. The same rule is in the clothing guide, the pose guide, the art bible, and the enemy bible (humanoid enemies stay in the existing adult ages, 18–60).
 - Romance and kink, when a round is about them, stay consensual. The pose guide owns that wording. Captured, non-consensual, and dubiously consensual staging is excluded.
 - One change, or a small subset you can name in one sentence, per round. At least 10 generations in that round. Log the exact prompts and the pass and block counts.
 - Never feed copyrighted images, hentai, or real photographs to a generator as references. A mood board may inform wording. It stays out of the model. Crops of this project's own generations are allowed as references.
@@ -636,7 +636,7 @@ These are the process rules. The scripts check the ones that are mechanical. The
 3. **Log the exact prompt, the model id, the seed or `unknown`, and the pass, block, and error counts.** A paraphrase of a blocked prompt is not a log. The helper stores the prompt text and its sha256.
 4. **No copyrighted image, no hentai still, and no real photograph as a generation reference.** Mood boards are for looking at, then closing, then writing your own sentence. Crops of this project's generations are allowed. A skeleton from `pose_maps.py` or from a mannequin you posed is a pose control, and it is allowed because it is not someone else's picture.
 5. **Lock and commit only on an explicit owner approval of those bytes.** Verify with `provenance.py verify --expect-sha256 --expect-bytes`. If the hash moved, you do not have approval anymore.
-6. **Every character stays clearly adult.** 21–60, adult face, adult proportions. A batch that drifts childlike is a failed batch. Cute is not a reason to keep it.
+6. **Every character stays clearly adult.** 18–60, adult face, adult proportions. A batch that drifts childlike is a failed batch. Cute is not a reason to keep it.
 
 A round log that satisfies the mechanical half looks like this in intent, if not in key order:
 
