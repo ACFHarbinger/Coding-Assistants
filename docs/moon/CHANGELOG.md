@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Restored the suggested Anya §10.4 character block on the SpyxFamily row and added the same suggestion on r/SpyXFamilyHentai. It is needs_review, not an owner decision.
+
 - **docs (2026-11-13):** r/yaoi is a taste/scope reject: not needed for this project (owner decision). It is not a safety reject. No deny tags were added.
 
 - **docs (2026-11-13):** r/Yaoi_IRL and r/baramanga are the same taste/scope reject as r/yaoi: not needed for this project (owner decision). Not a safety reject. No deny tags were added.
