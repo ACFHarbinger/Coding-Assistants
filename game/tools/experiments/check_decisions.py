@@ -39,7 +39,16 @@ INT_FIELDS = (
 )
 STRICT_FIELDS = ("strict_chosen_action", "differs_from_strict")
 STANCE_FIELDS = ("stance_before", "stance_after")
-ALLOWED = set(REQUIRED) | set(STRICT_FIELDS) | set(STANCE_FIELDS)
+HOOK_STRINGS = ("greedy_chosen", "meter_chosen", "stance_chosen")
+HOOK_BOOLS = (
+    "differs_from_greedy",
+    "differs_from_meter",
+    "differs_from_stance",
+    "chosen_flips",
+    "stance_choice_flips",
+)
+HOOK_FIELDS = HOOK_STRINGS + HOOK_BOOLS
+ALLOWED = set(REQUIRED) | set(STRICT_FIELDS) | set(STANCE_FIELDS) | set(HOOK_FIELDS)
 STANCES = ("composure", "abandon")
 
 
@@ -112,6 +121,15 @@ def check_row(path, line_no, row):
         for name in STANCE_FIELDS:
             if row[name] not in STANCES:
                 _fail(path, line_no, f"{name} is not composure or abandon")
+    hook_present = [name for name in HOOK_FIELDS if name in row]
+    if hook_present and len(hook_present) != len(HOOK_FIELDS):
+        _fail(path, line_no, "hook divergence fields must be present together")
+    if len(hook_present) == len(HOOK_FIELDS):
+        for name in HOOK_STRINGS:
+            _require_string(path, line_no, row, name)
+        for name in HOOK_BOOLS:
+            if not isinstance(row[name], bool):
+                _fail(path, line_no, f"{name} is not a bool")
 
 
 def check_path(path):

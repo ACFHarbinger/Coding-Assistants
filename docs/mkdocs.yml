@@ -79,21 +79,21 @@ nav:
   - Design:
       - Card Authoring Guide: design/card_authoring.md
       - Game Design Document: design/game_design_document.md
-      - Lore Bible: design/lore_bible.md
-      - Enemy Bible: design/enemy_bible.md
+      - Lore Bible: design/bibles/lore_bible.md
+      - Enemy Bible: design/bibles/enemy_bible.md
       - Run Structure: design/run_structure.md
       - Boss Voice Lines: design/boss_voice_lines.md
-      - Character 1 Brief: design/character_1_brief.md
-      - Character 2 Brief: design/character_2_brief.md
-      - Character 3 Brief: design/character_3_brief.md
-      - Boss 1 Brief: design/boss_1_brief.md
-      - Boss 2 Brief: design/boss_2_brief.md
-      - Boss 3 Brief: design/boss_3_brief.md
-      - Art Bible: design/art_bible.md
+      - Character 1 Brief: design/characters/character_1_brief.md
+      - Character 2 Brief: design/characters/character_2_brief.md
+      - Character 3 Brief: design/characters/character_3_brief.md
+      - Boss 1 Brief: design/characters/boss_1_brief.md
+      - Boss 2 Brief: design/characters/boss_2_brief.md
+      - Boss 3 Brief: design/characters/boss_3_brief.md
+      - Art Bible: design/bibles/art_bible.md
       - Art Pipeline v0: design/art_pipeline_v0.md
-      - Image Generation and HITL: design/image_generation_hitl_guide.md
-      - Women's Clothing Design Guide: design/womens_clothing_design_guide.md
-      - Poses and Romance Scenes: design/poses_and_romance_scenes_guide.md
+      - Image Generation and HITL: design/guides/image_generation_hitl_guide.md
+      - Women's Clothing Design Guide: design/guides/womens_clothing_design_guide.md
+      - Poses and Romance Scenes: design/guides/poses_and_romance_scenes_guide.md
       - Audio Design: design/audio_design_document.md
       - Pitch Deck: design/pitch_deck.md
       - Production Roadmap: design/production_roadmap.md

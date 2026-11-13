@@ -1,4 +1,5 @@
 #include "rules_io/loaders.hpp"
+#include "rp_sim/hook.hpp"
 #include "rp_sim/sim.hpp"
 
 #include "rules_core/catalog.hpp"
@@ -25,11 +26,17 @@ namespace {
 
 void usage(std::ostream &err) {
 	err << "Usage: rp_sim --seed <u64> --games <n> "
-		   "(--policy random|greedy|greedy_blind|greedy_meter|greedy_blind_strict | --search beam) "
+		   "(--policy random|greedy|greedy_blind|greedy_meter|greedy_blind_strict|greedy_stance|greedy_both "
+		   "| --search beam) "
 		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
 		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
+		   "       rp_sim --seed <u64> --cards <hook001-dir> --deck <path> "
+		   "[--hook-model 1|2|3b|3a|4|5] [--hook-params <json>] "
+		   "[--exam-bank <json>] [--exam-generate <n>]\n"
 		   "--search beam is not a policy. It does not change policy JSONL.\n"
-		   "With --deck, --cards must be a card directory: one card JSON per file, "
+		   "Omit --hook-model for the legacy P-A/P-B path. Hook flags default off.\n"
+		   "A directory named hook001 loads deck ids from that directory, then p_b, then p_a.\n"
+		   "With --deck otherwise, --cards must be a card directory: one card JSON per file, "
 		   "plus shared primitives from a sibling p_a directory when the deck "
 		   "references them.\n"
 		   "With --run, the simulator executes the full multi-fight run sequentially.\n";
@@ -94,6 +101,9 @@ int main(int argc, char **argv) {
 	bool have_deck = false;
 	bool have_run = false;
 	bool have_decisions = false;
+	bool have_hook_model = false;
+	bool exam_mode = false;
+	int exam_generate = 0;
 	rp::SimConfig cfg;
 	cfg.max_turns = rp::kDefaultMaxTurns;
 	std::filesystem::path encounter_path = RP_DEFAULT_ENCOUNTER;
@@ -101,6 +111,8 @@ int main(int argc, char **argv) {
 	std::filesystem::path deck_path;
 	std::filesystem::path run_path;
 	std::filesystem::path decisions_path;
+	std::filesystem::path hook_params_path;
+	std::filesystem::path exam_bank_path;
 
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
@@ -141,8 +153,13 @@ int main(int argc, char **argv) {
 				cfg.policy = rp::SimPolicy::GreedyMeter;
 			} else if (policy == "greedy_blind_strict") {
 				cfg.policy = rp::SimPolicy::GreedyBlindStrict;
+			} else if (policy == "greedy_stance") {
+				cfg.policy = rp::SimPolicy::GreedyStance;
+			} else if (policy == "greedy_both") {
+				cfg.policy = rp::SimPolicy::GreedyBoth;
 			} else {
-				std::cerr << "rp_sim: --policy must be random, greedy, greedy_blind, greedy_meter or greedy_blind_strict\n";
+				std::cerr << "rp_sim: --policy must be random, greedy, greedy_blind, greedy_meter, "
+							 "greedy_blind_strict, greedy_stance or greedy_both\n";
 				usage(std::cerr);
 				return 1;
 			}
@@ -203,6 +220,34 @@ int main(int argc, char **argv) {
 				usage(std::cerr);
 				return 1;
 			}
+		} else if (arg == "--hook-model") {
+			const char *value = need_value("--hook-model");
+			if (value == nullptr || !rp::parse_hook_model(value, cfg.hook_model)) {
+				std::cerr << "rp_sim: --hook-model must be 1, 2, 3b, 3a, 4, or 5\n";
+				return 1;
+			}
+			cfg.hook_model_label = rp::hook_model_token(cfg.hook_model);
+			have_hook_model = true;
+		} else if (arg == "--hook-params") {
+			const char *value = need_value("--hook-params");
+			if (value == nullptr) {
+				return 1;
+			}
+			hook_params_path = value;
+		} else if (arg == "--exam-bank") {
+			const char *value = need_value("--exam-bank");
+			if (value == nullptr) {
+				return 1;
+			}
+			exam_bank_path = value;
+			exam_mode = true;
+		} else if (arg == "--exam-generate") {
+			const char *value = need_value("--exam-generate");
+			if (value == nullptr || !parse_positive_int(value, exam_generate)) {
+				usage(std::cerr);
+				return 1;
+			}
+			exam_mode = true;
 		} else if (arg == "--max-turns") {
 			const char *value = need_value("--max-turns");
 			if (value == nullptr || !parse_positive_int(value, cfg.max_turns)) {
@@ -216,8 +261,16 @@ int main(int argc, char **argv) {
 		}
 	}
 
-	if (!have_seed || !have_games || (!have_policy && !have_search)) {
+	if (!have_seed || (!exam_mode && (!have_games || (!have_policy && !have_search)))) {
 		usage(std::cerr);
+		return 1;
+	}
+	if (exam_mode && (have_policy || have_search)) {
+		std::cerr << "rp_sim: --exam-bank does not take --policy or --search\n";
+		return 1;
+	}
+	if (!hook_params_path.empty() && !have_hook_model) {
+		std::cerr << "rp_sim: --hook-params requires --hook-model\n";
 		return 1;
 	}
 
@@ -233,7 +286,9 @@ int main(int argc, char **argv) {
 
 	std::string error;
 	if (have_deck) {
-		const rp::CatalogLoadResult catalog = rp::load_catalog_dir(cards_path, deck_path);
+		const bool hook_dir = cards_path.filename() == "hook001";
+		const rp::CatalogLoadResult catalog = hook_dir ? rp::load_hook001_catalog(cards_path, deck_path)
+													   : rp::load_catalog_dir(cards_path, deck_path);
 		if (!catalog.ok) {
 			std::cerr << "rp_sim: cards: " << catalog.error << "\n";
 			return 1;
@@ -256,6 +311,26 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 		cfg.catalog = catalog.catalog;
+	}
+
+	if (have_hook_model) {
+		std::string params_json;
+		if (!hook_params_path.empty()) {
+			params_json = read_text(hook_params_path, error);
+			if (params_json.empty()) {
+				std::cerr << "rp_sim: " << error << "\n";
+				return 1;
+			}
+		}
+		std::string params_error;
+		if (!rp::apply_hook_params(cfg.hook_model, params_json, cfg.catalog, cfg.hook_params_id, params_error)) {
+			std::cerr << "rp_sim: hook params: " << params_error << "\n";
+			return 1;
+		}
+	}
+
+	if (exam_mode) {
+		return rp::run_exams(cfg, exam_bank_path, exam_generate, std::cout, std::cerr);
 	}
 
 	if (have_run) {

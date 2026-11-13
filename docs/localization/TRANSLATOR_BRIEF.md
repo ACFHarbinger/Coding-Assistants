@@ -97,8 +97,8 @@ The table below enumerates all keys currently defined in the game, their English
 | `ui.card_browser.filter.on` | ● %s | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s` | Format template (strict specifiers) | - |
 | `ui.card_browser.target_mode` | Target: %s | game/scripts/ui/card_browser.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `ui.card_browser.tier` | Content Tier: %s | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | Content Tiers (T0 / T1 / T2) |
-| `ui.card_browser.tier.t0` | T0 (Clean Base) | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
-| `ui.card_browser.tier.t1` | T1 (Suggestive) | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
+| `ui.card_browser.tier.t0` | T0 (Clean Base) | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
+| `ui.card_browser.tier.t1` | T1 (Suggestive) | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.card_browser.tier.t2` | T2 (Explicit) | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.format.separator` |  ·  | game/scripts/ui/card_catalog_view.gd | `-` | Format template (strict specifiers) | - |
 | `ui.format.effect_line` | %s %s | game/scripts/ui/card_catalog_view.gd | `%s, %s` | Format template (strict specifiers) | - |
@@ -256,7 +256,7 @@ The table below enumerates all keys currently defined in the game, their English
 | `card.weak` | Weak | game/data/cards/p_a/weak.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.feint` | Feint | game/data/cards/p_a/feint.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.parry` | Parry | game/data/cards/p_a/parry.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.advance` | Advance | game/data/cards/p_a/advance.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/tests/screens_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.advance` | Advance | game/data/cards/hook001/advance.json; game/data/cards/p_a/advance.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/tests/screens_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.withdraw` | Withdraw | game/data/cards/p_a/withdraw.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.focus` | Focus | game/data/cards/p_a/focus.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.pressure` | Pressure | game/data/cards/p_a/pressure.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
@@ -268,7 +268,7 @@ The table below enumerates all keys currently defined in the game, their English
 | `card.soften` | Soften | game/data/cards/p_a/soften.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
 | `card.break_point` | Break Point | game/data/cards/p_a/break_point.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
 | `card.afterglow` | Afterglow | game/data/cards/p_a/afterglow.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
-| `card.mutual_gaze` | Mutual Gaze | game/data/cards/p_a/mutual_gaze.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
+| `card.mutual_gaze` | Mutual Gaze | game/data/cards/hook001/mutual_gaze.json; game/data/cards/p_a/mutual_gaze.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
 | `card.strike.text` | Deal 6 damage to one enemy | game/data/cards/p_a/strike.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
 | `card.block.text` | Gain 5 block | game/data/cards/p_a/block.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
 | `card.draw.text` | Draw 2 cards | game/data/cards/p_a/draw.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
@@ -276,7 +276,7 @@ The table below enumerates all keys currently defined in the game, their English
 | `card.weak.text` | Apply 1 Weak to one enemy (deal 25% less for 2 of their turns) | game/data/cards/p_a/weak.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
 | `card.feint.text` | Deal 4 damage. Draw 1 | game/data/cards/p_a/feint.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
 | `card.parry.text` | Gain 4 block. If you took no hit last enemy phase, gain 2 more block | game/data/cards/p_a/parry.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
-| `card.advance.text` | Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note) | game/data/cards/p_a/advance.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.advance.text` | Deal 9 damage. Gain 1 Allure on the duel meter (P-A) or flip stance if played from Composure (P-B face note) | game/data/cards/hook001/advance.json; game/data/cards/p_a/advance.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
 | `card.withdraw.text` | Gain 6 block. Discard 1 card | game/data/cards/p_a/withdraw.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
 | `card.focus.text` | Next attack this turn deals +3 | game/data/cards/p_a/focus.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
 | `card.pressure.text` | Deal 4 to all enemies | game/data/cards/p_a/pressure.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Shared Primitives |
@@ -288,7 +288,7 @@ The table below enumerates all keys currently defined in the game, their English
 | `card.soften.text` | Apply 1 Weak. +1 Allure | game/data/cards/p_a/soften.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
 | `card.break_point.text` | If Allure ≥ 7, deal 12; else deal 5 and +2 Allure | game/data/cards/p_a/break_point.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
 | `card.afterglow.text` | If Climax/Break fired this fight, heal 6 and draw 1; else +1 Allure | game/data/cards/p_a/afterglow.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
-| `card.mutual_gaze.text` | +2 Allure. Enemy loses 3 block. If Abandon, also deal 6 | game/data/cards/p_a/mutual_gaze.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
+| `card.mutual_gaze.text` | +2 Allure. Enemy loses 3 block. If Abandon, also deal 6 | game/data/cards/hook001/mutual_gaze.json; game/data/cards/p_a/mutual_gaze.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Allure |
 | `card.weave_strike` | Weave Strike | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Hook Cards |
 | `card.weave_strike.text` | Composure: Deal 5. Flip. Abandon: Deal 8 | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/card_face.gd; game/scripts/ui/card_frame.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |
 | `card.weave_strike_composure.text` | Deal 5. Flip | game/data/cards/p_b/weave_strike.json; game/scripts/ui/card_face.gd | `-` | Card Body (wrap, ~80-120 chars) | Stance |

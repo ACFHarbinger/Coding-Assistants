@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -109,6 +110,67 @@ struct Effect {
 /// must stay in [0, INT_MAX - kHandReserveSlack] so the reserve sum fits in int.
 inline constexpr int kHandReserveSlack = 8;
 
+/// HOOK-001 experiment ratios. Defaults are identity: `step` is unchanged
+/// until a sim flag turns a field on. Not a card number and not design canon.
+struct HookRatio {
+	int num = 1;
+	int den = 1;
+};
+
+/// How a Model 2 rational is turned into an integer Allure delta.
+enum class HookRound : int {
+	/// Truncate toward 0. `+1 * 1/2` is 0, `-1 * 3/2` is -1.
+	TowardZero = 0,
+	/// Nearest integer, halves away from 0. `+1 * 3/4` is +1, `-1 * 3/2` is -2.
+	NearestAway = 1,
+};
+
+/// Feed rules for the HOOK-001 sim. Every field off is the legacy P-A/P-B path.
+struct HookRules {
+	bool scale_allure = false;
+	HookRound rounding = HookRound::TowardZero;
+	HookRatio composure_gain{};
+	HookRatio composure_loss{};
+	HookRatio abandon_gain{};
+	HookRatio abandon_loss{};
+	/// Model 3b. Added to Damage and Block on a two-faced card when the
+	/// active stance matches the current Allure band. 0 is off.
+	int match_bonus = 0;
+	/// Model 3a. Two-faced cards are illegal when the active face is off-band.
+	/// Neutral leaves both faces legal. No match bonus.
+	bool lock_faces = false;
+	/// Model 4. Allure spent on an actual stance change, clamped at 0. 0 is off.
+	/// The cost is raw: Model 2 does not scale it.
+	int flip_cost = 0;
+	/// The first successful flip each player turn is free. Later flips pay
+	/// `flip_cost`. Cleared on StartTurn.
+	bool first_flip_free = false;
+};
+
+/// Model 2: scale `delta` by the stance table. Identity when scaling is off.
+inline int scale_hook_delta(int delta, const HookRules &hook, Stance stance) {
+	if (!hook.scale_allure || delta == 0) {
+		return delta;
+	}
+	const HookRatio ratio = delta > 0
+			? (stance == Stance::Abandon ? hook.abandon_gain : hook.composure_gain)
+			: (stance == Stance::Abandon ? hook.abandon_loss : hook.composure_loss);
+	if (ratio.den <= 0) {
+		return delta;
+	}
+	const std::int64_t prod = static_cast<std::int64_t>(delta) * static_cast<std::int64_t>(ratio.num);
+	if (hook.rounding == HookRound::TowardZero) {
+		return static_cast<int>(prod / static_cast<std::int64_t>(ratio.den));
+	}
+	const std::int64_t sign = prod < 0 ? -1 : 1;
+	const std::int64_t abs_prod = prod < 0 ? -prod : prod;
+	const std::int64_t den = static_cast<std::int64_t>(ratio.den);
+	const std::int64_t quot = abs_prod / den;
+	const std::int64_t rem = abs_prod % den;
+	const std::int64_t mag = quot + (rem * 2 >= den ? 1 : 0);
+	return static_cast<int>(sign * mag);
+}
+
 /// One face definition of a two-faced card (rules-v0 §7 Q18).
 struct CardFaceDef {
 	std::string name;
@@ -159,6 +221,8 @@ struct CardCatalog {
 	int composure_block_bonus = 0;
 	int abandon_damage_bonus = 0;
 	int abandon_block_bonus = 0;
+	/// HOOK-001 sim flags. Default-off. Copied with the catalog into each fight.
+	HookRules hook;
 	std::vector<CardDef> cards;
 	std::vector<int> starting_deck;
 };
@@ -205,5 +269,45 @@ bool apply_deck_json(std::string_view json, CardCatalog &catalog, std::string &e
 int find_card_index(const CardCatalog &catalog, std::string_view id);
 
 AllureBand allure_band(const CardCatalog &catalog, int allure);
+
+/// True when `stance` is the face that Model 3b pays a match bonus for.
+/// Neutral matches neither stance.
+inline bool hook_on_band(const CardCatalog &catalog, int allure, Stance stance) {
+	const AllureBand band = allure_band(catalog, allure);
+	if (band == AllureBand::Composure) {
+		return stance == Stance::Composure;
+	}
+	if (band == AllureBand::Abandon) {
+		return stance == Stance::Abandon;
+	}
+	return false;
+}
+
+/// Model 3b bonus for this effect, or 0. Single-face cards never match.
+inline int hook_match_bonus(const CardCatalog &catalog, int allure, Stance stance, bool has_faces) {
+	if (!has_faces || catalog.hook.match_bonus <= 0) {
+		return 0;
+	}
+	if (!hook_on_band(catalog, allure, stance)) {
+		return 0;
+	}
+	return catalog.hook.match_bonus;
+}
+
+/// Model 3a: the active face is off-band, so the play is illegal.
+/// Neutral and single-face cards stay legal.
+inline bool hook_face_locked(const CardCatalog &catalog, int allure, Stance stance, bool has_faces) {
+	if (!catalog.hook.lock_faces || !has_faces) {
+		return false;
+	}
+	const AllureBand band = allure_band(catalog, allure);
+	if (band == AllureBand::Neutral) {
+		return false;
+	}
+	if (band == AllureBand::Composure) {
+		return stance != Stance::Composure;
+	}
+	return stance != Stance::Abandon;
+}
 
 } // namespace rp

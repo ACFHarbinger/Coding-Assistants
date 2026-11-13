@@ -26,6 +26,13 @@ struct Buffers {
 	/// EXP-001 audit: what greedy_blind_strict would pick at greedy_meter's state.
 	Action audit_strict = Action{ActionKind::EndTurn, 0, 0};
 	bool audit_strict_valid = false;
+	/// HOOK-001 counterfactuals on greedy_both (and greedy_stance) states.
+	Action audit_greedy = Action{ActionKind::EndTurn, 0, 0};
+	Action audit_meter = Action{ActionKind::EndTurn, 0, 0};
+	Action audit_stance = Action{ActionKind::EndTurn, 0, 0};
+	bool audit_hook_valid = false;
+	bool chosen_flips = false;
+	bool stance_choice_flips = false;
 };
 
 /// EXP-001 valuation (policies only; card and enemy numbers untouched).
@@ -34,6 +41,9 @@ struct Buffers {
 /// worth the mid-range incoming hit it cancels.
 inline constexpr std::int64_t kMeterPointWeight = 1;
 inline constexpr std::int64_t kClimaxSkipValue = 8;
+/// HOOK-001 stance valuation [H]. Not applied to greedy_meter.
+inline constexpr std::int64_t kFlipValue = 2;
+inline constexpr std::int64_t kAbandonEndWeight = 2;
 
 std::uint64_t fnv1a64(std::string_view bytes) {
 	std::uint64_t hash = 14695981039346656037ULL;
@@ -248,6 +258,37 @@ std::int64_t meter_score(const ReplayLog &log) {
 	return score;
 }
 
+bool probe_flipped(const ReplayLog &log) {
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind == EventKind::StanceFlipped) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/// Greedy plus a flip bonus and an Abandon-end bonus. No meter term.
+std::int64_t stance_score(const ReplayLog &log, const RulesState &after) {
+	std::int64_t score = play_score(log);
+	if (probe_flipped(log)) {
+		score += kFlipValue;
+	}
+	if (after.stance == Stance::Abandon) {
+		score += kAbandonEndWeight;
+	}
+	return score;
+}
+
+void remember_hook_audits(Buffers &buffers, const Action &greedy, const Action &meter, const Action &stance,
+		bool chosen_flips, bool stance_flips) {
+	buffers.audit_greedy = greedy;
+	buffers.audit_meter = meter;
+	buffers.audit_stance = stance;
+	buffers.audit_hook_valid = true;
+	buffers.chosen_flips = chosen_flips;
+	buffers.stance_choice_flips = stance_flips;
+}
+
 Action choose_greedy_meter(const RulesState &state, Buffers &buffers) {
 	collect_legal(state, buffers);
 	const RulesState neutral = strict_probe_copy(state);
@@ -288,6 +329,84 @@ Action choose_greedy_meter(const RulesState &state, Buffers &buffers) {
 	return best;
 }
 
+/// One probe per play. Scores greedy, meter, and stance from that probe.
+/// `which` 0 picks greedy, 1 picks meter, 2 picks stance, 3 picks both.
+Action choose_scored(const RulesState &state, Buffers &buffers, int which) {
+	collect_legal(state, buffers);
+	std::int64_t best_g = 0;
+	std::int64_t best_m = 0;
+	std::int64_t best_s = 0;
+	std::int64_t best_both = 0;
+	Action pick_g{ActionKind::EndTurn, 0, 0};
+	Action pick_m{ActionKind::EndTurn, 0, 0};
+	Action pick_s{ActionKind::EndTurn, 0, 0};
+	Action pick_both{ActionKind::EndTurn, 0, 0};
+	bool both_flips = false;
+	bool stance_flips = false;
+	for (const Action &action : buffers.legal) {
+		if (action.kind != ActionKind::PlayCard) {
+			continue;
+		}
+		buffers.probe.events.clear();
+		const RulesState after = step(state, action, buffers.probe);
+		const std::int64_t greedy = play_score(buffers.probe);
+		const std::int64_t meter = meter_score(buffers.probe);
+		const std::int64_t stance = stance_score(buffers.probe, after);
+		const std::int64_t both = meter + (stance - greedy);
+		const bool flipped = probe_flipped(buffers.probe);
+		if (greedy > best_g) {
+			best_g = greedy;
+			pick_g = action;
+		}
+		if (meter > best_m) {
+			best_m = meter;
+			pick_m = action;
+		}
+		if (stance > best_s) {
+			best_s = stance;
+			pick_s = action;
+			stance_flips = flipped;
+		}
+		if (both > best_both) {
+			best_both = both;
+			pick_both = action;
+			both_flips = flipped;
+		}
+	}
+	Action chosen = pick_g;
+	bool chosen_flips = false;
+	if (which == 1) {
+		chosen = pick_m;
+	} else if (which == 2) {
+		chosen = pick_s;
+	} else if (which == 3) {
+		chosen = pick_both;
+	}
+	if (chosen.kind == ActionKind::PlayCard) {
+		if (which == 3) {
+			chosen_flips = both_flips;
+		} else if (which == 2) {
+			chosen_flips = stance_flips;
+		} else {
+			buffers.probe.events.clear();
+			(void)step(state, chosen, buffers.probe);
+			chosen_flips = probe_flipped(buffers.probe);
+		}
+	}
+	remember_hook_audits(buffers, pick_g, pick_m, pick_s, chosen_flips, stance_flips);
+	buffers.audit_blind = pick_g;
+	buffers.audit_valid = true;
+	return chosen;
+}
+
+Action choose_greedy_stance(const RulesState &state, Buffers &buffers) {
+	return choose_scored(state, buffers, 2);
+}
+
+Action choose_greedy_both(const RulesState &state, Buffers &buffers) {
+	return choose_scored(state, buffers, 3);
+}
+
 Action choose(const SimConfig &cfg, const RulesState &state, SplitMix64 &policy_rng, Buffers &buffers) {
 	switch (cfg.policy) {
 	case SimPolicy::Greedy:
@@ -298,6 +417,10 @@ Action choose(const SimConfig &cfg, const RulesState &state, SplitMix64 &policy_
 		return choose_greedy_meter(state, buffers);
 	case SimPolicy::GreedyBlindStrict:
 		return choose_greedy_blind_strict(state, buffers);
+	case SimPolicy::GreedyStance:
+		return choose_greedy_stance(state, buffers);
+	case SimPolicy::GreedyBoth:
+		return choose_greedy_both(state, buffers);
 	case SimPolicy::Random:
 		break;
 	}
@@ -328,10 +451,15 @@ const char *stance_name(Stance stance) {
 	return (stance == Stance::Abandon) ? "abandon" : "composure";
 }
 
+bool same_action(const Action &left, const Action &right) {
+	return left.kind == right.kind && left.hand_index == right.hand_index &&
+			left.target_index == right.target_index;
+}
+
 void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesState &state,
 		int legal_count, const Action &action, const Action &blind_action, bool audit_valid,
 		const Action &strict_action, bool audit_strict_valid,
-		bool emit_stance, Stance stance_before, Stance stance_after) {
+		bool emit_stance, Stance stance_before, Stance stance_after, const Buffers &buffers) {
 	if (cfg.decisions_stream == nullptr) {
 		return;
 	}
@@ -340,12 +468,8 @@ void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesSt
 	const char *action_kind_str = (action.kind == ActionKind::PlayCard) ? "play_card" : "end_turn";
 	const std::string chosen_str = (action.kind == ActionKind::PlayCard) ? card_id : "end_turn";
 	const std::string blind_str = action_label(state, blind_action);
-	const bool differs = audit_valid &&
-			(action.kind != blind_action.kind || action.hand_index != blind_action.hand_index ||
-					action.target_index != blind_action.target_index);
-	const bool differs_strict = audit_strict_valid &&
-			(action.kind != strict_action.kind || action.hand_index != strict_action.hand_index ||
-					action.target_index != strict_action.target_index);
+	const bool differs = audit_valid && !same_action(action, blind_action);
+	const bool differs_strict = audit_strict_valid && !same_action(action, strict_action);
 
 	*cfg.decisions_stream << "{\"game\":" << game << ",\"fight_index\":" << fight_index
 			<< ",\"fight\":" << fight_index
@@ -367,12 +491,179 @@ void log_decision(const SimConfig &cfg, int game, int fight_index, const RulesSt
 		*cfg.decisions_stream << ",\"stance_before\":\"" << stance_name(stance_before) << "\""
 				<< ",\"stance_after\":\"" << stance_name(stance_after) << "\"";
 	}
+	if (buffers.audit_hook_valid) {
+		*cfg.decisions_stream << ",\"greedy_chosen\":\"" << action_label(state, buffers.audit_greedy) << "\""
+				<< ",\"meter_chosen\":\"" << action_label(state, buffers.audit_meter) << "\""
+				<< ",\"stance_chosen\":\"" << action_label(state, buffers.audit_stance) << "\""
+				<< ",\"differs_from_greedy\":" << (same_action(action, buffers.audit_greedy) ? "false" : "true")
+				<< ",\"differs_from_meter\":" << (same_action(action, buffers.audit_meter) ? "false" : "true")
+				<< ",\"differs_from_stance\":" << (same_action(action, buffers.audit_stance) ? "false" : "true")
+				<< ",\"chosen_flips\":" << (buffers.chosen_flips ? "true" : "false")
+				<< ",\"stance_choice_flips\":" << (buffers.stance_choice_flips ? "true" : "false");
+	}
 	*cfg.decisions_stream << "}\n";
+}
+
+struct FightTrack {
+	int flips = 0;
+	int hook_plays = 0;
+	int hook_offband = 0;
+	int gain_plays = 0;
+	int gain_abandon = 0;
+	bool climax = false;
+	int climax_turn = 0;
+	bool entered_abandon = false;
+	int player_turns = 0;
+	int turns_end_abandon = 0;
+};
+
+struct FightReport {
+	bool enabled = false;
+	std::string model;
+	std::string params_id;
+	std::vector<int> climax;
+	std::vector<int> climax_turn;
+	std::vector<int> flips;
+	std::vector<int> hook_plays;
+	std::vector<int> hook_offband;
+	std::vector<int> gain_plays;
+	std::vector<int> gain_abandon;
+	std::vector<int> entered_abandon;
+	std::vector<int> player_turns;
+	std::vector<int> turns_end_abandon;
+	std::vector<int> allure_end;
+	std::vector<int> stance_end;
+};
+
+void begin_fight_track(FightTrack &track, const RulesState &state) {
+	track = FightTrack{};
+	track.entered_abandon = state.stance == Stance::Abandon;
+}
+
+void observe_fight(FightTrack &track, const CardCatalog &catalog, Stance stance_before, int allure_before,
+		int turn_before, const Action &action, const ReplayLog &log, std::size_t mark) {
+	Stance cursor = stance_before;
+	int allure = allure_before;
+	if (stance_before == Stance::Abandon) {
+		track.entered_abandon = true;
+	}
+	for (std::size_t i = mark; i < log.events.size(); ++i) {
+		const ReplayEvent &event = log.events[i];
+		if (event.kind == EventKind::CardPlayed) {
+			const int def = event.a;
+			if (def >= 0 && def < static_cast<int>(catalog.cards.size()) &&
+					catalog.cards[static_cast<std::size_t>(def)].has_faces) {
+				++track.hook_plays;
+				if (!hook_on_band(catalog, allure, cursor)) {
+					++track.hook_offband;
+				}
+			}
+		} else if (event.kind == EventKind::StanceFlipped) {
+			++track.flips;
+			cursor = static_cast<Stance>(event.b);
+			if (cursor == Stance::Abandon) {
+				track.entered_abandon = true;
+			}
+		} else if (event.kind == EventKind::MeterChanged) {
+			if (event.b > event.a) {
+				++track.gain_plays;
+				if (cursor == Stance::Abandon) {
+					++track.gain_abandon;
+				}
+			}
+			allure = event.b;
+		} else if (event.kind == EventKind::Climax) {
+			if (!track.climax) {
+				track.climax = true;
+				track.climax_turn = turn_before + 1;
+			}
+		}
+	}
+	if (action.kind == ActionKind::EndTurn) {
+		++track.player_turns;
+		if (stance_before == Stance::Abandon) {
+			++track.turns_end_abandon;
+		}
+	}
+}
+
+void push_fight(FightReport &report, const FightTrack &track, const RulesState &state) {
+	report.climax.push_back(track.climax ? 1 : 0);
+	report.climax_turn.push_back(track.climax ? track.climax_turn : 0);
+	report.flips.push_back(track.flips);
+	report.hook_plays.push_back(track.hook_plays);
+	report.hook_offband.push_back(track.hook_offband);
+	report.gain_plays.push_back(track.gain_plays);
+	report.gain_abandon.push_back(track.gain_abandon);
+	report.entered_abandon.push_back(track.entered_abandon ? 1 : 0);
+	report.player_turns.push_back(track.player_turns);
+	report.turns_end_abandon.push_back(track.turns_end_abandon);
+	report.allure_end.push_back(state.allure);
+	report.stance_end.push_back(state.stance == Stance::Abandon ? 1 : 0);
+}
+
+void write_int_array(std::ostream &out, const std::vector<int> &values) {
+	out << "[";
+	for (std::size_t i = 0; i < values.size(); ++i) {
+		if (i > 0) {
+			out << ",";
+		}
+		out << values[i];
+	}
+	out << "]";
+}
+
+void write_bool_array(std::ostream &out, const std::vector<int> &values) {
+	out << "[";
+	for (std::size_t i = 0; i < values.size(); ++i) {
+		if (i > 0) {
+			out << ",";
+		}
+		out << (values[i] != 0 ? "true" : "false");
+	}
+	out << "]";
+}
+
+void write_hook_suffix(std::ostream &out, const FightReport *hook) {
+	if (hook == nullptr || !hook->enabled) {
+		return;
+	}
+	out << ",\"hook_model\":\"" << hook->model << "\",\"hook_params_id\":\"" << hook->params_id << "\""
+		<< ",\"fight_climax\":";
+	write_bool_array(out, hook->climax);
+	out << ",\"fight_climax_turn\":";
+	write_int_array(out, hook->climax_turn);
+	out << ",\"fight_flips\":";
+	write_int_array(out, hook->flips);
+	out << ",\"fight_hook_plays\":";
+	write_int_array(out, hook->hook_plays);
+	out << ",\"fight_hook_offband\":";
+	write_int_array(out, hook->hook_offband);
+	out << ",\"fight_gain_plays\":";
+	write_int_array(out, hook->gain_plays);
+	out << ",\"fight_gain_abandon\":";
+	write_int_array(out, hook->gain_abandon);
+	out << ",\"fight_entered_abandon\":";
+	write_bool_array(out, hook->entered_abandon);
+	out << ",\"fight_player_turns\":";
+	write_int_array(out, hook->player_turns);
+	out << ",\"fight_turns_end_abandon\":";
+	write_int_array(out, hook->turns_end_abandon);
+	out << ",\"fight_allure_end\":";
+	write_int_array(out, hook->allure_end);
+	out << ",\"fight_stance_end\":[";
+	for (std::size_t i = 0; i < hook->stance_end.size(); ++i) {
+		if (i > 0) {
+			out << ",";
+		}
+		out << (hook->stance_end[i] != 0 ? "\"abandon\"" : "\"composure\"");
+	}
+	out << "]";
 }
 
 void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
 		const char *outcome, int fights_won, int fight_count, const std::vector<int> &fight_turns,
-		int total_turns, const RulesState &final_state, const ReplayLog &log) {
+		int total_turns, const RulesState &final_state, const ReplayLog &log, const FightReport *hook) {
 	char fnv_hex[17];
 	std::snprintf(fnv_hex, sizeof(fnv_hex), "%016llx",
 			static_cast<unsigned long long>(fnv1a64(serialize_replay(log))));
@@ -397,11 +688,13 @@ void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, S
 		}
 		out << fight_turns[i];
 	}
-	out << "]}\n";
+	out << "]";
+	write_hook_suffix(out, hook);
+	out << "}\n";
 }
 
 void write_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
-		const char *outcome, const RulesState &state, const ReplayLog &log) {
+		const char *outcome, const RulesState &state, const ReplayLog &log, const FightReport *hook) {
 	char fnv_hex[17];
 	std::snprintf(fnv_hex, sizeof(fnv_hex), "%016llx",
 			static_cast<unsigned long long>(fnv1a64(serialize_replay(log))));
@@ -409,7 +702,9 @@ void write_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPo
 		<< "\",\"outcome\":\"" << outcome << "\",\"turns\":" << state.turn
 		<< ",\"player_hp_end\":" << state.player_hp << ",\"enemies_alive_end\":" << enemies_alive(state)
 		<< ",\"allure_end\":" << state.allure
-		<< ",\"events\":" << log.events.size() << ",\"log_fnv1a\":\"" << fnv_hex << "\"}\n";
+		<< ",\"events\":" << log.events.size() << ",\"log_fnv1a\":\"" << fnv_hex << "\"";
+	write_hook_suffix(out, hook);
+	out << "}\n";
 }
 
 int enemies_down(const RulesState &state) {
@@ -732,6 +1027,10 @@ const char *sim_policy_name(SimPolicy policy) {
 		return "greedy_meter";
 	case SimPolicy::GreedyBlindStrict:
 		return "greedy_blind_strict";
+	case SimPolicy::GreedyStance:
+		return "greedy_stance";
+	case SimPolicy::GreedyBoth:
+		return "greedy_both";
 	case SimPolicy::Random:
 		break;
 	}
@@ -773,12 +1072,28 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 	buffers.game_log.reserve(4096);
 	const bool emit_stance = catalog_has_two_faced(cfg.catalog);
 
+	FightReport hook_report;
+	if (cfg.hook_model != HookModel::Off) {
+		hook_report.enabled = true;
+		hook_report.model = cfg.hook_model_label;
+		hook_report.params_id = cfg.hook_params_id;
+	}
+	const FightReport *hook_out = hook_report.enabled ? &hook_report : nullptr;
+
 	if (!cfg.is_run) {
 		for (int game = 0; game < cfg.games; ++game) {
 			const std::uint64_t game_seed = cfg.seed + static_cast<std::uint64_t>(game);
 			RulesState state = make_encounter(game_seed, cfg.catalog, cfg.encounter);
 			SplitMix64 policy_rng(game_seed ^ kPolicyTag);
 			buffers.game_log.events.clear();
+			FightTrack track;
+			if (hook_report.enabled) {
+				hook_report = FightReport{};
+				hook_report.enabled = true;
+				hook_report.model = cfg.hook_model_label;
+				hook_report.params_id = cfg.hook_params_id;
+				begin_fight_track(track, state);
+			}
 
 			const char *outcome = nullptr;
 			int actions = 0;
@@ -794,22 +1109,32 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				}
 				++actions;
 				Action action;
+				const Stance stance_before = state.stance;
+				const int allure_before = state.allure;
+				const int turn_before = state.turn;
+				const std::size_t mark = buffers.game_log.events.size();
 				if (!state.player_phase) {
 					action.kind = ActionKind::StartTurn;
 					state = step(state, action, buffers.game_log);
 				} else {
 					action = choose(cfg, state, policy_rng, buffers);
-					const Stance stance_before = state.stance;
 					RulesState next_state = step(state, action, buffers.game_log);
 					const Stance stance_after = next_state.stance;
 					log_decision(cfg, game, 0, state, static_cast<int>(buffers.legal.size()), action,
 							buffers.audit_blind, buffers.audit_valid,
 							buffers.audit_strict, buffers.audit_strict_valid,
-							emit_stance, stance_before, stance_after);
+							emit_stance, stance_before, stance_after, buffers);
 					state = std::move(next_state);
 				}
+				if (hook_report.enabled) {
+					observe_fight(track, state.catalog, stance_before, allure_before, turn_before, action,
+							buffers.game_log, mark);
+				}
 			}
-			write_game_line(out, game_seed, game, cfg.policy, outcome, state, buffers.game_log);
+			if (hook_report.enabled) {
+				push_fight(hook_report, track, state);
+			}
+			write_game_line(out, game_seed, game, cfg.policy, outcome, state, buffers.game_log, hook_out);
 		}
 		return 0;
 	}
@@ -832,6 +1157,14 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 		fight_turns.reserve(static_cast<std::size_t>(fight_count));
 		const char *outcome = nullptr;
 		int actions = 0;
+		FightTrack track;
+		if (hook_report.enabled) {
+			hook_report = FightReport{};
+			hook_report.enabled = true;
+			hook_report.model = cfg.hook_model_label;
+			hook_report.params_id = cfg.hook_params_id;
+			begin_fight_track(track, state);
+		}
 
 		for (;;) {
 			const int live = enemies_alive(state);
@@ -840,40 +1173,59 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				if (std::string_view(outcome) == "win") {
 					++fights_won;
 					fight_turns.push_back(state.turn);
+					if (hook_report.enabled) {
+						push_fight(hook_report, track, state);
+					}
 					if (fights_won < fight_count) {
 						NextFightResult nxt = next_fight(run, state, cfg.catalog);
 						if (nxt.ok) {
 							run = std::move(nxt.run);
 							state = std::move(nxt.state);
+							if (hook_report.enabled) {
+								begin_fight_track(track, state);
+							}
 							outcome = nullptr;
 							continue;
 						}
 					}
 				} else {
 					fight_turns.push_back(state.turn);
+					if (hook_report.enabled) {
+						push_fight(hook_report, track, state);
+					}
 				}
 				break;
 			}
 			if (actions >= cfg.max_actions) {
 				outcome = "timeout";
 				fight_turns.push_back(state.turn);
+				if (hook_report.enabled) {
+					push_fight(hook_report, track, state);
+				}
 				break;
 			}
 			++actions;
 			Action action;
+			const Stance stance_before = state.stance;
+			const int allure_before = state.allure;
+			const int turn_before = state.turn;
+			const std::size_t mark = buffers.game_log.events.size();
 			if (!state.player_phase) {
 				action.kind = ActionKind::StartTurn;
 				state = step(state, action, buffers.game_log);
 			} else {
 				action = choose(cfg, state, policy_rng, buffers);
-				const Stance stance_before = state.stance;
 				RulesState next_state = step(state, action, buffers.game_log);
 				const Stance stance_after = next_state.stance;
 				log_decision(cfg, game, run.fight_index, state, static_cast<int>(buffers.legal.size()), action,
 						buffers.audit_blind, buffers.audit_valid,
 						buffers.audit_strict, buffers.audit_strict_valid,
-						emit_stance, stance_before, stance_after);
+						emit_stance, stance_before, stance_after, buffers);
 				state = std::move(next_state);
+			}
+			if (hook_report.enabled) {
+				observe_fight(track, state.catalog, stance_before, allure_before, turn_before, action,
+						buffers.game_log, mark);
 			}
 		}
 		int total_turns = 0;
@@ -881,9 +1233,52 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 			total_turns += t;
 		}
 		write_run_game_line(out, game_seed, game, cfg.policy, outcome, fights_won,
-				fight_count, fight_turns, total_turns, state, buffers.game_log);
+				fight_count, fight_turns, total_turns, state, buffers.game_log, hook_out);
 	}
 	return 0;
+}
+
+void collect_sim_legal(const RulesState &state, std::vector<Action> &legal) {
+	Buffers buffers;
+	collect_legal(state, buffers);
+	legal = std::move(buffers.legal);
+}
+
+Action choose_policy_action(SimPolicy policy, const RulesState &state, bool *flipped) {
+	Buffers buffers;
+	Action action{ActionKind::EndTurn, 0, 0};
+	switch (policy) {
+	case SimPolicy::Greedy:
+	case SimPolicy::GreedyBlind:
+		action = choose_greedy(state, buffers);
+		break;
+	case SimPolicy::GreedyMeter:
+		action = choose_scored(state, buffers, 1);
+		break;
+	case SimPolicy::GreedyStance:
+		action = choose_scored(state, buffers, 2);
+		break;
+	case SimPolicy::GreedyBoth:
+		action = choose_scored(state, buffers, 3);
+		break;
+	case SimPolicy::GreedyBlindStrict:
+		action = choose_greedy_blind_strict(state, buffers);
+		break;
+	case SimPolicy::Random:
+		break;
+	}
+	if (flipped != nullptr) {
+		if (buffers.audit_hook_valid) {
+			*flipped = buffers.chosen_flips;
+		} else if (action.kind == ActionKind::PlayCard) {
+			buffers.probe.events.clear();
+			(void)step(state, action, buffers.probe);
+			*flipped = probe_flipped(buffers.probe);
+		} else {
+			*flipped = false;
+		}
+	}
+	return action;
 }
 
 } // namespace rp

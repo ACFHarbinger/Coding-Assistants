@@ -48,6 +48,8 @@ struct ResolutionBudget {
 	int played_def = -1;
 	/// Def of the card whose effect is running.
 	int resolving_def = -1;
+	/// That card is two-faced. Model 3b reads this; it is unused when the bonus is 0.
+	bool resolving_has_faces = false;
 	/// Played card is removed from the fight instead of discarded.
 	bool exhaust_source = false;
 
@@ -367,7 +369,7 @@ void apply_effects(RulesState &state, const CardDef &card, Trigger trigger, int 
 void apply_effect_body(RulesState &state, const Effect &effect, int target_index, bool source_retain,
 		SplitMix64 &combat, ReplayLog &log, ResolutionBudget &budget);
 void apply_allure_delta(RulesState &state, int delta, SplitMix64 &combat, ReplayLog &log,
-		ResolutionBudget &budget);
+		ResolutionBudget &budget, bool raw = false);
 
 bool enqueue_effect(ResolutionBudget &budget, QueuedEffect effect) {
 	if (budget.stopped) {
@@ -447,6 +449,7 @@ void drain_resolutions(RulesState &state, SplitMix64 &combat, ReplayLog &log, Re
 			continue;
 		}
 		budget.resolving_def = queued.def;
+		budget.resolving_has_faces = card.has_faces;
 		apply_effect_body(state, effects[static_cast<std::size_t>(queued.effect_index)],
 				queued.target_index, queued.retain, combat, log, budget);
 	}
@@ -633,7 +636,12 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 	case EffectType::Damage: {
 		const int focus = state.focus_next_attack > 0 ? state.focus_next_attack : 0;
 		state.focus_next_attack = 0;
-		int damage = nonneg_sum3(amount, state.damage_mod, stance_damage_bonus(state));
+		int passive = stance_damage_bonus(state);
+		const int match = hook_match_bonus(state.catalog, state.allure, state.stance, budget.resolving_has_faces);
+		if (match != 0) {
+			passive = nonneg_sum3(passive, match, 0);
+		}
+		int damage = nonneg_sum3(amount, state.damage_mod, passive);
 		damage = nonneg_sum3(damage, focus, 0);
 		damage = apply_percent(damage, state.damage_percent, state.damage_percent_turns);
 		if (effect.target == TargetMode::AllEnemies) {
@@ -656,7 +664,12 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 		break;
 	}
 	case EffectType::Block: {
-		const int gained = nonneg_sum3(amount, 0, stance_block_bonus(state));
+		int passive = stance_block_bonus(state);
+		const int match = hook_match_bonus(state.catalog, state.allure, state.stance, budget.resolving_has_faces);
+		if (match != 0) {
+			passive = nonneg_sum3(passive, match, 0);
+		}
+		const int gained = nonneg_sum3(amount, 0, passive);
 		apply_block_effect(state, effect.target, target_index, gained, source_retain, combat, log);
 		break;
 	}
@@ -676,6 +689,18 @@ void apply_effect_body(RulesState &state, const Effect &effect, int target_index
 				? effect.target_stance
 				: (from == Stance::Composure ? Stance::Abandon : Stance::Composure);
 		if (from != to) {
+			const HookRules &hook = state.catalog.hook;
+			if (hook.flip_cost > 0) {
+				const bool free = hook.first_flip_free && !state.hook_flip_used;
+				if (!free) {
+					const int pay = state.allure < hook.flip_cost ? state.allure : hook.flip_cost;
+					if (pay > 0) {
+						// Raw: a Model 2 loss multiplier must not scale a flip cost.
+						apply_allure_delta(state, -pay, combat, log, budget, true);
+					}
+				}
+				state.hook_flip_used = true;
+			}
 			state.stance = to;
 			log.append(EventKind::StanceFlipped, static_cast<int>(from), static_cast<int>(state.stance));
 		}
@@ -757,6 +782,8 @@ void apply_effects(RulesState &state, const CardDef &card, Trigger trigger, int 
 		if (effect.has_condition && !condition_holds(effect.condition, state)) {
 			continue;
 		}
+		// A nested threshold drain may resolve another card. Restore this card's flag.
+		budget.resolving_has_faces = card.has_faces;
 		apply_effect_body(state, effect, target_index, source_retain, combat, log, budget);
 	}
 }
@@ -775,7 +802,10 @@ void apply_zone_triggers(RulesState &state, Trigger trigger, SplitMix64 &combat,
 }
 
 void apply_allure_delta(RulesState &state, int delta, SplitMix64 &combat, ReplayLog &log,
-		ResolutionBudget &budget) {
+		ResolutionBudget &budget, bool raw) {
+	if (!raw) {
+		delta = scale_hook_delta(delta, state.catalog.hook, state.stance);
+	}
 	if (delta == 0) {
 		return;
 	}
@@ -827,7 +857,8 @@ void apply_allure_delta(RulesState &state, int delta, SplitMix64 &combat, Replay
 	// Drop after cascades so a threshold effect still sees Allure 10. If a cascade
 	// already moved the meter, leave that result.
 	if (reached_cap && state.allure == kAllureMax) {
-		apply_allure_delta(state, kClimaxAllure - kAllureMax, combat, log, budget);
+		// The drop from 10 to 5 is a system action. Model 2 does not scale it.
+		apply_allure_delta(state, kClimaxAllure - kAllureMax, combat, log, budget, true);
 	}
 }
 
@@ -857,6 +888,7 @@ void start_turn(RulesState &state, SplitMix64 &combat, ReplayLog &log, Resolutio
 	if (state.player_phase) {
 		return;
 	}
+	state.hook_flip_used = false;
 	state.player_phase = true;
 	log.append(EventKind::TurnStarted, state.turn);
 	// Player expiring block only. Enemy expiring block clears at the start of
@@ -926,7 +958,12 @@ void play_card(RulesState &state, const Action &action, SplitMix64 &combat, Repl
 	if (instance.def < 0 || instance.def >= static_cast<int>(state.catalog.cards.size())) {
 		return;
 	}
-	const int cost = effective_card_cost(state.catalog.cards[static_cast<std::size_t>(instance.def)], state.stance);
+	const CardDef &played = state.catalog.cards[static_cast<std::size_t>(instance.def)];
+	if (hook_face_locked(state.catalog, state.allure, state.stance, played.has_faces)) {
+		log.append(EventKind::ActionRejected, action.hand_index, action.target_index);
+		return;
+	}
+	const int cost = effective_card_cost(played, state.stance);
 	const bool can_pay = state.energy >= cost;
 
 	// Dry run on a copy, including threshold cascades. It validates selection
@@ -1054,6 +1091,25 @@ void execute_intent_action(RulesState &state, EnemyState &enemy, int index, cons
 	}
 }
 
+/// Aster's exam table. Composure ended last turn: Block 10 and Weak.
+/// Abandon: Attack 9 twice. Replaces the cycle so the next enemy step is that row.
+void publish_reflection(EnemyState &enemy, Stance ended) {
+	enemy.intent_cycle.clear();
+	if (ended == Stance::Abandon) {
+		enemy.intent_cycle.push_back({IntentAction{IntentKind::Attack, 9, 2}});
+	} else {
+		enemy.intent_cycle.push_back({
+				IntentAction{IntentKind::Block, 10, 1},
+				IntentAction{IntentKind::Weak, 0, 1},
+		});
+	}
+	enemy.intent_index = 0;
+	const IntentAction &shown = enemy.intent_cycle.front().front();
+	enemy.intent = shown.kind;
+	enemy.intent_amount = shown.amount;
+	enemy.intent_times = shown.times < 1 ? 1 : shown.times;
+}
+
 void resolve_enemies(RulesState &state, ReplayLog &log) {
 	const int hp_before = state.player_hp;
 	for (int i = 0; i < static_cast<int>(state.enemies.size()); ++i) {
@@ -1076,21 +1132,31 @@ void resolve_enemies(RulesState &state, ReplayLog &log) {
 			single.amount = enemy.intent_amount > 0 ? enemy.intent_amount : 0;
 			single.times = enemy.intent_times < 1 ? 1 : enemy.intent_times;
 		}
-		if (enemy.skip_next_intent) {
+		const bool absorb_skip = enemy.skip_next_intent && enemy.brace && !enemy.brace_spent;
+		if (enemy.skip_next_intent && !absorb_skip) {
 			enemy.skip_next_intent = false;
 			const int kind = step == nullptr || step->empty()
 					? static_cast<int>(single.kind)
 					: static_cast<int>(step->front().kind);
 			log.append(EventKind::IntentSkipped, i, kind);
-		} else if (step == nullptr) {
-			execute_intent_action(state, enemy, i, single, log);
 		} else {
-			for (const IntentAction &action : *step) {
-				execute_intent_action(state, enemy, i, action, log);
+			if (absorb_skip) {
+				enemy.skip_next_intent = false;
+				enemy.brace_spent = true;
+			}
+			if (step == nullptr) {
+				execute_intent_action(state, enemy, i, single, log);
+			} else {
+				for (const IntentAction &action : *step) {
+					execute_intent_action(state, enemy, i, action, log);
+				}
 			}
 		}
 		tick_percent(enemy.damage_percent, enemy.damage_percent_turns);
 		show_intent_at(enemy, state.turn + 1);
+		if (enemy.reflect_stance) {
+			publish_reflection(enemy, state.stance);
+		}
 	}
 	state.no_hit_last_enemy_phase = state.player_hp == hp_before;
 }

@@ -33,3 +33,4 @@ Each pair is both present or both absent.
 
 - `strict_chosen_action` (string) and `differs_from_strict` (bool)
 - `stance_before` and `stance_after`, each `composure` or `abandon`
+- HOOK-001 divergence, all present together or all absent: `greedy_chosen`, `meter_chosen`, `stance_chosen` (strings), `differs_from_greedy`, `differs_from_meter`, `differs_from_stance`, `chosen_flips`, `stance_choice_flips` (bools). `greedy_both` writes this block. Legacy rows omit it.

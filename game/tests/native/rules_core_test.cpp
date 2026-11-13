@@ -1371,6 +1371,346 @@ void test_prototype_grammar() {
 	}
 }
 
+rp::HookRules m2_default_rules() {
+	rp::HookRules rules;
+	rules.scale_allure = true;
+	rules.rounding = rp::HookRound::TowardZero;
+	rules.composure_gain = rp::HookRatio{1, 2};
+	rules.composure_loss = rp::HookRatio{2, 1};
+	rules.abandon_gain = rp::HookRatio{2, 1};
+	rules.abandon_loss = rp::HookRatio{1, 1};
+	return rules;
+}
+
+rp::HookRules m2_mild_rules() {
+	rp::HookRules rules;
+	rules.scale_allure = true;
+	rules.rounding = rp::HookRound::NearestAway;
+	rules.composure_gain = rp::HookRatio{3, 4};
+	rules.composure_loss = rp::HookRatio{3, 2};
+	rules.abandon_gain = rp::HookRatio{3, 2};
+	rules.abandon_loss = rp::HookRatio{1, 1};
+	return rules;
+}
+
+void test_hook001_scale_table() {
+	using namespace rp;
+	const HookRules sharp = m2_default_rules();
+	const HookRules mild = m2_mild_rules();
+	const int raw[] = {1, 2, 3, -1};
+	const int sharp_composure[] = {0, 1, 1, -2};
+	const int sharp_abandon[] = {2, 4, 6, -1};
+	const int mild_composure[] = {1, 2, 2, -2};
+	const int mild_abandon[] = {2, 3, 5, -1};
+	for (int i = 0; i < 4; ++i) {
+		CHECK(scale_hook_delta(raw[i], sharp, Stance::Composure) == sharp_composure[i]);
+		CHECK(scale_hook_delta(raw[i], sharp, Stance::Abandon) == sharp_abandon[i]);
+		CHECK(scale_hook_delta(raw[i], mild, Stance::Composure) == mild_composure[i]);
+		CHECK(scale_hook_delta(raw[i], mild, Stance::Abandon) == mild_abandon[i]);
+	}
+	HookRules off;
+	CHECK(scale_hook_delta(1, off, Stance::Composure) == 1);
+	CHECK(scale_hook_delta(-2, off, Stance::Abandon) == -2);
+}
+
+void test_hook001_models() {
+	using namespace rp;
+	test_hook001_scale_table();
+
+	const std::string pump =
+			"[{\"id\":\"pump\",\"cost\":0,\"effects\":[{\"type\":\"allure\",\"amount\":2}]}]";
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(pump, "[\"pump\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook = m2_default_rules();
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 9;
+		state.stance = Stance::Composure;
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(16);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == kClimaxAllure);
+		CHECK(state.climax_fired);
+		CHECK(has_event(log, EventKind::MeterChanged, 9, 10));
+		CHECK(has_event(log, EventKind::MeterChanged, 10, kClimaxAllure));
+		CHECK(count_kind(log, EventKind::Climax) == 1);
+	}
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(pump, "[\"pump\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook = m2_default_rules();
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 9;
+		state.stance = Stance::Abandon;
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(16);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == kClimaxAllure);
+		CHECK(state.climax_fired);
+	}
+	{
+		const std::string tease =
+				"[{\"id\":\"tease\",\"cost\":0,\"effects\":[{\"type\":\"allure\",\"amount\":1}]}]";
+		CatalogLoadResult loaded = load_catalog(catalog_json(tease, "[\"tease\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook = m2_default_rules();
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 4;
+		state.stance = Stance::Composure;
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == 4);
+		CHECK(count_kind(log, EventKind::MeterChanged) == 0);
+		CHECK(count_kind(log, EventKind::Climax) == 0);
+	}
+
+	const std::string faced =
+			"[{\"id\":\"weave\",\"cost\":1,\"faces\":{\"composure\":{\"effects\":[{\"type\":\"damage\","
+			"\"target\":\"single_enemy\",\"amount\":5},{\"type\":\"block\",\"target\":\"self\",\"amount\":7}]},"
+			"\"abandon\":{\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\",\"amount\":8},"
+			"{\"type\":\"block\",\"target\":\"self\",\"amount\":4}]}}}]";
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(faced, "[\"weave\"]", 0, 3));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.match_bonus = 3;
+		loaded.catalog.abandon_damage_bonus = 2;
+		loaded.catalog.composure_block_bonus = 2;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 3;
+		state.allure = 8;
+		state.stance = Stance::Abandon;
+		state.player_hp = 40;
+		EnemyState enemy;
+		enemy.hp = 30;
+		enemy.intent = IntentKind::Attack;
+		enemy.intent_amount = 1;
+		state.enemies.push_back(enemy);
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(has_event(log, EventKind::DamageDealt, 0, 13));
+		CHECK(state.block == 7);
+	}
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(faced, "[\"weave\"]", 0, 3));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.match_bonus = 3;
+		loaded.catalog.composure_block_bonus = 2;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 3;
+		state.allure = 2;
+		state.stance = Stance::Composure;
+		state.player_hp = 40;
+		EnemyState enemy;
+		enemy.hp = 30;
+		state.enemies.push_back(enemy);
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(has_event(log, EventKind::BlockGained, 12, 12));
+		CHECK(has_event(log, EventKind::DamageDealt, 0, 8));
+	}
+	{
+		const std::string strike =
+				"[{\"id\":\"strike\",\"cost\":1,\"effects\":[{\"type\":\"damage\",\"target\":\"single_enemy\","
+				"\"amount\":6}]}]";
+		CatalogLoadResult loaded = load_catalog(catalog_json(strike, "[\"strike\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.match_bonus = 3;
+		loaded.catalog.abandon_damage_bonus = 2;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 8;
+		state.stance = Stance::Abandon;
+		EnemyState enemy;
+		enemy.hp = 30;
+		state.enemies.push_back(enemy);
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(has_event(log, EventKind::DamageDealt, 0, 8));
+	}
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(faced, "[\"weave\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.lock_faces = true;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 8;
+		state.stance = Stance::Composure;
+		EnemyState enemy;
+		enemy.hp = 20;
+		state.enemies.push_back(enemy);
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(4);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.energy == 1);
+		CHECK(state.hand.size() == 1);
+		CHECK(count_kind(log, EventKind::ActionRejected) == 1);
+		CHECK(count_kind(log, EventKind::CardPlayed) == 0);
+	}
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(faced, "[\"weave\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.lock_faces = true;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 5;
+		state.stance = Stance::Abandon;
+		EnemyState enemy;
+		enemy.hp = 20;
+		state.enemies.push_back(enemy);
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(count_kind(log, EventKind::CardPlayed) == 1);
+		CHECK(count_kind(log, EventKind::ActionRejected) == 0);
+	}
+
+	const std::string flip =
+			"[{\"id\":\"flip\",\"cost\":0,\"effects\":[{\"type\":\"flip_stance\"}]}]";
+	auto flip_from = [&](int allure, int cost, bool first_free, int expected_allure, bool expect_flip) {
+		CatalogLoadResult loaded = load_catalog(catalog_json(flip, "[\"flip\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.flip_cost = cost;
+		loaded.catalog.hook.first_flip_free = first_free;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = allure;
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == expected_allure);
+		CHECK(state.stance == Stance::Abandon);
+		CHECK(count_kind(log, EventKind::Climax) == 0);
+		CHECK((count_kind(log, EventKind::StanceFlipped) == 1) == expect_flip);
+	};
+	flip_from(0, 2, false, 0, true);
+	flip_from(1, 2, false, 0, true);
+	flip_from(2, 2, false, 0, true);
+	flip_from(10, 2, false, 8, true);
+
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(flip, "[\"flip\",\"flip\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.flip_cost = 2;
+		loaded.catalog.hook.first_flip_free = true;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 6;
+		state.hand.push_back(inst(0, false));
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(16);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.stance == Stance::Abandon);
+		CHECK(state.allure == 6);
+		state.hand.push_back(inst(0, false));
+		state = play_card(state, 0, 0, log);
+		CHECK(state.stance == Stance::Composure);
+		CHECK(state.allure == 4);
+		CHECK(count_kind(log, EventKind::StanceFlipped) == 2);
+	}
+	{
+		const std::string anchor =
+				"[{\"id\":\"anchor\",\"cost\":0,\"effects\":[{\"type\":\"flip_stance\",\"stance\":\"composure\"}]}]";
+		CatalogLoadResult loaded = load_catalog(catalog_json(anchor, "[\"anchor\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook.flip_cost = 2;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 5;
+		state.stance = Stance::Composure;
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == 5);
+		CHECK(state.stance == Stance::Composure);
+		CHECK(count_kind(log, EventKind::StanceFlipped) == 0);
+		CHECK(count_kind(log, EventKind::MeterChanged) == 0);
+	}
+	{
+		CatalogLoadResult loaded = load_catalog(catalog_json(flip, "[\"flip\"]", 0, 1));
+		CHECK(loaded.ok);
+		loaded.catalog.hook = m2_default_rules();
+		loaded.catalog.hook.flip_cost = 1;
+		RulesState state = make_state(1, loaded.catalog);
+		state.player_phase = true;
+		state.energy = 1;
+		state.allure = 5;
+		state.stance = Stance::Composure;
+		state.hand.push_back(inst(0, false));
+		ReplayLog log;
+		log.reserve(8);
+		state = play_card(state, 0, 0, log);
+		CHECK(state.allure == 4);
+		CHECK(state.stance == Stance::Abandon);
+		CHECK(count_kind(log, EventKind::MeterChanged) == 1);
+	}
+	{
+		RulesState state = make_state(1, load_catalog(read_file("valid_cards.json")).catalog);
+		state.player_phase = true;
+		state.player_hp = 40;
+		EnemyState enemy;
+		enemy.hp = 20;
+		enemy.intent = IntentKind::Attack;
+		enemy.intent_amount = 6;
+		enemy.skip_next_intent = true;
+		enemy.brace = true;
+		state.enemies.push_back(enemy);
+		ReplayLog log;
+		log.reserve(8);
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.player_hp == 34);
+		CHECK(state.enemies[0].brace_spent);
+		CHECK(!state.enemies[0].skip_next_intent);
+		CHECK(count_kind(log, EventKind::IntentSkipped) == 0);
+		CHECK(count_kind(log, EventKind::EnemyResolved) == 1);
+	}
+	{
+		RulesState state = make_state(1, load_catalog(read_file("valid_cards.json")).catalog);
+		state.player_phase = true;
+		state.player_hp = 40;
+		state.stance = Stance::Abandon;
+		EnemyState enemy;
+		enemy.hp = 20;
+		enemy.intent = IntentKind::Charge;
+		enemy.reflect_stance = true;
+		state.enemies.push_back(enemy);
+		ReplayLog log;
+		log.reserve(8);
+		state = step(state, Action{ActionKind::EndTurn}, log);
+		CHECK(state.enemies[0].intent == IntentKind::Attack);
+		CHECK(state.enemies[0].intent_amount == 9);
+		CHECK(state.enemies[0].intent_times == 2);
+	}
+}
+
 int main() {
 	using namespace rp;
 
@@ -1563,6 +1903,7 @@ int main() {
 	test_play_draw_consumes_rng_once();
 	test_stance_flip_through_card();
 	test_prototype_grammar();
+	test_hook001_models();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rules_core_tests: %d failed\n", g_failures);

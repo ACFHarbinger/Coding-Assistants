@@ -1,0 +1,8 @@
+{
+  "id": "m2_default",
+  "rounding": "toward_zero",
+  "composure_gain": [1, 2],
+  "composure_loss": [2, 1],
+  "abandon_gain": [2, 1],
+  "abandon_loss": [1, 1]
+}

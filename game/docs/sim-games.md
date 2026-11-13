@@ -16,7 +16,7 @@ No `search` field. `write_game_line` prints these fields and no others.
 | --- | --- | --- |
 | `seed` | integer | |
 | `game` | integer | |
-| `policy` | string | `random`, `greedy`, `greedy_blind`, `greedy_meter`, or `greedy_blind_strict` |
+| `policy` | string | `random`, `greedy`, `greedy_blind`, `greedy_meter`, `greedy_blind_strict`, `greedy_stance`, or `greedy_both` |
 | `outcome` | string | `win`, `loss`, or `timeout` |
 | `turns` | integer | |
 | `player_hp_end` | integer | The writer prints an int. |
@@ -57,3 +57,24 @@ No `search` field. `write_game_line` prints these fields and no others.
 | `search_incomplete` | bool | |
 
 Run fields follow the same rule as a policy row. When `fights_won` is present, `fight_count`, `hp_end`, `fight_turns`, and `turns_per_fight` are required, `hp_end` equals `player_hp_end`, and the two turn arrays match. When `fights_won` is absent, those run fields are an error.
+
+## HOOK-001 fields
+
+Omitted on the legacy path (`--hook-model` not passed). When `hook_model` is present the rest of this block is present, and a beam row does not carry it. `greedy_stance` and `greedy_both` are the new policies. Fight arrays are one entry per fight, in fight order, and match `fight_turns` when that array is present. `fight_climax_turn` is 1-based and 0 when that fight did not Climax. `fight_stance_end` is `composure` or `abandon`.
+
+| Field | Type |
+| --- | --- |
+| `hook_model` | string `1`, `2`, `3b`, `3a`, `4`, or `5` |
+| `hook_params_id` | non-empty string |
+| `fight_climax` | array of bool |
+| `fight_climax_turn` | array of integers |
+| `fight_flips` | array of integers |
+| `fight_hook_plays` | array of integers |
+| `fight_hook_offband` | array of integers |
+| `fight_gain_plays` | array of integers |
+| `fight_gain_abandon` | array of integers |
+| `fight_entered_abandon` | array of bool |
+| `fight_player_turns` | array of integers |
+| `fight_turns_end_abandon` | array of integers |
+| `fight_allure_end` | array of integers |
+| `fight_stance_end` | array of `composure` or `abandon` |

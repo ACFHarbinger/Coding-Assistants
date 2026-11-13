@@ -1,4 +1,5 @@
 #include "rules_io/loaders.hpp"
+#include "rp_sim/hook.hpp"
 #include "rp_sim/sim.hpp"
 
 #include "rules_core/catalog.hpp"
@@ -994,6 +995,77 @@ void test_fuzz_property_runs() {
 
 } // namespace
 
+void test_hook001_catalog_and_policies() {
+	const std::filesystem::path root(RP_GAME_DIR);
+	const rp::CatalogLoadResult loaded = rp::load_hook001_catalog(
+			root / "data/cards/hook001", root / "data/decks/hook001_combined.json");
+	CHECK(loaded.ok);
+	if (!loaded.ok) {
+		std::fprintf(stderr, "hook001 catalog: %s\n", loaded.error.c_str());
+		return;
+	}
+	CHECK(loaded.catalog.cards.size() == 23);
+	CHECK(loaded.catalog.starting_deck.size() == 25);
+	CHECK(loaded.catalog.draw_per_turn == 5);
+	CHECK(loaded.catalog.energy_per_turn == 3);
+	CHECK(loaded.catalog.composure_block_bonus == 2);
+	CHECK(loaded.catalog.abandon_damage_bonus == 2);
+	const int advance = rp::find_card_index(loaded.catalog, "advance");
+	CHECK(advance >= 0);
+	CHECK(loaded.catalog.cards[static_cast<std::size_t>(advance)].effects.size() == 1);
+	CHECK(loaded.catalog.cards[static_cast<std::size_t>(advance)].effects[0].type == rp::EffectType::Damage);
+	const int gaze = rp::find_card_index(loaded.catalog, "mutual_gaze");
+	CHECK(gaze >= 0);
+	CHECK(loaded.catalog.cards[static_cast<std::size_t>(gaze)].effects.size() == 3);
+	const std::string gaze_text = read_file((root / "data/cards/hook001/mutual_gaze.json").c_str());
+	CHECK(gaze_text.find("Abandon band") != std::string::npos);
+	CHECK(gaze_text.find("\"band\": \"abandon\"") != std::string::npos);
+	CHECK(rp::find_card_index(loaded.catalog, "energy") < 0);
+	CHECK(rp::find_card_index(loaded.catalog, "lunge") < 0);
+	CHECK(rp::find_card_index(loaded.catalog, "soften") < 0);
+
+	rp::SimConfig cfg;
+	cfg.seed = 1;
+	cfg.games = 2;
+	cfg.max_turns = 40;
+	cfg.max_actions = 400;
+	cfg.catalog = loaded.catalog;
+	cfg.hook_model = rp::HookModel::Control;
+	cfg.hook_model_label = "1";
+	std::string params_id;
+	std::string error;
+	CHECK(rp::apply_hook_params(rp::HookModel::Control, "", cfg.catalog, params_id, error));
+	cfg.hook_params_id = params_id;
+	const rp::RunSession session = rp::load_run_file(root / "data/runs/p_a_run.json", error);
+	CHECK(error.empty());
+	cfg.is_run = true;
+	cfg.run_session = session;
+	for (rp::SimPolicy policy : {rp::SimPolicy::GreedyStance, rp::SimPolicy::GreedyBoth}) {
+		cfg.policy = policy;
+		std::ostringstream first;
+		std::ostringstream second;
+		std::ostringstream err;
+		CHECK(rp::run_sim(cfg, first, err) == 0);
+		CHECK(err.str().empty());
+		CHECK(rp::run_sim(cfg, second, err) == 0);
+		CHECK(first.str() == second.str());
+		const rp::JsonParseResult row = rp::parse_json(split_lines(first.str()).front());
+		CHECK(row.ok);
+		const rp::JsonValue *model = rp::json_field(row.value, "hook_model");
+		CHECK(model != nullptr && model->string == "1");
+		CHECK(has_key(row.value, "fight_flips"));
+		CHECK(has_key(row.value, "fight_climax"));
+	}
+
+	rp::SimConfig legacy = sample_config(rp::SimPolicy::Greedy, 1);
+	std::ostringstream legacy_out;
+	std::ostringstream legacy_err;
+	CHECK(rp::run_sim(legacy, legacy_out, legacy_err) == 0);
+	const rp::JsonParseResult legacy_row = rp::parse_json(split_lines(legacy_out.str()).front());
+	CHECK(legacy_row.ok);
+	CHECK(!has_key(legacy_row.value, "hook_model"));
+}
+
 int main() {
 	test_resource_run_paths();
 	test_threshold_target_enumeration();
@@ -1015,6 +1087,7 @@ int main() {
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);
 	test_fuzz_property_runs();
+	test_hook001_catalog_and_policies();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_sim_tests: %d failed\n", g_failures);

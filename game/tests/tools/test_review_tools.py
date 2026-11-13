@@ -102,15 +102,17 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(ctx.errors, [])
 
     def test_no_latent_upscale_in_any_workflow(self):
-        # cel_shade.v1 samples at denoise 1.0 and ships with ImageScale.
-        # It has no hires refine pass. Every other graph keeps that pass,
-        # and the pass stays in pixel space (no LatentUpscaleBy).
-        no_hires = {"cel_shade.v1.json"}
+        # cel_shade.v1 and the example-reproduction graphs sample at denoise 1.0
+        # and ship with ImageScale. They have no hires refine pass. Every other
+        # graph keeps that pass, in pixel space (no LatentUpscaleBy).
+        def no_hires(name):
+            return name == "cel_shade.v1.json" or name.startswith("cel_repro_")
+
         for path in sorted(art.WORKFLOWS_DIR.glob("*.json")):
             workflow = json.loads(path.read_text())
             blob = json.dumps(workflow)
             self.assertNotIn("LatentUpscaleBy", blob, path.name)
-            if path.name in no_hires:
+            if no_hires(path.name):
                 self.assertNotIn("refine", workflow["segments"], path.name)
                 self.assertNotIn("refine", workflow.get("pipeline", []), path.name)
                 self.assertNotIn("ImageUpscaleWithModel", blob, path.name)

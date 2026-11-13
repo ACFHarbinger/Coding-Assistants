@@ -23,18 +23,18 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 ## Design references
 
 - [Game Design Document](design/game_design_document.md) — pillars, content tiers, and the duo-boss note
-- [Lore Bible](design/lore_bible.md) — world, people, and open questions (draft, 2026-11-13)
-- [Enemy Bible](design/enemy_bible.md) — roster, fight rules, and stage entries (v1.4)
+- [Lore Bible](design/bibles/lore_bible.md) — world, people, and open questions (draft, 2026-11-13)
+- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.4)
 - [Run Structure](design/run_structure.md) — stages, map nodes, rest, rewards, and the Thalassa field note (draft, 2026-11-13)
 - [Boss Voice Lines](design/boss_voice_lines.md) — draft barks, changeable
-- [Character 1 Brief](design/character_1_brief.md) — Charlotte
-- [Character 2 Brief](design/character_2_brief.md) — Scarlett
-- [Character 3 Brief](design/character_3_brief.md) — Sabine
-- [Boss 1 Brief](design/boss_1_brief.md) — Thalassa
-- [Boss 2 Brief](design/boss_2_brief.md) — Aster Kensington
-- [Boss 3 Brief](design/boss_3_brief.md) — Vaelen and Nyxara
-- [Art Bible](design/art_bible.md) — adult-by-design rules, content tiers, and concept locks
+- [Character 1 Brief](design/characters/character_1_brief.md) — Charlotte
+- [Character 2 Brief](design/characters/character_2_brief.md) — Scarlett
+- [Character 3 Brief](design/characters/character_3_brief.md) — Sabine
+- [Boss 1 Brief](design/characters/boss_1_brief.md) — Thalassa
+- [Boss 2 Brief](design/characters/boss_2_brief.md) — Aster Kensington
+- [Boss 3 Brief](design/characters/boss_3_brief.md) — Vaelen and Nyxara
+- [Art Bible](design/bibles/art_bible.md) — adult-by-design rules, content tiers, and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
-- [Image Generation and HITL](design/image_generation_hitl_guide.md) — hosted and local generation, the human review loop, and provenance
-- [Women's Clothing Design Guide](design/womens_clothing_design_guide.md) — wardrobe vocabulary and prompt phrasing
-- [Poses and Romance Scenes](design/poses_and_romance_scenes_guide.md) — pose, scene, and romance staging vocabulary
+- [Image Generation and HITL](design/guides/image_generation_hitl_guide.md) — hosted and local generation, the human review loop, and provenance
+- [Women's Clothing Design Guide](design/guides/womens_clothing_design_guide.md) — wardrobe vocabulary and prompt phrasing
+- [Poses and Romance Scenes](design/guides/poses_and_romance_scenes_guide.md) — pose, scene, and romance staging vocabulary

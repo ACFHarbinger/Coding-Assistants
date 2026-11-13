@@ -1,0 +1,11 @@
+{
+  "id": "m5_4mild",
+  "rounding": "toward_zero",
+  "composure_gain": [1, 2],
+  "composure_loss": [2, 1],
+  "abandon_gain": [2, 1],
+  "abandon_loss": [1, 1],
+  "match_bonus": 3,
+  "flip_cost": 1,
+  "first_flip_free": true
+}
