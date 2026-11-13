@@ -67,6 +67,9 @@ reddit:
         - wholesomeyuri       # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
         - VtubersNSFW         # Owner decision 2026-11-13: accepted. Owner check: mostly mature women.
         - VshojoLewds         # Afonso, 13 Nov 2026: accepted but hit or miss, contains some lolis; needs filters. Per-job age filter and review tags apply.
+        - OfficialSenpaiHeat  # Afonso, 13 Nov 2026: accepted; all mature large-breasted women.
+        - AnimeGirls          # Afonso, 13 Nov 2026: accepted; contains everything, so a good source, but may need a general warning. Per-job age filter and review tags still apply.
+        - HentaiPetgirls      # Afonso, 13 Nov 2026: accepted; may need a general warning. Per-job age filter and review tags still apply.
       maybe: &reddit_maybe
         # Large but mixed-media or kink/franchise-specific
         - rule34              # 4,275,655 — not anime-only
@@ -100,7 +103,6 @@ reddit:
         - traphentai          # FLAG possible shota-coded posts
         - GenshinImpactNSFW   # FLAG child-appearing characters
         - NintendoWaifus      # FLAG child-appearing Nintendo characters
-        - OfficialSenpaiHeat  # FLAG "cute girls"
         # Theme may not match the game; still 2D art
         - rape_hentai
         # Pass 3 — uniform genre (a school-uniform theme is not itself a reject)
@@ -109,7 +111,6 @@ reddit:
         - hentaicaptions       # MAYBE. Stills with caption overlays (extra text in training images).
         - hentai_irl           # MAYBE/low. Meme/screenshot sister of r/anime_irl.
         - AnalHentai           # MAYBE. Smaller anal-focus 2D sub.
-        - AnimeGirls           # MAYBE/low. Cute, adorable anime-girl stills. FLAG: cute-girl framing can be mixed.
       # If the real config only accepts a flat list, concatenate:
       # ecchi_hentai_anime: [*reddit_core, *reddit_maybe]
 
@@ -120,8 +121,8 @@ reddit:
 
     genres:
       ecchi:
-        core: [ecchi, animeplot]          # 774,082; 275,686
-        maybe: [OfficialSenpaiHeat]       # 75,434 — FLAG cute-girl framing
+        core: [ecchi, animeplot, OfficialSenpaiHeat]  # OfficialSenpaiHeat: Afonso, 13 Nov 2026: accepted; all mature large-breasted women.
+        maybe: []
       yuri:
         core: [yuri, wholesomeyuri]       # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
         maybe: [yurigif]                  # 111,561 GIFs
@@ -144,8 +145,8 @@ reddit:
         core: []
         maybe: [hentaibondage, HelplessHentai]  # CSV group is maybe for hentaibondage; 611,721 CNC
       hypnosis:
-        core: [HypnoHentai]               # 339,446
-        maybe: [corruptionhentai]         # 220,002 FLAG "innocent" wording
+        core: [HypnoHentai, corruptionhentai]  # corruptionhentai: Afonso, 13 Nov 2026: accepted; may need a general warning. Per-job age filter and review tags still apply.
+        maybe: []
       ahegao:
         core: []
         maybe: [ahegao]                   # CSV group is maybe; only notable sub
@@ -182,7 +183,6 @@ reddit:
       other_notable:
         maybe:
           - PublicHentai                  # 405,374 2D exhibitionism, avg 4,157 upvotes
-          - HentaiPetgirls                # 376,421 FLAG adorable/pet framing (posts unverified)
           - HentaiAnal                    # 339,772
           - NunHentai                     # 130,395
           - DarkSkinHentai                # 97,218
