@@ -59,6 +59,7 @@ reddit:
         - streetmoe           # 198,106 — SFW streetwear character art
         - ImaginarySliceOfLife # 512,432 — SFW character/slice-of-life art
         - Hololewd            # 309,658 — NSFW stills of adult Hololive talents
+        - HentaiBeast         # Owner decision 2026-11-13: accepted after the owner's own check. The game will mostly not feature bestiality, but furry artists' work is high quality and useful as character-design inspiration.
       maybe: &reddit_maybe
         # Large but mixed-media or kink/franchise-specific
         - rule34              # 4,275,655 — not anime-only
@@ -367,9 +368,6 @@ reddit:
         - AndroidHentai
         - thicc_anime
         - animefeet2
-      # Not an age/school question; omitted as a crawl candidate for other reasons
-      not_a_candidate:
-        - HentaiBeast         # 865,220 — drawn bestiality; legal risk, not useful here
 
 # UNTRACKED (404; may or may not exist off-index). If one of these
 # appears later, treat it as maybe under the appearance rule, not as a
