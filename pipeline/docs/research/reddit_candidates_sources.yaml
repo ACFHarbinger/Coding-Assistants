@@ -72,13 +72,14 @@ reddit:
         - OfficialSenpaiHeat  # Afonso, 13 Nov 2026: accepted; all mature large-breasted women.
         - AnimeGirls          # Afonso, 13 Nov 2026: accepted; contains everything, so a good source, but may need a general warning. Per-job age filter and review tags still apply.
         - HentaiPetgirls      # Afonso, 13 Nov 2026: accepted; may need a general warning. Per-job age filter and review tags still apply.
+        - IWantToBeHerHentai2 # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+        - JerkOffToAnime      # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+        - Nekomimi            # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
       maybe: &reddit_maybe
         # Large but mixed-media or kink/franchise-specific
         - rule34              # 4,275,655 — not anime-only
         - HENTAI_GIF          # 2,118,178 — GIFs / some 3D
         - futanari            # 1,315,842 — niche
-        - IWantToBeHerHentai2 # 934,877 — broad feed, very fast growth
-        - JerkOffToAnime      # 785,997 — images plus discussion
         - hentaibondage       # 738,755
         - HelplessHentai      # 611,721 — CNC theme
         - Tentai              # 523,143
@@ -92,7 +93,6 @@ reddit:
         - 2Booty              # 244,825 — NieR
         - Rule34LoL           # 589,282
         - Naruto_Hentai       # 653,663 — art plus cosplay
-        - Nekomimi            # 182,060
         - kemonomimi          # 73,373
         - ZettaiRyouiki       # 105,069
         - anime_hentai        # 130,050 — spot-check; fast growth, promo-like copy
@@ -131,8 +131,8 @@ reddit:
         core: []
         maybe: []
       tentacles:
-        core: []
-        maybe: [Tentai, consentacles]     # CSV group is maybe for Tentai; 238,092 consensual, 18+
+        core: [consentacles]          # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+        maybe: [Tentai]                   # CSV group is maybe for Tentai
       ntr:
         core: [NTR]                       # 539,257, +609/day
         maybe: [netorare]                 # 476,699, overlap with r/NTR
@@ -140,8 +140,8 @@ reddit:
         core: []
         maybe: [MonsterGirl, MonsterMusume]  # 881,413 FLAG loli-coded designs; MonsterMusume roster appearance unverified
       femdom:
-        core: [hentaifemdom]              # 510,274 2D (not r/Femdom)
-        maybe: [femdomhentai]             # 157,119
+        core: [hentaifemdom, femdomhentai]  # hentaifemdom: 510,274 2D (not r/Femdom). femdomhentai: Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+        maybe: []
       bondage:
         core: []
         maybe: [hentaibondage, HelplessHentai]  # CSV group is maybe for hentaibondage; 611,721 CNC
@@ -182,14 +182,15 @@ reddit:
         core: []
         maybe: [futanari]                 # CSV group is maybe
       other_notable:
+        core:
+          - PublicHentai                  # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+          - HentaiAnal                    # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+          - VanillaHentai                 # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+          - Nekomimi                      # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
         maybe:
-          - PublicHentai                  # 405,374 2D exhibitionism, avg 4,157 upvotes
-          - HentaiAnal                    # 339,772
           - NunHentai                     # 130,395
           - DarkSkinHentai                # 97,218
           - megane                        # 22,276 glasses, small
-          - VanillaHentai                 # 11,131 small, high engagement
-          - Nekomimi                      # 182,060
           - kemonomimi                    # 73,373
     franchise:
       # Image-useful NSFW / mixed companions first, then notable SFW hubs.

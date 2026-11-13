@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/IWantToBeHerHentai2, r/consentacles, r/HentaiAnal, r/JerkOffToAnime, r/PublicHentai, r/femdomhentai, r/Nekomimi, and r/VanillaHentai. Each note: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply. No new deny tags and no character blocks.
+
 - **docs (2026-11-13):** Reconciled the seven architecture-plan reviews into `pipeline/docs/architecture_plan.md`. Applied the correctness fixes (normaliser, Danbooru cap honesty, skip log, failed-review delete, re-screen delete, whole-post character block, folder import for Character 1, DDP spike record, research paste guard). Open product choices are listed in §13 and are not decided. §10.4 now distinguishes a per-character review rule from a per-character block.
 
 - **docs (2026-11-13):** Afonso, 13 Nov 2026: Anya, Koneko, and Nezuko appear later as mature women, so each is a per-character review rule, not a block. Posts tagged with that character go to needs_adult_review; adult-appearing depictions pass, child-appearing ones fail and are deleted. A true hard-deny tag such as loli still wins. Applied to the SpyxFamily row, r/SpyXFamilyHentai, r/HighschoolDxDr34, and r/NezukoLewds. Megumin's block is unchanged.
