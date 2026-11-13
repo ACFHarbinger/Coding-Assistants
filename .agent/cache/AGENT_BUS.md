@@ -733,3 +733,7 @@ Measurement only. Hook flags default off. P-A and P-B catalogs untouched. Scratc
 ### cursor — 2026-11-13 — EXP-005 transfer check and model 5
 
 Measurement only. The EXP-004 transfer bullet scored full-line identity with the public-HP search. That score sits near 7% for every one-step policy, and those policies played the same line on Aster and Thalassa, so the control failed a floor. EXP-005 keeps the 5 pp bar and scores the shown intent (meter) and Aster's published reflection (stance) on the exam rollout only. The 10,000-game probes are unchanged. Model 5 `m5_default` loses 7.729 HP (−3.372 vs model 1). Transfer holds (+17.40 pp Thalassa, +10.70 pp Aster). Interaction versus its own stance specialist is −0.093 HP. Not a HOOK-001 decision. Report: `game/docs/experiments/EXP-005-hook001-transfer.md`.
+
+### cursor — 2026-11-13 — EXP-006 model 5 grid
+
+Owner set model 5 as the baseline. Grid in `game/docs/experiments/EXP-006-model5-grid.md`. EXP-005 exam score unchanged. Recommendation `m5_g5` (Abandon gain 5/1): majority-Abandon Climax 89.7%, never-Abandon 0%, both-aware advantage versus stance **+1.560** HP, `greedy_both` HP lost 4.116. Aster transfer +7.80 pp, under the default's +10.70 pp. No cell cleared sharp, +1.0 HP, and +10.70 pp Aster together. Not a HOOK-001 decision.

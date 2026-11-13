@@ -4,7 +4,8 @@ Measurement only, 2026-11-13. Follow-up to
 [EXP-004](EXP-004-hook001-models.md). This file does not decide HOOK-001, does
 not change P-A or P-B card numbers, does not rename stances, and does not lock
 balance. Thresholds taken from the test plan stay **[H]**. `HOOK-001.md` is
-not written.
+not written. [EXP-006](EXP-006-model5-grid.md) is the model 5 grid on this
+baseline. The exam score in this file is the one that grid keeps.
 
 HP lost, paired intervals, and the McNemar win-rate interval are the same
 conventions as EXP-004. The gap in a transfer row is the share of generated
