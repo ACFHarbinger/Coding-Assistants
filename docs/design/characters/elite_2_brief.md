@@ -2,7 +2,7 @@
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (no phases, no Brace). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner, 2026-11-13), in the 21–60 enemy range.
-> **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §5.0.
+> **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](../bibles/art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0.
 > **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
 This file is `elite_2_brief.md` because she is the second documented stage elite, and the visual draft lives under `game/art/concepts/elite-2/`. The Rose-Halo Prelate remains the first elite and has no separate brief.
@@ -86,7 +86,7 @@ No phases. Face, hair, glasses, and adult proportions stay. The coat, vials, and
 | Throwing | The amber flask goes forward; a wet-reagent arc. Not a fencing lunge. | `TODO(owner): a throw pose distinct from the idle pour.` |
 | `defeated` | Not decided. Art does not need a captured or distressed read. | `TODO(owner): whether a defeated presentation exists.` |
 
-`TODO(owner): climax-adjacent or flustered rows, if Allure presentation on a human elite is wanted. High Allure is bark-only in [`enemy_bible.md`](enemy_bible.md) §5.0 until then.`
+`TODO(owner): climax-adjacent or flustered rows, if Allure presentation on a human elite is wanted. High Allure is bark-only in [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0 until then.`
 
 ---
 
@@ -94,7 +94,7 @@ No phases. Face, hair, glasses, and adult proportions stay. The coat, vials, and
 
 ### 6.1 Body draft — elite-2, not a lock
 
-Approved conversation sketch, path as on `main`: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../game/art/concepts/elite-2/nightshade-draft.jpg) (sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`, 253304 bytes, 864×1152 RGB JPEG). Pieces from the draft:
+Approved conversation sketch, path as on `main`: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../../game/art/concepts/elite-2/nightshade-draft.jpg) (sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`, 253304 bytes, 864×1152 RGB JPEG). Pieces from the draft:
 
 - **Hair and face:** Long wavy dark-forest-green hair, amber-copper glasses, smug closed-mouth smile, faint blush, amber-brown eyes pending confirmation.
 - **Coat:** Open white lab coat, slipped off the shoulders, hem past mid-thigh, a dripping ink-black treatment at the lower edge on the draft. The coat is cloth, not a duelling jacket.
@@ -181,13 +181,13 @@ Draft lines, changeable, not canon:
 | With Scarlett in the party | "An assassin's drop is so crude. Mine is measured." |
 | Defeat | `TODO(owner).` Proposal: "Note the dosage. I'll adjust." |
 
-`TODO(owner): a per-step voice table, and whether any line is locked.` Draft lines, changeable, also sit in [`boss_voice_lines.md`](boss_voice_lines.md) §8. That file's heading now covers elites as well as bosses. Do not drop these lines into Thalassa's table.
+`TODO(owner): a per-step voice table, and whether any line is locked.` Draft lines, changeable, also sit in [`boss_voice_lines.md`](../boss_voice_lines.md) §8. That file's heading now covers elites as well as bosses. Do not drop these lines into Thalassa's table.
 
 ---
 
 ### 9.3 Kit, intents, and numbers
 
-The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (HP 50; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
+The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (HP 50; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
 
 - **Tier:** elite. Fight length target 5–7 turns. Pressure band 1.0–1.4 if the ticks land.
 - **Solo HP [H]:** 52. No phases, no Brace, no turn ceiling.
@@ -201,8 +201,8 @@ The session direction leaves exact HP and amounts open. The **[H]** cycle is rec
 - **Draught [H]:** a self-applied outgoing damage buff, flat +4, for 2 of her turns. It is not a percent, and it is not Weak inverted by accident of data (Weak is −25%). If Drink is skipped, Draught is not applied.
 - **Weak:** the existing status, −25% for 1 of the player's turns, on the Throw.
 - **Counterplay:** (1) **Rush** — kill her during Brew (1/2) or (2/2); the Throw never happens; that is a success. (2) **Climax** the Throw or the buffed Attack, not a Brew. (3) **Cleanse** Toxin, once a cleanse effect exists; until then, Recover only heals through the ticks, and rush is the prototype answer. (4) Burst her before Drink so the Attack 10 never becomes 14.
-- **Exposure [H]:** see [`enemy_bible.md`](enemy_bible.md) §5.0. About 35 over a five-step cycle when ticks land (6 + 14 + 15).
-- **Co-op [H]:** see [`enemy_bible.md`](enemy_bible.md) §5.0. HP 88; `all` hits at 65% floored; Toxin 3 to each player; one Draught; no Brace.
+- **Exposure [H]:** see [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. About 35 over a five-step cycle when ticks land (6 + 14 + 15).
+- **Co-op [H]:** see [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. HP 88; `all` hits at 65% floored; Toxin 3 to each player; one Draught; no Brace.
 - `TODO(owner): lock or replace every [H] number, the Toxin stacking rule, whether Toxin bypasses Block, and whether Toxin survives her death.`
 - `TODO(owner): card rewards on defeat. None are decided.`
 - `TODO(owner): music cues. None are decided.`

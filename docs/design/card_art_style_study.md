@@ -111,7 +111,7 @@ Per the Round RP-30 binding ground rules, every figure has been visually inspect
 
 ## 5. Synthesis & Canonical Rules for Downstream Briefs (30H–30J)
 
-All subsequent design briefs ([`character_1_brief.md`](character_1_brief.md), `enemy_designs_brief.md`, and `card_frame_brief.md`) must anchor to the following five visual pillars established by this study:
+All subsequent design briefs ([`character_1_brief.md`](characters/character_1_brief.md), `enemy_designs_brief.md`, and `card_frame_brief.md`) must anchor to the following five visual pillars established by this study:
 
 1. **The "Starlit Couture Duelist" Aesthetic**: High-contrast dark backgrounds (deep indigo/obsidian night) paired with razor-sharp anime ink linework, warm luminous skin shading, and museum-grade metallic filigree (burnished gold, steel silver, faceted gems).
 2. **Mature 25+ Proportions & Bearing**: Statuesque 7.5-to-8-head figure canon, sculpted cheekbones, longer adult nasal bridge, composed gaze, and commanding martial posture (modeled after `advance`, `weave_strike`, `hold_back`, and `break_point`).

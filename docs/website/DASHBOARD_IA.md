@@ -1,7 +1,7 @@
 # Dashboard Information Architecture & Wireframes
 
 **Status:** ⏸️ On hold — all views are placeholders (RP-2D)
-**Source of truth:** [`docs/moon/ROADMAP.md`](../../moon/ROADMAP.md) v1.3 (Rogue Play month-one roadmap)
+**Source of truth:** [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) v1.3 (Rogue Play month-one roadmap)
 
 ---
 

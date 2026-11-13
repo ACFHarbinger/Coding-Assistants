@@ -35,7 +35,7 @@ Per [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §4 (Week 4), the month-one exi
 1. **Replay Intent**: At least one prototype scores **≥ 4/5 median on "I wanted another run"** across testers.
 2. **Hook Clarity**: At least **3 of 5 testers can explain the core hook in one sentence** without assistance.
 3. **Adult Framing Comfort**: No tester reports the adult framing as confusing or off-putting enough to halt play.
-4. **Decision Document**: The findings inform [`game/docs/decisions/HOOK-001.md`](../../game/docs/decisions/HOOK-001.md) (keep A, keep B, or fuse them).
+4. **Decision Document**: The findings inform `game/docs/decisions/HOOK-001.md` (keep A, keep B, or fuse them).
 
 > [!IMPORTANT]
 > Bots answer "is it broken?" (simulations and EXP-001). Humans answer "is it fun?". No bot results or synthetic scores may be substituted for human tester feedback.

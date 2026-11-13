@@ -4,7 +4,7 @@
 
 **Decided, canon (owner, 2026-11-13):** Vaelen and Nyxara are both **30**. Row 3 is closed. They share one age. The proposed 33 and the old stated age 31 are not their age. The age range for every character, enemies included, is 21–60 (was 21–35). **Dr. Verity Nightshade** is **40**. Every other row stays a proposal.
 
-**Scope:** identity-level gaps in [`lore_bible.md`](lore_bible.md) §11.1 and §11.3, and in the three boss briefs. The Scarlett–Aster tie, the Aster–Charlotte foil, and the stage-2 theme word (lore bible §11.2; boss 2 brief) are included because they are identity questions. Fight numbers, music, art-shot lists, voice tables, NSFW move lists, and phase-picture TODOs are out of scope.
+**Scope:** identity-level gaps in [`lore_bible.md`](bibles/lore_bible.md) §11.1 and §11.3, and in the three boss briefs. The Scarlett–Aster tie, the Aster–Charlotte foil, and the stage-2 theme word (lore bible §11.2; boss 2 brief) are included because they are identity questions. Fight numbers, music, art-shot lists, voice tables, NSFW move lists, and phase-picture TODOs are out of scope.
 
 **Constraints:** every age is inside 21–60 and clearly adult (owner, 2026-11-13; was 21–35). No minor-coded traits. Royal blue, navy, and gold stay Charlotte's and are never an enemy's dominant colour. Green is Thalassa's power colour and is forbidden on the twins. The retired 30 on the old Aster identity is not Aster's age. Vaelen and Nyxara are both 30. The old stated age 31 is not their age. **Dr. Verity Nightshade** is 40. Existing roster ages that are not the open rows: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, the twins 30, Cord-Bound Bailiff 31, Verity 40.
 
@@ -35,7 +35,7 @@
 **Not in this sheet, on purpose.**
 
 - Sovereign Tether mechanic and [H] cycles, and which sentence owns Aster's one Brace: fight questions, not identity. They stay open in the briefs and in lore bible §11.3, with no recommendation here.
-- Verity Nightshade's HP and cycle amounts, Conservatory / Vaelen lore, Toxin, Draught, cleanse, and the lime-green retint stay open, and are not identity TODOs in the boss briefs. Her age is **40**; the kit shape, random-elite slot, and hair as her only green are owner-confirmed (2026-11-13). Brief: [`elite_2_brief.md`](elite_2_brief.md). Map slotting is a `TODO(owner)` in [`run_structure.md`](run_structure.md).
+- Verity Nightshade's HP and cycle amounts, Conservatory / Vaelen lore, Toxin, Draught, cleanse, and the lime-green retint stay open, and are not identity TODOs in the boss briefs. Her age is **40**; the kit shape, random-elite slot, and hair as her only green are owner-confirmed (2026-11-13). Brief: [`elite_2_brief.md`](characters/elite_2_brief.md). Map slotting is a `TODO(owner)` in [`run_structure.md`](run_structure.md).
 - Gauntlet and battery sides, which arm is Nyxara's tentacle, expression sheets, turnaround shots, phase masses, voice, music, card rewards, NSFW hooks, and manifest tier tags: art-shot, fight, or presentation TODOs.
 
 **How to use this.** Row 3 is already decided. For every other row, pick it, write the choice as a dated owner decision in the named file, and retire the matching proposal box. Until then, the recommendation is only a recommendation.

@@ -41,11 +41,11 @@ just --list
 
 ## 2. Development Setup
 
-One native product module: `android/app/`, a standard Android Studio Gradle module (the iOS client was removed on 2026-10-10). Raw shared assets and a documented spec live under `game/` — see [`game/README.md`](../game/README.md). See [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md) for full setup and [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) for a one-click containerized **Android** setup.
+One native product module: `android/app/`, a standard Android Studio Gradle module (the iOS client was removed on 2026-10-10). Raw shared assets and a documented spec live under `game/` — see `game/README.md`. See [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md) for full setup and [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) for a one-click containerized **Android** setup.
 
 ## 3. Code Style Guidelines
 
-Follow [`.agent/rules/kotlin.md`](../.agent/rules/kotlin.md) and the rest of `.agent/rules/`. Formatting/linting is automated via `.pre-commit-config.yaml` — run `pre-commit run --all-files` before pushing.
+Follow `.agent/rules/kotlin.md` and the rest of `.agent/rules/`. Formatting/linting is automated via `.pre-commit-config.yaml` — run `pre-commit run --all-files` before pushing.
 
 ## 4. Git Workflow
 

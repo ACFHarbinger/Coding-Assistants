@@ -906,7 +906,7 @@ set, debug-tool feature set, doc structure), then drafted rather than assigning 
 wants Grok/Chat/Gemini to edit these drafts, then a final owner + Claude review pass locks them in.**
 Do not treat the items below as claimed/assigned work yet.
 
-**New file:** [`docs/moon/roadmaps/dev_tools.md`](../../docs/moon/roadmaps/dev_tools.md) — DT1–DT8:
+**New file:** `docs/moon/roadmaps/dev_tools.md` — DT1–DT8:
 god mode (economy/combat/spawn-scenario/time cheats) + diagnostics overlay, level/scenario picker,
 playtest session logging, and a dev-menu access mechanism (DT8 is foundational — everything else
 hangs off it). Includes an explicit **open gating question** (compile-time flag vs runtime unlock

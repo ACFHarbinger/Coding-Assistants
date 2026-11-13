@@ -10,7 +10,7 @@
 > prepares, pins and validates everything so the owner only has to start a
 > server and run one script. The wider loop (hosted drafters, batches of at
 > least ten, paint-over, and the sha256 lock) is
-> [`image_generation_hitl_guide.md`](image_generation_hitl_guide.md).
+> [`image_generation_hitl_guide.md`](guides/image_generation_hitl_guide.md).
 > For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
 

@@ -1,14 +1,14 @@
 # UI Layout Brief v0: Prototype Screens
 
 > **Status:** APPROVED by the owner on 2026-10-14 (answers in §6). Amendments need a new dated decision in §6.
-> **Source of Truth:** [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §1 & §4, [`docs/design/art_bible.md`](art_bible.md), and approved rules decisions in [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §7 and §8.
+> **Source of Truth:** [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §1 & §4, [`docs/design/bibles/art_bible.md`](bibles/art_bible.md), and approved rules decisions in [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §7 and §8.
 > **Target Display:** Desktop first (Steam), 16:9 baseline at 1920×1080, responsive scaling down to 1280×720 windowed. No rules logic in UI code (presentation only via `RulesCore` bridge).
 
 ---
 
 ## 1. Visual Direction & Palette Roles
 
-The aesthetic follows the **anime style** duelist aesthetic established in [`docs/design/art_bible.md`](art_bible.md):
+The aesthetic follows the **anime style** duelist aesthetic established in [`docs/design/bibles/art_bible.md`](bibles/art_bible.md):
 - **Clean anime line-art framing:** Crisp, high-contrast borders and readable silhouettes over painterly noise.
 - **Duelist tension & composure:** Visual clarity prioritizes combat state comprehension at a glance. Duelist composure, stance shifts, and Allure tension are foregrounded.
 - **Adult-by-design presentation:** Elegant M-rated base game presentation (T1, with T0-tagged neutral UI assets; no clean cut, ROADMAP D8) with mature duelist aesthetics, complying with roadmap §3 and the art bible.
