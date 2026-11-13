@@ -98,8 +98,7 @@ reddit:
         - MonsterGirl         # FLAG loli-coded designs
         - FemboyHentai        # FLAG possible shota-coded posts
         - traphentai          # FLAG possible shota-coded posts
-        - GenshinImpactHentai # FLAG child-appearing characters; character blocks
-        - GenshinImpactNSFW   # FLAG same
+        - GenshinImpactNSFW   # FLAG child-appearing characters
         - NintendoWaifus      # FLAG child-appearing Nintendo characters
         - OfficialSenpaiHeat  # FLAG "cute girls"
         # Theme may not match the game; still 2D art
@@ -210,6 +209,13 @@ reddit:
         - RiasHentai          # Afonso, 13 Nov 2026: accepted; characters shown are large-breasted mature women.
         - Metroid34           # Afonso, 13 Nov 2026: accepted; characters shown are large-breasted mature women.
         - GuiltyGearR34       # Afonso, 13 Nov 2026: accepted; mostly large-breasted mature women (checked beyond the anime).
+        - NezukoLewds         # Afonso, 13 Nov 2026: accepted, with a warning for loli; contains images of both her loli and mature self. Per-job age filter and review tags still apply.
+        - SpyXFamilyHentai    # Afonso, 13 Nov 2026: accepted; mostly Yor, a large-breasted adult woman.
+        - DragonMaidNSFW      # Afonso, 13 Nov 2026: accepted; mostly mature women, warning for possible loli content. Per-job age filter and review tags still apply.
+        - BlueArchiveHentai   # Afonso, 13 Nov 2026: accepted, with a warning for possible loli content. Per-job age filter and review tags still apply.
+        - UzakiNSFW           # Afonso, 13 Nov 2026: accepted; seems mostly risk free (a large-breasted twenty-something-coded character or her older mother), but Afonso has not viewed the sub himself, so this is unconfirmed.
+        - GenshinImpactHentai # Afonso, 13 Nov 2026: accepted; mostly adult large-breasted women, warning for loli. Per-job age filter and review tags still apply.
+        - mushokutenseihentai # Afonso, 13 Nov 2026: accepted; mostly adult large-breasted women, warning for loli. Per-job age filter and review tags still apply.
       maybe:
         # Already in pass 2
         - AzurLewd            # 178,305 — age filter; young-looking shipgirl mix unverified
@@ -224,12 +230,9 @@ reddit:
         - OverlordNsfw        # 113,951 appearance-conditional review for Aura/Mare (mix unverified)
         - InterspeciesReviewers  # 19,159 small, discussion-heavy; series premise is adult-cast (posts unverified)
         - HighSchoolOfTheDead # 21,046 school setting does not exclude; appearance unverified from posts
-        - GenshinImpactHentai # 643,836 FLAG child-appearing characters
-        - GenshinImpactNSFW   # 469,930 FLAG same
+        - GenshinImpactNSFW   # 469,930 FLAG child-appearing characters
         - PokePorn            # 586,792 — maybe; about is "Who said Pokemon was just for kids?" (adult framing, not a for-kids claim); trainer mix unverified; owner should inspect
         - BokuNoEroAcademia   # 331,817 — maybe; appearance-conditional review for Eri/Kota/anyone child-looking, not an unconditional student-tag block
-        - UzakiNSFW           # 60,664 — maybe (reconciled from YAML core vs CSV maybe); appearance unverified; canonical age is not a safety pass
-        - NezukoLewds         # 122,188 — maybe, not a hard reject. About verified; official Nezuko profile 150–153 cm "young girl" plus a later curvaceous form; posts unverified; appearance-conditional review
         # Pass 3 — school / previously skipped franchises
         - myheroacademiahentai2  # 143,721 — second MHA NSFW sub; same appearance-conditional review
         - MyHornyAcademia        # 51,777 — same appearance-conditional review
@@ -239,9 +242,8 @@ reddit:
         - JujutsuKaisen_Hentai   # 239,188
         - Bleach_Hentai          # 341,257 — very high engagement; appearance-conditional review (mix unverified)
         - saohentai              # 173,710 — appearance-conditional review for Silica/others, not an unconditional tag block
-        - DemonSlayer34          # 436,009 — appearance-conditional review for Nezuko et al.; r/NezukoLewds is maybe, not a hard reject
+        - DemonSlayer34          # 436,009 — appearance-conditional review for Nezuko et al.; r/NezukoLewds is accepted
         - DakiHentai             # 43,542 — Daki shrine; form mix unverified
-        - SpyXFamilyHentai       # 136,333 — official Anya design is a small child (99.5 cm); suggested §10.4 tag; post mix unverified; owner should inspect
         - evangelionr34          # 56,906 — appearance-conditional review for child-looking pilots (posts unverified)
         - QuintupletsHentai      # 109,327 — appearance unverified from posts; appearance-conditional review
         - DDLCRule34             # 170,508 — appearance-conditional review for Natsuki, not an unconditional tag block
@@ -250,12 +252,9 @@ reddit:
         - FireEmblemWaifus       # 101,469 — appearance-conditional review for child-looking units (mix unverified)
         - Fire_Emblem_R34        # 100,656 — same
         - fireEmblemhentai       # 15,453 — smaller
-        - BlueArchiveHentai      # 79,260 — maybe; roster mix unverified; r/BlueArchiveNSFW is banned (410); owner should inspect
         - Bocchitherock_NSFW     # 53,088 — appearance-conditional review, not an unconditional tag block
         - OshiNoKo_Hentai        # 57,806 — appearance-conditional review for child-looking Aqua/Ruby (mix unverified)
-        - mushokutenseihentai    # 100,345 — appearance-conditional review for child-looking forms, not an unconditional tag block of adult forms
         - RaphtaliaHentai        # 37,897 — appearance-conditional review for child-looking Raphtalia, not an unconditional tag block
-        - DragonMaidNSFW         # 99,332 — official Kanna design is child-like; suggested §10.4 tag; others unverified from posts
         - CallOfTheNightHentai   # 23,418 — Nazuna appearance unverified from posts
         - BlackCloverHentaii     # 134,728
         - FairyTail_R34          # 83,708 — appearance-conditional review for Wendy, not an unconditional tag block
@@ -298,7 +297,7 @@ reddit:
         - WutheringWaves      # 540,209 — no NSFW companion found
         - ZenlessZoneZero     # 482,458 — NSFW companion now r/ZenlessZoneNSFW
         - NIKKEGoddessofVictory  # 36,557
-        - UzakiChan           # 33,193 — discussion; NSFW: r/UzakiNSFW (maybe). Canonical age is not a safety pass
+        - UzakiChan           # 33,193 — discussion; NSFW: r/UzakiNSFW (accepted, unconfirmed). Canonical age is not a safety pass
         - toloveru            # 43,280 — appearance-conditional review for Nana/Momo, not an unconditional tag block
         - TaimaninAsagi       # 7,654
         # Pass 3 — moved off excluded_or_flagged_off (school / canonical age)
@@ -308,10 +307,10 @@ reddit:
         - DressUpDarling      # 3,909 — smaller duplicate
         - RosarioVampire      # 11,447 — appearance-conditional review for Kokoa, not an unconditional tag block
         - YosugaNoSora        # 4,050 — maybe; appearance-conditional review for Sora/Haru
-        - SpyxFamily          # 1,237,371 — official Anya design is a small child (99.5 cm); suggested §10.4 tag; NSFW: r/SpyXFamilyHentai
+        - SpyxFamily          # 1,237,371 — official Anya design is a small child (99.5 cm); NSFW: r/SpyXFamilyHentai (accepted)
         - evangelion          # 1,143,941 — appearance-conditional review for child-looking pilots; NSFW: r/evangelionr34, r/MisatoHentai
-        - KimetsuNoYaiba      # 1,789,434 — appearance-conditional review for Nezuko et al.; NSFW: r/DemonSlayer34; r/NezukoLewds is maybe
-        - BlueArchive         # 175,489 — roster mix unverified; NSFW: r/BlueArchiveHentai (r/BlueArchiveNSFW banned, 410)
+        - KimetsuNoYaiba      # 1,789,434 — appearance-conditional review for Nezuko et al.; NSFW: r/DemonSlayer34; r/NezukoLewds is accepted
+        - BlueArchive         # 175,489 — roster mix unverified; NSFW: r/BlueArchiveHentai (accepted); r/BlueArchiveNSFW banned, 410
         # Pass 3 — large or paired discussion hubs
         - BokuNoHeroAcademia  # 2,173,186 — NSFW: r/BokuNoEroAcademia and others
         - JuJutsuKaisen       # 2,500,586 — NSFW: r/JujutsuKaisen_Hentai
@@ -337,11 +336,11 @@ reddit:
         - ClassroomOfTheElite # 195,397
         - Xenoblade_Chronicles # 175,926 — NSFW: r/Xenoblade_R34
         - BocchiTheRock       # 168,934 — NSFW: r/Bocchitherock_NSFW
-        - mushokutensei       # 114,608 — NSFW: r/mushokutenseihentai
+        - mushokutensei       # 114,608 — NSFW: r/mushokutenseihentai (accepted)
         - Horimiya            # 109,583
         - k_on                # 105,366
         - OshiNoKo            # 101,792 — NSFW: r/OshiNoKo_Hentai
-        - DragonMaid          # 90,423 — NSFW: r/DragonMaidNSFW (suggested Kanna tag from official child-like design)
+        - DragonMaid          # 90,423 — NSFW: r/DragonMaidNSFW (accepted)
         - GIRLSundPANZER      # 74,019
         - GrandBlue           # 67,394 — mixed; appearance unverified; canonical setting is not a safety pass
         - Kakegurui           # 63,520
@@ -391,7 +390,7 @@ reddit:
         - shotacon            # name denotes shota content; RedditList 404, live ban not confirmed (no 410)
       # Operational: RedditList HTTP 410. Not loli/shota hard rejects.
       banned:
-        - BlueArchiveNSFW     # HTTP 410; r/BlueArchiveHentai still exists as maybe
+        - BlueArchiveNSFW     # HTTP 410; r/BlueArchiveHentai is a separate accepted sub
         - RedoOfHealer        # HTTP 410 (13 Nov 2026)
         - WorldsEndHarem      # HTTP 410 (13 Nov 2026)
         - OnePiece34          # HTTP 410; use r/onepiecehentaiz (maybe) instead

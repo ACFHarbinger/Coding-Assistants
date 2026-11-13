@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/NezukoLewds (warning for loli; both her loli and mature self), r/SpyXFamilyHentai (mostly Yor, a large-breasted adult woman), r/DragonMaidNSFW (mostly mature women, warning for possible loli), r/BlueArchiveHentai (warning for possible loli), r/UzakiNSFW (seems mostly risk free, unconfirmed because he has not viewed it), r/GenshinImpactHentai and r/mushokutenseihentai (mostly adult large-breasted women, warning for loli). Warned subs keep the per-job age filter and review tags. No new global deny entries and no new character blocks.
+
 - **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/ZeroTwoHentai (warning: possible shota; may need tag filtering), r/Mitsurihentai and r/Shinobuhentai (warning: possible loli), r/VshojoLewds (hit or miss, some lolis, needs filters), r/RiasHentai, r/Metroid34, and r/GuiltyGearR34 (large-breasted mature women; Guilty Gear checked beyond the anime). Warned subs keep the per-job age filter and review tags. No new global deny entries.
 
 - **docs (2026-11-13):** Reddit candidate files now list the same 290 names. CSV rows missing from the YAML were added in the group the CSV already used. `hard_rejected` is only the five loli/shota names. HTTP 410 bans are a separate `banned` list. Core-versus-maybe duplicates follow the CSV group. Overflow stays accepted. MonsterMusume's roster appearance is unverified in both files. The BibleBlack note no longer calls Overflow a maybe.
