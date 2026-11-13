@@ -82,6 +82,19 @@ bool overlay_flip(HookRules &rules, const JsonValue &root, std::string &error) {
 	return true;
 }
 
+bool overlay_align(HookRules &rules, const JsonValue &root, std::string &error) {
+	const JsonValue *bonus = json_field(root, "align_bonus");
+	if (bonus == nullptr) {
+		return true;
+	}
+	if (bonus->type != JsonValue::Type::Number || bonus->number < 0) {
+		error = "align_bonus must be a non-negative integer";
+		return false;
+	}
+	rules.align_bonus = static_cast<int>(bonus->number);
+	return true;
+}
+
 bool overlay_match(HookRules &rules, const JsonValue &root, std::string &error) {
 	const JsonValue *bonus = json_field(root, "match_bonus");
 	if (bonus == nullptr) {
@@ -112,6 +125,7 @@ bool safe_id(const std::string &id) {
 void clear_feeds(HookRules &rules) {
 	rules.scale_allure = false;
 	rules.match_bonus = 0;
+	rules.align_bonus = 0;
 	rules.lock_faces = false;
 	rules.flip_cost = 0;
 	rules.first_flip_free = false;
@@ -204,6 +218,7 @@ bool apply_hook_params(HookModel model, std::string_view params_json, CardCatalo
 		}
 		rules.scale_allure = true;
 		rules.match_bonus = 0;
+		rules.align_bonus = 0;
 		rules.lock_faces = false;
 		rules.flip_cost = 0;
 		rules.first_flip_free = false;
@@ -243,6 +258,9 @@ bool apply_hook_params(HookModel model, std::string_view params_json, CardCatalo
 		rules.lock_faces = false;
 		break;
 	case HookModel::Mutual:
+		// Code default stays Abandon gain 2/1, id m5_default. That is the
+		// EXP-005 cell. The adopted baseline is params_m5_g5.json (Abandon
+		// gain 5/1). Owner decision 2026-11-13.
 		rules = preset_rate_default();
 		rules.match_bonus = 3;
 		if (params_id.empty()) {
@@ -250,7 +268,7 @@ bool apply_hook_params(HookModel model, std::string_view params_json, CardCatalo
 		}
 		if (root != nullptr &&
 				(!overlay_scale(rules, *root, error) || !overlay_match(rules, *root, error) ||
-						!overlay_flip(rules, *root, error))) {
+						!overlay_flip(rules, *root, error) || !overlay_align(rules, *root, error))) {
 			return false;
 		}
 		rules.scale_allure = true;

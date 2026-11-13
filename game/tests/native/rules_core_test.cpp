@@ -1411,6 +1411,13 @@ void test_hook001_scale_table() {
 	HookRules off;
 	CHECK(scale_hook_delta(1, off, Stance::Composure) == 1);
 	CHECK(scale_hook_delta(-2, off, Stance::Abandon) == -2);
+	HookRules aligned = sharp;
+	aligned.align_bonus = 2;
+	// +1 in Abandon is 2, then the raw +2. Composure +1 still rounds to 0.
+	CHECK(scale_hook_delta(1, aligned, Stance::Abandon) == 4);
+	CHECK(scale_hook_delta(2, aligned, Stance::Abandon) == 6);
+	CHECK(scale_hook_delta(1, aligned, Stance::Composure) == 0);
+	CHECK(scale_hook_delta(-1, aligned, Stance::Abandon) == -1);
 }
 
 void test_hook001_models() {

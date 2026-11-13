@@ -179,6 +179,8 @@ working2="$(python3 "$ANALYZER" --dir "$OUT" | awk '$1=="VERDICT" && $2=="2" && 
 working3="$(python3 "$ANALYZER" --dir "$OUT" | awk '$1=="VERDICT" && $2=="3b" && $4=="working" { print $3; exit }')"
 if [[ -n "$working2" && -n "$working3" ]]; then
     echo "Model 5: working 2=${working2} and 3b=${working3}"
+    # m5_default stays the EXP-005 cell. The adopted baseline is m5_g5.
+    # Owner decision 2026-11-13.
     grid 5 m5_default "$GAMES"
     exams 5 m5_default
     reading="$(verdict_of 5 m5_default)"

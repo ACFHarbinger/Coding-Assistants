@@ -139,6 +139,10 @@ struct HookRules {
 	/// Model 3a. Two-faced cards are illegal when the active face is off-band.
 	/// Neutral leaves both faces legal. No match bonus.
 	bool lock_faces = false;
+	/// Model 5. Raw Allure added after the stance ratio, on a positive change
+	/// that is still positive, and only in Abandon (the band that owns Climax).
+	/// 0 is off. Composure and losses do not receive it.
+	int align_bonus = 0;
 	/// Model 4. Allure spent on an actual stance change, clamped at 0. 0 is off.
 	/// The cost is raw: Model 2 does not scale it.
 	int flip_cost = 0;
@@ -159,16 +163,25 @@ inline int scale_hook_delta(int delta, const HookRules &hook, Stance stance) {
 		return delta;
 	}
 	const std::int64_t prod = static_cast<std::int64_t>(delta) * static_cast<std::int64_t>(ratio.num);
+	int scaled = 0;
 	if (hook.rounding == HookRound::TowardZero) {
-		return static_cast<int>(prod / static_cast<std::int64_t>(ratio.den));
+		scaled = static_cast<int>(prod / static_cast<std::int64_t>(ratio.den));
+	} else {
+		const std::int64_t sign = prod < 0 ? -1 : 1;
+		const std::int64_t abs_prod = prod < 0 ? -prod : prod;
+		const std::int64_t den = static_cast<std::int64_t>(ratio.den);
+		const std::int64_t quot = abs_prod / den;
+		const std::int64_t rem = abs_prod % den;
+		const std::int64_t mag = quot + (rem * 2 >= den ? 1 : 0);
+		scaled = static_cast<int>(sign * mag);
 	}
-	const std::int64_t sign = prod < 0 ? -1 : 1;
-	const std::int64_t abs_prod = prod < 0 ? -prod : prod;
-	const std::int64_t den = static_cast<std::int64_t>(ratio.den);
-	const std::int64_t quot = abs_prod / den;
-	const std::int64_t rem = abs_prod % den;
-	const std::int64_t mag = quot + (rem * 2 >= den ? 1 : 0);
-	return static_cast<int>(sign * mag);
+	// The bonus rides a gain that survived the ratio. A composure +1 that
+	// rounds to 0 does not become a gain.
+	if (delta > 0 && stance == Stance::Abandon && hook.align_bonus > 0 && scaled > 0) {
+		const std::int64_t sum = static_cast<std::int64_t>(scaled) + static_cast<std::int64_t>(hook.align_bonus);
+		scaled = sum > 1000 ? 1000 : static_cast<int>(sum);
+	}
+	return scaled;
 }
 
 /// One face definition of a two-faced card (rules-v0 §7 Q18).
