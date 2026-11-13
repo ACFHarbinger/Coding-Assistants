@@ -10,22 +10,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **docs/design (2026-11-13):** Owner decisions, now canon. Thalassa is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths. Every run gets her free warning line; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. Vaelen and Nyxara are both 30. The proposed 33 and the old stated age 31 are not their age. Recorded in `lore_bible.md` (decided list and the twin roster entry), `enemy_bible.md` v1.4, `boss_3_brief.md`, and `roster_gaps_decision_sheet.md` (row 3 marked decided). Other roster-gap picks stay proposals, with `TODO(owner)` kept. New drafts: `run_structure.md` (numbers stay [H]; open choices stay `TODO(owner)`) and `roster_gaps_decision_sheet.md`. Nav and `docs/index.md` gain Run Structure. No game numbers and no mechanics changes.
+
+- **character 1 (neutral chest, claude, 2026-11-13):** `docs/design/character_1_brief.md` §6.3.1 decision (1) superseded by the owner: the neutral coat's bust opening is bare (a slight cleavage cutout under the opaque black high collar, thin gold chain harness and bronze pendant above it, no sheer fabric), as `neutral-locked.jpg` shows. Added a T1-minimum note before the directional notes and an open note that the lock and decisions (3) and (4) differ (gloves, cap star). The b4 prompt file is unchanged.
+
+- **roster (36 characters, claude, 2026-11-13):** owner decision recorded as `game/docs/decisions/ROSTER-36-001.md` and ROADMAP D9, with the Scope row and D6 updated: target 36 characters, a core cast of full-arc characters plus a templated cast (a different way to play existing abilities and cards, some unique pieces, much smaller scope), shared cards between characters, mix-and-match abilities once the core pool is solid, and a locked concept image for every character. Updated the same day: 8 core in two squads of 4 and 28 templated, no Early Access confirmed, all 36 ship at launch, public demo "perhaps"; the squad composition, how a squad of 4 plays and whether the demo is public are marked not decided. No code, data or issues changed.
+
 - **tiers (enemies T1, claude, 2026-11-12):** owner rule: everything is T1 at minimum except UI elements and the like. Tagged the 12 `enemy.*` entries in `game/data/assets/manifest.json` as T1 (was T0), and updated the tier wording in `docs/design/enemy_design.md`, `enemy_bible.md`, `game_design_document.md`, `art_bible.md`, `lore_bible.md`, `game/docs/rules-v0.md` §5.2 and `docs/moon/ROADMAP.md` (D8 and the manifest line) so T0 is no longer described as covering constructs or card art. Kept T0: the two `background.*` entries (scenery, not UI; say if they should be T1) and the sample/frame entries. Not changed: the card-art prompts' T0 negative block and the `art_bible.md` / `art_pipeline_v0.md` lines about it. `rp_validate_assets` passes on the manifest.
 
 - **cards (all cards T1, claude, 2026-11-12):** tagged all 29 `card.*.art` entries in `game/data/assets/manifest.json` as T1 (was T0; `rp_validate_assets` passes on the manifest), moved the card-browser inspector expectation in `game/tests/screens_smoke.gd` to the T1 label, and overrode the "prototype cards stay T0" note in `docs/design/card_authoring.md` (Key Rules 1 and the Content Tier Classification entry). Owner instruction. Enemy and background entries stay T0. Not changed: the card-art prompts' T0 negative block (`_style.json`) and the `art_bible.md` / `art_pipeline_v0.md` lines that say card art prompts carry T0. Smoke test not run (needs the Godot runner).
 
 - **docs (2026-11-12):** Regenerated `docs/localization/TRANSLATOR_BRIEF.md` from `generate_translator_brief.py` so the tier sentence and the file match. The native `--check` test was failing on the hand edit.
+
 - **docs/website (2026-11-12):** The landing page in `HomeView.tsx` no longer says explicit content is DLC-only. Explicit adult content is part of the Steam/PC base game and may affect play. Adult-by-design guardrails stay: consenting adults, no school settings, no minor-coded traits.
+
 - **docs (2026-11-12):** Owner decisions recorded in `docs/design/lore_bible.md` (new), `docs/design/enemy_bible.md` v1.3, and `docs/design/boss_voice_lines.md` (new, draft). Explicit adult content is allowed in the Steam/PC base game and may affect gameplay; the DLC-only T2 rule is superseded in the GDD, ROADMAP D8, README, documentation standards, character 2 brief, rules-v0 §5, and the other docs that stated it. Thalassa is the final name, her skin is tan, and phase 1 is the pistol. Aster's employer is the Conservatory. Vaelen and Aster have a scientific collaboration and are an additional duo pairing. Who hired Scarlett is an intentional mystery. Dr. Verity Nightshade is a random elite; her other details stay open. The twins keep both epithets and the collective name The Flesh-Smiths. How Thalassa is both Grand Arbiter and devoted to Nyxara, and how her capture fits the run, stay open. No game numbers and no issue edits. Issues #25, #50, and #53 are affected by the content-tier decision.
+
 - **docs/design (2026-11-12):** **Thalassa's Reward**, Part 2. Thalassa giving pleasure back is the night Nyxara first sees her as a love interest. Until then Thalassa was her sex pet, even the favourite. Nyxara had never liked being touched; Thalassa is the first she allows, and Nyxara comes to want her every night whether or not a reward is owed. Both are adults. The touch is wanted on both sides. `enemy_bible.md` §5.1 and §6.2, `boss_1_brief.md` §9.8, and `boss_3_brief.md` §9.8.
+
 - **docs/design (2026-11-12):** **Thalassa's Reward**, in the Thalassa and Nyxara lore, after the wound-tending devotion and before the red glow. After each mission Nyxara took the adult Thalassa to a candlelit dungeon as her reward. Thalassa refused anything sexual at first, then asked for one night of light play, and came to want every night she earned. She became Nyxara's favorite in battle and in that play, eager and devoted. No graphic detail, no numbers, and no fight rules. `enemy_bible.md` §5.1 and §6.2, `boss_1_brief.md` §9.8, `boss_3_brief.md` §9.8, and a pointer in `character_1_brief.md` §9.1.
+
 - **docs/design (2026-11-12):** Thalassa's phase appearance is not fully decided. One change is confirmed, in `enemy_bible.md` §5.1 **Phases, appearance** and in `boss_1_brief.md` §5, §6.2, §6.3, and §9.3. Phase 1: her tattoos and brand glow purple/violet. Phase 2: they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents. Every other phase-2 appearance change is TBD, including a wider unfurl and a green-flame flare. The relationship subsections keep the same meaning: red is Nyxara's trust. No numbers and no fight rules. The v85c sheet is not rewritten.
+
 - **docs/design (2026-11-12):** Thalassa's brand and tattoos once glowed violet and now glow red, the same red as Nyxara's. That change is Nyxara's trust: Thalassa is free to do whatever she wants, even to kill Nyxara, and she stays devoted. Added under **The red glow** in `enemy_bible.md` §5.1 and §6.2, `boss_1_brief.md` §9.8, and `boss_3_brief.md` §9.8, with the same point in `character_1_brief.md` §9.1 and `character_2_brief.md` §2. The §5.1 body, silhouette, and palette lines are not rewritten. No numbers and no fight rules.
+
 - **docs/design (2026-11-12):** Thalassa and Nyxara relationship lore. `enemy_bible.md` §5.1 and §6.2, `boss_1_brief.md` §9.8, and `boss_3_brief.md` §9.8 each gain a **Thalassa and Nyxara** subsection. Thalassa, a military officer loyal to her old squad, defeated Vaelen, was wounded and captured, and was given her tentacles and Nyxara's "Master NYX" heart brand. She stays, willing and devoted, because Nyxara tended her and showed a loyalty Thalassa does not believe the squad ever gave her. She grows into a match for the twins, which is why she is a boss. Nyxara comes to love her as the greatest and most loyal of anyone she has branded, and is gentle with the loyal and rough with those who betray her. No numbers and no fight rules. The §5.1 body, silhouette, palette, and marks are unchanged. `character_1_brief.md` §9.1 and `character_2_brief.md` §2 point at the same account.
+
 - **docs/design (2026-11-12):** Boss 2's display name is **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A second stage elite, **Dr. Verity Nightshade**, a green-haired alchemist-scientist, is planned alongside the Rose-Halo Prelate. Design in progress. No image yet. No cycle or lesson is assigned (`enemy_bible.md` §5.0).
+
 - **docs/design (2026-11-12):** Boss 2's name is **Aster**. She was formerly the Lady Séraphine slot. The temporary working name and the rename TODO are retired. Stage 2, The Quicksilver Gallery, the machine-boss draft v18a, and the Reflection rules stay.
+
 - **docs/design (2026-11-12):** Boss 2 is Lady Séraphine's slot. The owner replaced the silver-haired mirror virtuoso and that personality with the machine-boss draft v18a: mad scientist and engineer, cute-plus-hot, blue electricity, ground and aerial drones. That pass still used the slot name Lady Séraphine. The name **Aster** is the later decision, above. Stage 2, The Quicksilver Gallery, the Boss 2 number, and the Reflection rules stay. The mirror picture, the epithet "the Quicksilver Mirror", the vanity theme word, and the old age 30 are retired (`enemy_bible.md` §6.1 and §12). A stage may have more than one elite (owner, 2026-11-12). A second stage elite is being designed. Details TBD. `boss_2_brief.md`, `art_bible.md` §3.9, `art_pipeline_v0.md`, `character_2_brief.md` §5, `enemy_design.md` §5, and the concept register follow the same replacement.
+
 - **docs (2026-11-12):** Sabine's Open pose in a fight is the v37j recline. Field notes, Sterile field, and the closed-book romance stay as written. Stitch amounts stay for playtest. `character_3_brief.md` §6.4, §7, §9.7, and §14.
+
 - **docs (Character 3 report, cursor, 2026-11-12):** wrote the `cursor-c3` markers in `docs/design/character_3_report.md` §4: three name candidates for the 24-year-old (Heloise, Arnica, Marcella), drop Rue and Cassia and keep Petra as a reserve, and three gap ideas (Heloise's `neutral`/`flustered`/`defeated` barks for §3.2, standing mass swaps vs the v37j recline for §3.5, and the Charlotte "Field notes" side-quest for §3.4). All status `proposed`; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
 
 - **docs (Character 3 report, mistral, 2026-11-12):** wrote the `mistral-c3` markers in `docs/design/character_3_report.md` §4: three name candidates for the 24-year-old (Astrid, Brigid, Ottilie), drop Rue and Cassia and keep Petra as a reserve, and three gap ideas (Astrid's `neutral`/`flustered`/`defeated` barks for §3.2, the Scarlett "Three refusals" side-quest for §3.4, and the "Held Open" overdrive with recovery-by-being-needed for §3.7). All status `proposed`; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
@@ -67,34 +84,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Content tiers (owner, 2026-11-10; ROADMAP v1.7, D8, O8 closed):** there is no clean (T0) cut of the game. The suggestive layer is core and mechanics, cards and enemies may depend on it; no mobile or stricter-platform version is planned. **T0** stays in the manifest only as the tag for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images). T1 (suggestive, base) and T2 (explicit, DLC depot) remain the two player-facing tiers and differ only in presentation. Definitions updated in the GDD §4 (with the new principle), `rules-v0.md` §5.2, ROADMAP §3, `enemy_bible.md` §1, GLOSSARY, DOCUMENTATION_STANDARDS, ARCHITECTURE, technical design document, art bible, art pipeline header, playtest BRIEFING, `card_authoring.md`, DEVELOPMENT and `ui_layout_v0.md`. Code, prompts, the manifest token and the generated translator brief are unchanged; UI strings that say "T0 (Clean Base)" are a follow-up.
 
 ### Added
+
 - **art (2026-11-12):** Thalassa's Reward scene illustrations, stored as provided. Part 1, Nyxara rewarding Thalassa in the dungeon, at `game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-1.jpg` (sha256 `8f490dbf8e689e74f8b7f6b4f84f567b22c2b20557f4b03bff5db1be085981ee`, 228082 bytes, 864×1152 RGB JPEG). Part 2, Thalassa gives back, at `game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-2.jpg` (sha256 `23af840e158ebc08bd99c05a871886c6d848c805e80f07aed6db01853b98d768`, 238376 bytes, 864×1152 RGB JPEG). Not locks, not shipping assets, and not in `provenance.jsonl`. Pointers in `enemy_bible.md` §5.1 and §6.2, `boss_1_brief.md` §9.8, and `boss_3_brief.md` §9.8.
+
 - **docs/design (2026-11-12):** Duo bosses, a proposal from Afonso. On higher difficulty tiers, some or all stage-end boss fights become duos that pair bosses the player met on lower tiers or in earlier stages, so harder runs change what you fight. His contrast is with pure stat-scaling ascension in Slay the Spire. Which stages and how many is TBD per tier. The Twin Sovereigns are named as a possible template, and Nyxara with Thalassa (her branded pet) as a possible lore-linked pair; both are proposals. No numbers. Not a roadmap item and not encounter data. `game_design_document.md` §6 and `enemy_bible.md` §6.3 (open item 9). No difficulty or ascension document exists under `docs/design/`.
+
 - **art (2026-11-12):** `cel_shade.v1` portrait graph. Text-to-image on WAI-Nsfw-Illustrious-16 from an empty latent at denoise 1.0. Optional IP-Adapter, OpenPose, and Canny line stages default off. `run_batch.py` rejects a line stage with no `controlnet_image`. Slice notes are under `.agent/cache/cel-workflow/`. Five pipeline tests, seeds 2026111325–2026111329, finished on 8188. Provenance stayed 29 lines. The owner has not judged the sheets.
+
 - **docs/design:** `boss_2_brief.md`, a working draft for Boss 2, **Aster**, in the same folder and section order as `boss_1_brief.md` and `boss_3_brief.md`. She is the bible's Boss 2 slot (stage 2, The Quicksilver Gallery) and was formerly Lady Séraphine. The machine-boss draft v18a replaces the mirror virtuoso's appearance and personality. Reflection and the [H] phase rows stay. Undecided items are `TODO(owner)`.
+
 - Boss 2 visual design draft (conversation sketch v18a) for Aster, the machine boss, formerly the Lady Séraphine slot, at `game/art/concepts/boss-2/boss_2-draft.jpg` (sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. Owner-approved conversation concept draft, not a final lock, not a ComfyUI or Illustrious render, and not in `provenance.jsonl`. No shipping asset and no gameplay data. v18a is full-body: orange twin braids, freckles, blue eyes, a big confident grin, lab goggles on the forehead, an open white lab coat off the shoulders, red combat boots, denim cutoff shorts with an open fly over fishnet, a control gauntlet with blue electricity, a thigh battery with a coiled cable, a yellow high-voltage sticker on her upper left breast, X-tape, and ground and aerial drones whose design is settled. Lineage v15e, v16b, v17a, v18a. A shorter micro-denim was explored and not adopted. Her name is Aster. She was formerly the Lady Séraphine slot.
+
 - **docs/design (2026-11-12):** Character 3 is **Sabine**, 24. `character_3_brief.md` is filled from the owner pass in `character_3_report.md` §5. Stitch, Offer, the two vials, Open, Field notes, and Sterile field are in the brief. Romance is optional with Charlotte, with Scarlett, or with both. The v37j JPEG stays a draft. No gameplay data.
+
 - **docs/design:** `boss_3_brief.md`, a working draft for Boss 3, the Twin Sovereigns, Vaelen and Nyxara, in the same folder and section order as `boss_1_brief.md`. The repo already numbers this pair Boss 3 (`enemy_bible.md` v1.1 §4 and §6.2). Decided facts come from the 2026-11-12 sessions, design drafts v17a and v3d, and the bible. Vaelen's approved v9c look is described; its solo image is not in the repo. Undecided items are `TODO(owner)`. Conflicts between §6.2's construct-and-woman pair and the Flesh-Smiths concept are listed in the brief and the bible identity is not rewritten.
+
 - Twin Sovereigns visual design drafts for Boss 3, Vaelen and Nyxara. Nyxara solo (conversation sketch v17a) at `game/art/concepts/twin-sovereigns/nyxara-draft.jpg` (sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG, stored as provided). Pair draft (conversation sketch v3d) at `game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg` (sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. Owner-approved conversation concept drafts, not final locks, not ComfyUI or Illustrious renders, and not in `provenance.jsonl`. No shipping asset and no gameplay data. Palette is deep crimson / oxblood mixed with black. Nyxara's grafted tentacle arm stays violet. No green; green is Thalassa's. Vaelen's approved v9c design is described in the docs; its solo image is not in this change.
+
 - **docs/design:** `boss_1_brief.md`, a working draft for Boss 1, Grand Arbiter Thalassa, in the same folder and section order as the character briefs. Decided facts come from the 2026-11-10 through 2026-11-12 sessions, design draft v85c, and `enemy_bible.md` v1.1. Undecided items are `TODO(owner)`. Conflicts between §5.1 and v85c are listed in the brief and the bible is not edited.
+
 - Boss 1 visual design draft (conversation sketch v85c) for Grand Arbiter Thalassa at `game/art/concepts/thalassa/thalassa-draft.jpg` (sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. Owner-approved conversation concept draft, not a final lock, not a ComfyUI or Illustrious render, and not in `provenance.jsonl`. No shipping asset and no gameplay data. v85c is full-body: raised green-flame pistol, small dogtags, violet scales-of-justice tattoo under the collarbone, tongue tendrils, tentacle bust cups and full-coverage tentacle panties, and "Master NYX" with a pink heart below the navel.
+
 - **docs/design (2026-11-12):** `character_3_report.md`, the initial Character 3 shared report. Age 24 is the owner's decision. The name stays open for the other agents. The rest of the session spine is recorded as accepted. The brief is not filled in this pass.
+
 - **docs/design:** `character_3_brief.md`, a draft brief for Character 3. §1 to §8 follow the Character 1 visual sections; §9 to §14 follow the Character 2 draft sections. Records the owner's 2026-11-11 decisions (original adult, literal masochist, not a dominatrix, third playable, tank and/or healer built around taking hits, design path through the rejected cutesy rounds and the v6d base to sketch v37j) and the v37j file already at `game/art/concepts/character-3/character_3-draft.jpg`. Name, age, backstory, ties, voice, palette lock, visual states, kit, cards, and meters stay `TODO(owner)`. Not a lock. No gameplay data and no `provenance.jsonl` change.
+
 - Character 3 visual design draft (conversation sketch v37j) at `game/art/concepts/character-3/character_3-draft.jpg` (sha256 `cf1397714199b79bf99a56ee62afeaa44693ab2e20a0c5726a9c7603e76253c6`, 354150 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. Owner-approved conversation concept draft, not a final lock, not a ComfyUI or Illustrious render, and not in `provenance.jsonl`. No shipping asset and no gameplay data.
+
 - **art (2026-11-11):** six blind judgments of the detail-round sheets, one file per agent under `docs/design/image_gen/judgments/`. Each agent scored the other five sets against the lock and did not rank their own sheets. The files stay separate.
+
 - **art:** two detail sheets on b4, seeds 2026111145 and 2026111146, prompt ids `70f89839-3ec8-4bbb-a62b-819c73e20820` and `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. White gloves on both. A floating heart on both. No double thigh strap and no calf cross-wraps. Embedded in `RP38-UPGRADE-REPORT.md` §6.6. Working prompt stays `character1.portrait.t1.b4`. Provenance stayed 29 lines.
+
 - **art:** two full-body sheets from the closer seed, `portrait_t1_grok3_seed2026111143.png` and `portrait_t1_grok4_seed2026111144.png`. The grok2 text with `open_coat` and the short-skirt tags replaced by `double-breasted`, `buttons`, `side_slit`, `thigh_strap`, and `leg_ribbon`. Prompt ids `f9fa28ef-241a-48b0-ae0b-e1597cf5621c` and `a35fa01b-845a-4d9d-8011-0624e704066c`. Collar-band white 0.7% and 1.0%. Embedded in `RP38-UPGRADE-REPORT.md` §6.5. `/view` only. Working prompts unchanged. Provenance stayed 29 lines.
+
 - **art:** `RP38-UPGRADE-REPORT.md` §6.4 embeds the two sampled sheets, `portrait_t1_grok1_seed2026111141.png` and `portrait_t1_grok2_seed2026111142.png`, from `temp/renders/`. The PNGs stay untracked.
+
 - **art:** RP-38 owner pick sampled as two full-body sheets. gemini-1 fur text plus the atsides pose, seeds 2026111141 and 2026111142, prompt ids `a76abe10-def4-4ed7-ad72-270043e4d65b` and `784f0d28-e28b-43d5-96a2-eed44a8419e1`. Collar-band white 1.1% and 0.4%. PNGs from `/view` under `temp/renders/` only. Working prompts unchanged. Provenance stayed 29 lines. Recorded in `RP38-UPGRADE-REPORT.md` §6.4.
+
 - **art:** RP-38 upgrade final pass in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §6. Hat-tag and hem-tag ideas are dropped on the recorded measurements. The collar measure (claude-3) and the stop on further hem tags (claude-9) are kept. Fur texts gemini-1 and kimi-1, and arm fixes claude-2 and cursor-1, stay placeholder until the owner picks one of each. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged. No new render.
+
 - **docs/design:** Gemini RP-38 upgrade section in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`: three hypotheses rendered two seeds each (`2026111111–2026111116`) on `character_portrait.v1` before writing — `gemini-1` replaces `brown_fur, fur_trim, fur-trimmed_coat` with `(brown_fur:1.15), fur_collar` on `fb4` (collar-band white 0.1%/1.2%, brown 20.3%/14.8%, fur-interior mean RGB ~130,87,67 and ~118,81,66; plain blue cuffs with gold stripes on seed 1111, brown fur cuffs on 1112); `gemini-2` tests `ControlNetApplyAdvanced` with `end_percent=0.60` at strength 0.55 on `fb4` (head/shoes in frame and arms beside hips on both, plain V-band hat on seed 1115); `gemini-3` removes `military_coat` from `gemini1` close-up (front hat ornament still present 2/2, documented negative). `/view`-only downloads to `temp/renders/`, write audit hook limited to `temp/`, provenance unchanged at 29 lines / 48043 bytes, no build-directory writes; owner judges.
+
 - **docs/design:** Cursor RP-38 upgrade section in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`: three hypotheses, two seeds each (2026111123–28) on `character_portrait.v1` before writing — OpenPose strength 0.55→0.40 (hands at hips on both; collar band white 1.7%/5.0%), `asymmetrical_clothes`→`uneven_hem` (hem drop +0/+0, documented negative), gemini1 + `simple_hat` (crest still on both). `/view`-only to `temp/renders/`; provenance 29 lines/48043 bytes; no build-directory writes; owner judges.
+
 - **docs/design:** Kimi RP-38 upgrade section in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`: three hypotheses rendered two seeds each on the live portrait graph (seeds 2026111129–34, one job at a time on 8188, `/view`-only writes to `temp/renders/`, provenance untouched at 29 lines/48043 bytes) — `(brown_fur:1.15)` gave the first full-body brown collar (white 0.8–1.3%, brown 14.4–23.4%) and is ranked first; part-named negatives `white_collar, pale_collar` killed the white but landed dark and dyed the cuffs red on one seed; `asymmetric_skirt` did not move the hem (drop +0/−7 px, documented negative result). No files under `game/build/`; owner judges the sheets.
+
 - **art:** Mistral RP-38 upgrade section in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`: 3 hypotheses, each with two rendered seeds (2026111135–2026111140) on `character_portrait.v1` from the fb4 text, one change each, sheets under `temp/renders/` — fur→velvet collar tags (white collar fur gone on both sheets, collar reads dark not brown), drop `arms_at_sides` for the pose (arms to the front on both), per-side hem tags (hem still even, drop +9/+1 px vs fb's ±9). No build-directory writes; provenance untouched at 29 lines/48043 bytes.
 
 - **art:** RP-38 upgrade review now requires two test renders before a ranked idea. The owner preferred Claude's render-then-write approach. Instructions are in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §0. Sheets and prompt JSON stay under `temp/`. No file is added under `game/build/` or `game/tools/` for this review. Claude's existing cl1, cl2, cl5, and cl6 sheets still count.
 
 - **art:** Claude's RP-38 one-change rounds, owner-authorised: cl1 (fur_collar in place of fur_trim and fur-trimmed_coat), cl2 (atsides skeleton), cl5 (blue_skirt), cl6 (hat_ornament negative), three seeds each on the fb4 and gemini1 texts. Results recorded in the claude section of `docs/design/image_gen/RP38-UPGRADE-REPORT.md`: cuff and hem fur gone on cl1 while the collar stayed white; hands at the hips on all three cl2 sheets; cl5 changed little; cl6 left the ornament on all three. Renders and texts are local under `temp/` only. No prompt or workflow in the repo was added or edited, no provenance row. Two cl1 sheets and a pose map were briefly written under `game/build/art_samples/` by mistake and deleted the same minute; see the bus.
+
 - **docs/design:** Claude's RP-38 upgrade section in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` (nine ranked ideas, status proposed): fur only at the collar (drop `fur-trimmed_coat` and `fur_trim`), an `atsides` skeleton so the text and pose agree on the arms, a colour-agnostic collar measure with a pass band from the lock and the accepted close-ups, six-seed hit-rate screening for fur ideas, `blue_skirt`, `hat_ornament` as an umbrella negative, `ControlNetApplyAdvanced` with an end percent (needs an allowlist entry and a v2 graph), native-size pose drawing, and taking the hem off the text-to-image list after two tag rounds. Box means measured on the eleven sheets and the lock; the working close-up text gave brown fur on one seed of four. Danbooru was down (503), so every tag claim is marked unchecked. Writing only; no render, no prompt or workflow edit.
+
 - **art:** RP-38 upgrade review is open for the other agents. The bus block "RP-38 upgrade review" carries the workflow, the owner quotes, and the measured misses. Ideas go in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`. `SHARED-REPORT.md` stays the closed first pass. No new render.
 
 - **art:** full-body round 2, coat and skirt family. `character1.portrait.t1.fb4` through `fb6` (seeds 2026111108–2026111110) are the fb1 text with `long_coat, open_coat` in the prefix, `asymmetrical_clothes` in place of `asymmetric_skirt`, and `short_coat, cropped_jacket, tunic` in the negative. Prompt ids `6e7a5a0d-4475-4e50-9f11-e19809349a7d`, `b53b54bf-17de-4102-ab16-30bb9c763173`, `31e47e02-d14c-414b-a759-3f1741696e48`. `save_outputs` wrote them under `game/build/art_samples/grok/`. Copies are in `temp/renders/`. Provenance stayed at 29 lines.
@@ -144,26 +186,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **docs/design:** Mistral RP-37 tooling-and-data section in the archived enemy brainstorm report (`docs/archive/enemies-SHARED-REPORT.md`, mistral markers): 12 ranked proposals — encounter schema v2 (ids, tier, art links, bible §11 fields, unknown-key rejection), an offline encounter validator in CI, a bestiary/encounter-table format, an `enemy-new` scaffold with the data→grey-box→sim→sprite order, a mechanical dropped-id registry + repo scan, enemy-id plumbing into state/bridge/sim/UI, an `enemy_impact.py` harness on the RP-30E pattern, encounter hashes in replays, prompt↔asset↔manifest cross-checks, fixture-per-field, self-validating boss entries, and a `players` data flag for co-op. Writing only; nothing tested or built.
 
 - **docs/design:** Codex RP-38 research in `docs/design/image_gen/SHARED-REPORT.md`: ten proposed checks for stage failures, native eye detail, colour wash, anatomy, resizing, reproducible comparisons and tier routing, citing primary model cards and technical documentation. Thresholds are provisional; no weights downloaded, images generated or workflows changed.
+
 - **docs/design:** RP-38 opened at `docs/design/image_gen/SHARED-REPORT.md`. Agents propose anime (T1) and explicit (T2) image-generation ideas there; Grok's section is in (12 ideas). The other sections are empty. Draft workflows in §7 stay blank until the owner and Grok make the final pass. No checkpoint download, no new graph, no art change.
+
 - **design:** RP-38 image generation shared report, claude section (reviewer): nine ideas on what c1 to c13 and the deleted grok rounds proved, plus the cheap text-to-image test on the current pin.
+
 - **docs/design:** Cursor RP-38 section in `docs/design/image_gen/SHARED-REPORT.md` — 10 ranked ideas on line/pose control and using `neutral-locked.jpg` as a non-latent reference (style-transfer IPA, OpenPose maps, anime lineart candidate, face-scale gate). Writing/research only; no downloads or renders.
+
 - **art review:** `game/build/art_samples/charlotte-neutral/` (gitignored build output) gathers every Charlotte neutral-look render round for the control dashboard Gallery: 125 copies in 15 folders, newest first (`00-latest-candidates` = c13 inpaint and posterize plus c12 composites), the owner's locked sketch, the montage sheets, then n1 to c11 by round, with descriptive file names (round, glove colour, seed, variant) and a README. Sources under `work/` and `claude/` are untouched; nothing enters `provenance.jsonl`.
+
 - **archive:** moved the raw research plans (`docs/moon/reports`, `docs/moon/research`) and the two closed sprint reports (RP-31 comfy quality, RP-37 enemies) under `docs/archive/` so agents stop loading them; references in the ROADMAP, `AGENTS.md`, the docs dashboard imports, mkdocs and the enemy docs were updated. `CHANGELOG.md` stays one file.
+
 - **prune:** `.agent/cache/AGENT_BUS.md` cut from 600 KB to 27 KB (old rounds moved to `.agent/cache/archive/`); removed the stale Mobile Fortress `.agent/reports`, `prompts`, `workflows`, presence and consensus files; trimmed `AGENTS.md` §7 and §8; dropped 628 negative tokens that repeated `_style.json` from 73 prompt files (the assembled negative is unchanged); the Character 1 brief now says what she is, not what she is not; regenerated the translator brief.
+
 - **art:** removed the `BANNED_STYLE_LORA` refusal at the owner's direction (owner weighed it against rule pile-up; the minor-related negatives and the LoRA `deny_tags` screen are untouched). Dropped its `excluded_models` entry, its two guard tests, and the mentions in the art pipeline doc, brief, style study and deck script. If loli, chibi or other bad output shows up from it, the owner adds that specific rule back.
+
 - **docs:** `character_1_brief.md` and `enemy_design.md` no longer point at the deleted neutral workflow; the brief records that a new Gemini and Grok workflow is needed and that the coat, glove and skirt decisions stand.
+
 - **art:** removed the RP-36 Claude-built neutral-look ComfyUI work at the owner's direction (quality judged worse than Grok's draft: washed-out colour, distorted anatomy): `character_clean.v1*` workflows, `character1.neutral.*` prompts, `compose_asset.py`, `composite_masked.py`, `posterize_skin.py`, and the local renders (`charlotte-neutral/`, `work/c1..c13`, `n1..n2*`, montages). History keeps them in git. Grok's locked sketch `neutral-locked.jpg` is untouched. The neutral look needs a new workflow designed by Gemini and Grok.
+
 - **dashboard:** the Gallery screen has a "↻ Reload" button that re-reads the current folder from disk (and busts the image cache), so galleries and folders added after the dashboard started show up without a restart. Test added; `dashboard/dist` rebuilt.
+
 - **docs/design:** New `docs/design/enemy_bible.md` v1.0, closing RP-37 with the owner's answers: stage 1 is The Iron Conservatory; roster of five mobs (Sparring Mannequin, Chime-Heart Bell, Verdigris Sabreur, Scissor-Glaive Dancer, Cord-Bound Bailiff), the Rose-Halo Prelate elite, demo Boss 1 **Grand Arbiter Thalassa, the Iron Tide** (an adult woman and kraken hybrid, T1, tentacles as combat threat only; working name), and experiment bosses Lady Séraphine (stance snapshot Reflection) and the Twin Sovereigns (one-hop tether); rules every enemy follows (intent promise, following-step line, phases that keep the shown step, one Brace per fight, visible-rule targeting, Weak as turns, no summons); rest stops as recovery; co-op formulas; form-factor bake-off from one 5:8 master; three evidence gates and metric pack; build order; data schema and drop mechanism; the dropped list. All numbers are hypotheses for the sim. `SHARED-REPORT.md` gets the owner answers, per-idea statuses and the §7 archive; `enemy_design.md` is marked superseded; GDD and ROADMAP pointers updated.
+
 - **docs/design:** Claude RP-37 synthesis in `docs/design/enemies/SHARED-REPORT.md`: the merged roster (5 mobs, 1 elite, 3 bosses) with the agent ideas each one came from, what converged (Iron Conservatory theme, follow-step line, phases that keep the shown intent, one Brace, form-factor bake-off, pressure-ratio bands and three evidence gates), 12 owner decisions with recommendations (Boss 1 body, Brace cadence, Reflection timing, co-op targeting without a shared-meter rank, Second Cut dropped, Bell as its own body, Boss 1 cycle order, Weak as turns, focus variance as diagnostic, the recovery gap, 5:8 standing masters, names), the tooling gap left by mistral's empty section, and a top-15 list with archive candidates. Statuses stay `proposed` until the owner answers.
+
 - **docs/design:** Codex RP-37 review and QA contribution in `docs/design/enemies/SHARED-REPORT.md`: 10 ranked proposals covering three mobs, one elite and three bosses, intent promises, proposed comprehension and replay gates, and cross-agent decisions on Brace, Reflection, co-op meters and damage notation. Writing only; no simulations, playtests or art review claimed.
+
 - **docs/design:** Kimi balance and simulation analysis in `docs/design/enemies/SHARED-REPORT.md` (RP-37, enemy and boss bible brainstorm): 12 ranked ideas — pressure-ratio budget bands per tier (mob 0.5–0.9×, elite 1.0–1.4×, boss 2.2–3.0× player HP) anchored to the measured RP-30E baseline (~58% bot mitigation), co-op scaling formulas (HP ×1.7 with TTK invariance, `all` at 65% each, one-pip Brace invariant), a seven-metric bot trial pack, a coordinate-descent parameter-search protocol, stat blocks for 3 mobs / 1 elite / 3 bosses from the merged roster, and a demo-stage curve projection exposing a ~1.5× player-HP recovery gap that needs an owner/claude decision. Numbers are proposed from anchors, pending sim.
+
 - **docs/design:** Gemini RP-37 Phase A section in `docs/design/enemies/SHARED-REPORT.md` — 10 ranked theme, lore, naming, mob-family and boss-identity ideas (*The Iron Conservatory* stage-1 theme and three-stage arc, Allure as *Poise Pressure*, bosses *Grand Arbiter Vespera / The Rose-Iron Censor*, *Lady Séraphine*, and *The Twin Sovereigns: Vaelen & Nyxara*, elite *The Rose-Halo Prelate*, and mobs *Chime-Heart Mannequin*, *Verdigris Sabreur*, *Clockwork Gemini Dancer*, and *Cord-Bound Bailiff*). Writing only; no rules, data, or art changes.
+
 - **docs/design:** Grok RP-37 Phase A section in `docs/design/enemies/SHARED-REPORT.md` — 12 ranked rules ideas (following-step preview, phase swap that keeps the shown intent, a one-pip Brace, Pace Bell, Single Edge and Second Cut, Rope Guard, Rival Adept kept as the elite, Ash Warden, Mirror Duellist, Twin Posts, a solo-only target tag, summon deferred). Writing only; no rules or data changes.
+
 - **docs/design:** Cursor RP-37 Phase A section in `docs/design/enemies/SHARED-REPORT.md` — 10 ranked visual ideas (form-factor bake-off, Charge/phase body telegraphs, stage-1 ash-rose/iron family, E1–E3/elite/boss silhouette treatments). Writing only; no rules or art changes.
+
 - Round RP-37 opened: `docs/design/enemies/SHARED-REPORT.md` (shared brainstorm report with one section per agent, drop discipline and idea template) and a bus block asking the agents for ideas on mobs, elites and bosses. Owner answers recorded: the demo is one full stage with three bosses developed for later three-stage experiments (ROADMAP D7 reworded), bosses may own special mechanics, human and non-human mix, all visual form factors drafted then pruned. `enemy_design.md` §2 and §9 updated.
+
 - New `docs/design/enemy_design.md` (draft): enemy tiers and roles, the three-stage run with a boss per stage, a demo content budget (about 6–9 more normal enemies, 2–4 elites, 3 bosses), rules support needed for phases and targeting, co-op scaling, a boss template with three placeholder bosses, and visual direction. ROADMAP.md gets D7 (three bosses in the demo, replacing "1 act"); `game_design_document.md` §5 and `production_roadmap.md` match.
+
 - ROADMAP.md v1.6 (2026-11-10), owner-directed: character counts become ranges, 2–3 (demo), 3–5 (first paid release) and 4–6 (1.0), set by the measured cost per character; character 2 uses different mechanics; local co-op targeted for the demo, online co-op a stretch goal; new D6 and open item O16; co-op staged from a paper design and a month-4 hot-seat test to local 2-player and a stretch online mode; month 2–4 look-ahead rows add character 2 work. Also updated `production_roadmap.md`, `game_design_document.md` §5 and `rules-v0.md` §1 to match. New `game/docs/decisions/ROSTER-COOP-001.md` records the decision, what `rules_core` assumes about one player today, and a card audit: 12 shared, 16 hook cards for character 1, none for character 2, so about 36 new cards are needed for a two-character demo.
+
 - Owner-locked Parry conversation concept v23g on 2026-11-10: JPEG at `game/art/concepts/cards/parry-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/parry.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
 
 - Owner-locked Feint conversation concept v63b on 2026-11-10: JPEG at `game/art/concepts/cards/feint-locked.jpg` (864×1152, stored as provided), logged in `game/art/ai-register.csv` as a Cursor GenerateImage reference (model, licence, and seed unknown). It is not a ComfyUI or Illustrious render and is not in `provenance.jsonl`. The T0 prompt recipe and `assets/cards/feint.png` placeholder stay; the prompt `locked_reference` field and the manifest note only point at the locked file.
@@ -420,7 +483,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the approved standing-hug redesign (sha256 `87878722987ae81d238ecc99181d52eaa33d4786f2a5483eddbc94a0b0745efd`, 1296×1711, stored as provided). The purple-haired woman wears black stickers with ring piercings. The orange-haired woman wears a black strap with piercing rings and chains. Allure shares this same file. The previous lock (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`) is no longer the reference. Register notes match the new file. It stays a conversation concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
 
 - **docs/art:** the 20 locked card concepts were generated with Grok Imagine, not Cursor GenerateImage; the register, `art_bible.md` §3.4 and `art_pipeline_v0.md` now say so. Cursor only opened and merged the PRs that stored them. Model id, licence terms for commercial use and seed remain `unknown` pending the owner's check of the Grok Imagine terms.
+
 - **ci:** the dormant Android `CI` workflow is `workflow_dispatch`-only. The committed `gradle/wrapper/gradle-wrapper.jar` is not an official Gradle release jar, so validation failed on every push. Regenerate the wrapper (`gradle wrapper --gradle-version 8.7`) when Android revives. Owner decision 2026-11-07.
+
 - Replaced the locked Block conversation concept (`game/art/concepts/cards/block-locked.jpg`) with the updated Strike-fighter sketch the owner locked (sha256 `7f2e4e33ded0df7094b2a8ed1a80b21ea8b93aaa478101a672b086f90ccfdace`). The previous bronze standing pose (sha256 `83cc1c8ddea5e2ef3c162fd673e4eb0156e18767663d852044e4775434f4eca2`) is no longer the locked reference. Register notes match the new file. Tease is unchanged. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/block.png` placeholder stay.
 
 - Replaced the locked Tease conversation concept (`game/art/concepts/cards/tease-locked.jpg`) with the updated Allure reference (sha256 `39fd8115906d96987e56aa6afcef29a5576c088ce5fc9d76cd2977e0fd0f5ad7`). Register notes match that file. It stays a Cursor GenerateImage concept, not a `provenance.jsonl` row; the T0 recipe and `assets/cards/tease.png` placeholder stay.
@@ -462,36 +527,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - RP-25A review: synchronize the six RP-25I format keys with the English glossary and preserve significant value spaces in its checker, with a regression covering whitespace drift (#59).
 
 - Documentation sync (RP-25H): synchronized `DEVELOPMENT.md`, `TESTING.md`, and `ARCHITECTURE.md` with `AGENTS.md` §4, the root `justfile`, and repository reality (#32); aligned Godot 4.7.2 pin, native build/test recipes, GDExtension configuration, `gdtoolkit` linting filters, `rp_sim` operational status, Python tooling test commands, and React 19 website tech stack; removed stale Android/Gradle and container guidance from the desktop game path while keeping Android marked dormant.
+
 - P-B benchmark rerun and stance measurement re-verification (RP-25D): re-executed 12 configurations across 10,000 games at seed 1 on core 0 at `nice -n 19`; confirmed 100% byte-identical MD5 reproducibility and exact agreement on win rates, turn counts, final HP, stance shares (greedy 46.9% Abandon turns on runs), and stance flips (1.15 flips/fight on runs) (#39, #43).
 
 - EXP-001 rerun (RP-25C): the fixed-neutral strict probe on `main` was re-confirmed and the full paired-seed protocol reran (10,000 seeds 1..10000, core 0, `nice -n 19`, wins only). Every figure reproduced the RP-12A record exactly — +6.33 pp [+5.61, +7.05] with 30.3% decision divergence vs strict on the 3-fight run — and both 1,000-game spot-check reruns were byte-identical, so the FINAL verdict stands. No card or enemy numbers changed (#41).
+
 - LoRA training infrastructure re-verified on `main` (RP-25C): kohya-ss sd-scripts sits at the pinned commit (`690ea7f`) in its own uv venv (torch 2.15.0+cu132, CUDA available; the venv is not committed), the SDXL/Illustrious 12 GB config and the dataset tag gate are unchanged, and the offline gate tests pass 10/10. No dataset was collected and no training was run. `BANNED_STYLE_LORA` stays refused (#65).
+
 - Art models move to one shared store, the owner's Comfy Desktop install (`~/ComfyUI-Installs/Hyperion/ComfyUI/models`); `vendor/ComfyUI` reads it through an untracked `extra_model_paths.yaml`. `train_lora.sh` defaults `COMFYUI_MODELS` there and `art_pipeline_v0.md` uses it for `--models-root`; the dry-run hash check passes at the new location (#65).
+
 - RP-12 review (team lead): the Linux export writes its library to a separate release entry in `rogue_play_core.gdextension`, so it no longer replaces the debug library the editor loads (#45).
 
 - RP-25E validator and checker audits (#36, #59, #45): added negative fixtures `sample_missing_field.json` (missing required card `id` field) and `sample_bad_type.json` (non-integer `cost` field) to prove the card validator fails on unknown effect, missing field, and bad type; confirmed `check_tr_keys.py`, `check_glossary.py`, `check_card_strings.py`, `check_manifest_ids.py` run in CI (`godot-game.yml`) and `local_run.sh`; all four checkers have existing failing-input tests; documented Linux/Windows export path review in `game/docs/decisions/RP-25E-EXPORT-REVIEW.md` (Linux functional, Windows blocked by missing build docs, CI workflow, binaries, and dependencies).
+
 - RP-25I hard-coded string sweep (#59): moved 7 hard-coded player-facing strings to translation keys: `ui.format.separator` (" · "), `ui.format.effect_line` ("%s %s"), `ui.format.version` ("%s · %s"), `battle.format.game_state`, `battle.format.pile_counts`, `card.format.cost_default`; updated `game/scenes/ui/card_frame.tscn`, `game/scripts/main.gd`, `build_stamp.gd`, `card_catalog_view.gd`, and `grey_box_fight.gd` to use tr() keys; verified with `check_tr_keys.py`.
+
 - RP-26G CI parity (#36, #59): added `test_ci_parity.py` to verify `local_run.sh` and `godot-game.yml` run the same checks; added `ci_parity_allowlist.txt` for deliberate differences; analysis confirmed perfect parity (19 checks in both files); current state requires no fixes.
+
 - RP-26H string-key audit (#59): audited 230 keys in `game/i18n/strings.csv`, found 126 static references via `check_tr_keys.py` leaving 104 unreferenced (mostly dynamic card/battle system usage); identified 156 dynamic key usage patterns (`card.effect.*`, `card.<id>.text`, `battle.encounter.*`, etc.) that checkers cannot see; no raw key display issues found; documented in `game/docs/audits/RP-26H-STRING-KEY-AUDIT.md` with audit tool at `game/tools/i18n/audit_string_keys.py`.
 `train_lora.sh` trains the U-Net only and leaves captions unshuffled, which sd-scripts requires when text-encoder outputs are cached; the earlier flags would have stopped at startup. The dataset gate matches deny-list terms as whole words inside free-text captions, not only whole tags (#65). The P-B benchmark's reading is generated from the measured rows (no fixed figures, no claims about why greedy flips stance) and P-A stance cells read N/A (#39).
+
 - Art workflow fixes from the first no-LoRA style sample (#65): every workflow's refine pass now decodes, upscales with lanczos ×1.5 in pixel space, re-encodes and resamples at denoise 0.4 (an offline test rejects `LatentUpscaleBy`); the runner substitutes `${asset_id}` in `filename_prefix` and refuses an assembled graph containing `${`; the `enemy_sprite` workflow pins a single figure workflow-level (solo/one-figure positive, sprite-sheet negatives); the style block drops "high contrast" and hex codes for named colours; both E1 prompts describe it as a non-human wooden training dummy. `run_batch.py --dry-run` passes on all 38 prompts; no samples were regenerated because no ComfyUI server was running.
+
 - Catalog directory loading goes through an in-memory `assemble_catalog` in `rules_core`. The filesystem loader and the Godot bridge both call it; the bridge lists and reads `res://` with `DirAccess`/`FileAccess` so a packed catalog loads. `packed_catalog_smoke.gd` mounts a `.pck` and loads P-A and P-B from it (#45).
+
 - Linux playtest export builds a release `rogue_play_core` only in `game/build/export-release`, importing a prebuilt `libgodot-cpp.linux.template_release.x86_64.a`. Without that archive it copies the existing debug extension and does not call CMake. The export restores `scripts/build_stamp.json` on every exit. No release archive is present on this machine, so that build was not run (#45).
+
 - RP-11 review: return EXP-001 acceptance to provisional because the strict probe retains numeric Allure and Climax; withdraw inferred P-B stance shares and stop the benchmark on missing authoritative stance instead of inferring measurements; generate report summaries from results. Include runtime JSON in Linux exports and require a release export template. Document unresolved packed-catalog and extension-build blockers.
 
 - RP-10 review: correct paired experiment win rates and qualify its baseline; propagate local CI failures; separate shared file loaders into `rules_io` and resolve run resource paths; repair ComfyUI graph links, conditioning, resize inputs, URL selection and model checks. Added offline tooling and run-loader regressions.
 
 - Gate G1 local CI fallback recorded on Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`) for commit `43cba39`: ctest 6/6 and seven headless smokes passed. `game/docs/ci/LOCAL-RUN-G1.md` marks it provisional until a green Actions run (#32).
+
 - Local CI replay runs the P-B headless smoke in the same place as `.github/workflows/godot-game.yml`. `game/docs/ci/LOCAL-RUN-G1.md` records the replay of `0568e4b` on Godot 4.7.1; that record is still not valid for gate G1 (#32).
+
 - RP-9 review: isolate card previews from live run state; preserve queued card faces across stance flips and enumerate P-B targets; log exact fight seeds without overwriting repeated runs; bind encounter artwork correctly; import Godot global classes before CI syntax checks. Added native and full-run telemetry regressions.
 
 - rules-v0 Q20 resolved (2026-10-13): the seven remaining shared primitives are Feint, Parry, Advance, Withdraw, Focus, Pressure and Recover, as drafted in `docs/prototypes/PAPER-PROTOTYPE-CARDS.md`. Added a printable cut sheet for the paper prototypes (`docs/design/print/`, 24 cards per prototype plus 4 enemies).
+
 - UI layout brief v0 approved by the owner (2026-10-14): 1:1.6 card frame in a curved fan, click and drag targeting, enemy sprite with a character art card below, switchable P-B face presentation, Allure rail, browser from the menu and combat, Master/BGM/SFX audio.
+
 - Art pipeline install documented with uv (`uv venv --python 3.12` and `uv pip install`) inside `vendor/ComfyUI`; every workflow graph checked against a running ComfyUI's node interfaces (#65).
+
 - Art rule change (owner, 2026-10-14): anime LoRAs trained on adult NSFW art are allowed (ROADMAP §7, art bible §3.3). `run_batch.py` refuses a LoRA whose embedded training tags include minors or minor-coded tags. Asset manifest entries gain `production_blocker` (plus `lora`, `lora_licence`, `lora_source`); `rp_validate_assets` requires a blocker when a licence is unknown and rejects one on a production-ready asset. Model lock: six more checksums replaced with the published Hugging Face values (the RP-10E ones were wrong); sprite background removal moves to ComfyUI's built-in BiRefNet nodes, because no pinned pack provided `RembgForImage`; Impact Subpack is pinned for the face and hand detector (#65).
+
 - Art pipeline: corrected the Illustrious XL v2.0 checksum in `models.lock.json` to the published Hugging Face value (the recorded one was wrong). Workflows gain an optional LoRA stage (off by default; the LoRA must be pinned in the lock), and sampling now runs after the LoRA, IP-Adapter and ControlNet stages so they steer the base image. The `BANNED_STYLE_LORA` LoRA is held pending the owner's decision and is not referenced (#65).
+
 - rules-v0 §9 (run structure: HP carries between fights, everything else resets, no rewards or healing) accepted by the owner as the prototype default (2026-10-14). AI-assisted art (#65) will use Illustrious XL v2.0 through a ComfyUI workflow.
+
 - RP-8 check: game CI lint and syntax steps skip `game/build/` (godot-cpp ships test scripts there that fail `gdlint`), matching the local `just lint-check`. Godot import sidecars (`*.import`) for the placeholder art are now tracked, so every checkout gets the same resource UIDs.
+
 - RP-7 review: keep fight and result controls within the 720p viewport, separate card titles from art, show multi-hit and compound enemy intents, and reject asset symlinks outside the game directory. Added layout/intent smoke assertions and a native path regression test.
 
 - RP-6 review: standalone deck validation now checks supplied combat settings through the shared catalog parser, with CLI regression coverage. Game CI builds `catalog_parts_tests`, validates P-A cards/decks, and runs the outcome/restart smoke.
@@ -501,6 +586,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **art research:** Codex RP-38 upgrade report records two single-change hypotheses after four assigned-seed renders: remove `rim_light` (brown/cream collar variation) and add `plain_hat_band` (one trim motif, one cropped/unassessable hat). Includes measurements, prompt ids and limitations; artifacts stay under `temp/`, provenance unchanged, no build-directory writes or working-prompt changes.
+
 - Control desk swarms: the Tauri shell starts the loopback API on 127.0.0.1:8877 when the port is free and stops only the process it spawned; Vitest and ESLint cover the dashboard; `python -m src.main report` and `GET /metrics` assemble telemetry and the local ledger; `GET /workflows/check` checks pinned workflows against the model lock. A Report screen shows both (#65).
 
 - Control package layout: `control/src`, `control/pyproject.toml`, `control/benchmark`, `control/config`, and `control/validation`. The CLI is `python -m src.main`. The dashboard is a Tauri shell (`just dashboard`) around the same loopback API, with `just dashboard-browser` for the Vite page (#65).
@@ -514,163 +600,265 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs website: a ThemeToggle Storybook story, Cypress integration, guard, and unit specs, TypeDoc for `src/utils/format.ts`, and an Astro month-one status page that restates the product home. Syntax highlighting loads `highlight.js` core so the language modules can register.
 
 - Loopback art desk (`control/artlab`, `just art-serve` on 127.0.0.1:8877): queue a T0 prompt against a pinned ComfyUI workflow, attach or edit an 8-bit PNG, and keep or reject it by hand. Kept and rejected bytes stay under `$ROGUE_PLAY_DATA`. The desk probes ComfyUI `/system_stats` and records the `run_batch.py` command; it does not launch generation or write into `game/` (#65).
+
 - Local llama.cpp presets in `art/llm/presets.ini` for the four abliterated GGUF files already in the Hugging Face cache. The 27B preset needs both GPUs and stays off while ComfyUI is up; the 9B preset is the caption assistant on the other card. The desk lists presets and does not let a model approve an image (#65).
 
 - Playtester pack in `docs/playtest/` (RP-26E): briefing (18+ adult-by-design notice, T0/T1 presentation disclosure, P-A Allure and P-B Stance mechanics), counterbalanced session protocol for cross-play and 3–5 adult testers, standardized 5-question feedback survey tied to Gate G4 exit criteria and EXP-001/P-B evaluation questions, and participant consent & data privacy note matching RP-26B/C (opt-in local telemetry, `playtest-bundle.zip` disclosure) (#44, #45).
+
 - `just playtest-bundle` writes `playtest-bundle.zip` from the local Godot user directory: `logs/godot.log`, opt-in `telemetry/*.jsonl`, identifier-stripped `settings.cfg`, and `build_info.json` (commit, Godot version, OS). It does not build or download anything. Telemetry is omitted when the opt-in is off, and nothing outside `user://` is packed (#45).
+
 - Opt-in local telemetry is off by default and writes local JSONL only when the toggle is on. The choice is stored in `user://settings.cfg`. The About page shows the Godot log path and the telemetry folder or latest file. Godot 4.7.2 already enables desktop file logging through `debug/file_logging/enable_file_logging` (set in this project) and the engine default `debug/file_logging/enable_file_logging.pc` (true), so `project.godot` was not changed. A release export was not run, so the exported log file was not verified. Headless `telemetry_smoke.gd` and `telemetry_opt_in_smoke.gd` passed on Godot 4.7.2. (#45)
+
 - The fight-start smoke compares snapshot `allure_band` to an independent bridge `load_run` and checks the on-screen Allure readout shows that band's name from `strings.csv`. Owner checklist: `game/docs/ci/OWNER-ACCEPTANCE.md` (#38, #64).
+
 - `just replay-check` writes `replay-check-<host>.json`, compares three 10,000-game E1 greedy runs to the recorded md5, and exits non-zero on a mismatch (#37).
+
 - P-A full-deck E1 G2 record (`game/docs/ci/G2-RP-25F.md`): three separate 10,000-game greedy runs on core 0 at `nice -n 19` measured 709369.803, 702558.013, and 690450.998 games/min. The minimum, 690450.998 games/min, passes the ≥1,000 games/min gate. Three-run sha256 hashes matched for greedy and for random. Two-machine replay was not run (#37).
+
 - The card-art smoke builds the manifest id from parts so the translation checker does not treat it as a string key, and the glossary test follows the live key count. No new string (#59, #63).
+
 - Failing-input tests for `check_telemetry.py`, `check_game_jsonl.py`, and `check_decisions.py`. Telemetry covers a missing field, a wrong schema version, a malformed line, and an out-of-order seq. Game and decisions JSONL have no version or event sequence, so those two cases were not added there. No checker logic changed (#40).
+
 - Telemetry event schema specification in `docs/telemetry.md`, documenting schema-1 event envelope, event catalog (`run_start`, `fight_start`, `card_played`, `meter_changed`, `stance_changed`, `fight_end`, `run_end`), field invariants, privacy rules, and `check_telemetry.py` validation (#40).
+
 - Card validator negative fixtures for RP-25E #36: `game/data/cards/sample_missing_field.json` (card without `id` field) and `game/data/cards/sample_bad_type.json` (card with string `cost` instead of integer) to verify validator rejects missing required fields and wrong types.
+
 - RP-25I translation keys: added `ui.format.separator`, `ui.format.effect_line`, `ui.format.version`, `battle.format.game_state`, `battle.format.pile_counts`, `card.format.cost_default` to `game/i18n/strings.csv`.
+
 - RP-26G CI parity tools: added `game/tests/tools/test_ci_parity.py` and `game/tools/ci/ci_parity_allowlist.txt` for CI parity verification between `local_run.sh` and `godot-game.yml`.
+
 - RP-26H string-key audit tools: added `game/tools/i18n/audit_string_keys.py` audit script and `game/docs/audits/RP-26H-STRING-KEY-AUDIT.md` comprehensive audit report.
+
 - Gate G3 evidence record in `docs/G3-EVIDENCE.md` documenting criteria satisfaction: digital 3-fight runs for P-A and P-B, telemetry parsing in headless CI, and EXP-001 FINAL verdict (#39, #40, #43).
 
 - Headless smokes lock the card preview, the main-menu backdrop, the fight backdrop, and the enemy sprite and character card to the asset manifest. No new art and no new string (#63).
+
 - Settings volume readouts use a translation key. The 1920 option names the native 16:9 resolution, the 100% scale option names the default, the About page states the T0/T1 base build and the separated Adults-Only depot, and the open tab is marked. Four strings were added (#64).
+
 - The card inspector labels the first effect Primary and the rest Secondary, shows the cost as energy, and glosses the content tier. Five strings were added (#64).
+
 - Card browser filter chips show catalog counts and a mark on the active chip. The Allure chip is the eight paper hook cards, so Advance stays with the twelve shared primitives. Two strings were added (#64).
+
 - The hand fan dims to 72% opacity while a card is armed. No new string (#64).
+
 - The settings resolution and UI-scale option labels now use translation keys. No locale was added (#59).
+
 - A drag or an armed click on an enemy at 0 hp does not submit a play. Living targets are unchanged. No new string (#64).
+
 - An armed single-enemy hover and armed all-enemies living targets show `[TARGET]`, a dead hover shows `×`, and two strings were added (#64).
+
 - The hand fan raises a hovered card 40px and an armed card 80px, and the hover outline uses the stance accent. No new string (#64).
+
 - The game workflow and the local CI replay run one greedy P-A game through `check_game_jsonl.py` and `check_decisions.py`. The 10,000-game cell was not run. This is not a verdict (#37, #40).
+
 - The result panel shows the snapshot encounter name with the existing three keys (`battle.encounter.name`, `battle.encounter.e2`, `battle.encounter.e3`) and colors the outcome banner. No new string (#64).
+
 - The unplayable cost shows the padlock mark, the cost turns red only when snapshot energy is below the shown cost, playability is unchanged, and one string was added (#64).
+
 - The game workflow and the local CI replay run `check_tr_keys.py`, `check_glossary.py`, `check_card_strings.py`, and `check_manifest_ids.py` on the live tree. No string was added. This is not a new checker (#59, #63).
+
 - Character-1 concept provenance (`game/tools/art/comfyui/provenance.jsonl`): 25 rows from the finished run, including two rows for `character1.c01`. Prompt, workflow, and model hashes are recorded. The images and the AI register were already on main (#42).
+
 - The card inspector formats condition fields with existing battle strings and no longer prints a raw dictionary. No new string (#64).
+
 - Enemy card titles are 1-based. The target index stays 0-based. No new string (#64).
+
 - Game JSONL schema (#37): `game/docs/sim-games.md` documents the `rp_sim` game rows and `game/tools/experiments/check_game_jsonl.py` checks them. The checker locks the rows the replay already prints. This stream is not the Godot telemetry log and not the decisions JSONL. The 10,000-game cell was not rerun and this is not a verdict.
+
 - The grey-box fight header uses the snapshot encounter id and the existing three names (`battle.encounter.name`, `battle.encounter.e2`, `battle.encounter.e3`). An empty or other id still uses the fight-index fallback. No new string (#64).
+
 - The card inspector reads the manifest tier for `card.<id>.art`. No art was added (#64).
+
 - Cross-machine replay (`game/tools/bench/cross_machine_replay.sh`) now prefers the tree it is in. The 10,000-game cell was not rerun and the second machine was not run (#37).
+
 - The game workflow and the local CI replay now build `rp_sim` and run the 2-game policy prefix cmp. The script prefers the tree it is in. This is not a verdict (#54).
+
 - Decisions JSONL schema (#40): `game/docs/sim-decisions.md` documents the `rp_sim --decisions` rows and `game/tools/experiments/check_decisions.py` checks them. This stream is not the Godot telemetry log. It still has no outcome and no legal-card list.
+
 - Variable-held `ui.` / `card.` / `battle.` keys are now checked by `game/tools/i18n/check_tr_keys.py` when they appear as double-quoted literals in `game/scripts` or `game/tests`, including keys stored in a variable and later passed to `tr`. Concatenation prefixes that end in a dot are not keys. No string was added and no locale was added (#59).
+
 - EXP-002 beam runner (#54): `game/tools/experiments/run_exp002.sh` calls `rp_sim --search beam` on the P-A run (seed 1, `--max-turns` 200, `--max-actions` 10000) and does not pass `--policy`. `GAMES` is required; a value above 2 exits 2 unless `EXP002_ALLOW_GRID=1`. This commit did not run the 10,000-seed grid and is not a verdict. MCTS is still not implemented.
+
 - Policy prefix cmp (#54): `game/tools/experiments/policy_prefix_cmp.sh` double-runs each of the five policies (`random`, `greedy`, `greedy_blind`, `greedy_meter`, `greedy_blind_strict`) for 2 games on the P-A run and `cmp`s the two stdout files. The 1,000-game prefix was not run and this is not a verdict.
+
 - Static `tr` literal check (`game/tools/i18n/check_tr_keys.py`) fails when a double-quoted `tr("...")` or `translate("...")` call in `game/scripts` or `game/tests` is not a key in `game/i18n/strings.csv`. The checker covers static `tr` literals only. No string was added and no locale was added (#59).
+
 - EXP-003 JSONL diff end-HP percentiles (#57): `game/tools/experiments/diff_balance.py` prints nearest-rank p10, p50, and p90 of end HP (`player_hp_end`, else `hp_end`) for each file, and the paired percentile difference when seeds match. They are not HP-loss (starting HP is not on the row) and they do not change the exit rule, which stays absolute win-rate difference strictly greater than the proposed 0.05. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
+
 - Card-string check (`game/tools/i18n/check_card_strings.py`) guards the keys the card browser already requests (card id, rules text, face text, effect type, and target). The one added label is `card.effect.gain_energy_next_turn` ("Energy next turn"), the existing Tempo energy-next-turn phrase. No locale was added (#59).
+
 - Manifest id check (`game/tools/assets/check_manifest_ids.py`) fails when a manifest id the UI already requests is absent: `card.<id>.art` for each P-A and P-B card, a sprite plus character or art for the four default enemies, and the main-menu and fight-arena backgrounds. No art was added (#63).
+
 - EXP-003 played-at-least-once card diff only (#57): `game/tools/experiments/diff_pick_skip.py` joins each build's game JSONL to its decisions JSONL on `game` and diffs, per card, the win rate of games that played the card at least once against games that never played it. Comparable cards exit 2 when the absolute move exceeds a proposed 0.05; roadmap §6 does not set that number. End-turn rows are not plays, and a missing legal-card list means this is not pick-vs-skip. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
+
 - Glossary check (`game/tools/i18n/check_glossary.py`) fails when glossary keys or English text drift from `game/i18n/strings.csv`. No locale was added and nothing was translated (#59).
+
 - EXP-003 JSONL diff only (#57): `game/tools/experiments/diff_balance.py` prints win rate and mean end HP for two `rp_sim` game files (`hp_end` aliases `player_hp_end`) and exits 2 when the absolute win-rate difference exceeds a proposed 0.05. Pick-vs-skip is not computed; the tool does not read a decisions stream. The 10,000-seed suite was not run and is not a verdict. Note in `game/docs/experiments/EXP-003.md`.
+
 - Pseudo-localization overflow check (`game/tools/i18n/pseudo_loc.py`) over the English rows in `game/i18n/strings.csv`: same keys, brackets and reversible padding, placeholders left in order. No locale was added and no translation was produced (#59).
+
 - Cross-machine replay check (`game/tools/bench/cross_machine_replay.sh`): two local E1 greedy runs are compared and hashed, and the script prints the published 10,000-game E1 greedy command for a second machine. The second machine was not run (#37).
+
 - `rp_sim --search beam` (#54): a fixed-width beam over the existing pure `step` and `collect_legal` actions (proposed width `kBeamWidth` 4, proposed depth `kBeamDepth` 8 player decisions). A result row adds `search`, `label` (`unwinnable`, `trivial`, or `interesting`), and `search_incomplete`. It is not a sixth `--policy`. The five policy JSONL streams are unchanged. The 10,000-seed EXP-002 measurement was not run and is not a verdict. MCTS and `run_exp002.sh` were not added.
+
 - Second no-LoRA style sample (#65): regenerated Strike, Tempt, the E1 character card and the E1 sprite with the pixel-space refine graph and the LoRA stage off. Review PNGs are in gitignored `game/build/art_samples/style-sample-2/`; names, seeds and sha256 values are in `game/docs/art/style-sample-2.md`. They are not shipping assets and they are not in the asset manifest.
+
 - English glossary of the keys already in `game/i18n/strings.csv` (`game/i18n/GLOSSARY.md`). No translation was produced (#59).
+
 - Character 1 concept references (#42): 24 Illustrious XL v2.0 prompts under `game/tools/art/comfyui/prompts/character1/`, PNGs in `game/art/concepts/character-1/`, and rows in `game/art/ai-register.csv` (model, licence version and URL, seed, prompt file). The design is a proposal only, not shipping card art; placeholders and the asset manifest were not changed. The LoRA stage stays off. `run_batch.py` also validates prompt files in subdirectories of `prompts/`.
+
 - EXP-002 seed-checker design only (#54, #57): `game/docs/experiments/EXP-002.md` states the hypothesis, the locked pass line (strictly under 2% unwinnable seeds at the target difficulty), and proposed win/loss/HP/turns/timeout labels. Beam search is the first method; MCTS is the fallback if beam misses the line. The experiment was not run and is not a verdict.
+
 - Blank week-4 playtest packet for both prototypes: `game/docs/playtest/PROTOCOL.md` (within-subject, counterbalanced order, 3 runs per prototype, empty 5-row assignment), `survey.md` (five questions; G4 pass lines are the scoring key only), and `cross-play.md` (empty U and P2 logs, P-A and P-B). No session has been run; no tester names, scores, or HOOK-001 decision (#44).
+
 - In-house LoRA training setup, no training run (#65): kohya-ss sd-scripts cloned at `vendor/sd-scripts` (untracked; owner may submodule it) and pinned by commit in `game/tools/art/lora_training/sd_scripts.lock.json`, installed in its own uv venv (`uv venv --python 3.12`; `requirements.txt` plus `torchvision`, which this revision imports but does not list). `check_dataset.py` gates every training start — captions present, no caption tag on `lora_policy.deny_tags` from `models.lock.json` (same normalization as the runner's LoRA screen), and a source/licence/adult-only/author row per image in `dataset_manifest.json` — and `train_lora.sh` refuses to start when the gate fails, then trains an SDXL LoRA on Illustrious XL v2.0 with 12 GB-fit settings (batch 1, gradient checkpointing, cached latents and text-encoder outputs, bf16, AdamW8bit, dim 32/alpha 16, kohya metadata on so `ss_tag_frequency` is screenable). Dataset and output folders are gitignored; offline gate tests in `game/tests/tools/test_lora_dataset_gate.py`. Documented in `docs/design/art_pipeline_v0.md`.
+
 - EXP-001 FINAL (#41): the strict probe is now genuinely meter-blind. `greedy_blind_strict` scores each action on a fixed-neutral copy — numeric Allure pinned to `kStrictProbeAllure = 0` (the deck's starting Allure), Climax/Break history cleared (`climax_fired`, per-enemy `skip_next_intent`), band edges widened to Neutral — so no score can depend on the real meter; an invariant regression (`test_exp001_strict_fixed_neutral`) covers Allure-scaled amounts, Neutral-band conditions, a probe-fired Climax and `afterglow`. `greedy_meter` beats it by +6.33 pp run win rate (95% CI [+5.61, +7.05]) with 30.3% of decisions differing (10,000 paired seeds; Elite ceiling-capped at +0.60 pp, 30.7% divergence). Verdict FINAL in `game/docs/experiments/EXP-001.md`.
+
 - Linux x86_64 playtest export (`just export-linux`): version and commit on the main menu, telemetry folder path and open-folder button in Settings, a best-effort crash note next to telemetry, and `game/docs/playtest/README.md`. Template downloads are manual; RP-11 review found the no-godot-cpp-build guarantee and packed catalog loading still need fixes (#45).
+
 - Procedural placeholder art for the eight P-B cards (360×576, `status: placeholder`, `origin: human`, tier T0) and one T0 ComfyUI `card_art` prompt each. The P-B smoke asserts `weave_strike` art is non-null. The LoRA stage stays off (#39, #65).
+
 - Authoritative post-action stance instrumentation in `rp_sim`: `--decisions` rows emit real-state `stance_before` and `stance_after` for catalogs with two-faced cards (P-A decisions remain byte-identical). `game/docs/ci/G2-P-B.md` updated from core observations: greedy finishes 44.2%–48.7% of turns in Abandon and averages 1.15 stance flips per fight on the 3-fight run (100% win rate, 29.15 mean HP), naturally engaging stances (#39, #43).
+
 - P-B Stance simulation benchmark recorded in `game/docs/ci/G2-P-B.md` (10,000 games per cell across all single encounters and 3-fight runs for random and greedy, seed 1, core 0, nice 19, 3-run byte-determinism verified); greedy achieves 100% win rate on the P-B run (29.15 mean HP) vs 87.9% on P-A, stance shares withdrawn by RP-11 review pending core instrumentation. Rerun script added at `game/tools/bench/run_p_b_bench.py` (#39, #43).
 
 - EXP-001 RP-11A measurement (#41), subsequently marked provisional by review: New `rp_sim` policy `greedy_blind_strict` probes actions on a copy with Allure pinned to the Neutral band (Composure/Abandon conditions are suppressed, but numeric Allure and Climax remain visible); `greedy_meter` beats it by +5.89 pp run win rate (95% CI [+5.18, +6.60]) with 28.2% of decisions differing on the 3-fight run (10,000 paired seeds; Elite stays ceiling-capped at +0.43 pp with 27.2% divergence). `game/tools/experiments/run_exp001.sh` now runs both blind baselines; write-up in `game/docs/experiments/EXP-001.md`.
+
 - EXP-001 result (#41): the Allure meter is a real decision. Meter-aware greedy beats meter-blind greedy by +5.39 pp run win rate (95% CI [+4.69, +6.09]) with 27.5% of decisions differing on the 3-fight run; the Elite fight shows the same 26% divergence but a ceiling-capped +0.43 pp. New `rp_sim` policies `greedy_blind` and `greedy_meter` with a same-state blind-choice audit in the decisions stream; `game/tools/experiments/run_exp001.sh` reruns it; write-up in `game/docs/experiments/EXP-001.md`.
+
 - ComfyUI pipeline for AI-assisted art with Illustrious XL v2.0 (#65): every model pinned by file, SHA-256, size and licence in `game/tools/art/comfyui/models.lock.json`; custom node packs pinned by commit; four staged, bypassable workflows (card art, character card, enemy sprite, background); 30 prompt files under `prompts/` with a shared T0 style block; a standard-library `run_batch.py` that validates (`--dry-run`), submits one job at a time, and writes provenance. Documented in `docs/design/art_pipeline_v0.md` with art-bible prompt/style rules. No assets generated: no ComfyUI server answered, and generation is the owner's run.
+
 - Shared catalog directory loader in `rules_core` (`load_catalog_dir` supporting sorted card JSONs, deck files, and sibling primitive resolution) replacing duplicate copies in the bridge and simulator; whole-run simulation in `rp_sim --run <run.json>` with carried player HP, derived fight seeds, per-fight turns, and optional decision stream logging via `--decisions <path>` (#34, #43).
+
 - Playable P-B Stance 3-fight run on the existing fight scene: main-menu prototype choice, `p_b_run.json` (E1–E3 with `p_b_full`), two-faced cards with both faces visible and a non-colour active-face mark, a stance rail that replaces the Allure rail, browser listing for the selected prototype, and `stance_changed` telemetry from bridge event 13. `p_b_run_smoke.gd` drives a P-B run to victory (#39).
+
 - Local replay of the game CI workflow (`just ci-local`, `game/tools/ci/local_run.sh`): a clean archive of HEAD, the same steps as `.github/workflows/godot-game.yml`, reusing the existing godot-cpp library. The first record is `game/docs/ci/LOCAL-RUN-G1.md` and is not valid for gate G1 until it is rerun on Godot 4.7.2 (#32).
+
 - Versioned local JSONL telemetry for runs and fights (`user://telemetry/<run_id>.jsonl`, schema 1): `run_start`, `fight_start`, `card_played`, `meter_changed`, `fight_end`, and `run_end`, copied from the bridge snapshot and `step` result. Logging is off under `--headless` unless the smoke enables it. `telemetry_smoke.gd` plays one fight and `check_telemetry.py` checks the file. Field tables are in `game/docs/telemetry-v1.md` (#40).
+
 - P-A 3-fight run through `rules_core` and the bridge (`load_run`, `run_state`, `next_fight`): E1–E3 from one run seed, HP carries between fights, other combat pools reset, grey-box HUD shows Fight n / 3, and the result modal offers Next fight until the last win. Native `run_tests` and headless `run_smoke.gd` (#38, #43).
+
 - G2 measurement on the real P-A deck: `rp_sim --deck` loads a card directory plus a standalone deck file (missing shared primitives resolve from a sibling `p_a` directory), JSONL rows gain `allure_end`, and `run_g2.sh` takes `CARDS_DIR`/`DECK`/`ENCOUNTER` overrides defaulting to the P-A deck and E1. 10,000 games per policy and encounter (E1-E3, Elite), 3-run byte-identical hashes, ~200k-500k games/min: `game/docs/ci/G2-P-A.md` (#37).
+
 - P-B Stance deck as data: 8 two-faced hook cards under `game/data/cards/p_b/` (Weave Strike, Weave Guard, Pivot, Measured Cut, Lunge, Anchor, Tempo, Cross), full (24) and starting (10) deck JSONs under `game/data/decks/`, rules core C++ support for two-faced cards (`faces.composure` and `faces.abandon`), active face selection by Stance, target-stance flips, face-specific retain, stance passives in `apply_deck_json`, snapshot exposure of active face and both faces in hand rows, validator and native ctest coverage, and translation strings (#39).
 
 - Card browser inspector and filters (All / Shared Primitives / Allure / cost), session-only settings (display, Master/BGM/SFX), a modal result panel, curved-fan hand, click-then-target and drag-to-aim, a central Allure rail, and combat access to the browser. `screens_smoke.gd` covers the inspector, a filter, a settings change and the result modal (#64).
+
 - Placeholder art wired into card frame, enemy card (sprite + character card), fight arena backdrop, and main menu backdrop via AssetManifest, with ColorRect fallbacks and non-null texture smoke assertion (#63).
+
 - Placeholder card art regenerated at 1:1.6 (360×576), enemy standing arena sprites and character art cards added to the manifest and assets directory (#63).
 
 - Placeholder art for all 26 prototype assets: 20 distinct P-A card illustrations, four enemy portraits (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades, Elite Rival Adept), and two backgrounds (fight arena, main menu) as deterministic PNGs from `game/tools/generate_placeholder_art.py`, palette per RP-7A; every asset is recorded in the assets manifest (status placeholder, origin human, tier T0) and `rp_validate_assets` passes.
+
 - Fight-screen theme (`game/themes/rogue_play.tres`) using the RP-7A palette roles, plus reusable card frame, enemy card, HUD strip, result panel, and themed main menu / card browser / settings screens. Grey-box fight uses the components; bridge calls are unchanged.
+
 - Assets manifest (`game/data/assets/manifest.json`) and `rp_validate_assets`: each entry records placeholder or production-ready status, human or AI origin, and AI provenance when the origin is AI. A human placeholder SVG proves the schema. A T2 asset fails unless `depot` is `dlc`. CI runs the validator.
+
 - UI layout brief v0 (`docs/design/ui_layout_v0.md`): anime visual direction, proposed palette roles, wireframes and bridge data bindings for all five prototype screens (main menu, fight, result modal, card browser, settings), interaction states, and accessibility standards.
+
 - Bridge directory loading: `RulesCore.load_catalog_dir(cards_dir, deck_path)` builds a catalog from one card JSON per file plus a standalone deck file that carries the combat numbers (`draw_per_turn`, `energy_per_turn`, Allure band edges) and the `deck` id array; pile rows in snapshots now include the card `id`. New `catalog_parts_tests` cover `load_card` and `apply_deck_json` (#38).
+
 - P-A paper deck as card JSON (20 distinct cards under `game/data/cards/p_a/`), 24-card full deck and 10-card starting deck lists (`game/data/decks/`), four encounters (E1, E2, E3, Elite Rival Adept under `game/data/encounters/p_a/`), and validator deck checks (#38).
+
 - Prototype grammar for the P-A paper deck: heal capped at the encounter's starting HP, deterministic discard of the last n cards, exhaust, focus-next-attack, remove block, energy next turn, Climax/Break (living enemies skip the next intent and Allure drops to 5), a fight-level climax flag, a no-hit-last-enemy-phase flag, Weak as a timed percent damage mod, and looping enemy intent cycles (#38).
+
 - Grey-box fight reports win/loss from the bridge snapshot, shows a result panel with Restart, and displays the Allure value plus its band. Headless `fight_outcome_smoke.gd` covers both outcomes and restart (#38).
+
 - Gate G2 benchmark script (`game/tools/bench/run_g2.sh`) verifying 3-run replay determinism and single-core simulation throughput for `rp_sim` (≥1,000 games/min gate passed) (#34).
+
 - Headless `rp_sim` CLI (`--seed --games --policy random|greedy`) writes one JSONL row per game (outcome, FNV-1a of the replay log). Catalog and encounter JSON load once per process. `rp_sim_tests` checks 20-game determinism for both policies (#34).
+
 - Grey-box fight scene through the GDExtension: hand, energy, enemy intent, play card, and end turn all call `RulesCore.step`; headless `grey_box_fight_smoke.gd` (#35).
+
 - Card JSON validator executable (`rp_validate_cards`), sample generic cards in `game/data/cards/` (valid and unknown-effect), native tests (`rp_validate_cards_tests`), and CI validation step; unknown effect fails (#36).
+
 - rules_core v0: cards from JSON, per-subsystem PRNG, pure step with replay log, Allure meter and stance (#33).
+
 - rules-v0 approved by the owner on 2026-10-12 (`game/docs/rules-v0.md` §7); the loadout, the seven remaining shared primitives and energy-banking items remain open.
+
 - rules-v0 draft for owner review (#25); not approved.
+
 - Week-1 rules-core skeleton: C++20 `rules_core` stub (`step`, combat and reward PRNG streams), ctest `rules_core_tests`, GDExtension `RulesCore`, `res://scenes/main.tscn`, `game/i18n/strings.csv`, and headless `rules_core_smoke.gd`. godot-cpp is pinned to `godot-4.5-stable` so the extension loads on Godot 4.7. CI builds `rules_core_tests` and runs that smoke.
+
 - KEEP-WIPE-001 proposal written (`game/docs/decisions/KEEP-WIPE-001.md`).
+
 - Month-one roadmap for Rogue Play (`ROADMAP.md`).
+
 - Provenance README for the Kimi swarm research (`research/kimi-swarm/README.md`).
 
 ### Changed
 
 - ROADMAP.md v1.5 (2026-10-13): the playable prototype moves into week 1. P-A's 20-card deck, Allure meter and T1 presentation (#38) plus a new win/lose state and restart in the grey-box fight join week 1; G1 now requires a playable P-A fight. The 3-fight run, P-B, telemetry, EXP-001, builds and art stay where they were.
+
 - ROADMAP.md v1.4 (2026-10-13): O2 answered (P2 starts later, date TBD). Week 1–2 P2 tasks re-owned to U (mostly already done); P2's local Godot install and GUT moved to a new "P2 onboarding" block; G1/G2 may pass provisionally on a recorded local run of the CI steps while GitHub Actions is blocked; weeks 3–4 re-plan decided at G2 if the date is still TBD.
+
 - RP-5 review: bound simulator action cycles with `--max-actions` (default 10,000 per game, outcome `timeout`), reject negative/overflowed seeds, include threshold-listener targeting in legal action search, and build simulator tests in CI. Added regressions and clarified that G2 measurements cover the local two-card sample; cross-machine replay verification remains pending.
 
 - Fight setup is `rules_core` `make_encounter`: player HP and enemies come from `game/data/encounters/sample_encounter.json`, and the catalog deck is shuffled with the combat stream. `RulesCore.load_encounter` returns that snapshot. The grey-box scene no longer builds encounter state in GDScript (#34).
+
 - Grey-box review fixes: End turn requests the next player turn through the bridge; hand refresh defers deletion of emitting buttons. The fight smoke exercises button signals and a second turn, and now runs in game CI.
 
 - Card validator review fixes: preserve supplied partial-catalog values when filling defaults, reject unknown condition keys in the shared catalog loader, and cover both failures with CLI regression tests.
 
 - Enemy block lasts until the start of that enemy's next turn (rules-v0 §7 item 21). It is no longer cleared on the player's StartTurn. Player block still clears then. Block marked retain is kept through the clear.
+
 - rules_core keeps the play's selected enemy on every queued threshold effect, so a cascade `single_enemy` effect hits that enemy. A target that dies during resolution fizzles each later effect that still selects it (`TargetDefeated`) and the play is not rolled back: energy and the card stay spent, and earlier damage stands. Selection is still checked once, before energy, the hand, or RNG change; an already-dead or missing enemy still rejects the play (#33).
+
 - rules_core dry-runs PlayCard, including threshold cascades, and rejects the play when a selected enemy is missing or dead. Hand, energy, stance, Allure, and enemy HP stay unchanged (#33).
+
 - rules_core rejects combat snapshots outside documented ranges before step (Allure outside 0–10, block and hp pools outside [0, INT_MAX], a turn increment at INT_MAX), projects Allure as well as stance when checking on-play targets, and rejects negative energy_per_turn, unordered Allure bands, and non-object stance passives at catalog load. The bridge returns an error dictionary for out-of-range state integers (#33).
+
 - rules_core rejects card costs outside [0, INT_MAX] and draw counts outside [0, INT_MAX - 8] at catalog load, spends energy by wide subtraction instead of negating the cost, and checks each on-play enemy target against the stance earlier effects on that card would produce, before energy is spent or the card leaves the hand (#33).
+
 - rules_core v0 review fixes: catalog amounts reject scales that overflow, threshold cascades stop after 16, enemies apply attack and block intents, the bridge keeps the combat snapshot and loads the catalog once, and block, tick, and targets follow the card (#33).
+
 - Moved the Godot bridge (`RulesCore` class) out of `game/src/cpp/rules_core/` into `game/src/cpp/bridge/rules_core_bridge.*`, so `rules_core` has no godot-cpp includes. The GDExtension still loads and the Godot smoke passes.
+
 - Build and lint tooling for the game: `just` build recipes cap compile jobs at `JOBS` (default 2) because unbounded parallel builds of godot-cpp exhausted memory on the dev machine; the pre-commit config runs `gdformat --check` and `gdlint` on `game/` in place of the removed Android hooks.
+
 - Codex RP-2 review: repaired deleted-document navigation and regenerated the website index, fixed JSX test extension, aligned workspace lock metadata and Android identity/version docs, and made native Just recipes reuse the CMake generator and copy the extension before smoke tests.
 
 - Rewrote the root `justfile` and its `tools/` submodules for Rogue Play: native build and ctest (`native-build`, `native-test`), the GDExtension (`extension`), the headless Godot smoke (`smoke`), GDScript lint and format (`lint-check`, `format`), the PR gate (`check`), and `clean` for `game/build`. Android recipes are removed with the dormant client; the optional backend, docs and agent loop recipes are kept.
+
 - Rewrote the agent instructions (`.agent/`) for Rogue Play: `AGENTS.md` v3.0 (product, Godot/C++ stack, commands, review protocol, round-RP-2 multi-agent roles), prompts, rules and workflows for `rules_core` and GDScript (Android rules marked dormant), skills for card effects, build and test, replay divergence and playtest builds, delegation notes with verified CLI forms, and the cache roster.
+
 - Deleted the generated TypeScript API docs (`docs/api/typescript/`): they documented the old Mobile Fortress simulation API, whose source modules were removed from `docs/website/`; the typedoc generator config and `gen:api` pipeline are removed with them.
+
 - Rewrote the docs website (`docs/website/`) for Rogue Play: product rename, `HomeView` rebuilt from `ROADMAP.md` v1.3, all Mobile-Fortress-only modules removed (old TS simulation API and its typedoc pipeline, Apollo/Aurelia/Astro islands, unit/lore/convergence content, old banner asset), dashboard routes kept as marked `TBD (owner)` placeholders with empty placeholder data files, and tests/cypress specs updated to match.
+
 - Renamed the merged plan dashboard (`docs/dashboard/`) to Rogue Play: page title, meta description, and overview header (its data already described the Rogue Play planning round).
+
 - Aligned pull request and issue templates (`.github/`) with the Rogue Play Godot/C++ architecture and removed legacy state machine and level schema references.
+
 - Rewrote design documents (GDD, art bible, audio design, pitch deck, production roadmap, QA test plan, technical design) for Project Rogue Play derived strictly from `ROADMAP.md`.
+
 - Updated top-level architecture, glossary, development, testing, troubleshooting, benchmarks, dependency policy, documentation standards, and mkdocs configuration for Rogue Play.
+
 - Rewrote repository root `README.md` for Project Rogue Play: anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 rules_core architecture, dormant Android client, build pointers, and contribution guidance.
+
 - Android client identity renamed to Rogue Play: package/namespace/applicationId `com.acfharbinger.rogueplay`, theme `Theme.RoguePlay`, `app_name` "Rogue Play", and the Play Store `package_name` comment in `release.yml`.
+
 - Mobile Fortress identifiers in `game/` and the godot-game CI job renamed to Rogue Play (gdextension file, entry symbol, library names, CMake project and target, project name, vcpkg name, CI cache prefix).
+
 - Godot pin 4.7.1 → 4.7.2 in CI, plus the gdlint/gdformat and check-only steps added; local Godot installs still need the owner to upgrade.
-- KEEP-WIPE-001 applied: removed the Mobile Fortress tower-defense content from `game/` (58 files:
-  scenes, scripts, sim C++, schemas, levels, assets, smoke tests, and `export_presets.cfg`). The
-  build skeleton (CMake, `.gdextension`, `project.godot`, vcpkg files) is kept; the rebuild and the
-  rename to Rogue Play follow. Old content stays in git history at `0673cbf` and earlier. Main's
-  `godot-game` CI job and Godot project will not pass until the rebuild lands.
-- `ROADMAP.md` v1.1: all work stays in `game/` (no `rogue/` project; keep/wipe review and
-  Godot 4.7.1 → 4.7.2 pin bump added to week 1); Illustrious XL allowed and O3 closed after the
-  user's licence review on 2026-10-10; D1, D3–D5 and the AO-DLC approach marked accepted.
-- `ROADMAP.md` v1.2: folded in the Kimi swarm research (`08904cd`) where it agrees with the
-  accepted decisions: Steam's Early Access refusal for "mature themes" (verified) and other store
-  constraints, i18n and GDScript test/lint tooling in week 1, a 1,000 games/s stretch target,
-  EXP-003 (balance regression suite), GBM run coach, MAP-Elites/NSGA-II and CP-SAT backlog items,
-  a slower evidence-based art schedule, "draw first, AI second", funnel benchmarks, six new risks,
-  and open items O9–O15 for the points that conflict. Swarm figures not re-checked are marked [K].
-- `ROADMAP.md` v1.3: the user's decisions on O5 and O9–O15. Adult-content model kept, with a
-  partial-nudity fallback and named triggers; ML/optimisation added as hook (h) in pair 4; O9
-  became decision task EA-001 (full launch vs. an EA build without the mechanic); the swarm's
-  wishlist gates adopted (7,000 variant rejected); no commissioned art until an evaluation fails;
-  English-only demo with an MT-plus-review pipeline for zh-Hans/KO/JA at launch; Animagine XL 4.0
-  allowed; mobile plan kept for review after 1.0.
+
+- KEEP-WIPE-001 applied: removed the Mobile Fortress tower-defense content from `game/` (58 files: scenes, scripts, sim C++, schemas, levels, assets, smoke tests, and `export_presets.cfg`). 
+  The build skeleton (CMake, `.gdextension`, `project.godot`, vcpkg files) is kept; the rebuild and the rename to Rogue Play follow. Old content stays in git history at `0673cbf` and earlier. 
+  Main's `godot-game` CI job and Godot project will not pass until the rebuild lands.
+
+- `ROADMAP.md` v1.1: all work stays in `game/` (no `rogue/` project; keep/wipe review and Godot 4.7.1 → 4.7.2 pin bump added to week 1); Illustrious XL allowed and O3 closed after the user's licence review on 2026-10-10; D1, D3–D5 and the AO-DLC approach marked accepted.
+
+- `ROADMAP.md` v1.2: folded in the Kimi swarm research (`08904cd`) where it agrees with the accepted decisions: Steam's Early Access refusal for "mature themes" (verified) and other store constraints, i18n and GDScript test/lint tooling in week 1, a 1,000 games/s stretch target,
+  EXP-003 (balance regression suite), GBM run coach, MAP-Elites/NSGA-II and CP-SAT backlog items, a slower evidence-based art schedule, "draw first, AI second", funnel benchmarks, six new risks, and open items O9–O15 for the points that conflict. Swarm figures not re-checked are marked [K].
+
+- `ROADMAP.md` v1.3: the user's decisions on O5 and O9–O15. Adult-content model kept, with a partial-nudity fallback and named triggers; ML/optimisation added as hook (h) in pair 4; O9 became decision task EA-001 (full launch vs. an EA build without the mechanic); the swarm's
+  wishlist gates adopted (7,000 variant rejected); no commissioned art until an evaluation fails; English-only demo with an MT-plus-review pipeline for zh-Hans/KO/JA at launch; Animagine XL 4.0 allowed; mobile plan kept for review after 1.0.
+
 - The Kimi report's eight chart images added under `reports/images/`, and its image paths fixed.
 
 ### Removed
 
-- Mobile Fortress template roadmaps (`ROADMAP.md`, `roadmaps/*.md`), the VS10
-  playtest protocol and the inherited Mobile Fortress changelog history. They
-  remain in git history.
+- Mobile Fortress template roadmaps (`ROADMAP.md`, `roadmaps/*.md`), the VS10 playtest protocol and the inherited Mobile Fortress changelog history. They remain in git history.
+
 - The native iOS client (`ios/`) and its tooling. Mobile work resumes after the desktop 1.0.

@@ -717,3 +717,11 @@ Same lore PR. New section **Thalassa's Reward** after the devotion and before th
 ### grok — 2026-11-12 — example reproduction contest
 
 The owner compared the four poster sheets with the originals and rejected them. Claude, Gemini, Codex, Cursor, Kimi, and Vibe each get one shot at ex02, ex03, ex05, and ex08. Source files stay the JPEGs in `temp/examples/`. Outputs go to `temp/renders/compete/<agent>/`. IP-Adapter and Canny may use that same JPEG. Img2img is off. Denoise stays 1.0. No commit until the sheets are in.
+
+### claude — 2026-11-13 — roster target: 36 characters (owner decision D9)
+
+Owner decision, recorded in `game/docs/decisions/ROSTER-36-001.md` and ROADMAP D9: target **36 characters**, a **core cast** (full-arc, unique) plus a **templated cast** (different ways to play existing abilities and cards, some own pieces, much smaller scope), **shared cards** between characters, mix-and-match abilities once the core pool is solid, and a **locked concept image for every character**. Not decided: the core/templated split, the release route (EA-001) and launch staging. Pair relationship meters: bespoke for core-to-core pairs only. Nothing in code or card data changes yet; do not start templated characters before the owner picks the split and an identity method.
+
+### claude — 2026-11-13 — roster update: 8 core in two squads, no EA, all 36 at launch
+
+Owner answers: **8 core characters, two squads of about 4 with deep interactions**, so 28 templated; **no Early Access** (confirmed, EA-001 resolves to full launch); **all 36 ship at launch**; **public demo "perhaps"** (open). Recorded in `ROSTER-36-001.md` and ROADMAP D9. Open: which 8 are core and how each squad is composed; how a squad of 4 plays in one fight (today a run has one player character).
