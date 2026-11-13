@@ -11,5 +11,7 @@ Research inputs for a Reddit **candidate list**, for the owner to review
 
 Those two files are a candidate list for owner review. They are **not** the
 crawl allowlist and must not be pasted wholesale into `sources.yaml`. The
-plan keeps the Reddit category in `sources.yaml` as a placeholder until the
-owner fills it in.
+YAML key is `research_candidates`, not `categories`. A future `sources.yaml`
+loader must refuse a document that contains `research_candidates`. The plan
+keeps the Reddit category in `sources.yaml` as a placeholder until the owner
+fills it in.

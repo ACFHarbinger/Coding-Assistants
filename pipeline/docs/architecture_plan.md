@@ -1,6 +1,6 @@
 # Personal ML Image Pipeline — Architecture Plan
 
-**Status:** design draft, updated 13 November 2026 with owner decisions. No code.
+**Status:** design draft, updated 13 November 2026 with owner decisions, then reconciled with the seven reviews on the same day. Open choices are in §13. This file is the plan; it does not by itself change the game.
 **Audience:** Afonso Fernandes (GitHub: ACFHarbinger).
 **Companion docs, not replacements:** [`docs/design/art_pipeline_v0.md`](../../docs/design/art_pipeline_v0.md), [`docs/design/guides/image_generation_hitl_guide.md`](../../docs/design/guides/image_generation_hitl_guide.md), [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) §4 (Art Desk).
 
@@ -134,7 +134,7 @@ Replace the earlier single mutex with a **lease pool** over whatever devices are
 | Three Ti cards | RTX 3090 Ti (more cores, higher memory bandwidth, same 24 GB) | Preferred for training, JoyCaption, heavy ComfyUI |
 | Two 3090 cards | RTX 3090 (same VRAM, slightly lower throughput) | Preferred for WD-EVA02, embeddings, eval grids, a second ComfyUI, lighter llama.cpp presets |
 
-**Lease.** A job requests `{count, vram_gb, prefer: ti\|3090\|homogeneous\|any, exclusive: true, allow_mixed: false}`. The supervisor grants specific device ids for the job's lifetime, sets `CUDA_VISIBLE_DEVICES`, and requires a heartbeat. Finish, cancel, or a stale heartbeat releases the lease. Default is **exclusive**: two CUDA training processes do not share a card. Small ONNX taggers may **opt in** to a shared lease if reserved VRAM plus a margin still fits; that is not the default.
+**Lease.** A job requests `{count, vram_gb, prefer: ti\|3090\|homogeneous\|any, exclusive: true, allow_mixed: false}`. The supervisor grants specific device ids for the job's lifetime, sets `CUDA_VISIBLE_DEVICES`, and requires a heartbeat. Finish or cancel releases the lease. A stale heartbeat marks the lease suspect. The cards are released only after that job's process group has exited. A second job must not be placed on cards a hung worker still holds. Default is **exclusive**: two CUDA training processes do not share a card. Small ONNX taggers may **opt in** to a shared lease if reserved VRAM plus a margin still fits; that is not the default.
 
 **Placement policy.**
 
@@ -187,6 +187,8 @@ $ROGUE_PLAY_COLD/                # 22 TB HDD
 | Class | Policy |
 | --- | --- |
 | **Exact hard-deny-tag hits** (`loli`, `shota`, `child`, … — §10.2) | **Delete immediately.** Never move to the HDD. Log the skip (source, exact tags, reason) without keeping pixels. Soft tagger/age flags are **not** deletions; they go to the review queue. |
+| **`adult_review: failed`** | **Delete immediately**, same skip log as a hard-deny hit. A failed review is not kept on the HDD under the 90-day `rejected` bucket. |
+| **Rows that hit a permanent list after that list changes** | A re-screen job **deletes** them and writes the skip log. Search hiding alone is not the policy. |
 | **§10.3 style/artist hits and §10.4 character-block hits** | **Delete immediately**, same log rule (reason and source only, no pixels, no thumbnail, no hash). |
 | Raw crawl that passed the automated filter | HDD. Keep by default (22 TB). Optional owner prune of `rejected` items after 90 days. |
 | Frames and source video | HDD. Accepted stills and thumbs for an active dataset may be promoted to SSD. |
@@ -212,12 +214,12 @@ Design principles:
 
 ### 4.1 Package layout
 
-Code for this pipeline lives in Project-Rogue-Play under a new top-level `pipeline/` directory. The existing desk is the UI and HTTP edge; it **imports and supervises** the package rather than growing a second copy of crawl, train, or catalog logic.
+Code for this pipeline lives in Project-Rogue-Play under a new top-level `pipeline/` directory. The existing desk is the UI and HTTP edge. `control/` **supervises** the package by starting child processes. It does not import `rogue_play_pipeline` into the API process, so torch and the taggers are not loaded into the desk.
 
 ```
 Project-Rogue-Play/
   pipeline/                            # this plan, configs, and the implementation package
-    architecture_plan.md
+    docs/architecture_plan.md          # this file
     README.md
     pyproject.toml                     # importable as rogue_play_pipeline
     configs/
@@ -242,8 +244,8 @@ Project-Rogue-Play/
       comfy/                           # health probes, optional path-proxy helpers
     tests/
   dashboard/                           # existing Tauri 2 + React 19 desk; new screens
-  control/                             # existing loopback API, SSE, auth, job supervisor
-                                       #   imports rogue_play_pipeline; stays a thin edge
+  control/                             # existing loopback API, auth, job supervisor
+                                       #   starts python -m rogue_play_pipeline; does not import it
   generation/                          # existing ComfyUI / llama.cpp pins and ledgers
   game/tools/art/                      # existing workflows, train_lora.sh, model locks
   vendor/                              # ComfyUI, sd-scripts
@@ -346,7 +348,7 @@ This section is the product decision: the pipeline is not a sidecar app. It is a
 
 Keep Tauri 2 + React 19 + Vite + the existing CSS tokens, themes, status pill, and “Check desk” health probe. New screens follow the same card / badge / toolbar patterns used by Curate, Library, and Training, and are covered by Vitest the same way (`dashboard/test/`). No new frontend framework. The **Tauri and browser clients are first-class on Windows** (two partners use Windows); macOS is optional. The workstation that runs `control/`, trainers, and ffmpeg stays Linux-only. A Windows build is a UI talking to the tunneled API; it does not run CUDA. CI should exercise the dashboard build on Windows.
 
-The control service stays on `127.0.0.1:8877` by default. From a laptop or a partner’s Windows machine, the user reaches it through an SSH or (later) Tailscale tunnel, not a public bind (§5.5). ComfyUI and TensorBoard are reached through a same-origin path-proxy (§5.4), so only one port needs forwarding. For live training and job logs, extend it with **Server-Sent Events** (`GET /events`, `GET /jobs/{id}/events`). The current `ThreadingHTTPServer` can host SSE; if that becomes brittle (long-lived connections vs. the 32 MiB body reader), migrate only the HTTP layer to Starlette/FastAPI and keep `src/desk/` and `src/artlab/` as the domain library. Do not introduce Redis, Celery, or a second UI server in the MVP.
+The control service stays on `127.0.0.1:8877` by default. From a laptop or a partner’s Windows machine, the user reaches it through an SSH or (later) Tailscale tunnel, not a public bind (§5.5). ComfyUI and TensorBoard are reached through a same-origin path-proxy (§5.4), so only one port needs forwarding. For live training and job logs, extend it with **Server-Sent Events** (`GET /events`, `GET /jobs/{id}/events`). The current `ThreadingHTTPServer` can host SSE; if that becomes brittle, migrate only the HTTP layer to Starlette/FastAPI and keep `src/desk/` and `src/artlab/` as the domain library. The image body cap in `control/src/artlab/server.py` is 32 MiB (`_IMAGE_LIMIT`). `control/src/desk/stats.py` has a separate 20 MiB cap. Phase 1 live training metrics are a JSONL or TensorBoard file the worker writes and the desk polls. SSE and a Comfy WebSocket proxy are not required for that. Do not introduce Redis, Celery, or a second UI server in the MVP.
 
 ### 5.2 Navigation: existing screens and new modules
 
@@ -457,7 +459,7 @@ Binding control **only** to the tailnet interface (a `100.x` address) remains a 
 **Accounts, tokens, and roles.** The desk is no longer a single shared token. Each person has a named account and their own bearer token (and later a passkey), stored under `$ROGUE_PLAY_DATA` with mode `0600`. Default roles:
 
 - **`owner`** (Afonso): full control — create and disable accounts, assign roles, edit §10.2, §10.3, and §10.4 lists, flip `paid_tier` and the W&B / Hugging Face switches, start and stop training and ComfyUI, T2 `adult_confirm`, promote into `game/`, and change storage roots.
-- **`partner`** (the two Windows-using partners): search, curate, review, drafts, studio, and watch training and metrics. They **see** the effective query, locked chips, locked rule rows, Show effective query, and per-job / per-search drop stats, all **read-only** for locked items (§5.2, §6.1.1). Cannot edit safety lists (those are owner settings only), `paid_tier`, cloud-logging switches, or accounts. Starting a training run and T2 `adult_confirm` default to owner-only; the owner can grant those two capabilities to a partner. Crawl secrets (API keys, Pixiv cookies) **stay on the workstation** and are never sent to a partner client. Every privileged action is audit-logged (who, when, what).
+- **`partner`** (the two Windows-using partners): search, curate, review, drafts, studio, and watch training and metrics. They **see** the effective query, locked chips, locked rule rows, Show effective query, and per-job / per-search drop stats, all **read-only** for locked items (§5.2, §6.1.1). Cannot edit safety lists (those are owner settings only), `paid_tier`, cloud-logging switches, or accounts. Starting a training run and T2 `adult_confirm` default to owner-only; the owner can grant those two capabilities to a partner. Crawl secrets (API keys, Pixiv cookies) **stay on the workstation** and are never sent to a partner client. Every privileged action is audit-logged (who, when, what). The audit log is **append-only** and lives on the hot SSD. Catalog image responses to a partner send `Cache-Control: no-store`.
 
 The Windows Tauri and browser builds are first-class (§5.1). Partners authenticate with their own token over the SSH or Tailscale tunnel. Directory browsing of the workstation goes through the existing `/browse` API, not a local Windows path.
 
@@ -576,13 +578,13 @@ Queries are stored on the job payload and on **saved presets**. Starter preset n
 **Push-down on boorus**, so excluded images are **never downloaded**:
 
 - Translate the query into the site’s **native search syntax** and send it on the listing request.
-- **Danbooru** enforces a **tag limit on free (Member) accounts**. Fit as many of the query’s tags as that published cap allows (prefer the includes that most narrow the result; honour a higher cap when `paid_tier` or the account’s actual tier allows it). **Overflow tags** — any include, OR group, or exclude that did not fit — are applied **client-side on post metadata, before any file is written**.
+- **Danbooru** free (Member) accounts have **two tag slots**. A tag, a `-tag`, one arm of a `~` OR group, and a `rating:` metatag each spend a slot. An OR group is pushed as a whole or not at all: pushing only `blonde_hair` from `(blonde_hair OR yellow_hair)` drops valid posts. What does not fit is **client-side**, on post metadata, before any file is written. Permanent §10.2–§10.4 excludes usually do not fit. They still run client-side every time. `aged_down` and other review tags are **never** pushed as `-tag`. A hard-deny tag on the same post still drops it.
 - **Gelbooru and Rule 34** (and similar DAPI boards) use `-tag` exclude syntax and typically a more generous cap; the full query is pushed down, with the same client-side overflow fallback if a host limits the request.
 - Permanent §10.2 deny tags and in-scope §10.4 character tags may also be appended to the native query as extra excludes, up to the same cap; they still run client-side in any case.
 
 The preview count returned by the site is an upper bound when overflow tags remain to be applied client-side; the desk says so.
 
-**Untagged sources** (Reddit, Pixiv posts without usable tags, DeviantArt, and any other host that does not return a tag list before the file): download into a **quarantine temp** (a project-scoped scratch directory, counted against the disk-usage guard, never a catalog path). Run the **WD-EVA02** tagger on the temp file. **Discard non-matching images immediately** — delete the temp bytes; **do not archive** them to the HDD or write a catalog row. **Keep only matches**, then run §10.2–§10.4 on those WD tags (and the usual enrich path). When a non-booru post *does* carry tags (a Pixiv user tag list, for example), treat them like booru metadata: filter **before** download, and use the temp+WD path only if tags are missing or too thin to decide. Temp files that remain when a job is cancelled or fails are deleted by the sweeper; they are not retained “just in case.”
+**Untagged sources** (Reddit, Pixiv posts without usable tags, DeviantArt, and any other host that does not return a tag list before the file): download into a **quarantine temp** (a project-scoped scratch directory, counted against the disk-usage guard, never a catalog path). Each job also has a **temp-byte cap** so one crawl cannot fill the disk between free-space checks. Run the **WD-EVA02** tagger, then §10.2 and §10.4 **before** the job’s transient include/exclude test, so a hard-deny hit is not logged as a harmless query miss. **Discard non-matches immediately.** Do not archive them and do not write a catalog row. Compute sha256 and pHash only after §10.2–§10.4 pass. When a non-booru post *does* carry tags, filter **before** download. Temp files that remain when a job is cancelled, fails, or the supervisor exits are deleted. They are not kept.
 
 **Visible effective query (owner, 13 November 2026).** Permanent filters stay permanent, but they are **never hidden**. The operator must not have to do mental arithmetic to union job tags with §10.2–§10.4. The same rules apply on **catalog search** (§6.4), for debug and so partners can see what is going on under the hood.
 
@@ -595,15 +597,15 @@ In both the crawl query builder and catalog search:
 
 **Show effective query.** A dedicated, expandable panel (open by default on a dry-run or when debugging) shows, for the selected source:
 
-1. The **exact query string that will be sent** to that site — for example the compiled Danbooru tag string, or the Gelbooru / Rule 34 string with `-tag` excludes — including every permanent exclude that fitted in the native cap, not only the job’s tags.
-2. The **client-side overflow tags** (includes, OR groups, and excludes, permanent and transient) that will be applied to post metadata before download, each labelled with its source badge.
+1. The **exact query string that will be sent**, labelled **sent**. It includes only the tags that fit the native cap. Locked chips that did not fit are not drawn as if they were sent.
+2. The **client-side overflow**, labelled **client-side only**: includes, OR groups, and excludes, permanent and transient, each with its source badge.
 3. The **post-download checks** that will still run: remaining overflow, WD character tags and confidence, SigLIP character-reference matching, soft age signals on explicit images, and any other §10.2–§10.4 rule that is not a pre-download tag.
 
 The preview count and sample use this same compiled query, and the desk states when the site’s count is only an upper bound because overflow remains client-side.
 
 **Desk (builder).** The Crawl screen’s query builder: the effective-union include / exclude panels and locked rule rows above, optional min-score, **tag autocomplete** from the tagger vocabulary (for *adding* removable chips), **preset** load and save (presets store only transient tags, never a copy of the permanent list), **Show effective query**, and a **preview** (estimated count and a sample of thumbnails or site previews) **before** the job is launched.
 
-**Per-job and per-search stats** attribute **every drop** to its **specific filter and tag or rule** — not a single “permanent” bucket. A drop names, for example, `age / loli` (§10.2, native push-down), `character / megumin_(konosuba)` (§10.4, client-side metadata), `style-artist / <artist tag>`, or `job / blonde_hair` (transient miss). Stage is also recorded (native push-down, client-side metadata, WD-after-temp, post-download). Hits on permanent filters still log reason and source only, never a preview of a deleted image. Catalog search uses the same attribution on a **per-search** stats panel (how many already-ingested rows were hidden by which locked tag or rule vs. the user’s query).
+**Per-job and per-search stats** distinguish **observed** drops on posts the worker actually fetched from **not observable** upstream exclusions. A remote query that never returns a post cannot name which overlapping rule removed it. Do not invent that count, and do not run an extra crawl to fill it. An observed drop names, for example, `age / loli` (§10.2, client-side metadata), `character / megumin_(konosuba)` (§10.4), `style-artist / <artist tag>`, or `job / blonde_hair` (transient miss). One fetched post has one terminal outcome. The SFW pass-rate alarm is computed on a normal sample, not on posts a job query rejected on purpose. Hits on permanent filters still log reason and source only, never a preview of a deleted image.
 
 The same query language is used in **catalog search** (§6.4): positive and negative tags, optional OR groups, combinable with semantic / natural-language search, with the same visible union.
 
@@ -675,7 +677,7 @@ The same query language is used in **catalog search** (§6.4): positive and nega
 
 **Responsibility.** Train adapters on a promoted, gated snapshot; optionally a fuller fine-tune later. Support automated sample-during-train and human-in-the-loop (pause, inspect samples, stop, resume). Support **single-GPU and multi-GPU** runs on the lease pool.
 
-**Recommended trainer for this repo:** keep **kohya-ss `sd-scripts`** at the already pinned commit as the **SDXL / Illustrious** engine, invoked through an evolved wrapper that the desk launches after confirm (§5.6). The **MVP default is 2-GPU DDP** on the two currently connected cards (`accelerate launch --multi_gpu --num_processes 2`), for the **Character 1** LoRA. Single-GPU remains available, not the default. When all five cards are online, a typical large run uses Hugging Face **Accelerate DDP** on the three Tis (`--num_processes 3`), leaving the two 3090s for ComfyUI and enrich. In every case `CUDA_VISIBLE_DEVICES` comes from the lease, and the pool scales from 2 to 5 automatically (§3.1). For **DoRA, LoHa, LoKr and other LyCORIS algorithms**, use **[KohakuBlueleaf/LyCORIS](https://github.com/KohakuBlueleaf/LyCORIS)** via `--network_module lycoris.kohya` (for example DoRA as `algo=lora` + `dora_wd=True`). That avoids waiting for `networks/dora.py` in the current pin. The Training screen’s “unavailable DoRA” state should be updated once LyCORIS is pinned. Latents and text-encoder caches go to the hot SSD (§3.2).
+**Recommended trainer for this repo:** keep **kohya-ss `sd-scripts`** at the already pinned commit as the **SDXL / Illustrious** engine, invoked through an evolved wrapper that the desk launches after confirm (§5.6). The **MVP default is 2-GPU DDP** on the two currently connected cards (`accelerate launch --multi_gpu --num_processes 2`), for the **Character 1** LoRA. Single-GPU remains available, not the default, and a failed 2-GPU launch does not silently fall back to one card. Before the Training screen grows a start button, a spike on the pinned `sd-scripts` commit must show two live ranks, one cache-writing phase, then the two readers, and must record per-rank batch, gradient accumulation, effective batch, and learning rate. `train_lora.sh` currently asserts exactly one `checkpoints/*` key. The lock has two (`Illustrious-XL-v2.0` and `WAI-Nsfw-Illustrious-16`), so that assert fails before any spike. Which of those files the Character 1 run loads is an open owner decision (§13). The script’s default model root is still the Hyperion path; the store recorded for this workstation is `~/ComfyUI-Installs/ComfyUI/ComfyUI/models`. The root stays configurable. When all five cards are online, a typical large run uses Hugging Face **Accelerate DDP** on the three Tis (`--num_processes 3`), leaving the two 3090s for ComfyUI and enrich. In every case `CUDA_VISIBLE_DEVICES` comes from the lease, and the pool scales from 2 to 5 automatically (§3.1). For **DoRA, LoHa, LoKr and other LyCORIS algorithms**, use **[KohakuBlueleaf/LyCORIS](https://github.com/KohakuBlueleaf/LyCORIS)** via `--network_module lycoris.kohya` (for example DoRA as `algo=lora` + `dora_wd=True`). That avoids waiting for `networks/dora.py` in the current pin. The Training screen’s “unavailable DoRA” state should be updated once LyCORIS is pinned. Latents and text-encoder caches go to the hot SSD (§3.2).
 
 **Alternatives (second engine, not a replacement of the pin):**
 
@@ -683,7 +685,7 @@ The same query language is used in **catalog search** (§6.4): positive and nega
 - **OneTrainer** — broad GUI covering many families and native DoRA; useful as a comparison engine, not the desk.
 - **SimpleTuner** — strong scripted SDXL / advanced recipes; heavier data-loader.
 
-**Primary base: Illustrious XL v2.0**, already locked, for anything that must match shipped game art. **Owner, 13 November 2026:** this is primary because many of the higher-quality CivitAI workflows and prompts he has seen for anime and hentai are built on it. Those workflows can produce **cel-shaded** art with a distinct look, and can **recreate studio styles** such as **studio T-Rex**, which he regards as a strong reference for NSFW training data. Captions for this family stay Danbooru-tag style (WD-EVA02), **English only**, which matches how those workflows are prompted. In-house character triggers use `rp_<name>` (§6.3). The first end-to-end LoRA is **Character 1** (owner, 13 November 2026).
+**Primary base: Illustrious XL v2.0**, already locked, for anything that must match shipped game art. **Owner, 13 November 2026:** this is primary because many of the higher-quality CivitAI workflows and prompts he has seen for anime and hentai are built on it. Those workflows can produce **cel-shaded** art with a distinct look, and can **recreate studio styles** such as **studio T-Rex**, which he regards as a strong reference for NSFW training data. Captions for this family stay Danbooru-tag style (WD-EVA02), **English only**, which matches how those workflows are prompted. In-house character triggers use `rp_<name>` (§6.3). The first end-to-end LoRA is **Character 1** (owner, 13 November 2026). Character 1 is an original character. A crawl cannot return her. Her identity images are owner-approved renders and locked concepts via **folder import**. A crawl, if one runs, does not supply that identity set.
 
 **Pluggable model-family abstraction.** `pipeline/configs/models.yaml` describes every family the desk can train or render, so a later base is a config and a pin, not a fork:
 
@@ -728,7 +730,7 @@ Each family has a trainer backend, a default resolution, a caption style (tags v
 
 **Responsibility.** While a run is alive: step, epoch, loss, learning rate, grad norm, GPU VRAM, ETA, latest sample images, and a stop button.
 
-**Recommended:** parse kohya / Accelerate logs and TensorBoard event files in the worker; push metrics over SSE; draw them in the Training screen, including **per-GPU VRAM** and lease ids. **Alternative:** Aim (nicer local tracking UI) or MLflow. **Weights & Biases** and **public Hugging Face uploads** each have a **separate on/off switch** in desk settings (owner role only). **Both default off.** Turning W&B on does not turn Hugging Face on, and vice versa. Nothing is uploaded while a switch is off. Datasets may be explicit and must stay private (§10.1). TensorBoard stays on loopback and is opened through the control path-proxy `/tb/` (§5.4).
+**Recommended:** parse kohya / Accelerate logs and TensorBoard event files in the worker; push metrics over SSE; draw them in the Training screen, including **per-GPU VRAM** and lease ids. **Alternative:** Aim (nicer local tracking UI) or MLflow. **Weights & Biases** and **public Hugging Face uploads** each have a **separate on/off switch** in desk settings (owner role only). **Both default off.** Turning W&B on does not turn Hugging Face on, and vice versa. Nothing is uploaded while a switch is off. A test must fail if any upload path runs while its switch is off. When W&B is on, the default upload is scalars. Sample images stay local unless a separate media opt-in is on. That opt-in is not decided in this plan (§13). Datasets may be explicit and must stay private (§10.1). TensorBoard stays on loopback and is opened through the control path-proxy `/tb/` (§5.4).
 
 **Interface.** Metric points `{run_id, step, key, value, ts, gpu_id}` and sample PNGs under the run directory (hot SSD). The Overview status pill shows “training: step 840 / 2000” and the lease map for **currently visible** GPUs (two tiles now, five when all cards are online).
 
@@ -813,19 +815,19 @@ Central object: an **image record** in SQLite, bytes on disk. Sets and datasets 
 | `site_score`, `site_rating` | Upstream (Danbooru `g/s/q/e`, etc.) |
 | `content_tier` | `T0`, `T1`, `T2` — game-aligned hint |
 | `review_state` | `quarantine`, `inbox`, `kept`, `rejected`, `needs_adult_review` |
-| `adult_review` | `{state: unreviewed\|passed\|failed, at, by: owner, notes}` — required passed for explicit training |
+| `adult_review` | `{state: unreviewed\|passed\|failed, at, by, notes}`. `failed` deletes the blob and writes the skip log. It is not an archived image row. |
 | `owner_rating` | 1–5, existing |
 | `aesthetic_waifu_v3`, `aesthetic_v25` | Automatic scores |
 | `tags[]` | `{tag, category, confidence, origin: site\|wd14\|owner}` |
 | `caption`, `caption_origin` | JoyCaption / Florence / owner |
 | `embeddings` | Pointer into LanceDB (model name + version + vector id) |
 | `parent_video_id`, `t_start`, `t_end` | Frames and stitches |
-| `deny_tag_hits[]` | Exact hard-deny tags that fired (§10.2). If any, the image is not stored (crawl) or not promoted |
-| `character_block_hits[]` | §10.4 hit reason (tag, layer, score) — recorded only in the skip log when the image is auto-removed; not a stored preview |
 | `storage_tier`, `blob_path` | `hot` or `cold`, and the path on that root (§3.2) |
 | `age_signal` | Soft tagger/age flag for **explicit** images only; routes to `needs_adult_review`, never auto-deletes |
 | `filter_version` | Which deny/allow list version was applied at ingest |
 | `created_at`, `ingested_by_job` | Lineage |
+
+Hard-deny and character-block hits are **not** fields on this row. They go to a separate **skip log**: reason, list version, site, post id or URL, stage, job id. No pixels, thumbnail, or pixel hash. Partners see counts by rule and tag, not a list of those URLs.
 
 ### 7.2 Tags, embeddings, graph
 
@@ -912,9 +914,9 @@ A previous, over-strict approach treated ordinary words such as `girl` as minor-
 
 **Matching rule.** The filter runs on **normalised booru tags**, as a list of exact tokens — site tags at crawl time, predicted WD tags after enrich, and comma-separated tag captions at the dataset gate.
 
-- Normalise: trim, lowercase, fold spaces and hyphens to underscores (the same fold `check_dataset.py` already uses).
-- **Exact whole-tag equality** only. `loli` matches `loli`. It does not match `lolita_fashion`, a filename, or the letters `loli` inside a prose sentence.
-- **Never** substring, word-boundary, or “flexible letter” matching (the kind `artgate.py` currently uses for T0 prompt words). Do not reuse that matcher for ingest, captions, or the training gate.
+- **Shipped code today.** `check_dataset.py` `normalize_tag` strips, lowercases, and folds underscores to spaces. It does not fold hyphens. `denied_terms` then does a word-boundary search inside each comma-separated caption token. That is why a prose caption can hit `kid`, `minor`, `elementary school`, or `kindergarten`. §7.2 describes that shipped fold. This bullet used to claim the opposite.
+- **Rule this plan requires.** Ingest site tags and WD tags match by **exact equality** of the normalised token. A caption is split on commas first; each token is matched exactly. There is no word-boundary scan of free prose, so `a young woman` does not hit a tag and `big kid energy` does not hit `kid`. `loli` matches the token `loli`. It does not match `lolita_fashion`.
+- **Never** substring or “flexible letter” matching (the kind `artgate.py` uses for T0 prompt words). Do not reuse that matcher for ingest, captions, or the training gate.
 - **Never** run this filter on free-text captions or prompts alone. If a caption is stored as comma-separated tags, parse those tokens and match them exactly. Prose is not scanned for English words.
 - Training captions **keep** `1girl`, `2girls`, `multiple_girls`, `1boy`, and every other allowlisted tag. The dataset gate uses this same exact-tag rule and must not refuse a caption because it contains the word “girl”.
 
@@ -994,7 +996,9 @@ This is a **separate** filter from §10.2 and §10.3, and it does not change tho
 2. **WD tagger character tags** after enrich (WD-EVA02 **character-category** predictions) **above a confidence threshold**. The default threshold is adjustable on the desk, with an optional per-entry override. A hit on an already-downloaded file is auto-removed.
 3. **Fallback SigLIP similarity** to a **few reference images per blocked character**, for untagged Reddit and Pixiv posts and for tagger misses. The owner supplies or accepts those references (SFW identity stills, not archived blocked posts). They live outside the catalog; preferably only their embeddings are retained. Similarity above an adjustable threshold is a hit and auto-removes. This layer’s features are visual embeddings only; it **never fires on count or gender tags**.
 
-**Action.** Same handling as §10.3: **auto-remove**. The file is deleted; nothing is archived to the HDD. The log keeps **only the reason** (which character tag, which of the three layers, confidence or similarity and threshold, list version) and the **source** (site, post id or URL, and subreddit when Reddit). Never the image, a thumbnail, or a hash of the pixels.
+**Action.** A **block** is an auto-remove, same as §10.3. The file is deleted; nothing is archived. The skip log keeps **only the reason** and the **source**. Never the image, a thumbnail, or a hash. One blocked character tag drops the **whole post**. It is not cropped down to the other figures.
+
+**Per-character review, distinct from a block.** Afonso, 13 Nov 2026: Anya, Koneko, and Nezuko appear later as mature women, so a blanket block is wrong for them. A review rule sends posts tagged with that character to `needs_adult_review`. Adult-appearing depictions pass. Child-appearing ones fail and are deleted under the normal rules. A true hard-deny tag such as `loli` still wins, including when the tag is only applied client-side because it did not fit in a site query. Megumin stays a **block** (`megumin_(konosuba)`), not a review rule. This plan does not add any other named block.
 
 **Relationship to §10.2.** This list is a **block** list, not a bypass. Characters that are **not** on it (e.g. `darkness_(konosuba)`) still go through the appearance-based age filter in §10.2 (hard exact-tag deny, and soft age signals on explicit images to manual review). **Character allowlisting never overrides §10.2**: omitting a character from this list, or marking one as “keep,” never skips a hard deny tag, never skips mandatory explicit review, and never treats a deny-list tag such as `loli` as acceptable because the character is “allowed.”
 
@@ -1014,10 +1018,10 @@ Hardware is already known (two GPUs connected now; the pool auto-discovers up to
 
 The MVP is successful when Afonso can, **without leaving the Rogue Play desk** (on the workstation, or on the laptop over SSH; a partner’s Windows client is first-class and may sign in with its own account; a legal local video is optional, not required):
 
-1. Start a ToS-respecting crawl (Danbooru / Gelbooru, and at least one NSFW adapter such as Rule 34) or an owner-folder import, with a **transient tag query** (builder showing the **effective union** and **Show effective query**, presets such as `mature/large_breasts`, preview count/sample, per-filter drop stats — §6.1.1), the precise §10.2 filter at ingest, the §10.4 character block list (editor and per-character hit counts), and the pass-rate metric visible. The job query never loosens §10.2–§10.4. `paid_tier` stays off unless he flips it for a source. Reddit stays idle until he fills the placeholder category. A maybe such as r/KonoSubaNSFW starts only after the required character entries (e.g. `megumin_(konosuba)`) are owner-reviewed and active.
+1. Start a ToS-respecting crawl (Danbooru / Gelbooru, and at least one NSFW adapter such as Rule 34) or an owner-folder import, with a **transient tag query** (builder showing the **effective union** and **Show effective query**, presets such as `mature/large_breasts`, preview count/sample, per-filter drop stats — §6.1.1), the precise §10.2 filter at ingest, the §10.4 character block list (editor and per-character hit counts), and the pass-rate metric visible. The job query never loosens §10.2–§10.4. `paid_tier` stays off unless he flips it for a source. Reddit stays idle until he fills the placeholder category. r/KonoSubaNSFW is accepted (Afonso, 13 Nov 2026) with the Megumin block kept. A crawl of it still waits until that block entry is owner-reviewed and active, and until he pastes the name into `sources.yaml`.
 2. See images enriched with WD-EVA02 tags, an **English** caption that still contains `1girl` and other normal tags, quality scores, and dedup clusters. Soft age flags on explicit images land in the review queue, not the trash.
 3. Search with the **same query language as crawl** (§6.1.1) and by a natural-language phrase, combined; inspect Dataset stats, including filter pass rate and top blocking tags.
-4. Curate, adult-confirm explicit items, promote a **Character 1** snapshot onto the hot SSD (captions include the `rp_<name>` trigger), and pass the dataset gate (exact-tag rule). Disk-usage guards must refuse the promote if a root would go under its free-space minimum.
+4. Curate, adult-confirm explicit items, promote a **Character 1** snapshot onto the hot SSD. Her identity images come from **folder import** of owner-approved renders and locked concepts, not from a crawl. Captions include the `rp_<name>` trigger. The dataset gate uses the exact token rule in §10.2. Disk-usage guards must refuse the promote if a root would go under its free-space minimum.
 5. **Start** a **2-GPU DDP** LoRA run for **Character 1** on Illustrious XL v2.0 from the Training screen after confirm, on the two currently connected cards, watch live loss and sample images, stop if needed. Concurrent enrich waits unless a card is left free. The lease pool is already able to scale to five when those cards appear. W&B and public Hugging Face uploads stay off unless their separate switches are turned on.
 6. Run a small fixed prompt grid (Eval v0), then decide whether to put the adapter in the ledger.
 
@@ -1033,7 +1037,7 @@ Phase 3 **starts with a short spike** comparing **krita6-mcp** and **KritaPilot*
 
 ### Phase 4 — Game assets, evaluation depth, and other model families
 
-Assets screen conditioned on accepted concept art; staged Godot export; character-consistency metrics; DAAM-style maps; optional loss-landscape jobs; evaluate NoobAI-XL, Pony, Flux / Chroma, Anima against the §6.6 criteria, without replacing Illustrious as primary unless a later owner decision says so.
+Assets screen conditioned on accepted concept art; staged Godot export; character-consistency metrics; DAAM-style maps; optional loss-landscape jobs; Pony, Flux.1, Chroma, and Anima can be evaluated against the §6.6 criteria. **NoobAI-XL** and **FLUX.2 [dev]** stay out of the ledger and out of `game/` under the existing `excluded_models` row (owner decision 2026-10-14). An evaluation checkout is not permission to train on them. Nothing here replaces Illustrious as primary unless a later owner decision says so.
 
 ### Phase 5 — Scale and optional extras
 
@@ -1063,16 +1067,56 @@ If the catalog outgrows SQLite + LanceDB: Postgres/pgvector or Qdrant, Prefect. 
 | Licence and attribution gaps | Cannot ship descendants | Manifest fields required; unknown licence = production blocker |
 | MCP applying Krita pixels unattended | Unwanted edits | Apply is a confirmed tool; banner in the desk |
 
-## 13. Open questions for Afonso
+## 13. Open owner decisions
 
-All previously listed questions were **answered on 13 November 2026** (Europe/Lisbon) and recorded under **Owner decisions 2026-11-13**. Affected sections have been updated. **Nothing is currently awaiting an owner decision.**
+The 13 November 2026 decisions in the list at the top are settled. The review round the same day did **not** close everything. The items below are **not** decided. Each states the options and who proposed them. This plan does not pick.
 
-Operational leftovers, not blocking the design:
+1. **Promote-time adult appearance check for every T1 and T2 image.** Today the written rule requires that check for explicit images. Claude, Gemini, Composer, and Kimi propose it for every image that enters a T1 or T2 snapshot, including SFW rows, with no new auto-delete. Not decided.
+2. **Where the §10.3 switch lives.** The section text puts a per-job and per-source switch on the Crawl screen. Claude, Codex, Composer, and Grok propose owner settings only, with the Crawl screen showing a locked row that can read OFF. Not decided.
+3. **§10.4 layer 3 (SigLIP).** The section text auto-deletes on similarity. Claude, Grok, Composer, and Kimi propose sending those hits to review, or deferring the layer until an untagged source is actually in use. Layers 1 and 2 stay as written. Not decided.
+4. **How narrow Phase 1 is.** Reviewers describe a first loop of folder import, tag captions, the dataset gate, a 2-GPU DDP spike, and a fixed eval grid, and they list JoyCaption, LanceDB, natural-language search, aesthetic scorers, partner accounts, Windows CI, and the Comfy WebSocket proxy as deferrable. Codex and Kimi say that loop must not be called "MVP done" if Windows clients, partner accounts, or the visible-filter UI are dropped. Owner decisions 7 and 19 stay as written. Not decided.
+5. **Training-data licence risk.** Claude proposes a per-source `training_use` flag (allowed / forbidden / unclear) before an adapter ships. Kimi proposes a risk row for training a paid game's adapters on other artists' work, and a choice about a legal review before 1.0. Not decided. The existing rule that unknown licence is a `production_blocker` stays.
+6. **Character 1 set shape.** Kimi proposes a target image count and a yes or no on kohya regularisation images, because a set made only of renders from the same base model can copy that model's artefacts. Not decided. Folder import as the identity source is already stated in §6.6.
+7. **Pass-rate alarm details.** The plan already alerts below 90% SFW. Claude, Grok, Composer, and Kimi ask for the sample source, the count, and the cadence. Grok asks not to write a higher target, such as 98%, until the owner picks the number. Not decided.
+8. **Which checkpoint the Character 1 run loads.** The lock contains `Illustrious-XL-v2.0` and `WAI-Nsfw-Illustrious-16`. Gemini and Kimi note that `train_lora.sh` asserts one checkpoint key and will not start. This plan does not choose the file.
+9. Removed by the owner (2026-11-14). §10.3 is an exact artist-identity list; nothing in it is scored.
+10. **Two-card lease versus the written five-card placement rules.** Claude, Grok, and Mistral propose a static two-card lock until the other cards are cabled. Owner decision 1 still says the pool scales to five. Not decided.
+11. **Partner SSH account shape.** Claude and Gemini propose a no-shell account limited to forwarding port 8877. The plan does not choose that against a normal login.
 
-- The Reddit `ecchi / hentai-anime` category in `sources.yaml` is a **placeholder**. Afonso fills in subreddit names when ready. This plan does not invent that list (§6.1). The `pipeline/docs/research/` Reddit files are a **candidate list for owner review**, not the crawl allowlist. School setting or canonical age does not exclude a franchise. r/KonoSubaNSFW is a **maybe** that requires the character block list (`megumin`); it is not a crawl until he reviews the seed and pastes the name (§10.4).
-- The §10.4 character-block **seed** is for the owner to review; this plan does not invent a definitive roster.
-- Partner role grants (whether a partner may start training or T2 `adult_confirm`) can be refined in use; defaults are in §5.5.
+Operational leftovers that are not new choices:
+
+- The Reddit category in `sources.yaml` stays empty until names are pasted. The files under `pipeline/docs/research/` are a candidate list. Their key is `research_candidates`. A loader must refuse to treat that file as `sources.yaml`.
+- The §10.4 block seed is still for the owner to review. Megumin remains a block. Anya, Koneko, and Nezuko are review rules (§10.4). This plan does not invent further names.
+- Partner grants for starting training or T2 `adult_confirm` stay as the defaults in §5.5 until use shows otherwise.
+
+## 14. Review reconciliation
+
+| Proposal | Reviewer(s) | Status |
+| --- | --- | --- |
+| One normaliser; do not copy the lock's school terms or unconditional `aged down` onto ingest | Cursor, Grok, Gemini, Kimi, Codex, Composer, Mistral | Applied. §10.2 states the shipped fold and the exact-token rule. `young` and `aged_down` are review tags by owner decision, not by this table. |
+| `control/` starts workers and does not import the package; Phase 1 polls a metrics file | Cursor, Mistral, Kimi | Applied (§4.1, §5.1). |
+| Danbooru two-tag cap: client-side permanent filters are mandatory; Show effective query splits sent from client-side; stats do not invent unobserved drops; never push `-aged_down` | Cursor, Gemini, Codex, Kimi | Applied (§6.1.1). |
+| Skip log instead of deny fields on the image row; partners see counts | Cursor, Codex, Kimi | Applied (§7.1). |
+| Delete on `adult_review: failed`; re-screen deletes on a list change | Claude, Composer, Kimi | Applied (§3.2, §7.1). |
+| Hard-deny tag beats a review tag, including on push-down | Mistral, and the aged_down owner note | Applied (§6.1.1, §10.2, §10.4). |
+| One blocked character drops the whole post | Gemini, Grok | Applied (§10.4). |
+| Character 1 identity set is folder import | Claude, Grok, Kimi, Composer | Applied (§6.6, §11). |
+| DDP spike records per-rank batch, grad accumulation, effective batch, and learning rate; no silent one-card fallback | Cursor, Codex, Kimi | Applied as a requirement (§6.6). Which checkpoint file is open (§13.8). |
+| Research file key is `research_candidates`; a loader must refuse a paste into `sources.yaml` | Mistral | Applied (research YAML, README, §13). |
+| Per-crawl temp cap; append-only audit log; `no-store` on partner image routes; test that uploads stay off while W&B/HF are off | Mistral, Gemini | Applied as requirements (§5.5, §6.1.1, §6.7). |
+| Stale `pipeline/architecture_plan.md` path; false `check_dataset.py` fold | Cursor, Kimi, Mistral | Applied. |
+| Anya, Koneko, and Nezuko are review rules, not blocks. Megumin stays a block | Afonso, 13 Nov 2026 | Applied (§10.4 and the research files). Not a review proposal. |
+| Promote-time appearance check for every T1/T2 image | Claude, Gemini, Composer, Kimi | Open for owner (§13.1). |
+| §10.3 switch only in owner settings | Claude, Codex, Composer, Grok | Open for owner (§13.2). |
+| Defer or soften §10.4 layer 3 auto-delete | Claude, Grok, Composer, Kimi | Open for owner (§13.3). |
+| Narrow Phase 1 and the deferral list, without redefining MVP | All seven; Codex and Kimi on the MVP label | Open for owner (§13.4). |
+| Licence / training-use risk row | Claude, Kimi | Open for owner (§13.5). |
+| Regularisation images and Character 1 set size | Kimi | Open for owner (§13.6). |
+| Pass-rate sample, cadence, and any target above the 90% alarm | Claude, Grok, Composer, Kimi | Open for owner (§13.7). |
+| 98% written into the plan now | Claude (example); Grok asked not to | Declined until the owner picks a number. |
+| Auto-merge `lora_policy.deny_tags` into the ingest list | Raised as a risk, rejected by Cursor, Grok, Kimi | Declined. It would put `young` back and would hard-drop `aged_down`. |
+| Blanket character blocks for Anya, Koneko, or Nezuko | Earlier notes in this PR | Declined. Afonso, 13 Nov 2026: each appears later as a mature woman. |
 
 ---
 
-*End of design draft. Nothing in the repo is changed by this document alone.*
+*End of design draft. Open choices are in §13. They are not decided here.*

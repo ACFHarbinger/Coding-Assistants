@@ -1,7 +1,9 @@
 # Reddit candidate list for owner review
 # --------------------------------------
 # This is not a crawl allowlist and must not be pasted wholesale into the
-# real sources.yaml. A crawl of the placeholder "ecchi / hentai-anime"
+# real sources.yaml. The key below is research_candidates, not categories.
+# A sources.yaml loader must refuse a document that contains
+# research_candidates. A crawl of the placeholder "ecchi / hentai-anime"
 # category still refuses to start until the owner pastes names.
 #
 # Gathered 2026-11-13 (Europe/Lisbon). Subscriber counts are from
@@ -42,7 +44,7 @@ reddit:
     Official Reddit API. A paid or higher tier is a later owner decision
     if rate limits block legitimate personal use. See the sources doc
     for what that tier would buy and how to enable it.
-  categories:
+  research_candidates:
     ecchi_hentai_anime:
       # Back-compat single list: core first, then maybe.
       core: &reddit_core
