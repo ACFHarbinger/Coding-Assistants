@@ -258,6 +258,9 @@ bool apply_hook_params(HookModel model, std::string_view params_json, CardCatalo
 		rules.lock_faces = false;
 		break;
 	case HookModel::Mutual:
+		// Code default stays Abandon gain 2/1, id m5_default. That is the
+		// EXP-005 cell. The adopted baseline is params_m5_g5.json (Abandon
+		// gain 5/1). Owner decision 2026-11-13.
 		rules = preset_rate_default();
 		rules.match_bonus = 3;
 		if (params_id.empty()) {

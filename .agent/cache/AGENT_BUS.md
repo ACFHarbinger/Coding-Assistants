@@ -737,3 +737,7 @@ Measurement only. The EXP-004 transfer bullet scored full-line identity with the
 ### cursor — 2026-11-13 — EXP-006 model 5 grid
 
 Owner set model 5 as the baseline. Grid in `game/docs/experiments/EXP-006-model5-grid.md`. EXP-005 exam score unchanged. Recommendation `m5_g5` (Abandon gain 5/1): majority-Abandon Climax 89.7%, never-Abandon 0%, both-aware advantage versus stance **+1.560** HP, `greedy_both` HP lost 4.116. Aster transfer +7.80 pp, under the default's +10.70 pp. No cell cleared sharp, +1.0 HP, and +10.70 pp Aster together. Not a HOOK-001 decision.
+
+### cursor — 2026-11-13 — m5_g5 named baseline
+
+Owner decision 2026-11-13. Adopted baseline is `m5_g5`, recorded in `EXP-006-model5-grid.md` and `game/tools/experiments/hook001/BASELINE`. Accepted trade-off: Aster gap +7.80 pp instead of +10.70 pp, in exchange for the sharp Climax band and +1.56 HP versus `greedy_stance`. `m5_default` stays the EXP-005 cell.

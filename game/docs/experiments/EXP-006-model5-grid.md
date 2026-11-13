@@ -1,9 +1,23 @@
 # EXP-006: model 5 grid
 
-Measurement only, 2026-11-13. The owner set model 5 as the baseline and asked
-for a pass at three bars on that cell. This file does not decide HOOK-001,
-does not change P-A or P-B card numbers, and does not rename stances.
-`HOOK-001.md` is not written.
+Measurement only, 2026-11-13. Model 5 was the cell under test. This file does
+not decide HOOK-001, does not change P-A or P-B card numbers, and does not
+rename stances. `HOOK-001.md` is not written.
+
+## Adopted baseline
+
+Owner decision 2026-11-13. The HOOK-001 baseline is **`m5_g5`**: model 5,
+Abandon gain 5/1, everything else as `m5_default`. The params file is
+`game/tools/experiments/hook001/params_m5_g5.json`. The same name is in
+`game/tools/experiments/hook001/BASELINE`.
+
+Accepted trade-off: Aster gap **+7.80 pp** instead of **+10.70 pp**, in
+exchange for the sharp Climax band and **+1.56 HP** versus `greedy_stance`.
+
+`m5_g5` is a named baseline. It is not the model 5 code default and it is
+not `params_m5_default.json`. Those stay Abandon gain 2/1, so an EXP-005
+rerun of `m5_default` still matches that file. `run_hook001.sh` still runs
+`m5_default` for that reason.
 
 The exam score and the transfer thresholds are the EXP-005 ones, unchanged.
 Thalassa is player HP after the shown intent. Aster is that HP minus the
@@ -83,10 +97,10 @@ HP lost 5.161, advantage +2.086, majority-Abandon Climax 90.2%, Aster
 majority-Abandon Climax 90.2%, Aster **+6.4 pp**. Those two rows are a
 screen, not a 10,000-game cell.
 
-## Recommendation
+## Why this cell
 
 **`m5_g5`.** Abandon gain 5/1, everything else at `m5_default` (match bonus 3
-included).
+included). Owner decision 2026-11-13 adopts it as the named baseline above.
 
 It is the single-lever cell that clears the sharp band and clears +1.0 HP
 with the interval entirely above 1.0. `greedy_both` loses **4.116** HP.
