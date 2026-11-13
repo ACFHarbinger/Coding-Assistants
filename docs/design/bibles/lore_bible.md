@@ -8,7 +8,7 @@
 >
 > **Owner decisions (2026-11-12):** explicit adult content is allowed in the Steam/PC base game and may affect gameplay; the name **Thalassa** is final; Scarlett's client is an intentional mystery; Aster's employer is the Conservatory; Vaelen and Aster have a canon scientific collaboration and are an additional duo-boss pairing (Nyxara with Thalassa remains the other example); Thalassa's skin is tan; Thalassa's phase 1 is the pistol. The twins' individual epithets stay, and **The Flesh-Smiths** stays as the collective lore name (individual titles on fight cards, collective name in the lore). **Dr. Verity Nightshade** is a random elite encounter; cycle, lesson, age, and other details stay open. Draft boss voice lines: [`boss_voice_lines.md`](boss_voice_lines.md).
 >
-> **Owner decisions (2026-11-13):** Thalassa is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent), so the brand need not be hidden. Do not write her as a double agent, the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this. Every run gets the free warning line "I only ever saw one of them" at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. **Vaelen and Nyxara are both 30.** They share one age. The proposed 33 and the old stated age 31 are not their age. Every other roster-gap pick stays a proposal. Run-structure draft: [`run_structure.md`](run_structure.md).
+> **Owner decisions (2026-11-13):** Thalassa is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent), so the brand need not be hidden. Do not write her as a double agent, the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this. Every run gets the free warning line "I only ever saw one of them" at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. **Vaelen and Nyxara are both 30.** They share one age. The proposed 33 and the old stated age 31 are not their age. Every other roster-gap pick stays a proposal. The age range for every character, enemies included, is 21–60 (was 21–35). **Dr. Verity Nightshade** is **40.** Adult-only rules otherwise stay. Thalassa's and Aster's ages stay open, inside 21–60. Run-structure draft: [`run_structure.md`](run_structure.md).
 >
 > **Intended repo path:** [`docs/design/lore_bible.md`](lore_bible.md). Links below are written as if this file lives in `docs/design/`.
 
@@ -93,7 +93,7 @@ From [`game_design_document.md`](game_design_document.md) §4:
 - No school settings or minor-coded traits.
 - Compliance with platform policies and payment processor standards.
 
-[`enemy_bible.md`](enemy_bible.md) §1 and [`art_bible.md`](art_bible.md) add: every humanoid or part-human enemy is a clearly adult character (21–35 by design, mature proportions, 1:7.5–1:8 head-to-body); no `chibi`; minor-related negative prompts stay in place; tentacle and bind imagery (Boss 1) is a combat threat in the base game. The Thalassa and Nyxara lore sections require both women to be written as adults, and Thalassa's bond as willing devotion, not coercion ([`boss_1_brief.md`](boss_1_brief.md) §9.8; [`enemy_bible.md`](enemy_bible.md) §5.1).
+[`enemy_bible.md`](enemy_bible.md) §1 and [`art_bible.md`](art_bible.md) add: every humanoid or part-human enemy is a clearly adult character (21–60 by design, owner 2026-11-13; was 21–35; mature proportions, 1:7.5–1:8 head-to-body); no `chibi`; minor-related negative prompts stay in place; tentacle and bind imagery (Boss 1) is a combat threat in the base game. The Thalassa and Nyxara lore sections require both women to be written as adults, and Thalassa's bond as willing devotion, not coercion ([`boss_1_brief.md`](boss_1_brief.md) §9.8; [`enemy_bible.md`](enemy_bible.md) §5.1).
 
 Sources: [`game_design_document.md`](game_design_document.md) §1–§4; [`enemy_bible.md`](enemy_bible.md) §1; [`../moon/ROADMAP.md`](../moon/ROADMAP.md); [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md); [`art_bible.md`](art_bible.md) §1 and §4.
 
@@ -111,7 +111,7 @@ A nocturnal duelling academy and velvet salon where officers and courtesan-fence
 
 **Palette:** ash rose, cold iron, ember amber on a near-black ground. Every stage-1 enemy uses that family with one dominant named colour of its own. **Royal blue, navy and gold are Charlotte's and are never an enemy's dominant colour** ([`enemy_bible.md`](enemy_bible.md) §1).
 
-**Documented encounter order:** Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1, Grand Arbiter Thalassa. A second elite, **Dr. Verity Nightshade**, is a **random elite encounter** (owner, 2026-11-12) and is not a fixed step in that order. Her cycle, lesson, age, and other details stay open ([`enemy_bible.md`](enemy_bible.md) §2 and §5.0).
+**Documented encounter order:** Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1, Grand Arbiter Thalassa. A second elite, **Dr. Verity Nightshade**, is a **random elite encounter** (owner, 2026-11-12) and is not a fixed step in that order. Her age is **40** (owner, 2026-11-13). Her cycle, lesson, and other details stay open ([`enemy_bible.md`](enemy_bible.md) §2 and §5.0).
 
 Thalassa is the Conservatory's chief examiner. The stage-1 fight is an exam she still runs ([`boss_1_brief.md`](boss_1_brief.md) §9.1). **Owner, 2026-11-13:** she can hold that office and be devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths. The Aster–Vaelen collaboration is the precedent. The brand need not be hidden. Do not write her as a double agent, and do not write the Conservatory as a declared Sovereign front. See [§4.2](#42-the-iron-conservatory-inferred-grouping) and [§11.0](#110-resolved-in-this-file-owner-2026-11-12-and-2026-11-13).
 
@@ -151,7 +151,7 @@ Stage 1 is a duelling academy and salon. Named roles inside it: Grand Arbiter / 
 
 **Vaelen** and **Nyxara**, twins, are the pair that captured Thalassa, grafted her tentacles, and branded her. Session notes call them The Flesh-Smiths: Vaelen the surgeon who rebuilds captives' bodies, Nyxara the one who brands and, in the older session wording, breaks captives' minds. With Thalassa the bond is willing devotion, not a breaking ([`boss_3_brief.md`](boss_3_brief.md) §9.1 and §9.8; [`enemy_bible.md`](enemy_bible.md) §5.1 and §6.2). Nyxara has other branded "pets"; the brand binds those others so they cannot rebel. Thalassa is written as the loyal one, and in phase 2 the bind on her does not apply ([`boss_1_brief.md`](boss_1_brief.md) §9.8). No wider Sovereigns organisation (officers, territory, goals) is documented.
 
-**Aster Kensington** is employed by the Conservatory (owner, 2026-11-12) and has a canon scientific collaboration with Vaelen (§6.2, §6.5). **Dr. Verity Nightshade** is a random elite encounter and is not yet placed in a faction group; her cycle, lesson, age, and other details stay open.
+**Aster Kensington** is employed by the Conservatory (owner, 2026-11-12) and has a canon scientific collaboration with Vaelen (§6.2, §6.5). **Dr. Verity Nightshade** is a random elite encounter and is not yet placed in a faction group; her age is **40** (owner, 2026-11-13); her cycle, lesson, and other details stay open.
 
 Sources: the character and boss briefs and [`enemy_bible.md`](enemy_bible.md) as cited. Group labels in this section are inferred.
 
@@ -200,12 +200,12 @@ Sources: the three character briefs; [`art_bible.md`](art_bible.md) §3.5 and §
 - **Phases, appearance:** two phases, decided. Confirmed change: phase 1, tattoos and brand glow purple/violet; phase 2, they turn red, the same red as Nyxara's, and her tentacles gain a red glow like Nyxara's tentacle arm. That red is Nyxara's trust: full freedom and the power to defeat her opponents, even the freedom to kill Nyxara herself. The bind on other pets stays; on Thalassa it does not. Every other phase-2 appearance change is TBD. **Phase 1 is the pistol** (owner, 2026-11-12): she fights with her own body and the green-flame pistol. That supersedes the earlier session note that put a kraken vehicle in phase 1. Phase 2 remains her own body and a few tentacles, with the confirmed red glow. Whether a kraken vehicle appears in some other form is not decided here.
 - **Skin (owner, 2026-11-12):** tan, matching [`art_bible.md`](art_bible.md) §3.6.
 - **Office and devotion (owner, 2026-11-13):** she is both the Conservatory's Grand Arbiter and devoted to Nyxara because the halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent. See [§4.2](#42-the-iron-conservatory-inferred-grouping).
-- **Status:** exact HP, intents, card rewards, music, and a single age inside 21–35 remain open. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md).
+- **Status:** exact HP, intents, card rewards, music, and a single age inside 21–60 remain open. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md).
 
 ### 6.2 Aster Kensington, PhD — draft; stage 2
 
 - **Name (owner, 2026-11-12):** Aster Kensington, PhD. She is a doctor. Short form Aster. Formerly the Lady Séraphine slot. That working name, and "the Quicksilver Mirror," are retired.
-- **Who she is:** an original adult character in the 21–35 range (a single age is `TODO(owner)`). Mad scientist and engineer; a somewhat wild PhD, willing to do anything in the search for knowledge (owner, 2026-11-12); cute-plus-hot; big confident grin; commands settled ground and aerial drone designs; fights with technology and blue electricity. Contrast, decided: technology against Thalassa's living kraken tentacles and the Twin Sovereigns' flesh-grafting.
+- **Who she is:** an original adult character in the 21–60 range (a single age is `TODO(owner)`). Mad scientist and engineer; a somewhat wild PhD, willing to do anything in the search for knowledge (owner, 2026-11-12); cute-plus-hot; big confident grin; commands settled ground and aerial drone designs; fights with technology and blue electricity. Contrast, decided: technology against Thalassa's living kraken tentacles and the Twin Sovereigns' flesh-grafting.
 - **Story (owner, 2026-11-12):** her employer is the **Conservatory**. She has a canon scientific collaboration with **Vaelen**: Vaelen, in her work as a less-than-reputable medical doctor, feeds Aster interesting and useful knowledge. No foil between Aster and Charlotte is decided. Any tie to Scarlett remains open ([`boss_2_brief.md`](boss_2_brief.md) §9.4; [`character_2_brief.md`](character_2_brief.md) §5).
 - **Status:** the Gallery slot, the Boss 2 number, and the Reflection stance-exam rules stay; look and personality are replaced. Phase pictures, rewards, and music are open. Visual draft v18a is not a lock. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md).
 
@@ -221,7 +221,7 @@ Sources: the three character briefs; [`art_bible.md`](art_bible.md) §3.5 and §
 ### 6.4 Other named figures
 
 - **Rose-Halo Prelate** — stage-1 elite; a 29-year-old senior instructor in oxblood crimson and blackened steel, with a broken iron ring set with a rose-quartz gem. The ring stays with her; Boss 1 has none ([`enemy_bible.md`](enemy_bible.md) §5.0).
-- **Dr. Verity Nightshade** — planned second stage elite (owner, 2026-11-12). A green-haired alchemist-scientist. She is a **random elite encounter** (owner, 2026-11-12), not a fixed step in the documented stage-1 order. Design in progress. Visual draft: `game/art/concepts/nightshade/nightshade-draft.jpg`. Cycle, lesson, age, HP, and other details stay open ([`enemy_bible.md`](enemy_bible.md) §2, §5.0, §13).
+- **Dr. Verity Nightshade** — planned second stage elite (owner, 2026-11-12). A green-haired alchemist-scientist. She is a **random elite encounter** (owner, 2026-11-12), not a fixed step in the documented stage-1 order. Design in progress. Visual draft: `game/art/concepts/nightshade/nightshade-draft.jpg`. Her age is **40** (owner, 2026-11-13). Cycle, lesson, HP, and other details stay open ([`enemy_bible.md`](enemy_bible.md) §2, §5.0, §13).
 - **Stage-1 mobs** (names and lessons only): Sparring Mannequin, Chime-Heart Bell, Verdigris Sabreur (27, human duellist), Scissor-Glaive Dancer (construct), Cord-Bound Bailiff (31, salon enforcer). See [`enemy_bible.md`](enemy_bible.md) §5.0.
 - **Charlotte's childhood friend** — mentioned only, never named or explained, on purpose ([`character_1_brief.md`](character_1_brief.md) §9.1).
 - **Scarlett's client** — an intentional mystery for now (owner, 2026-11-12). Deliberately withheld, not a TODO. Unnamed in barks.
@@ -364,7 +364,7 @@ Mechanical definitions of Allure, stance, content tiers, and hooks remain in [`.
 | Stitch, Offer, Close the Wound, Set the Seam, Open | Sabine's kit words and overdrive. |
 | Strain and Command | Charlotte's two meters (danger/stress and winning). Not the same as Allure. |
 | Rose-Halo Prelate | Stage-1 elite; senior instructor. Her broken iron ring is hers; Boss 1 has none. |
-| Dr. Verity Nightshade | Planned second stage elite; a random elite encounter. Cycle, lesson, age, and other details stay open. |
+| Dr. Verity Nightshade | Planned second stage elite; a random elite encounter. Age **40** (owner, 2026-11-13). Cycle, lesson, and other details stay open. |
 | Already-entangled halls | Owner, 2026-11-13. The Conservatory is already entangled with the Flesh-Smiths, enough that Thalassa can be Grand Arbiter and devoted to Nyxara in public. The Aster–Vaelen collaboration is the precedent. Not a declared Sovereign front. |
 | Post-exam field note | Owner, 2026-11-13. A rest-node or reward document after Thalassa is defeated. It tells the two-target capture before stage 3. Not a cutscene, not a captured portrait, and not Sabine's withheld name-list. Scarlett's barks are extra, not a gate. See [`run_structure.md`](run_structure.md). |
 
@@ -387,23 +387,25 @@ Items resolved by owner decisions dated 2026-11-12 and 2026-11-13 are listed fir
 | Thalassa's phase 1 is the pistol. | The earlier session note that put a kraken vehicle in phase 1 is superseded. |
 | Draft boss voice lines are on file, marked changeable. | [`boss_voice_lines.md`](boss_voice_lines.md) |
 | The twins' individual epithets and the collective name **The Flesh-Smiths** both stay. Individual titles on fight cards; collective name in the lore. | [`enemy_bible.md`](enemy_bible.md) §6.2 |
-| **Dr. Verity Nightshade** is a random elite encounter. | Cycle, lesson, age, and other details stay open. |
+| **Dr. Verity Nightshade** is a random elite encounter. Her age is **40** (owner, 2026-11-13). | Cycle, lesson, and other details stay open. |
 | **Thalassa is both Grand Arbiter and devoted to Nyxara** because the Conservatory halls are already entangled with the Flesh-Smiths. The Aster–Vaelen collaboration is the precedent. The brand need not be hidden. (Owner, 2026-11-13.) | Do not write her as a double agent. Do not write the Conservatory as a declared Sovereign front. Do not spend the Scarlett-client mystery on this. This is entanglement, not a full political map. See [§3.1](#31-stage-1-the-iron-conservatory-demo-stage), [§4.2](#42-the-iron-conservatory-inferred-grouping), [§6.1](#61-grand-arbiter-thalassa-the-iron-tide-draft-demo-boss). |
 | **How Thalassa's capture sits in the run:** every run gets the free warning, "I only ever saw one of them," at the stage-1 fight. After her defeat, a post-exam field note tells the capture before stage 3. Scarlett's barks are extra, not a gate. (Owner, 2026-11-13.) | No cutscene. No captured or distressed portrait. Do not reuse Sabine's withheld name-list as the two-Sovereigns tell. The contract stays a mystery. See [§8](#8-backstory-timeline) and [`run_structure.md`](run_structure.md). |
 | **Vaelen and Nyxara are both 30.** (Owner, 2026-11-13.) | They share one age. The proposed 33 and the old stated age 31 are not their age. Other roster-gap picks stay proposals. See [§6.3](#63-the-twin-sovereigns-vaelen-and-nyxara-draft-stage-3) and [`roster_gaps_decision_sheet.md`](roster_gaps_decision_sheet.md). |
+| The age range for every character, enemies included, is 21–60 (was 21–35). (Owner, 2026-11-13.) | Adult-only rules otherwise stay. Remaining age picks stay inside 21–60. See [`enemy_bible.md`](enemy_bible.md) §1. |
+| **Dr. Verity Nightshade** is **40.** (Owner, 2026-11-13.) | Cycle, lesson, HP, and other details stay open. See [§6.4](#64-other-named-figures) and [`enemy_bible.md`](enemy_bible.md) §5.0. |
 
 ### 11.1 Names, titles, and identity
 
 | Question | Source |
 | --- | --- |
-| A single age for Thalassa inside 21–35. | [`boss_1_brief.md`](boss_1_brief.md) §1, §9.6 |
-| A single age for Aster inside 21–35. The old 30 is not carried forward. | [`boss_2_brief.md`](boss_2_brief.md) §1, §9.6; [`enemy_bible.md`](enemy_bible.md) §6.1 |
-Thalassa's age and Aster's age stay `TODO(owner)`. The options below are not canon. A compact sheet is in the companion [`roster_gaps_decision_sheet.md`](roster_gaps_decision_sheet.md). Every remaining pick must stay inside 21–35 and clearly adult. Existing roster ages that are not theirs: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, Cord-Bound Bailiff 31. Vaelen and Nyxara are both 30 (owner, 2026-11-13). The retired 30 on the old Aster identity is not Aster's age. The old stated age 31 is not the twins' age.
+| A single age for Thalassa inside 21–60. | [`boss_1_brief.md`](boss_1_brief.md) §1, §9.6 |
+| A single age for Aster inside 21–60. The old 30 is not carried forward. | [`boss_2_brief.md`](boss_2_brief.md) §1, §9.6; [`enemy_bible.md`](enemy_bible.md) §6.1 |
+Thalassa's age and Aster's age stay `TODO(owner)`. The options below are not canon. A compact sheet is in the companion [`roster_gaps_decision_sheet.md`](roster_gaps_decision_sheet.md). Every remaining pick must stay inside 21–60 and clearly adult. Existing roster ages that are not theirs: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, Cord-Bound Bailiff 31. Vaelen and Nyxara are both 30 (owner, 2026-11-13). **Dr. Verity Nightshade** is 40 (owner, 2026-11-13). The retired 30 on the old Aster identity is not Aster's age. The old stated age 31 is not the twins' age.
 
 > **Proposal (not canon) — Thalassa's age.**
 >
 > 1. **32.** Four years older than Charlotte (28). Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer, and clear of the Prelate's 29, the twins' 30, and the Bailiff's 31.
-> 2. **34.** More seniority, closer to the 35 cap; a longer career before she was taken.
+> 2. **34.** More seniority, a longer career before she was taken.
 >
 > **Recommended:** 32.
 
@@ -422,7 +424,7 @@ The two Thalassa story questions (office and devotion; capture in the run) were 
 | --- | --- |
 | Any tie between Scarlett and Aster. | [`character_2_brief.md`](character_2_brief.md) §5; [`boss_2_brief.md`](boss_2_brief.md) §9.1, §9.4 |
 | Any foil between Aster and Charlotte. | [`boss_2_brief.md`](boss_2_brief.md) §9.4 |
-| Dr. Verity Nightshade: cycle, lesson, age, and other details. She is a random elite encounter; those remaining details stay open. | [`enemy_bible.md`](enemy_bible.md) §2, §5.0, §13 |
+| Dr. Verity Nightshade: cycle, lesson, and other details. She is a random elite encounter. Her age is **40** (owner, 2026-11-13). Those remaining details stay open. | [`enemy_bible.md`](enemy_bible.md) §2, §5.0, §13 |
 | Rest-node values, reward values, artifacts, and potions. A draft is now in [`run_structure.md`](run_structure.md); numbers stay [H] and open choices stay `TODO(owner)`. | [`enemy_bible.md`](enemy_bible.md) §2, §13; [`run_structure.md`](run_structure.md) |
 | A stage-2 theme word, if "stance reading" is not the whole Gallery theme now that vanity is retired. | [`boss_2_brief.md`](boss_2_brief.md) §9.6 item 19 |
 | Relationship-meter numbers and the order of combo unlocks. Scarlett's full-Heart visual state for Duet. | [`character_2_brief.md`](character_2_brief.md) §6 |

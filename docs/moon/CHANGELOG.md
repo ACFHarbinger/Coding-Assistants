@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs/design (2026-11-13):** Owner decision. The age range for every character, enemies included, moves from 21–35 to 21–60. Adult-only rules otherwise stay: no minor-coded traits, no school settings, no `chibi`, mature proportions, and the minor-related negative prompts stay as they are. **Dr. Verity Nightshade** is **40**. Thalassa's and Aster's ages stay open, inside 21–60. Recorded in `enemy_bible.md` v1.5, `lore_bible.md`, the three boss briefs, `roster_gaps_decision_sheet.md`, `run_structure.md`, and the image, pose, and clothing guides. Historical v1.1 notes that first set the 21–35 cap are unchanged. No game numbers and no mechanics changes.
+
 - **docs (2026-11-13):** Docs nav and the index now point at `design/bibles/`, `design/characters/`, and `design/guides/` after those files moved. The translator brief lists the scratch `hook001` Advance and Mutual Gaze files next to the shipped cards. The example-reproduction Comfy graphs are treated as no-hires, same as `cel_shade.v1`.
 
 - **sim (2026-11-13):** HOOK-001 measurement flags in `rules_core` / `rp_sim`, default off. Models 1, 2, 3b, 3a, 4, and 5, plus `greedy_stance` and `greedy_both`, a scratch 25-card deck (`game/data/cards/hook001/`, `hook001_combined.json`), and an Aster/Thalassa exam bank. Shipped P-A and P-B catalogs are unchanged. First batch recorded in `game/docs/experiments/EXP-004-hook001-models.md`. Not a HOOK-001 decision; **[H]** thresholds stay hypotheses.
