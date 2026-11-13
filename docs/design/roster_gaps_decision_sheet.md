@@ -35,7 +35,7 @@
 **Not in this sheet, on purpose.**
 
 - Sovereign Tether mechanic and [H] cycles, and which sentence owns Aster's one Brace: fight questions, not identity. They stay open in the briefs and in lore bible §11.3, with no recommendation here.
-- Verity Nightshade's cycle and lesson: still open, and not an identity TODO in the boss briefs. Her age is **40** (owner, 2026-11-13). Map slotting is a `TODO(owner)` in [`run_structure.md`](run_structure.md).
+- Verity Nightshade's HP and cycle amounts, Conservatory / Vaelen lore, Toxin, Draught, cleanse, and the lime-green retint stay open, and are not identity TODOs in the boss briefs. Her age is **40**; the kit shape, random-elite slot, and hair as her only green are owner-confirmed (2026-11-13). Brief: [`elite_2_brief.md`](elite_2_brief.md). Map slotting is a `TODO(owner)` in [`run_structure.md`](run_structure.md).
 - Gauntlet and battery sides, which arm is Nyxara's tentacle, expression sheets, turnaround shots, phase masses, voice, music, card rewards, NSFW hooks, and manifest tier tags: art-shot, fight, or presentation TODOs.
 
 **How to use this.** Row 3 is already decided. For every other row, pick it, write the choice as a dated owner decision in the named file, and retire the matching proposal box. Until then, the recommendation is only a recommendation.

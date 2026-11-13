@@ -413,7 +413,7 @@ ruby head lying on the bed. Anime cel-shaded.
 
 ## Boss 1 design draft
 
-`game/art/concepts/thalassa/thalassa-draft.jpg` is an owner-approved
+`game/art/concepts/boss-1/thalassa-draft.jpg` is an owner-approved
 conversation concept draft for Boss 1, Grand Arbiter Thalassa
 (GenerateImage sketch v85c). It is a design draft, not a final lock.
 Status is `owner_approved_draft`, origin `conversation_concept`, tool
@@ -467,8 +467,8 @@ thigh-high stockings with bare feet. Anime cel-shaded.
 
 ## Twin Sovereigns design drafts
 
-`game/art/concepts/twin-sovereigns/nyxara-draft.jpg` and
-`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg` are
+`game/art/concepts/boss-3/nyxara-draft.jpg` and
+`game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` are
 owner-approved conversation concept drafts for Boss 3, the Twin
 Sovereigns, Vaelen and Nyxara (GenerateImage sketches v17a and v3d).
 They are design drafts, not final locks. Status is
