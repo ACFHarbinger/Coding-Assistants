@@ -1,5 +1,9 @@
 # Pre-commit lychee (.pre-commit-config.yaml). Loaded automatically from
 # the repo root.
+#
+# Link-check excludes for `pre-commit` lychee.
+# Loopback URLs are desk and Comfy examples. The ellipsis character marks
+# a truncated sample URL, not a real address.
 
 # Loopback URLs are local ComfyUI and desk examples, not public pages.
 exclude_loopback = true
@@ -16,6 +20,9 @@ exclude = [
   "https://github\\.com/ACFHarbinger/Project-Rogue-Play",
   # Private project board. An unauthenticated check gets 404.
   "https://github\\.com/users/ACFHarbinger/projects/34",
+  "…",
+  "%E2%80%A6",
+  "donmai\\.us/posts/",
 ]
 
 # Defaults, plus responses that are not a missing page:
