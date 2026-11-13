@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **art (2026-11-13):** Owner decision 2026-11-13. Removed `young` from the global `lora_policy.deny_tags` list. It is a review tag. If e621 is ever a source, e621's `young` (its official under-18 umbrella) stays an exact hard deny for that source only. `a young woman` passes the dataset gate. Reddit candidate rows the owner checked the same day are marked accepted or not a candidate in `pipeline/docs/research/`.
+
 - **art (2026-11-13):** Owner decision 2026-11-13. Removed `aged down` from `lora_policy.deny_tags` in `models.lock.json`. It goes to review at any rating and is not a hard refuse. Removed `youthful` from the `_style.json` negative block: it describes attractive or healthy-looking people, often older ones, not child-like characters. `young` stays on the deny list. The architecture plan states the `aged_down` review path only.
 
 - **docs (2026-11-13):** Draft architecture plan for the asset and ML pipeline at `pipeline/docs/architecture_plan.md`, with `pipeline/README.md`. Reddit allowlist research inputs are `pipeline/docs/research/reddit_candidates.csv` and `reddit_candidates_sources.yaml` (ranking-site counts, 13 Nov 2026). No code. `lychee.toml` ignores loopback examples and the truncated Danbooru sample URL so the link hook can check the plan.

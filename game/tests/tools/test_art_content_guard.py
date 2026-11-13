@@ -35,10 +35,11 @@ class ContentGuardTests(unittest.TestCase):
         # Owner decision 2026-11-13: aged down goes to review at any rating
         # and is not a deny tag. youthful is not a style negative or a deny
         # tag: it describes attractive or healthy-looking people, often older
-        # ones, not child-like characters. young stays on the deny list.
+        # ones, not child-like characters. young is a review tag, not a
+        # global hard deny.
         self.assertNotIn("aged down", deny)
         self.assertNotIn("youthful", deny)
-        self.assertIn("young", deny)
+        self.assertNotIn("young", deny)
 
 
 if __name__ == "__main__":

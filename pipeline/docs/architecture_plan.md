@@ -929,15 +929,16 @@ Default examples — keep this list short on purpose:
 - `loli`, `shota`, `shotacon`, `lolicon`
 - `child`, `children`, `toddler`, `infant`, `baby`, `preteen`, `underage`
 - `aged_down` is not a hard-deny tag. Owner decision 2026-11-13: `aged_down` goes to human review at any rating, and is not a hard drop. A true hard-deny tag on the same post still drops the image.
+- `young` is not on the global hard deny list. Owner decision 2026-11-13: it is a review tag. If e621 is ever a source, e621's `young` (its official under-18 umbrella) stays an exact hard deny for that source only.
 - Unambiguous CSAM-related tags already in `lora_policy.deny_tags`
 
-Ambiguous tags — `lolita`, `lolita_fashion`, `young`, `petite`, `small_breasts`, `teen`, `mature_female` — are **not** on the default hard list. The owner may add a tag in the desk if he wants it; they are left off by default because similar broad words have already destroyed datasets.
+Ambiguous tags — `lolita`, `lolita_fashion`, `petite`, `small_breasts`, `teen`, `mature_female` — are **not** on the default hard list. The owner may add a tag in the desk if he wants it; they are left off by default because similar broad words have already destroyed datasets.
 
 **Hard-exclude behaviour.** If a **site tag** (pre-download, when the API provides tags) or a **predicted WD tag** is an exact deny-list hit, the image does not enter a training set. Pre-download hits are skipped, **not stored** (not even on the HDD), and logged with the exact tag that fired. This applies only to the hard list, never to the allowlist, and never to a soft score.
 
 **Soft tagger and age signals — review, do not delete; explicit only.** A WD-EVA02 prediction or a dedicated age head may suggest that an explicit image looks minor-coded, or may emit a tag that is not on the hard list. Those signals:
 
-- Apply **only to explicit-rated** images (site rating `q` / `e`, or content tier T2). **SFW data is not age-gated** beyond the hard deny tags. `aged_down` is the exception: Owner decision 2026-11-13, it goes to human review at any rating and is not auto-deleted.
+- Apply **only to explicit-rated** images (site rating `q` / `e`, or content tier T2). **SFW data is not age-gated** beyond the hard deny tags. `aged_down` is the exception: Owner decision 2026-11-13, it goes to human review at any rating and is not auto-deleted. `young` is a review tag, not a global hard deny (Owner decision 2026-11-13). If e621 is ever a source, e621's `young` (its official under-18 umbrella) stays an exact hard deny for that source only.
 - **Route the image to the manual review queue** (`needs_adult_review`). They do **not** auto-delete, and they do not fail the crawl or enrich job.
 - Are **never** sufficient to set `adult_review.passed`.
 - Sit alongside the existing promote checkbox: no explicit image enters a training snapshot without `adult_review.passed` and `adult_confirmed`, after the owner has seen it.

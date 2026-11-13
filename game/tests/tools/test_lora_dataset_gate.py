@@ -56,9 +56,10 @@ class DatasetGateTests(unittest.TestCase):
         deny = gate.load_deny_tags(LOCK)
         self.assertIn("oppai loli", deny)
         # Owner decision 2026-11-13: aged down goes to review at any rating
-        # and is not a hard refuse. young stays on the deny list.
+        # and is not a hard refuse. young is a review tag, not a global
+        # hard deny.
         self.assertNotIn("aged down", deny)
-        self.assertIn("young", deny)
+        self.assertNotIn("young", deny)
 
     def test_deny_tag_hit_fails(self):
         errors = self.check(["a.png"], {"a.png": "1girl, solo, loli"}, [row("a.png")])
@@ -81,6 +82,8 @@ class DatasetGateTests(unittest.TestCase):
         errors = self.check(["a.png"], {"a.png": "a woman who looks aged down in a garden"},
                             [row("a.png")])
         self.assertEqual(errors, [])
+        # Owner decision 2026-11-13: young is a review tag, not a global hard deny.
+        self.assertEqual(self.check(["a.png"], {"a.png": "a young woman"}, [row("a.png")]), [])
         self.assertEqual(self.check(["a.png"], {"a.png": "1girl, lolita fashion dress"},
                                     [row("a.png")]), [])
 

@@ -14,8 +14,8 @@
 #   the images, not by canonical age or setting. A school setting alone
 #   never excludes a franchise. Per-character block lists (§10.4) and the
 #   image-level age filter (§10.2) handle loli-looking characters.
-#   Example: r/KonoSubaNSFW is maybe and requires a character block list
-#   (megumin). High School DxD typically needs few or no character blocks.
+#   Example: r/KonoSubaNSFW is accepted and the Megumin block is kept.
+#   r/HighschoolDxDr34 is accepted with a per-character block on Koneko.
 #
 # Pass 3 (same day, 13 Nov 2026, Europe/Lisbon) walked back pass 2's
 # stricter rule, which had excluded or flagged-off franchises for school
@@ -58,8 +58,14 @@ reddit:
         - AnimeSketch         # 1,418,374 — SFW OC/sketches
         - streetmoe           # 198,106 — SFW streetwear character art
         - ImaginarySliceOfLife # 512,432 — SFW character/slice-of-life art
-        - Hololewd            # 309,658 — NSFW stills of adult Hololive talents
+        - Hololewd            # Owner decision 2026-11-13: accepted. Owner check: mostly mature women with huge breasts. Per-character exceptions possible.
         - HentaiBeast         # Owner decision 2026-11-13: accepted after the owner's own check. The game will mostly not feature bestiality, but furry artists' work is high quality and useful as character-design inspiration.
+        - CuteAnimeGirls      # Owner decision 2026-11-13: accepted with a warning / appearance-conditional per-character review. Owner check: hit or miss with a very wide age range, from some that read as loli to clearly mature women in their 40s.
+        - HentaiSchoolGirls   # Owner decision 2026-11-13: accepted with a warning. Owner check: fewer minor-looking characters than CuteAnimeGirls, but they come up once or twice. Appearance-conditional review.
+        - Uniform_Hentai      # Owner decision 2026-11-13: accepted. Owner check: mostly mature women in school uniforms. The minor-looking ones are concentrated in HentaiSchoolGirls.
+        - yuri                # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
+        - wholesomeyuri       # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
+        - VtubersNSFW         # Owner decision 2026-11-13: accepted. Owner check: mostly mature women.
       maybe: &reddit_maybe
         # Large but mixed-media or kink/franchise-specific
         - rule34              # 4,275,655 — not anime-only
@@ -80,7 +86,6 @@ reddit:
         - 2Booty              # 244,825 — NieR
         - Rule34LoL           # 589,282
         - Naruto_Hentai       # 653,663 — art plus cosplay
-        - yuri                # 414,483 — mixed SFW art/discussion
         - yaoi                # 348,035
         - Nekomimi            # 182,060
         - kemonomimi          # 73,373
@@ -95,18 +100,12 @@ reddit:
         - GenshinImpactHentai # FLAG child-appearing characters; character blocks
         - GenshinImpactNSFW   # FLAG same
         - NintendoWaifus      # FLAG child-appearing Nintendo characters
-        - awwnime             # FLAG moe/cute child-coded SFW
-        - Moescape            # FLAG moe/cute
         - OfficialSenpaiHeat  # FLAG "cute girls"
-        - CuteAnimeGirls      # 18,033 — pass 3: moved off hard exclude; same cute-girl FLAG as awwnime
         # Theme may not match the game; still 2D art
         - rape_hentai
         # Pass 3 — uniform genre (a school-uniform theme is not itself a reject)
-        - HentaiSchoolGirls   # 249,575 — large uniform-fetish 2D; appearance filter on
-        - Uniform_Hentai      # 105,792
         - hentaiuniform       # 26,081 — smaller
         # Pass 3 — VTuber / mixed
-        - VtubersNSFW         # 50,136 — sub rules exclude loli/shota; still run §10.2
         - VshojoLewds         # 59,621 — generally adult-appearing talents
       # If the real config only accepts a flat list, concatenate:
       # ecchi_hentai_anime: [*reddit_core, *reddit_maybe]
@@ -121,8 +120,8 @@ reddit:
         core: [ecchi, animeplot]          # 774,082; 275,686
         maybe: [OfficialSenpaiHeat]       # 75,434 — FLAG cute-girl framing
       yuri:
-        core: []                          # no large dedicated YuriHentai found
-        maybe: [yuri, wholesomeyuri, yurigif]  # 414,483 mixed SFW; 387,543 cute (FLAG cute framing; post mix unverified); 111,561 GIFs
+        core: [yuri, wholesomeyuri]       # Owner decision 2026-11-13: accepted. Owner check: top posts are within normal.
+        maybe: [yurigif]                  # 111,561 GIFs
       yaoi_bara:
         core: [yaoi, baramanga]           # 348,035; 120,802 bara art
         maybe: [Yaoi_IRL]                 # 39,930 memes
@@ -166,8 +165,8 @@ reddit:
         core: [AnimeMILFS]                # 776,674
         maybe: [oneesan]                  # 6,344 tiny
       uniform_office:
-        core: [MaidHentai]                # 186,646
-        maybe: [HentaiSchoolGirls, Uniform_Hentai, hentaiuniform]  # pass 3; appearance filter on
+        core: [MaidHentai, HentaiSchoolGirls, Uniform_Hentai]  # HentaiSchoolGirls: Owner decision 2026-11-13, accepted with a warning. Uniform_Hentai: Owner decision 2026-11-13, accepted.
+        maybe: [hentaiuniform]            # 26,081 — smaller
       swimsuit:
         core: [swimsuithentai]            # 163,027
         maybe: []                         # r/slingbikini looks live — omitted
@@ -188,8 +187,6 @@ reddit:
           - VanillaHentai                 # 11,131 small, high engagement
           - Nekomimi                      # 182,060
           - kemonomimi                    # 73,373
-          - CuteAnimeGirls                # 18,033 pass 3: maybe, cute-girl FLAG, not a hard exclude
-
     franchise:
       # Image-useful NSFW / mixed companions first, then notable SFW hubs.
       # Franchises are not excluded for setting or canonical age.
@@ -197,17 +194,19 @@ reddit:
       # childlike in the image, not an unconditional character-tag block,
       # unless the owner has accepted a §10.4 tag (e.g. megumin).
       core:
-        - Hololewd            # 309,658 Hololive NSFW; roster-wide "adult talents" unverified from posts
+        - Hololewd            # Owner decision 2026-11-13: accepted. Owner check: mostly mature women with huge breasts. Per-character exceptions possible.
         - NikkeNSFW           # 208,320 high engagement; "adult roster" unverified from posts
         - 2Booty              # 244,825 NieR (use with r/nier 312,164 discussion)
         - Overflow            # Owner decision 2026-11-13: accepted after the owner's own cursory check of the sub; main character reads as adult (anime-mom look). Kotone's appearance still unverified, so appearance-conditional review applies to her. Official profile: Ayane 159 cm, F-cup.
+        - KonoSubaNSFW        # Owner decision 2026-11-13: accepted, Megumin block kept. Owner check: all other characters read as clearly adult.
+        - HighschoolDxDr34    # Owner decision 2026-11-13: accepted. Owner check: very solid. Per-character block on Koneko, the only loli-looking character.
+        - Taimanin            # Owner decision 2026-11-13: accepted. Owner check: ok.
+        - MisatoHentai        # Owner decision 2026-11-13: accepted. Owner check: only Misato, a mature woman in both appearance and canonical age.
       maybe:
         # Already in pass 2
-        - KonoSubaNSFW        # 242,943 — owner: unconditional §10.4 tag block for megumin
         - AzurLewd            # 178,305 — age filter; young-looking shipgirl mix unverified
         - AzurLaneXXX         # 46,743 — additional AL NSFW; same appearance-conditional review
         - HighschoolDxD       # 129,438 mixed; posts unverified, so how many blocks the franchise needs is unverified; Koneko is appearance-conditional review, not an unconditional tag block
-        - HighschoolDxDr34    # 213,033 — large DxD NSFW companion (pass 2 missed the slug)
         - RiasHentai          # 55,568 — Rias shrine; appearance unverified from posts
         - HighSchoolDxDLovers # 26,747 — pass 3; mixed, smaller
         - KillLaKill          # 106,181 mixed; lead appearance unverified from posts
@@ -218,7 +217,6 @@ reddit:
         - OverlordNsfw        # 113,951 appearance-conditional review for Aura/Mare (mix unverified)
         - InterspeciesReviewers  # 19,159 small, discussion-heavy; series premise is adult-cast (posts unverified)
         - HighSchoolOfTheDead # 21,046 school setting does not exclude; appearance unverified from posts
-        - Taimanin            # 37,225 adult eroge, one of the few active title subs
         - GenshinImpactHentai # 643,836 FLAG child-appearing characters
         - GenshinImpactNSFW   # 469,930 FLAG same
         - PokePorn            # 586,792 — maybe; about is "Who said Pokemon was just for kids?" (adult framing, not a for-kids claim); trainer mix unverified; owner should inspect
@@ -240,7 +238,6 @@ reddit:
         - DakiHentai             # 43,542 — Daki shrine; form mix unverified
         - SpyXFamilyHentai       # 136,333 — official Anya design is a small child (99.5 cm); suggested §10.4 tag; post mix unverified; owner should inspect
         - evangelionr34          # 56,906 — appearance-conditional review for child-looking pilots (posts unverified)
-        - MisatoHentai           # 34,912 — Misato shrine; official character is an adult; posts unverified
         - QuintupletsHentai      # 109,327 — appearance unverified from posts; appearance-conditional review
         - DDLCRule34             # 170,508 — appearance-conditional review for Natsuki, not an unconditional tag block
         - Persona34              # 80,396 — high-school setting does not exclude
@@ -283,7 +280,7 @@ reddit:
       discussion_only:
         - Genshin_Impact      # 3,921,990
         - Hololive            # 1,560,650
-        - Konosuba            # 367,671  (NSFW companion is maybe; requires character block list)
+        - Konosuba            # 367,671 — NSFW companion r/KonoSubaNSFW is accepted; Megumin block kept
         - grandorder          # 341,920
         - fatestaynight       # 225,213
         - AzureLane           # 233,160
@@ -368,6 +365,10 @@ reddit:
         - AndroidHentai
         - thicc_anime
         - animefeet2
+      # Relevance, not a safety reject.
+      not_a_candidate:
+        - awwnime             # Owner decision 2026-11-13: not a candidate. Owner check: basically no suggestive content, so not useful for this dataset. This is a relevance note, not a safety reject.
+        - Moescape            # Owner decision 2026-11-13: not a candidate. Owner check: basically no suggestive content, so not useful for this dataset. This is a relevance note, not a safety reject.
 
 # UNTRACKED (404; may or may not exist off-index). If one of these
 # appears later, treat it as maybe under the appearance rule, not as a
