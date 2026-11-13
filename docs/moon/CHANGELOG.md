@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Afonso, 13 Nov 2026: Anya, Koneko, and Nezuko appear later as mature women, so each is a per-character review rule, not a block. Posts tagged with that character go to needs_adult_review; adult-appearing depictions pass, child-appearing ones fail and are deleted. A true hard-deny tag such as loli still wins. Applied to the SpyxFamily row, r/SpyXFamilyHentai, r/HighschoolDxDr34, and r/NezukoLewds. Megumin's block is unchanged.
+
 - **docs (2026-11-13):** Restored the suggested Anya §10.4 character block on the SpyxFamily row and added the same suggestion on r/SpyXFamilyHentai. It is needs_review, not an owner decision.
 
 - **docs (2026-11-13):** r/yaoi is a taste/scope reject: not needed for this project (owner decision). It is not a safety reject. No deny tags were added.
