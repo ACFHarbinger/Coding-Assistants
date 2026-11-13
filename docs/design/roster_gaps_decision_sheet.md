@@ -2,11 +2,11 @@
 
 **Status:** Proposals, not canon, except one decided row, 2026-11-13. The picks in this sheet are proposals only. They are not canon, implied fact, or a lock. Each open row is a `TODO(owner)` that stays open until the owner picks. Options and recommendations are also in a **Proposal (not canon)** box next to the TODO in the files named below. Do not promote those recommendations.
 
-**Decided, canon (owner, 2026-11-13):** Vaelen and Nyxara are both **30**. Row 3 is closed. They share one age. The proposed 33 and the old stated age 31 are not their age. Every other row stays a proposal.
+**Decided, canon (owner, 2026-11-13):** Vaelen and Nyxara are both **30**. Row 3 is closed. They share one age. The proposed 33 and the old stated age 31 are not their age. The age range for every character, enemies included, is 21–60 (was 21–35). **Dr. Verity Nightshade** is **40**. Every other row stays a proposal.
 
 **Scope:** identity-level gaps in [`lore_bible.md`](lore_bible.md) §11.1 and §11.3, and in the three boss briefs. The Scarlett–Aster tie, the Aster–Charlotte foil, and the stage-2 theme word (lore bible §11.2; boss 2 brief) are included because they are identity questions. Fight numbers, music, art-shot lists, voice tables, NSFW move lists, and phase-picture TODOs are out of scope.
 
-**Constraints:** every age is inside 21–35 and clearly adult. No minor-coded traits. Royal blue, navy, and gold stay Charlotte's and are never an enemy's dominant colour. Green is Thalassa's power colour and is forbidden on the twins. The retired 30 on the old Aster identity is not Aster's age. Vaelen and Nyxara are both 30. The old stated age 31 is not their age. Existing roster ages that are not the open rows: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, the twins 30, Cord-Bound Bailiff 31.
+**Constraints:** every age is inside 21–60 and clearly adult (owner, 2026-11-13; was 21–35). No minor-coded traits. Royal blue, navy, and gold stay Charlotte's and are never an enemy's dominant colour. Green is Thalassa's power colour and is forbidden on the twins. The retired 30 on the old Aster identity is not Aster's age. Vaelen and Nyxara are both 30. The old stated age 31 is not their age. **Dr. Verity Nightshade** is 40. Existing roster ages that are not the open rows: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, the twins 30, Cord-Bound Bailiff 31, Verity 40.
 
 **Thalassa questions that are no longer gaps (owner, 2026-11-13):** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths; every run gets the free warning, and a post-exam field note tells the capture before stage 3. Those are canon in the bibles and briefs, not rows here.
 
@@ -14,7 +14,7 @@
 
 | # | Gap | File and section | Option 1 | Option 2 | Recommended |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Thalassa's single age | `lore_bible.md` §11.1; `boss_1_brief.md` §1, §9.6 | **32.** Four years older than Charlotte. Senior enough to have mentored her, still a peer, clear of the Prelate's 29, the twins' 30, and the Bailiff's 31. | **34.** More seniority, closer to the 35 cap. | **32** |
+| 1 | Thalassa's single age | `lore_bible.md` §11.1; `boss_1_brief.md` §1, §9.6 | **32.** Four years older than Charlotte. Senior enough to have mentored her, still a peer, clear of the Prelate's 29, the twins' 30, and the Bailiff's 31. | **34.** More seniority, a longer career before she was taken. | **32** |
 | 2 | Aster's single age | `lore_bible.md` §11.1; `boss_2_brief.md` §1, §9.6, §9.7 | **26.** A recently finished, still-wild PhD. Fits v18a's cute-plus-hot, early-career read. The old Aster identity's 30 is not reused for her; that number is the twins' age. | **29.** More established as Vaelen's collaborator. Shares a number with the Prelate, on a different stage. | **26** |
 | 3 | Twin ages (Vaelen and Nyxara) | `lore_bible.md` §6.3 and §11.0; `boss_3_brief.md` §1; `enemy_bible.md` §6.2 and §13 | **Decided: both 30.** Owner, 2026-11-13. Canon. They share one age. The proposed 33 and the old stated age 31 are not their age. | — | **Decided: both 30.** Not a proposal. |
 | 4 | Aster's named skin colour | `boss_2_brief.md` §2, §9.6 | **Fair with warm peach and visible freckles.** Matches v18a. Distinct from Thalassa's tan and from Charlotte's rose-flushed warm fair white. | **Light olive / warm light tan**, with freckles. More contrast against the white coat. | **Fair with warm peach and visible freckles** |
@@ -35,7 +35,7 @@
 **Not in this sheet, on purpose.**
 
 - Sovereign Tether mechanic and [H] cycles, and which sentence owns Aster's one Brace: fight questions, not identity. They stay open in the briefs and in lore bible §11.3, with no recommendation here.
-- Verity Nightshade's cycle, lesson, and age: still open, and not an identity TODO in the boss briefs. Map slotting is a `TODO(owner)` in [`run_structure.md`](run_structure.md).
+- Verity Nightshade's HP and cycle amounts, Conservatory / Vaelen lore, Toxin, Draught, cleanse, and the lime-green retint stay open, and are not identity TODOs in the boss briefs. Her age is **40**; the kit shape, random-elite slot, and hair as her only green are owner-confirmed (2026-11-13). Brief: [`elite_2_brief.md`](elite_2_brief.md). Map slotting is a `TODO(owner)` in [`run_structure.md`](run_structure.md).
 - Gauntlet and battery sides, which arm is Nyxara's tentacle, expression sheets, turnaround shots, phase masses, voice, music, card rewards, NSFW hooks, and manifest tier tags: art-shot, fight, or presentation TODOs.
 
 **How to use this.** Row 3 is already decided. For every other row, pick it, write the choice as a dated owner decision in the named file, and retire the matching proposal box. Until then, the recommendation is only a recommendation.

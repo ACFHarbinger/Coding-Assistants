@@ -24,7 +24,7 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 
 - [Game Design Document](design/game_design_document.md) — pillars, content tiers, and the duo-boss note
 - [Lore Bible](design/bibles/lore_bible.md) — world, people, and open questions (draft, 2026-11-13)
-- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.4)
+- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.6)
 - [Run Structure](design/run_structure.md) — stages, map nodes, rest, rewards, and the Thalassa field note (draft, 2026-11-13)
 - [Boss Voice Lines](design/boss_voice_lines.md) — draft barks, changeable
 - [Character 1 Brief](design/characters/character_1_brief.md) — Charlotte
@@ -33,6 +33,7 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 - [Boss 1 Brief](design/characters/boss_1_brief.md) — Thalassa
 - [Boss 2 Brief](design/characters/boss_2_brief.md) — Aster Kensington
 - [Boss 3 Brief](design/characters/boss_3_brief.md) — Vaelen and Nyxara
+- [Elite 2 Brief](design/characters/elite_2_brief.md) — Dr. Verity Nightshade
 - [Art Bible](design/bibles/art_bible.md) — adult-by-design rules, content tiers, and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
 - [Image Generation and HITL](design/guides/image_generation_hitl_guide.md) — hosted and local generation, the human review loop, and provenance

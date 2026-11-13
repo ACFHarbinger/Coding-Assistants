@@ -2,7 +2,7 @@
 
 **A character-design reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 21–35. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 21–60. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
 
 This is a text-only reference. It is written for artists and prompt writers on this project, so it covers everyday clothes, revealing cuts, lingerie, fetish wear, over-the-top anime costume logic, uniforms, and fashion subcultures — and how to combine them.
 
@@ -44,7 +44,7 @@ Use this document as a wardrobe vocabulary, not as a rulebook that every charact
 
 **Standing design rules for this game**
 
-- Every character is an original character and clearly an adult, 21–35. Say so in every prompt.
+- Every character is an original character and clearly an adult, 21–60. Say so in every prompt.
 - Cute is allowed and desirable. Childlike is not. Adult faces, adult bodies, adult proportions. No chibi, no childlike head-to-body ratios, no "little girl" framing, and no sexualized schoolchild uniforms. Academy or conservatory looks are adult institutions (see [§12](#12-uniforms-and-archetypes) and [§13](#13-fashion-subcultures-and-aesthetics)).
 - Tomboy characters wear combat boots or block heels, never stiletto or spike heels. Other characters may vary.
 - Characters are solo, except on the designated duo card.
@@ -565,7 +565,7 @@ This is a design menu, not a sociology paper. Each entry is written so you can d
 
 **How to use a subculture.** Pick one as the *base*. Borrow at most one accessory or fabric from a second. A "goth mechanic" should still be readable as one thing (black workwear, a cross necklace, fishnets) rather than a pile of signals.
 
-**Adult-only rule, especially here.** Several of these aesthetics have youth-associated or "cute" branches (gothic lolita, decora, kogyaru, pastel goth, preppy academy uniforms, scene). In this game they are worn by adult women, 21–35, with adult faces, adult bodies, and adult proportions. No childlike styling, no chibi, no sexualized schoolchild uniforms. Where a historical style grew out of high-school fashion, use the *adult evolution* of that style (for gyaru: *onee gyaru* and *agejo*) or a conservatory/academy uniform designed for adults.
+**Adult-only rule, especially here.** Several of these aesthetics have youth-associated or "cute" branches (gothic lolita, decora, kogyaru, pastel goth, preppy academy uniforms, scene). In this game they are worn by adult women, 21–60, with adult faces, adult bodies, and adult proportions. No childlike styling, no chibi, no sexualized schoolchild uniforms. Where a historical style grew out of high-school fashion, use the *adult evolution* of that style (for gyaru: *onee gyaru* and *agejo*) or a conservatory/academy uniform designed for adults.
 
 ### 13.1 Goth family
 
@@ -919,7 +919,7 @@ Distinct from full fetish catsuit looks in §10, this is the *club-fashion* regi
 
 ### 13.25 Preppy and adult academy / conservatory
 
-This is the game-safe place for pleated skirts, blazers, ties, and loafers. It is **adult academy, university, or conservatory dress**, including **Iron Conservatory**. It is not a child's school uniform, and it is never framed that way in prompts. Say **"adult conservatory uniform," "adult academy blazer," "clearly adult woman, 21–35,"** never "schoolgirl."
+This is the game-safe place for pleated skirts, blazers, ties, and loafers. It is **adult academy, university, or conservatory dress**, including **Iron Conservatory**. It is not a child's school uniform, and it is never framed that way in prompts. Say **"adult conservatory uniform," "adult academy blazer," "clearly adult woman, 21–60,"** never "schoolgirl."
 
 - **Core silhouette:** Tailored, neat, a blazer, a pleated or straight skirt or trousers, a collar, maybe a tie or a ribbon (an adult ribbon tie, not a child's bow), loafers or oxfords or neat boots.
 - **Signature garments:** A blazer with a crest (invented — Iron Conservatory, or a house mark), a white shirt, a sweater vest or a pullover with a collar showing, a pleated mid-thigh or knee skirt (adult length; a short skirt is a fashion short skirt on an adult), a coat, maybe a cape or a formal robe for ceremony, knee-highs or bare legs or sheer tights.
@@ -1130,7 +1130,7 @@ These notes come from this project's actual generation experience. They are more
 ### 16.1 Always include
 
 - **`original character, clearly adult`** — every prompt, every time.
-- Adult age band when useful: *a woman in her mid-twenties*, *clearly adult, 21–35*.
+- Adult age band when useful: *a woman in her mid-twenties* or *a woman in her forties*, *clearly adult, 21–60*.
 - The **game's art style**: *flat anime cel shading*, *clean hard-edged shadows*, not photoreal, not oil paint, unless a round is deliberately exploring a different finish.
 - **Headroom.** The generator crowds the top of the frame. Use: *Zoomed-out, whole head inside the frame with a dark margin* and/or *Camera pulled back, top of her head well below the upper edge*.
 - **Solo** (except the designated duo card).

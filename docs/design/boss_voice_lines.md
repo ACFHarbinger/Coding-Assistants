@@ -1,6 +1,6 @@
-# Boss Voice Lines: Project Rogue Play
+# Boss and Elite Voice Lines: Project Rogue Play
 
-*Draft combat barks for the stage bosses, the two lore-linked duo pairings, and the Rose-Halo Prelate. Changeable. Not locks.*
+*Draft combat barks for the stage bosses, the two lore-linked duo pairings, and the stage elites (the Rose-Halo Prelate and Dr. Verity Nightshade). Changeable. Not locks.*
 
 ---
 
@@ -8,11 +8,11 @@
 >
 > **Intended repo path:** [`docs/design/boss_voice_lines.md`](boss_voice_lines.md). Links below are written as if this file lives in `docs/design/`.
 >
-> **Sources:** [`enemy_bible.md`](enemy_bible.md) §5.0–§6.3; [`lore_bible.md`](lore_bible.md); [`boss_1_brief.md`](boss_1_brief.md) §9.2; [`boss_2_brief.md`](boss_2_brief.md) §9.2; [`boss_3_brief.md`](boss_3_brief.md) §9.2.
+> **Sources:** [`enemy_bible.md`](enemy_bible.md) §5.0–§6.3; [`lore_bible.md`](lore_bible.md); [`boss_1_brief.md`](boss_1_brief.md) §9.2; [`boss_2_brief.md`](boss_2_brief.md) §9.2; [`boss_3_brief.md`](boss_3_brief.md) §9.2; [`elite_2_brief.md`](elite_2_brief.md) §9.2.
 >
 > **Owner, 2026-11-12:** drafts commissioned so there is something on file to revise. Thalassa's decided line **"I only ever saw one of them."** is kept and is not a draft in the same sense as the rest.
 
-**How to read the tables.** Each trigger lists four or five alternate lines, not a sequence. Pick one per beat, or rewrite. Duo sections are short exchanges, not full monologues. The Rose-Halo Prelate has less personality on file; her table is thinner and is marked as such.
+**How to read the tables.** Each trigger lists four or five alternate lines, not a sequence. Pick one per beat, or rewrite. Duo sections are short exchanges, not full monologues. The Rose-Halo Prelate has less personality on file; her table is thinner and is marked as such. Verity's table is the draft in her brief, also changeable.
 
 ---
 
@@ -25,6 +25,7 @@
 - [5. Duo banter — Vaelen and Aster](#5-duo-banter-vaelen-and-aster)
 - [6. Duo banter — Nyxara and Thalassa](#6-duo-banter-nyxara-and-thalassa)
 - [7. Rose-Halo Prelate](#7-rose-halo-prelate)
+- [8. Dr. Verity Nightshade](#8-dr-verity-nightshade)
 
 ---
 
@@ -227,6 +228,26 @@ Stage-1 elite. A 29-year-old senior instructor in oxblood crimson and blackened 
 | Defeat | "You may go up. The Arbiter will not be kinder." / "Held. That is a credit." / "Remember the ring, when a bigger one tries the same trick." / "Class dismissed." |
 | Player Climax (Allure 10) | "There. That is how you eat a compound step. Well done." / "Poise gone, timing intact. I can work with that." / "Don't look so shocked. I told you a well-timed break is a success." / "Recover your breath. The exam continues." |
 | Player death | "Failed. Recite Charge before you return." / "You swung at the glow. The glow was not the blow." / "Sit it again. I will still be here." / "The Conservatory does not pass on hope." |
+
+---
+
+
+## 8. Dr. Verity Nightshade
+
+Stage elite, random encounter, planned alongside the Rose-Halo Prelate. A **40-year-old** senior alchemist-scientist. Bearing: clinical, amused, unhurried, a little condescending. Lab and recipe metaphors. She never runs the fight as a Conservatory exam in Thalassa's sense, and she never preaches loyalty in Nyxara's. No phases and no Brace. Draft lines from [`elite_2_brief.md`](elite_2_brief.md) §9.2; one line per beat for now, all changeable.
+
+| Trigger | Lines (draft, changeable) |
+| --- | --- |
+| Fight start | "Don't fidget. I need a clean sample." |
+| Brew (1/2) | "Give it a moment. The good mixtures never rush." |
+| Brew (2/2) | "Almost. You'll want to be quick, or you'll want to be empty." |
+| Throw | "Hold still. This one likes warm blood." |
+| Drink | "For me. Not for you." |
+| Buffed attack | "That one had time to work." |
+| Climax skips a Brew | "That was only the simmer." |
+| Climax skips a Throw or the buffed attack | "Spoiled. Fine. I'll start again." |
+| With Scarlett in the party | "An assassin's drop is so crude. Mine is measured." |
+| Defeat | "Note the dosage. I'll adjust." |
 
 ---
 

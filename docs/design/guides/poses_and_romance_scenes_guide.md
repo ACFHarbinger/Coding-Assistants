@@ -2,7 +2,7 @@
 
 **A character-art and scene-design reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 21–35, with an adult face and adult proportions. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 21–60, with an adult face and adult proportions. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
 
 This is a text-only reference for artists, prompt writers, and narrative designers on this project. It covers sexy solo poses for pin-up and card art; how personality should change a pose; the non-sexual romance scenes and dialogue that build a relationship during a run; a ladder of intimate CGs from a first glance to explicit sex; consensual kink staging; how two adult characters share a frame; and how multi-partner routes (a V, a triad, two couples sharing a run) and three- or four-character CGs work when the party is larger than a pair. Use it alongside the companion document, *Women's Clothing Design Guide*.
 
@@ -52,7 +52,7 @@ Dialogue and scene-type entries are described by stage, what the scene is for, e
 
 **Standing rules for this game**
 
-- Every character is an original character and clearly an adult, 21–35. Say so in every image prompt. Adult faces, adult bodies, adult proportions.
+- Every character is an original character and clearly an adult, 21–60. Say so in every image prompt. Adult faces, adult bodies, adult proportions.
 - Cute is allowed and desirable. Childlike is not. No chibi, no childlike head-to-body ratios, no "little girl" framing, and no sexualized schoolchild uniforms or academy-as-school framing. Conservatory or formal looks, when they appear, are adult institutions.
 - Romance is mutual and enthusiastic. Characters choose each other. Desire is shown, asked for, and answered. A dominant or submissive dynamic is framed as consensual play between adults who already want each other, not as capture, coercion, or "breaking" someone.
 - Captured, non-consensual, and dubiously consensual content is excluded from this game and from this guide. Do not stage "she cannot leave," "she is forced," or "she is pretending not to want it." If a scene involves restraint, the restrained character has already agreed, has a way to stop, and is visibly willing (see [§7](#7-kink-and-bdsm-scene-staging)).
@@ -741,7 +741,7 @@ Thalassa, as a clearly adult kraken-hybrid, can take any of the above personalit
 
 Most of a romance is not sex. In a roguelike, that matters even more, because a run is a string of camps, corridors, victories, and losses, and the player only gets a few CGs. This section is about the scenes *before* (and between) explicit ones: relationship stages, the conversations that fill them, how to branch dialogue, and how to build tension so that a later kiss or sex CG feels earned.
 
-All of it stays clearly adult. Flirting can be cute. It cannot be written as schoolyard crush, "senpai," or student-and-teacher. These are adults of 21–35 who can say what they want, and who can also say no.
+All of it stays clearly adult. Flirting can be cute. It cannot be written as schoolyard crush, "senpai," or student-and-teacher. These are adults of 21–60 who can say what they want, and who can also say no.
 
 ### 5.1 Relationship stages
 
@@ -1486,7 +1486,7 @@ These notes combine this project's actual generation experience (mostly from sol
 ### 10.1 Always include
 
 - **`original character, clearly adult`** — every prompt, every time. For pairs: *two original characters, both clearly adult women* (or another clearly adult pairing).
-- Adult age band when useful: *a woman in her mid-twenties*, *clearly adult, 21–35*. In close-ups, say *clearly adult face* again.
+- Adult age band when useful: *a woman in her mid-twenties* or *a woman in her forties*, *clearly adult, 21–60*. In close-ups, say *clearly adult face* again.
 - The **game's art style**: *flat anime cel shading*, *clean hard-edged shadows*, not photoreal, not oil paint, unless a round is deliberately exploring a different finish.
 - **Headroom.** The generator crowds the top of the frame. Use: *Zoomed-out, whole head inside the frame with a dark margin* and/or *Camera pulled back, top of her head well below the upper edge.* For pairs, say *both heads fully inside the frame with a dark margin.*
 - **Framing.** *3:4* for card art and most CGs; *5:8, full body* for standing drafts. Name it.
@@ -1599,7 +1599,7 @@ A pairing is the default romance unit in this game: two clearly adult original c
 
 Those stories are special routes, not an accident of party-select. [§8.1](#81-selection-is-the-first-choice) already says a triad needs its own consent talk. This section is the systems half of that promise: the vocabulary, the data model, the unlock logic, and the social scenes that keep every adult in the frame a person with a veto, not a prop.
 
-The adulthood and consent rules do not relax because more people are present. Every character is an original character, clearly adult, aged 21–35. Desire is shown, asked for, and answered. A no from any one person stops the beat it applies to. Capture, coercion, intoxication as a shortcut around a yes, and "the couple decided for the third" are out of tone and out of the game.
+The adulthood and consent rules do not relax because more people are present. Every character is an original character, clearly adult, aged 21–60. Desire is shown, asked for, and answered. A no from any one person stops the beat it applies to. Capture, coercion, intoxication as a shortcut around a yes, and "the couple decided for the third" are out of tone and out of the game.
 
 ### 11.1 Vocabulary, used as tools rather than as a lecture
 
@@ -1879,7 +1879,7 @@ A yes is individual. **3-of-4 is not a yes.** If one adult says no or not yet, t
 This project can hold two kinds of romance, and group content will break if you blur them without meaning to.
 
 - **Character–character.** The default promised by the game's pitch: the player selects adults who then grow relationships with each other. The player steers scenes as a director of leans (encourage, give space, tease lightly, ask the question) or by briefly taking a chosen character's reply, as already described in [§5.3](#53-branching-dialogue-design). Group CGs need not include a player body at all.
-- **Player-avatar plus characters.** If the game has a player-shaped adult on screen, that avatar is another clearly adult original character, aged 21–35, with a face and a body that stay adult. They may date one companion, or be invited into a V or a triad, under the same pairwise model (the avatar is just an id in the book). They are never a silent, genderless camera that sex happens "toward," and they are never a way to force a character into a group scene. First-person explicit POVs, if used, are *a lover's point of view*, as [§2.5](#25-camera-angles) already requires.
+- **Player-avatar plus characters.** If the game has a player-shaped adult on screen, that avatar is another clearly adult original character, aged 21–60, with a face and a body that stay adult. They may date one companion, or be invited into a V or a triad, under the same pairwise model (the avatar is just an id in the book). They are never a silent, genderless camera that sex happens "toward," and they are never a way to force a character into a group scene. First-person explicit POVs, if used, are *a lover's point of view*, as [§2.5](#25-camera-angles) already requires.
 
 When in doubt, write the group route as character–character and let the player choose who speaks. It keeps every face in the CG a character the player already knows.
 
@@ -1917,7 +1917,7 @@ If you cannot answer (4) and (5), the unlock is not ready.
 
 Most of a group romance, like most of a pair romance, is not sex. It is three or four clearly adult people learning how to be in one room, how to tell the truth when a third pair of eyes is present, and how to leave a door open. This section is the social and dialogue half of the group ladder, matching [§5](#5-preliminary-romance-scenes-and-dialogue). The visual half is [§13](#13-group-romance-progression-ladder-from-a-shared-glance-to-explicit-group-cgs).
 
-All of it stays clearly adult. Cute is welcome. Childlike is not. Nobody is written as the "baby" of the group, the mascot, or the person who cannot understand the conversation. These are adults of 21–35 who can say what they want, and who can also say no.
+All of it stays clearly adult. Cute is welcome. Childlike is not. Nobody is written as the "baby" of the group, the mascot, or the person who cannot understand the conversation. These are adults of 21–60 who can say what they want, and who can also say no.
 
 ### 12.1 What changes when a third or fourth person is in the talk
 
@@ -2554,7 +2554,7 @@ The exclusions in [§7.1](#71-framing-consent-and-what-this-game-will-not-show) 
 - No sex, kiss, or kink staged as an extension of the pin or the last hit. A fight can be adjacent-erotic (sweat, closeness, a pin that becomes a laugh and an ask). The ask happens *after* the fight is over, when both people can leave, preferably at a rest site or in the hub, as peers.
 - No "breaking" a haughty boss into a sweet pet. A sovereign who yields later, in private, because she wants to, is a late-route character beat ([§7.8](#78-dominance-and-submission-as-character-not-costume)). A sovereign stripped of dignity as a reward for the player is something else.
 - No romance used as a moral bath that erases harm without accountability. If she burned a town, the game needs a better answer than a kiss.
-- No childlike "reformed girl" styling. A redeemed boss is still a clearly adult woman, 21–35, with her proportions, her face, and usually most of her competence.
+- No childlike "reformed girl" styling. A redeemed boss is still a clearly adult woman, 21–60, with her proportions, her face, and usually most of her competence.
 
 ### 15.2 A ladder from enemy to lover
 
