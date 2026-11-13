@@ -733,3 +733,23 @@ Measurement only. Hook flags default off. P-A and P-B catalogs untouched. Scratc
 ### cursor — 2026-11-13 — pipeline architecture plan draft
 
 Docs only. Draft at `pipeline/docs/architecture_plan.md`; ranking-site Reddit counts at `pipeline/docs/research/` (13 Nov 2026). The plan is under review on the PR. Proposals stay on the PR; the plan text is not being rewritten in that review. No game code.
+
+### cursor — 2026-11-13 — EXP-005 transfer check and model 5
+
+Measurement only. The EXP-004 transfer bullet scored full-line identity with the public-HP search. That score sits near 7% for every one-step policy, and those policies played the same line on Aster and Thalassa, so the control failed a floor. EXP-005 keeps the 5 pp bar and scores the shown intent (meter) and Aster's published reflection (stance) on the exam rollout only. The 10,000-game probes are unchanged. Model 5 `m5_default` loses 7.729 HP (−3.372 vs model 1). Transfer holds (+17.40 pp Thalassa, +10.70 pp Aster). Interaction versus its own stance specialist is −0.093 HP. Not a HOOK-001 decision. Report: `game/docs/experiments/EXP-005-hook001-transfer.md`.
+
+### cursor — 2026-11-13 — EXP-006 model 5 grid
+
+Owner set model 5 as the baseline. Grid in `game/docs/experiments/EXP-006-model5-grid.md`. EXP-005 exam score unchanged. Recommendation `m5_g5` (Abandon gain 5/1): majority-Abandon Climax 89.7%, never-Abandon 0%, both-aware advantage versus stance **+1.560** HP, `greedy_both` HP lost 4.116. Aster transfer +7.80 pp, under the default's +10.70 pp. No cell cleared sharp, +1.0 HP, and +10.70 pp Aster together. Not a HOOK-001 decision.
+
+### cursor — 2026-11-13 — m5_g5 named baseline
+
+Owner decision 2026-11-13. Adopted baseline is `m5_g5`, recorded in `EXP-006-model5-grid.md` and `game/tools/experiments/hook001/BASELINE`. Accepted trade-off: Aster gap +7.80 pp instead of +10.70 pp, in exchange for the sharp Climax band and +1.56 HP versus `greedy_stance`. `m5_default` stays the EXP-005 cell.
+
+### cursor — 2026-11-13 — character age floor 18
+
+Owner decision (Afonso, 2026-11-13). The age range for every character, enemies included, is 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Existing character ages stay. Adult-only rules otherwise stay. No pipeline deny lists and no code. `enemy_bible.md` v1.8. Historical v1.1 and v1.5 notes stay.
+
+### cursor — 2026-11-13 — stale design links
+
+Docs only. Repointed markdown links left on the old `docs/design/` paths after the bibles moved to `docs/design/bibles/` and the briefs to `docs/design/characters/` (and the guides to `docs/design/guides/`). Loopback ComfyUI and desk URLs stay; `lychee.toml` skips them. No decision, number, or pipeline research edit.

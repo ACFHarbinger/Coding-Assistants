@@ -79,5 +79,82 @@ class AnalyzeHook001Tests(unittest.TestCase):
         self.assertEqual(status, "sharp")
 
 
+def _exam(meter_hp, stance_hp, meter_reflect, stance_reflect, thalassa=True):
+    meter = {"hp": meter_hp, "reflect": meter_reflect if not thalassa else 0}
+    stance = {"hp": stance_hp, "reflect": stance_reflect if not thalassa else 0}
+    return {"greedy_meter": meter, "greedy_stance": stance}
+
+
+def _fixture(
+    index,
+    thalassa_meter,
+    thalassa_stance,
+    aster_meter_hp,
+    aster_stance_hp,
+    aster_meter_reflect,
+    aster_stance_reflect,
+):
+    return {
+        "id": f"G{index:04d}",
+        "generated": True,
+        "agree": False,
+        "policies": {
+            "thalassa": _exam(thalassa_meter, thalassa_stance, 0, 0, True),
+            "aster": _exam(aster_meter_hp, aster_stance_hp, aster_meter_reflect, aster_stance_reflect, False),
+        },
+    }
+
+
+class TransferTests(unittest.TestCase):
+    def test_each_specialist_winning_its_exam_is_not_a_collapse(self):
+        # Meter keeps more HP on Thalassa. Stance avoids Aster's 18 reflect.
+        generated = [
+            _fixture(i, 22, 16, 20, 20, 18, 0) for i in range(40)
+        ]
+        block = analyze.transfer_block(generated)
+        self.assertGreater(block["thalassa_gap"]["mean"], 0.15)
+        self.assertGreater(block["aster_gap"]["mean"], 0.15)
+        self.assertFalse(block["collapsed"])
+        self.assertFalse(analyze.skills_fail(generated, generated, []))
+
+    def test_tied_outcomes_are_the_collapse_the_five_point_bar_names(self):
+        generated = [_fixture(i, 20, 20, 20, 20, 0, 0) for i in range(40)]
+        block = analyze.transfer_block(generated)
+        self.assertEqual(block["thalassa_gap"]["mean"], 0)
+        self.assertEqual(block["aster_gap"]["mean"], 0)
+        self.assertTrue(block["collapsed"])
+        self.assertTrue(analyze.skills_fail(generated, generated, []))
+
+    def test_a_gap_of_exactly_five_points_is_not_inside_the_bar(self):
+        # 2 of 40 is 0.05. The bar is strict: inside 5pp, not at 5pp.
+        generated = []
+        for i in range(40):
+            better = i < 2
+            generated.append(
+                _fixture(
+                    i,
+                    21 if better else 20,
+                    20,
+                    20,
+                    21 if better else 20,
+                    18,
+                    18,
+                )
+            )
+        block = analyze.transfer_block(generated)
+        self.assertAlmostEqual(block["thalassa_gap"]["mean"], 0.05)
+        self.assertAlmostEqual(block["aster_gap"]["mean"], 0.05)
+        self.assertFalse(block["collapsed"])
+
+    def test_home_specialist_losing_the_exam_fails_the_sign(self):
+        # Stance keeps the HP on Thalassa and eats the reflect on Aster.
+        generated = [_fixture(i, 16, 22, 20, 20, 0, 18) for i in range(40)]
+        block = analyze.transfer_block(generated)
+        self.assertLess(block["thalassa_gap"]["mean"], 0)
+        self.assertLess(block["aster_gap"]["mean"], 0)
+        self.assertFalse(block["collapsed"])
+        self.assertTrue(analyze.skills_fail(generated, generated, []))
+
+
 if __name__ == "__main__":
     unittest.main()

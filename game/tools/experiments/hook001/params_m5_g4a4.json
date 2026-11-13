@@ -1,0 +1,10 @@
+{
+  "id": "m5_g4a4",
+  "rounding": "toward_zero",
+  "composure_gain": [1, 2],
+  "composure_loss": [2, 1],
+  "abandon_gain": [4, 1],
+  "abandon_loss": [1, 1],
+  "match_bonus": 3,
+  "align_bonus": 4
+}

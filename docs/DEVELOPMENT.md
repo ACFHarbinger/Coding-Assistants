@@ -1,6 +1,6 @@
 # Development Guide
 
-This monorepo houses the **Project Rogue Play** game client under [`game/`](../game/) (Godot 4.7.2 + C++20 `rules_core` via GDExtension), with a dormant Android/Kotlin client under [`android/`](../android/) (deferred until after desktop 1.0).
+This monorepo houses the **Project Rogue Play** game client under [`game/`](../game/) (Godot 4.7.2 + C++20 `rules_core` via GDExtension), with a dormant Android/Kotlin client under `android/` (deferred until after desktop 1.0).
 
 ---
 

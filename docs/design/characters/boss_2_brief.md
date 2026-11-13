@@ -1,8 +1,8 @@
 # Boss 2 Design Brief — Aster Kensington, PhD — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` v1.3. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** her employer is the Conservatory. She has a canon scientific collaboration with Vaelen, and they are an additional duo-boss pairing (§9.1).
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is an original character, a clearly adult woman, in the 21–35 enemy range.
-> **Visual reference**: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a, sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v18a note is in [`art_bible.md`](art_bible.md) §3.9. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.1.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is an original character, a clearly adult woman, in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+> **Visual reference**: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a, sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v18a note is in [`art_bible.md`](../bibles/art_bible.md) §3.9. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §6.1.
 > **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Display name **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
 
 This file is `boss_2_brief.md` because `enemy_bible.md` §4 and §6.1 number this woman Boss 2. The old Quicksilver Mirror appearance and personality are replaced. The stage and the boss number stay.
@@ -13,9 +13,9 @@ Where an old sentence and v18a disagree, the replacement is listed under §9.7.
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age**: `TODO(owner): pick a single age inside 21–35.` The range is decided (`enemy_bible.md` §1). The old identity sentence said 30. That number is not carried onto this design (§9.7). Vaelen and Nyxara are both 30 (owner, 2026-11-13); that number is theirs, not Aster's. Charlotte is 28. Sabine is 24.
+- **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (`enemy_bible.md` §1; owner, 2026-11-13; was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. The old identity sentence said 30. That number is not carried onto this design (§9.7). Vaelen and Nyxara are both 30 (owner, 2026-11-13); that number is theirs, not Aster's. Dr. Verity Nightshade is 40 (owner, 2026-11-13). Charlotte is 28. Sabine is 24.
 
-> **Proposal (not canon).** Two options, both clearly adult and inside 21–35. The old Aster identity's 30 is not reused for her. That number is the twins' age (owner, 2026-11-13).
+> **Proposal (not canon).** Two options, both clearly adult and inside 18–60. The old Aster identity's 30 is not reused for her. That number is the twins' age (owner, 2026-11-13).
 >
 > 1. **26.** A recently finished, still-wild PhD. Fits the cute-plus-hot, early-career engineer read on v18a. Clear of Charlotte's 28.
 > 2. **29.** A few years into independent work, a more established collaborator for Vaelen. Shares a number with the Rose-Halo Prelate, on a different stage.
@@ -120,7 +120,7 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Identity (fa
 
 ### 6.1 Body draft — v18a, not a lock
 
-Approved conversation sketch v18a: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../game/art/concepts/boss-2/boss_2-draft.jpg) (sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Lineage, decided: v15e, then v16b (goggles and the thigh battery), then v17a (the coat off the shoulders), then v18a (the high-voltage sticker). v18a is a draft, good enough for now. The owner may still revise it. A shorter micro-denim was explored and was not adopted.
+Approved conversation sketch v18a: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../../game/art/concepts/boss-2/boss_2-draft.jpg) (sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Lineage, decided: v15e, then v16b (goggles and the thigh battery), then v17a (the coat off the shoulders), then v18a (the high-voltage sticker). v18a is a draft, good enough for now. The owner may still revise it. A shorter micro-denim was explored and was not adopted.
 
 Pieces from the session note:
 
@@ -141,7 +141,7 @@ Pieces from the session note:
 
 ### 6.2 Phase 1 — Reflection on the v18a body
 
-Decided in `enemy_bible.md` §6.1: the published step is a two-row function of the stance the player ended their last turn in. Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The badge reads "Reflects: Composure". The shown step does not move during the player's turn.
+Decided in `enemy_bible.md` §6.1: the published step is a two-row function of the stance the player ended their last turn in. Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The badge reads "Reflects: Composure". The shown step does not move during the player's turn. **Owner, 2026-11-13:** the following-step line shows both branches whenever the player can still switch stance ("Next: Block 10 + Weak 1 if Composure, Attack 9 ×2 if Abandon"). The same rule is in `enemy_bible.md` §3.2 and applies to the two exception stance-table mobs in §6.0.
 
 `TODO(owner): the phase-1 picture of that table on v18a. No mercury mirror. The drones and the blue electricity are the machines in the draft. Which mass telegraphs which row is not decided.`
 
@@ -191,13 +191,13 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 - **Name**: **Aster Kensington, PhD** (owner, 2026-11-12). Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired. The epithet "the Quicksilver Mirror" is retired.
 - **Concept label**: the machine boss. A mad-scientist/engineer woman. The label describes the role. It is not a title.
 - **Slot**: Boss 2. Stage 2. **The Quicksilver Gallery** (`enemy_bible.md` §1, §4 and §6.1). The roster row calls the slot an experiment and says it teaches the stance exam. This file is `boss_2_brief.md` because that is the repo's number. `enemy_design.md` §5 still shows the old placeholder, The Mirror Duellist. The live entry is the bible.
-- **Who she is**: An original character, clearly adult, in the 21–35 range. A mad scientist and engineer. She fights with technology. Blue electricity. She commands ground drones and aerial drones. The drone design is settled.
+- **Who she is**: An original character, clearly adult, in the 18–60 range. A mad scientist and engineer. She fights with technology. Blue electricity. She commands ground drones and aerial drones. The drone design is settled.
 - **Contrast**: Technology, against Thalassa's living kraken tentacles (Boss 1, [`boss_1_brief.md`](boss_1_brief.md)) and the Twin Sovereigns' flesh-grafting (Boss 3, [`boss_3_brief.md`](boss_3_brief.md)).
-- **Story (owner, 2026-11-12):** Her employer is the **Conservatory**. She has a canon scientific collaboration with **Vaelen**. Vaelen, in her work as a less-than-reputable medical doctor, feeds Aster interesting and useful knowledge. They are an additional duo-boss pairing. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. The fight note is [`enemy_bible.md`](enemy_bible.md) §6.1 and §6.3. Story context is in [`lore_bible.md`](lore_bible.md). `TODO(owner): how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett.` No foil with Charlotte is decided (§9.4). The earlier Scarlett note that she taught Scarlett, or that Scarlett refuses to become her, belonged to the mirror personality (`character_2_brief.md` §5). It is not carried forward as fact. Her Conservatory post, and the Vaelen collaboration, are the precedent for the already-entangled halls (owner, 2026-11-13; [`lore_bible.md`](lore_bible.md) §4.2).
+- **Story (owner, 2026-11-12):** Her employer is the **Conservatory**. She has a canon scientific collaboration with **Vaelen**. Vaelen, in her work as a less-than-reputable medical doctor, feeds Aster interesting and useful knowledge. They are an additional duo-boss pairing. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. The fight note is [`enemy_bible.md`](../bibles/enemy_bible.md) §6.1 and §6.3. Story context is in [`lore_bible.md`](../bibles/lore_bible.md). `TODO(owner): how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett.` No foil with Charlotte is decided (§9.4). The earlier Scarlett note that she taught Scarlett, or that Scarlett refuses to become her, belonged to the mirror personality (`character_2_brief.md` §5). It is not carried forward as fact. Her Conservatory post, and the Vaelen collaboration, are the precedent for the already-entangled halls (owner, 2026-11-13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2).
 
 > **Proposal (not canon) — how she meets the run, and a Scarlett–Aster tie.** Who hired Scarlett stays an intentional mystery.
 >
-> 1. **She is the stage-2 exam; professional friction with Scarlett, no personal history.** The player meets her as the Gallery boss, employed by the Conservatory. The Conservatory's honour rules already make Scarlett's suppressed pistols and poisons dishonourable (`character_2_brief.md` §5). Aster treats her as a sloppy data point or a contaminated sample. Barks only. No shared past. A short rest-node paper about the Vaelen collaboration may sit before the fight ([`run_structure.md`](run_structure.md)); it is not required to meet her.
+> 1. **She is the stage-2 exam; professional friction with Scarlett, no personal history.** The player meets her as the Gallery boss, employed by the Conservatory. The Conservatory's honour rules already make Scarlett's suppressed pistols and poisons dishonourable (`character_2_brief.md` §5). Aster treats her as a sloppy data point or a contaminated sample. Barks only. No shared past. A short rest-node paper about the Vaelen collaboration may sit before the fight ([`run_structure.md`](../run_structure.md)); it is not required to meet her.
 > 2. **A prior contract or lab encounter, not a mentorship.** Scarlett once stole, sold, or sat for something Aster was studying (a sample, a toxin, a tool). They recognize each other. The Thalassa-contract client is not named. The exam meeting is the same as option 1.
 >
 > **Recommended:** option 1.
@@ -207,7 +207,7 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 | Moment | What is decided |
 | :--- | :--- |
 | The fight at large | She runs the stance exam. Mad scientist and engineer. Confident grin. Cute-plus-hot. |
-| The badge | "Reflects: Composure" when that row is the published step (`enemy_bible.md` §6.1). |
+| The badge | "Reflects: Composure" when that row is the published step (`enemy_bible.md` §6.1). The following-step line shows both branches whenever the player can still switch stance (owner, 2026-11-13). |
 | The drones, the gauntlet, a phase change, defeat | `TODO(owner): a voice table. None is decided.` |
 
 ### 9.3 Phases and intents
@@ -216,7 +216,7 @@ The look and the personality are replaced. The slot's Reflection table is not. T
 
 - **Phase count**: 3, on file. Ceilings at 66% and 33% **[H]**.
 - **Solo HP [H]**: 95.
-- **Phase 1**: Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The stance is the one the player ended their last turn in. The shown step never moves during the player's turn.
+- **Phase 1**: Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The stance is the one the player ended their last turn in. The shown step never moves during the player's turn. **Owner, 2026-11-13:** the following-step line shows both branches whenever the player can still switch stance.
 - **Phase 2 [H]**: adds one Charge before the Abandon row's attack.
 - **Phase 3 [H]**: at or under 33%. §6.1 puts **one Brace** on its first step, not on every step. §3.5 puts that same one Brace on the first step of phase 2. `TODO(owner): which sentence is the Brace step.`
 - **What she fights with, on the body**: technology. Ground drones and aerial drones. Blue electricity on the gauntlet. `TODO(owner): whether a drone is a weapon on her body, a separate body, or a summon, and which Reflection row it shows.`
@@ -245,13 +245,13 @@ No foil between Aster and Charlotte is decided. The decided contrast is the thre
 
 ### 9.5 What this needs from the rules core
 
-Nothing new is decided beyond the bible. The on-file shape is the stance table, phases, and one Brace (`enemy_bible.md` §6.1 and §11). §11 names `stance_table` for this boss. It is not in game data.
+The on-file shape is the stance table, phases, and one Brace (`enemy_bible.md` §6.1 and §11). §11 names `stance_table` for this boss and for the two exception hallway mobs. **Owner, 2026-11-13:** the following-step preview shows both stance branches whenever the player can still switch. It is not in game data yet.
 
 `TODO(owner): any boss rule that is not already in that list. Do not add one here. A drone body, if the owner wants one, waits on the summons rule in §9.3.`
 
 ### 9.6 Still open
 
-1. A single age inside 21–35. The old 30 is not carried forward (§1, §9.7). Proposals, not canon, are in §1 and in [`lore_bible.md`](lore_bible.md) §11.1.
+1. A single age inside 18–60. The old 30 is not carried forward (§1, §9.7). Proposals, not canon, are in §1 and in [`lore_bible.md`](../bibles/lore_bible.md) §11.1.
 2. Height, and any proportion callout beyond the curvy figure (§1). Proposals, not canon, are in §1.
 3. Named skin colour, and the other unnamed colours in §3 (§2, §3). Proposals, not canon, are in §2 and §3.
 4. Dominant colour, and whether the blue electricity may be that colour (§3). Proposals, not canon, are in §3: electric blue as the power colour, not the cloth dominant.
@@ -287,4 +287,4 @@ Owner, 2026-11-12: this woman is the Boss 2 slot. The old appearance and the old
 - **Name.** **Aster Kensington, PhD.** Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired.
 - **Epithet.** "The Quicksilver Mirror" is retired. The stage name The Quicksilver Gallery stays.
 - **Phase picture.** Retired: the mirror shatters into an orbiting crown of glass blades. The phase-3 rule (the ceiling, and a Brace on a first step) stays on file. The picture is `TODO(owner)`.
-- **Age.** The old sentence's 30 is retired with that identity. It is not reused for Aster. Vaelen and Nyxara are both 30 (owner, 2026-11-13). The range 21–35 stays. A single age for Aster is `TODO(owner)`. Proposals, not canon, are in §1.
+- **Age.** The old sentence's 30 is retired with that identity. It is not reused for Aster. Vaelen and Nyxara are both 30 (owner, 2026-11-13). The range is 18–60 (owner, 2026-11-13; was 21–60). A single age for Aster is `TODO(owner)`. Proposals, not canon, are in §1.

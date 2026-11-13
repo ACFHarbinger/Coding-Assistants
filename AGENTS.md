@@ -17,7 +17,7 @@
 
 ## 1. Project Overview & Mission
 
-**Project Rogue Play** is an anime roguelike deckbuilder for desktop (Steam) first. The month-one plan is in [`docs/moon/ROADMAP.md`](../docs/moon/ROADMAP.md) (v1.3). That roadmap is the source of truth for product scope. Its gates are:
+**Project Rogue Play** is an anime roguelike deckbuilder for desktop (Steam) first. The month-one plan is in [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) (v1.3). That roadmap is the source of truth for product scope. Its gates are:
 
 - **G1** (week 1, 12–18 Oct 2026): rules on paper, skeleton in code.
 - **G2** (week 2): `rules_core` v0, the `rp_sim` harness, deterministic replays.
@@ -139,7 +139,7 @@ Prefer the root `justfile` (`just native-test`, `just smoke`, `just check`, …;
 
 ## 8. Multi-Agent Session Workflow
 
-Agents coordinate through [`.agent/cache/AGENT_BUS.md`](cache/AGENT_BUS.md). Read its newest section before work.
+Agents coordinate through [`.agent/cache/AGENT_BUS.md`](.agent/cache/AGENT_BUS.md). Read its newest section before work.
 
 - **Commit your own work.** `git commit -m "<conventional message>" -- <paths>`. Add one bullet to `docs/moon/CHANGELOG.md` under `[Unreleased]` in the same commit. Update `ROADMAP.md` only when an item's status changed.
 - **No pushes** unless the owner says so. GitHub project 34 belongs to the team lead.

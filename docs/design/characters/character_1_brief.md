@@ -1,9 +1,9 @@
 # Character 1 Design Brief — Visual Canon
 
 > **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, meters) lives in the draft §9 at the end; it is a working draft, not locked.
-> **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) §5.2).
+> **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](../art_pipeline_v0.md) §5.2).
 > **Who she is**: a **28-year-old adult woman** with mature facial bone structure and statuesque proportions (1:7.5 to 1:8 head-to-body ratio). Outfits are glamorous, alluring and revealing, with opaque coverage over the bust and lower intimates.
-> **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces the previous v122b lock (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes). HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not. The neutral-state pose and outfit are locked to [`game/art/concepts/character-1/neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG).
+> **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces the previous v122b lock (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes). HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not. The neutral-state pose and outfit are locked to [`game/art/concepts/character-1/neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG).
 
 This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other adult duelists.
 
@@ -32,7 +32,7 @@ These stay the same in every condition. Outfit, pose, and expression change; ide
 
 ## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: T1]
 
-Per [`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) (§"Fixes from the first no-LoRA style sample", item 4), all colours are specified in descriptive natural language rather than hex codes:
+Per [`docs/design/art_pipeline_v0.md`](../art_pipeline_v0.md) (§"Fixes from the first no-LoRA style sample", item 4), all colours are specified in descriptive natural language rather than hex codes:
 
 - **Skin Tone**: **Warm Fair White** with a healthy rose flush and soft peach subsurface warmth.
 - **Primary Hair Colour**: **Deep Navy-Indigo**, almost black in shadow, with cooler indigo-purple catch-lights.
@@ -65,9 +65,9 @@ Her expression, pose, and outfit shift with her condition. Identity (face, hair,
 
 | State ID | Pose & Expression Direction | Outfit Direction |
 | :--- | :--- | :--- |
-| `teasing` | Canonical. Right hand behind her head, left hand on the mini-pants zipper (almost completely closed; gold zipper rails down the front; navel chain lining up with the open notch), weight in one hip, chin slightly dipped, half-lidded smile aimed at the viewer. | Canonical lingerie-military look described in §6.1, locked to [`teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (teasing HQ v8b). |
+| `teasing` | Canonical. Right hand behind her head, left hand on the mini-pants zipper (almost completely closed; gold zipper rails down the front; navel chain lining up with the open notch), weight in one hip, chin slightly dipped, half-lidded smile aimed at the viewer. | Canonical lingerie-military look described in §6.1, locked to [`teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (teasing HQ v8b). |
 | `climax_adjacent` | More seductive than `teasing`: deeper hip cock or back arch, heavier-lidded eyes, parted lips, warmer flush, a looser, more abandoned line through the neck and shoulders. | Same outfit *family* as `teasing` (same T1 coverage and pieces). Do not undress her further. Pose and face do the extra work. |
-| `neutral` | Canonical. Shy and guarded. Weight more collected, arms at her sides, chin a little tucked, eyes softer or slightly averted, mouth closed or only faintly curved. | Locked to [`neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) (conversation sketch v40a). See §6.3. |
+| `neutral` | Canonical. Shy and guarded. Weight more collected, arms at her sides, chin a little tucked, eyes softer or slightly averted, mouth closed or only faintly curved. | Locked to [`neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (conversation sketch v40a). See §6.3. |
 | `flustered` | Shy and guarded like `neutral`, but visibly unsettled: brows drawn up, eyes wider, stronger blush across cheeks and nose, lips parted in a caught breath or a small bite of the lower lip, one shoulder pulled in. | Same more-covered direction as `neutral` (§6.3). |
 | `confident` | Open and self-assured: chin lifted, sharper gaze, a firmer smile. Stance wider and more planted than `neutral`. | Default to the `teasing` outfit family unless a later pass specifies otherwise. |
 | `defeated` | Composure broken but dignity intact: shoulders forward, chin lowered, gaze down or half-shut, a rueful softness in the mouth. Outfit stays intact and non-nude. | May lean toward the guarded coat of §6.3 or a disheveled `teasing` look; lock this in a later visual pass. |
@@ -78,7 +78,7 @@ Her expression, pose, and outfit shift with her condition. Identity (face, hair,
 
 ### 6.1 Teasing (canonical) — locked to `teasing-locked.jpg` (teasing HQ v8b)
 
-This is the current lock for her teasing state: [`game/art/concepts/character-1/teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces v122b. HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Pieces, from head to toe:
+This is the current lock for her teasing state: [`game/art/concepts/character-1/teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces v122b. HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Pieces, from head to toe:
 
 - **Cap**: Small blue military peaked cap with a gold band and a blue bow.
 - **Collar & Chest Piece**: A high black collar with a gold zipper that continues down as a black chest piece and meets the top of the bust wrap. Two thin blue strings run from the collar down over the breasts.
@@ -101,9 +101,9 @@ Use the same piece list as §6.1. Do not remove garments, unzip further as a sto
 
 ### 6.3 Neutral and flustered — neutral locked to `neutral-locked.jpg` (v40a)
 
-The approved NEUTRAL visual lock is [`game/art/concepts/character-1/neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG). It is a character-state reference, not a card lock. Flustered still uses this more-covered direction until a later pass locks that state on its own.
+The approved NEUTRAL visual lock is [`game/art/concepts/character-1/neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG). It is a character-state reference, not a card lock. Flustered still uses this more-covered direction until a later pass locks that state on its own.
 
-For reserved conditions, dress her from that lock: a shyer, more guarded outfit than the teasing state, on this woman’s face, hair, cap, skin, and blue-and-gold palette. The early studies in [`game/art/concepts/character-1/`](../../game/art/concepts/character-1/) (`c01`–`c24`) were the prior reference and are not the lock.
+For reserved conditions, dress her from that lock: a shyer, more guarded outfit than the teasing state, on this woman’s face, hair, cap, skin, and blue-and-gold palette. The early studies in [`game/art/concepts/character-1/`](../../../game/art/concepts/character-1/) (`c01`–`c24`) were the prior reference and are not the lock.
 
 **Owner, 2026-11-13:** T1 is the minimum tier and means no full nudity and no minors, with plenty of suggestive content. The "opaque coverage over the bust" wording in the header and in §5 predates that ruling. For the neutral and flustered coat it is superseded by the bare cleavage cutout in §6.3.1 decision (1). Open: the other decisions in §6.3.1 (royal blue gloves, the cap with a star) differ from the lock; see the note there.
 
@@ -115,11 +115,11 @@ Directional notes (the locked file wins where these differ; do not copy the earl
 - Keep the cap, navy hair, fair flushed skin, gold-and-sapphire jewelry language, and adult proportions so she is unmistakably the same character.
 - Pose stays collected and self-protective rather than displayed: feet closer together or a smaller hip shift, arms used to close the silhouette.
 
-Exact buttons, coat length, and how much of the teasing lingerie remains visible are whatever [`neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) shows.
+Exact buttons, coat length, and how much of the teasing lingerie remains visible are whatever [`neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) shows.
 
 #### 6.3.1 Owner decisions for the neutral look (brainstorm, draft)
 
-The approved neutral visual is [`neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) (v40a). The bullets below are the pre-lock brainstorm. Where they disagree with that file, the file is the visual reference. The `n1` pose tests are no longer the open decision for this state.
+The approved neutral visual is [`neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (v40a). The bullets below are the pre-lock brainstorm. Where they disagree with that file, the file is the visual reference. The `n1` pose tests are no longer the open decision for this state.
 
 - **Direction: "Option B", short jacket and skirt.** A fitted, cropped royal-indigo military jacket with gold piping, buttoned or zipped up to the black high collar, over a high-waisted black skirt. It keeps the two-mass teasing silhouette (short jacket plus skirt) so she reads as the same character at `360x576`.
 - **Coverage**: covered, but the figure stays clearly readable (fitted jacket, defined waist and hips). Not a shapeless coat.
@@ -150,11 +150,11 @@ The approved neutral visual is [`neutral-locked.jpg`](../../game/art/concepts/ch
 
 When generating Character 1 reference sheets in ComfyUI (`character_card` workflow, `832×1344` base → `360×576` shipped), cover these shots. Keep the cap crown and both heel tips inside the frame on every full-body shot.
 
-1. **Shot 01 — Front Full-Body (`teasing`)**: The §6.1 outfit in the canonical teasing HQ v8b pose from [`teasing-locked.jpg`](../../game/art/concepts/character-1/teasing-locked.jpg), hair-cap to heels.
+1. **Shot 01 — Front Full-Body (`teasing`)**: The §6.1 outfit in the canonical teasing HQ v8b pose from [`teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg), hair-cap to heels.
 2. **Shot 02 — Three-Quarter Combat / Arena Stance (`teasing` or `confident`)**: Weight-shifted three-quarter view that establishes the `360×576` silhouette (asymmetric skirts, hanging sleeves, one thigh-high).
 3. **Shot 03 — Side Profile Orthographic (`teasing`)**: Clean 90° profile for bust-to-ribcage projection, lumbar line, heel posture, and cap clearance.
 4. **Shot 04 — Rear Full-Body (`teasing`)**: Back view of the collar/chest piece attachment, hanging sleeves, hip strings, and asymmetric skirt volume. Sweep hair aside if it hides those callouts.
-5. **Shot 05 — Guarded Full-Body (`neutral`)**: Front full-body in the locked neutral outfit from [`neutral-locked.jpg`](../../game/art/concepts/character-1/neutral-locked.jpg) (v40a), shy collected pose.
+5. **Shot 05 — Guarded Full-Body (`neutral`)**: Front full-body in the locked neutral outfit from [`neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (v40a), shy collected pose.
 6. **Shot 06 — Guarded Full-Body (`flustered`)**: Same guarded outfit as Shot 05, with the flustered expression and a more withdrawn pose.
 7. **Shot 07 — Abandoned Full-Body (`climax_adjacent`)**: Same clothes as Shot 01, more seductive pose and expression, warmer lighting.
 8. **Shot 08 — Upper-Body Portrait & Ornament Callout**: Waist-up detail of face, cap, eyes, collar zipper, bust-wrap gold heart, and the decorative (not pierced) bust sapphires.

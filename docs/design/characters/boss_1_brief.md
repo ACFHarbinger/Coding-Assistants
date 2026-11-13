@@ -1,8 +1,8 @@
 # Boss 1 Design Brief — Grand Arbiter Thalassa — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-10 through 2026-11-13 and from `enemy_bible.md` v1.4. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** the name Thalassa is final; skin is tan; phase 1 is the pistol; who hired Scarlett is an intentional mystery. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths; every run gets the free warning "I only ever saw one of them," and after her defeat a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a clearly adult woman, in the 21–35 enemy range.
-> **Visual reference**: [`game/art/concepts/thalassa/thalassa-draft.jpg`](../../game/art/concepts/thalassa/thalassa-draft.jpg) (owner-approved conversation sketch v85c, sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v85c note is in [`art_bible.md`](art_bible.md) §3.6. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §5.1.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a clearly adult woman, in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+> **Visual reference**: [`game/art/concepts/boss-1/thalassa-draft.jpg`](../../../game/art/concepts/boss-1/thalassa-draft.jpg) (owner-approved conversation sketch v85c, sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v85c note is in [`art_bible.md`](../bibles/art_bible.md) §3.6. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1.
 > **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).
 
 Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is listed under §9.7. Items the v1.3 bible already reconciled are marked there as decided. The 2026-11-13 office-and-devotion and capture-in-the-run decisions are in §9.1, §9.6, and §9.7.
@@ -11,12 +11,12 @@ Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is l
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age**: `TODO(owner): pick a single age inside 21–35.` The range is decided. No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner, 2026-11-13), Cord-Bound Bailiff 31. Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
+- **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (owner, 2026-11-13; was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner, 2026-11-13), Cord-Bound Bailiff 31, Dr. Verity Nightshade 40 (owner, 2026-11-13). Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
 
-> **Proposal (not canon).** Two options, both clearly adult and inside 21–35.
+> **Proposal (not canon).** Two options, both clearly adult and inside 18–60.
 >
 > 1. **32.** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer, and clear of the Prelate's 29, the twins' 30, and the Bailiff's 31.
-> 2. **34.** More seniority, closer to the 35 cap; a longer career before she was taken.
+> 2. **34.** More seniority, a longer career before she was taken.
 >
 > **Recommended:** 32.
 
@@ -61,7 +61,7 @@ Named colours only, as in `character_1_brief.md` §3.
 - **Dominant-colour rule**: No blue and no gold as a dominant colour (`enemy_bible.md` §5.1). Royal blue, navy and gold stay Charlotte's (`enemy_bible.md` §1).
 - `TODO(owner): cloth colour of the cropped jacket, glove and boot leather, and dogtag metal, in named colours.`
 
-> **Proposal (not canon).** v85c and [`art_bible.md`](art_bible.md) §3.6 already name black combat boots and fingerless gloves.
+> **Proposal (not canon).** v85c and [`art_bible.md`](../bibles/art_bible.md) §3.6 already name black combat boots and fingerless gloves.
 >
 > 1. **Near-black / field charcoal jacket, black leather gloves and boots, dull steel dogtags.** Military, does not fight the violet tentacles or the green pistol flame.
 > 2. **Cold-iron jacket** (stage-1 palette family: ash rose, cold iron, ember amber), black leather gloves and boots, dull steel dogtags. Ties her more tightly to the Conservatory halls.
@@ -108,7 +108,7 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, 
 
 ### 6.1 Body draft — v85c, not a lock
 
-Approved conversation sketch v85c: [`game/art/concepts/thalassa/thalassa-draft.jpg`](../../game/art/concepts/thalassa/thalassa-draft.jpg) (sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Pieces from the session note:
+Approved conversation sketch v85c: [`game/art/concepts/boss-1/thalassa-draft.jpg`](../../../game/art/concepts/boss-1/thalassa-draft.jpg) (sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Pieces from the session note:
 
 - **Hair and face**: Short dark purple-brown hair, green eyes, tongue out, a cluster of mini tentacle tendrils going into her mouth.
 - **Jacket**: Cropped tactical or field jacket. Military tomboy.
@@ -170,13 +170,13 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 ### 9.1 Identity
 
-- **Name**: **Thalassa** (owner, 2026-11-12). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. The alternatives Ondine, Calypso, and Morwenna are dropped. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this (`enemy_bible.md` §13; [`lore_bible.md`](lore_bible.md) §4.2 and §11.0).
+- **Name**: **Thalassa** (owner, 2026-11-12). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. The alternatives Ondine, Calypso, and Morwenna are dropped. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this (`enemy_bible.md` §13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2 and §11.0).
 - **Role**: Chief examiner of the Conservatory. Stage-1 boss. The demo boss. The fight is an exam she still runs.
 - **Body**: Fully human. Tomboyish ex-soldier. Violet suckered kraken tentacles from her back, a modest number. Woman and kraken hybrid in the roster sense: the tentacles are the non-human part, not a kraken body below the waist.
 - **Who she was**: Former military comrade and mentor of Character 1, Charlotte. She helped Charlotte overcome her shyness and survive in the real world. On the mission before the game she saved Charlotte. The team, not knowing she was alive, left her for dead (`enemy_bible.md` §5.1, `character_1_brief.md` §9.1, `character_2_brief.md` §2).
 - **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The one who struck from behind was Nyxara. Vaelen, the surgeon, grafted the tentacles. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX". With Thalassa that bond is willing devotion, not a breaking (§9.8).
 - **Who she is now**: She is Charlotte's foil, and she is devoted to Nyxara (§9.8). Any bitterness is toward the squad she believes failed her loyalty, not toward Nyxara. She comes back as the stage-1 boss. She is the teammate Scarlett was contracted to kill, and the empty seat Scarlett fills.
-- **One line she has**: "I only ever saw one of them" (`enemy_bible.md` §5.1). **Owner, 2026-11-13:** every party hears this warning at the stage-1 fight, free. After she is defeated, a post-exam field note tells the two-target capture before stage 3. Scarlett's barks are extra, not a gate. No cutscene, no captured or distressed portrait, and not Sabine's withheld name-list. See [`lore_bible.md`](lore_bible.md) §8 and [`run_structure.md`](run_structure.md). `TODO(owner): any other spoken line.`
+- **One line she has**: "I only ever saw one of them" (`enemy_bible.md` §5.1). **Owner, 2026-11-13:** every party hears this warning at the stage-1 fight, free. After she is defeated, a post-exam field note tells the two-target capture before stage 3. Scarlett's barks are extra, not a gate. No cutscene, no captured or distressed portrait, and not Sabine's withheld name-list. See [`lore_bible.md`](../bibles/lore_bible.md) §8 and [`run_structure.md`](../run_structure.md). `TODO(owner): any other spoken line.`
 - **Scarlett's client**: An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed in every bark.
 
 ### 9.2 Voice
@@ -229,19 +229,19 @@ Nothing new is decided beyond the bible. Phases, Brace, following step, Weak, an
 
 ### 9.6 Still open
 
-1. A single age inside 21–35 (§1). The name Thalassa is final (§9.1). Proposals, not canon, are in §1 and in [`lore_bible.md`](lore_bible.md) §11.1.
+1. A single age inside 18–60 (§1). The name Thalassa is final (§9.1). Proposals, not canon, are in §1 and in [`lore_bible.md`](../bibles/lore_bible.md) §11.1.
 2. Whether the back tentacles are violet-flaming, violet-glowing, or both, beside the green pistol flame (§3, §9.7). Proposals, not canon, are in §9.7.
 3. Whether a kraken vehicle appears in some other form. Phase 1 is the pistol (§6.2).
 4. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The red glow is the confirmed change (§5, §9.3).
 5. Exact HP, intents and phase mechanics. The [H] rows are hypotheses (§9.3).
-6. Dialogue beyond "I only ever saw one of them" (§9.2). Draft lines, changeable, are in [`boss_voice_lines.md`](boss_voice_lines.md). The warning itself is free in every run (owner, 2026-11-13).
+6. Dialogue beyond "I only ever saw one of them" (§9.2). Draft lines, changeable, are in [`boss_voice_lines.md`](../boss_voice_lines.md). The warning itself is free in every run (owner, 2026-11-13).
 7. Teasing and defeated presentations (§5, §7). Art still does not show her captured or distressed.
 8. Card rewards and music cues (§9.3).
 9. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
 10. Jacket, glove, boot and dogtag named colours (§3). Proposals, not canon, are in §3.
 11. Height and build beyond "tomboyish ex-soldier" (§1). Proposals, not canon, are in §1.
 
-**Decided 2026-11-13, not open:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (§9.1). Every run gets the free warning; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate (§9.1; [`run_structure.md`](run_structure.md)).
+**Decided 2026-11-13, not open:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (§9.1). Every run gets the free warning; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate (§9.1; [`run_structure.md`](../run_structure.md)).
 
 Who hired Scarlett is an intentional mystery, not an open TODO (§9.1). Skin is tan.
 
@@ -257,7 +257,7 @@ Decided (owner, 2026-11-12), matching the bible:
 - **Jacket.** Cropped tactical or field jacket. The mantle foil image is dropped.
 - **Phase 2 body.** Her own body and a few tentacles, with the confirmed red glow. v85c is the standing-body draft and reads as the phase-1 glow.
 
-Decided (owner, 2026-11-13), matching the bible v1.4 and [`lore_bible.md`](lore_bible.md) §11.0:
+Decided (owner, 2026-11-13), matching the bible v1.4 and [`lore_bible.md`](../bibles/lore_bible.md) §11.0:
 
 - **Grand Arbiter and devotion.** The Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this.
 - **Capture in the run.** Every party hears "I only ever saw one of them" at the stage-1 fight. After she is defeated, a post-exam field note tells the capture before stage 3. Scarlett's barks are extra, not a gate. No cutscene, no captured or distressed portrait, and not Sabine's withheld name-list.
@@ -269,7 +269,7 @@ Still open:
 
 > **Proposal (not canon) — tentacle light.**
 >
-> 1. **Violet glow on the tentacles; green flame only on the pistol.** Matches [`art_bible.md`](art_bible.md) §3.6 ("violet tentacle glow, green flame accent") and the bible wording. Phase 2 already turns that glow red. Two flame colours on the body are avoided. Green stays her power colour, on the pistol.
+> 1. **Violet glow on the tentacles; green flame only on the pistol.** Matches [`art_bible.md`](../bibles/art_bible.md) §3.6 ("violet tentacle glow, green flame accent") and the bible wording. Phase 2 already turns that glow red. Two flame colours on the body are avoided. Green stays her power colour, on the pistol.
 > 2. **Violet-flaming tentacles and a green pistol flame,** as in the session note. Both can coexist: a violet flame-like edge on the tentacles, green flame on the pistol. The risk is a muddy silhouette and two "flame" reads at sprite size.
 >
 > **Recommended:** option 1.
@@ -292,8 +292,8 @@ Part 2 is the night Thalassa gives that pleasure back. Until then she was Nyxara
 
 Approved scene illustrations, stored as provided. Not locks.
 
-- **Part 1.** Nyxara rewarding Thalassa in the dungeon: [`game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-1.jpg`](../../game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-1.jpg).
-- **Part 2.** Thalassa gives back, because she wants to give pleasure too, not only receive it: [`game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-2.jpg`](../../game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-2.jpg).
+- **Part 1.** Nyxara rewarding Thalassa in the dungeon: [`game/art/concepts/boss-3/scenes/thalassas-reward-part-1.jpg`](../../../game/art/concepts/boss-3/scenes/thalassas-reward-part-1.jpg).
+- **Part 2.** Thalassa gives back, because she wants to give pleasure too, not only receive it: [`game/art/concepts/boss-3/scenes/thalassas-reward-part-2.jpg`](../../../game/art/concepts/boss-3/scenes/thalassas-reward-part-2.jpg).
 
 - **The red glow.** The look of the two phases is not fully decided (§5, §6.3, `enemy_bible.md` §5.1 **Phases, appearance**). One change is confirmed. In phase 1 her tattoos and her brand glow purple/violet. In phase 2 they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. That red is Nyxara's trust. She is granting Thalassa full freedom and the power to defeat her opponents, even the freedom to kill Nyxara herself. The bind on Nyxara's other pets stays. On Thalassa it does not. She remains willing and devoted. Every other phase-2 appearance change is TBD. The violet scales tattoo and the pink heart in §2, §3, and §6.1 are the v85c sheet. That sheet is not rewritten here. It reads as the phase-1 glow.
 - **A match for the twins.** Over time she grows into a powerful opponent in her own right, a match for the twins. That is why she is a boss, and not a kept trophy of the stage-3 pair. Nyxara comes to feel true affection for her. Thalassa is the greatest and most loyal of anyone Nyxara has ever branded, and the two of them share a bond Nyxara does not give the others she has marked. Nyxara is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one.

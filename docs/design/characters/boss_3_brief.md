@@ -1,8 +1,8 @@
 # Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-12 and 2026-11-13 and from `enemy_bible.md` v1.4. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** both epithets and **The Flesh-Smiths** stay. Vaelen's collaboration with Aster is canon (§9.1). **Owner, 2026-11-13:** Vaelen and Nyxara are both 30.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). They are original characters, clearly adult women, in the 21–35 enemy range.
-> **Visual references**: Nyxara solo [`game/art/concepts/twin-sovereigns/nyxara-draft.jpg`](../../game/art/concepts/twin-sovereigns/nyxara-draft.jpg) (owner-approved conversation sketch v17a, sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The pair [`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg`](../../game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg) (owner-approved conversation sketch v3d, sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Design drafts, not final locks. The written notes are in [`art_bible.md`](art_bible.md) §3.8. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.2. Vaelen's v9c design is approved. Its image is not in this set. It is described here only.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). They are original characters, clearly adult women, in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+> **Visual references**: Nyxara solo [`game/art/concepts/boss-3/nyxara-draft.jpg`](../../../game/art/concepts/boss-3/nyxara-draft.jpg) (owner-approved conversation sketch v17a, sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The pair [`game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg`](../../../game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg) (owner-approved conversation sketch v3d, sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Design drafts, not final locks. The written notes are in [`art_bible.md`](../bibles/art_bible.md) §3.8. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §6.2. Vaelen's v9c design is approved. Its image is not in this set. It is described here only.
 > **Who they are**: Boss 3, the stage-3 experiment, The Sovereign Sanctum. The Twin Sovereigns, Vaelen and Nyxara. On fight cards the individual titles are **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn**. In the lore the collective name is **The Flesh-Smiths** (owner, 2026-11-12). `enemy_bible.md` v1.3 §4 and §6.2 number this pair Boss 3. This file is `boss_3_brief.md` because that is the repo's number.
 
 Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The identity conflict is reconciled in v1.3. **Owner, 2026-11-13:** Thalassa's capture in the run is decided in §9.1 (free warning; post-exam field note; Scarlett's barks are extra).
@@ -11,7 +11,7 @@ Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The i
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age**: **30**, both (owner, 2026-11-13). They share one age. The range 21–35 stays (`enemy_bible.md` §1). The proposed 33 and the old stated age 31 are not their age (§9.7). Charlotte is 28.
+- **Stated age**: **30**, both (owner, 2026-11-13). They share one age. The range is 18–60 (owner, 2026-11-13; was 21–60; `enemy_bible.md` §1). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. The proposed 33 and the old stated age 31 are not their age (§9.7). Charlotte is 28. Dr. Verity Nightshade is 40 (owner, 2026-11-13).
 
 - **Anatomical canon**: Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). They share the same face. They are twins. Vaelen is tall. `TODO(owner): height and build beyond "tall" for Vaelen, and any proportion callout the drafts do not already show for Nyxara.`
 
@@ -109,7 +109,7 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Identity (sh
 
 ### 6.1 Body drafts — v17a, v9c, and duo v3d, not locks
 
-**Nyxara.** Approved conversation sketch v17a: [`game/art/concepts/twin-sovereigns/nyxara-draft.jpg`](../../game/art/concepts/twin-sovereigns/nyxara-draft.jpg) (sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The session names v15g as the base and v17a as the current file. Pieces from the session note:
+**Nyxara.** Approved conversation sketch v17a: [`game/art/concepts/boss-3/nyxara-draft.jpg`](../../../game/art/concepts/boss-3/nyxara-draft.jpg) (sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The session names v15g as the base and v17a as the current file. Pieces from the session note:
 
 - **Hair and face**: Long black straight hair with blunt bangs. Red eyes. Black lipstick. Playful smirk.
 - **Bust**: Black studded heart bra cups with a black heart lock.
@@ -130,7 +130,7 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Identity (sh
 
 `TODO(owner): which arm wears an opera glove when the left hand is the claw.`
 
-**Duo.** Approved conversation sketch v3d: [`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg`](../../game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg) (sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Pose from the session: the more dynamic pair pose. The owner rejected stiff "forced photo together" poses. Nyxara is on the left, leaning close, her human hand on Vaelen's arm. Vaelen is on the right, claw lowered. The flogger strap and holster match the Nyxara solo. v3d is the pair draft. It is not a substitute file for Vaelen's v9c solo.
+**Duo.** Approved conversation sketch v3d: [`game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg`](../../../game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg) (sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Pose from the session: the more dynamic pair pose. The owner rejected stiff "forced photo together" poses. Nyxara is on the left, leaning close, her human hand on Vaelen's arm. Vaelen is on the right, claw lowered. The flogger strap and holster match the Nyxara solo. v3d is the pair draft. It is not a substitute file for Vaelen's v9c solo.
 
 `TODO(owner): any mark, trim or accessory visible in v17a or v3d that the session list does not name. Unlisted pieces are not canon until the owner names them.`
 
@@ -186,9 +186,9 @@ v17a is one full-body front draft of Nyxara. v3d is one full-body front draft of
 - **Slot**: Boss 3. Stage 3. The Sovereign Sanctum (`enemy_bible.md` §1, §4 and §6.2). The roster row calls the slot an experiment and says it teaches the target exam and the co-op exam. `enemy_design.md` also lists The Twin Sovereigns as the boss at the end of stage 3. This file is `boss_3_brief.md` because that is the repo's number.
 - **Age (owner, 2026-11-13):** both are **30**. They share one age. The proposed 33 and the old stated age 31 are not their age.
 - **Who they are**: Original characters, clearly adult women, both 30. Twins. They share the same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies, and a less-than-reputable medical doctor in her collaboration with Aster. Nyxara is the playful sadist who breaks captives' minds. She is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one, and is written as willing (§9.8).
-- **Vaelen and Aster (owner, 2026-11-12):** They have a canon scientific collaboration and are an additional duo-boss pairing. Aster, employed by the Conservatory, is willing to do anything in the search for knowledge. Vaelen feeds her interesting and useful findings. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. See [`enemy_bible.md`](enemy_bible.md) §6.1 and §6.3, [`boss_2_brief.md`](boss_2_brief.md) §9.1, and [`lore_bible.md`](lore_bible.md).
+- **Vaelen and Aster (owner, 2026-11-12):** They have a canon scientific collaboration and are an additional duo-boss pairing. Aster, employed by the Conservatory, is willing to do anything in the search for knowledge. Vaelen feeds her interesting and useful findings. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. See [`enemy_bible.md`](../bibles/enemy_bible.md) §6.1 and §6.3, [`boss_2_brief.md`](boss_2_brief.md) §9.1, and [`lore_bible.md`](../bibles/lore_bible.md).
 - **Thalassa**: They captured Thalassa (Boss 1) and made her tentacles and her "Master NYX" brand. Nyxara is the "NYX" Thalassa is branded for. [`boss_1_brief.md`](boss_1_brief.md) §9.1 records the same sessions as Vaelen grafting the tentacles and Nyxara branding her. The bible's capture beat stays: Thalassa thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The bond is §9.8.
-- **Run tie (owner, 2026-11-13):** the bible already says the two-target lesson of this fight is the one she failed, so the player arrives already warned by her. Every party hears "I only ever saw one of them" at the stage-1 fight, free. After she is defeated, a post-exam field note — a rest-node or reward document, not a cutscene and not a captured or distressed portrait — tells the capture before this stage. If Scarlett is in the party, additional barks may colour the same beat without naming the client. Those barks are extra, not a gate. The document must not reuse Sabine's withheld name-list as the two-Sovereigns tell. This brief does not add a new fight. Placement is in [`run_structure.md`](run_structure.md). Recorded in [`lore_bible.md`](lore_bible.md) §8 and §11.0, and in `enemy_bible.md` §6.2 and §13.
+- **Run tie (owner, 2026-11-13):** the bible already says the two-target lesson of this fight is the one she failed, so the player arrives already warned by her. Every party hears "I only ever saw one of them" at the stage-1 fight, free. After she is defeated, a post-exam field note — a rest-node or reward document, not a cutscene and not a captured or distressed portrait — tells the capture before this stage. If Scarlett is in the party, additional barks may colour the same beat without naming the client. Those barks are extra, not a gate. The document must not reuse Sabine's withheld name-list as the two-Sovereigns tell. This brief does not add a new fight. Placement is in [`run_structure.md`](../run_structure.md). Recorded in [`lore_bible.md`](../bibles/lore_bible.md) §8 and §11.0, and in `enemy_bible.md` §6.2 and §13.
 - **Scarlett's client**: An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed. The same note is on Thalassa and Scarlett (`boss_1_brief.md` §9.1, `character_2_brief.md` §6). Nothing in the twin notes names the client.
 
 ### 9.2 Voice
@@ -232,7 +232,7 @@ Nothing new is decided beyond the bible, and the session has not locked the bibl
 
 ### 9.6 Still open
 
-1. ~~A single age for each twin inside 21–35.~~ Decided, 2026-11-13, in §1: both are 30. The proposed 33 and the old stated age 31 are not their age.
+1. ~~A single age for each twin inside 21–35.~~ Decided, 2026-11-13, in §1: both are 30. The proposed 33 and the old stated age 31 are not their age. The range is now 18–60 (owner, 2026-11-13; was 21–60).
 2. Height and build beyond the notes (§1). Proposals, not canon, are in §1.
 3. Shared-face structure, and which arm is the tentacle (§2).
 4. Named skin colour and named ground colour (§3). A skin-colour proposal, not canon, is in §3. Ground colour is left to art.
@@ -243,7 +243,7 @@ Nothing new is decided beyond the bible, and the session has not locked the bibl
 9. Exact HP, intents, and the mechanic of fighting two bosses. The [H] rows and the Sovereign Tether are hypotheses on file (§9.3, §9.7).
 10. Voice lines (§9.2).
 11. NSFW gameplay hooks, rewards, and music cues (§9.3).
-12. ~~How Thalassa's capture ties into the run.~~ Decided, 2026-11-13, in §9.1: free warning; post-exam field note before this stage; Scarlett's barks are extra, not a gate. See [`run_structure.md`](run_structure.md).
+12. ~~How Thalassa's capture ties into the run.~~ Decided, 2026-11-13, in §9.1: free warning; post-exam field note before this stage; Scarlett's barks are extra, not a gate. See [`run_structure.md`](../run_structure.md).
 13. Any direct foil or meter with Charlotte or Scarlett (§9.4).
 14. The 360×576 pair and the 1280×720 badge test (§4).
 15. Expression-sheet rows and the turnaround shots (§7, §8).
@@ -255,7 +255,7 @@ The individual epithets and the collective name The Flesh-Smiths both stay (§9.
 
 `enemy_bible.md` v1.2, v1.3, and v1.4 reconciled the body and the Thalassa run hook with this brief. Boss 3 is two adult women, not a construct plus a woman. The old bone-porcelain construct, the emerald velvet, the whip-swords, and the emerald-amber tether line are dropped. The epithets **Ivory Reliquary** and **Obsidian Thorn** stay, on fight cards. **The Flesh-Smiths** stays as the collective lore name. **Age (owner, 2026-11-13):** both are 30. The old stated age 31 is not their age. The proposed 33 is not their age.
 
-**Decided (owner, 2026-11-13),** matching the bible v1.4 and [`lore_bible.md`](lore_bible.md) §11.0: the player arrives at this fight already warned by Thalassa. Every party hears "I only ever saw one of them" at stage 1. After her defeat, a post-exam field note tells the capture before this stage. Scarlett's barks are extra, not a gate.
+**Decided (owner, 2026-11-13),** matching the bible v1.4 and [`lore_bible.md`](../bibles/lore_bible.md) §11.0: the player arrives at this fight already warned by Thalassa. Every party hears "I only ever saw one of them" at stage 1. After her defeat, a post-exam field note tells the capture before this stage. Scarlett's barks are extra, not a gate.
 
 Still open, and not locked by the 2026-11-12 session:
 
@@ -287,8 +287,8 @@ Part 2 is the night Thalassa gives that pleasure back. Until then she was Nyxara
 
 Approved scene illustrations, stored as provided. Not locks.
 
-- **Part 1.** Nyxara rewarding Thalassa in the dungeon: [`game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-1.jpg`](../../game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-1.jpg).
-- **Part 2.** Thalassa gives back, because she wants to give pleasure too, not only receive it: [`game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-2.jpg`](../../game/art/concepts/twin-sovereigns/scenes/thalassas-reward-part-2.jpg).
+- **Part 1.** Nyxara rewarding Thalassa in the dungeon: [`game/art/concepts/boss-3/scenes/thalassas-reward-part-1.jpg`](../../../game/art/concepts/boss-3/scenes/thalassas-reward-part-1.jpg).
+- **Part 2.** Thalassa gives back, because she wants to give pleasure too, not only receive it: [`game/art/concepts/boss-3/scenes/thalassas-reward-part-2.jpg`](../../../game/art/concepts/boss-3/scenes/thalassas-reward-part-2.jpg).
 
 - **The red glow.** The look of Thalassa's two phases is not fully decided (`enemy_bible.md` §5.1, **Phases, appearance**; [`boss_1_brief.md`](boss_1_brief.md) §5 and §6.3). One change is confirmed. In phase 1 her tattoos and her brand glow purple/violet. In phase 2 they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. That red is Nyxara's trust. She is granting Thalassa full freedom and the power to defeat her opponents, even the freedom to kill Nyxara herself. The bind on Nyxara's other pets stays. On Thalassa it does not. She remains willing and devoted. Every other phase-2 appearance change is TBD. The violet scales tattoo and the pink heart on the v85c sheet are not rewritten here. That sheet reads as the phase-1 glow.
 - **A match for the twins.** Over time she grows into a powerful opponent in her own right, a match for the twins. That is why she is a boss, and not a kept trophy of this pair. Nyxara comes to feel true affection for her. Thalassa is the greatest and most loyal of anyone Nyxara has ever branded, and the two of them share a bond Nyxara does not give the others she has marked. Nyxara is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one.

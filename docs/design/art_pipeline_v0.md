@@ -10,7 +10,7 @@
 > prepares, pins and validates everything so the owner only has to start a
 > server and run one script. The wider loop (hosted drafters, batches of at
 > least ten, paint-over, and the sha256 lock) is
-> [`image_generation_hitl_guide.md`](image_generation_hitl_guide.md).
+> [`image_generation_hitl_guide.md`](guides/image_generation_hitl_guide.md).
 > For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
 
@@ -413,7 +413,7 @@ ruby head lying on the bed. Anime cel-shaded.
 
 ## Boss 1 design draft
 
-`game/art/concepts/thalassa/thalassa-draft.jpg` is an owner-approved
+`game/art/concepts/boss-1/thalassa-draft.jpg` is an owner-approved
 conversation concept draft for Boss 1, Grand Arbiter Thalassa
 (GenerateImage sketch v85c). It is a design draft, not a final lock.
 Status is `owner_approved_draft`, origin `conversation_concept`, tool
@@ -467,8 +467,8 @@ thigh-high stockings with bare feet. Anime cel-shaded.
 
 ## Twin Sovereigns design drafts
 
-`game/art/concepts/twin-sovereigns/nyxara-draft.jpg` and
-`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg` are
+`game/art/concepts/boss-3/nyxara-draft.jpg` and
+`game/art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` are
 owner-approved conversation concept drafts for Boss 3, the Twin
 Sovereigns, Vaelen and Nyxara (GenerateImage sketches v17a and v3d).
 They are design drafts, not final locks. Status is

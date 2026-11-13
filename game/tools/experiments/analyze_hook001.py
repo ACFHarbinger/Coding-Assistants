@@ -5,6 +5,12 @@ HP lost on the 3-fight run is 40 - hp_end when hp_end > 0, else 40. A loss is
 not rewarded. Win-rate intervals use the plan's McNemar SE,
 sqrt((n_only_a + n_only_b) / n^2). Paired means use the sample sd (n-1),
 same as CARD-IMPACT. Thresholds below are [H].
+
+The transfer bar is the paired outcome of the two specialists, not full-line
+identity with the public-HP search. Thalassa's outcome is player HP after the
+shown intent (home: greedy_meter). Aster's outcome is that HP minus the
+reflection the ending stance publishes (home: greedy_stance). The 5pp collapse
+bar is |home-better rate − other-better rate| < 0.05 on both exams.
 """
 
 import argparse
@@ -251,6 +257,9 @@ def exam_summary(rows):
                 "seq": row["policy_seq"],
                 "match": row["policy_seq"] == row["optimal_seq"],
                 "first": row["policy_first"],
+                "hp": row["policy_hp"],
+                "reflect": row["policy_reflect"],
+                "stance": row["policy_stance"],
             }
         fixtures.append(
             {
@@ -274,35 +283,38 @@ def agreement(fixtures):
     return prop_ci(sum(1 for fix in fixtures if fix["agree"]), len(fixtures))
 
 
-def accuracy(fixtures, policy, boss):
-    hits = 0
-    den = 0
-    flags = []
+def _line_value(entry):
+    return entry["hp"] - entry["reflect"]
+
+
+def outcome_sign(fixtures, boss, home, other):
+    """+1 when the home specialist's exam outcome is strictly better."""
+    signs = []
     for fix in fixtures:
-        den += 1
-        hit = 1 if fix["policies"][boss][policy]["match"] else 0
-        hits += hit
-        flags.append(hit)
-    return prop_ci(hits, den), flags
+        home_value = _line_value(fix["policies"][boss][home])
+        other_value = _line_value(fix["policies"][boss][other])
+        if home_value > other_value:
+            signs.append(1)
+        elif home_value < other_value:
+            signs.append(-1)
+        else:
+            signs.append(0)
+    return mean_ci(signs)
 
 
 def transfer_block(fixtures):
-    meter_t, meter_flags = accuracy(fixtures, "greedy_meter", "thalassa")
-    stance_t, stance_t_flags = accuracy(fixtures, "greedy_stance", "thalassa")
-    stance_a, stance_a_flags = accuracy(fixtures, "greedy_stance", "aster")
-    meter_a, meter_a_flags = accuracy(fixtures, "greedy_meter", "aster")
-    thalassa_gap = mean_ci([m - s for m, s in zip(meter_flags, stance_t_flags)])
-    aster_gap = mean_ci([s - m for s, m in zip(stance_a_flags, meter_a_flags)])
-    collapsed = (
-        meter_t["p"] is not None
-        and abs(meter_t["p"] - stance_t["p"]) < 0.05
-        and abs(stance_a["p"] - meter_a["p"]) < 0.05
-    )
+    """Specialist gap on the exam each skill prices.
+
+    The mean is (fixtures the home specialist strictly wins minus fixtures the
+    other strictly wins) / n. That is the plan's "within 5pp of each other"
+    comparison, on the exam outcome instead of on identity with the search
+    line. Full-line identity sat near 7% for every one-step policy, including
+    the control, so the 5pp bar fired on a floor.
+    """
+    thalassa_gap = outcome_sign(fixtures, "thalassa", "greedy_meter", "greedy_stance")
+    aster_gap = outcome_sign(fixtures, "aster", "greedy_stance", "greedy_meter")
+    collapsed = abs(thalassa_gap["mean"]) < 0.05 and abs(aster_gap["mean"]) < 0.05
     return {
-        "meter_thalassa": meter_t,
-        "stance_thalassa": stance_t,
-        "stance_aster": stance_a,
-        "meter_aster": meter_a,
         "thalassa_gap": thalassa_gap,
         "aster_gap": aster_gap,
         "collapsed": collapsed,
@@ -697,6 +709,16 @@ def run(directory, report_path, check_bank):
         )
     for rec in records:
         print(f"VERDICT {rec['model']} {rec['params']} {rec['verdict']}")
+        block = rec.get("transfer")
+        if block:
+            print(
+                f"TRANSFER {rec['model']} {rec['params']} "
+                f"thalassa {block['thalassa_gap']['mean']:.4f} "
+                f"[{block['thalassa_gap']['lo']:.4f}, {block['thalassa_gap']['hi']:.4f}] "
+                f"aster {block['aster_gap']['mean']:.4f} "
+                f"[{block['aster_gap']['lo']:.4f}, {block['aster_gap']['hi']:.4f}] "
+                f"collapsed {int(block['collapsed'])}"
+            )
     if report_path is not None:
         write_report(Path(report_path), records, control)
     if check_bank and control["skills"] == "extend_bank":
