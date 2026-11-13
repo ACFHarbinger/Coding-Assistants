@@ -1,14 +1,32 @@
-# Proposed Reddit allowlist for sources.yaml
+# Reddit candidate list for owner review
+# --------------------------------------
+# This is not a crawl allowlist and must not be pasted wholesale into the
+# real sources.yaml. A crawl of the placeholder "ecchi / hentai-anime"
+# category still refuses to start until the owner pastes names.
+#
 # Gathered 2026-11-13 (Europe/Lisbon). Subscriber counts are from
 # RedditList (redditli.st), stated as of November 2026.
 # Reddit's public JSON (search.json / about.json) returned HTTP 403
 # unauthenticated, so live active-user counts were not available.
-# This is a candidate list, not a crawl until the owner pastes names
-# into the real sources.yaml placeholder.
+#
+# Owner rule (appearance, not canon or setting):
+#   Age acceptance or rejection is decided only by how characters look in
+#   the images, not by canonical age or setting. A school setting alone
+#   never excludes a franchise. Per-character block lists (§10.4) and the
+#   image-level age filter (§10.2) handle loli-looking characters.
+#   Example: r/KonoSubaNSFW is maybe and requires a character block list
+#   (megumin). High School DxD typically needs few or no character blocks.
+#
+# Pass 3 (same day, 13 Nov 2026, Europe/Lisbon) walked back pass 2's
+# stricter rule, which had excluded or flagged-off franchises for school
+# setting or canonical age. Those rows are maybe. A second RedditList
+# pass added large or active franchise NSFW (and paired discussion) subs
+# that the earlier passes had skipped or missed. Hard rejects remain only
+# for subs whose content as a whole is loli or shota, or that are banned.
 #
 # Always run the pipeline age filter (§10.2) and the per-character block
 # list (§10.4). Even core subs can have leakage.
-# Do not add anything in the excluded/banned lists below.
+# Do not add anything in the hard-reject / banned lists below.
 
 reddit:
   adapter: praw
@@ -50,7 +68,7 @@ reddit:
         - AnimePussy          # 212,360
         - MaidHentai          # 186,646
         - NikkeNSFW           # 208,320 — adult roster, high engagement
-        - AzurLewd            # 178,305 — age filter on (some young designs)
+        - AzurLewd            # 178,305 — age filter on (some young-looking designs)
         - 2Booty              # 244,825 — NieR
         - Rule34LoL           # 589,282
         - Naruto_Hentai       # 653,663 — art plus cosplay
@@ -66,14 +84,22 @@ reddit:
         - MonsterGirl         # FLAG loli-coded designs
         - FemboyHentai        # FLAG possible shota-coded posts
         - traphentai          # FLAG possible shota-coded posts
-        - GenshinImpactHentai # FLAG canon child characters
+        - GenshinImpactHentai # FLAG child-appearing characters; character blocks
         - GenshinImpactNSFW   # FLAG same
-        - NintendoWaifus      # FLAG young Nintendo characters
+        - NintendoWaifus      # FLAG child-appearing Nintendo characters
         - awwnime             # FLAG moe/cute child-coded SFW
         - Moescape            # FLAG moe/cute
         - OfficialSenpaiHeat  # FLAG "cute girls"
+        - CuteAnimeGirls      # 18,033 — pass 3: moved off hard exclude; same cute-girl FLAG as awwnime
         # Theme may not match the game; still 2D art
         - rape_hentai
+        # Pass 3 — uniform genre (a school-uniform theme is not itself a reject)
+        - HentaiSchoolGirls   # 249,575 — large uniform-fetish 2D; appearance filter on
+        - Uniform_Hentai      # 105,792
+        - hentaiuniform       # 26,081 — smaller
+        # Pass 3 — VTuber / mixed
+        - VtubersNSFW         # 50,136 — sub rules exclude loli/shota; still run §10.2
+        - VshojoLewds         # 59,621 — generally adult-appearing talents
       # If the real config only accepts a flat list, concatenate:
       # ecchi_hentai_anime: [*reddit_core, *reddit_maybe]
 
@@ -88,7 +114,7 @@ reddit:
         maybe: [OfficialSenpaiHeat]       # 75,434 — FLAG cute-girl framing
       yuri:
         core: []                          # no large dedicated YuriHentai found
-        maybe: [yuri, wholesomeyuri, yurigif]  # 414,483 mixed SFW; 387,543 cute (FLAG school-age); 111,561 GIFs
+        maybe: [yuri, wholesomeyuri, yurigif]  # 414,483 mixed SFW; 387,543 cute (FLAG child-appearing, not "school-age"); 111,561 GIFs
       yaoi_bara:
         core: [yaoi, baramanga]           # 348,035; 120,802 bara art
         maybe: [Yaoi_IRL]                 # 39,930 memes
@@ -127,13 +153,13 @@ reddit:
         maybe: [succubus]                 # 159,016 mixed live/art; or use MonsterGirl
       gyaru:
         core: []
-        maybe: []                         # no dedicated gyaru art sub; r/HajimeteNoGal is high-school discussion — excluded
+        maybe: [HajimeteNoGal]            # 12,794 — pass 3: maybe (discussion), not excluded for the high-school setting
       milf:
         core: [AnimeMILFS]                # 776,674
         maybe: [oneesan]                  # 6,344 tiny
       uniform_office:
         core: [MaidHentai]                # 186,646
-        maybe: []                         # r/officelady looks live/mixed — omitted
+        maybe: [HentaiSchoolGirls, Uniform_Hentai, hentaiuniform]  # pass 3; appearance filter on
       swimsuit:
         core: [swimsuithentai]            # 163,027
         maybe: []                         # r/slingbikini looks live — omitted
@@ -154,31 +180,95 @@ reddit:
           - VanillaHentai                 # 11,131 small, high engagement
           - Nekomimi                      # 182,060
           - kemonomimi                    # 73,373
+          - CuteAnimeGirls                # 18,033 pass 3: maybe, cute-girl FLAG, not a hard exclude
 
     franchise:
       # Image-useful NSFW / mixed companions first, then notable SFW hubs.
-      # High-school-set and child-cast franchises are maybe+FLAG or excluded.
+      # School-set and canonically-young franchises are maybe when the
+      # art can include adult-appearing characters; they are not excluded
+      # for setting or canonical age. Character blocks are by appearance.
       core:
         - Hololewd            # 309,658 Hololive NSFW, adult talents
         - NikkeNSFW           # 208,320 adult roster, high engagement
         - UzakiNSFW           # 60,664 college-age lead
         - 2Booty              # 244,825 NieR (use with r/nier 312,164 discussion)
       maybe:
-        - KonoSubaNSFW        # 242,943 — MAYBE; requires character block list (megumin)
-        - AzurLewd            # 178,305 — age filter (some young shipgirls)
-        - HighschoolDxD       # 129,438 mixed; FLAG school; no NSFW companion found
-        - KillLaKill          # 106,181 mixed; FLAG (leads often listed 17); no NSFW companion
+        # Already in pass 2
+        - KonoSubaNSFW        # 242,943 — requires character block list (megumin)
+        - AzurLewd            # 178,305 — age filter (some young-looking shipgirls)
+        - AzurLaneXXX         # 46,743 — pass 3 additional AL NSFW; same blocks
+        - HighschoolDxD       # 129,438 mixed; typically few or no blocks (Koneko if loli-proportioned)
+        - HighschoolDxDr34    # 213,033 — pass 3; large DxD NSFW companion (pass 2 missed it)
+        - RiasHentai          # 55,568 — pass 3; Rias typically adult-appearing
+        - HighSchoolDxDLovers # 26,747 — pass 3; mixed, smaller
+        - KillLaKill          # 106,181 mixed; leads often drawn adult/athletic
         - MonsterMusume       # 90,071 mixed art; mostly adult roster
-        - FateHentai          # 137,776 FLAG child Servants; age filter required
-        - ToLoveRuNSFW        # 30,758 FLAG school + younger sisters
+        - FateHentai          # 137,776 FLAG child-appearing Servants; character blocks
+        - ToLoveRuNSFW        # 30,758 block Nana, and Momo when child-appearing
         - GoblinSlayerNSFW    # 62,234 mild FLAG; age filter on
         - OverlordNsfw        # 113,951 FLAG young-looking dark-elf twins
         - InterspeciesReviewers  # 19,159 adult-cast, small, discussion-heavy
-        - HighSchoolOfTheDead # 21,046 FLAG school, mixed ecchi
+        - HighSchoolOfTheDead # 21,046 school setting does not exclude; typically adult-appearing
         - Taimanin            # 37,225 adult eroge, one of the few active title subs
-        - GenshinImpactHentai # 643,836 FLAG canon child characters
+        - GenshinImpactHentai # 643,836 FLAG child-appearing characters
         - GenshinImpactNSFW   # 469,930 FLAG same
-      # SFW / discussion hubs (not crawl targets; listed for pairing)
+        - PokePorn            # 586,792 — pass 3: maybe, not a hard exclude; required blocks for child-appearing trainers; owner should inspect
+        - BokuNoEroAcademia   # 331,817 — pass 3: maybe; blocks for Eri, Kota, loli-proportioned students
+        # Pass 3 — school / previously skipped franchises
+        - myheroacademiahentai2  # 143,721 — second MHA NSFW sub; same blocks
+        - MyHornyAcademia        # 51,777 — same blocks
+        - MhaRPandHentai         # 105,635 — maybe/low (RP mix)
+        - NagatoroHentai         # 195,632 — blocks for youthful/petite designs when underage-looking
+        - MyDressUpDarlingNSFW   # 149,278 — Marin often mature (few blocks); block Shinju if childlike
+        - JujutsuKaisen_Hentai   # 239,188
+        - Bleach_Hentai          # 341,257 — very high engagement; block child-appearing designs
+        - saohentai              # 173,710 — block Silica and child-appearing supports
+        - DemonSlayer34          # 436,009 — block child-appearing Nezuko et al.; r/NezukoLewds is a hard reject
+        - Mitsurihentai          # 108,474 — Mitsuri typically adult
+        - Shinobuhentai          # 95,492 — petite adult; appearance filter on
+        - DakiHentai             # 43,542 — adult form typically adult
+        - SpyXFamilyHentai       # 136,333 — REQUIRED Anya block; owner should inspect
+        - evangelionr34          # 56,906 — blocks for child-proportioned pilots
+        - MisatoHentai           # 34,912 — Misato is clearly adult
+        - QuintupletsHentai      # 109,327 — sisters often drawn mature
+        - DDLCRule34             # 170,508 — block Natsuki when loli-proportioned
+        - Persona34              # 80,396 — high-school setting does not exclude
+        - ShinMegamiHentai       # 95,691 — Persona/Megaten NSFW
+        - FireEmblemWaifus       # 101,469 — block child-appearing units
+        - Fire_Emblem_R34        # 100,656 — same
+        - fireEmblemhentai       # 15,453 — smaller
+        - BlueArchiveHentai      # 79,260 — heavy appearance-based block list; owner should inspect (r/BlueArchiveNSFW is banned)
+        - Bocchitherock_NSFW     # 53,088 — block when loli-proportioned
+        - OshiNoKo_Hentai        # 57,806 — block child-appearing Aqua/Ruby
+        - mushokutenseihentai    # 100,345 — required blocks for child-form Eris/Roxy/Sylphie
+        - RaphtaliaHentai        # 37,897 — block child-form Raphtalia
+        - DragonMaidNSFW         # 99,332 — required Kanna block; Tohru/Lucoa/Elma typically adult
+        - CallOfTheNightHentai   # 23,418 — Nazuna often adult-appearing
+        - BlackCloverHentaii     # 134,728
+        - FairyTail_R34          # 83,708 — required Wendy block
+        - ZeroTwoHentai          # 141,803 — Zero Two often drawn adult
+        - Keijo                  # 7,379 — typically very adult fanservice; few or no blocks
+        # Pass 3 — companions pass 2 searched for and missed (wrong slug)
+        - onepiecehentaiz        # 435,518 — r/OnePiece34 banned; block Tama and other child-appearing characters
+        - ZenlessZoneNSFW        # 327,074 — fast growth; block younger-looking agents
+        - ChainsawMan34          # 280,089 — Power can look younger; appearance filter on
+        - PowerNSFW              # 42,237 — maybe/low shrine
+        - ReZeroHentai           # 185,891 — block Beatrice when loli-proportioned
+        - HonkaiStarRail34       # 194,119 — very high engagement; block child-appearing designs
+        - HonkaiStarRailHentai   # 98,029 — same
+        - HonkaiImpactRule34     # 89,095
+        - UmaMusumeR34           # 95,208 — block loli-proportioned umas
+        - PrincessConnectNSFW    # 17,750 — some younger-looking characters
+        - Xenoblade_R34          # 47,964 — broader than r/ChurchOfPyra
+        - ZeldaPorn              # 87,734 — block child-appearing Zelda/Midna forms
+        - Metroid34              # 82,142 — Samus typically adult
+        - SexySamus              # 21,864 — maybe/low shrine
+        - StreetFighter_R34      # 163,429 — maybe/low, mixed live/cosplay
+        - GuiltyGearR34          # 43,366
+        - FinalFantasy_Rule34    # 88,493
+        - finalfantasynsfw       # 128,777 — maybe/low, mixed media
+        - ffxivnsfw              # 24,571 — maybe/low
+      # SFW / discussion hubs (usually not crawl targets; listed for pairing)
       discussion_only:
         - Genshin_Impact      # 3,921,990
         - Hololive            # 1,560,650
@@ -186,61 +276,106 @@ reddit:
         - grandorder          # 341,920
         - fatestaynight       # 225,213
         - AzureLane           # 233,160
-        - fairytail           # 192,824 FLAG Wendy et al.
-        - ShokugekiNoSoma     # 172,788 FLAG school
-        - DarlingInTheFranxx  # 154,729 FLAG teen pilots
+        - fairytail           # 192,824 — Wendy et al. need appearance blocks; NSFW: r/FairyTail_R34
+        - ShokugekiNoSoma     # 172,788 — school setting does not exclude
+        - DarlingInTheFranxx  # 154,729 — Zero Two often adult-appearing; NSFW: r/ZeroTwoHentai
         - KanojoOkarishimasu  # 101,695 college-age, discussion
         - WutheringWaves      # 540,209 — no NSFW companion found
-        - ZenlessZoneZero     # 482,458 — no NSFW companion found; mild FLAG
+        - ZenlessZoneZero     # 482,458 — NSFW companion now r/ZenlessZoneNSFW
         - NIKKEGoddessofVictory  # 36,557
         - UzakiChan           # 33,193
-        - toloveru            # 43,280
+        - toloveru            # 43,280 — block Nana / child-appearing Momo
         - TaimaninAsagi       # 7,654
-      # Do not allowlist even if image-heavy
-      excluded_or_flagged_off:
-        - nagatoro            # 154,212 high-school
-        - Kaguya_sama         # 198,240 high-school
-        - SonoBisqueDoll      # 72,943 high-school (Marin)
-        - HajimeteNoGal       # 12,794 high-school gyaru
-        - RosarioVampire      # 11,447 high-school
-        - Keijo               # 7,379 high-school
-        - YosugaNoSora        # 4,050 incest / minor-coded
-        - SpyxFamily          # 1,237,371 Anya is a child (discussion anyway)
-        - evangelion          # 1,143,941 pilots are 14
-        - KimetsuNoYaiba      # 1,789,434 many young/teen characters
-        - BlueArchive         # already excluded
-        - BokuNoEroAcademia   # already excluded
-        - KissxSis            # untracked; excluded if it appears
-        - Overflow            # untracked; minor-coded hentai title
+        # Pass 3 — moved off excluded_or_flagged_off (school / canonical age)
+        - nagatoro            # 154,212 — NSFW: r/NagatoroHentai
+        - Kaguya_sama         # 198,240 — few blocks likely
+        - SonoBisqueDoll      # 72,943 — Marin often mature; NSFW: r/MyDressUpDarlingNSFW
+        - DressUpDarling      # 3,909 — smaller duplicate
+        - HajimeteNoGal       # 12,794 — gyaru discussion; Yukana often mature-appearing
+        - RosarioVampire      # 11,447 — block Kokoa when loli-appearing
+        - YosugaNoSora        # 4,050 — maybe; appearance blocks for youthful Sora/Haru
+        - SpyxFamily          # 1,237,371 — REQUIRED Anya block; NSFW: r/SpyXFamilyHentai
+        - evangelion          # 1,143,941 — blocks for child-proportioned pilots; NSFW: r/evangelionr34, r/MisatoHentai
+        - KimetsuNoYaiba      # 1,789,434 — blocks for child-appearing Nezuko et al.; NSFW: r/DemonSlayer34
+        - BlueArchive         # 175,489 — heavy appearance-based blocks; NSFW: r/BlueArchiveHentai (r/BlueArchiveNSFW banned)
+        # Pass 3 — large or paired discussion hubs
+        - BokuNoHeroAcademia  # 2,173,186 — NSFW: r/BokuNoEroAcademia and others
+        - JuJutsuKaisen       # 2,500,586 — NSFW: r/JujutsuKaisen_Hentai
+        - bleach              # 1,571,823 — NSFW: r/Bleach_Hentai
+        - haikyuu             # 881,180 — school sports discussion; no useful 2D-girl NSFW companion
+        - Komi_san            # 732,236
+        - sailormoon          # 731,135 — block Chibi-Usa and other child-appearing forms
+        - StreetFighter       # 641,321
+        - fireemblem          # 570,703 — NSFW: r/FireEmblemWaifus, r/Fire_Emblem_R34
+        - FireEmblemHeroes    # 204,791
+        - FireEmblemThreeHouses # 140,791
+        - Persona5            # 536,800
+        - PERSoNA             # 513,423
+        - Megaten             # 159,170
+        - UmaMusume           # 381,473 — NSFW: r/UmaMusumeR34
+        - BlackClover         # 363,382 — NSFW: r/BlackCloverHentaii
+        - DDLC                # 363,222 — NSFW: r/DDLCRule34
+        - swordartonline      # 216,191 — NSFW: r/saohentai
+        - Guiltygear          # 231,070
+        - ClassroomOfTheElite # 195,397
+        - Xenoblade_Chronicles # 175,926 — NSFW: r/Xenoblade_R34
+        - BocchiTheRock       # 168,934 — NSFW: r/Bocchitherock_NSFW
+        - mushokutensei       # 114,608 — NSFW: r/mushokutenseihentai
+        - Horimiya            # 109,583
+        - k_on                # 105,366
+        - OshiNoKo            # 101,792 — NSFW: r/OshiNoKo_Hentai
+        - DragonMaid          # 90,423 — NSFW: r/DragonMaidNSFW (Kanna block)
+        - GIRLSundPANZER      # 74,019
+        - GrandBlue           # 67,394 — college-age, often adult-appearing
+        - Kakegurui           # 63,520
+        - YofukashiNoUta      # 61,610 — NSFW: r/CallOfTheNightHentai
+        - kancolle            # 46,003
+        - datealive           # 45,481 — block Yoshino (typically loli-appearing)
+        - Priconne            # 40,350 — NSFW: r/PrincessConnectNSFW
+        # Appearance-based "do not crawl this hub for that character's art"
+        - MadeInAbyss         # 122,171 — core cast is child-appearing by design; not a crawl candidate
+        - YoujoSenki          # 78,710 — Tanya's depicted body is child-appearing; not a Tanya art crawl
+      # Hard rejects only: content as a whole is loli or shota, or the sub is banned.
+      # School setting or canonical age is not a reason to land here.
+      hard_rejected:
+        - Overflow            # untracked; title's characters are consistently loli/shota-appearing
         - BokuNoPico          # untracked; shotacon title
+        - NezukoLewds         # 122,188 — character-specific lewd of typically child-appearing Nezuko
+        - CuteAnimatedGirls   # untracked; historically removed for minor-coded content
+        - loli                # historically banned
+        - lolicon             # historically banned
+        - shota               # historically banned
+        - shotacon            # historically banned
+        - BlueArchiveNSFW     # banned (410); r/BlueArchiveHentai still exists as maybe
+        # Other banned (RedditList 410, 13 Nov 2026) — never add
+        - RedoOfHealer
+        - WorldsEndHarem
+        - OnePiece34          # banned; use r/onepiecehentaiz (maybe) instead
+        - DemonGirlHentai
+        - BunnyGirl
+        - Usagimimi
+        - AndroidHentai
+        - thicc_anime
+        - animefeet2
+      # Not an age/school question; omitted as a crawl candidate for other reasons
+      not_a_candidate:
+        - HentaiBeast         # 865,220 — drawn bestiality; legal risk, not useful here
 
-# EXCLUDED — do not add
-#   BokuNoEroAcademia  — canon high-school minors
-#   PokePorn           — heavily minor-coded human cast
-#   BlueArchive        — school setting, student-coded roster
-#   CuteAnimeGirls     — small, high loli-adjacent risk
-#   HentaiBeast        — drawn bestiality; not useful here
-#   discussion/meme hubs: anime, manga, Animesuggest, Hololive,
-#     anime_irl, animememes, goodanimemes, hentaimemes, nhentai, HentaiSource
-#   3D/video: SFMCompileClub, Overwatch_Porn
-#   RP: HentaiAndRoleplayy
+# UNTRACKED (404; may or may not exist off-index). Pass 3: if one of these
+# appears later, treat it as maybe under the appearance rule, not as a
+# hard reject, unless the content as a whole is loli or shota.
+#   KissxSis, PrisonSchool, Shimoneta, ShinmaiMaouNoTestament /
+#   Testament of Sister New Devil, Bible Black and most other named
+#   hentai titles. Title-specific hentai subs are scarce; Taimanin
+#   (~37k) and Queen's Blade (~4.6k) are the best samples of what exists.
+#   For Shinmai Maou, block Maria when she is drawn loli-appearing.
 #
-# BANNED / untracked (never add)
-#   BlueArchiveNSFW — RedditList 410 "Subreddit Banned" (13 Nov 2026)
-#   loli, lolicon, shota, shotacon, CuteAnimatedGirls — not on RedditList;
-#   historically banned for minor-coded content
-
-# Pass 2 additions to EXCLUDED / BANNED / UNTRACKED
-#   KonoSubaNSFW is MAYBE, not excluded: requires character block list (megumin) — §10.4
-#   nagatoro, Kaguya_sama, SonoBisqueDoll, HajimeteNoGal,
-#     RosarioVampire, Keijo, YosugaNoSora, Kiss x Sis, Overflow, Boku no Pico
-#   evangelion / Spy x Family / Demon Slayer — do not crawl for lewd art
-#   Live-action lookalikes: Femdom, thighhighs, slingbikini, officelady
-# BANNED (RedditList 410, 13 Nov 2026):
-#   RedoOfHealer, WorldsEndHarem, OnePiece34, DemonGirlHentai, BunnyGirl,
-#   Usagimimi, AndroidHentai, thicc_anime, animefeet2, BlueArchiveNSFW
-# UNTRACKED (404; may or may not exist off-index):
-#   Prison School, Shimoneta, Testament of Sister New Devil / Shinmai Maou,
-#   Bible Black and most other named hentai titles. Title-specific hentai
-#   subs are scarce; Taimanin (~37k) and Queen's Blade (~4.6k) are the
-#   best samples of what exists.
+# Live-action lookalikes, still omitted: Femdom, thighhighs, slingbikini,
+# officelady.
+#
+# Pass 3 also looked up and left unlisted (404, banned, too small, or
+# not a useful 2D-girl art source): r/Haikyuu_R34 (small yaoi),
+# r/OreimoHentai (7,730; inspect before any later add — Kirino is often
+# drawn young), r/MHAHentai / r/Hayasaka_NSFW / r/StarRailed /
+# r/AzurLaneR34 / r/GuiltyGearStrive / r/PrincessConnectRedive
+# (banned or 404), and many character-shrine micro-subs.
