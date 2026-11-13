@@ -4,6 +4,7 @@
 #include "rules_core/rng.hpp"
 
 #include <climits>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -16,6 +17,9 @@ namespace rp {
 namespace {
 
 constexpr int kExamMaxPlays = 8;
+/// `publish_reflection`: ending in Abandon arms Attack 9 twice. Composure arms
+/// Block 10 and Weak, which deals no damage.
+constexpr int kAsterAbandonReflect = 9 * 2;
 
 struct ExamSnap {
 	std::string id;
@@ -42,6 +46,8 @@ struct ExamScore {
 	int player_hp = 0;
 	int enemy_hp = 0;
 	int cards = 0;
+	bool climax = false;
+	Stance stance = Stance::Composure;
 	std::vector<int> path;
 	std::vector<std::string> seq;
 };
@@ -97,6 +103,8 @@ void consider_end(ExamScore &best, const RulesState &state, const std::vector<in
 	cand.player_hp = after.player_hp;
 	cand.enemy_hp = enemy_hp_sum(after);
 	cand.cards = static_cast<int>(plays.size());
+	cand.climax = after.climax_fired;
+	cand.stance = after.stance;
 	cand.path = path;
 	cand.seq = plays;
 	cand.seq.emplace_back("end_turn");
@@ -139,24 +147,152 @@ ExamScore optimal_turn(const RulesState &state) {
 	return best;
 }
 
-std::vector<std::string> policy_turn(SimPolicy policy, RulesState state) {
-	std::vector<std::string> seq;
-	for (int n = 0; n < kExamMaxPlays; ++n) {
-		const Action action = choose_policy_action(policy, state, nullptr);
-		if (action.kind != ActionKind::PlayCard) {
-			break;
-		}
-		seq.push_back(card_id_at(state, action.hand_index));
-		ReplayLog log;
-		log.reserve(32);
-		state = step(state, action, log);
-		if (!played_card(log)) {
-			seq.pop_back();
-			break;
+std::int64_t damage_block_points(const ReplayLog &log) {
+	std::int64_t score = 0;
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind == EventKind::DamageDealt) {
+			score += event.b;
+		} else if (event.kind == EventKind::BlockGained) {
+			score += event.a;
 		}
 	}
-	seq.emplace_back("end_turn");
-	return seq;
+	return score;
+}
+
+std::int64_t allure_points(const ReplayLog &log) {
+	std::int64_t score = 0;
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind == EventKind::MeterChanged) {
+			score += static_cast<std::int64_t>(event.b) - event.a;
+		}
+	}
+	return score;
+}
+
+bool log_flipped(const ReplayLog &log) {
+	for (const ReplayEvent &event : log.events) {
+		if (event.kind == EventKind::StanceFlipped) {
+			return true;
+		}
+	}
+	return false;
+}
+
+struct TerminalView {
+	int player_hp = 0;
+	int enemy_hp = 0;
+	Stance stance = Stance::Composure;
+	bool climax = false;
+};
+
+TerminalView view_end(const RulesState &state) {
+	ReplayLog log;
+	log.reserve(32);
+	const RulesState after = step(state, Action{ActionKind::EndTurn, 0, 0}, log);
+	TerminalView view;
+	view.player_hp = after.player_hp;
+	view.enemy_hp = enemy_hp_sum(after);
+	view.stance = after.stance;
+	view.climax = after.climax_fired;
+	return view;
+}
+
+/// Exam rollout value. The two skills price different public facts, which is
+/// what makes a transfer check identified on the control.
+///
+/// Meter (and the public greedy baseline) price the shown intent: player HP
+/// after that intent, with enemy HP as a tie-break. A Climax skip is already
+/// in that HP, so the flat +8 stand-in is not added again. Allure is one HP
+/// per point, the same [H] weight as the run.
+///
+/// Stance prices the myopic damage/block line, the [H] flip and Abandon-end
+/// bonuses, and — only against Aster — the reflection the stance just
+/// published. Abandon's next row is Attack 9 twice (18). That hit is not in
+/// this turn's HP. The meter skill does not price it. Composure's next row
+/// deals no damage.
+///
+/// `greedy_both` prices both facts.
+std::int64_t seen_action_value(SimPolicy policy, const ReplayLog *card_log, const RulesState *after_card,
+		const TerminalView &ended, bool aster) {
+	const bool stance_skill = policy == SimPolicy::GreedyStance || policy == SimPolicy::GreedyBoth;
+	const bool meter_skill = policy == SimPolicy::GreedyMeter || policy == SimPolicy::GreedyBoth ||
+			policy == SimPolicy::Greedy || policy == SimPolicy::GreedyBlind;
+	if (meter_skill && !stance_skill) {
+		std::int64_t score = static_cast<std::int64_t>(ended.player_hp) * 100 - ended.enemy_hp;
+		if (card_log != nullptr && policy != SimPolicy::Greedy && policy != SimPolicy::GreedyBlind) {
+			score += allure_points(*card_log) * 100;
+		}
+		return score;
+	}
+	std::int64_t score = 0;
+	if (card_log != nullptr) {
+		score += damage_block_points(*card_log) * 100;
+		if (log_flipped(*card_log)) {
+			score += 2 * 100;
+		}
+		if (after_card != nullptr && after_card->stance == Stance::Abandon) {
+			score += 2 * 100;
+		}
+	}
+	if (aster && ended.stance == Stance::Abandon) {
+		score -= static_cast<std::int64_t>(kAsterAbandonReflect) * 100;
+	}
+	if (policy == SimPolicy::GreedyBoth) {
+		score += static_cast<std::int64_t>(ended.player_hp) * 100 - ended.enemy_hp;
+		if (card_log != nullptr) {
+			score += allure_points(*card_log) * 100;
+		}
+	}
+	return score;
+}
+
+ExamScore policy_turn(SimPolicy policy, RulesState state, bool aster) {
+	ExamScore score;
+	score.have = true;
+	for (int n = 0; n < kExamMaxPlays; ++n) {
+		std::vector<Action> legal;
+		collect_sim_legal(state, legal);
+		const TerminalView end_here = view_end(state);
+		std::int64_t best_score = seen_action_value(policy, nullptr, nullptr, end_here, aster);
+		Action best{ActionKind::EndTurn, 0, 0};
+		for (const Action &action : legal) {
+			if (action.kind != ActionKind::PlayCard) {
+				continue;
+			}
+			ReplayLog log;
+			log.reserve(32);
+			const RulesState next = step(state, action, log);
+			if (!played_card(log)) {
+				continue;
+			}
+			const TerminalView ended = view_end(next);
+			const std::int64_t value = seen_action_value(policy, &log, &next, ended, aster);
+			if (value > best_score) {
+				best_score = value;
+				best = action;
+			}
+		}
+		if (best.kind != ActionKind::PlayCard) {
+			break;
+		}
+		score.seq.push_back(card_id_at(state, best.hand_index));
+		ReplayLog log;
+		log.reserve(32);
+		const RulesState next = step(state, best, log);
+		if (!played_card(log)) {
+			score.seq.pop_back();
+			break;
+		}
+		state = next;
+	}
+	score.cards = static_cast<int>(score.seq.size());
+	const TerminalView ended = view_end(state);
+	score.player_hp = ended.player_hp;
+	score.enemy_hp = ended.enemy_hp;
+	score.climax = ended.climax;
+	score.stance = ended.stance;
+	score.seq.emplace_back("end_turn");
+	return score;
 }
 
 CardInstance exam_instance(const CardCatalog &catalog, int def) {
@@ -253,20 +389,41 @@ const char *first_of(const std::vector<std::string> &seq) {
 	return seq.front().c_str();
 }
 
+const char *stance_token(Stance stance) {
+	return stance == Stance::Abandon ? "abandon" : "composure";
+}
+
+/// Damage on the intent `publish_reflection` arms when the turn ended in
+/// Abandon: Attack 9, twice. Composure's row is Block 10 and Weak. Thalassa
+/// does not reflect, so the penalty is 0 there.
+int published_reflect(const char *boss, Stance stance) {
+	if (boss != nullptr && std::string_view(boss) == "aster" && stance == Stance::Abandon) {
+		return kAsterAbandonReflect;
+	}
+	return 0;
+}
+
 void write_exam_row(std::ostream &out, const SimConfig &cfg, const ExamSnap &snap, const char *boss,
-		const char *intent, const std::vector<std::string> &optimal, const std::vector<std::string> &policy,
-		SimPolicy which, bool optima_agree) {
+		const char *intent, const ExamScore &optimal, const ExamScore &policy, SimPolicy which,
+		bool optima_agree) {
 	const std::string model = cfg.hook_model_label.empty() ? "off" : cfg.hook_model_label;
 	const std::string params = cfg.hook_params_id.empty() ? "none" : cfg.hook_params_id;
 	out << "{\"row\":\"exam\",\"fixture_id\":\"" << snap.id << "\",\"generated\":"
 		<< (snap.generated ? "true" : "false") << ",\"pair\":\"" << snap.pair_name << "\",\"boss\":\"" << boss
 		<< "\",\"template\":\"" << intent << "\",\"hook_model\":\"" << model << "\",\"hook_params_id\":\""
 		<< params << "\",\"policy\":\"" << sim_policy_name(which) << "\",\"optimal_seq\":";
-	write_seq(out, optimal);
+	write_seq(out, optimal.seq);
 	out << ",\"policy_seq\":";
-	write_seq(out, policy);
+	write_seq(out, policy.seq);
 	out << ",\"agree_optimal\":" << (optima_agree ? "true" : "false") << ",\"optimal_first\":\""
-		<< first_of(optimal) << "\",\"policy_first\":\"" << first_of(policy) << "\"}\n";
+		<< first_of(optimal.seq) << "\",\"policy_first\":\"" << first_of(policy.seq)
+		<< "\",\"optimal_hp\":" << optimal.player_hp << ",\"optimal_enemy_hp\":" << optimal.enemy_hp
+		<< ",\"policy_hp\":" << policy.player_hp << ",\"policy_enemy_hp\":" << policy.enemy_hp
+		<< ",\"optimal_stance\":\"" << stance_token(optimal.stance) << "\",\"policy_stance\":\""
+		<< stance_token(policy.stance) << "\",\"optimal_climax\":" << (optimal.climax ? "true" : "false")
+		<< ",\"policy_climax\":" << (policy.climax ? "true" : "false") << ",\"optimal_reflect\":"
+		<< published_reflect(boss, optimal.stance) << ",\"policy_reflect\":" << published_reflect(boss, policy.stance)
+		<< "}\n";
 }
 
 void emit_snap(const SimConfig &cfg, const ExamSnap &snap, std::uint64_t seed, std::ostream &out, std::string &error) {
@@ -284,10 +441,11 @@ void emit_snap(const SimConfig &cfg, const ExamSnap &snap, std::uint64_t seed, s
 	const SimPolicy policies[] = {
 			SimPolicy::Greedy, SimPolicy::GreedyMeter, SimPolicy::GreedyStance, SimPolicy::GreedyBoth};
 	for (SimPolicy policy : policies) {
-		write_exam_row(out, cfg, snap, "aster", snap.aster_intent.c_str(), aster_best.seq, policy_turn(policy, aster),
-				policy, agree);
-		write_exam_row(out, cfg, snap, "thalassa", snap.thalassa_intent.c_str(), thalassa_best.seq,
-				policy_turn(policy, thalassa), policy, agree);
+		const ExamScore aster_line = policy_turn(policy, aster, true);
+		const ExamScore thalassa_line = policy_turn(policy, thalassa, false);
+		write_exam_row(out, cfg, snap, "aster", snap.aster_intent.c_str(), aster_best, aster_line, policy, agree);
+		write_exam_row(out, cfg, snap, "thalassa", snap.thalassa_intent.c_str(), thalassa_best, thalassa_line, policy,
+				agree);
 	}
 }
 
