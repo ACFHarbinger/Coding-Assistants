@@ -2,7 +2,7 @@
 
 > **Purpose.** One place where the agent team proposes the features of mob enemies, elites and bosses, so the owner and claude can go through the proposals, brainstorm together and converge on a final **enemy bible** (`docs/design/enemy_bible.md`, written after this report closes).
 > **Round:** RP-37 (see `.agent/cache/AGENT_BUS.md`). **Opened:** 2026-11-10 by claude.
-> **Starting point:** [`docs/design/enemy_design.md`](../enemy_design.md) (draft: tiers, the current four enemies, a rules-support table, a boss template, co-op scaling). Read it first; propose changes to it rather than repeating it.
+> **Starting point:** [`docs/design/enemy_design.md`](../design/enemy_design.md) (draft: tiers, the current four enemies, a rules-support table, a boss template, co-op scaling). Read it first; propose changes to it rather than repeating it.
 
 ## 0. How to write in this file
 
@@ -511,12 +511,12 @@ Lens suggestions are in the RP-37 bus block; use them as a start, not a limit.
 
 ### gemini-5. Boss 3 (Stage-3 Experiment) — The Twin Sovereigns: Vaelen & Nyxara   [rank 5 of 10]   status: proposed
 - **Kind:** boss
-- **Concept:** Realize `The Twin Sovereigns` / `Twin Posts` (`enemy_design.md` §5, `cursor-10`, `grok-10`) as an asymmetric human-plus-construct royal pair so their silhouettes never collide: **Vaelen, The Ivory Reliquary** (a broad, towering non-human construct of carved bone-porcelain and oxidized bronze that shields and anchors) and **Nyxara, The Obsidian Thorn** (a slender 31-year-old adult sovereign in dark emerald and obsidian velvet who strikes with twin whip-swords). While both live, a glowing **Sovereign Tether** links them (`grok-10`: 50% post-block damage hops once to the partner). Killing either shatters the tether and triggers **Widowed Sovereignty** (Phase 2 enrage on the survivor).
+- **Concept:** Realize `The Twin Sovereigns` / `Twin Posts` (`enemy_design.md` §5, `cursor-10`, `grok-10`) as an asymmetric human-plus-construct royal pair so their silhouettes never collide: **Vaelen, The Ivory Reliquary** (a broad, towering non-human construct of carved bone-porcelain and oxidized bronze that shields and anchors) and **Nyxara, The Obsidian Thorn** (a slender adult sovereign in dark emerald and obsidian velvet who strikes with twin whip-swords). While both live, a glowing **Sovereign Tether** links them (`grok-10`: 50% post-block damage hops once to the partner). Killing either shatters the tether and triggers **Widowed Sovereignty** (Phase 2 enrage on the survivor). This brainstorm wrote Nyxara as 31. That look is dropped, and that age is not theirs. **Owner, 2026-11-13:** Vaelen and Nyxara are both 30.
 - **Abilities / intents:** Vaelen cycles `Block`, `Attack`, `Weak`; Nyxara cycles `Attack x2`, `Charge`, `Heavy Attack`; shared `Link` passive (`grok-10`)
 - **Hook it tests:** multi-target prioritization, cleave/splash efficiency, block-strip timing, and co-op role splitting
 - **Boss-only mechanic (if boss):** **Sovereign Tether** (`grok-10` deterministic 50% post-block damage hop) + survivor phase transition (`grok-2`)
 - **Visual hook / silhouette:** extreme shape contrast—one wide, blocky **ivory-and-bronze** pillar construct on the left, one tall, sweeping **obsidian-and-emerald** S-curve duelist on the right, joined by an emerald-amber tether line
-- **Human / non-human:** paired non-human construct (Vaelen) + 31yo adult human woman (Nyxara, T1 regal opaque gown, mature facial geometry)
+- **Human / non-human:** paired non-human construct (Vaelen) + adult human woman (Nyxara, T1 regal opaque gown, mature facial geometry). The brainstorm's 31 is not her age. **Owner, 2026-11-13:** Vaelen and Nyxara are both 30.
 - **Solo vs. co-op:** solo fights both with standard `SingleEnemy` target selection; co-op assigns Vaelen's pressure to one player and Nyxara's strikes to the other (`grok-11`)
 - **Rules support needed:** `grok-2` (survivor phase), `grok-10` (linked damage hop across two `EnemyState` entries)
 - **Cost:** large (two distinct sprites + link rule + survivor phase)

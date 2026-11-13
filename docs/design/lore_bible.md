@@ -4,13 +4,15 @@
 
 ---
 
-> **Status:** Draft, 2026-11-12. Not a lock. This file gathers existing canon; it does not invent new facts. Sentences that are not in the sources are marked **inferred**, **proposal**, or **TBD**. Hypothesis numbers from the enemy bible are marked **[H]** and are not lore locks. Visual drafts cited here are design drafts, not final locks. Fight numbers, intent cycles, and card values stay in their source files.
+> **Status:** Draft, 2026-11-13. Not a lock. This file gathers existing canon; it does not invent new facts. Sentences that are not in the sources are marked **inferred**, **proposal**, or **TBD**. Hypothesis numbers from the enemy bible are marked **[H]** and are not lore locks. Visual drafts cited here are design drafts, not final locks. Fight numbers, intent cycles, and card values stay in their source files.
 >
-> **Owner decisions (2026-11-12):** explicit adult content is allowed in the Steam/PC base game and may affect gameplay; the name **Thalassa** is final; Scarlett's client is an intentional mystery; Aster's employer is the Conservatory; Vaelen and Aster have a canon scientific collaboration and are an additional duo-boss pairing (Nyxara with Thalassa remains the other example); Thalassa's skin is tan; Thalassa's phase 1 is the pistol. The twins' individual epithets stay, and **The Flesh-Smiths** stays as the collective lore name (individual titles on fight cards, collective name in the lore). **Dr. Verity Nightshade** is a random elite encounter; cycle, lesson, age, and other details stay open. How Thalassa is both Grand Arbiter and devoted to Nyxara, and how her capture fits the run, stay open, with proposals below. Draft boss voice lines: [`boss_voice_lines.md`](boss_voice_lines.md) (intended path `docs/design/boss_voice_lines.md`).
+> **Owner decisions (2026-11-12):** explicit adult content is allowed in the Steam/PC base game and may affect gameplay; the name **Thalassa** is final; Scarlett's client is an intentional mystery; Aster's employer is the Conservatory; Vaelen and Aster have a canon scientific collaboration and are an additional duo-boss pairing (Nyxara with Thalassa remains the other example); Thalassa's skin is tan; Thalassa's phase 1 is the pistol. The twins' individual epithets stay, and **The Flesh-Smiths** stays as the collective lore name (individual titles on fight cards, collective name in the lore). **Dr. Verity Nightshade** is a random elite encounter; cycle, lesson, age, and other details stay open. Draft boss voice lines: [`boss_voice_lines.md`](boss_voice_lines.md).
+>
+> **Owner decisions (2026-11-13):** Thalassa is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent), so the brand need not be hidden. Do not write her as a double agent, the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this. Every run gets the free warning line "I only ever saw one of them" at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. **Vaelen and Nyxara are both 30.** They share one age. The proposed 33 and the old stated age 31 are not their age. Every other roster-gap pick stays a proposal. Run-structure draft: [`run_structure.md`](run_structure.md).
 >
 > **Intended repo path:** [`docs/design/lore_bible.md`](lore_bible.md). Links below are written as if this file lives in `docs/design/`.
 
-**Sources (main, 2026-11-12):**
+**Sources (main, 2026-11-13):**
 
 - [`game_design_document.md`](game_design_document.md)
 - [`enemy_bible.md`](enemy_bible.md)
@@ -19,6 +21,7 @@
 - [`boss_1_brief.md`](boss_1_brief.md), [`boss_2_brief.md`](boss_2_brief.md), [`boss_3_brief.md`](boss_3_brief.md)
 - [`art_bible.md`](art_bible.md)
 - [`boss_voice_lines.md`](boss_voice_lines.md) (draft, changeable)
+- [`run_structure.md`](run_structure.md) (draft, 2026-11-13)
 - [`../moon/ROADMAP.md`](../moon/ROADMAP.md)
 - [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md)
 - [`../../game/docs/decisions/ROSTER-COOP-001.md`](../../game/docs/decisions/ROSTER-COOP-001.md)
@@ -100,7 +103,7 @@ Sources: [`game_design_document.md`](game_design_document.md) §1–§4; [`enemy
 
 The full game is three stages, each ending in a boss. The demo is one full stage with its boss. All three bosses are developed so the three-stage loop can be tested; a boss that fails the bible's evidence tests is dropped to placeholder (owner, 2026-11-10; ROADMAP D7; [`enemy_bible.md`](enemy_bible.md) §2; [`game_design_document.md`](game_design_document.md) §5).
 
-Rest stops exist; **one rest node per stage heals one third of max HP [H]**. Reward nodes give cards. Artifacts and potions are called out as not designed, and as open items for a run-structure document that does not yet exist ([`enemy_bible.md`](enemy_bible.md) §2 and §13). The current digital prototype run (three fights, no rewards, no healing) is a prototype default, not the world structure ([`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §9).
+Rest stops exist; **one rest node per stage heals one third of max HP [H]**. Reward nodes give cards. Artifacts and potions are called out as not designed; open items and proposals live in the draft [`run_structure.md`](run_structure.md) ([`enemy_bible.md`](enemy_bible.md) §2 and §13). The current digital prototype run (three fights, no rewards, no healing) is a prototype default, not the world structure ([`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §9).
 
 ### 3.1 Stage 1 — The Iron Conservatory (demo stage)
 
@@ -110,7 +113,7 @@ A nocturnal duelling academy and velvet salon where officers and courtesan-fence
 
 **Documented encounter order:** Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1, Grand Arbiter Thalassa. A second elite, **Dr. Verity Nightshade**, is a **random elite encounter** (owner, 2026-11-12) and is not a fixed step in that order. Her cycle, lesson, age, and other details stay open ([`enemy_bible.md`](enemy_bible.md) §2 and §5.0).
 
-Thalassa is the Conservatory's chief examiner. The stage-1 fight is an exam she still runs ([`boss_1_brief.md`](boss_1_brief.md) §9.1). How that office sits beside her devotion to Nyxara is not explained; see [§11](#11-open-questions).
+Thalassa is the Conservatory's chief examiner. The stage-1 fight is an exam she still runs ([`boss_1_brief.md`](boss_1_brief.md) §9.1). **Owner, 2026-11-13:** she can hold that office and be devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths. The Aster–Vaelen collaboration is the precedent. The brand need not be hidden. Do not write her as a double agent, and do not write the Conservatory as a declared Sovereign front. See [§4.2](#42-the-iron-conservatory-inferred-grouping) and [§11.0](#110-resolved-in-this-file-owner-2026-11-12-and-2026-11-13).
 
 ### 3.2 Stage 2 — The Quicksilver Gallery
 
@@ -126,7 +129,7 @@ The stage teaches the target exam and the co-op exam. The boss is the **Twin Sov
 
 **Look (reconciled in the enemy bible, v1.2).** Two adult women who share a face, in deep crimson / oxblood mixed with black, with neither colour dominating, and **no green** (green is Thalassa's power colour). Nyxara's grafted arm is violet, "Thalassa's, the shared kraken-flesh link" ([`enemy_bible.md`](enemy_bible.md) §6.2; [`art_bible.md`](art_bible.md) §3.8). The old construct-plus-velvet identity is dropped. Individual epithets and the collective name **The Flesh-Smiths** both stay (owner, 2026-11-12). Tether colour is still TBD (not green).
 
-The bible already says the two-target lesson of this fight is the one Thalassa failed, so the player arrives already warned by her. How her capture ties into the run beyond that stays open; see [§11](#11-open-questions).
+The bible already says the two-target lesson of this fight is the one Thalassa failed, so the player arrives already warned by her. **Owner, 2026-11-13:** every party hears that warning at the stage-1 fight. After Thalassa is defeated, a post-exam field note tells the capture before this stage. Scarlett's barks are extra, not a gate. See [§8](#8-backstory-timeline), [§11.0](#110-resolved-in-this-file-owner-2026-11-12-and-2026-11-13), and [`run_structure.md`](run_structure.md).
 
 Sources: [`enemy_bible.md`](enemy_bible.md) §1–§2, §4–§6; [`boss_1_brief.md`](boss_1_brief.md) §9; [`boss_2_brief.md`](boss_2_brief.md) §9; [`boss_3_brief.md`](boss_3_brief.md) §9; [`art_bible.md`](art_bible.md) §3.8–§3.9; [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D7.
 
@@ -142,7 +145,7 @@ A military team that includes **Lieutenant Commander Charlotte**, her mentor **T
 
 ### 4.2 The Iron Conservatory — inferred grouping
 
-Stage 1 is a duelling academy and salon. Named roles inside it: Grand Arbiter / chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate), a salon enforcer (Cord-Bound Bailiff), and sparring constructs ([`enemy_bible.md`](enemy_bible.md) §1, §5.0; [`boss_1_brief.md`](boss_1_brief.md) §9.1). **Aster Kensington, PhD**, is employed by the Conservatory (owner, 2026-11-12). [`character_2_brief.md`](character_2_brief.md) §5 notes that a duelling salon has honour rules, and that a suppressed pistol and poison are dishonourable there, which is why the salon's duellists hate Scarlett. No source says whether the Conservatory employs the military squad, reports to the Sovereigns, or is an independent academy.
+Stage 1 is a duelling academy and salon. Named roles inside it: Grand Arbiter / chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate), a salon enforcer (Cord-Bound Bailiff), and sparring constructs ([`enemy_bible.md`](enemy_bible.md) §1, §5.0; [`boss_1_brief.md`](boss_1_brief.md) §9.1). **Aster Kensington, PhD**, is employed by the Conservatory (owner, 2026-11-12). [`character_2_brief.md`](character_2_brief.md) §5 notes that a duelling salon has honour rules, and that a suppressed pistol and poison are dishonourable there, which is why the salon's duellists hate Scarlett. **Owner, 2026-11-13:** the Conservatory is already entangled with the Flesh-Smiths, at least enough that Nyxara's willing favourite can hold the examining chair in its halls. The Aster–Vaelen collaboration is evidence that the two groups already mix. This is entanglement, not a declared Sovereign front, and not a full political map, officer list, or statement of goals. Whether the Conservatory employs the military squad is still not defined. Who hired Scarlett stays an intentional mystery; do not spend that mystery on this decision.
 
 ### 4.3 The Twin Sovereigns / Flesh-Smiths — inferred grouping
 
@@ -196,7 +199,8 @@ Sources: the three character briefs; [`art_bible.md`](art_bible.md) §3.5 and §
 - **Foil to Charlotte:** Thalassa taught her the line she holds. Charlotte's danger brought out a second self she is afraid of; Thalassa had a second self forced on her (the remaking) and is not afraid of it. Charlotte carries guilt for a wound she did not cause; Thalassa carries a grievance for a betrayal that did not happen as she believes. The cap on Charlotte's head is a promise kept to the dead. An older foil line put a mantle on Thalassa's shoulders; the enemy bible now follows v85c and the session notes, which give her a cropped tactical or field jacket, not a mantle ([`enemy_bible.md`](enemy_bible.md) §5.1, §12; [`boss_1_brief.md`](boss_1_brief.md) §9.7).
 - **Phases, appearance:** two phases, decided. Confirmed change: phase 1, tattoos and brand glow purple/violet; phase 2, they turn red, the same red as Nyxara's, and her tentacles gain a red glow like Nyxara's tentacle arm. That red is Nyxara's trust: full freedom and the power to defeat her opponents, even the freedom to kill Nyxara herself. The bind on other pets stays; on Thalassa it does not. Every other phase-2 appearance change is TBD. **Phase 1 is the pistol** (owner, 2026-11-12): she fights with her own body and the green-flame pistol. That supersedes the earlier session note that put a kraken vehicle in phase 1. Phase 2 remains her own body and a few tentacles, with the confirmed red glow. Whether a kraken vehicle appears in some other form is not decided here.
 - **Skin (owner, 2026-11-12):** tan, matching [`art_bible.md`](art_bible.md) §3.6.
-- **Status:** exact HP, intents, card rewards, music, and a single age inside 21–35 remain open. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md). How she is both the Conservatory's Grand Arbiter and devoted to Nyxara stays open; see [§11](#11-open-questions).
+- **Office and devotion (owner, 2026-11-13):** she is both the Conservatory's Grand Arbiter and devoted to Nyxara because the halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent. See [§4.2](#42-the-iron-conservatory-inferred-grouping).
+- **Status:** exact HP, intents, card rewards, music, and a single age inside 21–35 remain open. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md).
 
 ### 6.2 Aster Kensington, PhD — draft; stage 2
 
@@ -208,8 +212,9 @@ Sources: the three character briefs; [`art_bible.md`](art_bible.md) §3.5 and §
 ### 6.3 The Twin Sovereigns, Vaelen and Nyxara — draft; stage 3
 
 - **Names (owner, 2026-11-12):** **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn** (individual titles, used on fight cards). Collective name in the lore: **The Flesh-Smiths**. The enemy bible's section heading **The Twin Sovereigns** is unchanged as a document heading.
+- **Age (owner, 2026-11-13):** both are **30**. They share one age. The proposed 33 and the old stated age 31 are not their age.
 - **Who they are (2026-11-12 session and briefs):** original adult women, twins, same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies (v9c / duo v3d: silver/white hair, bone claw with scalpel tips and crimson suture thread). Nyxara is the playful sadist (v17a: long black straight hair with blunt bangs, red multi-tail flogger, violet tentacle arm). She is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal.
-- **Connection to Thalassa:** they captured her. Vaelen is the one she beat; Nyxara struck from behind, branded her, tended her, and shares the willing bond and Thalassa's Reward described in §6.1. Nyxara comes to feel true affection for her. How that capture ties into the run stays open; see [§11](#11-open-questions). Any direct foil or relationship meter with Charlotte or Scarlett is still undecided. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md).
+- **Connection to Thalassa:** they captured her. Vaelen is the one she beat; Nyxara struck from behind, branded her, tended her, and shares the willing bond and Thalassa's Reward described in §6.1. Nyxara comes to feel true affection for her. **How the capture sits in the run (owner, 2026-11-13):** every party hears her warning, "I only ever saw one of them," at the stage-1 fight. After she is defeated, a post-exam field note tells the capture before stage 3. Scarlett's barks are extra, not a gate. See [§8](#8-backstory-timeline) and [`run_structure.md`](run_structure.md). Any direct foil or relationship meter with Charlotte or Scarlett is still undecided. Draft voice lines are in [`boss_voice_lines.md`](boss_voice_lines.md).
 - **Connection to Aster (owner, 2026-11-12):** Vaelen has a canon scientific collaboration with Aster Kensington (§6.2, §6.5).
 - **Status:** the Sovereign Tether and [H] cycles are on file in the bible and are **not** locked by the earlier 2026-11-12 session. Body and palette were reconciled in enemy bible v1.2 (two adult women; no green). Individual epithets and the collective name The Flesh-Smiths both stay (owner, 2026-11-12).
 
@@ -278,9 +283,12 @@ flowchart TB
   Client -.->|hired; deliberately withheld| Scarlett
   Conservatory -->|chief examiner| Thalassa
   Conservatory -->|employer| Aster
+  Conservatory ---|already entangled with\nthe Flesh-Smiths| Nyxara
   Vaelen ---|scientific collaboration| Aster
   Aster -.->|no decided foil| Charlotte
 ```
+
+Solid Conservatory–Nyxara line: **owner, 2026-11-13**, the halls are already entangled with the Flesh-Smiths, so Thalassa's office and her devotion can be the same public fact. The Aster–Vaelen collaboration is the other visible thread of that entanglement. This is not a declared Sovereign front.
 
 **Pair meters** (owner, 2026-11-10; shape in [`character_2_brief.md`](character_2_brief.md) §2.3 is a proposal on top of the owner's rule). One meter per pair of playable characters, persistent across runs. It fills when they fight together. Full fighting benefits need the meter full **and** a mini side-quest:
 
@@ -307,9 +315,9 @@ Only the relative order the sources support. Items that are on file but not plac
 5. **Recovery and staying.** Nyxara tends the wounds and shows loyalty. Once recovered, Thalassa does not return to the squad. She stays because she wants to ([`boss_1_brief.md`](boss_1_brief.md) §9.8).
 6. **Thalassa's Reward, then love interest.** After missions she completes, the candlelit nights; refusal, then her request, then the nights she earns, then the night she is first allowed to touch Nyxara. She grows into a match for the twins ([`boss_1_brief.md`](boss_1_brief.md) §9.8). These nights are after she has chosen to stay. They are not dated against Scarlett's recruitment or the player's first run.
 7. **Thalassa is missing; Scarlett has a contract on her.** Scarlett does not know about the leaving. She finds Charlotte, demands the target's whereabouts, and the recruitment beats in [`character_2_brief.md`](character_2_brief.md) §2 follow: the failed hit, the temporary stand-in deal, then the obsession paced across runs. Who placed the contract is an intentional mystery (owner, 2026-11-12), deliberately withheld. Whether the contract was placed before or after the mission is not dated.
-8. **During playable runs.** Scarlett's "until she comes back" is answered at the end of stage 1, when Thalassa appears as the demo boss, remade and not returning to the seat. If Charlotte and Scarlett are both in the party, that defeat is also their relationship-meter side-quest. The player is later warned, by Thalassa's line, about fighting two Sovereigns ([`enemy_bible.md`](enemy_bible.md) §6.2). How the capture itself is staged in the run stays open; see [§11](#11-open-questions).
+8. **During playable runs (owner, 2026-11-13, for the capture hook).** Scarlett's "until she comes back" is answered at the end of stage 1, when Thalassa appears as the demo boss, remade and not returning to the seat. If Charlotte and Scarlett are both in the party, that defeat is also their relationship-meter side-quest. Every party hears her warning, "I only ever saw one of them," at that fight ([`enemy_bible.md`](enemy_bible.md) §5.1 and §6.2). After she is defeated, a post-exam field note — a rest-node or reward document, not a cutscene and not a captured or distressed portrait — tells the two-target capture (she beat Vaelen; Nyxara struck from behind) before stage 3. If Scarlett is in the party, additional barks may colour the same beat (the contract was on this woman) without naming the client. Those barks are extra, not a gate. The Sanctum remains the combat payoff. The document must not reuse Sabine's withheld name-list as the two-Sovereigns tell. The field note can appear on the post-boss rest even in a stage-1-only demo. Placement and inventory questions are in [`run_structure.md`](run_structure.md).
 
-**On file, not placed in the order above:** when Aster's collaboration with Vaelen begins, relative to the capture or the run; when Sabine joins the party relative to Scarlett's recruitment (she is not Thalassa's replacement seat, but no join scene is dated); Dr. Verity Nightshade (now a random elite, still undated in the backstory); the phase-2 red glow as a moment in Thalassa's life rather than as a fight-phase tell; which stages or tiers use the duo-boss pairings.
+**On file, not placed in the order above:** when Aster's collaboration with Vaelen begins, relative to the capture or the run (the collaboration itself is the precedent for the already-entangled halls, but it has no date); when Sabine joins the party relative to Scarlett's recruitment (she is not Thalassa's replacement seat, but no join scene is dated); Dr. Verity Nightshade (now a random elite, still undated in the backstory); the phase-2 red glow as a moment in Thalassa's life rather than as a fight-phase tell; which stages or tiers use the duo-boss pairings. The post-exam field note is placed in item 8.
 
 Sources: [`character_1_brief.md`](character_1_brief.md) §9.1; [`character_2_brief.md`](character_2_brief.md) §2; [`character_3_brief.md`](character_3_brief.md) §9–§10; [`boss_1_brief.md`](boss_1_brief.md) §9; [`enemy_bible.md`](enemy_bible.md) §5.1 and §6.2.
 
@@ -341,7 +349,7 @@ Mechanical definitions of Allure, stance, content tiers, and hooks remain in [`.
 | Term | Meaning in the sources |
 | --- | --- |
 | The Iron Conservatory | Stage 1. A nocturnal duelling academy and velvet salon. The demo stage. |
-| Grand Arbiter | Title in use for Thalassa, chief examiner of the Conservatory. |
+| Grand Arbiter | Title in use for Thalassa, chief examiner of the Conservatory. A real office she still holds; the halls are already entangled (owner, 2026-11-13). |
 | The Iron Tide | Thalassa's epithet in the enemy bible. Her personal name is final. |
 | The Quicksilver Gallery | Stage 2. The stage name stays after the mirror personality was retired. |
 | The Sovereign Sanctum | Stage 3. |
@@ -357,14 +365,16 @@ Mechanical definitions of Allure, stance, content tiers, and hooks remain in [`.
 | Strain and Command | Charlotte's two meters (danger/stress and winning). Not the same as Allure. |
 | Rose-Halo Prelate | Stage-1 elite; senior instructor. Her broken iron ring is hers; Boss 1 has none. |
 | Dr. Verity Nightshade | Planned second stage elite; a random elite encounter. Cycle, lesson, age, and other details stay open. |
+| Already-entangled halls | Owner, 2026-11-13. The Conservatory is already entangled with the Flesh-Smiths, enough that Thalassa can be Grand Arbiter and devoted to Nyxara in public. The Aster–Vaelen collaboration is the precedent. Not a declared Sovereign front. |
+| Post-exam field note | Owner, 2026-11-13. A rest-node or reward document after Thalassa is defeated. It tells the two-target capture before stage 3. Not a cutscene, not a captured portrait, and not Sabine's withheld name-list. Scarlett's barks are extra, not a gate. See [`run_structure.md`](run_structure.md). |
 
 ---
 
 ## 11. Open questions
 
-Items resolved by owner decisions dated 2026-11-12 are listed first, then what is still open. The briefs and the other docs named below were aligned in the same documentation pass. Issues #25, #50, and #53 were not edited.
+Items resolved by owner decisions dated 2026-11-12 and 2026-11-13 are listed first, then what is still open. The briefs and the other docs named below were aligned in the 2026-11-12 documentation pass. Issues #25, #50, and #53 were not edited.
 
-### 11.0 Resolved in this file (owner, 2026-11-12)
+### 11.0 Resolved in this file (owner, 2026-11-12 and 2026-11-13)
 
 | Decision | Notes |
 | --- | --- |
@@ -378,32 +388,70 @@ Items resolved by owner decisions dated 2026-11-12 are listed first, then what i
 | Draft boss voice lines are on file, marked changeable. | [`boss_voice_lines.md`](boss_voice_lines.md) |
 | The twins' individual epithets and the collective name **The Flesh-Smiths** both stay. Individual titles on fight cards; collective name in the lore. | [`enemy_bible.md`](enemy_bible.md) §6.2 |
 | **Dr. Verity Nightshade** is a random elite encounter. | Cycle, lesson, age, and other details stay open. |
+| **Thalassa is both Grand Arbiter and devoted to Nyxara** because the Conservatory halls are already entangled with the Flesh-Smiths. The Aster–Vaelen collaboration is the precedent. The brand need not be hidden. (Owner, 2026-11-13.) | Do not write her as a double agent. Do not write the Conservatory as a declared Sovereign front. Do not spend the Scarlett-client mystery on this. This is entanglement, not a full political map. See [§3.1](#31-stage-1-the-iron-conservatory-demo-stage), [§4.2](#42-the-iron-conservatory-inferred-grouping), [§6.1](#61-grand-arbiter-thalassa-the-iron-tide-draft-demo-boss). |
+| **How Thalassa's capture sits in the run:** every run gets the free warning, "I only ever saw one of them," at the stage-1 fight. After her defeat, a post-exam field note tells the capture before stage 3. Scarlett's barks are extra, not a gate. (Owner, 2026-11-13.) | No cutscene. No captured or distressed portrait. Do not reuse Sabine's withheld name-list as the two-Sovereigns tell. The contract stays a mystery. See [§8](#8-backstory-timeline) and [`run_structure.md`](run_structure.md). |
+| **Vaelen and Nyxara are both 30.** (Owner, 2026-11-13.) | They share one age. The proposed 33 and the old stated age 31 are not their age. Other roster-gap picks stay proposals. See [§6.3](#63-the-twin-sovereigns-vaelen-and-nyxara-draft-stage-3) and [`roster_gaps_decision_sheet.md`](roster_gaps_decision_sheet.md). |
 
 ### 11.1 Names, titles, and identity
 
 | Question | Source |
 | --- | --- |
-| A single age for Thalassa inside 21–35. | [`boss_1_brief.md`](boss_1_brief.md) §9.6 |
-| A single age for Aster inside 21–35. The old 30 is not carried forward. | [`boss_2_brief.md`](boss_2_brief.md) §9.6; [`enemy_bible.md`](enemy_bible.md) §6.1 |
-| A single age for each twin inside 21–35, and what to do with the 31 in the old Nyxara sentence. | [`boss_3_brief.md`](boss_3_brief.md) §9.6 |
+| A single age for Thalassa inside 21–35. | [`boss_1_brief.md`](boss_1_brief.md) §1, §9.6 |
+| A single age for Aster inside 21–35. The old 30 is not carried forward. | [`boss_2_brief.md`](boss_2_brief.md) §1, §9.6; [`enemy_bible.md`](enemy_bible.md) §6.1 |
+Thalassa's age and Aster's age stay `TODO(owner)`. The options below are not canon. A compact sheet is in the companion [`roster_gaps_decision_sheet.md`](roster_gaps_decision_sheet.md). Every remaining pick must stay inside 21–35 and clearly adult. Existing roster ages that are not theirs: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, Cord-Bound Bailiff 31. Vaelen and Nyxara are both 30 (owner, 2026-11-13). The retired 30 on the old Aster identity is not Aster's age. The old stated age 31 is not the twins' age.
+
+> **Proposal (not canon) — Thalassa's age.**
+>
+> 1. **32.** Four years older than Charlotte (28). Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer, and clear of the Prelate's 29, the twins' 30, and the Bailiff's 31.
+> 2. **34.** More seniority, closer to the 35 cap; a longer career before she was taken.
+>
+> **Recommended:** 32.
+
+> **Proposal (not canon) — Aster's age.**
+>
+> 1. **26.** A recently finished, still-wild PhD. Clearly adult (21+). Fits the cute-plus-hot, early-career engineer read on v18a. Clear of Charlotte's 28. The old Aster identity's 30 is not reused for her; that number is the twins' age (owner, 2026-11-13).
+> 2. **29.** A few years into independent work, a more established collaborator for Vaelen. Shares a number with the Rose-Halo Prelate, on a different stage.
+>
+> **Recommended:** 26. The old Aster identity's 30 is not reused for her.
 
 ### 11.2 Story holes
 
+The two Thalassa story questions (office and devotion; capture in the run) were decided on 2026-11-13 and are in [§11.0](#110-resolved-in-this-file-owner-2026-11-12-and-2026-11-13). They are not repeated here.
+
 | Question | Source |
 | --- | --- |
-| How Thalassa can be both the Conservatory's Grand Arbiter and devoted to Nyxara. This stays open and may need some changes. Proposals are in the box at the end of this file. | [`boss_1_brief.md`](boss_1_brief.md) §9.1, §9.8 |
-| How Thalassa's capture ties into the run beyond the existing warning. This stays open. Proposals are in the box at the end of this file. | [`boss_3_brief.md`](boss_3_brief.md) §9.1, §9.6; [`enemy_bible.md`](enemy_bible.md) §6.2 |
-| Any tie between Scarlett and Aster. | [`character_2_brief.md`](character_2_brief.md) §5 |
+| Any tie between Scarlett and Aster. | [`character_2_brief.md`](character_2_brief.md) §5; [`boss_2_brief.md`](boss_2_brief.md) §9.1, §9.4 |
 | Any foil between Aster and Charlotte. | [`boss_2_brief.md`](boss_2_brief.md) §9.4 |
 | Dr. Verity Nightshade: cycle, lesson, age, and other details. She is a random elite encounter; those remaining details stay open. | [`enemy_bible.md`](enemy_bible.md) §2, §5.0, §13 |
-| Rest-node values, reward values, artifacts, and potions (run-structure document, not yet written). | [`enemy_bible.md`](enemy_bible.md) §2, §13 |
+| Rest-node values, reward values, artifacts, and potions. A draft is now in [`run_structure.md`](run_structure.md); numbers stay [H] and open choices stay `TODO(owner)`. | [`enemy_bible.md`](enemy_bible.md) §2, §13; [`run_structure.md`](run_structure.md) |
 | A stage-2 theme word, if "stance reading" is not the whole Gallery theme now that vanity is retired. | [`boss_2_brief.md`](boss_2_brief.md) §9.6 item 19 |
 | Relationship-meter numbers and the order of combo unlocks. Scarlett's full-Heart visual state for Duet. | [`character_2_brief.md`](character_2_brief.md) §6 |
 | Whether Charlotte keeps Allure, stance, both, or a fusion (`HOOK-001.md` is not in the tree). | [`../moon/ROADMAP.md`](../moon/ROADMAP.md); [`../../game/docs/decisions/ROSTER-COOP-001.md`](../../game/docs/decisions/ROSTER-COOP-001.md) |
 
+> **Proposal (not canon) — a Scarlett–Aster tie.** The earlier "taught her / the one she refuses to become" note belonged to the retired mirror personality and is not fact. Who hired Scarlett stays an intentional mystery.
+>
+> 1. **Professional friction, no personal history.** The Conservatory's honour rules already make Scarlett's suppressed pistols and poisons dishonourable ([`character_2_brief.md`](character_2_brief.md) §5). Aster, employed by that academy, treats her as a sloppy data point or a contaminated sample. Barks only. No shared past.
+> 2. **A prior contract or lab encounter, not a mentorship.** Scarlett once stole, sold, or sat for something Aster was studying (a sample, a toxin, a tool). They recognize each other. Not teacher and pupil, and the client of the Thalassa contract is not named.
+>
+> **Recommended:** option 1. It uses facts already on file and does not open a new backstory hole.
+
+> **Proposal (not canon) — an Aster–Charlotte foil.**
+>
+> 1. **No personal foil.** The decided contrast is already the three boss bodies: Aster's technology, Thalassa's living tentacles, the twins' flesh-grafting. That is enough.
+> 2. **A method foil, not a personal history.** Charlotte holds a line and is afraid of her second self. Aster will do anything for knowledge and is not afraid of what her machines become. Duty against intellectual recklessness. Barks only.
+>
+> **Recommended:** option 1, until a personal foil is needed.
+
+> **Proposal (not canon) — a stage-2 theme word.** Vanity is retired with the mirror personality. The lesson stays the stance exam. The stage name The Quicksilver Gallery stays.
+>
+> 1. **Experiment.** The Gallery is a testing floor. Stance reading is how Aster runs the exam; the theme is that the player is the subject of her experiment. Fits the wild PhD, her Conservatory post, and the Vaelen collaboration.
+> 2. **Calibration.** She is tuning a reading — the player's stance — rather than inventing one. Quieter, still scientific, and does not collide with Charge as a combat telegraph.
+>
+> **Recommended:** Experiment.
+
 ### 11.3 Remaining source conflicts
 
-Resolved in the bibles (not repeated as open): T2 in the base game; Thalassa's jacket not a mantle; Thalassa's tan skin; the pistol in phase 1; Boss 3 as two adult women. The following are still open.
+Resolved in the bibles (not repeated as open): T2 in the base game; Thalassa's jacket not a mantle; Thalassa's tan skin; the pistol in phase 1; Boss 3 as two adult women; Thalassa's office and devotion (already-entangled halls, 2026-11-13); the capture hook in the run (free warning and post-exam field note, 2026-11-13). The following are still open.
 
 | Conflict | Source |
 | --- | --- |
@@ -412,7 +460,23 @@ Resolved in the bibles (not repeated as open): T2 in the base game; Thalassa's j
 | **Sovereign Tether and [H] cycles** are stated in the bible; the session left HP, phases, intents, and the two-boss mechanic undecided. | [`boss_3_brief.md`](boss_3_brief.md) §9.3, §9.7; [`enemy_bible.md`](enemy_bible.md) §6.2 |
 | **Which sentence owns Aster's one Brace** (§3.5 says phase 2; §6.1 says phase 3). | [`boss_2_brief.md`](boss_2_brief.md) §9.3, §9.6; [`enemy_bible.md`](enemy_bible.md) §3.5, §6.1, §13 |
 | [`enemy_design.md`](enemy_design.md) still lists placeholder boss names (Rival Adept, Mirror Duellist) and an outdated "still open" list, while saying the bible will replace that draft. | [`enemy_design.md`](enemy_design.md) §5, §9 |
-| Boss 1 and Boss 3 briefs record which §9.7 conflicts the enemy bible v1.3 already reconciled, and which conflicts stay open. | [`boss_1_brief.md`](boss_1_brief.md) §9.7; [`boss_3_brief.md`](boss_3_brief.md) §9.7 |
+| Boss 1 and Boss 3 briefs record which §9.7 conflicts the enemy bible already reconciled, and which conflicts stay open. This pass updates those briefs for the 2026-11-13 Thalassa decisions. | [`boss_1_brief.md`](boss_1_brief.md) §9.7; [`boss_3_brief.md`](boss_3_brief.md) §9.7 |
+
+The Brace sentence and the Sovereign Tether mechanic are fight questions, not identity; they have no proposal here. Numbers stay [H].
+
+> **Proposal (not canon) — tentacle light.**
+>
+> 1. **Violet glow on the tentacles; green flame only on the pistol.** Matches [`art_bible.md`](art_bible.md) §3.6 ("violet tentacle glow, green flame accent") and the bible wording. Phase 2 already turns that glow red. Two flame colours on the body are avoided. Green stays her power colour, on the pistol.
+> 2. **Violet-flaming tentacles and a green pistol flame,** as in the session note. Both can coexist: a violet flame-like edge on the tentacles, green flame on the pistol. The risk is a muddy silhouette and two "flame" reads at sprite size.
+>
+> **Recommended:** option 1.
+
+> **Proposal (not canon) — tether colour.** Not green. The old emerald-amber line is dropped. The hop mechanic has no colour requirement.
+>
+> 1. **Crimson / oxblood.** The twins' theme colour. Readable on a near-black ground. Distinct from Thalassa's violet and green, and from Charlotte's royal blue, navy, and gold. The tether is their authority, so it takes their colour.
+> 2. **Violet.** The shared kraken-flesh link (Nyxara's grafted arm is Thalassa's violet). Ties the Sanctum to the capture visually. The risk is that the tether looks like Thalassa's flesh rather than the twins' authority.
+>
+> **Recommended:** crimson / oxblood.
 
 ### 11.4 Voice, presentation, and rewards
 
@@ -426,18 +490,18 @@ Draft voice tables now live in [`boss_voice_lines.md`](boss_voice_lines.md). The
 | Aster phase-3 mass on the v18a body; how drones meet the no-summons rule. | [`boss_2_brief.md`](boss_2_brief.md) §9.3, §9.6; [`enemy_bible.md`](enemy_bible.md) §13 |
 | Twin phase pictures, including the survivor read; 360×576 pair layout. | [`boss_3_brief.md`](boss_3_brief.md) §9.6 |
 | Manifest tier tags for boss sprites now that T2 may appear in the base game. | [`boss_1_brief.md`](boss_1_brief.md) §9.6; [`boss_2_brief.md`](boss_2_brief.md) §9.6 |
-| Named colours still open on jackets, gloves, and grounds, as listed in each brief's "Still open." | [`boss_1_brief.md`](boss_1_brief.md) §9.6; [`boss_2_brief.md`](boss_2_brief.md) §9.6; [`boss_3_brief.md`](boss_3_brief.md) §9.6 |
+| Named colours still open on jackets, gloves, and grounds, as listed in each brief's "Still open." Identity-level colour proposals (Aster's palette, Thalassa's jacket set, the twins' skin) sit in those briefs and in the roster-gaps sheet. | [`boss_1_brief.md`](boss_1_brief.md) §3, §9.6; [`boss_2_brief.md`](boss_2_brief.md) §3, §9.6; [`boss_3_brief.md`](boss_3_brief.md) §3, §9.6 |
 | Charlotte: which actions speed Strain decay; Overdrive-from-defeated thresholds; exact meter numbers; remaining visual passes; relationships beyond Scarlett and Thalassa. | [`character_1_brief.md`](character_1_brief.md) §9.8 |
 | Scarlett: Invitation and Heart numbers; standing neutral look and Heart glow states. | [`character_2_brief.md`](character_2_brief.md) §6 |
 | Sabine: Stitch cap, vial amounts, harden amount, defeated HP threshold, and the eight turnaround drawings. | [`character_3_brief.md`](character_3_brief.md) §9.8, §14 |
 
 ### 11.5 Duo-boss pairings
 
-Nyxara with Thalassa and Vaelen with Aster are the two lore-linked examples (owner, 2026-11-12). The following stay open.
+Nyxara with Thalassa and Vaelen with Aster are the two lore-linked examples (owner, 2026-11-12). The following stay open. Slotting proposals, not locks, are in [`run_structure.md`](run_structure.md).
 
 | Question | Source |
 | --- | --- |
-| Which stages, on which tiers, become duo fights, and how many of those fights. The tier list is TBD. | [`game_design_document.md`](game_design_document.md) §6; [`enemy_bible.md`](enemy_bible.md) §6.3, §13 |
+| Which stages, on which tiers, become duo fights, and how many of those fights. The tier list is TBD. | [`game_design_document.md`](game_design_document.md) §6; [`enemy_bible.md`](enemy_bible.md) §6.3, §13; [`run_structure.md`](run_structure.md) |
 | How HP and intent pacing work when two bosses share a fight; shared versus separate phases; synergy; rewards; how pairings are chosen; on-screen readability. Fight ideas for Vaelen with Aster are proposals only. | same |
 
 ---
@@ -446,16 +510,10 @@ Nyxara with Thalassa and Vaelen with Aster are the two lore-linked examples (own
 
 These are suggestions only. They are not implied as fact and should not be treated as locked.
 
-**How Thalassa can be both Grand Arbiter and devoted to Nyxara** (stays open; may need some changes):
+The Thalassa office-and-devotion question, and the capture-in-the-run question, were decided on 2026-11-13 and are recorded in [§11.0](#110-resolved-in-this-file-owner-2026-11-12-and-2026-11-13). The options that were previously listed here are retired.
 
-1. She kept the Grand Arbiter title and still administers Conservatory exams after she stayed; the office and the devotion simply coexist.
-2. The exam is her manner in the fight — a professional bearing — and the Conservatory allegiance can be rewritten later if the two roles clash.
-3. The Conservatory still prints her title, but her authority there now sits in an uneasy arrangement with the Sovereigns, or is not fully known inside the academy.
-
-**How Thalassa's capture fits into the run** (stays open):
-
-1. The only run hook is her warning, "I only ever saw one of them," at the stage-1 fight; the Sanctum pays it off.
-2. A rest-node or reward document after the mission's aftermath (a field note, a scar, a name Sabine will not put on her list) points at two enemies without staging a cutscene.
-3. Defeating Thalassa in a run unlocks a later map beat or bark set that makes the capture explicit before stage 3, especially if Scarlett is in the party. The contract itself remains a mystery.
+The twins' age is decided: both are 30 (owner, 2026-11-13; [§11.0](#110-resolved-in-this-file-owner-2026-11-12-and-2026-11-13)). The other identity-level options — Thalassa's and Aster's ages, palettes, the Scarlett–Aster tie, the stage-2 theme word, tentacle light, and tether colour — are in [§11.1](#111-names-titles-and-identity)–[§11.3](#113-remaining-source-conflicts) and in the briefs, with a compact sheet in [`roster_gaps_decision_sheet.md`](roster_gaps_decision_sheet.md). Those remaining picks are not locks.
 
 Fight ideas for Vaelen with Aster are in §6.5, also marked as proposals.
+
+Run-structure options (rest actions, rewards, Verity's random slot, duo tiering, the Month 4 slice) are in [`run_structure.md`](run_structure.md).

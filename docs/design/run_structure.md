@@ -1,0 +1,301 @@
+# Run Structure: Project Rogue Play
+
+*A draft of how a run is laid out: stages, map nodes, rest, rewards, and the story beats that sit on that map. It does not replace the enemy bible, the lore bible, or the rules core.*
+
+---
+
+> **Status:** Draft, 2026-11-13. Not a lock. This file gathers what the GDD, the roadmap, the enemy bible, the lore bible, and `rules-v0.md` already say about a run, and puts proposals next to what they leave open. **Numbers marked [H] are hypotheses, not canon.** Open choices are `TODO(owner)` and sit in **Proposal (not canon)** boxes. Fight math, intent cycles, and card values stay in their source files. This document does not decide `HOOK-001`.
+>
+> **Intended repo path:** [`docs/design/run_structure.md`](run_structure.md).
+>
+> **Owner decisions this file records, and does not reopen:** explicit adult content is allowed in the Steam/PC base game (2026-11-12); one rest node per stage heals one third of max HP **[H]** (2026-11-10); a stage may have more than one elite, and **Dr. Verity Nightshade** is a random elite encounter (2026-11-12); Allure starts at 0 in every encounter, is a mutual duel meter, uses Composure / Neutral / Abandon bands, and emits Climax at 10 (`game/docs/rules-v0.md` §7–§8); energy banking is reserved for an artifact or relic (rules-v0 Q2). **Owner, 2026-11-13:** every run gets Thalassa's free warning, "I only ever saw one of them," at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate.
+
+**Sources:** [`game_design_document.md`](game_design_document.md); [`enemy_bible.md`](enemy_bible.md) §2, §4–§6, §13; [`lore_bible.md`](lore_bible.md) §3, §8, §11; [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D6, D7, §5, §9; [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §4, §7–§9; [`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md); the three boss briefs; [`boss_voice_lines.md`](boss_voice_lines.md).
+
+The current digital prototype run — three fights, no rewards, no healing, Allure and stance reset between fights (`rules-v0.md` §9, accepted 2026-10-14 as a prototype default) — is **not** this structure. It can change, and this file is where the full-run shape is drafted.
+
+---
+
+## Table of Contents
+
+- [1. Purpose and canon rules](#1-purpose-and-canon-rules)
+- [2. Act and stage layout](#2-act-and-stage-layout)
+- [3. Map node types](#3-map-node-types)
+- [4. Rest-node actions](#4-rest-node-actions)
+- [5. Reward flow](#5-reward-flow)
+- [6. Allure and Composure/Abandon in run pacing](#6-allure-and-composureabandon-in-run-pacing)
+- [7. Thalassa's warning and the post-exam field note](#7-thalassas-warning-and-the-post-exam-field-note)
+- [8. Duo-boss slotting](#8-duo-boss-slotting)
+- [9. Month 4 one-stage vertical slice](#9-month-4-one-stage-vertical-slice)
+- [10. Open owner choices](#10-open-owner-choices)
+
+---
+
+## 1. Purpose and canon rules
+
+This bible is a single place to read how a run is built: the three stages, the node types on the map, what a rest and a reward do, how Allure and stance reset or carry, where Thalassa's warning and field note land, how higher-difficulty duos might be slotted, and what the Month 4 one-stage vertical slice is allowed to contain.
+
+1. **Fight rules stay in the enemy bible.** Intent cycles, Brace, phases, pressure bands, and co-op scaling are not restated here as new facts. They are cited.
+2. **Lore stays in the lore bible.** This file only places story beats on the map.
+3. **`[H]` is not a lock.** Any count, heal fraction, price, or floor length proposed here is a hypothesis. The first human playtest and the simulator own the numbers, as in [`enemy_bible.md`](enemy_bible.md) §2 and §9.
+4. **`TODO(owner)` stays open** until a dated owner decision. Proposal boxes are at most one or two short options, with a recommended pick, and are not implied as fact.
+5. **The prototype default is a prototype.** `rules-v0.md` §9's three-fight, no-reward, no-heal run is the current digital default. The paper run (three standard enemies and one elite, five to six fights; ROADMAP D3 and the GDD §3.2) is the month-one hook test. Neither is the world structure.
+6. **`HOOK-001` is not decided here.** Whether Charlotte keeps Allure, stance, both, or a fusion waits on playtests. This file describes how the two hooks, as they stand in rules-v0, interact with run pacing.
+
+---
+
+## 2. Act and stage layout
+
+**Full game (owner, 2026-11-10; ROADMAP D7; [`enemy_bible.md`](enemy_bible.md) §2; [`game_design_document.md`](game_design_document.md) §5):** three stages, each ending in a boss. All three bosses are developed so the three-stage loop can be tested; a boss that fails the enemy bible's evidence tests is dropped to placeholder.
+
+**Demo:** one full stage with its boss. That stage is **The Iron Conservatory**, and the boss is **Grand Arbiter Thalassa**.
+
+**Documented stages:**
+
+| Stage | Name | Lesson | Boss | Notes |
+| --- | --- | --- | --- | --- |
+| 1 (demo) | The Iron Conservatory | Form, Charge, block discipline; the exam that gathers every mob lesson | Grand Arbiter Thalassa, the Iron Tide | Documented encounter order in the enemy bible §2. Optional elite branch to the Rose-Halo Prelate. **Dr. Verity Nightshade** is a random elite, not a fixed step. After the boss, the post-exam field note (§7). |
+| 2 | The Quicksilver Gallery | Stance exam | Aster Kensington, PhD | The stage name stays. Vanity is retired. A stage theme word is still `TODO(owner)`; proposals are in [`lore_bible.md`](lore_bible.md) §11.2 and [`boss_2_brief.md`](boss_2_brief.md) §9.6. Not a demo fight until the party model exists. |
+| 3 | The Sovereign Sanctum | Target exam and co-op exam | The Twin Sovereigns, Vaelen and Nyxara (The Flesh-Smiths) | Already a native two-body fight. The player arrives already warned by Thalassa (§7). |
+
+**Documented stage-1 encounter order** ([`enemy_bible.md`](enemy_bible.md) §2): Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape). That order is the teaching spine. It is not, by itself, a floor count.
+
+**Pressure bands [H]**, from the enemy bible, for orientation only: mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0 (unmitigated exposure ÷ player HP 40). Fight length targets [H]: mob 3–5 turns, elite 5–7, boss 8–12. One rest node per stage exists to answer the projected stage exposure.
+
+`TODO(owner): how long a full-game stage is, and how the documented order sits on a branching map.`
+
+> **Proposal (not canon).** Two options. Counts are **[H]**.
+>
+> 1. **A short branching map around the teaching spine.** About 8–12 nodes per stage, including rest, rewards, an elite branch, and the boss. The documented mobs are the pool and the first-run order; some fights may pair two bodies, as the bible already allows. The demo and the Month 4 slice can ship this shape.
+> 2. **A longer, Slay-the-Spire-like act**, around 15+ floors, with mobs repeating and stepping up. Heavier content load. Better as a post-slice question.
+>
+> **Recommended:** option 1 for the demo, the slice, and the first three-stage tests. Option 2 can be revisited after the slice is in playtesters' hands.
+
+---
+
+## 3. Map node types
+
+The node types below are the genre set this run needs. Fight, elite, rest, reward, and boss are already implied by the enemy bible and the owner's rest-node note. Shop, treasure-as-distinct-from-reward, and event are not designed in those sources.
+
+| Node | What the sources already say | Open |
+| --- | --- | --- |
+| **Fight** | Standard mob encounter, one body or a pair with distinct silhouettes. Stage-1 pool is the five named mobs. | How often a pair appears. **[H]** |
+| **Elite** | A stage may have more than one elite (owner, 2026-11-12). Stage 1 has the Rose-Halo Prelate as an optional branch, and **Dr. Verity Nightshade** as a **random elite encounter**, not a fixed step. Visual draft on file; cycle, lesson, and age stay open. | How "random" is rolled, and on which stages. `TODO(owner)` below. |
+| **Event** | Not designed. | Whether the slice or the full game has events. `TODO(owner)` below. |
+| **Rest** | "The stage has them." **One rest node per stage heals one third of max HP [H]** (owner, 2026-11-10). | Other rest actions, and the post-exam field note's seat. See [§4](#4-rest-node-actions) and [§7](#7-thalassas-warning-and-the-post-exam-field-note). |
+| **Shop** | Not designed. Energy banking is reserved for an artifact or relic (rules-v0 Q2), which implies a relic economy later. | Currency, stock, and whether the Month 4 slice includes a shop. See [§5](#5-reward-flow). |
+| **Treasure / reward** | "Reward nodes give cards as planned" ([`enemy_bible.md`](enemy_bible.md) §2). Boss card rewards are still `TODO(owner)` in each brief. | Pick size, rarity, artifacts on treasure vs elite vs boss. **[H]** |
+| **Boss** | One stage-end boss per stage, as in §2. Higher-difficulty runs may replace some or all of those with duos ([§8](#8-duo-boss-slotting)). | Duo tiers, rewards. |
+
+`TODO(owner): how Dr. Verity Nightshade's random elite is slotted.`
+
+> **Proposal (not canon).** She is planned as a second stage elite alongside the Prelate, and is not a fixed step.
+>
+> 1. **A second optional elite branch.** When a run rolls her in, the map can offer her in addition to the Prelate. A run may take one, both, or neither, depending on the path. This matches "a stage may have more than one elite." Which stages she can appear on, past stage 1, stays a later question; for now the visual and the plan sit with stage 1.
+> 2. **A random substitution.** When she is rolled, she replaces either a late fight or the Prelate slot for that run. Simpler maps, but a player can be denied the Prelate, and "more than one elite" is weaker.
+>
+> **Recommended:** option 1. The Month 4 slice may omit her entirely ([§9](#9-month-4-one-stage-vertical-slice)).
+
+`TODO(owner): whether event nodes exist, and when.`
+
+> **Proposal (not canon).**
+>
+> 1. **A small Conservatory event pool in the full game** (**[H]** six to eight salon events: an honour question, a rumour, a document). Some may touch Allure as flavour, not as a second combat. The slice can ship with none, or with two.
+> 2. **No events until after the slice.** Rest and reward nodes carry the story that is already decided (the field note).
+>
+> **Recommended:** option 2 for the slice, with option 1 as the full-game shape.
+
+---
+
+## 4. Rest-node actions
+
+**Canon (owner, 2026-11-10):** rest stops are a staple of the genre and the stage has them. **One rest node per stage heals one third of max HP [H].** The first human playtest overrides Kimi's exposure projection; the fraction stays a hypothesis.
+
+Some characters will have abilities or cards that heal or protect ([`enemy_bible.md`](enemy_bible.md) §2). Those are kit, not rest actions. Recover is already a shared primitive that heals in a fight and exhausts ([`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)).
+
+The post-exam field note ([§7](#7-thalassas-warning-and-the-post-exam-field-note)) is a rest-or-reward document. It must not compete with the heal, and it must not become a cutscene.
+
+`TODO(owner): what else, if anything, a rest node offers besides the [H] one-third heal.`
+
+> **Proposal (not canon).**
+>
+> 1. **The heal is the only guaranteed action.** A second optional action (upgrade one card, or remove one card) may be added later. On the post-Thalassa rest, the field note is a free read that does not replace the heal.
+> 2. **A short menu: Heal one third [H], Smith (upgrade one card), or Train (remove one card) — one pick.** On the post-Thalassa rest, the field note is presented first, free, and does not spend the pick.
+>
+> **Recommended:** option 2, with the field note as a free pre-menu read on that particular rest. The story is not traded for HP. Menu costs and whether Smith and Train ship in the Month 4 slice stay **[H]** and may be deferred ([§9](#9-month-4-one-stage-vertical-slice)).
+
+**How many rests.** The owner said one rest node per stage. That is the baseline. A post-boss rest, to hold the field note in a stage-1-only demo, can be that same one rest, placed after Thalassa, or a short extra node that does not add a second heal. `TODO(owner): whether the post-exam rest is the stage's one rest, moved after the boss, or an extra node with no second heal.`
+
+> **Proposal (not canon).**
+>
+> 1. **The stage's one rest sits after the boss** in the demo and in the slice, so the field note and the heal share a node. Mid-stage recovery then comes from kit, potions (if any), and the [H] reward flow. Mid-stage rest can return when stages get longer.
+> 2. **One mid-stage rest with the heal, and a post-boss node that only presents the field note** (no second heal). The "one rest per stage" heal is respected; the field note has a dedicated seat.
+>
+> **Recommended:** option 2. It keeps mid-stage recovery, which is why the rest was added, and it still gives the field note a home in a stage-1-only build.
+
+---
+
+## 5. Reward flow
+
+**Already on file.** Reward nodes give cards. Boss card rewards are still `TODO(owner)` in each boss brief. Character kits may heal or protect. Run objects — artifacts (relics) and potions (consumables) — "give further help; those systems are not designed here" ([`enemy_bible.md`](enemy_bible.md) §2, §13). Rules-v0 Q2 already reserves **energy banking** for an artifact or relic. The open follow-up in rules-v0 §7 is "the energy-banking artifact or relic list."
+
+Nothing in the sources names a currency, a shop stock, a potion list, or a pick-size. All of the following are **[H]** and `TODO(owner)`.
+
+### 5.1 Cards
+
+`TODO(owner): reward pick size, and when a card reward is offered.`
+
+> **Proposal (not canon).** Numbers are **[H]**.
+>
+> 1. **Pick 1 of 3 cards** after each fight, with a modestly better pool after an elite and a boss-specific pool after a boss (the briefs' open card-reward TODOs). A skip is allowed. This is the genre default and matches "reward nodes give cards as planned."
+> 2. **Cards only at dedicated reward / treasure nodes and at the boss**, not after every fight. Fewer, heavier choices. Fights pay currency instead, if a shop exists.
+>
+> **Recommended:** option 1 for the full game and for the slice, so an 8–12-node stage already makes a deck.
+
+### 5.2 Artifacts / relics
+
+`TODO(owner): whether artifacts exist in the Month 4 slice, and what the first pool is.`
+
+> **Proposal (not canon).**
+>
+> 1. **A small pool ([H] 8–12) in the full game.** One artifact from a treasure node per stage, one from an elite, one from a boss, all **[H]**. The first named relic is the energy-banking artifact already reserved by rules-v0 Q2. No artifact is designed as a number in this file.
+> 2. **Defer the pool until after the slice**, except that the energy-banking relic may appear as a single test object if the owner wants Q2 exercised.
+>
+> **Recommended:** option 2 for the slice, with the energy-banking relic allowed as a single test object. Option 1 is the full-game shape.
+
+### 5.3 Potions / consumables
+
+`TODO(owner): whether potions exist in the slice, and what they do.`
+
+> **Proposal (not canon).**
+>
+> 1. **A small consumable set in the full game** (**[H]** three to five: a heal potion that is weaker than a rest, a block potion, an Allure-delta potion that does not start a fight at Climax). Capacity **[H]** two held at a time. Found at elites, shops, or rare rewards.
+> 2. **No potions in the slice.** Kit and the one-third rest heal [H] carry recovery until the pool is designed.
+>
+> **Recommended:** option 2 for the slice, option 1 as the full-game shape. No potion number is a lock. A potion must not bypass Thalassa's one-Brace Climax lesson.
+
+### 5.4 Currency and shops
+
+`TODO(owner): whether a run currency and shop nodes exist, and when.`
+
+> **Proposal (not canon).**
+>
+> 1. **Conservatory marks** (salon script) as a run-only currency. Shop nodes sell cards, potions, and occasionally an artifact. Prices are **[H]** and not set here. Flavour fits stage 1 and can extend to later stages without a new economy.
+> 2. **No shop and no currency in the Month 4 slice.** Card rewards are the economy. Shops arrive after the slice, with Conservatory marks as the flavour if option 1 is then picked.
+>
+> **Recommended:** option 2 for the slice. Option 1 for the full game, when a shop is wanted.
+
+---
+
+## 6. Allure and Composure/Abandon in run pacing
+
+**Already decided (rules-v0 §7–§8, 2026-10-12 and 2026-10-13):**
+
+- Allure is a mutual duel meter, integer 0–10, and **starts at 0 in every encounter**. Items or character abilities can raise it at the start of a fight.
+- Bands are tiered: Composure, Neutral, Abandon. Paper values (0–3 / 4–6 / 7–10) are paper-test figures, not restated here as locks.
+- Reaching 10 emits Climax: every living enemy skips its next intent once, and the meter becomes 5. `climax_fired` is a **fight-level** flag and stays set for that fight.
+- Stance names are thematic (Composure / Abandon). Switching is card-driven. Each stance has an innate passive. **Starting stance** is a fixed primary stance, or chosen in a loadout; **whether the loadout exists is still open** (rules-v0 Q17).
+- Between fights in the prototype: player HP carries over; block, energy, Allure, stance, and piles reset; the deck is unchanged; there are no rewards and no healing (`rules-v0.md` §9).
+
+**What that already means for a full run.** Because Allure starts at 0 in every encounter, the meter does not carry from fight to fight. A rest does not need to "clear" Allure. Climax is a per-fight resource. Thalassa's fight is "the one fight where Climax is refused once" ([`enemy_bible.md`](enemy_bible.md) §5.1): that lesson is inside her fight, around one announced Brace, and is not a run-long lock on Climax.
+
+Aster's Gallery exam reads the stance the player ended their last turn in ([`enemy_bible.md`](enemy_bible.md) §6.1). The **opening** stance of that fight depends on Q17 (fixed primary, or a loadout). It does not depend on the previous fight, unless the owner later decides stance persists.
+
+`TODO(owner): whether stance resets at each fight start, and whether a loadout exists (rules-v0 Q17).`
+
+> **Proposal (not canon).** This does not decide `HOOK-001`.
+>
+> 1. **Stance resets at each fight start**, to the fixed primary (Composure, as in the paper default) or to a loadout pick if a loadout is later added. This matches Allure starting at 0 every encounter, and keeps Aster's exam fair: she reads how you weave in *this* fight, not what the last hallway left you in.
+> 2. **Stance persists across a stage**, and resets at stage boundaries (or at a rest). Opening stance at Aster then becomes a run choice. It makes Q17's "persistent stance" fork real, and it makes the Gallery exam partly about map path.
+>
+> **Recommended:** option 1, until a loadout exists. If a loadout is added, it chooses the opening stance of every fight, and still does not carry mid-fight stance from the previous encounter.
+
+If `HOOK-001` later fuses Allure and stance, the between-fight rule should stay "start each fight clean": Allure at 0, stance at the default or loadout. Fusion would then be an in-fight relationship, not a run-long meter that a rest has to manage.
+
+Relationship meters are a different layer: they are **persistent across runs** ([`game_design_document.md`](game_design_document.md) §3.1; [`lore_bible.md`](lore_bible.md) §7) and are not reset by this pacing.
+
+---
+
+## 7. Thalassa's warning and the post-exam field note
+
+**Owner, 2026-11-13.** Canon. Recorded in [`lore_bible.md`](lore_bible.md) §8 and §11.0, [`enemy_bible.md`](enemy_bible.md) §5.1, §6.2, and §13, [`boss_1_brief.md`](boss_1_brief.md) §9.1, and [`boss_3_brief.md`](boss_3_brief.md) §9.1.
+
+1. **The warning is free.** Every party, in every run, hears Thalassa's line "I only ever saw one of them" at the stage-1 fight. It is not gated on who is in the party, and it is not a document. Draft voice lines, changeable, are in [`boss_voice_lines.md`](boss_voice_lines.md).
+2. **The field note is earned by defeating her.** After the exam, a rest-node or reward document tells the two-target capture before stage 3: she beat Vaelen, which no one had ever done, and, wounded, was struck from behind by Nyxara. It is text, in-world, not a cutscene, and not a captured or distressed portrait (`boss_1_brief.md` §5 still forbids that art).
+3. **Scarlett's barks are extra, not a gate.** If Scarlett is in the party, additional barks may colour the same beat (the contract was on this woman) without naming the client. Who hired Scarlett stays an intentional mystery. Charlotte and Scarlett together still spend that defeat on their relationship-meter side-quest, which is already canon and is a different gate.
+4. **Do not reuse Sabine's withheld name-list** as the two-Sovereigns tell. That absence is already about grief and the empty seat ([`lore_bible.md`](lore_bible.md) §5.3, §8).
+5. **The Sanctum is the combat payoff.** Stage 3 remains the fight that teaches the two-target lesson she failed.
+6. **The demo can still hold the note.** In a stage-1-only build, the document appears on the post-boss rest (or reward) even if stage 3 is not in that build, and it still pays off later.
+
+`TODO(owner): which node presents the field note, whether it is kept in the run inventory, and the exact text.`
+
+> **Proposal (not canon).** The decision above already says "a rest-node or reward document." This only places it.
+>
+> 1. **A free pre-menu read on a post-boss node** ([§4](#4-rest-node-actions) option 2): mid-stage rest for the heal, post-boss node for the note, no second heal. The note is kept as a readable inventory object for the rest of the run, so a player can review it before the Sanctum.
+> 2. **A reward-node document** in the post-boss reward, instead of or beside the card pick. Same inventory keep. Slightly easier to miss if the player is looking at cards.
+>
+> **Recommended:** option 1. Exact wording is a later writing pass and is not drafted as canon here. A one-paragraph placeholder, marked draft and changeable, can sit with the voice lines when the owner wants one.
+
+The field note is not a captured scene, not a flashback illustration, and not a new fight. Nyxara-with-Thalassa, as a later duo ([§8](#8-duo-boss-slotting)), can assume the player who has beaten Thalassa has had a chance to read it.
+
+---
+
+## 8. Duo-boss slotting
+
+**Already on file, not a lock on tiers.** Higher difficulty should change what you fight: on higher-difficulty tiers, some or all stage-end bosses become duo fights ([`game_design_document.md`](game_design_document.md) §6; [`enemy_bible.md`](enemy_bible.md) §6.3). The proposal is Afonso's, 2026-11-12. It is not a roadmap item, not encounter data, and not a roster row. No numbers are set. The tier list is **TBD**.
+
+**Template (proposal in those files):** the Twin Sovereigns are already a native duo and could serve as the template.
+
+**Lore-linked pairings (owner, 2026-11-12):**
+
+- **Nyxara with Thalassa**, her branded and willing favourite. The already-entangled halls (owner, 2026-11-13) make this pair natural: she is not moonlighting against her employer.
+- **Vaelen with Aster**, a scientific collaboration. Fight ideas for how they might share a battle are proposals in the enemy bible and the lore bible, not a lock.
+
+Open mechanical questions (HP and intent pacing, shared versus separate phases, synergy, rewards, on-screen readability) stay in those files. This section only asks where the pairs sit on a run.
+
+`TODO(owner): which stages, on which tiers, become duo fights.`
+
+> **Proposal (not canon).** The tier list itself stays TBD. This is only a slotting shape.
+>
+> 1. **Stage 3 stays the native Twin Sovereigns on every tier.** On the first higher-difficulty tier that uses duos, stage 1's end can become Nyxara with Thalassa, and stage 2's end can become Vaelen with Aster. Harder runs change who you fight, not only the numbers. The twins remain the template and the Sanctum payoff.
+> 2. **Only stage 3 becomes a different duo on higher tiers**, and stages 1 and 2 stay solo with numeric pressure. Smaller content load, but it does less of what the GDD contrast with pure stat-scaling asked for, and it spends the lore pairs in the one slot that is already a duo.
+>
+> **Recommended:** option 1, when a tier list exists. The Month 4 slice has no duos ([§9](#9-month-4-one-stage-vertical-slice)): it is one stage and Thalassa solo.
+
+---
+
+## 9. Month 4 one-stage vertical slice
+
+**From the roadmap** ([`../moon/ROADMAP.md`](../moon/ROADMAP.md) §5 and §9): after hook pair 4, lock the hook set in `HOOK-FINAL.md` **before** starting the vertical slice. Month 4 itself is the plan: **2 characters**, about **25 cards each**, **1 stage**, hours on character 2 recorded to set the roster ranges, and co-op rules on paper plus a hot-seat test of hook (e) in `rp_sim` (D6). Months 5–8 are the slice execution, with local 2-player co-op targeted for the demo if the month-4 test passed. The later demo (D7) is 2–3 characters, 35–45 cards each, one full stage with its boss, and three bosses developed for three-stage experiments.
+
+This section proposes a **content scope** for that one-stage slice. It is not a schedule, and it does not start the slice before `HOOK-FINAL.md`.
+
+`TODO(owner): the slice's node graph, its two characters, and which of the systems in §3–§8 it includes.`
+
+> **Proposal (not canon).** Counts are **[H]**.
+>
+> 1. **Iron Conservatory only, Charlotte and Scarlett, a short branching map.** The two characters are the first pair; their relationship meter and the Thalassa side-quest are already designed. About 25 cards each, as the roadmap says. Node graph **[H]:** the five named mobs as the fight pool, on a short branching map in the option-1 shape of [§2](#2-act-and-stage-layout); one optional Rose-Halo Prelate branch; one mid-stage rest (the [H] one-third heal); two card-reward nodes; Thalassa as the boss; a post-boss node that presents the field note and does not give a second heal ([§4](#4-rest-node-actions) option 2, [§7](#7-thalassas-warning-and-the-post-exam-field-note)). **Out of the slice:** Verity (or at most a single test roll), shops, currency, the potion pool, the full artifact pool (the energy-banking relic may appear as one test object), event nodes, stage 2, stage 3, and duo bosses. The three bosses remain developed for experiments, but only Thalassa is fought in the slice. Co-op hot-seat is the month-4 `rp_sim` test, not a requirement of this map.
+> 2. **The same stage and pair, but with a shop, Conservatory marks, and a small potion and artifact pool already in.** Heavier, and it forces economy numbers before `HOOK-FINAL.md` and before the first full-stage playtest of the spine.
+>
+> **Recommended:** option 1. It tests the teaching spine, the rest heal, card rewards, the warning, the field note, and the Charlotte–Scarlett gate, which is what a one-stage slice has to prove. Economy systems can follow in months 5–8 or after, in the full-game shapes recommended in [§5](#5-reward-flow).
+
+The slice is still "one full stage with its boss" in the D7 sense, not the three-fight prototype. Winning Thalassa wins the slice run. A loss ends the run. HP carries from fight to fight. Allure starts at 0 each fight. Stance follows [§6](#6-allure-and-composureabandon-in-run-pacing).
+
+---
+
+## 10. Open owner choices
+
+The most important picks, in one place. Recommendations are not locks. Fight-number TODOs in the briefs are not repeated.
+
+| # | Choice | Section | Recommendation |
+| --- | --- | --- | --- |
+| 1 | Stage length and how the documented order sits on a branching map | [§2](#2-act-and-stage-layout) | Short branching map, about 8–12 nodes **[H]**, around the teaching spine |
+| 2 | How Verity's random elite is slotted | [§3](#3-map-node-types) | A second optional elite branch, in addition to the Prelate; omit her from the Month 4 slice |
+| 3 | Rest menu, and whether the post-exam node is the stage's one rest or an extra node with no second heal | [§4](#4-rest-node-actions) | Short menu (heal, upgrade, or remove — one pick); mid-stage rest for the heal; post-boss node for the field note, no second heal |
+| 4 | Card picks, artifacts, potions, currency, and shops — especially what the Month 4 slice includes | [§5](#5-reward-flow) | Pick 1 of 3 cards **[H]** after fights in the slice; defer shops, potions, and the artifact pool (energy-banking relic allowed as one test object) |
+| 5 | Whether stance resets at each fight start, and whether a loadout exists (rules-v0 Q17). `HOOK-001` stays a playtest decision. | [§6](#6-allure-and-composureabandon-in-run-pacing) | Stance resets each fight, to a fixed primary or a later loadout; Allure already starts at 0 each encounter |
+| 6 | Field-note node and whether the note is kept in inventory; exact text is a later writing pass | [§7](#7-thalassas-warning-and-the-post-exam-field-note) | Free pre-menu read on the post-boss node; kept as a readable inventory object |
+| 7 | Which stages, on which tiers, become duo fights | [§8](#8-duo-boss-slotting) | When a tier list exists: stage 3 stays the native twins; on the first duo tier, stage 1 can be Nyxara with Thalassa and stage 2 Vaelen with Aster. No duos in the slice. |
+| 8 | Month 4 slice node graph and included systems | [§9](#9-month-4-one-stage-vertical-slice) | Conservatory, Charlotte and Scarlett, short map, Prelate optional, mid-stage rest, card rewards, Thalassa, post-boss field note. No shop, no Verity required, no stages 2–3 |
+
+Identity-level roster gaps (ages, palettes, ties, theme word, tentacle light, tether colour) are not run-structure choices. They live in [`lore_bible.md`](lore_bible.md) §11, in the boss briefs, and in the companion `roster_gaps_decision_sheet.md`.
