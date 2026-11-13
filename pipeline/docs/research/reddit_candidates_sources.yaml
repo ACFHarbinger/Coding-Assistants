@@ -204,7 +204,7 @@ reddit:
         - KonoSubaNSFW        # 242,943 — owner: unconditional §10.4 tag block for megumin
         - AzurLewd            # 178,305 — age filter; young-looking shipgirl mix unverified
         - AzurLaneXXX         # 46,743 — additional AL NSFW; same appearance-conditional review
-        - HighschoolDxD       # 129,438 mixed; owner: probably few or no blocks; Koneko is appearance-conditional review, not an unconditional tag block
+        - HighschoolDxD       # 129,438 mixed; posts unverified, so how many blocks the franchise needs is unverified; Koneko is appearance-conditional review, not an unconditional tag block
         - HighschoolDxDr34    # 213,033 — large DxD NSFW companion (pass 2 missed the slug)
         - RiasHentai          # 55,568 — Rias shrine; appearance unverified from posts
         - HighSchoolDxDLovers # 26,747 — pass 3; mixed, smaller
@@ -222,7 +222,7 @@ reddit:
         - PokePorn            # 586,792 — maybe; about is "Who said Pokemon was just for kids?" (adult framing, not a for-kids claim); trainer mix unverified; owner should inspect
         - BokuNoEroAcademia   # 331,817 — maybe; appearance-conditional review for Eri/Kota/anyone child-looking, not an unconditional student-tag block
         - UzakiNSFW           # 60,664 — maybe (reconciled from YAML core vs CSV maybe); appearance unverified; canonical age is not a safety pass
-        - Overflow            # untracked (RedditList 404, 13 Nov 2026) — maybe if it appears. Official 2020 title: university student + two sisters, no shota. Owner: Ayane is adult-proportioned/busty; appearance-conditional review for Kotone Shirakawa only if she appears child-looking
+        - Overflow            # untracked (RedditList 404, 13 Nov 2026) — maybe if it appears. Official 2020 title: university student + two sisters, no shota. Official profile: Ayane 159 cm, F-cup. Kotone's appearance unverified. Appearance-conditional review, not an unconditional tag block
         - NezukoLewds         # 122,188 — maybe, not a hard reject. About verified; official Nezuko profile 150–153 cm "young girl" plus a later curvaceous form; posts unverified; appearance-conditional review
         # Pass 3 — school / previously skipped franchises
         - myheroacademiahentai2  # 143,721 — second MHA NSFW sub; same appearance-conditional review
