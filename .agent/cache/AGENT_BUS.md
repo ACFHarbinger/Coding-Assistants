@@ -733,3 +733,7 @@ Measurement only. Hook flags default off. P-A and P-B catalogs untouched. Scratc
 ### cursor — 2026-11-13 — EXP-005 transfer check and model 5
 
 Measurement only. The EXP-004 transfer bullet scored full-line identity with the public-HP search. That score sits near 7% for every one-step policy, and those policies played the same line on Aster and Thalassa, so the control failed a floor. EXP-005 keeps the 5 pp bar and scores the shown intent (meter) and Aster's published reflection (stance) on the exam rollout only. The 10,000-game probes are unchanged. Model 5 `m5_default` loses 7.729 HP (−3.372 vs model 1). Transfer holds (+17.40 pp Thalassa, +10.70 pp Aster). Interaction versus its own stance specialist is −0.093 HP. Not a HOOK-001 decision. Report: `game/docs/experiments/EXP-005-hook001-transfer.md`.
+
+### cursor — 2026-11-13 — character age floor 18
+
+Owner decision (Afonso, 2026-11-13). The age range for every character, enemies included, is 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Existing character ages stay. Adult-only rules otherwise stay. No pipeline deny lists and no code. `enemy_bible.md` v1.8. Historical v1.1 and v1.5 notes stay.
