@@ -3,7 +3,7 @@
 > **Status**: working draft, not locked. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (no phases, no Brace). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner, 2026-11-13), in the 21–60 enemy range.
 > **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §5.0.
-> **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
+> **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
 This file is `elite_2_brief.md` because she is the second documented stage elite, and the visual draft lives under `game/art/concepts/elite-2/`. The Rose-Halo Prelate remains the first elite and has no separate brief.
 
@@ -146,7 +146,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 ### 9.1 Identity
 
 - **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner, 2026-11-12). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
-- **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff → optional Prelate → Boss 1. Not a boss, not a mob, not a Flesh-Smith.
+- **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
 - **Body:** Fully human adult woman. No grafts, no tentacles, no drones. The non-human read, if any, is the glowing reagents, not her anatomy.
 - **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair and without a brand from Nyxara. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend Scarlett's client mystery on her (`enemy_bible.md` §13; `lore_bible.md` §4.2, §11.0). The already-entangled halls make a discreet reagent channel possible; they do not make her Nyxara's pet.
 
@@ -155,7 +155,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 > 1. **A Conservatory laboratory affiliate**, a senior alchemist on the exam circuit as a practical test: can the candidate interrupt a procedure? The duel is a field trial. She is employed by, or contracted to, the Conservatory, like Aster, but she is the established colleague, not a peer of Aster's recommended 26, and she does not share Aster's Vaelen collaboration. Vaelen is a private client for reagents only.
 > 2. **An independent apothecary** who works *in* the Conservatory but is not on its staff. Weaker Conservatory tie; easier to keep her off the official exam list, which fits a random elite, but weaker reason for her to be in the halls at all.
 >
-> **Recommended:** option 1, with the random map slot still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, omit-able from the Month 4 slice).
+> **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner, 2026-11-13).
 
 - **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal, not canon: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist who do not share a lab, a paper, or a boss fight. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
 - **Scarlett:** A suppressed pistol and poison are already called dishonourable in the salon (`character_2_brief.md` §5; `lore_bible.md` §4.2). Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
@@ -216,7 +216,7 @@ The session direction leaves exact HP and amounts open. The **[H]** cycle is rec
 - **Vaelen:** reagent client only, in the lore proposal. Verity is not present in the Sovereign Sanctum fight, and is not a third Flesh-Smith.
 - **Nyxara:** no brand, no devotion, no dungeon-reward lore. Keep her off that bond.
 - **Thalassa:** colleagues in the same already-entangled halls, at most. Verity does not deliver the "I only ever saw one of them" warning and does not write the post-exam field note.
-- **Rose-Halo Prelate:** both can appear as elites in the same stage. Different lessons (compound Charge literacy versus brew-and-tick tempo). A run may take one, both, or neither, depending on the map decision in `run_structure.md` §3.
+- **Rose-Halo Prelate:** both can appear as elites in the same stage, and both can appear after stage 1 (owner, 2026-11-13). Different lessons (compound Charge literacy versus brew-and-tick tempo). A run may take one, both, or neither, depending on the map decision in `run_structure.md` §3.
 - **Scarlett:** optional honour-and-poison bark, §9.1. Not a gate.
 
 ---
@@ -242,7 +242,7 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 2. Height and build beyond "average height, curvy" (§1).
 3. Eye colour confirmation (§2).
 4. Reagent palette lock and the lime-green retint (§3).
-5. Map slotting for a random elite (`run_structure.md` §3). Recommendation already on file: a second optional branch; omit her from the Month 4 slice if wanted.
+5. How a later-stage (or stage-1 random) elite roll is made (`run_structure.md` §3). That she and the Prelate may appear after stage 1 is decided (owner, 2026-11-13). Recommendation already on file: a second optional branch, also available on later stages; omit her from the Month 4 slice if wanted.
 6. Exact HP, cycle amounts, Toxin rules, and Draught rules (§9.3).
 7. Whether she and Aster know each other (§9.1).
 8. An epithet, defeat line, card rewards, and music (§9.1–§9.3).

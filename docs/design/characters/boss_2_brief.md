@@ -141,7 +141,7 @@ Pieces from the session note:
 
 ### 6.2 Phase 1 — Reflection on the v18a body
 
-Decided in `enemy_bible.md` §6.1: the published step is a two-row function of the stance the player ended their last turn in. Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The badge reads "Reflects: Composure". The shown step does not move during the player's turn.
+Decided in `enemy_bible.md` §6.1: the published step is a two-row function of the stance the player ended their last turn in. Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The badge reads "Reflects: Composure". The shown step does not move during the player's turn. **Owner, 2026-11-13:** the following-step line shows both branches whenever the player can still switch stance ("Next: Block 10 + Weak 1 if Composure, Attack 9 ×2 if Abandon"). The same rule is in `enemy_bible.md` §3.2 and applies to the two exception stance-table mobs in §6.0.
 
 `TODO(owner): the phase-1 picture of that table on v18a. No mercury mirror. The drones and the blue electricity are the machines in the draft. Which mass telegraphs which row is not decided.`
 
@@ -207,7 +207,7 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 | Moment | What is decided |
 | :--- | :--- |
 | The fight at large | She runs the stance exam. Mad scientist and engineer. Confident grin. Cute-plus-hot. |
-| The badge | "Reflects: Composure" when that row is the published step (`enemy_bible.md` §6.1). |
+| The badge | "Reflects: Composure" when that row is the published step (`enemy_bible.md` §6.1). The following-step line shows both branches whenever the player can still switch stance (owner, 2026-11-13). |
 | The drones, the gauntlet, a phase change, defeat | `TODO(owner): a voice table. None is decided.` |
 
 ### 9.3 Phases and intents
@@ -216,7 +216,7 @@ The look and the personality are replaced. The slot's Reflection table is not. T
 
 - **Phase count**: 3, on file. Ceilings at 66% and 33% **[H]**.
 - **Solo HP [H]**: 95.
-- **Phase 1**: Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The stance is the one the player ended their last turn in. The shown step never moves during the player's turn.
+- **Phase 1**: Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The stance is the one the player ended their last turn in. The shown step never moves during the player's turn. **Owner, 2026-11-13:** the following-step line shows both branches whenever the player can still switch stance.
 - **Phase 2 [H]**: adds one Charge before the Abandon row's attack.
 - **Phase 3 [H]**: at or under 33%. §6.1 puts **one Brace** on its first step, not on every step. §3.5 puts that same one Brace on the first step of phase 2. `TODO(owner): which sentence is the Brace step.`
 - **What she fights with, on the body**: technology. Ground drones and aerial drones. Blue electricity on the gauntlet. `TODO(owner): whether a drone is a weapon on her body, a separate body, or a summon, and which Reflection row it shows.`
@@ -245,7 +245,7 @@ No foil between Aster and Charlotte is decided. The decided contrast is the thre
 
 ### 9.5 What this needs from the rules core
 
-Nothing new is decided beyond the bible. The on-file shape is the stance table, phases, and one Brace (`enemy_bible.md` §6.1 and §11). §11 names `stance_table` for this boss. It is not in game data.
+The on-file shape is the stance table, phases, and one Brace (`enemy_bible.md` §6.1 and §11). §11 names `stance_table` for this boss and for the two exception hallway mobs. **Owner, 2026-11-13:** the following-step preview shows both stance branches whenever the player can still switch. It is not in game data yet.
 
 `TODO(owner): any boss rule that is not already in that list. Do not add one here. A drone body, if the owner wants one, waits on the summons rule in §9.3.`
 
