@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/NikkeNSFW (mostly mature large-breasted women), r/2Booty (2B, an adult woman), r/Tentai (seems ok, general content warning), r/hentaibondage (general content warning), r/MaidHentai (large-breasted characters with mature appearance), r/AnimeBooty (mostly adult women, warning for loli; he saw 1 loli post in the dozens he checked), r/OppaiLove and r/Paizuri (large-breasted women, all clearly adult-coded), and r/futanari (mostly adult women, general content warning). Warned subs keep the per-job age filter and review tags. This resolves the earlier core-versus-maybe split for these names. No new deny tags and no character blocks.
+
 - **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/IWantToBeHerHentai2, r/consentacles, r/HentaiAnal, r/JerkOffToAnime, r/PublicHentai, r/femdomhentai, r/Nekomimi, and r/VanillaHentai. Each note: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply. No new deny tags and no character blocks.
 
 - **docs (2026-11-13):** Reconciled the seven architecture-plan reviews into `pipeline/docs/architecture_plan.md`. Applied the correctness fixes (normaliser, Danbooru cap honesty, skip log, failed-review delete, re-screen delete, whole-post character block, folder import for Character 1, DDP spike record, research paste guard). Open product choices are listed in §13 and are not decided. §10.4 now distinguishes a per-character review rule from a per-character block.

@@ -75,22 +75,22 @@ reddit:
         - IWantToBeHerHentai2 # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
         - JerkOffToAnime      # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
         - Nekomimi            # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
+        - NikkeNSFW           # Afonso, 13 Nov 2026: accepted; mostly mature large-breasted women.
+        - 2Booty              # Afonso, 13 Nov 2026: accepted; 2B, an adult woman.
+        - Tentai              # Afonso, 13 Nov 2026: accepted; seems ok, general content warning. Per-job age filter and review tags still apply.
+        - hentaibondage       # Afonso, 13 Nov 2026: accepted; general content warning. Per-job age filter and review tags still apply.
+        - MaidHentai          # Afonso, 13 Nov 2026: accepted; large-breasted characters with mature appearance.
+        - AnimeBooty          # Afonso, 13 Nov 2026: accepted; mostly adult women, warning for loli (he saw 1 loli post in the dozens he checked). Per-job age filter and review tags still apply.
+        - OppaiLove           # Afonso, 13 Nov 2026: accepted; large-breasted women, all clearly adult-coded.
+        - Paizuri             # Afonso, 13 Nov 2026: accepted; large-breasted women, all clearly adult-coded.
+        - futanari            # Afonso, 13 Nov 2026: accepted; mostly adult women, general content warning. Per-job age filter and review tags still apply.
       maybe: &reddit_maybe
         # Large but mixed-media or kink/franchise-specific
         - rule34              # 4,275,655 — not anime-only
         - HENTAI_GIF          # 2,118,178 — GIFs / some 3D
-        - futanari            # 1,315,842 — niche
-        - hentaibondage       # 738,755
         - HelplessHentai      # 611,721 — CNC theme
-        - Tentai              # 523,143
-        - AnimeBooty          # 414,025
-        - Paizuri             # 246,732
-        - OppaiLove           # 225,346
         - AnimePussy          # 212,360
-        - MaidHentai          # 186,646
-        - NikkeNSFW           # 208,320 — adult roster, high engagement
         - AzurLewd            # 178,305 — age filter on (some young-looking designs)
-        - 2Booty              # 244,825 — NieR
         - Rule34LoL           # 589,282
         - Naruto_Hentai       # 653,663 — art plus cosplay
         - kemonomimi          # 73,373
@@ -131,8 +131,8 @@ reddit:
         core: []
         maybe: []
       tentacles:
-        core: [consentacles]          # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
-        maybe: [Tentai]                   # CSV group is maybe for Tentai
+        core: [consentacles, Tentai]  # consentacles: Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply. Tentai: Afonso, 13 Nov 2026: accepted; seems ok, general content warning. Per-job age filter and review tags still apply.
+        maybe: []
       ntr:
         core: [NTR]                       # 539,257, +609/day
         maybe: [netorare]                 # 476,699, overlap with r/NTR
@@ -143,8 +143,8 @@ reddit:
         core: [hentaifemdom, femdomhentai]  # hentaifemdom: 510,274 2D (not r/Femdom). femdomhentai: Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
         maybe: []
       bondage:
-        core: []
-        maybe: [hentaibondage, HelplessHentai]  # CSV group is maybe for hentaibondage; 611,721 CNC
+        core: [hentaibondage]         # Afonso, 13 Nov 2026: accepted; general content warning. Per-job age filter and review tags still apply.
+        maybe: [HelplessHentai]          # 611,721 CNC
       hypnosis:
         core: [HypnoHentai, corruptionhentai]  # corruptionhentai: Afonso, 13 Nov 2026: accepted; may need a general warning. Per-job age filter and review tags still apply.
         maybe: []
@@ -152,11 +152,11 @@ reddit:
         core: []
         maybe: [ahegao]                   # CSV group is maybe; only notable sub
       paizuri_oppai:
-        core: []
-        maybe: [Paizuri, OppaiLove, oppai_gif]  # CSV group is maybe for Paizuri and OppaiLove; 100,752 GIFs
+        core: [Paizuri, OppaiLove]    # Afonso, 13 Nov 2026: accepted; large-breasted women, all clearly adult-coded.
+        maybe: [oppai_gif]               # 100,752 GIFs
       thick:
-        core: []                          # no large ThiccHentai (r/thicc_anime banned)
-        maybe: [AnimeBooty, BBWHentai]    # CSV group is maybe for AnimeBooty; 46,356
+        core: [AnimeBooty]            # Afonso, 13 Nov 2026: accepted; mostly adult women, warning for loli (he saw 1 loli post in the dozens he checked). Per-job age filter and review tags still apply. No large ThiccHentai (r/thicc_anime banned).
+        maybe: [BBWHentai]               # 46,356
       elf_fantasy:
         core: [ElfHentai]                 # 171,759
         maybe: [ReasonableFantasy, ImaginaryLandscapes]  # 179,631 often western; ImaginaryLandscapes is MAYBE/low scenic art
@@ -170,8 +170,8 @@ reddit:
         core: [AnimeMILFS]                # 776,674
         maybe: [oneesan]                  # 6,344 tiny
       uniform_office:
-        core: [HentaiSchoolGirls, Uniform_Hentai]  # Owner decision 2026-11-13: HentaiSchoolGirls accepted with a warning; Uniform_Hentai accepted.
-        maybe: [MaidHentai, hentaiuniform] # CSV group is maybe for MaidHentai; 26,081 — smaller
+        core: [HentaiSchoolGirls, Uniform_Hentai, MaidHentai]  # Owner decision 2026-11-13: HentaiSchoolGirls accepted with a warning; Uniform_Hentai accepted. MaidHentai: Afonso, 13 Nov 2026: accepted; large-breasted characters with mature appearance.
+        maybe: [hentaiuniform]           # 26,081 — smaller
       swimsuit:
         core: [swimsuithentai]            # 163,027
         maybe: []                         # r/slingbikini looks live — omitted
@@ -179,8 +179,8 @@ reddit:
         core: [thighdeology]              # 668,786 very high engagement
         maybe: [ZettaiRyouiki, animelegs, AshiHentai]  # 105,069; 91,482; 38,678 low activity
       futanari:
-        core: []
-        maybe: [futanari]                 # CSV group is maybe
+        core: [futanari]              # Afonso, 13 Nov 2026: accepted; mostly adult women, general content warning. Per-job age filter and review tags still apply.
+        maybe: []
       other_notable:
         core:
           - PublicHentai                  # Afonso, 13 Nov 2026: accepted; mostly ok, with a general content warning: wide range of content, some of it likely won't be approved. Per-job age filter and review tags still apply.
