@@ -112,6 +112,8 @@ add_test(NAME run_tests COMMAND run_tests)
 add_executable(rp_sim
     src/cpp/rp_sim/main.cpp
     src/cpp/rp_sim/sim.cpp
+    src/cpp/rp_sim/hook.cpp
+    src/cpp/rp_sim/exam.cpp
 )
 target_link_libraries(rp_sim PRIVATE rules_io)
 target_compile_definitions(rp_sim PRIVATE
@@ -122,6 +124,8 @@ target_compile_definitions(rp_sim PRIVATE
 add_executable(rp_sim_tests
     tests/native/rp_sim_test.cpp
     src/cpp/rp_sim/sim.cpp
+    src/cpp/rp_sim/hook.cpp
+    src/cpp/rp_sim/exam.cpp
 )
 target_link_libraries(rp_sim_tests PRIVATE rules_io)
 target_compile_definitions(rp_sim_tests PRIVATE

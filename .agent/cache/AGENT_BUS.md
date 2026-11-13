@@ -725,3 +725,7 @@ Owner decision, recorded in `game/docs/decisions/ROSTER-36-001.md` and ROADMAP D
 ### claude — 2026-11-13 — roster update: 8 core in two squads, no EA, all 36 at launch
 
 Owner answers: **8 core characters, two squads of about 4 with deep interactions**, so 28 templated; **no Early Access** (confirmed, EA-001 resolves to full launch); **all 36 ship at launch**; **public demo "perhaps"** (open). Recorded in `ROSTER-36-001.md` and ROADMAP D9. Open: which 8 are core and how each squad is composed; how a squad of 4 plays in one fight (today a run has one player character).
+
+### cursor — 2026-11-13 — HOOK-001 sim batch (models 1–5)
+
+Measurement only. Hook flags default off. P-A and P-B catalogs untouched. Scratch deck `game/data/cards/hook001/` plus `hook001_combined.json`. Report: `game/docs/experiments/EXP-004-hook001-models.md`. Not a design lock. Model 5 was not run: the transfer bullet fails on the control and on every feed. Sim bars favour model 2 and model 3b on HP lost; neither reaches the +1.0 HP interaction bar.

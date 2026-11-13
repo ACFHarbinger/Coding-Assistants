@@ -133,6 +133,14 @@ struct EnemyState {
 	int intent_index = 0;
 	/// Climax/Break: skip the next intent once (rules-v0 §8).
 	bool skip_next_intent = false;
+	/// HOOK-001 exam only. While set and not yet spent, a Climax skip does not
+	/// cancel this enemy's step. The skip still fires and the meter still drops.
+	/// Default false leaves the legacy skip path unchanged.
+	bool brace = false;
+	bool brace_spent = false;
+	/// HOOK-001 exam only. After this enemy resolves, publish the next step from
+	/// the stance the player ended the turn in. Default false leaves the cycle.
+	bool reflect_stance = false;
 	/// Timed percent modifier. 0 turns means it is not applied. Weak is -25 for 2.
 	int damage_percent = 0;
 	int damage_percent_turns = 0;
@@ -173,6 +181,9 @@ struct RulesState {
 	/// Added to the next Damage effect this turn, then cleared. EndTurn clears a leftover.
 	int focus_next_attack = 0;
 	Stance stance = Stance::Composure;
+	/// Model 4: a flip already changed stance during this player turn.
+	/// StartTurn clears it. Unused when the flip cost is off.
+	bool hook_flip_used = false;
 	CardCatalog catalog;
 	std::vector<CardInstance> draw_pile;
 	std::vector<CardInstance> hand;

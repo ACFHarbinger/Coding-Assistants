@@ -17,7 +17,23 @@ POLICIES = (
     "greedy_blind",
     "greedy_meter",
     "greedy_blind_strict",
+    "greedy_stance",
+    "greedy_both",
 )
+HOOK_MODELS = ("1", "2", "3b", "3a", "4", "5")
+HOOK_INT_ARRAYS = (
+    "fight_climax_turn",
+    "fight_flips",
+    "fight_hook_plays",
+    "fight_hook_offband",
+    "fight_gain_plays",
+    "fight_gain_abandon",
+    "fight_player_turns",
+    "fight_turns_end_abandon",
+    "fight_allure_end",
+)
+HOOK_BOOL_ARRAYS = ("fight_climax", "fight_entered_abandon")
+HOOK_FIELDS = ("hook_model", "hook_params_id", *HOOK_BOOL_ARRAYS, *HOOK_INT_ARRAYS, "fight_stance_end")
 OUTCOMES = ("win", "loss", "timeout")
 LABELS = ("unwinnable", "trivial", "interesting")
 INT_FIELDS = (
@@ -84,12 +100,39 @@ def _check_fnv(path, line_no, value):
         _fail(path, line_no, "log_fnv1a is not 16 lowercase hex characters")
 
 
+def _check_hook_fields(path, line_no, row):
+    present = [name for name in HOOK_FIELDS if name in row]
+    if not present:
+        return
+    if len(present) != len(HOOK_FIELDS):
+        _fail(path, line_no, "hook fields must be present together")
+    if row["hook_model"] not in HOOK_MODELS:
+        _fail(path, line_no, "hook_model is not 1, 2, 3b, 3a, 4, or 5")
+    if not isinstance(row["hook_params_id"], str) or not row["hook_params_id"]:
+        _fail(path, line_no, "hook_params_id is not a non-empty string")
+    for name in HOOK_BOOL_ARRAYS:
+        value = row[name]
+        if not isinstance(value, list) or any(not isinstance(item, bool) for item in value):
+            _fail(path, line_no, f"{name} is not an array of bools")
+    for name in HOOK_INT_ARRAYS:
+        _require_int_list(path, line_no, row[name], name)
+    stances = row["fight_stance_end"]
+    if not isinstance(stances, list) or any(item not in ("composure", "abandon") for item in stances):
+        _fail(path, line_no, "fight_stance_end is not an array of composure or abandon")
+    width = len(row["fight_climax"])
+    for name in (*HOOK_BOOL_ARRAYS, *HOOK_INT_ARRAYS, "fight_stance_end"):
+        if len(row[name]) != width:
+            _fail(path, line_no, "hook fight arrays differ in length")
+    if "fight_turns" in row and len(row["fight_turns"]) != width:
+        _fail(path, line_no, "hook fight arrays do not match fight_turns")
+
+
 def check_row(path, line_no, row):
     if not isinstance(row, dict):
         _fail(path, line_no, "row is not an object")
     beam = "search" in row
     allowed = (set(INT_FIELDS) | {"outcome", "log_fnv1a"} | BEAM_FIELDS) if beam else set(POLICY_FIELDS)
-    allowed |= {"fights_won", *RUN_FIELDS}
+    allowed |= {"fights_won", *RUN_FIELDS, *HOOK_FIELDS}
     for name in row:
         if name not in allowed:
             _fail(path, line_no, f"unknown field {name}")
@@ -124,6 +167,8 @@ def check_row(path, line_no, row):
         if outcome not in OUTCOMES:
             _fail(path, line_no, "outcome is not win, loss, or timeout")
     _check_run_fields(path, line_no, row)
+    if not beam:
+        _check_hook_fields(path, line_no, row)
 
 
 def check_path(path):

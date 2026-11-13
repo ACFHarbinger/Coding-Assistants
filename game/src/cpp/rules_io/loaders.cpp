@@ -1,5 +1,6 @@
 #include "rules_io/loaders.hpp"
 #include "rules_core/encounter.hpp"
+#include "rules_core/json.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -80,6 +81,80 @@ CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
 		return result;
 	}
 	return assemble_catalog(std::move(cards), std::move(sibling), deck_json);
+}
+
+CatalogLoadResult load_hook001_catalog(const std::filesystem::path &cards_dir,
+		const std::filesystem::path &deck_path) {
+	CatalogLoadResult result;
+	std::string error;
+	if (!std::filesystem::is_directory(cards_dir)) {
+		result.error = "cards path is not a directory: " + cards_dir.string();
+		return result;
+	}
+	const std::string deck_json = read_text_file(deck_path, error);
+	if (deck_json.empty()) {
+		result.error = "deck: " + error;
+		return result;
+	}
+	const JsonParseResult parsed = parse_json(deck_json);
+	if (!parsed.ok) {
+		result.error = "deck: " + parsed.error;
+		return result;
+	}
+	const JsonValue *deck = json_field(parsed.value, "deck");
+	if (deck == nullptr || deck->type != JsonValue::Type::Array || deck->array.empty()) {
+		result.error = "deck: missing deck array";
+		return result;
+	}
+
+	std::vector<std::string> ids;
+	for (const JsonValue &entry : deck->array) {
+		if (entry.type != JsonValue::Type::String || entry.string.empty()) {
+			result.error = "deck: deck entry must be a card id";
+			return result;
+		}
+		bool seen = false;
+		for (const std::string &id : ids) {
+			if (id == entry.string) {
+				seen = true;
+				break;
+			}
+		}
+		if (!seen) {
+			ids.push_back(entry.string);
+		}
+	}
+
+	const std::filesystem::path parent = cards_dir.parent_path();
+	std::vector<CatalogText> cards;
+	cards.reserve(ids.size());
+	for (const std::string &id : ids) {
+		const std::filesystem::path candidates[] = {
+				cards_dir / (id + ".json"),
+				parent / "p_b" / (id + ".json"),
+				parent / "p_a" / (id + ".json"),
+		};
+		bool found = false;
+		for (const std::filesystem::path &file : candidates) {
+			std::error_code ec;
+			if (!std::filesystem::is_regular_file(file, ec)) {
+				continue;
+			}
+			const std::string text = read_text_file(file, error);
+			if (text.empty()) {
+				result.error = id + ": " + error;
+				return result;
+			}
+			cards.push_back(CatalogText{file.filename().string(), text});
+			found = true;
+			break;
+		}
+		if (!found) {
+			result.error = "hook001 missing card '" + id + "'";
+			return result;
+		}
+	}
+	return assemble_catalog(std::move(cards), {}, deck_json);
 }
 
 namespace {

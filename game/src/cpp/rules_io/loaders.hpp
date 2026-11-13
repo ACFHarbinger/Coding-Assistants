@@ -13,6 +13,13 @@ namespace rp {
 CatalogLoadResult load_catalog_dir(const std::filesystem::path &cards_dir,
 		const std::filesystem::path &deck_path);
 
+/// HOOK-001 scratch catalog. Loads each deck id from `cards_dir` when that
+/// file exists, otherwise `p_b`, otherwise `p_a`. Does not import the rest of
+/// `p_a`, so an Advance override in `cards_dir` cannot be replaced by the
+/// shared P-A card.
+CatalogLoadResult load_hook001_catalog(const std::filesystem::path &cards_dir,
+		const std::filesystem::path &deck_path);
+
 /// Loads a run JSON file from disk and parses each encounter file listed.
 RunSession load_run_file(const std::filesystem::path &path, std::string &error);
 

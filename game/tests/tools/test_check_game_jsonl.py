@@ -142,3 +142,34 @@ class CheckGameJsonlTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out, "")
         self.assertTrue(err.startswith(f"{path}:"), err)
+
+    def test_hook_block_exits_0(self):
+        row = run_row(policy="greedy_both")
+        row.update(
+            {
+                "hook_model": "1",
+                "hook_params_id": "m1",
+                "fight_climax": [True, False, False],
+                "fight_climax_turn": [2, 0, 0],
+                "fight_flips": [1, 0, 2],
+                "fight_hook_plays": [3, 1, 4],
+                "fight_hook_offband": [1, 1, 0],
+                "fight_gain_plays": [2, 0, 1],
+                "fight_gain_abandon": [1, 0, 0],
+                "fight_entered_abandon": [True, False, True],
+                "fight_player_turns": [4, 3, 5],
+                "fight_turns_end_abandon": [1, 0, 2],
+                "fight_allure_end": [5, 2, 8],
+                "fight_stance_end": ["abandon", "composure", "composure"],
+            }
+        )
+        code, out, err, _path = self.run_check(dump(row))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(err, "")
+
+    def test_partial_hook_block_exits_1(self):
+        row = policy_row(policy="greedy_stance")
+        row["hook_model"] = "2"
+        code, _out, err, path = self.run_check(dump(row))
+        self.assertEqual(code, 1)
+        self.assertTrue(err.startswith(f"{path}:"), err)

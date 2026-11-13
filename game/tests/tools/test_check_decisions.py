@@ -114,3 +114,21 @@ class CheckDecisionsTests(unittest.TestCase):
 
     def test_malformed_line_exits_1(self):
         self.assert_error("{")
+
+    def test_hook_divergence_block_exits_0(self):
+        row = play_row(
+            greedy_chosen="strike",
+            meter_chosen="tempt",
+            stance_chosen="pivot",
+            differs_from_greedy=True,
+            differs_from_meter=True,
+            differs_from_stance=False,
+            chosen_flips=False,
+            stance_choice_flips=True,
+        )
+        code, _out, err, _path = self.run_check(dump(row))
+        self.assertEqual(code, 0, err)
+
+    def test_partial_hook_divergence_exits_1(self):
+        row = play_row(greedy_chosen="strike")
+        self.assert_error(dump(row))
