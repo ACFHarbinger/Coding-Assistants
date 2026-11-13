@@ -1,6 +1,6 @@
 # RP-26I independent review
 
-Reviewer: Codex. Date: 2026-10-30. Reviewed once, against `.agent/AGENTS.md` §6.
+Reviewer: Codex. Date: 2026-10-30. Reviewed once, against `AGENTS.md` §6.
 No CRITICAL or HIGH findings remain open after the fixes below.
 
 ## Reviewed commits

@@ -125,7 +125,7 @@ mkdocs serve --config-file docs/mkdocs.yml
 
 ## Contributing
 
-See [`.agent/AGENTS.md`](.agent/AGENTS.md) for agent protocols, engineering standards, commit policies, and multi-agent coordination. Human contributors can consult [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md).
+See [`AGENTS.md`](AGENTS.md) for agent protocols, engineering standards, commit policies, and multi-agent coordination. Human contributors can consult [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md).
 
 ## License
 

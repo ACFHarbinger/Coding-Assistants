@@ -5,7 +5,7 @@ Date: 2026-10-30. Reviewer: Codex, assigned RP-25A by the owner.
 ## Scope and severity review
 
 Reviewed the RP-13 through RP-24 commit range `0384e2f..ddb233c`
-against `.agent/AGENTS.md` §6, plus the subsequent RP-25 changes through
+against `AGENTS.md` §6, plus the subsequent RP-25 changes through
 `469f2ee` that contribute to this gate check. The inventory below records
 every commit in the requested range, including the bus/submodule commit.
 

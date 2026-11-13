@@ -22,7 +22,7 @@ Use `SurfaceView` + `Canvas` with a dedicated fixed-timestep `GameLoop` thread (
 
 - The render loop is fully decoupled from the UI thread and from Compose's recomposition model, giving predictable frame timing independent of what else is happening in the Activity.
 - `engine/` stays framework-light and independently unit-testable, since it only needs a `Canvas` reference, not a full Compose/View hierarchy.
-- Teams needing 3D or physics-heavy rendering should swap `GameView`/`GameLoop` for LibGDX's or Godot's own surface/loop, keeping the rest of this project (`.agent/`, CI, docs, infra) — see `.agent/AGENTS.md` §1.1.
+- Teams needing 3D or physics-heavy rendering should swap `GameView`/`GameLoop` for LibGDX's or Godot's own surface/loop, keeping the rest of this project (`.agent/`, CI, docs, infra) — see `AGENTS.md` §1.1.
 - A future ADR should record the decision if/when this default is revisited (e.g. Compose's `Canvas` performance improves enough to reconsider for simple cases).
 
 ## Update (2026-08-03)

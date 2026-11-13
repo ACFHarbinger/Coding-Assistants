@@ -282,7 +282,7 @@ just smoke
 Certain steps strictly require human owner decisions:
 - **Balance & Numbers Approval**: Final energy costs, damage scaling, and Allure deltas require owner sign-off.
 - **Content Tier Classification**: Authorizing whether a card's presentation is T1 (suggestive) or T2 (explicit). Both may appear in the Steam/PC base game, and explicit content may affect gameplay (owner, 2026-11-12). T0 is the tag for neutral assets such as frames, not a card tier (ROADMAP D8); every card is T1 by default (owner, 2026-11-12). The earlier DLC-only T2 rule is superseded.
-- **AI Art Model Go-Ahead**: Production art passes via ComfyUI / Illustrious XL require explicit owner execution per model ([`.agent/AGENTS.md`](../../.agent/AGENTS.md) §7).
+- **AI Art Model Go-Ahead**: Production art passes via ComfyUI / Illustrious XL require explicit owner execution per model ([`AGENTS.md`](../../AGENTS.md) §7).
 
 ### Step 8: Document in Changelog
 Record the addition under `[Unreleased]` in [`docs/moon/CHANGELOG.md`](../moon/CHANGELOG.md).

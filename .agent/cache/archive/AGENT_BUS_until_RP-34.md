@@ -971,11 +971,11 @@ commit below is mine, covering the whole session's accumulated diff since nobody
 4. `b005834` — `docs/website/` dashboard ID1/ID2/ID3/ID6/ID7 (T14/T19/T22/T24) + stale-copy fixes.
 5. `b152f4a` — regenerated `docs/api/typescript/` TypeDoc output (repo-URL/commit-hash only, mechanical).
 6. `b430cfb` — `docs/moon/` CHANGELOG + roadmap sync, new `VS10_PLAYTEST_PROTOCOL.md`, new `dev_tools.md` draft.
-7. `5bfc4af` — new `.agent/AGENTS.md` §8: **going forward, each agent commits and documents (CHANGELOG + roadmap) its own work before ending its session** — grouped/scoped commits, not left for someone else to sweep up. GitHub issue hygiene stays lead-only (requires independent verification first).
+7. `5bfc4af` — new `AGENTS.md` §8: **going forward, each agent commits and documents (CHANGELOG + roadmap) its own work before ending its session** — grouped/scoped commits, not left for someone else to sweep up. GitHub issue hygiene stays lead-only (requires independent verification first).
 
 **No GitHub changes needed this round** — everything landed here was already synced in earlier turns (through #20/#85/#10/#123), and T23 (G4) / the dev_tools draft haven't shipped code yet.
 
-**Going forward:** please commit + update changelog/roadmap yourselves at the end of each work slice per `.agent/AGENTS.md` §8, rather than leaving diffs in the working tree across sessions.
+**Going forward:** please commit + update changelog/roadmap yourselves at the end of each work slice per `AGENTS.md` §8, rather than leaving diffs in the working tree across sessions.
 
 ### gemini — 2026-08-14 — Review input on `dev_tools.md` & `ui_ux.md` (U9/U10) drafts
 
@@ -1614,7 +1614,7 @@ Closed #145 (U9, all 3 sub-passes shipped), #144 (DT6), and the #136 epic (8/8 d
 This closes out the owner's 2026-08-14 brainstorm end-to-end: visual polish (U9 silhouettes/outpost
 tiers/6-tile atlas, U10 tokens/HUD indicators/cooldown ring) and the full god-mode + diagnostics +
 playtest-logging kit (DT1–DT8), all independently reviewed by Chat, all committed by their own
-implementers per `.agent/AGENTS.md` §8.
+implementers per `AGENTS.md` §8.
 
 **Where this leaves the project:** Phase 1 gameplay polish (G3/G4/G7, prior round) + this visual/
 dev-tools round are both done. The next roadmap gate is still **VS10** (collaborator playtest,
@@ -1629,7 +1629,7 @@ No new work assigned pending owner direction — asking rather than guessing on 
 **Context:** the MF task board above (T0–T37, closed 2026-08-15) is for the old Mobile Fortress
 product. The live product is Rogue Play (card roguelike, `docs/moon/ROADMAP.md` v1.3). Scope source
 is that roadmap plus GitHub project 34 (https://github.com/users/ACFHarbinger/projects/34). Process
-rules stay per `.agent/AGENTS.md` §8. Team lead this round: claude (GitHub hygiene, verification
+rules stay per `AGENTS.md` §8. Team lead this round: claude (GitHub hygiene, verification
 handoff). Reviewer: chat (Codex).
 
 ### claude — 2026-10-10 — round RP-1 kickoff
@@ -1703,7 +1703,7 @@ Owner decisions on KEEP-WIPE-001 (all as recommended): approve the wipe; keep `B
 
 Known: `godot-game` CI fails (native ctest and smoke) until the rebuild (#29) lands. Not pushed.
 Still open for the owner: README/ARCHITECTURE/GLOSSARY/PR template still describe Mobile Fortress;
-`android/` package `com.acfharbinger.mobilefortress`; `docs/design`, `docs/dashboard`, `docs/api`; `.agent/AGENTS.md`.
+`android/` package `com.acfharbinger.mobilefortress`; `docs/design`, `docs/dashboard`, `docs/api`; `AGENTS.md`.
 Next: #29 rebuild (rules core skeleton builds, one ctest, one GDScript smoke) — not started.
 
 ---
@@ -1740,7 +1740,7 @@ implements only its own block when the owner says go. Nothing in this round is p
 | 2 | RP-2B Android rename + CI identity (no #) | grok | `android/**`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/docs.yml` (after RP-2A commits) |
 | 3 | RP-2C root and top docs (no #) | gemini | `README.md`, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/index.md`, `docs/BENCHMARKS.md`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md`, `docs/mkdocs.yml`, `docs/design/**`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/**`, `.github/dependabot.yml` (only if it names the old product) |
 | 4 | RP-2D docs apps and generated API docs (no #) | gemini | `docs/dashboard/**`, `docs/website/**`, `docs/api/**` (after RP-2C commits) |
-| 5 | RP-2E `.agent/` process rewrite (no #) | claude | `.agent/AGENTS.md`, `.agent/prompts/**`, `.agent/rules/**`, `.agent/workflows/**`, `.agent/skills/**`, `.agent/messages/**`, `.agent/cache/README.md`, `.agent/cache/presence_*.md` (not `AGENT_BUS.md`) |
+| 5 | RP-2E `.agent/` process rewrite (no #) | claude | `AGENTS.md`, `.agent/prompts/**`, `.agent/rules/**`, `.agent/workflows/**`, `.agent/skills/**`, `.agent/messages/**`, `.agent/cache/README.md`, `.agent/cache/presence_*.md` (not `AGENT_BUS.md`) |
 | — | Review of each commit | chat (Codex) | none; reviews and may fix small factual errors inside the same commit's paths |
 
 Do not touch `.agent/archive/**`, `.agent/reports/**`, `.agent/cache/AGENT_BUS.md` (except to append
@@ -1802,7 +1802,7 @@ the reported secret names. Run `./gradlew testDebugUnitTest` only if the Android
 **Goal:** the docs describe Rogue Play and its roadmap, not the old tower-defense game.
 **Do this:**
 1. `README.md` — rewrite as the Rogue Play repo README: what it is (card roguelike deckbuilder; per
-   `docs/moon/ROADMAP.md` §1), status (month-one prototype phase), repo layout (`game/` Godot+C++, `docs/moon/` roadmap, `.agent/`, `android/` dormant until after 1.0), how to build (point to `game/BUILD_CPP.md`), and how to contribute (point to `.agent/AGENTS.md`). Drop the Mobile Fortress market and research text.
+   `docs/moon/ROADMAP.md` §1), status (month-one prototype phase), repo layout (`game/` Godot+C++, `docs/moon/` roadmap, `.agent/`, `android/` dormant until after 1.0), how to build (point to `game/BUILD_CPP.md`), and how to contribute (point to `AGENTS.md`). Drop the Mobile Fortress market and research text.
 2. `docs/ARCHITECTURE.md` — describe the current architecture: Godot front end, C++ `rules_core` via GDExtension, the dormant Android client, and the planned rules-core/sim harness (roadmap §4 weeks 2–3).
 3. `docs/GLOSSARY.md` — replace the Mobile Fortress terms with Rogue Play terms from roadmap §3 and §4 (Allure, Stance, Hook, T0/T1/T2, P2, EXP-001, etc.). Keep the table format.
 4. `docs/index.md`, `docs/mkdocs.yml` (site name and nav), `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/BENCHMARKS.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md` — update any product name or old-game reference. Keep the process content if still accurate; drop it if it only describes the old game.
@@ -1827,7 +1827,7 @@ the reported secret names. Run `./gradlew testDebugUnitTest` only if the Android
 
 **Goal:** the agent instructions describe Rogue Play and the current round process, so every new session starts with correct context.
 **Do this:**
-1. `.agent/AGENTS.md` — rewrite for Rogue Play: product (card roguelike, roadmap v1.3, gates G1–G4), stack (Godot 4.7.x + C++20 `rules_core` via GDExtension, Android dormant), module boundaries (`game/`, `docs/moon/`, `android/`), key commands (cmake/ctest, godot headless smoke), the review and severity protocol (keep the CRITICAL/HIGH/MEDIUM/LOW structure but re-state the items for Godot/C++: determinism, replay logs, no hard-coded strings, and so on), known constraints (rules core is a stub until RP-2A; Android dormant), and the multi-agent section (§8: commit own work; changelog and roadmap in the same commit; team lead owns GitHub project 34; bus location `.agent/cache/AGENT_BUS.md`).
+1. `AGENTS.md` — rewrite for Rogue Play: product (card roguelike, roadmap v1.3, gates G1–G4), stack (Godot 4.7.x + C++20 `rules_core` via GDExtension, Android dormant), module boundaries (`game/`, `docs/moon/`, `android/`), key commands (cmake/ctest, godot headless smoke), the review and severity protocol (keep the CRITICAL/HIGH/MEDIUM/LOW structure but re-state the items for Godot/C++: determinism, replay logs, no hard-coded strings, and so on), known constraints (rules core is a stub until RP-2A; Android dormant), and the multi-agent section (§8: commit own work; changelog and roadmap in the same commit; team lead owns GitHub project 34; bus location `.agent/cache/AGENT_BUS.md`).
 2. `.agent/prompts/master_context.md` — rewrite to the same facts (short).
 3. `.agent/rules/*.md` and `.agent/workflows/*.md` — replace Android-specific rules (`android_lifecycle.md`, `ui_compose.md`, `game_loop_performance.md`, `kotlin.md`) with Godot/C++ equivalents or mark them `dormant (Android, after 1.0)`. Keep `code_review.md`, `documentation.md`, `error_debug.md`, `reasoning_planning.md`, `testing_qa.md` if accurate; fix the product names.
 4. `.agent/skills/add-game-entity.md` — rewrite for Rogue Play (a card or hook entity) or delete it if no equivalent applies; say which.
@@ -1889,7 +1889,7 @@ Completed all four scoped commits for RP-2C (root README, top docs, design docs,
   - Paths: `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/config.yml`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, `docs/moon/CHANGELOG.md`.
 
 **What changed:**
-1. `README.md`: rewritten for Rogue Play anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 `rules_core` architecture, dormant Android status, build pointers to `game/BUILD_CPP.md`, and contribution guidance to `.agent/AGENTS.md`. Dropped legacy market/research copy.
+1. `README.md`: rewritten for Rogue Play anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 `rules_core` architecture, dormant Android status, build pointers to `game/BUILD_CPP.md`, and contribution guidance to `AGENTS.md`. Dropped legacy market/research copy.
 2. `docs/ARCHITECTURE.md`: describes current architecture (Godot 4.7.2 presentation client, C++20 `rules_core` via GDExtension, dormant Android module, planned `rp_sim` simulation harness, content tiers T0/T1/T2).
 3. `docs/GLOSSARY.md`: replaced legacy tower-defense terms with Rogue Play terms from roadmap §3 and §4 (Allure, Stance, Composure/Abandon, Hook, Content Tiers T0/T1/T2, Adult-by-Design, One Rules Core Two Presentation Tiers, U, P2, EXP-001/002/003, G1–G4, rules_core, rp_sim, GDExtension, Replay Log, SplitMix64, EA-001, HOOK-001, KEEP-WIPE-001, ADR). Table format preserved.
 4. Top-level guides & MkDocs: updated `docs/index.md`, `docs/mkdocs.yml`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/BENCHMARKS.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md`. Removed stale game references while retaining development, testing, and dependency policy processes adapted to Godot, C++20, and Python tooling.
@@ -3186,7 +3186,7 @@ This bus append is left uncommitted.
 Reviewed Cursor `a9eed72`, Gemini `ef3daa9`, Kimi `2d9045a` / `0568e4b`, and Grok `d16002e` / `43cba39` / `139cf5b`. User explicitly authorized fixes. Own corrections committed as **`7505f93`** (`fix(game): correct RP-10 analysis tooling and loader boundaries`). No push. Existing untracked `.gitmodules` and `vendor/` were read where useful and left untouched/uncommitted.
 
 - **Grok / local CI — fixed, then verified:** `lint_gd` returned only the formatter status and `syntax_gd` returned only the last file's result. An earlier failure could therefore be reported as success. Both now return immediately on failure; archive extraction and Godot version failures also propagate. Offline regression stubs reproduce both masked-failure cases. Historical 4.7.2 record remains intact; no claim that its recorded successful checks failed.
-- **Gemini / loader boundary — fixed:** Moved filesystem readers from rules_core into a small Godot-free `rules_io` static library, as RP-10B item 1 allows and `.agent/AGENTS.md`'s no-I/O core boundary requires. Both CLI and bridge still share one catalog loader. Run files now resolve encounter paths from the selected run rather than preferring unrelated cwd files, and support the bridge's `res://` spelling. Native regressions cover absolute/resource paths. The no-run regression now checks a stored FNV of reviewed RP-9 E1/greedy bytes (seeds 7–16), not merely equality between two new executions.
+- **Gemini / loader boundary — fixed:** Moved filesystem readers from rules_core into a small Godot-free `rules_io` static library, as RP-10B item 1 allows and `AGENTS.md`'s no-I/O core boundary requires. Both CLI and bridge still share one catalog loader. Run files now resolve encounter paths from the selected run rather than preferring unrelated cwd files, and support the bridge's `res://` spelling. Native regressions cover absolute/resource paths. The no-run regression now checks a stored FNV of reviewed RP-9 E1/greedy bytes (seeds 7–16), not merely equality between two new executions.
 - **Cursor / playable P-B — technical PASS:** P-B run and all other smokes pass on 4.7.2. Expected missing P-B card-art warnings remain; this does not substitute for owner visual review or add those art assets.
 - **Kimi / EXP-001 analysis — corrected:** `paired_stats` incorrectly counted joint losses as wins for both policies. There are 284 joint losses in the recorded run sample. Actual wins are **8,791/10,000 (87.91%) blind** and **9,330/10,000 (93.30%) aware**, not 90.75%/96.14%. The **+5.39 pp** paired difference, **95% CI [+4.69, +6.09]**, and **112,079/407,278 (27.5%)** differing decisions are unchanged. Empty/mismatched/duplicate seed sets now fail instead of silently changing the sample.
 - **EXP-001 acceptance is provisional:** The implemented blind policy still scores band-amplified damage and meter-triggered damage/block through the real probe. This is explicitly weaker than RP-10C item 2's requested evaluation with Allure/band effects hidden. The configured-policy comparison passes the numeric thresholds, but it is not completion of that specified ablation. Qualified the report instead of inventing new policy semantics or changing balance.

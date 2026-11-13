@@ -12,7 +12,7 @@ The owner judges renders. Leave quality words off the bus. Record measurements.
 - `temp/examples/` — finish references only. `INDEX.txt` names them. Crisp line, large readable eyes, dark pupils with catchlights, hard shadow shapes, glossy highlights that stay drawn. Their hair, outfits, weapons, and bodies stay off Charlotte. `10-train.jpg` and `11-athletic.jpg` are style only. Do not copy that age read onto her.
 - `game/tools/art/comfyui/prompts/character1/character1.portrait.t1.cel14.json` — the text you start from. The copies under `temp/prompts/` are a snapshot. Edit the file under `game/tools/art/comfyui/prompts/`.
 - `game/tools/art/comfyui/workflows/character_portrait.v1.json` — the graph cel14 used.
-- `.agent/AGENTS.md` §7 and §8. Build directories are tool output only.
+- `AGENTS.md` §7 and §8. Build directories are tool output only.
 
 ## Charlotte, this shot
 

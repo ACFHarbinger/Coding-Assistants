@@ -28,7 +28,7 @@ Labels (`git/config/project_labels.json`) only cover component classification
 This repo already uses the Python `pre-commit` framework
 (`.pre-commit-config.yaml`, installed via `pre-commit install`) for its
 pre-commit stage, including the **blocking** keystore-file guard and
-ktlint/Android-Lint checks (see `.agent/AGENTS.md` §6.1 CRITICAL). A second,
+ktlint/Android-Lint checks (see `AGENTS.md` §6.1 CRITICAL). A second,
 separately-installed hook symlinked to the same `.git/hooks/pre-commit` path
 would silently race with — and could disable — that framework's hook
 depending on install order. So there's only one pre-commit mechanism in this

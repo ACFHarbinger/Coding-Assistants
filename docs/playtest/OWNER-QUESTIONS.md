@@ -33,7 +33,7 @@
   - The job fails in 14–18 seconds at `gradle/actions/setup-gradle@v6` with error: `At least one Gradle Wrapper Jar failed validation!` (e.g. GitHub Actions run `42335039123`, job `128289949487`).
   - As diagnosed by Mistral in RP-28G, [`gradle/wrapper/gradle-wrapper.jar`](../../gradle/wrapper/gradle-wrapper.jar) has SHA-256 `3119c0dd5fb89ad553b59d2064406ec83515f6834b2eec43e13b3d5b9ed23bf7` (committed in `b6c6ec5`, `Implementation-Version: 4.4.1`, 57,186 bytes).
   - The project's [`gradle/wrapper/gradle-wrapper.properties`](../../gradle/wrapper/gradle-wrapper.properties) points to Gradle 8.7 (`gradle-8.7-bin.zip`), whose official wrapper jar checksum is `cb0da675...` (43,453 bytes). The committed jar matches no official Gradle release.
-  - Per [`.agent/AGENTS.md`](../../.agent/AGENTS.md) §3: *"The Android client under android/ is dormant until after 1.0. Do not extend it as part of normal work."*
+  - Per [`AGENTS.md`](../../AGENTS.md) §3: *"The Android client under android/ is dormant until after 1.0. Do not extend it as part of normal work."*
 - **Problem**: Remote CI remains permanently red on every push despite green native game test suites.
 - **Options**:
   - *Option A (Make Dispatch-Only)*: Change `.github/workflows/ci.yml` trigger from `push`/`pull_request` to `workflow_dispatch:`.
