@@ -90,7 +90,6 @@ reddit:
         - 2Booty              # 244,825 — NieR
         - Rule34LoL           # 589,282
         - Naruto_Hentai       # 653,663 — art plus cosplay
-        - yaoi                # 348,035
         - Nekomimi            # 182,060
         - kemonomimi          # 73,373
         - ZettaiRyouiki       # 105,069
@@ -128,7 +127,7 @@ reddit:
         maybe: [yurigif]                  # 111,561 GIFs
       yaoi_bara:
         core: [baramanga]                 # 120,802 bara art
-        maybe: [yaoi, Yaoi_IRL]           # CSV group is maybe for yaoi; 39,930 memes
+        maybe: [Yaoi_IRL]                 # 39,930 memes
       tentacles:
         core: []
         maybe: [Tentai, consentacles]     # CSV group is maybe for Tentai; 238,092 consensual, 18+
@@ -400,6 +399,9 @@ reddit:
         - AndroidHentai       # HTTP 410 (13 Nov 2026)
         - thicc_anime         # HTTP 410 (13 Nov 2026)
         - animefeet2          # HTTP 410 (13 Nov 2026)
+      # Taste/scope reject, not a safety reject.
+      rejected:
+        - yaoi                # not needed for this project (owner decision)
       # Relevance, not a safety reject.
       not_a_candidate:
         - awwnime             # Owner decision 2026-11-13: not a candidate. Owner check: basically no suggestive content, so not useful for this dataset. This is a relevance note, not a safety reject.

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** r/yaoi is a taste/scope reject: not needed for this project (owner decision). It is not a safety reject. No deny tags were added.
+
 - **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/OfficialSenpaiHeat (all mature large-breasted women), r/AnimeGirls (contains everything, so a good source, but may need a general warning), r/HentaiPetgirls (may need a general warning), and r/corruptionhentai (may need a general warning). Warned subs keep the per-job age filter and review tags. No new global deny entries and no character blocks.
 
 - **docs (2026-11-13):** Afonso, 13 Nov 2026, accepted r/NezukoLewds (warning for loli; both her loli and mature self), r/SpyXFamilyHentai (mostly Yor, a large-breasted adult woman), r/DragonMaidNSFW (mostly mature women, warning for possible loli), r/BlueArchiveHentai (warning for possible loli), r/UzakiNSFW (seems mostly risk free, unconfirmed because he has not viewed it), r/GenshinImpactHentai and r/mushokutenseihentai (mostly adult large-breasted women, warning for loli). Warned subs keep the per-job age filter and review tags. No new global deny entries and no new character blocks.
