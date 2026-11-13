@@ -1,0 +1,5 @@
+m5_g5
+Owner decision 2026-11-13.
+Abandon gain 5/1, everything else as m5_default.
+Accepted trade-off: Aster gap +7.80 pp instead of +10.70 pp, in exchange for the sharp Climax band and +1.56 HP versus greedy_stance.
+m5_default is unchanged so an EXP-005 rerun still matches that file.

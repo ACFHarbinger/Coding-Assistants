@@ -1066,6 +1066,53 @@ void test_hook001_catalog_and_policies() {
 	CHECK(!has_key(legacy_row.value, "hook_model"));
 }
 
+void test_hook001_baseline() {
+	const std::filesystem::path root(RP_GAME_DIR);
+	const std::filesystem::path dir = root / "tools/experiments/hook001";
+	auto load = [](const std::filesystem::path &path, std::string &out) {
+		std::ifstream in(path, std::ios::binary);
+		std::ostringstream buffer;
+		buffer << in.rdbuf();
+		out = buffer.str();
+		return static_cast<bool>(in);
+	};
+	std::string params_id;
+	std::string error;
+	rp::CardCatalog empty;
+	CHECK(rp::apply_hook_params(rp::HookModel::Mutual, "", empty, params_id, error));
+	CHECK(error.empty());
+	CHECK(params_id == "m5_default");
+	CHECK(empty.hook.abandon_gain.num == 2);
+	CHECK(empty.hook.abandon_gain.den == 1);
+	CHECK(empty.hook.match_bonus == 3);
+	std::string m5_default_json;
+	CHECK(load(dir / "params_m5_default.json", m5_default_json));
+	rp::CardCatalog recorded;
+	params_id.clear();
+	CHECK(rp::apply_hook_params(rp::HookModel::Mutual, m5_default_json, recorded, params_id, error));
+	CHECK(params_id == "m5_default");
+	CHECK(recorded.hook.abandon_gain.num == 2);
+	CHECK(recorded.hook.abandon_gain.den == 1);
+	CHECK(recorded.hook.match_bonus == 3);
+	std::string baseline_json;
+	CHECK(load(dir / "params_m5_g5.json", baseline_json));
+	rp::CardCatalog baseline;
+	params_id.clear();
+	CHECK(rp::apply_hook_params(rp::HookModel::Mutual, baseline_json, baseline, params_id, error));
+	CHECK(params_id == "m5_g5");
+	CHECK(baseline.hook.abandon_gain.num == 5);
+	CHECK(baseline.hook.abandon_gain.den == 1);
+	CHECK(baseline.hook.match_bonus == 3);
+	CHECK(baseline.hook.composure_gain.num == recorded.hook.composure_gain.num);
+	CHECK(baseline.hook.composure_gain.den == recorded.hook.composure_gain.den);
+	CHECK(baseline.hook.composure_loss.num == recorded.hook.composure_loss.num);
+	CHECK(baseline.hook.composure_loss.den == recorded.hook.composure_loss.den);
+	CHECK(baseline.hook.abandon_loss.num == recorded.hook.abandon_loss.num);
+	CHECK(baseline.hook.abandon_loss.den == recorded.hook.abandon_loss.den);
+	CHECK(baseline.hook.align_bonus == 0);
+	CHECK(baseline.hook.flip_cost == 0);
+}
+
 int main() {
 	test_resource_run_paths();
 	test_threshold_target_enumeration();
@@ -1088,6 +1135,7 @@ int main() {
 	test_policy(rp::SimPolicy::GreedyBlindStrict);
 	test_fuzz_property_runs();
 	test_hook001_catalog_and_policies();
+	test_hook001_baseline();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_sim_tests: %d failed\n", g_failures);
