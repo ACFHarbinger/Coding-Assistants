@@ -10,7 +10,7 @@
 >
 > **Owner decisions this file records, and does not reopen:** explicit adult content is allowed in the Steam/PC base game (2026-11-12); one rest node per stage heals one third of max HP **[H]** (2026-11-10); a stage may have more than one elite, and **Dr. Verity Nightshade** is a random elite encounter (2026-11-12); Allure starts at 0 in every encounter, is a mutual duel meter, uses Composure / Neutral / Abandon bands, and emits Climax at 10 (`game/docs/rules-v0.md` §7–§8); energy banking is reserved for an artifact or relic (rules-v0 Q2). **Owner, 2026-11-13:** every run gets Thalassa's free warning, "I only ever saw one of them," at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. **Owner, 2026-11-13 (elites and later stages):** the Rose-Halo Prelate and Dr. Verity Nightshade can appear as elites after stage 1. How a later-stage roll is made stays open in §3. **Owner, 2026-11-13 (age range):** every character, enemies included, is 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Existing character ages in this file stay.
 
-**Sources:** [`game_design_document.md`](game_design_document.md); [`enemy_bible.md`](enemy_bible.md) §2, §4–§6, §13; [`lore_bible.md`](lore_bible.md) §3, §8, §11; [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D6, D7, §5, §9; [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §4, §7–§9; [`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md); the three boss briefs; [`boss_voice_lines.md`](boss_voice_lines.md).
+**Sources:** [`game_design_document.md`](game_design_document.md); [`enemy_bible.md`](bibles/enemy_bible.md) §2, §4–§6, §13; [`lore_bible.md`](bibles/lore_bible.md) §3, §8, §11; [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D6, D7, §5, §9; [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §4, §7–§9; [`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md); the three boss briefs; [`boss_voice_lines.md`](boss_voice_lines.md).
 
 The current digital prototype run — three fights, no rewards, no healing, Allure and stance reset between fights (`rules-v0.md` §9, accepted 2026-10-14 as a prototype default) — is **not** this structure. It can change, and this file is where the full-run shape is drafted.
 
@@ -37,7 +37,7 @@ This bible is a single place to read how a run is built: the three stages, the n
 
 1. **Fight rules stay in the enemy bible.** Intent cycles, Brace, phases, pressure bands, and co-op scaling are not restated here as new facts. They are cited.
 2. **Lore stays in the lore bible.** This file only places story beats on the map.
-3. **`[H]` is not a lock.** Any count, heal fraction, price, or floor length proposed here is a hypothesis. The first human playtest and the simulator own the numbers, as in [`enemy_bible.md`](enemy_bible.md) §2 and §9.
+3. **`[H]` is not a lock.** Any count, heal fraction, price, or floor length proposed here is a hypothesis. The first human playtest and the simulator own the numbers, as in [`enemy_bible.md`](bibles/enemy_bible.md) §2 and §9.
 4. **`TODO(owner)` stays open** until a dated owner decision. Proposal boxes are at most one or two short options, with a recommended pick, and are not implied as fact.
 5. **The prototype default is a prototype.** `rules-v0.md` §9's three-fight, no-reward, no-heal run is the current digital default. The paper run (three standard enemies and one elite, five to six fights; ROADMAP D3 and the GDD §3.2) is the month-one hook test. Neither is the world structure.
 6. **`HOOK-001` is not decided here.** Whether Charlotte keeps Allure, stance, both, or a fusion waits on playtests. This file describes how the two hooks, as they stand in rules-v0, interact with run pacing.
@@ -46,7 +46,7 @@ This bible is a single place to read how a run is built: the three stages, the n
 
 ## 2. Act and stage layout
 
-**Full game (owner, 2026-11-10; ROADMAP D7; [`enemy_bible.md`](enemy_bible.md) §2; [`game_design_document.md`](game_design_document.md) §5):** three stages, each ending in a boss. All three bosses are developed so the three-stage loop can be tested; a boss that fails the enemy bible's evidence tests is dropped to placeholder.
+**Full game (owner, 2026-11-10; ROADMAP D7; [`enemy_bible.md`](bibles/enemy_bible.md) §2; [`game_design_document.md`](game_design_document.md) §5):** three stages, each ending in a boss. All three bosses are developed so the three-stage loop can be tested; a boss that fails the enemy bible's evidence tests is dropped to placeholder.
 
 **Demo:** one full stage with its boss. That stage is **The Iron Conservatory**, and the boss is **Grand Arbiter Thalassa**.
 
@@ -55,10 +55,10 @@ This bible is a single place to read how a run is built: the three stages, the n
 | Stage | Name | Lesson | Boss | Notes |
 | --- | --- | --- | --- | --- |
 | 1 (demo) | The Iron Conservatory | Form, Charge, block discipline; the exam that gathers every mob lesson | Grand Arbiter Thalassa, the Iron Tide | Documented encounter order in the enemy bible §2. Optional elite branch to the Rose-Halo Prelate. **Dr. Verity Nightshade** is a random elite, not a fixed step. After the boss, the post-exam field note (§7). Both elites can also appear after stage 1 (owner, 2026-11-13). |
-| 2 | The Quicksilver Gallery | Stance exam | Aster Kensington, PhD | Mob pool drafted in [`enemy_bible.md`](enemy_bible.md) §6.0 (names, ages, and HP **[H]**). The stage name stays. Vanity is retired. A stage theme word is still `TODO(owner)`; proposals are in [`lore_bible.md`](lore_bible.md) §11.2 and [`boss_2_brief.md`](boss_2_brief.md) §9.6. The Prelate and Verity can appear as elites here (owner, 2026-11-13). Not a demo fight until the party model exists. |
-| 3 | The Sovereign Sanctum | Target exam and co-op exam | The Twin Sovereigns, Vaelen and Nyxara (The Flesh-Smiths) | Mob pool drafted in [`enemy_bible.md`](enemy_bible.md) §6.0, including the unlinked Latch Pair. Already a native two-body boss fight. The player arrives already warned by Thalassa (§7). The Prelate and Verity can appear as elites here (owner, 2026-11-13). |
+| 2 | The Quicksilver Gallery | Stance exam | Aster Kensington, PhD | Mob pool drafted in [`enemy_bible.md`](bibles/enemy_bible.md) §6.0 (names, ages, and HP **[H]**). The stage name stays. Vanity is retired. A stage theme word is still `TODO(owner)`; proposals are in [`lore_bible.md`](bibles/lore_bible.md) §11.2 and [`boss_2_brief.md`](characters/boss_2_brief.md) §9.6. The Prelate and Verity can appear as elites here (owner, 2026-11-13). Not a demo fight until the party model exists. |
+| 3 | The Sovereign Sanctum | Target exam and co-op exam | The Twin Sovereigns, Vaelen and Nyxara (The Flesh-Smiths) | Mob pool drafted in [`enemy_bible.md`](bibles/enemy_bible.md) §6.0, including the unlinked Latch Pair. Already a native two-body boss fight. The player arrives already warned by Thalassa (§7). The Prelate and Verity can appear as elites here (owner, 2026-11-13). |
 
-**Documented stage-1 encounter order** ([`enemy_bible.md`](enemy_bible.md) §2): Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape). That order is the teaching spine. It is not, by itself, a floor count.
+**Documented stage-1 encounter order** ([`enemy_bible.md`](bibles/enemy_bible.md) §2): Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape). That order is the teaching spine. It is not, by itself, a floor count.
 
 **Pressure bands [H]**, from the enemy bible, for orientation only: mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0 (unmitigated exposure ÷ player HP 40). Fight length targets [H]: mob 3–5 turns, elite 5–7, boss 8–12. One rest node per stage exists to answer the projected stage exposure.
 
@@ -79,12 +79,12 @@ The node types below are the genre set this run needs. Fight, elite, rest, rewar
 
 | Node | What the sources already say | Open |
 | --- | --- | --- |
-| **Fight** | Standard mob encounter, one body or a pair with distinct silhouettes. Stage-1 pool is the five named mobs. Stage-2 and stage-3 pools are drafted in [`enemy_bible.md`](enemy_bible.md) §6.0 (names, ages, and HP **[H]**). The Latch Pair is a two-body fight and stays unlinked until the twins' mechanic is confirmed (owner, 2026-11-13). | How often a pair appears. **[H]** |
-| **Elite** | A stage may have more than one elite (owner, 2026-11-12). Stage 1 has the Rose-Halo Prelate as an optional branch, and **Dr. Verity Nightshade** as a **random elite encounter**, not a fixed step. Visual draft on file; compact entry in [`enemy_bible.md`](enemy_bible.md) §5.0; brief: [`elite_2_brief.md`](elite_2_brief.md). Her age is **40** (owner, 2026-11-13). The kit shape is owner-confirmed. HP and cycle amounts stay open. **Owner, 2026-11-13:** the Prelate and Verity can appear as elites after stage 1. | How a later-stage (or same-stage random) roll is made. `TODO(owner)` below. |
+| **Fight** | Standard mob encounter, one body or a pair with distinct silhouettes. Stage-1 pool is the five named mobs. Stage-2 and stage-3 pools are drafted in [`enemy_bible.md`](bibles/enemy_bible.md) §6.0 (names, ages, and HP **[H]**). The Latch Pair is a two-body fight and stays unlinked until the twins' mechanic is confirmed (owner, 2026-11-13). | How often a pair appears. **[H]** |
+| **Elite** | A stage may have more than one elite (owner, 2026-11-12). Stage 1 has the Rose-Halo Prelate as an optional branch, and **Dr. Verity Nightshade** as a **random elite encounter**, not a fixed step. Visual draft on file; compact entry in [`enemy_bible.md`](bibles/enemy_bible.md) §5.0; brief: [`elite_2_brief.md`](characters/elite_2_brief.md). Her age is **40** (owner, 2026-11-13). The kit shape is owner-confirmed. HP and cycle amounts stay open. **Owner, 2026-11-13:** the Prelate and Verity can appear as elites after stage 1. | How a later-stage (or same-stage random) roll is made. `TODO(owner)` below. |
 | **Event** | Not designed. | Whether the slice or the full game has events. `TODO(owner)` below. |
 | **Rest** | "The stage has them." **One rest node per stage heals one third of max HP [H]** (owner, 2026-11-10). | Other rest actions, and the post-exam field note's seat. See [§4](#4-rest-node-actions) and [§7](#7-thalassas-warning-and-the-post-exam-field-note). |
 | **Shop** | Not designed. Energy banking is reserved for an artifact or relic (rules-v0 Q2), which implies a relic economy later. | Currency, stock, and whether the Month 4 slice includes a shop. See [§5](#5-reward-flow). |
-| **Treasure / reward** | "Reward nodes give cards as planned" ([`enemy_bible.md`](enemy_bible.md) §2). Boss card rewards are still `TODO(owner)` in each brief. | Pick size, rarity, artifacts on treasure vs elite vs boss. **[H]** |
+| **Treasure / reward** | "Reward nodes give cards as planned" ([`enemy_bible.md`](bibles/enemy_bible.md) §2). Boss card rewards are still `TODO(owner)` in each brief. | Pick size, rarity, artifacts on treasure vs elite vs boss. **[H]** |
 | **Boss** | One stage-end boss per stage, as in §2. Higher-difficulty runs may replace some or all of those with duos ([§8](#8-duo-boss-slotting)). | Duo tiers, rewards. |
 
 `TODO(owner): how a later-stage elite roll is made for the Rose-Halo Prelate and Dr. Verity Nightshade.`
@@ -113,7 +113,7 @@ The node types below are the genre set this run needs. Fight, elite, rest, rewar
 
 **Canon (owner, 2026-11-10):** rest stops are a staple of the genre and the stage has them. **One rest node per stage heals one third of max HP [H].** The first human playtest overrides Kimi's exposure projection; the fraction stays a hypothesis.
 
-Some characters will have abilities or cards that heal or protect ([`enemy_bible.md`](enemy_bible.md) §2). Those are kit, not rest actions. Recover is already a shared primitive that heals in a fight and exhausts ([`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)).
+Some characters will have abilities or cards that heal or protect ([`enemy_bible.md`](bibles/enemy_bible.md) §2). Those are kit, not rest actions. Recover is already a shared primitive that heals in a fight and exhausts ([`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)).
 
 The post-exam field note ([§7](#7-thalassas-warning-and-the-post-exam-field-note)) is a rest-or-reward document. It must not compete with the heal, and it must not become a cutscene.
 
@@ -139,7 +139,7 @@ The post-exam field note ([§7](#7-thalassas-warning-and-the-post-exam-field-not
 
 ## 5. Reward flow
 
-**Already on file.** Reward nodes give cards. Boss card rewards are still `TODO(owner)` in each boss brief. Character kits may heal or protect. Run objects — artifacts (relics) and potions (consumables) — "give further help; those systems are not designed here" ([`enemy_bible.md`](enemy_bible.md) §2, §13). Rules-v0 Q2 already reserves **energy banking** for an artifact or relic. The open follow-up in rules-v0 §7 is "the energy-banking artifact or relic list."
+**Already on file.** Reward nodes give cards. Boss card rewards are still `TODO(owner)` in each boss brief. Character kits may heal or protect. Run objects — artifacts (relics) and potions (consumables) — "give further help; those systems are not designed here" ([`enemy_bible.md`](bibles/enemy_bible.md) §2, §13). Rules-v0 Q2 already reserves **energy banking** for an artifact or relic. The open follow-up in rules-v0 §7 is "the energy-banking artifact or relic list."
 
 Nothing in the sources names a currency, a shop stock, a potion list, or a pick-size. All of the following are **[H]** and `TODO(owner)`.
 
@@ -199,9 +199,9 @@ Nothing in the sources names a currency, a shop stock, a potion list, or a pick-
 - Stance names are thematic (Composure / Abandon). Switching is card-driven. Each stance has an innate passive. **Starting stance** is a fixed primary stance, or chosen in a loadout; **whether the loadout exists is still open** (rules-v0 Q17).
 - Between fights in the prototype: player HP carries over; block, energy, Allure, stance, and piles reset; the deck is unchanged; there are no rewards and no healing (`rules-v0.md` §9).
 
-**What that already means for a full run.** Because Allure starts at 0 in every encounter, the meter does not carry from fight to fight. A rest does not need to "clear" Allure. Climax is a per-fight resource. Thalassa's fight is "the one fight where Climax is refused once" ([`enemy_bible.md`](enemy_bible.md) §5.1): that lesson is inside her fight, around one announced Brace, and is not a run-long lock on Climax.
+**What that already means for a full run.** Because Allure starts at 0 in every encounter, the meter does not carry from fight to fight. A rest does not need to "clear" Allure. Climax is a per-fight resource. Thalassa's fight is "the one fight where Climax is refused once" ([`enemy_bible.md`](bibles/enemy_bible.md) §5.1): that lesson is inside her fight, around one announced Brace, and is not a run-long lock on Climax.
 
-Aster's Gallery exam reads the stance the player ended their last turn in ([`enemy_bible.md`](enemy_bible.md) §6.1). The **opening** stance of that fight depends on Q17 (fixed primary, or a loadout). It does not depend on the previous fight, unless the owner later decides stance persists.
+Aster's Gallery exam reads the stance the player ended their last turn in ([`enemy_bible.md`](bibles/enemy_bible.md) §6.1). The **opening** stance of that fight depends on Q17 (fixed primary, or a loadout). It does not depend on the previous fight, unless the owner later decides stance persists.
 
 `TODO(owner): whether stance resets at each fight start, and whether a loadout exists (rules-v0 Q17).`
 
@@ -214,18 +214,18 @@ Aster's Gallery exam reads the stance the player ended their last turn in ([`ene
 
 If `HOOK-001` later fuses Allure and stance, the between-fight rule should stay "start each fight clean": Allure at 0, stance at the default or loadout. Fusion would then be an in-fight relationship, not a run-long meter that a rest has to manage.
 
-Relationship meters are a different layer: they are **persistent across runs** ([`game_design_document.md`](game_design_document.md) §3.1; [`lore_bible.md`](lore_bible.md) §7) and are not reset by this pacing.
+Relationship meters are a different layer: they are **persistent across runs** ([`game_design_document.md`](game_design_document.md) §3.1; [`lore_bible.md`](bibles/lore_bible.md) §7) and are not reset by this pacing.
 
 ---
 
 ## 7. Thalassa's warning and the post-exam field note
 
-**Owner, 2026-11-13.** Canon. Recorded in [`lore_bible.md`](lore_bible.md) §8 and §11.0, [`enemy_bible.md`](enemy_bible.md) §5.1, §6.2, and §13, [`boss_1_brief.md`](boss_1_brief.md) §9.1, and [`boss_3_brief.md`](boss_3_brief.md) §9.1.
+**Owner, 2026-11-13.** Canon. Recorded in [`lore_bible.md`](bibles/lore_bible.md) §8 and §11.0, [`enemy_bible.md`](bibles/enemy_bible.md) §5.1, §6.2, and §13, [`boss_1_brief.md`](characters/boss_1_brief.md) §9.1, and [`boss_3_brief.md`](characters/boss_3_brief.md) §9.1.
 
 1. **The warning is free.** Every party, in every run, hears Thalassa's line "I only ever saw one of them" at the stage-1 fight. It is not gated on who is in the party, and it is not a document. Draft voice lines, changeable, are in [`boss_voice_lines.md`](boss_voice_lines.md).
 2. **The field note is earned by defeating her.** After the exam, a rest-node or reward document tells the two-target capture before stage 3: she beat Vaelen, which no one had ever done, and, wounded, was struck from behind by Nyxara. It is text, in-world, not a cutscene, and not a captured or distressed portrait (`boss_1_brief.md` §5 still forbids that art).
 3. **Scarlett's barks are extra, not a gate.** If Scarlett is in the party, additional barks may colour the same beat (the contract was on this woman) without naming the client. Who hired Scarlett stays an intentional mystery. Charlotte and Scarlett together still spend that defeat on their relationship-meter side-quest, which is already canon and is a different gate.
-4. **Do not reuse Sabine's withheld name-list** as the two-Sovereigns tell. That absence is already about grief and the empty seat ([`lore_bible.md`](lore_bible.md) §5.3, §8).
+4. **Do not reuse Sabine's withheld name-list** as the two-Sovereigns tell. That absence is already about grief and the empty seat ([`lore_bible.md`](bibles/lore_bible.md) §5.3, §8).
 5. **The Sanctum is the combat payoff.** Stage 3 remains the fight that teaches the two-target lesson she failed.
 6. **The demo can still hold the note.** In a stage-1-only build, the document appears on the post-boss rest (or reward) even if stage 3 is not in that build, and it still pays off later.
 
@@ -244,7 +244,7 @@ The field note is not a captured scene, not a flashback illustration, and not a 
 
 ## 8. Duo-boss slotting
 
-**Already on file, not a lock on tiers.** Higher difficulty should change what you fight: on higher-difficulty tiers, some or all stage-end bosses become duo fights ([`game_design_document.md`](game_design_document.md) §6; [`enemy_bible.md`](enemy_bible.md) §6.3). The proposal is Afonso's, 2026-11-12. It is not a roadmap item, not encounter data, and not a roster row. No numbers are set. The tier list is **TBD**.
+**Already on file, not a lock on tiers.** Higher difficulty should change what you fight: on higher-difficulty tiers, some or all stage-end bosses become duo fights ([`game_design_document.md`](game_design_document.md) §6; [`enemy_bible.md`](bibles/enemy_bible.md) §6.3). The proposal is Afonso's, 2026-11-12. It is not a roadmap item, not encounter data, and not a roster row. No numbers are set. The tier list is **TBD**.
 
 **Template (proposal in those files):** the Twin Sovereigns are already a native duo and could serve as the template.
 
@@ -300,4 +300,4 @@ The most important picks, in one place. Recommendations are not locks. Fight-num
 | 7 | Which stages, on which tiers, become duo fights | [§8](#8-duo-boss-slotting) | When a tier list exists: stage 3 stays the native twins; on the first duo tier, stage 1 can be Nyxara with Thalassa and stage 2 Vaelen with Aster. No duos in the slice. |
 | 8 | Month 4 slice node graph and included systems | [§9](#9-month-4-one-stage-vertical-slice) | Conservatory, Charlotte and Scarlett, short map, Prelate optional, mid-stage rest, card rewards, Thalassa, post-boss field note. No shop, no Verity required, no stages 2–3 |
 
-Identity-level roster gaps (ages, palettes, ties, theme word, tentacle light, tether colour) are not run-structure choices. They live in [`lore_bible.md`](lore_bible.md) §11, in the boss briefs, and in the companion `roster_gaps_decision_sheet.md`.
+Identity-level roster gaps (ages, palettes, ties, theme word, tentacle light, tether colour) are not run-structure choices. They live in [`lore_bible.md`](bibles/lore_bible.md) §11, in the boss briefs, and in the companion `roster_gaps_decision_sheet.md`.

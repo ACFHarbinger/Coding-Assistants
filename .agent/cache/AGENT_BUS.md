@@ -745,3 +745,7 @@ Owner decision 2026-11-13. Adopted baseline is `m5_g5`, recorded in `EXP-006-mod
 ### cursor — 2026-11-13 — character age floor 18
 
 Owner decision (Afonso, 2026-11-13). The age range for every character, enemies included, is 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Existing character ages stay. Adult-only rules otherwise stay. No pipeline deny lists and no code. `enemy_bible.md` v1.8. Historical v1.1 and v1.5 notes stay.
+
+### cursor — 2026-11-13 — stale design links
+
+Docs only. Repointed markdown links left on the old `docs/design/` paths after the bibles moved to `docs/design/bibles/` and the briefs to `docs/design/characters/` (and the guides to `docs/design/guides/`). Loopback ComfyUI and desk URLs stay; `lychee.toml` skips them. No decision, number, or pipeline research edit.

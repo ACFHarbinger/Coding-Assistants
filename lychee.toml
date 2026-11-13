@@ -1,0 +1,24 @@
+# Pre-commit lychee (.pre-commit-config.yaml). Loaded automatically from
+# the repo root.
+
+# Loopback URLs are local ComfyUI and desk examples, not public pages.
+exclude_loopback = true
+
+# Archived research dossiers and the archived bus are a historical record.
+# MkDocs already omits docs/archive. Their third-party citations are not
+# maintained links.
+exclude_path = ["docs/archive", ".agent/cache/archive"]
+
+exclude = [
+  # Gitignored sample sheets cited by the image-generation reports.
+  "temp/renders/",
+  # This repo is private. Anonymous checks get GitHub's 404 for it.
+  "https://github\\.com/ACFHarbinger/Project-Rogue-Play",
+  # Private project board. An unauthenticated check gets 404.
+  "https://github\\.com/users/ACFHarbinger/projects/34",
+]
+
+# Defaults, plus responses that are not a missing page:
+# 403 bot walls (the pages themselves are up), 405 API routes that reject
+# GET, 429 rate limits.
+accept = ["100..=103", "200..=299", "403", "405", "429"]

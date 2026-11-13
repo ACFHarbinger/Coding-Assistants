@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Repointed markdown links that still used the paths from before `docs/design/bibles/`, `docs/design/characters/`, and `docs/design/guides/`. `lychee.toml` skips loopback URLs, gitignored `temp/renders/` sheets, this private repo's own GitHub URLs, and the archived research dossiers. No decision or number changes.
+
 - **sim (2026-11-13):** Owner decision 2026-11-13. The HOOK-001 baseline is named `m5_g5` (Abandon gain 5/1, everything else as `m5_default`). Accepted trade-off: Aster gap +7.80 pp instead of +10.70 pp, in exchange for the sharp Climax band and +1.56 HP versus `greedy_stance`. `params_m5_default.json` and the model 5 code default stay Abandon gain 2/1 so an EXP-005 rerun still matches. Recorded in `EXP-006-model5-grid.md` and `game/tools/experiments/hook001/BASELINE`.
 
 - **sim (2026-11-13):** EXP-006 grids model 5, the owner's baseline. Abandon gain 5/1 (`m5_g5`) puts majority-Abandon Climax at 89.7% and never-Abandon Climax at 0%, and the both-aware advantage versus `greedy_stance` at **+1.560** HP [1.487, 1.632]. `greedy_both` loses 4.116 HP. The Aster transfer gap falls to +7.80 pp [3.93, 11.67], under `m5_default`'s +10.70 pp. The EXP-005 exam score is unchanged. `align_bonus` is a model-5-only field and stays 0 on `m5_default`. Not a HOOK-001 decision.

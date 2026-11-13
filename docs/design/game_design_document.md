@@ -29,7 +29,7 @@ Mobile platforms (Android/iOS) are dormant and deferred until after the desktop 
 - **Turn Structure:** Player draws cards, assesses enemy intents, spends energy to play cards or change stance, and ends the turn.
 - **Stance Dynamics:** Switching stance modifies card values, added effects, and defensive postures without bloating deck size.
 - **Allure Meter:** Tracks tactical vulnerability and attraction (0–10). Crossing thresholds emits events (e.g. `allure_threshold_crossed`) that empower certain cards, penalize composure, or alter enemy tactics.
-- **Relationship Meter (owner, 2026-11-10):** one per pair of playable characters, persistent across runs. It fills when they fight together; its thresholds unlock pair combos and story scenes, and a full meter plus a pair-specific mini side-quest unlocks the pair's strongest combos when both are in their overdrive at once (for Charlotte and Scarlett the side-quest is defeating Thalassa). First pair and template: Charlotte and Scarlett ([`character_2_brief.md`](character_2_brief.md) §2.3).
+- **Relationship Meter (owner, 2026-11-10):** one per pair of playable characters, persistent across runs. It fills when they fight together; its thresholds unlock pair combos and story scenes, and a full meter plus a pair-specific mini side-quest unlocks the pair's strongest combos when both are in their overdrive at once (for Charlotte and Scarlett the side-quest is defeating Thalassa). First pair and template: Charlotte and Scarlett ([`character_2_brief.md`](characters/character_2_brief.md) §2.3).
 
 ### 3.2 Card & Deck Architecture (Month-One Prototype)
 - **Deck Size:** 20 cards per prototype:
@@ -59,7 +59,7 @@ All narrative and visual assets are tagged by content tier:
 
 ## 5. Scope & Release Targets
 
-- **Demo:** 2–3 characters, 35–45 cards each, 1 full stage with its boss, 3 bosses developed for later three-stage experiments (see [`enemy_bible.md`](enemy_bible.md)), English only.
+- **Demo:** 2–3 characters, 35–45 cards each, 1 full stage with its boss, 3 bosses developed for later three-stage experiments (see [`enemy_bible.md`](bibles/enemy_bible.md)), English only.
 - **First Paid Release:** 3–5 characters (range set by the measured cost per character).
 - **Version 1.0:** 4–6 characters, full localized campaign (Simplified Chinese, Korean, Japanese via MT plus review).
 
@@ -67,7 +67,7 @@ All narrative and visual assets are tagged by content tier:
 
 ## 6. Higher difficulty: duo bosses (proposal)
 
-> **Status:** the higher-difficulty structure is a proposal from Afonso, 2026-11-12. Not a roadmap item, not encounter data, and not a lock. The Vaelen–Aster scientific collaboration, and the two lore-linked pairings below, are owner decisions the same day. Which stages use them is still **TBD**. No difficulty or ascension document exists under `docs/design/`; this section and [`enemy_bible.md`](enemy_bible.md) §6.3 are the record. Story context is in [`lore_bible.md`](lore_bible.md). Sentences he did not state are marked **proposal** or **TBD**. No numbers are set.
+> **Status:** the higher-difficulty structure is a proposal from Afonso, 2026-11-12. Not a roadmap item, not encounter data, and not a lock. The Vaelen–Aster scientific collaboration, and the two lore-linked pairings below, are owner decisions the same day. Which stages use them is still **TBD**. No difficulty or ascension document exists under `docs/design/`; this section and [`enemy_bible.md`](bibles/enemy_bible.md) §6.3 are the record. Story context is in [`lore_bible.md`](bibles/lore_bible.md). Sentences he did not state are marked **proposal** or **TBD**. No numbers are set.
 
 ### Goal
 
@@ -79,9 +79,9 @@ On higher difficulty tiers, some or all stage-end boss fights become duo fights.
 
 ### Template and pairings (proposal)
 
-The Twin Sovereigns, Vaelen and Nyxara, are already a native duo ([`enemy_bible.md`](enemy_bible.md) §6.2). **Proposal:** that fight could serve as the template for a two-body stage-end boss.
+The Twin Sovereigns, Vaelen and Nyxara, are already a native duo ([`enemy_bible.md`](bibles/enemy_bible.md) §6.2). **Proposal:** that fight could serve as the template for a two-body stage-end boss.
 
-**Lore-linked pairings (owner, 2026-11-12).** Two examples are on file. Which stages, how many fights, and the tier list remain **TBD**. The fight note is [`enemy_bible.md`](enemy_bible.md) §6.3. Story context is in [`lore_bible.md`](lore_bible.md).
+**Lore-linked pairings (owner, 2026-11-12).** Two examples are on file. Which stages, how many fights, and the tier list remain **TBD**. The fight note is [`enemy_bible.md`](bibles/enemy_bible.md) §6.3. Story context is in [`lore_bible.md`](bibles/lore_bible.md).
 
 - **Nyxara with Thalassa**, her branded and willing favourite.
 - **Vaelen with Aster.** They have a canon scientific collaboration. Aster, a somewhat wild PhD employed by the Conservatory, is willing to do anything in the search for knowledge. Vaelen, in her work as a less-than-reputable medical doctor, feeds her interesting and useful findings. That collaboration is canon. It does not lock a stage, a difficulty tier, or a move list. Fight ideas for how they might share a battle are proposals in the enemy bible, not a lock.

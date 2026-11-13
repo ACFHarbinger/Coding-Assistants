@@ -8,7 +8,7 @@
 >
 > **Intended repo path:** [`docs/design/boss_voice_lines.md`](boss_voice_lines.md). Links below are written as if this file lives in `docs/design/`.
 >
-> **Sources:** [`enemy_bible.md`](enemy_bible.md) §5.0–§6.3; [`lore_bible.md`](lore_bible.md); [`boss_1_brief.md`](boss_1_brief.md) §9.2; [`boss_2_brief.md`](boss_2_brief.md) §9.2; [`boss_3_brief.md`](boss_3_brief.md) §9.2; [`elite_2_brief.md`](elite_2_brief.md) §9.2.
+> **Sources:** [`enemy_bible.md`](bibles/enemy_bible.md) §5.0–§6.3; [`lore_bible.md`](bibles/lore_bible.md); [`boss_1_brief.md`](characters/boss_1_brief.md) §9.2; [`boss_2_brief.md`](characters/boss_2_brief.md) §9.2; [`boss_3_brief.md`](characters/boss_3_brief.md) §9.2; [`elite_2_brief.md`](characters/elite_2_brief.md) §9.2.
 >
 > **Owner, 2026-11-12:** drafts commissioned so there is something on file to revise. Thalassa's decided line **"I only ever saw one of them."** is kept and is not a draft in the same sense as the rest.
 
@@ -94,7 +94,7 @@ The Obsidian Thorn, on the fight card. Playful and sadistic. Rough with betrayer
 
 ## 5. Duo banter — Vaelen and Aster
 
-Canon collaboration: Aster is the wild PhD; Vaelen feeds her useful findings from less-than-reputable medical work. Aster talks. Vaelen doesn't, much. Draft, changeable. Fight ideas for this pair remain a proposal in [`enemy_bible.md`](enemy_bible.md) §6.3.
+Canon collaboration: Aster is the wild PhD; Vaelen feeds her useful findings from less-than-reputable medical work. Aster talks. Vaelen doesn't, much. Draft, changeable. Fight ideas for this pair remain a proposal in [`enemy_bible.md`](bibles/enemy_bible.md) §6.3.
 
 **Intro**
 
@@ -234,7 +234,7 @@ Stage-1 elite. A 29-year-old senior instructor in oxblood crimson and blackened 
 
 ## 8. Dr. Verity Nightshade
 
-Stage elite, random encounter, planned alongside the Rose-Halo Prelate. A **40-year-old** senior alchemist-scientist. Bearing: clinical, amused, unhurried, a little condescending. Lab and recipe metaphors. She never runs the fight as a Conservatory exam in Thalassa's sense, and she never preaches loyalty in Nyxara's. No phases and no Brace. Draft lines from [`elite_2_brief.md`](elite_2_brief.md) §9.2; one line per beat for now, all changeable.
+Stage elite, random encounter, planned alongside the Rose-Halo Prelate. A **40-year-old** senior alchemist-scientist. Bearing: clinical, amused, unhurried, a little condescending. Lab and recipe metaphors. She never runs the fight as a Conservatory exam in Thalassa's sense, and she never preaches loyalty in Nyxara's. No phases and no Brace. Draft lines from [`elite_2_brief.md`](characters/elite_2_brief.md) §9.2; one line per beat for now, all changeable.
 
 | Trigger | Lines (draft, changeable) |
 | --- | --- |
@@ -256,4 +256,4 @@ Stage elite, random encounter, planned alongside the Rose-Halo Prelate. A **40-y
 - Recording, delivery, and per-character voice direction (accent, pace, how dry Vaelen is) are not decided.
 - When to fire the decided Thalassa line versus the other warning variants is a staging choice, not locked by this file.
 - Briefs still list empty voice TODOs in §9.2. This file is the draft those tables can point at, once the briefs are edited.
-- Card rewards and music cues remain open in the briefs and in [`enemy_bible.md`](enemy_bible.md) §13.
+- Card rewards and music cues remain open in the briefs and in [`enemy_bible.md`](bibles/enemy_bible.md) §13.
