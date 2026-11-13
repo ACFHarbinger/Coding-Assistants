@@ -34,9 +34,7 @@ Recorded from Afonso on 13 November 2026 (Europe/Lisbon). The designs that follo
 
 ---
 
-## 1. Goals and non-goals
-
-### 1.1 Goals
+## 1. Goals
 
 The pipeline, operated from the desk, should:
 
@@ -51,18 +49,6 @@ The pipeline, operated from the desk, should:
 9. **Do the same for game assets**, conditioned on previously created concept art: sprites, portrait cards, backgrounds, tilesets, background removal, style consistency, and export into the Godot asset and manifest path.
 
 Every function above is reachable as a desk screen or as a panel on an existing screen. The assistant (MCP) uses the same control API the desk uses.
-
-### 1.2 Non-goals
-
-- A public, multi-user, or cloud-hosted studio. This is a personal loopback tool.
-- Circumventing site logins, paywalls, age gates, robots.txt, or rate limits, or scraping sites whose terms forbid it.
-- Downloading video the owner does not have a legal right to use. Frame extraction starts from files already on disk (or from sources the site's official API and terms allow).
-- Shipping third-party art in the game. Crawled images are **private training and reference material**. Shipped assets are generated or painted, licensed, and locked in `models.lock.json` / `game/data/assets/manifest.json` as today.
-- Replacing Krita or ComfyUI. The desk drives and embeds them; the owner still paints in Krita and can open the ComfyUI graph editor.
-- Replacing the pinned v0 art pipeline (Illustrious XL v2.0, `run_batch.py`, provenance.jsonl, dataset gate). This plan extends that loop so it can be operated from the desk end to end.
-- Fully automated approval of images, captions, or shipped assets. A model does not approve an image. Explicit datasets additionally require a manual adult-character review (§10).
-- Training a full foundation model from scratch. Full fine-tunes are an optional later phase; the default is adapters.
-- Changing `rules_core`, Godot combat, or the public marketing site.
 
 ---
 
@@ -90,7 +76,7 @@ The UI talks **only** to loopback (`dashboard/src/api.ts` rejects a non-loopback
 
 The Overview copy still says “Generation stays your run.” That is an existing design choice this plan proposes to relax carefully (see §5.6): the desk should be able to **enqueue and monitor** owner-confirmed jobs, still without letting a model approve an image.
 
-### 2.2 Other UIs this plan does not extend
+### 2.2 Other UIs in the repo
 
 - **`docs/website`** React app (`docs/website/src/frameworks/react/views/DashboardView.tsx` and siblings). This is the public/docs site. [`docs/website/DASHBOARD_IA.md`](../../docs/website/DASHBOARD_IA.md) marks those dashboard routes as **on hold, placeholders**. It is the wrong place for a private adult dataset and GPU jobs.
 - **`docs/dashboard`**. A Vite shell that hosts agent research pages (deck / field). Documentation, not the operator desk.
@@ -1024,8 +1010,6 @@ The MVP is successful when Afonso can, **without leaving the Rogue Play desk** (
 4. Curate, adult-confirm explicit items, promote a **Character 1** snapshot onto the hot SSD. Her identity images come from **folder import** of owner-approved renders and locked concepts, not from a crawl. Captions include the `rp_<name>` trigger. The dataset gate uses the exact token rule in §10.2. Disk-usage guards must refuse the promote if a root would go under its free-space minimum.
 5. **Start** a **2-GPU DDP** LoRA run for **Character 1** on Illustrious XL v2.0 from the Training screen after confirm, on the two currently connected cards, watch live loss and sample images, stop if needed. Concurrent enrich waits unless a card is left free. The lease pool is already able to scale to five when those cards appear. W&B and public Hugging Face uploads stay off unless their separate switches are turned on.
 6. Run a small fixed prompt grid (Eval v0), then decide whether to put the adapter in the ledger.
-
-Out of MVP, but designed for: video stitch, graph view, 3× Ti DDP once the remaining cards are cabled (the pool already scales — this is hardware, not a new training feature), full Pixiv / DeviantArt / Reddit adapters, DoRA via LyCORIS, Flux-family evaluation, Tailscale (recommended after SSH, not required for the MVP), the optional tailnet-interface bind (not scheduled), loss landscapes, Krita MCP, Godot export automation, FastAPI migration, Prefect.
 
 ### Phase 2 — Remaining GPUs, remaining sources, remote polish
 
