@@ -8,7 +8,7 @@
 >
 > **Intended repo path:** [`docs/design/run_structure.md`](run_structure.md).
 >
-> **Owner decisions this file records, and does not reopen:** explicit adult content is allowed in the Steam/PC base game (2026-11-12); one rest node per stage heals one third of max HP **[H]** (2026-11-10); a stage may have more than one elite, and **Dr. Verity Nightshade** is a random elite encounter (2026-11-12); Allure starts at 0 in every encounter, is a mutual duel meter, uses Composure / Neutral / Abandon bands, and emits Climax at 10 (`game/docs/rules-v0.md` §7–§8); energy banking is reserved for an artifact or relic (rules-v0 Q2). **Owner, 2026-11-13:** every run gets Thalassa's free warning, "I only ever saw one of them," at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate.
+> **Owner decisions this file records, and does not reopen:** explicit adult content is allowed in the Steam/PC base game (2026-11-12); one rest node per stage heals one third of max HP **[H]** (2026-11-10); a stage may have more than one elite, and **Dr. Verity Nightshade** is a random elite encounter (2026-11-12); Allure starts at 0 in every encounter, is a mutual duel meter, uses Composure / Neutral / Abandon bands, and emits Climax at 10 (`game/docs/rules-v0.md` §7–§8); energy banking is reserved for an artifact or relic (rules-v0 Q2). **Owner, 2026-11-13:** every run gets Thalassa's free warning, "I only ever saw one of them," at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. **Owner, 2026-11-13 (elites and later stages):** the Rose-Halo Prelate and Dr. Verity Nightshade can appear as elites after stage 1. How a later-stage roll is made stays open in §3.
 
 **Sources:** [`game_design_document.md`](game_design_document.md); [`enemy_bible.md`](enemy_bible.md) §2, §4–§6, §13; [`lore_bible.md`](lore_bible.md) §3, §8, §11; [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D6, D7, §5, §9; [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §4, §7–§9; [`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md); the three boss briefs; [`boss_voice_lines.md`](boss_voice_lines.md).
 
@@ -54,9 +54,9 @@ This bible is a single place to read how a run is built: the three stages, the n
 
 | Stage | Name | Lesson | Boss | Notes |
 | --- | --- | --- | --- | --- |
-| 1 (demo) | The Iron Conservatory | Form, Charge, block discipline; the exam that gathers every mob lesson | Grand Arbiter Thalassa, the Iron Tide | Documented encounter order in the enemy bible §2. Optional elite branch to the Rose-Halo Prelate. **Dr. Verity Nightshade** is a random elite, not a fixed step. After the boss, the post-exam field note (§7). |
-| 2 | The Quicksilver Gallery | Stance exam | Aster Kensington, PhD | The stage name stays. Vanity is retired. A stage theme word is still `TODO(owner)`; proposals are in [`lore_bible.md`](lore_bible.md) §11.2 and [`boss_2_brief.md`](boss_2_brief.md) §9.6. Not a demo fight until the party model exists. |
-| 3 | The Sovereign Sanctum | Target exam and co-op exam | The Twin Sovereigns, Vaelen and Nyxara (The Flesh-Smiths) | Already a native two-body fight. The player arrives already warned by Thalassa (§7). |
+| 1 (demo) | The Iron Conservatory | Form, Charge, block discipline; the exam that gathers every mob lesson | Grand Arbiter Thalassa, the Iron Tide | Documented encounter order in the enemy bible §2. Optional elite branch to the Rose-Halo Prelate. **Dr. Verity Nightshade** is a random elite, not a fixed step. After the boss, the post-exam field note (§7). Both elites can also appear after stage 1 (owner, 2026-11-13). |
+| 2 | The Quicksilver Gallery | Stance exam | Aster Kensington, PhD | Mob pool drafted in [`enemy_bible.md`](enemy_bible.md) §6.0 (names, ages, and HP **[H]**). The stage name stays. Vanity is retired. A stage theme word is still `TODO(owner)`; proposals are in [`lore_bible.md`](lore_bible.md) §11.2 and [`boss_2_brief.md`](boss_2_brief.md) §9.6. The Prelate and Verity can appear as elites here (owner, 2026-11-13). Not a demo fight until the party model exists. |
+| 3 | The Sovereign Sanctum | Target exam and co-op exam | The Twin Sovereigns, Vaelen and Nyxara (The Flesh-Smiths) | Mob pool drafted in [`enemy_bible.md`](enemy_bible.md) §6.0, including the unlinked Latch Pair. Already a native two-body boss fight. The player arrives already warned by Thalassa (§7). The Prelate and Verity can appear as elites here (owner, 2026-11-13). |
 
 **Documented stage-1 encounter order** ([`enemy_bible.md`](enemy_bible.md) §2): Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff, with an optional branch to the Rose-Halo Prelate (elite) → Boss 1. Encounters may pair two mobs once two bodies fit the 1–3 layout with distinct silhouettes (a construct beside a human, never two of the same shape). That order is the teaching spine. It is not, by itself, a floor count.
 
@@ -79,22 +79,24 @@ The node types below are the genre set this run needs. Fight, elite, rest, rewar
 
 | Node | What the sources already say | Open |
 | --- | --- | --- |
-| **Fight** | Standard mob encounter, one body or a pair with distinct silhouettes. Stage-1 pool is the five named mobs. | How often a pair appears. **[H]** |
-| **Elite** | A stage may have more than one elite (owner, 2026-11-12). Stage 1 has the Rose-Halo Prelate as an optional branch, and **Dr. Verity Nightshade** as a **random elite encounter**, not a fixed step. Visual draft on file; compact entry in [`enemy_bible.md`](enemy_bible.md) §5.0; brief: [`elite_2_brief.md`](elite_2_brief.md). Her age is **40** (owner, 2026-11-13). The kit shape is owner-confirmed. HP and cycle amounts, and map slotting, stay open. | How "random" is rolled, and on which stages. `TODO(owner)` below. |
+| **Fight** | Standard mob encounter, one body or a pair with distinct silhouettes. Stage-1 pool is the five named mobs. Stage-2 and stage-3 pools are drafted in [`enemy_bible.md`](enemy_bible.md) §6.0 (names, ages, and HP **[H]**). The Latch Pair is a two-body fight and stays unlinked until the twins' mechanic is confirmed (owner, 2026-11-13). | How often a pair appears. **[H]** |
+| **Elite** | A stage may have more than one elite (owner, 2026-11-12). Stage 1 has the Rose-Halo Prelate as an optional branch, and **Dr. Verity Nightshade** as a **random elite encounter**, not a fixed step. Visual draft on file; compact entry in [`enemy_bible.md`](enemy_bible.md) §5.0; brief: [`elite_2_brief.md`](elite_2_brief.md). Her age is **40** (owner, 2026-11-13). The kit shape is owner-confirmed. HP and cycle amounts stay open. **Owner, 2026-11-13:** the Prelate and Verity can appear as elites after stage 1. | How a later-stage (or same-stage random) roll is made. `TODO(owner)` below. |
 | **Event** | Not designed. | Whether the slice or the full game has events. `TODO(owner)` below. |
 | **Rest** | "The stage has them." **One rest node per stage heals one third of max HP [H]** (owner, 2026-11-10). | Other rest actions, and the post-exam field note's seat. See [§4](#4-rest-node-actions) and [§7](#7-thalassas-warning-and-the-post-exam-field-note). |
 | **Shop** | Not designed. Energy banking is reserved for an artifact or relic (rules-v0 Q2), which implies a relic economy later. | Currency, stock, and whether the Month 4 slice includes a shop. See [§5](#5-reward-flow). |
 | **Treasure / reward** | "Reward nodes give cards as planned" ([`enemy_bible.md`](enemy_bible.md) §2). Boss card rewards are still `TODO(owner)` in each brief. | Pick size, rarity, artifacts on treasure vs elite vs boss. **[H]** |
 | **Boss** | One stage-end boss per stage, as in §2. Higher-difficulty runs may replace some or all of those with duos ([§8](#8-duo-boss-slotting)). | Duo tiers, rewards. |
 
-`TODO(owner): how Dr. Verity Nightshade's random elite is slotted.`
+`TODO(owner): how a later-stage elite roll is made for the Rose-Halo Prelate and Dr. Verity Nightshade.`
 
-> **Proposal (not canon).** She is planned as a second stage elite alongside the Prelate, and is not a fixed step.
+> **Owner, 2026-11-13:** both can appear as elites after stage 1. That part is decided and is not reopened. What stays open is how a given run rolls them on those stages (and how Verity's random roll works on stage 1).
 >
-> 1. **A second optional elite branch.** When a run rolls her in, the map can offer her in addition to the Prelate. A run may take one, both, or neither, depending on the path. This matches "a stage may have more than one elite." Which stages she can appear on, past stage 1, stays a later question; for now the visual and the plan sit with stage 1.
+> **Proposal (not canon).** She is a second stage elite alongside the Prelate, and is not a fixed step on stage 1.
+>
+> 1. **A second optional elite branch, also available on later stages.** When a run rolls her in, the map can offer her in addition to the Prelate. A run may take one, both, or neither, depending on the path. The same shape can be reused on stages 2 and 3 for either elite. This matches "a stage may have more than one elite" and the later-stage decision.
 > 2. **A random substitution.** When she is rolled, she replaces either a late fight or the Prelate slot for that run. Simpler maps, but a player can be denied the Prelate, and "more than one elite" is weaker.
 >
-> **Recommended:** option 1. The Month 4 slice may omit her entirely ([§9](#9-month-4-one-stage-vertical-slice)).
+> **Recommended:** option 1. The Month 4 slice may omit her entirely ([§9](#9-month-4-one-stage-vertical-slice)). The slice is still stage 1 only, so later-stage availability does not change that recommendation.
 
 `TODO(owner): whether event nodes exist, and when.`
 
@@ -290,7 +292,7 @@ The most important picks, in one place. Recommendations are not locks. Fight-num
 | # | Choice | Section | Recommendation |
 | --- | --- | --- | --- |
 | 1 | Stage length and how the documented order sits on a branching map | [§2](#2-act-and-stage-layout) | Short branching map, about 8–12 nodes **[H]**, around the teaching spine |
-| 2 | How Verity's random elite is slotted | [§3](#3-map-node-types) | A second optional elite branch, in addition to the Prelate; omit her from the Month 4 slice |
+| 2 | How a later-stage (or stage-1 random) elite roll is made for the Prelate and Verity. That they *may* appear after stage 1 is decided (owner, 2026-11-13). | [§3](#3-map-node-types) | A second optional elite branch, also available on later stages; omit Verity from the Month 4 slice |
 | 3 | Rest menu, and whether the post-exam node is the stage's one rest or an extra node with no second heal | [§4](#4-rest-node-actions) | Short menu (heal, upgrade, or remove — one pick); mid-stage rest for the heal; post-boss node for the field note, no second heal |
 | 4 | Card picks, artifacts, potions, currency, and shops — especially what the Month 4 slice includes | [§5](#5-reward-flow) | Pick 1 of 3 cards **[H]** after fights in the slice; defer shops, potions, and the artifact pool (energy-banking relic allowed as one test object) |
 | 5 | Whether stance resets at each fight start, and whether a loadout exists (rules-v0 Q17). `HOOK-001` stays a playtest decision. | [§6](#6-allure-and-composureabandon-in-run-pacing) | Stance resets each fight, to a fixed primary or a later loadout; Allure already starts at 0 each encounter |
