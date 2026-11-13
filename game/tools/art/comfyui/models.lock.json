@@ -135,6 +135,7 @@
     "allowed": "Anime LoRAs, including ones trained on adult NSFW art (owner decision 2026-10-14, ROADMAP section 7).",
     "required": "An entry under models with source and sha256. license may be 'unknown'; every asset made with such a LoRA then carries production_blocker in the asset manifest.",
     "training_screen": "run_batch.py reads ss_tag_frequency from the LoRA's safetensors metadata and refuses a LoRA whose training tags include any tag in deny_tags.",
+    "notes": "Owner decision 2026-11-13: aged down is not on this deny list. It goes to review at any rating. youthful is not a deny tag: it describes attractive or healthy-looking people, often older ones, not child-like characters. young stays on this list until the owner decides.",
     "deny_tags": [
       "loli",
       "shota",
@@ -147,7 +148,6 @@
       "minor",
       "underage",
       "young",
-      "aged down",
       "petite child",
       "elementary school",
       "kindergarten"

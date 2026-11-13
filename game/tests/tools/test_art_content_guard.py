@@ -21,6 +21,10 @@ class ContentGuardTests(unittest.TestCase):
         tokens = {t.strip().lower() for t in style["negative_block"].split(",")}
         missing = MINOR_DENY - tokens
         self.assertFalse(missing, f"_style.json negative_block lost minor deny terms: {missing}")
+        # Owner decision 2026-11-13: youthful is not a style negative. It
+        # describes attractive or healthy-looking people, often older ones,
+        # not child-like characters.
+        self.assertNotIn("youthful", tokens)
 
     def test_lora_deny_list_nonempty_and_covers_minors(self):
         lock = json.loads((TOOLS / "models.lock.json").read_text(encoding="utf-8"))
@@ -28,6 +32,13 @@ class ContentGuardTests(unittest.TestCase):
         self.assertTrue(deny, "lora_policy.deny_tags is empty")
         self.assertTrue({"loli", "minor", "underage"} & set(deny),
                         "deny list lost its minor-related terms")
+        # Owner decision 2026-11-13: aged down goes to review at any rating
+        # and is not a deny tag. youthful is not a style negative or a deny
+        # tag: it describes attractive or healthy-looking people, often older
+        # ones, not child-like characters. young stays on the deny list.
+        self.assertNotIn("aged down", deny)
+        self.assertNotIn("youthful", deny)
+        self.assertIn("young", deny)
 
 
 if __name__ == "__main__":
