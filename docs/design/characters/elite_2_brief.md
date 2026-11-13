@@ -1,7 +1,7 @@
 # Elite 2 Design Brief — Dr. Verity Nightshade — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (no phases, no Brace). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner, 2026-11-13), in the 21–60 enemy range.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner, 2026-11-13), in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
 > **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §5.0.
 > **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
@@ -9,7 +9,7 @@ This file is `elite_2_brief.md` because she is the second documented stage elite
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age:** **40** (owner, 2026-11-13). Canon. The range is 21–60 (owner, 2026-11-13; was 21–35). The earlier draft options 25 and 28, and the early-career reading, are not her age. Existing roster ages that are not hers: Sabine 24, Verdigris Sabreur 27, Charlotte 28, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner, 2026-11-13), Cord-Bound Bailiff 31. Thalassa's and Aster's ages stay open, inside 21–60; the recommendations on the roster-gaps sheet are 32 and 26, not hers. She is clearly older than Aster, whose genius is a PhD at the recommended 26, and the concept art's older appearance holds.
+- **Stated age:** **40** (owner, 2026-11-13). Canon. The range is 18–60 (owner, 2026-11-13; was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. The earlier draft options 25 and 28, and the early-career reading, are not her age. Existing roster ages that are not hers: Sabine 24, Verdigris Sabreur 27, Charlotte 28, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner, 2026-11-13), Cord-Bound Bailiff 31. Thalassa's and Aster's ages stay open, inside 18–60; the recommendations on the roster-gaps sheet are 32 and 26, not hers. She is clearly older than Aster, whose genius is a PhD at the recommended 26, and the concept art's older appearance holds.
 
 - **Anatomical canon:** Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). Curvy, large bust, full hips and thighs, as in the elite-2 draft. `TODO(owner): a height callout.`
 
@@ -238,7 +238,7 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 
 ### 9.6 Still open
 
-1. ~~A single age inside 21–35 (§1). Recommendation: 25.~~ Decided, 2026-11-13, in §1: she is **40**. The range is now 21–60.
+1. ~~A single age inside 21–35 (§1). Recommendation: 25.~~ Decided, 2026-11-13, in §1: she is **40**. The range is now 18–60 (was 21–60).
 2. Height and build beyond "average height, curvy" (§1).
 3. Eye colour confirmation (§2).
 4. Reagent palette lock and the lime-green retint (§3).

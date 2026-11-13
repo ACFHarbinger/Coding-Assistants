@@ -741,3 +741,7 @@ Owner set model 5 as the baseline. Grid in `game/docs/experiments/EXP-006-model5
 ### cursor — 2026-11-13 — m5_g5 named baseline
 
 Owner decision 2026-11-13. Adopted baseline is `m5_g5`, recorded in `EXP-006-model5-grid.md` and `game/tools/experiments/hook001/BASELINE`. Accepted trade-off: Aster gap +7.80 pp instead of +10.70 pp, in exchange for the sharp Climax band and +1.56 HP versus `greedy_stance`. `m5_default` stays the EXP-005 cell.
+
+### cursor — 2026-11-13 — character age floor 18
+
+Owner decision (Afonso, 2026-11-13). The age range for every character, enemies included, is 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Existing character ages stay. Adult-only rules otherwise stay. No pipeline deny lists and no code. `enemy_bible.md` v1.8. Historical v1.1 and v1.5 notes stay.

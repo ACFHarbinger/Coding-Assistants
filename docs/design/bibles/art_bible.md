@@ -11,7 +11,7 @@
 ### Core Visual Principles
 - **Clarity in Combat:** Card frames must display both stance faces clearly without requiring mouse hover.
 - **Expressive Character States:** Visual cues reflect character composure, combat stance, and Allure threshold shifts.
-- **Adult-by-Design Standards:** All characters are designed unequivocally as adults. No school uniforms, juvenile tropes, or ambiguous age markers.
+- **Adult-by-Design Standards:** All characters are designed unequivocally as adults, aged 18–60 (owner, 2026-11-13; was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. No school uniforms, juvenile tropes, or ambiguous age markers.
 
 ---
 
