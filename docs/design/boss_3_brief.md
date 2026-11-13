@@ -1,18 +1,26 @@
 # Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT
 
-> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-12 and from `enemy_bible.md` v1.3. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** both epithets and **The Flesh-Smiths** stay. Vaelen's collaboration with Aster is canon (§9.1).
+> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-12 and 2026-11-13 and from `enemy_bible.md` v1.4. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** both epithets and **The Flesh-Smiths** stay. Vaelen's collaboration with Aster is canon (§9.1). **Owner, 2026-11-13:** Vaelen and Nyxara are both 30.
 > **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). They are original characters, clearly adult women, in the 21–35 enemy range.
 > **Visual references**: Nyxara solo [`game/art/concepts/twin-sovereigns/nyxara-draft.jpg`](../../game/art/concepts/twin-sovereigns/nyxara-draft.jpg) (owner-approved conversation sketch v17a, sha256 `933944370f1be5250c210b5bbc6cb4c00ced388f09018799b5259662309af937`, 146879 bytes, 864×1152 RGB JPEG). The pair [`game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg`](../../game/art/concepts/twin-sovereigns/twin_sovereigns-duo-draft.jpg) (owner-approved conversation sketch v3d, sha256 `5807cfec3576df90293a12e299c6e4e29d477921b0ed920952031118f7ec407e`, 229460 bytes, 864×1152 RGB JPEG). Design drafts, not final locks. The written notes are in [`art_bible.md`](art_bible.md) §3.8. The fight write-up is [`enemy_bible.md`](enemy_bible.md) §6.2. Vaelen's v9c design is approved. Its image is not in this set. It is described here only.
 > **Who they are**: Boss 3, the stage-3 experiment, The Sovereign Sanctum. The Twin Sovereigns, Vaelen and Nyxara. On fight cards the individual titles are **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn**. In the lore the collective name is **The Flesh-Smiths** (owner, 2026-11-12). `enemy_bible.md` v1.3 §4 and §6.2 number this pair Boss 3. This file is `boss_3_brief.md` because that is the repo's number.
 
-Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The identity conflict is reconciled in v1.3. How Thalassa's capture fits the run stays open.
+Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The identity conflict is reconciled in v1.3. **Owner, 2026-11-13:** Thalassa's capture in the run is decided in §9.1 (free warning; post-exam field note; Scarlett's barks are extra).
 
 ---
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age**: `TODO(owner): pick a single age for each twin inside 21–35.` The range is decided (`enemy_bible.md` §1). The session notes do not give either woman a number. The 31 in the old Nyxara sentence is not carried forward as fact (§9.7).
+- **Stated age**: **30**, both (owner, 2026-11-13). They share one age. The range 21–35 stays (`enemy_bible.md` §1). The proposed 33 and the old stated age 31 are not their age (§9.7). Charlotte is 28.
+
 - **Anatomical canon**: Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). They share the same face. They are twins. Vaelen is tall. `TODO(owner): height and build beyond "tall" for Vaelen, and any proportion callout the drafts do not already show for Nyxara.`
+
+> **Proposal (not canon).** Two options. No height number is a lock.
+>
+> 1. **Same height, both tall.** They share a face; "tall" applies to both. Bearing (stoic against playful) and the claw against the tentacle arm distinguish them, not a height gap.
+> 2. **Vaelen taller, Nyxara a half-head shorter.** A pair contrast at `360×576`. Unusual for identical-face twins, but it would make "Vaelen is tall" a difference rather than a shared trait.
+>
+> **Recommended:** same height, both tall.
 - **Bearing**: Vaelen is a stoic surgeon. She rebuilds captives' bodies. Nyxara is a playful sadist. She breaks captives' minds, and she is gentle with the loyal. Thalassa is written as willing and devoted to her (§9.8). Original characters, clearly adult.
 
 ---
@@ -46,6 +54,13 @@ Named colours only, as in `character_1_brief.md` §3.
 - **Dominant-colour rule**: Royal blue, navy and gold stay Charlotte's and are never an enemy's dominant colour (`enemy_bible.md` §1).
 - `TODO(owner): a named skin colour. The session notes do not give one.`
 - `TODO(owner): a named ground colour for the drafts. The notes do not give one.`
+
+> **Proposal (not canon) — a named skin colour, shared.** They share a face, so they share a skin. Avoid "porcelain" and "bone," which echo the retired construct identity. Ground colour is left to art, and has no proposal here.
+>
+> 1. **Cool fair / pale ivory with a living flush.** Supports Vaelen's Ivory Reliquary epithet without making her look like a construct. Black hair and crimson/oxblood read clearly on it. The flush keeps both women living.
+> 2. **Warm light olive**, shared. More living, more contrast with Vaelen's silver/white hair, further from the retired porcelain read.
+>
+> **Recommended:** cool fair / pale ivory with a living flush.
 
 ---
 
@@ -163,16 +178,17 @@ v17a is one full-body front draft of Nyxara. v3d is one full-body front draft of
 
 ## 9. Non-Visual Material — DRAFT
 
-> **Status**: Decided facts are from the owner sessions (2026-11-12) and from `enemy_bible.md` v1.3. Hypothesis numbers in the bible are marked **[H]** and are not locks. The session notes still list HP, phases, intents, the two-boss mechanic, voice, rewards, and NSFW gameplay hooks as open. **Owner, 2026-11-12:** both epithets and the collective name The Flesh-Smiths stay. Vaelen's collaboration with Aster is canon. Who hired Scarlett is an intentional mystery. How Thalassa's capture fits the run stays open.
+> **Status**: Decided facts are from the owner sessions (2026-11-12 and 2026-11-13) and from `enemy_bible.md` v1.4. Hypothesis numbers in the bible are marked **[H]** and are not locks. The session notes still list HP, phases, intents, the two-boss mechanic, voice, rewards, and NSFW gameplay hooks as open. **Owner, 2026-11-12:** both epithets and the collective name The Flesh-Smiths stay. Vaelen's collaboration with Aster is canon. Who hired Scarlett is an intentional mystery. **Owner, 2026-11-13:** Thalassa's capture in the run is the free warning plus a post-exam field note; Scarlett's barks are extra, not a gate. Vaelen and Nyxara are both 30.
 
 ### 9.1 Identity
 
 - **Names (owner, 2026-11-12):** **Vaelen** and **Nyxara**. Pair heading in the bible: **The Twin Sovereigns**. On fight cards, the individual titles are **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn**. In the lore, the collective name is **The Flesh-Smiths**. Both the epithets and the collective name stay.
 - **Slot**: Boss 3. Stage 3. The Sovereign Sanctum (`enemy_bible.md` §1, §4 and §6.2). The roster row calls the slot an experiment and says it teaches the target exam and the co-op exam. `enemy_design.md` also lists The Twin Sovereigns as the boss at the end of stage 3. This file is `boss_3_brief.md` because that is the repo's number.
-- **Who they are**: Original characters, clearly adult women. Twins. They share the same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies, and a less-than-reputable medical doctor in her collaboration with Aster. Nyxara is the playful sadist who breaks captives' minds. She is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one, and is written as willing (§9.8).
+- **Age (owner, 2026-11-13):** both are **30**. They share one age. The proposed 33 and the old stated age 31 are not their age.
+- **Who they are**: Original characters, clearly adult women, both 30. Twins. They share the same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies, and a less-than-reputable medical doctor in her collaboration with Aster. Nyxara is the playful sadist who breaks captives' minds. She is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one, and is written as willing (§9.8).
 - **Vaelen and Aster (owner, 2026-11-12):** They have a canon scientific collaboration and are an additional duo-boss pairing. Aster, employed by the Conservatory, is willing to do anything in the search for knowledge. Vaelen feeds her interesting and useful findings. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. See [`enemy_bible.md`](enemy_bible.md) §6.1 and §6.3, [`boss_2_brief.md`](boss_2_brief.md) §9.1, and [`lore_bible.md`](lore_bible.md).
 - **Thalassa**: They captured Thalassa (Boss 1) and made her tentacles and her "Master NYX" brand. Nyxara is the "NYX" Thalassa is branded for. [`boss_1_brief.md`](boss_1_brief.md) §9.1 records the same sessions as Vaelen grafting the tentacles and Nyxara branding her. The bible's capture beat stays: Thalassa thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The bond is §9.8.
-- **Run tie**: How Thalassa's capture ties into the run stays open. The bible already says the two-target lesson of this fight is the one she failed, so the player arrives already warned by her. This brief does not add a scene, a gate, or a reward, and it does not pick a proposal. Proposals, not canon, are in [`lore_bible.md`](lore_bible.md) and `enemy_bible.md` §13.
+- **Run tie (owner, 2026-11-13):** the bible already says the two-target lesson of this fight is the one she failed, so the player arrives already warned by her. Every party hears "I only ever saw one of them" at the stage-1 fight, free. After she is defeated, a post-exam field note — a rest-node or reward document, not a cutscene and not a captured or distressed portrait — tells the capture before this stage. If Scarlett is in the party, additional barks may colour the same beat without naming the client. Those barks are extra, not a gate. The document must not reuse Sabine's withheld name-list as the two-Sovereigns tell. This brief does not add a new fight. Placement is in [`run_structure.md`](run_structure.md). Recorded in [`lore_bible.md`](lore_bible.md) §8 and §11.0, and in `enemy_bible.md` §6.2 and §13.
 - **Scarlett's client**: An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed. The same note is on Thalassa and Scarlett (`boss_1_brief.md` §9.1, `character_2_brief.md` §6). Nothing in the twin notes names the client.
 
 ### 9.2 Voice
@@ -216,10 +232,10 @@ Nothing new is decided beyond the bible, and the session has not locked the bibl
 
 ### 9.6 Still open
 
-1. A single age for each twin inside 21–35. The old 31 is not fact (§1, §9.7).
-2. Height and build beyond the notes (§1).
+1. ~~A single age for each twin inside 21–35.~~ Decided, 2026-11-13, in §1: both are 30. The proposed 33 and the old stated age 31 are not their age.
+2. Height and build beyond the notes (§1). Proposals, not canon, are in §1.
 3. Shared-face structure, and which arm is the tentacle (§2).
-4. Named skin colour and named ground colour (§3).
+4. Named skin colour and named ground colour (§3). A skin-colour proposal, not canon, is in §3. Ground colour is left to art.
 5. Which arm wears Vaelen's opera glove when the left hand is the claw (§6.1).
 6. Pieces visible in v17a or v3d that the session list does not name (§6.1).
 7. Vaelen's v9c solo file. Approved. Not in this set (§6.1, §8).
@@ -227,22 +243,31 @@ Nothing new is decided beyond the bible, and the session has not locked the bibl
 9. Exact HP, intents, and the mechanic of fighting two bosses. The [H] rows and the Sovereign Tether are hypotheses on file (§9.3, §9.7).
 10. Voice lines (§9.2).
 11. NSFW gameplay hooks, rewards, and music cues (§9.3).
-12. How Thalassa's capture ties into the run, beyond the existing warning (§9.1). Not decided.
+12. ~~How Thalassa's capture ties into the run.~~ Decided, 2026-11-13, in §9.1: free warning; post-exam field note before this stage; Scarlett's barks are extra, not a gate. See [`run_structure.md`](run_structure.md).
 13. Any direct foil or meter with Charlotte or Scarlett (§9.4).
 14. The 360×576 pair and the 1280×720 badge test (§4).
 15. Expression-sheet rows and the turnaround shots (§7, §8).
-16. What §9.7 still leaves open: tether colour, and the unlocked Sovereign Tether and [H] cycles.
+16. What §9.7 still leaves open: tether colour (proposals, not canon, in §9.7), and the unlocked Sovereign Tether and [H] cycles (fight numbers; no identity proposal).
 
 The individual epithets and the collective name The Flesh-Smiths both stay (§9.1). Who hired Scarlett is an intentional mystery, not an open TODO.
 
-### 9.7 Identity reconciled in enemy bible v1.3; mechanic still open
+### 9.7 Identity reconciled in enemy bible v1.4; mechanic still open
 
-`enemy_bible.md` v1.2 and v1.3 reconciled the body with this brief. Boss 3 is two adult women, not a construct plus a woman. The old bone-porcelain construct, the emerald velvet, the whip-swords, and the emerald-amber tether line are dropped. The epithets **Ivory Reliquary** and **Obsidian Thorn** stay, on fight cards. **The Flesh-Smiths** stays as the collective lore name. The 31 in the old Nyxara sentence is not confirmed and is not carried forward as fact.
+`enemy_bible.md` v1.2, v1.3, and v1.4 reconciled the body and the Thalassa run hook with this brief. Boss 3 is two adult women, not a construct plus a woman. The old bone-porcelain construct, the emerald velvet, the whip-swords, and the emerald-amber tether line are dropped. The epithets **Ivory Reliquary** and **Obsidian Thorn** stay, on fight cards. **The Flesh-Smiths** stays as the collective lore name. **Age (owner, 2026-11-13):** both are 30. The old stated age 31 is not their age. The proposed 33 is not their age.
+
+**Decided (owner, 2026-11-13),** matching the bible v1.4 and [`lore_bible.md`](lore_bible.md) §11.0: the player arrives at this fight already warned by Thalassa. Every party hears "I only ever saw one of them" at stage 1. After her defeat, a post-exam field note tells the capture before this stage. Scarlett's barks are extra, not a gate.
 
 Still open, and not locked by the 2026-11-12 session:
 
 - **Tether colour.** Not green. The exact colour is TBD. The hop mechanic has no colour requirement.
 - **Mechanic and numbers.** The Sovereign Tether and the [H] cycles stay on file. The session leaves HP, phases, intents, and the mechanic of fighting two bosses undecided.
+
+> **Proposal (not canon) — tether colour.** Not green. The old emerald-amber line is dropped. The hop mechanic has no colour requirement.
+>
+> 1. **Crimson / oxblood.** The twins' theme colour. Readable on a near-black ground. Distinct from Thalassa's violet and green, and from Charlotte's royal blue, navy, and gold. The tether is their authority, so it takes their colour.
+> 2. **Violet.** The shared kraken-flesh link (Nyxara's grafted arm is Thalassa's violet). Ties the Sanctum to the capture visually. The risk is that the tether looks like Thalassa's flesh rather than the twins' authority.
+>
+> **Recommended:** crimson / oxblood.
 
 ### 9.8 Thalassa and Nyxara
 

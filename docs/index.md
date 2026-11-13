@@ -1,6 +1,6 @@
 # Rogue Play Documentation
 
-Welcome to the documentation portal for **Project Rogue Play** — an anime roguelike deckbuilder developed for desktop (Steam) first. The primary, deployed way to read this documentation is the interactive site under [`docs/website/`](https://github.com/ACFHarbinger/Project-Rogue-Play/tree/main/docs/website) (a documentation reader and design hub published to GitHub Pages); this MkDocs-built portal ([MkDocs Material](https://squidfunk.github.io/mkdocs-material/)) remains available for local browsing (`pip install . && mkdocs serve --config-file docs/mkdocs.yml`, using the root `pyproject.toml`).
+Welcome to the documentation portal for **Project Rogue Play** — an anime roguelike deckbuilder developed for desktop (Steam) first. The primary, deployed way to read this documentation is the interactive site under [`docs/website/`](website/README.md) (a documentation reader and design hub published to GitHub Pages); this MkDocs-built portal ([MkDocs Material](https://squidfunk.github.io/mkdocs-material/)) remains available for local browsing (`pip install . && mkdocs serve --config-file docs/mkdocs.yml`, using the root `pyproject.toml`).
 
 See [`moon/ROADMAP.md`](moon/ROADMAP.md) for the complete game concept, architectural decisions, and phased delivery plan.
 
@@ -23,8 +23,9 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 ## Design references
 
 - [Game Design Document](design/game_design_document.md) — pillars, content tiers, and the duo-boss note
-- [Lore Bible](design/lore_bible.md) — world, people, and open questions (draft, 2026-11-12)
-- [Enemy Bible](design/enemy_bible.md) — roster, fight rules, and stage entries (v1.3)
+- [Lore Bible](design/lore_bible.md) — world, people, and open questions (draft, 2026-11-13)
+- [Enemy Bible](design/enemy_bible.md) — roster, fight rules, and stage entries (v1.4)
+- [Run Structure](design/run_structure.md) — stages, map nodes, rest, rewards, and the Thalassa field note (draft, 2026-11-13)
 - [Boss Voice Lines](design/boss_voice_lines.md) — draft barks, changeable
 - [Character 1 Brief](design/character_1_brief.md) — Charlotte
 - [Character 2 Brief](design/character_2_brief.md) — Scarlett
