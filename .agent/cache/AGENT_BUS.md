@@ -729,3 +729,7 @@ Owner answers: **8 core characters, two squads of about 4 with deep interactions
 ### cursor — 2026-11-13 — HOOK-001 sim batch (models 1–5)
 
 Measurement only. Hook flags default off. P-A and P-B catalogs untouched. Scratch deck `game/data/cards/hook001/` plus `hook001_combined.json`. Report: `game/docs/experiments/EXP-004-hook001-models.md`. Not a design lock. Model 5 was not run: the transfer bullet fails on the control and on every feed. Sim bars favour model 2 and model 3b on HP lost; neither reaches the +1.0 HP interaction bar.
+
+### cursor — 2026-11-13 — pipeline architecture plan draft
+
+Docs only. Draft at `pipeline/docs/architecture_plan.md`; ranking-site Reddit counts at `pipeline/docs/research/` (13 Nov 2026). The plan is under review on the PR. Proposals stay on the PR; the plan text is not being rewritten in that review. No game code.

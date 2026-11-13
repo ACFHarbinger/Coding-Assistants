@@ -1,0 +1,11 @@
+# Link-check excludes for `pre-commit` lychee.
+# Loopback URLs are desk and Comfy examples. The ellipsis character marks
+# a truncated sample URL, not a real address.
+
+exclude_loopback = true
+
+exclude = [
+  "…",
+  "%E2%80%A6",
+  "donmai\\.us/posts/",
+]

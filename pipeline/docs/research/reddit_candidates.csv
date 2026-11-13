@@ -1,0 +1,195 @@
+name,subscribers,active_now,nsfw,focus,genre,franchise,image-heavy,notes
+anime,14487567,n/a,n,discussion,general,,n,"Largest anime hub, mostly discussion/clips. Low value for still-art crawl. +125,977/30d; avg 782 upvotes. RedditList Nov 2026."
+anime_irl,5845300,n/a,n,discussion,general,,n,"Relatable screenshots and memes, not art-focused. +26,702/30d; avg 1,351 upvotes."
+OnePiece,5335454,n/a,n,discussion,franchise,One Piece,n,"Massive discussion hub, not an art source. r/OnePiece34 is banned. Mixed-age cast. +26,159/30d."
+manga,4815445,n/a,n,discussion,general,,n,"Chapter discussion and recommendations, not an image dump. +20,680/30d."
+hentai,4603299,n/a,y,hentai,general,,y,"CORE. Largest 2D anime/manga adult-art sub; high volume. +141,907/30d (1,463/day); avg 2,112 upvotes. NSFWLists ~4.48M; LustFind census ~3.99M."
+rule34,4275655,n/a,y,mixed,general,,y,"MAYBE. Huge adult fan-art hub, but not anime-only (games, western, 3D, some live). Age filter important. +133,628/30d; avg 1,809 upvotes. NSFWLists ~4.16M."
+Genshin_Impact,3921990,n/a,n,discussion,franchise,Genshin Impact,n,"Official-scale discussion hub, not an art crawl target. NSFW companions already listed (r/GenshinImpactHentai, r/GenshinImpactNSFW) — FLAG child characters. +45,125/30d."
+HENTAI_GIF,2118178,n/a,y,hentai,general,,n,"MAYBE. Animated 2D and 3D GIFs, weaker for still LoRA training. LustFind's r/HENTAIGIF is this sub (name typo). +62,102/30d; avg 525 upvotes."
+animememes,2112133,n/a,n,discussion,general,,n,"Meme sub, not an art source. +6,352/30d."
+AnimeART,1887780,n/a,n,art,general,,y,"CORE. Largest SFW anime-art share sub (~46 posts/day on SubMouse, 1,888,253 on 9 Nov 2026). Rules ban NSFW and 'Child Sexualization and Loli Characters'. +5,119/30d; avg 72 upvotes (credit/OC heavy)."
+KimetsuNoYaiba,1789434,n/a,n,discussion,franchise,Demon Slayer,n,"Main Demon Slayer discussion hub. FLAG many young/teen characters. No NSFW companion found. +8,671/30d."
+Hololive,1560650,n/a,n,discussion,franchise,Hololive,n,"Official Hololive sub; discussion plus some fan art. Prefer r/Hololewd for NSFW stills. +48,526/30d."
+ChainsawMan,1487252,n/a,n,discussion,franchise,Chainsaw Man,n,"Huge discussion hub. No NSFW companion found on RedditList. Mixed-age cast; not an art crawl target. +8,194/30d."
+AnimeSketch,1418374,n/a,n,art,general,,y,"CORE. SFW self-drawn/OC anime sketches; finish varies (lineart to polished). +1,382/30d; avg 73 upvotes."
+HonkaiStarRail,1342193,n/a,n,discussion,franchise,Honkai Star Rail,n,"Official game hub (discussion). Not an art crawl target. +18,865/30d."
+futanari,1315842,n/a,y,hentai,futanari,,y,"MAYBE. Large niche 2D art source; kink-specific. +44,875/30d; avg 970 upvotes. LustFind ~1.12M (stale)."
+rape_hentai,1269914,n/a,y,hentai,noncon,,y,"MAYBE. 2D dubcon/noncon art only; theme may not match game needs. RedditList tracks this spelling; LustFind listed r/RapeHentai. +50,869/30d; avg 795 upvotes."
+SpyxFamily,1237371,n/a,n,discussion,franchise,Spy x Family,n,"Large discussion hub. Do not crawl for character art: Anya is a child. +6,366/30d."
+evangelion,1143941,n/a,n,discussion,franchise,Evangelion,n,"Huge discussion hub. FLAG/do not crawl for lewd art: main pilots are 14. No EvangelionNSFW found (and that is for the best). +11,567/30d."
+Animesuggest,1107472,n/a,n,discussion,general,,n,Recommendation requests only.
+Overwatch_Porn,1097186,n/a,y,mixed,franchise,Overwatch,n,"MAYBE/low. Game R34; lots of 3D, video, and some live/cosplay. LustFind listed r/OverwatchPorn. +34,109/30d."
+FemboyHentai,1059772,n/a,y,hentai,femboy,,y,"MAYBE. 2D lewd femboys. FLAG: some posts can be shota-coded; keep the age filter on. Very fast growth +75,837/30d (782/day); avg 758 upvotes."
+HentaiAndRoleplayy,1010623,n/a,y,discussion,general,,n,"Roleplay text plus reference images; poor still-art source. +54,867/30d."
+thighhighs,967303,n/a,y,mixed,feet/thighs,,y,NOT ANIME (likely). Huge fetish sub with no anime-specific description. Listed so it is not confused with r/thighdeology or r/ZettaiRyouiki.
+IWantToBeHerHentai2,934877,n/a,y,hentai,general,,y,"MAYBE. Broad hentai/ecchi identification feed; theme is mixed. Very fast growth +77,213/30d (821/day); avg 650 upvotes."
+MonsterGirl,881413,n/a,y,hentai,monster girl,,y,"MAYBE. Monster-girl 2D art, mostly NSFW. FLAG: some loli-coded designs appear; age filter on. +31,223/30d; avg 615 upvotes."
+Femdom,878650,n/a,y,mixed,femdom,,n,NOT ANIME. Live-action BDSM discussion/images. Listed only so it is not mistaken for a hentai source.
+HentaiBeast,865220,n/a,y,hentai,bestiality,,y,"EXCLUDED from allowlist. Drawn bestiality; not useful for the game and a legal risk in some places. +50,423/30d."
+traphentai,859770,n/a,y,hentai,femboy,,y,"MAYBE. 2D feminine-male hentai. FLAG: possible shota-coded leakage; age filter on. +23,911/30d; avg 864 upvotes."
+SFMCompileClub,830350,n/a,y,mixed,general,,n,"3D SFM/Blender video and stills, not 2D anime. Low value for this catalog."
+ImaginaryLandscapes,797054,n/a,n,art,fantasy,,y,"MAYBE/low. Scenic/environment art, not character-focused."
+overlord,795051,n/a,n,discussion,franchise,Overlord,n,"Large Overlord discussion hub. +2,227/30d."
+JerkOffToAnime,785997,n/a,y,mixed,general,,y,"MAYBE. Image posts plus discussion of anime characters. +66,802/30d (711/day); avg 487 upvotes."
+AnimeMILFS,776674,n/a,y,hentai,milf,,y,"CORE. Hentai of mature female characters (adult-coded). +32,223/30d; avg 851 upvotes."
+ecchi,774082,n/a,y,ecchi,ecchi,,y,"CORE. Suggestive but not fully explicit anime/manga art. +16,318/30d (168/day); avg 237 upvotes. LustFind ~680k (low)."
+hentaibondage,738755,n/a,y,hentai,bondage,,y,"MAYBE. Bondage-themed 2D art. +18,120/30d; avg 253 upvotes."
+doujinshi,708926,n/a,y,hentai,general,,y,"CORE. Lewd doujin/manga pages; high comments (avg 211) so more discussion than most image subs, but still image-heavy. +29,999/30d; avg 481 upvotes. LustFind ~579k."
+thighdeology,668786,n/a,y,ecchi,feet/thighs,,y,"CORE/MAYBE. Image-heavy thigh-focused anime art; unusually high engagement (avg 4,715 upvotes). +9,844/30d. LustFind ~622k."
+Naruto_Hentai,653663,n/a,y,hentai,franchise,Naruto,y,"MAYBE. Naruto lewd art and cosplay (live mixed in). LustFind listed r/NarutoHentai. +14,124/30d; avg 983 upvotes."
+GenshinImpactHentai,643836,n/a,y,hentai,franchise,Genshin Impact,y,"MAYBE, not core. FLAG: canon child/child-coded characters (Klee, Qiqi, Nahida, etc.) leak in. Only with the strict age filter on. +19,307/30d; avg 562 upvotes."
+HelplessHentai,611721,n/a,y,hentai,bondage,,y,"MAYBE. CNC/helplessness-themed 2D art. +36,714/30d; avg 818 upvotes."
+Rule34LoL,589282,n/a,y,hentai,franchise,League of Legends,y,"MAYBE. League of Legends R34; 2D-heavy but franchise-specific. +13,032/30d."
+PokePorn,586792,n/a,y,hentai,franchise,Pokemon,y,"EXCLUDED. FLAG: Pokemon human cast is heavily minor-coded; sub copy itself jokes 'just for kids'. Do not allowlist. +17,971/30d."
+WutheringWaves,540209,n/a,n,discussion,franchise,Wuthering Waves,n,"Official-scale discussion, active (+18,526/30d). No WuWa NSFW companion found on RedditList."
+NTR,539257,n/a,y,hentai,ntr,,y,"CORE for NTR. Fastest genre growth in this pass: +59,094/30d (609/day); avg 364 upvotes. Explicitly hentai/netorare."
+animegifs,530925,n/a,n,mixed,general,,n,"Show GIFs, not still art. Low value for LoRA stills."
+Tentai,523143,n/a,y,hentai,tentacles,,y,"MAYBE. Tentacle-themed 2D hentai. +15,016/30d; avg 587 upvotes."
+ImaginarySliceOfLife,512432,n/a,n,art,general,,y,"CORE. SFW slice-of-life/character art, often anime-adjacent. +11,653/30d; avg 872 upvotes."
+hentaifemdom,510274,n/a,y,hentai,femdom,,y,"CORE for femdom hentai (2D). +22,989/30d (237/day); avg 547 upvotes. Do not confuse with r/Femdom (live-action)."
+ZenlessZoneZero,482458,n/a,n,discussion,franchise,Zenless Zone Zero,n,"Unofficial ZZZ hub, active (+19,776/30d, avg 1,194 upvotes). No ZZZ NSFW companion found on RedditList. Mild FLAG for younger-looking agents."
+netorare,476699,n/a,y,hentai,ntr,,y,"MAYBE. Parallel NTR sub, likely overlap with r/NTR. +29,184/30d (301/day); avg 438 upvotes."
+GenshinImpactNSFW,469930,n/a,y,hentai,franchise,Genshin Impact,y,"MAYBE, not core. Same child-character FLAG as r/GenshinImpactHentai; age filter required. +11,834/30d."
+goodanimemes,468877,n/a,n,discussion,general,,n,"Meme sub, not an art source."
+nhentai,457033,n/a,y,discussion,general,,n,"Unofficial nhentai discussion and links, not a first-class image host. +16,896/30d; avg 191 upvotes / 88 comments."
+yuri,414483,n/a,n,mixed,yuri,,y,"MAYBE. SFW-leaning yuri manga/anime/art mix; some discussion. +10,409/30d."
+AnimeBooty,414025,n/a,y,hentai,thick,,y,"MAYBE. Body-part-focused 2D hentai, still useful stills. +11,954/30d; avg 403 upvotes."
+ahegao,412654,n/a,y,hentai,ahegao,,y,"MAYBE. Expression-focused hentai/ecchi stills. +4,868/30d."
+hentaimemes,408347,n/a,y,discussion,general,,n,"Meme sub with some images; not a clean art source. High avg upvotes (1,903)."
+PublicHentai,405374,n/a,y,hentai,public,,y,"MAYBE. 2D exhibitionism; unusually high engagement (avg 4,157 upvotes). +23,027/30d."
+HentaiSource,401484,n/a,y,discussion,general,,n,"Sauce/source requests, not a crawl target."
+hentaicaptions,401024,n/a,y,hentai,general,,y,"MAYBE. Stills with caption overlays (extra text in training images). +10,403/30d."
+wholesomeyuri,387543,n/a,n,art,yuri,,y,"MAYBE. Large SFW cute yuri art/manga share; very high engagement (avg 1,390 upvotes). FLAG 'adorable/cute' framing can include school-age characters; age filter on. +14,555/30d."
+HentaiPetgirls,376421,n/a,y,hentai,petgirl,,y,"MAYBE. Petgirl 2D art, not full furry. FLAG 'adorable'/pet framing can skew young; age filter on. +14,329/30d; avg 171 upvotes."
+Konosuba,367671,n/a,n,discussion,franchise,Konosuba,n,"Main Konosuba discussion sub. +9,392/30d."
+wholesomehentai,360754,n/a,y,hentai,vanilla,,y,"CORE. Softer/romantic 2D hentai, often higher-finish art. +7,373/30d; avg 429 upvotes."
+yaoi,348035,n/a,y,mixed,yaoi/bara,,y,"MAYBE. BL/yaoi art plus discussion. +9,107/30d."
+grandorder,341920,n/a,n,discussion,franchise,Fate,n,Fate/Grand Order official-style hub; discussion first.
+HentaiAnal,339772,n/a,y,hentai,anal,,y,"MAYBE. Larger of two anal-hentai subs. +13,518/30d; avg 476 upvotes."
+HypnoHentai,339446,n/a,y,hentai,hypnosis,,y,"MAYBE/CORE for hypnosis and mind-control 2D. +15,361/30d (158/day); avg 335 upvotes."
+NintendoWaifus,333544,n/a,y,ecchi,franchise,Nintendo,y,"MAYBE. FLAG: Nintendo rosters include young/child-coded characters; age filter on. +6,423/30d."
+BokuNoEroAcademia,331817,n/a,y,hentai,franchise,My Hero Academia,y,"EXCLUDED. Lewd My Hero Academia; Class 1-A are canon high-school minors. Do not allowlist. +7,986/30d."
+nier,312164,n/a,n,discussion,franchise,NieR,n,"Main NieR/Drakengard discussion hub. For lewd stills use r/2Booty (already listed). +7,815/30d."
+Hololewd,309658,n/a,y,hentai,franchise,Hololive,y,"CORE/MAYBE. NSFW stills of adult Hololive talents; good franchise art. +9,447/30d; avg 571 upvotes."
+hentai_irl,297349,n/a,y,mixed,general,,n,"MAYBE/low. Meme/screenshot sister of r/anime_irl. +12,114/30d."
+GenshinImpact,296299,n/a,n,discussion,franchise,Genshin Impact,n,"Smaller unofficial Genshin discussion hub. Prefer the official r/Genshin_Impact for discussion; NSFW companions for art (with age filter). +21,776/30d."
+arknights,288513,n/a,n,discussion,franchise,Arknights,n,"Game discussion; no ArknightsNSFW found. +10,195/30d."
+Animewallpaper,276770,n/a,n,art,general,,y,"MAYBE. SFW wallpapers; often cropped or typography-heavy. +2,358/30d; avg 59 upvotes. RedditList last updated 2026-10-30."
+animeplot,275686,n/a,y,ecchi,ecchi,,y,"CORE. Fanservice/ecchi stills; strong recent growth +17,627/30d (182/day); avg 386 upvotes."
+Re_Zero,270407,n/a,n,discussion,franchise,Re:Zero,n,"Larger of two Re:Zero discussion subs. No NSFW companion found on RedditList. +5,520/30d."
+Paizuri,246732,n/a,y,hentai,paizuri/oppai,,y,"MAYBE. Niche 2D act-focused stills. +9,565/30d."
+2Booty,244825,n/a,y,hentai,franchise,NieR,y,"MAYBE. NieR (mainly 2B) lewd art; franchise-specific. +5,123/30d; avg 965 upvotes."
+KonoSubaNSFW,242943,n/a,y,hentai,franchise,Konosuba,y,"MAYBE. Requires character block list (megumin). Large NSFW art sub; Megumin is canonically 14 and loli-appearing. Unblocked adult characters (e.g. Darkness) still go through the appearance-based age filter; character allowlisting never overrides it. +9,333/30d; avg 1,139 upvotes."
+consentacles,238092,n/a,y,hentai,tentacles,,y,"MAYBE. Consensual tentacle art, 18+ stated. Complements r/Tentai. +4,760/30d; avg 269 upvotes."
+AzureLane,233160,n/a,n,mixed,franchise,Azur Lane,n,"Azur Lane franchise hub (discussion + art). Prefer r/AzurLewd for NSFW stills. +4,037/30d."
+OppaiLove,225346,n/a,y,ecchi,paizuri/oppai,,y,"MAYBE. Breast-focused anime stills. +8,815/30d."
+fatestaynight,225213,n/a,n,discussion,franchise,Fate,n,"Central Type-Moon/Fate discussion hub. +4,707/30d."
+awwnime,222670,n/a,n,art,general,,y,"MAYBE, not core. SFW moe art with named sources. FLAG: 'cute girls and boys' moe feeds often include child-coded characters; age filter on. +1,248/30d; avg 209 upvotes. RedditList last updated 2026-10-29."
+Artistic_Hentai,222312,n/a,y,hentai,general,,y,"CORE. Quality-focused 2D hentai (female anime-style). Smaller than r/hentai but better average finish. +6,785/30d; avg 202 upvotes."
+corruptionhentai,220002,n/a,y,hentai,hypnosis,,y,"MAYBE. Corruption-of-innocent theme; overlap with mind-control. FLAG the 'innocent' framing and keep the age filter on. +14,389/30d; avg 172 upvotes."
+AnimePussy,212360,n/a,y,ecchi,ecchi,,y,"MAYBE. Ecchi panty/crotch-focused stills, not necessarily explicit. +7,944/30d; avg 281 upvotes."
+NikkeNSFW,208320,n/a,y,hentai,franchise,Nikke,y,"MAYBE. Goddess of Victory: Nikke NSFW art; adult roster. Very high engagement (avg 2,411 upvotes). +10,277/30d (109/day)."
+Kaguya_sama,198240,n/a,n,discussion,franchise,Kaguya-sama,n,"FLAG. High-school romcom discussion, not an art dump. +1,284/30d."
+streetmoe,198106,n/a,n,art,general,,y,"CORE. SFW anime characters in streetwear; strong still-art source. +1,450/30d; avg 493 upvotes."
+fairytail,192824,n/a,n,discussion,franchise,Fairy Tail,n,"Discussion-first. FLAG child characters (Wendy and others). No FairyTailNSFW found. +2,576/30d."
+MaidHentai,186646,n/a,y,hentai,uniform/office,,y,"MAYBE. Maid-outfit 2D hentai. +6,206/30d; avg 577 upvotes."
+Nekomimi,182060,n/a,y,mixed,kemonomimi,,y,"MAYBE. 2D catgirl art; confirm over-18 flag at crawl time. +2,758/30d."
+officelady,181583,n/a,y,mixed,uniform/office,,n,NOT RECOMMENDED as an anime source. Description is generic 'female office workers' with no anime/hentai language — likely live or mixed. No OfficeHentai found.
+ReasonableFantasy,179631,n/a,n,art,elf/fantasy,,y,"MAYBE. Fantasy/sci-fi women; often western-realistic rather than anime. +4,749/30d; avg 523 upvotes."
+AzurLewd,178305,n/a,y,hentai,franchise,Azur Lane,y,"MAYBE. NSFW Azur Lane boat-waifu stills; some ship-girl designs run young — age filter on. +3,483/30d."
+BlueArchive,175489,n/a,n,discussion,franchise,Blue Archive,n,"EXCLUDED. School-setting gacha with a heavily minor/student-coded roster. Do not allowlist, even for SFW. Sister NSFW sub is banned. +7,318/30d."
+ReZero,175214,n/a,n,discussion,franchise,Re:Zero,n,"Second Re:Zero discussion sub (faster recent growth +23,829/30d). Not an art dump."
+ShokugekiNoSoma,172788,n/a,n,discussion,franchise,Food Wars,n,"Discussion-first Food Wars sub, slow growth (+574/30d). FLAG high-school cast. No NSFW companion found."
+ElfHentai,171759,n/a,y,hentai,elf/fantasy,,y,"MAYBE/CORE for elf art (soft and hard). +4,564/30d; avg 515 upvotes."
+AnalHentai,163556,n/a,y,hentai,anal,,y,"MAYBE. Smaller anal-focus 2D sub. +9,538/30d; avg 262 upvotes."
+swimsuithentai,163027,n/a,y,hentai,swimsuit,,y,"MAYBE/CORE for swimsuit/bikini 2D. +4,865/30d; avg 120 upvotes."
+succubus,159016,n/a,y,mixed,succubus/demon,,y,"MAYBE/low. 'Everything succubus/incubus' — mixed art, live, and discussion. No dedicated SuccubusHentai found; r/DemonGirlHentai is banned."
+femdomhentai,157119,n/a,y,hentai,femdom,,y,"MAYBE. Second 2D femdom sub ('girls taking control'). +11,809/30d; avg 248 upvotes."
+DarlingInTheFranxx,154729,n/a,n,discussion,franchise,Darling in the Franxx,n,"Main DitF discussion sub. FLAG: most pilots are teen-coded. No ZeroTwo NSFW companion found. +1,802/30d."
+nagatoro,154212,n/a,n,discussion,franchise,Nagatoro,n,FLAG/EXCLUDED from allowlist. High-school series discussion. +907/30d.
+slingbikini,149760,n/a,y,mixed,swimsuit,,y,NOT ANIME (likely). Generic sling-bikini fetish; no anime/hentai language. Skip for this catalog.
+FateHentai,137776,n/a,y,hentai,franchise,Fate,y,"MAYBE, not core. Lewd Nasuverse/Fate art. FLAG child-coded Servants (Jack, Illya, Nursery Rhyme, Abigail, etc.); age filter required. +4,550/30d; avg 173 upvotes."
+DanMachi,136419,n/a,n,discussion,franchise,DanMachi,n,"Discussion-first. No NSFW companion found. Mild FLAG for younger side characters. +3,670/30d."
+NunHentai,130395,n/a,y,hentai,nun,,y,"MAYBE. Nun/church-themed 2D; high engagement (avg 1,061 upvotes). +4,271/30d."
+anime_hentai,130050,n/a,y,hentai,general,,y,"MAYBE. Fast-growing (+22,780/30d, 235/day) uncensored image/GIF/video feed; description reads promotional — spot-check for spam/reposts before relying on it. Avg 107 upvotes."
+HighschoolDxD,129438,n/a,n,mixed,franchise,High School DxD,y,"MAYBE. Main DxD community (discussion plus fanservice art). FLAG high-school setting; age filter on. No dedicated DxD NSFW sub found on RedditList. +1,664/30d; avg 255 upvotes / 25 comments."
+yurimemes,127854,n/a,n,discussion,yuri,,n,"Meme sub, not an art crawl target. +4,448/30d."
+baramanga,120802,n/a,y,art,yaoi/bara,,y,"MAYBE/CORE for bara (gay men's art/manga). +5,900/30d; avg 263 upvotes."
+girlsfrontline,114513,n/a,n,discussion,franchise,Girls' Frontline,n,"Game discussion; no GirlsFrontlineNSFW found on RedditList. Some doll designs run young — if an NSFW companion is added later, age-filter it. +1,231/30d."
+OverlordNsfw,113951,n/a,y,hentai,franchise,Overlord,y,"MAYBE, not core. Lewd Overlord art. FLAG young-looking dark-elf twins (Aura/Mare) and similar designs; age filter on. +3,819/30d; avg 56 upvotes (low engagement)."
+yurigif,111561,n/a,y,hentai,yuri,,n,"MAYBE/low. Yuri animation/GIFs, weaker for still training. +2,662/30d; avg 1,057 upvotes."
+KillLaKill,106181,n/a,n,mixed,franchise,Kill la Kill,y,"MAYBE. Main KLK sub (discussion plus fanservice stills). FLAG: leads are often listed as 17. No dedicated NSFW companion found. +1,265/30d; avg 238 upvotes."
+ZettaiRyouiki,105069,n/a,y,ecchi,feet/thighs,,y,"MAYBE. Thigh-high/zettai ryouiki stills. +1,310/30d; avg 457 upvotes."
+KanojoOkarishimasu,101695,n/a,n,discussion,franchise,Rent-a-Girlfriend,n,"Largest Rent-a-Girlfriend discussion sub (leads generally college-age). Not an art dump; no NSFW companion found. +1,891/30d."
+oppai_gif,100752,n/a,y,ecchi,paizuri/oppai,,n,"MAYBE/low. Oppai GIFs/WebM, weaker for stills. +2,310/30d."
+DarkSkinHentai,97218,n/a,y,hentai,dark skin,,y,"MAYBE. Tan and darker-skinned anime-style girls. +3,509/30d; avg 419 upvotes."
+GoblinSlayer,91549,n/a,n,discussion,franchise,Goblin Slayer,n,"Main discussion sub. +1,926/30d."
+animelegs,91482,n/a,y,ecchi,feet/thighs,,y,"MAYBE. Anime-leg stills. +1,707/30d; avg 76 upvotes."
+MonsterMusume,90071,n/a,n,mixed,franchise,Monster Musume,y,"MAYBE. Manga/anime community with a fair amount of character art; roster is mostly adult monster girls. Complements r/MonsterGirl. +1,614/30d; avg 183 upvotes. No separate NSFW sub found."
+Nijisanji,87215,n/a,n,discussion,franchise,Nijisanji,n,Official ANYCOLOR sub; very low engagement (avg 3 upvotes). No NijisanjiNSFW found. Prefer r/Hololewd-style unofficial art subs if one appears.
+ZeroTwo,82797,n/a,n,art,franchise,Darling in the Franxx,y,"MAYBE/low. Character shrine, some art, slow growth (+201/30d). Same teen-cast FLAG."
+Moescape,76698,n/a,n,art,general,,y,"MAYBE. SFW cute-character-in-environment art. FLAG: moe/'cute' focus can include child-coded characters. +2,204/30d; avg 320 upvotes. RedPulse had 72,307 on 5 Nov 2026."
+OfficialSenpaiHeat,75434,n/a,y,ecchi,ecchi,,y,"MAYBE, not core. Daily anime art, 'usually of cute girls'. FLAG: cute-girl framing; age filter on. Slow growth +721/30d."
+kemonomimi,73373,n/a,y,mixed,kemonomimi,,y,"MAYBE. Animal-ear character art; mixed ratings. +1,153/30d."
+SonoBisqueDoll,72943,n/a,n,discussion,franchise,My Dress-Up Darling,n,"Main Dress-Up Darling discussion sub. FLAG: Marin is a high-school student. No dedicated NSFW companion found. +1,939/30d."
+FGO,65818,n/a,n,discussion,franchise,Fate,n,"Casual FGO sub; r/grandorder is the larger discussion hub. +7,346/30d."
+GoblinSlayerNSFW,62234,n/a,y,hentai,franchise,Goblin Slayer,y,"MAYBE. SFW and NSFW art allowed. Mild FLAG (Priestess and other younger-coded designs); age filter on. +1,577/30d; avg 190 upvotes."
+UzakiNSFW,60664,n/a,y,hentai,franchise,Uzaki-chan,y,"MAYBE. NSFW stills of a college-age lead; one of the cleaner franchise NSFW picks. +2,815/30d; avg 477 upvotes."
+AnimeGirls,56832,n/a,n,art,general,,y,"MAYBE/low. 'Cute, adorable' anime-girl stills. FLAG: cute-girl framing can be minor-coded. Small, low engagement (avg 17 upvotes)."
+DemonSlayer,50950,n/a,n,discussion,franchise,Demon Slayer,n,Redirect/legacy sub ('Don't post here'). Skip.
+HonkaiImpact,49892,n/a,n,discussion,franchise,Honkai Impact 3rd,n,Smaller HI3 discussion sub; prefer r/HonkaiImpact3rd.
+typemoon,49121,n/a,n,discussion,franchise,Fate,n,"Type-Moon discussion, smaller than r/fatestaynight."
+BBWHentai,46356,n/a,y,hentai,thick,,y,"MAYBE. Only notable dedicated thick/BBW 2D sub found (r/ThiccHentai untracked; r/thicc_anime banned). +3,013/30d; avg 253 upvotes."
+toloveru,43280,n/a,n,mixed,franchise,To Love-Ru,y,"MAYBE. Main To Love-Ru community. FLAG high-school cast and younger sister characters (Momo/Nana). +2,399/30d."
+Pixiv,42543,n/a,n,art,general,,y,"MAYBE/low. Reposts of Pixiv fan art; better to crawl Pixiv directly via its adapter. +2,064/30d; avg 23 upvotes."
+Yaoi_IRL,39930,n/a,y,discussion,yaoi/bara,,n,"Yaoi memes/screenshots, not a still-art source."
+AshiHentai,38678,n/a,y,hentai,feet/thighs,,y,"MAYBE/low. Anime feet; almost stagnant (+33/30d, 1/day); avg 24 upvotes."
+HonkaiImpact3rd,37860,n/a,n,discussion,franchise,Honkai Impact 3rd,n,Official-style HI3 sub. No HonkaiImpactNSFW found. Mild FLAG for younger-looking characters.
+Taimanin,37225,n/a,y,mixed,franchise,Taimanin,y,"MAYBE. Adult eroge franchise (Taimanin Asagi etc.); mixed discussion and art. One of the few active hentai-title communities. +1,179/30d; avg 99 upvotes."
+NIKKEGoddessofVictory,36557,n/a,n,discussion,franchise,Nikke,n,Official-style Nikke hub; prefer r/NikkeNSFW for art.
+UzakiChan,33193,n/a,n,mixed,franchise,Uzaki-chan,y,"Main Uzaki-chan sub. Lead is college-age, relatively safer than school-cast shows. +482/30d."
+AzurLane,32202,n/a,n,discussion,franchise,Azur Lane,n,Newer/smaller Azur Lane sub; r/AzureLane is the large franchise hub.
+ToLoveRuNSFW,30758,n/a,y,hentai,franchise,To Love-Ru,y,"MAYBE, not core. Dedicated TLR ecchi/hentai stills. Same school/younger-sister FLAG; age filter required. +1,684/30d (5.8%); avg 168 upvotes. RedditList last updated 2026-10-28."
+DeadOrAlive,27557,n/a,n,mixed,franchise,Dead or Alive,y,"MAYBE/low. Unofficial DOA community; adult roster, mixed discussion/art. No DOAHentai found. +776/30d."
+ChurchOfPyra,25544,n/a,n,art,franchise,Xenoblade,y,MAYBE/low. Narrow Xenoblade/Pyra art shrine.
+megane,22276,n/a,n,art,glasses,,y,MAYBE/low. SFW-leaning glasses/'megane' anime art. +620/30d; avg 93 upvotes.
+HighSchoolOfTheDead,21046,n/a,y,mixed,franchise,Highschool of the Dead,y,"MAYBE/low. Mixed discussion and ecchi ('we also see boobs'). FLAG high-school setting. No separate NSFW sub found. +1,012/30d; avg 95 upvotes."
+riasgremory,20362,n/a,y,ecchi,franchise,High School DxD,y,"MAYBE/low. Rias shrine, small. Same school-setting FLAG. +285/30d."
+InterspeciesReviewers,19159,n/a,y,mixed,franchise,Interspecies Reviewers,y,"MAYBE. Adult-cast ecchi series; sub is small and more discussion than an art dump (+186/30d, avg 90 upvotes). Useful as a franchise tag, not a volume source."
+CuteAnimeGirls,18033,n/a,n,art,general,,y,EXCLUDED/FLAG. 'Adorable anime girls'; small and high loli-adjacent risk. Do not allowlist.
+HajimeteNoGal,12794,n/a,n,mixed,gyaru,Hajimete no Gal,n,"FLAG/EXCLUDED from allowlist. Only notable gyaru-related sub found; it is a high-school rom-com discussion community, not a genre art dump. +930/30d."
+RosarioVampire,11447,n/a,n,discussion,franchise,Rosario+Vampire,n,Small discussion sub. FLAG high-school setting. No NSFW companion found. +276/30d.
+VanillaHentai,11131,n/a,y,hentai,vanilla,,y,MAYBE/low. Small but high engagement (avg 567 upvotes) vanilla 2D. +362/30d.
+TaimaninAsagi,7654,n/a,y,mixed,franchise,Taimanin,y,"MAYBE/low. Narrower Asagi sub; games, manga, doujin, fan art. +133/30d."
+Keijo,7379,n/a,n,mixed,franchise,Keijo,y,Small ecchi-sports series sub. FLAG high-school cast. Sample of title-specific size. +652/30d.
+oneesan,6344,n/a,y,ecchi,milf,,y,"MAYBE/low. Tiny 'nee-san' shrine, almost no growth (+9/30d)."
+NIKKE,4839,n/a,n,discussion,franchise,Nikke,n,Tiny/duplicate Nikke sub. Use r/NIKKEGoddessofVictory for discussion and r/NikkeNSFW for art.
+Queensblade,4621,n/a,y,mixed,franchise,Queen's Blade,y,Small adult-fantasy franchise sub. Confirms most specific-title communities are tiny. +327/30d.
+YosugaNoSora,4050,n/a,n,discussion,franchise,Yosuga no Sora,n,EXCLUDED. Incest high-school VN/anime; minor-coded. Do not allowlist. +237/30d.
+DressUpDarling,3909,n/a,n,discussion,franchise,My Dress-Up Darling,n,Smaller duplicate discussion sub. Same school FLAG.
+Kitsune,2457,n/a,n,discussion,kemonomimi,,n,"Fox-culture discussion, not hentai. Skip."
+OfficeLadies,2091,n/a,n,discussion,uniform/office,,n,Live-action work-wardrobe advice. Skip.
+Miia,1546,n/a,n,art,franchise,Monster Musume,y,"Too small (almost dead, +3/30d). Skip."
+AndroidHentai,,n/a,y,hentai,android,,y,BANNED. RedditList HTTP 410 (13 Nov 2026).
+animefeet2,,n/a,y,hentai,feet/thighs,,y,BANNED. RedditList HTTP 410 (13 Nov 2026). r/AshiHentai still exists but is small.
+BibleBlack,,n/a,y,hentai,franchise,Bible Black,y,"UNTRACKED. Sample hentai-title check: RedditList 404, same for Discipline, Princess Lover, Overflow, Oni Chichi, Words Worth, Kite (13 Nov 2026). Specific hentai-title subs are mostly absent or tiny."
+BlueArchiveNSFW,,n/a,y,hentai,franchise,Blue Archive,y,"BANNED. RedditList returns HTTP 410 'Subreddit Banned' (checked 13 Nov 2026, Europe/Lisbon). Do not use."
+BokuNoPico,,n/a,y,hentai,franchise,Boku no Pico,y,EXCLUDED and UNTRACKED (404). Shotacon title; never allowlist.
+BunnyGirl,,n/a,y,hentai,bunny,,y,BANNED. RedditList HTTP 410 (13 Nov 2026). r/Usagimimi also banned. No replacement bunny-girl hentai sub found.
+CuteAnimatedGirls,,n/a,y,art,excluded,,y,BANNED/UNTRACKED. Not on RedditList (404). Historically removed for minor-coded content; never allowlist.
+DemonGirlHentai,,n/a,y,hentai,succubus/demon,,y,"BANNED. RedditList HTTP 410 (13 Nov 2026, Europe/Lisbon)."
+KissxSis,,n/a,n,discussion,franchise,Kiss x Sis,n,"EXCLUDED and UNTRACKED (RedditList 404, 13 Nov 2026). Minor-coded; never allowlist if a sub appears later."
+loli,,n/a,y,hentai,excluded,,y,BANNED/UNTRACKED. Not on RedditList (404). Historically banned; never allowlist. Same for r/lolicon.
+lolicon,,n/a,y,hentai,excluded,,y,BANNED/UNTRACKED. Not on RedditList (404). Historically banned; never allowlist.
+OnePiece34,,n/a,y,hentai,franchise,One Piece,y,BANNED. RedditList HTTP 410 (13 Nov 2026).
+Overflow,,n/a,y,hentai,franchise,Overflow,y,EXCLUDED and UNTRACKED (404). Minor-coded hentai title; never allowlist.
+PrisonSchool,,n/a,n,discussion,franchise,Prison School,n,"UNTRACKED. RedditList 404 for r/PrisonSchool and obvious NSFW variants (13 Nov 2026). Does not prove the sub never existed, only that it is not in this index."
+RedoOfHealer,,n/a,y,mixed,franchise,Redo of Healer,y,"BANNED. RedditList HTTP 410 (13 Nov 2026). RedPulse still listed ~37,887 members on 6 Nov 2026 — treat that figure as stale. Do not use."
+Shimoneta,,n/a,n,discussion,franchise,Shimoneta,n,UNTRACKED. RedditList 404 (13 Nov 2026).
+ShinmaiMaouNoTestament,,n/a,n,discussion,franchise,Testament of Sister New Devil,n,"UNTRACKED. RedditList 404 for r/ShinmaiMaouNoTestament, r/TestamentOfSisterNewDevil, and NSFW variants (13 Nov 2026). Would have been FLAG/exclude anyway (school + sister themes)."
+shota,,n/a,y,hentai,excluded,,y,BANNED/UNTRACKED. Not on RedditList (404). Historically banned; never allowlist. Same for r/shotacon.
+shotacon,,n/a,y,hentai,excluded,,y,BANNED/UNTRACKED. Not on RedditList (404). Historically banned; never allowlist.
+thicc_anime,,n/a,y,hentai,thick,,y,"BANNED. RedditList HTTP 410 (13 Nov 2026). Use r/BBWHentai, r/AnimeBooty, r/OppaiLove instead."
+Usagimimi,,n/a,y,hentai,kemonomimi,,y,BANNED. RedditList HTTP 410 (13 Nov 2026).
+WorldsEndHarem,,n/a,y,hentai,franchise,World's End Harem,y,BANNED. RedditList HTTP 410 (13 Nov 2026).

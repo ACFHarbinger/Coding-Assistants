@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-13):** Draft architecture plan for the asset and ML pipeline at `pipeline/docs/architecture_plan.md`, with `pipeline/README.md`. Reddit allowlist research inputs are `pipeline/docs/research/reddit_candidates.csv` and `reddit_candidates_sources.yaml` (ranking-site counts, 13 Nov 2026). No code. `lychee.toml` ignores loopback examples and the truncated Danbooru sample URL so the link hook can check the plan.
+
 - **docs (2026-11-13):** Docs nav and the index now point at `design/bibles/`, `design/characters/`, and `design/guides/` after those files moved. The translator brief lists the scratch `hook001` Advance and Mutual Gaze files next to the shipped cards. The example-reproduction Comfy graphs are treated as no-hires, same as `cel_shade.v1`.
 
 - **sim (2026-11-13):** HOOK-001 measurement flags in `rules_core` / `rp_sim`, default off. Models 1, 2, 3b, 3a, 4, and 5, plus `greedy_stance` and `greedy_both`, a scratch 25-card deck (`game/data/cards/hook001/`, `hook001_combined.json`), and an Aster/Thalassa exam bank. Shipped P-A and P-B catalogs are unchanged. First batch recorded in `game/docs/experiments/EXP-004-hook001-models.md`. Not a HOOK-001 decision; **[H]** thresholds stay hypotheses.
@@ -847,8 +849,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Godot pin 4.7.1 → 4.7.2 in CI, plus the gdlint/gdformat and check-only steps added; local Godot installs still need the owner to upgrade.
 
-- KEEP-WIPE-001 applied: removed the Mobile Fortress tower-defense content from `game/` (58 files: scenes, scripts, sim C++, schemas, levels, assets, smoke tests, and `export_presets.cfg`). 
-  The build skeleton (CMake, `.gdextension`, `project.godot`, vcpkg files) is kept; the rebuild and the rename to Rogue Play follow. Old content stays in git history at `0673cbf` and earlier. 
+- KEEP-WIPE-001 applied: removed the Mobile Fortress tower-defense content from `game/` (58 files: scenes, scripts, sim C++, schemas, levels, assets, smoke tests, and `export_presets.cfg`).
+  The build skeleton (CMake, `.gdextension`, `project.godot`, vcpkg files) is kept; the rebuild and the rename to Rogue Play follow. Old content stays in git history at `0673cbf` and earlier.
   Main's `godot-game` CI job and Godot project will not pass until the rebuild lands.
 
 - `ROADMAP.md` v1.1: all work stays in `game/` (no `rogue/` project; keep/wipe review and Godot 4.7.1 → 4.7.2 pin bump added to week 1); Illustrious XL allowed and O3 closed after the user's licence review on 2026-10-10; D1, D3–D5 and the AO-DLC approach marked accepted.
