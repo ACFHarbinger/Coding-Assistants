@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from rogue_play_pipeline import config
+from rogue_play_pipeline.train.runner import run_dry_train
 
 JOB_KINDS = ("crawl", "frames", "enrich", "train", "eval", "sweep", "asset")
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -54,10 +55,65 @@ def run(kind: str, argv: list[str]) -> int:
     except (sqlite3.Error, ValueError, TypeError) as exc:
         print(json.dumps({"error": str(exc)}))
         return 1
+
+    # Handle train job kind specially
+    if kind == "train":
+        return _run_train(args.job, payload)
+
     try:
         send_heartbeat(args.job)
     except (OSError, urllib.error.URLError, TimeoutError, ValueError):
         pass
     print(json.dumps({"id": row["id"], "kind": kind, "stub": True,
                       "dry_run": payload.get("dry_run", True)}))
+    return 0
+
+
+def _run_train(job_id: str, payload: dict) -> int:
+    """Run a train job (dry-run only).
+
+    If the payload contains a run_record, builds the train_lora.sh command
+    from the run record and the lease's CUDA_VISIBLE_DEVICES, records the
+    printed per-rank numbers into the run record, and NEVER starts a real run.
+
+    If the payload does not contain a run_record (e.g., in basic stub tests),
+    returns the stub format like other job kinds.
+
+    Args:
+        job_id: The job ID
+        payload: The job payload containing the run record
+
+    Returns:
+        0 on success, 1 on error
+    """
+    try:
+        send_heartbeat(job_id)
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        pass
+
+    # Check if this is a basic stub test (no run_record)
+    run_record = payload.get("run_record")
+    if not isinstance(run_record, dict):
+        # Return stub format for backward compatibility with tests
+        print(json.dumps({"id": job_id, "kind": "train", "stub": True,
+                          "dry_run": payload.get("dry_run", True)}))
+        return 0
+
+    # Get GPU devices from the lease (passed via CUDA_VISIBLE_DEVICES)
+    gpu_devices = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+
+    # Run dry training and capture per-rank metrics
+    try:
+        updated_record = run_dry_train(run_record, gpu_devices)
+    except OSError as e:
+        print(json.dumps({"error": f"dry-run failed: {e}"}))
+        return 1
+
+    # Output the updated run record
+    print(json.dumps({
+        "id": job_id,
+        "kind": "train",
+        "dry_run": True,
+        "run_record": updated_record,
+    }))
     return 0
