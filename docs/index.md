@@ -4,7 +4,7 @@ Welcome to the documentation portal for **Project Rogue Play** — an anime rogu
 
 See [`moon/ROADMAP.md`](moon/ROADMAP.md) for the complete game concept, architectural decisions, and phased delivery plan.
 
-This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `game/`, alongside a dormant Kotlin Android module under `android/` (deferred until after desktop 1.0).
+This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `game/`.
 
 ## Where to start
 

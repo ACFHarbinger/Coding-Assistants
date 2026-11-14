@@ -33,12 +33,7 @@ const risks = [
   {
     id: "minors",
     title: "Ambiguous character age",
-    body: "This is the risk that ends the business and, separately, the one you do not get to shrug at. Design adults. Write ages in the bible. Use adult proportions. No school uniforms, no school setting, no faces that read as children with an “18+” label pasted on. Steam has a history of acting on school-coded sexual content. Payment rules name sexual exploitation of a minor explicitly. Apple and Google will not be your appeal board.",
-  },
-  {
-    id: "mobile",
-    title: "A phone build that merely hides explicit files",
-    body: "Apple’s 1.1.4 and Google Play’s sexual-content rules are content bans. A flag in a menu is not a compliance strategy. The export preset omits the folder. CI greps for it. You test by unpacking the binary, not by trusting the toggle.",
+    body: "This is the risk that ends the business and, separately, the one you do not get to shrug at. Design adults. Write ages in the bible. Use adult proportions. No school uniforms, no school setting, no faces that read as children with an “18+” label pasted on. Steam has a history of acting on school-coded sexual content. Payment rules name sexual exploitation of a minor explicitly.",
   },
   {
     id: "copyright",
@@ -99,9 +94,7 @@ export default function RisksPage() {
         Policy citations live on the source ledger: Steam’s 2025 processor
         rule
         <Cite id="steam-adult" />, itch.io’s NSFW update
-        <Cite id="itch" />, Apple
-        <Cite id="apple" />, Google Play
-        <Cite id="google" />, and the Copyright Office report
+        <Cite id="itch" />, and the Copyright Office report
         <Cite id="usco" />. Numbers for the crowd and the median are on the
         market page.
       </p>

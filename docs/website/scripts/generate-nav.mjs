@@ -43,7 +43,6 @@ const EXTRA_SECTIONS = [
       { title: "Repository Guide", source: "README.md" },
       { title: "Contributing", source: "git/CONTRIBUTING.md" },
       { title: "Rules Core Build", source: "game/BUILD_CPP.md" },
-      { title: "Development Container", source: ".devcontainer/README.md" },
     ],
   },
   {

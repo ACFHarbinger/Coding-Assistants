@@ -1,4 +1,4 @@
-# 01 — Market analysis: roguelike deckbuilders, anime, adult, mobile
+# 01 — Market analysis: roguelike deckbuilders, anime, adult
 
 Data date: 2026-10-10. All third-party unit/revenue figures are **estimates** (review-multiplier
 or tracker models) unless stated as developer/publisher announcements. Sources: [08](08-sources.md).
@@ -35,7 +35,7 @@ than 10), but the median new entrant is a hobby-scale outcome.
 | Game | Team | Engine | Price | Units (est.) | Gross (est.) | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Slay the Spire 2 (EA Mar 2026) | Mega Crit, ~10–12 | Godot | $24.99 | 3M wk 1 (official); 4.6M Steam in 2 wks; ~7M by June | ~$92M (2 wks) → ~$140M (June) | #1 Steam title by units 2026 YTD; Steam Workshop added in 0.107.1; bundle with StS1 drove 4M purchases wk 1 |
-| Balatro (Feb 2024) | LocalThunk, 1 | LÖVE | $14.99 | 5M by Jan 2025 (official); ~6.07M Steam | ~$70–90M Steam; $21.3M mobile | Game Awards bump = +1.5M; Apple Arcade deal in addition |
+| Balatro (Feb 2024) | LocalThunk, 1 | LÖVE | $14.99 | 5M by Jan 2025 (official); ~6.07M Steam | ~$70–90M Steam | Game Awards bump = +1.5M |
 | Monster Train 2 (May 2025) | Shiny Shoe | Unity | $24.99 | 500k by Jan 2026 (official); ~536k | ~$7.7–10.1M | First DLC Feb 2026 |
 | 9 Kings (EA 2025) | Sad Socket, small | — | $19.99 | 250k in first EA week (official) | ~$14M | Clear hook: "kingdom-builder deckbuilder" |
 | Chrono Ark (anime, 1.0 2024) | Al Fine, small | — | $24.99 | 449k–1.2M (trackers disagree) | $6–17M | Best anime-style comp; party-RPG twist |
@@ -120,21 +120,7 @@ FTC's March 2026 letters to Visa/Mastercard/PayPal/Stripe and the US move agains
 "reputation-risk" debanking are tailwinds, but nothing is guaranteed. **Plan for adult revenue as
 optional upside.**
 
-## 4. Mobile
-
-- Premium mobile releases rose 77% in 2025 (~750 titles). Ports are only ~3% of premium releases
-  but drove a 44.6% YoY increase in port revenue. Balatro: 3.1M downloads / $21.3M on mobile at
-  $9.99 (plus Apple Arcade). Slay the Spire mobile lifetime: ~$13.1–13.7M. Dead Cells: $6.5M.
-- Subscriptions: Apple Arcade (curated, no IAP), Google Play Pass, Netflix Games (pivoting to
-  TV/cloud party games in 2026; less relevant for this genre).
-- Store policy: Apple prohibits "overtly sexual or pornographic material" (1.1.4) and allows
-  non-explicit sexual content only at 17+/18+; Google Play prohibits sexually suggestive poses,
-  nudity and sex acts. **Mobile is SFW-only, and "fan-service" must be conservative.**
-- Reading: a PC hit converts to a meaningful mobile tail; a PC non-hit does not. Mobile is a
-  post-1.0 port decision gated on PC traction, with touch/portrait-safe UI designed from day one
-  so the port is cheap.
-
-## 5. Funding & marketing benchmarks
+## 4. Funding & marketing benchmarks
 
 - **Steam Next Fest (Feb 2026):** 3,500+ demos (+51% YoY). Median demo gained ~200 wishlists
   (GameDiscoverCo, whole field) / 806 (Zukowski's self-selected survey). Top 5% gained ~7,000
@@ -151,7 +137,7 @@ optional upside.**
   typical term 4.6–6 years. Hooded Horse's 65/35 no-recoup is the developer-friendly benchmark.
   Nutaku and others are opening Steam-facing publishing arms.
 
-## 6. Implications for the design brief
+## 5. Implications for the design brief
 
 1. Pick a mechanical hook that survives a 10-second clip and a one-line store blurb.
 2. Commit to a sub-style of anime and show your process publicly; make "hand-drawn, AI-assisted,

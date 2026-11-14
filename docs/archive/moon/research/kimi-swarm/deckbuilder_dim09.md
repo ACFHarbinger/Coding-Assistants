@@ -1,5 +1,5 @@
 # Dimension 09 — Monetization & Marketing Research
-**Project:** Anime-style roguelike deckbuilder (Slay the Spire-like), desktop-first then mobile, SFW base game + optional adult cosmetic content, 1–3 person team
+**Project:** Anime-style roguelike deckbuilder (Slay the Spire-like), desktop-first, SFW base game + optional adult cosmetic content, 1–3 person team
 **Research date:** October 2026
 **Method:** 25+ independent English web searches across the six mandated areas. All figures are third-party estimates (Alinea Analytics, GameDiscoverCo, Zukowski surveys, platform statements) unless noted.
 
@@ -37,19 +37,18 @@
 ### E4. Median indie economics are brutal — distribution is extremely skewed
 - **Claim:** The top 10% of indie releases account for ~90% of total indie revenue on Steam; the median indie game earns under $5,000 in its first year. Steam saw 14,000+ new games in 2025 (some counts: 20,282), ~40–55 new games/day.
 - **Source:** Stray Spark Studio publishing analysis; Metricus/GDC discoverability talks
-- **URL:** https://www.strayspark.studio/blog/publisher-vs-self-publishing-indie-game-2026 ; https://metricusapp.com/blog/mobile-game-user-acquisition-distribution-painpoints-2025-2026/
+- **URL:** https://www.strayspark.studio/blog/publisher-vs-self-publishing-indie-game-2026
 - **Date:** March–April 2026
 - **Excerpt:** "The top 10% of indie releases account for roughly 90% of total indie revenue on Steam. The median indie game earns under $5,000 in its first year." [^7^]
 - **Context:** Sets the base rate: monetization architecture matters less than discoverability; any plan must assume median failure and treat wishlist thresholds as gating.
 - **Confidence:** High (corroborated across multiple sources; Gitnux cites median lifetime ~$4K [^8^]).
 
 ### E5. F2P+gacha comparison (negative/indirect evidence)
-- **Claim:** No direct dataset found comparing F2P gacha deckbuilders vs premium on mobile within budget; indirect signals: (a) premium PC-first indies monetize via DLC with outsized attach (E1); (b) Balatro mobile alone generated $21.5M net revenue from 3.1M premium copies — a premium, non-gacha mobile model succeeding in exactly this genre; (c) adult/mature F2P monetization on app stores faces platform and processor bans (Area 2/5), making gacha impractical for an adult-adjacent product.
+- **Claim:** No direct dataset found comparing F2P gacha deckbuilders vs premium within budget; indirect signals: (a) premium PC-first indies monetize via DLC with outsized attach (E1); (b) gacha adds live-ops cost (economy design, UA spend) beyond a 1–3 person team's capacity, and adult/mature F2P monetization faces processor bans (Area 2/5).
 - **Source:** InvestGame/TruFin-Playstack analysis; TechTimes
 - **URL:** https://investgame.net/news/trufin-playstack-strategic-exit-to-integrated-media-company/ ; https://www.techtimes.com/articles/317459/...
 - **Date:** May–June 2026
-- **Excerpt:** "On mobile, Balatro has emerged as Playstack's highest-grossing title, generating $21.5m in net revenue from 3.1 million copies sold." [^9^]
-- **Context:** Premium mobile ports of deckbuilders are proven; gacha adds live-ops cost (economy design, UA spend) beyond a 1–3 person team's capacity.
+- **Context:** Gacha adds live-ops cost beyond a 1–3 person team's capacity.
 - **Confidence:** Medium (inference assembled from adjacent data; flagged as gap).
 
 ---
@@ -208,7 +207,7 @@
 ## Area 6 — Publisher Deals
 
 ### E21. Playstack (Balatro's publisher): premium-indie specialist, $168M exit, >85% hit ratio
-- **Claim:** Playstack published Balatro (5M copies by Jan 2025, costs recouped in first hour; mobile $21.5M net) — acquired by TPG's IMC (Fandom/GameSpot owner) May–June 2026 at ~£125M/$168M EV; 2025 revenue £55.3M (+24%), profit before tax £12.2M; >85% of published games return positive ROI. Strategy stated unchanged post-acquisition.
+- **Claim:** Playstack published Balatro (5M copies by Jan 2025, costs recouped in first hour) — acquired by TPG's IMC (Fandom/GameSpot owner) May–June 2026 at ~£125M/$168M EV; 2025 revenue £55.3M (+24%), profit before tax £12.2M; >85% of published games return positive ROI. Strategy stated unchanged post-acquisition.
 - **Source:** InvestGame; WNHub; TechTimes
 - **URL:** https://investgame.net/news/trufin-playstack-strategic-exit-to-integrated-media-company/ ; https://www.techtimes.com/articles/317459/...
 - **Date:** May–June 2026
@@ -235,8 +234,7 @@
 2. **Adult cosmetics as separately-reviewed paid DLC on Steam ($4.99–$9.99) if Valve's review accepts it — otherwise off-Steam.** Post-Sept-2025 rules force new adult content through DLC review, not updates [^16^]. Target the roguelike-DLC attach band: 8–21% of base owners at ≤$10 price points [^1^][^2^]. At 50K base owners and a 10–15% attach at $7.99, that's $40–60K gross — meaningful for a 1–3 person team. Fallback: off-site 18+ patch sold via DLsite/publisher storefront (Kagura/Mango Party pattern) — the tolerated grey zone since 2017 [^17^], now safer than Steam for explicit content after the 2025 processor crackdown [^10^].
 3. **Subscription layer (Patreon + SubscribeStar.adult mirror) for dev-funding and cosmetic early access.** Typical dev income $500–$5K/mo [^15^]; keep all public page content SFW, complete ID verification, and treat both platforms as deprivable infrastructure (March 2026 SubscribeStar capitulation proves platform risk [^12^]). Own the email list and Discord as the portable asset.
 4. **Kickstarter: SFW-only campaign, $15–40K goal, for finishing funds** — median game campaign ~$20K, success ~35%; deckbuilder comps $12–70K [^21^][^22^]. Zero adult content anywhere on the campaign (Stripe can freeze funds mid-campaign even under reverted rules [^23^]).
-5. **Mobile: premium port ($9.99–$14.99), no gacha.** Balatro proved $21.5M net mobile premium [^9^]; gacha/live-ops exceeds team capacity and app stores bar adult content anyway — ship mobile as SFW premium only.
-6. **Publisher decision:** Self-publish if ≥10K wishlists at 3 months pre-launch; otherwise pitch Hooded Horse/Paradox Arc-type strategy-friendly publishers or adult-sector publishers for the 18+ SKU. Never sign full-recoup-before-split or IP assignment [^45^][^46^]. Expect the adult layer to exclude Devolver/Playstack-class deals; treat the SFW game and adult cosmetics as separate products contractually.
+5. **Publisher decision:** Self-publish if ≥10K wishlists at 3 months pre-launch; otherwise pitch Hooded Horse/Paradox Arc-type strategy-friendly publishers or adult-sector publishers for the 18+ SKU. Never sign full-recoup-before-split or IP assignment [^45^][^46^]. Expect the adult layer to exclude Devolver/Playstack-class deals; treat the SFW game and adult cosmetics as separate products contractually.
 
 ### B. Pre-launch marketing timeline with wishlist targets (assume 12-month runway, T = launch)
 
@@ -247,7 +245,7 @@
 | **T-6 to T-3** | Steam Next Fest with demo already live and >1,000 pre-fest wishlists (crossing 1K pre-fest triples median gains [^30^]); livestream during fest; Next Fest internals: 50–60% visit→demo, 15–20% play→wishlist, ~1h median playtime [^32^]. Optional Kickstarter here (SFW only) as a wishlist-amplification event | +1,000–5,000 from fest → 5,000–8,000 |
 | **T-3 to T-1** | **Go/no-go gate: launch only at ≥7,000–8,000 wishlists** (Popular Upcoming tier / Silver [^27^]); delay rather than launch below 5,000. Press outreach (30+ pieces target [^47^]); VTuber/streamer key wave (deckbuilders are strong streaming fare); launch trailer; finalize adult-DLC store plan | 8,000–15,000 |
 | **Launch week** | 10–15% launch discount; expect 10–15% week-1 wishlist conversion (10K wishlists → 1,000–1,500 sales → $15–22K gross at $15–20) [^25^][^5^]; drive ≥10 day-1 reviews; $8K day-1 revenue targets New & Trending [^35^] | — |
-| **T+1 to T+6** | First cosmetic DLC within 3–6 months at ≤$10 (attach-rate sweet spot [^1^]); adult cosmetic DLC via Steam review or DLsite; Patreon/SubscribeStar upsell to the Discord community; first 20%+ discount (triggers wishlist notification #2 [^48^]); mobile port decision on 6-month PC data | — |
+| **T+1 to T+6** | First cosmetic DLC within 3–6 months at ≤$10 (attach-rate sweet spot [^1^]); adult cosmetic DLC via Steam review or DLsite; Patreon/SubscribeStar upsell to the Discord community; first 20%+ discount (triggers wishlist notification #2 [^48^]) | — |
 
 **Financial sanity check (1–3 person team):** 10K wishlists → ~1,100–2,000 week-1 units → ~$15–30K gross; year-1 multiplier 2–4x; plus Kickstarter ~$20K; plus Patreon $6–30K/yr; plus cosmetic DLC at 10% attach. Combined plausible year-1: $60–150K — viable for a low-burn small team, contingent entirely on clearing the 7–8K wishlist gate.
 
@@ -263,7 +261,6 @@
 [^6^]: GameDevProducer, Steam Wishlist Calculator — https://gamedevproducer.com/steam-wishlist-to-sales/
 [^7^]: Stray Spark Studio, "Publisher vs Self-Publishing Your Indie Game in 2026," Mar 25, 2026 — https://www.strayspark.studio/blog/publisher-vs-self-publishing-indie-game-2026
 [^8^]: GitNux, Indie Game Industry Statistics, June 2026 — https://gitnux.org/indie-game-industry-statistics/
-[^9^]: InvestGame, "TruFin/Playstack: Strategic Exit to IMC," June 1, 2026 — https://investgame.net/news/trufin-playstack-strategic-exit-to-integrated-media-company/
 [^10^]: Mashable, "Adult Creators Are Still Getting Debanked," Jan 30, 2026 — https://in.mashable.com/sex-dating-relationships/105251/adult-creators-are-still-getting-debanked-but-it-doesnt-just-impact-them
 [^11^]: Noisy Pixel, "itch.io Begins Re-indexing Free NSFW Games," July 31, 2025 — https://noisypixel.net/itchio-nsfw-games-indexing-stripe-issue/
 [^12^]: Niche Gamer, "SubscribeStar quietly amends content policies," Mar 11, 2026 — https://nichegamer.com/subscribestar-quietly-amends-content-policies-to-comply-with-payment-processor-censorship/
@@ -305,7 +302,6 @@
 [^48^]: Immutable, "Steam launch conversion glossary," Aug 25, 2026 — https://www.immutable.com/insights/steam-launch-conversion-glossary
 
 ## Known gaps / unresolved
-- No direct dataset on F2P gacha deckbuilder vs premium mobile revenue found within search budget (E5 is inference).
 - Pixiv/Fanbox earnings figures and Bluesky/Pixiv marketing ROI for anime indie games: searches returned no usable English data.
 - Exact Patreon revenue distributions (median adult-dev) are not public; figures are estimates.
 - Kickstarter 2026 YTD video-game category totals not yet published by ICO Partners at research date.

@@ -31,8 +31,6 @@
 └────────────────────────────────────────────────────────┘
 ```
 
-Mobile platforms (Android/iOS) are dormant and intentionally deferred until after the desktop 1.0 release.
-
 ---
 
 ## Module Boundaries
@@ -77,11 +75,7 @@ A dedicated slide deck generation environment under [`docs/deck/`](deck/README.m
 - **Slide Courses**: Generates `Anime_Art_Production.pptx` (56 slides on models, pipelines, and LoRA training) and `Anime_Game_Asset_Delivery.pptx` (37 slides on manifests, scales, and integration).
 - **Picture Provenance**: Validated via `scripts/validate.py`. All slide illustrations must match SHA-256 hashes in `docs/deck/assets/manifest.json` or originate from `game/`.
 
-### 6. Dormant Android Client (`android/`)
-
-A dormant Kotlin Android client exists under `android/` (`com.acfharbinger.rogueplay`, Kotlin 2.0.20, AGP 9.3.1). It is retained for future mobile development following the desktop 1.0 release, but is not part of the active month-one desktop loop. The root `justfile` includes no recipes for it; run `./gradlew` directly if working on it.
-
-### 7. Optional Backend (`infra/`)
+### 6. Optional Backend (`infra/`)
 
 The repository contains optional deployment scaffolding under `infra/` (Docker, Kubernetes, Terraform). Rogue Play is designed as a standalone offline single-player game; backend infrastructure is reserved for optional post-launch features (such as opt-in cloud saves or telemetry sync).
 

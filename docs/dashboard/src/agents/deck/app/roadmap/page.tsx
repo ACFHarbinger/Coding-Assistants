@@ -57,13 +57,6 @@ const phases = [
     stop: "Any design that is fun only with the pack installed. Fold that design into Wardrobe or cut it.",
     work: "Extra layers, victory stills, frames. A lawyer if this SKU is load-bearing money. A re-read of Steam, GOG, and your payment processor that month.",
   },
-  {
-    id: "07",
-    name: "Mobile, SFW",
-    exit: "The phone binary has no Private bytes. A CI check fails the build if the forbidden path is present. It is a premium purchase.",
-    stop: "Porting before the desktop game is a game. A bad PC deckbuilder does not become a good phone game.",
-    work: "Touch targets, one-thumb play, the same seeds, no ads. Consoles only after this, with a porter, for the same SFW build.",
-  },
 ];
 
 export default function RoadmapPage() {

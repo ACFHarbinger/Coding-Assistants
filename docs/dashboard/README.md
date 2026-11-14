@@ -26,7 +26,7 @@ so there is one copy of each document.
 
 | Feature | Origin | Route |
 |---|---|---|
-| Merged shell: grouped sidebar, `/` filter, phone drawer, hash deep links, in-page anchors, palette switch (Original / Night / Paper) | Merge | `#/overview` |
+| Merged shell: grouped sidebar, `/` filter, narrow-screen drawer, hash deep links, in-page anchors, palette switch (Original / Night / Paper) | Merge | `#/overview` |
 | Overview: the four recommendations side by side, agreements, feature map | Merge (content from all four) | `#/overview` |
 | Where the plans differ: decision table and number checks with each plan's wording | Merge (content from all four) | `#/compare` |
 | Hero with headline stats (22×, 67%, 57%) and the six defaults | Field plan | `#/field#thesis` |
@@ -86,4 +86,4 @@ Headless Chrome at 1280×800 and 390×844: every route renders with no console e
 network requests, and no horizontal overflow. The interactive controls were exercised in both
 sizes: avenue and engine switches, art levels, team-size roadmap, money sliders, accordions,
 the avenue explorer and its presets, the yield slider, citation links, the doc cross-links,
-the compare filter, the `/` filter, the palette switch, and the phone drawer.
+the compare filter, the `/` filter, the palette switch, and the narrow-screen drawer.

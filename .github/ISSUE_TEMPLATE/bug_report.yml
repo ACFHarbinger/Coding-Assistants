@@ -17,7 +17,6 @@ body:
         - C++ rules core / simulation (game/src/cpp/rules_core/)
         - GDExtension bridge
         - Build / CI (CMake, godot-game workflow)
-        - Dormant Android module (android/)
         - Other / unknown
     validations:
       required: true

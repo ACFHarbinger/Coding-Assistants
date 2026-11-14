@@ -134,9 +134,9 @@ export default function HomeView() {
           <div className="badge">ROGUE PLAY · DEVELOPMENT PORTAL</div>
           <h1>Rogue Play</h1>
           <p className="hero-desc">
-            An anime roguelike deckbuilder — desktop (Steam) first, mobile deferred until after
-            1.0. A Godot 4.7.2 + GDScript client drives a deterministic C++20 rules core via
-            GDExtension, built around a month-one prototype sprint.
+            An anime roguelike deckbuilder for desktop (Steam). A Godot 4.7.2 + GDScript client
+            drives a deterministic C++20 rules core via GDExtension, built around a month-one
+            prototype sprint.
           </p>
           <div className="hero-actions">
             <Link to="/docs" className="btn btn-primary">
@@ -228,8 +228,7 @@ export default function HomeView() {
                 --policy</code>) with random and greedy policies, writing JSONL results.
               </li>
               <li>
-                <strong>Platforms:</strong> desktop (Steam) first; the mobile/Android build is
-                dormant until after 1.0.
+                <strong>Platforms:</strong> desktop (Steam).
               </li>
               <li>
                 <strong>Data:</strong> no game runs, combat telemetry, or playtest batches exist

@@ -2,9 +2,9 @@
 
 **Prepared for Afonso Fernandes · Research cutoff: 10 October 2026**
 
-This plan is for a 1–3 person team making an original anime-style roguelike deckbuilder, initially for desktop, with optional adult cosmetics and a possible later mobile edition. It treats learning digital art as a real project goal with allocated time. It assumes no existing audience, publisher deal, finished art pipeline, or validated game prototype.
+This plan is for a 1–3 person team making an original anime-style roguelike deckbuilder, for desktop, with optional adult cosmetics. It treats learning digital art as a real project goal with allocated time. It assumes no existing audience, publisher deal, finished art pipeline, or validated game prototype.
 
-**Decision in one paragraph.** Build a premium, offline-first, 2D PC game whose combat stands on its own. Use one codebase with independently packaged, honestly disclosed content editions: a clean main game and an optional adult PC pack/edition only where approved. Establish that distribution route before investing heavily in adult assets. Start with Godot/GDScript unless C# and mobile delivery outweigh its advantages; then choose Unity. Put mathematical optimization and ML first into internal balance/QA and art tooling. Use Krita plus controlled diffusion, Blender for reusable pose/lighting references, and a narrowly scoped MCP bridge. For a two-person team, the most useful partner is an experienced artist/technical artist, not another generalist programmer.
+**Decision in one paragraph.** Build a premium, offline-first, 2D PC game whose combat stands on its own. Use one codebase with independently packaged, honestly disclosed content editions: a clean main game and an optional adult PC pack/edition only where approved. Establish that distribution route before investing heavily in adult assets. Start with Godot/GDScript unless C# outweighs its advantages; then choose Unity. Put mathematical optimization and ML first into internal balance/QA and art tooling. Use Krita plus controlled diffusion, Blender for reusable pose/lighting references, and a narrowly scoped MCP bridge. For a two-person team, the most useful partner is an experienced artist/technical artist, not another generalist programmer.
 
 **How to read the evidence.** [S1]–[S50] refer to linked sources at the end. “Observed” means a retrieved count or published report, not an audited sales ledger. “Estimate” means a third-party model. “Forecast” means a published projection. All budgets, conversion rates, schedules, content targets, and acceptance gates below are planning assumptions—not industry averages or promises. Tool capabilities were checked in documentation; no engine, plugin, model, or game was installed or benchmarked for this report.
 
@@ -14,10 +14,10 @@ This plan is for a 1–3 person team making an original anime-style roguelike de
 |---|---|---|
 | Commercial objective | A sustainable first premium release plus reusable skills/tools | If learning is primary, reduce scope and preserve outside income |
 | Adult content | Optional fixed cosmetics for clearly adult fictional characters; gameplay identical across editions | If explicit content is the core purchase motivation, choose the adult-first route |
-| Platforms | Windows first; test Linux/Steam Deck early; mobile later | A funded mobile publishing agreement or strong mobile audience |
+| Platforms | Windows first; test Linux/Steam Deck early | — |
 | Visual production | 2D portraits/cutouts, limited animation, excellent UI/VFX | A skilled 3D artist joins with an existing pipeline |
 | Team | Programmer/designer + artist/technical artist; specialist contractors | Solo requires a smaller cast and art direction help |
-| Engine | Godot with GDScript | Choose Unity when C# ecosystem and mobile integrations are decisive |
+| Engine | Godot with GDScript | Choose Unity when the C# ecosystem is decisive |
 | Business model | Premium base game; fixed-price cosmetics; later substantive expansion | A publisher funds a different model with credible distribution |
 | AI use | Development-time assistance; curated assets and data | Runtime AI must separately prove value, economics, and policy fit |
 | Research allocation | At most 10% of production time before the vertical slice | A tool proves measurable repeated savings |
@@ -33,7 +33,6 @@ The evidence supports a viable genre with significant demand and rapidly increas
 |---|---|---:|---|
 | Global game revenue | 2025 | $201.6B; +9.1% YoY | Newzoo revised estimate, published June 2026 [S1] |
 | PC game revenue | 2025 | $43.6B; +12.0% | Newzoo estimate; all PC games, not deckbuilders [S1] |
-| Mobile game revenue | 2025 | $113.3B; +10.7% | Newzoo estimate; not evidence that premium mobile is easy to sell [S1] |
 | Global game revenue | 2028 | $234.4B; 5.1% CAGR from 2025 | Newzoo forecast, subject to revision [S1] |
 | Earlier 2025/2028 outlook | September 2025 publication | $188.8B / $206.5B | Superseded forecast vintage; do not mix with the revised series [S2] |
 | Steam game releases | 2023 / 2024 / 2025 | 14,020 / 18,449 / 21,256 | SteamDB snapshot retrieved for this report [S3] |
@@ -62,7 +61,6 @@ VGI's report includes very large productions such as Black Myth: Wukong and Palw
 | Favorable | Demand expands and your distinctive demo attracts a durable audience | Repeat play, organic wishlist growth, creator coverage that drives qualified traffic | Fund additional content and localization |
 | Competitive/base | More launches divide attention; good games still need clear positioning | Weak impressions-to-visits despite strong playtests; similar competing concepts | Improve capsule/trailer and narrow the pitch before adding content |
 | Adverse | Store/payment restrictions reduce adult reach, or AI process creates publisher/customer friction | Policy notices, rejected content samples, opt-out feedback | Keep clean edition viable; stop unapproved adult spend |
-| Mobile opportunity | PC traction creates economical premium mobile demand | Player requests plus realistic port quotes and publisher interest | Port only against an explicit break-even case |
 | Tooling opportunity | Your art bridge saves repeatable production time | Repeated external requests and measurable adoption | Consider a separate tooling product after the game pipeline works |
 
 Do not extrapolate global market growth into your sales. The useful forecast is conditional: how many qualified players can this specific concept reach, and what does it cost to finish?
@@ -118,9 +116,9 @@ At 1.0: one default costume per character, a few unlockable expression/palette v
 
 | Avenue | Advantages | Costs and constraints | Recommendation |
 |---|---|---|---|
-| **A. Clean/suggestive premium game** | Broadest potential PC/mobile distribution and creator coverage | Suggestiveness still needs policy/rating review | Best if mobile reach and broad publishing matter most |
+| **A. Clean/suggestive premium game** | Broadest potential PC distribution and creator coverage | Suggestiveness still needs policy/rating review | Best if broad publishing matters most |
 | **B. Clean core + optional adult PC pack/edition** | Meets both audience interests; reusable gameplay | Separate review, packaging, support, and marketing; approval not guaranteed | Best fit for your stated combined goal, conditional on acceptance |
-| **C. Adult-first premium PC game** | Clear promise to a specific audience | Narrower channels, payment exposure, limited mainstream/mobile options | Choose only if adult demand is validated as central |
+| **C. Adult-first premium PC game** | Clear promise to a specific audience | Narrower channels, payment exposure, limited mainstream options | Choose only if adult demand is validated as central |
 | **D. Adult-first browser/service game** | Fast updates and direct customer relationships | Hosting, moderation, billing, fraud, ongoing content and support | Poor first fit for 1–3 people; reconsider only with a partner |
 
 “Optional” does not mean exempt from disclosure or platform rules. A clean toggle is useful for player preference and streaming, but is not equivalent to a clean binary or clean store classification.
@@ -133,9 +131,7 @@ At 1.0: one default costume per character, a few unlockable expression/palette v
 | **GOG** | Additional PC distribution if accepted; developer onboarding required [S17] | Verify adult/AI fit and contract directly | After PC validation |
 | **Nutaku** | Explicit adult publishing/distribution candidate with a pitch route [S18] | Confirm premium/offline fit, AI policy, approvals, territories, contract economics | Adult-route feasibility discussion before production |
 | **DLsite** | Candidate for Japanese doujin/anime/adult audiences | Current primary AI rules could not be retrieved; classification, regional availability and settlement need direct confirmation [S19] | Conditional research avenue; zero forecast revenue until verified |
-| **Apple App Store** | Later clean premium mobile edition | Overtly sexual/pornographic material prohibited [S20] | Post-PC launch, subject to port economics |
-| **Google Play** | Later clean Android edition | Prohibits sexual gratification content and certain suggestive imagery; an age rating is not an exemption [S21] | Post-PC launch |
-| **Direct website / Android APK** | Distribution independence and direct relationship | You own acquisition, updates, refunds, payment acceptance and jurisdiction review | Only with approved processor and sufficient demand |
+| **Direct website** | Distribution independence and direct relationship | You own acquisition, updates, refunds, payment acceptance and jurisdiction review | Only with approved processor and sufficient demand |
 | **Consoles** | Potential eventual audience expansion | Partner onboarding, certification, ratings, port support | Publisher/porting partner after success |
 
 Stripe explicitly lists pornography and sexual-gratification media, including qualifying AI-generated content, among prohibited categories. A direct website with a standard checkout is therefore not a dependable adult business solution. Do not hide the business category from processors. [S22]
@@ -151,14 +147,14 @@ Use a shared save schema with cosmetic fallbacks: an adult-only costume ID resol
 | Stack | Why choose it | Main drawback | Decision |
 |---|---|---|---|
 | **Godot + GDScript** | Good fit for a small 2D game; compact editable project; MIT-licensed engine [S23] | Some integrations need more ownership; performance must be measured | Default |
-| **Godot + C#** | Strong typing, .NET tooling, reusable simulation library | Current docs describe mobile support as experimental; Godot 4 C# web export unsupported [S24] | PC-first alternative after a real mobile export spike |
-| **Unity + C#** | Practical C# workflow and broad game/mobile tooling | Subscription eligibility, package maintenance, licensing dependence | Strong alternative when mobile/Live2D/integrations dominate |
+| **Godot + C#** | Strong typing, .NET tooling, reusable simulation library | Godot 4 C# web export unsupported [S24] | PC-first alternative |
+| **Unity + C#** | Practical C# workflow and broad game tooling | Subscription eligibility, package maintenance, licensing dependence | Strong alternative when Live2D integrations dominate |
 | **Unreal + C++/Blueprints** | Suitable if 3D scenes become the central product | Excess editor/rendering scope for this 2D project; royalties under standard terms [S26] | Not recommended for the initial concept |
 | **Custom framework / web-first engine** | Maximum control or a browser-native prototype | You build more UI, tooling, platform and asset infrastructure | Only with existing expertise and a specific distribution reason |
 
 Unity's runtime fee was canceled. Current Personal eligibility uses a $200,000 revenue/funding threshold, with conditions; check current plans when the studio forms or raises funds. Do not repeat outdated claims that every install triggers a fee. [S25] Unreal's standard game terms generally use 5% royalty above $1M lifetime gross attributable product revenue, with exclusions/programs that need separate review. [S26]
 
-**Two-week engine gate:** implement identical card selection, targeting, drag/click alternatives, text scaling, suspend/resume and an animated portrait. Export to Windows, test controller/Steam Deck, and install on one Android device. If iOS is likely, test on actual iOS hardware early using the required Apple build environment. Benchmark startup, memory, frame pacing, touch usability, build reproducibility and SDK friction. Choose once; avoid switching after the vertical slice.
+**Two-week engine gate:** implement identical card selection, targeting, drag/click alternatives, text scaling, suspend/resume and an animated portrait. Export to Windows, test controller/Steam Deck. Benchmark startup, memory, frame pacing, build reproducibility and SDK friction. Choose once; avoid switching after the vertical slice.
 
 **Recommended architecture**
 
@@ -174,24 +170,11 @@ With Godot/GDScript, run the authoritative simulation headlessly and expose a ba
 
 Version code and text data in Git; put large binary source art in a suitable large-file store with backups. Lock binary source files while edited, since layered art does not merge like code. Keep generated exports reproducible and separate from editable .kra/.blend originals.
 
-**7. Desktop-to-mobile plan**
-
-Make mobile-compatible decisions now; do the full port only after evidence supports it.
-
-- Landscape first. Do not promise portrait mode without designing a separate layout.
-- Tap-select/tap-target and inspect panels must work without hover. Dragging is optional, not required.
-- Use device-independent touch target sizing, safe areas, scalable text and a compact combat log. Test in physical size, not only a large desktop viewport.
-- Avoid conveying status through color alone; add icons, labels and shape cues.
-- Save after validated actions or safe transitions. Test process kill, suspend, storage exhaustion, reinstall expectations and cloud conflicts.
-- Load portraits/atlases on demand. Three hundred uncompressed 1024×1024 RGBA textures would occupy roughly 1.2 GB before mipmaps—do not equate compressed package size with runtime memory.
-- Use a clean asset package for mobile. Accountless offline play should remain available.
-- Freeze the content version for each release; a PC patch must not silently invalidate older mobile saves.
-
-A planning allowance is **3–6 additional months** for a clean mobile port after stabilization, depending on UI readiness and staffing. Store-specific payments, privacy declarations, device testing, text input, lifecycle handling and support remain real work even when the engine exports successfully.
+Avoid conveying status through color alone; add icons, labels and shape cues. Save after validated actions or safe transitions. Load portraits and atlases on demand. Three hundred uncompressed 1024×1024 RGBA textures would occupy roughly 1.2 GB before mipmaps—do not equate compressed package size with runtime memory.
 
 Start with premium purchase or a clean free demo with one full-game unlock. Defer advertising and recurring microtransactions. Cross-save adds identity, privacy, conflict and support work; Steam Cloud alone is not a cross-store account system.
 
-**8. Mathematical optimization and ML: where they earn their cost**
+**7. Mathematical optimization and ML: where they earn their cost**
 
 | Application | Implementation approach | Value | Initial effort assumption | Priority |
 |---|---|---|---|---|
@@ -219,7 +202,7 @@ Raw “win rate when picked” is confounded by player skill, act, deck state an
 A later technical differentiator could be a **constraint-aware daily challenge**: choose from curated encounters while satisfying bounds on solvability and strategy diversity. A simpler authored seed list may deliver the same user value sooner. The user-facing promise should be good challenges, not that a solver generated them.
 
 
-**9. Art direction: choose a style that can be learned and shipped**
+**8. Art direction: choose a style that can be learned and shipped**
 
 The initial art target should be **stylized anime illustration with clean silhouettes, controlled line weight, two- or three-value cel shading, and a small consistent palette**. Avoid starting with lavish painterly splash art, complex 3D characters, or frame-by-frame animation on every card.
 
@@ -246,7 +229,7 @@ For the first demo, finish one representative character, 12 representative card 
 
 Illustrative throughput arithmetic: 140 card images at 4–8 approved hours each is 560–1,120 hours, before portraits, UI, enemies or marketing. These are targets to validate, not rates expected from a returning beginner. At 20 production-art hours per week, cards alone would take 28–56 weeks. This is why a team artist or selective outsourcing is valuable.
 
-**10. The artist-led AI workflow**
+**9. The artist-led AI workflow**
 
 Your desired analogy to coding is sound: a good assistant should operate on the artist's editable project, follow constraints, propose inspectable changes, and let the artist revise or reject them. Merely offering more prompts or more random candidates does not provide that control.
 
@@ -329,7 +312,7 @@ Use localhost/authenticated bridges, allowlisted working directories and pinned 
 
 The most dependable fully automated work is deterministic: naming, resizing, atlas generation, file conversion, metadata, build validation and contact-sheet export. Generative tasks can run unattended to produce candidates, but final aesthetic approval remains a human task.
 
-**11. Model selection, compute, rights and reproducibility**
+**10. Model selection, compute, rights and reproducibility**
 
 | Route | Candidate | Why test it | Limitations |
 |---|---|---|---|
@@ -353,7 +336,7 @@ Maintain an asset manifest: asset ID, source file, author, source/reference righ
 
 The US Copyright Office's 2025 report distinguishes protectable human authorship from purely generated material; creative selection, arrangement and modification may matter. That is US guidance, not a guarantee of EU ownership or a universal percentage test. [S39] For a Portugal/EU-based business, have counsel assess applicable IP, consumer, privacy and adult-content obligations. Article 50 AI Act duties depend on the system and content; do not assume every fictional anime illustration is a deepfake, or that fictional works have a blanket exemption. [S40]
 
-**12. A six-month art-learning curriculum**
+**11. A six-month art-learning curriculum**
 
 Plan **6–8 hours per week**, roughly 156–208 hours over 26 weeks. That is enough for meaningful foundations and a consistent limited style; it is not a promise of professional mastery. Work with one primary drawing course and one software manual instead of collecting courses.
 
@@ -373,7 +356,7 @@ Recommended starting sources: Krita's Getting Started/manual for software [S41];
 
 AI critique can be wrong. Ask for observable claims (“the near eye and far eye sit on inconsistent perspective axes”), then verify with references or a human mentor. Do not outsource taste development to an aesthetic score. A paid monthly critique from an experienced anime artist is likely more useful than another large model subscription.
 
-**13. AI-assisted programming workflow**
+**12. AI-assisted programming workflow**
 
 You already have programming experience; preserve your role as architect and reviewer. Claude Code is one documented terminal/IDE agent option with file editing, command execution and MCP integration. Choose one primary coding assistant and evaluate alternatives on actual repository tasks rather than subscribing to several at once. [S44]
 
@@ -393,7 +376,7 @@ Keep release signing, publication, purchases and production credentials outside 
 
 Do not budget an assumed “3× productivity” gain. METR's early-2025 randomized study found a 19% slowdown for experienced contributors on familiar repositories. Its February 2026 follow-up described measurement/selection problems and uncertain speedup estimates. Neither result determines your outcome; measure cycle time including review and rework on your project. [S45–S46]
 
-**14. Team structure, schedule and milestones**
+**13. Team structure, schedule and milestones**
 
 | Team | Division of work | Calendar envelope to 1.0 | Planning budget envelope |
 |---|---|---|---|
@@ -427,11 +410,11 @@ Steam Early Access is a feedback/release approach, not a rescue financing assump
 A stranger installs the game, learns the mechanic, plays a short run, loses or wins clearly, starts again, suspends/resumes, adjusts settings and understands the next meaningful choice. The slice includes final-quality representative art, sound and UI, an actual packaged build and an estimated remaining content cost. A technically impressive battle sandbox alone is not enough.
 
 
-**15. Business model, budgets and sales scenarios**
+**14. Business model, budgets and sales scenarios**
 
 Test a desktop base price in the **€14.99–€24.99** range, with **€19.99** as the model baseline. This is a proposed positioning range, not a claim about the market median. Select final pricing after the demo establishes scope, quality and comparable value.
 
-Sell a complete gameplay experience. Cosmetic packs should have fixed contents and prices; avoid paid randomized packs or progression advantages. A later expansion can fund genuinely new mechanics/content. Do not count speculative cosmetics, mobile, subscription-platform deals or tool sales as money available to finish the base game.
+Sell a complete gameplay experience. Cosmetic packs should have fixed contents and prices; avoid paid randomized packs or progression advantages. A later expansion can fund genuinely new mechanics/content. Do not count speculative cosmetics, subscription-platform deals or tool sales as money available to finish the base game.
 
 **Illustrative €120,000 two-person budget**
 
@@ -488,10 +471,6 @@ For a €5.99 pack, an illustrative 0.8 realized-price factor with the same tax/
 
 These are not observed attachment rates. If the pack needs €8,000 of art, QA, storefront and support work, the lower case loses money and the upper case leaves little margin. Adult content should have its own incremental budget and demand test; it is not a dependable solution to weak base-game sales.
 
-**Mobile economics**
-
-At an assumed €4 net per mobile sale and €25k all-in port/launch cost, break-even is 6,250 copies. At €2.50 net it becomes 10,000. Include ongoing device/OS maintenance and opportunity cost. Do not apply mobile-industry average ad acquisition costs to this premium game: first demonstrate an audience or negotiate a credible porting/publishing offer.
-
 **Funding avenues**
 
 | Avenue | Appropriate stage | Key trade-off |
@@ -508,7 +487,7 @@ Kickstarter's current rules require transparent AI use and prohibit pornography;
 
 A publisher pitch should include a playable build, the hook, target audience, comparable analysis, team responsibilities, monthly burn, production evidence, requested funding, distribution/content plan and documented AI/asset rights. Evaluate territory/platform rights, term/reversion, recoupable marketing caps, approval rights, localization ownership, source delivery, audit rights and treatment of adult content/AI. Compare offers by cash flow and service commitments, not just headline revenue split.
 
-**16. Marketing, localization and audience development**
+**15. Marketing, localization and audience development**
 
 Use two audience-facing streams if needed: a clean gameplay channel suitable for general discovery and a clearly age-gated adult-content channel where allowed. Both should accurately describe the product. Do not rely on creators knowing which content is safe to show; supply clean builds, clean thumbnails and explicit content notes.
 
@@ -537,7 +516,7 @@ Disclose AI-assisted shipped content accurately on the relevant store forms. A p
 
 Steam's current survey focuses on AI-assisted content shipped to and consumed by players, such as artwork, narrative, audio and localization; routine development-tool efficiency is not its focus. Human editing does not automatically make generated artwork outside that disclosure scope. Follow the current questionnaire for your actual workflow. [S14]
 
-**17. Decision gates and a compact risk register**
+**16. Decision gates and a compact risk register**
 
 The following thresholds are **internal starting hypotheses**, not published industry benchmarks. Track denominators, recruitment source and repeat testers; small samples provide direction, not statistical proof.
 
@@ -549,7 +528,6 @@ The following thresholds are **internal starting hypotheses**, not published ind
 | Demo, month 6 | Initial target ≥75% tutorial completion and ≥25% voluntary return within 7 days among a meaningful observable cohort | Diagnose recruitment/onboarding/value before interpreting failure |
 | Production, quarterly | Remaining backlog fits measured throughput plus buffer | Cut content or extend only with secured runway |
 | Release readiness | No known critical save-loss issues; stable target builds; support reserve | Delay feature additions, fix reliability |
-| Mobile | Conservative contribution can cover port, QA, maintenance and opportunity cost | Do not port yet |
 | Tool spinoff | Repeated unsolicited demand plus willingness to pay/supportable scope | Keep it internal |
 
 Choose the demo's sample target before launching; around 100+ external players is more informative than 10 friends, but metrics are still noisy. Ask return-play permission appropriately and avoid collecting adult-content preferences or unnecessary identifiers in telemetry. Aggregate gameplay data is usually enough for balancing.
@@ -562,12 +540,11 @@ Choose the demo's sample target before launching; around 100+ external players i
 | Tool-building becomes the project | Weeks pass without better playable builds | Enforce 40-hour initial cap and measured ROI |
 | Adult platform/payment loss | Rejections or changed terms | Independent clean package and revenue assumptions |
 | Poor discoverability | Good playtests, little qualified traffic | Improve positioning/creative assets and outreach |
-| Engine/mobile mismatch | Export or lifecycle failures in spike | Resolve before engine/content commitment |
 | ML optimizes a bad proxy | Bot metrics improve but human fun declines | Human playtests and multi-policy evaluation |
 | Burnout | Learning and production consume all spare time | Protected weekly schedule and smaller scope |
 | Cash shortfall | Remaining runway less than completion plus support | Cut scope, seek funding, or pause before obligations grow |
 
-**18. First 90 days: an executable work program**
+**17. First 90 days: an executable work program**
 
 | Weeks | Engineering/design | Art/AI learning | Commercial work | Output |
 |---|---|---|---|---|
@@ -583,7 +560,7 @@ Your weekly allocation as the technical founder could be 22 hours engineering/de
 
 By day 90, you should have evidence for five questions: Is the game fun? Can the team make its art? Is its content distributable? Is the remaining scope affordable? Does using AI actually improve approved-output throughput?
 
-**19. A later service/tool avenue using your expertise**
+**18. A later service/tool avenue using your expertise**
 
 The most credible adjacent product is a small **artist-controlled asset assistant** developed from actual game-production pain. A first version might organize documents, preserve locked regions, record provenance, batch exports and preview in-engine assets. Another candidate is a deterministic deckbuilder simulation/QA toolkit.
 
@@ -597,13 +574,13 @@ Treat either as a separate option after the internal tool proves useful:
 
 A useful R&D metric is “artist minutes to an accepted, editable asset matching a supplied design,” with consistency and human control constraints. That is closer to your goal than prompt win rates or generic image-preference scores.
 
-**20. Recommended commitment**
+**19. Recommended commitment**
 
 Fund a **12-week discovery/vertical-slice phase**, then make the larger production decision. Pursue avenue B if the adult content route is verified and its incremental demand is real. Keep A as the viable clean product foundation, and use C only if research shows adult presentation is central to why people buy.
 
 For the first implementation: Godot/GDScript; one stance-based protagonist; deterministic simulation; Python analysis against the same engine; Krita source art; optional controlled diffusion; Blender reference scenes; a minimal MCP bridge; premium Steam-first distribution. Allocate art learning explicitly. Keep the full project small enough that human taste, playtesting and final review remain affordable.
 
-**21. Source register and verification notes**
+**20. Source register and verification notes**
 
 All links were researched for this report on 10 October 2026. Dynamic pages can change. Sources support the nearby factual statements; original design proposals, schedules, budgets and scenario arithmetic are the author's planning recommendations.
 
@@ -628,11 +605,9 @@ All links were researched for this report on 10 October 2026. Dynamic pages can 
 | S17 | [GOG developer quick start](https://docs.gog.com/quick-start/) | Onboarding route; no assumed acceptance |
 | S18 | [Nutaku Publishing contact](https://nutakupublishing.com/contact/index.html) and [content compliance process](https://nutakudoc.atlassian.net/wiki/spaces/NPG/pages/4357619715/Content%2BCompliance%2BReview%2BProcess) | Pitch and review routes, not pre-approval |
 | S19 | [DLsite circle AI-classification help](https://cs-circle.dlsite.com/hc/ja/articles/14941563173657) | Primary endpoint found but inaccessible; current rules remain unverified |
-| S20 | [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) | Sexual-content and platform requirements |
-| S21 | [Google Play: inappropriate content](https://support.google.com/googleplay/android-developer/answer/9878810) | Sexual-content restrictions |
 | S22 | [Stripe: prohibited and restricted businesses](https://stripe.com/legal/restricted-businesses) | Adult-content/payment constraint |
 | S23 | [Godot license](https://godotengine.org/license/) | MIT engine licensing |
-| S24 | [Godot Android export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html), [iOS export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html), [web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) | Current C# platform caveats |
+| S24 | [Godot web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) | Current C# platform caveats |
 | S25 | [Unity plans](https://unity.com/products) and [runtime-fee cancellation](https://unity.com/blog/terms-update-runtime-fee-cancellation) | Eligibility and cancellation; check exact current terms |
 | S26 | [Unreal Engine licensing](https://www.unrealengine.com/license) | Standard royalty structure and exceptions |
 | S27 | [Krita: Python plugin guide](https://docs.krita.org/en/user_manual/python_scripting/krita_python_plugin_howto.html) | Supported plugin approach |

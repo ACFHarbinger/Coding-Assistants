@@ -72,7 +72,6 @@ legal/finance owner for the two-entity structure.
 
 ### Phase 5 — Post-1.0 (ongoing)
 
-- Mobile SFW port (≈ 2–4 PM incl. store work) if PC ≥ ~50k units; Apple Arcade pitch.
 - Expansion (new character + act) authored with the LLM-behind-validators pipeline.
 - Console via partner if PC ≥ ~100k units.
 
@@ -84,7 +83,7 @@ month range from Phase 0 to EA with a further 9–15 months of EA — in line wi
 
 | Item | Low | High |
 | --- | --- | --- |
-| Hardware (GPU 16–32 GB, tablet/pen display, test phones) | $1,200 | $4,000 |
+| Hardware (GPU 16–32 GB, tablet/pen display) | $1,200 | $4,000 |
 | Software (Spine/Live2D/CSP/Aseprite, optional) | $0 | $700 |
 | AI subscriptions (2 people, 24 months) | $1,000 | $9,000 |
 | Store fees (Steam ×2 apps, Apple, Google) | $350 | $500 |
@@ -113,7 +112,7 @@ full-stop recoupment (37% of 2026 deals).
 | 3 | EA review score / crash-free | ≥ 85% / ≥ 99.5% |
 | 3 | Archetype diversity (sim + telemetry) | ≥ 3 winning archetypes/character |
 | 4 | 1.0 review score | ≥ 90% |
-| 4 | Units | ≥ 50k (mobile gate), ≥ 100k (console gate) |
+| 4 | Units | ≥ 100k (console gate) |
 | Art | Milestones M-A…M-F | On schedule with phases |
 | Art | Provenance coverage | 100% of shipped assets logged |
 
@@ -126,7 +125,7 @@ full-stop recoupment (37% of 2026 deals).
 | Art quality below bar / "AI look" | Medium | High | Learning roadmap gates; style LoRA from own work; repaint policy; faces/hands human-finished; commission key art if M-D missed | M-D missed → commission; narrow scope of illustrated assets |
 | Scope creep | High | High | Content budgets per phase; vertical-slice gate; agents for breadth not depth | Phase overrun > 30% → cut a character, not polish |
 | Balance disasters at EA | Medium | Medium | Sim harness, exploit search, bandit patches | Exploit on Reddit → hotfix within 48h via flag |
-| Godot platform gaps (console, some mobile SDKs) | Low–Medium | Medium | Premium model needs no ad/analytics SDKs; console via partner | — |
+| Godot platform gaps (console) | Low–Medium | Medium | Console via partner | — |
 | Agent-generated regressions | Medium | Medium | Tests + sim + MCP screenshot in definition of done; small tasks; review | Flaky scene → validation hooks; reduce rung |
 | Regulatory change (UK/US age laws, EU AI Act) | Medium | Medium | Vendor-based age assurance; geo-controls; metadata marking; provenance | New law → config/geo change, not redesign |
 | Burnout (learning art + shipping) | Medium | High | Fixed weekly rhythm; art practice is scheduled, not squeezed; duo rather than solo | Two missed weeks → re-plan scope |
@@ -135,8 +134,7 @@ full-stop recoupment (37% of 2026 deals).
 ## 6. Decision log template
 
 Keep `docs/decisions/NNNN-title.md` (ADR style) for: engine, language split, animation tool,
-model base, pricing, adult-tier go/no-go (decided at the end of Phase 2 with legal review), mobile
-go/no-go (Phase 5 gate).
+model base, pricing, adult-tier go/no-go (decided at the end of Phase 2 with legal review).
 
 ## 7. First 30 days (concrete)
 

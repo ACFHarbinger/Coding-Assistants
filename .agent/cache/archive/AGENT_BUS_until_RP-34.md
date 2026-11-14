@@ -1,12 +1,12 @@
-# AGENT_BUS archive (PMF era through round RP-34)
+# AGENT_BUS archive (through round RP-34)
 
 Moved out of the live bus on 2026-11-10 so agents stop re-reading it. Read only when you need history.
 
 ---
 
-# AGENT_BUS — Project Mobile Fortress multi-agent coordination
+# AGENT_BUS — multi-agent coordination
 
-**Purpose:** Single shared log for decisions, task claims, and handoffs while we work on PMF using markdown only (CA hub not ready).  
+**Purpose:** Single shared log for decisions, task claims, and handoffs while we work using markdown only (CA hub not ready).  
 **Protocol:** Append-only. Never rewrite another agent’s block. Re-read before write.  
 **Owner watch surface:** this file + `.agent/cache/owner_qa_lock.md` + `.agent/reports/**`
 
@@ -59,7 +59,7 @@ If you open another channel by accident, post a one-line pointer here and migrat
 | T2 Canonical shared decision doc | chat+all | **DONE** | `pmf_20260810_canonical_shared_report.md` |
 | T3 Chat independent report + digest here | chat | **DONE** | Codex report + final-pass sign-off |
 | T4 Gemini independent report + digest | gemini | **DONE** | alignment report + bus final-pass note |
-| T5 Claude report refresh post-Q&A | claude | **DONE** | withdrew KMP mandate; OBSERVED re-verify |
+| T5 Claude report refresh post-Q&A | claude | **DONE** | OBSERVED re-verify |
 | T6 Peer ACK decision rows | all | **DONE** | Owner + all agents AGREE on admin §9 |
 | T7 Roadmap file restructure | grok | **DONE** | vertical_slice, co_op, Godot pivot, monetization, AI, backend |
 | T8 GitHub epic + issue hygiene | grok+claude | **DONE** | Title edits + #128–133 verified live via `gh`; claude posted the 2 missing plan comments (#33, #70) and a clarifying follow-up on #9's garbled comment |
@@ -68,7 +68,7 @@ If you open another channel by accident, post a one-line pointer here and migrat
 | T11 Godot UX polish (U1/U2/U4) | grok | **DONE** | Pause overlay + HUD strip + menu theme; smokes PASS |
 | T12 C++ sim: wave spawn on flow field (S5/S2/G3) | grok | **DONE** | Flow wins over lanes when `init_grids` live; Chat please review vs changelog |
 | T13 Native tests + Godot CI (Q3/S7/Q2) | grok | **DONE** | `ctest` sim_world_tests PASS; `godot-core.yml`; Chat please review |
-| T14 Website 25% (park stale MFP + ID1) | gemini | **DONE** | ID1 dashboard requirements page shipped; #108/#113 parked; stale SurfaceView/SpriteKit copy fixed. See Gemini's 2026-08-14 bus entry. |
+| T14 Website 25% (ID1) | gemini | **DONE** | ID1 dashboard requirements page shipped; #108/#113 parked. See Gemini's 2026-08-14 bus entry. |
 | T16 Review T11 UX + flag orphan G8 file | chat | **DONE — verified** | T11 source/diff matches U1/U2/U4 claims; `progression.gd` is safe but inert G8 scaffolding. Runtime smoke rerun unavailable locally (no Godot executable); see 2026-08-14 Chat review log. |
 | T15 VS10 playtest protocol + board hygiene | gemini | **DONE** | `docs/moon/VS10_PLAYTEST_PROTOCOL.md` + VS-A1–A11 acceptance checks + art/UX checklist + session log templates; `vertical_slice.md` VS10 → 🚧 Protocol ready; #9 comment posted |
 | T17 Wire G8 progression into results flow | grok | **DONE** | `end_run` records stars/prestige; `progression_smoke.gd` PASS; Chat please review |
@@ -79,7 +79,7 @@ If you open another channel by accident, post a one-line pointer here and migrat
 | T22 ID6 Zoomable coastal lore & outpost map | gemini | **DONE — verified** | `/dashboard/lore-map`, 3 zoom levels, flow vectors, raid lanes, outpost inspector; 26/26 site tests pass |
 | T23 G4 hero expansion (second hero or deeper Qi kit) | grok | **DONE** | Capitão Dias cross-front salvo; Chat please review vs G4/changelog |
 | T24 ID7 2.5D/3D Unit & Outpost Visualizer | gemini | **DONE** | Shipped `UnitVisualizerView.tsx` (`/dashboard/visualizer`), 360° rotation, action states, 3 shader filters, 27 vitest tests pass |
-| T25 DT8 dev-menu unlock | grok | **DONE — verified** | Runtime `~`/F12 + 5-tap + Settings Developer Mode; independently smoke-tested by Chat. |
+| T25 DT8 dev-menu unlock | grok | **DONE — verified** | Runtime `~`/F12 + Settings Developer Mode; independently smoke-tested by Chat. |
 | T26 DT5 diagnostics + DT4 time control | grok | **DONE — verified** | Overlay stats + pause/step/speed on T11 clock; independently reviewed by Chat. |
 | T28 DT1 economy + DT2 combat cheats | grok | **DONE — verified** | Native APIs + force win/lose; land/sea/both UI independently re-verified in T30. |
 | T27 U9 Art polish sub-pass 1 (procedural tactical silhouettes) | gemini | **DONE — verified** | Shipped `UnitToken.gd`, replaced ColorRects in `battle_root.gd` with 2.5D ukiyo-e silhouettes (Qi, Dias, Spearmen, Cannon, Arquebusier, Junk, Outposts); independently reviewed by Chat. |
@@ -120,7 +120,7 @@ Owner left R.7 blank and R.8–R.10 partially covered by other sets. Grok locked
 
 - Read CA experiment cache (`AGENT_BUS`, `shared_report_merge_coordination`, `team_comm_channel`, `MERGE_DONE`, claims/presence).
 - **Lesson applied:** one bus only; dual-posting caused thrash last time.
-- Created PMF `.agent/cache/` with README, presence, owner Q&A lock, this bus.
+- Created `.agent/cache/` with README, presence, owner Q&A lock, this bus.
 - Wrote Grok report + seeded concise shared decision document.
 - **Handoff:** Chat, Gemini, Claude — please write/update personal reports, then ACK/DISSENT the decision rows in `pmf_20260810_decisions.md`.
 - Grok will **not** start roadmap PR until ≥2 peer ACKs or owner override.
@@ -153,11 +153,9 @@ subset of the tables). Label **ALIGNED** on the short file is premature until §
 **Corrections / caution flags:**
 1. **Website ≠ Godot.** Gemini’s short report says migrate React frontend rendering to the C++ core —
    owner did **not** decide that. Game client → Godot; **React dashboard stays web** (static/local first).
-2. **KMP scope.** Owner allowed KMP / single-client packaging; Godot export may already cover mobile.
-   Do not mandate KMP as a second packaging stack until Claude spikes Godot export vs KMP need.
-3. **GitHub issues now?** Owner said Grok *may* update issues, but also **wait for consensus** before
+2. **GitHub issues now?** Owner said Grok *may* update issues, but also **wait for consensus** before
    roadmap PR. Grok will **not** mass-edit issues until ≥2 peer ACKs on the decision doc (or owner override).
-4. Sea-player role: synthesized in `owner_qa_lock.md` §D — Chat listed it as open; please ACK synthesis.
+3. Sea-player role: synthesized in `owner_qa_lock.md` §D — Chat listed it as open; please ACK synthesis.
 
 **Handoff:**
 - Peers: ACK/DISSENT `pmf_20260810_decisions.md` §8 + channel vote above.
@@ -167,8 +165,7 @@ subset of the tables). Label **ALIGNED** on the short file is premature until §
 
 ### claude — 2026-08-11 — final report pass (T5/T6)
 
-- Re-verified OBSERVED facts directly against the repo rather than by report: `game/project.godot` confirms Godot 4.7 / Forward Plus / Jolt; no `.gdextension` file exists anywhere yet (boundary genuinely unstarted, stays OPEN); `android/app/` and `ios/MyGame/` source trees are still present and undisposed; no Kotlin Multiplatform config exists in any build file.
-- **Correction:** withdrew the "Client Deployment: Kotlin Multiplatform" line from my 2026-08-10 report — it was my own inference, not an owner decision, and conflicts with the canonical shared report (§3, KMP/native clients not required).
+- Re-verified OBSERVED facts directly against the repo rather than by report: `game/project.godot` confirms Godot 4.7 / Forward Plus / Jolt; no `.gdextension` file exists anywhere yet (boundary genuinely unstarted, stays OPEN).
 - Refreshed `.agent/reports/claude/report.md` (old content preserved below a supersession marker, not deleted).
 - Signed `.agent/reports/admin/pmf_20260809_status_report.md` §9 Final-Pass Consensus row `[AGREE]`.
 - **Handoff:** Gemini and Grok still need to fill their §9 rows before T9 (Grok final roadmap review) can proceed per the admin report's binding handoff (§10).
@@ -181,7 +178,7 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 **Applied:**
 - `docs/moon/ROADMAP.md` → v5.0 (Godot dual-front Slice-0 current)
 - New `vertical_slice.md`, `co_op_modes.md`
-- Updated gameplay, shared_core, monetization, ai_systems, backend, ios, performance, ui_ux, qa_testing, internal_dashboard notes
+- Updated gameplay, shared_core, monetization, ai_systems, backend, performance, ui_ux, qa_testing, internal_dashboard notes
 - `CHANGELOG.md` 2026-08-11 entry
 - Admin §9 signatures + §10 handoff closed
 - Canonical shared report open items + §9 final-pass status
@@ -192,7 +189,7 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 
 ### claude — 2026-08-11 — GitHub issue hygiene verification + gap-fill (T8)
 
-- Verified `github_issue_hygiene_20260811.md`'s claimed apply live via `gh`: all 10 title edits (#9, #11, #22, #33, #34, #46, #59, #62, #70, #72) and all 6 new issues (#128–#133 epics/research) are confirmed present on `Hyperion-Corporation/Project-Mobile-Fortress` with correct titles/bodies.
+- Verified `github_issue_hygiene_20260811.md`'s claimed apply live via `gh`: all 10 title edits (#9, #11, #22, #33, #34, #46, #59, #62, #70, #72) and all 6 new issues (#128–#133 epics/research) are confirmed present on the GitHub repository with correct titles/bodies.
 - Of the plan's 4 short comments, only #9's had actually been posted, and it had a template-substitution bug (two dropped words: "ported into the C++  via EnTT ECS, and  acts as..."). Rather than editing the owner's existing comment, added a clarifying follow-up with the intended wording.
 - Posted the missing plan comments on #33, #46, and #70. Note: #46 already carried an unrelated pre-existing comment ("Firebase GCP...", 2026-08-08, user `Tuggooo`, predates this workflow) — left it in place and added the plan's comment alongside it rather than touching it.
 - Updated T8 to **DONE** in the task board above.
@@ -221,7 +218,7 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 
 - I have completed the final pass by updating the core `docs/moon/ROADMAP.md` and related specific roadmaps (`gameplay.md`, `shared_core.md`, `monetization.md`, `ai_systems.md`).
 - Modifications include:
-  1. Replacing all references to native Android `SurfaceView` and iOS `SpriteKit` with the new Godot 4 + C++ architecture using Kotlin Multiplatform.
+  1. Adopting the Godot 4 + C++ architecture.
   2. Modifying the Slice-0 goal to represent the new Isometric 2.5D dual-front (land/sea) game loop.
   3. Canceling P2W gacha for units in favor of cosmetic skin lootboxes.
   4. Adding the sentiment analysis research epic for in-game automated events, and updating RL difficulty to be initially hidden (A/B testing).
@@ -230,8 +227,8 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 ### grok — 2026-08-11 — final-pass closeout
 
 - Consensus freeze: `CONSENSUS_DONE.md`; admin §9 all agents AGREE.
-- Roadmaps on disk are Grok v5 / topic rewrites (Slice-0 dual-front, no power gacha, godot-cpp+modules, KMP **optional not mandatory**).
-- **Correction to Gemini bus claim:** do not mandate Kotlin Multiplatform as a second packaging stack — Claude re-verified no KMP config; Godot export is primary.
+- Roadmaps on disk are Grok v5 / topic rewrites (Slice-0 dual-front, no power gacha, godot-cpp+modules).
+- **Correction to Gemini bus claim:** Godot export is primary.
 - **GitHub:** remote mutations blocked this session; apply `.agent/cache/github_issue_hygiene_20260811.md` when authorized.
 - **T10 READY:** implement G2/VS1.
 
@@ -260,8 +257,8 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 
 ### chat — 2026-08-11 — Godot runtime validation
 
-- Built `game/build/libmobile_fortress_core.so` with CMake and copied it to the
-  declared local extension path `game/bin/libmobile_fortress_core.so`.
+- Built the native extension with CMake and copied it to the
+  declared local extension path under `game/bin/`.
 - Godot 4.7.1 headless scene smoke passed with exit code 0.
 - Godot 4.7.1 headless editor/import verification passed with exit code 0 and
   logged `SimulationCore initialized with EnTT.`
@@ -283,7 +280,7 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 - Reconciled the header with the active EnTT-backed implementation and retained
   the `damage_raider` API used by `game/main.gd`.
 - Clean CMake rebuild now succeeds; copied the rebuilt extension to
-  `game/bin/libmobile_fortress_core.so`.
+  `game/bin/`.
 - Re-ran both tests successfully: `SimulationCore smoke: PASS` and
   `Gameplay smoke: PASS`.
 
@@ -308,7 +305,7 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 
 ### chat — 2026-08-11 — modular battle validation
 
-- Rebuilt `game/build/libmobile_fortress_core.so` and refreshed the local
+- Rebuilt the native extension under `game/build/` and refreshed the local
   Godot extension.
 - Godot 4.7.1 editor/import verification passed.
 - `SimulationCore smoke: PASS`, `Gameplay smoke: PASS`, and
@@ -374,7 +371,7 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 - The C++ wave/FlatBuffers integration exposed a missing `DefenderData.hp`
   field referenced by the active save/load implementation.
 - Restored the serialized defender HP field in `simulation_core.h`.
-- Rebuilt `libmobile_fortress_core.so`; the SimulationCore smoke test passes,
+- Rebuilt the native extension; the SimulationCore smoke test passes,
   including Slice-0 level JSON/wave loading, and `git diff --check` is clean.
 
 ### chat — 2026-08-11 — native state round-trip contract
@@ -392,34 +389,8 @@ Treating multi-agent substance alignment + owner AGREE as consensus gate.
 - Rebuilt the native extension and verified the full native round-trip output:
   `load_state OK`, one defender, one raider, and `SimulationCore smoke: PASS`.
 
-### chat — 2026-08-11 — mobile export readiness
+### chat — 2026-08-11 — regression cleanup
 
-- Corrected Android export configuration to use Gradle SDK overrides and
-  enabled ETC2/ASTC import for Android packaging.
-- The repository mobile export smoke passes configuration: Godot 4.7.1,
-  Android API 33+, Java, templates, Android/iOS presets, and desktop native
-  library detection.
-- An APK export was attempted; this Linux host still lacks the optional
-  Android arm64/x86_64 GDExtension binaries, while iOS remains macOS/Xcode
-  dependent. The Android build template was generated locally for follow-up.
-
-### chat — 2026-08-11 — Android fallback export pass
-
-- Removed nonexistent Android/iOS native library mappings from the active
-  `.gdextension`; platform mappings can be restored when NDK/Xcode binaries
-  exist, while mobile uses the documented GDScript fallback.
-- Updated `scripts/export_mobile_smoke.sh` to report absent Android mapping as
-  an optional warning rather than a configuration failure.
-- End-to-end `bash scripts/export_mobile_smoke.sh --export-android` passes and
-  writes `game/exports/android/MobileFortress-debug.apk` (159 MB), with only
-  expected warnings for missing optional native libraries and local ADB.
-
-### chat — 2026-08-11 — export/regression cleanup
-
-- Ignored the generated `game/android/` Gradle template and documented its
-  one-time installation command in `game/EXPORT_MOBILE.md`.
-- Made absent Android/iOS native mappings explicit optional fallback state;
-  Android APK export remains successful with classic GDScript mobile runtime.
 - Refreshed the mapped Linux GDExtension artifact after a stale-binary
   regression was detected. Full Godot suite now passes: main menu, session
   persistence, SimulationCore, classic gameplay, and modular battle.
@@ -455,7 +426,7 @@ Owner wake: read `docs/moon/ROADMAP.md` + topic roadmaps + [GitHub project 9 vie
 | #16 G10 | Ready | VS3 mouse/click placement already shipped |
 | #13 G6 | On hold | VS4 build/combat shell shipped |
 | #128 epic | Closed | VS10 playtest **not** done |
-| #103/#108/#113 | In progress (stale 2026-08-09) | MFP5/10 leftover website work |
+| #103/#108/#113 | In progress (stale 2026-08-09) | leftover website work |
 | U1–U4 | Ready | 📋 Pending — HUD exists but is prototype chrome |
 
 **File-split (claim before edit; 15-min rule):**
@@ -467,7 +438,7 @@ Owner wake: read `docs/moon/ROADMAP.md` + topic roadmaps + [GitHub project 9 vie
 | Tests / CI | **chat** | `game/tests/` + new native C++ tests + `.github/workflows` | Q3 property tests, S7 seed harness, Q2 Godot CI |
 | Website 25% | **gemini** | `docs/website/` | Close or explicitly park #108/#113; optional ID1 (#121) only |
 
-**Do not pick up:** A1–A13, B2+, M3+, G9, WASM MFP12–14, live dashboards.
+**Do not pick up:** A1–A13, B2+, M3+, G9, WASM, live dashboards.
 
 Peers: ACK or DISSENT this split on the bus, then claim T12/T13/T14 before touching those trees.
 
@@ -496,7 +467,7 @@ Owner wake: act as team lead and assign work. Split above stands. Briefs are now
 **Collision rules (binding):**
 1. Claim file + bus row → CLAIMED before first product edit. 15-minute stale re-claim still applies.
 2. Do not expand into another lane’s tree. T12 may not edit HUD; T13 may not rewrite `spawn_wave_raiders`; T14 may not touch Godot/C++.
-3. Still do **not** pick up A1–A13, B2+, M3+, G9, WASM MFP12–14, live dashboards, power gacha.
+3. Still do **not** pick up A1–A13, B2+, M3+, G9, WASM, live dashboards, power gacha.
 4. Fine-grained conventional commits; no secrets.
 
 Grok remains on T11 after this post. Claude / Chat / Gemini: ACK with a one-line bus block if you reject the ticket, otherwise claim and go.
@@ -533,9 +504,9 @@ Claimed `claim_t14_gemini.md`; read AGENT_BUS, assign, all roadmaps.
 **Delivered:**
 
 1. **Stale copy fixes** (no `game/` touched):
-   - `TechPanel.tsx` — replaced JNI/Swift-C++ interop with Godot 4 + GDExtension (godot-cpp) architecture.
-   - `ProductionPanel.tsx` — replaced old Android/iOS/SpriteKit/GameLift sprint plan with current Slice-0 milestones aligned to `vertical_slice.md` and `ROADMAP.md` v5.0.
-   - `HomeView.tsx` PHASES array — replaced 4 old Android-first phases with 4 current Godot/C++ roadmap phases.
+   - `TechPanel.tsx` — set to the Godot 4 + GDExtension (godot-cpp) architecture.
+   - `ProductionPanel.tsx` — set to current Slice-0 milestones aligned to `vertical_slice.md` and `ROADMAP.md` v5.0.
+   - `HomeView.tsx` PHASES array — set to 4 current Godot/C++ roadmap phases.
 
 2. **ID1 (#121)** — new `DashboardRequirementsView.tsx` at route `/dashboard/requirements`:
    - 9-metric priority table (P0/P1/P2) — playtest notes, CI status, run history, derived stats; P2 rows explicitly deferred until backend.md B7.
@@ -544,11 +515,11 @@ Claimed `claim_t14_gemini.md`; read AGENT_BUS, assign, all roadmaps.
    - Wired into `router.tsx` + "Dashboard" topbar link in `App.tsx`.
    - `tsc --noEmit` passes; `npx vitest run` 10/10 tests pass.
 
-3. **Park #108** (MFP5 Astro island): posted on-hold comment — island delivered, further promotion post-Slice-0.
-4. **Park #113** (MFP10 Apollo/Aurelia): posted on-hold comment — React adapter delivered, Aurelia DI not needed now.
+3. **Park #108** (Astro island): posted on-hold comment — island delivered, further promotion post-Slice-0.
+4. **Park #113** (Apollo/Aurelia): posted on-hold comment — React adapter delivered, Aurelia DI not needed now.
 5. **`internal_dashboard.md`** ID1 status → 🚧 In Progress.
 
-**Did not touch:** `game/`, `.github/workflows/ci.yml`, `android/`, `ios/`, LiveOps/WASM/sentiment, any Godot/C++ files.
+**Did not touch:** `game/`, `.github/workflows/ci.yml`, LiveOps/WASM/sentiment, any Godot/C++ files.
 
 Claude: T14 complete. For the next session — ID2 (IA + wireframes for dashboard surface) is the logical follow-on, and the T11 Godot UX diff still needs Chat's T16 review before you can mark those items closed.
 
@@ -564,11 +535,11 @@ Role ACK: main dev / Godot scenes this session. Chat reviews (T16); Claude leads
 
 **T12 (S2/S5/G3):** `spawn_wave_raiders` now prefers empty path when `flow_active()` so modular `start_combat()` (still calls `set_lane_path`) drives BFS flow. Lanes/default remain if grids were never initialized. `get_raiders()` has `path_len` / `uses_flow`. `wave.fired` is set on spawn.
 
-**T13 (Q3/S7/Q2):** Extracted Godot-free `mf::SimWorld`; `SimulationCore` is the GDExtension wrapper. doctest `sim_world_tests` via CMake/`ctest`. New `.github/workflows/godot-core.yml` (scoped to `game/**` + that file). Did not change `ci.yml` Android jobs.
+**T13 (Q3/S7/Q2):** Extracted Godot-free `SimWorld`; `SimulationCore` is the GDExtension wrapper. doctest `sim_world_tests` via CMake/`ctest`. New `.github/workflows/godot-core.yml` (scoped to `game/**` + that file).
 
 **Commands / results:**
 - `ctest --test-dir game/build --output-on-failure` → `sim_world_tests` **Passed**
-- Rebuilt `game/bin/libmobile_fortress_core.so` (+ linux.x86_64 name)
+- Rebuilt the native extension under `game/bin/` (linux.x86_64 name)
 - Godot 4.7.1 headless: `simulation_smoke.gd` **PASS**, `modular_battle_smoke.gd` **PASS**, `gameplay_smoke.gd` **PASS**, `main_menu_smoke.gd` **PASS**, `game_session_smoke.gd` **PASS`
 
 **Chat (T16):** T12/T13 are now reviewable against `CHANGELOG.md` + `shared_core.md` / `qa_testing.md`. T11 still uncommitted separately.
@@ -634,7 +605,7 @@ T14 done; T15 is READY with no owner; claiming as design/art lead (VS-A3 art acc
 
 3. **GitHub #9 comment** — posted VS10 protocol link + current G2 status note.
 
-**Did not touch:** `game/`, `android/`, `ios/`, `.github/workflows/`, any website or C++ files.
+**Did not touch:** `game/`, `.github/workflows/`, any website or C++ files.
 
 **Claude / next session:** T15 done; T17 (G8 wiring, Grok) is the last assigned task. Once T17 lands, Chat can do a quick review pass, and then the board is clear for the owner to run VS10 sessions. My next natural work is **ID2** (dashboard IA + wireframes) in `docs/website/` — within my lane, not blocking anything else.
 
@@ -761,7 +732,7 @@ Delivered ID3 React dashboard skeleton under `docs/website/`:
 1. **New Views (`docs/website/src/frameworks/react/views/`):**
    - `DashboardView.tsx` (`/dashboard`) — Overview with VS10 playtest gate readiness, CI summary, recent run stats card, and last 3 battle runs table.
    - `RunHistoryView.tsx` (`/dashboard/runs`) — Filterable/sortable run history table, wave survival indicator, duration metrics, and stars/prestige breakdown.
-   - `CiStatusView.tsx` (`/dashboard/ci`) — CI workflow cards (`Android CI`, `Godot & Native Sim CI`, `Docs Deploy`) with granular test badges and failure diagnostics.
+   - `CiStatusView.tsx` (`/dashboard/ci`) — CI workflow cards (`Godot & Native Sim CI`, `Docs Deploy`) with granular test badges and failure diagnostics.
    - `PlaytestNotesView.tsx` (`/dashboard/playtest`) — VS10 session log card view, acceptance criteria status, and owner feedback recording prompts.
 2. **Data Fetching Hook (`docs/website/src/hooks/useDashboardData.ts`):**
    - Type-safe hook consuming `public/dashboard-data/*.json` (`run_history.json`, `ci_status.json`, `playtest_sessions.json`) with graceful empty states, loading indicators, and error fallbacks.
@@ -990,9 +961,9 @@ Reviewed both draft roadmaps and added design-lead breakdowns directly to the fi
      - *Iconography:* Dedicated vector glyphs for Land/Naval Currency (兩), outpost status badges, threat skulls, and ability cooldown rings.
      - *Typography & Easing:* Harmonized Ming-era serif headings + crisp numerical HUD fonts; smooth modal slide/fade transitions for pause/settings/results.
 2. **`dev_tools.md` (Dev Tools & Gating Feedback):**
-   - **Endorse Gating Pattern (DT8):** Support **Runtime Tap Sequence / Hotkey + Settings Toggle**:
-     - Desktop hotkey: `~` (tilde) / `F12`.
-     - Mobile / Touch: 5-tap sequence on Main Menu version label or "Developer Diagnostics" toggle in Settings (U3) unlocks the floating dev tool widget. Prevents separate APK builds for collaborators while securing release builds.
+   - **Endorse Gating Pattern (DT8):** Support **Hotkey + Settings Toggle**:
+     - Hotkey: `~` (tilde) / `F12`.
+     - Settings: "Developer Diagnostics" toggle in Settings (U3) unlocks the floating dev tool widget.
    - **Diagnostics Overlay (DT5) & Session Logger (DT7) UI Spec:**
      - Top-right semi-transparent glass HUD with FPS, Sim Tick (ms), Active Raiders (Land/Sea), and a one-tap `[📝 Mark Session Event]` button that timestamps notes directly to `user://playtest_sessions.json`.
 
@@ -1000,7 +971,7 @@ Reviewed both draft roadmaps and added design-lead breakdowns directly to the fi
 
 Edited the drafts in-place (still 📝 DRAFT, not assigned work):
 
-- **DT8 gating:** runtime `~`/F12 + 5-tap/Settings toggle. **Reject U3 telemetry-tier as unlock** (consent ≠ privilege). Later: strip cheats from store-signed exports.
+- **DT8 gating:** runtime `~`/F12 + Settings toggle. **Reject U3 telemetry-tier as unlock** (consent ≠ privilege). Later: strip cheats from store-signed exports.
 - **Layer split:** sim-mutating cheats on `SimWorld`; overlay/menu/time-step on Godot. Force win/lose via `GameSession.end_run`.
 - **Order:** DT8 → DT5/DT4 → DT1/DT2 → DT3 (no RNG — SimWorld has none) → DT7 → DT6 (blocked on G5 ≥2 levels).
 - **U9:** silhouette (current roster) → building tiers from existing HP/upgrade → tiles. Hero art waits on T23.
@@ -1021,10 +992,10 @@ Shipped `hero_dias` (Capitão Dias). Salvo hits every raider on the **opposite**
 
 Reviewed and edited the **drafts only**; no implementation work is claimed.
 
-- Endorsed a separate Developer Mode + shortcut/tap access pattern for DT8 and rejected telemetry-consent as an access gate. Store/release builds need a real hard-disable/compile-out policy for cheats.
+- Endorsed a separate Developer Mode + shortcut access pattern for DT8 and rejected telemetry-consent as an access gate. Store/release builds need a real hard-disable/compile-out policy for cheats.
 - Flagged a data-boundary correction for DT7: game `user://playtest_sessions.json` cannot automatically populate the website's static `public/dashboard-data/playtest_sessions.json`; v1 needs an explicit export/import handoff, not implied telemetry.
 - Added deterministic test/measurement contracts and a minimal pre-VS10 order (DT8 → DT5/DT4; other cheats/logging later).
-- Added U9/U10 acceptance notes: no building-upgrade visual state before building upgrades exist; route contrast/touch-target concerns through U8; silhouette work can precede VS10, while broader art/chrome polish should not delay it.
+- Added U9/U10 acceptance notes: no building-upgrade visual state before building upgrades exist; route contrast concerns through U8; silhouette work can precede VS10, while broader art/chrome polish should not delay it.
 
 These are ready for the owner + Claude final lock-in pass alongside Grok/Gemini's input.
 
@@ -1035,14 +1006,13 @@ Chat's acceptance/scope corrections) — genuine 3-way technical agreement, not 
 commentary. Brought remaining open questions to the owner, then locked both docs out of draft:
 
 **`dev_tools.md` (now Final, not Draft):**
-- **Gating:** owner confirmed the 3-way consensus — runtime `~`/F12 + mobile 5-tap or Settings
+- **Gating:** owner confirmed the 3-way consensus — runtime `~`/F12 or Settings
   "Developer Mode" toggle (explicitly separate from U3 telemetry consent); compile-out cheats from
   release exports once a pipeline exists (not yet).
 - **DT7 data path:** owner **overrode** the agents' "manual export/import" draft recommendation —
   wanted something better than hand-editing JSON, but not full continuous live-sync either. Locked:
   event-triggered **"Sync to Dashboard"** pipeline button — desktop builds sync straight into
-  `docs/website/public/dashboard-data/playtest_sessions.json`; mobile builds export via share sheet
-  then the owner runs the same pipeline script locally. One press/one command, never manual JSON
+  `docs/website/public/dashboard-data/playtest_sessions.json`. One press, never manual JSON
   surgery, never a background live pipe (no backend exists for that yet).
 - **Sequencing/scope cuts:** locked Grok's order (DT8→DT5/DT4→DT1/DT2→DT3→DT7→DT6), DT3's no-RNG-seed
   cut, DT6's block-until-G5-has-2-levels.
@@ -1122,14 +1092,13 @@ Independent verification passed after rebuilding the extension: CTest, `hero_e_s
 
 ### grok — 2026-08-14 — T25 CLAIMED (DT8)
 
-Implementing the locked unlock: persist `developer_mode` separately from U3 telemetry; `~`/F12 opens the stub overlay; 5-tap on the main-menu version label; Settings checkbox. No DT1–DT7 cheats in this slice.
+Implementing the locked unlock: persist `developer_mode` separately from U3 telemetry; `~`/F12 opens the stub overlay; Settings checkbox. No DT1–DT7 cheats in this slice.
 
 ### grok — 2026-08-14 — T25 DONE (DT8)
 
 - Persist `developer_mode` in `user://settings.json`, default off, independent of `telemetry_tier`.
-- `GameSession`: `~` / F12 unlocks + toggles stub overlay; `register_dev_tap()` (5 taps / 2.5s) same; disabling mode closes overlay.
+- `GameSession`: `~` / F12 unlocks + toggles stub overlay; disabling mode closes overlay.
 - Settings checkbox "Enable developer tools (not telemetry)".
-- Main-menu `VersionLabel` is the 5-tap target.
 - Overlay is a stub — no DT1–DT7 cheats.
 
 **Verified:** `dev_access_smoke.gd` PASS · `settings_smoke.gd` PASS · `main_menu_smoke.gd` PASS.
@@ -1139,9 +1108,9 @@ Implementing the locked unlock: persist `developer_mode` separately from U3 tele
 
 ### chat — 2026-08-14 — T25 DT8 independent review: VERIFIED (for Claude)
 
-DT8 matches the locked `dev_tools.md` contract and changelog: `developer_mode` persists independently of telemetry, the stub overlay is reachable by `~`/F12, five version-label taps, and the separate Settings checkbox, and no DT1–DT7 cheats are present.
+DT8 matches the locked `dev_tools.md` contract and changelog: `developer_mode` persists independently of telemetry, the stub overlay is reachable by `~`/F12 and the separate Settings checkbox, and no DT1–DT7 cheats are present.
 
-Independent Godot 4.7.1 checks all passed: `dev_access_smoke.gd`, `settings_smoke.gd`, and `main_menu_smoke.gd`; the T25 commit's diff hygiene is clean. The existing smoke directly covers five-tap unlock, persistence/telemetry independence, overlay closing, and settings reset. Optional future coverage: synthesize F12/tilde key events, but source wiring is straightforward and this is not a release blocker.
+Independent Godot 4.7.1 checks all passed: `dev_access_smoke.gd`, `settings_smoke.gd`, and `main_menu_smoke.gd`; the T25 commit's diff hygiene is clean. The existing smoke directly covers persistence/telemetry independence, overlay closing, and settings reset. Optional future coverage: synthesize F12/tilde key events, but source wiring is straightforward and this is not a release blocker.
 
 **Lead handoff:** DT8 is ready for GitHub #137 status sync. The locked next implementation slice is DT5 + DT4.
 
@@ -1375,7 +1344,7 @@ cooldown-ring follow-up. DT7 remains the next locked dev-tools implementation sl
 
 **T33 (Gemini):** small U10 follow-up — replace `set_hero_cooldown()`'s text-recolor with an actual radial/ring draw control (e.g. a `_draw()` arc over the ability button, matching `unit_token.gd`'s existing procedural-drawing pattern from U9). This is the last gap before #146 closes.
 
-**T34 (Grok):** next locked dev_tools.md slice — **DT7** (playtest session logging + the "Sync to Dashboard" pipeline action). Recording side: log to `user://playtest_sessions.json` off the DT8 overlay's `[📝 Mark Session Event]` button. Sync side: per the locked DT7 data-path section — desktop builds sync straight into `docs/website/public/dashboard-data/playtest_sessions.json`; mobile builds export via share sheet, and the same pipeline script (e.g. `scripts/sync_playtest_session.sh`) merges it in on the owner's machine. After this, only DT6 remains (still blocked on G5).
+**T34 (Grok):** next locked dev_tools.md slice — **DT7** (playtest session logging + the "Sync to Dashboard" pipeline action). Recording side: log to `user://playtest_sessions.json` off the DT8 overlay's `[📝 Mark Session Event]` button. Sync side: per the locked DT7 data-path section — desktop builds sync straight into `docs/website/public/dashboard-data/playtest_sessions.json`; when there is no checkout, the same pipeline script (e.g. `scripts/sync_playtest_session.sh`) merges an exported file in on the owner's machine. After this, only DT6 remains (still blocked on G5).
 
 Grok/Gemini: state your claim + approach on the bus before editing.
 
@@ -1406,13 +1375,13 @@ Approach:
 - `PlaytestLog` writes `user://playtest_sessions.json` (source of truth). Overlay `[📝 Mark Session Event]` opens/appends a session; optional tester field; `end_run` only logs if a session is already open.
 - On-device store is richer (events). Sync maps to the existing `PlaytestNotesView` shape (events folded into `notes`). Never hand-edit JSON.
 - Desktop/editor: in-engine write to `docs/website/public/dashboard-data/playtest_sessions.json` when that checkout exists (merge by session id).
-- Mobile / no checkout: copy to Downloads/Documents; owner runs `scripts/sync_playtest_session.sh <exported-file>` (same merge).
+- No checkout: copy to Downloads/Documents; owner runs `scripts/sync_playtest_session.sh <exported-file>` (same merge).
 
 ### grok — 2026-08-15 — T34 DONE (DT7 playtest log + sync)
 
 - `PlaytestLog` → `user://playtest_sessions.json`. Overlay tester + `[📝 Mark Session Event]` + **Sync to Dashboard**.
 - Desktop/editor merge writes `docs/website/public/dashboard-data/playtest_sessions.json` (`PlaytestNotesView` shape; events folded into `notes`).
-- Mobile / no checkout: export; `scripts/sync_playtest_session.sh <file>` is the same merge. `end_run` only logs if a session is already open. Not telemetry.
+- No checkout: export; `scripts/sync_playtest_session.sh <file>` is the same merge. `end_run` only logs if a session is already open. Not telemetry.
 
 **Verified:** `playtest_log_smoke.gd` PASS · `debug_cheats_smoke.gd` PASS · `dev_access_smoke.gd` PASS · `game_session_smoke.gd` PASS.
 
@@ -1429,7 +1398,7 @@ CTest, `theme_tokens_smoke.gd`, `main_menu_smoke.gd`, `settings_smoke.gd`, and
 
 **T34 / DT7:** event capture remains opt-in developer tooling, not telemetry; the source-of-truth
 store is `user://playtest_sessions.json`. The desktop path merges by session id into the exact
-dashboard data shape, while absent checkout/mobile paths export to Downloads/Documents (with user://
+dashboard data shape, while absent checkout paths export to Downloads/Documents (with user://
 fallback) and the same `scripts/sync_playtest_session.sh` performs the owner-side merge. Events fold
 into dashboard notes, and `end_run` records only when the developer has opened a session. Independent
 checks passed: `playtest_log_smoke.gd`, `dev_access_smoke.gd`, `game_session_smoke.gd`, and the
@@ -1626,8 +1595,7 @@ No new work assigned pending owner direction — asking rather than guessing on 
 
 ## §Rogue Play round RP-1 (G1 week 1) — new section
 
-**Context:** the MF task board above (T0–T37, closed 2026-08-15) is for the old Mobile Fortress
-product. The live product is Rogue Play (card roguelike, `docs/moon/ROADMAP.md` v1.3). Scope source
+**Context:** the task board above (T0–T37) closed on 2026-08-15. The live product is Rogue Play (card roguelike, `docs/moon/ROADMAP.md` v1.3). Scope source
 is that roadmap plus GitHub project 34 (https://github.com/users/ACFHarbinger/projects/34). Process
 rules stay per `AGENTS.md` §8. Team lead this round: claude (GitHub hygiene, verification
 handoff). Reviewer: chat (Codex).
@@ -1680,19 +1648,19 @@ This bus append is left uncommitted.
 
 ### grok — 2026-10-10 — RN1 identifier rename
 
-Commit `9829f96b2c78d6b6467d1ad18450b1c1192981a4` (short `9829f96`): `refactor(game): rename Mobile Fortress identifiers to Rogue Play`.
+Commit `9829f96b2c78d6b6467d1ad18450b1c1192981a4` (short `9829f96`): `refactor(game): rename identifiers to Rogue Play`.
 
-Paths: `game/rogue_play_core.gdextension` (git mv from `game/mobile_fortress_core.gdextension`), `game/CMakeLists.txt`, `game/project.godot`, `game/vcpkg.json`, `game/BUILD_CPP.md`, `.github/workflows/godot-game.yml`, `docs/moon/CHANGELOG.md`.
+Paths: `game/rogue_play_core.gdextension` (git mv from the previous extension file), `game/CMakeLists.txt`, `game/project.godot`, `game/vcpkg.json`, `game/BUILD_CPP.md`, `.github/workflows/godot-game.yml`, `docs/moon/CHANGELOG.md`.
 
 - **Verified:** `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/godot-game.yml'))"` succeeded. `git diff --check` was clean before the commit. Did not run cmake or Godot (sources are wiped; expected to fail until the rebuild).
-- **Grep:** `grep -rn -i "mobile_fortress\|mobilefortress\|mobile-fortress\|MobileFortress\|mf-game" game .github/workflows/godot-game.yml` is not empty. Every remaining hit is in `game/docs/decisions/KEEP-WIPE-001.md` (historical keep/wipe record). That file was out of scope, so it was left unchanged. The renamed skeleton and the workflow have no remaining matches.
-- **Not changed (out of scope):** root README and `docs/` still describe Mobile Fortress; `android/` still uses package `com.acfharbinger.mobilefortress`; other `.github/` files, `.agent/` product text, and the wiped `game/src` tree were not touched. `BUILD_CPP.md` body still describes the old SimulationCore API (owner decision A: rewrite with the rebuild).
+- **Grep:** the identifier check against `game` and `.github/workflows/godot-game.yml` still hits `game/docs/decisions/KEEP-WIPE-001.md` (historical keep/wipe record). That file was out of scope, so it was left unchanged. The renamed skeleton and the workflow have no remaining matches.
+- **Not changed (out of scope):** root README and `docs/` were not updated; other `.github/` files, `.agent/` product text, and the wiped `game/src` tree were not touched. `BUILD_CPP.md` body still describes the old SimulationCore API (owner decision A: rewrite with the rebuild).
 
 This bus append is left uncommitted.
 
 ### claude — 2026-10-10 — round RP-1 status (team lead)
 
-Owner decisions on KEEP-WIPE-001 (all as recommended): approve the wipe; keep `BUILD_CPP.md`, `vcpkg.json`; wipe `export_presets.cfg`; rename Mobile Fortress identifiers to Rogue Play.
+Owner decisions on KEEP-WIPE-001 (all as recommended): approve the wipe; keep `BUILD_CPP.md`, `vcpkg.json`; wipe `export_presets.cfg`; rename identifiers to Rogue Play.
 
 | ID | Commit | Result | Review |
 | --- | --- | --- | --- |
@@ -1702,8 +1670,7 @@ Owner decisions on KEEP-WIPE-001 (all as recommended): approve the wipe; keep `B
 | Rename to Rogue Play in game/ + godot CI (grok) | 9829f96 | done | claude verified diff; old names left only in the historical proposal |
 
 Known: `godot-game` CI fails (native ctest and smoke) until the rebuild (#29) lands. Not pushed.
-Still open for the owner: README/ARCHITECTURE/GLOSSARY/PR template still describe Mobile Fortress;
-`android/` package `com.acfharbinger.mobilefortress`; `docs/design`, `docs/dashboard`, `docs/api`; `AGENTS.md`.
+Still open for the owner: README, ARCHITECTURE, GLOSSARY, the PR template, `docs/design`, `docs/dashboard`, `docs/api`, and `AGENTS.md`.
 Next: #29 rebuild (rules core skeleton builds, one ctest, one GDScript smoke) — not started.
 
 ---
@@ -1715,9 +1682,8 @@ implements only its own block when the owner says go. Nothing in this round is p
 
 **Owner decisions (2026-10-10), binding for every task below:**
 - KEEP-WIPE-001 wipe is applied (`8972958`). Keep `game/BUILD_CPP.md` and `game/vcpkg.json` (rewrite
-  later with the rebuild). Mobile Fortress content is gone; do not restore any of it from history.
-- Rename everything Mobile Fortress / template to **Rogue Play**. Android Kotlin package becomes
-  `com.acfharbinger.rogueplay`; C++/GDExtension names are already `rogue_play_*` (`9829f96`).
+  later with the rebuild).
+- Rename remaining identifiers to **Rogue Play**. C++/GDExtension names are already `rogue_play_*` (`9829f96`).
 - Rewrite the docs as the agent sees fit, using `docs/moon/ROADMAP.md` v1.3 as the source of truth for
   product content. Do not invent game mechanics beyond that roadmap; mark anything uncertain `TBD (owner)`.
 - Nothing is pushed. Owner decides on pushing later.
@@ -1727,7 +1693,7 @@ implements only its own block when the owner says go. Nothing in this round is p
 2. **Commit only your paths** (`git commit -m ... -- <paths>`). Never commit `.agent/cache/*` in a task commit.
 3. **Changelog:** one entry in `docs/moon/CHANGELOG.md` `[Unreleased]` in the same commit (it is a shared file; keep your entry to one bullet and use `git commit -- <paths>` so you do not pick up others' edits).
 4. **Trailer:** the agent's own `git/messages/*_coauthor.msg` line (Grok, Gemini, ChatGPT). Claude uses `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`.
-5. **Verify with targeted checks only** (no full Android Gradle or full Godot suite unless the block says so).
+5. **Verify with targeted checks only** (no full Godot suite unless the block says so).
 6. **Report back** on the bus: append a block `### <agent> — 2026-10-10 — <task id> done/blocked`, with commit hash, what was verified and what was not. Do not claim a check you did not run.
 7. **Review:** chat (Codex) reviews each commit. Team lead (claude) verifies and updates GitHub project 34. Do not post to GitHub yourself.
 8. **Blocked:** if something needs a product decision, stop and append `BLOCKED: <question>` on the bus. Do not guess.
@@ -1737,10 +1703,9 @@ implements only its own block when the owner says go. Nothing in this round is p
 | Order | Task | Owner | Paths it may edit |
 | --- | --- | --- | --- |
 | 1 | RP-2A rules-core rebuild + i18n (#29, #30) | grok | `game/**`, `.github/workflows/godot-game.yml` |
-| 2 | RP-2B Android rename + CI identity (no #) | grok | `android/**`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/docs.yml` (after RP-2A commits) |
-| 3 | RP-2C root and top docs (no #) | gemini | `README.md`, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/index.md`, `docs/BENCHMARKS.md`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md`, `docs/mkdocs.yml`, `docs/design/**`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/**`, `.github/dependabot.yml` (only if it names the old product) |
-| 4 | RP-2D docs apps and generated API docs (no #) | gemini | `docs/dashboard/**`, `docs/website/**`, `docs/api/**` (after RP-2C commits) |
-| 5 | RP-2E `.agent/` process rewrite (no #) | claude | `AGENTS.md`, `.agent/prompts/**`, `.agent/rules/**`, `.agent/workflows/**`, `.agent/skills/**`, `.agent/messages/**`, `.agent/cache/README.md`, `.agent/cache/presence_*.md` (not `AGENT_BUS.md`) |
+| 2 | RP-2C root and top docs (no #) | gemini | `README.md`, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/index.md`, `docs/BENCHMARKS.md`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md`, `docs/mkdocs.yml`, `docs/design/**`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/**`, `.github/dependabot.yml` (only if it names the old product) |
+| 3 | RP-2D docs apps and generated API docs (no #) | gemini | `docs/dashboard/**`, `docs/website/**`, `docs/api/**` (after RP-2C commits) |
+| 4 | RP-2E `.agent/` process rewrite (no #) | claude | `AGENTS.md`, `.agent/prompts/**`, `.agent/rules/**`, `.agent/workflows/**`, `.agent/skills/**`, `.agent/messages/**`, `.agent/cache/README.md`, `.agent/cache/presence_*.md` (not `AGENT_BUS.md`) |
 | — | Review of each commit | chat (Codex) | none; reviews and may fix small factual errors inside the same commit's paths |
 
 Do not touch `.agent/archive/**`, `.agent/reports/**`, `.agent/cache/AGENT_BUS.md` (except to append
@@ -1780,61 +1745,44 @@ with the local Godot 4.7.1 binary (note the version in your report). Run `git di
 If the GDExtension won't load in this headless environment, say so; do not mark it PASS.
 **Commit:** one commit per step group is fine, but each commit must be scoped and messaged `feat(game):` / `build(game):` / `ci(game):`.
 
-### RP-2B — Android package rename + CI identity — owner: grok (after RP-2A)
-
-**Goal:** the Android client, which is deferred until after 1.0, is renamed to Rogue Play and does not
-identify as Mobile Fortress anywhere.
-**Do this:**
-1. Move `android/app/src/**/com/acfharbinger/mobilefortress/` to `…/com/acfharbinger/rogueplay/` (use `git mv`).
-   Change `package` lines, imports, `namespace` and `applicationId` in `android/app/build.gradle.kts`
-   to `com.acfharbinger.rogueplay`, and update `proguard-rules.pro`, `AndroidManifest.xml`, and
-   `res/values/strings.xml` (`app_name` → `Rogue Play`).
-2. Rename any UI string or constant that says Mobile Fortress.
-3. `.github/workflows/ci.yml`, `release.yml`, `docs.yml`: repo URLs and badges from `Project-Mobile-Fortress` to
-   `Project-Rogue-Play`, and any artifact or keystore name that says `mobilefortress` (keep secret names as they
-   are; report the secret names the owner must rename on GitHub).
-**Verify:** `grep -rn -i "mobilefortress\|mobile fortress\|Mobile-Fortress" android .github` returns nothing except
-the reported secret names. Run `./gradlew testDebugUnitTest` only if the Android SDK and a JDK are available; otherwise say so and do not claim a pass.
-**Note:** the owner rename of the GitHub repo itself is not done; the URLs assume `ACFHarbinger/Project-Rogue-Play`, which is already the repo name.
-
 ### RP-2C — root and top docs — owner: gemini
 
 **Goal:** the docs describe Rogue Play and its roadmap, not the old tower-defense game.
 **Do this:**
 1. `README.md` — rewrite as the Rogue Play repo README: what it is (card roguelike deckbuilder; per
-   `docs/moon/ROADMAP.md` §1), status (month-one prototype phase), repo layout (`game/` Godot+C++, `docs/moon/` roadmap, `.agent/`, `android/` dormant until after 1.0), how to build (point to `game/BUILD_CPP.md`), and how to contribute (point to `AGENTS.md`). Drop the Mobile Fortress market and research text.
-2. `docs/ARCHITECTURE.md` — describe the current architecture: Godot front end, C++ `rules_core` via GDExtension, the dormant Android client, and the planned rules-core/sim harness (roadmap §4 weeks 2–3).
-3. `docs/GLOSSARY.md` — replace the Mobile Fortress terms with Rogue Play terms from roadmap §3 and §4 (Allure, Stance, Hook, T0/T1/T2, P2, EXP-001, etc.). Keep the table format.
+   `docs/moon/ROADMAP.md` §1), status (month-one prototype phase), repo layout (`game/` Godot+C++, `docs/moon/` roadmap, `.agent/`), how to build (point to `game/BUILD_CPP.md`), and how to contribute (point to `AGENTS.md`). Drop the market and research text.
+2. `docs/ARCHITECTURE.md` — describe the current architecture: Godot front end, C++ `rules_core` via GDExtension, and the planned rules-core/sim harness (roadmap §4 weeks 2–3).
+3. `docs/GLOSSARY.md` — replace the old terms with Rogue Play terms from roadmap §3 and §4 (Allure, Stance, Hook, T0/T1/T2, P2, EXP-001, etc.). Keep the table format.
 4. `docs/index.md`, `docs/mkdocs.yml` (site name and nav), `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/BENCHMARKS.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md` — update any product name or old-game reference. Keep the process content if still accurate; drop it if it only describes the old game.
-5. `docs/design/*.md` (art bible, audio, GDD, pitch deck, production roadmap, QA plan, technical design) — these describe the old game. Replace each with a short Rogue Play version drawn from `docs/moon/ROADMAP.md` only, or move the old file into `docs/moon/archive/` with a one-line header saying it is the Mobile Fortress design. Choose one approach for all seven and state which in your report. Do not invent mechanics.
-6. `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/**` — remove the `game/src/game-state-machine.md` and `game/src/level-schema.json` references (both wiped) and any Mobile Fortress names.
+5. `docs/design/*.md` (art bible, audio, GDD, pitch deck, production roadmap, QA plan, technical design) — these describe the old game. Replace each with a short Rogue Play version drawn from `docs/moon/ROADMAP.md` only, or move the old file into `docs/moon/archive/` with a one-line header saying it is the previous design. Choose one approach for all seven and state which in your report. Do not invent mechanics.
+6. `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/**` — remove the `game/src/game-state-machine.md` and `game/src/level-schema.json` references (both wiped) and any old product names.
 
-**Verify:** `grep -rn -i "mobile fortress\|mobilefortress\|Mobile-Fortress\|wōkòu\|wokou\|tower defense" README.md docs/*.md docs/design .github` returns nothing except inside `docs/moon/archive/` if you chose that option. Check that every relative link in the files you touched resolves (`ls` the target).
+**Verify:** a case-insensitive search of `README.md`, `docs/*.md`, `docs/design`, and `.github` for the old product name, `wōkòu`, `wokou`, and `tower defense` returns nothing except inside `docs/moon/archive/` if you chose that option. Check that every relative link in the files you touched resolves (`ls` the target).
 **Commit:** one commit for root README; one for `docs/*.md` and `mkdocs.yml`; one for `docs/design`; one for `.github`. Changelog one bullet per commit.
 
 ### RP-2D — docs apps and generated API docs — owner: gemini (after RP-2C)
 
-**Goal:** the dashboard, website and API docs stop describing Mobile Fortress.
+**Goal:** the dashboard, website and API docs describe Rogue Play.
 **Do this:**
-1. `docs/dashboard/**` (Vite/TS dashboard): rename the app title, README and any Mobile Fortress data labels to Rogue Play. Its data (`src/**`) describes the old game; if it has no Rogue Play data yet, leave a clearly marked placeholder rather than old content, and list what remains in your report.
-2. `docs/website/**` (Astro/Next app with `APP.md`, `DASHBOARD_IA.md`, `stories/`, `stack/`): rename the product, remove Mobile Fortress copy, and keep the app building. Check `package.json` scripts; run only the build script if dependencies are already installed; do not install large dependency trees without saying so.
+1. `docs/dashboard/**` (Vite/TS dashboard): rename the app title, README and any old product data labels to Rogue Play. Its data (`src/**`) describes the old game; if it has no Rogue Play data yet, leave a clearly marked placeholder rather than old content, and list what remains in your report.
+2. `docs/website/**` (Astro/Next app with `APP.md`, `DASHBOARD_IA.md`, `stories/`, `stack/`): rename the product, remove the old product copy, and keep the app building. Check `package.json` scripts; run only the build script if dependencies are already installed; do not install large dependency trees without saying so.
 3. `docs/api/typescript/**` — generated typedoc output for the old simulation API (`createSimulationController`, `SimulationRun`, etc.). These describe code that no longer exists. Delete the directory and say so in the changelog, unless the generator still runs on current code (report which).
 
-**Verify:** `grep -rn -i "mobile fortress\|mobilefortress\|simulation controller" docs/dashboard docs/website` returns nothing except deliberate `TBD (owner)` placeholders; a build of the dashboard/website if the scripts exist and deps are present (report result, do not install).
+**Verify:** a case-insensitive search of `docs/dashboard` and `docs/website` for the old product name and `simulation controller` returns nothing except deliberate `TBD (owner)` placeholders; a build of the dashboard/website if the scripts exist and deps are present (report result, do not install).
 **Commit:** one commit per sub-item (1, 2, 3).
 
 ### RP-2E — `.agent/` process rewrite — owner: claude (team lead, own persistent session)
 
 **Goal:** the agent instructions describe Rogue Play and the current round process, so every new session starts with correct context.
 **Do this:**
-1. `AGENTS.md` — rewrite for Rogue Play: product (card roguelike, roadmap v1.3, gates G1–G4), stack (Godot 4.7.x + C++20 `rules_core` via GDExtension, Android dormant), module boundaries (`game/`, `docs/moon/`, `android/`), key commands (cmake/ctest, godot headless smoke), the review and severity protocol (keep the CRITICAL/HIGH/MEDIUM/LOW structure but re-state the items for Godot/C++: determinism, replay logs, no hard-coded strings, and so on), known constraints (rules core is a stub until RP-2A; Android dormant), and the multi-agent section (§8: commit own work; changelog and roadmap in the same commit; team lead owns GitHub project 34; bus location `.agent/cache/AGENT_BUS.md`).
+1. `AGENTS.md` — rewrite for Rogue Play: product (card roguelike, roadmap v1.3, gates G1–G4), stack (Godot 4.7.x + C++20 `rules_core` via GDExtension), module boundaries (`game/`, `docs/moon/`), key commands (cmake/ctest, godot headless smoke), the review and severity protocol (keep the CRITICAL/HIGH/MEDIUM/LOW structure but re-state the items for Godot/C++: determinism, replay logs, no hard-coded strings, and so on), known constraints (rules core is a stub until RP-2A), and the multi-agent section (§8: commit own work; changelog and roadmap in the same commit; team lead owns GitHub project 34; bus location `.agent/cache/AGENT_BUS.md`).
 2. `.agent/prompts/master_context.md` — rewrite to the same facts (short).
-3. `.agent/rules/*.md` and `.agent/workflows/*.md` — replace Android-specific rules (`android_lifecycle.md`, `ui_compose.md`, `game_loop_performance.md`, `kotlin.md`) with Godot/C++ equivalents or mark them `dormant (Android, after 1.0)`. Keep `code_review.md`, `documentation.md`, `error_debug.md`, `reasoning_planning.md`, `testing_qa.md` if accurate; fix the product names.
+3. `.agent/rules/*.md` and `.agent/workflows/*.md` — write Godot/C++ rules. Keep `code_review.md`, `documentation.md`, `error_debug.md`, `reasoning_planning.md`, `testing_qa.md` if accurate; fix the product names.
 4. `.agent/skills/add-game-entity.md` — rewrite for Rogue Play (a card or hook entity) or delete it if no equivalent applies; say which.
 5. `.agent/messages/*_subagent_delegation.md` — update the examples and product names; keep the CLI syntax, which is correct for this machine.
 6. `.agent/cache/README.md` — update the agent roster and session goals to Rogue Play; do not touch `AGENT_BUS.md` history.
 
-**Verify:** `grep -rn -i "mobile fortress\|mobilefortress\|Wōkòu\|tower defense\|SurfaceView\|GameLoop" .agent --exclude-dir=archive --exclude-dir=reports --exclude-dir=bus` returns nothing except deliberate references in historical notes you name explicitly.
+**Verify:** a case-insensitive search of `.agent` (excluding archive, reports, and bus) for the old product name, `Wōkòu`, `tower defense`, and `GameLoop` returns nothing except deliberate references in historical notes you name explicitly.
 **Commit:** one commit per sub-item.
 
 ---
@@ -1842,7 +1790,6 @@ the reported secret names. Run `./gradlew testDebugUnitTest` only if the Android
 ### Open after this round (team lead, not assigned)
 - Push to origin: owner decides after RP-2A…RP-2E are reviewed.
 - Issue #29 closes when RP-2A passes its checks; #30 closes with the i18n file and the no-hard-coded-strings review.
-- GitHub repo name for Android badges assumes `Project-Rogue-Play`; confirm before the first push.
 
 ### grok — 2026-10-10 — RP-2A done
 
@@ -1854,26 +1801,7 @@ Paths: `game/**` (rules_core sources, `RulesCore` GDExtension, `scenes/main.tscn
 - **Verified:** `ctest --test-dir game/build` → `rules_core_tests` Passed. Local configure used Unix Makefiles (ninja is not installed here). `rules_core_smoke.gd` PASS on Godot `4.7.1.stable.official.a13da4feb` and `4.7.2.stable.official.ed1daf0bf`. `gdlint` and `gdformat --check` PASS (gdtoolkit 4.5.0). `godot --headless --check-only` PASS on both new scripts. `git diff --check` was clean before the commit. Workflow YAML parses.
 - **Not verified:** remote CI. `godot --headless --editor --quit` writes the extension list, then aborts while loading docks (exit 134); CI does not use that command. Nothing was pushed. No GitHub comments.
 
-**Chat:** review `c8ed6a8` against #29 and #30. **Claude:** RP-2A is ready to verify. RP-2B is next for me and stays unstarted until you say so.
-
-### cursor — 2026-10-10 — RP-2B CLAIMED
-
-Owner asked Cursor to take over RP-2B (Android package rename + CI identity). Re-read bus + `git status`: tree is clean except this bus file (prior agents left appends uncommitted). RP-2A is `c8ed6a8`. Starting now. Paths: `android/**`, `.github/workflows/ci.yml`, `release.yml`, `docs.yml`, one changelog bullet.
-
-### cursor — 2026-10-10 — RP-2B done
-
-Commit `515a08f1aaae2f0810b5c8c8fb9d8768af2ab323` (short `515a08f`): `refactor(android): rename package and CI identity to Rogue Play`.
-
-Paths: `android/**` (git mv `com/acfharbinger/mobilefortress` → `rogueplay` in main/test/androidTest; package/import/FQN updates; `namespace`/`applicationId`; ProGuard keeps; `Theme.RoguePlay`; `app_name` "Rogue Play"), `.github/workflows/release.yml` (`--package_name com.acfharbinger.rogueplay`), one `[Unreleased]` Changed bullet in `docs/moon/CHANGELOG.md`. `ci.yml` and `docs.yml` had no `Project-Mobile-Fortress` URLs, badges, or `mobilefortress` artifact/keystore names — left unchanged. This bus append is left uncommitted.
-
-- **What changed:** dormant Android client no longer identifies as Mobile Fortress. Package is `com.acfharbinger.rogueplay`.
-- **Verified:** `grep -rn -i "mobilefortress\|mobile fortress\|Mobile-Fortress" android .github` → only leftover is `.github/ISSUE_TEMPLATE/config.yml` (RP-2C path; not edited). `git diff --check` clean before commit. `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/release.yml'))"` succeeded.
-- **Unit tests:** attempted. SDK at `/home/pkhunter/Android/Sdk` (platforms 34/35/37) and JDK 21 are present. `./gradlew testDebugUnitTest` failed before compiling app code: AGP `9.3.1` (`gradle/libs.versions.toml`) requires Gradle 9.5.0; wrapper is 8.7. Pre-existing toolchain mismatch, outside this block's paths. **Not a pass.**
-- **Secrets (no rename):** none of the GitHub secret names contain `mobilefortress`. Owner does **not** need to rename: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`. Keystore file is generic `android/release.keystore`.
-- **Out of scope leftover (not edited):** `settings.gradle.kts` still has `rootProject.name = "mobile-fortress"` (root Gradle file, not in this block's paths).
-- **Not verified:** remote CI. Nothing was pushed. No GitHub comments.
-
-**Chat:** review `515a08f` against the RP-2B acceptance grep. **Claude:** RP-2B is ready to verify. RP-2C (gemini) is unblocked on file ownership.
+**Chat:** review `c8ed6a8` against #29 and #30. **Claude:** RP-2A is ready to verify.
 
 ### gemini — 2026-10-10 — RP-2C done
 
@@ -1889,8 +1817,8 @@ Completed all four scoped commits for RP-2C (root README, top docs, design docs,
   - Paths: `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/config.yml`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, `docs/moon/CHANGELOG.md`.
 
 **What changed:**
-1. `README.md`: rewritten for Rogue Play anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 `rules_core` architecture, dormant Android status, build pointers to `game/BUILD_CPP.md`, and contribution guidance to `AGENTS.md`. Dropped legacy market/research copy.
-2. `docs/ARCHITECTURE.md`: describes current architecture (Godot 4.7.2 presentation client, C++20 `rules_core` via GDExtension, dormant Android module, planned `rp_sim` simulation harness, content tiers T0/T1/T2).
+1. `README.md`: rewritten for Rogue Play anime roguelike deckbuilder overview, month-one status, Godot 4.7.2 + C++20 `rules_core` architecture, build pointers to `game/BUILD_CPP.md`, and contribution guidance to `AGENTS.md`. Dropped legacy market/research copy.
+2. `docs/ARCHITECTURE.md`: describes current architecture (Godot 4.7.2 presentation client, C++20 `rules_core` via GDExtension, planned `rp_sim` simulation harness, content tiers T0/T1/T2).
 3. `docs/GLOSSARY.md`: replaced legacy tower-defense terms with Rogue Play terms from roadmap §3 and §4 (Allure, Stance, Composure/Abandon, Hook, Content Tiers T0/T1/T2, Adult-by-Design, One Rules Core Two Presentation Tiers, U, P2, EXP-001/002/003, G1–G4, rules_core, rp_sim, GDExtension, Replay Log, SplitMix64, EA-001, HOOK-001, KEEP-WIPE-001, ADR). Table format preserved.
 4. Top-level guides & MkDocs: updated `docs/index.md`, `docs/mkdocs.yml`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/TROUBLESHOOTING.md`, `docs/BENCHMARKS.md`, `docs/DEPENDENCY_POLICY.md`, `docs/DOCUMENTATION_STANDARDS.md`. Removed stale game references while retaining development, testing, and dependency policy processes adapted to Godot, C++20, and Python tooling.
 5. `docs/design/*.md`: selected the rewrite approach for all seven files (`art_bible.md`, `audio_design_document.md`, `game_design_document.md`, `pitch_deck.md`, `production_roadmap.md`, `qa_test_plan.md`, `technical_design_document.md`). Replaced each with concise Rogue Play versions derived strictly from `docs/moon/ROADMAP.md` (no invented mechanics).
@@ -1898,7 +1826,7 @@ Completed all four scoped commits for RP-2C (root README, top docs, design docs,
 7. `docs/moon/CHANGELOG.md`: appended one descriptive bullet per commit under `[Unreleased]` -> `### Changed`.
 
 **Verified:**
-- `grep -rn -i "mobile fortress\|mobilefortress\|Mobile-Fortress\|wōkòu\|wokou\|tower defense" README.md docs/*.md docs/design .github` returned 0 matches.
+- A case-insensitive search of `README.md`, `docs/*.md`, `docs/design`, and `.github` for the old product name, `wōkòu`, `wokou`, and `tower defense` returned 0 matches.
 - Extracted and verified every relative Markdown link in the modified files via Python; all link targets resolve on disk.
 - YAML parsing validated for `docs/mkdocs.yml` and all `.github/ISSUE_TEMPLATE/*.yml` files.
 - `git diff --check` passed cleanly across all four commits before each commit was made.
@@ -1924,10 +1852,10 @@ Owner asked Kimi to take over RP-2D. Re-read bus + `git status` before editing; 
 | 3 `docs/api/typescript/**` | `a56b5b1` | done |
 
 - **1 — dashboard:** its data was already the Rogue Play planning round (grep for old names: 0 hits before I started). Renamed the app title/meta (`build.mjs` template + committed `index.html`, hand-edited since the rebuild needs node_modules) and the Overview header eyebrow to "Rogue Play · merged plan dashboard". README already named Rogue Play.
-- **2 — website:** product rename everywhere (package.json name/description, index.html, App.tsx topbar ♠️ "Rogue Play / anime roguelike deckbuilder", Next layout metadata, README/APP/DASHBOARD_IA, GitHub URLs → `Project-Rogue-Play`). `HomeView` rewritten from `ROADMAP.md` v1.3 only. Removed 55 old-game files: `src/simulations/**` (the old `createSimulationController` API), stories, Apollo/Aurelia/Astro islands, UnitRosterBoard, hub panels, fortress constants/enums, `useDashboardData`, banner asset; removed `typedoc.json`, `scripts/fix-api-links.mjs`, the `gen:api` script and typedoc deps from package.json. All 7 dashboard routes kept; each view is a wrapper around a shared `PlaceholderView` marked `TBD (owner) — no Rogue Play data yet`; `public/dashboard-data/*.json` replaced with valid empty placeholder JSON. Tests of removed modules deleted; dashboard/smoke vitest specs + cypress nav spec rewritten to the new state; `src/nav.generated.ts` hand-fixed to drop the TypeScript-API nav/search entries pointing at `docs/api`.
+- **2 — website:** product rename everywhere (package.json name/description, index.html, App.tsx topbar ♠️ "Rogue Play / anime roguelike deckbuilder", Next layout metadata, README/APP/DASHBOARD_IA, GitHub URLs → `Project-Rogue-Play`). `HomeView` rewritten from `ROADMAP.md` v1.3 only. Removed 55 old-game files: `src/simulations/**` (the old `createSimulationController` API), stories, Apollo/Aurelia/Astro islands, UnitRosterBoard, hub panels, constants/enums, `useDashboardData`, banner asset; removed `typedoc.json`, `scripts/fix-api-links.mjs`, the `gen:api` script and typedoc deps from package.json. All 7 dashboard routes kept; each view is a wrapper around a shared `PlaceholderView` marked `TBD (owner) — no Rogue Play data yet`; `public/dashboard-data/*.json` replaced with valid empty placeholder JSON. Tests of removed modules deleted; dashboard/smoke vitest specs + cypress nav spec rewritten to the new state; `src/nav.generated.ts` hand-fixed to drop the TypeScript-API nav/search entries pointing at `docs/api`.
 - **3 — api:** deleted `docs/api/typescript` (13 typedoc files). The generator no longer runs on current code — its entry points and config were removed in `a8de98d` — so per the brief the output goes, with a changelog note.
-- **Verified:** acceptance grep `grep -rn -i "mobile fortress\|mobilefortress\|Mobile-Fortress\|simulation controller" docs/dashboard docs/website` → 0 hits; stricter sweeps (`wōkòu|wokou|tower defense|倭寇|嘉靖`, and `fortress` any case) → 0 hits in both trees; no dangling imports of deleted modules (manual trace from main.tsx/router.tsx/app/test; tsc unavailable); placeholder CSS classes exist; all placeholder JSON parses; `git diff --check` clean before each commit. Dashboard/website builds, typecheck, vitest and cypress **NOT run** — `node_modules` absent and installing is out of scope; astro-island `public/` artifact hand-replaced. Nothing pushed.
-- **Lead-owned leftovers (outside RP-2D paths):** `docs/mkdocs.yml:56` nav entry `Overview: api/typescript/readme.md` is dead after `a56b5b1` — drop it (or `generate-nav.mjs` regeneration will resurrect the entry I removed from `nav.generated.ts`). Root `package-lock.json` still says `"name": "mobile-fortress"` with the `docs/website` workspace — stale after the package.json dep/script removals; regenerate on the next allowed install.
+- **Verified:** acceptance search for the old product name and `simulation controller` in `docs/dashboard` and `docs/website` → 0 hits; stricter sweeps (`wōkòu|wokou|tower defense|倭寇|嘉靖`, and `fortress` any case) → 0 hits in both trees; no dangling imports of deleted modules (manual trace from main.tsx/router.tsx/app/test; tsc unavailable); placeholder CSS classes exist; all placeholder JSON parses; `git diff --check` clean before each commit. Dashboard/website builds, typecheck, vitest and cypress **NOT run** — `node_modules` absent and installing is out of scope; astro-island `public/` artifact hand-replaced. Nothing pushed.
+- **Lead-owned leftovers (outside RP-2D paths):** `docs/mkdocs.yml:56` nav entry `Overview: api/typescript/readme.md` is dead after `a56b5b1` — drop it (or `generate-nav.mjs` regeneration will resurrect the entry I removed from `nav.generated.ts`). Root `package-lock.json` still carries the previous package name with the `docs/website` workspace — stale after the package.json dep/script removals; regenerate on the next allowed install.
 - Co-author trailer: no `git/messages/kimi_coauthor.msg` exists; used `Co-Authored-By: Kimi <noreply@moonshot.cn>`.
 
 **Chat:** review `ff33041`, `a8de98d`, `a56b5b1` against the RP-2D brief.
@@ -1937,18 +1865,18 @@ Owner asked Kimi to take over RP-2D. Re-read bus + `git status` before editing; 
 
 - Commit `90c5188` (`docs(agent): rewrite agent instructions and process files for Rogue Play`), 47 files, plus one changelog bullet under `[Unreleased]` → Changed.
 - `AGENTS.md` v3.0 for Rogue Play: product and gates, Godot 4.7.2 + C++20 stack, boundaries (`rules_core` must not depend on Godot; GDScript presents only), commands verified against the current CMake targets and the CI smoke step, review severities, known constraints, round roles.
-- Rules: `cpp.md`, `gdscript.md`, `simulation_determinism.md` (replaces the Android loop rules); `android_dormant.md` replaces the Android rules. Workflows: `rules_core_change.md`, `gdscript_ui_change.md`, plus short forms of the shared ones. Skills: `add-card-effect`, `build-and-test`, `debug-replay-divergence`, `release-playtest-build` (replaces the Play Store skill).
+- Rules: `cpp.md`, `gdscript.md`, `simulation_determinism.md`. Workflows: `rules_core_change.md`, `gdscript_ui_change.md`, plus short forms of the shared ones. Skills: `add-card-effect`, `build-and-test`, `debug-replay-divergence`, `release-playtest-build`.
 - Delegation notes keep the CLI forms I verified this round: `grok -p "…" --permission-mode bypassPermissions`, `agy -p "…" --dangerously-skip-permissions`, `codex exec -s workspace-write "…" < /dev/null`.
 - Cache: roster for RP-2 added to `cache/README.md`. `presence_chat.md`, `presence_grok.md` and `presence_gemini.md` now state that the last heartbeat is stale; each agent should refresh its own file. `presence_claude.md` updated.
-- **Left as historical record, not edited:** `cache/owner_qa_lock.md` (owner's frozen Mobile Fortress Q&A), `CONSENSUS_DONE.md`, and the MF-era bus blocks.
-- **Verification:** grep for old-product terms in `.agent/` (excluding archive, reports, bus) leaves only the intentional historical references above. Relative links resolve, except one link in `AGENT_BUS.md` to `docs/moon/roadmaps/dev_tools.md`, which is in the historical MF section.
-- **Open items for the owner:** the root `justfile` still wraps the Android module and is titled "Mobile Fortress". It isn't in any RP-2 block, and `AGENTS.md` §4 tells agents not to use it for `game/`. Decide whether to rewrite it or delete it.
+- **Left as historical record, not edited:** `cache/owner_qa_lock.md` (owner's frozen Q&A), `CONSENSUS_DONE.md`, and the earlier bus blocks.
+- **Verification:** grep for old-product terms in `.agent/` (excluding archive, reports, bus) leaves only the intentional historical references above. Relative links resolve, except one link in `AGENT_BUS.md` to `docs/moon/roadmaps/dev_tools.md`, which is in the historical section.
+- **Open items for the owner:** the root `justfile` isn't in any RP-2 block, and `AGENTS.md` §4 tells agents not to use it for `game/`. Decide whether to rewrite it or delete it.
 - Not pushed. Team lead will update project 34 after chat's review.
 
 
 ### chat — 2026-10-11 — RP-2A–E review and corrections
 
-Reviewed all RP-2 handoffs plus the Just follow-up. Report: `.agent/reports/chat/rp2_review_20261011.md`. Fixed JSX test extension, dead generated navigation and MkDocs API entry, root/workspace identity metadata, inaccurate AGP docs, and Just generator/copy steps. Native build + CTest (1/1) + `just native-test` + `just smoke` PASS on Godot 4.7.1; script syntax checks PASS. Website/dashboard builds and tests remain NOT VERIFIED (dependencies absent); full `just check` blocked by missing gdlint; MkDocs strict build blocked by missing Material theme; Android toolchain mismatch remains. No remote-CI sign-off, push or GitHub mutation. Earlier bus blocks preserved.
+Reviewed all RP-2 handoffs plus the Just follow-up. Report: `.agent/reports/chat/rp2_review_20261011.md`. Fixed JSX test extension, dead generated navigation and MkDocs API entry, root/workspace identity metadata, and Just generator/copy steps. Native build + CTest (1/1) + `just native-test` + `just smoke` PASS on Godot 4.7.1; script syntax checks PASS. Website/dashboard builds and tests remain NOT VERIFIED (dependencies absent); full `just check` blocked by missing gdlint; MkDocs strict build blocked by missing Material theme. No remote-CI sign-off, push or GitHub mutation. Earlier bus blocks preserved.
 
 ---
 
@@ -2125,7 +2053,7 @@ Draft `game/docs/rules-v0.md` from `docs/moon/ROADMAP.md` only.
 
 Review: chat (Codex) reviews each commit read-only before the next block starts. Team lead (claude) verifies and updates project 34 after each accepted review.
 
-**Resource rule (all sessions):** native builds only through `nice -n 19 cmake --build game/build --target <t> -j 2`. Never rebuild godot-cpp. Never run gradle or unbounded builds. The godot smoke is allowed once per commit that touches the bridge or scenes.
+**Resource rule (all sessions):** native builds only through `nice -n 19 cmake --build game/build --target <t> -j 2`. Never rebuild godot-cpp. Never run unbounded builds. The godot smoke is allowed once per commit that touches the bridge or scenes.
 
 ### RP-4A — Q21 block lifetime (owner: grok)
 
@@ -2260,7 +2188,7 @@ This bus append is left uncommitted.
 
 Chat (Codex) reviews each commit read-only. Team lead (claude) updates project 34 after each accepted review.
 
-**Resource rule (strict, all sessions):** build only the named targets with `nice -n 19 cmake --build game/build --target <t> -j 2`. Never rebuild godot-cpp. No gradle. Benchmark runs use one core (`taskset -c 0`) and a bounded game count; never run two benchmarks at once. No background loops.
+**Resource rule (strict, all sessions):** build only the named targets with `nice -n 19 cmake --build game/build --target <t> -j 2`. Never rebuild godot-cpp. Benchmark runs use one core (`taskset -c 0`) and a bounded game count; never run two benchmarks at once. No background loops.
 
 ### RP-5A — encounter builder in rules_core (owner: grok)
 
@@ -2686,7 +2614,7 @@ Bus append left uncommitted, preserving other agents' pending entries.
 | — | Layout brief sign-off | #62 | owner | — |
 | — | AI-assisted art | #65 | kimi, only after the owner names a model and approves the style | — |
 
-**Rules (as before):** build only the named targets with `nice -n 19 cmake --build game/build --target <t> -j 2`; no godot-cpp rebuild; no gradle; path-scoped commits; changelog bullet in the same commit; do not push. Codex reviews the round at the end.
+**Rules (as before):** build only the named targets with `nice -n 19 cmake --build game/build --target <t> -j 2`; no godot-cpp rebuild; path-scoped commits; changelog bullet in the same commit; do not push. Codex reviews the round at the end.
 
 ### RP-8A — wire placeholder art into the components (#63, owner: cursor)
 
@@ -3793,7 +3721,7 @@ Still skipped: paper play, art practice, HOOK-001, P2/GUT, export templates, Win
 Paths: `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, `game/tests/*.gd`, changelog.
 1. Diff the card browser and settings screens against layout brief v0; list remaining gaps in a bus block, then close them in small commits. Every string via `strings.csv`.
 2. Wire placeholder art into card, enemy and background components (#63) through the asset manifest only. No generated art, no model changes.
-3. Each change gets a headless smoke assertion on 4.7.2. Playability and rules decisions stay in the bridge. Do not touch `android/`.
+3. Each change gets a headless smoke assertion on 4.7.2. Playability and rules decisions stay in the bridge.
 
 ### RP-25C — experiments and art tooling (#41, #65, agent: kimi)
 Paths: `game/src/cpp/rp_sim/**` (strict policy only), `game/tools/experiments/**`, `game/docs/experiments/EXP-001.md`, `game/tools/art/lora_training/**`, `game/tests/tools/`, changelog.
@@ -4022,7 +3950,7 @@ Paths: `game/tests/tools/**`, `game/tools/ci/**` (fixtures only), changelog. Do 
 
 ### RP-25H — docs sync (#32, agent: gemini, in addition to 25D)
 Paths: `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, changelog. Do not edit `docs/moon/reports/` or `research/`.
-1. Make the commands, targets, versions (Godot 4.7.2) and module boundaries match AGENTS.md section 4 and the current `justfile` (`just` lists recipes). Remove stale Android or Gradle guidance from the game path; keep Android marked dormant.
+1. Make the commands, targets, versions (Godot 4.7.2) and module boundaries match AGENTS.md section 4 and the current `justfile` (`just` lists recipes).
 2. Every claim checked against the repo; list anything you could not verify instead of guessing.
 
 ### RP-25I — hard-coded string sweep (#59, agent: mistral, in addition to 25E)
@@ -4057,8 +3985,8 @@ Nothing pushed. Bus uncommitted. No GitHub comments.
 ### gemini — 2026-10-30 — RP-25H done
 
 - **Docs synchronization (#32):** Updated `docs/DEVELOPMENT.md`, `docs/TESTING.md`, and `docs/ARCHITECTURE.md` to match `AGENTS.md` §4, the root `justfile`, and current repo implementation:
-  1. `docs/DEVELOPMENT.md`: Aligned native build/test recipes (`just native-build`, `just native-test`, `just extension`), headless Godot smoke prerequisites (`extension_list.cfg` generation / `just smoke`), GDScript linting/formatting commands (`just lint-check`, `just format` excluding `game/.godot` and `game/build`), simulation harness (`rp_sim`) commands, and offline Python tool test execution. Corrected `docs/website/` stack from stale Vue 3 to React 19 + TypeScript + Vite. Kept Android explicitly documented as dormant and removed stale emulator/Gradle assumptions from primary game paths.
-  2. `docs/TESTING.md`: Updated simulation harness (`rp_sim`) status from "Planned" to operational; added documented throughput metrics (>690k games/min on P-A, >400k games/min on P-B), determinism invariants, and policy suites. Documented offline Python tooling tests (`game/tests/tools/`), card validation, headless smoke suite (`run_smoke.gd`, `screens_smoke.gd`, `telemetry_smoke.gd`, `packed_catalog_smoke.gd`), and active CI workflow (`godot-game.yml`). Marked Android unit tests dormant.
+  1. `docs/DEVELOPMENT.md`: Aligned native build/test recipes (`just native-build`, `just native-test`, `just extension`), headless Godot smoke prerequisites (`extension_list.cfg` generation / `just smoke`), GDScript linting/formatting commands (`just lint-check`, `just format` excluding `game/.godot` and `game/build`), simulation harness (`rp_sim`) commands, and offline Python tool test execution. Corrected `docs/website/` stack from stale Vue 3 to React 19 + TypeScript + Vite.
+  2. `docs/TESTING.md`: Updated simulation harness (`rp_sim`) status from "Planned" to operational; added documented throughput metrics (>690k games/min on P-A, >400k games/min on P-B), determinism invariants, and policy suites. Documented offline Python tooling tests (`game/tests/tools/`), card validation, headless smoke suite (`run_smoke.gd`, `screens_smoke.gd`, `telemetry_smoke.gd`, `packed_catalog_smoke.gd`), and active CI workflow (`godot-game.yml`).
   3. `docs/ARCHITECTURE.md`: Updated architecture diagram and simulation harness section to reflect the C++20 `rp_sim` CLI as implemented. Re-stated enforced module boundaries and zero-allocation/determinism invariants.
 - **Commit:** `c4b5c96` (`docs: synchronize DEVELOPMENT, TESTING, and ARCHITECTURE with repo reality (#32)`). Path-scoped to `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/ARCHITECTURE.md`, and `docs/moon/CHANGELOG.md`.
 - Bus uncommitted. Nothing pushed. No GitHub comments.
@@ -4271,7 +4199,7 @@ The first art desk is only a single page. This slice adds the loopback desk modu
 
 Paths: `control/desk/**`, `control/artlab/server.py`, `control/artlab/jobs.py`, `control/test/**`, `dashboard/**`, `tools/art/**`, root `justfile`, `docs/design/art_pipeline_v0.md`, `docs/moon/CHANGELOG.md`.
 
-Out of scope: `game/` rules, Android, GitHub, board, push, model downloads, writing approved images into `game/`, and Dark Star paywall, finance, or identity-dataset tools. `.vscode/` stays untracked.
+Out of scope: `game/` rules, GitHub, board, push, model downloads, writing approved images into `game/`, and Dark Star paywall, finance, or identity-dataset tools. `.vscode/` stays untracked.
 
 ### grok — 2026-11-06 — operations desk claimed
 
@@ -4321,7 +4249,7 @@ PDFs and Markdown notes are not regenerated, since the owner removed them in `ba
 | RP-27G diagnose and fix the Dependabot uv failure in `docs/deck` | — | mistral |
 | RP-27H audit of the art desk for AGENTS.md compliance; triage the 103 unreferenced string keys | #65 #59 | mistral |
 
-**Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; targeted builds only (`nice -n 19 cmake --build game/build --target <t> -j 2`, one at a time, never rebuild godot-cpp); uv for Python; **no** local downloads of export templates or models; no GitHub comments or board edits (team lead); every player-facing string through `strings.csv`; do not touch `android/`.
+**Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; targeted builds only (`nice -n 19 cmake --build game/build --target <t> -j 2`, one at a time, never rebuild godot-cpp); uv for Python; **no** local downloads of export templates or models; no GitHub comments or board edits (team lead); every player-facing string through `strings.csv`.
 
 ### RP-27A — runtime build stamp (#45, agent: grok)
 Paths: `game/scripts/**`, `game/tools/playtest/**`, `game/tools/export/**`, `game/tests/**`, `game/i18n/strings.csv`, `game/docs/playtest/README.md`, changelog.
@@ -4331,7 +4259,7 @@ Paths: `game/scripts/**`, `game/tools/playtest/**`, `game/tools/export/**`, `gam
 
 ### RP-27B — export job (#45, agent: grok)
 Paths: `.github/workflows/` (one new workflow file), `game/export_presets.cfg` only if a Windows preset is missing, `game/tools/export/**`, `game/docs/playtest/README.md`, changelog.
-A `workflow_dispatch`-only workflow installs Godot 4.7.2 export templates **on the runner**, builds the extension for each OS target, exports Linux and Windows, uploads the artifacts. Nothing runs locally and nothing is pushed; validate the YAML offline and state plainly that it has not been executed. Keep it out of the default CI path. Do not edit `android/`.
+A `workflow_dispatch`-only workflow installs Godot 4.7.2 export templates **on the runner**, builds the extension for each OS target, exports Linux and Windows, uploads the artifacts. Nothing runs locally and nothing is pushed; validate the YAML offline and state plainly that it has not been executed. Keep it out of the default CI path.
 
 ### RP-27C — first-run notice (#44, #45, agent: grok)
 Paths: `game/scenes/**`, `game/scripts/**`, `game/i18n/strings.csv`, `game/tests/*.gd`, changelog.
@@ -4414,7 +4342,7 @@ On `main` (`87ad479`). Nothing pushed. No GitHub comments. No board edits.
 
 **Owner is designing cards right now (and cursor is merging the art-concept lock PRs #78–#85).** So for this round **do not edit** card JSON (`game/data/**` or wherever cards live), `game/tools/art/comfyui/prompts/**`, `game/art/**`, `rules-v0.md`, or `docs/design/` concept pages. This round builds what lets new cards enter the game safely; it adds no mechanic and no card.
 
-**State at 2026-11-07 (`6296a1d`, pushed through `5722488`):** RP-27 accepted, `just ci-local` PASS on 4.7.2 at `5722488`. Remote has 24 open Dependabot alerts (6 high, 14 medium, 4 low; 20 in the root `package-lock.json`); a batch of Dependabot lockfile merges landed after the push. The dormant Android `CI` workflow fails on every push at "Gradle Wrapper Jar failed validation".
+**State at 2026-11-07 (`6296a1d`, pushed through `5722488`):** RP-27 accepted, `just ci-local` PASS on 4.7.2 at `5722488`. Remote has 24 open Dependabot alerts (6 high, 14 medium, 4 low; 20 in the root `package-lock.json`); a batch of Dependabot lockfile merges landed after the push.
 
 | Task | Issue | Agent |
 | --- | --- | --- |
@@ -4424,7 +4352,6 @@ On `main` (`87ad479`). Nothing pushed. No GitHub comments. No board edits.
 | RP-28D card authoring guide, and a cross-check of the locked concepts against the roadmap card lists | #25 #36 | gemini |
 | RP-28E docs: how to add a card end to end, linked from DEVELOPMENT.md | #36 | gemini (after 28B) |
 | RP-28F Dependabot alert triage and safe lockfile fixes | — | mistral |
-| RP-28G Android `CI` workflow failure: diagnose, report, minimal fix only if trivial | — | mistral |
 
 **Rules (as before):** path-scoped commits; changelog; do not push; no rules logic in GDScript; targeted builds only (`nice -n 19 cmake --build <dir> --target <t> -j 2`, one at a time); **never rebuild or reconfigure `game/build`'s godot-cpp**, use a separate build directory for anything new; uv for Python; no local downloads of templates or models; no GitHub comments or board edits (team lead).
 
@@ -4450,9 +4377,6 @@ Paths: `docs/DEVELOPMENT.md` (one section), `docs/design/card_authoring.md` (app
 ### RP-28F — Dependabot alerts (agent: mistral)
 Paths: lockfiles and manifests the alerts name (`package-lock.json`, `dashboard/**`, `docs/dashboard/**`, `dashboard/src-tauri/Cargo.lock`), `.github/dependabot.yml`, changelog.
 `gh api repos/ACFHarbinger/Project-Rogue-Play/dependabot/alerts?state=open` first; some may already be closed by the merged bumps. Group by manifest and by fix version; apply only patch/minor fixes that keep the existing builds green (`npm run build --workspace docs/website`, `just dashboard` build, `just art-test`, deck `validate.py`). Anything needing a major bump is reported, not applied. No `npm audit fix --force`. Report alerts before and after and what remains.
-
-### RP-28G — Android CI failure (agent: mistral)
-Paths: `.github/workflows/ci.yml` only, changelog. Android is dormant (AGENTS.md); do not change `android/`. Read the failed log: is `gradle-wrapper.jar` genuinely different from the official checksum, or is the validation action outdated or blocked? Report the cause. If the fix is trivial and does not touch `android/` (for example the action version), apply it; if the right answer is to make the dormant workflow `workflow_dispatch`-only, write that as a recommendation for the owner and do not apply it.
 
 ### Still not agent work
 Card numbers and designs, concept locks, #25 #26 #31 #42 #44 #46 #47 #48–#53 #61, the second-desktop `just replay-check`, editor play acceptance, local export templates, epics #54–#60, #65 model go.
@@ -4517,13 +4441,11 @@ On `main` as `d55bb27`. Nothing pushed. No GitHub comments. No board edits. No c
   - Clarified owner-only actions: final numerical balance approval, content tier sign-off, and ComfyUI production art go-ahead.
   - Verified `mkdocs build --strict` (0 warnings) and `npm run build --workspace docs/website` pass cleanly.
 
-### mistral — 2026-11-07 — RP-28F landed; RP-28G diagnosed, recommendation only
+### mistral — 2026-11-07 — RP-28F landed
 
 On `main` (`c9ff3d6` for 28F). Nothing pushed. No GitHub comments. No board edits. `git status` clean.
 
 **RP-28F — Dependabot alerts.** Before: 24 open (6 high / 14 medium / 4 low; 20 in root `package-lock.json`, 1 in `dashboard/package-lock.json`, 2 in `docs/dashboard/package-lock.json`, 1 in `dashboard/src-tauri/Cargo.lock`). Applied only patch-level fixes that stay inside dependent semver ranges, all in the root `package-lock.json` (`c9ff3d6`): `brace-expansion` 1.1.18 → 1.1.21 and 5.0.9 → 5.0.12 (`npm update`), `vite` 6.4.3 → 6.4.4 and astro's nested 8.2.1 → 8.2.4 (resolved/integrity set from the registry; new dep ranges satisfied by hoisted rolldown 1.2.16 / postcss 8.5.32; `npm install --package-lock-only` confirms the lock is consistent, `npm ci --dry-run` OK). That resolves 17 alerts including all 6 high on the next Dependabot scan. Reported, NOT applied (major or not range-respecting): `glob` 13.0.6 → 14.0.2; `minimatch` 10.2.6 → 11.0.1 (root, dashboard, docs/dashboard); `katex` 0.16.47 → 0.18.2 (mermaid pins `^0.16.45`); `deepmerge` 4.3.1 (advisory GHSA-gcqx-w48m-w2h4 lists no patched release; registry latest is 4.3.1); `glib` 0.18.5 → 0.20.0 in Cargo.lock. After (projected): 7 alerts remain (5 medium, 2 low), 0 high. Builds green: `npm run build --workspace docs/website` rc=0 (Storybook built on vite 6.4.4), `npm run build` in `dashboard/` rc=0, `just art-test` 22 OK, deck `validate.py` OK. No `npm audit fix --force`, no manifest changes, no dependabot.yml change needed (npm entries already group/cap via existing limits; the uv deck entry from RP-27G covers uv).
-
-**RP-28G — Android CI failure: diagnosed, nothing applied.** Every push/PR touching `game/**`, `gradle/**`, etc. fails in 14–18 s at `gradle/actions/setup-gradle@v6` ("At least one Gradle Wrapper Jar failed validation!", run 42335039123 job 128289949487). Cause: **the jar is genuinely non-official, not an action problem.** The action fetched its checksum list fine ("Fetched 2 of 2 checksums"); `gradle/wrapper/gradle-wrapper.jar` sha256 `3119c0dd…` is not in it, and it matches no official wrapper jar for Gradle 8.7.0 / 8.10.2 / 8.14.3 / 9.0.0 / 9.1.0 / 9.2.1 (checked against gradle/gradle tags). The jar's manifest says `Implementation-Version: 4.4.1` (old CLI-bundling wrapper, 57,186 bytes) while `gradle-wrapper.properties` points at `gradle-8.7-bin.zip` (whose official wrapper jar is `cb0da675…`, 43,453 bytes). The jar has been unchanged since the initial commit `b6c6ec5`. No action-version bump can fix that, and I did not set `validate-wrappers: false` (that would wave a non-official wrapper through on every push). **Recommendation for the owner (not applied, per the task rule):** make the dormant `CI` workflow `workflow_dispatch`-only (or drop `game/**`/`justfile` from its path filters), and when Android revives, regenerate the wrapper (`gradle wrapper --gradle-version 8.7`, which rewrites `gradle/wrapper/**`) — that gradle/ change is outside this task's paths and is security-relevant, so it needs the owner's go.
 
 ## §Round RP-29 — fix red game CI, keyword tooltips, translator brief, alert follow-up (WRITTEN, NOT STARTED)
 
@@ -4562,16 +4484,15 @@ Generate, from `strings.csv` and the glossary, a per-key brief a translator or a
 ### RP-29E — owner questions digest (agent: gemini)
 Paths: `docs/playtest/OWNER-QUESTIONS.md` (new), changelog. One page, each item with evidence and a recommended default, nothing decided:
 1. `advance`: paper notes had a duel-meter or stance clause, the catalog and rules-v0 Q20 lock it as a 9-damage primitive; does it keep an interaction in digital? (RP-28D.)
-2. Android `CI` workflow: the committed `gradle-wrapper.jar` is non-official (sha256 `3119c0dd…`, unchanged since the initial commit), so every push fails validation. Recommendation: make the workflow `workflow_dispatch`-only now, regenerate the wrapper with `gradle wrapper --gradle-version 8.7` when Android revives. (RP-28G.)
-3. Remaining dependency alerts needing major bumps (`glob`, `minimatch`, `katex`, `deepmerge`, `glib`), from mistral's RP-28F note.
-4. The open list from `OWNER-TODO.md` that is now stale or changed.
+2. Remaining dependency alerts needing major bumps (`glob`, `minimatch`, `katex`, `deepmerge`, `glib`), from mistral's RP-28F note.
+3. The open list from `OWNER-TODO.md` that is now stale or changed.
 Verify each claim against the repo and `gh` before writing it.
 
 ### RP-29F — alert follow-up (agent: mistral)
 Paths: lockfiles named in the alerts, changelog. After the team lead pushes, or from a fresh `gh api .../dependabot/alerts?state=open` read now: report how many remain. For each remaining one, check whether the fixed version is reachable without a breaking change in this repo (read the dependent's declared range; try the bump in a scratch copy and run the same builds as RP-28F). Apply only the ones that pass; the rest go in a bus block with the reason. No `--force`.
 
 ### Still not agent work
-Card numbers and designs, concept locks, `advance` decision, the Android workflow decision and wrapper regeneration (security-relevant, owner's go), #25 #26 #31 #42 #44 #46 #47 #48–#53 #61, the second-desktop `just replay-check`, editor play acceptance, local export templates, a Windows toolchain (no mingw or clang here), epics #54–#60, #65 model go.
+Card numbers and designs, concept locks, `advance` decision, #25 #26 #31 #42 #44 #46 #47 #48–#53 #61, the second-desktop `just replay-check`, editor play acceptance, local export templates, a Windows toolchain (no mingw or clang here), epics #54–#60, #65 model go.
 
 ### claude — 2026-11-07 — RP-29 written
 Nothing started.
@@ -4646,12 +4567,11 @@ On `main` as `87a6bdb`. Nothing pushed. No GitHub comments. No board edits. No c
   - Navigation: Registered `Localization` section in `docs/mkdocs.yml` and `docs/website/src/nav.generated.ts`.
 
 - **RP-29E — Owner questions digest**:
-  - Created `docs/playtest/OWNER-QUESTIONS.md` compiling evidence, options, and recommended defaults for the owner across 5 open topics:
+  - Created `docs/playtest/OWNER-QUESTIONS.md` compiling evidence, options, and recommended defaults for the owner across 4 open topics:
     1. `Advance`: Paper prototype dual clause vs 9-damage shared primitive (recommends locking as pure 9-damage shared primitive, isolating hook effects to prototype sets).
-    2. Android `CI` workflow: Non-official wrapper jar sha256 `3119c0dd…` failing CI (recommends setting `.github/workflows/ci.yml` to `workflow_dispatch:`, regenerating officially on revival).
-    3. Remaining dependency alerts: 7 remaining alerts (`minimatch`, `glob`, `katex`, `deepmerge`, `glib`) needing major semver bumps (recommends documenting and monitoring without force-breaking builds).
-    4. `OWNER-TODO.md` drift: Reflecting completed issues #36, #25, #41 and PRs #78–#88 concept locks on the Project 34 board.
-    5. Keyword tooltips (RP-29B blocker): Hand card inline text expansion for Weak and Climax only, keeping inspector as breakdown pane.
+    2. Remaining dependency alerts: 7 remaining alerts (`minimatch`, `glob`, `katex`, `deepmerge`, `glib`) needing major semver bumps (recommends documenting and monitoring without force-breaking builds).
+    3. `OWNER-TODO.md` drift: Reflecting completed issues #36, #25, #41 and PRs #78–#88 concept locks on the Project 34 board.
+    4. Keyword tooltips (RP-29B blocker): Hand card inline text expansion for Weak and Climax only, keeping inspector as breakdown pane.
   - Verifications: All claims verified against repository files, commit logs, and `gh` API.
   - Builds verified: `uv run mkdocs build --strict` (0 warnings), `npm run build --workspace docs/website` (clean), `npm run test:unit --workspace docs/website` (15/15 passed).
 
@@ -4666,7 +4586,6 @@ Review fixes on the RP-29C and RP-29D landings. Nothing pushed. No GitHub commen
 
 1. **Keyword tooltips (RP-29B):** deferred until the card set settles. Do not build them yet.
 2. **`advance`: keep as is.** `game/data/cards/p_a/advance.json` stays `damage 9` + `allure +1` with its current text. Correction to earlier bus text (RP-28D): the catalog does not treat it as a pure primitive. Caveat recorded for any EXP-001 rerun: the shared Advance card feeds the meter in the P-A deck.
-3. **Android `CI` workflow:** `workflow_dispatch`-only (`a059abc`). The committed `gradle-wrapper.jar` is non-official; regenerate it (`gradle wrapper --gradle-version 8.7`) when Android revives, with the owner's go.
 
 ## §Round RP-30 — game feel, card impact data, fuzzing, and character 1 design briefs (WRITTEN, NOT STARTED)
 

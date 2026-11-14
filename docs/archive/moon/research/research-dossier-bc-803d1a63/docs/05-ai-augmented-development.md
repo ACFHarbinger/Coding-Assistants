@@ -3,7 +3,7 @@
 ## 0. Operating principles
 
 1. **Same autonomy ladder for code and art.** A developer uses an LLM at four levels: (L0) ask questions in a chat, (L1) generate boilerplate, (L2) implement an already-designed pattern, (L3) build a whole feature the developer then edits. The art pipeline is designed with the same four rungs, and the artist chooses the rung per task.
-2. **Nothing ships that a human did not finish.** Every player-facing asset passes through the artist's hands (overpaint, correction, approval) and has a provenance record. This is what keeps you "in the driver's seat" in a verifiable way, keeps the Steam disclosure honest, and is the direct answer to the market signal in `01` §5.6.
+2. **Nothing ships that a human did not finish.** Every player-facing asset passes through the artist's hands (overpaint, correction, approval) and has a provenance record. This is what keeps you "in the driver's seat" in a verifiable way, keeps the Steam disclosure honest, and is the direct answer to the market signal in `01` §4.5.
 3. **Personal models only.** Style and character adapters are trained on your own drawings (and explicitly licensed material if any). No scraped-artist LoRAs in the shipped pipeline. Base models are a tool like a brush engine; the thing that makes the output *yours* is your lineart, your composition, your corrections, and your adapter.
 4. **Tools over prompts.** Agents operate the same applications you do (Krita, Blender, ComfyUI, Aseprite, Godot) through MCP, on documents you can open, with undo. Prompt-to-image is one tool among many, used mostly for thumbnails and studies, never as the terminal step.
 5. **Disclosure boundary is defined by data flow, not by vibes.** If an asset's pixels came partly from a diffusion model and ship, it is disclosed; if the model only produced reference, critique, layer setup, or a study you redrew, it is not (Valve's January 2026 clarification: efficiency tools are out of scope; content consumed by players is in scope).
@@ -21,7 +21,7 @@
 
 | Rung | Task | Notes |
 | --- | --- | --- |
-| L0 | Rules questions, API lookups, "how does Godot handle X on iOS" | Cheap; verify anything platform-specific against docs. |
+| L0 | Rules questions, API lookups, "how does Godot handle X" | Cheap; verify anything platform-specific against docs. |
 | L1 | Scene/node boilerplate, view-models, serialisation code, test scaffolds, localisation table plumbing, export presets | High yield. |
 | L2 | New card/relic/enemy against the effect DSL with tests and golden updates; new status effect following an existing pattern; UI panel that mirrors an existing one | This is the bulk of content work; design the DSL so this is boring. |
 | L3 | A whole subsystem (shop, event system, daily challenge) to a written spec, then reviewed | Works when the spec is tight and the core is engine-free; keep PRs small enough to actually read. |

@@ -19,7 +19,6 @@ The **Project Rogue Play** testing strategy is tiered across native C++ unit tes
 | **Local CI Replay** | Workspace | `./game/tools/ci/local_run.sh` | `just ci-local` (replays `godot-game.yml`) |
 | **Art Desk & Control Tests** | `control/test/`, `control/benchmark/` | Python `unittest` | `just art-test` |
 | **Deck Tooling Validation** | `docs/deck/scripts/` | `validate.py` (strict provenance) | `uv run --project docs/deck python docs/deck/scripts/validate.py` |
-| **Android Unit Tests (Dormant)** | `android/app/src/test/` | JUnit 4 + `kotlin.test` | `./gradlew testDebugUnitTest` |
 
 ---
 
@@ -127,13 +126,6 @@ Run deck validation:
 uv run --project docs/deck python docs/deck/scripts/validate.py
 ```
 
-### 7. Dormant Android Tests (`android/`)
-
-Unit tests under `android/app/src/test/` remain for post-1.0 mobile roadmap support. They are not part of normal desktop game testing:
-```bash
-./gradlew testDebugUnitTest
-```
-
 ---
 
 ## Continuous Integration (CI)
@@ -147,7 +139,6 @@ Unit tests under `android/app/src/test/` remain for post-1.0 mobile roadmap supp
   6. Executes headless Godot smoke tests against Godot 4.7.2.
   7. Validates generated telemetry JSONL logs with `check_telemetry.py`.
 - **`docs.yml` (Active)**: Builds the MkDocs documentation site and validates Markdown link integrity.
-- **`ci.yml` (Dormant)**: Dormant Android CI workflow checking Kotlin compilation and Android unit tests.
 
 ---
 

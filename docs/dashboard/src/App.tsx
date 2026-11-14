@@ -75,7 +75,7 @@ export function App() {
   const [query, setQuery] = useState("");
   const [drawer, setDrawer] = useState(false);
   const deskRef = useRef<HTMLInputElement>(null);
-  const mobileRef = useRef<HTMLInputElement>(null);
+  const drawerRef = useRef<HTMLInputElement>(null);
   const pal = paletteFor(palette, agent);
 
   useEffect(() => {
@@ -130,7 +130,7 @@ export function App() {
       if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable) {
         e.preventDefault();
         if (window.matchMedia("(min-width: 1024px)").matches) deskRef.current?.focus();
-        else { setDrawer(true); window.setTimeout(() => mobileRef.current?.focus(), 50); }
+        else { setDrawer(true); window.setTimeout(() => drawerRef.current?.focus(), 50); }
       }
       if (e.key === "Escape") setDrawer(false);
     };
@@ -201,7 +201,7 @@ export function App() {
             <button type="button" onClick={() => setDrawer(false)} aria-label="Close navigation" className="absolute top-4 right-3 rounded-md p-1 hover:bg-muted">
               <X className="size-5" />
             </button>
-            {sidebar(mobileRef)}
+            {sidebar(drawerRef)}
           </div>
         </div>
       ) : null}

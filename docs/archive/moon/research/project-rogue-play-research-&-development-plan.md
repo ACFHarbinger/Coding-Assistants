@@ -5,7 +5,7 @@
 
 ## 1. Question
 
-What is a viable, multi-option plan for a 1–3 person team (experienced programmer, beginner artist, with math-optimization and ML background) to build an anime-style roguelike deckbuilder in the vein of *Slay the Spire* / *Monster Train* — desktop first, mobile later — that ships with both SFW and adult cosmetic content, uses AI to augment (and partially automate) programming and art production while keeping the human in the driver's seat, and doubles as a learning journey into anime-style digital art and AI-augmented art workflows?
+What is a viable, multi-option plan for a 1–3 person team (experienced programmer, beginner artist, with math-optimization and ML background) to build an anime-style roguelike deckbuilder in the vein of *Slay the Spire* / *Monster Train* — desktop first — that ships with both SFW and adult cosmetic content, uses AI to augment (and partially automate) programming and art production while keeping the human in the driver's seat, and doubles as a learning journey into anime-style digital art and AI-augmented art workflows?
 
 ---
 
@@ -13,18 +13,17 @@ What is a viable, multi-option plan for a 1–3 person team (experienced program
 
 1. **The genre is saturated but not dead — it rewards execution and a twist.** 212 roguelike deckbuilders shipped on Steam in 2025 and only 11 (≈5.1%) reached 1,000+ reviews — still nearly double the all-Steam baseline of ~3%, and the genre's ceiling is enormous (*Slay the Spire 2* made ~$92–108M in its first month). Plan for a differentiated hook, not a clone.
 2. **Ship the game SFW-first on Steam; treat adult cosmetics as a parallel content track, not the core product.** July 2025 brought a payment-processor-driven crackdown on adult games on both Steam and itch.io. A clean, well-labeled SFW core with an externally distributed R18 cosmetic patch is the lowest-risk architecture — and it's a proven model (NekoNyan, Katawa Shoujo, most VN publishers).
-3. **Mobile is SFW-only, full stop.** Google Play (and Apple) prohibit sexual content. The mobile port should be a stripped SFW build monetized as premium (Balatro's mobile port is the template: $1M first week, $9M+ in under five months).
-4. **Recommended stack: Godot 4.x + GDScript** (MIT-licensed, best-in-class 2D pipeline, zero platform risk post-Unity-runtime-fee), with a **deterministic, headless, data-driven rules core** — the single most important architectural decision, because it enables both AI-agent-driven development *and* your ML/optimization balance tooling. Use C# only for offline tooling/servers (C# mobile export in Godot is still experimental; web export is unsupported).
-5. **Your ML/OR background is a genuine competitive weapon**: simulation-based balance testing with MCTS/agent bots, search-based procedural generation, and telemetry-driven tuning are established research areas almost no small studio actually exploits. Build the simulation harness in Phase 0, not post-launch.
-6. **The "artist in the driver's seat" AI pipeline already exists as commodity tooling**: Krita AI Diffusion (ComfyUI backend) for selection-scoped inpainting with ControlNet/IP-Adapter, character LoRAs trained on your own finalized designs for consistency, and MCP-driven Blender for turnaround references and batch asset ops. Your job is to sequence *learning fundamentals* alongside *building the pipeline*, not instead of it.
-7. **Steam's AI rules fit your plan, with one hard edge**: development "efficiency tools" (coding agents) are exempt from disclosure; pre-generated AI content shipped in the game *is* disclosed but allowed; **live-generated AI content that is Adults-Only sexual material is banned outright**. Keep adult content pre-generated and disclosed.
+3. **Recommended stack: Godot 4.x + GDScript** (MIT-licensed, best-in-class 2D pipeline, zero platform risk post-Unity-runtime-fee), with a **deterministic, headless, data-driven rules core** — the single most important architectural decision, because it enables both AI-agent-driven development *and* your ML/optimization balance tooling. Use C# only for offline tooling/servers (web export is unsupported).
+4. **Your ML/OR background is a genuine competitive weapon**: simulation-based balance testing with MCTS/agent bots, search-based procedural generation, and telemetry-driven tuning are established research areas almost no small studio actually exploits. Build the simulation harness in Phase 0, not post-launch.
+5. **The "artist in the driver's seat" AI pipeline already exists as commodity tooling**: Krita AI Diffusion (ComfyUI backend) for selection-scoped inpainting with ControlNet/IP-Adapter, character LoRAs trained on your own finalized designs for consistency, and MCP-driven Blender for turnaround references and batch asset ops. Your job is to sequence *learning fundamentals* alongside *building the pipeline*, not instead of it.
+6. **Steam's AI rules fit your plan, with one hard edge**: development "efficiency tools" (coding agents) are exempt from disclosure; pre-generated AI content shipped in the game *is* disclosed but allowed; **live-generated AI content that is Adults-Only sexual material is banned outright**. Keep adult content pre-generated and disclosed.
 
 ---
 
 ## 3. Methodology
 
-- **Search angles**: genre sales benchmarks (StS, Balatro, Monster Train, StS2); 2025 Steam genre hit-rate datasets; anime-style game market growth; adult-content platform policies (Steam, itch.io, Google Play, DLsite, Nutaku, Patreon); engine comparisons (Godot/Unity/others) with platform-export status; Steam AI-disclosure policy; AI art tooling (Krita plugin, ComfyUI, LoRA, Blender MCP); AI coding agents; ML/PCG/DDA research.
-- **Source types**: industry analytics (Alinea-derived reporting, VG Insights-derived datasets, Gamalytic/Raijin estimators), developer postmortems (GDC/Game Developer), official platform policy pages (Google Play, itch.io, Godot.org, DLsite), academic literature (ACM, AAAI, Springer, arXiv), and practitioner tooling documentation.
+- **Search angles**: genre sales benchmarks (StS, Balatro, Monster Train, StS2); 2025 Steam genre hit-rate datasets; anime-style game market growth; adult-content platform policies (Steam, itch.io, DLsite, Nutaku, Patreon); engine comparisons (Godot/Unity/others) with platform-export status; Steam AI-disclosure policy; AI art tooling (Krita plugin, ComfyUI, LoRA, Blender MCP); AI coding agents; ML/PCG/DDA research.
+- **Source types**: industry analytics (Alinea-derived reporting, VG Insights-derived datasets, Gamalytic/Raijin estimators), developer postmortems (GDC/Game Developer), official platform policy pages (itch.io, Godot.org, DLsite), academic literature (ACM, AAAI, Springer, arXiv), and practitioner tooling documentation.
 - **Limitations**: all per-game Steam revenue figures outside Valve are third-party estimates; market-research CAGR figures (anime/roguelike reports) are low-credibility paywalled research and treated directionally only; platform content policies are volatile (three material Steam/itch.io changes in 2024–2026) — re-verify at each release gate. This plan is a decision framework, not legal advice.
 
 ---
@@ -36,7 +35,7 @@ What is a viable, multi-option plan for a 1–3 person team (experienced program
 | Game | Team size | Sales / revenue | Notes |
 |---|---|---|---|
 | **Slay the Spire** (2017–19) | 2 devs | 1.5M copies by early 2019; slow start (800 copies in first 3 days of EA), saved by streamers (incl. a Chinese streamer) | The genre-defining hit ([Game Developer](search-result://gM4UxBL5)) |
-| **Balatro** (2024) | 1 dev | 5M copies in first year; 3.5M by Dec 2024, +1.5M after The Game Awards | Mobile port added $9M+ app revenue by Jan 2025 ([The Verge](search-result://sCcUZHaJ), [Statista](search-result://WeAOgVVP)) |
+| **Balatro** (2024) | 1 dev | 5M copies in first year; 3.5M by Dec 2024, +1.5M after The Game Awards | |
 | **Monster Train 2** (2025) | ~10-person studio | ≈415k units, ≈$8.3M gross in first ~7 months | Solid, not spectacular — the realistic "very good genre sequel" outcome ([Raijin](search-result://WlA3ju8u)) |
 | **Slay the Spire 2** (Mar 2026) | small team (MegaCrit) | 4.6M copies / ~$92M in 2 weeks; ~5.3M / ~$108M by end of March | One of the biggest indie launches ever; 31% of 2M wishlists converted in week 1 ([Wccftech](search-result://Ayrwlgxa), [GamingBolt](search-result://WokeKMRy), [Overcentral](search-result://C1BA8Lu6)) |
 
@@ -64,7 +63,6 @@ Other reality-check numbers:
 
 ### 4.3 The anime-style tailwind
 
-- The global anime-style **mobile** gaming market is estimated at ~$3.46B (2025) growing to ~$10.3B by 2035 (~11.5% CAGR), APAC-dominated (62%) ([DataM Intelligence](search-result://NofKNQ7q)).
 - On PC, the anime tag on Steam covers 18,000+ games with top titles above $120M net revenue ([Games-Stats](search-result://4aifPA7l)). Anime aesthetics are now a mainstream discovery asset, not a niche — but they raise the art-quality bar, since you're implicitly compared against gacha-game production values. This is exactly why an AI-augmented art pipeline is strategically central to this project rather than a convenience.
 - Genre history context: the genre was put on the map by *Dream Quest* (2014) then *Slay the Spire* (2017), which used the Netrunner community for balance testing — an early example of the simulation/community-driven balance discipline this plan formalizes ([Wikipedia](search-result://W4Vx0Hgt)).
 
@@ -112,7 +110,6 @@ Review-to-revenue heuristics and the ~150-review marketing baseline come from th
 | **DLsite / FANZA** | ★★★☆ (for the R18 track) | Less favorable rev-share (~50–70%) | Yes — Japan's doujin standard, unrestricted runtime, public per-title sales | Best fit for the anime + adult overlap; slow build expected, most devs break through around 4th–6th release ([Reddit r/nsfwdev](search-result://xQm2hlQ8), [DLsite](search-result://IneVrYe6)) |
 | **Nutaku / JAST / other adult storefronts** | ★★☆ | Negotiated | Yes | Nutaku historically funded adult conversions and its top F2P titles gross ~$1M/mo; demand for content volume is high (3+ months LiveOps content expected) — poor fit for a premium indie unless approached deliberately ([WN Hub](search-result://VfaMIAlo)) |
 | **GOG / Epic** | ★☆ | 30% / 12% | Effectively no adult | Curation/approval friction for a niche premium indie; low priority |
-| **Mobile (App Store / Google Play) — Phase 4** | ★★★ for the SFW build | 15–30% | **Banned — sexual content prohibited outright** | SFW-only port; Balatro mobile is the proof-of-demand template ($1M first week) ([Google Play policy](search-result://iadIBF3k), [Statista](search-result://WeAOgVVP)) |
 | **Patreon / SubscribeStar / Fanbox** | ★★★★ (community + R18 track) | ~8–12% | Yes (Patreon has its own content boundaries and has banned high-profile creators; SubscribeStar is the fallback) | The adult-games category clears ~$1.6–2M+/mo platform-wide; your patron community funds the cosmetic track ([WN Hub](search-result://Lhw1RzP2), [ThinkImpact](search-result://02I0YaMU)) |
 | **Own site (DRM-free sales + patch portal)** | ★★☆ | Payment processor risk is *yours* | Risky solo | Use mostly as a redirect/patch host, e.g. via itch-hosted patch pages |
 
@@ -123,8 +120,6 @@ Review-to-revenue heuristics and the ~150-review marketing baseline come from th
 3. **Optionally** a properly labeled AO build on Steam later, once the payment-processor dust settles — Valve still permits adult games with correct labeling, but under the July 2025 rules the risk of delisting is real and the criteria are vague ([PC Gamer](search-result://pelIcICc), [Kotaku](search-result://vsNxLZiu)). Don't bet the project on it.
 4. **DLsite release of the R18 edition** for the JP market — the audience with the highest anime-adult overlap; expect slow first-release sales and treat it as a long-term channel ([Reddit r/nsfwdev](search-result://xQm2hlQ8)).
 5. **Patreon (or SubscribeStar)** as the community/funding spine of the adult track: early-access builds, cosmetic voting, devlogs.
-6. **Mobile SFW port last** (Phase 4), premium-priced; no adult content on mobile storefronts, and the R18 pack simply doesn't ship in mobile builds ([Google Play policy](search-result://iadIBF3k)).
-
 **Policy-watch rule:** re-verify Steam's adult-content and AI-content rules at every release gate; they changed materially in 2024, Jan 2026, and July 2025 — twice within a single project cycle ([Polygon](search-result://MUoKJxaj), [LegalMoves](search-result://hQ6orbWH)).
 
 ---
@@ -138,12 +133,11 @@ Review-to-revenue heuristics and the ~150-review marketing baseline come from th
 | 2D workflow | Purpose-built 2D (dedicated coordinate system, native sprites/tilemaps/2D lights) — the consensus pick for 2D in 2026 ([Meshy](search-result://1BVYLMOZ), [DEV](search-result://miKSXXxe)) | 2D simulated in a 3D engine; capable but bolted-on ([Meshy](search-result://1BVYLMOZ)) | GameMaker: proven 2D; MonoGame/LibGDX: code-first, maximal control, no editor |
 | License/cost | MIT, $0, no royalties, zero "rules can change" risk ([DEV](search-result://miKSXXxe)) | Free tiers; runtime fee walked back but trust damage persists ([DEV](search-result://miKSXXxe)) | Free/open (MonoGame, LibGDX); GameMaker licensing tightened |
 | Desktop (Win/Mac/Linux, Steam Deck) | First-class; Deck works out of the box ([Kodeco](search-result://xZpxfwjp)) | First-class; mature Steamworks integration | Fine with more manual work |
-| Mobile export | Solid (GDScript); **C# export to Android/iOS is experimental** (NativeAOT/.NET 8+); C# → web unsupported ([Godot](search-result://pCChne8S), [Reddit](search-result://YCZ1obfT)) | The safe commercial choice: mature device coverage, ad/IAP SDKs ([RocketBrush](search-result://ZgcDMJo7)) | Varies; MonoGame ships many mobile games |
 | Console path | Via publishers/porting houses (W4 Games et al.) — extra cost/step ([Tripo3D](search-result://9V7keFAd)) | Official console support, more porting partners available | Harder |
 | Ecosystem for *this* genre | Free full deckbuilder courses, open-source StS-like frameworks exist ([Reddit r/godot](search-result://dHWgZwHc)) | Bigger asset store, more tutorials | Small |
 | AI-agent friendliness | Text-based scenes, GDScript is LLM-friendly, fast iteration cycle | C# — excellent LLM support; heavier reimport loops ([DEV](search-result://miKSXXxe)) | Code-first = agent-friendly, but you build all tooling |
 
-**Recommendation: Godot 4.x, GDScript-first.** For a 2D, desktop-first, low-budget, long-horizon project, Godot's 2D pipeline, instant iteration, and MIT license dominate the risk profile; Unity only wins if you decide mobile-first-with-IAP or fast console ports are core. If you strongly prefer C#, either accept Godot's experimental mobile C# export (fine on a desktop-first timeline — it will have matured by your Phase 4) or choose Unity. Unreal is feature-overkill and its 5% royalty is a real cost at thin margins ([DEV](search-result://miKSXXxe)).
+**Recommendation: Godot 4.x, GDScript-first.** For a 2D, desktop-first, low-budget, long-horizon project, Godot's 2D pipeline, instant iteration, and MIT license dominate the risk profile; Unity only wins if fast console ports are core. If you strongly prefer C#, choose Unity. Unreal is feature-overkill and its 5% royalty is a real cost at thin margins ([DEV](search-result://miKSXXxe)).
 
 ### 7.2 Architecture that makes both AI and ML work for you
 
@@ -151,7 +145,7 @@ This is where your CS/OR/ML background changes the build, and it's worth more th
 
 1. **Deterministic, headless rules core.** The game simulation (cards, effects, map, combat) is a pure, seeded, engine-agnostic module with no rendering dependencies. Consequences: (a) AI coding agents get a fast test oracle — they implement a card, run the headless harness, self-verify; (b) the same harness runs 100k-game balance simulations; (c) replays, daily seeds and cross-platform determinism come free.
 2. **Content-as-data.** All cards/relics/enemies/events are JSON/resource files validated by schemas, not hard-coded. This is what lets an agent (or you) add content safely, enables modding, and lets your optimization tooling mutate card stats programmatically.
-3. **Presentation layer = pure consumer of sim events.** Client (Godot scenes, VFX, UI, voice of characters) subscribes to an event stream. This also makes the future mobile port cheap and keeps the door open to a per-platform renderer.
+3. **Presentation layer = pure consumer of sim events.** Client (Godot scenes, VFX, UI, voice of characters) subscribes to an event stream.
 4. **Telemetry-first.** An opt-in event schema designed in Phase 0 (run outcomes, deck choices, death causes, funnel steps) feeding your own analytics — the raw material for the ML features in §9.
 5. **Tooling in whatever you like.** Offline balance/PCG tools in Python (your ML stack), export/CI scripts headless, ComfyUI pipelines in §8. Godot's CLI/headless mode drives all of this.
 
@@ -274,7 +268,7 @@ timeline
   2026 : Phase 0 - Core loop prototype in Godot, headless sim harness, balance bots v0, art fundamentals begin, hook decision
   2027 : Phase 1 - Vertical slice, Krita-ComfyUI pipeline + first character LoRA, Steam page + demo + Next Fest, Patreon opens
   2028 : Phase 2 - Steam Early Access (SFW) - community cadence, balance telemetry loop, R18 cosmetic pack v1 via patch model + DLsite
-  2029 : Phase 3 - 1.0 launch, DLC/cosmetics cadence, Phase 4 mobile SFW port evaluation
+  2029 : Phase 3 - 1.0 launch, DLC/cosmetics cadence
 ```
 
 **Milestone gates** (each is a kill/pivot checkpoint):
@@ -282,7 +276,7 @@ timeline
 1. **M1 (end Phase 0, ~M3):** core loop is fun for 10+ runs to *you*; hook validated by 5–10 external playtesters; sim harness can run a full game headless.
 2. **M2 (end Phase 1, ~M9–12):** demo wishlist velocity (Zukowski's practical bar: a well-marketed game earns ~150 reviews on dev effort; aim for 5–10k wishlists before EA) ([How To Market A Game](search-result://6QbiiNqB)); pipeline produces one production-quality character/asset set/week sustained.
 3. **M3 (EA launch):** first-week reviews + refund rate + conversion review; decide adult-track investment level.
-4. **M4 (1.0):** revenue vs. scenario table (§4.5) decides: expand (mobile port, DLC) / consolidate / wrap.
+4. **M4 (1.0):** revenue vs. scenario table (§4.5) decides: expand (DLC) / consolidate / wrap.
 
 ---
 
@@ -297,7 +291,6 @@ timeline
 | AI-content community backlash / disclosure friction ([Reddit](search-result://2ODDcFc7)) | Medium | Disclose honestly; human-authored core; visible craft in devlogs |
 | Solo burnout / 3.5-year cycle outrunning the market ([Reddit](search-result://UrgxKQ7Z)) | High | Hard scope caps (M1/M2 gates), EA cadence instead of big-bang 1.0, Phase-0 kill discipline |
 | Median outcome is ~$250 gross ([Ziva](search-result://cC7UCduB)) | Existential | Treat as learning-project + portfolio upside; keep day-job financing until EA data arrives; Patreon early |
-| Godot C# mobile export experimental if you go C# ([Godot](search-result://pCChne8S)) | Low | GDScript-first; desktop-first timeline gives years of maturation before mobile phase |
 
 ---
 
@@ -333,19 +326,16 @@ timeline
 | [GamingBolt — StS2 5.3M / $108M (Alinea estimate)](search-result://WokeKMRy) | 3/5 | Apr 2026 |
 | [Overcentral — StS2 wishlist conversion & DAU](search-result://C1BA8Lu6) | 2/5 | 2026 |
 | [The Verge — Balatro 5M copies](search-result://sCcUZHaJ) | 4/5 | Jan 2025 |
-| [Statista — Balatro unit sales & mobile app revenue](search-result://WeAOgVVP) | 3/5 | 2025 |
 | [Raijin — Monster Train 2 revenue estimate](search-result://WlA3ju8u) | 3/5 | 2026 |
 | [Ziva — 2025 Steam indie revenue analysis](search-result://cC7UCduB) | 3/5 | 2026 |
 | [Steam Page Analyzer — indie income data](search-result://p9Dn8fcO) | 3/5 | 2026 |
 | [Shane the Gamer — indie statistics compilation (Valve GDC 2026 figures)](search-result://0kqoH7bD) | 3/5 | 2026 |
-| [DataM Intelligence — anime-style mobile gaming market](search-result://NofKNQ7q) | 3/5 | May 2026 |
 | [Kotaku — Steam adult-content rules & delistings](search-result://vsNxLZiu) | 4/5 | Jul 2025 |
 | [PC Gamer (via Yahoo) — payment-processor rule change](search-result://pelIcICc) | 4/5 | Jul 2025 |
 | [Polygon — Steam adult-content crackdown](search-result://MUoKJxaj) | 4/5 | Jul 2025 |
 | [GamesIndustry.biz — Steam/itch crackdown explainer](search-result://uVX8IyMF) | 4/5 | Jul 2025 |
 | [itch.io — official NSFW content update](search-result://UeJmj4y3) | 5/5 | Jul 2025 |
 | [GIGAZINE — itch.io adult-content restrictions](search-result://cPM9j1qS) | 3/5 | Jul 2025 |
-| [Google Play — inappropriate content policy](search-result://iadIBF3k) | 5/5 | current |
 | [WN Hub — adult games market roundtable](search-result://Lhw1RzP2) | 3/5 | 2024 |
 | [ThinkImpact — Patreon category statistics](search-result://02I0YaMU) | 3/5 | 2026 |
 | [WN Hub — Nutaku market interview](search-result://VfaMIAlo) | 3/5 | 2024 |
@@ -390,4 +380,4 @@ timeline
 | [Reddit r/MonsterTrain — MT2 sales estimate thread](search-result://zpoaagRU) | 2/5 | 2025 |
 | [ScreenRant — 2025 solo-dev indie successes](search-result://LWfgxr36) | 3/5 | 2025 |
 
-**Conflicts & caveats.** (1) Revenue figures for StS2/MT2 come from Alinea Analytics estimates relayed by press, not Valve; treat as ±20–30%. (2) The "adult games = $250M Steam sector" claim rests on a niche-site analysis; directionally plausible, numerically unverified. (3) Godot C# mobile export status is described inconsistently across sources (official 2023 post: experimental support exists via .NET 8 NativeAOT; community posts: still experimental/limited) — verify against current Godot docs before committing C# on mobile. (4) Market-research CAGR numbers (roguelike 10.8%, anime-mobile 11.5%) are from commercial report vendors; use as directional signals only. (5) Steam AI-disclosure details come from secondary legal/practitioner analyses of Valve's policy text, not Valve's primary documentation in this research.
+**Conflicts & caveats.** (1) Revenue figures for StS2/MT2 come from Alinea Analytics estimates relayed by press, not Valve; treat as ±20–30%. (2) The "adult games = $250M Steam sector" claim rests on a niche-site analysis; directionally plausible, numerically unverified. (3) Market-research CAGR numbers (roguelike 10.8%) are from commercial report vendors; use as directional signals only. (4) Steam AI-disclosure details come from secondary legal/practitioner analyses of Valve's policy text, not Valve's primary documentation in this research.

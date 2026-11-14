@@ -33,8 +33,8 @@ Prefer the root `justfile` (`just` lists recipes): `just native-test`, `just smo
 
 ## Hard constraints
 
-- **Build directories are tool output only.** Never hand-place files in `game/build/`, `game/bin/`, `android/build/` or any build dir. Only a running build or generation command (CMake, ctest, Godot export, a `just` recipe, `run_batch.py` writing its target) writes there. Known failure: hand-copied art examples in `game/build/` got the directory deleted.
-- **`android/` is dormant**, as are `ci.yml`, `release.yml` and `docs.yml`. Do not change them unless the owner asks. `infra/` is not implemented.
+- **Build directories are tool output only.** Never hand-place files in `game/build/`, `game/bin/`, or any build dir. Only a running build or generation command (CMake, ctest, Godot export, a `just` recipe, `run_batch.py` writing its target) writes there. Known failure: hand-copied art examples in `game/build/` got the directory deleted.
+- **`infra/` is not implemented.**
 - **`rules_core` never depends on Godot, and GDScript never holds rules logic.** If a change needs either, stop and raise it on the bus.
 - **Deletions** of tracked content must be on the wipe list in `game/docs/decisions/KEEP-WIPE-001.md`.
 - **Do not hand-edit generated docs:** `docs/localization/TRANSLATOR_BRIEF.md` (`generate_translator_brief.py`), `game/docs/ci/G2-RP-25F.md` (parsed by `control/src/desk/stats.py`), `game/docs/ci/G2-P-B.md` (`run_p_b_bench.py`), `docs/design/print/print-list.md` (`gen_print_list.py`), `game/i18n/GLOSSARY.md` (checked by `check_glossary.py`), EXP-004 (`run_hook001.sh`).

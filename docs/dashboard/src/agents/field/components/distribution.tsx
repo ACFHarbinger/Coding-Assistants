@@ -7,7 +7,7 @@ const stores = [
   ["Nutaku", "The point of the platform", "Mostly free-to-play deals", "By agreement"],
   ["Patreon", "Adult/18+ rules, revised March 2026", "Characters must read as adults", "Platform percentage plus fees"],
   ["Your site", "Whatever the processor accepts", "Stripe will not. Specialists such as CCBill will review you", "Higher adult-merchant fees"],
-  ["Apple, Google, consoles", "No sexually explicit apps", "Closed", "SFW port only"],
+  ["Consoles", "No sexually explicit apps", "Closed", "SFW port only"],
 ];
 
 export function Distribution() {
@@ -59,8 +59,8 @@ export function Distribution() {
         <article className="rounded-2xl border border-border bg-card p-5">
           <h3 className="font-display text-xl font-medium">Why cosmetics, not mechanics</h3>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            A wardrobe pack keeps one ruleset, one balance lab, and one mobile
-            port. Sexual combat mechanics fork the game. They also drop you into
+            A wardrobe pack keeps one ruleset and one balance lab. Sexual
+            combat mechanics fork the game. They also drop you into
             a catalog of nearly ten thousand adult Steam games, most of them
             visual novels, at a $9.99 median. The deckbuilder audience is the
             scarce, valuable one. Market the systems. Offer the wardrobe to

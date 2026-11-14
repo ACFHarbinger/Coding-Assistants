@@ -5,7 +5,7 @@ Oct 10, 2026 · @Afonso Cruz Fernandes
 Build a Godot 4 deckbuilder on a deterministic Rust rules core, made distinctive by a budgeted route-planning map drawn from your orienteering research. Launch SFW on Steam with adult cosmetics as a separate pack, and treat the adult-friendly stores as the main adult channel.
 
 - **Market:** the genre makes the biggest indie hits (Slay the Spire 2 sold about 5.2M copies in its first month), but only 5.1% of 2025 deckbuilders reached 1,000 reviews. A unique mechanical hook and art identity are mandatory.
-- **Distribution:** Steam for the SFW base game; Johren, Nutaku and DLsite for uncensored editions; SFW-only mobile later. Steam and itch.io tightened adult rules in 2025, so the adult pack must never be in the base build.
+- **Distribution:** Steam for the SFW base game; Johren, Nutaku and DLsite for uncensored editions. Steam and itch.io tightened adult rules in 2025, so the adult pack must never be in the base build.
 - **Stack:** Godot 4 client, Rust core shared via gdext (game), PyO3 (ML) and WASM (TypeScript tools).
 - **Your edge:** a balance lab of RL agents and Bayesian optimisation, solver-curated seeds and maps, and a coach mode.
 - **AI workflow:** agents at the right autonomy level for code; for art, AI acts only on structure you drew, with BlenderMCP and a Krita MCP doing the mechanical steps.
@@ -38,7 +38,7 @@ Roguelike deckbuilders produce the biggest indie hits on Steam, but in 2025 only
 | [Slay the Spire 2](https://frvr.com/blog/slay-the-spire-2-sales-best-selling-steam/) (Early Access) | Mar 2026 | About 5.2M copies and about $108M in its first month (Alinea estimate); peak above 570,000 concurrent players, about 5x the previous genre record ([Spawn Point](https://spawnpointmarketing.substack.com/p/roguelite-fatigue-is-brewing-on-the)) |
 | Vampire Crawlers | Apr 2026 | Over 1M copies in week one, about 20,000 peak concurrent |
 | Mewgenics | Feb 2026 | Set the genre concurrency record that StS2 broke |
-| [Balatro](https://mobilesyrup.com/2025/01/21/balatro-5-million-copies-sold-update/) | 2024 | 5M copies by Jan 2025, solo developer, strong mobile port |
+| [Balatro](https://en.wikipedia.org/wiki/Balatro) | 2024 | 5M copies by Jan 2025, solo developer |
 
 **Revenue reality for a first game.** VG Insights averages are about $120k lifetime for a debut, $168k for a second and $209k for a third; about 300 Steam games earned over $1M in 2025; and published games were 4x more likely than self-published ones to reach $200k ([VoxBooster roundup](https://voxbooster.com/blog/indie-game-statistics-2026/)).
 
@@ -54,23 +54,20 @@ Ship one SFW base game on mainstream stores and keep every adult cosmetic in a p
 - **Steam, Sept 2025:** a developer was told Valve "doesn't allow post-launch NSFW content" for an already-reviewed app; new adult content has to go through DLC with its own review, while bug fixes stay allowed ([Automaton](https://automaton-media.com/en/news/games-on-steam-can-no-longer-be-updated-with-nsfw-content-post-launch-but-valve-isnt-the-problem-developer-says/)). Other reports say even adult DLC on existing games is being blocked ([GamesMarket](https://www.gamesmarket.global/en/games-and-products/harder-crackdowns-valve-reportedly-banning-dlc-with-adult-content-fbf35e7902b48bfb2acb040625d8bd12)).
 - **Steam Early Access:** Valve says adult games are reviewed case by case with no blanket ban, but developers got conflicting answers ([Notebookcheck, Oct 2025](https://www.notebookcheck.net/Steam-denies-banning-all-NSFW-games-from-early-access-after-requests-from-payment-processors.1146431.0.html)).
 - **itch.io, July 2025:** deindexed all adult content, suspended Stripe payments for 18+ content, and will require creators to confirm content meets their processor's rules ([itch.io](https://itch.io/updates/update-on-nsfw-content)).
-- **Google Play** bans sexually suggestive poses and nudity in apps, even minimally clothed ([policy](https://support.google.com/googleplay/android-developer/answer/9878810)). Apple's rules are similar (from memory, not re-checked). Mobile builds must be SFW only, and must not contain hidden adult assets.
-
 **Platform options**
 
 | Platform | Role | SFW base | Adult pack | Store cut | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Steam | Primary desktop launch, wishlists, demos, Next Fest | Yes | Only as DLC submitted with the launch review; risky post-launch | 30% (25% / 20% above $10M / $50M) | Most of your revenue; do not risk the base app for the adult pack |
 | Johren | Adult-friendly PC store for anime games | Yes | Yes, full content | Approximate, ask | Good for an uncensored edition of the whole game |
-| Nutaku | Adult browser / PC / Android store, publisher, 50M+ users ([TheGamer](https://www.thegamer.com/nutaku-50-million-users/)) | Optional | Yes | Publishing deals | Has its own Android store, the only mobile route for adult cosmetics |
+| Nutaku | Adult browser / PC store, publisher, 50M+ users ([TheGamer](https://www.thegamer.com/nutaku-50-million-users/)) | Optional | Yes | Publishing deals | Adult storefront and publisher |
 | DLsite / FANZA | Japanese adult storefronts | Optional | Yes | Approximate 30 to 50% | Large JP audience; needs JP localisation and JP censorship rules |
 | itch.io | Prototypes, jam builds, playtests | Yes | Discouraged since 2025 | Developer-chosen | Fine for SFW demos and devlogs |
 | GOG / Epic | Secondary PC stores | Yes | No (Epic) / limited (GOG) | 30% / 12% | Add after Steam for reach |
 | Patreon / Fanbox / SubscribeStar | Supporter funding, art packs | Dev builds | Patreon restricts explicit; SubscribeStar, Fanbox allow | 5 to 12% | Funds development; Fanbox suits the JP anime audience |
-| Google Play / App Store | Mobile phase two | Yes, SFW only | No | 15% under $1M/yr | Premium price or premium plus cosmetics; no gacha needed |
 | Switch / consoles | Later port | Yes | No | Approx. 30% | Through a porting publisher |
 
-**Recommended setup.** Build the adult cosmetics as an engine-level content pack (separate asset bundle, separate depot), so each storefront build is assembled from flags. That gives three SKUs from one codebase: Steam SFW plus optional adult DLC submitted at launch, an uncensored edition on Johren / Nutaku / DLsite, and a SFW mobile build. If Steam rejects the DLC, the other storefronts still carry it with no rework.
+**Recommended setup.** Build the adult cosmetics as an engine-level content pack (separate asset bundle, separate depot), so each storefront build is assembled from flags. That gives two SKUs from one codebase: Steam SFW plus optional adult DLC submitted at launch, and an uncensored edition on Johren / Nutaku / DLsite. If Steam rejects the DLC, the other storefronts still carry it with no rework.
 
 ## Tech stack
 
@@ -78,11 +75,11 @@ Recommendation: Godot 4 for the client, with the game rules in a headless Rust c
 
 | Option | Language | Strengths for you | Weaknesses | Verdict |
 | --- | --- | --- | --- | --- |
-| **Godot 4 + Rust core (gdext)** | GDScript / C# for UI, Rust for rules | Free, MIT, small exports, desktop + Android + iOS; StS2 precedent; [godot-mcp](https://mcpservers.org/de/servers/Coding-Solo/godot-mcp) lets agents run the project and read errors; Rust practice on the part that benefits from speed | Two languages; gdext bindings add build complexity | **Recommended** |
+| **Godot 4 + Rust core (gdext)** | GDScript / C# for UI, Rust for rules | Free, MIT, small exports, desktop; StS2 precedent; [godot-mcp](https://mcpservers.org/de/servers/Coding-Solo/godot-mcp) lets agents run the project and read errors; Rust practice on the part that benefits from speed | Two languages; gdext bindings add build complexity | **Recommended** |
 | Godot 4, GDScript or C# only | GDScript / C# | Fastest to a playable prototype; one language | Simulation for RL is slower; you need a separate Python port of the rules | Good fallback if Rust slows you down |
-| Unity 6 | C# | Biggest asset store, mature mobile and console pipelines, many card-game templates | Licensing trust issues since 2023; heavier editor; no Rust learning | Choose only if a console publisher demands it |
-| [Bevy](https://bevy.org/news/) (0.20, Oct 2026) | Rust | Pure Rust ECS, great for the simulator itself | No stable editor, breaking releases every \~4 months, UI and mobile tooling still young | Use for the core crate's ideas, not the client |
-| Web: TypeScript + PixiJS, wrapped by Tauri / Capacitor | TypeScript | Matches your dashboard learning goal; instant web demos; one codebase for desktop and mobile | Steam Deck and mobile performance need care; Spine / Live2D licences | Strong second option, especially for a browser demo |
+| Unity 6 | C# | Biggest asset store, mature console pipelines, many card-game templates | Licensing trust issues since 2023; heavier editor; no Rust learning | Choose only if a console publisher demands it |
+| [Bevy](https://bevy.org/news/) (0.20, Oct 2026) | Rust | Pure Rust ECS, great for the simulator itself | No stable editor, breaking releases every \~4 months, UI tooling still young | Use for the core crate's ideas, not the client |
+| Web: TypeScript + PixiJS, wrapped by Tauri | TypeScript | Matches your dashboard learning goal; instant web demos | Steam Deck performance needs care; Spine / Live2D licences | Strong second option, especially for a browser demo |
 
 **Art runtime choices.** For anime cel-shaded characters you can go 2D (Krita paintings animated with Spine 2D or Live2D, both paid licences) or 3D toon-shaded models from Blender rendered in Godot with an outline plus stepped-light shader. A pragmatic mix: 3D-rendered card and character poses baked to 2D sprites, painted over in Krita. That keeps one pipeline for cards, enemies and adult cosmetic variants (same rig, different outfit meshes or layers).
 
@@ -232,13 +229,12 @@ Pages opened for this plan. Figures marked approximate or from memory were not r
 - [We Have Hit "Peak Roguelite" (Spawn Point Marketing)](https://spawnpointmarketing.substack.com/p/roguelite-fatigue-is-brewing-on-the)
 - [Slay the Spire 2 was Steam's best-selling game in March (FRVR, Apr 2026)](https://frvr.com/blog/slay-the-spire-2-sales-best-selling-steam/)
 - [Indie Game Statistics 2026 (VoxBooster)](https://voxbooster.com/blog/indie-game-statistics-2026/)
-- [Balatro 5 million copies (MobileSyrup, Jan 2025)](https://mobilesyrup.com/2025/01/21/balatro-5-million-copies-sold-update/)
+- [Balatro](https://en.wikipedia.org/wiki/Balatro)
 - [Steam tightens adult content rules (Notebookcheck, Jul 2025)](https://www.notebookcheck.net/Steam-tightens-adult-content-rules-after-pressure-from-payment-giants.1059462.0.html)
 - [Steam denies banning all NSFW games from Early Access (Notebookcheck, Oct 2025)](https://www.notebookcheck.net/Steam-denies-banning-all-NSFW-games-from-early-access-after-requests-from-payment-processors.1146431.0.html)
 - [Games on Steam can no longer be updated with NSFW content post-launch (Automaton, Sep 2025)](https://automaton-media.com/en/news/games-on-steam-can-no-longer-be-updated-with-nsfw-content-post-launch-but-valve-isnt-the-problem-developer-says/)
 - [Valve reportedly banning DLC with adult content (GamesMarket, Sep 2025)](https://www.gamesmarket.global/en/games-and-products/harder-crackdowns-valve-reportedly-banning-dlc-with-adult-content-fbf35e7902b48bfb2acb040625d8bd12)
 - [Update on NSFW content (itch.io, Jul 2025)](https://itch.io/updates/update-on-nsfw-content)
-- [Google Play sexual content policy](https://support.google.com/googleplay/android-developer/answer/9878810)
 - [Nutaku 50 million users (TheGamer)](https://www.thegamer.com/nutaku-50-million-users/)
 - [Slay the Spire 2 made with Godot (IGN via Lemmy)](https://lemmy.dayl.in/post/241267)
 - [Bevy news and releases](https://bevy.org/news/)

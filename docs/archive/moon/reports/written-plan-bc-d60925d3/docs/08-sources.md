@@ -24,16 +24,6 @@ Collected 2026-10-10. Grouped by topic; each entry notes what it was used for.
 - GameDev Reports, Sensor Tower premium PC/console 2026: https://gamedevreports.substack.com/p/sensor-tower-the-premium-pcconsole
 - Axis Intelligence, Steam statistics 2026 (language shares from Valve GDC talks): https://axis-intelligence.com/steam-statistics/
 
-## Mobile
-
-- GamesIndustry.biz, premium mobile releases up 77% in 2025 (AppMagic): https://www.gamesindustry.biz/premium-mobile-games-are-back-with-releases-up-77-in-2025
-- Pocket Tactics summary: https://www.pockettactics.com/premium-mobile-games-increase
-- PocketGamer.biz, Balatro mobile early revenue: https://www.pocketgamer.biz/balatro-nears-44m-on-mobile-amid-a-sudden-spending-surge/
-- Virtwave, Apple Arcade vs Play Pass vs Netflix Games 2026: https://www.virtwave.com/blog/apple-arcade-vs-google-play-pass-vs-netflix-games-2026
-- Apple App Store Review Guidelines (1.1.4, 2.3.6, 2.3.8): https://developer.apple.com/app-store/review/guidelines/
-- Apple age-rating definitions: https://developer.apple.com/help/app-store-connect/reference/age-ratings
-- Google Play policies, Inappropriate Content / Overtly Sexual Situations: https://support.google.com/googleplay/android-developer/answer/9878810 and https://support.google.com/googleplay/android-developer/answer/6161046
-
 ## Adult content, payments, platforms
 
 - GameSpot, Steam guideline update on payment-processor standards: https://www.gamespot.com/articles/steams-updated-guidelines-allow-banks-to-enforce-standards-on-adult-only-content/1100-6533253/
@@ -76,10 +66,6 @@ Collected 2026-10-10. Grouped by topic; each entry notes what it was used for.
 ## Engines and agentic tooling
 
 - Godot 4.6-stable release: https://github.com/godotengine/godot/releases/tag/4.6-stable
-- Godot Mobile update, April 2026: https://godotengine.org/article/godot-mobile-update-apr-2026/
-- Ziva, Godot Mobile in 2026: https://ziva.sh/blogs/godot-mobile
-- AppRadar, mobile game engines 2026 (Unity pricing, Godot status): https://appradar.com/blog/mobile-game-engines-development-platforms
-- Oceanview Games, Unity vs Godot vs Unreal for mobile: https://oceanviewgames.co.uk/blog/posts/unity-vs-godot-vs-unreal-mobile-games
 - StraySpark, GDScript vs C# in Godot 2026: https://www.strayspark.studio/blog/gdscript-vs-csharp-godot-2026-choosing-scripting-language
 - GodotPrompter (skills for Claude Code/Copilot/Cursor/Codex): https://github.com/jame581/godotprompter
 - godot-superpowers (skills, subagents, hooks): https://github.com/Simone-Tarantino/godot-superpowers

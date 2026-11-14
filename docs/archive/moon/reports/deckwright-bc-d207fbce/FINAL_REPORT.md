@@ -1,6 +1,6 @@
 The plan is a working atlas you can click through: [Deckwright](http://127.0.0.1:47231). It is researched as of 10 October 2026. Studio statements, estimates, and store rules are kept apart, and every figure links to a source.
 
-**Start here.** Ship a finished premium deckbuilder on Godot 4, desktop first. Put your optimization work in an external balance foundry and in a combat puzzle about partial information. Learn to draw the silhouette yourself, and use image models only as a junior inside Krita. Keep explicit art in a separate desktop pack whose files are absent from the future phone build.
+**Start here.** Ship a finished premium deckbuilder on Godot 4, desktop first. Put your optimization work in an external balance foundry and in a combat puzzle about partial information. Learn to draw the silhouette yourself, and use image models only as a junior inside Krita. Keep explicit art in a separate desktop pack.
 
 The avenue explorer recomputes that plan when you change team size, pace, consoles, adult-content stance, art depth, language, and combat shape. The default it opens on is two people at half time, C# in Godot, painted stills, consoles only after the PC game has reviews.
 
@@ -16,4 +16,4 @@ Three rules do not move with those toggles:
 
 **Where the drawing goes.** Twenty-four weeks, sixty to ninety minutes a day, beside the prototype. The ladder matches the way you already use a coding agent: ask a question, let a tool lay down the file and the layers, have it implement a pattern you designed, then edit a draft you can still explain. Krita first, ComfyUI locally under it, Blender 5.1 as a pose mannequin. A style model waits until you have a few dozen paintings that are yours.
 
-The roadmap is a set of exit tests, from twelve paper cards through an SFW phone port. Payment-processor rules moved in July 2025 and can move again. Re-read them the month you submit a pack. This is a production plan, not legal advice.
+The roadmap is a set of exit tests, from twelve paper cards through 1.0. Payment-processor rules moved in July 2025 and can move again. Re-read them the month you submit a pack. This is a production plan, not legal advice.

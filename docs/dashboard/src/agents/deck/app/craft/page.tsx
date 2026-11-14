@@ -134,7 +134,7 @@ export default function CraftPage() {
             <li>Only now, if you want help: mask a region, run a controlled inpaint, set the result under your paint layer.</li>
             <li>Paint the accents and the face yourself. The face is not a region you delegate.</li>
             <li>Export a PNG, a 200px proof, and keep the .kra. The foundry does not need the layered file. You do, next month, when the sleeve changes.</li>
-            <li>Private-grade variants are extra layers or a second file, never the only file. The Wardrobe export is the one mobile will see.</li>
+            <li>Private-grade variants are extra layers or a second file, never the only file.</li>
           </ol>
         </div>
       </section>

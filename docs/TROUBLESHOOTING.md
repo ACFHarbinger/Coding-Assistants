@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-Covers Godot 4.7, C++ GDExtension builds, the simulation harness, the documentation site, and the dormant Android module. See [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) for initial setup and [`docs/TESTING.md`](TESTING.md) for test workflows.
+Covers Godot 4.7, C++ GDExtension builds, the simulation harness, and the documentation site. See [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) for initial setup and [`docs/TESTING.md`](TESTING.md) for test workflows.
 
 ---
 
@@ -9,7 +9,6 @@ Covers Godot 4.7, C++ GDExtension builds, the simulation harness, the documentat
 - [Godot Engine & C++ GDExtension (`game/`)](#godot-engine-c-gdextension-game)
 - [Simulation & Determinism (`rules_core`)](#simulation-determinism-rules_core)
 - [Documentation Site (`docs/website`)](#documentation-site-docswebsite)
-- [Android / Gradle (Dormant Module)](#android-gradle-dormant-module)
 - [Getting Further Help](#getting-further-help)
 
 ---
@@ -79,27 +78,6 @@ Two navigation entries in `docs/mkdocs.yml` resolved to the same path slug. Adju
 ### Mermaid diagrams or KaTeX math fail to render
 
 Check the browser console for syntax errors within the specific Mermaid diagram or KaTeX formula.
-
----
-
-## Android / Gradle (Dormant Module)
-
-*Note: Android development is dormant until after the desktop 1.0 release.*
-
-### `./gradlew` fails with "SDK location not found"
-
-Create `local.properties` in the repository root or configure `ANDROID_HOME`:
-```properties
-sdk.dir=/path/to/Android/sdk
-```
-
-### Gradle daemon holds stale version catalog
-
-Stop the daemon and retry:
-```bash
-./gradlew --stop
-./gradlew tasks
-```
 
 ---
 

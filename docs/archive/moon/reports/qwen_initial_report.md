@@ -17,7 +17,7 @@ Risk Matrix & Contingency Planning
 
 EXECUTIVE SUMMARY & STRATEGIC VISION
 
-This document outlines the comprehensive strategy for developing a cross-platform (PC-first, Mobile-second) anime-style roguelike deckbuilder. The project leverages the founder's expertise in mathematical optimization and machine learning to create a deeply balanced, mechanically rich experience.
+This document outlines the comprehensive strategy for developing a PC-first anime-style roguelike deckbuilder. The project leverages the founder's expertise in mathematical optimization and machine learning to create a deeply balanced, mechanically rich experience.
 
 Crucially, the project departs from industry norms in three ways:
 
@@ -50,7 +50,7 @@ The "Cosmetic NSFW" Model: By keeping core gameplay SFW, you maintain access to 
 
 2.3 Pricing & Monetization Strategy
 
-Base Game Price: $14.99 - $19.99. Data shows this tier yields the highest conversion to 1,000+ reviews. Avoid $9.99, which signals "mobile port" or "low effort" to PC gamers.
+Base Game Price: $14.99 - $19.99. Data shows this tier yields the highest conversion to 1,000+ reviews. Avoid $9.99, which signals "low effort" to PC gamers.
 
 Regional Pricing: Mandatory. Use Steam's recommended regional pricing. Failing to do so results in massive piracy in regions like Brazil, Russia, and Southeast Asia.
 
@@ -105,8 +105,6 @@ Architecture Pattern: Use an Entity-Component-System (ECS) or a highly modular S
 
 4.2 Machine Learning Inference in Godot
 
-Running heavy ML models in-engine will kill mobile performance.
-
 Training (Offline): Train RL agents and balancing models in Python (PyTorch/JAX) on a beefy GPU.
 
 Export: Export the trained models to ONNX format.
@@ -115,9 +113,9 @@ Inference (In-Game): Use Microsoft.ML.OnnxRuntime via C# in Godot. This allows y
 
 4.3 Cross-Platform & Cloud Save Architecture
 
-Input Abstraction: Build a robust InputManager that maps logical actions (PlayCard, EndTurn) to physical inputs. Mobile requires virtual joysticks, tap-to-drag for cards, and pinch-to-zoom for the board.
+Input Abstraction: Build a robust InputManager that maps logical actions (PlayCard, EndTurn) to physical inputs.
 
-Cloud Saves: Steam Cloud only works on Steam. For cross-platform (PC  Mobile), build a lightweight backend.
+Cloud Saves: Steam Cloud only works on Steam.
   - Stack: FastAPI (Python) + PostgreSQL + Redis.
   - Auth: Use a unified identity provider (e.g., Auth0 or Firebase Auth) that links Steam IDs, Apple IDs, and Google accounts to a single internal user_uuid.
   - Save Sync: Store save files as JSON blobs in an S3-compatible bucket (e.g., Cloudflare R2). Implement conflict resolution (e.g., "Server wins" or "Merge based on highest run level").
@@ -277,10 +275,8 @@ Phase 4: Steam Next Fest & Early Access (Months 11-13)
 [ ] Execute marketing push. Target: 10,000 wishlists.
 [ ] Milestone: Launch Early Access on Steam (SFW) + DTC (Full/NSFW).
 
-Phase 5: Mobile Port & 1.0 Release (Months 14-18)
+Phase 5: 1.0 Release (Months 14-18)
 
-[ ] Adapt UI for touch. Optimize Godot mobile rendering.
-[ ] Release on iOS/Android.
 [ ] Milestone: Launch 1.0 Full Release.
 
 RISK MATRIX & CONTINGENCY PLANNING
@@ -290,7 +286,6 @@ RISK MATRIX & CONTINGENCY PLANNING
 | Steam removes game or blocks NSFW patch. | Medium | High | The core game is 100% SFW and fully playable. NSFW is purely cosmetic. DTC channels hold the full version. |
 | High-risk payment processor freezes funds. | High | Medium | Maintain a 3-month operating runway in a separate, clean bank account. Do not rely on monthly cash flow for survival. |
 | Copyright strike on AI-generated assets. | Low | High | Strictly adhere to the Centaur workflow. Keep all raw sketches, 3D block-ins, and manual paint-overs. Document human creative input extensively. |
-| Godot C# / Mobile performance issues. | Medium | Medium | Keep C# strictly for logic/math. Use native GDScript for heavy rendering/particles. Use Godot's mobile profiling tools early in Phase 5. |
 | Game fails to reach 1,000 Steam reviews. | High | High | Pivot marketing entirely to DTC. A game with 200 Steam reviews can be highly profitable with 500 Patreon subs at $10/mo ($5k MRR). |
 | AI Art Pipeline becomes too slow/complex. | Medium | Medium | Fallback to hiring a freelance anime artist for critical assets (main characters, key CGs) using the DTC revenue. Use AI only for backgrounds and minor assets. |
 

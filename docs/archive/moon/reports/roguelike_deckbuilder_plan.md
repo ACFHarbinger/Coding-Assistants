@@ -1,7 +1,7 @@
 # Anime-Style Roguelike Deckbuilder: Full Development, Market, and AI-Production Plan
 
 **Prepared for:** A 1–3 person independent team  
-**Primary product:** Desktop-first, later mobile, anime-style roguelike deckbuilding game  
+**Primary product:** Desktop-first anime-style roguelike deckbuilding game  
 **Creative references:** *Slay the Spire*, *Monster Train*, *Balatro*  
 **Special constraints:** SFW core game, optional adult cosmetic content; AI-assisted programming and art; artist-in-the-loop workflow; leverage mathematical optimization and machine-learning expertise.
 
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-This plan recommends building a **premium, single-player, turn-based roguelike deckbuilder for PC first**, with a carefully scoped anime visual identity, optional adult cosmetic content, and a mobile version after PC validation.
+This plan recommends building a **premium, single-player, turn-based roguelike deckbuilder for PC first**, with a carefully scoped anime visual identity, optional adult cosmetic content.
 
 The recommended approach is:
 
@@ -192,7 +192,6 @@ Primary audience:
 
 Secondary audience:
 
-- Mobile strategy players, after the PC version is proven.
 - Adult-content consumers interested in tasteful cosmetic DLC.
 - Streamers and content creators who enjoy high-variance, highlight-friendly runs.
 
@@ -206,7 +205,6 @@ Do **not** attempt the following in version 1:
 - 3D character models.
 - Live-service seasonal battle pass.
 - Pay-to-win mechanics.
-- Mobile-first UI.
 - Console launch at the same time as PC.
 - Massive card pools at the expense of balance and polish.
 
@@ -340,7 +338,7 @@ Godot 4 is the recommended engine because it offers:
 
 - Strong 2D support.
 - Lightweight runtime.
-- Desktop and mobile export paths.
+- Desktop export paths.
 - Open-source licensing.
 - Fast iteration.
 - GDScript for gameplay prototyping.
@@ -475,7 +473,7 @@ Requirements:
 | Simulation tests | Thousands of automated runs |
 | Regression tests | Ensure patches do not break prior seeds |
 | UI tests | Critical flows and resolution scaling |
-| Performance tests | Load times, memory, mobile frame rate |
+| Performance tests | Load times, memory, frame rate |
 
 ### 6.8 Development tooling
 
@@ -483,7 +481,7 @@ Requirements:
 - **Large files:** Git LFS.
 - **Issue tracking:** Linear, GitHub Projects, or Notion.
 - **CI/CD:** GitHub Actions.
-- **Build targets:** Windows, macOS, Linux; later Android and iOS.
+- **Build targets:** Windows, macOS, Linux.
 - **Analytics:** Privacy-conscious telemetry during playtests.
 - **Crash reporting:** Sentry or equivalent.
 - **Documentation:** Markdown in-repo, plus a design wiki.
@@ -819,7 +817,7 @@ A strong starting palette:
 - Use color plus iconography, not color alone.
 - Ensure colorblind-safe distinctions.
 - Support UI scaling.
-- Design for 16:9 desktop first, then adapt for mobile.
+- Design for 16:9 desktop.
 
 ### 10.6 Animation priorities
 
@@ -1007,8 +1005,6 @@ Avoid:
 | **itch.io** | Indie storefront, demos, direct sales, devlogs | Allowed if marked; volatile for paid NSFW | Medium |
 | **GOG** | DRM-free PC distribution | Selective; verify current policy | Medium-low |
 | **Epic Games Store** | Additional PC exposure | More restrictive for adult indie content | Low initially |
-| **Google Play** | Mobile expansion | Highly restrictive | Later |
-| **Apple App Store** | Mobile expansion | Highly restrictive | Later |
 | **Patreon / SubscribeStar** | Community and optional adult content | Explicit fictional work may be supported behind paywalls | Medium |
 | **Direct website** | Direct sales, patches, community | Payment-processor dependent | Later |
 
@@ -1263,17 +1259,14 @@ Likely contractor needs:
 - SFW cosmetic DLC.
 - Adult DLC/patch preparation.
 
-### Phase 5: Mobile and expansion — Months 16–18
+### Phase 5: Expansion — Months 16–18
 
 **Goals:**
 
-- Expand the audience.
 - Add substantial post-launch content.
 
 **Deliverables:**
 
-- SFW mobile version.
-- Touch UI.
 - Performance optimization.
 - New character or major expansion.
 - Optional adult content release, if compliant.
@@ -1341,7 +1334,6 @@ Living costs are excluded because they vary dramatically by location and financi
 | Balance problems | Medium | High | Simulation, telemetry, rapid patching |
 | Adult-content platform issues | Medium | High | Modular content, legal review, multiple channels |
 | Burnout | High | High | Sustainable schedule, scope cuts, regular playtests |
-| Mobile port complexity | Medium | Medium | Desktop-first, responsive UI, delayed mobile launch |
 | Legal/IP issues | Low | High | Original characters, licensed assets, provenance tracking |
 
 ---
@@ -1451,7 +1443,6 @@ Living costs are excluded because they vary dramatically by location and financi
 | Engine | Godot 4 |
 | Primary language | GDScript, with C# for core simulation/tooling if beneficial |
 | Primary platform | Steam PC |
-| Mobile timing | After PC Early Access or 1.0 |
 | Launch model | Early Access |
 | Base price | $12.99–$16.99 |
 | Adult content | Optional, modular, age-gated DLC/patch |

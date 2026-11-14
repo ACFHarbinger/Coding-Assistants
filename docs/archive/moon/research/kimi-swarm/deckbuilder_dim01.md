@@ -27,7 +27,7 @@
 
 ### Slay the Spire 1 (Mega Crit, 2019)
 
-**Claim:** The original StS has sold well over 10M copies across PC/console/mobile lifetime; Steam-only estimate ~5.5M units / ~$83M gross (Raijin, Jul 2026); all-time peak ~57k CCU (2019); 97% positive over ~216k reviews.
+**Claim:** The original StS has sold well over 10M copies lifetime; Steam-only estimate ~5.5M units / ~$83M gross (Raijin, Jul 2026); all-time peak ~57k CCU (2019); 97% positive over ~216k reviews.
 **Source:** Alinea Analytics (via Substack snippet); Raijin.gg; VG Insights/PCGamesN via LEVVVEL
 **URL:** https://alineaanalytics.substack.com/p/slay-the-spire-2-one-of-the-best ; https://raijin.gg/app/646570/Slay_the_Spire
 **Date:** 2026
@@ -57,13 +57,13 @@
 
 ### Balatro (LocalThunk / Playstack, Feb 2024, $14.99)
 
-**Claim:** Balatro surpassed 5M copies by Jan 2025 and 7M+ units by Oct 2025 (Playstack CEO Harvey Elliott). Mobile port: $21.3M from 3.1M downloads in 2025 (AppMagic). Publisher Playstack's H1 2025 net revenue was £10.8M (+38.4% YoY); catalogue passed $100M lifetime Steam revenue; TruFin agreed to sell Playstack for ~£112.4M (~$151M) in May 2026.
+**Claim:** Balatro surpassed 5M copies by Jan 2025 and 7M+ units by Oct 2025 (Playstack CEO Harvey Elliott). Publisher Playstack's H1 2025 net revenue was £10.8M (+38.4% YoY); catalogue passed $100M lifetime Steam revenue; TruFin agreed to sell Playstack for ~£112.4M (~$151M) in May 2026.
 **Source:** Wikipedia/Playstack; Icon Era (Deconstructor of Fun interview); Innovecs (AppMagic); WNHub (TruFin report); Game Developer
-**URL:** https://en.wikipedia.org/wiki/Balatro ; https://icon-era.com/statistics/roguelike-sales/ ; https://www.innovecsgames.com/blog/mobile-game-monetization/ ; https://wnhub.io/news/stores-and-publishing/item-48861
+**URL:** https://en.wikipedia.org/wiki/Balatro ; https://icon-era.com/statistics/roguelike-sales/ ; https://wnhub.io/news/stores-and-publishing/item-48861
 **Date:** Jan 2025 – May 2026
-**Excerpt:** "sold more than 5 million copies by January 2025" (Wikipedia); "Playstack CEO Harvey Elliott put Balatro above 7 million units sold in an October 2025 interview with Deconstructor of Fun"; "Balatro taking $21.3 million from 3.1 million mobile downloads" (AppMagic via Innovecs).
-**Context:** Solo developer, ~2.5 years dev time; $1M gross in first 8 hours. GDC 2025 GOTY. Half of sales came after the Sept 2024 mobile release.
-**Confidence:** High. [^10^][^3^][^11^][^12^]
+**Excerpt:** "sold more than 5 million copies by January 2025" (Wikipedia); "Playstack CEO Harvey Elliott put Balatro above 7 million units sold in an October 2025 interview with Deconstructor of Fun".
+**Context:** Solo developer, ~2.5 years dev time; $1M gross in first 8 hours. GDC 2025 GOTY.
+**Confidence:** High. [^10^][^3^][^12^]
 
 ### Wildfrost (Chucklefish/Deadpan Games, Apr 2023)
 
@@ -107,12 +107,12 @@
 
 ### Astrea: Six-Sided Oracles (Little Leo / Akupara, Sep 2023, $24.99)
 
-**Claim:** Steam estimates conflict: Raijin ~80.9k units / $1.2M gross vs Gamalytic ~252k copies / $4.8M gross. 4.5k reviews, 92% positive, peak 533 CCU. Mobile port launched Jul 2025 ($9.99): ~39k Google Play downloads.
+**Claim:** Steam estimates conflict: Raijin ~80.9k units / $1.2M gross vs Gamalytic ~252k copies / $4.8M gross. 4.5k reviews, 92% positive, peak 533 CCU.
 **Source:** Raijin.gg; Gamalytic; AppBrain
-**URL:** https://raijin.gg/app/1755830/Astrea_SixSided_Oracles ; https://gamalytic.com/game/1755830 ; https://www.appbrain.com/app/astrea-six-sided-oracles/com.littleleogames.astreasixsidedoracles
+**URL:** https://raijin.gg/app/1755830/Astrea_SixSided_Oracles ; https://gamalytic.com/game/1755830
 **Date:** Jul–Oct 2026
 **Excerpt:** "Astrea: Six-Sided Oracles has sold an estimated 80.9K copies on Steam, with an estimated $1.2M in gross revenue (medium confidence)" (Raijin); "Copies sold: 252.1k (161.7k - 342.6k). Gross revenue (base game): $4.8m" (Gamalytic).
-**Context:** Dice-builder twist; mobile traction modest — premium mobile ports without a big existing brand pull limited volume.
+**Context:** Dice-builder twist.
 **Confidence:** Medium; the two trackers diverge 3×, so true figure likely ~$1–5M gross. [^21^][^22^]
 
 ### Tainted Grail: Conquest (Awaken Realms, 2021, $19.99) & Roguebook (Abrakam/Nacon, 2021, $24.99)
@@ -153,21 +153,20 @@
 **Context:** Shows the ceiling of a fan-IP anime deckbuilder without breakout marketing: solid six figures, not millions. Reviewers call it "mechanically superior to Slay the Spire" yet it stays niche — quality alone doesn't scale.
 **Confidence:** Medium. [^30^][^19^]
 
-**Claim:** Anime/gacha titles are crossing successfully onto Steam: Umamusume: Pretty Derby's global Steam launch (Jun 2025) peaked >50k CCU with 93% positive over 16k reviews and earned ~$228.5M on mobile in 2025; Blue Archive's Steam launch hit 20k CCU / 10k reviews in weeks.
-**Source:** KoreaPortal; Sportskeeda (revenue data)
-**URL:** https://en.koreaportal.com/articles/53674/20250721/anime-gacha-games-dominate-steam-2025-uma-musume-blue-archive.htm ; https://www.sportskeeda.com/esports/top-10-anime-mobile-games-2025-revenue
+**Claim:** Anime/gacha titles are crossing successfully onto Steam: Umamusume: Pretty Derby's global Steam launch (Jun 2025) peaked >50k CCU with 93% positive over 16k reviews; Blue Archive's Steam launch hit 20k CCU / 10k reviews in weeks.
+**Source:** KoreaPortal
+**URL:** https://en.koreaportal.com/articles/53674/20250721/anime-gacha-games-dominate-steam-2025-uma-musume-blue-archive.htm
 **Date:** Jul 2025 / Jan 2026
-**Excerpt:** "The game peaked at over 50,000 concurrent players and maintains 93% positive reviews from over 16,000 Steam users… Steam offers established PC gaming audiences hungry for new content" (KoreaPortal); "the game earned $228.5 million in 2025" (Umamusume mobile, Sportskeeda).
+**Excerpt:** "The game peaked at over 50,000 concurrent players and maintains 93% positive reviews from over 16,000 Steam users… Steam offers established PC gaming audiences hungry for new content" (KoreaPortal).
 **Context:** Steam's revenue cut (30%→20% tiers) and 130M+ MAU pull anime publishers to PC; anime aesthetics on Steam are increasingly mainstream, not niche.
-**Confidence:** Medium-High. [^31^][^32^]
+**Confidence:** Medium-High. [^31^]
 
-**Claim:** The anime mobile games market was ~$9.8B in 2025, forecast to $28.3B by 2035 (11.2% CAGR); the broader anime market was $27–38B in 2025 growing ~9–11% CAGR (Mordor, GVR).
-**Source:** Strategic Revenue Insights; Mordor Intelligence; Grand View Research
-**URL:** https://www.strategicrevenueinsights.com/industry/anime-mobile-games-market ; https://www.mordorintelligence.com/industry-reports/anime-market
+**Claim:** The broader anime market was $27–38B in 2025 growing ~9–11% CAGR (Mordor, GVR).
+**Source:** Mordor Intelligence; Grand View Research
+**URL:** https://www.mordorintelligence.com/industry-reports/anime-market
 **Date:** 2025–2026
-**Excerpt:** "The Anime Mobile Games market size was valued at USD 9.80 billion in 2025 and is anticipated to reach USD 28.33 billion by 2035, growing at a CAGR of 11.20%."
-**Context:** Confirms the landscape-scan figure ($9.8B). Market-research-firm estimates vary widely ($27.1B Mordor vs $37.7B GVR for overall anime) — use directionally only.
-**Confidence:** Medium (single-source niche report for the $9.8B figure). [^33^][^34^]
+**Context:** Market-research-firm estimates vary widely ($27.1B Mordor vs $37.7B GVR for overall anime) — use directionally only.
+**Confidence:** Medium. [^34^]
 
 ---
 
@@ -233,7 +232,7 @@
 **Context:** Best evidence that a premium-priced ($30) adult-skinned, systems-heavy game can do multi-million-dollar numbers and a 4+ year tail via DLC — the exact "SFW-core + adult content" business shape under consideration. HuniePop (~789k Steam copies / ~$6.4M gross est. on a ~$100k budget) and Mirror (71k+ reviews at $1.99) are older analogs proving adult+gameplay hybrids scale.
 **Confidence:** Medium-High. [^43^][^44^][^45^]
 
-**Claim:** Nutaku-scale adult F2P: top free-to-play titles on Nutaku were reported earning up to $1M/month (2023); the broader adult game segment remains a niche fraction of the $166B+ mobile market, with no explicit adult games in 2024 top-grossing charts.
+**Claim:** Nutaku-scale adult F2P: top free-to-play titles on Nutaku were reported earning up to $1M/month (2023).
 **Source:** Medium analysis of hentai game market trends (aggregating platform reports)
 **URL:** https://klaothongchan.medium.com/analysis-of-hentai-games-and-market-trends-c93b31885214
 **Date:** Feb/Apr 2025
@@ -250,7 +249,7 @@
 **URL:** https://icon-era.com/statistics/roguelike-sales/ ; https://www.fxbaogao.com/detail/5432118
 **Date:** Jul 2026 / Apr 2026
 **Excerpt:** "Roguelikes generated about $400 million in Steam gross revenue in 2025, up 80% on 2024… By May 14, 2026, Alinea said the genre was approaching $500 million for the year." (Alinea); "With high double digit growth multiple years in a row in a trend started by Balatro and now hit out of the park by Slay the Spire 2, is this the next Indie genre to see AAA attention?" (Sensor Tower).
-**Context:** Steam-only; excludes mobile/console. Steam overall did ~$20B revenue in 2025 and H1 2026 exceeded all of 2025's pace per Alinea.
+**Context:** Steam-only; excludes console. Steam overall did ~$20B revenue in 2025 and H1 2026 exceeded all of 2025's pace per Alinea.
 **Confidence:** High. [^3^][^47^]
 
 **Claim:** The StS2 halo measurably lifted adjacent deckbuilders: Monster Train 2's daily players stabilized at 5,000–9,000 after StS2's launch with ~66% player overlap, and its DLC hit a >21% attach rate (vs low-single-digit norm); four 2026 roguelike DLCs each passed 100k copies.
@@ -269,21 +268,13 @@
 **Context:** These reports predate or barely incorporate StS2 and use inconsistent genre definitions; treat as directional ("structural growth, APAC-weighted, PC-led") rather than precise sizing. Alinea's Steam-observed +80% YoY for 2025 is the more reliable near-term signal.
 **Confidence:** Medium (direction), Low (specific CAGRs). [^48^][^49^][^50^]
 
-**Claim:** Indie game market: $4.85B (2025) → $5.54B (2026) → $10.83B forecast (2031), 14.32% CAGR; mobile = 51.4% of indie revenue and fastest-growing (16.5% CAGR); premium one-off sales = 60.1% of indie revenue in 2025; APAC = 44.4% of revenue. Separately, Alinea estimates indies took ~25% of Steam's 2025 revenue (self-published definition); VG Insights' broader definition put indie at ~48% of Steam full-game revenue in 2024.
+**Claim:** Indie game market: $4.85B (2025) → $5.54B (2026) → $10.83B forecast (2031), 14.32% CAGR; premium one-off sales = 60.1% of indie revenue in 2025; APAC = 44.4% of revenue. Separately, Alinea estimates indies took ~25% of Steam's 2025 revenue (self-published definition); VG Insights' broader definition put indie at ~48% of Steam full-game revenue in 2024.
 **Source:** Mordor Intelligence; VoxBooster compiling Alinea/VG Insights
 **URL:** https://www.mordorintelligence.com/industry-reports/indie-game-market ; https://voxbooster.com/blog/indie-game-statistics-2026/
 **Date:** Jan 2026 / Jul 2026
 **Excerpt:** "The indie game market size is expected to grow from USD 4.85 billion in 2025 to USD 5.54 billion in 2026 and is forecast to reach USD 10.83 billion by 2031 at 14.32% CAGR… premium titles retained 60.12% of the indie game market size in 2025."
-**Context:** Confirms the landscape-scan Mordor figures. Premium-first with later mobile port aligns with where indie money actually is.
+**Context:** Confirms the landscape-scan Mordor figures. Premium one-off sales are the majority of the cited indie revenue.
 **Confidence:** Medium-High (Mordor is a recognized firm; definitions vary). [^51^][^38^]
-
-**Claim:** Premium mobile ports of PC deckbuilder hits work: Balatro mobile took $21.3M from 3.1M downloads in 2025, Slay the Spire mobile $13.7M (AppMagic); ~750 premium mobile releases in 2025, +77% YoY.
-**Source:** AppMagic via Innovecs
-**URL:** https://www.innovecsgames.com/blog/mobile-game-monetization/
-**Date:** Sep 28, 2026
-**Excerpt:** "AppMagic counted roughly 750 premium releases on mobile, up 77 percent year over year, with Balatro taking $21.3 million from 3.1 million mobile downloads, Slay the Spire $13.7 million."
-**Context:** Validates the desktop-first → mobile plan, with the caveat that mobile premium works best "for a port of a title with an existing audience."
-**Confidence:** Medium-High. [^11^]
 
 ---
 
@@ -295,7 +286,6 @@
 - **Price at $15–25, not $5–10.** The $15–19.99 band hit 1,000-review status at 22.7% vs 1.4% for $5–9.99 deckbuilders; every genre success story is $15+. Cheap signals shovelware in this niche. [^36^]
 - **Small teams win this genre repeatedly.** Balatro (solo, 2.5 yrs → 7M+ units), StS1 (2-person core → 10M+), Inscryption (solo → multi-million). Scope discipline + a demo + Next Fest is the validated playbook; wishlist conversion on hyped EA launches can reach 40% (StS2). [^10^][^5^][^15^][^3^]
 - **SFW-core + adult cosmetics is a viable, de-risked monetization layer — on Steam and DLsite.** Steam's adult sector is ~$200–250M/yr with a higher sales floor; sexual content was the #7 hit genre of 2025 (21 titles >1,000 reviews); Karryn's Prison shows a $30 premium adult-skinned systems game can gross ~$6.5M with a 4-year DLC tail, dual-listed on Steam and DLsite (¥35.4B-revenue platform, 10M+ users). Keep the base game SFW/all-ages for algorithm visibility; sell adult content as DLC/off-platform (DLsite/Patreon-style) to avoid Steam AO discoverability penalties and payment-processor risk. [^41^][^37^][^43^][^42^]
-- **Plan desktop-first, mobile-second.** Premium mobile is growing (+77% releases YoY) and deckbuilders port exceptionally well (Balatro $21.3M, StS $13.7M mobile in 2025) — but premium mobile only works with an established PC brand. Do not lead with mobile. [^11^]
 - **Attach content monetization early.** Post-StS2, roguelike DLC attach rates are running 8–21%+ (MT2 DLC: 112k copies, >21% attach) — cosmetic/expansion DLC on a small-team live tail is now a proven revenue multiplier in this genre. [^3^]
 
 ---
@@ -312,7 +302,6 @@
 [^8^]: GameRevenueData — Monster Train estimates. https://gamerevenuedata.com/games/monster-train/
 [^9^]: Gamalytic — Monster Train 2 stats. https://gamalytic.com/game/2742830
 [^10^]: Wikipedia — Balatro. https://en.wikipedia.org/wiki/Balatro
-[^11^]: Innovecs — "Mobile Game Monetization in 2026" (AppMagic data). https://www.innovecsgames.com/blog/mobile-game-monetization/
 [^12^]: WNHub — PlayStack H1 2025 financials (Sep 19, 2025). https://wnhub.io/news/stores-and-publishing/item-48861
 [^13^]: Video Game Insights (Sensor Tower) — Wildfrost. https://app.sensortower.com/vgi/game/wildfrost
 [^14^]: SteamDB — Wildfrost charts. https://steamdb.info/app/1811990/charts/
@@ -333,8 +322,6 @@
 [^29^]: Gamalytic — Library Of Ruina stats. https://gamalytic.com/game/1256670
 [^30^]: IsThereAnyDeal — Touhou: Lost Branch of Legend history. https://isthereanydeal.com/game/touhou-lost-branch-of-legend/history/
 [^31^]: KoreaPortal — "Anime Gacha Games Dominate Steam in 2025" (Jul 21, 2025). https://en.koreaportal.com/articles/53674/20250721/anime-gacha-games-dominate-steam-2025-uma-musume-blue-archive.htm
-[^32^]: Sportskeeda — Top 10 anime mobile games of 2025 by revenue (Jan 3, 2026). https://www.sportskeeda.com/esports/top-10-anime-mobile-games-2025-revenue
-[^33^]: Strategic Revenue Insights — Anime Mobile Games Market. https://www.strategicrevenueinsights.com/industry/anime-mobile-games-market
 [^34^]: Mordor Intelligence — Anime Market. https://www.mordorintelligence.com/industry-reports/anime-market
 [^35^]: SteamDB — Roguelike Deckbuilder tag release stats. https://steamdb.info/stats/releases/?tagid=1091588
 [^36^]: Steam Page Analyzer — Roguelike Deckbuilder Niche Report (Sep 27, 2026). https://www.steampageanalyzer.com/niches/roguelike-deckbuilder

@@ -14,7 +14,7 @@ The files are kept exactly as committed. Do not edit them; corrections and decis
 | --- | --- |
 | `deckbuilder_dim01.md` | Market: genre sales, anime and adult tiers, forecasts |
 | `deckbuilder_dim02.md` | PC stores and adult-content policy (Steam, itch.io, DLsite, GOG, Epic), payment processors |
-| `deckbuilder_dim03.md` | Mobile and console stores, age ratings |
+| `deckbuilder_dim03.md` | Console stores and age ratings |
 | `deckbuilder_dim04.md` | Engine and tech stack (Godot recommended), deckbuilder architecture |
 | `deckbuilder_dim05.md` | AI-assisted programming: evidence, tiers, tools |
 | `deckbuilder_dim06.md` | Artist-in-the-loop AI art pipeline, model licences, copyright |

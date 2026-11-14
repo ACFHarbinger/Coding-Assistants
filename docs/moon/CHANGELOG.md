@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-14):** Removed Android, iOS, phone, tablet, and app-store platform mentions from the documentation.
 - **pipeline (2026-11-14):** Owner decision (Afonso): §10.3 is an exact artist-tag and account-id list and nothing else. Every probabilistic element is gone from the plan, `artist_block.yaml` (v2; the loader refuses extra keys), `enrich/artists.py`, the `check-config` report, the compile-preview post-download list and the desk rule row; §13 item 9 is closed as removed. (#146)
 - **dashboard (2026-11-14):** RP-14F (Cursor) shell wiring: **Dataset & Models** nav group with the Crawl and Search screens (shared `QueryBuilder`, locked chips and rule rows, Show effective query, dry-run default, drop stats) and their styles; `dashboard/dist` rebuilt. 22 Vitest tests pass. (#159)
 - **control (2026-11-14):** RP-14A review (claude): Codex's job supervisor accepted; a queued GPU job whose lease is refused now records the refusal once instead of rewriting its row on every 100 ms tick. Open on #153: a worker heartbeat route (`Supervisor.heartbeat` has no HTTP path yet) and the worker's credential for it. (#153)

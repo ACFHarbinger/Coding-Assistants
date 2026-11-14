@@ -11,12 +11,12 @@ Snapshot: 10 October 2026. All sales/revenue numbers are third-party estimates u
 | Roguelike (all) gross revenue on Steam, 2025 | ~$400M, +80% vs 2024 (which was itself a record) | Alinea Analytics |
 | Roguelike gross revenue, 2026 YTD (mid-May) | "approaching $500M" — ~1/5 of it from Slay the Spire 2 alone | Alinea Analytics |
 | Slay the Spire 2 (EA, 5 Mar 2026, $24.99) | 4.6M copies / $92M in 2 weeks; 7.1M / $141.7M by 9 July 2026; ~2M wishlists pre-launch; 31–34% wishlist→buyer conversion in 1–2 weeks (typical is 7–10%); DAU peak 2.2M; CCU peak >570K | Alinea, Sensor Tower, Icon Era |
-| Balatro (Feb 2024, $14.99) | ~6.07M Steam units / ~$70M est.; 7M+ units all platforms (Playstack CEO, Oct 2025); mobile $21.3M / 3.1M+ paid downloads; #1 paid card game in 23 of 24 iOS markets as of Oct 2026 | VG Insights via SteamPulse, AppMagic, AppInsider |
+| Balatro (Feb 2024, $14.99) | ~6.07M Steam units / ~$70M est.; 7M+ units all platforms (Playstack CEO, Oct 2025) | VG Insights via SteamPulse |
 | Monster Train 2 (May 2025, $24.99) | ~535K units / ~$10M | VG Insights via SteamPulse |
 | Chrono Ark (May 2024 1.0, anime party deckbuilder) | ~338–411K units / $5.1–6.4M; 91% positive on ~13.8K reviews; ~236K est. wishlists | Raijin, SteamPulse |
 | Other 2025–26 genre earners | 9 Kings ~$14M; Peglin ~$10.6M; The Bazaar ~$9.7M; CloverPit >1.7M units; Mewgenics >1M units; StarVaders ~$3.3M; RACCOIN ~$1.7M | IndieMarketSpy, Icon Era |
 
-Reading: demand is not the problem. The genre is one of the strongest premium single-player categories on PC, it over-indexes on Steam Deck (see §4), it has a proven premium mobile afterlife, and its biggest title in years just reset the ceiling.
+Reading: demand is not the problem. The genre is one of the strongest premium single-player categories on PC, it over-indexes on Steam Deck (see §3), and its biggest title in years just reset the ceiling.
 
 ### 1.2 Saturation — the actual problem
 
@@ -72,47 +72,30 @@ Shape of the segment: it is large, growing, mostly low-priced, mostly visual nov
 ### 2.3 What "adult cosmetic elements" realistically buys you
 
 - Upside: a differentiated hook in a crowded genre; a second community (adult-game communities on F95zone-type forums, DLsite, etc.) that discovers games the mainstream Steam algorithm never shows; higher conversion from that community; DLC attach.
-- Downside: mobile stores and consoles are closed to the adult layer; Steam distribution of the adult layer is subject to processor-driven rules that changed three times in 15 months; many content creators and some press will not cover an AO-tagged game; an AO flag on the base app reduces Steam visibility features (no front-page featuring, filtered out for logged-out and default-preference users).
+- Downside: consoles are closed to the adult layer; Steam distribution of the adult layer is subject to processor-driven rules that changed three times in 15 months; many content creators and some press will not cover an AO-tagged game; an AO flag on the base app reduces Steam visibility features (no front-page featuring, filtered out for logged-out and default-preference users).
 - The design implication (expanded in `02`): keep the adult layer **separable, cosmetic, and unambiguously adult-character-only**, so that the core product can live everywhere and the adult layer can move to whichever channel is open.
 
-## 3. Mobile: premium ports of PC deckbuilders
-
-| Data point | Value | Source |
-| --- | --- | --- |
-| Premium mobile game releases, 2025 | ~750, +77% vs 2024 — but F2P is still 96% of downloads | AppMagic via GamesIndustry.biz |
-| Mobile port revenue growth 2025 | +44.6% YoY revenue, +38.3% downloads, "Balatro the primary driver" | AppMagic |
-| Balatro mobile | $21.3M total; 3.1M+ paid downloads; $1M in first week; ~$71K/day in the trough, six-figure days after awards; also on Apple Arcade (Balatro+ was #3 Arcade game of 2025 in the US) | AppMagic, PocketGamer.biz, Apple |
-| Slay the Spire mobile | ~$13.1–13.7M lifetime; still ~$9K–160K/month on iOS six years after release at $9.99 | AppMagic, AppCurrents |
-| Other premium port earners | Human Fall Flat $7.8M; Dead Cells $6.5M | AppMagic |
-| Meteorfall (small-team deckbuilder) | ~70% of lifetime revenue from iOS/Android, and growing | Slothwerks postmortem |
-| Netflix Games | 2–4M downloads/month across the whole catalogue; a licensing channel rather than a store | Appfigures via Sherwood |
-
-Reading: for *this* genre, mobile is not an afterthought — it has been 20–70% of lifetime revenue for comparable titles, and touch-first card UI is a known-good fit. Apple Arcade / Netflix are negotiated licensing deals that pay a flat/minimum-guarantee fee; they are only reachable after a PC hit. Premium pricing ($7.99–$9.99) with no IAP is the proven model for this genre on mobile; F2P card games are a different business with different teams.
-
-Constraint: both app stores forbid sexually explicit content outright, so mobile is SFW-only by construction (details in `02`).
-
-## 4. Handhelds and consoles
+## 3. Handhelds and consoles
 
 - Steam Deck: the "Roguelike Deckbuilder" tag has 2% of reviews from Deck-majority players vs 0.55% Steam-wide — one of the highest-indexing tags. Slay the Spire 2 was the #1 most-played Deck game in March and again in September 2026; Balatro and Slay the Spire 1 are permanent top-30 fixtures. Deck playtime is typically 2–4% of a catalogue but 10–20%+ for Deck-friendly titles. Deck Verified is cheap to achieve for a 2D card game and worth doing at launch.
 - Switch / Switch 2: GameDiscoverCo's observation that Deck-heavy indies frequently "sell 50K on Steam and another 50K on Switch" applies directly to this genre. Switch 2 shipped ~23M units in its first year. Culdcept BEGINS (a card/board hybrid) passed 100K units on Switch/Switch 2 in two months.
 - Consoles do not license AO-rated games; the console SKU is the SFW build. Porting houses or W4 Games (Godot) handle the certification work for a fee or revenue share.
 
-## 5. Trends and 2027–2029 outlook
+## 4. Trends and 2027–2029 outlook
 
 What the data says is happening:
 
 1. **Genre revenue is concentrating.** Roguelikes grew 80% in 2025, and 2026 will set another record, but Slay the Spire 2 is a fifth of it on its own; the median entrant's take has halved in two years. Expect the tag's release count to pass 400/year in 2027. Expect the "1,000 reviews" hit rate to drift toward Steam's baseline (~4%) unless supply growth slows.
 2. **Price compression at the top of the charts** ($19.50 → $15.64 median for top-50 sellers) with the genre's median list price at $9.99. A $14.99 launch price with a strong demo is the safe default; $19.99–24.99 only with Monster Train-level production and audience.
-3. **Premium mobile is being re-legitimised by exactly this genre.** 2025 was the first growth year for premium mobile in a long time, led by Balatro. Expect more platform-holder interest (Apple Arcade / Netflix / Google Play Pass) in proven PC deckbuilders in 2027–28. Design for touch and portrait-or-landscape from day one even if mobile ships later.
-4. **Handheld-first play is now normal** for this genre (Deck + Switch 2 + Windows handhelds). Controller/touch parity, short sessions, and save-anywhere are table stakes.
-5. **East Asian audience share keeps rising.** Simplified Chinese localisation and a Chinese-community presence (Bilibili, Tap Tap wishlists for mobile, Heybox) are now first-tier marketing, not post-launch extras. Sultan's Game is the template for a card game that went large with essentially no Western press.
-6. **AI disclosure has become a market signal.** AI-flagged titles were 30.8% of 2026 Steam releases but only ~10% of Q2 2026 sales; 93% of AI-disclosed games made under $10K; the titles that flopped overwhelmingly used AI for *visuals* (72%), while the ones that found audiences used it for localisation/voice/tooling. Players punish visible AI art; they do not punish tool use they cannot see. Expect this to harden, not soften, through 2027, while simultaneously the share of AI-flagged *adult* games keeps climbing (cheap VN pipelines) — the adult segment is where AI-art fatigue is strongest.
-7. **Adult distribution will remain volatile.** Since July 2025: Steam rule 15 and delistings; itch.io paid-adult deindexing (still in force as of Aug 2026); Kickstarter's one-week adult policy reversal (May 2026); SubscribeStar's tightening and partial rollback (Mar 2026); the US FTC's 2026 letters warning processors about "debanking". Plan for the adult layer to change channels at least once during development.
-8. **Age assurance is spreading.** UK OSA (in force; "highly effective age assurance" required for pornographic content, Part 5 since Jan 2025), the EU Commission's age-verification recommendation (29 Apr 2026) and Digital Identity Wallet (end-2026), ~half of US states, Australia's Age-Restricted Material Codes (Mar 2026). Any *direct-to-consumer* adult sales channel you operate yourself inherits these obligations; storefronts (Steam, DLsite, GOG) absorb most of them when you sell through them.
-9. **Open-source engines are now the genre default** (Slay the Spire 2 on Godot, Balatro on LÖVE, Slay the Spire 1 on LibGDX, Monster Train on Unity). No commercial-engine tax on success is expected for this class of game.
-10. **Co-op is a differentiator in the sequel era.** Slay the Spire 2 shipped co-op; multiplayer-capable architecture (even if shipped later) is a hedge worth taking at the architecture level only (see `03`).
+3. **Handheld-first play is now normal** for this genre (Deck + Switch 2 + Windows handhelds). Controller parity, short sessions, and save-anywhere are table stakes.
+4. **East Asian audience share keeps rising.** Simplified Chinese localisation and a Chinese-community presence (Bilibili, Heybox) are now first-tier marketing, not post-launch extras. Sultan's Game is the template for a card game that went large with essentially no Western press.
+5. **AI disclosure has become a market signal.** AI-flagged titles were 30.8% of 2026 Steam releases but only ~10% of Q2 2026 sales; 93% of AI-disclosed games made under $10K; the titles that flopped overwhelmingly used AI for *visuals* (72%), while the ones that found audiences used it for localisation/voice/tooling. Players punish visible AI art; they do not punish tool use they cannot see. Expect this to harden, not soften, through 2027, while simultaneously the share of AI-flagged *adult* games keeps climbing (cheap VN pipelines) — the adult segment is where AI-art fatigue is strongest.
+6. **Adult distribution will remain volatile.** Since July 2025: Steam rule 15 and delistings; itch.io paid-adult deindexing (still in force as of Aug 2026); Kickstarter's one-week adult policy reversal (May 2026); SubscribeStar's tightening and partial rollback (Mar 2026); the US FTC's 2026 letters warning processors about "debanking". Plan for the adult layer to change channels at least once during development.
+7. **Age assurance is spreading.** UK OSA (in force; "highly effective age assurance" required for pornographic content, Part 5 since Jan 2025), the EU Commission's age-verification recommendation (29 Apr 2026) and Digital Identity Wallet (end-2026), ~half of US states, Australia's Age-Restricted Material Codes (Mar 2026). Any *direct-to-consumer* adult sales channel you operate yourself inherits these obligations; storefronts (Steam, DLsite, GOG) absorb most of them when you sell through them.
+8. **Open-source engines are now the genre default** (Slay the Spire 2 on Godot, Balatro on LÖVE, Slay the Spire 1 on LibGDX, Monster Train on Unity). No commercial-engine tax on success is expected for this class of game.
+9. **Co-op is a differentiator in the sequel era.** Slay the Spire 2 shipped co-op; multiplayer-capable architecture (even if shipped later) is a hedge worth taking at the architecture level only (see `03`).
 
-## 6. Target outcome bands for planning
+## 5. Target outcome bands for planning
 
 Based on the comparables and the baseline conversion ratios, three outcome bands worth planning against (year-one gross, all channels, before platform cut):
 
@@ -120,6 +103,6 @@ Based on the comparables and the baseline conversion ratios, three outcome bands
 | --- | --- | --- | --- |
 | Floor ("default outcome") | $5K–$40K | A competent game with <10K wishlists | Most likely if marketing starts late |
 | Target | $150K–$600K | 15–40K launch wishlists; Next Fest in the top decile of its peer group; a demo with streamer pickup; CN/JP/KR localisation; adult layer adds a second community | Achievable; this is where Take Me To The Dungeon, Last Evil, and the mid-tier adult titles sit |
-| Upside | $1M–$6M | A hook that travels (Balatro/Chrono Ark/Sultan's Game-grade), 100K+ wishlists, mobile port, console SKU | ~1–2% of the store; not plannable, but the architecture should not foreclose it |
+| Upside | $1M–$6M | A hook that travels (Balatro/Chrono Ark/Sultan's Game-grade), 100K+ wishlists, console SKU | ~1–2% of the store; not plannable, but the architecture should not foreclose it |
 
 The plan in `07` is built to reach the Target band on a controllable budget while keeping the Upside band open.

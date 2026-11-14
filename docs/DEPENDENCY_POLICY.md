@@ -27,8 +27,6 @@ Minimum version requirements, pinning policies, upgrade cadence, and evaluation 
 | Python | Tooling & CI | 3.11+ | `gdtoolkit` (4.5.0) linting/formatting and local MkDocs documentation |
 | Node.js | `docs/website` | 20 LTS | Matches `actions/setup-node@v4` in `.github/workflows/docs.yml` |
 | npm | `docs/website` | 10+ | Root `package-lock.json` v3 workspace lockfile |
-| Kotlin (Dormant) | Android Client | 2.0.20 | Baseline for dormant Android module |
-| AGP / Gradle (Dormant) | Android Client | AGP 9.3.1 / Gradle 8.7 | Current pins are incompatible; Android tests are blocked until the toolchain is aligned |
 
 ---
 
@@ -49,10 +47,6 @@ Minimum version requirements, pinning policies, upgrade cadence, and evaluation 
 
 - Root `package.json` declares `docs/website` under `"workspaces"`.
 - `package-lock.json` is committed at the repository root and is authoritative for `npm ci` in CI.
-
-### Android (`android/`, Dormant)
-
-- Dependencies live in `gradle/libs.versions.toml`, with the Gradle wrapper pinned in `gradle/wrapper/gradle-wrapper.properties`.
 
 ---
 

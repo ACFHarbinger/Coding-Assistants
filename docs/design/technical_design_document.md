@@ -50,4 +50,3 @@
 | GDExtension | `godot-cpp` | `godot-4.5-stable` |
 | Build Tool | CMake | ≥ 3.22 |
 | Linter / Formatter | `gdtoolkit` | 4.5.0 (`gdlint`, `gdformat`) |
-| Dormant Mobile | Kotlin / Android | Kotlin 2.0 / AGP 8.5 (deferred post-1.0) |

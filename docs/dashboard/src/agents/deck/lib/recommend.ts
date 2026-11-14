@@ -61,7 +61,7 @@ export function recommend(brief: Brief): Plan {
   if (brief.adult === "in-base") {
     warnings.push({
       severity: "stop",
-      text: "Explicit art inside the base binary blocks the App Store, Google Play, and the Epic Games Store, and it puts the whole Steam listing on the payment-processor risk surface that moved in July 2025. Split the pack. The rest of this plan assumes you do.",
+      text: "Explicit art inside the base binary blocks the Epic Games Store, and it puts the whole Steam listing on the payment-processor risk surface that moved in July 2025. Split the pack. The rest of this plan assumes you do.",
     });
   }
 
@@ -109,7 +109,7 @@ export function recommend(brief: Brief): Plan {
 
   warnings.push({
     severity: "note",
-    text: "Every character is an adult, written down as such in the style bible, with adult proportions. No school setting, no school uniforms, no childlike faces in any pack. That constraint is ethical, and it is also how Steam, payment networks, and mobile stores treat this material.",
+    text: "Every character is an adult, written down as such in the style bible, with adult proportions. No school setting, no school uniforms, no childlike faces in any pack. That constraint is ethical, and it is also how Steam and payment networks treat this material.",
   });
 
   return {
@@ -144,7 +144,7 @@ function engineWhy(brief: Brief): string {
     return "Pick Unity only because console certification is a launch requirement. The game is still 2D, data-driven, and premium. Keep the balance foundry outside the editor so a later engine argument does not throw away the math.";
   }
   if (brief.code === "typescript") {
-    return "Godot owns scenes, input, animation, and export to desktop and later mobile. TypeScript owns the part that matches how you already work: a seeded simulator and an optimizer you can unit-test. A Phaser build is a fair public demo, and a weak place to live for two years.";
+    return "Godot owns scenes, input, animation, and export to desktop. TypeScript owns the part that matches how you already work: a seeded simulator and an optimizer you can unit-test. A Phaser build is a fair public demo, and a weak place to live for two years.";
   }
   if (brief.code === "rust") {
     return "Ship on Godot. Use Rust only if the Python foundry is actually slow, which a card game with a few thousand simulated games will not be. Bevy would teach you an engine while you are trying to learn a combat puzzle and a drawing practice.";
@@ -183,12 +183,12 @@ function mechanicWhy(mechanic: Mechanic): string {
 
 function contentLine(brief: Brief): string {
   if (brief.adult === "wardrobe") {
-    return "One all-ages wardrobe. Costumes, frames, and victory stills that can ship on Steam, GOG, Epic, and later mobile. No explicit pack in this plan. You can add one later only as a separate desktop product.";
+    return "One all-ages wardrobe. Costumes, frames, and victory stills that can ship on Steam, GOG, and Epic. No explicit pack in this plan. You can add one later only as a separate desktop product.";
   }
   if (brief.adult === "in-base") {
-    return "Refuse the in-base explicit build. Use three grades anyway: Wardrobe ships everywhere, Evening is suggestive and desktop-only, Private is an explicit desktop pack whose files are absent from the mobile export.";
+    return "Refuse the in-base explicit build. Use three grades anyway: Wardrobe ships in the base game, Evening is suggestive and desktop-only, Private is an explicit desktop pack.";
   }
-  return "Three grades, one ruleset. Wardrobe ships everywhere, including the future mobile binary. Evening is suggestive, desktop-only, behind Steam’s content tools. Private is explicit, a separate desktop SKU, never required for power, and compiled out of mobile rather than merely hidden.";
+  return "Three grades, one ruleset. Wardrobe ships in the base game. Evening is suggestive, desktop-only, behind Steam’s content tools. Private is explicit, a separate desktop SKU, never required for power.";
 }
 
 function storeLines(brief: Brief): string[] {
@@ -204,9 +204,6 @@ function storeLines(brief: Brief): string[] {
   }
   lines.push(
     "Epic Games Store only for a build that is not pornography and not Adults Only. Read the distribution agreement again at submission time.",
-  );
-  lines.push(
-    "Mobile six to twelve months after the desktop game is actually done. Premium, no ads, Wardrobe cosmetics only. Apple’s guideline 1.1.4 and Google Play’s sexual-content policy are bans, not age gates.",
   );
   if (brief.console !== "pc-only") {
     lines.push(

@@ -36,7 +36,7 @@ def build(D):
     # ================================================================ 04 / TEXTURES
     s = D.slide(TX, "Texture memory is not PNG file size", f"Computed per {cw} × {ch} card for Godot's compression modes", notes=(
         "Lossless and Lossy imports store compressed files on disk but upload RGBA8 to the GPU (4 bytes per pixel). VRAM "
-        "Compressed uses a GPU block format (BPTC/BC7 or S3TC on desktop, ETC2/ASTC on mobile): 8 bits per pixel for RGBA. "
+        "Compressed uses a GPU block format (BPTC/BC7 or S3TC): 8 bits per pixel for RGBA. "
         "Basis Universal transcodes to such a format at load. A full mip chain adds about one third. Exact totals depend on "
         "alignment and residency; these are per-texture estimates. The repo imports every texture Lossless with no mipmaps."),
                 refs=("T",), lab=True)

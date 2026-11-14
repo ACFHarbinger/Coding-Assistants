@@ -14,13 +14,6 @@ const priorities = [
       "Godot 4 with a C# rules assembly. You ship Windows, macOS, and Linux without a license negotiation, and the balance lab calls the same code the player runs.",
   },
   {
-    id: "mobile",
-    label: "Mobile within a year",
-    pick: "unity",
-    reason:
-      "Unity 6 if a SFW mobile port is a year-one requirement. You pay for that in editor weight and in whatever the current license says. Re-read it the week you start.",
-  },
-  {
     id: "lab",
     label: "Research lab first",
     pick: "godot",
@@ -83,7 +76,6 @@ export function Stacks() {
                 <Fact label="Best at" value={stack.best} />
                 <Fact label="Language" value={stack.language} />
                 <Fact label="Desktop" value={stack.desktop} />
-                <Fact label="Mobile later" value={stack.mobile} />
                 <Fact label="Balance lab" value={stack.lab} />
               </dl>
               <p className="mt-5 border-t border-border pt-4 text-sm leading-relaxed">

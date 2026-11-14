@@ -5,7 +5,6 @@
 **An NSFW anime roguelike deckbuilder for Steam: a Godot 4.7.2 client over a deterministic C++20 rules core.**
 
 <a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml"><img alt="Godot CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml/badge.svg"></a>
-<a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml"><img alt="Android CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml/badge.svg"></a>
 <a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/docs.yml"><img alt="Docs" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/docs.yml/badge.svg"></a>
 <img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg">
 
@@ -21,7 +20,6 @@
 <a href="https://en.cppreference.com/w/cpp/20"><img alt="C++" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=c%2B%2B&logoColor=white"></a>
 <a href="https://cmake.org/"><img alt="CMake" src="https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white"></a>
 <a href="https://github.com/casey/just"><img alt="Just" src="https://img.shields.io/badge/Just-Task_Runner-black"></a>
-<a href="https://developer.android.com/"><img alt="Android" src="https://img.shields.io/badge/Android-Dormant-grey?logo=android&logoColor=white"></a>
 
 </div>
 
@@ -41,7 +39,6 @@ Design: [`docs/design/game_design_document.md`](docs/design/game_design_document
 - **GDExtension bridge (`game/src/cpp/`):** registers `RulesCore` via `godot-cpp` (`godot-4.5-stable`).
 - **i18n:** every player-facing string is a key in `game/i18n/strings.csv`.
 - **`rp_sim`:** headless C++ CLI running bot games for balance and regression testing.
-- **`android/`:** dormant Kotlin client until after 1.0.
 
 ## Repository Layout
 
@@ -59,10 +56,8 @@ Project-Rogue-Play/
 │   ├── design/              # Game design documents, art bible, QA plans
 │   ├── moon/                # Authoritative ROADMAP.md, CHANGELOG.md, research/
 │   └── website/             # Documentation portal & interactive design hub
-├── android/                 # Dormant Kotlin Android client (deferred until after 1.0)
-│   └── app/                 # com.acfharbinger.rogueplay Android module
 ├── .agent/                  # Multi-agent coordination protocols, rules, and prompts
-├── .github/                 # Workflows (godot-game CI, Android CI, docs), PR & issue templates
+├── .github/                 # Workflows (godot-game CI, docs), PR & issue templates
 └── tools/                   # justfile task runner modules
 ```
 

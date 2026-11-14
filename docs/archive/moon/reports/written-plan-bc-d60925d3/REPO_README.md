@@ -2,7 +2,7 @@
 
 A research-backed plan for a 1–3 person team building an anime-style roguelike deckbuilder
 (Slay the Spire / Monster Train lineage) with SFW and optional adult cosmetic content,
-shipping desktop first and mobile second, using the team's mathematical-optimization and
+shipping desktop first, using the team's mathematical-optimization and
 machine-learning background as a product differentiator, and using AI agents as
 collaborators in both programming and art — with the artist and engineer kept in the
 driver's seat.
@@ -23,8 +23,8 @@ labelled as estimates. Nothing here is legal or financial advice.
 | --- | --- |
 | [00 — Executive summary & decision matrix](docs/00-executive-summary.md) | The recommended path, the alternatives, and why. Read this first. |
 | [01 — Market analysis](docs/01-market-analysis.md) | How big and how crowded the genre is, who is winning, what the trend lines say for 2027–2028. |
-| [02 — Distribution & monetization](docs/02-distribution-and-monetization.md) | Every viable storefront (PC, adult, mobile, subscription), the payment-processor situation, age-verification law, pricing, and how to split SFW/adult content. |
-| [03 — Tech stack](docs/03-tech-stack.md) | Engine options with trade-offs, recommended architecture (deterministic rules core + simulation harness), mobile strategy, modding, and the agentic coding setup (Godot MCP, skills, CI). |
+| [02 — Distribution & monetization](docs/02-distribution-and-monetization.md) | Every viable storefront (PC, adult, subscription), the payment-processor situation, age-verification law, pricing, and how to split SFW/adult content. |
+| [03 — Tech stack](docs/03-tech-stack.md) | Engine options with trade-offs, recommended architecture (deterministic rules core + simulation harness), modding, and the agentic coding setup (Godot MCP, skills, CI). |
 | [04 — ML & optimization opportunities](docs/04-ml-and-optimization-opportunities.md) | Concrete features and internal tools where OR/ML gives you an edge: automated balancing, constraint-based run generation, diverse reward offers, player modelling, LLM-authored content behind hard validators. |
 | [05 — AI-assisted art pipeline](docs/05-ai-assisted-art-pipeline.md) | The Krita + ComfyUI + MCP workflow, the "autonomy ladder" for art (mirroring how devs use coding agents), per-asset recipes, model choices, hardware, provenance and legal compliance. |
 | [06 — Art learning roadmap](docs/06-art-learning-roadmap.md) | A from-zero curriculum for anime-style digital art tied to production milestones, and how to use AI as a tutor without letting it draw for you. |
@@ -38,7 +38,7 @@ labelled as estimates. Nothing here is legal or financial advice.
   being clearly differentiated, not by being another competent clone.
 - **Recommended path:** Steam-first premium release of a SFW-core game, built in **Godot 4.6**,
   with adult cosmetics shipped as an opt-in, age-gated, off-Steam-hosted layer sold through a
-  separate entity; mobile (SFW only) after PC 1.0; DLsite/own-store as secondary adult channels.
+  separate entity; DLsite/own-store as secondary adult channels.
 - **Differentiator:** a deterministic rules engine designed for simulation from day one, so
   balancing, run generation and reward offers are driven by optimization and learned agents —
   a thing most teams in this genre cannot do and a credible marketing story.

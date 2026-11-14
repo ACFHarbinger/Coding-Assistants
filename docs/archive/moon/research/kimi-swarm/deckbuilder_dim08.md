@@ -135,7 +135,7 @@
 
 ### E3.2 — Churn/retention prediction is mature; Day-0 telemetry suffices
 - **Claim:** Day-0 behavioral telemetry (session behavior, progression, economy interactions) predicts next-day churn; top features are active time span (0.161), total session duration, session count; standard models (logistic regression, RF, XGBoost) suffice; literature reports AUC >0.99 in some F2P studies.
-- **Source:** Abbasi (Univ. of Oulu MSc thesis, 2026); Runge et al., "Rapid Prediction of Player Retention in Free-to-Play Mobile Games" (arXiv 1607.03202); Bilski survey (PAN journal)
+- **Source:** Abbasi (Univ. of Oulu MSc thesis, 2026); Runge et al., "Rapid Prediction of Player Retention in Free-to-Play Games" (arXiv 1607.03202); Bilski survey (PAN journal)
 - **URL:** https://oulurepo.oulu.fi/bitstream/handle/10024/63513/nbnfioulu-202606164365.pdf ; https://arxiv.org/pdf/1607.03202v1 ; https://journals.pan.pl/Content/138478/12-5414-Bilski-sk.pdf
 - **Date:** 2026-05-22; 2016; recent survey
 - **Verbatim excerpt:** "The most important feature was active time span, with an importance score of 0.1610… Its significance indicates that early churn depends not only on play duration but also on whether the player returns to the game throughout the first day." / Runge et al.: "F2P games generally lose a majority of the players to churn within the first few days after an install."
@@ -234,7 +234,7 @@
 - **Confidence:** High.
 
 ### E6.2 — ONNX Runtime is the deploy-anywhere inference layer (Unity Sentis caveats)
-- **Claim:** ONNX Runtime runs PyTorch/TF-exported models across CPU/GPU/mobile with C#/C++ APIs ("Train in Python but deploy into a C#/C++/Java app"); Unity's Sentis/Inference Engine is easier cross-platform (incl. consoles) but has ONNX operator-coverage gaps ("the ONNX models may not work on Sentis despite running on ONNX Runtime").
+- **Claim:** ONNX Runtime runs PyTorch/TF-exported models across CPU/GPU with C#/C++ APIs ("Train in Python but deploy into a C#/C++/Java app"); Unity's Sentis/Inference Engine is easier cross-platform (incl. consoles) but has ONNX operator-coverage gaps ("the ONNX models may not work on Sentis despite running on ONNX Runtime").
 - **Source:** onnxruntime.ai docs; Unity forum "Sentis vs Onnxruntime"; asus4 Medium "ONNX Runtime on Unity"
 - **URL:** https://onnxruntime.ai/docs/ ; https://discussions.unity.com/t/sentis-vs-onnxruntime/299328 ; https://medium.com/@asus4/onnx-runtime-on-unity-a40b3416529f
 - **Date:** 2023-10-05 forum; ongoing docs
@@ -247,7 +247,7 @@
 - **Source:** GameAnalytics Unity Asset Store listing; Godot Asset Library; mitzu.io 2026 comparison; tech-insider.org 2026 comparison
 - **URL:** https://assetstore.unity.com/packages/sdk/gameanalytics-fast-free-game-analytics-1501035 ; https://godotengine.org/asset-library/asset/5162 ; https://mitzu.io/post/top-5-gaming-analytics-tools-to-use/
 - **Date:** 2026-05-18 (Godot SDK 3.0.1); 2026-01-05
-- **Verbatim excerpt:** "The Unity SDK and core analytics features (like real-time dashboards, custom events, retention, monetization tracking, funnels, cohorts, AB testing, remote configs, etc.) are 100% free at any scale." / "Cross-engine studios shipping to Unity, Godot, and native mobile simultaneously lean toward GameAnalytics specifically because its SDK coverage spans engines that Unity Analytics simply doesn't reach."
+- **Verbatim excerpt:** "The Unity SDK and core analytics features (like real-time dashboards, custom events, retention, monetization tracking, funnels, cohorts, AB testing, remote configs, etc.) are 100% free at any scale." / "Cross-engine studios shipping to Unity and Godot lean toward GameAnalytics specifically because its SDK coverage spans engines that Unity Analytics simply doesn't reach."
 - **Context:** Unity Gaming Services Analytics is free to 50K MAU. For a solo dev: use GameAnalytics free tier for dashboards, but ALSO log raw run events to your own pipeline (NDJSON→DuckDB/Parquet) — your ML models need raw event access that free dashboards don't expose well.
 - **Confidence:** High.
 

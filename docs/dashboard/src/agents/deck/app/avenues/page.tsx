@@ -18,7 +18,7 @@ const avenues = [
       {
         name: "Godot 4 + an external foundry",
         tag: "Default",
-        body: "MIT license, no revenue share, a real 2D renderer, and exports for Windows, macOS, Linux, Android, and iOS. C# if you want typed effects. GDScript if you want the editor to get out of the way. The balance foundry lives in Python or TypeScript and reads the same card schema. Community MCP bridges exist for the editor; they are for wiring, not for inventing rules.",
+        body: "MIT license, no revenue share, a real 2D renderer, and exports for Windows, macOS, and Linux. C# if you want typed effects. GDScript if you want the editor to get out of the way. The balance foundry lives in Python or TypeScript and reads the same card schema. Community MCP bridges exist for the editor; they are for wiring, not for inventing rules.",
       },
       {
         name: "Unity 6",
@@ -33,7 +33,7 @@ const avenues = [
       {
         name: "A web demo in TypeScript",
         tag: "Marketing, not the product",
-        body: "A single-act browser build is a reasonable festival and itch toy. Two years of UI, saves, mods, and mobile export will hurt more in a hand-rolled canvas than in Godot. Phaser is an avenue for the demo, not for 1.0.",
+        body: "A single-act browser build is a reasonable festival and itch toy. Two years of UI, saves, and mods will hurt more in a hand-rolled canvas than in Godot. Phaser is an avenue for the demo, not for 1.0.",
       },
     ],
   },
@@ -85,7 +85,7 @@ const avenues = [
       {
         name: "Free-to-play, gacha, or energy",
         tag: "Rejected",
-        body: "It fights the design, it fights the mobile adult rules, and it is not where Balatro’s phone revenue came from. A deckbuilder that nags you to buy a revive is a different genre with a different reputation.",
+        body: "It fights the design. A deckbuilder that nags you to buy a revive is a different genre with a different reputation.",
       },
     ],
   },
@@ -134,15 +134,9 @@ export default function AvenuesPage() {
         <h2 className="text-3xl">How the adult pack stays a cosmetic</h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
           Three grades share one combat ruleset. Wardrobe is clothed and ships
-          in every binary, including the phone build you will make later.
-          Evening is suggestive — clearer skin, sheer layers, pin-up victory
-          stills — and stays on desktop behind the store’s content survey.
-          Private is explicit and is a separate desktop product. The mobile
-          export is a different preset whose asset roots do not include the
-          Private folder. Hiding a sprite at runtime is not compliance. Absence
-          is compliance.
-          <Cite id="apple" />
-          <Cite id="google" />
+          in every binary. Evening is suggestive — clearer skin, sheer layers,
+          pin-up victory stills — and stays on desktop behind the store’s
+          content survey. Private is explicit and is a separate desktop product.
         </p>
         <p className="mt-3 leading-relaxed text-muted-foreground">
           Epic’s agreement refuses pornography and Adults Only ratings, so Epic

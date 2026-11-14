@@ -26,25 +26,7 @@
 
 ---
 
-## 2. Android `CI` Workflow: Non-Official Gradle Wrapper Jar (#28G)
-
-- **Context & Evidence**:
-  - Every push to `main` and pull request touching `game/**`, `gradle/**`, or `justfile` runs `.github/workflows/ci.yml`.
-  - The job fails in 14–18 seconds at `gradle/actions/setup-gradle@v6` with error: `At least one Gradle Wrapper Jar failed validation!` (e.g. GitHub Actions run `42335039123`, job `128289949487`).
-  - As diagnosed by Mistral in RP-28G, `gradle/wrapper/gradle-wrapper.jar` has SHA-256 `3119c0dd5fb89ad553b59d2064406ec83515f6834b2eec43e13b3d5b9ed23bf7` (committed in `b6c6ec5`, `Implementation-Version: 4.4.1`, 57,186 bytes).
-  - The project's `gradle/wrapper/gradle-wrapper.properties` points to Gradle 8.7 (`gradle-8.7-bin.zip`), whose official wrapper jar checksum is `cb0da675...` (43,453 bytes). The committed jar matches no official Gradle release.
-  - Per [`AGENTS.md`](../../AGENTS.md) §3: *"The Android client under android/ is dormant until after 1.0. Do not extend it as part of normal work."*
-- **Problem**: Remote CI remains permanently red on every push despite green native game test suites.
-- **Options**:
-  - *Option A (Make Dispatch-Only)*: Change `.github/workflows/ci.yml` trigger from `push`/`pull_request` to `workflow_dispatch:`.
-  - *Option B (Exclude Game Paths)*: Remove `game/**` and `justfile` from the path filter in `ci.yml`.
-  - *Option C (Bypass Check)*: Set `validate-wrappers: false` in the setup-gradle action (**Rejected** for supply-chain security).
-  - *Option D (Regenerate Jar)*: Run `gradle wrapper --gradle-version 8.7` locally and commit the official binary.
-- **Recommended Default**: **Option A (Make Dispatch-Only)**. Convert `.github/workflows/ci.yml` to `workflow_dispatch:` so the dormant Android build does not run on desktop game commits. When Android is revived post-1.0, regenerate the wrapper officially via `gradle wrapper --gradle-version 8.7`.
-
----
-
-## 3. Remaining Dependency Alerts Requiring Major SemVer Bumps (RP-28F, RP-29F)
+## 2. Remaining Dependency Alerts Requiring Major SemVer Bumps (RP-28F, RP-29F)
 
 - **Context & Evidence**:
   - Dependabot originally reported 24 open alerts. Following safe patch-level lockfile bumps by Mistral in RP-28F (`c9ff3d6`) and RP-29F (`3180e3a`, bumping `vite` 6.4.4 → 6.4.5), 17 alerts (including all 6 HIGH severity) have been resolved.
@@ -59,7 +41,7 @@
 
 ---
 
-## 4. Status Refresh of Stale / Completed Items in `OWNER-TODO.md` (#32, #65)
+## 3. Status Refresh of Stale / Completed Items in `OWNER-TODO.md` (#32, #65)
 
 - **Context & Evidence**:
   - Audit of [`docs/playtest/OWNER-TODO.md`](OWNER-TODO.md) against repo commit history up to `e6eb900`:
@@ -72,7 +54,7 @@
 
 ---
 
-## 5. UI Keyword Tooltips on Hand Cards and Inspector (RP-29B Decision, #64)
+## 4. UI Keyword Tooltips on Hand Cards and Inspector (RP-29B Decision, #64)
 
 - **Context & Evidence**:
   - In Round RP-29B, Grok investigated [`docs/design/ui_layout_v0.md`](../design/ui_layout_v0.md) §3.1 item 2:

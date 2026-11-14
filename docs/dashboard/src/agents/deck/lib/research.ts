@@ -51,27 +51,7 @@ export const sources: Source[] = [
     when: "January 2025 figure",
     kind: "Secondary",
     summary:
-      "Statista reports Balatro at 5 million units by January 2025, with over 1 million in the first month after the February 2024 release, developed by LocalThunk and published by Playstack. The same page describes mobile “in-app purchase” revenue above $9 million by January 2025. Later reporting from the developer’s side describes the mobile game as a premium purchase with no ads. Treat the $9 million as an app-store gross figure, not as evidence of a gacha.",
-  },
-  {
-    id: "balatro-mobile-early",
-    title: "Balatro nears $4.4m on mobile",
-    outlet: "PocketGamer.biz, citing AppMagic",
-    url: "https://www.pocketgamer.biz/balatro-nears-44m-on-mobile-amid-a-sudden-spending-surge/",
-    when: "About two months after the 26 September 2024 mobile launch",
-    kind: "Estimate",
-    summary:
-      "Almost $4.4 million gross mobile revenue in two months. $1 million in the first week. Premium price of $9.99. No in-app purchases and no ads. LocalThunk said the mobile game would not add predatory monetization.",
-  },
-  {
-    id: "premium-mobile",
-    title: "Premium mobile games are back, releases up 77% in 2025",
-    outlet: "AppMagic data as retold by GamesIndustry and secondary writeups",
-    url: "https://db.readgg.com/db/stories/premium-mobile-games-are-back-with-releases-up-77-in-2025",
-    when: "2025 totals, reported into 2026",
-    kind: "Estimate",
-    summary:
-      "Premium mobile releases rose 77% in 2025 to just under 750 titles. Free-to-play was still 96% of downloads. PC and console ports to mobile went from 7 in 2024 to 23 in 2025, and port revenue was up 44.6% year over year. Balatro: $21.3 million mobile revenue and 3.1 million downloads. Slay the Spire lifetime mobile revenue is quoted as $13.1 million in one retelling and $13.7 million in another of the same dataset. Human Fall Flat $7.8 million, Dead Cells $6.5 million. These are vendor estimates, not studio filings.",
+      "Statista reports Balatro at 5 million units by January 2025, with over 1 million in the first month after the February 2024 release, developed by LocalThunk and published by Playstack.",
   },
   {
     id: "monster-train",
@@ -172,26 +152,6 @@ export const sources: Source[] = [
     kind: "Policy",
     summary:
       "The product must not be pornography or intended for sexual gratification, and it must not carry an ESRB Adults Only rating (a blockchain exception exists and does not help here). An explicit pack does not belong on Epic. A non-explicit build might.",
-  },
-  {
-    id: "apple",
-    title: "App Review Guidelines, 1.1.4",
-    outlet: "Apple",
-    url: "https://developer.apple.com/app-store/review/guidelines/",
-    when: "Current public guidelines",
-    kind: "Policy",
-    summary:
-      "Overtly sexual or pornographic material is disallowed: explicit descriptions or displays of sexual organs or activities intended to stimulate erotic rather than aesthetic or emotional feelings. There is no adult toggle that makes an explicit card pack acceptable on iOS.",
-  },
-  {
-    id: "google",
-    title: "Google Play sexual content policy",
-    outlet: "Google Play",
-    url: "https://support.google.com/googleplay/android-developer/answer/9878810",
-    when: "Current public policy",
-    kind: "Policy",
-    summary:
-      "Apps that contain or promote sexual content, pornography, or services intended to be sexually gratifying are not allowed. Nudity can be allowed when the primary purpose is educational, documentary, scientific, or artistic, and it is not gratuitous. Sexually suggestive nude or minimally clothed poses are listed among the things not to ship. A deckbuilder’s explicit costume pack does not fit the artistic-nudity exception as Google describes it.",
   },
   {
     id: "gog",

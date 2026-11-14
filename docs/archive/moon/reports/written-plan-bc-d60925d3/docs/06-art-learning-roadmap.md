@@ -12,9 +12,7 @@ teachers for staying motivated.
 
 - **Tablet**: a screenless pen tablet is enough to start (Wacom Intuos S, Huion H610 Pro / Inspiroy,
   XP-Pen Deco; $50–$100). Move to a pen display (Huion Kamvas / XP-Pen Artist 13–16", $250–$500;
-  Wacom Cintiq if budget allows) once you draw daily; or an iPad + Apple Pencil with Procreate if
-  you want to draw away from the desk (Krita also runs on Android tablets; Procreate files round-
-  trip as PSD).
+  Wacom Cintiq if budget allows) once you draw daily.
 - **Software**: Krita (primary; free; your AI plugin lives here), Blender (perspective/props/
   mannequin posing), optionally Clip Studio Paint (the anime industry standard; strong line
   stabilisation, 3D poseable figures, screentones; ~$50 one-time for Pro) — many anime artists use

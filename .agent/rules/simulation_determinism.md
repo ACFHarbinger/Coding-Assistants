@@ -1,6 +1,6 @@
 # Simulation Determinism & Performance (`rules_core`)
 
-Replaces the old Android frame-loop rules. The rule is the same one the roadmap uses for gates G2 and G3: the same seed must give byte-identical replay logs, and `rp_sim` must run at least 1,000 complete games per minute on one core.
+The rule the roadmap uses for gates G2 and G3: the same seed must give byte-identical replay logs, and `rp_sim` must run at least 1,000 complete games per minute on one core.
 
 ## Determinism
 

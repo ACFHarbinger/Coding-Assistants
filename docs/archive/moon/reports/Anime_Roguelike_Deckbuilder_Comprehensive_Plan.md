@@ -3,7 +3,7 @@
 **Document Version:** 1.0  
 **Date:** October 10, 2026  
 **Prepared for:** Small (1–3 person) team leveraging mathematical optimization, machine learning, and AI-augmented development/art workflows  
-**Project Scope:** Cross-platform (desktop-first, then mobile) anime-style roguelike deckbuilder inspired by *Slay the Spire* and *Monster Train*, featuring optional adult cosmetic elements, with deliberate human-in-the-loop AI co-creation for both code and art.
+**Project Scope:** Desktop-first anime-style roguelike deckbuilder inspired by *Slay the Spire* and *Monster Train*, featuring optional adult cosmetic elements, with deliberate human-in-the-loop AI co-creation for both code and art.
 
 ---
 
@@ -33,9 +33,9 @@ A small team (1–3 people) can realistically ship a commercially viable anime-s
 Key advantages for this project:
 - Your background in mathematical optimization and machine learning enables superior balance, procedural content, and adaptive systems.
 - A deliberate co-creative AI workflow (MCP tools for Krita/Blender + constrained ComfyUI pipelines) multiplies art and code productivity while keeping the human artist/developer in the driver’s seat and supporting deliberate skill growth in digital anime art.
-- Desktop-first (Steam) with a clear path to mobile reduces initial complexity.
+- Desktop-first (Steam) reduces initial complexity.
 
-**Recommended primary path:** Godot 4 (data-driven card framework such as Slay-The-Robot or custom Resources) for rapid desktop vertical slice → Early Access on Steam with SFW core + optional adult cosmetics → mobile evaluation. Parallel adult channels (Nutaku, Patreon, own site) mitigate platform risk.
+**Recommended primary path:** Godot 4 (data-driven card framework such as Slay-The-Robot or custom Resources) for rapid desktop vertical slice → Early Access on Steam with SFW core + optional adult cosmetics Parallel adult channels (Nutaku, Patreon, own site) mitigate platform risk.
 
 Success depends on a tight core loop, distinctive visual identity, early wishlist/marketing, and disciplined scope. Outlier success is possible; median outcomes are modest but positive for well-executed titles in this genre.
 
@@ -108,10 +108,9 @@ Adult content should never gate the primary gameplay loop. It functions best as 
 | Criterion | Godot 4 | Unity | Unreal | Custom/Hybrid |
 |-----------|---------|-------|--------|---------------|
 | Cost / Licensing | Free (MIT) | Free tier + paid at higher revenue | Free below threshold + royalty | Variable |
-| Best Fit | 2D, small teams, rapid iteration | Broad platforms, mobile polish, ecosystem | High-end 3D | Maximum control |
-| Language | GDScript, C#, C++ | C# | C++, Blueprints | Kotlin, TypeScript, etc. |
+| Best Fit | 2D, small teams, rapid iteration | Broad platforms, ecosystem | High-end 3D | Maximum control |
+| Language | GDScript, C#, C++ | C# | C++, Blueprints | TypeScript, etc. |
 | 2D Strength | Excellent (purpose-built) | Good | Possible but heavier | Depends |
-| Mobile Path | Supported (Compatibility/Mobile renderers; needs optimization) | Mature (URP, SDKs) | Possible but heavier | Possible |
 | AI Coding Friendliness | High (GDScript simple) | High (C#) | Medium | High if familiar |
 | Existing Deckbuilder Frameworks | Yes (Slay-The-Robot, tutorials, card frameworks) | Asset Store options | Toolkit exists | Build from scratch |
 | MCP / Tool Integration | Emerging | Possible | Possible | Custom |
@@ -122,11 +121,11 @@ Adult content should never gate the primary gameplay loop. It functions best as 
 - Excellent 2D pipeline ideal for card UI, sprites, and effects.
 - Existing open frameworks (e.g., Slay-The-Robot: data-driven cards via JSON, action systems, content packs, relics/artifacts) accelerate development.
 - Custom Resources + signals architecture maps well to data-driven design and AI-assisted content authoring.
-- Desktop export is solid; mobile export is viable for 2D with attention to draw calls, texture atlases, VRAM compression (ETC2/ASTC), and renderer choice (Compatibility for broad support or Mobile for modern devices).
+- Desktop export is solid.
 - Growing MCP ecosystem for engines.
 
 **Alternative: Unity**
-- Prefer if prioritizing mature mobile SDKs (ads, IAP, analytics), large asset ecosystem, or ML-Agents integration.
+- Prefer if prioritizing a large asset ecosystem or ML-Agents integration.
 - Heavier editor and potential future licensing considerations.
 
 **Architecture Principles (Any Stack)**
@@ -180,7 +179,7 @@ Character sheet → Style LoRA + Pose ControlNet → Candidate generations → H
 - Consistent character turnarounds and expression sheets.
 - Card frame system with modular art.
 - Enemy silhouettes and intent icons.
-- UI that remains readable at various resolutions (desktop and future mobile).
+- UI that remains readable at various desktop resolutions.
 - Version-controlled style guide, LoRAs, and key references.
 - Adult cosmetics as alternate layers or separate asset packs (easy to toggle or DLC).
 
@@ -248,7 +247,6 @@ This workflow accelerates development while building deeper understanding of the
 | Nutaku | Adult-focused | Actively accepts submissions; publishes on Steam as well | Strong fit for uncensored or adult-focused versions |
 | itch.io | Secondary / demo | Flexible but higher payment-processor risk historically | Possible with caution |
 | Own site + Patreon | Early access, cosmetics, community | Direct relationship; lower platform cut | Excellent for exclusive adult content and supporters |
-| Google Play / App Store | Later mobile | Strict on adult content | SFW version primarily; cosmetics may need restriction |
 | Other | Epic, console later | Secondary | Evaluate after Steam success |
 
 ### Recommended Dual Strategy
@@ -297,9 +295,8 @@ Steam wishlists remain the strongest early success predictor. Adult titles often
 - Marketing push and launch on Steam (and parallel adult channels).
 - Post-launch support and iteration.
 
-### Phase 4: Post-EA / 1.0 and Mobile Evaluation
+### Phase 4: Post-EA / 1.0
 - Full content, expansions, or 1.0 release.
-- Mobile port assessment (Godot export or Unity if needed).
 - Continued art skill growth and potential content updates.
 
 **Scope control:** Ship a polished core experience first. Additional characters, modes, or deep narrative can come later.
@@ -368,7 +365,6 @@ Visual identity and a clear hook are critical for standing out in a crowded tag.
 
 **Longer-term:**
 - Total units and revenue.
-- Mobile port viability.
 - Personal skill growth in art and systems.
 - Ability to continue development sustainably.
 

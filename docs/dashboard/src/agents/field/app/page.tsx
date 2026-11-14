@@ -19,7 +19,7 @@ const defaults = [
   ["Price", "$17.99 or $19.99, with a free demo. Clones live at $9.50. You are not a clone."],
   ["Hook", "Encounters designed like optimization problems, with a post-run ledger that shows one true counterfactual."],
   ["Art", "You draw for months before an agent paints inside your lines. Card art is a bust, readable at 300 pixels."],
-  ["Scope", "One character, one verb, three acts. Mobile after desktop 1.0. No live image generation."],
+  ["Scope", "One character, one verb, three acts. No live image generation."],
 ];
 
 export default function Home() {
@@ -40,9 +40,8 @@ export default function Home() {
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               A working plan for an anime-style roguelike deckbuilder in the
               neighborhood of Slay the Spire and Monster Train. The market is
-              large and top-heavy. Adult cosmetics can exist, and they cannot
-              ride along to mobile. Your edge is the simulation, not a
-              prompt-to-image slot machine.
+              large and top-heavy. Adult cosmetics can exist. Your edge is the
+              simulation, not a prompt-to-image slot machine.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
@@ -75,7 +74,7 @@ export default function Home() {
           index="00"
           kicker="Defaults"
           title="The path to start on"
-          lede="Five avenues and four engines are spelled out below. If you want a default you can change later, take this one. It keeps the adult work, the mobile port, and the research lab from destroying each other."
+          lede="Four avenues and four engines are spelled out below. If you want a default you can change later, take this one. It keeps the adult work and the research lab from destroying each other."
         >
           <dl className="grid gap-3 md:grid-cols-2">
             {defaults.map(([label, body]) => (
@@ -103,8 +102,8 @@ export default function Home() {
           id="avenues"
           index="02"
           kicker="Avenues"
-          title="Five ways to take the game to market"
-          lede="Pick one commercial avenue. The others are real, and two of them fight the mobile plan or the payment processors. The recommended avenue sells a premium SFW game first."
+          title="Four ways to take the game to market"
+          lede="Pick one commercial avenue. The others are real. The recommended avenue sells a premium SFW game first."
         >
           <Avenues />
         </Section>
@@ -114,7 +113,7 @@ export default function Home() {
           index="03"
           kicker="Stores"
           title="Where an adult wardrobe can actually be sold"
-          lede="Since July 2025 the constraint on every route has been the payment company behind the store, not the store’s taste. Desktop can carry a separate adult build. Phones and consoles cannot."
+          lede="Since July 2025 the constraint on every route has been the payment company behind the store, not the store’s taste. Desktop can carry a separate adult build. Consoles cannot."
         >
           <Distribution />
         </Section>
@@ -140,8 +139,7 @@ export default function Home() {
             <article className="rounded-2xl border border-border bg-card p-5">
               <h3 className="font-display text-xl font-medium">Decide these on day one</h3>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                <li>Cards are readable without hover. Touch needs a tap-to-inspect and a 44 pixel target.</li>
-                <li>Layout scales. The mobile port will otherwise be a rewrite.</li>
+                <li>Cards are readable without hover.</li>
                 <li>Saves are versioned. You will break the schema, on purpose, for a year.</li>
                 <li>Simplified Chinese is a launch language if the demo lands. Slay the Spire’s early sales were about 30% from China. A human translator owns the final text.</li>
               </ul>
@@ -265,7 +263,6 @@ export default function Home() {
               <h3 className="font-display text-xl font-medium">Explicitly later</h3>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted-foreground">
                 <li>A second and third character. They are the expansion, or they are the reason 1.0 slips a year.</li>
-                <li>The mobile port. Same rules, new layout, SFW art only. iOS signing needs a Mac when you get there.</li>
                 <li>The adult build. Separate project export, separate store, after you can draw the SFW model sheet without help.</li>
                 <li>Multiplayer, crafting, procedural card text, gacha, energy timers, a battle pass.</li>
               </ul>
@@ -302,7 +299,7 @@ export default function Home() {
             {[
               ["The tag is a template now", "More than one tagged release a day. Another Slay the Spire with anime portraits is invisible. The hook has to be describable in a sentence and visible in a clip."],
               ["The quality bar just moved", "Slay the Spire 2 made enormous money in Early Access and still sits at Mixed. A new studio does not get that much forgiveness. The demo is the product until it is loved."],
-              ["Adult assets inside the SFW build", "One depot can age-gate the whole game, hide it in some countries, and close the mobile port. Keep the files out."],
+              ["Adult assets inside the SFW build", "One depot can age-gate the whole game and hide it in some countries. Keep the files out."],
               ["A processor changes its mind", "Valve, itch, DLsite, Patreon, and SubscribeStar all moved because of card networks. A business with one adult storefront and no mailing list is a business with one point of failure."],
               ["Art scope versus art skill", "You have not drawn seriously since school. The curriculum above is the mitigation. Shipping a painted epic in month four is how the game dies."],
               ["Two sources of truth", "A Python sim and a Godot sim will diverge. Players will hit the bug the notebook said was impossible."],

@@ -1,6 +1,6 @@
 # Development Guide
 
-This monorepo houses the **Project Rogue Play** game client under [`game/`](../game/) (Godot 4.7.2 + C++20 `rules_core` via GDExtension), with a dormant Android/Kotlin client under `android/` (deferred until after desktop 1.0).
+This monorepo houses the **Project Rogue Play** game client under [`game/`](../game/) (Godot 4.7.2 + C++20 `rules_core` via GDExtension).
 
 ---
 
@@ -264,21 +264,6 @@ just build-docs                 # Build MkDocs site (strict mode)
 # Or:
 mkdocs serve --config-file docs/mkdocs.yml  # Local server at http://localhost:8000
 ```
-
----
-
-## Dormant Android Client (`android/`)
-
-Mobile development is **dormant** until after the desktop 1.0 release. The Android client under `android/` (`com.acfharbinger.rogueplay`, Kotlin 2.0.20, AGP 9.3.1) is not part of normal feature work, and the root `justfile` includes no recipes for it.
-
-If maintenance or evaluation of the dormant Android module is explicitly requested:
-
-```bash
-./gradlew assembleDebug         # Build debug APK
-./gradlew testDebugUnitTest     # Run Android unit tests
-```
-
-Do not extend or modify `android/` as part of desktop game tasks.
 
 ---
 

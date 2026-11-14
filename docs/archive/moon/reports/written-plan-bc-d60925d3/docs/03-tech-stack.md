@@ -1,4 +1,4 @@
-# 03 — Tech stack: engine options, architecture, mobile, modding, agentic coding
+# 03 — Tech stack: engine options, architecture, modding, agentic coding
 
 Data date: 2026-10-10. Sources: [08](08-sources.md).
 
@@ -6,13 +6,13 @@ Data date: 2026-10-10. Sources: [08](08-sources.md).
 
 ### 1.1 Options
 
-| Option | Fit for a 2D card roguelike | Fees | Mobile | Agent tooling | Risk | Verdict |
-| --- | --- | --- | --- | --- | --- | --- |
-| **Godot 4.6** (Jan 2026; 4.7 in dev) | Excellent: scene tree, Control nodes for card UI, AnimationPlayer/Tween, shaders, native Linux + Steam Deck | MIT, zero | Android & iOS export built in; 4.6 added Android device mirroring, instrumented tests; Foundation-maintained Google Play Billing, Play Games Services, StoreKit 2 plugins; analytics/ads SDKs weaker (irrelevant for premium) | Strong and growing: GodotPrompter (55 skills), godot-superpowers (33 skills, 15 subagents, hooks), Fennara (MCP: scene tree, diagnostics, screenshots, runtime logs), godot-mcp (16 tools, token-auth), CodexForGodot | Smaller third-party ecosystem; console via partners; GDScript LLM corpus smaller than C# (mitigated by skills + MCP feedback) | **Recommended.** Mega Crit shipped StS2 on it after abandoning Unity |
-| **Unity 6** | Excellent; largest 2D ecosystem (DOTween, Spine runtime, UI Toolkit) | Personal free under $200k revenue/funding; Pro required above (+5% price Jan 2026); runtime fee cancelled | Best-in-class SDK coverage; ~48% mobile share | Mature (Unity MCP, huge C# corpus) | Trust/pricing history; heavier builds; splash/licensing admin | Pick only if you already know Unity well |
-| **Unreal 5** | Poor fit for 2D card UI; heavy | 5% royalty > $1M | Capable, large builds | Good | Overkill | No |
-| **Framework** (MonoGame/FNA, LÖVE, libGDX, Bevy) | Balatro (LÖVE), StS1 (libGDX) prove it; Rust/Bevy fits a sim-first core | Free | You build store/IAP/touch plumbing; iOS via custom toolchains | Weak for engine-ish work; fine for pure logic | Time sink for a micro-team that also wants to learn art; Mega Crit left libGDX for exactly this | Only for the headless rules core, not the game shell |
-| **Web-first** (Phaser/PixiJS + Tauri/Electron) | Workable; Spine/PixiJS strong | Free | Via Capacitor; perf and store integration are rough | Excellent LLM corpus | Steam/mobile polish and performance debt | No |
+| Option | Fit for a 2D card roguelike | Fees | Agent tooling | Risk | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| **Godot 4.6** (Jan 2026; 4.7 in dev) | Excellent: scene tree, Control nodes for card UI, AnimationPlayer/Tween, shaders, native Linux + Steam Deck | MIT, zero | Strong and growing: GodotPrompter (55 skills), godot-superpowers (33 skills, 15 subagents, hooks), Fennara (MCP: scene tree, diagnostics, screenshots, runtime logs), godot-mcp (16 tools, token-auth), CodexForGodot | Smaller third-party ecosystem; console via partners; GDScript LLM corpus smaller than C# (mitigated by skills + MCP feedback) | **Recommended.** Mega Crit shipped StS2 on it after abandoning Unity |
+| **Unity 6** | Excellent; largest 2D ecosystem (DOTween, Spine runtime, UI Toolkit) | Personal free under $200k revenue/funding; Pro required above (+5% price Jan 2026); runtime fee cancelled | Mature (Unity MCP, huge C# corpus) | Trust/pricing history; heavier builds; splash/licensing admin | Pick only if you already know Unity well |
+| **Unreal 5** | Poor fit for 2D card UI; heavy | 5% royalty > $1M | Good | Overkill | No |
+| **Framework** (MonoGame/FNA, LÖVE, libGDX, Bevy) | Balatro (LÖVE), StS1 (libGDX) prove it; Rust/Bevy fits a sim-first core | Free | Weak for engine-ish work; fine for pure logic | Time sink for a micro-team that also wants to learn art; Mega Crit left libGDX for exactly this | Only for the headless rules core, not the game shell |
+| **Web-first** (Phaser/PixiJS + Tauri/Electron) | Workable; Spine/PixiJS strong | Free | Excellent LLM corpus | Steam polish and performance debt | No |
 
 ### 1.2 Language choice inside Godot
 
@@ -24,8 +24,7 @@ Data date: 2026-10-10. Sources: [08](08-sources.md).
   **PyO3** bindings so the same crate powers the game, a CLI simulator and your Python ML stack.
   Rust+PyO3 is the best fit for an OR/ML person; C# is the lower-friction option. Decide at the
   end of the vertical slice using measured sim throughput, not up front.
-- Note: Godot .NET adds ~30–60 MB to exports and does not support web export; Android/iOS .NET
-  exports exist but verify the status for your exact version before committing.
+- Note: Godot .NET adds ~30–60 MB to exports and does not support web export.
 
 ## 2. Architecture: simulation-first
 
@@ -41,7 +40,7 @@ repo/
     content/            # loaders for data files; schema validation
     sim/                # headless runner, agents (random, heuristic, MCTS, learned)
   content/              # cards/*.json|yaml, relics/, enemies/, encounters/, acts/, i18n/
-  game/                 # Godot project: presentation, input, audio, save, Steam/mobile glue
+  game/                 # Godot project: presentation, input, audio, save, Steam glue
     scenes/  ui/  vfx/  shaders/  addons/
   art/                  # source .kra/.blend/.spine + export recipes (see doc 05)
   tools/                # balance dashboards, content linters, atlas packer, LoRA scripts
@@ -71,7 +70,7 @@ Principles:
 ## 3. Presentation stack (Godot)
 
 - **UI:** Control nodes + a card scene with shader-based foil/hover effects; theme resource for
-  resolution independence; design for 16:9, 16:10 (Steam Deck), 21:9, and 19.5:9 / 4:3 mobile
+  resolution independence; design for 16:9, 16:10 (Steam Deck), and 21:9
   from the first screen (anchor-based layouts, a "safe area" node, scalable font sizes).
 - **Character animation:** choose one and standardise:
   - **Spine** (Essential $69 / Pro ~$369 one-time; official Godot runtime via GDExtension) —
@@ -89,12 +88,8 @@ Principles:
   hand-drawn frame-by-frame impact sprites (great practice assets for the art roadmap).
 - **Audio:** Godot's bus system is sufficient; FMOD/Wwise only if you hire a sound designer who
   wants them (both free for small indies).
-- **Save/cloud:** JSON saves with schema versioning; Steam Cloud; iCloud/Play Games later.
+- **Save/cloud:** JSON saves with schema versioning; Steam Cloud.
 - **Steam:** GodotSteam GDExtension (achievements, cloud, Workshop, rich presence, leaderboards).
-- **Mobile:** Compatibility (GLES3) renderer for broad device support; texture compression per
-  platform (ETC2/ASTC); touch targets ≥ 44 px; portrait is optional for this genre — Balatro and
-  StS mobile are landscape.
-
 ## 4. Modding
 
 - Ship Steam Workshop at EA. The content DSL makes "data mods" (new cards/relics/characters
@@ -143,34 +138,24 @@ developer deciding at each rung.
 - "Definition of done" in the spec template: tests, sim deltas within tolerance, screenshot via
   MCP, changelog entry, i18n keys added.
 
-## 6. Mobile strategy (SFW)
-
-- Design for touch from day one: drag-to-play with fallback tap-tap, no hover-only information,
-  long-press tooltips, safe-area aware layouts, 1x/2x asset sets.
-- Keep a weekly Android export running on a mid-range device from the vertical slice onward;
-  iOS from EA onward (needs a Mac or a cloud build service; App Store uploads require Xcode 26).
-- Store integrations: Foundation-maintained Godot plugins for Play Billing and StoreKit 2 (only
-  needed for cosmetic IAP; a pure premium app needs none), Play Games/Game Center for cloud saves.
-- Performance targets: < 150 MB install, < 3 s cold start on a 2021 mid-range phone, 60 fps UI.
-
-## 7. Build & release engineering
+## 6. Build & release engineering
 
 - Godot export presets per platform × content pack; a `tools/build.py` that produces
-  `steam-sfw`, `gog-full`, `dlsite-full`, `android-sfw`, `ios-sfw` artefacts and the standalone
+  `steam-sfw`, `gog-full`, `dlsite-full` artefacts and the standalone
   `adult_pack.pck`.
 - SteamPipe upload scripted; GOG Galaxy pipeline; DLsite manual upload.
-- Crash reporting: Sentry (Godot SDK) for desktop/mobile; opt-in telemetry (see doc 04 §5) with
+- Crash reporting: Sentry (Godot SDK) for desktop; opt-in telemetry (see doc 04 §5) with
   a clear privacy notice (GDPR/CCPA).
 - Localisation: CSV/PO keys from day one; CJK fonts (Noto Sans CJK or a licensed anime-styled
   font) and fallback chains tested in the vertical slice.
 
-## 8. Costs (indicative, 2026)
+## 7. Costs (indicative, 2026)
 
 | Item | Cost |
 | --- | --- |
 | Godot, Krita, Blender, ComfyUI, GodotSteam | $0 |
 | Steam Direct | $100 per app (recoupable) |
-| Apple Developer | $99/yr; Google Play $25 once |
+| Apple Developer | $99/yr |
 | Spine Essential/Pro | $69 / ~$369 one-time (optional) |
 | Live2D Cubism Pro (indie) | ~$100/yr (optional) |
 | Aseprite (pixel/VFX frames) | $20 (optional) |

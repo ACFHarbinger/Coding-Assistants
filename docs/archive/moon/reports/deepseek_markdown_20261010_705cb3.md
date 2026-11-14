@@ -4,7 +4,7 @@
 **Version:** 2.0
 **Date:** October 2026
 **Team size:** 1–3 people
-**Scope:** Cross-platform (PC-first, mobile-second) roguelike deckbuilding game
+**Scope:** PC-first roguelike deckbuilding game
 with optional adult cosmetic/mechanical content, built with an AI-augmented
 human-in-the-loop production pipeline.
 
@@ -48,7 +48,7 @@ position. Very few competitors can execute on all three.
 | ML-driven adaptive difficulty | Genuine, defensible mechanical differentiator; leverages founder skillset | Medium |
 | $15–$19.99 price band | Higher price bands correlate strongly with higher review-count attainment | Low |
 
-**Target outcome (24 months):** 50,000+ units sold across PC and mobile,
+**Target outcome (24 months):** 50,000+ units sold,
 80%+ positive review score, sustainable live-ops, adult content contributing
 20–30% of revenue via off-Steam channels.
 
@@ -213,24 +213,7 @@ itch.io's NSFW policy has been in flux since 2025]`
 an adult content patch from an off-Steam source. This preserves Steam
 discoverability while serving the audience that wants the adult layer.
 
-### 3.4 Mobile — Phase 2
-
-Godot 4 supports Android and iOS export. `[VERIFY current export stability and
-plugin ecosystem for your Godot version]`
-
-Key considerations:
-
-- **UI must be redesigned, not scaled.** Touch targets (44pt minimum) break
-  desktop layouts. Budget real time for this.
-- **Performance profiles differ.** Mobile GPUs need separate optimization.
-- **Adult content stays PC-only.** Mobile store policies are far stricter.
-- **Alternative Android stores** (Epic Games Store, Aptoide, regional stores)
-  can improve the revenue split where Google Play's 30% is prohibitive.
-
-**Recommended path:** Android first (larger addressable install base, easier
-sideloading for adult patches), iOS second if metrics justify the review cost.
-
-### 3.5 Console — Optional Phase 3
+### 3.4 Console — Optional Phase 3
 
 Switch 2 is the only console with a plausible audience for this genre at indie
 scale `[VERIFY current Switch 2 indie submission requirements]`. Note that
@@ -314,7 +297,7 @@ simulate, and optimize over the card pool as data rather than as code.
   are sufficient at indie scale.
 - **PostHog** or **Plausible** — privacy-respecting analytics.
 - **Steamworks SDK** — achievements, cloud saves, leaderboards on Steam.
-- **Sentry** — crash reporting across PC and mobile.
+- **Sentry** — crash reporting on PC.
 
 ### 4.5 Architecture
 
@@ -773,14 +756,11 @@ aesthetics.
 | Early Access launch on Steam | Live game |
 | Community building | Discord, devlogs, patch notes cadence |
 | Post-launch balance passes | Simulation-driven patches |
-| Mobile port preparation | Touch UI redesign, performance profiles |
 
-### Phase 4 — Mobile & Expansion (Months 13–18)
+### Phase 4 — Expansion (Months 13–18)
 
 | Task | Deliverable |
 |---|---|
-| Android launch | Mobile release |
-| iOS launch (if metrics justify) | Second mobile platform |
 | Adult content patch distribution | Off-Steam channel live |
 | Console evaluation | Switch 2 feasibility assessment |
 
@@ -822,7 +802,6 @@ aesthetics.
 
 ### 18–24 Months
 
-- Cross-platform: PC + Android, iOS if justified.
 - 50,000+ cumulative sales.
 - Discord community 2,000+ members.
 - Adult content contributing 20–30% of revenue.

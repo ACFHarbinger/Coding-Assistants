@@ -1,13 +1,9 @@
 # Contributing to Rogue Play
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Android](https://img.shields.io/badge/Android-API_24%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![CI](https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml/badge.svg)](https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml)
+[![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
+[![CI](https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml/badge.svg)](https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml)
 
-> **Version**: 2.0
-> **Last Updated**: 2026-08-03
-
-Thank you for your interest in contributing to Rogue Play! This document covers setup, style, and the PR process.
+Thank you for your interest in contributing to Rogue Play. This document covers setup, style, and the PR process. Coding agents follow [`AGENTS.md`](../AGENTS.md).
 
 ---
 
@@ -27,9 +23,10 @@ Thank you for your interest in contributing to Rogue Play! This document covers 
 
 ### 1.1 Prerequisites
 
-- **Android**: Android Studio (or JDK 17 + Android SDK cmdline-tools), Android SDK Platform 35 + Build-Tools 35.0.0.
+- Godot 4.7.2, CMake 3.22+, a C++20 compiler, and Ninja.
 - [`just`](https://github.com/casey/just) as the command runner.
-- `pre-commit` (`pip install pre-commit && pre-commit install`).
+- Python 3.11+ and `pre-commit` (`pip install pre-commit && pre-commit install`).
+- Node.js 20 LTS when working on `docs/website/`.
 
 ### 1.2 Clone and bootstrap
 
@@ -41,11 +38,11 @@ just --list
 
 ## 2. Development Setup
 
-One native product module: `android/app/`, a standard Android Studio Gradle module (the iOS client was removed on 2026-10-10). Raw shared assets and a documented spec live under `game/` — see `game/README.md`. See [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md) for full setup and [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) for a one-click containerized **Android** setup.
+The game lives under `game/`: a Godot 4.7.2 client and a C++20 `rules_core` library. See [`docs/DEVELOPMENT.md`](../docs/DEVELOPMENT.md) for the build and [`game/BUILD_CPP.md`](../game/BUILD_CPP.md) for the native library.
 
 ## 3. Code Style Guidelines
 
-Follow `.agent/rules/kotlin.md` and the rest of `.agent/rules/`. Formatting/linting is automated via `.pre-commit-config.yaml` — run `pre-commit run --all-files` before pushing.
+GDScript is presentation only. Rules live in `rules_core`. Follow [`.agent/rules/`](../.agent/rules/) and format GDScript with `gdformat`. Run `pre-commit run --all-files` before pushing.
 
 ## 4. Git Workflow
 
@@ -55,15 +52,15 @@ Follow `.agent/rules/kotlin.md` and the rest of `.agent/rules/`. Formatting/lint
 
 ## 5. Pull Request Process
 
-1. Fill out the [PR template](../.github/PULL_REQUEST_TEMPLATE.md) in full, including the platform(s) affected.
-2. Ensure CI is green: Android changes need `just lint-check && just unit-test`.
+1. Fill out the [PR template](../.github/PULL_REQUEST_TEMPLATE.md) in full.
+2. Ensure CI is green: `just check`.
 3. Request review; address feedback with new commits (don't force-push during review).
 4. Squash-merge once approved.
 
 ## 6. Testing Requirements
 
-Every new Android `engine/` class needs a unit test; every new Android lifecycle/UI-touching change needs an instrumented test. Changes to shared behavior (state machine, level schema) need `game/src/` updated alongside the implementation. See [`.agent/rules/testing_qa.md`](../.agent/rules/testing_qa.md).
+Each `rules_core` behaviour change needs a ctest case. Each GDScript-visible change needs a headless smoke assertion. See [`docs/TESTING.md`](../docs/TESTING.md) and [`.agent/rules/testing_qa.md`](../.agent/rules/testing_qa.md).
 
 ## 7. Issue Reporting
 
-Use the [issue templates](../.github/ISSUE_TEMPLATE/) — they help both humans and coding agents triage faster.
+Use the [issue templates](../.github/ISSUE_TEMPLATE/).

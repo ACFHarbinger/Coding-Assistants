@@ -8,7 +8,7 @@ export const headlines: Record<Col, { pitch: string; open: string; bullets: stri
     open: "#/field",
     bullets: [
       "Hook: encounters designed like optimization problems, plus a post-run ledger showing one true counterfactual.",
-      "Ship one character; SFW mobile port after desktop 1.0.",
+      "Ship one character.",
       "Adult wardrobe later, as a separate build on a store whose processor allows it, never in the Steam depot.",
       "Draw in Krita for months before an agent paints inside your lines.",
     ],
@@ -18,13 +18,13 @@ export const headlines: Record<Col, { pitch: string; open: string; bullets: stri
     open: "#/deckwright",
     bullets: [
       "Avenue explorer recomputes engine, stores, scope and the first 90 days from seven constraints (default: two people at half time, C# in Godot, painted stills).",
-      "Base game complete with zero adult assets; explicit art is a separate desktop pack absent from the phone build.",
+      "Base game complete with zero adult assets; explicit art is a separate desktop pack.",
       "Every character an adult, written down as such; no school setting or uniforms in any pack.",
       "24-week drawing apprenticeship, 60–90 minutes a day, beside the prototype.",
     ],
   },
   plan: {
-    pitch: "Steam-first, premium, SFW-core anime deckbuilder with an opt-in adult cosmetic layer, built on Godot 4.6 around a simulation-first rules engine; mobile (SFW) after PC 1.0.",
+    pitch: "Steam-first, premium, SFW-core anime deckbuilder with an opt-in adult cosmetic layer, built on Godot 4.6 around a simulation-first rules engine.",
     open: "#/docs/plan/00-executive-summary",
     bullets: [
       "GDScript first; port hot paths to C# or Rust only if simulation throughput demands it.",
@@ -38,7 +38,7 @@ export const headlines: Record<Col, { pitch: string; open: string; bullets: stri
     open: "#/docs/dossier/00-executive-summary",
     bullets: [
       "Adult release Option A: M-rated Steam base + AO cosmetic DLC; Option B (split 18+ edition on GOG/DLsite/direct) kept as a config switch.",
-      "$14.99 PC (EA $12.99–14.99), $4.99–9.99 adult pack, mobile SFW $7.99–9.99.",
+      "$14.99 PC (EA $12.99–14.99), $4.99–9.99 adult pack.",
       "Start solo through the prototype gate; you + artist at the vertical-slice gate.",
       "Budgets: Lean $9–30K, Standard $25–65K, Funded $70–230K (cash, ex-salaries); gates 0–4 with numeric pass marks.",
     ],
@@ -46,11 +46,11 @@ export const headlines: Record<Col, { pitch: string; open: string; bullets: stri
 };
 
 export const agreements: string[] = [
-  "Premium, single-player, desktop-first on Steam; mobile is a later SFW-only port (Apple and Google ban explicit content).",
-  "Godot 4 is the recommended engine in all four (Unity 6 is the fallback for mobile/console certainty).",
+  "Premium, single-player, desktop-first on Steam.",
+  "Godot 4 is the recommended engine in all four (Unity 6 is the fallback for console certainty).",
   "The rules engine is deterministic and headless so simulations, tests and balance search can run without the game window.",
   "Optimization and ML belong offline (balance, seed/encounter search, playtest agents), not as runtime generative content.",
-  "Adult material is cosmetic only, never gameplay-gating, and kept out of the SFW build and the phone build.",
+  "Adult material is cosmetic only, never gameplay-gating, and kept out of the SFW build.",
   "Every character is an adult by design; the processor-refused themes are a hard line.",
   "AI art sits inside an artist-led workflow (Krita, ComfyUI, Blender, MCP bridges): you draw first, models execute on your work, everything shipped is human-finished and disclosed.",
   "The genre is booming and saturated: ~1,604 tagged titles, top 10 hold ~67% of reviews, median lifetime gross ~$19k. Budget for the small outcome.",
@@ -64,7 +64,7 @@ export const differences: Diff[] = [
     impact: "high",
     cells: {
       field: "Nothing adult in the Steam depot. Adult edition is a separate build on a specialist store after 1.0. \"Do not bolt an off-store adult download onto the Steam build.\"",
-      deck: "Separate desktop pack whose files are absent from the base game and the phone build.",
+      deck: "Separate desktop pack whose files are absent from the base game.",
       plan: "SFW build on Steam; adult layer as a free off-Steam patch (Kagura model) and/or full edition on DLsite / own store.",
       dossier: "Option A: Steam M-rated base + AO cosmetic DLC (post-launch NSFW must be separately reviewed DLC). Notes off-site uncensor patches cannot be linked or promoted anywhere on Steam.",
     },
@@ -77,9 +77,9 @@ export const differences: Diff[] = [
       field: "One C# rules assembly called by the game and the lab.",
       deck: "C# in Godot by default (explorer also offers GDScript, TypeScript, Rust).",
       plan: "GDScript first; C# or Rust GDExtension only if sim throughput demands it.",
-      dossier: "Godot 4.x + C# with a plain .NET core; flags that Godot's C# Android/iOS export is experimental and keeps a GDScript or Unity fallback for mobile.",
+      dossier: "Godot 4.x + C# with a plain .NET core.",
     },
-    note: "Three plans pick C#; the written plan picks GDScript. The dossier's mobile-export caveat applies to the C# choice; the written plan says Android and iOS export are built in (true for GDScript).",
+    note: "Three plans pick C#; the written plan picks GDScript.",
   },
   {
     topic: "Godot version cited",
@@ -104,8 +104,8 @@ export const differences: Diff[] = [
     cells: {
       field: "$17.99 or $19.99 with a free demo.",
       deck: "Around $17.99–$19.99 if it looks finished.",
-      plan: "$14.99–19.99 at EA, $19.99–24.99 at 1.0; mobile $9.99.",
-      dossier: "$14.99 PC (EA $12.99–14.99); adult pack $4.99–9.99; mobile $7.99–9.99. $19.99 only with Monster Train-level production.",
+      plan: "$14.99–19.99 at EA, $19.99–24.99 at 1.0.",
+      dossier: "$14.99 PC (EA $12.99–14.99); adult pack $4.99–9.99. $19.99 only with Monster Train-level production.",
     },
     note: "All are above the genre's $9.50 median launch price; the dossier is the most conservative.",
   },
@@ -161,9 +161,9 @@ export const numbers: NumberCheck[] = [
     claim: "Balatro",
     cells: {
       field: "Playstack: 7M+ units across platforms (Oct 2025); a tracker estimates ~4.5M Steam copies.",
-      deck: "Statista: 5M units by Jan 2025; mobile revenue above $9M.",
-      plan: "~6M Steam units, plus ~3.1M downloads / ~$21M on mobile.",
-      dossier: "~$21M on mobile.",
+      deck: "Statista: 5M units by Jan 2025.",
+      plan: "~6M Steam units.",
+      dossier: "—",
     },
     note: "Steam-only estimates range from ~4.5M to ~6M depending on tracker and date.",
   },
@@ -202,12 +202,12 @@ export const numbers: NumberCheck[] = [
 export type Feature = { feature: string; origin: string; route: string };
 
 export const features: Feature[] = [
-  { feature: "Merged shell: grouped sidebar, `/` filter, phone drawer, hash deep links, in-page anchors, palette switch (Original / Night / Paper)", origin: "Merge", route: "#/overview" },
+  { feature: "Merged shell: grouped sidebar, `/` filter, narrow-screen drawer, hash deep links, in-page anchors, palette switch (Original / Night / Paper)", origin: "Merge", route: "#/overview" },
   { feature: "Overview: the four recommendations side by side, agreements, feature map", origin: "Merge (content from all four)", route: "#/overview" },
   { feature: "Where the plans differ: decision table and number checks with each plan's wording", origin: "Merge (content from all four)", route: "#/compare" },
   { feature: "Hero with headline stats (22×, 67%, 57%) and the six defaults", origin: "Field plan", route: "#/field#thesis" },
   { feature: "Market: stat tiles, supply and attention bar charts, comps", origin: "Field plan", route: "#/field#market" },
-  { feature: "Five-avenue switcher (fit, money, content, trade-offs, steps)", origin: "Field plan", route: "#/field#avenues" },
+  { feature: "Four-avenue switcher (fit, money, content, trade-offs, steps)", origin: "Field plan", route: "#/field#avenues" },
   { feature: "Storefront table for adult content (9 routes) and the one-sim-two-builds rules", origin: "Field plan", route: "#/field#distribution" },
   { feature: "Engine picker by priority plus tabbed comparison of four engines", origin: "Field plan", route: "#/field#stack" },
   { feature: "Systems: player-facing vs lab uses of optimization, repo layout, what to leave out", origin: "Field plan", route: "#/field#systems" },

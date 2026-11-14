@@ -21,7 +21,7 @@ Open [http://127.0.0.1:43123](http://127.0.0.1:43123).
 
 ## The default the site argues for
 
-Sell a premium, all-ages game on Steam at about $18–$20, built in Godot 4 with a single C# rules assembly that both the client and a balance lab can call. Use search and optimization for seed fairness, combo detection, and a post-run counterfactual. Learn to draw in Krita for months before letting a Krita or Blender MCP paint inside your lines. Ship one character. Port a SFW build to mobile later. If you still want adult costumes, ship them as a separate build on a store whose payment processor allows them.
+Sell a premium, all-ages game on Steam at about $18–$20, built in Godot 4 with a single C# rules assembly that both the client and a balance lab can call. Use search and optimization for seed fairness, combo detection, and a post-run counterfactual. Learn to draw in Krita for months before letting a Krita or Blender MCP paint inside your lines. Ship one character. If you still want adult costumes, ship them as a separate build on a store whose payment processor allows them.
 
 ## Scripts
 

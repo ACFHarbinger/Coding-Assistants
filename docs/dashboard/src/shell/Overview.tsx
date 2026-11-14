@@ -14,7 +14,7 @@ export function Overview() {
             One anime roguelike deckbuilder, four plans, one place to compare them.
           </h1>
           <p className="mt-5 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Four cloud agents answered the same brief on 10 October 2026: a 1–3 person team, desktop first then mobile,
+            Four cloud agents answered the same brief on 10 October 2026: a 1–3 person team, desktop first,
             SFW core with adult cosmetics, your optimization and ML background, and an artist-in-the-loop AI workflow
             while you learn to draw. Two built interactive sites, two wrote long-form plans. Every view they built is here.
           </p>
@@ -66,7 +66,7 @@ export function Overview() {
           <h2 className="font-display text-2xl font-medium">Read before deciding</h2>
           <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
             <li><span className="text-foreground">Adult delivery is the real fork.</span> The plans propose three incompatible Steam routes: nothing adult in the Steam depot, an AO cosmetic DLC on Steam, or a free off-Steam patch. <a className="text-primary underline-offset-4 hover:underline" href="#/compare">Compare them →</a></li>
-            <li><span className="text-foreground">C# or GDScript.</span> Three plans pick C#; one flags that Godot's C# mobile export is experimental.</li>
+            <li><span className="text-foreground">C# or GDScript.</span> Three plans pick C#; the written plan picks GDScript.</li>
             <li><span className="text-foreground">Scope.</span> One character at 1.0 (Field plan) versus four to five (written plan).</li>
             <li><span className="text-foreground">Numbers are mostly tracker estimates.</span> Deckwright and the dossier separate studio statements from estimates; use the official figures for anything you treat as fact.</li>
             <li>Policies were read on 10 October 2026. Store and payment-processor rules for adult content changed in 2025–26 and can change again. Nothing here is legal advice.</li>

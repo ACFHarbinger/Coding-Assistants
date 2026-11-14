@@ -6,7 +6,7 @@ Scope and schedule live in [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).
 
 ## 1. High Concept & Genre
 
-An NSFW, Steam-only, anime-style roguelike deckbuilder. Tactical card combat with two hooks: **adult content as a mechanic** and **stance-weaving duelists**. Mobile waits until after 1.0.
+An NSFW, Steam-only, anime-style roguelike deckbuilder. Tactical card combat with two hooks: **adult content as a mechanic** and **stance-weaving duelists**.
 
 ---
 

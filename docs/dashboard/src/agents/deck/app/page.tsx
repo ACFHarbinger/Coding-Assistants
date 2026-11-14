@@ -124,9 +124,8 @@ export default function HomePage() {
       <section className="mt-14 max-w-3xl">
         <h2 className="text-3xl">What this atlas refuses</h2>
         <ul className="mt-4 flex flex-col gap-2 leading-relaxed text-muted-foreground">
-          <li>A free-to-play energy system. Balatro’s mobile money was an upfront purchase.</li>
+          <li>A free-to-play energy system.</li>
           <li>A custom engine, or Bevy, as the place the game lives.</li>
-          <li>Explicit files inside the iOS or Android binary, even behind a flag.</li>
           <li>Live-generated card art in the shipping build.</li>
           <li>Training a style model on another artist’s work, or on a copyrighted anime.</li>
           <li>Treating Slay the Spire 2’s week-one sales as a planning case for a new studio.</li>

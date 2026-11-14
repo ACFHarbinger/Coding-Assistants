@@ -6,12 +6,12 @@
 
 ## Affected Area(s)
 
-- [ ] Android game loop / rendering (`android/app/.../GameLoop`, `GameView`, `engine/`)
-- [ ] Android lifecycle (Activity, SurfaceView, save/restore)
-- [ ] Android UI (Compose menus/HUD)
-- [ ] Shared assets / spec (`game/`)
+- [ ] Godot client / scenes / UI (`game/scenes/`, `game/scripts/`)
+- [ ] C++ rules core / simulation (`game/src/cpp/rules_core/`, `rp_sim`)
+- [ ] GDExtension bridge (`game/src/cpp/`)
+- [ ] Native tests / CI (`game/tests/`, `.github/workflows/godot-game.yml`)
+- [ ] Documentation / tooling / website (`docs/`, `.agent/`)
 - [ ] Optional backend (`infra/`)
-- [ ] Tooling / docs / CI
 
 ## Type of Change
 
@@ -24,8 +24,10 @@
 
 ## Verification
 
-- [ ] `just lint-check` and `just unit-test` pass (Android).
-- [ ] `just test-instrumented` run for Android lifecycle/UI-affecting changes.
-- [ ] No allocations introduced in a per-frame update/render hot path (Android `GameLoop`) — see `.agent/rules/game_loop_performance.md`.
-- [ ] If this changes shared behavior (state machine, level schema), `game/src/game-state-machine.md` or `game/src/level-schema.json` updated and both platforms kept in sync.
+- [ ] Native tests pass (`ctest --test-dir game/build --output-on-failure`).
+- [ ] Headless Godot smoke tests pass (`godot --path game --headless --script res://tests/rules_core_smoke.gd`).
+- [ ] GDScript lint and syntax checks pass (`gdlint game/`, `gdformat --check game/`).
+- [ ] Zero heap allocations introduced in simulation `step()` hot path.
+- [ ] Replay determinism verified if the change affects combat rules or PRNG streams.
+- [ ] Player-facing strings use translation CSV keys (`game/i18n/strings.csv`).
 - [ ] Docs / roadmap / `docs/moon/CHANGELOG.md` updated where the public surface changed.

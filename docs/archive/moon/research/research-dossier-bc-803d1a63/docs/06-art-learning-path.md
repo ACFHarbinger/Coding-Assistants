@@ -9,9 +9,9 @@ Audience: an experienced programmer who last drew in high school and wants to (a
 | Software | **Krita** (primary) | free | Same app the agent pipeline uses; brush engine and animation timeline are good; CSP later only if you want manga panelling/screentone/3D-doll features. |
 | Optional second app | Clip Studio Paint Pro | ~$50 one-time | Best-in-class line stabilisation and the industry default for anime illustrators; worth it once lines matter to you. |
 | Tablet (start) | Screenless pen tablet, medium (Wacom Intuos M / Huion / XP-Pen) | $60–$150 | A week of hand–eye adjustment; good enough for everything in this plan. |
-| Tablet (later) | Pen display (Wacom Cintiq/One, Huion Kamvas, or iPad + Apple Pencil with Procreate for sketching on the couch) | $350–$1,100 | Buy only if screenless remains uncomfortable after ~50 hours. |
+| Tablet (later) | Pen display (Wacom Cintiq/One, Huion Kamvas) | $350–$1,100 | Buy only if screenless remains uncomfortable after ~50 hours. |
 | Traditional | A4 printer paper, ballpoint/fineliner, a sketchbook | <$30 | Drawabox lessons 1–7 are done in ink on paper on purpose. |
-| Reference | Blender (free) for mannequins/props/perspective; Line of Action / Croquis Cafe / Quickposes for timed figure practice; your own phone photos | free | |
+| Reference | Blender (free) for mannequins/props/perspective; Line of Action / Croquis Cafe / Quickposes for timed figure practice; your own reference photos | free | |
 
 ## 2. Resources (chosen for structure and critique, not for inspiration)
 

@@ -15,7 +15,7 @@ export default function SourcesPage() {
       <PageIntro
         kicker="Sources"
         title="The ledger"
-        lede={`Collected ${AS_OF}. Official means a studio, a platform, or a public office said it. Estimate means a model on top of public Steam or app-store signals. Policy means a rule you can be rejected under. Secondary means a press retelling of someone else’s number. When two models disagree, both are listed.`}
+        lede={`Collected ${AS_OF}. Official means a studio, a platform, or a public office said it. Estimate means a model on top of public Steam signals. Policy means a rule you can be rejected under. Secondary means a press retelling of someone else’s number. When two models disagree, both are listed.`}
       />
       <div className="flex flex-col gap-4">
         {sources.map((source) => (

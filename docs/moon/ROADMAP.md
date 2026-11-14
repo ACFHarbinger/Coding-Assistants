@@ -8,7 +8,7 @@ Sources are in `docs/archive/moon/` (reports, research, and the Kimi swarm repor
 
 | Topic | Decision |
 | --- | --- |
-| Game | Anime roguelike deckbuilder, Steam/PC. Mobile is ignored until after 1.0 |
+| Game | Anime roguelike deckbuilder, Steam/PC |
 | Engine | Godot **4.7.2**. GDScript client plus a C++ rules core via GDExtension, in `game/` |
 | Scope | **36 characters (D9):** 8 full-arc core characters (two squads of 4) plus 28 templated, all shipping at launch, no Early Access. Vertical-slice floor: two characters. Local co-op targeted for the demo; online co-op is a stretch goal |
 | Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
@@ -30,12 +30,12 @@ D1, D3 and D5 are accepted; D2 was replaced at your request; D4's DLC split is s
 - **D5. Communities in month one: a devlog plus a mailing list, both SFW.** Discord comes later (§8).
 - **D6. Two characters early, and co-op on the roadmap.** (Record: `game/docs/decisions/ROSTER-COOP-001.md`; roster size superseded by D9.) A second character from the start keeps the rules, UI and data from being shaped around Charlotte, so character 2 gets **different core mechanics**; later characters may mix the first ones' mechanics. Co-op: party-ready code now, a hot-seat test with hook (e) in month 4, **local 2-player in the demo if achievable**, online co-op as a **stretch goal**. The card audit found about 36 cards missing for a two-character demo.
 - **D7. One full stage in the demo; three bosses developed.** Three bosses are built so the three-stage loop can be tested in experiments; failures are dropped and kept only as placeholders. Bosses may own special mechanics. Enemies mix human and non-human themes, and every visual form factor is drafted before one is kept. Canon: [`docs/design/bibles/enemy_bible.md`](../design/bibles/enemy_bible.md).
-- **D8. No clean cut of the game; T0 is an asset tag only.** The suggestive encounters are the hook, so mechanics, cards and enemies may depend on them. A clean version for mobile or stricter platforms is not planned: those stores would not take the game anyway, and hedging for a wider audience makes niche games appeal to nobody. **T0** tags assets with no adult content (UI, frames, system text, icons, store and marketing images), because Steam store assets and social media need safe images. Everything else, cards and enemies included, is at least **T1**.
+- **D8. No clean cut of the game; T0 is an asset tag only.** The suggestive encounters are the hook, so mechanics, cards and enemies may depend on them. Hedging for a wider audience makes niche games appeal to nobody. **T0** tags assets with no adult content (UI, frames, system text, icons, store and marketing images), because Steam store assets and social media need safe images. Everything else, cards and enemies included, is at least **T1**.
 - **D9. A 36-character roster.** (Record: `game/docs/decisions/ROSTER-36-001.md`.) 8 full-arc core characters in two squads of about 4 with deep interactions, plus 28 templated characters that offer new ways to play shared abilities and cards, with a few unique pieces and a much smaller design scope. Cards are shared to hold the card count down. Every character needs a locked concept image. No Early Access; all 36 ship at launch; a public demo is "perhaps". Pair relationship meters stay; the deep pair content is the 6 pairs inside each squad, the rest share bonds by tag or archetype [S]. **Open:** whether the demo is public, which characters are core, squad composition, and how a squad of 4 plays in a fight.
 
 ## 3. Adult content in the base game
 
-There is one Steam/PC game: explicit content may affect gameplay, with no Adults-Only DLC, no mobile content cut and no second presentation to maintain. This supersedes D4, O1, O11 and O14.
+There is one Steam/PC game: explicit content may affect gameplay, with no Adults-Only DLC and no second presentation to maintain. This supersedes D4, O1, O11 and O14.
 
 - The mechanic lives in the C++ rules core in neutral terms: an **Allure** meter (0–10), a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read them. Numbers live in `rules-v0.md`.
 - Every asset carries a tier tag in a content manifest: **T0** neutral (D8), **T1** suggestive, **T2** explicit. A validator still rejects a T2 asset unless `depot` is `dlc`; it has not been updated.

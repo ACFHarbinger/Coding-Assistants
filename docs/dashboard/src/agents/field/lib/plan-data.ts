@@ -16,16 +16,16 @@ export const avenues: Avenue[] = [
     id: "sfw-steam",
     name: "SFW premium, Steam first",
     stance: "Recommended",
-    fit: "A 1–3 person team that wants the deckbuilder audience, a normal payment stack, and a later mobile port of the same game.",
+    fit: "A 1–3 person team that wants the deckbuilder audience and a normal payment stack.",
     money: "One premium purchase, about $17.99–$19.99, plus a free demo. Wishlist growth and a Next Fest demo do the distribution work. Optional SFW cosmetic or soundtrack DLC later. Adult wardrobe, if you still want it, is a separate build on a specialist store after 1.0, and it is not in the Steam depot.",
-    content: "Combat, story, and store-page art stay in a range Steam, a future mobile store, and a trailer can all show. Characters are adults. Romance and costume can be stylish without being explicit.",
+    content: "Combat, story, and store-page art stay in a range Steam and a trailer can all show. Characters are adults. Romance and costume can be stylish without being explicit.",
     givesUp: "You do not harvest the adult-catalog search traffic. You also wait, on purpose, before maintaining a second art pass.",
     shape: [
       "Paper prototype and a headless rules sim.",
       "One-act demo that a stranger will replay.",
       "Steam page, demo, Next Fest.",
       "Early Access only if the demo is already loved.",
-      "Desktop 1.0, then a SFW mobile port.",
+      "Desktop 1.0.",
       "Adult cosmetic edition only after the SFW game stands on its own.",
     ],
   },
@@ -42,7 +42,7 @@ export const avenues: Avenue[] = [
       "Ship the SFW demo publicly.",
       "Keep adult files out of the Steam content upload. Steam asks you to disclose adult content that is in the build even when players cannot reach it.",
       "Sell the adult build where the current processor rules allow it.",
-      "Mobile and any later console get the SFW build only.",
+      "Any later console gets the SFW build only.",
     ],
   },
   {
@@ -52,12 +52,12 @@ export const avenues: Avenue[] = [
     fit: "You need income during a long production, and you are willing to be an adult-game studio first.",
     money: "Patreon or SubscribeStar during development, then DLsite, Nutaku, or itch. Nutaku’s catalog is built around free-to-play purchases, which fights a premium deckbuilder. Patron income is real and revocable.",
     content: "You can be more explicit, inside the themes card networks still allow. Fictional adults only. The March 2026 Patreon standard is a good production rule everywhere: characters must be unmistakably adults.",
-    givesUp: "Apple, Google Play, Epic, and consoles. Also the default Steam browse audience. Payment partners tightened this category through 2025 and 2026, so a single-platform adult business is fragile.",
+    givesUp: "Epic and consoles. Also the default Steam browse audience. Payment partners tightened this category through 2025 and 2026, so a single-platform adult business is fragile.",
     shape: [
       "Build the combat loop in a SFW prototype anyway, so a later all-ages edition is not a rewrite.",
       "Fund art and music with memberships.",
       "Release the full adult game on specialist stores.",
-      "Only then cut an all-ages edition for Steam and mobile.",
+      "Only then cut an all-ages edition for Steam.",
     ],
   },
   {
@@ -75,20 +75,6 @@ export const avenues: Avenue[] = [
       "Use the publisher for Chinese localization, trailer cuts, and the Next Fest push.",
     ],
   },
-  {
-    id: "mobile-f2p",
-    name: "Mobile free-to-play first",
-    stance: "Poor fit",
-    fit: "A live-ops studio with a user-acquisition budget. That is not a 1–3 person premium deckbuilder team.",
-    money: "Installs are cheap to want and expensive to buy. Mobile RPG revenue has been declining, and the games that still earn are built around long retention systems. Your optimization background would get spent on monetization elasticity instead of combat.",
-    content: "Explicit sexual content is not allowed on the Apple App Store or Google Play. An adult cosmetic plan and a mobile-first plan contradict each other.",
-    givesUp: "The design. Energy timers, gacha cards, and a battle pass are a different game from Slay the Spire.",
-    shape: [
-      "Skip this as the first product.",
-      "Ship a premium desktop game.",
-      "Port that premium game to mobile the way Slay the Spire did, with a touch interface and the same rules.",
-    ],
-  },
 ];
 
 export type Stack = {
@@ -98,7 +84,6 @@ export type Stack = {
   best: string;
   language: string;
   desktop: string;
-  mobile: string;
   lab: string;
   verdict: string;
 };
@@ -111,7 +96,6 @@ export const stacks: Stack[] = [
     best: "A 2D card game whose real product is a deterministic rules engine.",
     language: "C# for rules, UI, and tools. GDScript only if you prefer it and accept a slower batch sim.",
     desktop: "Windows, macOS, and Linux from one export. This is the first ship target.",
-    mobile: "Android export is usable for a later SFW port. iOS signing needs a Mac. Touch UI has to be designed from the first card layout, not retrofitted.",
     lab: "The same C# assembly runs headless under dotnet test. Python reads the logs. You do not keep a second copy of the rules.",
     verdict: "Default choice. Pin a stable 4.x release the week you start, and do not chase engine upgrades during a content push.",
   },
@@ -119,12 +103,11 @@ export const stacks: Stack[] = [
     id: "unity",
     name: "Unity 6",
     cost: "Personal edition is free under the current revenue and funding limits. Pro was quoted around $2,310 per seat per year in 2026 comparisons. Re-read the license before you commit. Unity has changed it before.",
-    best: "You already ship C# in Unity, or a mobile port in year one is a hard requirement.",
+    best: "You already ship C# in Unity.",
     language: "C#. The asset store can save UI time and can also bury you in other people’s card templates.",
     desktop: "Excellent.",
-    mobile: "The most beaten-in path to iOS and Android, including plugins you may not want.",
-    lab: "Headless mode and batchmode exist. The editor is heavier than Godot for a game that is mostly interface.",
-    verdict: "Choose it for the platform pipeline, not for the deckbuilder. If mobile is two years away, the extra machinery is a tax.",
+    lab: "Headless mode and batchmode exist.",
+    verdict: "The editor is heavier than Godot for a game that is mostly interface.",
   },
   {
     id: "custom",
@@ -133,7 +116,6 @@ export const stacks: Stack[] = [
     best: "A research harness you already have, and a game you are willing to delay.",
     language: "TypeScript with Pixi, or Rust with Bevy. Both can render cards. Neither ships a UI toolkit, an animator, an exporter, and a console-ready input stack as a weekend.",
     desktop: "You will write the windowing, the save system, and the accessibility yourself.",
-    mobile: "A second project.",
     lab: "This is the trap. The sim is the part you are good at, so it will feel productive while the game that players touch does not exist.",
     verdict: "Do not. Put the research energy inside a stock engine.",
   },
@@ -144,7 +126,6 @@ export const stacks: Stack[] = [
     best: "A jam-length prototype of the card loop, thrown away or kept only as a reference.",
     language: "GML. Fine for a prototype, awkward for a large effect grammar and a headless balance lab.",
     desktop: "Proven by many shipped 2D games.",
-    mobile: "Supported, with less room to grow a tools pipeline.",
     lab: "You will end up reimplementing the rules in Python anyway.",
     verdict: "A two-week toy if Godot feels unfamiliar. Not the production stack.",
   },
@@ -234,7 +215,7 @@ export const roadmap: Record<
       phase: "Desktop 1.0",
       span: "Months 18–24",
       outcome:
-        "Content locked, soundtrack, trailer, launch discount plan. Mobile and any adult edition are explicitly not in this date.",
+        "Content locked, soundtrack, trailer, launch discount plan. Any adult edition is explicitly not in this date.",
     },
   ],
   "2": [
@@ -263,10 +244,10 @@ export const roadmap: Record<
         "The calendar shrinks because art and code overlap. It does not shrink because the card count grew.",
     },
     {
-      phase: "Port and wardrobe",
+      phase: "Wardrobe",
       span: "After 1.0",
       outcome:
-        "SFW mobile port, then a decision about a separate adult build using the style you can now actually draw.",
+        "A decision about a separate adult build using the style you can now actually draw.",
     },
   ],
   "3": [
@@ -346,7 +327,7 @@ export const sources = [
   {
     title: "Sensor Tower, Action and Strategy deep dive",
     href: "https://sensortower.com/blog/gaming-deep-dive-action-and-strategy",
-    note: "Slay the Spire 2’s share of deckbuilder revenue, and the multi-year mobile RPG decline.",
+    note: "Slay the Spire 2’s share of deckbuilder revenue.",
   },
   {
     title: "KinkyGames, adult games on Steam",

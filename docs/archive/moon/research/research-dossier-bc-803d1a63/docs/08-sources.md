@@ -28,13 +28,6 @@ All accessed 10 October 2026. Revenue/unit figures from trackers are model estim
 - Thisisgame SEA — "Why Are So Many Adult Steam Games Using AI Art?" — https://thisisgamesea.com/game/adults/why-adult-steam-games-use-ai-generated-art/
 - AUTOMATON WEST — Japanese adult game dev blocked from receiving Steam proceeds (Hustle Battle: Card Gamers) — https://automaton-media.com/en/news/japanese-adult-game-dev-blocked-from-receiving-steam-proceeds-from-all-ages-version-of-their-game-by-domestic-bank/
 
-## Mobile
-- CDKeyPrices news summarising AppMagic/GamesIndustry.biz — "Balatro Fuels Premium Mobile Game Surge" (Jul 2026) — https://cdkeyprices.ca/news/balatro-drives-77-surge-in-premium-mobile-game-releases
-- AppInsider — Balatro downloads (Oct 2026) — https://appinsider.io/apps/balatro-6502453075
-- PocketGamer.biz — "Balatro nears $4.4m on mobile" — https://www.pocketgamer.biz/balatro-nears-44m-on-mobile-amid-a-sudden-spending-surge/
-- AppCurrents — Slay the Spire iOS estimates — https://appcurrents.com/apps/slay-the-spire-ios-1491530147
-- Coopboardgames — Netflix Games vs Apple Arcade statistics — https://coopboardgames.com/statistics/netflix-games-vs-apple-arcade-download-comparison/
-
 ## Platform policy: Steam, itch.io, GOG, Epic, payment processors, crowdfunding
 - Steamworks — Onboarding / "What you shouldn't publish" — https://partner.steamgames.com/doc/gettingstarted/onboarding ; Steam Direct — https://partner.steamgames.com/steamdirect/ ; Content Survey (mature content + generative AI) — https://partner.steamgames.com/doc/gettingstarted/contentsurvey ; Steam Community FAQ (off-site patches) — https://partner.steamgames.com/doc/features/community
 - PC Gamer — Valve confirms processor pressure (Jul 2025) — https://www.pcgamer.com/software/platforms/valve-confirms-credit-card-companies-pressured-it-to-delist-certain-adult-games-from-steam/ ; FTC letters to processors (2026) — https://www.pcgamer.com/games/remember-when-mastercard-pressured-steam-to-remove-a-bunch-of-nsfw-games-the-ftc-says-thats-not-cool-sort-of/ ; Steam AI disclosure form update (Jan 2026) — https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/ ; Vapor World AI backlash — https://www.pcgamer.com/gaming-industry/steam-week-in-review-a-touch-of-ai-is-all-it-takes-to-trigger-backlash-as-a-promising-new-indie-falls-afoul-of-slop-skeptics/
@@ -47,16 +40,13 @@ All accessed 10 October 2026. Revenue/unit figures from trackers are model estim
 - TheSixthAxis — itch.io reindexes free content only — https://www.thesixthaxis.com/2025/08/01/itch-io-reindexes-free-adult-nsfw-content-but-not-paid-for-content/
 - TheGamer — Kickstarter reverses policy — https://www.thegamer.com/kickstarter-to-allow-adult-content-again-walks-back-policy-governed-by-payment-processors/
 - PiunikaWeb — SubscribeStar policy update and response (Mar 2026) — https://piunikaweb.com/2026/03/11/subscribestar-adult-policy-update-creators-react/
-- Veilwright Studio — "Where adult games can be sold in 2026" — https://veilwrightstudio.com/journal/where-to-sell-adult-games/ ; "Adult games on Android and iPhone" — https://veilwrightstudio.com/journal/adult-games-android-iphone/ ; "Does Stripe allow adult content?" — https://veilwrightstudio.com/journal/does-stripe-allow-adult-content/
+- Veilwright Studio — "Where adult games can be sold in 2026" — https://veilwrightstudio.com/journal/where-to-sell-adult-games/ ; "Does Stripe allow adult content?" — https://veilwrightstudio.com/journal/does-stripe-allow-adult-content/
 - naughty.games — "How to make money from an adult game in 2026" (DLsite/Nutaku terms) — https://naughty.games/guides/make-money-from-adult-games
 - WN Hub — Nutaku Steam SFW Initiative — https://wnhub.io/news/other/item-50726
 - Eurogamer — GOG on selling Horses — https://www.eurogamer.net/gog-says-selling-horses-when-steam-wouldnt-was-matter-of-freedom
 - GameSpot — GOG NSFW giveaway — https://www.gamespot.com/articles/gog-launches-nsfw-game-giveaway-to-raise-awareness-on-censorship-in-gaming/1100-6533652/
 - Epic Games Store — Content Requirements — https://dev.epicgames.com/docs/epic-games-store/requirements-guidelines/content-ratings/content-guidelines
 - Aftermath — Horses removed from Epic — https://aftermath.site/horses-steam-epic-games-store-banned/
-- Apple — Changes for apps in the EU (DPLA update Aug 2026, effective Oct 2026) — https://developer.apple.com/support/apps-in-the-eu/
-- AltStore — Distribute with AltStore PAL — https://faq.altstore.io/developers/distribute-with-altstore-pal ; Nutaku AltStore FAQ — https://nutaku.freshdesk.com/support/solutions/articles/43000777000-altstore
-
 ## Age assurance and regulation
 - Wiggin LLP — "Age Assurance in Games: UK legal requirements" — https://wiggin.co.uk/insight/age-assurance-in-games-a-guide-to-uk-legal-requirements-recent-enforcement-and-next-steps-for-the-sector/
 - Lewis Silkin — "Age Assurance in 2026: UK and EU" (Apr 2026) — https://www.lewissilkin.com/insights/2026/04/17/age-assurance-in-2026-what-do-digital-businesses-operating-in-the-uk-and-eu-need-to-know

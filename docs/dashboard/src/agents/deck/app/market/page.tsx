@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: "Market",
   description:
-    "Steam deckbuilder supply, comparable sales, mobile premium ports, and what a 1–3 person team should plan around.",
+    "Steam deckbuilder supply, comparable sales, and what a 1–3 person team should plan around.",
 };
 
 export default function MarketPage() {
@@ -125,9 +125,9 @@ export default function MarketPage() {
           />
           <Comp
             title="Balatro"
-            line="5 million units by January 2025; $21.3M estimated on mobile"
-            body="One developer, LocalThunk, with publisher Playstack. The art is a system, not a painted cast. Mobile launched 26 September 2024 at $9.99 with no ads. Early AppMagic tracking had about $4.4 million in two months; a 2025 retelling puts lifetime mobile at $21.3 million and 3.1 million downloads. This is the existence proof for a solo deckbuilder and for a premium phone port. It is not a proof that painted anime production is cheap."
-            cite="premium-mobile"
+            line="5 million units by January 2025"
+            body="One developer, LocalThunk, with publisher Playstack. The art is a system, not a painted cast. This is the existence proof for a solo deckbuilder. It is not a proof that painted anime production is cheap."
+            cite="balatro-units"
           />
           <Comp
             title="Chrono Ark"
@@ -181,22 +181,6 @@ export default function MarketPage() {
           and it still fell by about half while the tag doubled.
           <Cite id="median-249" />
           <Cite id="genre" />
-        </p>
-      </section>
-
-      <section className="mt-12">
-        <h2 className="text-3xl">Mobile is a second launch, and it pays premiums</h2>
-        <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
-          Premium mobile releases rose 77% in 2025, to just under 750, while
-          free-to-play still took 96% of downloads. Ports from PC and consoles
-          went from 7 to 23, and port revenue rose about 45%. Balatro and Slay
-          the Spire are the deckbuilder evidence: on the order of $21 million
-          and $13 million of mobile gross respectively, in AppMagic-based
-          reporting, without turning into ad games.
-          <Cite id="premium-mobile" />
-          <Cite id="balatro-mobile-early" />
-          Ship desktop first. Port the finished SFW build. Do not design the
-          combat around a phone store’s free-to-play habits.
         </p>
       </section>
 

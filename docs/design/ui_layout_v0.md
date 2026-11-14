@@ -548,7 +548,7 @@ The following items are open design choices reserved for owner decision before U
 
 These answers replace the options in §5. Where an answer says "architect for switching", the code must keep the choice behind one swappable component so it can change later without rewriting the screen.
 
-1. **Card frame and hand geometry:** Option B. Taller anime framing at **1:1.6**, in a slight curved fan. Desktop is the main target. Revisit if mobile needs a different shape. Card art assets must be regenerated at 1:1.6.
+1. **Card frame and hand geometry:** Option B. Taller anime framing at **1:1.6**, in a slight curved fan. Card art assets must be regenerated at 1:1.6.
 2. **Targeting:** Option C. Click-to-select then click the target, and drag-to-aim, both supported.
 3. **Enemy form:** Both. A standing combat sprite on the arena (Option A), with a **character art card below the sprite**. The character art card is a separate asset in the manifest.
 4. **P-B dual-faced card presentation:** Option B (single face that flips with the stance). Architect the face presentation so it can switch to Option A (split face) or Option C (dual tabs) later without changing the card's data or the bridge calls.

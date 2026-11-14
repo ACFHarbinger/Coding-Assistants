@@ -31,9 +31,7 @@ export function Avenues() {
           <h3 className="font-display text-2xl font-medium md:text-3xl">
             {avenue.name}
           </h3>
-          <Badge variant={avenue.id === "mobile-f2p" ? "destructive" : "secondary"}>
-            {avenue.stance}
-          </Badge>
+          <Badge variant="secondary">{avenue.stance}</Badge>
         </div>
         <div className="grid gap-6 px-5 py-6 md:grid-cols-2 md:px-6">
           <Field label="Who it fits" body={avenue.fit} />

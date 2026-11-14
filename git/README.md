@@ -5,8 +5,7 @@ kept separate from the dot-prefixed `.git/` directory (which GitHub itself
 reads) so the actual logic is easy to find, read, and edit.
 
 Ported from Visual-Graph-Programming's `git/` automation suite (via
-Image-Toolkit's own copy), then adapted for Project-Mobile-Fortress and
-Project-Rogue-Play: this repo's GitHub Project board is
+Image-Toolkit's own copy), then adapted for Project Rogue Play: this repo's GitHub Project board is
 [project 34](https://github.com/users/ACFHarbinger/projects/34) (user-owned;
 `project` in `git/config/automation_rules.yaml`), and status
 ("Backlog"/"On hold"/"Ready"/"In progress"/"In review"/"Done"/"Rejected") and priority
@@ -27,8 +26,8 @@ Labels (`git/config/project_labels.json`) only cover component classification
 
 This repo already uses the Python `pre-commit` framework
 (`.pre-commit-config.yaml`, installed via `pre-commit install`) for its
-pre-commit stage, including the **blocking** keystore-file guard and
-ktlint/Android-Lint checks (see `AGENTS.md`, Review severity: Critical). A second,
+pre-commit stage, including the **blocking** keystore-file guard
+(see `AGENTS.md`, Review severity: Critical). A second,
 separately-installed hook symlinked to the same `.git/hooks/pre-commit` path
 would silently race with — and could disable — that framework's hook
 depending on install order. So there's only one pre-commit mechanism in this
@@ -83,9 +82,8 @@ google-genai` in `automation_rules.yaml`) — it asks Gemini 2.5 Pro to
 reconcile `docs/moon/ROADMAP.md`/`CHANGELOG.md` against the live board and
 returns a structured JSON diff, which this script validates (circuit
 breaker, allowed auto-transitions) before applying anything. A deterministic
-(non-LLM) fallback mode is tracked as future work — see
-the archived Mobile Fortress `repo_automation` roadmap's (in git history)
-RA4 — rather than half-built alongside this pass's fixes.
+(non-LLM) fallback mode is tracked as future work rather than half-built
+alongside this pass's fixes.
 
 ## Windows
 

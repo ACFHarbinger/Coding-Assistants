@@ -2,9 +2,9 @@
 Derived from dims 01–10; none of these are stated in any single dimension file.
 
 ## Insight 1 — The adult-content constraint is actually a *product architecture* decision, not just a distribution one.
-Derived from: dim02 (Steam bans post-release NSFW updates; DLC-only, separately reviewed), dim03 (mobile/console have zero adult tolerance), dim09 (adult funding rails deprivable).
+Derived from: dim02 (Steam bans post-release NSFW updates; DLC-only, separately reviewed), dim03 (consoles have zero adult tolerance), dim09 (adult funding rails deprivable).
 Because adult cosmetics must live in a *separately reviewed DLC or off-platform patch*, the game must be architected from day one with a **content-gated cosmetic layer** (modular cosmetic manifest, clean SFW/NSFW asset separation, feature flags). Retrofitting this separation into a codebase is far costlier than designing it in. This converts a policy risk into a concrete engineering requirement for the MVP.
-Implications: architecture milestone in Phase 0; also enables the SFW mobile SKU to fall out naturally as a build variant.
+Implications: architecture milestone in Phase 0.
 Confidence: high.
 
 ## Insight 2 — The user's ML/optimization background is the mechanical "hook" the saturated genre demands — if it ships as a *visible* feature, not just backend plumbing.

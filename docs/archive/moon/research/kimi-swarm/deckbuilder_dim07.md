@@ -110,7 +110,7 @@
 
 ---
 
-## Section 2 — Tool onboarding: Krita / Clip Studio Paint / Procreate / Blender / VRoid
+## Section 2 — Tool onboarding: Krita / Clip Studio Paint / Blender / VRoid
 
 ### Evidence 2.1
 - **Claim:** Clip Studio Paint is the de-facto industry standard for manga/anime/webtoon production, with ~55M users (vendor figure, 2026), G-Pen/Maru-Pen emulation, screentone engine, 3D pose models, perspective rulers; PRO is $49.99 perpetual or $24.99/yr, EX $219.99 perpetual or $71.99/yr.
@@ -131,15 +131,6 @@
 - **Confidence:** High for capability; Medium for performance comparison (forum anecdote).
 
 ### Evidence 2.3
-- **Claim:** Procreate (iPad) lacks native manga pen emulation and screentone engine; manga artists on Procreate rely on third-party brush packs. It is not the obvious choice for a desktop-first programmer targeting anime game assets.
-- **Source:** MangaBrush 2026 guide
-- **URL:** https://www.mangabrush.com/post/the-15-best-manga-brushes-for-procreate-clip-studio-paint-photoshop-in-2026
-- **Date:** 2026-07-11
-- **Excerpt:** "Procreate isn't built specifically for manga the way CSP is… Procreate doesn't include true manga pen emulation or a screentone engine."
-- **Context:** Vendor blog selling brush packs, but the technical claim about CSP's built-in tone engine is independently consistent with CSP documentation.
-- **Confidence:** Medium-High.
-
-### Evidence 2.4
 - **Claim:** The Genshin Impact look is reproducible in Blender via documented NPR techniques: cel-shaded base + hand-painted shadow textures, no self-shadowing, inverted-hull outlines (Solidify modifier with flipped normals + backface culling), composited rim light, and custom normals/face light maps.
 - **Source:** bjayers.com technical breakdown "Blender NPR: Recreating the Genshin Impact Shader"; yelzkizi.org anime-render guide
 - **URL:** https://bjayers.com/blog/9oOD/blender-npr-recreating-the-genshin-impact-shader ; https://yelzkizi.org/render-anime-style-art-in-blender/
@@ -148,7 +139,7 @@
 - **Context:** A programmer-learner can treat NPR shading as a technical, node-graph problem — an area where CS skills genuinely transfer.
 - **Confidence:** High (detailed technical write-up with reproducible steps).
 
-### Evidence 2.5
+### Evidence 2.4
 - **Claim:** VRoid Studio (free, by Pixiv) creates anime-style 3D characters with a drawing-like workflow (slider proportions, brush-based hair, texture painting on model), exports VRM, permits commercial use; ideal as a pose/angle reference generator and character-design base for someone learning to draw anime.
 - **Source:** Meshy 3D character-creator roundup; Panaches 2026 tool guide; VRoid official help
 - **URL:** https://www.meshy.ai/blog/3d-character-creator ; https://panaches.app/media/best-character-creation-tools-2026/?lang=en ; https://vroid.pixiv.help/hc/en-us/articles/360000424241

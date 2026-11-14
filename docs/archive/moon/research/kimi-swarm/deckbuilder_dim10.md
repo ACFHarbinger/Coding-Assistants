@@ -53,7 +53,7 @@
 **URL:** https://www.linkedin.com/company/shiny-shoe ; https://www.gamepressure.com/newsroom/shiny-shoe-ceo-mark-cooke-explains-why-monster-train-needed-a-seq/zd8975
 **Date:** 2025
 **Excerpt:** "We're currently a 19-person studio - relatively small - so in addition to overall studio management, I am the producer / project manager on all of our games."
-**Context:** Monster Train (2020) is NOT a valid 1–3 person comparable; it's a ~10–20 person production with a prior mobile-games track record. Exact dev time/budget not publicly documented. Use it as a "ceiling of polish" reference, not a timeline model.
+**Context:** Monster Train (2020) is NOT a valid 1–3 person comparable; it's a ~10–20 person production. Exact dev time/budget not publicly documented. Use it as a "ceiling of polish" reference, not a timeline model.
 **Confidence:** High for team scale; Low for dev duration (not documented).
 
 ### 1.5 Wildfrost (Deadpan Games + Gaziter) — 2-person remote duo
@@ -188,7 +188,7 @@
 **URL:** https://www.gamedevoutsourcing.com/answers/game-qa-outsourcing ; https://www.juegostudio.com/blog/indie-game-development-cost
 **Date:** 2026
 **Excerpt:** "budget QA against the certification date rather than spreading it evenly across the schedule."
-**Context:** Desktop-first/mobile-second sequencing avoids console cert costs at launch. Steam Direct fee is only $100 (recoupable after $1,000 gross).
+**Context:** Desktop-first sequencing avoids console cert costs at launch. Steam Direct fee is only $100 (recoupable after $1,000 gross).
 **Confidence:** Medium-High.
 
 ---
@@ -215,7 +215,7 @@
 
 ### 3.2 Deckbuilder-specific failure case: Bramble Royale
 
-**Claim:** Slothwerks' Bramble Royale (2025) — from a dev whose Meteorfall series had earned $1.1M+ net — launched with only 4,117 wishlists and grossed $8,049 (703 units) in week 1. Root causes per postmortem: no marketable hook, mobile-franchise audience didn't transfer to Steam, complexity made it un-streamable, ~200 creator emails yielded near-zero coverage, ranked ~#50 among deckbuilders in Next Fest.
+**Claim:** Slothwerks' Bramble Royale (2025) — from a dev whose Meteorfall series had earned $1.1M+ net — launched with only 4,117 wishlists and grossed $8,049 (703 units) in week 1. Root causes per postmortem: no marketable hook, complexity made it un-streamable, ~200 creator emails yielded near-zero coverage, ranked ~#50 among deckbuilders in Next Fest.
 **Source:** GameDiscoverCo newsletter
 **URL:** https://newsletter.gamediscover.co/p/why-did-this-excellent-roguelike
 **Date:** April 2025
@@ -240,7 +240,7 @@
 **URL:** https://www.polygon.com/news/615910/itchio-steam-sex-adult-games-delisting-pulled-vice-controversy/ ; https://www.gamingamigos.com/post/timeline-steam-itch-io-adult-game-bans
 **Date:** July–Aug 2025
 **Excerpt:** "Days after the open letter was published, Steam introduced a new rule for publishers, banning '[c]ontent that may violate the rules and standards set forth by Steam's payment processors... In particular, certain kinds of adult-only content.'"
-**Context:** Directly relevant to the "SFW base + adult cosmetic elements" plan: (a) keep the Steam build fully SFW and compliant; (b) any adult DLC/patch must live off-Steam (e.g., own site) — note Steam bans linking/discussing uncensor patches on store pages; (c) console/mobile storefronts are stricter still (AO content effectively barred from Nintendo/Sony/Apple/Google), so adult cosmetics must be PC-only and quarantined from the mobile SKU; (d) processor policy is volatile — design so adult content can be severed without killing the base game.
+**Context:** Directly relevant to the "SFW base + adult cosmetic elements" plan: (a) keep the Steam build fully SFW and compliant; (b) any adult DLC/patch must live off-Steam (e.g., own site) — note Steam bans linking/discussing uncensor patches on store pages; (c) console storefronts are stricter still (AO content effectively barred from Nintendo/Sony), so adult cosmetics must be PC-only; (d) processor policy is volatile — design so adult content can be severed without killing the base game.
 **Confidence:** High.
 
 ---
@@ -307,13 +307,13 @@ Evidence-based role allocation for a senior-engineer-led tiny team:
 | Trailer | Outsource ($300–4,000); it's a deliverable, not a skill | [^55][^56] |
 | Localization | Outsource text ($1.5k–5k for 3 languages if text-light; more for card-heavy); build i18n in from day 1; prioritize zh-Hans | [^59][^60][^61] |
 | QA | Self + community playtesting during EA; outsourced burst pre-1.0 ($15–45/hr) | [^63] |
-| Marketing/community | In-house but time-boxed (~3–10 hrs/wk); start ≥12 months pre-launch; consider publisher for console/mobile ports (Wildfrost/Chucklefish, Chrono Ark/PLAYISM model) | [^36][^40] |
+| Marketing/community | In-house but time-boxed (~3–10 hrs/wk); start ≥12 months pre-launch; consider publisher for console ports (Wildfrost/Chucklefish, Chrono Ark/PLAYISM model) | [^36][^40] |
 
 ---
 
 ## Synthesis: Timeline & Budget Scenarios
 
-**Scope assumption:** Anime-style 2D roguelike deckbuilder, ~3 acts, 2–4 characters, 200–300 cards, desktop-first (Steam EA), mobile later, SFW base + severable adult cosmetic layer.
+**Scope assumption:** Anime-style 2D roguelike deckbuilder, ~3 acts, 2–4 characters, 200–300 cards, desktop-first (Steam EA), SFW base + severable adult cosmetic layer.
 
 ### Scenario A — Part-time solo (senior engineer, day job kept; learning art)
 - **Timeline:** 3–4 years to EA (Balatro = 2.5 yrs part-time→full-time by a dev who already made hobby games for 10 years; add time for art learning). Pad ×3 rule for solo estimates.
@@ -336,11 +336,10 @@ Evidence-based role allocation for a senior-engineer-led tiny team:
 3. **Scope creep in card games (High):** cards/relics/characters are infinitely addable; Cobalt Core crunched localization; StS2 EA extends 1–2 yrs. Mitigation: fixed card budget per act, content-complete-by-milestone gates, undated public roadmap.
 4. **Art bottleneck (High for this team):** engineer learning art while anime style demands polish (cf. Project Moon's 4 illustrators). Mitigation: hybrid learn+commission, lock a simple reproducible style, buy capsule/key art.
 5. **EA community backlash (Medium-High):** StS2 2026 review-bombing over balance nerfs. Mitigation: beta branches for balance changes, transparent patch notes, never date commitments.
-6. **Adult-content platform risk (Medium):** 2025 payment-processor purges; rules vague and volatile. Mitigation: Steam build strictly SFW; adult cosmetics as separate off-platform DLC; never couple core revenue to adult content; keep it out of mobile/console SKUs entirely.
+6. **Adult-content platform risk (Medium):** 2025 payment-processor purges; rules vague and volatile. Mitigation: Steam build strictly SFW; adult cosmetics as separate off-platform DLC; never couple core revenue to adult content; keep it out of console SKUs entirely.
 7. **Localization rework (Medium):** Balatro pulled non-English languages pre-1.0. Mitigation: i18n from day 1, localize store page first, phase languages by wishlist geography (zh-Hans early — StS got 30% of sales from China).
 8. **1.0 won't save you (Medium):** median 1.0 month = 40% of EA month. Mitigation: treat EA launch as the real launch.
 9. **Engine/tech pivot (Low-Medium):** StS2 lost ~2 yrs to Unity→Godot. Mitigation: pick engine once (Godot/Unity both fine for 2D cards), no mid-project switches.
-10. **Mobile port distraction (Low-Medium):** mobile adds touch-UI, store, and (if adult layer exists) policy complexity. Mitigation: defer mobile until after 1.0 + proven revenue; consider publisher (PLAYISM/Chucklefish model).
 
 ---
 
