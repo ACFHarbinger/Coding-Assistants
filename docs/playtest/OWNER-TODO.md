@@ -64,7 +64,7 @@ All technical deliverables across Gates G1, G2, and G3 have been developed, auto
 | **#51** | Decision EA-001 | Early Access vs. direct full launch? | Directs marketing lead-up and content scope for launch. |
 | **#52** | Decision O4 | Review NoobAI-XL and FLUX.2 [dev] commercial licences. | Scheduled for Month 3 before permitting new base models. |
 | **#53** | Decision O8/O14 | Superseded 2026-11-12: there is no mobile content cut. The game is Steam/PC only. | Issue #53 was not edited. Owner updates the issue. |
-| **#65** | AI Art Models | Explicit approval per AI model for production art passes. | Governed by AGENTS.md §7; requires owner approval before running production generation. |
+| **#65** | AI Art Models | Explicit approval per AI model for production art passes. | Governed by AGENTS.md, Hard constraints; requires owner approval before running production generation. |
 
 ---
 
