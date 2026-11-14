@@ -217,12 +217,12 @@ func _assert_settings(failures: Array[String]) -> void:
 	var tier_body := settings.get_node("Root/Pages/About/TierBody") as Label
 	if tier_body.text != tr("ui.settings.tier.base"):
 		failures.append("tier body '%s'" % tier_body.text)
-	if not settings.has_node("Root/Pages/About/TierDepot"):
-		failures.append("tier depot missing")
+	if not settings.has_node("Root/Pages/About/TierExplicit"):
+		failures.append("tier explicit missing")
 	else:
-		var depot := settings.get_node("Root/Pages/About/TierDepot") as Label
-		if depot.text != tr("ui.settings.tier.depot"):
-			failures.append("tier depot '%s'" % depot.text)
+		var explicit := settings.get_node("Root/Pages/About/TierExplicit") as Label
+		if explicit.text != tr("ui.settings.tier.explicit"):
+			failures.append("tier explicit '%s'" % explicit.text)
 	if not settings.has_method("change_master"):
 		failures.append("settings screen missing change_master")
 		settings.free()

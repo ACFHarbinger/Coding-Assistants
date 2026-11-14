@@ -76,8 +76,8 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.content_tier | Content Tiers | |
 | ui.settings.percent | %d%% | |
 | ui.settings.tab.on | ● %s | |
-| ui.settings.tier.base | Active base build: T0 / T1 (M-rated base deckbuilder) | |
-| ui.settings.tier.depot | Steam Adults-Only DLC: depots separated (no T2 assets in the base build) | |
+| ui.settings.tier.base | Base game: T0, T1 and T2 content. | |
+| ui.settings.tier.explicit | Explicit (T2) content ships in the base game. There is no separate DLC. | |
 | ui.settings.telemetry | Telemetry folder | |
 | ui.settings.telemetry.path | %s | |
 | ui.settings.telemetry.open | Open telemetry folder | |

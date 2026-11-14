@@ -177,9 +177,9 @@ func _assert_about(failures: Array[String], log_path: String) -> void:
 	var tier_body := settings.get_node("Root/Pages/About/TierBody") as Label
 	if tier_body.text != tr("ui.settings.tier.base"):
 		failures.append("tier body changed")
-	var depot := settings.get_node("Root/Pages/About/TierDepot") as Label
-	if depot == null or depot.text != tr("ui.settings.tier.depot"):
-		failures.append("tier depot missing")
+	var explicit := settings.get_node("Root/Pages/About/TierExplicit") as Label
+	if explicit == null or explicit.text != tr("ui.settings.tier.explicit"):
+		failures.append("tier explicit missing")
 	var engine_log := settings.get_node("Root/Pages/About/EngineLogPath") as Label
 	var expected_log: String = tr("ui.settings.log.path") % CrashNote.engine_log_path()
 	if engine_log == null or engine_log.text != expected_log or engine_log.text.is_empty():

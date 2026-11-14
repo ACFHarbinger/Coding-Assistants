@@ -166,20 +166,20 @@ def build(D):
     acard(s, 6.75, 4.1, 6.0, 2.45, "Never commit", "Unreviewed candidates\nOver-size intermediates\nPrivate references", accent=ROSE, bs=12.5)
 
     s = D.slide(IN, "Content tiers are packaging metadata", "Defined in docs/DOCUMENTATION_STANDARDS.md; enforced by the validator", notes=(
-        "Tier definitions follow docs/DOCUMENTATION_STANDARDS.md as of 2026-11-12: T0 is a tag for assets with no adult content, T1 is suggestive, and T2 is explicit in the Steam/PC base game. Explicit content may affect gameplay. validate_assets.cpp still fails a T2 entry unless depot is 'dlc'; that check was not changed in the docs pass. "
+        "Tier definitions follow docs/DOCUMENTATION_STANDARDS.md as of 2026-11-12: T0 is a tag for assets with no adult content, T1 is suggestive, and T2 is explicit. All three ship in the Steam/PC base game, and explicit content may affect gameplay. "
         "This course and every image in it are T0; the decks contain no explicit imagery or generation instructions. All "
         "characters are adults."), refs=("AP",), lab=True)
     for j, (t, d, c, rule) in enumerate([("T0  Clean", "No adult content; store surfaces and marketing", TEAL, "manifest tag only"),
                                          ("T1  Suggestive", "Suggestive poses, flirtation, romance framing", AMBER, "base game"),
-                                         ("T2  Explicit", "In the Steam/PC base game (2026-11-12)", ROSE, "validator still wants depot dlc")]):
+                                         ("T2  Explicit", "Explicit illustrations and text", ROSE, "base game")]):
         acard(s, 0.6 + j * 4.1, 2.35, 3.95, 2.6, t, d + "\n\n→ " + rule, accent=c, bs=12.5)
     acard(s, 0.6, 5.2, 12.15, 1.35, "No silent fallback", "A T2 asset never substitutes for a missing T0/T1 asset; packaging checks run before any "
           "release claim. Adult status is a design property reviewed in every image.", accent=VIOLET, bs=12.5)
 
     m = asset_manifest()
     s = D.slide(IN, "The build gate: what CI rejects", "Rules read from game/tools/validate_assets.cpp", notes=(
-        f"The validator checks every manifest entry ({len(m)} today). Enumerations, provenance fields, blocker logic and the "
-        "T2 depot rule are listed as implemented. Runs in local CI (game/tools/ci/local_run.sh) and in the ctest suite "
+        f"The validator checks every manifest entry ({len(m)} today). Enumerations, provenance fields and blocker logic "
+        "are listed as implemented. Runs in local CI (game/tools/ci/local_run.sh) and in the ctest suite "
         "(assets_test.cpp exercises each failure message)."), refs=("AP",), lab=True)
     table(s, 0.6, 2.3, 12.15, [3.6, 8.55], [
         ["Check", "Fails when"],
@@ -189,7 +189,6 @@ def build(D):
         ["LoRA provenance", "lora without lora_licence and lora_source"],
         ["Unknown licence", "model_licence or lora_licence 'unknown' without a production_blocker"],
         ["Blocked + ready", "production_ready with a production_blocker"],
-        ["T2 placement", "tier T2 without depot = dlc"],
     ], rowh=0.52, size=12.5)
 
     # ================================================================ 07 / QA
@@ -251,7 +250,7 @@ def build(D):
         ["Background", "1920×1080", "scene bands overlay", "busy hand band"],
         ["Import", "Lossless, no mipmaps, fix alpha border", "Linear vs Nearest", "fringes"],
         ["Manifest", "kind / status / origin / tier", "rp_validate_assets", "AI provenance"],
-        ["Tier", "T0 today", "T2 → depot dlc", "fallbacks"],
+        ["Tier", "T0 / T1 / T2 tag", "rp_validate_assets", "fallbacks"],
     ], rowh=0.52, size=11.5, hsize=11)
 
     s = D.opening("Six habits for shipping anime assets", "What survives the next art pass", notes="Summary.")

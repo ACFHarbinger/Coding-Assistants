@@ -181,10 +181,6 @@ def validate_prompt(ctx, prompt):
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
-    rel_target = Path(prompt.get("target", ""))
-    if prompt.get("tier") == "T2" and (rel_target.is_absolute() or ".." in rel_target.parts
-                                        or (rel_target.parts and rel_target.parts[0] == "assets")):
-        ctx.errors.append(f"{pid}: T2 target must stay out of game/assets")
     if prompt.get("stages", {}).get("controlnet") and not (prompt.get("controlnet_image") or prompt.get("pose_image")):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):

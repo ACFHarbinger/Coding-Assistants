@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **game (2026-11-14):** T2-in-base follow-ups. Settings: `ui.settings.tier.base` reads "Base game: T0, T1 and T2 content.", and `ui.settings.tier.depot` is replaced by `ui.settings.tier.explicit` (label `TierExplicit`; screens and telemetry opt-in smokes updated). `run_batch.py` no longer keeps T2 prompt targets out of `game/assets/`. The asset-delivery deck drops the depot rule. Glossary and translator brief regenerated. (Refs #1)
+
 - **control/pipeline (2026-11-14):** Job kinds `embed` (row-reading stub) and `retain` (§3.2 tier sweeper) join the supervisor and worker (§8). `retain` is owner-only, gets `dry_run: true` unless a boolean is sent, runs `storage.retention.plan` with `retired_datasets`, `pinned` and `prune_rejected` from the payload (safety-hit paths never come from a payload), and writes the plan to `$ROGUE_PLAY_DATA/retention/{job_id}.json`. (Refs #49, #53)
 
 - **game (2026-11-14):** `rp_validate_assets` accepts a T2 asset in the base set; the `depot: dlc` requirement is gone (ROADMAP §3). `depot` stays an allowed optional field. The `ui.settings.tier.depot` string and `run_batch.py`'s T2-target rule are unchanged. (Refs #1)
