@@ -1,0 +1,11 @@
+{
+  "id": "stage_1_run",
+  "encounters": [
+    "data/encounters/stage_1/sparring_mannequin.json",
+    "data/encounters/stage_1/chime_heart_bell.json",
+    "data/encounters/stage_1/verdigris_sabreur.json",
+    "data/encounters/stage_1/scissor_glaive_dancer.json",
+    "data/encounters/stage_1/cord_bound_bailiff.json",
+    "data/encounters/stage_1/ember_retort_still.json"
+  ]
+}
