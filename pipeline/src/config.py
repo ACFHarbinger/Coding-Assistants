@@ -2,9 +2,8 @@
 
 Each loader returns plain dicts after checking the few invariants the plan
 makes hard requirements: ``paid_tier`` defaults to false and must be a bool,
-the research candidate list can never be read as the allowlist, an empty
-Reddit category cannot start, and the primary model family must resolve to a
-``models.lock.json`` checkpoint key.
+the research candidate list can never be read as the allowlist, and an empty
+Reddit category cannot start.
 """
 
 from __future__ import annotations
@@ -18,7 +17,7 @@ from typing import Any
 
 import yaml
 
-from pipeline.src import CONFIG_DIR, MODELS_LOCK, PIPELINE_LOCK
+from pipeline.src import CONFIG_DIR, PIPELINE_LOCK
 
 SOURCES_PATH = CONFIG_DIR / "sources.yaml"
 MODELS_PATH = CONFIG_DIR / "models.yaml"
@@ -118,22 +117,17 @@ def startable(sources: Mapping[str, Mapping], source: str, category: str | None 
     return True, "ok"
 
 
-def load_models(path: Path | str = MODELS_PATH, lock_path: Path | str = MODELS_LOCK) -> dict:
+def load_models(path: Path | str = MODELS_PATH) -> dict:
     doc = load_yaml(path)
     if not isinstance(doc, Mapping) or not isinstance(doc.get("families"), Mapping):
         raise ConfigError(f"{path}: needs a 'families' mapping")
     primary = doc.get("primary")
     if primary not in doc["families"]:
         raise ConfigError(f"{path}: primary {primary!r} is not a family")
-    lock = json.loads(Path(lock_path).read_text(encoding="utf-8"))
-    known = set((lock.get("models") or {}).keys())
     for name, family in doc["families"].items():
         for key in ("checkpoint_key", "trainer", "resolution", "caption_style", "workflow_family"):
             if key not in family:
                 raise ConfigError(f"{path}: family {name} lacks {key}")
-        if family["checkpoint_key"] not in known:
-            raise ConfigError(
-                f"{path}: family {name}: {family['checkpoint_key']} is not pinned in {lock_path}")
     return dict(doc)
 
 
