@@ -104,3 +104,43 @@ and `interrupted`. Startup marks running/cancelling rows interrupted, cleans up
 recorded orphan process groups, and blocks dispatch until they exit. Shutdown
 cancels active workers and leaves queued jobs for the next start. Supervision
 uses Linux process groups and `/proc`; Windows clients use the same HTTP API.
+
+## Catalog routes
+
+The service lazily starts `python -m rogue_play_pipeline catalog-broker`. That
+stdio child owns the SQLite connection and query compiler; control imports no
+pipeline package. It reads the current filter/config files on each request.
+
+- `GET /catalog/images`: `q` or JSON `query`, repeated `tag`, `source_site`,
+  `review_state`, `content_tier`, `site_rating`, `media_type`, `dataset`, `limit`
+  (1–200), and opaque `cursor` filters. Returns `images`, cursor and drop stats.
+- `GET /catalog/images/{id}`: visible image metadata; a current permanent-list
+  hit returns 404, including on direct lookup.
+- `GET /catalog/search`: the shared tag language via `q`/`query`, metadata filters,
+  cursor, actual total and per-search drop stats. GET hits retain the catalog
+  row schema. `POST /catalog/search` accepts the structured form and projects
+  `image_id`, `sha256_prefix`, string tags and the actual total into the existing
+  Search screen's response shape.
+- `GET /catalog/stats?dataset=`: catalog or immutable dataset aggregates.
+- `POST /pipeline/query/preview`: `{source, query, style_filter}` returns the
+  dashboard's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
+  `preview_scope: catalog` identifies actual local catalog counts; it does not
+  estimate an upstream site's listing. `source` selects the compiler adapter;
+  `source:...` in the query or `source_site` filters the catalog rows.
+- `GET /ingest/tag-vocab`: a visibly marked stub list from the allowlist and
+  recorded tag fixture, pending the pinned WD vocabulary.
+
+`POST /catalog/datasets` accepts `image_ids`, `purpose`, optional `name`,
+`filter_query`, `trigger` (default `rp_charlotte`), and `adult_confirmed: true`.
+The owner can export; a partner needs the `dataset_export` grant, assigned through
+owner-only `POST /accounts` using `grants: ["dataset_export"]` (`[]` revokes it).
+This rotates the account token as other account updates do. Every selected T1/T2
+image must already have a passed adult-appearance review recorded in the catalog.
+The request cannot supply replacement provenance or review fields.
+
+Snapshots go to `$ROGUE_PLAY_HOT/datasets/{version_id}` through the storage guard
+and `export_snapshot` dataset gate before the version is recorded. Existing
+snapshots are never overwritten. A refused export creates no dataset version.
+Partner catalog responses use `Cache-Control: no-store`. Dataset mutations are
+audited without request bodies or tokens. A broken bridge returns 503 and never
+silently retries a mutation.

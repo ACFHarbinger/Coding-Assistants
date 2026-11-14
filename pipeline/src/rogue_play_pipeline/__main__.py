@@ -76,12 +76,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m rogue_play_pipeline")
     from rogue_play_pipeline.job_worker import JOB_KINDS
 
-    parser.add_argument("command", choices=["check-config", "screen", "gpu-broker", *JOB_KINDS])
+    parser.add_argument("command", choices=["check-config", "screen", "gpu-broker", "catalog-broker", *JOB_KINDS])
     args, rest = parser.parse_known_args(argv)
     if args.command in JOB_KINDS:
         from rogue_play_pipeline.job_worker import run
 
         return run(args.command, rest)
+    if args.command == "catalog-broker":
+        from rogue_play_pipeline.catalog.broker import main as catalog_broker
+
+        return catalog_broker(rest)
     if args.command == "gpu-broker":
         from rogue_play_pipeline.gpu.broker import main as gpu_broker
 

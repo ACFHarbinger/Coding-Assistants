@@ -16,7 +16,7 @@ import json
 import sqlite3
 import uuid
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -253,6 +253,8 @@ class Catalog:
         *,
         source: str | None = None,
         style_filter: bool | None = None,
+        filters: Mapping[str, str] | None = None,
+        visibility: Callable | None = None,
     ) -> SearchPage:
         if limit < 1:
             raise CatalogError("limit must be a positive integer")
@@ -270,7 +272,7 @@ class Catalog:
         scan = cursor
         batch = max(limit * 4, 32)
         while len(shown) < limit:
-            rows = self._query_transient(transient, limit=batch, cursor=scan)
+            rows = self._query_transient(transient, limit=batch, cursor=scan, filters=filters)
             if not rows:
                 break
             tags_by_id = self._tags_for([str(r["id"]) for r in rows])
@@ -281,9 +283,13 @@ class Catalog:
                     tags, transient, source=row["source_site"], artist=row["artist"]
                 ):
                     continue
-                hit_tag = next((t for t in tags if t in hide_rules), None)
-                if hit_tag is not None:
-                    hidden_counter[(hide_rules[hit_tag], hit_tag)] += 1
+                if visibility is not None:
+                    hidden_reason = visibility(dict(row), tags_by_id.get(image_id, ()))
+                else:
+                    hit_tag = next((t for t in tags if t in hide_rules), None)
+                    hidden_reason = (hide_rules[hit_tag], hit_tag) if hit_tag is not None else None
+                if hidden_reason is not None:
+                    hidden_counter[hidden_reason] += 1
                     continue
                 shown.append(self._image_dict(row, tags_by_id.get(image_id, ())))
                 if len(shown) >= limit:
@@ -313,6 +319,8 @@ class Catalog:
         *,
         name: str | None = None,
         adult_confirmed: bool = False,
+        snapshot_manifest: Sequence[Mapping[str, Any]] | None = None,
+        version_id: str | None = None,
     ) -> dict[str, Any]:
         if not purpose or not str(purpose).strip():
             raise CatalogError("purpose is required")
@@ -327,9 +335,14 @@ class Catalog:
             if row is None:
                 raise CatalogError(f"unknown image {image_id}")
             images.append(row)
-        manifest = [_manifest_row(img, index) for index, img in enumerate(images, start=1)]
+        manifest = ([dict(row) for row in snapshot_manifest] if snapshot_manifest is not None
+                    else [_manifest_row(img, index) for index, img in enumerate(images, start=1)])
+        if snapshot_manifest is not None and [row.get("image_id") for row in manifest] != ids:
+            raise CatalogError("snapshot manifest image ids must match the dataset selection")
         gate = self._gate_result(images, manifest)
-        version_id = str(uuid.uuid4())
+        if snapshot_manifest is not None and not gate["ok"]:
+            raise CatalogError("snapshot manifest failed the catalog gate")
+        version_id = version_id or str(uuid.uuid4())
         created = datetime.now(UTC).isoformat()
         query_doc = _filter_query_doc(filter_query)
         record = {
@@ -384,7 +397,7 @@ class Catalog:
             "manifest": json.loads(row["manifest"]),
         }
 
-    def stats(self, dataset: str | None = None) -> dict[str, Any]:
+    def stats(self, dataset: str | None = None, *, style_filter_for_source: Callable | None = None) -> dict[str, Any]:
         """Aggregates for ``GET /catalog/stats`` (#160)."""
         if dataset is None:
             rows = self._conn.execute("SELECT * FROM images").fetchall()
@@ -445,12 +458,13 @@ class Catalog:
                 if entry is not None and entry.active and entry.covers(source_site, None):
                     character_hits += 1
                     break
-            if self.style_filter and self.artist_block is not None:
-                for tag in tags:
-                    artist_entry = self.artist_block.booru_entry_for(tag)
-                    if artist_entry is not None and artist_entry.active:
-                        style_hits += 1
-                        break
+            use_style = style_filter_for_source(source_site) if style_filter_for_source else self.style_filter
+            if use_style and self.artist_block is not None:
+                style = artists.screen_style(enabled=True, site_artist_tags=[*tags, row["artist"] or ""],
+                                             account_site=source_site, account_id=row["author"],
+                                             artists=self.artist_block)
+                if style.dropped:
+                    style_hits += 1
         total = len(rows)
         allowlist_blockers = sorted(t for t in blocking if t in self.lists.allowlist)
         skip_by_rule: dict[str, int] = {}
@@ -509,9 +523,20 @@ class Catalog:
         )
 
     def _query_transient(
-        self, transient: query.TagQuery, *, limit: int, cursor: str | None
+        self, transient: query.TagQuery, *, limit: int, cursor: str | None,
+        filters: Mapping[str, str] | None = None,
     ) -> list[sqlite3.Row]:
         where, params = _transient_sql(transient)
+        for key, value in (filters or {}).items():
+            if key == "dataset":
+                if self.get_dataset(value) is None:
+                    raise CatalogError(f"unknown dataset {value}")
+                where += " AND i.id IN (SELECT image_id FROM dataset_images WHERE dataset_id=?)"
+            elif key in {"review_state", "content_tier", "source_site", "site_rating", "media_type"}:
+                where += f" AND i.{key}=?"
+            else:
+                raise CatalogError(f"unknown image filter {key}")
+            params.append(value)
         if cursor:
             created_at, image_id = _decode_cursor(cursor)
             where += " AND (i.created_at, i.id) < (?, ?)"

@@ -16,6 +16,7 @@ from src.artlab.jobs import JobError, data_root
 
 _LOCK = threading.RLock()
 _ROLES = {"owner", "partner"}
+_GRANTS = {"dataset_export"}
 
 
 def accounts_path() -> Path:
@@ -77,16 +78,22 @@ def bootstrap_owner(name: str) -> str:
         return token
 
 
-def save_account(name: str, role: str, enabled: bool = True) -> dict:
+def save_account(name: str, role: str, enabled: bool = True, *, grants: list[str] | None = None) -> dict:
     """Create or rotate an account; preserve at least one enabled owner."""
     if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name):
         raise JobError("invalid account name")
     if not isinstance(role, str) or role not in _ROLES or not isinstance(enabled, bool):
         raise JobError("invalid role or enabled flag")
+    if grants is not None and (not isinstance(grants, list)
+                               or not all(isinstance(g, str) and g in _GRANTS for g in grants)):
+        raise JobError("invalid account grants")
     with _LOCK:
         rows = _read()
+        effective_grants = grants if grants is not None else rows.get(name, {}).get("grants", [])
         token = secrets.token_urlsafe(32)
         rows[name] = {"role": role, "enabled": enabled, "token": token}
+        if effective_grants:
+            rows[name]["grants"] = sorted(set(effective_grants))
         if not any(row["role"] == "owner" and row["enabled"] for row in rows.values()):
             raise JobError("an enabled owner is required", 409)
         _write(rows)
@@ -95,7 +102,8 @@ def save_account(name: str, role: str, enabled: bool = True) -> dict:
 
 def list_accounts() -> list[dict]:
     with _LOCK:
-        return [{"name": name, "role": row["role"], "enabled": row["enabled"]}
+        return [{"name": name, "role": row["role"], "enabled": row["enabled"],
+                 **({"grants": row["grants"]} if row.get("grants") else {})}
                 for name, row in _read().items()]
 
 
@@ -121,13 +129,20 @@ def authenticate(authorization: str) -> dict:
     with _LOCK:
         for name, row in _read().items():
             if hmac.compare_digest(token, row["token"]) and row["enabled"]:
-                return {"name": name, "role": row["role"]}
+                return {"name": name, "role": row["role"],
+                        **({"grants": row["grants"]} if row.get("grants") else {})}
     raise JobError("invalid or disabled account", 401)
 
 
 def require_role(account: dict, role: str = "owner") -> None:
     if role not in _ROLES or account.get("role") != role:
         raise JobError(f"{role} role required", 403)
+
+
+def require_grant(account: dict, grant: str) -> None:
+    if grant not in _GRANTS or not (account.get("role") == "owner"
+                                   or account.get("role") == "partner" and grant in account.get("grants", [])):
+        raise JobError(f"owner or {grant} grant required", 403)
 
 
 def main() -> None:

@@ -36,6 +36,8 @@ from src.artlab.presets import describe_presets
 from src.desk.api import claims as desk_claims
 from src.desk.api import handle as desk_handle
 from src.desk.api import query_map
+from src.pipeline.catalog_bridge import CatalogBridge
+from src.pipeline.catalog_routes import handle as catalog_handle
 from src.pipeline.store import OWNER_KINDS
 from src.pipeline.supervisor import Supervisor
 
@@ -123,6 +125,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 self._send(200, {"ok": True, "service": "rogue-play-desk",
                                  "session": self._session()})
                 return
+            if catalog_handle(self, method, path, query_map(parsed.query)):
+                return
             if self._pipeline(method, path):
                 return
             if desk_claims(method, path):
@@ -193,7 +197,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if method in {"POST", "PUT"}:
                 body = self._read_json()
                 result = save_account(body.get("name"), body.get("role"),
-                                      body.get("enabled", True))
+                                      body.get("enabled", True), grants=body.get("grants"))
                 self._send(200, result)
                 return True
         # Pipeline list validators and source/cloud workers own these mutations.
@@ -322,27 +326,31 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
 
 class DeskHTTPServer(ThreadingHTTPServer):
-    def __init__(self, address, *, supervisor=None, cpu_job_cap=2):
+    def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
         super().__init__(address, ArtLabHandler)
         try:
             self.supervisor = supervisor or Supervisor(cpu_job_cap=cpu_job_cap)
+            self.catalog_bridge = catalog_bridge or CatalogBridge(database=self.supervisor.store.path)
             self.supervisor.start()
         except BaseException:
             super().server_close()
             raise
 
     def server_close(self) -> None:
+        self.catalog_bridge.close()
         self.supervisor.close()
         super().server_close()
 
 
 def serve(host: str = "127.0.0.1", port: int = 8877, *,
-          session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2) -> ThreadingHTTPServer:
+          session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2,
+          catalog_bridge=None) -> ThreadingHTTPServer:
     if host not in _LOOPBACK:
         raise SystemExit("art desk binds to loopback only")
     if session_kind not in {"loopback", "ssh-forwarded"}:
         raise ValueError("invalid session kind")
-    server = DeskHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap)
+    server = DeskHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
+                            catalog_bridge=catalog_bridge)
     server.session_kind = session_kind
     thread = threading.Thread(target=server.serve_forever, name="artlab", daemon=True)
     thread.start()

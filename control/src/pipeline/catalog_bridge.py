@@ -1,0 +1,94 @@
+"""Serialized stdio catalog calls; the HTTP process never imports the pipeline."""
+
+from __future__ import annotations
+
+import json
+import os
+import selectors
+import subprocess
+import threading
+import time
+
+from src.artlab.jobs import JobError, repo_root
+from src.pipeline.broker import pipeline_command, worker_environment
+from src.pipeline.store import database_path
+
+
+class CatalogBridge:
+    def __init__(self, *, database=None, command=None, timeout=150):
+        database = database or database_path()
+        self.command = command or [*pipeline_command(), "catalog-broker"]
+        self.env = worker_environment(database)
+        self.env["ROGUE_PLAY_HOT"] = str(database.parent)
+        self.timeout = timeout
+        self.process = None
+        self._lock = threading.Lock()
+        self._closed = False
+        self._broken = False
+
+    def call(self, operation: str, **args):
+        with self._lock:
+            if self._closed or self._broken:
+                raise JobError("catalog bridge unavailable; restart the service", 503)
+            try:
+                if self.process is None:
+                    self.process = subprocess.Popen(
+                        self.command, env=self.env, cwd=repo_root() / "pipeline",
+                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                        bufsize=0, start_new_session=True,
+                    )
+                payload = (json.dumps({"op": operation, "args": args}, allow_nan=False) + "\n").encode()
+                deadline = time.monotonic() + self.timeout
+                view = memoryview(payload)
+                fd = self.process.stdin.fileno()
+                os.set_blocking(fd, False)
+                with selectors.DefaultSelector() as selector:
+                    selector.register(fd, selectors.EVENT_WRITE)
+                    while view:
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not selector.select(remaining):
+                            raise TimeoutError("catalog request timeout")
+                        try:
+                            written = os.write(fd, view[:65536])
+                        except BlockingIOError:
+                            continue
+                        if not written:
+                            raise OSError("catalog pipe closed")
+                        view = view[written:]
+                data = bytearray()
+                with selectors.DefaultSelector() as selector:
+                    selector.register(self.process.stdout, selectors.EVENT_READ)
+                    while not data.endswith(b"\n"):
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0 or not selector.select(remaining):
+                            raise TimeoutError("catalog bridge timeout")
+                        chunk = os.read(self.process.stdout.fileno(), 65536)
+                        if not chunk:
+                            raise OSError("catalog child exited")
+                        data.extend(chunk)
+                        if len(data) > 16 * 1024 * 1024:
+                            raise ValueError("catalog response too large")
+                result = json.loads(data)
+                if not isinstance(result, dict) or not isinstance(result.get("ok"), bool):
+                    raise TypeError("invalid catalog response")
+            except (OSError, ValueError, TypeError, TimeoutError) as exc:
+                self._broken = True
+                raise JobError("catalog bridge communication failed", 503) from exc
+            if not result["ok"]:
+                status = result.get("status", 400)
+                raise JobError(result.get("error", "catalog request failed"), status)
+            return result["result"]
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+            if self.process is not None:
+                if self.process.poll() is None:
+                    self.process.terminate()
+                    try:
+                        self.process.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        self.process.kill()
+                        self.process.wait()
+                self.process.stdin.close()
+                self.process.stdout.close()
