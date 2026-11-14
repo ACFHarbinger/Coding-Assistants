@@ -92,9 +92,9 @@ class GelbooruListingTests(unittest.TestCase):
         self.assertEqual([p.post_id for p in listing.posts], ["2001", "2002"])
         first = listing.posts[0]
         self.assertEqual(first.tags, ("1girl", "solo", "mature female", "smile",
-                                      "looking at viewer", "highres"))
+                                      "looking at viewer", "highres", "artist one"))
         self.assertEqual(first.character_tags, ())  # DAPI JSON has no categories
-        self.assertEqual(first.artist_tags, ("artist one",))  # from owner
+        self.assertEqual(first.artist_tags, ())  # owner is the uploader, not the artist
         self.assertEqual(first.score, 40)
         self.assertEqual(first.rating, "g")
         self.assertEqual(first.file_url, "https://img3.gelbooru.com/images/20/01/2001.jpg")

@@ -128,10 +128,17 @@ def _job_slug(job_id: str | None) -> str:
 
 
 def _transient_miss(post, transient: query.TagQuery,
-                    ratings_allowed: frozenset[str], source: str) -> str | None:
-    """Best-effort reason the post fails the job query, or None when it passes."""
+                    ratings_allowed: frozenset[str], source: str,
+                    artist_pool) -> str | None:
+    """Best-effort reason the post fails the job query, or None when it passes.
+
+    ``artist_pool`` is the post's artist tags, or the full tag list for
+    sources whose listings carry no tag categories (Gelbooru family): their
+    native search already matched the artist token against the tag string, so
+    the client-side recheck must look in the same place.
+    """
     if query.matches_transient(post.tags, transient, source=source,
-                               artist=post.artist_tags):
+                               artist=artist_pool):
         if transient.min_site_score is not None:
             if post.score is None:
                 return f"site score unknown < {transient.min_site_score}"
@@ -156,7 +163,7 @@ def _transient_miss(post, transient: query.TagQuery,
     if transient.source is not None and tagfilter.normalize_tag(source) != transient.source:
         return f"source {source} != requested {transient.source}"
     if transient.artist is not None and transient.artist not in {
-            tagfilter.normalize_tag(a) for a in post.artist_tags}:
+            tagfilter.normalize_tag(a) for a in artist_pool}:
         return f"artist not: {transient.artist}"
     return "transient query miss"
 
@@ -165,7 +172,7 @@ def _screen_post(post, *, source: str, subreddit: str | None,
                  lists: tagfilter.TagFilterLists, blocks: characters.CharacterBlockList,
                  artist_block: artists.ArtistBlockList, style_filter: bool,
                  transient: query.TagQuery, ratings_allowed: frozenset[str],
-                 job_id: str | None) -> dict[str, Any] | None:
+                 job_id: str | None, categorized_tags: bool) -> dict[str, Any] | None:
     """The pre-download chain (§6.1). Returns a skip-log row or None to keep."""
     post_ref = f"{source}:{post.post_id}"
     decision_102 = tagfilter.screen(post.tags, lists, source)
@@ -177,12 +184,15 @@ def _screen_post(post, *, source: str, subreddit: str | None,
     if decision_104.dropped:
         return characters.skip_log_entry(
             decision_104, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
+    # §10.3 needs real artist tags; empty for uncategorized listings, where
+    # style screening is a client-side no-op (post-download enrich applies it).
     decision_103 = artists.screen_style(
         enabled=style_filter, site_artist_tags=post.artist_tags, artists=artist_block)
     if decision_103.dropped:
         return artists.skip_log_entry(
             decision_103, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
-    reason = _transient_miss(post, transient, ratings_allowed, source)
+    artist_pool = post.artist_tags if categorized_tags else post.tags
+    reason = _transient_miss(post, transient, ratings_allowed, source, artist_pool)
     if reason is not None:
         return {"rule": "job", "reason": reason, "source": source,
                 "post_ref": post_ref, "stage": "crawl", "job_id": job_id}
@@ -374,7 +384,8 @@ def run_crawl(payload: Mapping[str, Any], *,
                 entry = _screen_post(
                     post, source=source, subreddit=subreddit, lists=lists, blocks=blocks,
                     artist_block=artist_block, style_filter=style_filter,
-                    transient=transient, ratings_allowed=ratings, job_id=job_id)
+                    transient=transient, ratings_allowed=ratings, job_id=job_id,
+                    categorized_tags=adapter.categorized_tags)
                 if entry is not None:
                     emit_skip(entry)
                     continue
@@ -400,7 +411,10 @@ def run_crawl(payload: Mapping[str, Any], *,
                                "source": source, "post_ref": f"{source}:{post.post_id}",
                                "stage": "crawl", "job_id": job_id})
                     continue
-                storage.guard("cold", (bytes_written + temp_cap) / storage.BYTES_PER_GB,
+                # The guard is rechecked before every download; statvfs and the
+                # quota walk already see bytes_written, so only the upcoming
+                # temp allocation is reserved here.
+                storage.guard("cold", temp_cap / storage.BYTES_PER_GB,
                               storage_cfg, statvfs=statvfs)
                 throttle(post.file_url)
                 tmp = target / ".tmp" / f"{post.post_id}.part"

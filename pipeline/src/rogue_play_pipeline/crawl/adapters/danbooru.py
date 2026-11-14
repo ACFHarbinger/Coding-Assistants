@@ -65,4 +65,4 @@ class DanbooruAdapter(BooruAdapter):
 
 
 DANBOORU = DanbooruAdapter(name="danbooru", page_size=DANBOORU_PAGE_SIZE,
-                           auth_keys=("login", "api_key"))
+                           auth_keys=("login", "api_key"), categorized_tags=True)

@@ -43,7 +43,13 @@ class SecretsError(CrawlError):
 
 @dataclass(frozen=True)
 class Post:
-    """One listing entry. Tags are normalised; categories may be empty."""
+    """One listing entry. Tags are normalised; categories may be empty.
+
+    ``artist_tags`` holds the source's *artist* category only. Sources whose
+    listings do not tag categories (the Gelbooru DAPI) leave every category
+    tuple empty even though the uploader account is present in the payload —
+    the uploader is not the artist and is never reported as one.
+    """
 
     post_id: str
     tags: tuple[str, ...]              # every tag the listing carried, all categories
@@ -133,6 +139,7 @@ class BooruAdapter:
     name: str
     page_size: int
     auth_keys: tuple[str, ...]     # secret JSON keys this family accepts as query params
+    categorized_tags: bool         # listings carry tag categories (character/artist)
 
     def listing_url(self, host: str, sent: str, page: int, auth: Mapping[str, str]) -> str:
         raise NotImplementedError

@@ -4,10 +4,13 @@
 owner's ``api_key`` plus ``user_id`` or ``user_name``. Rule 34 and Safebooru
 are the same adapter family with their own ``sources.yaml`` blocks.
 
-The DAPI JSON has no per-tag categories, so :attr:`Post.character_tags` is
-empty: §10.4 layer 1 cannot run client-side for this family and the
-post-download enrich pass (WD character tags) is the layer that applies.
-``@attributes.count`` is the site's own total for the query.
+The DAPI JSON has no per-tag categories, so :attr:`Post.character_tags` and
+:attr:`Post.artist_tags` are empty. The post's ``owner`` field is the
+*uploading account*, not the artwork's artist, and is deliberately not mapped:
+§10.3 style screening and §10.4 layer 1 therefore stay client-side no-ops for
+this family and the post-download enrich pass (WD character/artist tags) is
+the layer that applies. ``@attributes.count`` is the site's own total for the
+query.
 """
 
 from __future__ import annotations
@@ -65,7 +68,7 @@ class GelbooruAdapter(BooruAdapter):
                 post_id=post_id,
                 tags=_norm_tag_list(raw.get("tags")),
                 character_tags=(),
-                artist_tags=_norm_tag_list(raw.get("owner")),
+                artist_tags=(),  # owner is the uploader account, not the artist
                 score=self._score(raw),
                 rating=str(raw.get("rating") or ""),
                 file_url=raw.get("file_url"),
@@ -85,4 +88,5 @@ class GelbooruAdapter(BooruAdapter):
 
 
 GELBOORU = GelbooruAdapter(name="gelbooru", page_size=GELBOORU_PAGE_SIZE,
-                           auth_keys=("api_key", "user_id", "user_name"))
+                           auth_keys=("api_key", "user_id", "user_name"),
+                           categorized_tags=False)

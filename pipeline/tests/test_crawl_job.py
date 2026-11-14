@@ -62,10 +62,17 @@ class JobTestCase(unittest.TestCase):
     def use_small_pages(self, page_size: int = 2):
         """Shrink the danbooru page so the paged fixtures span several pages."""
         small = DanbooruAdapter(name="danbooru", page_size=page_size,
-                                auth_keys=("login", "api_key"))
+                                auth_keys=("login", "api_key"), categorized_tags=True)
         original = adapters.ADAPTERS["danbooru"]
         adapters.ADAPTERS["danbooru"] = small
         self.addCleanup(lambda: adapters.ADAPTERS.__setitem__("danbooru", original))
+
+    def write_secrets(self, source: str, doc, mode: int = 0o600):
+        path = self.root / "data" / "secrets" / f"{source}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        path.chmod(mode)
+        return path
 
 
 class DryRunTests(JobTestCase):
@@ -280,14 +287,45 @@ class ChainTests(JobTestCase):
         self.assertEqual(result.accepted, 4)
 
 
-class CredentialTests(JobTestCase):
-    def write_secrets(self, source: str, doc, mode: int = 0o600):
-        path = self.root / "data" / "secrets" / f"{source}.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(doc), encoding="utf-8")
-        path.chmod(mode)
-        return path
+class ArtistIdentityTests(JobTestCase):
+    """The Gelbooru uploader account is not the artwork's artist (§10.2/§10.3)."""
 
+    def test_artist_query_matches_the_tag_string_when_uncategorized(self):
+        # rule34's listing has no tag categories; the artist token lives in the
+        # tag string, which is exactly what the native search matched.
+        sources = config.load_sources()
+        self.write_secrets("rule34", {"api_key": "k", "user_id": "9"})
+        self.transport.route("rule34.xxx", "/index.php", "rule34_page1.json",
+                             marker="pid=0")
+        result = self.run_job({"source": "rule34", "dry_run": True,
+                               "query": {"artist": "artist_nine"}}, sources=sources)
+        self.assertEqual(result.accepted, 1)
+
+        result = self.run_job({"source": "rule34", "dry_run": True,
+                               "query": {"artist": "someone_else"}}, sources=sources)
+        self.assertEqual(result.accepted, 0)
+        (entry,) = result.skips
+        self.assertEqual(entry["reason"], "artist not: someone else")
+
+    def test_uploader_is_not_screened_as_artist(self):
+        # gelbooru post 2001 is uploaded by owner "artist one"; a §10.3 block on
+        # that exact tag must not drop it, and an artist query for it still
+        # resolves through the tag string.
+        self.write_secrets("gelbooru", {"api_key": "k", "user_id": "7"})
+        self.transport.route("gelbooru.com", "/index.php", "gelbooru_page1.json",
+                             marker="pid=0")
+        self.sources = helpers.booru_sources(style_filter=True)
+        self.artists = helpers.blocked_artists("artist_one")
+        result = self.run_job({"source": "gelbooru", "dry_run": True})
+        self.assertEqual(result.accepted, 1)
+        self.assertEqual(result.skips[0]["rule"], "age")
+
+        result = self.run_job({"source": "gelbooru", "dry_run": True,
+                               "query": {"artist": "artist_one"}})
+        self.assertEqual(result.accepted, 1)
+
+
+class CredentialTests(JobTestCase):
     def test_gelbooru_requires_credentials(self):
         self.transport.route("gelbooru.com", "/index.php", "gelbooru_page1.json",
                              marker="pid=0")
@@ -404,6 +442,19 @@ class GateAndCapTests(JobTestCase):
         target = self.root / "cold/archive/crawl/danbooru/2026-11-14/capped"
         self.assertFalse(any((target / ".tmp").iterdir()))
         self.assertEqual(self.transport.byte_calls, 1)
+
+    def test_guard_reserves_only_the_upcoming_download(self):
+        self.route_danbooru_page1()
+        self.route_danbooru_bytes()
+        # Static tight disk: exactly temp_cap plus a few bytes free. The bytes
+        # written by earlier downloads are already on disk (statvfs sees them);
+        # reserving them again on every recheck would trip the guard early.
+        statvfs = helpers.statvfs_with_free(2**30 + 10)
+        result = self.run_job({"source": "danbooru", "job_id": "guard2",
+                               "temp_byte_cap": 2**30},
+                              statvfs=statvfs,
+                              storage_cfg=helpers.storage_cfg(self.root, min_free_gb=1e-9))
+        self.assertEqual(result.accepted, 5)
 
 
 class PayloadValidationTests(JobTestCase):

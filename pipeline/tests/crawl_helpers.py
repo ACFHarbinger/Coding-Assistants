@@ -51,11 +51,11 @@ def empty_artists() -> artists_mod.ArtistBlockList:
     return artists_mod.artists_from_mapping({"version": "test"}, small_lists())
 
 
-def blocked_artists() -> artists_mod.ArtistBlockList:
+def blocked_artists(tag: str = "blocked_artist") -> artists_mod.ArtistBlockList:
     return artists_mod.artists_from_mapping({
         "version": "test",
         "booru_artists": [{
-            "tag": "blocked_artist",
+            "tag": tag,
             "state": "active",
             "reason": "§10.3 test entry",
         }],
@@ -207,3 +207,11 @@ def statvfs_ok(path):
 
 def statvfs_full(path):
     return SimpleNamespace(f_frsize=4096, f_bavail=1, f_blocks=512 * 1024**3 // 4096)
+
+
+def statvfs_with_free(bytes_free: int):
+    """Static statvfs with exactly ``bytes_free`` available (f_frsize=1)."""
+    def statvfs(path):
+        return SimpleNamespace(f_frsize=1, f_bavail=bytes_free, f_blocks=bytes_free * 2)
+
+    return statvfs
