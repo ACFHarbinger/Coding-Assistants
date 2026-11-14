@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getJson, pngUrl, postJson, postPng } from "../api";
+import { CatalogCurate } from "../components/CatalogCurate";
 import type { ArtSet, SetImage } from "../types";
 
 interface Warning {
@@ -17,6 +18,7 @@ interface DiversitySpread {
 }
 
 type BucketFilter = "all" | "inbox" | "kept" | "rejected";
+type CurateMode = "sets" | "catalog";
 
 function bucketBadgeClass(bucket: string): string {
   if (bucket === "kept") return "badge badge-ok";
@@ -25,6 +27,7 @@ function bucketBadgeClass(bucket: string): string {
 }
 
 export function Curate() {
+  const [mode, setMode] = useState<CurateMode>("sets");
   const [sets, setSets] = useState<ArtSet[]>([]);
   const [current, setCurrent] = useState<ArtSet | null>(null);
   const [name, setName] = useState("card-art");
@@ -74,6 +77,17 @@ export function Curate() {
   );
 
   return (
+    <div>
+      <div className="pill-group" role="tablist" aria-label="Curate mode" style={{ marginBottom: "0.75rem" }}>
+        <button type="button" className={mode === "sets" ? "" : "quiet"} onClick={() => setMode("sets")}>
+          Art sets
+        </button>
+        <button type="button" className={mode === "catalog" ? "" : "quiet"} onClick={() => setMode("catalog")}>
+          Catalog
+        </button>
+      </div>
+      {mode === "catalog" && <CatalogCurate />}
+      {mode === "sets" && (
     <div className="grid">
       <section className="card">
         <h2>Sets</h2>
@@ -235,6 +249,8 @@ export function Curate() {
         </div>
         <p className="muted">Promote copies into the data directory. It does not write into the game folder. The training manifest is written only when the confirmation is checked.</p>
       </section>
+    </div>
+      )}
     </div>
   );
 }
