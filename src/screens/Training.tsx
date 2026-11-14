@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getJson, postJson } from "../api";
+import { getJson } from "../api";
 
 interface Plan {
   output_name: string;
@@ -32,7 +32,6 @@ export function Training() {
   const [dataset, setDataset] = useState("");
   const [browsePath, setBrowsePath] = useState("");
   const [directories, setDirectories] = useState<string[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [networks, setNetworks] = useState<NetworkVariant[]>([]);
@@ -127,20 +126,11 @@ export function Training() {
         <p className="muted">This screen does not start training.</p>
       </section>
       <section className="card">
-        <h2>Dataset gate</h2>
+        <h2>Dataset</h2>
         <label htmlFor="dataset">Dataset directory</label>
         <input id="dataset" value={dataset} onChange={(event) => setDataset(event.target.value)} />
         <div className="row">
           <button type="button" onClick={() => load(dataset || browsePath).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "browse failed"))}>Browse</button>
-          <button type="button" onClick={() => {
-            setError("");
-            postJson<{ ok: boolean; errors: string[] }>("/training/gate", { dataset_dir: dataset })
-              .then((body) => {
-                setErrors(body.errors);
-                setMessage(body.ok ? "Dataset gate passed." : "Dataset gate found problems.");
-              })
-              .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "gate failed"));
-          }}>Run gate</button>
         </div>
         <p className="muted">{browsePath}</p>
         <ul className="plain">
@@ -155,7 +145,6 @@ export function Training() {
           ))}
         </ul>
         <p className={error ? "error" : "ok"}>{error || message}</p>
-        <ul>{errors.map((item) => <li key={item}>{item}</li>)}</ul>
       </section>
     </div>
   );
