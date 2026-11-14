@@ -298,6 +298,59 @@ class HappyPathAndIdempotencyTests(EnrichTestCase):
         self.assertAlmostEqual(stored["aesthetic_waifu_v3"], 9.0)
         self.assertAlmostEqual(stored["aesthetic_v25"], 7.5)
 
+    def test_owner_sidecar_caption_is_not_treated_as_enriched(self):
+        # Review finding (14D): an imported row with an owner sidecar caption
+        # has a caption but NULL scores and no WD tags; the default path must
+        # still run every backend instead of classifying it as done.
+        folder = self.hot / "owner_set_captioned"
+        folder.mkdir()
+        img = folder / "02.png"
+        img.write_bytes(_make_png(rgb=(120, 60, 30)))
+        (folder / "02.txt").write_text("1girl, solo, owner note\n", encoding="utf-8")
+        imported = import_folder.import_folder(folder, catalog=self.catalog)
+        existing_id = imported.rows[0]["id"]
+        self.assertEqual(imported.rows[0]["caption"], "1girl, solo, owner note")
+        self.assertIsNone(imported.rows[0]["aesthetic_waifu_v3"])
+
+        tagger = _FakeTagger([TagPrediction("1girl", "general", 0.99)])
+        captioner = _FakeCaptioner("1girl, portrait")
+        waifu = _FakeScorer("Waifu Scorer V3", 8.0)
+        v25 = _FakeScorer("Aesthetic Predictor V2.5", 6.5)
+        res = enrich_image(
+            img,
+            tagger=tagger,
+            captioner=captioner,
+            waifu_scorer=waifu,
+            aesthetic_scorer=v25,
+            catalog=self.catalog,
+            lists=self.lists,
+            blocks=self.blocks,
+        )
+        self.assertEqual(res.status, "enriched")
+        self.assertEqual(res.image_id, existing_id)
+        self.assertEqual(tagger.calls, 1)
+        self.assertEqual(captioner.calls, 1)
+        stored = self.catalog.get_image(existing_id)
+        self.assertEqual(stored["caption"], "1girl, portrait")
+        self.assertAlmostEqual(stored["aesthetic_waifu_v3"], 8.0)
+        self.assertAlmostEqual(stored["aesthetic_v25"], 6.5)
+        wd_tags = [t for t in stored["tags"] if t["origin"] == "wd14"]
+        self.assertTrue(wd_tags)
+
+        # After a real enrichment pass, the same sha256 is skipped on re-runs.
+        again = enrich_image(
+            img,
+            tagger=tagger,
+            captioner=captioner,
+            waifu_scorer=waifu,
+            aesthetic_scorer=v25,
+            catalog=self.catalog,
+            lists=self.lists,
+            blocks=self.blocks,
+        )
+        self.assertEqual(again.status, "skipped_existing")
+        self.assertEqual(tagger.calls, 1)
+
 
 class ScreeningAndSafetyTests(EnrichTestCase):
     def test_hard_deny_hit_deletes_blob_writes_skip_log_and_skips_downstream(self):

@@ -488,10 +488,15 @@ class EnrichJob:
                 (sha256,),
             ).fetchone()
             if row is not None:
+                # Completion means the enrichment outputs this job writes, not
+                # merely any caption: a 14C owner import carries an owner
+                # sidecar caption with NULL scores and no WD tags, and must
+                # still be enriched. Both aesthetic scores are written only by
+                # this pipeline, so their presence is the reliable marker.
                 enriched = (
                     row["caption"] is not None
-                    or row["aesthetic_waifu_v3"] is not None
-                    or row["aesthetic_v25"] is not None
+                    and row["aesthetic_waifu_v3"] is not None
+                    and row["aesthetic_v25"] is not None
                 )
                 return str(row["id"]), enriched
         if sha256 in self._seen_sha256:
