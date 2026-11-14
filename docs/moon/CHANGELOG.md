@@ -561,6 +561,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **ci (2026-11-14):** Docs workflow: the root `package-lock.json` gains the `three` / `@types/three` tree that `docs/website` declared without a lock update, so `npm ci` stops failing.
+
 - Godot CI schedules the four headless smokes added on 7 November (`combat_feedback_smoke.gd`, `pile_log_smoke.gd`, `fight_input_smoke.gd`, `accessibility_smoke.gd`) in `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`. They were on disk and absent from both runners, so `test_every_headless_smoke_is_scheduled_in_both` failed in the offline tooling step and skipped ctest and `godot-simulation-smoke`. `cel_shade.v1` is text-to-image with no hires refine pass; the latent-upscale check still rejects `LatentUpscaleBy` on every workflow, and that graph must stay free of a refine segment, `ImageScaleBy`, and `ImageUpscaleWithModel`. Its ship step stays `ImageScale` lanczos to the ship size.
 
 - `sweep_batch.py --workflow` now overrides the prompt's `workflow` field, so the flag changes the graph that runs and not only the manifest label and hash. Covered by a new test in `test_sweep_batch.py`.
