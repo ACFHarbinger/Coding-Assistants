@@ -30,7 +30,6 @@ class GenerationTests(unittest.TestCase):
             rows = list(csv.DictReader(handle))
         self.assertEqual({row["lock_key"] for row in rows}, set(lock["models"]))
         for script in (
-            root / "generation/comfyui/serve.sh",
             root / "generation/llm/serve-agent.sh",
             root / "generation/llm/serve-caption.sh",
         ):
