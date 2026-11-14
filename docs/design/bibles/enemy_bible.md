@@ -1,6 +1,6 @@
 # Enemy Bible: Project Rogue Play
 
-> **Status:** v1.8. The live enemy roster, fight rules and enemy looks; drafted looks are in [`art_bible.md`](art_bible.md) §3.6–§3.10. Story and relationships: [`lore_bible.md`](lore_bible.md). Map, rest and rewards: [`run_structure.md`](../run_structure.md). Voice drafts: [`boss_voice_lines.md`](../boss_voice_lines.md). **[H]** marks a hypothesis from arithmetic on current data; the simulator and the first human playtest own it. Nothing here is in game data yet.
+> **Status:** v1.9. The live enemy roster, fight rules and enemy looks. Stage-1 mob drafts are linked from §5.0; other drafted looks are in [`art_bible.md`](art_bible.md) §3.6–§3.10. Story and relationships: [`lore_bible.md`](lore_bible.md). Map, rest and rewards: [`run_structure.md`](../run_structure.md). Voice drafts: [`boss_voice_lines.md`](../boss_voice_lines.md). **[H]** marks a hypothesis from arithmetic on current data; the simulator and the first human playtest own it. Nothing here is in game data yet.
 > **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
 
 ## 1. World and tone
@@ -41,11 +41,11 @@
 
 | Slot | Name | Body | HP solo [H] | Cycle [H] | Teaches |
 | --- | --- | --- | --- | --- | --- |
-| Mob | **Sparring Mannequin** (was E1) | construct | 22 | Attack 6, Attack 8, Block 5 | attack / block timing |
+| Mob | **Sparring Mannequin** | construct | 22 | Attack 6, Attack 8, Block 5 | attack / block timing |
 | Mob | **Chime-Heart Bell** | construct | 26 | Charge, Attack 11, Block 6 | Charge is empty; the hit is next |
-| Mob | **Verdigris Sabreur** (was E2) | adult human | 28 | Attack 7, Weak (1 turn), Attack 10 | Weak |
-| Mob | **Scissor-Glaive Dancer** (was E3) | construct | 30 | Attack 5×2, Block 8, Attack 12 | two hits in one step |
-| Mob | **Cord-Bound Bailiff** | adult human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |
+| Mob | **Verdigris Sabreur** | human | 28 | Attack 7, Weak (1 turn), Attack 10 | Weak |
+| Mob | **Scissor-Glaive Dancer** | construct | 30 | Attack 5×2, Block 8, Attack 12 | two hits in one step |
+| Mob | **Cord-Bound Bailiff** | human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |
 | Elite | **Rose-Halo Prelate** (was Rival Adept) | adult human | 50 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 | compound step and Charge, the mob lessons in one cycle |
 | Elite (random) | **Dr. Verity Nightshade** | adult woman | 52 **[H]** | §5.0 | brew telegraph, Toxin, and a Draught-buffed hit |
 | Boss 1 (demo) | **Grand Arbiter Thalassa, the Iron Tide** | adult woman, tentacles from the back | 110 | §5.1 | every lesson at once; one limited Climax |
@@ -62,7 +62,7 @@
 | Mob (stage 3, pair) | **Hook-Latch Retriever** | construct | 30 | Attack 8, Charge, Attack 14 | the spike half of the target exam |
 | Boss 3 (experiment) | **The Twin Sovereigns: Vaelen and Nyxara** | two adult women | 60 + 70 | §6.2 | target exam, co-op exam |
 
-Human / non-human: stage-1 mobs 2/3, Gallery mobs 2/3, Sanctum mobs 3/2 (the Latch Pair is one human and one construct), elites both human, bosses woman with back tentacles / woman with drones / two adult women.
+Human / non-human: stage-1 mobs 2/3, Gallery mobs 2/3, Sanctum mobs 3/2 (the Latch Pair is one human and one construct), elites both human, bosses woman with back tentacles / woman with drones / two adult women. A sixth Conservatory concept, the **Ember-Retort Still**, has a visual draft; its roster slot, HP, cycle and lesson are TBD (§5.0).
 
 Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 1.0–1.4, boss 2.2–3.0. Fight length targets: mob 3–5 turns, elite 5–7, boss 8–12. Bot win-rate bands against the reference deck [H]: mob 75–90%, elite 55–75%, boss 40–60%. Tuning hypotheses, not rejection gates (§9).
 
@@ -70,15 +70,17 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 
 ### 5.0 Mobs and elites
 
-**Sparring Mannequin.** Faceless wrought-iron and cracked-porcelain fencing dummy: T-bar peg shoulders, narrow pedestal base, blank visor. Dominant colour cracked ivory with dark iron. No carved face, so no age reading. Drop test: if testers call it a toy or ignore its block lesson, replace with a shield-rack construct.
+**Sparring Mannequin.** Cracked-ivory porcelain fencing automaton with a feminine body, exposed iron joints, a black mesh mask, a round cracked buckler and a foil, standing en garde on a narrow iron rail. Dominant colour cracked ivory with dark iron. No face, so no age reading. Drop test: if testers call it a toy or ignore its block lesson, replace with a shield-rack construct. Visual draft: [`game/art/concepts/mob-1/sparring_mannequin-draft.jpg`](../../../game/art/concepts/mob-1/sparring_mannequin-draft.jpg), not a lock.
 
-**Chime-Heart Bell.** A hollow bronze bell hung in an iron frame, wider than its post, with an amber striker. Charge: the bell glows ember and the striker draws back; badge "Charge. Next: Attack 11". Dominant colour charcoal iron with ember bronze. Drop tests: reference-deck win rate under 75% lowers Attack 11 to 9; if testers still describe Charge as "a hit Climax cancels" after the follow line is shown, the lesson is failing and the Bell goes.
+**Chime-Heart Bell.** A walking bronze bell golem on four spiked iron legs, with mechanical arms; the right hand holds a heavy mallet. A window in the bell shows a cracked ember-amber heart, with a clapper above it. Charge: the heart glows ember and the striker draws back; badge "Charge. Next: Attack 11". Dominant colour charcoal iron with ember bronze. Drop tests: reference-deck win rate under 75% lowers Attack 11 to 9; if testers still describe Charge as "a hit Climax cancels" after the follow line is shown, the lesson is failing and the Bell goes. Visual draft: [`game/art/concepts/mob-1/chime_heart_bell-draft.jpg`](../../../game/art/concepts/mob-1/chime_heart_bell-draft.jpg), not a lock.
 
-**Verdigris Sabreur.** A 27-year-old duellist in a verdigris tailored waistcoat, charcoal breeches and a heavy brass parrying gauntlet, hooked disarming sabre, dark auburn hair tied back. S-curve fencing stance; the raised gauntlet is the unique mass. Weak is a wrist-bind and a mocking salute. Drop test: beside Charlotte at 360×576, if hue reads too close, shift the cloth to burgundy-plum.
+**Verdigris Sabreur.** A 27-year-old duellist with long crimson-red hair, a white peaked cap with a gold badge, an open crimson coat with white fur and gold embroidery, a gold body-chain, white thigh-high heeled boots with gold scrollwork, and a rapier. The draft shows her kissing her thrall on guard: short blonde hair, an open white coat, black leather strap-web lingerie, a glowing red collar, black boots, and a rapier. Weak is a wrist-bind and a mocking salute. Whether the thrall is a second combatant is TBD. Visual draft: [`game/art/concepts/mob-1/verdigris_sabreur-draft.jpg`](../../../game/art/concepts/mob-1/verdigris_sabreur-draft.jpg), not a lock.
 
-**Scissor-Glaive Dancer.** One porcelain-and-carmine automaton with two interlocking scissor-glaive arms raised in an X above the shoulders and a rotating janus mask; mature proportions, no doll styling. Dominant colour burnt carmine with gunmetal and bone porcelain. The badge groups "5 × 2" as one action. Drop test: if the X is not the first shape named at ship size, thicken the blades.
+**Scissor-Glaive Dancer.** A porcelain automaton with a human-like woman's face, amber-gold eyes, a brass hair bun and a brass halo ring. Two scissor-glaives cross in an X above the head. Torn carmine drapery at the arms and hips; exposed iron joints; ballet stance. Dominant colour burnt carmine with gunmetal and bone porcelain. The badge groups "5 × 2" as one action. Drop test: if the X is not the first shape named at ship size, thicken the blades. Visual draft: [`game/art/concepts/mob-1/scissor_glaive_dancer-draft.jpg`](../../../game/art/concepts/mob-1/scissor_glaive_dancer-draft.jpg), not a lock.
 
-**Cord-Bound Bailiff.** A 31-year-old salon enforcer, tall and broad-shouldered, behind an iron-rimmed upholstered pavise shield, thick braided ash-rose velvet barrier ropes looped over the shoulders, opaque corset-cuirass. Wide rectangular silhouette. The shield art must not imply permanent armour: the Block number lives on the badge and expires like any enemy block. Drop tests: fight length p90 over 6 turns lowers Block 10 to 8, then moves Weak to step 1; if testers already learn block retention from the Mannequin, the Bailiff is cut and the mob pool is four.
+**Cord-Bound Bailiff.** A 31-year-old salon enforcer, lean, tan skin, short dark wavy hair, a scar under the left eye, and a white-taped right hand on a spherical stanchion mace. Crimson rope plunge outfit and hip wrap, a dark collar, tall brown boots with knee cops, and a battered iron-rimmed tufted crimson velvet shield. Dominant colour crimson. Wide rectangular silhouette. The shield art must not imply permanent armour: the Block number lives on the badge and expires like any enemy block. Drop tests: fight length p90 over 6 turns lowers Block 10 to 8, then moves Weak to step 1; if testers already learn block retention from the Mannequin, the Bailiff is cut and the mob pool is four. Visual draft: [`game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg`](../../../game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg), not a lock.
+
+**Ember-Retort Still.** A bronze alchemical-still construct. A grated furnace in the torso, with a pressure gauge and a red wax seal, burns behind the opening. One hand holds a grated furnace-door shield; the other holds glowing crucible tongs. Two glass retorts, one red and one amber, sit on the shoulder under a bent condenser pipe. Visual draft: [`game/art/concepts/mob-1/ember_retort_still-draft.jpg`](../../../game/art/concepts/mob-1/ember_retort_still-draft.jpg), not a lock. Roster slot, HP, cycle and lesson: TBD.
 
 **Rose-Halo Prelate (elite).** A 29-year-old senior instructor in oxblood crimson and blackened steel, framed by a narrow **broken iron ring** set with a rose-quartz gem (the ring stays with her; Boss 1 has none). Charge fills the ring with ember. No phases, no Brace: the elite is where a well-timed Climax visibly eats the whole Block 10 + Attack 6 step, and that is a success, not a bug. Co-op: HP 85 [H], the Attack 16 becomes `all` at 10 each. Drop tests: if she is beaten in under 4 turns with Attack 16 unseen in more than half of runs, HP 50 → 58 before any cycle change; if she is confused with the boss at ship size, restyle the ring before anything else.
 
