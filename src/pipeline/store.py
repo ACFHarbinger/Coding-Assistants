@@ -14,8 +14,10 @@ from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root
 
-KINDS = frozenset({"crawl", "frames", "enrich", "train", "eval", "sweep", "asset"})
-OWNER_KINDS = frozenset({"train", "eval", "sweep", "asset"})
+KINDS = frozenset({"crawl", "frames", "enrich", "embed", "train", "eval", "sweep", "asset", "retain"})
+OWNER_KINDS = frozenset({"train", "eval", "sweep", "asset", "retain"})
+# Kinds whose payload gets dry_run=True unless the caller sends a boolean.
+DRY_RUN_KINDS = frozenset({"crawl", "retain"})
 TERMINAL = frozenset({"succeeded", "failed", "cancelled", "interrupted"})
 
 
