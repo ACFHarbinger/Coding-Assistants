@@ -146,7 +146,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 ### 9.1 Identity
 
 - **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
-- **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
+- **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → the Sabreur Pair → Scissor-Glaive Dancer → Cord-Bound Bailiff → Ember-Retort Still → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
 - **Body:** Fully human adult woman. No grafts, no tentacles, no drones. The non-human read, if any, is the glowing reagents, not her anatomy.
 - **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair and without a brand from Nyxara. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend Scarlett's client mystery on her (`enemy_bible.md` §13; `lore_bible.md` §4.2, §11.0). The already-entangled halls make a discreet reagent channel possible; they do not make her Nyxara's pet.
 

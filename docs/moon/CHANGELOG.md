@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-14):** Enemy bible v1.10: the Sabreur's Thrall is a second combatant (HP 20 **[H]**, Attack 5, Block 5, Attack 7). The Ember-Retort Still is the last stage-1 hallway mob (HP 34 **[H]**, Block 8 + Attack 6, Attack 11, Block 6). Stage-1 bodies are 3 human / 4 construct.
+
+- **docs (2026-11-14):** Enemy bible v1.9: stage-1 mob looks now match the `game/art/concepts/mob-1/` drafts (Mannequin, Bell, Sabreur and thrall, Dancer, Bailiff). Ember-Retort Still added as a visual draft; its roster slot, HP, cycle and lesson are TBD.
+
 - **pipeline:** Accept Rule34/Safebooru array listings alongside Gelbooru envelopes, normalize DAPI rating names, and enforce permanent character/artist exclusions against uncategorized flat tags before download, including native-query overflow. Keep uploader identities separate from artist tags and leave unavailable site totals unknown.
 
 - **pipeline (2026-11-14):** 15E review fixes in `crawl` (#55). The Gelbooru adapter no longer reports the uploader account (`owner`) as the artist: `Post.artist_tags` is empty for listings without tag categories, so §10.3 style screening is a documented client-side no-op for the Gelbooru family (post-download enrich applies it), an `artist:` query matches against the tag string the native search already used, and a blocked uploader name can no longer drop or mis-attribute posts. The per-download storage guard now reserves only the upcoming temp allocation instead of re-reserving bytes already on disk, so larger crawls no longer fail prematurely on the recheck.
