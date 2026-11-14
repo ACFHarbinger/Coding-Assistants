@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **pipeline:** Fix query review findings: charge OR arms individually and use native Danbooru syntax, keep unsupported and independent OR groups client-side, parse infix OR, retain source/artist constraints with exact metadata matching, and preserve permanent filter badges and locks in overflow clauses. Add nine regression tests.
+
+- **pipeline (2026-11-14):** §6.1.1 transient tag query model (#154). Structured `TagQuery`, legacy tags parser, hard-deny include rejection and bypass-flag refusal, effective union with locked §10.2–§10.4 chips, per-source compiler (Danbooru two-slot overflow, OR-group atomicity, review tags never sent as `-tag`), `matches_transient`, `DropRecord`, seed presets `query_presets.seed.yaml`, runtime presets under `$ROGUE_PLAY_HOT/ingest/presets/`. `catalog/search.py` re-exports the crawl query module. Eighteen tests in `test_query.py`.
+
 - **control (2026-11-14):** RP-13B review (claude): until the first owner is bootstrapped, an unauthenticated loopback request acts as the implicit `local` owner, so `just dashboard` keeps working before the dashboard client can send a token; once `accounts.json` exists every request needs a bearer token. Pipeline settings hooks return 501 only on writes (reads fall through to 404). `session` reports `accounts_initialized`. `generation/models-ledger.csv` gains the WAI-Nsfw-Illustrious-16 row the lock already had, which fixes the pre-existing `test_generation` failure. (#147)
 - **pipeline:** Preserve checkpoint subdirectories during demotion and refuse archive collisions, block shared GPU placement on stale holders, validate pipeline-lock metadata and SHA-256 values, and include the lock in `check-config`. Add regression coverage for all four review findings.
 

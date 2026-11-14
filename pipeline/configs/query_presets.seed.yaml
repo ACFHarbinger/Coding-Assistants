@@ -1,0 +1,18 @@
+# Example crawl/search presets (§6.1.1). Copied to $ROGUE_PLAY_HOT/ingest/presets/
+# on first use; owner edits live only under the data root, not in git.
+version: 1
+
+presets:
+  mature/large_breasts:
+    include: [mature_female, large_breasts]
+    include_or: []
+    exclude: []
+  blonde designs:
+    include: [mature_female, large_breasts]
+    include_or:
+      - [blonde_hair, yellow_hair]
+    exclude: []
+  blue hair:
+    include: [blue_hair]
+    include_or: []
+    exclude: []

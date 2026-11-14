@@ -1,0 +1,1 @@
+"""Catalog search shares the crawl query model (§6.4, §6.1.1)."""
