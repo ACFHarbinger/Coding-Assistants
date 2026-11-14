@@ -146,6 +146,11 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(self.store.get(gpu["id"])["state"], "queued")
         self.assertIn("held", self.store.get(gpu["id"])["error"])
         self.assertEqual(self.store.get(cpu["id"])["state"], "running")
+        # A refusal that does not change is recorded once, not on every tick.
+        with patch.object(self.store, "update", wraps=self.store.update) as update:
+            self.supervisor.tick()
+            self.supervisor.tick()
+        self.assertEqual([c for c in update.call_args_list if c.args[0] == gpu["id"]], [])
         self.broker.refuse = False
         self.supervisor.tick()
         self.assertEqual(self.store.get(gpu["id"])["state"], "running")
