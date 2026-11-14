@@ -1,6 +1,6 @@
 # Personal ML Image Pipeline — Architecture Plan
 
-**Status:** design, owner-decided on 2026-11-14 except §13 items 11 and 12. Companion docs: [`art_pipeline_v0.md`](../../docs/design/art_pipeline_v0.md), [`image_generation_hitl_guide.md`](../../docs/design/guides/image_generation_hitl_guide.md), [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) §4 (Art Desk).
+**Status:** design, owner-decided on 2026-11-14 except §13 item 7. Companion docs: [`art_pipeline_v0.md`](../../docs/design/art_pipeline_v0.md), [`image_generation_hitl_guide.md`](../../docs/design/guides/image_generation_hitl_guide.md), [`ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) §4 (Art Desk).
 
 A personal, local-first ML image pipeline for Rogue Play: concept art, character and style adapters, ComfyUI workflows, and Godot-ready assets. Code lives in a top-level [`pipeline/`](#41-package-layout) package. Everything is operated from **one interface**, the existing **Rogue Play desk** (`dashboard/` + `control/`); Gradio, FiftyOne or TensorBoard-only UIs are fallbacks, not the product.
 
@@ -556,7 +556,7 @@ The preview count and sample use this same compiled query, and the desk states w
 
 **Desk (builder).** The Crawl screen’s query builder: the effective-union include / exclude panels and locked rule rows above, optional min-score, **tag autocomplete** from the tagger vocabulary (for *adding* removable chips), **preset** load and save (presets store only transient tags, never a copy of the permanent list), **Show effective query**, and a **preview** (estimated count and a sample of thumbnails or site previews) **before** the job is launched.
 
-**Per-job and per-search stats** distinguish **observed** drops on posts the worker actually fetched from **not observable** upstream exclusions. A remote query that never returns a post cannot name which overlapping rule removed it. Do not invent that count, and do not run an extra crawl to fill it. An observed drop names, for example, `age / loli` (§10.2, client-side metadata), `character / megumin_(konosuba)` (§10.4), `style-artist / <artist tag>`, or `job / blonde_hair` (transient miss). One fetched post has one terminal outcome. The SFW pass-rate alarm is computed on a normal sample, not on posts a job query rejected on purpose. Hits on permanent filters still log reason and source only, never a preview of a deleted image.
+**Per-job and per-search stats** distinguish **observed** drops on posts the worker actually fetched from **not observable** upstream exclusions. A remote query that never returns a post cannot name which overlapping rule removed it. Do not invent that count, and do not run an extra crawl to fill it. An observed drop names, for example, `age / loli` (§10.2, client-side metadata), `character / megumin_(konosuba)` (§10.4), `style-artist / <artist tag or id>`, or `job / blonde_hair` (transient miss). One fetched post has one terminal outcome. The SFW pass-rate alarm is computed on a normal sample, not on posts a job query rejected on purpose. Hits on permanent filters still log reason and source only, never a preview of a deleted image.
 
 The same query language is used in **catalog search** (§6.4): positive and negative tags, optional OR groups, combinable with semantic / natural-language search, with the same visible union.
 
@@ -904,7 +904,7 @@ Ambiguous tags — `lolita`, `lolita_fashion`, `petite`, `small_breasts`, `teen`
 
 Separate from §10.2, which does not age-gate SFW data beyond hard tags. This filter closes that gap: **non-explicit** images that are clearly **pedo-coded** (e.g. semi-realistic childlike depictions in the style of artists such as Shadman) are removed even with no hard deny tag.
 
-This filter is **owner-toggleable**, **aggressive** (it auto-removes rather than holding), and **narrow** (artist identity only, never count or gender tags). It is off until he turns it on.
+This filter is **owner-toggleable**, **aggressive** (it auto-removes rather than holding), and **narrow**: it matches **artist identity only**, exact tags and account ids. Nothing in it is scored or learned (owner decision 2026-11-14), and nothing of that kind may be added. Count or gender tags are never entries. It is off until he turns it on.
 
 **Toggle.** An on/off switch **per source** (`style_filter` in `sources.yaml`), edited only in the **owner's settings**; the Crawl screen shows it as a locked rule row that can read OFF (owner decision 2026-11-14). A job can enable it for Rule 34 and Danbooru but leave it off for a T0 Safebooru pull, or the other way around. When off, this filter is a no-op; §10.2 still runs.
 
@@ -919,12 +919,12 @@ The artist list may drop that author’s posts at crawl time regardless of site 
 
 **Narrowness and visibility.** Because this filter is aggressive, over-blocking must be obvious:
 
-- Its own **pass-rate metric**, separate from §10.2, measured on a held-out sample of normal non-explicit art the owner marked “keep” (and a fixture of ordinary adult SFW booru tags, including `1girl`). **Alert if that pass rate falls below 90%.** A drop means an artist entry is too broad — not that `1girl` should be blamed.
+- Its own **pass-rate metric**, separate from §10.2, measured on a sample of normal non-explicit art the owner marked “keep” (and a fixture of ordinary adult SFW booru tags, including `1girl`). **Alert if that pass rate falls below 90%.** A drop means an artist entry is too broad — not that `1girl` should be blamed.
 - A **top-hits view** on the Crawl and Dataset screens: which artist ids/tags fired, which sources, how many drops. Hits show reason and source **only**, never a preview of a deleted image.
 - If an allowlisted count/gender tag ever appears as a hit reason, that is a defect and is flagged as such.
 - The owner can remove an artist or turn the filter off per source without touching §10.2.
 
-**Desk.** The Crawl screen has the per-job and per-source switches, the artist-list editor (separate from the hard deny list), and this filter’s pass-rate and top-hits panel. `GET /filters/metrics` reports §10.2 and §10.3 side by side.
+**Desk.** Owner settings hold the per-source switch and the artist-list editor (separate from the hard deny list); the Crawl screen shows the locked rule row and this filter’s pass-rate and top-hits panel. `GET /filters/metrics` reports §10.2 and §10.3 side by side.
 
 ### 10.4 Per-character block list
 
