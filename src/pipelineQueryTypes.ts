@@ -53,6 +53,7 @@ export interface DropStatRow {
 }
 
 export interface QueryPreviewResponse {
+  preview_scope?: "catalog";
   effective: EffectiveQueryPayload;
   compiled: CompiledQuery;
   preview_count: number;

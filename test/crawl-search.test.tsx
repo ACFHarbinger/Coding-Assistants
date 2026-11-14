@@ -40,7 +40,7 @@ const previewFixture: QueryPreviewResponse = {
   drop_stats: [{ reason: "§10.2 hard deny", count: 12 }],
 };
 
-function installFetch(role: "owner" | "partner" = "owner") {
+function installFetch(role: "owner" | "partner" = "owner", previewScope?: "catalog") {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -58,6 +58,7 @@ function installFetch(role: "owner" | "partner" = "owner") {
       return new Response(
         JSON.stringify({
           ...previewFixture,
+          ...(previewScope ? { preview_scope: previewScope } : {}),
           effective: { ...previewFixture.effective, locked_excludes: locked },
         }),
         { status: 200 },
@@ -128,6 +129,14 @@ describe("Crawl and Search screens (#159)", () => {
     expect(screen.getByText("Client-side only")).toBeTruthy();
     expect(screen.getByText(/tagfilter\.screen on download/)).toBeTruthy();
     expect(screen.getByText(/upper bound/)).toBeTruthy();
+  });
+
+  it("labels real catalog counts without claiming an upstream listing preview", async () => {
+    installFetch("owner", "catalog");
+    render(<Crawl />);
+    await waitFor(() => expect(screen.getByText(/Catalog matches:/)).toBeTruthy());
+    expect(screen.getByText(/source listing not queried/)).toBeTruthy();
+    expect(screen.queryByText(/upper bound/)).toBeNull();
   });
 
   it("runs catalog search with shared query builder", async () => {

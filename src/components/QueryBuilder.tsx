@@ -342,8 +342,12 @@ export function QueryBuilder({
         )}
         <p className="effective-query-meta" style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
           <span>
-            Preview count: <strong>{preview?.preview_count ?? "—"}</strong>
-            {compiled?.count_upper_bound_only && (
+            {preview?.preview_scope === "catalog" ? "Catalog matches: " : "Preview count: "}
+            <strong>{preview?.preview_count ?? "—"}</strong>
+            {preview?.preview_scope === "catalog" && (
+              <span className="muted"> (local catalog; source listing not queried)</span>
+            )}
+            {preview?.preview_scope !== "catalog" && compiled?.count_upper_bound_only && (
               <span className="muted"> (upper bound — client-side filters may reduce further)</span>
             )}
           </span>
