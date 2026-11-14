@@ -216,7 +216,9 @@ class Supervisor:
                     try:
                         lease = self.broker.call("request", spec={**request, "job_id": row["id"]})
                     except BrokerError as exc:
-                        self.store.update(row["id"], error=str(exc))
+                        # The job stays queued; record why once, not on every tick.
+                        if row["error"] != str(exc):
+                            self.store.update(row["id"], error=str(exc))
                         continue
                 env = worker_environment(self.store.path)
                 # CPU workers cannot silently allocate a GPU outside the pool.
