@@ -1,10 +1,12 @@
 # Crawl allowlist (§6.1). A site is crawled only with an adapter and a rate
-# note. Credentials live in $ROGUE_PLAY_DATA/secrets/, never here.
+# note. `interval_s` is the machine-readable half of the rate note: one
+# request at a time per host, at least `interval_s` apart. Credentials live
+# in $ROGUE_PLAY_DATA/secrets/, never here.
 # `paid_tier` is false by default on every source; flipping it is an owner
 # action and does not itself subscribe or charge. The research files under
 # pipeline/docs/research/ are a candidate list, never this allowlist: the
 # loader refuses any document carrying a `research_candidates` key.
-version: 1
+version: 2
 
 sources:
   danbooru:
@@ -12,6 +14,8 @@ sources:
     host: danbooru.donmai.us
     api: official REST (/posts.json), login + API key
     rate: gallery-dl interval 0.5–1.5 s; Member accounts have two tag slots per query
+    interval_s: 1.0
+    requires_credentials: false
     tag_slots: 2
     tags_before_download: true
     paid_tier: false
@@ -24,6 +28,8 @@ sources:
     host: gelbooru.com
     api: official DAPI, api-key + user-id required
     rate: site ceiling 10 req/s; desk default cap 2 req/s
+    interval_s: 0.5
+    requires_credentials: true
     tags_before_download: true
     paid_tier: false
     paid_tier_notes: No paid API tier is used; the free DAPI is the default.
@@ -33,6 +39,8 @@ sources:
     host: safebooru.org
     api: Gelbooru-family DAPI
     rate: same cap as gelbooru
+    interval_s: 0.5
+    requires_credentials: false
     tags_before_download: true
     paid_tier: false
     paid_tier_notes: No paid tier exists.
@@ -42,6 +50,8 @@ sources:
     host: rule34.xxx
     api: Gelbooru-style DAPI with the site's credentials
     rate: same cap as gelbooru
+    interval_s: 0.5
+    requires_credentials: true
     tags_before_download: true
     nsfw_subset: true
     paid_tier: false

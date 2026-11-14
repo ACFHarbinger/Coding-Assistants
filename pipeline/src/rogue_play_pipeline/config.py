@@ -74,6 +74,15 @@ def sources_from_mapping(doc: Any, where: str = "sources.yaml") -> dict:
         style = block.setdefault("style_filter", False)
         if not isinstance(style, bool):
             raise ConfigError(f"{where}: source {name}: style_filter must be true or false")
+        needs_creds = block.setdefault("requires_credentials", False)
+        if not isinstance(needs_creds, bool):
+            raise ConfigError(
+                f"{where}: source {name}: requires_credentials must be true or false")
+        interval = block.get("interval_s")
+        if interval is not None and (
+                isinstance(interval, bool) or not isinstance(interval, (int, float))
+                or interval <= 0):
+            raise ConfigError(f"{where}: source {name}: interval_s must be a positive number")
         categories = block.get("categories")
         if categories is not None and (not isinstance(categories, Mapping) or not all(
                 isinstance(v, list) for v in categories.values())):

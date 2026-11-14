@@ -1,0 +1,41 @@
+{
+  "@attributes": {
+    "limit": 100,
+    "offset": 0,
+    "count": 2
+  },
+  "post": [
+    {
+      "id": 3001,
+      "created_at": "Mon Nov 10 20:00:00 -0600 2026",
+      "score": 66,
+      "width": 1400,
+      "height": 2100,
+      "md5": "30013001300130013001300130013001",
+      "directory": "30/01",
+      "hash": "30013001300130013001300130013001",
+      "image": "3001.jpg",
+      "rating": "e",
+      "source": "https://example.com/works/8001",
+      "change": 1762810000,
+      "owner": "artist_nine",
+      "creator_id": 63001,
+      "parent_id": 0,
+      "sample": 1,
+      "preview_height": 150,
+      "preview_width": 100,
+      "tags": "1girl solo mature_female large_breasts heart-shaped_pupils",
+      "title": "",
+      "has_notes": false,
+      "has_comments": false,
+      "file_url": "https://wimg.rule34.xxx/images/30/01/3001.jpg",
+      "preview_url": "https://wimg.rule34.xxx/thumbnails/30/01/thumbnail_3001.jpg",
+      "sample_url": "https://wimg.rule34.xxx/samples/30/01/sample_3001.jpg",
+      "sample_height": 1050,
+      "sample_width": 700,
+      "status": "active",
+      "post_locked": 0,
+      "has_children": false
+    }
+  ]
+}

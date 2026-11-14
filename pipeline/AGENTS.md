@@ -8,7 +8,7 @@ Root rules: [`../AGENTS.md`](../AGENTS.md). Design: [`docs/architecture_plan.md`
 
 | Path | Holds |
 | --- | --- |
-| `pipeline/src/rogue_play_pipeline/` | `config.py`, `enrich/` (§10.2–§10.4), `storage/` (§3.2), `gpu/` (§3.1), `catalog/` (§7 SQLite + query re-exports), `crawl/query.py`, `__main__.py` |
+| `pipeline/src/rogue_play_pipeline/` | `config.py`, `enrich/` (§10.2–§10.4), `storage/` (§3.2), `gpu/` (§3.1), `catalog/` (§7 SQLite + query re-exports), `crawl/` (§6.1 adapters + job runner, §6.1.1 queries), `__main__.py` |
 | `pipeline/configs/` | `tag_filter.yaml` (§10.2 lists, versioned), `character_block.yaml` (§10.4 seed), `sources.yaml`, `models.yaml`, `storage.yaml`, `gpu.yaml` |
 | `pipeline/tests/` | unittest suite; `fixtures/booru_tags.json` is the §10.2 regression fixture |
 | `game/tools/art/comfyui/` | `run_batch.py`, prompts (one file per asset), `rp-comfy-segments@1` workflows, `models.lock.json`, `custom_nodes.lock.json`, `provenance.jsonl` |
