@@ -4,6 +4,8 @@ Job kinds (crawl, enrich, train, …) are added by their issues. Today:
 
 - ``check-config``   validate every file under pipeline/configs/ and the lock drift
 - ``screen``         screen a tag string against the §10.2 lists
+- job kinds          ``<kind> --job <id>`` validates a stored row; no backend work
+- ``gpu-broker``     private stdio lease-pool bridge for the control supervisor
 """
 
 from __future__ import annotations
@@ -72,8 +74,18 @@ def screen(argv: list[str]) -> int:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(prog="python -m rogue_play_pipeline")
-    parser.add_argument("command", choices=["check-config", "screen"])
+    from rogue_play_pipeline.job_worker import JOB_KINDS
+
+    parser.add_argument("command", choices=["check-config", "screen", "gpu-broker", *JOB_KINDS])
     args, rest = parser.parse_known_args(argv)
+    if args.command in JOB_KINDS:
+        from rogue_play_pipeline.job_worker import run
+
+        return run(args.command, rest)
+    if args.command == "gpu-broker":
+        from rogue_play_pipeline.gpu.broker import main as gpu_broker
+
+        return gpu_broker(rest)
     return {"check-config": check_config, "screen": screen}[args.command](rest)
 
 

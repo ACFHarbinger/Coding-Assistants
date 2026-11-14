@@ -12,6 +12,7 @@ from src.desk.economy import summary
 from src.desk.networks import network_plans
 from src.desk.stats import current_report
 from src.metrics.report import weekly_report
+from src.pipeline.store import JobStore
 from src.workflows.check import check_workflows
 
 
@@ -21,8 +22,10 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="Serve the loopback desk")
     serve.add_argument("--host", default=host())
     serve.add_argument("--port", type=int, default=port())
+    serve.add_argument("--cpu-job-cap", type=int, default=2)
     serve.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
                        default="loopback")
+    sub.add_parser("jobs", help="List persisted pipeline jobs")
     sub.add_parser("stats", help="Print the current telemetry report")
     sub.add_parser("economy", help="Print the local monetization ledger")
     sub.add_parser("networks", help="Print LoRA, LoHa, LoKr, and DoRA plans")
@@ -31,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "serve":
         serve_main(["--host", args.host, "--port", str(args.port),
-                    "--session-kind", args.session_kind])
+                    "--cpu-job-cap", str(args.cpu_job_cap), "--session-kind", args.session_kind])
+        return 0
+    if args.command == "jobs":
+        print(json.dumps({"jobs": JobStore().list()}, indent=2))
         return 0
     if args.command == "stats":
         print(json.dumps(current_report(), indent=2))

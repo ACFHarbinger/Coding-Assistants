@@ -41,6 +41,8 @@ class DeskTests(unittest.TestCase):
         self.base = f"http://{host}:{port}"
 
     def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
         if self._old_data is None:
             os.environ.pop("ROGUE_PLAY_DATA", None)
         else:

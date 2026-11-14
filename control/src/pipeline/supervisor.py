@@ -1,0 +1,287 @@
+"""Bounded subprocess scheduler with persistent jobs and process-group cancellation."""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import logging
+import math
+import os
+import signal
+import subprocess
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from src.artlab.jobs import JobError, repo_root
+from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
+from src.pipeline.store import KINDS, TERMINAL, JobStore, timestamp
+
+_LOG = logging.getLogger(__name__)
+
+
+def _process_info(pid: int) -> tuple[str, int, str] | None:
+    try:
+        # comm can contain spaces and parentheses. Fields after its final ')' are stable.
+        fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        return fields[0], int(fields[2]), fields[19]  # state, process group, start time
+    except (FileNotFoundError, ProcessLookupError):
+        return None
+
+
+def _group_alive(pgid: int) -> bool:
+    # Zombies no longer hold a GPU and cannot respond to signals. A reaped worker
+    # can leave descendants in its session; don't release just because it exited.
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            info = _process_info(int(entry.name))
+            if info and info[1] == pgid and info[0] not in {"Z", "X"}:
+                return True
+    return False
+
+
+def _signal_group(pgid: int, sig: int) -> None:
+    try:
+        os.killpg(pgid, sig)
+    except ProcessLookupError:
+        pass
+
+
+@dataclass
+class Running:
+    process: subprocess.Popen
+    lease: dict | None
+    cancel_at: float | None = None
+
+
+class Supervisor:
+    """One scheduler per database; workers and GPU pool remain separate processes.
+
+    ``tick`` and ``worker_factory`` make scheduling testable without live models.
+    All requests and ticks use one lock, including the GPU broker protocol.
+    """
+
+    def __init__(self, store: JobStore | None = None, *, cpu_job_cap: int = 2,
+                 worker_factory=None, broker=None, cancel_grace: float = 1.0):
+        if isinstance(cpu_job_cap, bool) or not isinstance(cpu_job_cap, int) or cpu_job_cap < 1:
+            raise ValueError("cpu_job_cap must be a positive integer")
+        self.store = store or JobStore()
+        self.cpu_job_cap = cpu_job_cap
+        self.cancel_grace = cancel_grace
+        self.worker_factory = worker_factory or self._spawn
+        self.broker = broker or GpuBroker(self.store.path)
+        self._lock = threading.RLock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._running: dict[str, Running] = {}
+        self._orphans: dict[str, tuple[int, float]] = {}
+        self._closed = False
+        self._closing = False
+        self._file_lock = self.store.path.with_suffix(".supervisor.lock").open("a")
+        try:
+            fcntl.flock(self._file_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            self._file_lock.close()
+            raise JobError("pipeline supervisor already running", 409) from exc
+        self._recover()
+
+    def _recover(self) -> None:
+        with self.store.connect() as db:
+            db.execute("UPDATE jobs SET state='interrupted', finished=?, error=? "
+                       "WHERE state IN ('running', 'cancelling')",
+                       (timestamp(), "supervisor restarted; job was interrupted"))
+            old = list(db.execute("SELECT * FROM worker_processes"))
+        for row in old:
+            info = _process_info(row["pid"])
+            # Don't signal a reused PID. Missing leaders may still have live children.
+            if info is not None and info[2] != row["identity"]:
+                self._forget(row["job_id"])
+            elif _group_alive(row["pid"]):
+                self._orphans[row["job_id"]] = (row["pid"], time.monotonic())
+                _signal_group(row["pid"], signal.SIGTERM)
+            else:
+                self._forget(row["job_id"])
+
+    def _forget(self, job_id: str) -> None:
+        with self.store.connect() as db:
+            db.execute("DELETE FROM worker_processes WHERE job_id=?", (job_id,))
+
+    def enqueue(self, kind, payload=None, *, priority=0, gpu_request=None) -> dict:
+        if not isinstance(kind, str) or kind not in KINDS:
+            raise JobError("invalid pipeline job kind")
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            raise JobError("payload must be an object")
+        payload = dict(payload)
+        if kind == "crawl":
+            payload.setdefault("dry_run", True)
+            if not isinstance(payload["dry_run"], bool):
+                raise JobError("crawl dry_run must be true or false")
+        if (isinstance(priority, bool) or not isinstance(priority, int)
+                or not -(2 ** 63) <= priority < 2 ** 63):
+            raise JobError("priority must be a signed 64-bit integer")
+        self._validate_gpu(gpu_request)
+        try:
+            json_safe = json.dumps(payload, allow_nan=False)
+            payload = json.loads(json_safe)
+        except (ValueError, TypeError) as exc:
+            raise JobError("payload must be valid JSON") from exc
+        with self._lock:
+            if self._closed or self._closing or self._stop.is_set():
+                raise JobError("supervisor is stopped", 503)
+            return self.store.create(kind, payload, priority, gpu_request)
+
+    @staticmethod
+    def _validate_gpu(request) -> None:
+        if request is None:
+            return
+        if not isinstance(request, dict) or not request.keys() <= {
+            "count", "vram_gb", "prefer", "exclusive", "allow_mixed"
+        }:
+            raise JobError("invalid gpu_request")
+        count = request.get("count")
+        memory = request.get("vram_gb")
+        if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+            raise JobError("gpu_request.count must be a positive integer")
+        if (isinstance(memory, bool) or not isinstance(memory, (int, float))
+                or not math.isfinite(memory) or memory <= 0):
+            raise JobError("gpu_request.vram_gb must be a positive finite number")
+        prefer = request.get("prefer", "any")
+        if not isinstance(prefer, str) or prefer not in {"any", "homogeneous", "ti", "3090-ti", "3090"}:
+            raise JobError("invalid gpu_request.prefer")
+        for flag in ("exclusive", "allow_mixed"):
+            if flag in request and not isinstance(request[flag], bool):
+                raise JobError(f"gpu_request.{flag} must be true or false")
+
+    def _spawn(self, row: dict, env: dict) -> subprocess.Popen:
+        return subprocess.Popen(
+            [*pipeline_command(), row["kind"], "--job", row["id"]],
+            env=env, cwd=repo_root() / "pipeline", start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+    def start(self) -> None:
+        with self._lock:
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._loop, name="pipeline-jobs", daemon=True)
+                self._thread.start()
+
+    def _loop(self) -> None:
+        while not self._stop.wait(0.1):
+            try:
+                self.tick()
+            except Exception:  # noqa: BLE001 — fail closed; refuse new jobs after a scheduler fault
+                self._stop.set()
+                _LOG.exception("Pipeline scheduler stopped; restart after checking its workers")
+                return
+
+    def tick(self) -> None:
+        with self._lock:
+            if self._closed:
+                return
+            for job_id, (pgid, since) in list(self._orphans.items()):
+                if not _group_alive(pgid):
+                    self._forget(job_id)
+                    del self._orphans[job_id]
+                elif time.monotonic() - since >= self.cancel_grace:
+                    _signal_group(pgid, signal.SIGKILL)
+            for job_id, running in list(self._running.items()):
+                code = running.process.poll()
+                if running.cancel_at is not None and time.monotonic() - running.cancel_at >= self.cancel_grace:
+                    _signal_group(running.process.pid, signal.SIGKILL)
+                if code is None or _group_alive(running.process.pid):
+                    continue
+                error = None if code == 0 else f"worker exited with status {code}"
+                if running.lease:
+                    try:
+                        self.broker.call("process_exited", lease_id=running.lease["lease_id"])
+                        self.broker.call("release", lease_id=running.lease["lease_id"])
+                    except BrokerError as exc:
+                        error = str(exc)
+                state = "cancelled" if running.cancel_at is not None else ("failed" if error else "succeeded")
+                self.store.update(job_id, state=state, finished=timestamp(), error=error)
+                self._forget(job_id)
+                del self._running[job_id]
+            if self._closing:
+                return
+            cpu_running = sum(r.lease is None for r in self._running.values())
+            for row in self.store.list("queued", limit=None):
+                request = row["gpu_request"]
+                if (request is None and cpu_running >= self.cpu_job_cap) or self._orphans:
+                    continue
+                lease = None
+                if request is not None:
+                    try:
+                        lease = self.broker.call("request", spec={**request, "job_id": row["id"]})
+                    except BrokerError as exc:
+                        self.store.update(row["id"], error=str(exc))
+                        continue
+                env = worker_environment(self.store.path)
+                # CPU workers cannot silently allocate a GPU outside the pool.
+                env["CUDA_VISIBLE_DEVICES"] = lease["cuda_visible_devices"] if lease else ""
+                self.store.update(row["id"], state="running", started=timestamp(), error=None,
+                                  gpu_lease=lease)
+                try:
+                    process = self.worker_factory(self.store.get(row["id"]), env)
+                except OSError:
+                    error = "worker could not be started"
+                    if lease:
+                        try:
+                            self.broker.call("process_exited", lease_id=lease["lease_id"])
+                            self.broker.call("release", lease_id=lease["lease_id"])
+                        except BrokerError:
+                            error += "; GPU lease release unavailable"
+                    self.store.update(row["id"], state="failed", finished=timestamp(), error=error)
+                    continue
+                self._running[row["id"]] = Running(process, lease)
+                info = _process_info(process.pid)
+                with self.store.connect() as db:
+                    db.execute("INSERT OR REPLACE INTO worker_processes VALUES (?, ?, ?)",
+                               (row["id"], process.pid, info[2] if info else None))
+                if lease is None:
+                    cpu_running += 1
+
+    def heartbeat(self, job_id: str) -> dict:
+        """Forward a worker heartbeat; process existence alone is not a heartbeat."""
+        with self._lock:
+            running = self._running.get(job_id)
+            if running is None or running.lease is None:
+                raise JobError("job has no running GPU lease", 409)
+            return self.broker.call("heartbeat", lease_id=running.lease["lease_id"])
+
+    def cancel(self, job_id: str) -> dict:
+        with self._lock:
+            row = self.store.get(job_id)
+            if row["state"] in TERMINAL:
+                return row
+            running = self._running.get(job_id)
+            if running is None:
+                self.store.update(job_id, state="cancelled", finished=timestamp())
+            elif running.cancel_at is None:
+                running.cancel_at = time.monotonic()
+                self.store.update(job_id, state="cancelling")
+                _signal_group(running.process.pid, signal.SIGTERM)
+            return self.store.get(job_id)
+
+    def close(self) -> None:
+        with self._lock:
+            self._closing = True
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
+        with self._lock:
+            if self._closed:
+                return
+            self._closing = True
+            for job_id in list(self._running):
+                self.cancel(job_id)
+            deadline = time.monotonic() + self.cancel_grace + 2
+            while (self._running or self._orphans) and time.monotonic() < deadline:
+                self.tick()
+                time.sleep(0.02)
+            # Unreaped groups keep their worker_processes rows for restart recovery.
+            self.broker.close()
+            self._closed = True
+            self._file_lock.close()

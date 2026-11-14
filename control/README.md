@@ -68,3 +68,39 @@ connection from a local one and does not trust forwarding headers. `session`
 also reports `accounts_initialized`. The dashboard API client is unchanged;
 token entry is a separate UI integration, so bootstrap the first owner only
 once the client can attach the header (or when a partner needs access).
+
+## Pipeline jobs
+
+`src/pipeline/` supervises one subprocess per job. Its SQLite table lives at
+`$ROGUE_PLAY_HOT/jobs.sqlite3` (default `$ROGUE_PLAY_DATA/hot/jobs.sqlite3`),
+separate from the art queue. Start the service with
+`python3 -m src.main serve --cpu-job-cap 2`; `python3 -m src.main jobs` lists
+persisted jobs without starting a scheduler. Larger priority values run first; equal priorities use creation order.
+
+- `POST /jobs/pipeline`: `{kind, payload, priority?, gpu_request?, confirm?}`.
+- `GET /jobs/pipeline` and `GET /jobs/pipeline/{id}`: list or inspect jobs.
+- `POST /jobs/pipeline/{id}/cancel`: cancel a queued job or terminate its process group.
+
+Kinds are `crawl`, `frames`, `enrich`, `train`, `eval`, `sweep`, and `asset`.
+Creation and cancellation of the last four require an owner; creation also
+requires `confirm: true`. Crawl payloads default to `dry_run: true`.
+
+Workers run as `python -m rogue_play_pipeline <kind> --job <id>`, using
+`pipeline/.venv/bin/python` or `ROGUE_PLAY_PIPELINE_PYTHON`. The supervisor passes
+`ROGUE_PLAY_JOB_DB` with the resolved database path. **Workers are row-reading
+stubs:** `succeeded` means the row was validated; no crawl, training, generation,
+or other backend work runs yet.
+
+GPU requests use the §3.1 request shape through a persistent `gpu-broker` child
+and its `LeasePool`; the API never imports the pipeline package. CPU workers
+receive an empty `CUDA_VISIBLE_DEVICES`; GPU workers receive their leased UUIDs.
+Worker heartbeats can be forwarded through `Supervisor.heartbeat`; process
+existence does not refresh a heartbeat. Cancel sends SIGTERM, then SIGKILL after
+the grace period. A lease is released only once the entire group has exited.
+A failed broker refuses further GPU placement until restart.
+
+States are `queued`, `running`, `cancelling`, `succeeded`, `failed`, `cancelled`,
+and `interrupted`. Startup marks running/cancelling rows interrupted, cleans up
+recorded orphan process groups, and blocks dispatch until they exit. Shutdown
+cancels active workers and leaves queued jobs for the next start. Supervision
+uses Linux process groups and `/proc`; Windows clients use the same HTTP API.
