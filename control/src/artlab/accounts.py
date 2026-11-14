@@ -99,7 +99,22 @@ def list_accounts() -> list[dict]:
                 for name, row in _read().items()]
 
 
+LOCAL_ACCOUNT = {"name": "local", "role": "owner"}
+
+
+def accounts_initialized() -> bool:
+    return accounts_path().exists()
+
+
 def authenticate(authorization: str) -> dict:
+    """Resolve the caller. Before the first owner is bootstrapped the desk is
+    the owner's own loopback process, so an unauthenticated request acts as the
+    implicit local owner and the audit log names it ``local``. Once an accounts
+    store exists every request needs a bearer token."""
+    if not accounts_initialized():
+        if authorization:
+            raise JobError("accounts are not initialized; bootstrap an owner first", 401)
+        return dict(LOCAL_ACCOUNT)
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token or not token.isascii():
         raise JobError("bearer token required", 401)
