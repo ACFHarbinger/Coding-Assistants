@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs (2026-11-14):** Concise pass: each fact stated once in its canonical home (GDD, ROADMAP, bibles, architecture plan, README, guides and briefs), history and repeated rules cut; new agent-only `AGENTS.md` (root, `game/`, `pipeline/`) with commands, validators and hard constraints.
 - **docs (2026-11-14):** Second pass on the Non-goals cleanup: dropped generic “follow the law / honour the ToS” prohibitions from living docs (robots and login bypass lectures, “not a pirate downloader,” “don’t ship third-party art,” “don’t automate Midjourney against its terms,” and the bare “comply with platform policies” bullet). Specific, non-obvious rules stay: licence exclusions, Steam’s survey and live-gen ban, the exact-tag age filter, reserved palettes, content rules, and the concrete engineering constraints.
 
 - **docs (2026-11-13):** Removed the Non-goals section from `pipeline/docs/architecture_plan.md` (hard legal and safety constraints already live in §10), dropped the Phase 1 "Out of MVP, but designed for" list (later phases already schedule those items), and retitled §2.2. Also dropped the trailing out-of-scope list from `docs/design/roster_gaps_decision_sheet.md`, whose Scope line already says what the sheet covers. Anything not in the roadmaps or GitHub project issues is assumed not to be an objective, so listing non-objectives only lengthens the docs.
