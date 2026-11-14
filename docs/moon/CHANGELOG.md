@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **control (2026-11-14):** RP-15A review (claude): Codex's catalog bridge and routes accepted. A failed or timed-out bridge call now discards the half-used child and the next call spawns a fresh one instead of leaving the catalog 503 until a service restart; the catalog broker answers 500 and keeps serving on an unexpected exception instead of dying. (#58, #59)
 - **control (2026-11-14):** RP-15 15D worker heartbeat channel (#53). Supervisor mints a per-job token at spawn (`ROGUE_PLAY_JOB_TOKEN`, SHA-256 in `worker_processes`); `POST /jobs/pipeline/{id}/heartbeat` accepts only that token and forwards to `Supervisor.heartbeat`; the stub worker POSTs once via urllib to `ROGUE_PLAY_CONTROL_URL`. A broker `stale` lease marks the job `suspect` and those cards stay blocked until the process group exits. `GET /jobs/pipeline` lists newest first.
 
 - **pipeline (2026-11-14):** Add RP-15C Eval v0 without live generation (`rogue_play_pipeline.eval`, #62): versioned fixed-seed prompt suites (`identity`, `clothing`, `poses`, `T0`, conditional `T2`, `out_of_distribution`), hot-root run records guarded via `storage.tiers`, stdlib-only PNG grid planning and contact-sheet assembly with an injectable `EvalRenderer` protocol (`ComfyEvalRenderer` raises until a Comfy job exists), two-run Blind pack export matching `control` (`public/pair_NN.png` + `PRIVATE/mapping.csv`), `"SigLIP"` lock-validated similarity stub, human-only ledger candidate helper, and fake-PNG unit tests.

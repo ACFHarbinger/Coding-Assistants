@@ -252,6 +252,9 @@ def serve(service, reader, writer):
         except (OSError, sqlite3.Error):
             service.catalog._conn.rollback()
             response = {"ok": False, "status": 503, "error": "catalog storage unavailable"}
+        except Exception:  # noqa: BLE001 — keep the service alive; details stay out of the response
+            service.catalog._conn.rollback()
+            response = {"ok": False, "status": 500, "error": "internal catalog error"}
         writer.write(json.dumps(response) + "\n")
         writer.flush()
 

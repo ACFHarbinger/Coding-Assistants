@@ -169,6 +169,22 @@ class CatalogBrokerTests(unittest.TestCase):
         self.assertTrue(results[1]["ok"])
         self.assertEqual(results[1]["result"]["images"], 5)
 
+    def test_unexpected_exception_answers_500_and_keeps_serving(self):
+        original = self.service.dispatch
+
+        def flaky(operation, args):
+            if operation == "boom":
+                raise RuntimeError("secret detail")
+            return original(operation, args)
+
+        self.service.dispatch = flaky
+        output = io.StringIO()
+        serve(self.service, io.StringIO('{"op":"boom"}\n{"op":"stats"}\n'), output)
+        results = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual((results[0]["ok"], results[0]["status"]), (False, 500))
+        self.assertNotIn("secret", results[0]["error"])
+        self.assertTrue(results[1]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

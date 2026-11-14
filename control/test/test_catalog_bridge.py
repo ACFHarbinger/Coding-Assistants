@@ -180,7 +180,7 @@ class CatalogBridgeTests(unittest.TestCase):
             bridge.call("preview", query={"include": ["a" * 1000000]})
         self.assertEqual(ctx.exception.status, 503)
 
-    def test_partial_response_times_out_without_retry(self):
+    def test_partial_response_discards_child_and_respawns_on_next_call(self):
         bridge = CatalogBridge(command=[sys.executable, "-c",
                                         "import sys,time; sys.stdout.write('{'); sys.stdout.flush(); time.sleep(20)"],
                                timeout=0.02)
@@ -188,10 +188,19 @@ class CatalogBridgeTests(unittest.TestCase):
         with self.assertRaises(JobError) as ctx:
             bridge.call("stats")
         self.assertEqual(ctx.exception.status, 503)
-        pid = bridge.process.pid
+        # The half-read child is gone; the next call gets a fresh process.
+        self.assertIsNone(bridge.process)
         with self.assertRaises(JobError):
             bridge.call("dataset", image_ids=["a"])
-        self.assertEqual(bridge.process.pid, pid)
+        self.assertIsNone(bridge.process)
+
+    def test_bridge_recovers_after_a_failed_call(self):
+        good = self.bridge.command
+        self.bridge.command = [sys.executable, "-c", "import sys; sys.stdout.write('nonsense\\n'); sys.stdout.flush()"]
+        with self.assertRaises(JobError):
+            self.bridge.call("stats")
+        self.bridge.command = good
+        self.assertEqual(self.bridge.call("stats")["images"], 4)
 
 
 if __name__ == "__main__":
