@@ -113,7 +113,11 @@ class DiffBalanceTests(unittest.TestCase):
         code, out, err = self.run_diff(PREFER_PLAYER_HP, PREFER_PLAYER_HP)
         self.assertEqual(code, 0, err)
         self.assertIn("mean_hp=3.000000", out)
-        self.assertNotIn("99", out)
+        self.assertNotIn("mean_hp=99", out)
+        self.assertEqual(out.count("end_hp_p10 3 end_hp_p50 3 end_hp_p90 3"), 2)
+        self.assertNotIn("end_hp_p10 99", out)
+        self.assertNotIn("end_hp_p50 99", out)
+        self.assertNotIn("end_hp_p90 99", out)
 
     def test_seed_mismatch_exits_1(self):
         other = SAME.replace('"seed": 2', '"seed": 9')
