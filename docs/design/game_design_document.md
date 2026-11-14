@@ -41,8 +41,6 @@ Every asset carries a tier tag:
 - **T1 (suggestive):** suggestive poses, flirtation, romance.
 - **T2 (explicit):** explicit illustrations and text, in the base game.
 
-A validator still rejects a T2 asset unless `depot` is `dlc`; it predates the base-game decision and has not been changed.
-
 **Characters** are 18–60 with adult faces and proportions. Every scene shows explicit consent. Cute and hot are both pillars, but nothing childlike: no chibi proportions, school settings, schoolchild styling or minor-coded traits.
 
 ---

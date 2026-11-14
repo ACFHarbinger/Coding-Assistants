@@ -40,7 +40,7 @@ Copying the built `.so` into `game/bin/` is a [`BUILD_CPP.md`](BUILD_CPP.md) ste
 | Tool | Checks |
 | --- | --- |
 | `rp_validate_cards <dirs or files>` | Card/deck JSON schema and effect grammar; an unknown effect fails. `sample_unknown_effect/missing_field/bad_type.json` must fail |
-| `rp_validate_assets data/assets/manifest.json` | Manifest fields, licence and tier tags. Rejects a T2 asset unless `depot` is `dlc` (predates the base-game T2 decision; unchanged) |
+| `rp_validate_assets data/assets/manifest.json` | Manifest fields, licence and tier tags (T0, T1, T2; no depot rule) |
 | `tools/i18n/check_tr_keys.py` | `tr()`/`translate()` literals and `ui.*`/`card.*`/`battle.*` literals exist in `strings.csv` (a literal ending in `.` is a prefix) |
 | `tools/i18n/check_card_strings.py` | Every card has `card.<id>`, `card.<id>.text`, face, effect and target keys |
 | `tools/i18n/check_glossary.py` | `i18n/GLOSSARY.md` matches the English column |

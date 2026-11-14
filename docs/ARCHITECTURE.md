@@ -59,7 +59,7 @@ A standalone headless C++20 CLI executable designed for high-throughput automate
 
 - **T0 (Neutral asset tag)**: assets with no adult content, suitable for store surfaces and marketing. A manifest tag only; there is no T0 cut of the game (ROADMAP D8).
 - **T1 (Suggestive)**: suggestive portraits, flirtation dialogue, and suggestive scene cards in the base game.
-- **T2 (Explicit)**: explicit illustrations and text in the base game. A validator check that still rejects a T2 asset unless `depot` is `dlc` was not changed in this documentation pass.
+- **T2 (Explicit)**: explicit illustrations and text in the base game.
 
 ### 4. Art Desk & Control Service (`control/`, `dashboard/`)
 
