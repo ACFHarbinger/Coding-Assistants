@@ -308,14 +308,13 @@ class ArtistIdentityTests(JobTestCase):
         self.assertEqual(entry["reason"], "artist not: someone else")
 
     def test_uploader_is_not_screened_as_artist(self):
-        # gelbooru post 2001 is uploaded by owner "artist one"; a §10.3 block on
-        # that exact tag must not drop it, and an artist query for it still
-        # resolves through the tag string.
+        # The uploader name is not an artist tag and must not be screened;
+        # the actual artist tag still satisfies the transient query.
         self.write_secrets("gelbooru", {"api_key": "k", "user_id": "7"})
         self.transport.route("gelbooru.com", "/index.php", "gelbooru_page1.json",
                              marker="pid=0")
         self.sources = helpers.booru_sources(style_filter=True)
-        self.artists = helpers.blocked_artists("artist_one")
+        self.artists = helpers.blocked_artists("uploader_only")
         result = self.run_job({"source": "gelbooru", "dry_run": True})
         self.assertEqual(result.accepted, 1)
         self.assertEqual(result.skips[0]["rule"], "age")
@@ -323,6 +322,79 @@ class ArtistIdentityTests(JobTestCase):
         result = self.run_job({"source": "gelbooru", "dry_run": True,
                                "query": {"artist": "artist_one"}})
         self.assertEqual(result.accepted, 1)
+
+
+class UncategorisedDapiTests(JobTestCase):
+    def test_array_ratings_work_with_default_and_restricted_filters(self):
+        self.transport.route("safebooru.org", "/index.php", "safebooru_page1.json", marker="pid=0")
+        default = self.run_job({"source": "safebooru", "dry_run": True})
+        self.assertEqual(default.accepted, 2)
+        self.assertIsNone(default.site_count)
+        self.assertEqual([s["rating"] for s in default.sample], ["g", "q"])
+        restricted = self.run_job({"source": "safebooru", "dry_run": True, "ratings_allowed": ["g"]})
+        self.assertEqual(restricted.accepted, 1)
+        self.assertEqual(restricted.skips[0]["reason"], "rating q not in ratings_allowed")
+        exact = self.run_job({"source": "safebooru", "dry_run": True, "query": {"rating": "q"}})
+        self.assertEqual(exact.accepted, 1)
+        self.assertEqual(exact.sample[0]["post_ref"], "safebooru:4002")
+        self.assertEqual(self.transport.byte_calls, 0)
+
+    def test_uncategorized_artist_filter_respects_its_source_switch(self):
+        self.transport.route("safebooru.org", "/index.php", "gelbooru_page1.json", marker="pid=0")
+        self.blocks = helpers.megumin_blocks()
+        self.artists = helpers.blocked_artists("artist_one")
+        result = self.run_job({"source": "safebooru", "dry_run": True})
+        self.assertEqual(result.accepted, 1)  # artist filter is off
+        self.sources["safebooru"]["style_filter"] = True
+        result = self.run_job({"source": "safebooru", "dry_run": True})
+        self.assertEqual(result.accepted, 0)
+        self.assertEqual([s["rule"] for s in result.skips], ["style_artist", "age"])
+        self.assertEqual(self.transport.byte_calls, 0)
+
+    def test_flat_permanent_exclusions_overflow_but_never_request_blocked_bytes(self):
+        from rogue_play_pipeline.enrich import characters
+
+        self.sources = helpers.booru_sources(style_filter=True)
+        self.sources["safebooru"]["tag_slots"] = 2
+        self.blocks = characters.blocks_from_mapping({"version": "test", "blocks": [{
+            "tag": "megumin_(konosuba)", "aliases": ["red_mage"], "state": "active",
+            "scopes": [{"source": "safebooru"}],
+        }]}, self.lists)
+        self.artists = helpers.blocked_artists()
+        fixture_root = self.root / "fixtures"
+        fixture_root.mkdir()
+        names = ["RED_MAGE", "BLOCKED_ARTIST", "blocked_artist_suffix megumin_(konosuba)_variant",
+                 "loli blocked_artist red_mage", "red_mage blocked_artist"]
+        (fixture_root / "posts.json").write_text(json.dumps({"post": [
+            {"id": 5001 + i, "tags": "1girl solo " + tag, "rating": "g",
+             "file_url": f"https://safebooru.org/images/{5001 + i}.jpg"}
+            for i, tag in enumerate(names)
+        ]}))
+        (fixture_root / "kept.jpg").write_bytes((helpers.FIXTURES / "img_2001.jpg").read_bytes())
+        self.transport = helpers.FixtureTransport(fixture_root)
+        self.transport.route("safebooru.org", "/index.php", "posts.json", marker="pid=0")
+        # No byte routes exist for any blocked post: a request fails this test.
+        self.transport.route("safebooru.org", "/images/5003.jpg", "kept.jpg")
+        payload = {"source": "safebooru", "query": {"include": ["1girl", "solo"]}, "job_id": "overflow"}
+        preview = self.run_job({**payload, "dry_run": True})
+        self.assertEqual(preview.accepted, 1)
+        self.assertEqual(self.transport.byte_calls, 0)
+        actual = self.run_job(payload)
+        self.assertEqual(actual.sent, "1girl solo")
+        self.assertTrue(any(c["badge"] == "character" for c in actual.client_side))
+        self.assertTrue(any(c["badge"] == "style-artist" for c in actual.client_side))
+        self.assertEqual(actual.accepted, 1)
+        self.assertEqual(self.transport.byte_calls, 1)
+        self.assertEqual([s["rule"] for s in actual.skips],
+                         ["character_block", "style_artist", "age", "character_block"])
+        target = Path(actual.target)
+        self.assertEqual([p.name for p in target.glob("*.jpg")], ["5003.jpg"])
+        manifest = [json.loads(line) for line in (target / "manifest.jsonl").read_text().splitlines()]
+        self.assertEqual([r["post_ref"] for r in manifest], ["safebooru:5003"])
+        for entry in actual.skips:
+            self.assertLessEqual(set(entry), SKIP_KEYS)
+            self.assertNotIn("sha256", entry)
+            self.assertNotIn("path", entry)
 
 
 class CredentialTests(JobTestCase):

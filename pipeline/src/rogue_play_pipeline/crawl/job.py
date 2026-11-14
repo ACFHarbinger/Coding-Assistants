@@ -133,9 +133,9 @@ def _transient_miss(post, transient: query.TagQuery,
     """Best-effort reason the post fails the job query, or None when it passes.
 
     ``artist_pool`` is the post's artist tags, or the full tag list for
-    sources whose listings carry no tag categories (Gelbooru family): their
-    native search already matched the artist token against the tag string, so
-    the client-side recheck must look in the same place.
+    sources whose listings carry no tag categories (Gelbooru family). Artist
+    predicates use the same exact flat-tag semantics as permanent exclusions,
+    including when no native query slot was available for the predicate.
     """
     if query.matches_transient(post.tags, transient, source=source,
                                artist=artist_pool):
@@ -179,19 +179,19 @@ def _screen_post(post, *, source: str, subreddit: str | None,
     if decision_102.dropped:
         return tagfilter.skip_log_entry(
             decision_102, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
+    # Missing category metadata never disables a permanent exact-tag rule.
+    character_pool = post.character_tags if categorized_tags else post.tags
+    artist_pool = post.artist_tags if categorized_tags else post.tags
     decision_104 = characters.screen_characters(
-        post.character_tags, None, source, subreddit, blocks=blocks, lists=lists)
+        character_pool, None, source, subreddit, blocks=blocks, lists=lists)
     if decision_104.dropped:
         return characters.skip_log_entry(
             decision_104, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
-    # §10.3 needs real artist tags; empty for uncategorized listings, where
-    # style screening is a client-side no-op (post-download enrich applies it).
     decision_103 = artists.screen_style(
-        enabled=style_filter, site_artist_tags=post.artist_tags, artists=artist_block)
+        enabled=style_filter, site_artist_tags=artist_pool, artists=artist_block)
     if decision_103.dropped:
         return artists.skip_log_entry(
             decision_103, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
-    artist_pool = post.artist_tags if categorized_tags else post.tags
     reason = _transient_miss(post, transient, ratings_allowed, source, artist_pool)
     if reason is not None:
         return {"rule": "job", "reason": reason, "source": source,

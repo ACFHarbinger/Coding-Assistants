@@ -111,14 +111,35 @@ class GelbooruListingTests(unittest.TestCase):
 
     def test_single_post_object_wrapped(self):
         doc = load("rule34_page1.json")
-        single = {"@attributes": doc["@attributes"], "post": doc["post"][0]}
+        single = {"@attributes": {"count": 1}, "post": doc[0]}
         listing = GELBOORU.parse_listing(single, "rule34.xxx")
         self.assertEqual([p.post_id for p in listing.posts], ["3001"])
         self.assertEqual(listing.posts[0].rating, "e")
 
-    def test_non_object_payload_rejected(self):
-        with self.assertRaises(AdapterError):
-            GELBOORU.parse_listing([], "gelbooru.com")
+    def test_array_sources_and_empty_array_have_no_invented_site_total(self):
+        for filename, host, ratings in (("rule34_page1.json", "rule34.xxx", ["e"]),
+                                        ("safebooru_page1.json", "safebooru.org", ["g", "q"])):
+            with self.subTest(source=host):
+                listing = GELBOORU.parse_listing(load(filename), host)
+                self.assertIsNone(listing.site_count)
+                self.assertEqual([p.rating for p in listing.posts], ratings)
+        empty = GELBOORU.parse_listing([], "safebooru.org")
+        self.assertEqual(empty.posts, ())
+        self.assertIsNone(empty.site_count)
+
+    def test_full_rating_vocabulary_and_unknown_ratings(self):
+        for raw, expected in (("general", "g"), ("safe", "s"), ("sensitive", "s"),
+                              ("questionable", "q"), (" Explicit ", "e"),
+                              ("g", "g"), ("s", "s"), ("q", "q"), ("e", "e"),
+                              (None, ""), ("unrated", "unrated")):
+            with self.subTest(rating=raw):
+                listing = GELBOORU.parse_listing({"post": [{"id": 1, "rating": raw}]}, "gelbooru.com")
+                self.assertEqual(listing.posts[0].rating, expected)
+
+    def test_invalid_payload_or_array_entries_rejected(self):
+        for doc in (None, "error", 1, [None], ["bad post"]):
+            with self.subTest(doc=doc), self.assertRaises(AdapterError):
+                GELBOORU.parse_listing(doc, "gelbooru.com")
 
     def test_listing_url_dapi_shape(self):
         url = GELBOORU.listing_url("gelbooru.com", "1girl solo", 3,

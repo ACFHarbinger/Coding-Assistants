@@ -6,11 +6,11 @@ are the same adapter family with their own ``sources.yaml`` blocks.
 
 The DAPI JSON has no per-tag categories, so :attr:`Post.character_tags` and
 :attr:`Post.artist_tags` are empty. The post's ``owner`` field is the
-*uploading account*, not the artwork's artist, and is deliberately not mapped:
-§10.3 style screening and §10.4 layer 1 therefore stay client-side no-ops for
-this family and the post-download enrich pass (WD character/artist tags) is
-the layer that applies. ``@attributes.count`` is the site's own total for the
-query.
+*uploading account*, not the artwork's artist, and is deliberately not mapped.
+Permanent character and artist exclusions are checked against exact flat tags
+before download. Listing responses may be a Gelbooru ``post`` envelope or a
+Rule34/Safebooru top-level array. Only envelopes with ``@attributes.count``
+provide a site-wide total.
 """
 
 from __future__ import annotations
@@ -31,6 +31,16 @@ from rogue_play_pipeline.crawl.adapters.base import (
 GELBOORU_PAGE_SIZE = 100
 
 
+_RATINGS = {"general": "g", "safe": "s", "sensitive": "s", "questionable": "q", "explicit": "e"}
+
+
+def _rating(raw: object) -> str:
+    rating = str(raw or "").strip().lower()
+    # Unknown values remain unknown so the runner refuses them, rather than
+    # assigning an unrecorded content rating.
+    return _RATINGS.get(rating, rating)
+
+
 class GelbooruAdapter(BooruAdapter):
     def listing_url(self, host: str, sent: str, page: int,
                     auth: Mapping[str, str]) -> str:
@@ -43,18 +53,20 @@ class GelbooruAdapter(BooruAdapter):
         return f"https://{host}/index.php?{query}"
 
     def parse_listing(self, doc: Any, host: str) -> Listing:
-        if not isinstance(doc, dict):
-            raise AdapterError(
-                f"gelbooru: expected a JSON object from the DAPI, got "
-                f"{type(doc).__name__}")
-        attributes = doc.get("@attributes")
         site_count = None
-        if isinstance(attributes, dict) and attributes.get("count") is not None:
-            try:
-                site_count = int(attributes["count"])
-            except (TypeError, ValueError):
-                site_count = None
-        raw_posts = doc.get("post") or ()
+        if isinstance(doc, list):
+            raw_posts = doc
+        elif isinstance(doc, dict):
+            attributes = doc.get("@attributes")
+            if isinstance(attributes, dict) and attributes.get("count") is not None:
+                try:
+                    site_count = int(attributes["count"])
+                except (TypeError, ValueError):
+                    pass
+            raw_posts = doc.get("post") or ()
+        else:
+            raise AdapterError(
+                f"gelbooru: expected a JSON object or array from the DAPI, got {type(doc).__name__}")
         if isinstance(raw_posts, dict):
             raw_posts = [raw_posts]
         if not isinstance(raw_posts, (list, tuple)):
@@ -70,7 +82,7 @@ class GelbooruAdapter(BooruAdapter):
                 character_tags=(),
                 artist_tags=(),  # owner is the uploader account, not the artist
                 score=self._score(raw),
-                rating=str(raw.get("rating") or ""),
+                rating=_rating(raw.get("rating")),
                 file_url=raw.get("file_url"),
                 page_url=f"https://{host}/index.php?page=post&s=view&id={post_id}",
             ))
