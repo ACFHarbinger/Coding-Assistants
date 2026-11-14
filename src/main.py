@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
                     "--cpu-job-cap", str(args.cpu_job_cap), "--session-kind", args.session_kind])
         return 0
     if args.command == "jobs":
-        print(json.dumps({"jobs": JobStore().list()}, indent=2))
+        print(json.dumps({"jobs": JobStore().list(newest_first=True)}, indent=2))
         return 0
     if args.command == "stats":
         print(json.dumps(current_report(), indent=2))
