@@ -155,6 +155,24 @@ class AccountTests(unittest.TestCase):
         self.assertTrue(any(row["outcome"] == "attempt" for row in records))
         self.assertTrue(all(set(row) == {"who", "when", "what", "outcome"} for row in records))
 
+    def test_cloud_settings_are_owner_only_for_reads_and_writes(self):
+        # RP-15F: GET and PUT /settings/cloud both require the owner role.
+        self.assertEqual(self.call("/settings/cloud", self.partner)[0], 403)
+        status, _, raw = self.call("/settings/cloud", self.owner)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["cloud"],
+                         {"wandb": False, "huggingface_public": False})
+        status, _, raw = self.call("/settings/cloud", self.owner, "PUT",
+                                   {"cloud": {"wandb": True}})
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(raw)["cloud"]["wandb"])
+        # Reads stay owner-only after the flip, and attempts are audited.
+        self.assertEqual(self.call("/settings/cloud", self.partner)[0], 403)
+        status, _, raw = self.call("/settings/cloud", self.owner)
+        self.assertTrue(json.loads(raw)["cloud"]["wandb"])
+        text = (Path(self.tmp.name) / "hot" / "audit.jsonl").read_text()
+        self.assertIn('"what": "GET /settings/cloud"', text)
+
     def test_partner_curates_and_image_is_not_cached(self):
         status, _, raw = self.call("/jobs", self.partner, "POST", {
             "workflow": "card_art", "prompt": "wooden dummy", "seed": 4,

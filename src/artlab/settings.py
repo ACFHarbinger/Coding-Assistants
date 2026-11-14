@@ -1,7 +1,7 @@
 """Owner-only settings management for cloud upload switches.
 
 Provides:
-- GET /settings/cloud: Read cloud settings (owner or partner)
+- GET /settings/cloud: Read cloud settings (owner only, partner 403)
 - PUT /settings/cloud: Update cloud settings (owner only, partner 403)
 
 Settings are persisted under $ROGUE_PLAY_DATA/settings/cloud.json with:
@@ -17,7 +17,6 @@ import json
 import os
 from pathlib import Path
 from typing import Any
-
 
 # Default cloud settings
 DEFAULT_CLOUD_SETTINGS = {
@@ -90,7 +89,7 @@ def save_cloud_settings(settings: dict[str, bool]) -> None:
         if isinstance(value, bool):
             updated[key] = value
         else:
-            raise ValueError(f"Setting {key!r} must be a boolean, got {type(value).__name__}")
+            raise TypeError(f"Setting {key!r} must be a boolean, got {type(value).__name__}")
 
     # Write to file
     path = _cloud_settings_path()
@@ -101,7 +100,8 @@ def save_cloud_settings(settings: dict[str, bool]) -> None:
 def get_cloud_settings_handler(request: Any) -> tuple[int, dict[str, Any]]:
     """Handle GET /settings/cloud.
 
-    Returns current cloud settings. Accessible by owner or partner.
+    Returns current cloud settings. Owner-only; the route layer rejects
+    partners with 403 before this runs.
 
     Args:
         request: The HTTP request object with auth info
@@ -149,7 +149,7 @@ def put_cloud_settings_handler(request: Any, body: dict[str, Any]) -> tuple[int,
             "ok": True,
             "cloud": load_cloud_settings(),
         }
-    except ValueError as e:
+    except (TypeError, ValueError) as e:
         return 400, {"ok": False, "error": str(e)}
     except OSError as e:
         return 500, {"ok": False, "error": f"Failed to save settings: {e}"}
@@ -157,8 +157,8 @@ def put_cloud_settings_handler(request: Any, body: dict[str, Any]) -> tuple[int,
 
 __all__ = [
     "DEFAULT_CLOUD_SETTINGS",
-    "load_cloud_settings",
-    "save_cloud_settings",
     "get_cloud_settings_handler",
+    "load_cloud_settings",
     "put_cloud_settings_handler",
+    "save_cloud_settings",
 ]

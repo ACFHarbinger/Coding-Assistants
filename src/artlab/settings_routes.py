@@ -1,11 +1,11 @@
 """Settings HTTP adapter for cloud upload switches.
 
 Provides:
-- GET /settings/cloud: Read cloud settings (owner or partner)
+- GET /settings/cloud: Read cloud settings (owner only, partner 403)
 - PUT /settings/cloud: Update cloud settings (owner only, partner 403)
 
 The handler checks:
-- GET: requires authenticated account (owner or partner)
+- GET: requires the owner role; partners get 403 (RP-15F)
 - PUT: requires owner role, partner gets 403
 """
 
@@ -34,10 +34,20 @@ def handle(handler, method, path):
     # If not authenticated, it will fail before reaching here
 
     if method == "GET":
-        # Read is allowed for owner or partner (any authenticated account)
+        # Reads are owner-only too; partners get 403 like on PUT.
         if handler.account is None:
             handler._send(401, {"ok": False, "error": "Authentication required"})
             return True
+
+        handler.privileged_action = f"{method} {path}"
+        try:
+            require_role(handler.account)
+        except JobError:
+            handler._send(403, {"ok": False, "error": "Owner role required"})
+            return True
+
+        audit(handler.account["name"], handler.privileged_action, "attempt")
+
         status, body = get_cloud_settings_handler(handler)
         handler._send(status, body)
         return True
@@ -52,9 +62,7 @@ def handle(handler, method, path):
         handler.privileged_action = f"{method} {path}"
         try:
             require_role(handler.account)
-        except Exception:
-            # require_role raises an error; we need to check if it's a 403
-            # For now, if not owner, return 403
+        except JobError:
             handler._send(403, {"ok": False, "error": "Owner role required"})
             return True
 
