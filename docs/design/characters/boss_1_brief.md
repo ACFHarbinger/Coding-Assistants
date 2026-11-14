@@ -81,9 +81,9 @@ Readable masses on the v85c body:
 3. **Back fan**: A modest number of violet suckered tentacles from the back. Do not overdo them. They also form the bust cups (small suction tips) and the full-coverage tentacle panties.
 4. **Feet**: Black combat boots, or at most block heels. Never high heels. Fingerless gloves on the hands. One hand holds the raised green-flame pistol.
 
-Phase 1 adds a kraken-like vehicle she pilots. That mass is not designed. Her tattoos and her brand glow purple/violet. `TODO(owner): the vehicle's silhouette, how it separates from her body at 360×576, and which masses above stay visible while she is driving it.`
+Phase 1 adds a kraken-like vehicle she pilots. That mass is not designed. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. `TODO(owner): the vehicle's silhouette, how it separates from her body at 360×576, and which masses above stay visible while she is driving it.`
 
-Phase 2 drops the vehicle. She fights with her own body and a few tentacles. Confirmed: her tattoos and brand turn red, and her tentacles gain a red glow similar to Nyxara's tentacle arm (§5, §6.3). Every other phase-2 appearance change is TBD, including an earlier backpack-like rig (§6.3).
+Phase 2 drops the vehicle. She fights with her own body and a few tentacles. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. Every other phase-2 appearance change is TBD, including an earlier backpack-like rig (§6.3).
 
 Full-body framing for reference shots: hair, boots, pistol and the tentacle fan in frame.
 
@@ -95,8 +95,8 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, 
 
 | Phase | What is decided | What is open |
 | :--- | :--- | :--- |
-| Phase 1 | She fights with her own body and the green-flame pistol (owner). Her tattoos and her brand glow purple/violet. The earlier note that put a kraken vehicle in phase 1 is superseded. | `TODO(owner): whether a kraken vehicle appears in some other form. Not decided.` |
-| Phase 2 | She fights with her own body and a few tentacles. Her tattoos and brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). v85c is the approved draft of the standing body, not a lock, and it reads as the phase-1 glow. | `TODO(owner): every other phase-2 appearance change. TBD, including a wider unfurl, a green-flame flare, and the earlier backpack-like rig.` |
+| Phase 1 | She fights with her own body and the green-flame pistol (owner). Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. The earlier note that put a kraken vehicle in phase 1 is superseded. | `TODO(owner): whether a kraken vehicle appears in some other form. Not decided.` |
+| Phase 2 | She fights with her own body and a few tentacles. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. v85c is the approved draft of the standing body, not a lock, and it reads as the phase-1 glow. | `TODO(owner): every other phase-2 appearance change. TBD, including a wider unfurl, a green-flame flare, and the earlier backpack-like rig.` |
 | `teasing` | Personality is teasing, cocky, unguarded. The v85c pose has her tongue out, with tendrils at the mouth. | `TODO(owner): a teasing state separate from the draft pose, if one is wanted.` |
 | `defeated` | Not decided. Her art does not show her captured or distressed. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
 
@@ -125,13 +125,13 @@ Approved conversation sketch v85c: [`game/art/concepts/boss-1/thalassa-draft.jpg
 
 ### 6.2 Phase 1 — the pistol
 
-Decided (owner): phase 1 is the pistol. She fights with her own body and the green-flame pistol. Her tattoos and her brand glow purple/violet. The earlier session note that put a kraken vehicle in phase 1 is superseded (`enemy_bible.md` §5.1, **Phases, story**).
+Decided (owner): phase 1 is the pistol. She fights with her own body and the green-flame pistol. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. The earlier session note that put a kraken vehicle in phase 1 is superseded.
 
 `TODO(owner): whether a kraken vehicle appears in some other form. That is not phase 1.`
 
 ### 6.3 Phase 2 — own body, few tentacles
 
-Decided, and not the whole phase: she fights with her own body and a few tentacles. Her tattoos and her brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (`enemy_bible.md` §5.1, **Phases, appearance**; §9.8). v85c is the standing-body draft and reads as the phase-1 glow.
+Decided, and not the whole phase: she fights with her own body and a few tentacles. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. v85c is the standing-body draft and reads as the phase-1 glow.
 
 `TODO(owner): every other phase-2 appearance change is TBD.` That includes a wider tentacle unfurl, a green-flame flare, and an earlier backpack-like rig. Whether a kraken vehicle appears in some other form is not decided. See §9.7.
 
@@ -194,9 +194,9 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 The session notes leave exact HP, intents and phase mechanics open. The bible's current hypotheses, all **[H]**, are recorded here so the brief matches the file. They are not owner locks.
 
 - **Phase count**: 2. Decided.
-- **Phase appearance**: Not fully decided. One change is confirmed (`enemy_bible.md` §5.1, **Phases, appearance**). Phase 1: her tattoos and her brand glow purple/violet. Phase 2: they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). Every other phase-2 appearance change is TBD.
+- **Phase appearance**: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**.
 - **Phase 1, story**: The pistol (owner). She fights with her own body and the green-flame pistol. The earlier kraken-vehicle note for this phase is superseded.
-- **Phase 2, story**: Her own body and a few tentacles, with the confirmed red glow. Whether a kraken vehicle appears in some other form is not decided.
+- **Phase 2, story**: Her own body and a few tentacles. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. Whether a kraken vehicle appears in some other form is not decided.
 - **Solo HP [H]**: 110. Phase 2 arms at 55 HP (50% of max).
 - **Phase 1 cycle [H]**: Attack 8 (the bible labels this the pistol), Block 8, Charge, Attack 16 (the bible labels this the green-flame shot). Badge: "Charge. Next: Attack 16".
 - **Phase 2 cycle [H]**: Attack 8 ×2 (two tentacle strikes) with the one **Brace** on that first step, Weak 1 turn (an ink-black bind across the arms), Attack 16. The shown phase-1 step still resolves on the crossing turn.
@@ -232,7 +232,7 @@ Nothing new is decided beyond the bible. Phases, Brace, following step, Weak, an
 1. A single age inside 18–60 (§1). The name Thalassa is final (§9.1). Proposals, not canon, are in §1 and in [`lore_bible.md`](../bibles/lore_bible.md) §11.1.
 2. Whether the back tentacles are violet-flaming, violet-glowing, or both, beside the green pistol flame (§3, §9.7). Proposals, not canon, are in §9.7.
 3. Whether a kraken vehicle appears in some other form. Phase 1 is the pistol (§6.2).
-4. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The red glow is the confirmed change (§5, §9.3).
+4. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The confirmed change is in [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**.
 5. Exact HP, intents and phase mechanics. The [H] rows are hypotheses (§9.3).
 6. Dialogue beyond "I only ever saw one of them" (§9.2). Draft lines, changeable, are in [`boss_voice_lines.md`](../boss_voice_lines.md). The warning itself is free in every run (owner).
 7. Teasing and defeated presentations (§5, §7). Art still does not show her captured or distressed.
@@ -255,7 +255,7 @@ Decided (owner), matching the bible:
 - **Skin.** Tan. `art_bible.md` §3.6 matches.
 - **Phase 1.** The pistol. She fights with her own body and the green-flame pistol. The earlier kraken-vehicle-in-phase-1 note is superseded.
 - **Jacket.** Cropped tactical or field jacket. The mantle foil image is dropped.
-- **Phase 2 body.** Her own body and a few tentacles, with the confirmed red glow. v85c is the standing-body draft and reads as the phase-1 glow.
+- **Phase 2 body.** Her own body and a few tentacles. Appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. v85c is the standing-body draft and reads as the phase-1 glow.
 
 Decided (owner), matching the bible v1.4 and [`lore_bible.md`](../bibles/lore_bible.md) §11.0:
 
