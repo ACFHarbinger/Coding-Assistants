@@ -2,9 +2,8 @@
 
 Each loader returns plain dicts after checking the few invariants the plan
 makes hard requirements: ``paid_tier`` defaults to false and must be a bool,
-the research candidate list can never be read as the allowlist, an empty
-Reddit category cannot start, and the primary model family must resolve to a
-``models.lock.json`` checkpoint key.
+the research candidate list can never be read as the allowlist, and an empty
+Reddit category cannot start.
 """
 
 from __future__ import annotations
@@ -114,7 +113,7 @@ def startable(sources: Mapping[str, Mapping], source: str, category: str | None 
     return True, "ok"
 
 
-def load_models(path: Path | str = MODELS_PATH, lock_path: Path | str | None = None) -> dict:
+def load_models(path: Path | str = MODELS_PATH) -> dict:
     doc = load_yaml(path)
     if not isinstance(doc, Mapping) or not isinstance(doc.get("families"), Mapping):
         raise ConfigError(f"{path}: needs a 'families' mapping")

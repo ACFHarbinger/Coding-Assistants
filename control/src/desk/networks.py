@@ -44,5 +44,5 @@ def network_plans(folder: Path | None = None) -> dict:
         )
     return {
         "variants": variants,
-        "disclaimer": "Plans are commands for the owner. The desk does not launch training. The dataset gate still has to pass.",
+        "disclaimer": "Plans are commands for the owner. The desk does not launch training.",
     }

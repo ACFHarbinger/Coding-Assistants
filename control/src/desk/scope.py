@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import json
+import csv
 import os
 import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
 
-_LOCK = repo_root() / "game" / "tools" / "art" / "comfyui" / "models.lock.json"
+_LEDGER = repo_root() / "generation" / "models-ledger.csv"
 
 
 def models_root() -> Path:
@@ -33,7 +33,19 @@ def allowed_path(text: str) -> Path:
 
 
 def load_lock() -> dict:
-    return json.loads(_LOCK.read_text(encoding="utf-8"))
+    with _LEDGER.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    models = {}
+    for row in rows:
+        commercial = row.get("commercial_outputs")
+        models[row["lock_key"]] = {
+            "license": row.get("licence") or "",
+            "commercial_use": True if commercial == "yes" else False if commercial == "no" else None,
+            "source": row.get("source") or "",
+            "sha256": row.get("sha256") or "",
+            "notes": row.get("notes") or "",
+        }
+    return {"models": models}
 
 
 def deny_tags() -> list[str]:

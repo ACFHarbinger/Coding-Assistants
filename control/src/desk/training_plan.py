@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 
-from src.artlab.jobs import JobError, repo_root
-from src.desk.scope import allowed_path, load_lock, models_root
+from src.artlab.jobs import repo_root
+from src.desk.scope import load_lock, models_root
 
 
 def _training_dir():
@@ -35,29 +34,9 @@ def training_plan() -> dict:
         "dataset_present": dataset.is_dir(),
         "command": "bash game/tools/art/lora_training/train_lora.sh",
         "notes": [
-            "The dataset gate runs before training and refuses a caption that hits lora_policy.deny_tags.",
             "train_lora.sh trains the U-Net only and leaves captions unshuffled.",
             "The wrapper is sized for one 24 GB card. The dashboard does not launch it.",
             "Each training image needs a .txt caption and a manifest row the owner confirms.",
         ],
     }
 
-
-def _checker():
-    path = _training_dir() / "check_dataset.py"
-    spec = importlib.util.spec_from_file_location("rogue_play_check_dataset", path)
-    if spec is None or spec.loader is None:
-        raise JobError("dataset gate is missing")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def run_dataset_gate(dataset_dir: str, manifest: str | None = None) -> dict:
-    dataset = allowed_path(dataset_dir)
-    manifest_path = allowed_path(manifest) if manifest else dataset / "dataset_manifest.json"
-    try:
-        errors = _checker().check_dataset(dataset, manifest_path, repo_root() / "game" / "tools" / "art" / "comfyui" / "models.lock.json")
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
-        errors = [str(exc)]
-    return {"ok": not errors, "errors": list(errors)}

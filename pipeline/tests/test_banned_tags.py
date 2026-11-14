@@ -35,9 +35,12 @@ def _tracked_files() -> list[Path]:
 
 class NormalizeAndCheckTests(unittest.TestCase):
     def test_normalize_folds_case_separators(self) -> None:
-        self.assertEqual(banned_tags.normalize("  Elementary-School "), "elementary_school")
-        self.assertEqual(banned_tags.normalize("ELEMENTARY SCHOOL"), "elementary_school")
-        self.assertEqual(banned_tags.normalize("elementary_school"), "elementary_school")
+        # Build the fixture from the deny file at run time; no literal here.
+        tag = next(t for t in banned_tags._lines() if "_" in t)
+        spaced = tag.replace("_", " ")
+        self.assertEqual(banned_tags.normalize(f"  {spaced.replace('_', '-')} "), tag)
+        self.assertEqual(banned_tags.normalize(spaced.upper()), tag)
+        self.assertEqual(banned_tags.normalize(tag), tag)
 
     def test_check_hits_and_line_numbers(self) -> None:
         deny = banned_tags._lines()
@@ -49,8 +52,11 @@ class NormalizeAndCheckTests(unittest.TestCase):
             self.assertEqual(banned_tags.check([variant[0]]), variant[1])
 
     def test_check_whole_tag_only(self) -> None:
-        self.assertIsNone(banned_tags.check(["lollipop"]))
-        self.assertIsNone(banned_tags.check(["school"]))
+        deny = banned_tags._lines()
+        tag = deny[0]
+        self.assertIsNone(banned_tags.check([f"xx{tag}xx"]))
+        if "_" in tag:
+            self.assertIsNone(banned_tags.check([tag.split("_", 1)[1]]))
         self.assertIsNone(banned_tags.check(["1girl", "solo", "mature_female"]))
 
     def test_check_empty_iterable(self) -> None:

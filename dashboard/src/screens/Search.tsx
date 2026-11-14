@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../api";
 import { QueryBuilder } from "../components/QueryBuilder";
-import { CATALOG_SEARCH_PATH } from "../pipelineQueryApi";
-import { emptyQueryDraft } from "../pipelineQueryMock";
+import { CATALOG_SEARCH_PATH, emptyQueryDraft } from "../pipelineQueryApi";
 import type { DeskRole, TagQueryDraft } from "../pipelineQueryTypes";
 
 interface SessionInfo {
