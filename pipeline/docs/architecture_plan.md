@@ -329,7 +329,7 @@ Crawl and Search share one query builder that always shows the effective filter 
 Additive routes on the existing control API (JSON, same error shape `{ "error": "…" }`). Suggested surface:
 
 ```
-POST /jobs                  {kind, payload}   # crawl, frames, enrich, train, eval, sweep, asset
+POST /jobs                  {kind, payload}   # kinds in §8
 GET  /jobs                  filters
 GET  /jobs/{id}
 POST /jobs/{id}/cancel
