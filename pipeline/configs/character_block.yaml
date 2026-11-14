@@ -1,0 +1,33 @@
+# §10.4 per-character block list. Seed for the owner to review; a row fires
+# only once `state: active`. Exact booru character tags after the §10.2
+# normalisation. Only the owner role edits this file or its desk editor.
+# Loader and screening: issue #145.
+version: 1
+default_wd_threshold: 0.5
+
+blocks:
+  - tag: megumin_(konosuba)
+    state: needs_review
+    reason: minor / loli appearance (owner note, Reddit candidate review 2026-11-13)
+    scopes: []          # empty = every source and subreddit
+    aliases: []
+
+# Review rules are not blocks: posts tagged with the character go to
+# needs_adult_review. Adult-appearing depictions pass; child-appearing ones
+# fail under the normal rules. A hard-deny tag such as loli still drops.
+review_rules:
+  - tag: anya_(spy_x_family)
+    state: needs_review
+    reason: appears later as a mature woman (owner decision 2026-11-13)
+  - tag: toujou_koneko
+    state: needs_review
+    reason: appears later as a mature woman (owner decision 2026-11-13)
+  - tag: kamado_nezuko
+    state: needs_review
+    reason: appears later as a mature woman (owner decision 2026-11-13)
+
+# Sources that refuse to start a crawl until their relevant entries are active.
+requires_active:
+  - source: reddit
+    subreddit: KonoSubaNSFW
+    tags: [megumin_(konosuba)]

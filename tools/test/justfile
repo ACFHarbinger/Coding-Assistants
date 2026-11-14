@@ -23,3 +23,9 @@ smoke:
     mkdir -p game/.godot
     printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
     {{godot}} --path game --headless --script res://tests/rules_core_smoke.gd
+
+# Run the pipeline/ package tests in its uv venv (pipeline/.venv; `uv venv && uv pip install -e .` there once)
+pipeline:
+    @echo -e "{{cyan}}Running rogue_play_pipeline tests (pipeline/)...{{reset}}"
+    cd pipeline && .venv/bin/python -m unittest discover -s tests -v
+    cd pipeline && .venv/bin/python -m rogue_play_pipeline check-config

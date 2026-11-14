@@ -49,6 +49,7 @@ __pycache__/
 # Other stuff
 /**/rogue_play_docs_tooling.egg-info
 /**/rogue_play_control.egg-info
+/**/rogue_play_pipeline.egg-info
 
 # LoRA training data and outputs (RP-12E): datasets are owner-sourced and
 # never committed; the manifest in each dataset records source and licence.

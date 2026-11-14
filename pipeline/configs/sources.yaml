@@ -1,0 +1,82 @@
+# Crawl allowlist (§6.1). A site is crawled only with an adapter and a rate
+# note. Credentials live in $ROGUE_PLAY_DATA/secrets/, never here.
+# `paid_tier` is false by default on every source; flipping it is an owner
+# action and does not itself subscribe or charge. The research files under
+# pipeline/docs/research/ are a candidate list, never this allowlist: the
+# loader refuses any document carrying a `research_candidates` key.
+version: 1
+
+sources:
+  danbooru:
+    adapter: danbooru
+    host: danbooru.donmai.us
+    api: official REST (/posts.json), login + API key
+    rate: gallery-dl interval 0.5–1.5 s; Member accounts have two tag slots per query
+    tag_slots: 2
+    tags_before_download: true
+    paid_tier: false
+    paid_tier_notes: >
+      Gold/Platinum raise the tag-slot cap and some query limits. Owner
+      decision, case by case; the free Member tier is the default.
+    style_filter: false
+  gelbooru:
+    adapter: gelbooru
+    host: gelbooru.com
+    api: official DAPI, api-key + user-id required
+    rate: site ceiling 10 req/s; desk default cap 2 req/s
+    tags_before_download: true
+    paid_tier: false
+    paid_tier_notes: No paid API tier is used; the free DAPI is the default.
+    style_filter: false
+  safebooru:
+    adapter: gelbooru
+    host: safebooru.org
+    api: Gelbooru-family DAPI
+    rate: same cap as gelbooru
+    tags_before_download: true
+    paid_tier: false
+    paid_tier_notes: No paid tier exists.
+    style_filter: false
+  rule34:
+    adapter: gelbooru
+    host: rule34.xxx
+    api: Gelbooru-style DAPI with the site's credentials
+    rate: same cap as gelbooru
+    tags_before_download: true
+    nsfw_subset: true
+    paid_tier: false
+    paid_tier_notes: No paid tier is used.
+    style_filter: false
+  pixiv:
+    adapter: pixiv
+    host: www.pixiv.net
+    api: gallery-dl with the owner's refresh token or cookie file
+    rate: conservative, 1 request/s
+    tags_before_download: false
+    paid_tier: false
+    paid_tier_notes: Pixiv Premium does not change API access; stays off.
+    style_filter: false
+  deviantart:
+    adapter: deviantart
+    host: www.deviantart.com
+    api: official OAuth API with the owner's application
+    rate: published API limits
+    tags_before_download: false
+    paid_tier: false
+    paid_tier_notes: No paid API tier is used.
+    style_filter: false
+  reddit:
+    adapter: praw
+    host: oauth.reddit.com
+    api: official Reddit API (OAuth) with the owner's script application and an identifying user-agent
+    rate: published API limits
+    tags_before_download: false
+    paid_tier: false
+    paid_tier_notes: >
+      Official Reddit API. A paid or higher tier is a later owner decision if
+      rate limits block legitimate personal use.
+    style_filter: false
+    # Placeholder category. Empty on purpose: the owner pastes names here.
+    # A crawl of an empty category refuses to start.
+    categories:
+      ecchi_hentai_anime: []
