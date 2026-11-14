@@ -50,8 +50,7 @@ A validator still rejects a T2 asset unless `depot` is `dlc`; it predates the ba
 ## 5. Scope & Release Targets
 
 - **Demo:** 2–3 characters, 35–45 cards each, 1 full stage with its boss, 3 bosses built for later three-stage experiments ([`enemy_bible.md`](bibles/enemy_bible.md)), English only.
-- **First paid release:** 3–5 characters (set by measured cost per character).
-- **1.0:** 4–6 characters, full campaign localized to Simplified Chinese, Korean and Japanese (MT plus review).
+- **Launch:** 36 characters ([ROADMAP](../moon/ROADMAP.md) D9), localized to Simplified Chinese, Korean and Japanese (MT plus review).
 
 ---
 
