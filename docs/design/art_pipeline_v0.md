@@ -41,7 +41,7 @@ game/tools/art/comfyui/
    each at its pinned commit. Background removal uses ComfyUI's built-in BiRefNet
    nodes, so no rembg pack is needed.
 
-   Python environment (uv, not pip), from `vendor/ComfyUI`:
+   Python environment (uv, not pip), from the ComfyUI checkout:
 
    ```bash
    uv venv --python 3.12 .venv
@@ -51,7 +51,6 @@ game/tools/art/comfyui/
    .venv/bin/python main.py --listen 127.0.0.1 --port 8188
    ```
 
-   `.venv/`, `models/`, `custom_nodes/` and `user/` are ignored by the submodule.
 3. **Models**: download every file listed in `models.lock.json` from its
    `source` URL into the matching subdirectory of ComfyUI's `models/`:
 
@@ -74,9 +73,7 @@ game/tools/art/comfyui/
 
 On the owner's machine the models live in one shared store, the Comfy Desktop
 install at `~/ComfyUI-Installs/Hyperion/ComfyUI/models/` (moved there
-2026-10-16). `vendor/ComfyUI/extra_model_paths.yaml` (untracked; ComfyUI
-ignores it) points the repository's ComfyUI at that store, and the
-Image-Toolkit repository's ComfyUI uses the same file. Pass that directory as
+2026-10-16). Pass that directory as
 `--models-root`, and as `COMFYUI_MODELS` to `train_lora.sh` (its default).
 
 ## Stage diagram
@@ -150,7 +147,7 @@ Local llama.cpp presets live in `generation/llm/presets.ini`. They draft
 captions and prompts. The desk lists them and does not ask a model to approve
 an image. The 27B preset needs both GPUs and stays down while ComfyUI is
 running. The 9B preset is the caption assistant on the card ComfyUI is not
-using. ComfyUI itself is started with `bash generation/comfyui/serve.sh`. See
+using.See
 `generation/README.md`.
 
 ## VRAM notes (one RTX 3090, 24 GB)
@@ -245,7 +242,7 @@ entry it produced; `rp_validate_assets` rejects an unknown licence without a blo
 blocker on a `production_ready` asset. To list blocked assets:
 `jq -r '.assets[] | select(.production_blocker) | .id' game/data/assets/manifest.json`.
 
-The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
+Verify local files against the lock with
 `python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models`.
 
 ## LoRA training (RP-12E, in-house style LoRA)
@@ -259,8 +256,7 @@ has been run — dataset sourcing is an owner decision.
 The trainer is kohya-ss `sd-scripts`, cloned at `vendor/sd-scripts` and pinned
 by commit in `game/tools/art/lora_training/sd_scripts.lock.json` (read from
 the repository with `git rev-parse HEAD`, currently
-`690ea7f96c23182352ec63def76d431c6120bd2f`). `vendor/sd-scripts` is untracked;
-the owner may commit it as a submodule like `vendor/ComfyUI`. Its uv venv lives
+`690ea7f96c23182352ec63def76d431c6120bd2f`). `vendor/sd-scripts` is untracked. Its uv venv lives
 at `vendor/sd-scripts/.venv` (`uv venv --python 3.12`, then
 `uv pip install -r requirements.txt`). This revision's `requirements.txt`
 does not list `torchvision` even though `library/utils.py` imports it, so

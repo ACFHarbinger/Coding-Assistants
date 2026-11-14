@@ -7,5 +7,5 @@
   "read_from": "git -C vendor/sd-scripts rev-parse HEAD on a fresh clone (not invented)",
   "commit_date": "2026-09-24",
   "venv": "vendor/sd-scripts/.venv (uv venv --python 3.12, then uv pip install -r requirements.txt plus torchvision)",
-  "notes": "requirements.txt at this commit does not list torchvision even though library/utils.py imports it; torchvision 0.29.1 was installed explicitly. vendor/sd-scripts is untracked: the owner may commit it as a submodule like vendor/ComfyUI. Every training flag in train_lora.sh was verified against this commit's argument parsers."
+  "notes": "requirements.txt at this commit does not list torchvision even though library/utils.py imports it; torchvision 0.29.1 was installed explicitly. vendor/sd-scripts is untracked. Every training flag in train_lora.sh was verified against this commit's argument parsers."
 }
