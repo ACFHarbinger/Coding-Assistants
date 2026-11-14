@@ -90,6 +90,74 @@ class GpuTests(unittest.TestCase):
         self.assertIs(gpu["placement"]["allow_mixed_default"], False)
 
 
+class PipelineLockTests(unittest.TestCase):
+    def test_shipped_pipeline_lock_loads(self):
+        doc = config.load_pipeline_lock()
+        self.assertEqual(doc["lock_version"], 1)
+        entries = doc["entries"]
+        self.assertIn("gallery-dl", entries)
+        self.assertIn("wd-eva02-large-tagger-v3", entries)
+        self.assertIn("Florence-2-large", entries)
+        self.assertIn("JoyCaption Beta One", entries)
+        self.assertIn("Waifu Scorer V3", entries)
+        self.assertIn("Aesthetic Predictor V2.5", entries)
+        self.assertIn("SigLIP", entries)
+        self.assertIn("LyCORIS", entries)
+        self.assertIn("LanceDB", entries)
+        self.assertIn("PySceneDetect 0.7", entries)
+
+    def test_entry_missing_source_rejected(self):
+        import json
+        doc = {"entries": {"x": {"version": "1", "license": "MIT"}}}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(doc, f)
+            f.flush()
+            with self.assertRaises(config.ConfigError) as ctx:
+                config.load_pipeline_lock(f.name)
+            self.assertIn("missing required field 'source'", str(ctx.exception))
+
+    def test_entry_missing_version_rejected(self):
+        import json
+        doc = {"entries": {"x": {"source": "http://x", "license": "MIT"}}}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(doc, f)
+            f.flush()
+            with self.assertRaises(config.ConfigError) as ctx:
+                config.load_pipeline_lock(f.name)
+            self.assertIn("missing required field 'version'", str(ctx.exception))
+
+    def test_entry_missing_license_rejected(self):
+        import json
+        doc = {"entries": {"x": {"source": "http://x", "version": "1"}}}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(doc, f)
+            f.flush()
+            with self.assertRaises(config.ConfigError) as ctx:
+                config.load_pipeline_lock(f.name)
+            self.assertIn("missing required field 'license'", str(ctx.exception))
+
+    def test_null_sha256_requires_sha256_pending(self):
+        import json
+        doc = {"entries": {"x": {"source": "http://x", "version": "1", "license": "MIT", "sha256": None}}}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(doc, f)
+            f.flush()
+            with self.assertRaises(config.ConfigError) as ctx:
+                config.load_pipeline_lock(f.name)
+            self.assertIn("sha256_pending is not true", str(ctx.exception))
+
+    def test_sha256_pending_true_accepted(self):
+        import json
+        doc = {"entries": {"x": {"source": "http://x", "version": "1", "license": "MIT",
+                                 "sha256": None, "sha256_pending": True}}}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(doc, f)
+            f.flush()
+            result = config.load_pipeline_lock(f.name)
+            self.assertEqual(result["entries"]["x"]["sha256"], None)
+            self.assertTrue(result["entries"]["x"]["sha256_pending"])
+
+
 class CliTests(unittest.TestCase):
     def test_check_config_ok(self):
         import contextlib

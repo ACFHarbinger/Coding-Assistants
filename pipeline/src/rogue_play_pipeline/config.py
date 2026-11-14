@@ -18,7 +18,7 @@ from typing import Any
 
 import yaml
 
-from rogue_play_pipeline import CONFIG_DIR, MODELS_LOCK
+from rogue_play_pipeline import CONFIG_DIR, MODELS_LOCK, PIPELINE_LOCK
 
 SOURCES_PATH = CONFIG_DIR / "sources.yaml"
 MODELS_PATH = CONFIG_DIR / "models.yaml"
@@ -175,4 +175,41 @@ def load_gpu(path: Path | str = GPU_PATH) -> dict:
     procs = placement.get("ddp_default_processes")
     if not isinstance(procs, int) or procs < 1:
         raise ConfigError(f"{path}: placement.ddp_default_processes must be a positive integer")
+    return dict(doc)
+
+
+def load_pipeline_lock(path: Path | str = PIPELINE_LOCK) -> dict:
+    """Load and validate pipeline.lock.json.
+
+    Rejects any entry missing: source, version or commit, licence.
+    sha256 may be null when sha256_pending is true; otherwise it must be a hex string.
+    """
+    path = Path(path)
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ConfigError(f"{path}: not found") from None
+    except json.JSONDecodeError as exc:
+        raise ConfigError(f"{path}: invalid JSON: {exc}") from None
+
+    if not isinstance(doc, Mapping):
+        raise ConfigError(f"{path}: must be a JSON object")
+    if "entries" not in doc or not isinstance(doc.get("entries"), Mapping):
+        raise ConfigError(f"{path}: must have an 'entries' mapping")
+
+    required_fields = ("source", "version", "license")
+    for name, entry in doc["entries"].items():
+        if not isinstance(entry, Mapping):
+            raise ConfigError(f"{path}: entry {name!r} must be a mapping")
+        for field in required_fields:
+            if field not in entry:
+                raise ConfigError(
+                    f"{path}: entry {name!r} is missing required field '{field}'")
+        sha256 = entry.get("sha256")
+        sha256_pending = entry.get("sha256_pending", False)
+        if sha256 is None and not sha256_pending:
+            raise ConfigError(
+                f"{path}: entry {name!r} has null sha256 but sha256_pending is not true")
+        if sha256 is not None and not isinstance(sha256, str):
+            raise ConfigError(f"{path}: entry {name!r} sha256 must be a hex string or null")
     return dict(doc)

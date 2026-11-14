@@ -14,3 +14,4 @@ PIPELINE_ROOT = PACKAGE_ROOT.parents[1]          # pipeline/
 CONFIG_DIR = PIPELINE_ROOT / "configs"
 REPO_ROOT = PIPELINE_ROOT.parent
 MODELS_LOCK = REPO_ROOT / "game" / "tools" / "art" / "comfyui" / "models.lock.json"
+PIPELINE_LOCK = CONFIG_DIR / "pipeline.lock.json"
