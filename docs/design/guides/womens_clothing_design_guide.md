@@ -2,7 +2,7 @@
 
 **A character-design reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+Content rules (ages, consent, nothing childlike): [GDD](../game_design_document.md) §4.
 
 This is a text-only reference. It is written for artists and prompt writers on this project, so it covers everyday clothes, revealing cuts, lingerie, fetish wear, over-the-top anime costume logic, uniforms, and fashion subcultures — and how to combine them.
 
@@ -44,7 +44,7 @@ Use this document as a wardrobe vocabulary, not as a rulebook that every charact
 
 **Standing design rules for this game**
 
-- Every character is an original character and clearly an adult, 18–60. Say so in every prompt. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+- Every character is an original character and clearly an adult, 18–60. Say so in every prompt.
 - Cute is allowed and desirable. Childlike is not. Adult faces, adult bodies, adult proportions. No chibi, no childlike head-to-body ratios, no "little girl" framing, and no sexualized schoolchild uniforms. Academy or conservatory looks are adult institutions (see [§12](#12-uniforms-and-archetypes) and [§13](#13-fashion-subcultures-and-aesthetics)).
 - Tomboy characters wear combat boots or block heels, never stiletto or spike heels. Other characters may vary.
 - Characters are solo, except on the designated duo card.
@@ -565,7 +565,7 @@ This is a design menu, not a sociology paper. Each entry is written so you can d
 
 **How to use a subculture.** Pick one as the *base*. Borrow at most one accessory or fabric from a second. A "goth mechanic" should still be readable as one thing (black workwear, a cross necklace, fishnets) rather than a pile of signals.
 
-**Adult-only rule, especially here.** Several of these aesthetics have youth-associated or "cute" branches (gothic lolita, decora, kogyaru, pastel goth, preppy academy uniforms, scene). In this game they are worn by adult women, 18–60, with adult faces, adult bodies, and adult proportions. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. No childlike styling, no chibi, no sexualized schoolchild uniforms. Where a historical style grew out of high-school fashion, use the *adult evolution* of that style (for gyaru: *onee gyaru* and *agejo*) or a conservatory/academy uniform designed for adults.
+**Adult-only rule, especially here.** Several of these aesthetics have youth-associated or "cute" branches (gothic lolita, decora, kogyaru, pastel goth, preppy academy uniforms, scene). In this game they are worn by adult women, 18–60, with adult faces, adult bodies, and adult proportions. No childlike styling, no chibi, no sexualized schoolchild uniforms. Where a historical style grew out of high-school fashion, use the *adult evolution* of that style (for gyaru: *onee gyaru* and *agejo*) or a conservatory/academy uniform designed for adults.
 
 ### 13.1 Goth family
 

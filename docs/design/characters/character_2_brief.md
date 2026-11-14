@@ -72,7 +72,7 @@ Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loud
 
 **After the full meter (owner).** They act differently from then on, and it shows outside combat. They are commonly glued together. Scarlett always wants to hug Charlotte and tries to fondle her in public. Charlotte partially allows it and stops her when she goes slightly too far, at which point Scarlett embarrasses her further with lines like "but you let me do far more to you in private, why can't we do it here?". Deep down Charlotte enjoys it, because it means someone has full faith in her after she lost faith in herself.
 
-Delivery: camp, map and victory-screen idles for the pair (a hug, a wandering hand, Charlotte moving it back), a post-full bark set for both, and Charlotte's `flustered` expression doing the work on her side. Coverage and how explicit a scene is may both be in the base game (owner, 2026-11-12). Charlotte's stop is still a stop; the joke is Scarlett's commentary, not her ignoring it.
+Delivery: camp, map and victory-screen idles for the pair (a hug, a wandering hand, Charlotte moving it back), a post-full bark set for both, and Charlotte's `flustered` expression doing the work on her side. Coverage and how explicit a scene is may both be in the base game (owner). Charlotte's stop is still a stop; the joke is Scarlett's commentary, not her ignoring it.
 
 **Template for other pairs.** Each pair gets its own meter, its own mini side-quest as the gate on the fourth threshold, and its own combo set built on the Charlotte and Scarlett one. The side-quest should be something the pair did together in the story, the way beating Thalassa is for these two.
 
@@ -135,7 +135,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 6. Open decisions for the owner
 
-1. **Who hired Scarlett to kill Thalassa.** An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed in barks. (Which enemy took Thalassa is decided: the Twin Sovereigns, `enemy_bible.md` §5.1 and §6.2.) Thalassa's return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
+1. **Who hired Scarlett to kill Thalassa.** An intentional mystery (owner). Deliberately withheld, not a TODO. The client stays unnamed in barks. (Which enemy took Thalassa is decided: the Twin Sovereigns, `enemy_bible.md` §5.1 and §6.2.) Thalassa's return as the boss is the natural moment for Scarlett's "I'm staying anyway" beat.
 2. **Relationship meter numbers**: the fill amounts, the four threshold values, and whether the §2.3 tier assignment of the combos is the right order. Also Scarlett's full-Heart visual state for Duet.
 3. **Numbers**: Invitation thresholds, Heart gains and the execute threshold, for the paper cards and playtest.
 4. **Visual follow-ups once §1 is locked**: a standing neutral look (the draft is a reclining teasing shot), the suit-on silhouette at `360×576`, and the Heart glow states, all owner-driven like Charlotte's locks.

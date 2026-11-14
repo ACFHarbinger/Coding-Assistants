@@ -2,7 +2,7 @@
 
 **A character-art and scene-design reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 18–60 (was 21–60), with an adult face and adult proportions. The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+Content rules (ages, consent, nothing childlike): [GDD](../game_design_document.md) §4.
 
 This is a text-only reference for artists, prompt writers, and narrative designers on this project. It covers sexy solo poses for pin-up and card art; how personality should change a pose; the non-sexual romance scenes and dialogue that build a relationship during a run; a ladder of intimate CGs from a first glance to explicit sex; consensual kink staging; how two adult characters share a frame; and how multi-partner routes (a V, a triad, two couples sharing a run) and three- or four-character CGs work when the party is larger than a pair. Use it alongside the companion document, *Women's Clothing Design Guide*.
 
@@ -52,7 +52,7 @@ Dialogue and scene-type entries are described by stage, what the scene is for, e
 
 **Standing rules for this game**
 
-- Every character is an original character and clearly an adult, 18–60. Say so in every image prompt. Adult faces, adult bodies, adult proportions. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+- Every character is an original character and clearly an adult, 18–60. Say so in every image prompt. Adult faces, adult bodies, adult proportions.
 - Cute is allowed and desirable. Childlike is not. No chibi, no childlike head-to-body ratios, no "little girl" framing, and no sexualized schoolchild uniforms or academy-as-school framing. Conservatory or formal looks, when they appear, are adult institutions.
 - Romance is mutual and enthusiastic. Characters choose each other. Desire is shown, asked for, and answered. A dominant or submissive dynamic is framed as consensual play between adults who already want each other, not as capture, coercion, or "breaking" someone.
 - Captured, non-consensual, and dubiously consensual content is excluded from this game and from this guide. Do not stage "she cannot leave," "she is forced," or "she is pretending not to want it." If a scene involves restraint, the restrained character has already agreed, has a way to stop, and is visibly willing (see [§7](#7-kink-and-bdsm-scene-staging)).
