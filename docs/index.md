@@ -24,7 +24,7 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 
 - [Game Design Document](design/game_design_document.md) — pillars, content tiers, and the duo-boss note
 - [Lore Bible](design/bibles/lore_bible.md) — world, people, and open questions (draft, 2026-11-13)
-- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.10)
+- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.11)
 - [Run Structure](design/run_structure.md) — stages, map nodes, rest, rewards, and the Thalassa field note (draft, 2026-11-13)
 - [Boss Voice Lines](design/boss_voice_lines.md) — draft barks, changeable
 - [Character 1 Brief](design/characters/character_1_brief.md) — Charlotte

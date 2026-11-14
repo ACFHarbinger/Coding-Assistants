@@ -38,7 +38,7 @@ D1, D3 and D5 are accepted; D2 was replaced at your request; D4's DLC split is s
 There is one Steam/PC game: explicit content may affect gameplay, with no Adults-Only DLC and no second presentation to maintain. This supersedes D4, O1, O11 and O14.
 
 - The mechanic lives in the C++ rules core in neutral terms: an **Allure** meter (0–10), a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read them. Numbers live in `rules-v0.md`.
-- Every asset carries a tier tag in a content manifest: **T0** neutral (D8), **T1** suggestive, **T2** explicit. A validator still rejects a T2 asset unless `depot` is `dlc`; it has not been updated.
+- Every asset carries a tier tag in a content manifest: **T0** neutral (D8), **T1** suggestive, **T2** explicit. The asset validator accepts all three in the base set.
 - **Adult-by-design from day one:** characters are 18–60 with adult proportions, no school settings or minor-coded traits, explicit consent in every scene, and none of the themes on the card networks' prohibited lists.
 
 **Steam constraints:**

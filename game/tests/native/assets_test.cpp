@@ -189,8 +189,9 @@ int main() {
 	const rp::AssetReport ai_ok_report = rp::validate_assets_file(write_temp("rp_assets_ai_ok.json", manifest_with(ai_ok)));
 	CHECK(ai_ok_report.ok);
 
+	// T2 ships in the base game: no depot is required.
 	const std::string t2 = write_temp("rp_assets_t2.json", manifest_with(replace_once(kEntry, "T0", "T2")));
-	CHECK(has_message(rp::validate_assets_file(t2), "card.sample.art", "T2 asset in the base set"));
+	CHECK(rp::validate_assets_file(t2).ok);
 
 	const std::string t2_dlc = replace_once(replace_once(kEntry, "T0", "T2"), "\"notes\":\"sample\"",
 			"\"notes\":\"sample\",\"depot\":\"dlc\"");

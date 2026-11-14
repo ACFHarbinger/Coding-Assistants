@@ -241,14 +241,6 @@ void validate_entry(const JsonValue &entry, int index, const std::filesystem::pa
 			}
 		}
 	}
-
-	if (tier == "T2") {
-		std::string depot;
-		const bool has_depot = require_string(entry, "depot", depot);
-		if (!has_depot || depot != "dlc") {
-			add_issue(report, file, id, "T2 asset in the base set");
-		}
-	}
 }
 
 } // namespace
