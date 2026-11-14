@@ -24,12 +24,11 @@ class CatalogBridge:
         self.process = None
         self._lock = threading.Lock()
         self._closed = False
-        self._broken = False
 
     def call(self, operation: str, **args):
         with self._lock:
-            if self._closed or self._broken:
-                raise JobError("catalog bridge unavailable; restart the service", 503)
+            if self._closed:
+                raise JobError("catalog bridge closed", 503)
             try:
                 if self.process is None:
                     self.process = subprocess.Popen(
@@ -72,23 +71,30 @@ class CatalogBridge:
                 if not isinstance(result, dict) or not isinstance(result.get("ok"), bool):
                     raise TypeError("invalid catalog response")
             except (OSError, ValueError, TypeError, TimeoutError) as exc:
-                self._broken = True
-                raise JobError("catalog bridge communication failed", 503) from exc
+                # A half-consumed stream cannot be reused; the child holds no GPU or
+                # lease, so discard it and let the next call spawn a fresh one.
+                self._discard()
+                raise JobError("catalog bridge communication failed; retry", 503) from exc
             if not result["ok"]:
                 status = result.get("status", 400)
                 raise JobError(result.get("error", "catalog request failed"), status)
             return result["result"]
 
+    def _discard(self):
+        process, self.process = self.process, None
+        if process is None:
+            return
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        process.stdin.close()
+        process.stdout.close()
+
     def close(self):
         with self._lock:
             self._closed = True
-            if self.process is not None:
-                if self.process.poll() is None:
-                    self.process.terminate()
-                    try:
-                        self.process.wait(timeout=2)
-                    except subprocess.TimeoutExpired:
-                        self.process.kill()
-                        self.process.wait()
-                self.process.stdin.close()
-                self.process.stdout.close()
+            self._discard()
