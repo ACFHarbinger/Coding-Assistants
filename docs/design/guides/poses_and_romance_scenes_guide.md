@@ -1507,7 +1507,7 @@ These notes combine this project's actual generation experience (mostly from sol
 | **chibi**, childlike proportions, "loli," schoolgirl, anything that could appeal to children | Hard rule for this game. | *Clearly adult woman*, *adult proportions*, *adult face*, *adult conservatory uniform*. Cute is fine. Childlike is not. |
 | **captured, forced, non-con, reluctant, struggling against, broken, victim** in a sexual prompt | Excluded from this game; also a likely block, and morally off the project. | *consensual*, *willing*, *they already agreed*, *she asked for this*, *a negotiated scene*, *she looks eager*. |
 | **harness + tentacles + helpless** or any assault staging | Wrong trope for Thalassa; excluded. | *her own tentacles, she is in control*, *careful coils at a waist*, *her partner leaning in, willing*. |
-| Copyrighted character names, copyrighted costume descriptions, "in the style of [living artist]" as a copy request, real-photo or hentai images as **generation references** | Legal and project rules. | Describe the pose and the people. Mood images may inform *wording* only. Crops of this project's own generations are acceptable as refs. |
+| Copyrighted character names, copyrighted costume descriptions, "in the style of [living artist]" as a copy request, real-photo or hentai images as **generation references** | Project rule. | Describe the pose and the people. Mood images may inform *wording* only. Crops of this project's own generations are acceptable as refs. |
 
 ### 10.3 What has worked on this project, and habits that help poses
 

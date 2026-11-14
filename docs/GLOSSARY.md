@@ -3,7 +3,7 @@
 | Term | Meaning |
 | --- | --- |
 | ADR | Architecture Decision Record — a short document capturing a significant, hard-to-reverse technical decision and its rationale. |
-| Adult-by-Design | Core content standard: all characters are clearly adults, consent is explicit in every scene, no school settings or minor-coded traits, and content adheres strictly to platform and payment rules. |
+| Adult-by-Design | Core content standard: all characters are clearly adults, consent is explicit in every scene, and there are no school settings or minor-coded traits. |
 | Allure | The core adult mechanic meter (values 0–10) evaluated deterministically in `rules_core`, triggering threshold events and modifying card evaluations. |
 | Composure / Abandon | Dual character psychological/tactical states associated with the Allure meter that modify card effects and trigger scene variations. |
 | Content Tiers (T0 / T1 / T2) | Content manifest classification (owner, 2026-11-12): **T0** = neutral asset tag (no adult content; a tag only, there is no T0 cut of the game, ROADMAP D8); **T1** = suggestive; **T2** = explicit. T1 and T2 may both appear in the Steam/PC base game, and explicit content may affect gameplay. The earlier "T2 is Steam Adults-Only DLC only" rule is superseded. |

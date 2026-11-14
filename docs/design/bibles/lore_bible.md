@@ -91,7 +91,6 @@ From [`game_design_document.md`](../game_design_document.md) §4:
 - All characters are clearly adults in design and text.
 - Explicit consent is present in all interactions.
 - No school settings or minor-coded traits.
-- Compliance with platform policies and payment processor standards.
 
 [`enemy_bible.md`](enemy_bible.md) §1 and [`art_bible.md`](art_bible.md) add: every humanoid or part-human enemy is a clearly adult character (18–60 by design, owner 2026-11-13; was 21–60; mature proportions, 1:7.5–1:8 head-to-body). Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. No `chibi`; minor-related negative prompts stay in place; tentacle and bind imagery (Boss 1) is a combat threat in the base game. The Thalassa and Nyxara lore sections require both women to be written as adults, and Thalassa's bond as willing devotion, not coercion ([`boss_1_brief.md`](../characters/boss_1_brief.md) §9.8; [`enemy_bible.md`](enemy_bible.md) §5.1).
 

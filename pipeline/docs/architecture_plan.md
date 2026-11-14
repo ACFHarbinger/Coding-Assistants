@@ -38,8 +38,8 @@ Recorded from Afonso on 13 November 2026 (Europe/Lisbon). The designs that follo
 
 The pipeline, operated from the desk, should:
 
-1. **Crawl** the web for anime, hentai, manga and related fan art; identify high-quality images; and download one image, a subset of a page, or all images on a page, into a catalog used to build datasets. Crawls use official APIs and ToS-respecting tools, with robots and rate limits as hard rules (see §10).
-2. **Extract frames** from anime or hentai video the owner already has a legal right to use, with optional post-processing that stitches sequential frames into a full scene (pan / scroll / panorama), also for datasets.
+1. **Crawl** the web for anime, hentai, manga and related fan art; identify high-quality images; and download one image, a subset of a page, or all images on a page, into a catalog used to build datasets. Crawls use official APIs and published rate limits (see §6.1, §10.1).
+2. **Extract frames** from anime or hentai video already on disk, with optional post-processing that stitches sequential frames into a full scene (pan / scroll / panorama), also for datasets.
 3. **Search** the catalog quickly by Danbooru/Gelbooru-style tags, source, semantic graphs, and natural-language queries (embeddings and a small local LM), so the owner can select a dataset for a task (for example a LoRA for one character or art style).
 4. **Visualise and analyse** dataset statistics and individual items (counts, tag spread, quality, duplicates, ratings, provenance, per-image inspection).
 5. **Train** LoRA, DoRA, LyCORIS and related adapters, and train or fine-tune models, for both fully automated and human-in-the-loop generation, including helping the owner draw and design original characters (Krita AI Diffusion + a Krita MCP bridge).
@@ -194,7 +194,7 @@ Design principles:
 3. **Reuse pins:** Illustrious XL v2.0 as the primary family, `vendor/sd-scripts`, `vendor/ComfyUI`, `models.lock.json`, `check_dataset.py`, deny-tags, provenance, promote-with-adult-confirmation.
 4. **Human gates stay:** crawl proposals can be automatic; moving an image into an explicit training set cannot. A model does not approve an image.
 5. **Local and private:** datasets, prompts and weights stay on the workstation. The owner’s laptop or a partner’s machine may reach the desk only through an encrypted tunnel, with that person’s own account. Nothing is bound to the public internet. W&B and public Hugging Face uploads stay off until their separate desk switches are turned on (§6.7).
-6. **Egress is explicit:** only the crawl/download worker speaks to the public internet, and only to an allowlisted set of hosts, after robots and rate-limit checks, using the owner's own accounts.
+6. **Egress is explicit:** only the crawl/download worker speaks to the public internet, and only to an allowlisted set of hosts, after rate-limit checks, using the owner's own accounts.
 7. **Schedule the GPU pool:** per-GPU leases on whatever cards are visible (**two now, automatically five** when the remaining cards appear), concurrent jobs on free cards, 2-GPU DDP in the MVP, homogeneous DDP when training across matching SKUs (§3.1).
 8. **Hot SSD, cold HDD:** the catalog is a single index; bytes move between tiers under the retention policy (§3.2).
 
@@ -342,7 +342,7 @@ Add a fourth nav group, **Dataset & Models**, and grow two existing screens rath
 
 | Desk screen | New or existing | Pipeline function |
 | --- | --- | --- |
-| **Crawl** | New | Goal 1: source picker, **query builder** (effective union, locked permanent chips, Show effective query — §6.1.1), presets, one / subset / all, preview count/sample, robots/rate status, job progress and per-filter drop stats |
+| **Crawl** | New | Goal 1: source picker, **query builder** (effective union, locked permanent chips, Show effective query — §6.1.1), presets, one / subset / all, preview count/sample, rate status, job progress and per-filter drop stats |
 | **Frames** | New | Goal 2: pick a local video, scene-cut preview, frame sampling, stitch review, commit to catalog |
 | **Search** | New | Goal 3: **same query builder as crawl**, including the visible effective union and Show effective query (§6.1.1, §6.4), combinable with embedding / natural-language search; filters (source, artist, licence, rating, aesthetic); graph neighbourhood; per-search drop stats |
 | **Curate** | Existing, extended | Goal 4 (items): keep the inbox/kept/rejected buckets; add auto-tags, quality scores, quarantine reasons, multi-select into a named dataset version |
@@ -376,7 +376,7 @@ PUT  /filters/character-block   # owner only; seed review, scopes, thresholds, r
 
 POST /ingest/crawl          shorthand that creates a crawl job
 POST /ingest/frames
-GET  /ingest/sources        allowlisted sites, robots cache, remaining rate budget
+GET  /ingest/sources        allowlisted sites, remaining rate budget
 
 GET  /catalog/images        filters, cursor pagination
 GET  /catalog/images/{id}
@@ -482,21 +482,21 @@ Each module lists a **recommended tool**, a **one-line alternative**, the **inte
 
 ### 6.1 Crawl and ingest
 
-**Responsibility.** Given a site, a tag query, a post URL, or a page URL, discover candidate images, score them, apply hard safety and ToS filters, and download one image, a chosen subset, or all allowed images on that page into the quarantine inbox, with full provenance. An **NSFW subset is required** (owner, 13 November 2026), because the game contains NSFW elements; those crawls use the same machinery and the **precise** age filter in §10.2, not a looser path and not a substring word-list that would treat `1girl` as a minor tag.
+**Responsibility.** Given a site, a tag query, a post URL, or a page URL, discover candidate images, score them, apply hard safety filters, and download one image, a chosen subset, or all allowed images on that page into the quarantine inbox, with full provenance. An **NSFW subset is required** (owner, 13 November 2026), because the game contains NSFW elements; those crawls use the same machinery and the **precise** age filter in §10.2, not a looser path and not a substring word-list that would treat `1girl` as a minor tag.
 
-**Recommended engine:** [gallery-dl](https://github.com/mikf/gallery-dl), wrapped so the desk can dry-run, cap rates, and record provenance. **Official site APIs first.** Playwright is a last resort for owner-authorized, ToS-permitted pages that have no API, and is never used to bypass a login wall or robots `Disallow`. Scrapy is an alternative only for allowlisted static pages.
+**Recommended engine:** [gallery-dl](https://github.com/mikf/gallery-dl), wrapped so the desk can dry-run, cap rates, and record provenance. **Official site APIs first.** Playwright is a last resort for owner-authorized pages that have no API. Scrapy is an alternative only for allowlisted static pages.
 
-**Per-source adapters** live in `pipeline/src/rogue_play_pipeline/crawl/adapters/` and are listed in `pipeline/configs/sources.yaml`. A site is not crawled until it has an adapter and a short ToS / rate note. Logins and cookies are **the owner's own accounts**, stored in `$ROGUE_PLAY_DATA/secrets/` (mode `0600`), entered through a desk “Connect account” field or a cookie file he exports — the pipeline does not silently read a browser profile.
+**Per-source adapters** live in `pipeline/src/rogue_play_pipeline/crawl/adapters/` and are listed in `pipeline/configs/sources.yaml`. A site is not crawled until it has an adapter and a short rate note. Logins and cookies are **the owner's own accounts**, stored in `$ROGUE_PLAY_DATA/secrets/` (mode `0600`), entered through a desk “Connect account” field or a cookie file he exports — the pipeline does not silently read a browser profile.
 
-| Source | How we talk to it | Auth (owner's account) | Rate and ToS notes |
+| Source | How we talk to it | Auth (owner's account) | Rate and API notes |
 | --- | --- | --- | --- |
-| **Danbooru** (`danbooru.donmai.us`) | Official REST (`/posts.json`), via gallery-dl or a thin client | Login + API key | Honour Danbooru’s interval (gallery-dl already uses ~0.5–1.5 s). Account tier limits on some queries stay in force. |
+| **Danbooru** (`danbooru.donmai.us`) | Official REST (`/posts.json`), via gallery-dl or a thin client | Login + API key | gallery-dl already uses Danbooru’s interval (~0.5–1.5 s). Account tier limits on some queries stay in force. |
 | **Gelbooru** | Official DAPI (credentials required since mid-2025) | `api-key` and `user-id` | Default ceiling 10 req/s; the desk may set a tighter cap. |
-| **Safebooru and similar *booru** (any Danbooru- or Gelbooru-family board) | The same API family as the parent | Per site | Useful for T0-leaning pulls. Each extra host still needs its own adapter and ToS note before it is allowlisted. |
-| **Rule 34** (`rule34.xxx` and similar Gelbooru-style NSFW boards) | Official DAPI where the site publishes one | API credentials the site requires | This is the main **NSFW-subset** source. It uses the precise filter in §10.2: exact hard-deny tags only, plus soft age signals that send **explicit** posts to manual review rather than auto-deleting them. Same robots and rate rules; no bypass. Each similar host (only if it has a public API and acceptable terms) gets its own adapter. |
-| **Pixiv** | gallery-dl with the owner's own login (refresh token or a cookie file he provides) | His Pixiv account only | Conservative rate, personal use, honour robots and Pixiv's terms for personal tools. No shared or borrowed credentials. |
-| **DeviantArt** | Official API (OAuth) | His DA application + account | Mature-content flags only under his auth. Honour the published API ToS and rate limits. |
-| **Reddit** | Official Reddit API (OAuth), e.g. PRAW | His Reddit script application | **Selected subreddits only**, as an allowlist in `sources.yaml`. There is **no owner-supplied list yet**: seed a placeholder category **ecchi / hentai-anime**, left empty for Afonso to fill in; this plan does **not** invent a definitive list. The files under `pipeline/docs/research/` (`reddit_candidates.csv`, `reddit_candidates_sources.yaml`) are a **candidate list for owner review**, not that allowlist, and must not be pasted wholesale into `sources.yaml`. School setting or canonical age does not exclude a franchise; acceptance is by appearance (§10.2, §10.4). A Reddit crawl of that category refuses to start until at least one name is present. NSFW flags are explicit. Honour Reddit's API terms (identifying user-agent, rate limits). Do not use deprecated unauthenticated scrape endpoints to dodge the API. |
+| **Safebooru and similar *booru** (any Danbooru- or Gelbooru-family board) | The same API family as the parent | Per site | Useful for T0-leaning pulls. Each extra host still needs its own adapter and rate note before it is allowlisted. |
+| **Rule 34** (`rule34.xxx` and similar Gelbooru-style NSFW boards) | Official DAPI where the site publishes one | API credentials the site requires | This is the main **NSFW-subset** source. It uses the precise filter in §10.2: exact hard-deny tags only, plus soft age signals that send **explicit** posts to manual review rather than auto-deleting them. Same rate rules. Each similar host with a public API gets its own adapter. |
+| **Pixiv** | gallery-dl with the owner's own login (refresh token or a cookie file he provides) | His Pixiv account only | Conservative rate. |
+| **DeviantArt** | Official API (OAuth) | His DA application + account | Mature-content flags only under his auth. Published API rate limits apply. |
+| **Reddit** | Official Reddit API (OAuth), e.g. PRAW | His Reddit script application | **Selected subreddits only**, as an allowlist in `sources.yaml`. There is **no owner-supplied list yet**: seed a placeholder category **ecchi / hentai-anime**, left empty for Afonso to fill in; this plan does **not** invent a definitive list. The files under `pipeline/docs/research/` (`reddit_candidates.csv`, `reddit_candidates_sources.yaml`) are a **candidate list for owner review**, not that allowlist, and must not be pasted wholesale into `sources.yaml`. School setting or canonical age does not exclude a franchise; acceptance is by appearance (§10.2, §10.4). A Reddit crawl of that category refuses to start until at least one name is present. NSFW flags are explicit. Use the official API with an identifying user-agent and the published rate limits, not deprecated unauthenticated scrape endpoints. |
 
 **Paid tiers.** Each source in `sources.yaml` has a `paid_tier` flag, **off by default**. Paid official API upgrades (higher rate limits, extra query endpoints) are decided **case by case** by the owner; flipping the flag does not itself subscribe or charge. Documentation next to the flag (and in the Crawl-screen help) states, per source, what the paid tier buys, how credentials are obtained, and that the free official path remains the default until the owner opts in. Only the **owner** role can flip `paid_tier`.
 
@@ -539,7 +539,7 @@ Every other source has the same `paid_tier: false` default and a `paid_tier_note
 
 A legacy `tags` string (`mature_female large_breasts ~blonde_hair`) is parsed into the same structured query (§6.1.1). Exclude and include lists on a job are **transient**. They do not replace, and cannot relax, §10.2–§10.4.
 
-Outputs: raw files on the **cold HDD** under `archive/crawl/…` (only if they passed the pre-download filter), a catalog row per image (§7), thumbs and index on the **hot SSD**, and a job log of skipped URLs (robots, deny-tag, low score, licence). The worker must: honour robots.txt and `Crawl-delay`; cap concurrency to 1–2 per host; send a clear user-agent; store artist, source URL, licence, and post id.
+Outputs: raw files on the **cold HDD** under `archive/crawl/…` (only if they passed the pre-download filter), a catalog row per image (§7), thumbs and index on the **hot SSD**, and a job log of skipped URLs (deny-tag, low score, licence). The worker caps concurrency to 1–2 per host, sends a clear user-agent, and stores artist, source URL, licence, and post id.
 
 **Pre-download filter.** When the API returns tags before bytes (all of the booru-family sources, including Rule 34), apply the **exact whole-tag** hard deny list in §10.2 **and** the §10.4 character block list (on the site’s **character** tags) **before** any file is written, **and** apply the job’s transient tag query (§6.1.1) — pushed down into the site’s native search where possible, otherwise against post metadata, still before download. Allowlisted count/gender tags (`1girl`, `2girls`, `girl`, `1boy`, …) **never** skip a download **because of §10.2**; they are untouched by a transient query unless the owner **explicitly** includes or excludes them. Exact deny-tag or blocked-character hits are skipped and logged; those pixels are not stored, not even on the HDD. A job query can **never** loosen those permanent drops. After download, enrich repeats the **same exact-tag** hard filter on predicted WD tags, applies §10.4 on WD character tags above threshold and the SigLIP fallback, and may attach a **soft** age flag for explicit-rated images (review queue, not deletion). Free-text captions are not scanned for ordinary words. A Reddit sub annotated as requiring the character block list (e.g. r/KonoSubaNSFW) refuses to start until the relevant entries are owner-reviewed and active.
 
@@ -597,7 +597,7 @@ The same query language is used in **catalog search** (§6.4): positive and nega
 
 ### 6.2 Frame extraction and scene stitching
 
-**Responsibility.** From a local video file the owner is allowed to use, detect shots, extract frames, optionally stitch a pan or scroll into one scene image, and ingest the results like any other catalog item.
+**Responsibility.** From a local video file, detect shots, extract frames, optionally stitch a pan or scroll into one scene image, and ingest the results like any other catalog item.
 
 **Recommended:** **ffmpeg** for decode and frame write (`-hwaccel` when available); **PySceneDetect** 0.7 (`AdaptiveDetector` or `ContentDetector`, with a higher threshold and minimum scene length suited to anime) for cut detection; a two-stage stitcher: (1) try **OpenCV `Stitcher_SCANS`** for mostly translational anime pans and manga-style scrolls, (2) fall back to sequential ORB/AKAZE homography with a translation-only constraint when the general stitcher fails (common on flat-coloured anime). Deduplicate near-identical frames with perceptual hash **before** stitching so a hold does not produce a smeared stack.
 
@@ -880,19 +880,17 @@ These are requirements, not preferences. A phase that cannot meet them does not 
 
 ### 10.1 General requirements
 
-1. **Terms of service, robots.txt, and rate limits.** The crawl worker honours robots.txt and each site’s published API rules (Danbooru interval, Gelbooru credentials and 10 req/s, Reddit and DeviantArt official-API limits, and any stricter owner-set cap). It uses official APIs and gallery-dl extractors that do the same, with the owner's own accounts. It does not bypass logins, paywalls, age gates, or `Disallow`. If a site forbids crawling, it is not in the allowlist. A dry-run shows what would be fetched before a large job starts.
+1. **Official APIs and rate limits.** The crawl worker uses official APIs and gallery-dl extractors, with the owner's own accounts, and follows each site's published API rates (Danbooru interval, Gelbooru credentials and 10 req/s, Reddit and DeviantArt official-API limits, and any stricter owner-set cap). A dry-run shows what would be fetched before a large job starts.
 
 2. **Attribution.** Every image row stores source URL, post id, artist/author, and licence when the source provides them. Datasets and training manifests carry those fields through to the adapter’s metadata. Generated game assets record the models and adapters used. Missing licence is `unknown` and cannot be production-ready without the existing blocker rule.
 
-3. **Private, personal use.** The catalog and any explicit material stay on the workstation (hot and cold roots). They are not committed to git, not uploaded to Weights & Biases or a public Hugging Face repo (**each has its own desk switch, both off by default**, §6.7), and not shipped in the game. Third-party art is training and reference material only. Remote access from a laptop or a partner’s machine is a private tunnel with that person’s account (§5.5), not a public host.
+3. **Private catalog.** The catalog and any explicit material stay on the workstation (hot and cold roots). They are not committed to git, and not uploaded to Weights & Biases or a public Hugging Face repo (**each has its own desk switch, both off by default**, §6.7). Remote access from a laptop or a partner’s machine is a private tunnel with that person’s account (§5.5).
 
 4. **Adult-only explicit training data.** Explicit (T2) and suggestive (T1) training snapshots must contain **only clearly adult-appearing characters**. That is enforced by the precise filter in §10.2 (hard exact-tag deny list, plus mandatory manual review before an explicit image is promoted). Soft tagger signals help the review queue; they do not approve or auto-delete.
 
 5. **T0 remains available.** Marketing and store surfaces can still be produced on a T0 path. That path's prompt screen must **not** treat `1girl` / `girl` / `1boy` as a hit, and must not strip those tokens from training captions.
 
 6. **No model approval.** Automatic scores and taggers rank and flag. Keep, reject, adult confirm, and “copy into game/” are human actions.
-
-7. **Legal video only.** The Frames module accepts paths the owner provides. It is not a pirate downloader.
 
 ### 10.2 Precise age and minor-coded filter
 
@@ -1002,9 +1000,9 @@ Hardware is already known (two GPUs connected now; the pool auto-discovers up to
 
 ### Phase 1 — MVP: crawl + tag + search + train the Character 1 LoRA with 2-GPU DDP, end to end, in the desk
 
-The MVP is successful when Afonso can, **without leaving the Rogue Play desk** (on the workstation, or on the laptop over SSH; a partner’s Windows client is first-class and may sign in with its own account; a legal local video is optional, not required):
+The MVP is successful when Afonso can, **without leaving the Rogue Play desk** (on the workstation, or on the laptop over SSH; a partner’s Windows client is first-class and may sign in with its own account; a local video is optional, not required):
 
-1. Start a ToS-respecting crawl (Danbooru / Gelbooru, and at least one NSFW adapter such as Rule 34) or an owner-folder import, with a **transient tag query** (builder showing the **effective union** and **Show effective query**, presets such as `mature/large_breasts`, preview count/sample, per-filter drop stats — §6.1.1), the precise §10.2 filter at ingest, the §10.4 character block list (editor and per-character hit counts), and the pass-rate metric visible. The job query never loosens §10.2–§10.4. `paid_tier` stays off unless he flips it for a source. Reddit stays idle until he fills the placeholder category. r/KonoSubaNSFW is accepted (Afonso, 13 Nov 2026) with the Megumin block kept. A crawl of it still waits until that block entry is owner-reviewed and active, and until he pastes the name into `sources.yaml`.
+1. Start a crawl (Danbooru / Gelbooru, and at least one NSFW adapter such as Rule 34) or an owner-folder import, with a **transient tag query** (builder showing the **effective union** and **Show effective query**, presets such as `mature/large_breasts`, preview count/sample, per-filter drop stats — §6.1.1), the precise §10.2 filter at ingest, the §10.4 character block list (editor and per-character hit counts), and the pass-rate metric visible. The job query never loosens §10.2–§10.4. `paid_tier` stays off unless he flips it for a source. Reddit stays idle until he fills the placeholder category. r/KonoSubaNSFW is accepted (Afonso, 13 Nov 2026) with the Megumin block kept. A crawl of it still waits until that block entry is owner-reviewed and active, and until he pastes the name into `sources.yaml`.
 2. See images enriched with WD-EVA02 tags, an **English** caption that still contains `1girl` and other normal tags, quality scores, and dedup clusters. Soft age flags on explicit images land in the review queue, not the trash.
 3. Search with the **same query language as crawl** (§6.1.1) and by a natural-language phrase, combined; inspect Dataset stats, including filter pass rate and top blocking tags.
 4. Curate, adult-confirm explicit items, promote a **Character 1** snapshot onto the hot SSD. Her identity images come from **folder import** of owner-approved renders and locked concepts, not from a crawl. Captions include the `rp_<name>` trigger. The dataset gate uses the exact token rule in §10.2. Disk-usage guards must refuse the promote if a root would go under its free-space minimum.
@@ -1025,7 +1023,7 @@ Assets screen conditioned on accepted concept art; staged Godot export; characte
 
 ### Phase 5 — Scale and optional extras
 
-If the catalog outgrows SQLite + LanceDB: Postgres/pgvector or Qdrant, Prefect. A rented GPU is optional and is not required given five local 24 GB cards. Privacy, ToS, and the §10.2 filter rules do not relax.
+If the catalog outgrows SQLite + LanceDB: Postgres/pgvector or Qdrant, Prefect. A rented GPU is optional and is not required given five local 24 GB cards. Privacy and the §10.2 filter rules do not relax.
 
 ## 12. Risks
 
@@ -1034,7 +1032,6 @@ If the catalog outgrows SQLite + LanceDB: Postgres/pgvector or Qdrant, Prefect. 
 | Over-strict age filter emptying a dataset or stripping `1girl` from captions | This has already happened: almost everything failed, or generation degraded to blobs | Exact whole-tag matching only; allowlist of count/gender tags; minimal versioned deny list; no caption word-lists; CI fixture and a desk pass-rate alert at < 90% SFW (§10.2) |
 | Under-strict filter on Rule 34-style sources letting minor-coded tags through | Unacceptable | Exact hard deny list at pre-download and on predicted tags; soft age signals on explicit images go to review; mandatory manual review before any explicit training snapshot |
 | Character block misses an untagged Megumin, or SigLIP confuses an unblocked adult (e.g. Darkness) | A minor-coded character enters the catalog, or a mature character is auto-removed | Three matching layers; adjustable thresholds; owner-reviewed seed and refs; per-character hit counts; fixture that drops `megumin_(konosuba)` and keeps a clean `darkness_(konosuba)`; §10.2 still applies to every unblocked character |
-| ToS or robots violations | Legal and account-ban risk; against §10 | Allowlist, official APIs, owner's own logins, gallery-dl intervals, dry-run, no bypass tools |
 | Artgate T0 rules blocking legitimate T2 dataset work, or a careless retune weakening the hard deny list | Either stalls the pipeline or creates a safety hole | Split T0 prompt screening from the §10.2 tag filter; tests for both; `1girl` never blocked |
 | A crawl job’s tags are treated as a way to loosen §10.2–§10.4, or untagged-path discards are archived | Safety hole, or a disk full of rejected Reddit/Pixiv files | Transient queries are job-scoped only; validation rejects any bypass; permanent filters always run on matches; non-matches are deleted from temp immediately and never archived; stats split query drops from permanent drops (§6.1.1) |
 | GPU contention or OOM across the visible pool (two cards now, five later) | Mixed SKUs and concurrent jobs; MVP DDP uses the two connected 3090 Tis | Lease pool auto-scales 2→5; homogeneous DDP when SKUs match; exclusive leases; mixed pair allowed with a warning; 27B preset takes a multi-card lease |
