@@ -1,0 +1,161 @@
+"""Phase 1 row-reading worker stub. No model, training, or network work runs here."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import urllib.error
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlparse
+
+from pipeline.src import config
+from pipeline.src.train import runner as train_runner
+from pipeline.src.train.runner import run_dry_train
+
+JOB_KINDS = ("crawl", "frames", "enrich", "train", "eval", "sweep", "asset")
+_LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+# Captured per-rank keys become metrics JSONL rows for GET /training/runs/{id}/metrics.
+_METRIC_KEYS = ("per_rank_batch", "gradient_accumulation", "process_count",
+                "effective_batch", "learning_rate")
+_RUN_ID_SAFE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
+
+
+def send_heartbeat(job_id: str) -> None:
+    """POST the per-job token to the loopback desk. The stub calls this once."""
+    token = os.environ.get("ROGUE_PLAY_JOB_TOKEN")
+    base = os.environ.get("ROGUE_PLAY_CONTROL_URL")
+    if not token or not base:
+        return
+    parsed = urlparse(base)
+    if parsed.scheme not in {"http", "https"} or parsed.hostname not in _LOOPBACK:
+        return
+    url = f"{base.rstrip('/')}/jobs/pipeline/{job_id}/heartbeat"
+    request = urllib.request.Request(
+        url, data=b"{}", method="POST",
+        headers={"Authorization": f"Bearer {token}",
+                 "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=5) as response:
+        response.read()
+
+
+def run(kind: str, argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog=f"rogue_play_pipeline {kind}")
+    parser.add_argument("--job", required=True)
+    args = parser.parse_args(argv)
+    raw = os.environ.get("ROGUE_PLAY_JOB_DB")
+    path = Path(raw) if raw else config.load_storage()["roots"]["hot"] / "jobs.sqlite3"
+    try:
+        with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("SELECT * FROM jobs WHERE id=?", (args.job,)).fetchone()
+        if row is None or row["kind"] != kind or row["state"] != "running":
+            raise ValueError("job missing, not running, or kind mismatch")
+        payload = json.loads(row["payload"])
+        if not isinstance(payload, dict):
+            raise TypeError("payload must be an object")
+    except (sqlite3.Error, ValueError, TypeError) as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 1
+
+    # Handle train job kind specially
+    if kind == "train":
+        return _run_train(args.job, payload)
+
+    try:
+        send_heartbeat(args.job)
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        pass
+    print(json.dumps({"id": row["id"], "kind": kind, "stub": True,
+                      "dry_run": payload.get("dry_run", True)}))
+    return 0
+
+
+def _run_train(job_id: str, payload: dict) -> int:
+    """Run a train job (dry-run only).
+
+    If the payload contains a run_record, builds the train_lora.sh command
+    from the run record and the lease's CUDA_VISIBLE_DEVICES, records the
+    printed per-rank numbers into the run record, and NEVER starts a real run.
+
+    If the payload does not contain a run_record (e.g., in basic stub tests),
+    returns the stub format like other job kinds.
+
+    Args:
+        job_id: The job ID
+        payload: The job payload containing the run record
+
+    Returns:
+        0 on success, 1 on error
+    """
+    try:
+        send_heartbeat(job_id)
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        pass
+
+    # Check if this is a basic stub test (no run_record)
+    run_record = payload.get("run_record")
+    if not isinstance(run_record, dict):
+        # Return stub format for backward compatibility with tests
+        print(json.dumps({"id": job_id, "kind": "train", "stub": True,
+                          "dry_run": payload.get("dry_run", True)}))
+        return 0
+
+    # Get GPU devices from the lease (passed via CUDA_VISIBLE_DEVICES)
+    gpu_devices = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+
+    # Run dry training and capture per-rank metrics
+    try:
+        updated_record = run_dry_train(run_record, gpu_devices)
+    except OSError as e:
+        print(json.dumps({"error": f"dry-run failed: {e}"}))
+        return 1
+
+    # Supervisor._spawn redirects worker stdout to DEVNULL, so the record must
+    # be persisted, not printed: run_record.json plus a metrics JSONL row per
+    # captured key under $ROGUE_PLAY_DATA/training/runs/{run_id}/, which is
+    # what GET /training/runs/{id}/metrics serves.
+    try:
+        run_dir = _persist_run_outputs(updated_record)
+    except (OSError, ValueError) as e:
+        print(json.dumps({"error": f"failed to persist run outputs: {e}"}))
+        return 1
+
+    # Output the updated run record (also visible in dev runs)
+    print(json.dumps({
+        "id": job_id,
+        "kind": "train",
+        "dry_run": True,
+        "run_record": updated_record,
+        "run_dir": str(run_dir),
+    }))
+    return 0
+
+
+def _persist_run_outputs(updated_record: dict) -> Path:
+    """Write run_record.json and metrics.jsonl under the run's data directory."""
+    run_id = str(updated_record.get("run_id") or "")
+    if not _RUN_ID_SAFE.fullmatch(run_id):
+        raise ValueError(f"run_id {run_id!r} is not a safe directory name")
+    run_dir = train_runner.data_root() / "training" / "runs" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "run_record.json").write_text(
+        json.dumps(updated_record, indent=2) + "\n", encoding="utf-8")
+    metrics = {key: updated_record[key] for key in _METRIC_KEYS if key in updated_record}
+    ts = datetime.now(UTC).isoformat()
+    with open(run_dir / "metrics.jsonl", "a", encoding="utf-8") as handle:
+        handle.writelines(json.dumps({
+            "run_id": run_id,
+            "step": 0,
+            "key": key,
+            "value": value,
+            "ts": ts,
+            "gpu_id": None,
+        }) + "\n" for key, value in metrics.items())
+    return run_dir

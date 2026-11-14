@@ -1,6 +1,6 @@
 # Enemy Bible: Project Rogue Play
 
-> **Status:** v1.10. The live enemy roster, fight rules and enemy looks. Stage-1 mob drafts are linked from §5.0; other drafted looks are in [`art_bible.md`](art_bible.md) §3.6–§3.10. Story and relationships: [`lore_bible.md`](lore_bible.md). Map, rest and rewards: [`run_structure.md`](../run_structure.md). Voice drafts: [`boss_voice_lines.md`](../boss_voice_lines.md). **[H]** marks a hypothesis from arithmetic on current data; the simulator and the first human playtest own it. Nothing here is in game data yet.
+> **Status:** v1.11. The live enemy roster, fight rules and enemy looks. Stage-1 mob drafts are linked from §5.0; other drafted looks are in [`art_bible.md`](art_bible.md) §3.6–§3.10. Story and relationships: [`lore_bible.md`](lore_bible.md). Map, rest and rewards: [`run_structure.md`](../run_structure.md). Voice drafts: [`boss_voice_lines.md`](../boss_voice_lines.md). **[H]** marks a hypothesis from arithmetic on current data; the simulator and the first human playtest own it. Nothing here is in game data yet.
 > **How to change it:** propose in the shared report, test against §9, then edit here with a changelog bullet. Dropped ideas go to §12 and never into data, prompts or art.
 
 ## 1. World and tone
@@ -120,7 +120,7 @@ Pressure bands [H] (unmitigated exposure ÷ player HP 40): mob 0.5–0.9, elite 
 - **Hook it tests:** Charge literacy, block against a telegraphed spike, Weak, two hits in one step, and spending or holding Allure around a single announced Brace.
 - **Body and silhouette (draft v85c, [`game/art/concepts/boss-1/thalassa-draft.jpg`](../../../game/art/concepts/boss-1/thalassa-draft.jpg), not a lock; also [`art_bible.md`](art_bible.md) §3.6).** She also wears a cropped tactical or field jacket. Phase 1 stands tall with the fan gathered.
 - **Palette:** violet and purple tentacles with a violet glow, green flame as the accent, near-black ground, **tan skin**. No blue or gold as a dominant colour.
-- **Phases:** two. **Phase 1 is the pistol:** her own body and the green-flame pistol. **Phase 2:** her own body and a few tentacles; tattoos and brand turn from violet to Nyxara's red, and the tentacles gain a red glow like Nyxara's tentacle arm. Every other phase-2 change (a wider unfurl, a green-flame flare, a kraken vehicle in some form) is TBD.
+- **Phases, appearance:** two phases. Phase 1 is the pistol: her own body and the green-flame pistol; her tattoos and brand glow purple/violet. Phase 2: her own body and a few tentacles; tattoos and brand turn to Nyxara's red, and the tentacles gain a red glow like Nyxara's tentacle arm. That red is Nyxara's trust: full freedom and the power to defeat her opponents, even Nyxara herself. Every other phase-2 change (a wider unfurl, a green-flame flare, a kraken vehicle in some form) is TBD.
 - **Phase 1 cycle [H]:** Attack 8 (pistol), Block 8, Charge, Attack 16 (the green-flame shot). Badge: "Charge. Next: Attack 16".
 - **Phase 2 [H], arms at 55 HP (50% of max):** Attack 8 ×2 (two tentacle strikes) with the **Brace** on this first step, Weak 1 turn (an ink-black bind across the arms), Attack 16. The shown phase-1 step still resolves on the crossing turn.
 - **Turn ceiling [H]:** from turn 14 the following step becomes Attack 12 and loops, an honest enrage so stalls end.
@@ -278,7 +278,7 @@ Record hours for Boss 1 and reset the §2 budget from them, as `ROSTER-COOP-001`
 2. Character 2's kit against every boss; each hook test is Charlotte-only until then ([`character_2_brief.md`](../characters/character_2_brief.md)).
 3. Party model (`ROSTER-COOP-001`): until it exists, Boss 2 and Boss 3 are solo experiments and `target` accepts only `player`.
 4. Form factor: decided by the bake-off (§8).
-5. Boss 1: every phase-2 appearance change beyond the red glow; tentacle light (violet glow vs violet-flaming; proposals in [`lore_bible.md`](lore_bible.md) §11.3).
+5. Boss 1: every phase-2 appearance change beyond the red glow (§5.1, **Phases, appearance**); tentacle light (violet glow vs violet-flaming; proposals in [`lore_bible.md`](lore_bible.md) §11.3).
 6. Dr. Verity Nightshade: HP and cycle amounts, Toxin, Draught and cleanse, the lime-green retint, her Conservatory / Vaelen lore, and how a later-stage roll is made ([`run_structure.md`](../run_structure.md) §3). A validator fixture should reject `phases` and `brace` on her.
 7. Boss 2: phase-3 silhouette on v18a; which line owns the one Brace (§3.5 or §6.1); the Gallery theme word ([`lore_bible.md`](lore_bible.md) §11.2).
 8. Duo bosses: stages, tiers, pacing, synergy, rewards, readability ([`game_design_document.md`](../game_design_document.md) §6).

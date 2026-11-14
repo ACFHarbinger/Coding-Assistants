@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **game (2026-11-14):** `rp_validate_assets` accepts a T2 asset in the base set; the `depot: dlc` requirement is gone (ROADMAP §3). `depot` stays an allowed optional field. The `ui.settings.tier.depot` string and `run_batch.py`'s T2-target rule are unchanged. (Refs #1)
 
+- **game (2026-11-14):** Stage-1 hallway encounters from the enemy bible now live in `game/data/encounters/stage_1/` (including the Sabreur Pair and the Ember-Retort Still). Numbers are marked `provisional`. Prototype `p_a` rows are unchanged.
+
+- **docs (2026-11-14):** Enemy bible v1.11: Thalassa's phase appearance is stated once in `enemy_bible.md` §5.1, **Phases, appearance**; other design docs cross-reference it. Duo-boss status in `run_structure.md` §8 points at GDD §6.
+
 - **docs (2026-11-14):** Enemy bible v1.10: the Sabreur's Thrall is a second combatant (HP 20 **[H]**, Attack 5, Block 5, Attack 7). The Ember-Retort Still is the last stage-1 hallway mob (HP 34 **[H]**, Block 8 + Attack 6, Attack 11, Block 6). Stage-1 bodies are 3 human / 4 construct.
 
 - **docs (2026-11-14):** Enemy bible v1.9: stage-1 mob looks now match the `game/art/concepts/mob-1/` drafts (Mannequin, Bell, Sabreur and thrall, Dancer, Bailiff). Ember-Retort Still added as a visual draft; its roster slot, HP, cycle and lesson are TBD.
