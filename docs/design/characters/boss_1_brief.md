@@ -1,7 +1,7 @@
 # Boss 1 Design Brief — Grand Arbiter Thalassa — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-10 through 2026-11-13 and from `enemy_bible.md` v1.4. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** the name Thalassa is final; skin is tan; phase 1 is the pistol; who hired Scarlett is an intentional mystery. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths; every run gets the free warning "I only ever saw one of them," and after her defeat a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a clearly adult woman, in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a clearly adult woman, in the 18–60 enemy range.
 > **Visual reference**: [`game/art/concepts/boss-1/thalassa-draft.jpg`](../../../game/art/concepts/boss-1/thalassa-draft.jpg) (owner-approved conversation sketch v85c, sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v85c note is in [`art_bible.md`](../bibles/art_bible.md) §3.6. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1.
 > **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).
 
@@ -11,7 +11,7 @@ Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is l
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (owner, 2026-11-13; was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner, 2026-11-13), Cord-Bound Bailiff 31, Dr. Verity Nightshade 40 (owner, 2026-11-13). Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
+- **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (owner). No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31, Dr. Verity Nightshade 40 (owner). Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
 
 > **Proposal (not canon).** Two options, both clearly adult and inside 18–60.
 >
@@ -34,12 +34,12 @@ Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is l
 
 ## 2. Hair, Face & Constant Signature Features [Tier: Steam base]
 
-These stay the same in both phases. The person does not. Phase 1 is the pistol (owner, 2026-11-12).
+These stay the same in both phases. The person does not. Phase 1 is the pistol (owner).
 
 - **Hair**: Short, dark purple-brown (session note on v85c).
 - **Eyes**: Green.
 - **Face**: Tongue-out pose with a cluster of mini tentacle tendrils going into her mouth. `TODO(owner): facial structure, brows, and whether the tongue-out pose is every shot or the draft pose only.`
-- **Skin**: **Tan** (owner, 2026-11-12), matching `enemy_bible.md` §5.1 and `art_bible.md` §3.6.
+- **Skin**: **Tan** (owner), matching `enemy_bible.md` §5.1 and `art_bible.md` §3.6.
 - **Neck**: Small dogtags on a neck chain. A neck heart mark.
 - **Arbiter mark**: A violet scales-of-justice tattoo under the collarbone.
 - **Brand**: The text "Master NYX" with a pink heart below the navel. Nyxara branded her (session). See §9.1.
@@ -51,7 +51,7 @@ These stay the same in both phases. The person does not. Phase 1 is the pistol (
 
 Named colours only, as in `character_1_brief.md` §3.
 
-- **Skin tone**: **Tan** (owner, 2026-11-12).
+- **Skin tone**: **Tan** (owner).
 - **Hair**: **Dark purple-brown**.
 - **Eyes**: **Green**.
 - **Power colour**: **Green**, the flames. The raised pistol is wreathed in green flame.
@@ -95,7 +95,7 @@ Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, 
 
 | Phase | What is decided | What is open |
 | :--- | :--- | :--- |
-| Phase 1 | She fights with her own body and the green-flame pistol (owner, 2026-11-12). Her tattoos and her brand glow purple/violet. The earlier note that put a kraken vehicle in phase 1 is superseded. | `TODO(owner): whether a kraken vehicle appears in some other form. Not decided.` |
+| Phase 1 | She fights with her own body and the green-flame pistol (owner). Her tattoos and her brand glow purple/violet. The earlier note that put a kraken vehicle in phase 1 is superseded. | `TODO(owner): whether a kraken vehicle appears in some other form. Not decided.` |
 | Phase 2 | She fights with her own body and a few tentacles. Her tattoos and brand turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). v85c is the approved draft of the standing body, not a lock, and it reads as the phase-1 glow. | `TODO(owner): every other phase-2 appearance change. TBD, including a wider unfurl, a green-flame flare, and the earlier backpack-like rig.` |
 | `teasing` | Personality is teasing, cocky, unguarded. The v85c pose has her tongue out, with tendrils at the mouth. | `TODO(owner): a teasing state separate from the draft pose, if one is wanted.` |
 | `defeated` | Not decided. Her art does not show her captured or distressed. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
@@ -121,11 +121,11 @@ Approved conversation sketch v85c: [`game/art/concepts/boss-1/thalassa-draft.jpg
 - **Boots**: Combat boots, or at most block heels. Never high heels.
 - **Control**: She is confident and in control of the tentacles.
 
-`TODO(owner): any piece on v85c that is not part of the phase-1 pistol read.` Phase 1 is that pistol on this body (owner, 2026-11-12).
+`TODO(owner): any piece on v85c that is not part of the phase-1 pistol read.` Phase 1 is that pistol on this body (owner).
 
 ### 6.2 Phase 1 — the pistol
 
-Decided (owner, 2026-11-12): phase 1 is the pistol. She fights with her own body and the green-flame pistol. Her tattoos and her brand glow purple/violet. The earlier session note that put a kraken vehicle in phase 1 is superseded (`enemy_bible.md` §5.1, **Phases, story**).
+Decided (owner): phase 1 is the pistol. She fights with her own body and the green-flame pistol. Her tattoos and her brand glow purple/violet. The earlier session note that put a kraken vehicle in phase 1 is superseded (`enemy_bible.md` §5.1, **Phases, story**).
 
 `TODO(owner): whether a kraken vehicle appears in some other form. That is not phase 1.`
 
@@ -170,14 +170,14 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 ### 9.1 Identity
 
-- **Name**: **Thalassa** (owner, 2026-11-12). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. The alternatives Ondine, Calypso, and Morwenna are dropped. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this (`enemy_bible.md` §13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2 and §11.0).
+- **Name**: **Thalassa** (owner). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. The alternatives Ondine, Calypso, and Morwenna are dropped. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this (`enemy_bible.md` §13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2 and §11.0).
 - **Role**: Chief examiner of the Conservatory. Stage-1 boss. The demo boss. The fight is an exam she still runs.
 - **Body**: Fully human. Tomboyish ex-soldier. Violet suckered kraken tentacles from her back, a modest number. Woman and kraken hybrid in the roster sense: the tentacles are the non-human part, not a kraken body below the waist.
 - **Who she was**: Former military comrade and mentor of Character 1, Charlotte. She helped Charlotte overcome her shyness and survive in the real world. On the mission before the game she saved Charlotte. The team, not knowing she was alive, left her for dead (`enemy_bible.md` §5.1, `character_1_brief.md` §9.1, `character_2_brief.md` §2).
 - **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The one who struck from behind was Nyxara. Vaelen, the surgeon, grafted the tentacles. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX". With Thalassa that bond is willing devotion, not a breaking (§9.8).
 - **Who she is now**: She is Charlotte's foil, and she is devoted to Nyxara (§9.8). Any bitterness is toward the squad she believes failed her loyalty, not toward Nyxara. She comes back as the stage-1 boss. She is the teammate Scarlett was contracted to kill, and the empty seat Scarlett fills.
 - **One line she has**: "I only ever saw one of them" (`enemy_bible.md` §5.1). **Owner, 2026-11-13:** every party hears this warning at the stage-1 fight, free. After she is defeated, a post-exam field note tells the two-target capture before stage 3. Scarlett's barks are extra, not a gate. No cutscene, no captured or distressed portrait, and not Sabine's withheld name-list. See [`lore_bible.md`](../bibles/lore_bible.md) §8 and [`run_structure.md`](../run_structure.md). `TODO(owner): any other spoken line.`
-- **Scarlett's client**: An intentional mystery (owner, 2026-11-12). Deliberately withheld, not a TODO. The client stays unnamed in every bark.
+- **Scarlett's client**: An intentional mystery (owner). Deliberately withheld, not a TODO. The client stays unnamed in every bark.
 
 ### 9.2 Voice
 
@@ -195,7 +195,7 @@ The session notes leave exact HP, intents and phase mechanics open. The bible's 
 
 - **Phase count**: 2. Decided.
 - **Phase appearance**: Not fully decided. One change is confirmed (`enemy_bible.md` §5.1, **Phases, appearance**). Phase 1: her tattoos and her brand glow purple/violet. Phase 2: they turn red, the same red as Nyxara's, and her tentacles gain a red glow similar to Nyxara's tentacle arm. In the world that red is Nyxara granting her full freedom and the power to defeat her opponents (§9.8). Every other phase-2 appearance change is TBD.
-- **Phase 1, story**: The pistol (owner, 2026-11-12). She fights with her own body and the green-flame pistol. The earlier kraken-vehicle note for this phase is superseded.
+- **Phase 1, story**: The pistol (owner). She fights with her own body and the green-flame pistol. The earlier kraken-vehicle note for this phase is superseded.
 - **Phase 2, story**: Her own body and a few tentacles, with the confirmed red glow. Whether a kraken vehicle appears in some other form is not decided.
 - **Solo HP [H]**: 110. Phase 2 arms at 55 HP (50% of max).
 - **Phase 1 cycle [H]**: Attack 8 (the bible labels this the pistol), Block 8, Charge, Attack 16 (the bible labels this the green-flame shot). Badge: "Charge. Next: Attack 16".
@@ -205,7 +205,7 @@ The session notes leave exact HP, intents and phase mechanics open. The bible's 
 - **Co-op [H]**: HP 187. The two Attack 16s become `all` at 10 each. Attack 8 ×2 becomes 5 ×2 to each player. Brace stays one. The ceiling stays 50%.
 - **Rules**: following step, phases, one Brace per fight. The bind is Weak. No new status in this version.
 - **What the fight teaches**: Charge literacy, block against a telegraphed spike, Weak, two hits in one step, and spending or holding Allure around one announced Brace. The one fight where Climax is refused once.
-- `TODO(owner): lock or replace every [H] number.` Phase 1 is the pistol (owner, 2026-11-12). The [H] labels that put the pistol on phase-1 Attack 8 and the green-flame shot on phase-1 Attack 16 stand as labels. The numbers themselves are not locks.
+- `TODO(owner): lock or replace every [H] number.` Phase 1 is the pistol (owner). The [H] labels that put the pistol on phase-1 Attack 8 and the green-flame shot on phase-1 Attack 16 stand as labels. The numbers themselves are not locks.
 - `TODO(owner): card rewards on defeat. None are decided.`
 - `TODO(owner): music cues. None are decided.`
 
@@ -234,7 +234,7 @@ Nothing new is decided beyond the bible. Phases, Brace, following step, Weak, an
 3. Whether a kraken vehicle appears in some other form. Phase 1 is the pistol (§6.2).
 4. Other phase-2 appearance. TBD, including a wider unfurl and a green-flame flare (§6.3). The red glow is the confirmed change (§5, §9.3).
 5. Exact HP, intents and phase mechanics. The [H] rows are hypotheses (§9.3).
-6. Dialogue beyond "I only ever saw one of them" (§9.2). Draft lines, changeable, are in [`boss_voice_lines.md`](../boss_voice_lines.md). The warning itself is free in every run (owner, 2026-11-13).
+6. Dialogue beyond "I only ever saw one of them" (§9.2). Draft lines, changeable, are in [`boss_voice_lines.md`](../boss_voice_lines.md). The warning itself is free in every run (owner).
 7. Teasing and defeated presentations (§5, §7). Art still does not show her captured or distressed.
 8. Card rewards and music cues (§9.3).
 9. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
@@ -249,7 +249,7 @@ Who hired Scarlett is an intentional mystery, not an open TODO (§9.1). Skin is 
 
 `enemy_bible.md` v1.3 and v1.4 record the decisions below. This list is the status, not a new lock.
 
-Decided (owner, 2026-11-12), matching the bible:
+Decided (owner), matching the bible:
 
 - **Name.** Thalassa is final. Ondine, Calypso, and Morwenna are dropped.
 - **Skin.** Tan. `art_bible.md` §3.6 matches.
@@ -257,7 +257,7 @@ Decided (owner, 2026-11-12), matching the bible:
 - **Jacket.** Cropped tactical or field jacket. The mantle foil image is dropped.
 - **Phase 2 body.** Her own body and a few tentacles, with the confirmed red glow. v85c is the standing-body draft and reads as the phase-1 glow.
 
-Decided (owner, 2026-11-13), matching the bible v1.4 and [`lore_bible.md`](../bibles/lore_bible.md) §11.0:
+Decided (owner), matching the bible v1.4 and [`lore_bible.md`](../bibles/lore_bible.md) §11.0:
 
 - **Grand Arbiter and devotion.** The Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend the Scarlett-client mystery on this.
 - **Capture in the run.** Every party hears "I only ever saw one of them" at the stage-1 fight. After she is defeated, a post-exam field note tells the capture before stage 3. Scarlett's barks are extra, not a gate. No cutscene, no captured or distressed portrait, and not Sabine's withheld name-list.

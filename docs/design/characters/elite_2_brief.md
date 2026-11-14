@@ -1,7 +1,7 @@
 # Elite 2 Design Brief — Dr. Verity Nightshade — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (no phases, no Brace). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner, 2026-11-13), in the 18–60 enemy range. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner), in the 18–60 enemy range.
 > **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](../bibles/art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0.
 > **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
@@ -9,7 +9,7 @@ This file is `elite_2_brief.md` because she is the second documented stage elite
 
 ## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
 
-- **Stated age:** **40** (owner, 2026-11-13). Canon. The range is 18–60 (owner, 2026-11-13; was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. The earlier draft options 25 and 28, and the early-career reading, are not her age. Existing roster ages that are not hers: Sabine 24, Verdigris Sabreur 27, Charlotte 28, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner, 2026-11-13), Cord-Bound Bailiff 31. Thalassa's and Aster's ages stay open, inside 18–60; the recommendations on the roster-gaps sheet are 32 and 26, not hers. She is clearly older than Aster, whose genius is a PhD at the recommended 26, and the concept art's older appearance holds.
+- **Stated age:** **40** (owner). Canon. The range is 18–60 (owner). The earlier draft options 25 and 28, and the early-career reading, are not her age. Existing roster ages that are not hers: Sabine 24, Verdigris Sabreur 27, Charlotte 28, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31. Thalassa's and Aster's ages stay open, inside 18–60; the recommendations on the roster-gaps sheet are 32 and 26, not hers. She is clearly older than Aster, whose genius is a PhD at the recommended 26, and the concept art's older appearance holds.
 
 - **Anatomical canon:** Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). Curvy, large bust, full hips and thighs, as in the elite-2 draft. `TODO(owner): a height callout.`
 
@@ -145,7 +145,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 
 ### 9.1 Identity
 
-- **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner, 2026-11-12). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
+- **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
 - **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
 - **Body:** Fully human adult woman. No grafts, no tentacles, no drones. The non-human read, if any, is the glowing reagents, not her anatomy.
 - **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair and without a brand from Nyxara. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend Scarlett's client mystery on her (`enemy_bible.md` §13; `lore_bible.md` §4.2, §11.0). The already-entangled halls make a discreet reagent channel possible; they do not make her Nyxara's pet.
@@ -155,7 +155,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 > 1. **A Conservatory laboratory affiliate**, a senior alchemist on the exam circuit as a practical test: can the candidate interrupt a procedure? The duel is a field trial. She is employed by, or contracted to, the Conservatory, like Aster, but she is the established colleague, not a peer of Aster's recommended 26, and she does not share Aster's Vaelen collaboration. Vaelen is a private client for reagents only.
 > 2. **An independent apothecary** who works *in* the Conservatory but is not on its staff. Weaker Conservatory tie; easier to keep her off the official exam list, which fits a random elite, but weaker reason for her to be in the halls at all.
 >
-> **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner, 2026-11-13).
+> **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner).
 
 - **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal, not canon: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist who do not share a lab, a paper, or a boss fight. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
 - **Scarlett:** A suppressed pistol and poison are already called dishonourable in the salon (`character_2_brief.md` §5; `lore_bible.md` §4.2). Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
@@ -216,7 +216,7 @@ The session direction leaves exact HP and amounts open. The **[H]** cycle is rec
 - **Vaelen:** reagent client only, in the lore proposal. Verity is not present in the Sovereign Sanctum fight, and is not a third Flesh-Smith.
 - **Nyxara:** no brand, no devotion, no dungeon-reward lore. Keep her off that bond.
 - **Thalassa:** colleagues in the same already-entangled halls, at most. Verity does not deliver the "I only ever saw one of them" warning and does not write the post-exam field note.
-- **Rose-Halo Prelate:** both can appear as elites in the same stage, and both can appear after stage 1 (owner, 2026-11-13). Different lessons (compound Charge literacy versus brew-and-tick tempo). A run may take one, both, or neither, depending on the map decision in `run_structure.md` §3.
+- **Rose-Halo Prelate:** both can appear as elites in the same stage, and both can appear after stage 1 (owner). Different lessons (compound Charge literacy versus brew-and-tick tempo). A run may take one, both, or neither, depending on the map decision in `run_structure.md` §3.
 - **Scarlett:** optional honour-and-poison bark, §9.1. Not a gate.
 
 ---
@@ -238,11 +238,11 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 
 ### 9.6 Still open
 
-1. ~~A single age inside 21–35 (§1). Recommendation: 25.~~ Decided, 2026-11-13, in §1: she is **40**. The range is now 18–60 (was 21–60).
+1. ~~A single age inside 21–35 (§1). Recommendation: 25.~~ Decided, 2026-11-13, in §1: she is **40**. The range is now 18–60.
 2. Height and build beyond "average height, curvy" (§1).
 3. Eye colour confirmation (§2).
 4. Reagent palette lock and the lime-green retint (§3).
-5. How a later-stage (or stage-1 random) elite roll is made (`run_structure.md` §3). That she and the Prelate may appear after stage 1 is decided (owner, 2026-11-13). Recommendation already on file: a second optional branch, also available on later stages; omit her from the Month 4 slice if wanted.
+5. How a later-stage (or stage-1 random) elite roll is made (`run_structure.md` §3). That she and the Prelate may appear after stage 1 is decided (owner). Recommendation already on file: a second optional branch, also available on later stages; omit her from the Month 4 slice if wanted.
 6. Exact HP, cycle amounts, Toxin rules, and Draught rules (§9.3).
 7. Whether she and Aster know each other (§9.1).
 8. An epithet, defeat line, card rewards, and music (§9.1–§9.3).
@@ -258,8 +258,8 @@ The kit *shape* (drink to buff, throw DoT and a debuff, brew builds for a few tu
 
 Already on file, and not reopened by this draft:
 
-- She is a second stage elite, a green-haired alchemist-scientist, and a **random elite encounter** (owner, 2026-11-12).
-- Her age is **40** (owner, 2026-11-13). Cycle, lesson, and HP were open; this file proposes them, it does not date them as owner decisions.
+- She is a second stage elite, a green-haired alchemist-scientist, and a **random elite encounter** (owner).
+- Her age is **40** (owner). Cycle, lesson, and HP were open; this file proposes them, it does not date them as owner decisions.
 - A visual draft is on file. The path is `game/art/concepts/elite-2/nightshade-draft.jpg`. The old `nightshade/` cite is retired.
 
 Art description, for prompts and for the retint (elite-2 draft): a full-body adult woman on a near-black ground, long unkempt dark-green hair, amber-copper glasses, a smug smile, fair warm skin, an open white lab coat off the shoulders, wet reagent stains across the chest and midriff, a black garter harness with three vials on each hip, black lace-top stockings, black platform combat boots, a round cobalt-violet flask poured from the raised hand, and a round amber flask held at her side. Adult proportions, large bust, curvy hips. The lime-green stains in that file are the palette conflict in §3.

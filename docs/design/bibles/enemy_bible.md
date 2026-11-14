@@ -54,7 +54,7 @@
 | Mob (stage 2) | **Coil-Apron Technician** | adult woman, 34 | 35 | Attack 8, Weak (1 turn), Charge, Attack 14 | pick a stance for the turn after Weak, before the spike |
 | Mob (stage 2) | **Two-Pan Calibrator** | construct | 36 | stance table: Composure → Block 8; Abandon → Attack 9 | first published stance read |
 | Mob (stage 2) | **Lumen-Rail Proctor** | adult woman, 47 | 38 | stance table: Composure → Block 8 + Weak 1; Abandon → Attack 6×2 | Aster's table, smaller numbers, no phases |
-| Boss 2 (experiment) | **Aster Kensington, PhD** (was Lady Séraphine) | adult woman, ground and aerial drones | 95 | §6.1 | stance exam |
+| Boss 2 (experiment) | **Aster Kensington, PhD** | adult woman, ground and aerial drones | 95 | §6.1 | stance exam |
 | Mob (stage 3) | **Clasp-Rib Frame** | construct | 36 | Attack 6×2, Block 9, Attack 13 | multi-hit and block at Sanctum numbers |
 | Mob (stage 3) | **Brand-Kept Acolyte** | adult woman, 28 | 38 | Attack 9, Charge, Attack 16 | a branded spike; Climax the 16, not the Charge |
 | Mob (stage 3) | **Suture-Lectern Usher** | adult woman, 46 | 40 | Block 12, Attack 10, Weak (1 turn), Attack 13 | enemy block retention under Sanctum pressure |
