@@ -2,7 +2,7 @@
 
 # Project Rogue Play
 
-**An anime roguelike deckbuilder developed for desktop (Steam) first — adult content is a gameplay mechanic in the base game, including explicit content (owner, 2026-11-12), alongside a stance-weaving duelist hook, built with a Godot 4.7.2 presentation client and a deterministic C++20 rules core via GDExtension.**
+**An NSFW anime roguelike deckbuilder for Steam: a Godot 4.7.2 client over a deterministic C++20 rules core.**
 
 <a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml"><img alt="Godot CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/godot-game.yml/badge.svg"></a>
 <a href="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml"><img alt="Android CI" src="https://github.com/ACFHarbinger/Project-Rogue-Play/actions/workflows/ci.yml/badge.svg"></a>
@@ -27,31 +27,21 @@
 
 ## About
 
-**Rogue Play** is an anime roguelike deckbuilder targeting desktop (Steam) first. The game pairs a deterministic, data-driven combat engine with innovative dual-hook design:
+Two hooks on a deterministic, data-driven combat engine:
 
-1. **Adult content as a mechanic (Hook f):** Represented in the C++ rules core as an **Allure** meter (0–10) and **Composure/Abandon** states with associated threshold triggers. **Owner, 2026-11-12:** explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier "one rules core, two presentation tiers" split, with explicit content only in a Steam Adults-Only DLC, is superseded. It dates from when mobile was also a target. There is one game, not an optional explicit coat and not two presentations to maintain. Assets are still tagged **T0** (no adult content; a manifest tag, not a cut of the game), **T1** (suggestive), and **T2** (explicit). T1 and T2 may both appear in the base game. Adult-by-design guardrails stay: consenting adults, no minor-coded traits.
-2. **The stance-weaving duelist (Hook c):** Cards feature two faces where the active combat stance dictates behavior, enabling tight tactical choices and synergy with the Allure/Composure tension.
+1. **Adult content as a mechanic (hook f):** an **Allure** meter (0–10) and **Composure/Abandon** states with threshold triggers. Explicit content ships in the base game and may affect play.
+2. **Stance-weaving duelist (hook c):** each card has two faces; the active stance picks which one resolves.
 
-Mobile platforms (Android/iOS) are dormant and intentionally deferred until after the desktop 1.0 release.
-
-See [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) for the complete roadmap, design decisions, experiment logs, and delivery milestones.
-
-## Project Status
-
-The project is currently in its **month-one prototype phase** (see `docs/moon/ROADMAP.md` §4):
-- **Gate G1 (Week 1):** Rules v0 on paper, `KEEP-WIPE-001` decision applied, Godot 4.7.2 pinned, C++20 `rules_core` skeleton and GDExtension bridge building with CI smoke tests passing, and i18n CSV in place.
-- **Gate G2 (Week 2):** Pure `step(state, action)` simulation core, seeded subsystem PRNG streams, data-driven cards (JSON), replay logging, and the headless `rp_sim` harness targeting ≥1,000 games/min.
-- **Gate G3 (Week 3):** Digital prototypes for P-A (Allure) and P-B (Stance), local JSONL telemetry, and the first balance experiment (**EXP-001**).
-- **Gate G4 (Week 4):** Within-subject adult playtesting, comfort/fun evaluation, and the `HOOK-001.md` month-one hook decision.
+Design: [`docs/design/game_design_document.md`](docs/design/game_design_document.md). Scope, gates and status: [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md).
 
 ## Architecture & Technology
 
-- **Front-End Client (`game/`):** Built with [Godot 4.7.2](https://godotengine.org/). GDScript drives scenes, UI, animation, and input, interfacing with native logic through GDExtension.
-- **Deterministic Simulation Core (`game/src/cpp/rules_core/`):** A dependency-free C++20 library implementing deterministic game logic, seeded PRNG streams (SplitMix64), and state transitions without dynamic allocation in the hot path.
-- **GDExtension Bridge (`game/src/cpp/`):** Registers `RulesCore` classes using `godot-cpp` (`godot-4.5-stable` ABI compatibility).
-- **Localization (i18n):** All player-facing strings are localized from day one via Godot translation CSV (`game/i18n/strings.csv`), avoiding hard-coded UI strings.
-- **Simulation Harness (`rp_sim`, planned Week 2):** Headless C++ CLI for running batch automated simulations (greedy and MCTS bots) for balance evaluation and regression testing.
-- **Dormant Android Client (`android/`):** Kotlin Android application module (`com.acfharbinger.rogueplay`), kept dormant until post-1.0 mobile development.
+- **Client (`game/`):** [Godot 4.7.2](https://godotengine.org/); GDScript for scenes, UI, animation and input only.
+- **Rules core (`game/src/cpp/rules_core/`):** dependency-free C++20: seeded SplitMix64 streams, pure state transitions, no hot-path allocation.
+- **GDExtension bridge (`game/src/cpp/`):** registers `RulesCore` via `godot-cpp` (`godot-4.5-stable`).
+- **i18n:** every player-facing string is a key in `game/i18n/strings.csv`.
+- **`rp_sim`:** headless C++ CLI running bot games for balance and regression testing.
+- **`android/`:** dormant Kotlin client until after 1.0.
 
 ## Repository Layout
 
@@ -125,7 +115,7 @@ mkdocs serve --config-file docs/mkdocs.yml
 
 ## Contributing
 
-See [`AGENTS.md`](AGENTS.md) for agent protocols, engineering standards, commit policies, and multi-agent coordination. Human contributors can consult [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md).
+Humans: [`git/CONTRIBUTING.md`](git/CONTRIBUTING.md). Coding agents: [`AGENTS.md`](AGENTS.md).
 
 ## License
 
