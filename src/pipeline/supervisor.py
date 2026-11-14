@@ -104,7 +104,7 @@ class Supervisor:
             old = list(db.execute("SELECT * FROM worker_processes"))
         for row in old:
             info = _process_info(row["pid"])
-            # Don't signal a reused PID. Missing leaders may still have live children.
+            # Don't signal a reused PID. Missing leaders may still have live workers.
             if info is not None and info[2] != row["identity"]:
                 self._forget(row["job_id"])
             elif _group_alive(row["pid"]):

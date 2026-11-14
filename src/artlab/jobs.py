@@ -129,9 +129,9 @@ def list_jobs() -> list[dict]:
     with _LOCK:
         found = []
         root = jobs_dir()
-        for child in root.iterdir():
-            record_path = child / "job.json"
-            if not JOB_ID.fullmatch(child.name) or not record_path.is_file():
+        for entry in root.iterdir():
+            record_path = entry / "job.json"
+            if not JOB_ID.fullmatch(entry.name) or not record_path.is_file():
                 continue
             found.append(_public(json.loads(record_path.read_text(encoding="utf-8"))))
         found.sort(key=lambda item: item["created"], reverse=True)

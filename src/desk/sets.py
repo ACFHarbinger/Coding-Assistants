@@ -97,12 +97,12 @@ def _public_image(folder, image: str, bucket: str) -> dict:
 def list_sets() -> list[dict]:
     found = []
     with _LOCK:
-        for child in sorted(_root().iterdir()):
-            record_path = child / "set.json"
-            if not _SET.fullmatch(child.name) or not record_path.is_file():
+        for entry in sorted(_root().iterdir()):
+            record_path = entry / "set.json"
+            if not _SET.fullmatch(entry.name) or not record_path.is_file():
                 continue
             record = json.loads(record_path.read_text(encoding="utf-8"))
-            counts = {bucket: len(list((child / bucket).glob("*.png"))) if (child / bucket).is_dir() else 0 for bucket in _BUCKETS}
+            counts = {bucket: len(list((entry / bucket).glob("*.png"))) if (entry / bucket).is_dir() else 0 for bucket in _BUCKETS}
             found.append({"id": record["id"], "name": record["name"], "created": record["created"], "counts": counts})
     return found
 
