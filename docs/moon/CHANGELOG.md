@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **pipeline:** Require explicit provenance and adult-only confirmation for snapshot export, refuse pending reviews and existing destinations, and remove failed new snapshots without altering prior exports. Treat truncated or incorrectly sized PNG headers as undecodable instead of aborting folder import.
+
 - **dashboard (2026-11-14):** RP-14 14F (#159). **Dataset & Models** nav with **Crawl** and **Search** screens sharing `QueryBuilder`: locked policy chips (`age`, `character`, `style-artist`), removable job excludes, artist-block rule row (default OFF), preset load/save, compile preview (sent / client-side / post-download), preview count upper-bound note, crawl dry-run default and drop-stats table; partner read-only on locked items. Vitest mocks `POST /pipeline/query/preview` and catalog search shapes aligned with `crawl.query`.
 
 - **dashboard (2026-11-14):** 14F review fix (#159). The query-preview API no longer falls back to fabricated counts, drop stats and permanent-rule chips when the desk is unreachable, auth fails or the route errors; the QueryBuilder shows a clearly labeled unavailable/error state instead, and the mock preview survives only as a labeled test-only fixture behind the Vitest fetch stub.

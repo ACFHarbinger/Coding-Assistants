@@ -110,9 +110,13 @@ def _png_gray(data: bytes) -> tuple[int, int, list[int]] | None:
     while pos + 8 <= len(data):
         length = int.from_bytes(data[pos:pos + 4], "big")
         name = data[pos + 4:pos + 8]
+        if pos + 12 + length > len(data):
+            return None
         chunk = data[pos + 8:pos + 8 + length]
         pos += 12 + length
         if name == b"IHDR":
+            if length != 13:
+                return None
             width, height, depth, colour, _comp, _filt, interlace = struct.unpack(
                 ">IIBBBBB", chunk)
         elif name == b"IDAT":
@@ -433,6 +437,22 @@ def run_dataset_gate(out_dir: Path, manifest_path: Path) -> str:
     return (proc.stdout + proc.stderr).strip()
 
 
+def _snapshot_provenance(row: Mapping, index: int) -> dict:
+    """Export recorded evidence without substituting owner claims."""
+    source = row.get("source_url") or row.get("source_site")
+    fields = {"source": source, "licence": row.get("licence"), "author": row.get("author")}
+    for field, value in fields.items():
+        if not isinstance(value, str) or not value.strip():
+            raise DatasetGateError(f"row {index} lacks explicit {field}")
+    if row.get("adult_only") is not True:
+        raise DatasetGateError(f"row {index} must explicitly confirm adult_only: true")
+    review = row.get("adult_review")
+    if (row.get("review_state") == "needs_adult_review"
+            or review is not None and (not isinstance(review, Mapping) or review.get("state") != "passed")):
+        raise DatasetGateError(f"row {index} has no passed adult review")
+    return {**fields, "artist": row.get("artist"), "adult_only": row["adult_only"]}
+
+
 def export_snapshot(
     rows: Sequence[Mapping],
     out_dir: Path | str,
@@ -446,7 +466,10 @@ def export_snapshot(
     """Write the kohya tree for ``rows`` and refuse unless the dataset gate passes.
 
     ``out_dir`` must resolve inside a configured storage root; the storage
-    guard runs before anything is written. The tree is numbered images with
+    guard runs before anything is written. The destination must not exist;
+    failures remove only this call's new tree. Rows must supply provenance and
+    literal adult-only confirmation; pending reviews cannot be exported.
+    The tree is numbered images with
     ``.txt`` captions (trigger first, count tags kept), the §7.3
     ``dataset_manifest.json``, and a ``regularisation/`` stub folder. The
     gate is ``check_dataset.py`` as a subprocess (or an injected callable
@@ -462,8 +485,12 @@ def export_snapshot(
         raise DatasetImportError(
             f"trigger must look like rp_<name> with no commas, got {trigger!r}")
 
+    requested = Path(out_dir).expanduser()
+    if requested.exists() or requested.is_symlink():
+        raise DatasetImportError(f"snapshot destination already exists: {requested}")
+    provenance = [_snapshot_provenance(row, index) for index, row in enumerate(rows, start=1)]
     roots = storage.resolve_roots(cfg)
-    tier, out = storage.assert_within_any_root(out_dir, roots)
+    tier, out = storage.assert_within_any_root(requested, roots)
     needed_gb = 0.0
     for row in rows:
         blob = row.get("blob_path")
@@ -472,39 +499,43 @@ def export_snapshot(
             size = Path(str(blob)).stat().st_size
         needed_gb += (int(size or 0) + 256) / storage.BYTES_PER_GB
     storage.guard(tier, needed_gb, cfg, statvfs=statvfs)
-    out.mkdir(parents=True, exist_ok=True)
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError as exc:
+        raise DatasetImportError(f"snapshot destination already exists: {out}") from exc
 
-    manifest_rows: list[dict] = []
-    for index, row in enumerate(rows, start=1):
-        blob = Path(str(row.get("blob_path") or ""))
-        if not blob.is_file():
-            raise DatasetImportError(f"row {index} has no readable blob_path: {blob!r}")
-        suffix = blob.suffix.lower() if blob.suffix.lower() in IMAGE_SUFFIXES else ".png"
-        name = f"{index:04d}{suffix}"
-        shutil.copyfile(blob, out / name)
-        caption_name = f"{index:04d}.txt"
-        (out / caption_name).write_text(build_caption(row, trigger) + "\n",
-                                        encoding="utf-8")
-        manifest_rows.append({
-            "file": name,
-            "source": str(row.get("source_url") or "owner"),
-            "licence": str(row.get("licence") or "owner"),
-            "artist": str(row.get("artist") or "owner"),
-            "adult_only": bool(row.get("adult_only", True)),
-            "author": str(row.get("author") or "owner"),
-            "content_tier": row.get("content_tier"),
-            "image_id": str(row.get("id") or ""),
-            "caption_file": caption_name,
-        })
-    manifest_path = out / "dataset_manifest.json"
-    manifest_path.write_text(json.dumps(manifest_rows, indent=2) + "\n", encoding="utf-8")
-    reg_dir = out / "regularisation"
-    reg_dir.mkdir(exist_ok=True)
-    (reg_dir / "README.txt").write_text(REGULARISATION_NOTE + "\n", encoding="utf-8")
+    try:
+        manifest_rows: list[dict] = []
+        for index, row in enumerate(rows, start=1):
+            blob = Path(str(row.get("blob_path") or ""))
+            if not blob.is_file():
+                raise DatasetImportError(f"row {index} has no readable blob_path: {blob!r}")
+            suffix = blob.suffix.lower() if blob.suffix.lower() in IMAGE_SUFFIXES else ".png"
+            name = f"{index:04d}{suffix}"
+            shutil.copyfile(blob, out / name)
+            caption_name = f"{index:04d}.txt"
+            (out / caption_name).write_text(build_caption(row, trigger) + "\n",
+                                            encoding="utf-8")
+            manifest_rows.append({
+                "file": name,
+                **provenance[index - 1],
+                "content_tier": row.get("content_tier"),
+                "image_id": str(row.get("id") or ""),
+                "caption_file": caption_name,
+            })
+        manifest_path = out / "dataset_manifest.json"
+        manifest_path.write_text(json.dumps(manifest_rows, indent=2) + "\n", encoding="utf-8")
+        reg_dir = out / "regularisation"
+        reg_dir.mkdir(exist_ok=True)
+        (reg_dir / "README.txt").write_text(REGULARISATION_NOTE + "\n", encoding="utf-8")
 
-    violations = (gate or run_dataset_gate)(out, manifest_path)
-    if violations:
-        raise DatasetGateError(f"dataset gate refused the snapshot:\n{violations}")
+        violations = (gate or run_dataset_gate)(out, manifest_path)
+        if violations:
+            raise DatasetGateError(f"dataset gate refused the snapshot:\n{violations}")
+    except BaseException:
+        # Only this call's newly created directory is removed on refusal/failure.
+        shutil.rmtree(out)
+        raise
 
     warnings: list[str] = []
     if warning := _target_warning(len(rows), set_target):

@@ -8,6 +8,7 @@ import unittest
 import zlib
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from rogue_play_pipeline.catalog import db
 from rogue_play_pipeline.datasets import import_folder as imp
@@ -185,6 +186,21 @@ class ImportTests(unittest.TestCase):
         self.assertIsNone(row["dhash"])
         self.assertIsNone(row["width"])
 
+    def test_truncated_ihdr_does_not_abort_folder_import(self):
+        header = struct.pack(">IIBBBBB", 16, 16, 8, 0, 0, 0, 0)
+        signature = b"\x89PNG\r\n\x1a\n"
+        for length in range(13):
+            data = signature + (13).to_bytes(4, "big") + b"IHDR" + header[:length]
+            (self.folder / f"broken_{length:02}.png").write_bytes(data)
+        result = self.run_import()
+        broken = [r for r in result.rows if "broken_" in r["blob_path"]]
+        self.assertEqual(len(broken), 13)
+        self.assertEqual(len(result.rows), 15)
+        for row in broken:
+            self.assertIsNone(row["width"])
+            self.assertIsNone(row["height"])
+            self.assertIsNone(row["dhash"])
+
     def test_set_target_is_a_warning(self):
         result = self.run_import()
         self.assertEqual(len(result.rows), 2)
@@ -198,6 +214,12 @@ class DHashTests(unittest.TestCase):
                   for f in range(5)}
         self.assertEqual(len(hashes), 1)
         self.assertIsNotNone(hashes.pop())
+
+    def test_incorrect_ihdr_lengths_return_unknown_fields(self):
+        for length in (*range(13), 14):
+            with self.subTest(length=length):
+                data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", b"x" * length)
+                self.assertEqual(imp.probe_image(data), ("image/png", None, None, None))
 
     def test_rgb_and_gray_match_when_r_g_b_equal(self):
         gray = [[(v, v, v) for v in row] for row in gradient(16, 16)]
@@ -285,6 +307,88 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(imp.DatasetGateError) as ctx:
             imp.export_snapshot(rows, self.out, "rp_charlotte", cfg=self.cfg)
         self.assertIn("loli", str(ctx.exception))
+        self.assertFalse(self.out.exists())
+
+    def test_export_requires_explicit_provenance_and_confirmation(self):
+        for field in ("licence", "author", "adult_only", "source_site"):
+            for value in (None, "", "  "):
+                with self.subTest(field=field, value=value):
+                    row = dict(self.result.rows[0])
+                    row[field] = value
+                    with self.assertRaises(imp.DatasetGateError):
+                        self.export(rows=[row], statvfs=fake_statvfs(10))
+                    self.assertFalse(self.out.exists())
+            with self.subTest(field=field, missing=True):
+                row = dict(self.result.rows[0])
+                del row[field]
+                with self.assertRaises(imp.DatasetGateError):
+                    self.export(rows=[row], statvfs=fake_statvfs(10))
+                self.assertFalse(self.out.exists())
+
+    def test_truthy_adult_confirmation_and_pending_review_are_refused(self):
+        for value in (1, "true", "false", False):
+            with self.subTest(value=value), self.assertRaises(imp.DatasetGateError):
+                self.export(rows=[dict(self.result.rows[0], adult_only=value)])
+            self.assertFalse(self.out.exists())
+        for state in ("unreviewed", "failed"):
+            row = dict(self.result.rows[0], adult_review={"state": state})
+            with self.subTest(state=state), self.assertRaises(imp.DatasetGateError):
+                self.export(rows=[row])
+            self.assertFalse(self.out.exists())
+        row = dict(self.result.rows[0], review_state="needs_adult_review")
+        with self.assertRaises(imp.DatasetGateError):
+            self.export(rows=[row])
+        self.assertFalse(self.out.exists())
+
+    def test_reexport_preserves_existing_snapshot_bytes(self):
+        self.export(statvfs=fake_statvfs(10))
+        before = {p.relative_to(self.out): p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
+        for rows in (self.result.rows[:1], self.result.rows):
+            with self.subTest(images=len(rows)), self.assertRaises(imp.DatasetImportError):
+                self.export(rows=rows, statvfs=fake_statvfs(10))
+            after = {p.relative_to(self.out): p.read_bytes() for p in self.out.rglob("*") if p.is_file()}
+            self.assertEqual(after, before)
+
+    def test_existing_empty_directory_is_not_a_fresh_snapshot(self):
+        self.out.mkdir(parents=True)
+        with self.assertRaises(imp.DatasetImportError):
+            self.export(statvfs=fake_statvfs(10))
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_destination_created_during_export_is_preserved(self):
+        original_mkdir = Path.mkdir
+        created = False
+
+        def competing_mkdir(path, *args, **kwargs):
+            nonlocal created
+            if path == self.out and not created:
+                created = True
+                original_mkdir(path, parents=True)
+                (path / "keep.txt").write_text("existing snapshot")
+            return original_mkdir(path, *args, **kwargs)
+
+        with patch.object(Path, "mkdir", competing_mkdir), self.assertRaises(imp.DatasetImportError):
+            self.export(statvfs=fake_statvfs(10))
+        self.assertEqual({p.name for p in self.out.iterdir()}, {"keep.txt"})
+        self.assertEqual((self.out / "keep.txt").read_text(), "existing snapshot")
+
+    def test_nonowner_provenance_is_preserved_without_inventing_an_artist(self):
+        row = dict(self.result.rows[0], source_site="danbooru", source_url="https://example.test/post",
+                   licence="CC-BY-4.0", author="credited author", artist=None)
+        snapshot = self.export(rows=[row], statvfs=fake_statvfs(10))
+        manifest = snapshot.manifest[0]
+        self.assertEqual(manifest["source"], row["source_url"])
+        self.assertEqual(manifest["licence"], row["licence"])
+        self.assertEqual(manifest["author"], row["author"])
+        self.assertIsNone(manifest["artist"])
+
+    def test_failed_copy_removes_only_the_new_snapshot(self):
+        rows = [self.result.rows[0], dict(self.result.rows[1], blob_path=str(self.root / "missing.png"))]
+        with self.assertRaises(imp.DatasetImportError):
+            self.export(rows=rows, statvfs=fake_statvfs(10))
+        self.assertFalse(self.out.exists())
+        for original in self.result.rows:
+            self.assertTrue(Path(original["blob_path"]).is_file())
 
     def test_guard_runs_before_writing(self):
         with self.assertRaises(storage.StorageGuardError):
@@ -312,7 +416,7 @@ class ExportTests(unittest.TestCase):
                                    cfg=self.cfg, gate=lambda _d, _m: "")
         self.assertEqual(snap.images, 2)
         with self.assertRaises(imp.DatasetGateError):
-            imp.export_snapshot(self.result.rows, self.out, "rp_charlotte",
+            imp.export_snapshot(self.result.rows, self.out.with_name("refused"), "rp_charlotte",
                                 cfg=self.cfg, gate=lambda _d, _m: "boom")
 
 
