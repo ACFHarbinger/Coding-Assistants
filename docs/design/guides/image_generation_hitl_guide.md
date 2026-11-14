@@ -256,9 +256,7 @@ The model card for 2.1 describes multiple reference images and multi-turn edits.
 
 ### 4.4 Midjourney
 
-Midjourney's community guidelines require SFW content and say not to create gore or adult content, including nudity, sexualized imagery, and fetishes. The same guidelines say Midjourney does not provide an API except rare explicit grants, and that automating the service is forbidden. The terms repeat "no adult content or gore" and forbid automated tools.
-
-The web editor (remix, inpaint, pan, zoom out) is a real editing surface for SFW exploration. It is the wrong tool for this game's suggestive and explicit art, and a script that drives a Midjourney account is outside their terms. Do not build one.
+Unlike most of the hosted image tools in this chapter, Midjourney forbids adult content outright: its community guidelines require SFW content and ban gore, nudity, sexualized imagery, and fetishes. It also has no general API (only rare explicit grants). The web editor (remix, inpaint, pan, zoom out) is a real editing surface for SFW exploration, but it is the wrong tool for this game's suggestive and explicit art.
 
 ### 4.5 Ideogram
 
@@ -276,7 +274,7 @@ Hosted filters still apply. Read the current terms before a round, and keep the 
 | Grok CLI `/imagine`, `image_edit` | Same service, from the terminal | The CLI calls the API | Same, when the owner is in the CLI. Save and hash the file. |
 | OpenAI GPT Image | Generations and masked edits; several current ids | Yes | Concept drafts and instruction edits. Confirm the live model id. |
 | Gemini image ("Nano Banana" and siblings) | Multi-turn edit and reference images, per the model card | Yes | Concept drafts. Imagen-on-Gemini is documented as shut down. |
-| Midjourney | Editor: remix, inpaint, pan, zoom. No general API | No, and automation is forbidden | SFW experiments only. Not this game's adult art. |
+| Midjourney | Editor: remix, inpaint, pan, zoom. No general API | No | SFW experiments only. Not this game's adult art. |
 | Ideogram | Character reference, remix, inpaint, described on the API | Yes | Text-in-image tests, or a character pass whose reference is our own crop. |
 | Pinned ComfyUI / Illustrious | Img2img, inpaint, ControlNet, IP-Adapter, LoRA, detailers | Local HTTP | Identity, pose, regeneration, anything that might be hashed and kept. |
 
@@ -677,7 +675,7 @@ This is not legal advice. It is the map of documents the owner has to read befor
 | xinsir OpenPose SDXL | Apache-2.0 in the lock. | Allowed. The CMU detector weights are a different artefact and stay out. |
 | A LoRA with `"license": "unknown"` | Pipeline rule: every asset it produced carries `production_blocker` and stays a placeholder. | Not shippable. |
 
-**Steam.** Valve's Content Survey has a generative-AI section. Pre-generated content is anything that ships in the game and was made with AI tools during development: art, text, audio. You tell Valve what you did, and you are still on the hook for the Distribution Agreement's promise that the build is not illegal or infringing. Live-generated content, made while the game is running, has an extra question: what guardrails stop the running game from producing illegal output. This project's month-one art bible says AI images are concept references and do not ship as production assets in month one. If a later build ships images that an AI helped make, the survey has to say so, including the human review. Players see a disclosure on the store page. Filling in the survey does not make a disallowed image allowed.
+**Steam.** Valve's Content Survey has a generative-AI section. Pre-generated content is anything that ships in the game and was made with AI tools during development: art, text, audio. You tell Valve what you did. Live-generated content, made while the game is running, has an extra question: what guardrails stop the running game from producing illegal output. This project's month-one art bible says AI images are concept references and do not ship as production assets in month one. If a later build ships images that an AI helped make, the survey has to say so, including the human review. Players see a disclosure on the store page. Filling in the survey does not make a disallowed image allowed.
 
 **Copyright in the image.** The U.S. Copyright Office's Part 2 report (January 2025) says that purely AI-generated material, where there is not sufficient human authorship, is not copyrightable, and that a human's selection, arrangement, and modifications can be. The paint-over, the pick, and the layered `.kra` are the authorship record this project can actually show. Hashes prove which file you mean. They do not, by themselves, create a copyright. Ask a lawyer before you rely on this paragraph for a registration or a contract.
 

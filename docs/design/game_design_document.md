@@ -53,7 +53,6 @@ All narrative and visual assets are tagged by content tier:
 - All characters are clearly adults in design and text.
 - Explicit consent is present in all interactions.
 - No school settings or minor-coded traits.
-- Compliance with platform policies and payment processor standards.
 
 ---
 

@@ -1146,7 +1146,7 @@ These notes come from this project's actual generation experience. They are more
 | **cupless** | Blocked or unwanted. | Describe the construction: *an underbust support bra that leaves the upper breast uncovered*, or (often better) skip that garment and use draped lapels, a strap web, or a narrow bandeau. |
 | **"no bra" + "covering her nipples"** (together) | **Blocked every time** in the lab-coat-only experiments. | **`no top under the open coat, lapels draped over her chest`** — this passed. Other passing directions: a fishnet crop over a bare bust; "pulling one lapel aside." |
 | **chibi**, childlike proportions, "loli," schoolgirl, anything that could appeal to children | Hard rule for this game. | *Clearly adult woman*, *adult proportions*, *adult conservatory uniform*, *adult elegant gothic formalwear*. Cute is fine. Childlike is not. |
-| Copyrighted character names, copyrighted costume descriptions, "in the style of [living artist]" as a copy request, real-photo or hentai images as **generation references** | Legal and project rules. | Describe the garment. Name an *archetype* ("a bunny-style stage leotard") without copying a specific property. Mood images may inform *wording* only. |
+| Copyrighted character names, copyrighted costume descriptions, "in the style of [living artist]" as a copy request, real-photo or hentai images as **generation references** | Project rule. | Describe the garment. Name an *archetype* ("a bunny-style stage leotard") without copying a specific property. Mood images may inform *wording* only. |
 
 ### 16.3 Phrases that have worked, and habits that help
 
