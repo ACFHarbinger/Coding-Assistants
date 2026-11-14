@@ -753,3 +753,11 @@ Owner decision (Afonso, 2026-11-13). The age range for every character, enemies 
 ### cursor — 2026-11-13 — stale design links
 
 Docs only. Repointed markdown links left on the old `docs/design/` paths after the bibles moved to `docs/design/bibles/` and the briefs to `docs/design/characters/` (and the guides to `docs/design/guides/`). Loopback ComfyUI and desk URLs stay; `lychee.toml` skips them. No decision, number, or pipeline research edit.
+
+### mistral — 2026-11-14 — RP-13 13E: pipeline tool and model lock landed
+
+Committed `b3cf865` (#151) with `pipeline/configs/pipeline.lock.json` in the `models.lock.json` discipline: entries for gallery-dl, `wd-eva02-large-tagger-v3`, Florence-2-large, JoyCaption Beta One, Waifu Scorer V3, Aesthetic Predictor V2.5, SigLIP (checkpoint: google/siglip-base-patch16-224), LyCORIS, LanceDB, and PySceneDetect 0.7. Each entry includes source URL, version/commit, licence, and sha256 (null with `"sha256_pending": true`; the owner fills it). New `PIPELINE_LOCK` constant in `rogue_play_pipeline` and `config.load_pipeline_lock()` loader that rejects entries missing required fields (source, version, license) or with null sha256 without sha256_pending: true. Added 6 validation tests in `PipelineLockTests`. stdlib + PyYAML only; `just pipeline-test` green (94 tests), `uvx ruff check src tests` clean. No weights committed. No push. Ready for codex's 13E review.
+
+### cursor — 2026-11-14 — RP-13 13F: §10.3 artist block config
+
+Issue #146. `pipeline/configs/artist_block.yaml` (empty owner lists, pass-rate alarms 0.9). `enrich/artists.py` layer 1 (`screen_style` off when `style_filter` is false), `enrich/metrics.py`, skip log, `ARTIST_BLOCK` constant, `check-config` artist_block section. Fourteen tests in `test_artists.py`. `just pipeline-test` green (108 tests). No weights. No push.

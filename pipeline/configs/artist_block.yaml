@@ -1,0 +1,15 @@
+# §10.3 artist exclusion filter. Off on every source until the owner flips
+# style_filter in sources.yaml. Exact booru artist tags and platform user ids
+# only; nothing probabilistic exists in this filter (owner decision
+# 2026-11-14), and the loader rejects any extra key. Issue #146.
+version: 2
+
+# Pass-rate alarms for §10.2 (age) and §10.3 (style) dashboards — separate counts,
+# same default threshold (architecture plan §10.2 / §10.3).
+pass_rate:
+  age_sfw_alarm_threshold: 0.9
+  style_keep_alarm_threshold: 0.9
+
+booru_artists: []
+
+accounts: []

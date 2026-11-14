@@ -13,7 +13,7 @@ import json
 import sys
 
 from rogue_play_pipeline import config
-from rogue_play_pipeline.enrich import tagfilter
+from rogue_play_pipeline.enrich import artists, tagfilter
 
 
 def check_config(argv: list[str]) -> int:
@@ -37,6 +37,16 @@ def check_config(argv: list[str]) -> int:
         report["storage"] = {tier: str(p) for tier, p in storage["roots"].items()}
         gpu = config.load_gpu()
         report["gpu"] = gpu["placement"]
+        artist_block = artists.load_artist_block(lists=lists)
+        report["artist_block"] = {
+            "version": artist_block.version,
+            "booru_artists": len(artist_block.booru_artists),
+            "accounts": len(artist_block.accounts),
+            "pass_rate_alarms": {
+                "age_sfw": artist_block.pass_rate.age_sfw_alarm,
+                "style_keep": artist_block.pass_rate.style_keep_alarm,
+            },
+        }
     except (config.ConfigError, tagfilter.TagFilterError) as exc:
         report["error"] = str(exc)
         ok = False
