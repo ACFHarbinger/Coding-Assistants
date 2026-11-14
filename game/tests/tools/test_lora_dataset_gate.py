@@ -73,19 +73,16 @@ class DatasetGateTests(unittest.TestCase):
         # And a benign caption with an innocent tag passes.
         self.assertEqual(self.check(["a.png"], {"a.png": "1girl, older woman"}, [row("a.png")]), [])
 
-    def test_deny_term_inside_free_text_fails(self):
-        # Captions are free text: a deny term inside a longer tag or a sentence
-        # hits as a whole word, but not as part of an unrelated word.
-        errors = self.check(["a.png"], {"a.png": "1girl, petite loli body"}, [row("a.png")])
-        self.assertTrue(any("loli" in error for error in errors), errors)
-        # Owner decision 2026-11-13: aged down is not a hard refuse.
-        errors = self.check(["a.png"], {"a.png": "a woman who looks aged down in a garden"},
-                            [row("a.png")])
-        self.assertEqual(errors, [])
-        # Owner decision 2026-11-13: young is a review tag, not a global hard deny.
-        self.assertEqual(self.check(["a.png"], {"a.png": "a young woman"}, [row("a.png")]), [])
-        self.assertEqual(self.check(["a.png"], {"a.png": "1girl, lolita fashion dress"},
-                                    [row("a.png")]), [])
+    def test_exact_token_rule_never_scans_prose(self):
+        # Plan §10.2, owner decision 2026-11-14: a token must equal a deny tag.
+        # Prose inside a token and longer tags containing a deny word pass; the
+        # exact token still fails, with any normalization.
+        for text in ("1girl, petite loli body", "a woman who looks aged down in a garden",
+                     "1girl, lolita fashion dress", "big kid energy, 1girl"):
+            self.assertEqual(self.check(["a.png"], {"a.png": text}, [row("a.png")]), [], text)
+        for text in ("1girl, solo, loli", "  Oppai_Loli , 1girl", "1girl\nchild\nsolo"):
+            errors = self.check(["a.png"], {"a.png": text}, [row("a.png")])
+            self.assertTrue(any("deny_tags" in error for error in errors), (text, errors))
 
     def test_missing_caption_fails(self):
         errors = self.check(["a.png"], {}, [row("a.png")])

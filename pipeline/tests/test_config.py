@@ -45,17 +45,24 @@ class SourcesTests(unittest.TestCase):
         with self.assertRaises(config.ConfigError):
             config.sources_from_mapping({"sources": {"s": {"adapter": "a", "rate": "r"}}})
 
-    def test_reddit_empty_category_cannot_start(self):
+    def test_reddit_category_rules(self):
         sources = config.load_sources()
-        ok, reason = config.startable(sources, "reddit", "ecchi_hentai_anime")
-        self.assertFalse(ok)
-        self.assertIn("empty", reason)
+        # The owner filled the category on 2026-11-14 with the 62 accepted subreddits.
+        names = sources["reddit"]["categories"]["ecchi_hentai_anime"]
+        self.assertEqual(len(names), 62)
+        self.assertEqual(len(set(names)), 62)
+        self.assertIn("KonoSubaNSFW", names)
+        for rejected in ("loli", "lolicon", "shota", "shotacon", "yaoi"):
+            self.assertNotIn(rejected, names)
+        self.assertTrue(config.startable(sources, "reddit", "ecchi_hentai_anime")[0])
         self.assertFalse(config.startable(sources, "reddit")[0])
         self.assertFalse(config.startable(sources, "reddit", "nope")[0])
         self.assertTrue(config.startable(sources, "danbooru")[0])
         self.assertFalse(config.startable(sources, "4chan")[0])
-        sources["reddit"]["categories"]["ecchi_hentai_anime"] = ["ExampleSub"]
-        self.assertTrue(config.startable(sources, "reddit", "ecchi_hentai_anime")[0])
+        sources["reddit"]["categories"]["ecchi_hentai_anime"] = []
+        ok, reason = config.startable(sources, "reddit", "ecchi_hentai_anime")
+        self.assertFalse(ok)
+        self.assertIn("empty", reason)
 
 
 class ModelsTests(unittest.TestCase):

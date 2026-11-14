@@ -35,10 +35,10 @@ def make_blocks(lists: tagfilter.TagFilterLists, **overrides) -> characters.Char
 class LoaderTests(unittest.TestCase):
     def test_shipped_seed_loads(self):
         blocks = characters.load_character_blocks(lists=make_lists())
-        self.assertEqual(blocks.version, "1")
+        self.assertEqual(blocks.version, "2")
         self.assertEqual(blocks.default_wd_threshold, 0.5)
         self.assertEqual([b.tag for b in blocks.blocks], ["megumin (konosuba)"])
-        self.assertEqual(blocks.blocks[0].state, "needs_review")
+        self.assertEqual(blocks.blocks[0].state, "active")
         self.assertEqual([r.tag for r in blocks.review_rules],
                          ["anya (spy x family)", "toujou koneko", "kamado nezuko"])
         self.assertEqual(len(blocks.requires_active), 1)
@@ -129,9 +129,11 @@ class ScreenTests(unittest.TestCase):
         self.assertFalse(decision.needs_adult_review)
         self.assertEqual(decision.block_hits, ())
 
-    def test_shipped_seed_does_not_fire(self):
+    def test_shipped_seed_fires_once_active(self):
+        # Owner accepted the seed on 2026-11-14 (character_block.yaml v2): it is active.
         decision = characters.screen_characters(["megumin_(konosuba)"], None, "danbooru")
-        self.assertTrue(decision.passed)  # seed rows are needs_review until the owner accepts
+        self.assertFalse(decision.passed)
+        self.assertTrue(characters.screen_characters(["darkness_(konosuba)"], None, "danbooru").passed)
 
     def test_clean_darkness_kept(self):
         decision = self.screen(["darkness_(konosuba)", "1girl", "solo"])

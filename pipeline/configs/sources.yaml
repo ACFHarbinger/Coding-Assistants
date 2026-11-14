@@ -76,7 +76,70 @@ sources:
       Official Reddit API. A paid or higher tier is a later owner decision if
       rate limits block legitimate personal use.
     style_filter: false
-    # Placeholder category. Empty on purpose: the owner pastes names here.
-    # A crawl of an empty category refuses to start.
+    # Owner-accepted subreddits (Afonso, review of 2026-11-13, pasted 2026-11-14 from
+    # the notes marked accepted in docs/research/reddit_candidates.csv). Per-job age
+    # filter, §10.4 block list and review tags still apply to every one of them.
     categories:
-      ecchi_hentai_anime: []
+      ecchi_hentai_anime:
+        - 2Booty
+        - AnimeBooty
+        - AnimeGirls
+        - BlueArchive
+        - BlueArchiveHentai
+        - BlueArchiveNSFW
+        - consentacles
+        - corruptionhentai
+        - CuteAnimeGirls
+        - DarlingInTheFranxx
+        - DemonSlayer34
+        - DragonMaid
+        - DragonMaidNSFW
+        - evangelion
+        - femdomhentai
+        - futanari
+        - Genshin_Impact
+        - GenshinImpactHentai
+        - Guiltygear
+        - GuiltyGearR34
+        - HentaiAnal
+        - HentaiBeast
+        - hentaibondage
+        - HentaiPetgirls
+        - HentaiSchoolGirls
+        - HighschoolDxD
+        - HighschoolDxDr34
+        - Hololewd
+        - IWantToBeHerHentai2
+        - JerkOffToAnime
+        - KimetsuNoYaiba
+        - KonoSubaNSFW
+        - MaidHentai
+        - Metroid34
+        - MisatoHentai
+        - Mitsurihentai
+        - mushokutensei
+        - mushokutenseihentai
+        - Nekomimi
+        - NezukoLewds
+        - NikkeNSFW
+        - OfficialSenpaiHeat
+        - OppaiLove
+        - Overflow
+        - Paizuri
+        - PublicHentai
+        - RiasHentai
+        - Shinobuhentai
+        - SpyxFamily
+        - SpyXFamilyHentai
+        - Taimanin
+        - Tentai
+        - Uniform_Hentai
+        - UzakiChan
+        - UzakiNSFW
+        - VanillaHentai
+        - VshojoLewds
+        - VtubersNSFW
+        - wholesomeyuri
+        - yuri
+        - ZeroTwo
+        - ZeroTwoHentai

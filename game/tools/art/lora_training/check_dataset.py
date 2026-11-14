@@ -9,7 +9,8 @@ decision 2026-10-14):
 - every caption tag is screened against lora_policy.deny_tags in
   game/tools/art/comfyui/models.lock.json — the single source of truth, the
   same list run_batch.py screens trained-LoRA tags against, with the same
-  normalization (strip, lowercase, underscores to spaces);
+  normalization (strip, lowercase, underscores to spaces) and the exact
+  whole-token rule of pipeline/docs/architecture_plan.md §10.2;
 - every image has a row in dataset_manifest.json recording source, licence,
   adult-only confirmation and author.
 
@@ -19,7 +20,6 @@ one-line summary. Standard library only.
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -43,13 +43,14 @@ def caption_tags(text):
 
 
 def denied_terms(tag, deny):
-    """Deny-list terms found in one caption tag, as whole words.
+    """Deny-list terms that equal this caption token exactly.
 
-    Captions are free text, so `petite loli body` or a sentence must hit
-    `loli` too, not only a tag that is exactly `loli`.
+    Architecture plan §10.2 (owner decision 2026-11-14): a caption is split on
+    commas and each token is matched by exact equality after normalization.
+    Prose is never word-scanned, so `a young woman` or `lolita fashion` cannot
+    hit; the token `loli` does. Predicted WD tags carry the prose cases.
     """
-    return {term for term in deny
-            if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", tag)}
+    return {term for term in deny if tag == term}
 
 
 def load_deny_tags(lock_path):

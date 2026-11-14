@@ -26,8 +26,10 @@ class QueryReviewTests(unittest.TestCase):
     def test_or_arms_consume_individual_slots_and_overflow_atomically(self):
         compiled = self.compile("solo ~blonde_hair ~yellow_hair")
         self.assertEqual(compiled.sent, "solo -loli")
+        # The active §10.4 Megumin block (seed accepted 2026-11-14) overflows client-side.
         self.assertEqual([(c.text, c.kind) for c in compiled.client_side],
-                         [("blonde hair OR yellow hair", "include_or")])
+                         [("blonde hair OR yellow hair", "include_or"),
+                          ("megumin (konosuba)", "exclude")])
         self.assertTrue(compiled.count_upper_bound_only)
 
     def test_danbooru_or_uses_native_prefixes(self):
@@ -37,7 +39,7 @@ class QueryReviewTests(unittest.TestCase):
 
     def test_unknown_adapter_keeps_or_client_side(self):
         compiled = self.compile("~blonde_hair ~yellow_hair", "other")
-        self.assertEqual(compiled.sent, "-loli")
+        self.assertEqual(compiled.sent, "-loli -megumin_(konosuba)")
         self.assertEqual(compiled.client_side[0].kind, "include_or")
 
     def test_separate_or_groups_do_not_merge_in_native_query(self):
