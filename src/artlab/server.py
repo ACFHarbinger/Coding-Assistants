@@ -33,6 +33,7 @@ from src.artlab.jobs import (
     workflow_names,
 )
 from src.artlab.presets import describe_presets
+from src.artlab.settings_routes import handle as settings_handle
 from src.desk.api import claims as desk_claims
 from src.desk.api import handle as desk_handle
 from src.desk.api import query_map
@@ -40,6 +41,7 @@ from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
 from src.pipeline.store import OWNER_KINDS
 from src.pipeline.supervisor import Supervisor
+from src.pipeline.training_routes import handle as training_handle
 
 _STUDIO = Path(__file__).with_name("studio.html")
 _DIST = repo_root() / "dashboard" / "dist"
@@ -133,6 +135,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 return
             if catalog_handle(self, method, path, query_map(parsed.query)):
                 return
+            if settings_handle(self, method, path):
+                return
+            if training_handle(self, method, path):
+                return
             if self._pipeline(method, path):
                 return
             if desk_claims(method, path):
@@ -206,10 +212,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                                       body.get("enabled", True), grants=body.get("grants"))
                 self._send(200, result)
                 return True
-        # Pipeline list validators and source/cloud workers own these mutations.
+        # Pipeline list validators and source workers own these mutations.
         # Until wired, owners get an explicit hook; partners fail before dispatch.
         # Reads fall through to the normal 404 so partner-visible GETs can land later.
-        if method != "GET" and path.startswith(("/filters/", "/settings/", "/sources/")):
+        # /settings/cloud is wired via settings_routes, so exclude it.
+        if method != "GET" and (path.startswith(("/filters/", "/sources/")) or
+                (path.startswith("/settings/") and not path.startswith("/settings/cloud"))):
             raise JobError("pipeline settings integration is not implemented", 501)
         return False
 
