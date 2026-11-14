@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from src.artlab.accounts import (
+    accounts_initialized,
     audit,
     authenticate,
     list_accounts,
@@ -165,7 +166,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             self._send(500, {"error": "internal error"})
 
     def _session(self) -> dict:
-        return {"kind": self.server.session_kind, "account": self.account}
+        return {"kind": getattr(self.server, "session_kind", "loopback"),
+                "account": self.account,
+                "accounts_initialized": accounts_initialized()}
 
     @staticmethod
     def _owner_route(method: str, path: str) -> bool:
@@ -190,7 +193,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 return True
         # Pipeline list validators and source/cloud workers own these mutations.
         # Until wired, owners get an explicit hook; partners fail before dispatch.
-        if path.startswith(("/filters/", "/settings/", "/sources/")):
+        # Reads fall through to the normal 404 so partner-visible GETs can land later.
+        if method != "GET" and path.startswith(("/filters/", "/settings/", "/sources/")):
             raise JobError("pipeline settings integration is not implemented", 501)
         return False
 

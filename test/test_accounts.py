@@ -21,6 +21,45 @@ from src.artlab.jobs import JobError
 from src.artlab.server import serve
 
 
+class UninitializedStoreTests(unittest.TestCase):
+    """Before the first owner exists the loopback desk is the implicit local owner."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self.tmp.name,
+                                      "ROGUE_PLAY_HOT": str(Path(self.tmp.name) / "hot")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.server = serve(port=0)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def get(self, path, token=None):
+        headers = {"Authorization": "Bearer " + token} if token else {}
+        req = urllib.request.Request(self.base + path, headers=headers)
+        try:
+            response = urllib.request.urlopen(req)
+        except urllib.error.HTTPError as exc:
+            response = exc
+        with response:
+            return response.status, json.loads(response.read() or b"{}")
+
+    def test_unauthenticated_loopback_is_local_owner_until_bootstrap(self):
+        status, body = self.get("/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["session"], {"kind": "loopback",
+                                           "account": {"name": "local", "role": "owner"},
+                                           "accounts_initialized": False})
+        self.assertEqual(self.get("/health", "some-token")[0], 401)
+        self.assertEqual(self.get("/accounts")[0], 200)
+        bootstrap_owner("owner")
+        self.assertEqual(self.get("/health")[0], 401)
+        audit = (Path(self.tmp.name) / "hot" / "audit.jsonl").read_text()
+        self.assertIn('"who": "local"', audit)
+
+
 class AccountTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -81,7 +120,8 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(status, 200)
         session = json.loads(raw)["session"]
         self.assertEqual(session, {"kind": "ssh-forwarded",
-                                   "account": {"name": "partner", "role": "partner"}})
+                                   "account": {"name": "partner", "role": "partner"},
+                                   "accounts_initialized": True})
         status, _, raw = self.call("/overview", self.partner)
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(raw)["session"], session)
@@ -102,6 +142,7 @@ class AccountTests(unittest.TestCase):
         self.assertNotIn(token, raw.decode())
         self.assertEqual(self.call("/accounts", self.partner)[0], 403)
         self.assertEqual(self.call("/filters/character-block", self.owner, "PUT", {})[0], 501)
+        self.assertEqual(self.call("/filters/metrics", self.partner)[0], 404)
         audit_path = Path(self.tmp.name) / "hot" / "audit.jsonl"
         before = audit_path.read_bytes()
         self.call("/accounts", self.owner)
