@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **dashboard (2026-11-14):** RP-14F (Cursor) shell wiring: **Dataset & Models** nav group with the Crawl and Search screens (shared `QueryBuilder`, locked chips and rule rows, Show effective query, dry-run default, drop stats) and their styles; `dashboard/dist` rebuilt. 22 Vitest tests pass. (#159)
 - **control (2026-11-14):** RP-14A review (claude): Codex's job supervisor accepted; a queued GPU job whose lease is refused now records the refusal once instead of rewriting its row on every 100 ms tick. Open on #153: a worker heartbeat route (`Supervisor.heartbeat` has no HTTP path yet) and the worker's credential for it. (#153)
 - **pipeline:** Require explicit provenance and adult-only confirmation for snapshot export, refuse pending reviews and existing destinations, and remove failed new snapshots without altering prior exports. Treat truncated or incorrectly sized PNG headers as undecodable instead of aborting folder import.
 

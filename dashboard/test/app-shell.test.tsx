@@ -36,6 +36,7 @@ describe("App shell", () => {
     expect(screen.getAllByText("Command & Telemetry").length).toBeGreaterThan(0);
     expect(screen.getByText("Art Review & Blind")).toBeTruthy();
     expect(screen.getByText("Creation & Pipeline")).toBeTruthy();
+    expect(screen.getByText("Dataset & Models")).toBeTruthy();
 
     const filterInput = screen.getByLabelText("Filter screens");
     fireEvent.change(filterInput, { target: { value: "Provenance" } });
