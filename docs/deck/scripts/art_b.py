@@ -202,31 +202,13 @@ def build(D):
         "LoRA without tag metadata needs a training_screen_waiver. Unknown licence → production_blocker on every asset it "
         "produced."), refs=("L", "AP"), lab=True)
     for j, (t, sub, k) in enumerate([("models/loras/<file>", "shared model store", "dim"), ("lock entry", "source, licence, sha256", "teal"),
-                                     ("banned-tag screen", "config/banned_tags.txt", "rose"), ("_style.json", "name, strengths, trigger", "teal"),
+                                     ("banned-tag screen", "config/banned_tags.txt", "rose"),
                                      ("stage on", "workflow or prompt", "solid")]):
         node(s, 0.6 + j * 2.47, 2.35, 2.2, 1.05, t, kind=k, size=13.5, sub=sub)
-        if j < 4:
+        if j < 3:
             arr(s, 2.8 + j * 2.47, 2.87, 3.07 + j * 2.47, 2.87, color=MUTED, w=1.5)
     acard(s, 0.6, 3.8, 6.0, 2.75, "Refused when", "No lock entry or hash mismatch\nAny training tag on deny_tags\nNo tag metadata and no waiver", accent=ROSE, bs=12.5)
     acard(s, 6.75, 3.8, 6.0, 2.75, "Unknown licence", "Allowed only with a production_blocker\non every manifest entry it produced\nrp_validate_assets enforces it", accent=AMBER, bs=12.5)
-
-    s = D.slide(LO, "The dataset gate runs before training", "check_dataset.py: captions, deny_tags, licence rows, adult_only",
-                notes=("From the pipeline doc: a dataset is images plus one kohya caption per image and a dataset_manifest.json row "
-                       "per image with source, licence, author and adult_only = true (a per-image confirmation, not a default). "
-                       "check_dataset.py fails on a missing caption, a caption tag on deny_tags (same normalisation as run_batch.py) "
-                       "or an incomplete licence row. train_lora.sh refuses to start when the gate fails. No dataset has been "
-                       "collected; sourcing is an owner decision."), refs=("KS", "AP"), lab=True)
-    checks = [("Every image has a caption", "else fail"), ("No caption tag on deny_tags", "normalised: lower, strip, _ → space"),
-              ("Complete licence row", "source, licence, author"), ("adult_only is boolean true", "per image, never defaulted")]
-    for j, (q, a) in enumerate(checks):
-        y = 2.35 + j * 0.95
-        node(s, 0.6, y, 5.6, 0.72, q, kind="dim", size=13.5)
-        arr(s, 6.2, y + 0.36, 7.1, y + 0.36, color=ROSE, w=1.75)
-        text(s, 6.3, y + 0.03, 0.8, 0.3, "no", size=10.5, color=ROSE)
-        node(s, 7.1, y, 5.65, 0.72, "exit 1 — " + a, kind="rose", size=12.5)
-        if j < 3:
-            arr(s, 3.4, y + 0.72, 3.4, y + 0.95, color=MUTED)
-    node(s, 0.6, 6.15, 5.6, 0.5, "all pass → train_lora.sh may start", kind="solid", size=13)
 
     D_, A_ = int(tr["network_dim"]), int(tr["network_alpha"])
     s = D.slide(LO, "Training defaults and the step arithmetic", "Read from train_lora.sh; computed steps per dataset size", notes=(
@@ -295,8 +277,8 @@ def build(D):
         ["9B caption assistant", "Captions, prompt variants", "Alongside ComfyUI (other card)", "Approves images"],
         ["27B main", "Briefs, reviews of text", "ComfyUI is down (both GPUs)", "Runs with a render"],
     ], rowh=0.7, size=13)
-    acard(s, 0.6, 4.65, 12.15, 1.9, "Caption rule", "Captions are training data: every drafted caption is read by a person, screened by "
-          "check_dataset.py against deny_tags, and stored with its image's licence row", accent=AMBER, bs=13)
+    acard(s, 0.6, 4.65, 12.15, 1.9, "Caption rule", "Captions are training data: every drafted caption is read by a person "
+          "and stored with its image's licence row", accent=AMBER, bs=13)
 
     s = D.slide(AG, "MCP bridges: real tools, bounded edits", "Community implementations — read, not installed or tested", notes=(
         "The Krita MCP README separates document/layer support from pixel and history operations that need a specific "

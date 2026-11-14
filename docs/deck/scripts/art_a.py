@@ -113,7 +113,7 @@ def build(D):
 
     # ================================================================ 02 / MODEL
     s = D.slide(MO, "Keep the pinned checkpoint as the baseline", "Illustrious XL v2.0 is the owner's choice; Animagine is a comparison",
-                notes=("Local evidence: docs/design/art_pipeline_v0.md and models.lock.json (owner decision 2026-10-14). The hosted "
+                notes=("Local evidence: docs/design/art_pipeline_v0.md (owner decision 2026-10-14). The hosted "
                        "repo's main branch carries the v2.0-STABLE checkpoint the card describes. A comparison candidate such as "
                        "Animagine XL 4.0 needs its own tag dialect and prompts; it should never silently replace production weights. "
                        "Model-card labels do not prove local file identity: the sha256 does."), refs=("I", "A"))
@@ -121,8 +121,6 @@ def build(D):
         ["", "Illustrious XL v2.0 (pinned)", "Animagine XL 4.0 (comparison only)"],
         ["Family", "SDXL fine-tune, anime", "SDXL fine-tune, anime"],
         ["Role here", "Every workflow's checkpoint", "Side-by-side test on the same briefs"],
-        ["Prompting", "_style.json prefix + subject", "Its card's tag order and quality tags"],
-        ["Identity", "sha256 in models.lock.json", "Would need its own lock entry"],
         ["Switch rule", "Owner decision only", "Never replaces weights silently"],
     ], rowh=0.6, size=12.5)
     text(s, 0.6, 6.15, 12.1, 0.35, "LoRAs, controls and VAE must match the SDXL family; a lock entry is required before any file is used.",
@@ -133,13 +131,13 @@ def build(D):
         "negative block and the file's negative_extra, and adds workflow-level blocks such as the sprite 'single figure' "
         "positive and 'sprite sheet' negative. Every ${…} token is substituted, and the runner refuses a graph if any '${' "
         "remains (RP-12F fix)."), refs=("AP",), lab=True)
-    parts = [("LoRA trigger", "dim", "if lora stage on"), ("_style.json positive prefix", "teal", "line, cel, palette, no text"),
+    parts = [("LoRA trigger", "dim", "if lora stage on"),
              ("Workflow positive block", "violet", "sprites: solo, single character"), ("Prompt file: positive", "amber", "the asset's subject")]
     for j, (t, k, sub) in enumerate(parts):
         node(s, 0.6, 2.3 + j * 0.78, 5.3, 0.65, t, kind=k, size=13, sub=sub)
     node(s, 6.6, 3.0, 2.0, 1.0, "positive\nconditioning", kind="solid", size=13)
     poly(s, [(5.9, 3.5), (6.6, 3.5)], color=TEAL, w=2)
-    negs = [("_style.json negative block", "rose", "T0 + quality"), ("Workflow negative block", "violet", "sprites: no sheets"),
+    negs = [("Workflow negative block", "violet", "sprites: no sheets"),
             ("Prompt file: negative_extra", "amber", "asset-specific")]
     for j, (t, k, sub) in enumerate(negs):
         node(s, 9.0, 2.3 + j * 0.78, 3.75, 0.65, t, kind=k, size=12.5, sub=sub)
@@ -210,11 +208,11 @@ def build(D):
     acard(s, 8.7, 4.55, 4.05, 2.05, "Do not", "Run two jobs in parallel\nStart the 27B LLM preset alongside", accent=ROSE, bs=12.5)
 
     s = D.slide(PI, "Reproducibility is three locks and a log", "Every run appends a provenance row", notes=(
-        "models.lock.json pins weights by sha256; custom_nodes.lock.json pins node packs by commit; the workflow and prompt "
+        "custom_nodes.lock.json pins node packs by commit; the workflow and prompt "
         "files pin the graph and per-asset settings. run_batch.py appends asset id, prompt and workflow hashes, model hashes, "
         "seed and outputs to provenance.jsonl. The manifest entry in game/data/assets/manifest.json is added after "
         "generation, with the .import sidecar committed alongside the PNG."), refs=("AP",), lab=True)
-    for j, (t, sub, k) in enumerate([("models.lock.json", "sha256 per weight", "teal"), ("custom_nodes.lock.json", "repo + commit", "teal"),
+    for j, (t, sub, k) in enumerate([("custom_nodes.lock.json", "repo + commit", "teal"),
                                      ("workflow + prompt JSON", "graph + per-asset settings", "teal")]):
         node(s, 0.6, 2.35 + j * 1.05, 3.6, 0.85, t, kind=k, size=13.5, sub=sub)
         arr(s, 4.2, 2.77 + j * 1.05, 5.0, 3.82, color=MUTED, w=1.25)
