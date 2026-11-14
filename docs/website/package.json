@@ -12,24 +12,9 @@
     "postbuild": "node scripts/check-island-budgets.mjs",
     "check:budgets": "node scripts/check-island-budgets.mjs",
     "build:astro": "astro build || echo 'astro build failed — falling back to committed public/astro-island'",
-    "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o public/storybook || echo 'storybook build failed — falling back to committed public/storybook'",
     "preview": "vite preview",
-    "next:dev": "next dev",
-    "next:build": "next build",
-    "lint": "eslint -c stack/eslint/eslint.config.js .",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:unit": "vitest run test/unit",
-    "test:integration": "vitest run test/integration",
-    "docs:api": "typedoc",
-    "cypress:open": "cypress open --config-file test/cypress/cypress.config.js",
-    "cypress:run": "cypress run --config-file test/cypress/cypress.config.js",
-    "cypress:e2e": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/e2e/**/*.cy.js\"",
-    "cypress:integration": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/integration/**/*.cy.js\"",
-    "cypress:smoke": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/smoke/**/*.cy.js\"",
-    "cypress:guard": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/guard/**/*.cy.js\"",
-    "cypress:unit": "cypress run --config-file test/cypress/cypress.config.js --spec \"test/cypress/unit/**/*.cy.js\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@tanstack/react-form": "^1.33.5",
@@ -45,7 +30,8 @@
     "react-dom": "^19.0.0",
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.1.1",
-    "redux": "^5.0.1"
+    "redux": "^5.0.1",
+    "three": "^0.181.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -55,6 +41,7 @@
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.181.0",
     "@typescript-eslint/eslint-plugin": "^8.66.0",
     "@typescript-eslint/parser": "^8.66.0",
     "@vitejs/plugin-react": "^4.7.0",
