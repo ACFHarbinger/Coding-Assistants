@@ -56,7 +56,6 @@ Project-Rogue-Play/
 │   ├── design/              # Game design documents, art bible, QA plans
 │   ├── moon/                # Authoritative ROADMAP.md, CHANGELOG.md, research/
 │   └── website/             # Documentation portal & interactive design hub
-├── .agent/                  # Multi-agent coordination protocols, rules, and prompts
 ├── .github/                 # Workflows (godot-game CI, docs), PR & issue templates
 └── tools/                   # justfile task runner modules
 ```

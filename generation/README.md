@@ -7,7 +7,7 @@ download them.
 | Path | Purpose |
 | --- | --- |
 | [`llm/presets.ini`](llm/presets.ini) | Four local GGUF presets. The desk lists them. None of them approve an image. |
-| [`models-ledger.csv`](models-ledger.csv) | One row per file in `game/tools/art/comfyui/models.lock.json`. |
+| [`models-ledger.csv`](models-ledger.csv) | One row per model file. |
 | [`lora/`](lora/README.md) | Where style LoRA and LoHa/LoKr/DoRA plans live. |
 | [`eval/`](eval/README.md) | T0 review sheet the owner fills after a batch. |
 

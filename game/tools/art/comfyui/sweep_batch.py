@@ -308,7 +308,6 @@ def run_sweep(args, clients=None, samples_root=None):
     prompt["workflow"] = workflow_name
     workflow_path = rb.WORKFLOWS_DIR / f"{workflow_name}.json"
     workflow_sha = sha256_bytes(workflow_path.read_bytes())
-    style_sha = sha256_bytes((rb.PROMPTS_DIR / "_style.json").read_bytes())
     prompt_sha = sha256_bytes(Path(args.prompt).read_bytes())
     grid = json.loads(Path(args.grid).read_text(encoding="utf-8"))
     variants = expand_grid(grid)
@@ -365,7 +364,7 @@ def run_sweep(args, clients=None, samples_root=None):
                 row.update({
                     "set_id": args.run_id, "params": v["params"],
                     "workflow": workflow_name, "workflow_sha256": workflow_sha,
-                    "prompt_sha256": prompt_sha, "style_sha256": style_sha,
+                    "prompt_sha256": prompt_sha,
                     "base_graph_sha256_16": base_sha, "graph_sha256_16": gsha,
                 })
                 manifest.write(json.dumps(row) + "\n")

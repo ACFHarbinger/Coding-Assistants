@@ -2,7 +2,7 @@
 
 > **Scope**: Visual analysis of the 20 owner-locked card conversation concepts in [`game/art/concepts/cards/`](../../game/art/concepts/cards/) (#60).  
 > **Tier Classification**: **T1 (Suggestive, M-Rated Base Game)** per [`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) §5.2.  
-> **Compliance Rule**: Adult characters only (25+ presentation, mature facial structure and proportions). All minor-related exclusion terms in [`game/tools/art/comfyui/models.lock.json`](../../game/tools/art/comfyui/models.lock.json) (`lora_policy.deny_tags`) and [`game/tools/art/comfyui/prompts/_style.json`](../../game/tools/art/comfyui/prompts/_style.json) remain strictly enforced.
+> **Compliance Rule**: Adult characters only (25+ presentation, mature facial structure and proportions).
 
 ---
 

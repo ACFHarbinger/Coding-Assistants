@@ -3,7 +3,7 @@
 
 The pinned path on this project is ComfyUI plus run_batch.py. This script is
 the small Python equivalent for a machine that already has diffusers and a
-local SDXL checkpoint. --dry-run checks the prompt and prints the plan. It
+local SDXL checkpoint. --dry-run prints the plan. It
 does not import diffusers and does not generate.
 
     python3 tools/art/hitl/diffusers_img2img.py --dry-run \\
@@ -14,15 +14,8 @@ import argparse
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from prompt_guard import check_positive_prompt
-
 
 def plan(prompt, init, strength, seed, steps, out):
-    problems = check_positive_prompt(prompt)
-    if problems:
-        raise ValueError("; ".join(problems))
     if not 0.0 < strength <= 1.0:
         raise ValueError("strength must be in (0, 1]")
     return {

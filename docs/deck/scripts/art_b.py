@@ -4,8 +4,8 @@ import re
 
 from pptx.enum.chart import XL_CHART_TYPE
 
-from art_a import prompts, seg_input
-from kit import GAME, acard, model_lock, mono, num, pic, steps_list
+from art_a import seg_input
+from kit import GAME, acard, mono, num, pic, steps_list
 from lib import AMBER, CARD, LINE, MUTED, ROSE, TEAL, TXT, VIOLET, arr, box, chart, node, poly, table, text
 
 RE, ST, LO, AG, RV = "05 / REPAIR", "06 / STUDIO", "07 / LORA", "08 / AGENTS", "09 / REVIEW"
@@ -82,10 +82,9 @@ def build(D):
     acard(s, 0.6, 3.85, 6.0, 2.7, "Human pass", "Mark gesture and joints\nRedraw silhouette or hands on a new layer\nCheck occlusion and contact shadows", accent=AMBER, bs=12.5)
     acard(s, 6.75, 3.85, 6.0, 2.7, "Model pass", "Condition on the corrected drawing\nGenerate only the affected region\nRepaint seams; preserve expression", bs=12.5)
 
-    lock = model_lock()["models"]
-    up = next(k for k in lock if k.startswith("upscale_models/"))
+    up = seg_input("card_art", "upscale", "model", "model_name")
     s = D.slide(RE, "Upscaling anime: preserve contours and flat fills", "The pinned upscaler is a general model — test an anime one",
-                notes=(f"The lock pins {up.split('/')[-1]} (Real-ESRGAN, trained for general imagery). The Real-ESRGAN project also "
+                notes=(f"The workflow pins {up} (Real-ESRGAN, trained for general imagery). The Real-ESRGAN project also "
                        "publishes an anime-specific model (x4plus_anime_6B). Photographic restoration can add texture to flat fills "
                        "and wobble thin lines; that is visible only at 100% crop. Adding a second upscaler needs its own lock entry "
                        "and an owner A/B at ship size; the deck does not change the workflow."), refs=("ES", "AP"), lab=True)
@@ -93,7 +92,7 @@ def build(D):
     table(s, 4.3, 2.3, 8.45, [2.7, 2.75, 3.0], [
         ["Method", "Good for", "Anime risk"],
         ["Lanczos (ship stage)", "Final downscale", "Slight ringing on hard edges"],
-        [up.split("/")[-1].replace(".pth", ""), "General texture", "Texture in flat fills"],
+        [up.replace(".pth", ""), "General texture", "Texture in flat fills"],
         ["Anime-trained ESRGAN", "Lines, flat colour", "Needs lock + owner A/B"],
         ["Generative tiled", "Large prints", "Redraws faces and lines"],
     ], rowh=0.62, size=12.5)
@@ -200,7 +199,7 @@ def build(D):
     s = D.slide(LO, "Adopting a LoRA is a locked, screened change", "Rules from the pipeline doc's LoRA stage", notes=(
         "From docs/design/art_pipeline_v0.md: a LoRA must have a loras/<file> entry in models.lock.json (source, licence, "
         "size, sha256) or --dry-run fails; run_batch.py reads ss_tag_frequency from its metadata and refuses it if any tag is "
-        f"on lora_policy.deny_tags ({len(model_lock()['lora_policy']['deny_tags'])} entries: minors and minor-coded tags). A "
+        "on lora_policy.deny_tags. A "
         "LoRA without tag metadata needs a training_screen_waiver. Unknown licence → production_blocker on every asset it "
         "produced."), refs=("L", "AP"), lab=True)
     for j, (t, sub, k) in enumerate([("models/loras/<file>", "shared model store", "dim"), ("lock entry", "source, licence, sha256", "teal"),
@@ -387,14 +386,11 @@ def build(D):
     for m in range(0, 61, 10):
         text(s, x0 + W * m / 60 - 0.3, 6.12, 0.6, 0.3, f"{m}′", size=11, color=MUTED, align="c")
 
-    P = prompts()
-    p0 = P[0]
     s = D.slide("REFERENCE CARD", "One-page starting points", "Repository values are read live; experiment ranges are labelled", notes=(
         "Values marked 'repo' are read from the workflows, prompts and train_lora.sh at build time. Values marked 'try' are "
         "experiment ranges from the slides above, not production settings."), refs=("AP", "C"), lab=True)
     table(s, 0.6, 2.25, 12.15, [2.4, 4.4, 3.2, 2.15], [
         ["Task", "Repo setting", "Try", "Watch"],
-        ["Base sample", f"{p0['sampler']} {p0['scheduler']}, {p0['steps']} steps, CFG {p0['cfg']}", "steps ±8, CFG ±1.5", "burn, mush"],
         ["Refine", f"lanczos ×{seg_input('card_art', 'refine', 'up', 'scale_by')}, {seg_input('card_art', 'refine', 'resample', 'steps')} steps, "
          f"denoise {seg_input('card_art', 'refine', 'resample', 'denoise')}", "denoise 0.3–0.5", "line redraw"],
         ["Face / hand detail", f"guide {fd['guide_size']} / {hd['guide_size']}, denoise {fd['denoise']}", "denoise 0.25–0.45", "missed detections"],

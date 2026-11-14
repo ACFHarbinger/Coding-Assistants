@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { previewQuery } from "../pipelineQueryApi";
 import {
   emptyQueryDraft,
   loadPresetsFromStorage,
+  previewQuery,
   savePresetsToStorage,
-} from "../pipelineQueryMock";
+} from "../pipelineQueryApi";
 import type {
   CompiledQuery,
   DeskRole,

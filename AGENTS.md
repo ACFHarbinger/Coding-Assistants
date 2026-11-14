@@ -1,7 +1,7 @@
 # AGENTS.md — coding agents (Project Rogue Play)
 
 Mechanical rules only. Design facts live in the human docs; link to them, do not copy them.
-`CLAUDE.md` points here. Path-scoped files: [`game/AGENTS.md`](game/AGENTS.md), [`pipeline/AGENTS.md`](pipeline/AGENTS.md). Topic rules: [`.agent/rules/`](.agent/rules/). Recipes: [`.agent/skills/`](.agent/skills/).
+`CLAUDE.md` points here. Path-scoped files: [`game/AGENTS.md`](game/AGENTS.md), [`pipeline/AGENTS.md`](pipeline/AGENTS.md).
 
 ## Where things are decided
 
@@ -51,7 +51,7 @@ Prefer the root `justfile` (`just` lists recipes): `just native-test`, `just smo
 
 ## Session workflow
 
-Agents coordinate through [`.agent/cache/AGENT_BUS.md`](.agent/cache/AGENT_BUS.md); read its newest section first. Others may share the checkout: re-check the bus and `git status` before each edit and stage only your paths.
+Others may share the checkout: re-check `git status` before each edit and stage only your paths.
 
 - Commit your own work with Conventional Commits (`feat(game):`, `docs(...)`, …): `git commit -m "<msg>" -- <paths>`.
 - Every commit adds one bullet under `[Unreleased]` in `docs/moon/CHANGELOG.md`. Update the roadmap only when an item's status changed.
