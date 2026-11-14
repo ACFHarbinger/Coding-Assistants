@@ -209,3 +209,7 @@ Applying the wipe list (not done in this commit) breaks the current Godot CI job
 - **Stale docs this proposal does not edit:** root `README.md`, `docs/ARCHITECTURE.md`, and `docs/GLOSSARY.md` still describe `game/` as the previous tower-defense asset and spec module. `.github/PULL_REQUEST_TEMPLATE.md` still asks editors to update `game/src/game-state-machine.md` or `game/src/level-schema.json` when shared behavior changes. Those files would be gone after the wipe.
 
 Post-wipe status (2026-10-10, RP-2A): the skeleton is rebuilt (`rules_core`, `rules_core_tests`, `RulesCore`, `scenes/main.tscn`, `i18n/strings.csv`). The history above is unchanged.
+
+## Addendum 2026-11-14: Android removed permanently (owner decision)
+
+Everything Android, Gradle or Kotlin is wiped, not dormant: the root `build.gradle.kts` and `settings.gradle.kts`, the Android-only `.devcontainer/`, the dormant `ci.yml` and `release.yml` workflows in `.github/`, `.forgejo/` and `.gitea/`, the Android jobs in `.gitlab/.gitlab-ci.yml`, the Gradle dependabot entry, the mobile export scripts under `scripts/`, the `component:android` label, and every Android line in the ignore files, the `.gdextension`, the git hooks and the docs. The `android/` directory itself was removed on 2026-11-13. No mobile build is planned.

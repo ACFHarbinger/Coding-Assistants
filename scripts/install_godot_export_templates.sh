@@ -7,7 +7,7 @@ URL="${GODOT_TEMPLATE_URL:-https://github.com/godotengine/godot-builds/releases/
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${VERSION}"
 CACHE="${TMPDIR:-/tmp}/godot_export_templates_${VERSION}.tpz"
 
-if [[ -d "$DEST" ]] && [[ -f "$DEST/version.txt" || -f "$DEST/android_debug.apk" || -f "$DEST/android_source.zip" ]]; then
+if [[ -d "$DEST" ]] && [[ -f "$DEST/version.txt" ]]; then
   echo "Templates already present: $DEST"
   ls "$DEST" | head -20
   exit 0

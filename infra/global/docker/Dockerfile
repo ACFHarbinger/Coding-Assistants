@@ -6,7 +6,6 @@
 FROM eclipse-temurin:25-jdk-jammy AS build
 WORKDIR /src
 # COPY backend/ .
-# RUN ./gradlew installDist
 
 FROM eclipse-temurin:25-jre-jammy AS runtime
 WORKDIR /app

@@ -20,7 +20,7 @@ ci = [
 
 # This repo has no other Python application/library source — this
 # pyproject.toml exists purely to pin these tooling dependencies
-# reproducibly (matching the Kotlin/npm workspaces at the repo root),
+# reproducibly (matching the npm workspaces at the repo root),
 # instead of ad-hoc `pip install`s. `packages = []` tells setuptools
 # there's nothing to package, so `pip install .` just installs the pinned
 # dependencies above (and `.[ci]` also pulls in the optional-dependencies

@@ -1,26 +1,3 @@
-# --- Android (android/) ---
-*.iml
-android/.gradle
-android/.idea/caches
-android/.idea/libraries
-android/.idea/modules.xml
-android/.idea/workspace.xml
-android/.idea/navEditor.xml
-android/.idea/assetWizardSettings.xml
-.DS_Store
-android/build
-android/app/build
-android/captures
-android/.externalNativeBuild
-android/.cxx
-local.properties
-
-# Android Studio / IntelliJ
-*.iws
-android/.idea/*
-!android/.idea/codeStyles
-!android/.idea/runConfigurations
-
 # Keystores — never commit signing material
 *.jks
 *.keystore
@@ -28,17 +5,11 @@ android/.idea/*
 # Log/profiling
 *.hprof
 
-# Gradle
-.gradle/
-gradle/wrapper/gradle-wrapper.jar.sha256
-
-
 # Generated docs site
 /site
 
 # Env
 .env
-.kotlin/
 node_modules/
 
 # Python (root pyproject.toml's mkdocs tooling + git/scripts/)

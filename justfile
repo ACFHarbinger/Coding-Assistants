@@ -4,8 +4,6 @@
 # Invoke sub-module recipes directly with dot notation, e.g. `just test::smoke`.
 #
 # The game is game/ (Godot 4.7.2 client + C++20 rules core via GDExtension).
-# The Android client under android/ is dormant until after 1.0 and has no
-# recipes here; run ./gradlew directly if you work on it.
 
 set shell := ["bash", "-c"]
 

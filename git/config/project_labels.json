@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema#",
-  "description": "Canonical label taxonomy for Project-Rogue-Play (an anime roguelike deckbuilder; desktop first, built in game/ with Godot 4.7.2 + GDScript and a C++ rules core). Consumed by sync_backlog.py to validate/create labels and by agent_tools.py to route tickets. Status and Priority are NOT labels: this repo's GitHub Project (user ACFHarbinger, project 34) has native ProjectV2 single-select fields for both (Status: Backlog/On hold/Ready/In progress/In review/Done/Rejected; Priority: P0/P1/P2), which agent_tools.py's resolve_status_field()/resolve_priority_field() target directly. A parallel status:*/priority:* label set would drift from them, so this file only covers what has no native-field equivalent: component:* classification, roadmap:<topic> labels mirroring docs/moon/ROADMAP.md, and agent:* labels. Keep it in sync with the repo's labels on GitHub.",
+  "description": "Canonical label taxonomy for Project-Rogue-Play (an anime roguelike deckbuilder; for Steam/PC, built in game/ with Godot 4.7.2 + GDScript and a C++ rules core). Consumed by sync_backlog.py to validate/create labels and by agent_tools.py to route tickets. Status and Priority are NOT labels: this repo's GitHub Project (user ACFHarbinger, project 34) has native ProjectV2 single-select fields for both (Status: Backlog/On hold/Ready/In progress/In review/Done/Rejected; Priority: P0/P1/P2), which agent_tools.py's resolve_status_field()/resolve_priority_field() target directly. A parallel status:*/priority:* label set would drift from them, so this file only covers what has no native-field equivalent: component:* classification, roadmap:<topic> labels mirroring docs/moon/ROADMAP.md, and agent:* labels. Keep it in sync with the repo's labels on GitHub.",
   "components": [
     {
       "name": "component:core",
@@ -21,11 +21,6 @@
       "name": "component:docs-website",
       "color": "61DAFB",
       "description": "docs/website/ React + Vite documentation portal"
-    },
-    {
-      "name": "component:android",
-      "color": "3DDC84",
-      "description": "android/ Kotlin client, kept for the later mobile build (deferred until after the desktop 1.0)"
     },
     {
       "name": "component:infra",

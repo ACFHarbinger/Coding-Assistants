@@ -1,20 +1,5 @@
 version: 2
 updates:
-  # Kotlin/Gradle dependencies (android/ root + app module)
-  - package-ecosystem: "gradle"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "gradle"
-    commit-message:
-      prefix: "chore(deps)"
-      include: "scope"
-
   # Node/npm — root package.json's npm workspaces cover docs/website
   # (the documentation site + interactive design hub) and any future JS/TS
   # package added to "workspaces".

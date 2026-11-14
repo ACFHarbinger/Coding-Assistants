@@ -3,7 +3,6 @@ import anchor from "markdown-it-anchor";
 import texmath from "markdown-it-texmath";
 import katex from "katex";
 import hljs from "highlight.js/lib/core";
-import kotlin from "highlight.js/lib/languages/kotlin";
 import swift from "highlight.js/lib/languages/swift";
 import cpp from "highlight.js/lib/languages/cpp";
 import cmake from "highlight.js/lib/languages/cmake";
@@ -15,7 +14,6 @@ import ini from "highlight.js/lib/languages/ini";
 import typescript from "highlight.js/lib/languages/typescript";
 import javascript from "highlight.js/lib/languages/javascript";
 
-hljs.registerLanguage("kotlin", kotlin);
 hljs.registerLanguage("swift", swift);
 hljs.registerLanguage("cpp", cpp);
 hljs.registerLanguage("c++", cpp);

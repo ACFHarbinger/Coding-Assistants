@@ -11,7 +11,7 @@
 # pre-commit is deliberately NOT handled here: this repo already uses the
 # Python `pre-commit` framework (.pre-commit-config.yaml, installed via
 # `pre-commit install`) for its pre-commit stage — including the blocking
-# keystore-file guard and ktlint/Android-Lint checks. A second mechanism
+# keystore-file guard. A second mechanism
 # symlinking into the same .git/hooks/pre-commit path would silently race
 # with (and could disable) that framework's hook depending on install
 # order. Run `pre-commit install` separately; this script only ever touches

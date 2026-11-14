@@ -15,5 +15,4 @@ windows.release.x86_64 = "res://bin/librogue_play_core.windows.x86_64.dll"
 macos.debug = "res://bin/librogue_play_core.macos.universal.dylib"
 macos.release = "res://bin/librogue_play_core.macos.universal.dylib"
 
-; Android mappings are added when platform binaries are built.
 ; Mobile exports intentionally use the classic GDScript fallback until then.

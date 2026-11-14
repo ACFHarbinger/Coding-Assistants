@@ -7,7 +7,6 @@
 # Gate philosophy:
 #   - Blocking: gdlint and gdformat (game/), keystore-file guard
 #   - Advisory: lychee (markdown link check)
-#   - Android hooks were removed with the dormant client (2026-10-10)
 
 repos:
   # ── General file hygiene ─────────────────────────────────────────────────
