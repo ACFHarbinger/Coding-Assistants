@@ -14,10 +14,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from rogue_play_pipeline import config
+from rogue_play_pipeline.storage import StorageError, retention
 from rogue_play_pipeline.train import runner as train_runner
 from rogue_play_pipeline.train.runner import run_dry_train
 
-JOB_KINDS = ("crawl", "frames", "enrich", "train", "eval", "sweep", "asset")
+JOB_KINDS = ("crawl", "frames", "enrich", "embed", "train", "eval", "sweep", "asset", "retain")
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 # Captured per-rank keys become metrics JSONL rows for GET /training/runs/{id}/metrics.
@@ -67,6 +68,8 @@ def run(kind: str, argv: list[str]) -> int:
     # Handle train job kind specially
     if kind == "train":
         return _run_train(args.job, payload)
+    if kind == "retain":
+        return _run_retain(args.job, payload)
 
     try:
         send_heartbeat(args.job)
@@ -135,6 +138,49 @@ def _run_train(job_id: str, payload: dict) -> int:
         "run_record": updated_record,
         "run_dir": str(run_dir),
     }))
+    return 0
+
+
+def _retain_options(payload: dict) -> dict:
+    """Validate the retain payload. Safety-hit paths never come from a job payload."""
+    dry_run = payload.get("dry_run", True)
+    prune_rejected = payload.get("prune_rejected", False)
+    if not isinstance(dry_run, bool) or not isinstance(prune_rejected, bool):
+        raise TypeError("dry_run and prune_rejected must be true or false")
+    lists = {}
+    for key in ("retired_datasets", "pinned"):
+        value = payload.get(key, [])
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise TypeError(f"{key} must be a list of strings")
+        lists[key] = value
+    return {"dry_run": dry_run, "prune_rejected": prune_rejected, **lists}
+
+
+def _run_retain(job_id: str, payload: dict) -> int:
+    """Run the §3.2 retention sweeper. ``dry_run`` (the default) touches no file.
+
+    The plan is written to ``$ROGUE_PLAY_DATA/retention/{job_id}.json`` because
+    the supervisor discards worker stdout.
+    """
+    try:
+        send_heartbeat(job_id)
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        pass
+    try:
+        if not _RUN_ID_SAFE.fullmatch(job_id):
+            raise ValueError(f"job id {job_id!r} is not a safe file name")
+        options = _retain_options(payload)
+        result = retention.plan(**options).to_dict()
+        report_dir = train_runner.data_root() / "retention"
+        report_dir.mkdir(parents=True, exist_ok=True)
+        report = report_dir / f"{job_id}.json"
+        report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    except (OSError, StorageError, ValueError, TypeError) as exc:
+        print(json.dumps({"error": f"retain failed: {exc}"}))
+        return 1
+    print(json.dumps({"id": job_id, "kind": "retain", "dry_run": result["dry_run"],
+                      "executed": result["executed"], "action_count": result["action_count"],
+                      "report": str(report)}))
     return 0
 
 

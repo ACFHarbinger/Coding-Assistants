@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **control/pipeline (2026-11-14):** Job kinds `embed` (row-reading stub) and `retain` (§3.2 tier sweeper) join the supervisor and worker (§8). `retain` is owner-only, gets `dry_run: true` unless a boolean is sent, runs `storage.retention.plan` with `retired_datasets`, `pinned` and `prune_rejected` from the payload (safety-hit paths never come from a payload), and writes the plan to `$ROGUE_PLAY_DATA/retention/{job_id}.json`. (Refs #49, #53)
+
 - **docs (2026-11-14):** Enemy bible v1.10: the Sabreur's Thrall is a second combatant (HP 20 **[H]**, Attack 5, Block 5, Attack 7). The Ember-Retort Still is the last stage-1 hallway mob (HP 34 **[H]**, Block 8 + Attack 6, Attack 11, Block 6). Stage-1 bodies are 3 human / 4 construct.
 
 - **docs (2026-11-14):** Enemy bible v1.9: stage-1 mob looks now match the `game/art/concepts/mob-1/` drafts (Mannequin, Bell, Sabreur and thrall, Dancer, Bailiff). Ember-Retort Still added as a visual draft; its roster slot, HP, cycle and lesson are TBD.

@@ -17,7 +17,15 @@ from pathlib import Path
 
 from src.artlab.jobs import JobError, repo_root
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
-from src.pipeline.store import KINDS, TERMINAL, JobStore, hash_job_token, timestamp, token_matches
+from src.pipeline.store import (
+    DRY_RUN_KINDS,
+    KINDS,
+    TERMINAL,
+    JobStore,
+    hash_job_token,
+    timestamp,
+    token_matches,
+)
 
 _LOG = logging.getLogger(__name__)
 
@@ -117,10 +125,10 @@ class Supervisor:
         if not isinstance(payload, dict):
             raise JobError("payload must be an object")
         payload = dict(payload)
-        if kind == "crawl":
+        if kind in DRY_RUN_KINDS:
             payload.setdefault("dry_run", True)
             if not isinstance(payload["dry_run"], bool):
-                raise JobError("crawl dry_run must be true or false")
+                raise JobError(f"{kind} dry_run must be true or false")
         if (isinstance(priority, bool) or not isinstance(priority, int)
                 or not -(2 ** 63) <= priority < 2 ** 63):
             raise JobError("priority must be a signed 64-bit integer")
