@@ -10,6 +10,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from src.artlab.accounts import (
+    audit,
+    authenticate,
+    list_accounts,
+    require_role,
+    save_account,
+)
 from src.artlab.jobs import (
     JobError,
     attach_image,
@@ -69,13 +76,16 @@ def _static(path: str) -> tuple[bytes, str] | None:
 class ArtLabHandler(BaseHTTPRequestHandler):
     server_version = "RoguePlayArtLab/1.0"
 
-    def do_GET(self) -> None:  # noqa: N802 — stdlib name
+    def do_GET(self) -> None:
         self._dispatch("GET")
 
-    def do_POST(self) -> None:  # noqa: N802 — stdlib name
+    def do_POST(self) -> None:
         self._dispatch("POST")
 
-    def do_OPTIONS(self) -> None:  # noqa: N802 — stdlib name
+    def do_PUT(self) -> None:
+        self._dispatch("PUT")
+
+    def do_OPTIONS(self) -> None:
         self.send_response(204)
         self._cors()
         self.end_headers()
@@ -85,6 +95,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         return
 
     def _dispatch(self, method: str) -> None:
+        self.account = None
+        self.privileged_action = None
         try:
             parsed = urlparse(self.path)
             path = parsed.path
@@ -94,8 +106,18 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if static is not None:
                 self._send(200, static[0], static[1])
                 return
+            self.account = authenticate(self.headers.get("Authorization", ""))
+            privileged = self._owner_route(method, path)
+            if privileged:
+                self.privileged_action = f"{method} {path}"
+                require_role(self.account)
+                # Record the attempt before any privileged side effect.
+                audit(self.account["name"], self.privileged_action, "attempt")
+            if self._admin(method, path):
+                return
             if method == "GET" and path == "/health":
-                self._send(200, {"ok": True, "service": "rogue-play-desk"})
+                self._send(200, {"ok": True, "service": "rogue-play-desk",
+                                 "session": self._session()})
                 return
             if desk_claims(method, path):
                 query = query_map(parsed.query)
@@ -109,6 +131,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 desk = desk_handle(method, path, query, body, raw, image_name)
                 if desk is None:
                     raise JobError("not found", 404)
+                if path == "/overview" and isinstance(desk[1], dict):
+                    desk[1]["session"] = self._session()
                 self._send(desk[0], desk[1], desk[2])
                 return
             if method == "GET" and path == "/workflows":
@@ -137,8 +161,38 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             self._job(method, job_id, action)
         except JobError as exc:
             self._send(exc.status, {"error": str(exc)})
-        except Exception:
+        except Exception:  # noqa: BLE001 — never expose local paths or credentials
             self._send(500, {"error": "internal error"})
+
+    def _session(self) -> dict:
+        return {"kind": self.server.session_kind, "account": self.account}
+
+    @staticmethod
+    def _owner_route(method: str, path: str) -> bool:
+        if path == "/accounts" or path.startswith("/accounts/"):
+            return True
+        if method not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return False
+        return (path in {"/filters", "/settings", "/sources", "/training", "/comfy"}
+                or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/"))
+                or path.endswith(("/promote", "/adult-confirm")))
+
+    def _admin(self, method: str, path: str) -> bool:
+        if path == "/accounts":
+            if method == "GET":
+                self._send(200, {"accounts": list_accounts()})
+                return True
+            if method in {"POST", "PUT"}:
+                body = self._read_json()
+                result = save_account(body.get("name"), body.get("role"),
+                                      body.get("enabled", True))
+                self._send(200, result)
+                return True
+        # Pipeline list validators and source/cloud workers own these mutations.
+        # Until wired, owners get an explicit hook; partners fail before dispatch.
+        if path.startswith(("/filters/", "/settings/", "/sources/")):
+            raise JobError("pipeline settings integration is not implemented", 501)
+        return False
 
     def _job(self, method: str, job_id: str, action: str | None) -> None:
         if method == "GET" and action is None:
@@ -209,11 +263,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin", "")
         if _CORS_ORIGIN.fullmatch(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name, authorization")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
             self.send_header("Vary", "Origin")
 
     def _send(self, status: int, body: bytes | dict, content_type: str = "application/json; charset=utf-8") -> None:
+        if getattr(self, "privileged_action", None) and self.account:
+            action = self.privileged_action
+            self.privileged_action = None
+            audit(self.account["name"], action, str(status))
         data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -225,10 +283,14 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def serve(host: str = "127.0.0.1", port: int = 8877) -> ThreadingHTTPServer:
+def serve(host: str = "127.0.0.1", port: int = 8877, *,
+          session_kind: str = "loopback") -> ThreadingHTTPServer:
     if host not in _LOOPBACK:
         raise SystemExit("art desk binds to loopback only")
+    if session_kind not in {"loopback", "ssh-forwarded"}:
+        raise ValueError("invalid session kind")
     server = ThreadingHTTPServer((host, port), ArtLabHandler)
+    server.session_kind = session_kind
     thread = threading.Thread(target=server.serve_forever, name="artlab", daemon=True)
     thread.start()
     return server
@@ -238,10 +300,13 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Serve the Rogue Play art desk on loopback.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8877)
+    parser.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
+                        default="loopback", help="operator-declared transport; not inferred from headers")
     args = parser.parse_args(argv)
     if args.host not in _LOOPBACK:
         raise SystemExit("art desk binds to loopback only")
     server = ThreadingHTTPServer((args.host, args.port), ArtLabHandler)
+    server.session_kind = args.session_kind
     bound_host, bound_port = server.server_address[:2]
     print(f"art desk http://{bound_host}:{bound_port}/", flush=True)
     try:

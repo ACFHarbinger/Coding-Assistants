@@ -1,0 +1,146 @@
+"""Account permissions, HTTP authorization, and audit boundaries."""
+
+import json
+import os
+import stat
+import tempfile
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest.mock import patch
+
+from src.artlab.accounts import (
+    accounts_path,
+    authenticate,
+    bootstrap_owner,
+    list_accounts,
+    save_account,
+)
+from src.artlab.jobs import JobError
+from src.artlab.server import serve
+
+
+class AccountTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.env = patch.dict(os.environ, {
+            "ROGUE_PLAY_DATA": self.tmp.name,
+            "ROGUE_PLAY_HOT": str(Path(self.tmp.name) / "hot"),
+        })
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.owner = bootstrap_owner("owner")
+        self.partner = save_account("partner", "partner")["token"]
+        self.server = serve(port=0, session_kind="ssh-forwarded")
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def call(self, path, token=None, method="GET", payload=None, headers=None):
+        headers = dict(headers or {})
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        raw = None if payload is None else json.dumps(payload).encode()
+        req = urllib.request.Request(self.base + path, data=raw, headers=headers, method=method)
+        try:
+            response = urllib.request.urlopen(req)
+        except urllib.error.HTTPError as exc:
+            response = exc
+        with response:
+            return response.status, response.headers, response.read()
+
+    def test_secure_store_rotation_disable_and_last_owner(self):
+        self.assertEqual(stat.S_IMODE(accounts_path().stat().st_mode), 0o600)
+        self.assertNotIn("token", json.dumps(list_accounts()))
+        rotated = save_account("partner", "partner")["token"]
+        with self.assertRaises(JobError):
+            authenticate("Bearer " + self.partner)
+        self.assertEqual(authenticate("Bearer " + rotated)["name"], "partner")
+        save_account("partner", "partner", False)
+        with self.assertRaises(JobError):
+            authenticate("Bearer " + rotated)
+        with self.assertRaises(JobError):
+            save_account("owner", "partner")
+        with self.assertRaises(JobError):
+            bootstrap_owner("other")
+        for role in ["admin", "", None]:
+            with self.assertRaises(JobError):
+                save_account("other", role)
+        accounts_path().chmod(0o644)
+        with self.assertRaises(JobError):
+            authenticate("Bearer " + self.owner)
+
+    def test_auth_required_and_transport_not_trusted_from_client(self):
+        for path in ["/health", "/overview", "/jobs", "/gallery/image?path=x"]:
+            self.assertEqual(self.call(path)[0], 401)
+            self.assertEqual(self.call(path, "wrong")[0], 401)
+        status, _, raw = self.call("/health", self.partner,
+                                   headers={"X-Forwarded-For": "remote"})
+        self.assertEqual(status, 200)
+        session = json.loads(raw)["session"]
+        self.assertEqual(session, {"kind": "ssh-forwarded",
+                                   "account": {"name": "partner", "role": "partner"}})
+        status, _, raw = self.call("/overview", self.partner)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(raw)["session"], session)
+
+    def test_owner_routes_deny_before_dispatch_and_audit_no_secrets(self):
+        for path in ["/filters/tag-filter", "/filters/artist-block", "/filters/character-block",
+                     "/sources/danbooru/paid_tier", "/settings/cloud", "/accounts",
+                     "/training/runs", "/sets/example/promote"]:
+            status, _, _ = self.call(path, self.partner, "POST", {"token": "never-log-this"})
+            self.assertEqual(status, 403, path)
+        status, _, raw = self.call("/accounts", self.owner, "POST",
+                                   {"name": "new", "role": "partner"})
+        self.assertEqual(status, 200)
+        token = json.loads(raw)["token"]
+        self.assertEqual(authenticate("Bearer " + token)["role"], "partner")
+        status, _, raw = self.call("/accounts", self.owner)
+        self.assertEqual(status, 200)
+        self.assertNotIn(token, raw.decode())
+        self.assertEqual(self.call("/accounts", self.partner)[0], 403)
+        self.assertEqual(self.call("/filters/character-block", self.owner, "PUT", {})[0], 501)
+        audit_path = Path(self.tmp.name) / "hot" / "audit.jsonl"
+        before = audit_path.read_bytes()
+        self.call("/accounts", self.owner)
+        self.assertTrue(audit_path.read_bytes().startswith(before))
+        text = audit_path.read_text()
+        for secret in [self.owner, self.partner, token, "never-log-this"]:
+            self.assertNotIn(secret, text)
+        records = [json.loads(line) for line in text.splitlines()]
+        self.assertTrue(any(row["outcome"] == "403" for row in records))
+        self.assertTrue(any(row["outcome"] == "attempt" for row in records))
+        self.assertTrue(all(set(row) == {"who", "when", "what", "outcome"} for row in records))
+
+    def test_partner_curates_and_image_is_not_cached(self):
+        status, _, raw = self.call("/jobs", self.partner, "POST", {
+            "workflow": "card_art", "prompt": "wooden dummy", "seed": 4,
+        })
+        self.assertEqual(status, 201)
+        job = json.loads(raw)["id"]
+        with patch("src.artlab.server.image_bytes", return_value=b"png"):
+            status, headers, raw = self.call(f"/jobs/{job}/image", self.partner)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(raw, b"png")
+
+    def test_cli_forwards_session_kind(self):
+        from src.main import main
+
+        with patch("src.main.serve_main") as serve_main:
+            self.assertEqual(main(["serve", "--session-kind", "ssh-forwarded"]), 0)
+        self.assertEqual(serve_main.call_args.args[0][-2:],
+                         ["--session-kind", "ssh-forwarded"])
+
+    def test_preflight_allows_authorization(self):
+        status, headers, _ = self.call("/accounts", method="OPTIONS", headers={
+            "Origin": "http://localhost:5177",
+        })
+        self.assertEqual(status, 204)
+        self.assertIn("authorization", headers["Access-Control-Allow-Headers"])
+
+
+if __name__ == "__main__":
+    unittest.main()

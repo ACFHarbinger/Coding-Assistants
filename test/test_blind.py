@@ -10,7 +10,9 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
+from src.artlab.accounts import bootstrap_owner
 from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
 from src.artlab.server import serve
@@ -26,6 +28,10 @@ class BlindTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self._tmp.name,
+                                      "ROGUE_PLAY_HOT": self._tmp.name + "/hot"})
+        env.start()
+        self.addCleanup(env.stop)
         self._old = os.environ.get("ROGUE_PLAY_PACKS")
         os.environ["ROGUE_PLAY_PACKS"] = self._tmp.name
         self.addCleanup(lambda: os.environ.pop("ROGUE_PLAY_PACKS", None) if self._old is None else os.environ.__setitem__("ROGUE_PLAY_PACKS", self._old))
@@ -106,17 +112,18 @@ class BlindTests(unittest.TestCase):
         self.assertTrue(blind.pack_info("p1")["revealed"])
 
     def test_http_routes(self):
+        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         host, port = server.server_address[:2]
         base = f"http://{host}:{port}"
-        with urllib.request.urlopen(f"{base}/blind/p1") as r:
+        with urllib.request.urlopen(urllib.request.Request(f"{base}/blind/p1", headers=headers)) as r:
             self.assertEqual(json.load(r)["pairs"], ["01", "02", "03"])
-        with urllib.request.urlopen(f"{base}/blind/p1/pair?n=02") as r:
+        with urllib.request.urlopen(urllib.request.Request(f"{base}/blind/p1/pair?n=02", headers=headers)) as r:
             self.assertEqual(r.headers["Content-Type"], "image/png")
         req = urllib.request.Request(f"{base}/blind/p1/reveal", data=b"{}", method="POST",
-                                     headers={"content-type": "application/json"})
+                                     headers={**headers, "content-type": "application/json"})
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req)
         self.assertEqual(ctx.exception.code, 400)
