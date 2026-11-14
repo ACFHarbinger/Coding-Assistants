@@ -169,86 +169,115 @@ export function QueryBuilder({
           </select>
         </div>
 
-        <QuerySection label="Include tags">
-          <ChipRow>
-            {query.include.map((tag) => (
-              <Chip key={tag} badge="job" locked={false} reason="transient include">
-                {tag}
-                {!partnerLocked && (
-                  <button type="button" className="chip-remove" aria-label={`Remove ${tag}`} onClick={() => removeInclude(tag)}>
-                    ×
-                  </button>
-                )}
-              </Chip>
-            ))}
-          </ChipRow>
-          {!partnerLocked && (
-            <div className="chip-input-row">
-              <input
-                type="text"
-                placeholder="Add include tag"
-                value={includeText}
-                onChange={(e) => setIncludeText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    addTag("include", includeText);
-                    setIncludeText("");
-                  }
-                }}
+        <QuerySection
+          label="Include tags"
+          content={
+            <>
+              <ChipRow
+                content={
+                  <>
+                    {query.include.map((tag) => (
+                      <Chip
+                        key={tag}
+                        badge="job"
+                        locked={false}
+                        reason="transient include"
+                        content={
+                          <>
+                            {tag}
+                            {!partnerLocked && (
+                              <button type="button" className="chip-remove" aria-label={`Remove ${tag}`} onClick={() => removeInclude(tag)}>
+                                ×
+                              </button>
+                            )}
+                          </>
+                        }
+                      />
+                    ))}
+                  </>
+                }
               />
-              <button type="button" className="quiet sm" aria-label="Add include tag" onClick={() => { addTag("include", includeText); setIncludeText(""); }}>
-                Add
-              </button>
-            </div>
-          )}
-        </QuerySection>
+              {!partnerLocked && (
+                <div className="chip-input-row">
+                  <input
+                    type="text"
+                    placeholder="Add include tag"
+                    value={includeText}
+                    onChange={(e) => setIncludeText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        addTag("include", includeText);
+                        setIncludeText("");
+                      }
+                    }}
+                  />
+                  <button type="button" className="quiet sm" aria-label="Add include tag" onClick={() => { addTag("include", includeText); setIncludeText(""); }}>
+                    Add
+                  </button>
+                </div>
+              )}
+            </>
+          }
+        />
 
-        <QuerySection label="Effective excludes">
-          <ChipRow>
-            {lockedChips.map((chip) => (
-              <Chip
-                key={`${chip.badge}-${chip.tag}`}
-                badge={chip.badge}
-                locked={chip.locked}
-                reason={chip.reason}
-              >
-                −{chip.tag}
-                {chip.removable && !partnerLocked && (
-                  <button
-                    type="button"
-                    className="chip-remove"
-                    aria-label={`Remove ${chip.tag}`}
-                    onClick={() => removeJobChip(chip)}
-                  >
-                    ×
-                  </button>
-                )}
-              </Chip>
-            ))}
-          </ChipRow>
-          {!partnerLocked && (
-            <div className="chip-input-row">
-              <input
-                type="text"
-                placeholder="Add job exclude"
-                value={excludeText}
-                onChange={(e) => setExcludeText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    addTag("exclude", excludeText);
-                    setExcludeText("");
-                  }
-                }}
+        <QuerySection
+          label="Effective excludes"
+          content={
+            <>
+              <ChipRow
+                content={
+                  <>
+                    {lockedChips.map((chip) => (
+                      <Chip
+                        key={`${chip.badge}-${chip.tag}`}
+                        badge={chip.badge}
+                        locked={chip.locked}
+                        reason={chip.reason}
+                        content={
+                          <>
+                            −{chip.tag}
+                            {chip.removable && !partnerLocked && (
+                              <button
+                                type="button"
+                                className="chip-remove"
+                                aria-label={`Remove ${chip.tag}`}
+                                onClick={() => removeJobChip(chip)}
+                              >
+                                ×
+                              </button>
+                            )}
+                          </>
+                        }
+                      />
+                    ))}
+                  </>
+                }
               />
-              <button type="button" className="quiet sm" aria-label="Add job exclude" onClick={() => { addTag("exclude", excludeText); setExcludeText(""); }}>
-                Add
-              </button>
-            </div>
-          )}
-          {partnerLocked && (
-            <p className="muted">Partner view: locked policy chips are read-only.</p>
-          )}
-        </QuerySection>
+              {!partnerLocked && (
+                <div className="chip-input-row">
+                  <input
+                    type="text"
+                    placeholder="Add job exclude"
+                    value={excludeText}
+                    onChange={(e) => setExcludeText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        addTag("exclude", excludeText);
+                        setExcludeText("");
+                      }
+                    }}
+                  />
+                  <button type="button" className="quiet sm" aria-label="Add job exclude" onClick={() => { addTag("exclude", excludeText); setExcludeText(""); }}>
+                    Add
+                  </button>
+                </div>
+              )}
+              {partnerLocked && (
+                <p className="muted">Partner view: locked policy chips are read-only.</p>
+              )}
+            </>
+          }
+        />
       </section>
 
       <section className="card">
@@ -300,20 +329,24 @@ export function QueryBuilder({
 
       <section className="card">
         <h2>Presets</h2>
-        <ChipRow>
-          {presets.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="badge"
-              disabled={partnerLocked}
-              onClick={() => loadPreset(p.id)}
-              title={p.source}
-            >
-              {p.label}
-            </button>
-          ))}
-        </ChipRow>
+        <ChipRow
+          content={
+            <>
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="badge"
+                  disabled={partnerLocked}
+                  onClick={() => loadPreset(p.id)}
+                  title={p.source}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </>
+          }
+        />
         {!partnerLocked && (
           <div className="chip-input-row" style={{ marginTop: "0.65rem" }}>
             <input
@@ -388,19 +421,19 @@ export function QueryBuilder({
   );
 }
 
-function QuerySection(props: { label: string; children: ReactNode }) {
+function QuerySection({ label, content }: { label: string; content?: ReactNode }) {
   return (
     <div className="query-section" style={{ marginTop: "0.85rem" }}>
-      <h3 style={{ fontSize: "0.92rem", marginBottom: "0.35rem" }}>{props.label}</h3>
-      {props.children}
+      <h3 style={{ fontSize: "0.92rem", marginBottom: "0.35rem" }}>{label}</h3>
+      {content}
     </div>
   );
 }
 
-function ChipRow(props: { children: ReactNode }) {
+function ChipRow({ content }: { content?: ReactNode }) {
   return (
     <div className="chip-row" role="list">
-      {props.children}
+      {content}
     </div>
   );
 }
@@ -409,8 +442,9 @@ function Chip(props: {
   badge: string;
   locked: boolean;
   reason: string;
-  children: ReactNode;
+  content?: ReactNode;
 }) {
+  const { content } = props;
   return (
     <span
       className={`query-chip ${props.locked ? "query-chip-locked" : ""}`}
@@ -418,7 +452,7 @@ function Chip(props: {
       title={props.reason}
     >
       <span className={badgeClass(props.badge)}>{props.badge}</span>
-      {props.children}
+      {content}
     </span>
   );
 }
