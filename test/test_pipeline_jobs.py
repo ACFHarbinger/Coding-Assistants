@@ -1,0 +1,332 @@
+"""Offline supervision tests: real local subprocesses, fake workers and GPU inventory."""
+
+import ast
+import io
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.jobs import JobError, repo_root
+from src.artlab.server import serve
+from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command
+from src.pipeline.store import JobStore
+from src.pipeline.supervisor import Supervisor, _group_alive, _process_info
+
+
+class FakeBroker:
+    def __init__(self):
+        self.calls = []
+        self.held = False
+        self.refuse = False
+
+    def call(self, operation, **args):
+        self.calls.append((operation, args))
+        if operation == "request":
+            if self.held or self.refuse:
+                raise BrokerError("cards held")
+            self.held = True
+            return {"lease_id": "fake-lease", "cuda_visible_devices": "GPU-fake",
+                    "device_ids": ["GPU-fake"]}
+        if operation == "release":
+            self.held = False
+        return {}
+
+    def close(self):
+        pass
+
+
+class SupervisorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self.tmp.name,
+                                     "ROGUE_PLAY_HOT": str(self.root / "hot")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.store = JobStore()
+        self.broker = FakeBroker()
+        self.launched = []
+        self.script = "import time; time.sleep(20)"
+        self.supervisor = Supervisor(self.store, cpu_job_cap=1, broker=self.broker,
+                                     worker_factory=self.spawn, cancel_grace=0.02)
+        self.addCleanup(self.supervisor.close)
+
+    def spawn(self, row, env):
+        self.launched.append((row, env))
+        return subprocess.Popen([sys.executable, "-c", self.script], env=env,
+                                start_new_session=True, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+
+    def until(self, predicate, timeout=4):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.supervisor.tick()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail("supervisor did not reach expected state")
+
+    def test_store_schema_payload_default_and_cli_read(self):
+        row = self.supervisor.enqueue("crawl", {"source": "owner"}, priority=5)
+        self.assertEqual(row["payload"], {"source": "owner", "dry_run": True})
+        self.assertEqual(JobStore(self.store.path).get(row["id"]), row)
+        with self.store.connect() as db:
+            self.assertEqual([r["name"] for r in db.execute("PRAGMA table_info(jobs)")],
+                             ["id", "kind", "payload", "state", "priority", "created", "started",
+                              "finished", "error", "gpu_request", "gpu_lease"])
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+        from src.main import main
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(["jobs"]), 0)
+        self.assertEqual(json.loads(output.getvalue())["jobs"][0]["id"], row["id"])
+
+    def test_invalid_requests_do_not_queue(self):
+        for kind, payload, kwargs in [
+            ("bad", {}, {}), ([], {}, {}), ("crawl", [], {}),
+            ("crawl", {"dry_run": "false"}, {}), ("frames", {}, {"priority": True}),
+            ("enrich", {}, {"gpu_request": {"count": 1, "vram_gb": float("nan")}}),
+            ("enrich", {}, {"gpu_request": {"count": True, "vram_gb": 8}}),
+            ("enrich", {}, {"gpu_request": {"count": 1, "vram_gb": 8, "prefer": []}}),
+        ]:
+            with self.subTest(kind=kind, payload=payload, kwargs=kwargs), self.assertRaises(JobError):
+                self.supervisor.enqueue(kind, payload, **kwargs)
+        self.assertEqual(self.store.list(), [])
+
+    def test_cpu_cap_priority_and_queued_cancellation(self):
+        low = self.supervisor.enqueue("frames", priority=-1)
+        high = self.supervisor.enqueue("crawl", priority=3)
+        self.supervisor.tick()
+        self.assertEqual(self.launched[0][0]["id"], high["id"])
+        self.assertEqual(self.launched[0][1]["CUDA_VISIBLE_DEVICES"], "")
+        self.assertEqual(self.store.get(low["id"])["state"], "queued")
+        self.assertEqual(self.supervisor.cancel(low["id"])["state"], "cancelled")
+        self.assertEqual(len(self.launched), 1)
+        self.supervisor.cancel(high["id"])
+        self.until(lambda: self.store.get(high["id"])["state"] == "cancelled")
+        self.assertIsNotNone(self.store.get(high["id"])["finished"])
+
+    def test_stub_worker_command_reads_row_and_succeeds(self):
+        self.supervisor.worker_factory = self.supervisor._spawn
+        row = self.supervisor.enqueue("crawl")
+        self.until(lambda: self.store.get(row["id"])["state"] == "succeeded")
+        result = self.store.get(row["id"])
+        self.assertIsNotNone(result["started"])
+        self.assertIsNone(result["error"])
+        self.assertEqual(self.broker.calls, [])  # CPU work never probes a GPU.
+
+    def test_failed_worker_and_failed_launch(self):
+        self.script = "raise SystemExit(7)"
+        row = self.supervisor.enqueue("frames")
+        self.until(lambda: self.store.get(row["id"])["state"] == "failed")
+        self.assertIn("7", self.store.get(row["id"])["error"])
+        with patch.object(self.supervisor, "worker_factory", side_effect=FileNotFoundError):
+            row = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+            self.supervisor.tick()
+        self.assertEqual(self.store.get(row["id"])["state"], "failed")
+        self.assertFalse(self.broker.held)
+        self.assertEqual([op for op, _ in self.broker.calls], ["request", "process_exited", "release"])
+
+    def test_gpu_refusal_retries_without_blocking_cpu(self):
+        gpu = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+        cpu = self.supervisor.enqueue("frames")
+        self.broker.refuse = True
+        self.supervisor.tick()
+        self.assertEqual(self.store.get(gpu["id"])["state"], "queued")
+        self.assertIn("held", self.store.get(gpu["id"])["error"])
+        self.assertEqual(self.store.get(cpu["id"])["state"], "running")
+        self.broker.refuse = False
+        self.supervisor.tick()
+        self.assertEqual(self.store.get(gpu["id"])["state"], "running")
+        self.assertEqual(self.launched[-1][1]["CUDA_VISIBLE_DEVICES"], "GPU-fake")
+        self.supervisor.heartbeat(gpu["id"])
+        self.assertEqual(self.broker.calls[-1][0], "heartbeat")
+
+    def test_gpu_lease_waits_for_descendant_process_group_on_cancel(self):
+        marker = self.root / "ready"
+        child = ("import signal,time; from pathlib import Path; "
+                 "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+                 f"Path({str(marker)!r}).write_text('ready'); time.sleep(20)")
+        self.script = f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', {child!r}])"
+        row = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+        self.until(marker.exists)
+        running = self.supervisor._running[row["id"]]
+        running.process.wait(timeout=2)
+        self.supervisor.tick()
+        self.assertTrue(_group_alive(running.process.pid))
+        self.assertEqual(self.store.get(row["id"])["state"], "running")
+        self.assertTrue(self.broker.held)
+        self.supervisor.cancel(row["id"])
+        self.assertTrue(self.broker.held)
+        self.until(lambda: self.store.get(row["id"])["state"] == "cancelled")
+        self.assertFalse(_group_alive(running.process.pid))
+        self.assertFalse(self.broker.held)
+        self.assertEqual([op for op, _ in self.broker.calls], ["request", "process_exited", "release"])
+
+    def test_restart_marks_running_interrupted_and_single_scheduler_lock(self):
+        row = self.supervisor.enqueue("train")
+        with self.assertRaises(JobError):
+            Supervisor(JobStore(self.store.path))
+        self.supervisor.close()
+        self.store.update(row["id"], state="running", started="before restart")
+        restarted = Supervisor(JobStore(self.store.path), broker=FakeBroker())
+        self.addCleanup(restarted.close)
+        recovered = restarted.store.get(row["id"])
+        self.assertEqual(recovered["state"], "interrupted")
+        self.assertEqual(recovered["started"], "before restart")
+        self.assertIsNotNone(recovered["finished"])
+        self.assertEqual(len(self.launched), 0)
+
+    def test_restart_reaps_orphans_before_reusing_gpu(self):
+        row = self.supervisor.enqueue("train", gpu_request={"count": 1, "vram_gb": 8})
+        self.supervisor.close()
+        marker = self.root / "orphan-ready"
+        script = ("import signal,time; from pathlib import Path; "
+                  "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+                  f"Path({str(marker)!r}).write_text('ready'); time.sleep(20)")
+        process = subprocess.Popen([sys.executable, "-c", script], start_new_session=True)
+        self.addCleanup(lambda: process.wait(timeout=2))
+        self.addCleanup(lambda: os.killpg(process.pid, signal.SIGKILL) if _group_alive(process.pid) else None)
+        deadline = time.monotonic() + 2
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(marker.exists())
+        self.store.update(row["id"], state="running", gpu_lease={"lease_id": "old"})
+        with self.store.connect() as db:
+            db.execute("INSERT INTO worker_processes VALUES (?, ?, ?)",
+                       (row["id"], process.pid, _process_info(process.pid)[2]))
+        self.supervisor = Supervisor(JobStore(self.store.path), broker=self.broker,
+                                     worker_factory=self.spawn, cancel_grace=0.3)
+        self.addCleanup(self.supervisor.close)
+        queued = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+        self.supervisor.tick()
+        self.assertEqual(self.store.get(row["id"])["state"], "interrupted")
+        self.assertEqual(self.store.get(queued["id"])["state"], "queued")
+        self.assertEqual(self.broker.calls, [])
+        self.until(lambda: self.store.get(queued["id"])["state"] == "running")
+        process.wait(timeout=2)
+        self.assertFalse(_group_alive(process.pid))
+
+    def test_launch_failure_with_broken_broker_does_not_block_cpu(self):
+        original = self.broker.call
+
+        def failing_release(operation, **args):
+            if operation == "process_exited":
+                raise BrokerError("connection lost")
+            return original(operation, **args)
+
+        gpu = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+        with patch.object(self.broker, "call", side_effect=failing_release), patch.object(
+            self.supervisor, "worker_factory", side_effect=FileNotFoundError
+        ):
+            self.supervisor.tick()
+        self.assertEqual(self.store.get(gpu["id"])["state"], "failed")
+        self.assertIn("release unavailable", self.store.get(gpu["id"])["error"])
+        cpu = self.supervisor.enqueue("frames")
+        self.supervisor.tick()
+        self.assertEqual(self.store.get(cpu["id"])["state"], "running")
+
+    def test_close_does_not_start_queued_jobs(self):
+        a = self.supervisor.enqueue("frames")
+        b = self.supervisor.enqueue("frames")
+        self.supervisor.tick()
+        self.supervisor.close()
+        self.assertEqual(self.store.get(a["id"])["state"], "cancelled")
+        self.assertEqual(self.store.get(b["id"])["state"], "queued")
+        self.assertEqual(len(self.launched), 1)
+
+    def test_http_permissions_dry_run_and_art_routes(self):
+        owner = bootstrap_owner("owner")
+        partner = save_account("partner", "partner")["token"]
+        server = serve(port=0, supervisor=self.supervisor)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        def call(method, path, payload=None, token=partner):
+            data = json.dumps(payload).encode() if payload is not None else None
+            request = urllib.request.Request(base + path, data=data, method=method,
+                                             headers={"Authorization": "Bearer " + token})
+            try:
+                response = urllib.request.urlopen(request)
+            except urllib.error.HTTPError as exc:
+                response = exc
+            with response:
+                return response.status, json.load(response)
+
+        for kind in ("train", "eval", "sweep", "asset"):
+            self.assertEqual(call("POST", "/jobs/pipeline", {"kind": kind, "confirm": True})[0], 403)
+        self.assertEqual(call("POST", "/jobs/pipeline", {"kind": "train"}, owner)[0], 400)
+        status, job = call("POST", "/jobs/pipeline", {"kind": "train", "confirm": True}, owner)
+        self.assertEqual(status, 201)
+        path = "/jobs/pipeline/" + job["id"]
+        self.assertEqual(call("GET", path)[0], 200)
+        self.assertEqual(call("POST", path + "/cancel")[0], 403)
+        self.assertEqual(call("POST", path + "/cancel", token=owner)[0], 200)
+        status, crawl = call("POST", "/jobs/pipeline", {"kind": "crawl"})
+        self.assertEqual(status, 201)
+        self.assertTrue(crawl["payload"]["dry_run"])
+        self.assertEqual(call("GET", "/jobs/pipeline")[0], 200)
+        self.assertEqual(call("GET", "/jobs")[0], 200)
+        status, art = call("POST", "/jobs", {"workflow": "card_art", "prompt": "wooden dummy", "seed": 2})
+        self.assertEqual(status, 201)
+        self.assertEqual(call("GET", "/jobs/" + art["id"])[0], 200)
+        self.assertEqual(call("GET", "/jobs/pipeline/" + "0" * 32)[0], 404)
+        audit = (self.root / "hot/audit.jsonl").read_text()
+        self.assertIn('"outcome": "403"', audit)
+        self.assertNotIn(owner, audit)
+
+    def test_control_never_imports_pipeline_package(self):
+        for path in (repo_root() / "control/src").rglob("*.py"):
+            tree = ast.parse(path.read_text())
+            for node in ast.walk(tree):
+                modules = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                           else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
+                self.assertFalse(any(m.startswith("rogue_play_pipeline") for m in modules), path)
+
+
+class BrokerBridgeTests(unittest.TestCase):
+    def test_real_pool_in_child_uses_fake_inventory_and_exit_guard(self):
+        with tempfile.TemporaryDirectory() as root:
+            code = ("import sys; from rogue_play_pipeline.gpu import LeasePool,devices_from_csv; "
+                    "from rogue_play_pipeline.gpu.broker import serve; "
+                    "serve(LeasePool(devices_from_csv('GPU-fake, NVIDIA GeForce RTX 3090 Ti, 24576 MiB\\n')), "
+                    "sys.stdin,sys.stdout)")
+            broker = GpuBroker(Path(root) / "jobs.sqlite3", command=[*pipeline_command()[:1], "-c", code])
+            self.addCleanup(broker.close)
+            lease = broker.call("request", spec={"count": 1, "vram_gb": 8})
+            self.assertEqual(lease["cuda_visible_devices"], "GPU-fake")
+            with self.assertRaises(BrokerError):
+                broker.call("release", lease_id=lease["lease_id"])
+            with self.assertRaises(BrokerError):
+                broker.call("request", spec={"count": 1, "vram_gb": 8})
+            broker.call("heartbeat", lease_id=lease["lease_id"])
+            broker.call("process_exited", lease_id=lease["lease_id"])
+            broker.call("release", lease_id=lease["lease_id"])
+            self.assertEqual(broker.call("snapshot")["leases"], [])
+
+    def test_broken_broker_is_not_restarted(self):
+        with tempfile.TemporaryDirectory() as root:
+            broker = GpuBroker(Path(root) / "jobs.sqlite3", command=[sys.executable, "-c", "pass"])
+            self.addCleanup(broker.close)
+            with self.assertRaises(BrokerError):
+                broker.call("snapshot")
+            pid = broker.process.pid
+            with self.assertRaises(BrokerError):
+                broker.call("snapshot")
+            self.assertEqual(broker.process.pid, pid)
+
+
+if __name__ == "__main__":
+    unittest.main()

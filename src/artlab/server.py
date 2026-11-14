@@ -36,6 +36,8 @@ from src.artlab.presets import describe_presets
 from src.desk.api import claims as desk_claims
 from src.desk.api import handle as desk_handle
 from src.desk.api import query_map
+from src.pipeline.store import OWNER_KINDS
+from src.pipeline.supervisor import Supervisor
 
 _STUDIO = Path(__file__).with_name("studio.html")
 _DIST = repo_root() / "dashboard" / "dist"
@@ -51,6 +53,7 @@ _STATIC_TYPES = {
 }
 _CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
+_PIPELINE_PATH = re.compile(r"^/jobs/pipeline(?:/([a-f0-9]{32})(/cancel)?)?$")
 _JSON_LIMIT = 65_536
 _IMAGE_LIMIT = 32 * 1024 * 1024
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -119,6 +122,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if method == "GET" and path == "/health":
                 self._send(200, {"ok": True, "service": "rogue-play-desk",
                                  "session": self._session()})
+                return
+            if self._pipeline(method, path):
                 return
             if desk_claims(method, path):
                 query = query_map(parsed.query)
@@ -197,6 +202,35 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         if method != "GET" and path.startswith(("/filters/", "/settings/", "/sources/")):
             raise JobError("pipeline settings integration is not implemented", 501)
         return False
+
+    def _pipeline(self, method: str, path: str) -> bool:
+        match = _PIPELINE_PATH.fullmatch(path)
+        if match is None:
+            return False
+        job_id, action = match.groups()
+        supervisor = self.server.supervisor
+        if method == "GET" and action is None:
+            body = supervisor.store.get(job_id) if job_id else {"jobs": supervisor.store.list()}
+            self._send(200, body)
+            return True
+        if method == "POST" and (job_id is None or action == "/cancel"):
+            body = self._read_json()
+            kind = supervisor.store.get(job_id)["kind"] if job_id else body.get("kind")
+            if isinstance(kind, str) and kind in OWNER_KINDS:
+                self.privileged_action = f"{method} {path}"
+                require_role(self.account)
+                audit(self.account["name"], self.privileged_action, "attempt")
+                if job_id is None and body.get("confirm") is not True:
+                    raise JobError("confirm: true is required for this pipeline job")
+            if job_id:
+                self._send(200, supervisor.cancel(job_id))
+            else:
+                created = supervisor.enqueue(kind, body.get("payload"),
+                                             priority=body.get("priority", 0),
+                                             gpu_request=body.get("gpu_request"))
+                self._send(201, created)
+            return True
+        raise JobError("not found", 404)
 
     def _job(self, method: str, job_id: str, action: str | None) -> None:
         if method == "GET" and action is None:
@@ -287,13 +321,28 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+class DeskHTTPServer(ThreadingHTTPServer):
+    def __init__(self, address, *, supervisor=None, cpu_job_cap=2):
+        super().__init__(address, ArtLabHandler)
+        try:
+            self.supervisor = supervisor or Supervisor(cpu_job_cap=cpu_job_cap)
+            self.supervisor.start()
+        except BaseException:
+            super().server_close()
+            raise
+
+    def server_close(self) -> None:
+        self.supervisor.close()
+        super().server_close()
+
+
 def serve(host: str = "127.0.0.1", port: int = 8877, *,
-          session_kind: str = "loopback") -> ThreadingHTTPServer:
+          session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2) -> ThreadingHTTPServer:
     if host not in _LOOPBACK:
         raise SystemExit("art desk binds to loopback only")
     if session_kind not in {"loopback", "ssh-forwarded"}:
         raise ValueError("invalid session kind")
-    server = ThreadingHTTPServer((host, port), ArtLabHandler)
+    server = DeskHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap)
     server.session_kind = session_kind
     thread = threading.Thread(target=server.serve_forever, name="artlab", daemon=True)
     thread.start()
@@ -304,12 +353,13 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Serve the Rogue Play art desk on loopback.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8877)
+    parser.add_argument("--cpu-job-cap", type=int, default=2)
     parser.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
                         default="loopback", help="operator-declared transport; not inferred from headers")
     args = parser.parse_args(argv)
     if args.host not in _LOOPBACK:
         raise SystemExit("art desk binds to loopback only")
-    server = ThreadingHTTPServer((args.host, args.port), ArtLabHandler)
+    server = DeskHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
     server.session_kind = args.session_kind
     bound_host, bound_port = server.server_address[:2]
     print(f"art desk http://{bound_host}:{bound_port}/", flush=True)
