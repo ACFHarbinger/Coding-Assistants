@@ -64,8 +64,7 @@ LOCK_PIN="$HERE/sd_scripts.lock.json"
 # Models configuration: read from pipeline/configs/models.yaml
 MODELS_YAML="$REPO_ROOT/pipeline/configs/models.yaml"
 MODELS_LOCK="$REPO_ROOT/game/tools/art/comfyui/models.lock.json"
-# Models live in the owner's Comfy Desktop install; vendor/ComfyUI reads them
-# through its extra_model_paths.yaml. Override with COMFYUI_MODELS.
+# Models live in the owner's Comfy Desktop install. Override with COMFYUI_MODELS.
 COMFYUI_MODELS="${COMFYUI_MODELS:-$HOME/ComfyUI-Installs/Hyperion/ComfyUI/models}"
 
 MANIFEST="${MANIFEST:-$DATASET_DIR/dataset_manifest.json}"
