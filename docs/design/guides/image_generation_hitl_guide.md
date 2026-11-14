@@ -2,7 +2,7 @@
 
 **A generation, editing, and review reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 18–60, with an adult face and adult proportions. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+Content rules (ages, consent, nothing childlike): [GDD](../game_design_document.md) §4.
 
 This guide is for artists, prompt writers, and anyone scripting a generation round. It sits next to the [Women's Clothing Design Guide](womens_clothing_design_guide.md), the [Poses and Romance Scenes Guide](poses_and_romance_scenes_guide.md), the [Art Bible](../bibles/art_bible.md), and [Art Pipeline v0](../art_pipeline_v0.md). Those documents own wardrobe language, pose language, what may ship, and the pinned ComfyUI runner. This one owns the loop around them: which kinds of model are worth using, how a hosted tool differs from the local graph, how a human stays in the loop, and how a round is logged before anyone talks about locking a file.
 

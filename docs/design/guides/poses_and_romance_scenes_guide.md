@@ -2,7 +2,7 @@
 
 **A character-art and scene-design reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 18–60, with an adult face and adult proportions. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+Content rules (ages, consent, nothing childlike): [GDD](../game_design_document.md) §4.
 
 This is a text-only reference for artists, prompt writers, and narrative designers on this project. It covers sexy solo poses for pin-up and card art; how personality should change a pose; the non-sexual romance scenes and dialogue that build a relationship during a run; a ladder of intimate CGs from a first glance to explicit sex; consensual kink staging; how two adult characters share a frame; and how multi-partner routes (a V, a triad, two couples sharing a run) and three- or four-character CGs work when the party is larger than a pair. Use it alongside the companion document, *Women's Clothing Design Guide*.
 

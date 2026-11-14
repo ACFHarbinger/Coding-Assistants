@@ -2,7 +2,7 @@
 
 **A character-design reference for Project-Rogue-Play**
 
-An adult, Steam-only, NSFW anime-style roguelike deckbuilder. Every character is a clearly adult original character, aged 18–60. Cuteness and hotness are both core pillars. Cute is welcome. Childlike is not: no chibi proportions, no schoolchild styling, and nothing that could appeal to children or make the game look like a kids' game.
+Content rules (ages, consent, nothing childlike): [GDD](../game_design_document.md) §4.
 
 This is a text-only reference. It is written for artists and prompt writers on this project, so it covers everyday clothes, revealing cuts, lingerie, fetish wear, over-the-top anime costume logic, uniforms, and fashion subcultures — and how to combine them.
 

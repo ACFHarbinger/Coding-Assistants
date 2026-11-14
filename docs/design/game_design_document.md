@@ -43,7 +43,7 @@ Every asset carries a tier tag:
 
 A validator still rejects a T2 asset unless `depot` is `dlc`; it predates the base-game decision and has not been changed.
 
-**Characters** are 18–60 with adult proportions. Every scene shows explicit consent. No school settings or minor-coded traits.
+**Characters** are 18–60 with adult faces and proportions. Every scene shows explicit consent. Cute and hot are both pillars, but nothing childlike: no chibi proportions, school settings, schoolchild styling or minor-coded traits.
 
 ---
 
