@@ -244,7 +244,7 @@ The field note is not a captured scene, not a flashback illustration, and not a 
 
 ## 8. Duo-boss slotting
 
-**Already on file, not a lock on tiers.** Higher difficulty should change what you fight: on higher-difficulty tiers, some or all stage-end bosses become duo fights ([`game_design_document.md`](game_design_document.md) §6; [`enemy_bible.md`](bibles/enemy_bible.md) §6.3). The proposal is Afonso's, 2026-11-12. It is not a roadmap item, not encounter data, and not a roster row. No numbers are set. The tier list is **TBD**.
+**Already on file, not a lock on tiers.** The rule, pairings and TBD tier list are in [`game_design_document.md`](game_design_document.md) §6; fight notes in [`enemy_bible.md`](bibles/enemy_bible.md) §6.3.
 
 **Template (proposal in those files):** the Twin Sovereigns are already a native duo and could serve as the template.
 

@@ -6,6 +6,7 @@ import json
 import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from src.artlab.jobs import JobError
 from src.desk.economy import add_entry, summary
@@ -67,13 +68,22 @@ class OperationsTests(unittest.TestCase):
             add_entry(sku="base", kind="sale", date="2026-11-06", units=1, price_cents=-1, note="")
 
     def test_dora_is_planned_and_not_runnable(self) -> None:
-        plans = {item["id"]: item for item in network_plans()["variants"]}
+        # A fake trainer tree mirrors the pinned sd-scripts: lora/loha/lokr, no dora.
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("lora.py", "loha.py", "lokr.py"):
+                (Path(folder) / name).write_text("")
+            plans = {item["id"]: item for item in network_plans(Path(folder))["variants"]}
         self.assertTrue(plans["lora"]["available"])
         self.assertTrue(plans["loha"]["available"])
         self.assertTrue(plans["lokr"]["available"])
         self.assertFalse(plans["dora"]["available"])
         self.assertIn("dora.py", plans["dora"]["reason"])
         self.assertIn("train_lora.sh", plans["lora"]["command"])
+
+    def test_missing_trainer_tree_marks_every_plan_unavailable(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            variants = network_plans(Path(folder) / "absent")["variants"]
+        self.assertFalse(any(item["available"] for item in variants))
 
     def test_studio_queues_only_after_accept(self) -> None:
         board = create_board(

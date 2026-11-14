@@ -66,8 +66,8 @@ ui.settings.language,Language,game/scripts/ui/settings_screen.gd,-,Setting label
 ui.settings.content_tier,Content Tiers,game/scripts/ui/settings_screen.gd,-,Setting label (≤25 chars),Content Tiers (T0 / T1 / T2)
 ui.settings.percent,%d%%,game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd,%d,Format template (strict specifiers),-
 ui.settings.tab.on,● %s,game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd,%s,Format template (strict specifiers),-
-ui.settings.tier.base,Active base build: T0 / T1 (M-rated base deckbuilder),game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd; game/tests/telemetry_opt_in_smoke.gd,-,Body text (flow wrap),Content Tiers (T0 / T1 / T2)
-ui.settings.tier.depot,Steam Adults-Only DLC: depots separated (no T2 assets in the base build),game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd; game/tests/telemetry_opt_in_smoke.gd,-,Body text (flow wrap),Content Tiers (T0 / T1 / T2)
+ui.settings.tier.base,"Base game: T0, T1 and T2 content.",game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd; game/tests/telemetry_opt_in_smoke.gd,-,Body text (flow wrap),Content Tiers (T0 / T1 / T2)
+ui.settings.tier.explicit,Explicit (T2) content ships in the base game. There is no separate DLC.,game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd; game/tests/telemetry_opt_in_smoke.gd,-,Body text (flow wrap),Content Tiers (T0 / T1 / T2)
 ui.settings.telemetry,Telemetry folder,game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd,-,Setting label (≤25 chars),Telemetry
 ui.settings.telemetry.path,%s,game/scripts/ui/settings_screen.gd,%s,Setting label (≤25 chars),Telemetry
 ui.settings.telemetry.open,Open telemetry folder,game/scripts/ui/settings_screen.gd,-,Button (≤20 chars),Telemetry

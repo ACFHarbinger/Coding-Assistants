@@ -291,6 +291,37 @@ void test_p_a_encounters_load() {
 	}
 }
 
+void test_stage_1_encounters_load() {
+	const std::string dir = std::string(RP_DATA_CARDS_DIR) + "/../encounters/stage_1";
+	const char *files[] = {
+		"sparring_mannequin.json",
+		"chime_heart_bell.json",
+		"verdigris_sabreur.json",
+		"scissor_glaive_dancer.json",
+		"cord_bound_bailiff.json",
+		"ember_retort_still.json"
+	};
+	const int expected_hp[][2] = {{22, 0}, {26, 0}, {28, 20}, {30, 0}, {32, 0}, {34, 0}};
+	const int expected_enemies[] = {1, 1, 2, 1, 1, 1};
+	for (int i = 0; i < 6; ++i) {
+		const std::string full_path = dir + "/" + files[i];
+		std::ifstream in(full_path, std::ios::binary);
+		CHECK(in.good());
+		std::ostringstream buffer;
+		buffer << in.rdbuf();
+		const rp::EncounterLoadResult result = rp::load_encounter(buffer.str());
+		CHECK(result.ok);
+		CHECK(result.error.empty());
+		CHECK(result.encounter.player_hp == 40);
+		CHECK(static_cast<int>(result.encounter.enemies.size()) == expected_enemies[i]);
+		CHECK(result.encounter.enemies[0].hp == expected_hp[i][0]);
+		if (expected_enemies[i] == 2) {
+			CHECK(result.encounter.enemies[1].hp == expected_hp[i][1]);
+		}
+		CHECK(!result.encounter.enemies[0].intent_cycle.empty());
+	}
+}
+
 } // namespace
 
 int main() {
@@ -310,6 +341,7 @@ int main() {
 	test_deck_with_unknown_card_fails();
 	test_full_deck_with_wrong_entry_count_fails();
 	test_p_a_encounters_load();
+	test_stage_1_encounters_load();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "rp_validate_cards_tests: %d failed\n", g_failures);
