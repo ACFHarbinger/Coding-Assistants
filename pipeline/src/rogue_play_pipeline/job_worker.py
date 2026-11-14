@@ -5,17 +5,25 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import urllib.error
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
 from rogue_play_pipeline import config
+from rogue_play_pipeline.train import runner as train_runner
 from rogue_play_pipeline.train.runner import run_dry_train
 
 JOB_KINDS = ("crawl", "frames", "enrich", "train", "eval", "sweep", "asset")
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+# Captured per-rank keys become metrics JSONL rows for GET /training/runs/{id}/metrics.
+_METRIC_KEYS = ("per_rank_batch", "gradient_accumulation", "process_count",
+                "effective_batch", "learning_rate")
+_RUN_ID_SAFE = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 
 
 def send_heartbeat(job_id: str) -> None:
@@ -109,11 +117,45 @@ def _run_train(job_id: str, payload: dict) -> int:
         print(json.dumps({"error": f"dry-run failed: {e}"}))
         return 1
 
-    # Output the updated run record
+    # Supervisor._spawn redirects worker stdout to DEVNULL, so the record must
+    # be persisted, not printed: run_record.json plus a metrics JSONL row per
+    # captured key under $ROGUE_PLAY_DATA/training/runs/{run_id}/, which is
+    # what GET /training/runs/{id}/metrics serves.
+    try:
+        run_dir = _persist_run_outputs(updated_record)
+    except (OSError, ValueError) as e:
+        print(json.dumps({"error": f"failed to persist run outputs: {e}"}))
+        return 1
+
+    # Output the updated run record (also visible in dev runs)
     print(json.dumps({
         "id": job_id,
         "kind": "train",
         "dry_run": True,
         "run_record": updated_record,
+        "run_dir": str(run_dir),
     }))
     return 0
+
+
+def _persist_run_outputs(updated_record: dict) -> Path:
+    """Write run_record.json and metrics.jsonl under the run's data directory."""
+    run_id = str(updated_record.get("run_id") or "")
+    if not _RUN_ID_SAFE.fullmatch(run_id):
+        raise ValueError(f"run_id {run_id!r} is not a safe directory name")
+    run_dir = train_runner.data_root() / "training" / "runs" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "run_record.json").write_text(
+        json.dumps(updated_record, indent=2) + "\n", encoding="utf-8")
+    metrics = {key: updated_record[key] for key in _METRIC_KEYS if key in updated_record}
+    ts = datetime.now(UTC).isoformat()
+    with open(run_dir / "metrics.jsonl", "a", encoding="utf-8") as handle:
+        handle.writelines(json.dumps({
+            "run_id": run_id,
+            "step": 0,
+            "key": key,
+            "value": value,
+            "ts": ts,
+            "gpu_id": None,
+        }) + "\n" for key, value in metrics.items())
+    return run_dir

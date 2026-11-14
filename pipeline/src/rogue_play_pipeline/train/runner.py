@@ -25,8 +25,56 @@ class CloudUploadError(Exception):
     """Raised when an upload hook runs while its cloud switch is off."""
 
 
+class TrainConfigError(ValueError):
+    """The run record asks for something train_lora.sh cannot express.
+
+    A record that cannot be mapped is rejected rather than reported against
+    an unrelated dry-run (RP-15F review).
+    """
+
+
 # Type for cloud settings: dict with wandb and huggingface_public booleans
 CloudSettings = dict[str, bool]
+
+# train_lora.sh (RP-14E) relative to the repository root.
+SCRIPT_RELATIVE = Path("game") / "tools" / "art" / "lora_training" / "train_lora.sh"
+
+# Settings the wrapper fixes; a run record asking for a different value is
+# rejected instead of silently training with the wrapper's defaults.
+_WRAPPER_FIXED: dict[str, Any] = {
+    "network": "lora",
+    "network_dim": 32,
+    "network_alpha": 16,
+    "seed": 42,
+    "learning_rate": 1e-4,
+    "per_rank_batch": 1,
+    "gradient_accumulation": 1,
+}
+
+# Run-record keys that map to train_lora.sh environment knobs.
+_ENV_KNOBS = {
+    "manifest_path": "MANIFEST",
+    "resolution": "RESOLUTION",
+    "num_repeats": "NUM_REPEATS",
+    "max_train_epochs": "MAX_TRAIN_EPOCHS",
+}
+
+
+def data_root() -> Path:
+    """Resolve the desk data root exactly as control/ does (§2.1).
+
+    ``$ROGUE_PLAY_DATA`` when set, otherwise ``~/RoguePlay-Data``. The worker
+    and the desk are different processes and must land on the same directory.
+    """
+    base = os.environ.get("ROGUE_PLAY_DATA", "").strip()
+    if not base:
+        base = os.path.expanduser("~/RoguePlay-Data")
+    return Path(base)
+
+
+def _settings_dir() -> Path:
+    """Get the settings directory path (same resolution as control)."""
+    return data_root() / "settings"
 
 
 def load_cloud_settings() -> CloudSettings:
@@ -35,7 +83,7 @@ def load_cloud_settings() -> CloudSettings:
     Returns a dict with keys 'wandb' and 'huggingface_public', both booleans.
     Defaults to both False if the file doesn't exist or is invalid.
     """
-    settings_path = Path(os.environ.get("ROGUE_PLAY_DATA", "")).resolve() / "settings" / "cloud.json"
+    settings_path = _settings_dir() / "cloud.json"
     if not settings_path.is_file():
         return {"wandb": False, "huggingface_public": False}
 
@@ -88,6 +136,64 @@ def assert_upload_hook_allowed(hook_name: str, settings: CloudSettings | None = 
         )
 
 
+def _default_script_path() -> Path:
+    """Locate train_lora.sh by walking up to the repository root.
+
+    Works from the source tree and from any install layout: the first
+    ancestor that actually holds the script wins, so a miscounted parent
+    level can never point outside the repository.
+    """
+    for ancestor in Path(__file__).resolve().parents:
+        candidate = ancestor / SCRIPT_RELATIVE
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(
+        f"train_lora.sh not found in any ancestor of {Path(__file__).resolve()}")
+
+
+def _primary_checkpoint_key() -> str:
+    from rogue_play_pipeline import config as pipeline_config
+
+    models = pipeline_config.load_models()
+    return str(models["families"][models["primary"]]["checkpoint_key"])
+
+
+def _require_supported(run_record: dict[str, Any], gpu_count: int) -> None:
+    """Reject record values train_lora.sh cannot express."""
+    problems = []
+    for key, fixed in _WRAPPER_FIXED.items():
+        value = run_record.get(key)
+        if value is not None and value != fixed:
+            problems.append(f"{key}={value!r} (train_lora.sh only supports {fixed!r})")
+    checkpoint_key = run_record.get("checkpoint_key")
+    if checkpoint_key:
+        primary = _primary_checkpoint_key()
+        if checkpoint_key != primary:
+            problems.append(
+                f"checkpoint_key={checkpoint_key!r} (the wrapper trains the "
+                f"models.yaml primary {primary!r})")
+    process_count = run_record.get("process_count")
+    if process_count is not None and int(process_count) != gpu_count:
+        problems.append(
+            f"process_count={process_count!r} but the lease provides {gpu_count} GPU(s)")
+    if problems:
+        raise TrainConfigError(
+            "run record cannot be expressed by train_lora.sh: " + "; ".join(problems))
+
+
+def train_env_overrides(run_record: dict[str, Any]) -> dict[str, str]:
+    """Run-record values that reach train_lora.sh through its environment."""
+    env: dict[str, str] = {}
+    output_path = str(run_record.get("output_path") or "").strip()
+    if output_path:
+        env["OUTPUT_NAME"] = Path(output_path).stem
+    for key, env_name in _ENV_KNOBS.items():
+        value = run_record.get(key)
+        if value is not None:
+            env[env_name] = str(value)
+    return env
+
+
 def build_train_command(
     run_record: dict[str, Any],
     gpu_devices: str,
@@ -96,20 +202,22 @@ def build_train_command(
     """Build the train_lora.sh command from a run record and GPU lease.
 
     Args:
-        run_record: Run record dict with fields: family, network, network_dim,
-            network_alpha, steps, seed, checkpoint_key, dataset_version, output_path
+        run_record: Run record dict. ``dataset_path`` and ``output_path`` map
+            to the wrapper's positional DATASET_DIR/OUTPUT_DIR; ``manifest_path``,
+            ``resolution``, ``num_repeats`` and ``max_train_epochs`` map to its
+            environment knobs. Values the wrapper fixes (network family, dim,
+            alpha, seed, learning rate, per-rank batch, gradient accumulation,
+            the models.yaml primary checkpoint) must match or a
+            :exc:`TrainConfigError` is raised.
         gpu_devices: CUDA_VISIBLE_DEVICES string from the lease
         script_path: Optional path to train_lora.sh; auto-detected if not provided
 
     Returns:
-        Command as a list of strings: [train_lora.sh, --gpus, N, --dry-run, ...]
+        Command as a list of strings: [train_lora.sh, --gpus, N, --dry-run,
+        DATASET_DIR, OUTPUT_DIR]
     """
     if script_path is None:
-        # Find train_lora.sh relative to this file
-        here = Path(__file__).resolve().parent
-        # train_lora.sh is at game/tools/art/lora_training/train_lora.sh
-        repo_root = here.parents[4]  # pipeline/src/rogue_play_pipeline/train -> pipeline -> src -> rogue_play_pipeline -> (repo root)
-        script_path = repo_root / "game" / "tools" / "art" / "lora_training" / "train_lora.sh"
+        script_path = _default_script_path()
 
     script_path = Path(script_path)
     if not script_path.is_file():
@@ -120,17 +228,21 @@ def build_train_command(
         gpu_count = 1
     else:
         gpu_count = len(gpu_devices.split(","))
+    _require_supported(run_record, gpu_count)
 
-    # Build the command
-    cmd = [
+    dataset_dir = str(run_record.get("dataset_path") or "").strip()
+    if not dataset_dir:
+        dataset_dir = str(script_path.parent / "dataset")
+    output_dir = str(run_record.get("output_path") or "").strip()
+    output_dir = str(Path(output_dir).parent) if output_dir else str(script_path.parent / "output")
+
+    return [
         str(script_path),
         "--gpus", str(gpu_count),
         "--dry-run",
+        dataset_dir,
+        output_dir,
     ]
-
-    # Add dataset directory and output directory if available
-    # These would be derived from the run record
-    return cmd
 
 
 def parse_per_rank_output(output_text: str) -> dict[str, Any]:
@@ -201,8 +313,11 @@ def run_dry_train(run_record: dict[str, Any], gpu_devices: str) -> dict[str, Any
     # Build the command
     cmd = build_train_command(run_record, gpu_devices)
 
-    # Set CUDA_VISIBLE_DEVICES in the environment
+    # Set CUDA_VISIBLE_DEVICES in the environment, then apply the run-record
+    # overrides (OUTPUT_NAME, MANIFEST, RESOLUTION, NUM_REPEATS,
+    # MAX_TRAIN_EPOCHS) train_lora.sh reads from its environment.
     env = os.environ.copy()
+    env.update(train_env_overrides(run_record))
     if gpu_devices:
         env["CUDA_VISIBLE_DEVICES"] = gpu_devices
 
@@ -255,10 +370,13 @@ def run_dry_train(run_record: dict[str, Any], gpu_devices: str) -> dict[str, Any
 __all__ = [
     "CloudSettings",
     "CloudUploadError",
+    "TrainConfigError",
     "assert_upload_hook_allowed",
     "build_train_command",
     "check_upload_hook_allowed",
+    "data_root",
     "load_cloud_settings",
     "parse_per_rank_output",
     "run_dry_train",
+    "train_env_overrides",
 ]

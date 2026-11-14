@@ -10,8 +10,6 @@ import os
 import re
 from pathlib import Path
 
-from src.artlab.jobs import JobError
-
 # Path pattern: /training/runs/{id}/metrics
 _METRICS_PATH = re.compile(r"^/training/runs/([a-f0-9]{32})/metrics$")
 
