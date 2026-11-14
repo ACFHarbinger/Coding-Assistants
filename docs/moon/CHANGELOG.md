@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **repo (2026-11-14):** The GitHub repository was deleted and recreated after the history rewrite; `main` is the only branch. Issues were recreated in the original order with their board statuses on project 34; the old-to-new map is `docs/moon/ISSUE_RENUMBERING.md` (old N is new N − 24 for every issue). Issue numbers written before this date in this file, the docs and commit messages are old numbers.
 - **docs (2026-11-14):** Removed Android, iOS, phone, tablet, and app-store platform mentions from the documentation.
 - **pipeline (2026-11-14):** Owner decision (Afonso): §10.3 is an exact artist-tag and account-id list and nothing else. Every probabilistic element is gone from the plan, `artist_block.yaml` (v2; the loader refuses extra keys), `enrich/artists.py`, the `check-config` report, the compile-preview post-download list and the desk rule row; §13 item 9 is closed as removed. (#146)
 - **dashboard (2026-11-14):** RP-14F (Cursor) shell wiring: **Dataset & Models** nav group with the Crawl and Search screens (shared `QueryBuilder`, locked chips and rule rows, Show effective query, dry-run default, drop stats) and their styles; `dashboard/dist` rebuilt. 22 Vitest tests pass. (#159)
