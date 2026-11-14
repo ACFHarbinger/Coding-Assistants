@@ -105,7 +105,7 @@ The approved NEUTRAL visual lock is [`game/art/concepts/character-1/neutral-lock
 
 For reserved conditions, dress her from that lock: a shyer, more guarded outfit than the teasing state, on this woman’s face, hair, cap, skin, and blue-and-gold palette. The early studies in [`game/art/concepts/character-1/`](../../../game/art/concepts/character-1/) (`c01`–`c24`) were the prior reference and are not the lock.
 
-**Owner, 2026-11-13:** T1 is the minimum tier and means no full nudity and no minors, with plenty of suggestive content. The "opaque coverage over the bust" wording in the header and in §5 predates that ruling. For the neutral and flustered coat it is superseded by the bare cleavage cutout in §6.3.1 decision (1). Open: the other decisions in §6.3.1 (royal blue gloves, the cap with a star) differ from the lock; see the note there.
+**Owner, 2026-11-13:** T1 is the minimum tier, with plenty of suggestive content. The "opaque coverage over the bust" wording in the header and in §5 predates that ruling. For the neutral and flustered coat it is superseded by the bare cleavage cutout in §6.3.1 decision (1). Open: the other decisions in §6.3.1 (royal blue gloves, the cap with a star) differ from the lock; see the note there.
 
 Directional notes (the locked file wins where these differ; do not copy the early studies trait-for-trait if they show a different person):
 

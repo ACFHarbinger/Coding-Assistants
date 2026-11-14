@@ -109,7 +109,7 @@ export function recommend(brief: Brief): Plan {
 
   warnings.push({
     severity: "note",
-    text: "Every character is an adult, written down as such in the style bible, with adult proportions. No school setting, no school uniforms, no childlike faces in any pack. That constraint is ethical, and it is also how Steam and payment networks treat this material.",
+    text: "Art direction lives in the style bible; keep every pack consistent with it.",
   });
 
   return {

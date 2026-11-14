@@ -10,7 +10,6 @@ Anime style: expressive character illustration, readable combat stances, clean U
 
 - **Clarity in Combat:** Card frames must display both stance faces clearly without requiring mouse hover.
 - **Expressive Character States:** Visual cues reflect character composure, combat stance, and Allure threshold shifts.
-- **Adult characters:** 18–60 with adult proportions; no school uniforms, juvenile tropes or ambiguous age markers.
 
 ---
 

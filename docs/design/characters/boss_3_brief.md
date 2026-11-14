@@ -36,7 +36,7 @@ The face is shared. Hair, expression and the grafted arm are not.
 - **Mouth**: Black lipstick, both. Nyxara's expression is a playful smirk. Vaelen's expression is stoic.
 - **Nyxara's arm**: A violet grafted tentacle arm, ending in five small soft tentacle fingers. Not claws. The violet is Thalassa's. It is the shared kraken-flesh link. `TODO(owner): which arm is the tentacle. The notes do not name a side.`
 - **Vaelen's hand**: The left hand is a bone claw. See §6.1.
-- **Do not include**: School settings, juvenile styling, `chibi`, or green. Green is Thalassa's power colour. The violet tentacle arm is the exception, and it is violet, not green.
+- **Do not include**: green. Green is Thalassa's power colour. The violet tentacle arm is the exception, and it is violet, not green.
 
 ---
 

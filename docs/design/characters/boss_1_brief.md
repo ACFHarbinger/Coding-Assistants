@@ -43,7 +43,7 @@ These stay the same in both phases. The person does not. Phase 1 is the pistol (
 - **Neck**: Small dogtags on a neck chain. A neck heart mark.
 - **Arbiter mark**: A violet scales-of-justice tattoo under the collarbone.
 - **Brand**: The text "Master NYX" with a pink heart below the navel. Nyxara branded her (session). See §9.1.
-- **Do not include**: School settings, juvenile styling, `chibi`, high heels, a captured or distressed read, or more tentacles than a modest number.
+- **Do not include**: high heels, a captured or distressed read, or more tentacles than a modest number.
 
 ---
 

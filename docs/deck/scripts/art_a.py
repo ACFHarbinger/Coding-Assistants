@@ -103,7 +103,7 @@ def build(D):
     table(s, 6.5, 2.3, 6.25, [1.8, 4.45], [
         ["Signal", "Design for"],
         ["Proportions", "Adult head-to-body ratio and build"],
-        ["Face", "Adult structure, not childlike features"],
+        ["Face", "Structure per the style bible"],
         ["Context", "Adult settings, roles, possessions"],
         ["Styling", "Adult clothing, hair, accessories"],
         ["Set", "Same adult read in every pose"],
