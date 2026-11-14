@@ -45,8 +45,8 @@ func present(before: Dictionary, after: Dictionary) -> void:
 
 func live_count() -> int:
 	var count := 0
-	for child in get_children():
-		if not child.is_queued_for_deletion():
+	for node in get_children():
+		if not node.is_queued_for_deletion():
 			count += 1
 	return count
 
@@ -57,12 +57,12 @@ func flash_count() -> int:
 
 func float_texts() -> PackedStringArray:
 	var texts := PackedStringArray()
-	for child in get_children():
-		if child.is_queued_for_deletion() or not (child is Label):
+	for node in get_children():
+		if node.is_queued_for_deletion() or not (node is Label):
 			continue
-		if str(child.get_meta("feedback_role", "")) != "float":
+		if str(node.get_meta("feedback_role", "")) != "float":
 			continue
-		texts.append((child as Label).text)
+		texts.append((node as Label).text)
 	return texts
 
 
@@ -231,9 +231,9 @@ func _has_kind(events: Array, kind: int) -> bool:
 
 func _count_role(role: String) -> int:
 	var count := 0
-	for child in get_children():
-		if child.is_queued_for_deletion():
+	for node in get_children():
+		if node.is_queued_for_deletion():
 			continue
-		if str(child.get_meta("feedback_role", "")) == role:
+		if str(node.get_meta("feedback_role", "")) == role:
 			count += 1
 	return count

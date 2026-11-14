@@ -150,9 +150,9 @@ func _rebuild() -> void:
 	if not has_node("Box/Scroll/List"):
 		return
 	var list: VBoxContainer = $Box/Scroll/List
-	for child in list.get_children():
-		list.remove_child(child)
-		child.queue_free()
+	for node in list.get_children():
+		list.remove_child(node)
+		node.queue_free()
 	for line in _lines:
 		var label := Label.new()
 		label.text = line

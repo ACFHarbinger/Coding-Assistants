@@ -290,12 +290,12 @@ bool parse_condition(const JsonValue &value, Condition &out, std::string &error)
 			return false;
 		}
 		out.use_or = true;
-		for (const JsonValue &child : any->array) {
+		for (const JsonValue &entry : any->array) {
 			Condition parsed;
-			if (!parse_condition(child, parsed, error)) {
+			if (!parse_condition(entry, parsed, error)) {
 				return false;
 			}
-			out.children.push_back(std::move(parsed));
+			out.parts.push_back(std::move(parsed));
 		}
 		return true;
 	}
@@ -305,12 +305,12 @@ bool parse_condition(const JsonValue &value, Condition &out, std::string &error)
 			return false;
 		}
 		out.use_or = false;
-		for (const JsonValue &child : all->array) {
+		for (const JsonValue &entry : all->array) {
 			Condition parsed;
-			if (!parse_condition(child, parsed, error)) {
+			if (!parse_condition(entry, parsed, error)) {
 				return false;
 			}
-			out.children.push_back(std::move(parsed));
+			out.parts.push_back(std::move(parsed));
 		}
 		return true;
 	}

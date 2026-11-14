@@ -180,10 +180,10 @@ func _menu_unusable(menu: Node) -> bool:
 	if menu_box == null:
 		return false
 	var saw_button := false
-	for child in menu_box.get_children():
-		if child is BaseButton:
+	for node in menu_box.get_children():
+		if node is BaseButton:
 			saw_button = true
-			if not (child as BaseButton).disabled:
+			if not (node as BaseButton).disabled:
 				return false
 	return saw_button
 

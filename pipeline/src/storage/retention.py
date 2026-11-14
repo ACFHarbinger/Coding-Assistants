@@ -162,10 +162,10 @@ def _execute_action(action: RetentionAction, roots: Mapping[str, Path]) -> None:
         )
     if action.action == "delete":
         if resolved_src.is_dir() and not resolved_src.is_symlink():
-            for child in list(resolved_src.rglob("*")):
-                if child.is_symlink():
-                    raise StoragePathError(f"refusing to delete tree containing symlink: {child}")
-                assert_within_root(child, roots[tier], allow_root=False)
+            for entry in list(resolved_src.rglob("*")):
+                if entry.is_symlink():
+                    raise StoragePathError(f"refusing to delete tree containing symlink: {entry}")
+                assert_within_root(entry, roots[tier], allow_root=False)
             shutil.rmtree(resolved_src)
         elif resolved_src.exists() or resolved_src.is_symlink():
             resolved_src.unlink()

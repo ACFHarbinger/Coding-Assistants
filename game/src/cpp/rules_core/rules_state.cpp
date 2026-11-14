@@ -111,16 +111,16 @@ int widened_sub(int after, int before) {
 bool condition_holds(const Condition &condition, const RulesState &state, Stance stance, int allure) {
 	// Empty OR is false (rules-v0 §7 Q8). Empty AND stays true.
 	if (condition.use_or) {
-		for (const Condition &child : condition.children) {
-			if (condition_holds(child, state, stance, allure)) {
+		for (const Condition &part : condition.parts) {
+			if (condition_holds(part, state, stance, allure)) {
 				return true;
 			}
 		}
 		return false;
 	}
-	if (!condition.children.empty()) {
-		for (const Condition &child : condition.children) {
-			if (!condition_holds(child, state, stance, allure)) {
+	if (!condition.parts.empty()) {
+		for (const Condition &part : condition.parts) {
+			if (!condition_holds(part, state, stance, allure)) {
 				return false;
 			}
 		}

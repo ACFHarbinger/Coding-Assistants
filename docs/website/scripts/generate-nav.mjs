@@ -39,7 +39,7 @@ const sanitizeYaml = (text) => text.replace(/!!python\/\S+/g, (m) => JSON.string
 const EXTRA_SECTIONS = [
   {
     title: "Codebase Guides",
-    children: [
+    items: [
       { title: "Repository Guide", source: "README.md" },
       { title: "Contributing", source: "git/CONTRIBUTING.md" },
       { title: "Rules Core Build", source: "game/BUILD_CPP.md" },
@@ -47,7 +47,7 @@ const EXTRA_SECTIONS = [
   },
   {
     title: "Infrastructure",
-    children: [
+    items: [
       { title: "Docker", source: "infra/global/docker/README.md" },
       { title: "Kubernetes", source: "infra/global/k8s/README.md" },
       { title: "Helm", source: "infra/global/helm/README.md" },
@@ -95,7 +95,7 @@ function walkDirectory(title, dirValue) {
   const files = readdirSync(absDir)
     .filter((f) => f.endsWith(".md"))
     .sort();
-  const children = files.map((f) => {
+  const items = files.map((f) => {
     const rel = path.posix.join(dirValue, f);
     const abs = path.join(absDir, f);
     return {
@@ -105,10 +105,10 @@ function walkDirectory(title, dirValue) {
       source: "docs/" + rel,
     };
   });
-  return { title, kind: "section", children };
+  return { title, kind: "section", items };
 }
 
-/** @returns {{title:string, path?:string, href?:string, kind:'md'|'section'|'external', children?:any[]}} */
+/** @returns {{title:string, path?:string, href?:string, kind:'md'|'section'|'external', items?:any[]}} */
 function walk(node) {
   if (typeof node === "string") return null; // shouldn't happen at top level
   const [title, value] = Object.entries(node)[0];
@@ -124,7 +124,7 @@ function walk(node) {
   }
 
   if (Array.isArray(value)) {
-    return { title, kind: "section", children: value.map(walk).filter(Boolean) };
+    return { title, kind: "section", items: value.map(walk).filter(Boolean) };
   }
 
   return null;
@@ -135,7 +135,7 @@ function walkExtra(section) {
   return {
     title: section.title,
     kind: "section",
-    children: section.children.map((c) => ({
+    items: section.items.map((c) => ({
       title: c.title,
       kind: "md",
       path: "/repo/" + c.source.replace(/\.md$/, "").replace(/[^a-zA-Z0-9/_-]+/g, "-"),
@@ -147,7 +147,7 @@ function walkExtra(section) {
 function flatten(items, acc = []) {
   for (const item of items) {
     if (item.kind === "section") {
-      flatten(item.children, acc);
+      flatten(item.items, acc);
     } else if (item.kind !== "external") {
       acc.push({ title: item.title, path: item.path, source: item.source });
     }
@@ -190,7 +190,7 @@ const body =
   `export interface NavSection {\n` +
   `  title: string;\n` +
   `  kind: "section";\n` +
-  `  children: NavNode[];\n` +
+  `  items: NavNode[];\n` +
   `}\n` +
   `export type NavNode = NavLeaf | NavExternal | NavSection;\n\n` +
   `export const navTree: NavNode[] = ${JSON.stringify(navTree, null, 2)};\n\n` +

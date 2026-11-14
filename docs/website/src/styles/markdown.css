@@ -4,8 +4,11 @@
   color: var(--text);
 }
 
-.markdown-body > *:first-child {
+.markdown-body > * {
   margin-top: 0;
+}
+.markdown-body > * + * {
+  margin-top: revert;
 }
 
 .markdown-body h1 {
@@ -152,7 +155,7 @@
   background: var(--surface);
   font-weight: 600;
 }
-.markdown-body tr:nth-child(even) td {
+.markdown-body tr:nth-of-type(even) td {
   background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 

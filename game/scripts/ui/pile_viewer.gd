@@ -61,8 +61,8 @@ func column_has(which: String, text: String) -> bool:
 	var list := _list(which)
 	if list == null:
 		return false
-	for child in list.get_children():
-		if child is Label and (child as Label).text == text:
+	for node in list.get_children():
+		if node is Label and (node as Label).text == text:
 			return true
 	return false
 
@@ -91,9 +91,9 @@ func _fill(which: String, cards: Array) -> void:
 	var list := _list(which)
 	if list == null:
 		return
-	for child in list.get_children():
-		list.remove_child(child)
-		child.queue_free()
+	for node in list.get_children():
+		list.remove_child(node)
+		node.queue_free()
 	list.set_meta("card_count", cards.size())
 	if cards.is_empty():
 		var empty := Label.new()

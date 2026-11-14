@@ -96,8 +96,8 @@ func _wire_focus() -> void:
 	FocusOrder.collect($Root/Header/Back, chain)
 	for node_name in ["All", "Shared", "Allure", "CostAll", "Cost0", "Cost1", "Cost2"]:
 		FocusOrder.collect($Root/Filters.get_node(node_name) as Control, chain)
-	for child in $Root/Body/Scroll/Grid.get_children():
-		FocusOrder.collect(child as Control, chain)
+	for node in $Root/Body/Scroll/Grid.get_children():
+		FocusOrder.collect(node as Control, chain)
 	FocusOrder.collect($Root/Body/Inspector/Preview as Control, chain)
 	FocusOrder.link(chain)
 
@@ -337,6 +337,6 @@ func _id_in(cards: Array[Dictionary], card_id: String) -> bool:
 
 
 func _free_children(host: Node) -> void:
-	for child in host.get_children():
-		host.remove_child(child)
-		child.queue_free()
+	for node in host.get_children():
+		host.remove_child(node)
+		node.queue_free()

@@ -43,9 +43,9 @@ func _gate_first_run_notice() -> void:
 
 
 func _set_menu_usable(usable: bool) -> void:
-	for child in $Menu.get_children():
-		if child is BaseButton:
-			(child as BaseButton).disabled = not usable
+	for node in $Menu.get_children():
+		if node is BaseButton:
+			(node as BaseButton).disabled = not usable
 
 
 func _bind_backdrop() -> void:

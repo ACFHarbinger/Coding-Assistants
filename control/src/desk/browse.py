@@ -16,13 +16,13 @@ def browse(path_text: str) -> dict:
         raise JobError("not a directory", 404)
     directories = []
     images = []
-    for child in sorted(path.iterdir(), key=lambda item: item.name.lower()):
-        if child.name.startswith(".") or child.is_symlink():
+    for entry in sorted(path.iterdir(), key=lambda item: item.name.lower()):
+        if entry.name.startswith(".") or entry.is_symlink():
             continue
-        if child.is_dir():
-            directories.append(child.name)
-        elif child.is_file() and child.suffix.lower() in _IMAGES:
-            images.append(child.name)
+        if entry.is_dir():
+            directories.append(entry.name)
+        elif entry.is_file() and entry.suffix.lower() in _IMAGES:
+            images.append(entry.name)
         if len(directories) >= 200 and len(images) >= 200:
             break
     return {"path": str(path), "directories": directories[:200], "images": images[:200]}

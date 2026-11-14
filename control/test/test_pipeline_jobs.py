@@ -200,10 +200,10 @@ class SupervisorTests(unittest.TestCase):
 
     def test_gpu_lease_waits_for_descendant_process_group_on_cancel(self):
         marker = self.root / "ready"
-        child = ("import signal,time; from pathlib import Path; "
+        prog = ("import signal,time; from pathlib import Path; "
                  "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
                  f"Path({str(marker)!r}).write_text('ready'); time.sleep(20)")
-        self.script = f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', {child!r}])"
+        self.script = f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', {prog!r}])"
         row = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
         self.until(marker.exists)
         running = self.supervisor._running[row["id"]]

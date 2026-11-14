@@ -159,8 +159,8 @@ func _collect_clips(host: Node, node: Node, found: PackedStringArray) -> void:
 		if not reason.is_empty():
 			var path := str(host.get_path_to(node))
 			found.append("%s:%s:%s" % [host.name, path, reason])
-	for child in node.get_children():
-		_collect_clips(host, child, found)
+	for node in node.get_children():
+		_collect_clips(host, node, found)
 
 
 func _designed_card_clip(node: Node) -> bool:

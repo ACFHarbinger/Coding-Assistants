@@ -6,7 +6,7 @@ export function Section({
   kicker,
   title,
   lede,
-  children,
+  content,
   className,
 }: {
   id: string;
@@ -14,7 +14,7 @@ export function Section({
   kicker: string;
   title: string;
   lede: string;
-  children: React.ReactNode;
+  content: React.ReactNode;
   className?: string;
 }) {
   return (
@@ -36,7 +36,7 @@ export function Section({
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
             {lede}
           </p>
-          <div className="mt-10">{children}</div>
+          <div className="mt-10">{content}</div>
         </div>
       </div>
     </section>

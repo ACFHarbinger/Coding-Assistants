@@ -87,7 +87,7 @@ struct Condition {
 	/// Player HP did not fall during the previous enemy phase (rules-v0 §8).
 	bool has_no_hit_last_enemy_phase = false;
 	bool no_hit_last_enemy_phase = false;
-	std::vector<Condition> children;
+	std::vector<Condition> parts;
 };
 
 struct Effect {

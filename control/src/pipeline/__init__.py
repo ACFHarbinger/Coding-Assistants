@@ -1,1 +1,1 @@
-"""Stdlib job supervision; pipeline code runs only in child processes."""
+"""Stdlib job supervision; pipeline code runs only in worker processes."""

@@ -1,6 +1,6 @@
 """Rogue Play asset and ML pipeline (``pipeline/docs/architecture_plan.md``).
 
-``control/`` starts this package as child jobs and never imports it, so the
+``control/`` starts this package as worker jobs and never imports it, so the
 torch-heavy modules stay out of the desk process. Everything here is stdlib
 plus PyYAML until a job kind pins a heavier dependency.
 """

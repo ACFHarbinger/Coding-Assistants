@@ -23,21 +23,21 @@ func layout_cards() -> void:
 	var start_x := (size.x - span - card_w) * 0.5
 	for i in n:
 		var t := 0.0 if n == 1 else float(i) / float(n - 1)
-		var child: Control = get_child(i)
+		var node: Control = get_child(i)
 		var x := start_x + span * t
 		var lift := sin(t * PI) * 24.0
 		var extra := 0.0
-		if child.has_method("is_armed") and child.is_armed():
+		if node.has_method("is_armed") and node.is_armed():
 			extra = 80.0
-		elif child.has_method("wants_hover_lift") and child.wants_hover_lift():
+		elif node.has_method("wants_hover_lift") and node.wants_hover_lift():
 			extra = 40.0
 		var y := maxf(0.0, size.y - card_h - 8.0 - lift - extra)
-		child.position = Vector2(x, y)
-		child.rotation = lerpf(-0.12, 0.12, t)
-		child.z_index = i
+		node.position = Vector2(x, y)
+		node.rotation = lerpf(-0.12, 0.12, t)
+		node.z_index = i
 	var any_armed := false
-	for child in get_children():
-		if child.has_method("is_armed") and child.is_armed():
+	for node in get_children():
+		if node.has_method("is_armed") and node.is_armed():
 			any_armed = true
 			break
 	if any_armed:

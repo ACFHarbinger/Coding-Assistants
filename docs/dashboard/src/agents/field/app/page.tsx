@@ -75,7 +75,8 @@ export default function Home() {
           kicker="Defaults"
           title="The path to start on"
           lede="Four avenues and four engines are spelled out below. If you want a default you can change later, take this one. It keeps the adult work and the research lab from destroying each other."
-        >
+          content={(
+            <>
           <dl className="grid gap-3 md:grid-cols-2">
             {defaults.map(([label, body]) => (
               <div key={label} className="rounded-xl border border-border bg-card px-4 py-4">
@@ -86,7 +87,9 @@ export default function Home() {
               </div>
             ))}
           </dl>
-        </Section>
+            </>
+          )}
+        />
 
         <Section
           id="market"
@@ -94,9 +97,8 @@ export default function Home() {
           kicker="Market"
           title="The shelf is crowded. The money is not spread out."
           lede="Savepoint counted every Steam game carrying the community tag Roguelike Deckbuilder. Between 28 October 2024 and 17 August 2026 the universe grew 140%, and the odds of a hit got worse."
-        >
-          <Market />
-        </Section>
+          content={          <Market />}
+        />
 
         <Section
           id="avenues"
@@ -104,9 +106,8 @@ export default function Home() {
           kicker="Avenues"
           title="Four ways to take the game to market"
           lede="Pick one commercial avenue. The others are real. The recommended avenue sells a premium SFW game first."
-        >
-          <Avenues />
-        </Section>
+          content={          <Avenues />}
+        />
 
         <Section
           id="distribution"
@@ -114,9 +115,8 @@ export default function Home() {
           kicker="Stores"
           title="Where an adult wardrobe can actually be sold"
           lede="Since July 2025 the constraint on every route has been the payment company behind the store, not the store’s taste. Desktop can carry a separate adult build. Consoles cannot."
-        >
-          <Distribution />
-        </Section>
+          content={          <Distribution />}
+        />
 
         <Section
           id="stack"
@@ -124,7 +124,8 @@ export default function Home() {
           kicker="Stack"
           title="Four engines. One of them is the job."
           lede="The game is a deterministic rules engine wearing a card interface. Choose the tool that lets you batch a hundred thousand fights without writing a renderer."
-        >
+          content={(
+            <>
           <Stacks />
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <article className="rounded-2xl border border-border bg-card p-5">
@@ -145,7 +146,9 @@ export default function Home() {
               </ul>
             </article>
           </div>
-        </Section>
+            </>
+          )}
+        />
 
         <Section
           id="systems"
@@ -153,9 +156,8 @@ export default function Home() {
           kicker="Systems"
           title="Use the optimization work where players can feel it"
           lede="A deckbuilder’s enemy is a designed puzzle, not a neural net. The machine-learning and optimization practice belongs in the tools that keep the puzzle fair, plus two features a player can point at."
-        >
-          <Systems />
-        </Section>
+          content={          <Systems />}
+        />
 
         <Section
           id="art"
@@ -163,7 +165,8 @@ export default function Home() {
           kicker="Art"
           title="Learn to draw. Then let an agent work inside the drawing."
           lede="The useful analogy is not “prompt, receive image.” It is the way you already use a coding model: a question in the browser, a boilerplate edit, a pattern you specified, or a draft you then rewrite. Generation is the last of those, and only after you can tell that the draft is wrong."
-        >
+          content={(
+            <>
           <ArtLab />
 
           <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -238,7 +241,9 @@ export default function Home() {
               status, exhaust.
             </p>
           </div>
-        </Section>
+            </>
+          )}
+        />
 
         <Section
           id="roadmap"
@@ -246,7 +251,8 @@ export default function Home() {
           kicker="Roadmap"
           title="One character, then the calendar"
           lede="Team size changes the dates. It should not change the scope. Version one is one fighter, roughly 70 to 90 cards, three acts, a dozen enemy types, a short relic list, and one boss whose pattern you can explain out loud."
-        >
+          content={(
+            <>
           <Roadmap />
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <article className="rounded-2xl border border-border bg-card p-5">
@@ -268,7 +274,9 @@ export default function Home() {
               </ul>
             </article>
           </div>
-        </Section>
+            </>
+          )}
+        />
 
         <Section
           id="money"
@@ -276,7 +284,8 @@ export default function Home() {
           kicker="Money"
           title="Budget the noticed case. Model the rest."
           lede="The genre’s median estimated lifetime gross fell to about $19,200 while the tag doubled. A thousand reviews, times the common 30–50× multiplier, is the band where a small team’s time starts to pay. Move the sliders. The output is arithmetic."
-        >
+          content={(
+            <>
           <Revenue />
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             Contract the things that gate the store page if you cannot yet do
@@ -286,7 +295,9 @@ export default function Home() {
             membership platforms all changed their adult rules between 2024
             and 2026.
           </p>
-        </Section>
+            </>
+          )}
+        />
 
         <Section
           id="risks"
@@ -294,7 +305,8 @@ export default function Home() {
           kicker="Risks"
           title="What actually kills this project"
           lede="The interesting failure is not a bad engine choice. It is a good engine, a year of generated portraits, and a combat loop nobody replays."
-        >
+          content={(
+            <>
           <div className="grid gap-3 md:grid-cols-2">
             {[
               ["The tag is a template now", "More than one tagged release a day. Another Slay the Spire with anime portraits is invisible. The hook has to be describable in a sentence and visible in a clip."],
@@ -312,7 +324,9 @@ export default function Home() {
               </article>
             ))}
           </div>
-        </Section>
+            </>
+          )}
+        />
 
         <Section
           id="sources"
@@ -320,7 +334,8 @@ export default function Home() {
           kicker="Sources"
           title="Where the numbers come from"
           lede="Review-multiplier revenues are upper-bound envelopes before discounts, regional pricing, refunds, and the store cut. When a figure is a company’s own statement, the section above says so. Policies on adult payments should be re-read the month you open a store account."
-        >
+          content={(
+            <>
           <Sources />
           <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             Nothing here is legal, tax, or store-compliance advice. The adult
@@ -329,7 +344,9 @@ export default function Home() {
             bestiality — is not a creative gray area to explore. It is the
             line that gets a game removed and a processor account closed.
           </p>
-        </Section>
+            </>
+          )}
+        />
       </main>
       <footer className="border-t border-border py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 text-xs text-muted-foreground md:px-8">

@@ -31,12 +31,8 @@ export function Market() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Supply" caption="Savepoint, tag “Roguelike Deckbuilder”, August 2026 snapshot.">
-          <Bars rows={releases} max={403} />
-        </Panel>
-        <Panel title="Where attention goes" caption="Same snapshot. Review counts are all-language Steam totals.">
-          <Bars rows={funnel} max={100} />
-        </Panel>
+        <Panel title="Supply" caption="Savepoint, tag “Roguelike Deckbuilder”, August 2026 snapshot." content={<Bars rows={releases} max={403} />} />
+        <Panel title="Where attention goes" caption="Same snapshot. Review counts are all-language Steam totals." content={<Bars rows={funnel} max={100} />} />
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border">
@@ -89,8 +85,12 @@ export function Market() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="Prices drifted down" caption="Median launch price of the newest cohort. Savepoint.">
-          <ul className="space-y-3 text-sm">
+        <Panel
+          title="Prices drifted down"
+          caption="Median launch price of the newest cohort. Savepoint."
+          content={
+            <>
+              <ul className="space-y-3 text-sm">
             <Price year="2020" amount="$17.99" />
             <Price year="2022–2025" amount="$9.99" />
             <Price year="2026, year to date" amount="$9.50" />
@@ -101,17 +101,25 @@ export function Market() {
             talk about did not all follow that price down. Balatro is $14.99.
             Slay the Spire 2 and Monster Train 2 are $24.99. A new studio with
             a visible hook can sit at $17.99 or $19.99. A clone cannot.
-          </p>
-        </Panel>
-        <Panel title="The adult shelf is a different market" caption="KinkyGames snapshot, 10 October 2026. Base games only.">
-          <ul className="space-y-2 text-sm leading-relaxed">
+              </p>
+            </>
+          }
+        />
+        <Panel
+          title="The adult shelf is a different market"
+          caption="KinkyGames snapshot, 10 October 2026. Base games only."
+          content={
+            <>
+              <ul className="space-y-2 text-sm leading-relaxed">
             <li>9,736 adult games tracked, 1,510 released in 2026 so far, 1,656 in all of 2025.</li>
             <li>Visual novel is the common genre: 5,431 titles.</li>
             <li>Median price $9.99. Average $24.96, pulled up by a long tail of premium works.</li>
             <li>Their gross estimate for 7,663 paid adult games is about $1.36 billion. That is their method, and it is not cash in hand.</li>
             <li>The most-reviewed title in the set, Mirror, has 84,022 reviews at 96%. The median game is not Mirror.</li>
-          </ul>
-        </Panel>
+              </ul>
+            </>
+          }
+        />
       </div>
 
       <div className="rounded-2xl border border-[oklch(0.78_0.11_80)/0.35] bg-card p-5 md:p-6">
@@ -153,17 +161,17 @@ function Stat({ value, label }: { value: string; label: string }) {
 function Panel({
   title,
   caption,
-  children,
+  content,
 }: {
   title: string;
   caption: string;
-  children: React.ReactNode;
+  content?: React.ReactNode;
 }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
       <h3 className="font-display text-xl font-medium">{title}</h3>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{caption}</p>
-      <div className="mt-4">{children}</div>
+      <div className="mt-4">{content}</div>
     </div>
   );
 }

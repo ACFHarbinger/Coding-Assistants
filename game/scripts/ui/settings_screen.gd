@@ -91,10 +91,10 @@ func _wire_focus() -> void:
 
 
 func _collect_interactive(node: Node, chain: Array[Control]) -> void:
-	for child in node.get_children():
-		if not child is Control:
+	for node in node.get_children():
+		if not node is Control:
 			continue
-		var control := child as Control
+		var control := node as Control
 		if not control.visible:
 			continue
 		if control is BaseButton or control is Slider:
@@ -117,8 +117,8 @@ func _bind_tab(button: Button, page: String) -> void:
 
 
 func _show_page(page: String) -> void:
-	for child in $Root/Pages.get_children():
-		child.visible = child.name == page
+	for node in $Root/Pages.get_children():
+		node.visible = node.name == page
 	for tab_page in ["Display", "Audio", "Gameplay", "About"]:
 		var button := _tab_button(tab_page)
 		var caption: String = tr(_tab_key(tab_page))
