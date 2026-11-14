@@ -1,4 +1,4 @@
-"""Read-only check of rp-comfy-segments workflows against models.lock.json."""
+"""Read-only check of rp-comfy-segments workflows against the model ledger."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from src.artlab.jobs import repo_root
+from src.desk.scope import load_lock
 
 _FORMAT = "rp-comfy-segments@1"
 _MODEL_SUFFIXES = (".safetensors", ".pth", ".pt", ".ckpt", ".onnx")
@@ -31,13 +32,9 @@ def _walk_strings(value: object) -> list[str]:
 
 
 def _model_keys() -> set[str]:
-    path = _art() / "models.lock.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return set()
-    models = data.get("models") if isinstance(data, dict) else None
-    if not isinstance(models, dict):
+        models = load_lock()["models"]
+    except (OSError, KeyError):
         return set()
     return {key for key in models if isinstance(key, str)}
 
