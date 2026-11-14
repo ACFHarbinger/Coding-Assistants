@@ -147,7 +147,7 @@ Local llama.cpp presets live in `generation/llm/presets.ini`. They draft
 captions and prompts. The desk lists them and does not ask a model to approve
 an image. The 27B preset needs both GPUs and stays down while ComfyUI is
 running. The 9B preset is the caption assistant on the card ComfyUI is not
-using.See
+using. See
 `generation/README.md`.
 
 ## VRAM notes (one RTX 3090, 24 GB)
