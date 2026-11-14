@@ -21,6 +21,8 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="Serve the loopback desk")
     serve.add_argument("--host", default=host())
     serve.add_argument("--port", type=int, default=port())
+    serve.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
+                       default="loopback")
     sub.add_parser("stats", help="Print the current telemetry report")
     sub.add_parser("economy", help="Print the local monetization ledger")
     sub.add_parser("networks", help="Print LoRA, LoHa, LoKr, and DoRA plans")
@@ -28,7 +30,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("workflows", help="Check pinned ComfyUI workflows against the model lock")
     args = parser.parse_args(argv)
     if args.command == "serve":
-        serve_main(["--host", args.host, "--port", str(args.port)])
+        serve_main(["--host", args.host, "--port", str(args.port),
+                    "--session-kind", args.session_kind])
         return 0
     if args.command == "stats":
         print(json.dumps(current_report(), indent=2))

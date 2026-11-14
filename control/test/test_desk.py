@@ -7,7 +7,9 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from src.artlab.accounts import bootstrap_owner
 from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
 from src.artlab.server import serve
@@ -24,10 +26,14 @@ def _png() -> bytes:
 class DeskTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
+        env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": self._tmp.name + "/hot"})
+        env.start()
+        self.addCleanup(env.stop)
         self._old_data = os.environ.get("ROGUE_PLAY_DATA")
         self._old_models = os.environ.get("COMFYUI_MODELS")
         os.environ["ROGUE_PLAY_DATA"] = self._tmp.name
         os.environ["COMFYUI_MODELS"] = self._tmp.name
+        self.token = bootstrap_owner("test-owner")
         self.server = serve("127.0.0.1", 0)
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -51,6 +57,7 @@ class DeskTests(unittest.TestCase):
 
         data = body if body is not None else (None if payload is None else json.dumps(payload).encode())
         request = urllib.request.Request(self.base + path, data=data, method=method)
+        request.add_header("Authorization", "Bearer " + self.token)
         if data is not None:
             request.add_header("Content-Type", content_type)
         try:
@@ -88,7 +95,7 @@ class DeskTests(unittest.TestCase):
         set_id = created["id"]
         status, image = self._call("POST", f"/sets/{set_id}/image", body=_png(), content_type="image/png")
         self.assertEqual(image["bucket"], "inbox")
-        status, blocked = self._call("POST", f"/sets/{set_id}/caption", {"image": image["name"], "text": "loli portrait"})
+        status, _blocked = self._call("POST", f"/sets/{set_id}/caption", {"image": image["name"], "text": "loli portrait"})
         self.assertEqual(status, 422)
         status, captioned = self._call(
             "POST",
