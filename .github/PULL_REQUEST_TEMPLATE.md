@@ -10,7 +10,7 @@
 - [ ] C++ rules core / simulation (`game/src/cpp/rules_core/`, `rp_sim`)
 - [ ] GDExtension bridge (`game/src/cpp/`)
 - [ ] Native tests / CI (`game/tests/`, `.github/workflows/godot-game.yml`)
-- [ ] Documentation / tooling / website (`docs/`, `.agent/`)
+- [ ] Documentation / tooling / website (`docs/`)
 
 ## Type of Change
 

@@ -42,7 +42,7 @@ The game lives under `game/`: a Godot 4.7.2 client and a C++20 `rules_core` libr
 
 ## 3. Code Style Guidelines
 
-GDScript is presentation only. Rules live in `rules_core`. Follow [`.agent/rules/`](../.agent/rules/) and format GDScript with `gdformat`. Run `pre-commit run --all-files` before pushing.
+GDScript is presentation only. Rules live in `rules_core`. Format GDScript with `gdformat`. Run `pre-commit run --all-files` before pushing.
 
 ## 4. Git Workflow
 
@@ -59,7 +59,7 @@ GDScript is presentation only. Rules live in `rules_core`. Follow [`.agent/rules
 
 ## 6. Testing Requirements
 
-Each `rules_core` behaviour change needs a ctest case. Each GDScript-visible change needs a headless smoke assertion. See [`docs/TESTING.md`](../docs/TESTING.md) and [`.agent/rules/testing_qa.md`](../.agent/rules/testing_qa.md).
+Each `rules_core` behaviour change needs a ctest case. Each GDScript-visible change needs a headless smoke assertion. See [`docs/TESTING.md`](../docs/TESTING.md).
 
 ## 7. Issue Reporting
 

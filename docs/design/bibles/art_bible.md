@@ -25,7 +25,7 @@ The list is in [ROADMAP](../../moon/ROADMAP.md) §7. Log every model version, fi
 - Keep layered Krita `.kra` files as provenance.
 
 ### 3.3 Prompt and Style Protocol (prototype pipeline)
-- The generation pipeline lives in `game/tools/art/comfyui/` (see `docs/design/art_pipeline_v0.md`); prompts are data files, one per asset, with a shared style block prepended to every positive prompt and a shared negative block appended to every negative prompt. The round loop around that pipeline — hosted drafters, human picks, paint-over, and the sha256 lock — is [`image_generation_hitl_guide.md`](../guides/image_generation_hitl_guide.md).
+- The generation pipeline lives in `game/tools/art/comfyui/` (see `docs/design/art_pipeline_v0.md`); prompts are data files, one per asset, with a shared style block prepended to every positive prompt and a shared negative block appended to every negative prompt.
 - The style block fixes the anime direction, the RP-7A palette roles, clean line art, and "no text, no border, no watermark". Cards ship full-bleed; the UI frame adds borders.
 - **LoRAs** (rule in ROADMAP §7): pin each in `models.lock.json` with source and hash; it must pass the training-tag screen (deny list in the lock).
 - Card art prompts in this pipeline carry the **T0** tag (the negative block excludes nudity and sexual content). Every character prompt states adult characters.

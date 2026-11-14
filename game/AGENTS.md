@@ -1,6 +1,6 @@
 # game/ — agent rules
 
-Root rules: [`../AGENTS.md`](../AGENTS.md). Topic rules: [`cpp`](../.agent/rules/cpp.md), [`gdscript`](../.agent/rules/gdscript.md), [`simulation_determinism`](../.agent/rules/simulation_determinism.md), [`testing_qa`](../.agent/rules/testing_qa.md). Recipes: [`add-card-effect`](../.agent/skills/add-card-effect.md), [`build-and-test`](../.agent/skills/build-and-test.md), [`debug-replay-divergence`](../.agent/skills/debug-replay-divergence.md).
+Root rules: [`../AGENTS.md`](../AGENTS.md).
 
 ## Layout
 
@@ -54,7 +54,7 @@ New card: `tools/ci/card_new.py` prints a stub and the `strings.csv` rows; it ma
 
 ## Hard constraints
 
-- Same seed → byte-identical replay log. One PRNG stream per subsystem; no `rand()`, wall-clock, address or hash ordering. Details: [`simulation_determinism`](../.agent/rules/simulation_determinism.md).
+- Same seed → byte-identical replay log. One PRNG stream per subsystem; no `rand()`, wall-clock, address or hash ordering.
 - A change that alters replay bytes breaks the recorded md5 in `replay_check.py`; say so in the commit.
 - Telemetry fields are defined in [`docs/telemetry.md`](../docs/telemetry.md); keep it and `check_telemetry.py` in step.
 - No per-step heap allocation in `step()`. Every state change writes a replay entry.

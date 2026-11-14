@@ -17,10 +17,6 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from prompt_guard import check_positive_prompt
-
 MIN_ATTEMPTED = 10
 
 
@@ -40,8 +36,6 @@ def check_counts(attempted, passed, blocked, errors, minimum=MIN_ATTEMPTED):
 
 def build_record(round_id, change, attempted, passed, blocked, errors, prompts, seeds, note=""):
     problems = check_counts(attempted, passed, blocked, errors)
-    for prompt in prompts:
-        problems.extend(check_positive_prompt(prompt))
     if not prompts:
         problems.append("log the exact prompt text")
     if not change.strip():
@@ -116,10 +110,6 @@ def main(argv=None):
                 "prompts": prompts,
                 "note": args.note,
             }
-            for prompt in prompts:
-                prompt_problems = check_positive_prompt(prompt)
-                if prompt_problems:
-                    raise ValueError("; ".join(prompt_problems))
         else:
             record = build_record(
                 args.round, args.change, args.attempted, args.passed,

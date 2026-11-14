@@ -2,8 +2,8 @@
 
 Two anime-only courses for Project Rogue Play, built on a shared kit ported from the Project Dark Star decks:
 
-- [Anime art production](Anime_Art_Production.pptx): 56 slides. Direction, model, pipeline, control, repair, studio, LoRA, agents, review.
-- [Game asset delivery](Anime_Game_Asset_Delivery.pptx): 37 slides. Contract, cards, sprites, textures, scenes, integration, QA.
+- [Anime art production](Anime_Art_Production.pptx): 50 slides. Direction, model, pipeline, control, repair, studio, LoRA, agents, review.
+- [Game asset delivery](Anime_Game_Asset_Delivery.pptx): 36 slides. Contract, cards, sprites, textures, scenes, integration, QA.
 
 Content is T0 and every character is an adult. There are no realistic or photographic images.
 
@@ -32,7 +32,7 @@ python3 docs/deck/scripts/export_pdf.py                           # optional, ne
 
 ## Evidence
 
-Figures are read from the repository at build time: workflows, prompt files, `models.lock.json`, `train_lora.sh`, `game/data/assets/manifest.json`, `.import` sidecars, `project.godot`, `card_frame.tscn`, `grey_box_fight.tscn` and the shipped PNGs. Rebuilding after those change updates the slides.
+Figures are read from the repository at build time: workflows, `train_lora.sh`, `game/data/assets/manifest.json`, `.import` sidecars, `project.godot`, `card_frame.tscn`, `grey_box_fight.tscn` and the shipped PNGs. Rebuilding after those change updates the slides.
 
 Computed charts state their formula on the slide and in the notes. Values labelled "try" are experiment ranges, not production settings. Accepted-per-hour examples are labelled hypothetical.
 

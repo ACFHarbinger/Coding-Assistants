@@ -61,14 +61,6 @@ def workflow(name):
     return json.loads((GAME / "tools/art/comfyui/workflows" / f"{name}.json").read_text())
 
 
-def model_lock():
-    return json.loads((GAME / "tools/art/comfyui/models.lock.json").read_text())
-
-
-def style():
-    return json.loads((GAME / "tools/art/comfyui/prompts/_style.json").read_text())
-
-
 def asset_manifest():
     return json.loads((GAME / "data/assets/manifest.json").read_text())["assets"]
 

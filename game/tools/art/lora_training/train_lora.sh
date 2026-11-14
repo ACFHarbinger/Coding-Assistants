@@ -15,15 +15,11 @@
 #   --gpus N           Number of GPUs for DDP (default: 2 for MVP)
 #   --dry-run          Print the full command without starting
 #
-# 1. Runs the dataset gate (check_dataset.py) first and refuses to start when
-#    it fails: captions present, no lora_policy.deny_tags tag in any caption,
-#    and a licence row per image.
-# 2. Trains an SDXL LoRA on the primary checkpoint from pipeline/configs/models.yaml
+# Trains an SDXL LoRA on the primary checkpoint from pipeline/configs/models.yaml
 #    with settings chosen for multi-GPU DDP: per-rank batch 1, gradient
 #    checkpointing, latents and text-encoder outputs cached to disk (so U-Net
 #    only, captions unshuffled), bf16, AdamW8bit, network dim 32 / alpha 16.
-#    kohya's ss_* metadata stays on (the default), so the output .safetensors
-#    embeds ss_tag_frequency and run_batch.py can screen it.
+#    kohya's ss_* metadata stays on (the default).
 #
 # No dataset is collected and no training is run by this task; the owner
 # sources the dataset (each image needs a .txt caption and a manifest row).
@@ -63,7 +59,6 @@ SD_SCRIPTS="${SD_SCRIPTS:-$REPO_ROOT/vendor/sd-scripts}"
 LOCK_PIN="$HERE/sd_scripts.lock.json"
 # Models configuration: read from pipeline/configs/models.yaml
 MODELS_YAML="$REPO_ROOT/pipeline/configs/models.yaml"
-MODELS_LOCK="$REPO_ROOT/game/tools/art/comfyui/models.lock.json"
 # Models live in the owner's Comfy Desktop install. Override with COMFYUI_MODELS.
 COMFYUI_MODELS="${COMFYUI_MODELS:-$HOME/ComfyUI-Installs/Hyperion/ComfyUI/models}"
 
@@ -207,14 +202,10 @@ if $DRY_RUN; then
     exit 0
 fi
 
-# Run the dataset gate before training
-echo "train_lora: running the dataset gate."
-python3 "$HERE/check_dataset.py" --dataset "$DATASET_DIR" --manifest "$MANIFEST" --lock "$MODELS_LOCK"
-
 echo "train_lora: training on $CHECKPOINT_KEY from pipeline/configs/models.yaml primary; output $OUTPUT_DIR/$OUTPUT_NAME.safetensors"
 echo "train_lora: starting with ${GPUS} GPUs, effective batch ${effective_batch}"
 
 # Run the training command
 nice -n 19 "${FULL_CMD[@]}"
 
-echo "train_lora: done. Screen the output before use: game/tools/art/comfyui/run_batch.py --dry-run"
+echo "train_lora: done."

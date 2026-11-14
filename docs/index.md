@@ -36,6 +36,3 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 - [Elite 2 Brief](design/characters/elite_2_brief.md) — Dr. Verity Nightshade
 - [Art Bible](design/bibles/art_bible.md) — adult-by-design rules, content tiers, and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
-- [Image Generation and HITL](design/guides/image_generation_hitl_guide.md) — hosted and local generation, the human review loop, and provenance
-- [Women's Clothing Design Guide](design/guides/womens_clothing_design_guide.md) — wardrobe vocabulary and prompt phrasing
-- [Poses and Romance Scenes](design/guides/poses_and_romance_scenes_guide.md) — pose, scene, and romance staging vocabulary

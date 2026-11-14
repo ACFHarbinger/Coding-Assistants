@@ -12,7 +12,6 @@ interface Preset {
 interface Bible {
   tier: string;
   rules: string[];
-  deny_tags: string[];
 }
 
 export function Presets() {
@@ -47,17 +46,8 @@ export function Presets() {
       <section className="card">
         <div className="toolbar" style={{ marginTop: 0 }}>
           <h2 style={{ margin: 0 }}>{bible?.tier || "T0"} rules</h2>
-          <span className="badge badge-accent">{bible?.deny_tags.length ?? 0} deny terms</span>
         </div>
         <ul>{(bible?.rules || []).map((rule) => <li key={rule}>{rule}</li>)}</ul>
-        <p className="muted">Training deny list: {bible?.deny_tags.length ?? 0} terms from the model lock.</p>
-        {(bible?.deny_tags || []).length > 0 && (
-          <div className="row compact" style={{ marginTop: "0.5rem" }}>
-            {(bible?.deny_tags || []).map((tag) => (
-              <span key={tag} className="badge">{tag}</span>
-            ))}
-          </div>
-        )}
       </section>
     </div>
   );

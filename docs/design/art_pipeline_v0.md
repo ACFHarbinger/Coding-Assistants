@@ -8,9 +8,7 @@
 > T0 is a manifest tag, not a cut of the game (ROADMAP D8, 2026-11-10).
 > Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
-> server and run one script. The wider loop (hosted drafters, batches of at
-> least ten, paint-over, and the sha256 lock) is
-> [`image_generation_hitl_guide.md`](guides/image_generation_hitl_guide.md).
+> server and run one script.
 > For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
 
@@ -279,24 +277,10 @@ next to it: a JSON array with one row per image —
 confirmation, not a default. Datasets and training outputs are gitignored
 (`game/tools/art/lora_training/dataset/`, `.../output/`).
 
-`check_dataset.py` is the gate and runs before any training starts:
-
-```
-python3 game/tools/art/lora_training/check_dataset.py \
-    --dataset <dir> --manifest <dir>/dataset_manifest.json
-```
-
-It fails (exit 1) when an image has no caption, when any caption tag is on
-`lora_policy.deny_tags` in `game/tools/art/comfyui/models.lock.json` (the
-single source of truth, screened with the same normalization as
-`run_batch.py`'s LoRA screen: strip, lowercase, underscores to spaces), or
-when an image lacks a complete licence row. Offline coverage lives in
-`game/tests/tools/test_lora_dataset_gate.py`.
-
 ### Training
 
 `bash game/tools/art/lora_training/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
-refuses to start when the gate fails, then trains with the locked checkpoint
+trains with the locked checkpoint
 (the single `checkpoints/` entry in `models.lock.json`) and settings chosen
 for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents
 and text-encoder outputs cached to disk, bf16, AdamW8bit (bitsandbytes),

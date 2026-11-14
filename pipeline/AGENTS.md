@@ -1,6 +1,6 @@
 # pipeline/ — agent rules
 
-Root rules: [`../AGENTS.md`](../AGENTS.md). Design: [`docs/architecture_plan.md`](docs/architecture_plan.md) (a draft; open choices in §13). Round loop: [`image_generation_hitl_guide.md`](../docs/design/guides/image_generation_hitl_guide.md).
+Root rules: [`../AGENTS.md`](../AGENTS.md).
 
 ## Current state
 

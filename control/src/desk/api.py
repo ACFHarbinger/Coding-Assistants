@@ -36,7 +36,7 @@ from src.desk.economy import add_entry, summary as economy_summary
 from src.desk.networks import network_plans
 from src.desk.stats import current_report, ingest_path, ingest_text
 from src.desk.studio import accept_variant, add_variant, assist_board, create_board, list_boards
-from src.desk.training_plan import run_dataset_gate, training_plan
+from src.desk.training_plan import training_plan
 from src.metrics.report import weekly_report
 from src.workflows.check import check_workflows
 
@@ -68,8 +68,6 @@ def claims(method: str, path: str) -> bool:
     if _BLIND.fullmatch(path) and method in {"GET", "POST"}:
         return True
     if path == "/ledger/hash" and method == "POST":
-        return True
-    if path == "/training/gate" and method == "POST":
         return True
     if path == "/training/networks" and method == "GET":
         return True
@@ -185,10 +183,6 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         if action == "assist":
             return 200, assist_board(board_id), "application/json; charset=utf-8"
         return 200, accept_variant(board_id, str(payload.get("variant_id") or ""), queue=payload.get("queue") is True), "application/json; charset=utf-8"
-    if method == "POST" and path == "/training/gate":
-        payload = body or {}
-        manifest = payload.get("manifest")
-        return 200, run_dataset_gate(str(payload.get("dataset_dir") or ""), manifest if isinstance(manifest, str) and manifest else None), "application/json; charset=utf-8"
     if method == "GET" and path == "/drafts":
         return 200, {"drafts": list_drafts()}, "application/json; charset=utf-8"
     if method == "POST" and path == "/drafts":

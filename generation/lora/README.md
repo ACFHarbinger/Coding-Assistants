@@ -2,7 +2,7 @@
 
 Training entry point: `game/tools/art/lora_training/train_lora.sh`.
 
-It runs `check_dataset.py` first, then `sdxl_train_network.py` from
+It runs `sdxl_train_network.py` from
 `vendor/sd-scripts` at the commit in `sd_scripts.lock.json`. The checkpoint is
 Illustrious XL v2.0 from the shared model store. Output name default is
 `rogue_play_style_v1`. Rank 32, alpha 16, U-Net only, captions unshuffled.

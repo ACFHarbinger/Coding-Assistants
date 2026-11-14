@@ -8,10 +8,10 @@
 # Loopback URLs are local ComfyUI and desk examples, not public pages.
 exclude_loopback = true
 
-# Archived research dossiers and the archived bus are a historical record.
+# Archived research dossiers are a historical record.
 # MkDocs already omits docs/archive. Their third-party citations are not
 # maintained links.
-exclude_path = ["docs/archive", ".agent/cache/archive"]
+exclude_path = ["docs/archive"]
 
 exclude = [
   # Gitignored sample sheets cited by the image-generation reports.

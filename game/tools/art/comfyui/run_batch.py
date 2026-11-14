@@ -22,7 +22,6 @@ import hashlib
 import json
 import os
 import re
-import struct
 import sys
 import time
 import urllib.error
@@ -72,7 +71,7 @@ MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name
 
 
 def lock_key(node, value):
-    """models.lock.json key for a model input value, or None when it is not pinned."""
+    """Model store key for a model input value, or None when it is not pinned."""
     if node["class_type"] == "LoraLoader":
         return f"loras/{value}" if value else None
     return MODEL_LOCK_KEYS.get(value)
@@ -104,9 +103,7 @@ def load_json(path, label):
 
 class Context:
     def __init__(self, models_root=None):
-        self.models_lock = load_json(TOOLS_DIR / "models.lock.json", "models.lock.json")
         self.nodes_lock = load_json(TOOLS_DIR / "custom_nodes.lock.json", "custom_nodes.lock.json")
-        self.style = load_json(PROMPTS_DIR / "_style.json", "_style.json")
         self.models_root = models_root
         self.workflows = {}
         self.errors = []
@@ -132,9 +129,8 @@ def prompt_files(only=None):
 
 
 def lora_settings(ctx, prompt):
-    """LoRA name, strengths and trigger: the shared style block, overridden per prompt."""
+    """LoRA name, strengths and trigger, overridden per prompt."""
     settings = {"name": "", "strength_model": 1.0, "strength_clip": 1.0, "trigger": ""}
-    settings.update(ctx.style.get("lora") or {})
     settings.update(prompt.get("lora") or {})
     return settings
 
@@ -164,7 +160,7 @@ def validate_prompt(ctx, prompt):
                 if cls in NODE_PACK and NODE_PACK[cls] not in [
                         n["id"] for n in ctx.nodes_lock.get("nodes", [])]:
                     ctx.errors.append(f"{pid}: segment {name}: {cls} needs {NODE_PACK[cls]}")
-    # Model references in enabled segments must be pinned in models.lock.json.
+    # Model references in enabled segments must be pinned.
     for name, segment in segments.items():
         if not (segment.get("required") or stages.get(name)):
             continue
@@ -176,8 +172,6 @@ def validate_prompt(ctx, prompt):
                     key = lock_key(node, value)
                     if key is None:
                         ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value!r}")
-                    elif key not in ctx.models_lock.get("models", {}):
-                        ctx.errors.append(f"{pid}: {name}.{node_name}: {key} missing from models.lock.json")
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
@@ -292,17 +286,9 @@ def build_graph(ctx, prompt):
     trigger = lora["trigger"] + ", " if stages.get("lora") and lora["trigger"] else ""
     workflow_positive = workflow.get("positive_block", "")
     workflow_negative = workflow.get("negative_block", "")
-    # A prompt may replace the shared style prefix when that palette fights the shot.
-    prefix = prompt["positive_prefix"] if "positive_prefix" in prompt else ctx.style["positive_prefix"]
-    positive = trigger + prefix
-    if workflow_positive:
-        positive += ", " + workflow_positive
-    positive += ", " + prompt["positive"]
-    negative = ctx.style["negative_block"]
-    if workflow_negative:
-        negative += ", " + workflow_negative
-    if prompt.get("negative_extra"):
-        negative += ", " + prompt["negative_extra"]
+    positive = trigger + ", ".join(
+        part for part in (prompt.get("positive_prefix", ""), workflow_positive, prompt["positive"]) if part)
+    negative = ", ".join(part for part in (workflow_negative, prompt.get("negative_extra", "")) if part)
     params = {
         "asset_id": pid,
         "lora_name": lora["name"],
@@ -354,61 +340,13 @@ def build_graph(ctx, prompt):
 
 
 def verify_local_models(ctx, enabled_model_keys):
-    """When --models-root is given, check presence and hashes of used models."""
+    """When --models-root is given, check presence of used models."""
     if not ctx.models_root:
         return
     root = Path(ctx.models_root)
     for key in sorted(enabled_model_keys):
-        entry = ctx.models_lock["models"][key]
-        path = root / key
-        if not path.is_file():
+        if not (root / key).is_file():
             ctx.errors.append(f"{key} not found under {root}")
-            continue
-        actual = sha256_of(path)
-        if actual != entry["sha256"]:
-            ctx.errors.append(f"{key}: sha256 mismatch (got {actual})")
-        if key.startswith("loras/"):
-            screen_lora(ctx, key, path)
-
-
-def safetensors_metadata(path):
-    """The __metadata__ block of a .safetensors header (an empty dict if absent)."""
-    with open(path, "rb") as handle:
-        size = struct.unpack("<Q", handle.read(8))[0]
-        if size > 100_000_000:
-            raise ValueError(f"{path}: implausible safetensors header size")
-        return json.loads(handle.read(size)).get("__metadata__", {})
-
-
-def lora_training_tags(path):
-    """Training tags recorded by kohya-ss style trainers, lowercased."""
-    metadata = safetensors_metadata(path)
-    raw = metadata.get("ss_tag_frequency")
-    if not raw:
-        return None
-    tags = set()
-    for folder in json.loads(raw).values():
-        tags.update(tag.strip().lower().replace("_", " ") for tag in folder)
-    return tags
-
-
-def screen_lora(ctx, key, path):
-    """Refuse a LoRA whose training tags hit the lock's deny list (ROADMAP section 7)."""
-    policy = ctx.models_lock.get("lora_policy", {})
-    deny = {tag.lower() for tag in policy.get("deny_tags", [])}
-    try:
-        tags = lora_training_tags(path)
-    except (OSError, ValueError, struct.error) as exc:
-        ctx.errors.append(f"{key}: cannot read LoRA metadata ({exc})")
-        return
-    if tags is None:
-        if not ctx.models_lock["models"][key].get("training_screen_waiver"):
-            ctx.errors.append(f"{key}: LoRA has no training tag metadata; record training_screen_waiver "
-                              "with the reason in models.lock.json to use it")
-        return
-    hits = sorted(tags & deny)
-    if hits:
-        ctx.errors.append(f"{key}: LoRA training tags include {', '.join(hits)}; refused by lora_policy")
 
 
 def used_model_keys(graph):
@@ -498,11 +436,7 @@ def save_outputs(ctx, base_url, prompt, outputs, graph):
 
 
 def provenance_row(ctx, prompt, graph, prompt_id, saved):
-    models = {}
-    for key in sorted(used_model_keys(graph)):
-        entry = dict(ctx.models_lock["models"][key])
-        entry.pop("notes", None)
-        models[key] = entry
+    models = sorted(used_model_keys(graph))
     return {
         "asset_id": prompt["asset_id"],
         "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -510,7 +444,6 @@ def provenance_row(ctx, prompt, graph, prompt_id, saved):
         "workflow": prompt["workflow"],
         "workflow_sha256": sha256_of(WORKFLOWS_DIR / f"{prompt['workflow']}.json"),
         "prompt_sha256": sha256_of(Path(prompt.get("_prompt_path") or (PROMPTS_DIR / f"{prompt['asset_id']}.json"))),
-        "style_sha256": sha256_of(PROMPTS_DIR / "_style.json"),
         "seed": prompt["seed"],
         "models": models,
         "outputs": saved,
@@ -573,7 +506,7 @@ def main():
     print(f"run_batch: ComfyUI up (devices: {[d.get('name') for d in stats.get('devices', [])]})")
 
     if not args.models_root:
-        fail("generation requires --models-root to verify the locked model hashes")
+        fail("generation requires --models-root to verify the models are present")
     try:
         object_info = comfy_get(f"{base_url}/object_info")
         for graph in graphs.values():

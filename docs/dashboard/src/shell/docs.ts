@@ -12,7 +12,6 @@ import d08 from "../../../archive/moon/reports/written-plan-bc-d60925d3/docs/08-
 import dReadme from "../../../archive/moon/reports/written-plan-bc-d60925d3/REPO_README.md";
 import r00 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/00-executive-summary.md";
 import r01 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/01-market-analysis.md";
-import r02 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/02-distribution-monetization-compliance.md";
 import r03 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/03-tech-stack.md";
 import r04 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/04-ml-and-optimization.md";
 import r05 from "../../../archive/moon/research/research-dossier-bc-803d1a63/docs/05-ai-augmented-development.md";
@@ -52,7 +51,7 @@ export const docSets: DocSet[] = [
     folder: "research/research-dossier-bc-803d1a63",
     docs: [
       mk("docs/00-executive-summary.md", r00), mk("docs/01-market-analysis.md", r01),
-      mk("docs/02-distribution-monetization-compliance.md", r02), mk("docs/03-tech-stack.md", r03),
+      mk("docs/03-tech-stack.md", r03),
       mk("docs/04-ml-and-optimization.md", r04), mk("docs/05-ai-augmented-development.md", r05),
       mk("docs/06-art-learning-path.md", r06), mk("docs/07-roadmap-budget-risks.md", r07),
       mk("docs/08-sources.md", r08), mk("REPO_README.md", rReadme),
