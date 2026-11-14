@@ -59,7 +59,6 @@ OUTPUT_DIR="${2:-$HERE/output}"
 
 # Re-define REPO_ROOT now that we know HERE
 REPO_ROOT="$(cd "$HERE/../../../.." && pwd)"
-REPO_ROOT="$(cd "$HERE/../../../.." && pwd)"
 SD_SCRIPTS="${SD_SCRIPTS:-$REPO_ROOT/vendor/sd-scripts}"
 LOCK_PIN="$HERE/sd_scripts.lock.json"
 # Models configuration: read from pipeline/configs/models.yaml
@@ -81,11 +80,16 @@ GRADIENT_ACCUMULATION=1
 LEARNING_RATE=1e-4
 
 PY="$SD_SCRIPTS/.venv/bin/python"
+ACCELERATE="$SD_SCRIPTS/.venv/bin/accelerate"
 TRAINER="$SD_SCRIPTS/sdxl_train_network.py"
 
 # Validate sd-scripts environment
 if [[ ! -x "$PY" ]]; then
     echo "train_lora: no venv at $PY; install first (see docs/design/art_pipeline_v0.md)." >&2
+    exit 2
+fi
+if [[ ! -x "$ACCELERATE" ]]; then
+    echo "train_lora: no accelerate at $ACCELERATE; install the pinned sd-scripts venv first." >&2
     exit 2
 fi
 if [[ ! -f "$TRAINER" ]]; then
@@ -134,11 +138,13 @@ echo "  Checkpoint: $CHECKPOINT_KEY (from pipeline/configs/models.yaml primary)"
 
 # Build the accelerate launch command
 # Note: accelerate launch --multi_gpu --num_processes N never falls back to 1
-ACCELERATE_CMD=("accelerate" "launch" "--multi_gpu" "--num_processes" "$GPUS")
+# Accelerate comes from the pinned venv; its first positional is the trainer
+# script itself (passing the Python executable there breaks the launch).
+ACCELERATE_CMD=("$ACCELERATE" "launch" "--multi_gpu" "--num_processes" "$GPUS")
 
 # Build the full training command
 TRAIN_CMD=(
-    "$PY" "$TRAINER"
+    "$TRAINER"
     "--pretrained_model_name_or_path=$CHECKPOINT"
     "--output_dir=$OUTPUT_DIR"
     "--output_name=$OUTPUT_NAME"
@@ -159,7 +165,6 @@ TRAIN_CMD=(
     "--lr_scheduler=cosine"
     "--max_train_epochs=$MAX_TRAIN_EPOCHS"
     "--seed=42"
-    "--batch_size=$PER_RANK_BATCH"
 )
 
 # Create dataset config
@@ -184,7 +189,8 @@ EOF
 # Add dataset_config to the command
 TRAIN_CMD+=("--dataset_config=$DATASET_CONFIG")
 
-# Full command: accelerate launch ... python trainer ...
+# Full command: accelerate launch ... trainer ... (per-rank batch comes from
+# the [[datasets]] batch_size in dataset_config.toml, not a trainer flag)
 FULL_CMD=("${ACCELERATE_CMD[@]}" "${TRAIN_CMD[@]}")
 
 if $DRY_RUN; then
