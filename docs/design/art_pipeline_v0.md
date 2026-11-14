@@ -534,8 +534,7 @@ original character, clearly adult, a mad-scientist/engineer woman, the
 machine boss. She fights with technology. That contrasts with
 Thalassa's living kraken tentacles and the Twin Sovereigns'
 flesh-grafting. The appeal is cute-plus-hot: freckles and a big grin,
-plus a curvy figure. Cute is welcome. Nothing chibi, and nothing that
-could appeal to children. She must clearly read as adult. Sketch v18a
+plus a curvy figure. Cute is welcome. Sketch v18a
 is full-body. Orange hair in twin braids, freckles, blue eyes, and a
 big confident grin. Lab goggles are pushed up on her forehead. An open
 white lab coat is slipped off her shoulders. She wears red combat boots
