@@ -1,6 +1,6 @@
 # Issue renumbering (2026-11-14)
 
-The GitHub repository was deleted and recreated on 2026-11-14 after a history rewrite. Issues were recreated in the original order, so every reference to an old issue number in the CHANGELOG, the docs, commit messages and the agent bus maps as below. Project board 34 was kept; its items point at the new numbers.
+The GitHub repository was deleted and recreated on 2026-11-14 after a history rewrite. Roadmap issues map as old − 24 and pipeline issues (old #142–#166) as old − 100, because four dependabot pull requests took numbers in between. Every reference to an old issue number in the CHANGELOG, the docs, commit messages and the agent bus maps as below. Project board 34 was kept; its items point at the new numbers.
 
 | Old | New | Title |
 | --- | --- | --- |
