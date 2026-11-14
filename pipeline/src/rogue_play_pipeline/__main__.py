@@ -33,6 +33,8 @@ def check_config(argv: list[str]) -> int:
                              for name, s in sources.items()}
         models = config.load_models()
         report["models"] = {"primary": models["primary"]}
+        pipeline_lock = config.load_pipeline_lock()
+        report["pipeline_lock"] = {"entries": len(pipeline_lock["entries"])}
         storage = config.load_storage()
         report["storage"] = {tier: str(p) for tier, p in storage["roots"].items()}
         gpu = config.load_gpu()

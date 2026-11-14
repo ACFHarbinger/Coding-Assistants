@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **pipeline:** Preserve checkpoint subdirectories during demotion and refuse archive collisions, block shared GPU placement on stale holders, validate pipeline-lock metadata and SHA-256 values, and include the lock in `check-config`. Add regression coverage for all four review findings.
+
 - **pipeline (2026-11-14):** §13F / §10.3 artist block config (#146). `pipeline/configs/artist_block.yaml` (versioned booru artist tags and platform account ids, pass-rate alarm thresholds at 0.9 for §10.2 and §10.3). New `enrich/artists.py` layer 1 (`screen_style` is a no-op when `style_filter` is off; §10.2 unchanged), `enrich/metrics.py` pass-rate helper, skip-log shape, `check-config` reports the file. Tests in `test_artists.py`. No weights.
 
 - **pipeline (2026-11-14):** §3.1 GPU lease pool in `rogue_play_pipeline.gpu` (#150). Inventory is by UUID from injectable `nvidia-smi --query-gpu=uuid,name,memory.total --format=csv,noheader` (fake CSV in tests), SKU-mapped from `configs/gpu.yaml`. `LeasePool.request({count, vram_gb, prefer, exclusive, allow_mixed})` grants device ids and `CUDA_VISIBLE_DEVICES`; heartbeats move `active` to `stale`; `release` runs only after `process_exited`; a stale lease still holds its cards. Homogeneous SKUs are preferred; a mixed 3090 + 3090 Ti pair needs `allow_mixed` and a warning. Tests cover 2-card and 5-card fakes. The static two-card lock is the open §13 item 10 hook and is not applied. `LeasePool.snapshot()` is the `GET /gpus` payload for the desk (the HTTP route lands with the supervisor).

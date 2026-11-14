@@ -1,9 +1,13 @@
 """Config loaders: sources allowlist rules, model family pin, storage and GPU invariants."""
 
+import contextlib
+import io
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from rogue_play_pipeline import CONFIG_DIR, MODELS_LOCK, config
 from rogue_play_pipeline import __main__ as cli
@@ -91,6 +95,36 @@ class GpuTests(unittest.TestCase):
 
 
 class PipelineLockTests(unittest.TestCase):
+    def _load_entry(self, entry):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "pipeline.lock.json"
+            path.write_text(json.dumps({"entries": {"x": entry}}), encoding="utf-8")
+            return config.load_pipeline_lock(path)
+
+    def test_metadata_values_must_be_nonempty_strings(self):
+        valid = {"source": "https://example.test/model", "version": "v1", "license": "MIT",
+                 "sha256": "a" * 64}
+        for field in ("source", "version", "license"):
+            for value in (None, "", "  ", 1, False, [], {}):
+                with self.subTest(field=field, value=value), self.assertRaises(config.ConfigError):
+                    self._load_entry(dict(valid, **{field: value}))
+
+    def test_hash_is_a_64_character_hex_digest(self):
+        valid = {"source": "https://example.test/model", "version": "v1", "license": "MIT"}
+        for digest in ("garbage", "", "a" * 63, "a" * 65, "g" * 64, 123, True):
+            with self.subTest(digest=digest), self.assertRaises(config.ConfigError):
+                self._load_entry(dict(valid, sha256=digest, sha256_pending=True))
+        for digest in ("a" * 64, "0123456789ABCDEF" * 4):
+            self.assertEqual(self._load_entry(dict(valid, sha256=digest))["entries"]["x"]["sha256"],
+                             digest)
+
+    def test_pending_hash_requires_literal_true(self):
+        valid = {"source": "https://example.test/model", "version": "v1", "license": "MIT",
+                 "sha256": None}
+        for pending in ("false", "true", 1, False, None, []):
+            with self.subTest(pending=pending), self.assertRaises(config.ConfigError):
+                self._load_entry(dict(valid, sha256_pending=pending))
+
     def test_shipped_pipeline_lock_loads(self):
         doc = config.load_pipeline_lock()
         self.assertEqual(doc["lock_version"], 1)
@@ -167,6 +201,28 @@ class CliTests(unittest.TestCase):
             code = cli.main(["check-config"])
         self.assertEqual(code, 0, buf.getvalue())
         self.assertIn('"ok": true', buf.getvalue())
+
+    def test_check_config_reports_pipeline_lock(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertEqual(cli.main(["check-config"]), 0)
+        report = json.loads(buf.getvalue())
+        self.assertEqual(report["pipeline_lock"]["entries"], len(config.load_pipeline_lock()["entries"]))
+
+    def test_check_config_rejects_missing_or_corrupt_lock(self):
+        loader = config.load_pipeline_lock
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "pipeline.lock.json"
+            for contents in (None, "{broken", json.dumps({"entries": {"x": {"source": None}}})):
+                if contents is not None:
+                    path.write_text(contents, encoding="utf-8")
+                with self.subTest(contents=contents), patch.object(
+                    config, "load_pipeline_lock", side_effect=lambda: loader(path)
+                ), contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(cli.main(["check-config"]), 1)
+                    report = json.loads(output.getvalue())
+                    self.assertFalse(report["ok"])
+                    self.assertIn(str(path), report["error"])
 
     def test_screen_exit_codes(self):
         import contextlib

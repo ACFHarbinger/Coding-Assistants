@@ -205,6 +205,26 @@ class HeartbeatAndSnapshotTests(unittest.TestCase):
         freed = pool.request(count=2, vram_gb=20)
         self.assertEqual(freed.state, "active")
 
+    def test_stale_shared_holder_blocks_device_until_exit_and_release(self):
+        clock = FakeClock()
+        pool = _pool(TWO_CARD_CSV.splitlines()[0] + "\n", clock=clock)
+        first = pool.request(count=1, vram_gb=8, exclusive=False)
+        clock.advance(30)
+        active = pool.request(count=1, vram_gb=8, exclusive=False)
+        clock.advance(30)
+        # The active second holder and 8 GiB spare do not clear the stale first holder.
+        with self.assertRaises(LeaseRefused) as ctx:
+            pool.request(count=1, vram_gb=8, exclusive=False)
+        self.assertIn("stale", ctx.exception.reason)
+        with self.assertRaises(LeaseError):
+            pool.release(first.lease_id)
+        pool.process_exited(first.lease_id)
+        with self.assertRaises(LeaseRefused):
+            pool.request(count=1, vram_gb=8, exclusive=False)
+        pool.release(first.lease_id)
+        again = pool.request(count=1, vram_gb=8, exclusive=False)
+        self.assertEqual(again.device_ids, active.device_ids)
+
     def test_snapshot_is_json_get_gpus_shape(self):
         clock = FakeClock(10.0)
         pool = _pool(FIVE_CARD_CSV, clock=clock)

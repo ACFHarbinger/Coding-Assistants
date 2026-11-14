@@ -182,7 +182,7 @@ def load_pipeline_lock(path: Path | str = PIPELINE_LOCK) -> dict:
     """Load and validate pipeline.lock.json.
 
     Rejects any entry missing: source, version or commit, licence.
-    sha256 may be null when sha256_pending is true; otherwise it must be a hex string.
+    sha256 may be null when sha256_pending is true; otherwise it must be a SHA-256 digest.
     """
     path = Path(path)
     try:
@@ -205,11 +205,16 @@ def load_pipeline_lock(path: Path | str = PIPELINE_LOCK) -> dict:
             if field not in entry:
                 raise ConfigError(
                     f"{path}: entry {name!r} is missing required field '{field}'")
+            if not isinstance(entry[field], str) or not entry[field].strip():
+                raise ConfigError(
+                    f"{path}: entry {name!r} field '{field}' must be a nonempty string")
         sha256 = entry.get("sha256")
         sha256_pending = entry.get("sha256_pending", False)
-        if sha256 is None and not sha256_pending:
+        if sha256 is None and sha256_pending is not True:
             raise ConfigError(
                 f"{path}: entry {name!r} has null sha256 but sha256_pending is not true")
-        if sha256 is not None and not isinstance(sha256, str):
-            raise ConfigError(f"{path}: entry {name!r} sha256 must be a hex string or null")
+        if sha256 is not None and (
+            not isinstance(sha256, str) or re.fullmatch(r"[0-9a-fA-F]{64}", sha256) is None
+        ):
+            raise ConfigError(f"{path}: entry {name!r} sha256 must be a 64-character hex digest")
     return dict(doc)

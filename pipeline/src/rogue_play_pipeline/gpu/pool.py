@@ -293,7 +293,8 @@ class LeasePool:
         holders = self._held.get(device.uuid) or []
         if exclusive:
             return not holders
-        if any(self._leases[lid].exclusive for lid in holders):
+        if any(self._leases[lid].exclusive or self._leases[lid].state == "stale"
+               for lid in holders):
             return False
         remaining = device.memory_total_gb - self._reserved_gb(device.uuid)
         return remaining + 1e-9 >= vram_gb

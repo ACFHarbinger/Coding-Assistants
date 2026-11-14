@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from rogue_play_pipeline import config, storage
 from rogue_play_pipeline.storage import (
@@ -267,7 +268,7 @@ class RetentionTests(StorageTestCase):
         self.assertEqual(by_path[old_hot_ckpt.resolve()].action, "demote")
         self.assertEqual(
             by_path[old_hot_ckpt.resolve()].dest,
-            (self.cold / "archive" / "checkpoints" / "r1" / "step-100.safetensors").resolve(),
+            (self.cold / "archive" / "checkpoints" / "r1" / "current" / "step-100.safetensors").resolve(),
         )
         self.assertEqual(by_path[old_cold_ckpt.resolve()].action, "delete")
         self.assertEqual(by_path[flagged.resolve()].action, "delete")
@@ -282,6 +283,76 @@ class RetentionTests(StorageTestCase):
             self.assertTrue(f.exists())
         self.assertFalse((self.cold / "archive" / "checkpoints" / "r1").exists())
         json.dumps(plan.to_dict())
+
+    def test_demotion_preserves_checkpoint_subdirectories(self):
+        now = 1_800_000_000.0
+        checkpoint_root = self.hot / "runs/r1/checkpoints"
+        sources = [self._touch_with_age(checkpoint_root / name, size, 10, now)
+                   for name, size in [("step.safetensors", 3), ("current/step.safetensors", 7)]]
+        planned = retention.plan(self.cfg, now=now)
+        self.assertEqual(len({action.dest for action in planned}), 2)
+        retention.plan(self.cfg, dry_run=False, now=now)
+        archive = self.cold / "archive/checkpoints/r1"
+        self.assertEqual((archive / "step.safetensors").read_bytes(), b"z" * 3)
+        self.assertEqual((archive / "current/step.safetensors").read_bytes(), b"z" * 7)
+        self.assertTrue(all(not path.exists() for path in sources))
+
+    def test_demotion_refuses_existing_destination(self):
+        now = 1_800_000_000.0
+        for kind in ("file", "directory", "symlink"):
+            with self.subTest(kind=kind):
+                source = self._touch_with_age(self.hot / f"runs/r1/checkpoints/{kind}", 3, 10, now)
+                destination = self.cold / f"archive/checkpoints/r1/{kind}"
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                if kind == "file":
+                    destination.write_bytes(b"archive")
+                elif kind == "directory":
+                    destination.mkdir()
+                else:
+                    destination.symlink_to(destination.parent / "missing")
+                with self.assertRaises(StoragePathError):
+                    retention.plan(self.cfg, dry_run=False, now=now)
+                self.assertEqual(source.read_bytes(), b"z" * 3)
+                if kind == "file":
+                    self.assertEqual(destination.read_bytes(), b"archive")
+                    destination.unlink()
+                elif kind == "directory":
+                    self.assertEqual(list(destination.iterdir()), [])
+                    destination.rmdir()
+                else:
+                    self.assertTrue(destination.is_symlink())
+                    destination.unlink()
+                source.unlink()
+
+    def test_demotion_refuses_destination_created_during_execution(self):
+        now = 1_800_000_000.0
+        source = self._touch_with_age(self.hot / "runs/r1/checkpoints/step", 3, 10, now)
+        action, = retention.plan(self.cfg, now=now)
+        original_open = Path.open
+
+        def competing_open(path, mode="r", *args, **kwargs):
+            if path == action.dest and mode == "xb":
+                path.write_bytes(b"competing checkpoint")
+            return original_open(path, mode, *args, **kwargs)
+
+        with patch.object(Path, "open", competing_open), self.assertRaises(StoragePathError):
+            retention.plan(self.cfg, dry_run=False, now=now)
+        self.assertEqual(source.read_bytes(), b"z" * 3)
+        self.assertEqual(action.dest.read_bytes(), b"competing checkpoint")
+
+    def test_failed_checkpoint_copy_preserves_source_and_removes_partial_archive(self):
+        now = 1_800_000_000.0
+        source = self._touch_with_age(self.hot / "runs/r1/checkpoints/step", 3, 10, now)
+        action, = retention.plan(self.cfg, now=now)
+
+        def failed_copy(_source, destination):
+            destination.write(b"partial")
+            raise OSError("copy failed")
+
+        with patch.object(retention.shutil, "copyfileobj", failed_copy), self.assertRaises(OSError):
+            retention.plan(self.cfg, dry_run=False, now=now)
+        self.assertEqual(source.read_bytes(), b"z" * 3)
+        self.assertFalse(action.dest.exists())
 
     def test_never_delete_outside_roots(self):
         storage.ensure_layout(self.cfg)
@@ -342,7 +413,7 @@ class RetentionTests(StorageTestCase):
         self.assertTrue(plan.executed)
         self.assertFalse(plan.dry_run)
         self.assertFalse(old_hot_ckpt.exists())
-        self.assertTrue((self.cold / "archive" / "checkpoints" / "r1" / "step-100.safetensors").is_file())
+        self.assertTrue((self.cold / "archive" / "checkpoints" / "r1" / "current" / "step-100.safetensors").is_file())
         self.assertFalse(flagged.exists())
         self.assertTrue(rejected.exists())
 

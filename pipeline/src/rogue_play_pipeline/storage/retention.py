@@ -174,9 +174,26 @@ def _execute_action(action: RetentionAction, roots: Mapping[str, Path]) -> None:
     if action.action == "demote":
         if action.dest is None:
             raise StoragePathError(f"demote action missing destination for {resolved_src}")
+        if action.dest.exists() or action.dest.is_symlink():
+            raise StoragePathError(f"demotion destination already exists: {action.dest}")
         resolved_dest = assert_within_root(action.dest, roots["cold"], allow_root=False)
         resolved_dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(resolved_src), str(resolved_dest))
+        # Hot and cold may be different filesystems. Exclusive creation prevents
+        # clobbering an archive entry even if it appears after the check above.
+        try:
+            destination = resolved_dest.open("xb")
+        except FileExistsError as exc:
+            raise StoragePathError(f"demotion destination already exists: {resolved_dest}") from exc
+        try:
+            with destination, resolved_src.open("rb") as source:
+                shutil.copyfileobj(source, destination)
+                destination.flush()
+                os.fsync(destination.fileno())
+            shutil.copystat(resolved_src, resolved_dest)
+        except BaseException:
+            resolved_dest.unlink()
+            raise
+        resolved_src.unlink()
         return
 
     raise StoragePathError(f"unknown retention action {action.action!r}")
@@ -276,13 +293,10 @@ def plan(
                 age_days = max(0.0, (now_ts - fpath.lstat().st_mtime) / SECONDS_PER_DAY)
                 if age_days >= float(demote_days):
                     rel = fpath.relative_to(ckpt_root.resolve())
-                    if rel.parts and rel.parts[0] == "current" and len(rel.parts) > 1:
-                        rel = Path(*rel.parts[1:])
-                    dest = assert_within_root(
-                        cold_root / "archive" / "checkpoints" / run_dir.name / rel,
-                        cold_root,
-                        allow_root=False,
-                    )
+                    dest = cold_root / "archive" / "checkpoints" / run_dir.name / rel
+                    if dest.exists() or dest.is_symlink():
+                        raise StoragePathError(f"demotion destination already exists: {dest}")
+                    dest = assert_within_root(dest, cold_root, allow_root=False)
                     seen_sources.add(fpath)
                     actions.append(
                         RetentionAction(
