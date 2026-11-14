@@ -22,10 +22,17 @@ def pipeline_command() -> list[str]:
     return [python, "-m", "rogue_play_pipeline"]
 
 
-def worker_environment(database: Path) -> dict[str, str]:
+def worker_environment(database: Path, *, job_token: str | None = None,
+                       control_url: str | None = None) -> dict[str, str]:
     env = dict(os.environ)
     env["ROGUE_PLAY_JOB_DB"] = str(database)
     env["PYTHONPATH"] = str(repo_root() / "pipeline/src") + os.pathsep + env.get("PYTHONPATH", "")
+    if job_token:
+        env["ROGUE_PLAY_JOB_TOKEN"] = job_token
+    else:
+        env.pop("ROGUE_PLAY_JOB_TOKEN", None)
+    if control_url:
+        env["ROGUE_PLAY_CONTROL_URL"] = control_url
     return env
 
 

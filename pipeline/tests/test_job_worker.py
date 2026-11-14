@@ -13,7 +13,7 @@ from unittest.mock import patch
 from rogue_play_pipeline.__main__ import main
 from rogue_play_pipeline.gpu import LeasePool, devices_from_csv
 from rogue_play_pipeline.gpu.broker import serve
-from rogue_play_pipeline.job_worker import JOB_KINDS
+from rogue_play_pipeline.job_worker import JOB_KINDS, send_heartbeat
 
 
 class JobWorkerTests(unittest.TestCase):
@@ -72,6 +72,44 @@ class JobWorkerTests(unittest.TestCase):
         self.assertFalse(responses[0]["ok"])
         self.assertTrue(all(row["ok"] for row in responses[1:]))
         self.assertEqual(responses[-1]["result"]["leases"], [])
+
+    def test_stub_sends_one_loopback_heartbeat(self):
+        calls = []
+
+        class Response:
+            def read(self):
+                return b'{"ok": true}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_open(request, timeout=None):
+            calls.append((request.full_url, request.get_method(),
+                          request.get_header("Authorization"), timeout))
+            return Response()
+
+        env = {"ROGUE_PLAY_JOB_DB": str(self.path),
+               "ROGUE_PLAY_JOB_TOKEN": "job-token",
+               "ROGUE_PLAY_CONTROL_URL": "http://127.0.0.1:8877"}
+        with patch.dict(os.environ, env), patch("urllib.request.urlopen", fake_open):
+            code, row = self.invoke("crawl", "crawl")
+        self.assertEqual(code, 0)
+        self.assertTrue(row["stub"])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0],
+                         "http://127.0.0.1:8877/jobs/pipeline/crawl/heartbeat")
+        self.assertEqual(calls[0][1], "POST")
+        self.assertEqual(calls[0][2], "Bearer job-token")
+
+    def test_heartbeat_skips_non_loopback_control_url(self):
+        with patch.dict(os.environ, {"ROGUE_PLAY_JOB_TOKEN": "job-token",
+                                     "ROGUE_PLAY_CONTROL_URL": "http://example.com"}), \
+                patch("urllib.request.urlopen") as opener:
+            send_heartbeat("crawl")
+        opener.assert_not_called()
 
 
 if __name__ == "__main__":

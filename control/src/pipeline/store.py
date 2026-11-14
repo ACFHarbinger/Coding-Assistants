@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -21,6 +23,19 @@ def timestamp() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def hash_job_token(token: str) -> str:
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def token_matches(token: str, token_hash: str | None) -> bool:
+    if not token or not token_hash or not token.isascii():
+        return False
+    digest = hash_job_token(token)
+    if len(digest) != len(token_hash):
+        return False
+    return hmac.compare_digest(digest, token_hash)
+
+
 def database_path() -> Path:
     root = Path(os.environ.get("ROGUE_PLAY_HOT") or data_root() / "hot").expanduser().resolve()
     if root == root.parent:
@@ -38,13 +53,21 @@ class JobStore:
                 CREATE TABLE IF NOT EXISTS jobs (
                     id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL,
                     state TEXT NOT NULL, priority INTEGER NOT NULL, created TEXT NOT NULL,
-                    started TEXT, finished TEXT, error TEXT, gpu_request TEXT, gpu_lease TEXT
+                    started TEXT, finished TEXT, error TEXT, gpu_request TEXT, gpu_lease TEXT,
+                    suspect INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE INDEX IF NOT EXISTS jobs_queue ON jobs(state, priority DESC, created);
                 CREATE TABLE IF NOT EXISTS worker_processes (
-                    job_id TEXT PRIMARY KEY, pid INTEGER NOT NULL, identity TEXT
+                    job_id TEXT PRIMARY KEY, pid INTEGER NOT NULL, identity TEXT,
+                    token_hash TEXT
                 );
             """)
+            job_cols = {row["name"] for row in db.execute("PRAGMA table_info(jobs)")}
+            if "suspect" not in job_cols:
+                db.execute("ALTER TABLE jobs ADD COLUMN suspect INTEGER NOT NULL DEFAULT 0")
+            worker_cols = {row["name"] for row in db.execute("PRAGMA table_info(worker_processes)")}
+            if "token_hash" not in worker_cols:
+                db.execute("ALTER TABLE worker_processes ADD COLUMN token_hash TEXT")
 
     @contextmanager
     def connect(self):
@@ -59,9 +82,12 @@ class JobStore:
     def create(self, kind: str, payload: dict, priority: int, gpu_request: dict | None) -> dict:
         job_id = uuid.uuid4().hex
         with self.connect() as db:
-            db.execute("INSERT INTO jobs VALUES (?, ?, ?, 'queued', ?, ?, NULL, NULL, NULL, ?, NULL)",
-                       (job_id, kind, json.dumps(payload), priority, timestamp(),
-                        json.dumps(gpu_request) if gpu_request is not None else None))
+            db.execute(
+                "INSERT INTO jobs (id, kind, payload, state, priority, created, gpu_request) "
+                "VALUES (?, ?, ?, 'queued', ?, ?, ?)",
+                (job_id, kind, json.dumps(payload), priority, timestamp(),
+                 json.dumps(gpu_request) if gpu_request is not None else None),
+            )
         return self.get(job_id)
 
     def get(self, job_id: str) -> dict:
@@ -71,13 +97,17 @@ class JobStore:
             raise JobError("pipeline job not found", 404)
         return self.decode(row)
 
-    def list(self, state: str | None = None, *, limit: int | None = 200) -> list[dict]:
+    def list(self, state: str | None = None, *, limit: int | None = 200,
+             newest_first: bool = False) -> list[dict]:
         sql = "SELECT * FROM jobs"
         params = []
         if state is not None:
             sql += " WHERE state=?"
             params.append(state)
-        sql += " ORDER BY priority DESC, created, rowid"
+        if newest_first:
+            sql += " ORDER BY created DESC, rowid DESC"
+        else:
+            sql += " ORDER BY priority DESC, created, rowid"
         if limit is not None:
             sql += " LIMIT ?"
             params.append(limit)
@@ -85,14 +115,23 @@ class JobStore:
             return [self.decode(row) for row in db.execute(sql, params)]
 
     def update(self, job_id: str, **fields) -> None:
-        allowed = {"state", "started", "finished", "error", "gpu_lease"}
+        allowed = {"state", "started", "finished", "error", "gpu_lease", "suspect"}
         if not fields or not fields.keys() <= allowed:
             raise ValueError("invalid job update")
         if isinstance(fields.get("gpu_lease"), dict):
             fields["gpu_lease"] = json.dumps(fields["gpu_lease"])
+        if isinstance(fields.get("suspect"), bool):
+            fields["suspect"] = int(fields["suspect"])
         with self.connect() as db:
             db.execute("UPDATE jobs SET " + ", ".join(f"{key}=?" for key in fields) + " WHERE id=?",
                        (*fields.values(), job_id))
+
+    def worker_token_hash(self, job_id: str) -> str | None:
+        with self.connect() as db:
+            row = db.execute(
+                "SELECT token_hash FROM worker_processes WHERE job_id=?", (job_id,)
+            ).fetchone()
+        return None if row is None else row["token_hash"]
 
     @staticmethod
     def decode(row) -> dict:
@@ -100,4 +139,5 @@ class JobStore:
         for key in ("payload", "gpu_request", "gpu_lease"):
             if result[key] is not None:
                 result[key] = json.loads(result[key])
+        result["suspect"] = bool(result.get("suspect"))
         return result

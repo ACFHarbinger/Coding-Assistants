@@ -1,6 +1,7 @@
 """Offline supervision tests: real local subprocesses, fake workers and GPU inventory."""
 
 import ast
+import hashlib
 import io
 import json
 import os
@@ -29,6 +30,8 @@ class FakeBroker:
         self.calls = []
         self.held = False
         self.refuse = False
+        self.stale = False
+        self.lease = None
 
     def call(self, operation, **args):
         self.calls.append((operation, args))
@@ -36,14 +39,33 @@ class FakeBroker:
             if self.held or self.refuse:
                 raise BrokerError("cards held")
             self.held = True
+            spec = args.get("spec") or {}
+            self.lease = {"lease_id": "fake-lease", "cuda_visible_devices": "GPU-fake",
+                          "device_ids": ["GPU-fake"], "job_id": spec.get("job_id"),
+                          "state": "stale" if self.stale else "active"}
             return {"lease_id": "fake-lease", "cuda_visible_devices": "GPU-fake",
                     "device_ids": ["GPU-fake"]}
+        if operation == "heartbeat":
+            self.stale = False
+            if self.lease is not None:
+                self.lease["state"] = "active"
+            return {"lease_id": "fake-lease", "state": "active"}
+        if operation == "snapshot":
+            if not self.held or self.lease is None:
+                return {"leases": []}
+            row = dict(self.lease)
+            row["state"] = "stale" if self.stale else row.get("state", "active")
+            return {"leases": [row]}
         if operation == "release":
             self.held = False
+            self.lease = None
         return {}
 
     def close(self):
         pass
+
+    def ops(self):
+        return [op for op, _ in self.calls if op != "snapshot"]
 
 
 class SupervisorTests(unittest.TestCase):
@@ -85,7 +107,12 @@ class SupervisorTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([r["name"] for r in db.execute("PRAGMA table_info(jobs)")],
                              ["id", "kind", "payload", "state", "priority", "created", "started",
-                              "finished", "error", "gpu_request", "gpu_lease"])
+                              "finished", "error", "gpu_request", "gpu_lease", "suspect"])
+            self.assertEqual(
+                [r["name"] for r in db.execute("PRAGMA table_info(worker_processes)")],
+                ["job_id", "pid", "identity", "token_hash"],
+            )
+            self.assertFalse(row["suspect"])
             self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
         from src.main import main
         with redirect_stdout(io.StringIO()) as output:
@@ -110,6 +137,14 @@ class SupervisorTests(unittest.TestCase):
         self.supervisor.tick()
         self.assertEqual(self.launched[0][0]["id"], high["id"])
         self.assertEqual(self.launched[0][1]["CUDA_VISIBLE_DEVICES"], "")
+        token = self.launched[0][1]["ROGUE_PLAY_JOB_TOKEN"]
+        digest = hashlib.sha256(token.encode("ascii")).hexdigest()
+        with self.store.connect() as db:
+            stored = db.execute(
+                "SELECT token_hash FROM worker_processes WHERE job_id=?", (high["id"],)
+            ).fetchone()["token_hash"]
+        self.assertEqual(stored, digest)
+        self.assertNotEqual(token, stored)
         self.assertEqual(self.store.get(low["id"])["state"], "queued")
         self.assertEqual(self.supervisor.cancel(low["id"])["state"], "cancelled")
         self.assertEqual(len(self.launched), 1)
@@ -136,7 +171,7 @@ class SupervisorTests(unittest.TestCase):
             self.supervisor.tick()
         self.assertEqual(self.store.get(row["id"])["state"], "failed")
         self.assertFalse(self.broker.held)
-        self.assertEqual([op for op, _ in self.broker.calls], ["request", "process_exited", "release"])
+        self.assertEqual(self.broker.ops(), ["request", "process_exited", "release"])
 
     def test_gpu_refusal_retries_without_blocking_cpu(self):
         gpu = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
@@ -177,7 +212,7 @@ class SupervisorTests(unittest.TestCase):
         self.until(lambda: self.store.get(row["id"])["state"] == "cancelled")
         self.assertFalse(_group_alive(running.process.pid))
         self.assertFalse(self.broker.held)
-        self.assertEqual([op for op, _ in self.broker.calls], ["request", "process_exited", "release"])
+        self.assertEqual(self.broker.ops(), ["request", "process_exited", "release"])
 
     def test_restart_marks_running_interrupted_and_single_scheduler_lock(self):
         row = self.supervisor.enqueue("train")
@@ -209,8 +244,11 @@ class SupervisorTests(unittest.TestCase):
         self.assertTrue(marker.exists())
         self.store.update(row["id"], state="running", gpu_lease={"lease_id": "old"})
         with self.store.connect() as db:
-            db.execute("INSERT INTO worker_processes VALUES (?, ?, ?)",
-                       (row["id"], process.pid, _process_info(process.pid)[2]))
+            db.execute(
+                "INSERT INTO worker_processes (job_id, pid, identity, token_hash) "
+                "VALUES (?, ?, ?, ?)",
+                (row["id"], process.pid, _process_info(process.pid)[2], "ab" * 32),
+            )
         self.supervisor = Supervisor(JobStore(self.store.path), broker=self.broker,
                                      worker_factory=self.spawn, cancel_grace=0.3)
         self.addCleanup(self.supervisor.close)
@@ -291,6 +329,84 @@ class SupervisorTests(unittest.TestCase):
         audit = (self.root / "hot/audit.jsonl").read_text()
         self.assertIn('"outcome": "403"', audit)
         self.assertNotIn(owner, audit)
+
+    def test_list_newest_first(self):
+        older = self.supervisor.enqueue("frames")
+        newer = self.supervisor.enqueue("crawl")
+        listed = self.store.list(newest_first=True)
+        self.assertEqual([row["id"] for row in listed], [newer["id"], older["id"]])
+        queued = self.store.list("queued")
+        self.assertEqual(queued[0]["id"], older["id"])
+        owner = bootstrap_owner("owner")
+        server = serve(port=0, supervisor=self.supervisor)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{server.server_port}/jobs/pipeline",
+            headers={"Authorization": "Bearer " + owner},
+        )
+        with urllib.request.urlopen(request) as response:
+            body = json.load(response)
+        self.assertEqual([row["id"] for row in body["jobs"]], [newer["id"], older["id"]])
+
+    def test_stale_lease_marks_suspect_and_blocks_placement(self):
+        gpu = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+        self.supervisor.tick()
+        self.assertEqual(self.store.get(gpu["id"])["state"], "running")
+        self.broker.stale = True
+        waiting = self.supervisor.enqueue("train", gpu_request={"count": 1, "vram_gb": 8})
+        cpu = self.supervisor.enqueue("frames")
+        self.supervisor.tick()
+        self.assertTrue(self.store.get(gpu["id"])["suspect"])
+        self.assertEqual(self.store.get(waiting["id"])["state"], "queued")
+        self.assertEqual(self.store.get(cpu["id"])["state"], "running")
+        self.supervisor.heartbeat(gpu["id"])
+        self.assertFalse(self.store.get(gpu["id"])["suspect"])
+        self.broker.stale = True
+        self.supervisor.tick()
+        self.assertTrue(self.store.get(gpu["id"])["suspect"])
+        self.supervisor.cancel(gpu["id"])
+        self.until(lambda: self.store.get(gpu["id"])["state"] == "cancelled")
+        self.broker.stale = False
+        self.supervisor.tick()
+        self.assertEqual(self.store.get(waiting["id"])["state"], "running")
+
+    def test_heartbeat_route_accepts_only_the_job_token(self):
+        owner = bootstrap_owner("owner")
+        partner = save_account("partner", "partner")["token"]
+        gpu = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
+        self.supervisor.tick()
+        job_token = self.launched[-1][1]["ROGUE_PLAY_JOB_TOKEN"]
+        server = serve(port=0, supervisor=self.supervisor)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        path = f"/jobs/pipeline/{gpu['id']}/heartbeat"
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        def post(token):
+            request = urllib.request.Request(
+                base + path, data=b"{}", method="POST",
+                headers={"Authorization": "Bearer " + token,
+                         "Content-Type": "application/json"},
+            )
+            try:
+                response = urllib.request.urlopen(request)
+            except urllib.error.HTTPError as exc:
+                response = exc
+            with response:
+                return response.status, json.load(response)
+
+        self.assertEqual(post(owner)[0], 401)
+        self.assertEqual(post(partner)[0], 401)
+        self.assertEqual(post("not-the-job-token")[0], 401)
+        status, body = post(job_token)
+        self.assertEqual(status, 200)
+        self.assertEqual(body.get("state"), "active")
+        self.assertIn("heartbeat", [op for op, _ in self.broker.calls])
+        request = urllib.request.Request(base + path, data=b"{}", method="POST")
+        with self.assertRaises(urllib.error.HTTPError) as err:
+            urllib.request.urlopen(request)
+        self.assertEqual(err.exception.code, 401)
 
     def test_control_never_imports_pipeline_package(self):
         for path in (repo_root() / "control/src").rglob("*.py"):

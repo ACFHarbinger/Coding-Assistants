@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import os
+import secrets
 import signal
 import subprocess
 import threading
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from src.artlab.jobs import JobError, repo_root
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
-from src.pipeline.store import KINDS, TERMINAL, JobStore, timestamp
+from src.pipeline.store import KINDS, TERMINAL, JobStore, hash_job_token, timestamp, token_matches
 
 _LOG = logging.getLogger(__name__)
 
@@ -71,6 +72,7 @@ class Supervisor:
         self.cancel_grace = cancel_grace
         self.worker_factory = worker_factory or self._spawn
         self.broker = broker or GpuBroker(self.store.path)
+        self.control_url = os.environ.get("ROGUE_PLAY_CONTROL_URL")
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._thread = None
@@ -204,6 +206,7 @@ class Supervisor:
                 self.store.update(job_id, state=state, finished=timestamp(), error=error)
                 self._forget(job_id)
                 del self._running[job_id]
+            stale_cards = self._mark_stale_leases()
             if self._closing:
                 return
             cpu_running = sum(r.lease is None for r in self._running.values())
@@ -220,11 +223,32 @@ class Supervisor:
                         if row["error"] != str(exc):
                             self.store.update(row["id"], error=str(exc))
                         continue
-                env = worker_environment(self.store.path)
+                    held = set(lease.get("device_ids") or ())
+                    if held & stale_cards:
+                        try:
+                            self.broker.call("process_exited", lease_id=lease["lease_id"])
+                            self.broker.call("release", lease_id=lease["lease_id"])
+                        except BrokerError:
+                            pass
+                        error = "stale lease still holds cards"
+                        if row["error"] != error:
+                            self.store.update(row["id"], error=error)
+                        continue
+                token = secrets.token_urlsafe(32)
+                env = worker_environment(
+                    self.store.path, job_token=token, control_url=self.control_url,
+                )
                 # CPU workers cannot silently allocate a GPU outside the pool.
                 env["CUDA_VISIBLE_DEVICES"] = lease["cuda_visible_devices"] if lease else ""
                 self.store.update(row["id"], state="running", started=timestamp(), error=None,
                                   gpu_lease=lease)
+                token_hash = hash_job_token(token)
+                with self.store.connect() as db:
+                    db.execute(
+                        "INSERT OR REPLACE INTO worker_processes "
+                        "(job_id, pid, identity, token_hash) VALUES (?, 0, NULL, ?)",
+                        (row["id"], token_hash),
+                    )
                 try:
                     process = self.worker_factory(self.store.get(row["id"]), env)
                 except OSError:
@@ -236,22 +260,56 @@ class Supervisor:
                         except BrokerError:
                             error += "; GPU lease release unavailable"
                     self.store.update(row["id"], state="failed", finished=timestamp(), error=error)
+                    self._forget(row["id"])
                     continue
                 self._running[row["id"]] = Running(process, lease)
                 info = _process_info(process.pid)
                 with self.store.connect() as db:
-                    db.execute("INSERT OR REPLACE INTO worker_processes VALUES (?, ?, ?)",
-                               (row["id"], process.pid, info[2] if info else None))
+                    db.execute(
+                        "UPDATE worker_processes SET pid=?, identity=? WHERE job_id=?",
+                        (process.pid, info[2] if info else None, row["id"]),
+                    )
                 if lease is None:
                     cpu_running += 1
+
+    def _mark_stale_leases(self) -> set[str]:
+        if not any(running.lease for running in self._running.values()):
+            return set()
+        try:
+            snapshot = self.broker.call("snapshot")
+        except BrokerError:
+            return set()
+        cards: set[str] = set()
+        for lease in snapshot.get("leases") or ():
+            if lease.get("state") != "stale":
+                continue
+            cards.update(lease.get("device_ids") or ())
+            job_id = lease.get("job_id")
+            if not job_id:
+                continue
+            try:
+                row = self.store.get(job_id)
+            except JobError:
+                continue
+            if not row["suspect"]:
+                self.store.update(job_id, suspect=True)
+        return cards
+
+    def check_job_token(self, job_id: str, token: str) -> bool:
+        return token_matches(token, self.store.worker_token_hash(job_id))
 
     def heartbeat(self, job_id: str) -> dict:
         """Forward a worker heartbeat; process existence alone is not a heartbeat."""
         with self._lock:
             running = self._running.get(job_id)
-            if running is None or running.lease is None:
-                raise JobError("job has no running GPU lease", 409)
-            return self.broker.call("heartbeat", lease_id=running.lease["lease_id"])
+            if running is None:
+                raise JobError("job is not running", 409)
+            if running.lease is None:
+                return {"ok": True, "lease": None}
+            result = self.broker.call("heartbeat", lease_id=running.lease["lease_id"])
+            if self.store.get(job_id)["suspect"]:
+                self.store.update(job_id, suspect=False)
+            return result
 
     def cancel(self, job_id: str) -> dict:
         with self._lock:

@@ -55,7 +55,9 @@ _STATIC_TYPES = {
 }
 _CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
-_PIPELINE_PATH = re.compile(r"^/jobs/pipeline(?:/([a-f0-9]{32})(/cancel)?)?$")
+_PIPELINE_PATH = re.compile(
+    r"^/jobs/pipeline(?:/([a-f0-9]{32})(/(?:cancel|heartbeat))?)?$"
+)
 _JSON_LIMIT = 65_536
 _IMAGE_LIMIT = 32 * 1024 * 1024
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -111,6 +113,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             static = _static(path) if method == "GET" else None
             if static is not None:
                 self._send(200, static[0], static[1])
+                return
+            pipeline = _PIPELINE_PATH.fullmatch(path)
+            if method == "POST" and pipeline and pipeline.group(2) == "/heartbeat":
+                self._pipeline_heartbeat(pipeline.group(1))
                 return
             self.account = authenticate(self.headers.get("Authorization", ""))
             privileged = self._owner_route(method, path)
@@ -214,7 +220,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         job_id, action = match.groups()
         supervisor = self.server.supervisor
         if method == "GET" and action is None:
-            body = supervisor.store.get(job_id) if job_id else {"jobs": supervisor.store.list()}
+            if job_id:
+                body = supervisor.store.get(job_id)
+            else:
+                body = {"jobs": supervisor.store.list(newest_first=True)}
             self._send(200, body)
             return True
         if method == "POST" and (job_id is None or action == "/cancel"):
@@ -235,6 +244,17 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 self._send(201, created)
             return True
         raise JobError("not found", 404)
+
+    def _pipeline_heartbeat(self, job_id: str) -> None:
+        authorization = self.headers.get("Authorization", "")
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not token or not token.isascii():
+            raise JobError("job token required", 401)
+        if not self.server.supervisor.check_job_token(job_id, token):
+            raise JobError("invalid job token", 401)
+        if self.headers.get("Content-Length"):
+            self._read_json()
+        self._send(200, self.server.supervisor.heartbeat(job_id))
 
     def _job(self, method: str, job_id: str, action: str | None) -> None:
         if method == "GET" and action is None:
@@ -330,6 +350,8 @@ class DeskHTTPServer(ThreadingHTTPServer):
         super().__init__(address, ArtLabHandler)
         try:
             self.supervisor = supervisor or Supervisor(cpu_job_cap=cpu_job_cap)
+            host, port = self.server_address[:2]
+            self.supervisor.control_url = f"http://{host}:{port}"
             self.catalog_bridge = catalog_bridge or CatalogBridge(database=self.supervisor.store.path)
             self.supervisor.start()
         except BaseException:
