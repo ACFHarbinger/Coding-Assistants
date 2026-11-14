@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **pipeline (2026-11-14):** Add RP-15C Eval v0 without live generation (`rogue_play_pipeline.eval`, #62): versioned fixed-seed prompt suites (`identity`, `clothing`, `poses`, `T0`, conditional `T2`, `out_of_distribution`), hot-root run records guarded via `storage.tiers`, stdlib-only PNG grid planning and contact-sheet assembly with an injectable `EvalRenderer` protocol (`ComfyEvalRenderer` raises until a Comfy job exists), two-run Blind pack export matching `control` (`public/pair_NN.png` + `PRIVATE/mapping.csv`), `"SigLIP"` lock-validated similarity stub, human-only ledger candidate helper, and fake-PNG unit tests.
+
 - **control/pipeline:** Add RP-15A catalog stdio bridging and image/search/stats/preview/vocabulary routes (#58, #59), with current exact-filter visibility and observed drop counts. Gate immutable dataset exports through recorded reviews, storage checks and `export_snapshot`; owners can grant partners `dataset_export`. Keep pipeline imports outside control and mark the vocabulary stub explicitly.
 
 - **repo (2026-11-14):** Owner decision: Android is removed permanently, not dormant. Deleted the Gradle root files, the Android-only devcontainer, the `ci.yml`/`release.yml` Android workflows on every forge, the GitLab Android jobs, the Gradle dependabot entry, the mobile export scripts and the `component:android` label; scrubbed Android lines from the ignore files, the `.gdextension`, the git hooks, the docs website highlighter and the justfile. Recorded in `KEEP-WIPE-001.md`. Commits before this date still contain the old `android/` tree.
