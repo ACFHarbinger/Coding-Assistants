@@ -1,1 +1,1 @@
-"""Enrichment: taggers, captions, scorers and the permanent filters (§6.3, §10)."""
+"""Enrichment: taggers, captions, scorers, and the banned-tag rule check."""

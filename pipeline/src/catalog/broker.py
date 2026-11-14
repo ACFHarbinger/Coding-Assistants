@@ -12,12 +12,11 @@ from collections.abc import Mapping
 from dataclasses import asdict
 
 from pipeline.src import REPO_ROOT
-from pipeline.src.enrich import artists, characters
 from pipeline.src import config
 from pipeline.src.catalog import db
 from pipeline.src.crawl import query
 from pipeline.src.datasets.import_folder import export_snapshot
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 from pipeline.src.storage import StorageGuardError, resolve_roots
 
 
@@ -36,17 +35,7 @@ class CatalogService:
 
     def _refresh(self):
         if self.refresh:
-            self.catalog.lists = tagfilter.load_lists()
-            self.catalog.blocks = characters.load_character_blocks(lists=self.catalog.lists)
-            self.catalog.artist_block = artists.load_artist_block(lists=self.catalog.lists)
             self.sources = config.load_sources()
-
-    def _style(self, source, args):
-        requested = args.get("style_filter", False)
-        if not isinstance(requested, bool):
-            raise RequestError("style_filter must be true or false")
-        # A request cannot switch off an enabled permanent source setting.
-        return bool((self.sources.get(source) or {}).get("style_filter")) or requested
 
     def _effective(self, args):
         raw = args.get("query", args.get("q", {}))
@@ -64,31 +53,14 @@ class CatalogService:
             raise RequestError("unknown source")
         effective = query.effective_query(
             transient, source=source, subreddit=args.get("subreddit"),
-            lists=self.catalog.lists, blocks=self.catalog.blocks,
-            artist_block=self.catalog.artist_block, style_filter=self._style(source, args),
         )
         return effective, source
 
     def _visibility(self, image, tags, args):
-        source = image.get("source_site") or "owner"
-        names = sorted({*(row["tag"] for row in tags), *tagfilter.parse_tag_list(image.get("caption") or "")})
-        decision = tagfilter.screen(names, self.catalog.lists, source)
-        if decision.hard_hits:
-            return "age", decision.hard_hits[0]
-        site_tags = [row["tag"] for row in tags if row.get("origin") != "wd14"]
-        site_tags.extend(tagfilter.parse_tag_list(image.get("caption") or ""))
-        wd_tags = {row["tag"]: row.get("confidence") or 0 for row in tags
-                   if row.get("origin") == "wd14" and row.get("category") == "character"}
-        character = characters.screen_characters(site_tags, wd_tags, source,
-                                                 blocks=self.catalog.blocks, lists=self.catalog.lists)
-        if character.block_hits:
-            return "character", character.block_hits[0].tag
-        style = artists.screen_style(
-            enabled=self._style(source, args), site_artist_tags=[*names, image.get("artist") or ""],
-            account_site=source, account_id=image.get("author"), artists=self.catalog.artist_block,
-        )
-        if style.artist_hits:
-            return "style-artist", style.artist_hits[0].match
+        names = sorted({row["tag"] for row in tags})
+        hit_line = banned_tags.check(names)
+        if hit_line is not None:
+            return "banned-tags", f"deny line {hit_line}"
         return None
 
     @staticmethod
@@ -134,16 +106,10 @@ class CatalogService:
         if operation == "stats":
             if args.get("dataset") and self.catalog.get_dataset(args["dataset"]) is None:
                 raise RequestError("dataset not found", 404)
-            return self.catalog.stats(dataset=args.get("dataset"),
-                                      style_filter_for_source=lambda source: self._style(source, args))
+            return self.catalog.stats(dataset=args.get("dataset"))
         if operation == "tag-vocab":
-            fixture = json.loads((REPO_ROOT / "pipeline/tests/fixtures/booru_tags.json").read_text())
-            tags = set(self.catalog.lists.allowlist)
-            for key in ("sfw", "adult_t2", "deny_positives", "review"):
-                for caption in fixture.get(key, []):
-                    tags.update(tagfilter.parse_tag_list(caption))
-            return {"tags": sorted(tags), "stub": True,
-                    "source": "tag_filter allowlist and recorded tag fixture; WD vocabulary not pinned"}
+            return {"tags": sorted(banned_tags._lines()), "stub": True,
+                    "source": "banned deny file; WD vocabulary not pinned"}
         if operation == "dataset":
             return self._dataset(args)
         if operation == "image":
@@ -155,7 +121,7 @@ class CatalogService:
             raise RequestError("unknown catalog operation")
         effective, source = self._effective(args)
         if operation == "preview":
-            compiled = query.compile_query(effective, source=source, sources=self.sources, lists=self.catalog.lists)
+            compiled = query.compile_query(effective, source=source, sources=self.sources)
             count, hidden = self._summary(effective, args)
             transient = {"min_site_score": None, "rating": None, "source": None, "artist": None,
                          **effective.transient.to_mapping()}
@@ -187,7 +153,7 @@ class CatalogService:
         return result
 
     def _dataset(self, args):
-        if set(args) - {"image_ids", "purpose", "filter_query", "name", "adult_confirmed", "trigger", "style_filter", "source"}:
+        if set(args) - {"image_ids", "purpose", "filter_query", "name", "adult_confirmed", "trigger", "source"}:
             raise RequestError("unknown dataset field")
         if args.get("name") is not None and not isinstance(args["name"], str):
             raise RequestError("name must be a string")

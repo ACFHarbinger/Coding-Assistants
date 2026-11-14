@@ -1,7 +1,7 @@
 """§6.1.1 transient tag query: parser, validation, effective union, and compiler.
 
 Crawl and catalog search both import this module. Matching uses
-:func:`tagfilter.normalize_tag` and exact whole-tag equality only.
+:func:`banned_tags.normalize` and exact whole-tag equality only.
 """
 
 from __future__ import annotations
@@ -14,9 +14,8 @@ from pathlib import Path
 
 import yaml
 
-from pipeline.src.enrich import artists, characters
 from pipeline.src import CONFIG_DIR
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 
 PRESETS_SEED = CONFIG_DIR / "query_presets.seed.yaml"
 DEFAULT_TAG_SLOTS = 32
@@ -107,7 +106,7 @@ class TagQuery:
             if value is not None:
                 if not str(value).strip():
                     raise QueryError(f"{where}.{name}: empty")
-                value = tagfilter.normalize_tag(value)
+                value = banned_tags.normalize(value)
             if name == "rating":
                 rating = value
             elif name == "source":
@@ -119,7 +118,7 @@ class TagQuery:
 
 
 def _norm_required(value: object, where: str) -> str:
-    tag = tagfilter.normalize_tag(value)
+    tag = banned_tags.normalize(value)
     if not tag:
         raise QueryError(f"{where}: empty tag")
     return tag
@@ -181,11 +180,11 @@ def parse_legacy_tags(text: str, where: str = "tags") -> TagQuery:
             close_or()
             kind, value = meta.group(1).lower(), meta.group(2).strip()
             if kind == "rating":
-                rating = tagfilter.normalize_tag(value)
+                rating = banned_tags.normalize(value)
             elif kind == "source":
-                source = tagfilter.normalize_tag(value)
+                source = banned_tags.normalize(value)
             elif kind == "artist":
-                artist = tagfilter.normalize_tag(value)
+                artist = banned_tags.normalize(value)
             elif kind == "score" and value.startswith(">="):
                 try:
                     min_site_score = int(value[2:].strip())
@@ -223,24 +222,21 @@ def parse_legacy_tags(text: str, where: str = "tags") -> TagQuery:
 def validate_query(
     query: TagQuery,
     *,
-    lists: tagfilter.TagFilterLists | None = None,
     source: str | None = None,
 ) -> None:
-    """Reject hard-deny tags on include lists (they would always drop)."""
-    if lists is None:
-        lists = tagfilter.load_lists()
-    deny = lists.hard_deny_for(source)
+    """Reject banned tags on include lists (they would always drop)."""
+    deny = frozenset(banned_tags._lines())
     for tag in query.include:
         if tag in deny:
             raise QueryError(
-                f"include contains hard-deny tag {tag!r}; job queries cannot "
-                "include §10.2 deny-list tags")
+                f"include contains banned tag {tag!r}; job queries cannot "
+                "include deny-file tags")
     for group in query.include_or:
         for tag in group:
             if tag in deny:
                 raise QueryError(
-                    f"include_or contains hard-deny tag {tag!r}; job queries cannot "
-                    "include §10.2 deny-list tags")
+                    f"include_or contains banned tag {tag!r}; job queries cannot "
+                    "include deny-file tags")
 
 
 @dataclass(frozen=True)
@@ -261,36 +257,11 @@ class EffectiveQuery:
     effective_include_tags: frozenset[str]
 
 
-def _locked_permanent_excludes(
-    *,
-    lists: tagfilter.TagFilterLists,
-    blocks: characters.CharacterBlockList | None,
-    source: str,
-    subreddit: str | None = None,
-    style_filter: bool = False,
-    artist_block: artists.ArtistBlockList | None = None,
-) -> list[LockedChip]:
-    chips: list[LockedChip] = []
-    for tag in sorted(lists.hard_deny_for(source)):
-        chips.append(LockedChip(tag, "age", True, f"§10.2 hard deny v{lists.version}", False))
-    for tag in sorted(lists.review_tags):
-        chips.append(LockedChip(
-            tag, "age", True,
-            f"§10.2 review only (never pushed as -tag) v{lists.version}", False))
-    if blocks is None:
-        blocks = characters.load_character_blocks(lists=lists)
-    for entry in blocks.blocks:
-        if entry.active and entry.covers(source, subreddit):
-            chips.append(LockedChip(
-                entry.tag, "character", True, entry.reason or "§10.4 block", False))
-    if style_filter:
-        if artist_block is None:
-            artist_block = artists.load_artist_block(lists=lists)
-        for entry in artist_block.booru_artists:
-            if entry.active:
-                chips.append(LockedChip(
-                    entry.tag, "style-artist", True, entry.reason or "§10.3 artist", False))
-    return chips
+def _locked_permanent_excludes(*, source: str) -> list[LockedChip]:
+    return [
+        LockedChip(tag, "age", True, f"banned-tags line {number}", False)
+        for number, tag in enumerate(banned_tags._lines(), 1)
+    ]
 
 
 def effective_query(
@@ -298,27 +269,11 @@ def effective_query(
     *,
     source: str,
     subreddit: str | None = None,
-    style_filter: bool = False,
-    lists: tagfilter.TagFilterLists | None = None,
-    blocks: characters.CharacterBlockList | None = None,
-    artist_block: artists.ArtistBlockList | None = None,
 ) -> EffectiveQuery:
-    """Union transient job tags with permanent locked excludes (§6.1.1)."""
-    validate_query(transient, lists=lists, source=source)
-    if lists is None:
-        lists = tagfilter.load_lists()
-    locked = _locked_permanent_excludes(
-        lists=lists,
-        blocks=blocks,
-        source=source,
-        subreddit=subreddit,
-        style_filter=style_filter,
-        artist_block=artist_block,
-    )
-    deny = lists.hard_deny_for(source)
-    perm_tags = frozenset(
-        c.tag for c in locked
-        if c.tag in deny or c.badge in ("character", "style-artist"))
+    """Union transient job tags with the permanent banned tags."""
+    validate_query(transient, source=source)
+    locked = _locked_permanent_excludes(source=source)
+    perm_tags = frozenset(c.tag for c in locked)
     job_exclude = set(transient.exclude)
     merged_exclude = perm_tags | job_exclude
     chips: list[LockedChip] = list(locked)
@@ -393,18 +348,14 @@ def compile_query(
     *,
     source: str,
     sources: Mapping[str, Mapping] | None = None,
-    lists: tagfilter.TagFilterLists | None = None,
 ) -> CompiledQuery:
     """Build the sent string and client-side overflow for a source (§6.1.1)."""
-    if lists is None:
-        lists = tagfilter.load_lists()
     if sources is None:
         from pipeline.src import config
 
         sources = config.load_sources()
 
     slots = _tag_slots_for(source, sources)
-    review = lists.review_tags
     adapter = (sources.get(source) or {}).get("adapter")
     transient = effective.transient
 
@@ -422,8 +373,6 @@ def compile_query(
             native, len(group),
             ClientSideClause(" OR ".join(group), "job", False, "include_or")))
     for tag in sorted(effective.effective_exclude_tags):
-        if tag in review:
-            continue
         chip = next(c for c in effective.locked_excludes if c.tag == tag)
         pack_queue.append(_PackItem(
             _exclude_native(tag), 1,
@@ -466,8 +415,7 @@ def compile_query(
     if transient.include_or:
         post_download.append("OR groups partially or fully client-side when not sent")
     post_download.extend([
-        "§10.2 hard deny and review tags on predicted WD tags",
-        "§10.4 WD character tags and SigLIP fallback",
+        "banned-tag check on the post's full tag list",
         "§10.3 artist tags and account ids when enabled for this source",
         "soft age signals on explicit images",
     ])
@@ -488,13 +436,13 @@ def matches_transient(
     source: str | None = None, artist: str | Iterable[object] | None = None,
 ) -> bool:
     """Match exact tags and site/artist metadata; absent required metadata fails."""
-    if query.source is not None and tagfilter.normalize_tag(source) != query.source:
+    if query.source is not None and banned_tags.normalize(source) != query.source:
         return False
     if query.artist is not None:
         artist_tags = [artist] if isinstance(artist, str) else (() if artist is None else artist)
-        if query.artist not in {tagfilter.normalize_tag(a) for a in artist_tags}:
+        if query.artist not in {banned_tags.normalize(a) for a in artist_tags}:
             return False
-    tags = {tagfilter.normalize_tag(t) for t in post_tags}
+    tags = {banned_tags.normalize(t) for t in post_tags}
     tags.discard("")
     for tag in query.exclude:
         if tag in tags:
@@ -517,7 +465,7 @@ class DropRecord:
 
 def drop_record(rule: str, tag: str, *, observed: bool = True) -> DropRecord:
     """One attributed drop for job/search stats (§6.1.1)."""
-    return DropRecord(rule=rule, tag=tagfilter.normalize_tag(tag), observed=observed)
+    return DropRecord(rule=rule, tag=banned_tags.normalize(tag), observed=observed)
 
 
 def presets_dir(hot_root: Path | str) -> Path:

@@ -37,6 +37,16 @@ repos:
         entry: "Refusing to commit a keystore/signing file. Use local.properties / CI secrets instead."
         files: \.(jks|keystore)$
 
+  # ── Banned-tag rule ownership ────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: banned-tags-owners
+        name: Banned-tag files may only be committed by Kimi or Mistral
+        language: system
+        entry: python3 tools/ci/banned_tags_owners.py
+        files: ^(config/banned_tags\.txt|pipeline/src/banned_tags\.py|pipeline/tests/test_banned_tags\.py|tools/ci/banned_tags_owners\.py)$
+
+
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).
   - repo: local

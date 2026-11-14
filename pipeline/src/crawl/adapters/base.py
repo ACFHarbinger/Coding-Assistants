@@ -1,7 +1,7 @@
 """Booru adapter base: post/listing shapes, transport protocol, urllib client (§6.1).
 
 Adapters translate one listing page of a booru API into normalised
-:class:`Post` rows. Tags are normalised with :func:`tagfilter.normalize_tag`
+:class:`Post` rows. Tags are normalised with :func:`banned_tags.normalize`
 and matched by exact whole-tag equality everywhere downstream (§10.2).
 
 The transport is injectable: production uses :class:`UrllibTransport`, tests
@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 
 READ_CHUNK = 64 * 1024
 
@@ -126,7 +126,7 @@ def _norm_tag_list(text: object) -> tuple[str, ...]:
         return ()
     out = []
     for token in str(text).split():
-        tag = tagfilter.normalize_tag(token)
+        tag = banned_tags.normalize(token)
         if tag:
             out.append(tag)
     return tuple(out)

@@ -226,12 +226,12 @@ def plan(
     actions: list[RetentionAction] = []
     seen_sources: set[Path] = set()
 
-    # 1. Immediate-delete safety hits (§10.2, §10.3, §10.4, adult_review_failed).
+    # 1. Immediate-delete safety hits (banned_tag_hits, adult_review_failed).
     for item in flagged_paths:
         if isinstance(item, tuple):
             raw_path, policy_key = item
         else:
-            raw_path, policy_key = item, "hard_deny_hits"
+            raw_path, policy_key = item, "banned_tag_hits"
         if policy_key not in IMMEDIATE_DELETE_CLASSES and policy_key != "rejected_prune_days":
             raise StoragePathError(f"unknown retention policy key {policy_key!r}")
         if policy_key in IMMEDIATE_DELETE_CLASSES:

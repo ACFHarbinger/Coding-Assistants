@@ -13,10 +13,8 @@ from pipeline.src import config
 BYTES_PER_GB = 1024**3
 TIERS = ("hot", "cold")
 IMMEDIATE_DELETE_CLASSES = (
-    "hard_deny_hits",
+    "banned_tag_hits",
     "adult_review_failed",
-    "style_artist_hits",
-    "character_block_hits",
 )
 
 

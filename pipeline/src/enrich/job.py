@@ -6,17 +6,15 @@ Each still goes through:
    backend calls and never duplicate catalog rows).
 2. WD-style tagger predicting tags with ``category`` and ``confidence``
    (plus optional soft ``age_signal`` predictions).
-3. §10.2 exact-tag screening (:func:`tagfilter.screen`): a hard-deny hit
-   immediately deletes the blob and writes a reason-and-source-only skip log.
-4. §10.4 character-block screening (:func:`characters.screen_characters`, layers
-   1 and 2): a block hit deletes the blob and writes the skip log.
-5. English-only captioner (count tags such as ``1girl`` are preserved).
-6. Dual aesthetic scorers (``Waifu Scorer V3`` and ``Aesthetic Predictor V2.5``;
+3. Banned-tag rule (:func:`banned_tags.check`): a hit immediately deletes
+   the blob and writes a reason-and-source-only skip log.
+4. English-only captioner (count tags such as ``1girl`` are preserved).
+5. Dual aesthetic scorers (``Waifu Scorer V3`` and ``Aesthetic Predictor V2.5``;
    stored separately, never mixed).
-7. ``content_tier`` hint (from ``site_rating`` + WD rating tags, never count
+6. ``content_tier`` hint (from ``site_rating`` + WD rating tags, never count
    tags), explicit-only soft ``age_signal``, and ``review_state`` routing
-   (``needs_adult_review`` for review rules or explicit soft age signals).
-8. Persistence via :class:`catalog.db.Catalog` when present, else an injectable
+   (``needs_adult_review`` for explicit soft age signals).
+7. Persistence via :class:`catalog.db.Catalog` when present, else an injectable
    callback.
 
 Real backends are named by ``pipeline/configs/pipeline.lock.json`` entry keys
@@ -34,11 +32,10 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from pipeline.src import PIPELINE_LOCK
-from pipeline.src.enrich import characters
 from pipeline.src import config
 from pipeline.src.catalog import db
 from pipeline.src.datasets.import_folder import probe_image, sha256_bytes
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 from pipeline.src.storage import tiers as storage_tiers
 
 LOCK_TAGGER_KEY = "wd-eva02-large-tagger-v3"
@@ -281,11 +278,11 @@ def _coerce_predictions(
     out: list[TagPrediction] = []
     for idx, raw in enumerate(raw_items):
         if isinstance(raw, TagPrediction):
-            tag = tagfilter.normalize_tag(raw.tag)
+            tag = banned_tags.normalize(raw.tag)
             category = str(raw.category or "general").strip().lower()
             conf = float(raw.confidence)
         elif isinstance(raw, Mapping):
-            tag = tagfilter.normalize_tag(raw.get("tag"))
+            tag = banned_tags.normalize(raw.get("tag"))
             category = str(raw.get("category") or "general").strip().lower()
             conf = float(raw.get("confidence", 1.0))
         else:
@@ -329,11 +326,11 @@ def _normalize_site_tags(
     out: list[dict[str, Any]] = []
     for idx, item in enumerate(site_tags):
         if isinstance(item, str):
-            tag = tagfilter.normalize_tag(item)
+            tag = banned_tags.normalize(item)
             if tag:
                 out.append({"tag": tag, "category": "general", "confidence": None, "origin": "site"})
         elif isinstance(item, Mapping):
-            tag = tagfilter.normalize_tag(item.get("tag"))
+            tag = banned_tags.normalize(item.get("tag"))
             if not tag:
                 continue
             conf = item.get("confidence")
@@ -363,7 +360,7 @@ def _infer_content_tier(
 
     candidates: list[str] = []
     if site_rating is not None:
-        norm_site = tagfilter.normalize_tag(site_rating)
+        norm_site = banned_tags.normalize(site_rating)
         if norm_site in _RATING_TIER_MAP:
             candidates.append(_RATING_TIER_MAP[norm_site])
 
@@ -448,8 +445,6 @@ class EnrichJob:
     catalog: db.Catalog | None = None
     on_row: Callable[[Mapping[str, Any]], str] | None = None
     on_skip: Callable[[Mapping[str, Any]], Any] | None = None
-    lists: tagfilter.TagFilterLists | None = None
-    blocks: characters.CharacterBlockList | None = None
     storage_roots: Mapping[str, Path] | None = None
     job_id: str | None = None
     default_review_state: str = "inbox"
@@ -462,16 +457,6 @@ class EnrichJob:
             raise EnrichError(
                 f"default_review_state must be one of {sorted(db.REVIEW_STATES)}, "
                 f"got {self.default_review_state!r}"
-            )
-        if self.lists is None:
-            self.lists = (
-                self.catalog.lists if self.catalog is not None else tagfilter.load_lists()
-            )
-        if self.blocks is None:
-            self.blocks = (
-                self.catalog.blocks
-                if self.catalog is not None
-                else characters.load_character_blocks(lists=self.lists)
             )
         if isinstance(self.known_sha256, Mapping):
             self._seen_sha256.update({str(k).lower(): str(v) for k, v in self.known_sha256.items()})
@@ -557,7 +542,6 @@ class EnrichJob:
         *,
         force: bool,
     ) -> EnrichItemResult:
-        assert self.lists is not None and self.blocks is not None
         blob_path = Path(item.blob_path)
         if not blob_path.is_file():
             raise EnrichError(f"image blob not found: {blob_path}")
@@ -582,7 +566,7 @@ class EnrichJob:
                 image_id=existing_id,
             )
 
-        source_site = tagfilter.normalize_tag(item.source_site) or "owner"
+        source_site = banned_tags.normalize(item.source_site) or "owner"
         safe_post_ref = _safe_post_ref(item, source_site)
 
         # 1. WD Tagger predictions (tags with category + confidence, plus optional age_signal).
@@ -593,18 +577,20 @@ class EnrichJob:
 
         site_tag_rows = _normalize_site_tags(item.site_tags)
 
-        # 2. §10.2 exact-tag screening over WD + site tags.
+        # 2. Banned-tag rule over WD + site tags.
         screen_pool = [p.tag for p in wd_tags] + [t["tag"] for t in site_tag_rows]
-        tag_decision = tagfilter.screen(screen_pool, self.lists, source_site)
-        if tag_decision.dropped:
+        hit_line = banned_tags.check(screen_pool)
+        if hit_line is not None:
+            banned_tags.log_hit(source=source_site, item=safe_post_ref, line=hit_line)
             deleted = _delete_blob(blob_path, self.storage_roots)
-            skip_entry = tagfilter.skip_log_entry(
-                tag_decision,
-                source=source_site,
-                post_ref=safe_post_ref,
-                stage="enrich",
-                job_id=self.job_id,
-            )
+            skip_entry = {
+                "rule": "banned_tag_hits",
+                "line": hit_line,
+                "source": source_site,
+                "post_ref": safe_post_ref,
+                "stage": "enrich",
+                "job_id": self.job_id,
+            }
             self._record_skip(cat, skip_entry)
             if cat is not None and existing_id is not None:
                 cat._conn.execute("DELETE FROM images WHERE id = ?", (existing_id,))
@@ -617,50 +603,17 @@ class EnrichJob:
                 blob_deleted=deleted,
             )
 
-        # 3. §10.4 character-block screening (layer 1 site + layer 2 WD character tags).
-        site_chars = [tagfilter.normalize_tag(t) for t in item.site_character_tags]
-        site_chars.extend(t["tag"] for t in site_tag_rows if t["category"] == "character")
-        wd_chars = {p.tag: p.confidence for p in wd_tags if p.category == "character"}
-        char_decision = characters.screen_characters(
-            [c for c in site_chars if c],
-            wd_chars,
-            source_site,
-            item.subreddit,
-            blocks=self.blocks,
-            lists=self.lists,
-        )
-        if char_decision.dropped:
-            deleted = _delete_blob(blob_path, self.storage_roots)
-            skip_entry = characters.skip_log_entry(
-                char_decision,
-                source=source_site,
-                post_ref=safe_post_ref,
-                stage="enrich",
-                job_id=self.job_id,
-            )
-            self._record_skip(cat, skip_entry)
-            if cat is not None and existing_id is not None:
-                cat._conn.execute("DELETE FROM images WHERE id = ?", (existing_id,))
-                cat._conn.commit()
-            return EnrichItemResult(
-                status="dropped",
-                sha256=sha256,
-                rule=skip_entry["rule"],
-                skip_log=skip_entry,
-                blob_deleted=deleted,
-            )
-
-        # 4. English-only caption (count tags such as 1girl stay intact).
+        # 3. English-only caption (count tags such as 1girl stay intact).
         caption_res = _coerce_caption(
             self.captioner.caption(blob_path, tags=wd_tags),
             getattr(self.captioner, "model_key", "JoyCaption"),
         )
 
-        # 5. Dual aesthetic scores (never mixed).
+        # 4. Dual aesthetic scores (never mixed).
         waifu_score = float(self.waifu_scorer.score(blob_path))
         v25_score = float(self.aesthetic_scorer.score(blob_path))
 
-        # 6. Content tier, explicit-only soft age signal, and review routing.
+        # 5. Content tier, explicit-only soft age signal, and review routing.
         content_tier, is_explicit = _infer_content_tier(
             item.content_tier, item.site_rating, wd_tags
         )
@@ -720,7 +673,7 @@ class EnrichJob:
             "storage_tier": item.storage_tier,
             "blob_path": str(blob_path),
             "age_signal": age_signal,
-            "filter_version": self.lists.version,
+            "filter_version": f"banned-tags:{len(banned_tags._lines())}",
             "created_at": now_iso,
             "ingested_by_job": self.job_id,
             "tags": tag_rows,
@@ -747,7 +700,7 @@ class EnrichJob:
         owned_cat: db.Catalog | None = None
         cat = self.catalog
         if cat is None and self.on_row is None:
-            owned_cat = db.connect(db.default_path(), lists=self.lists, blocks=self.blocks)
+            owned_cat = db.connect(db.default_path())
             cat = owned_cat
         try:
             return self._process_with_catalog(coerced, cat, force=force)
@@ -762,7 +715,7 @@ class EnrichJob:
         owned_cat: db.Catalog | None = None
         cat = self.catalog
         if cat is None and self.on_row is None:
-            owned_cat = db.connect(db.default_path(), lists=self.lists, blocks=self.blocks)
+            owned_cat = db.connect(db.default_path())
             cat = owned_cat
         try:
             results = [

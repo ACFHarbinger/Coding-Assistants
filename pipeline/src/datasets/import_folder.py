@@ -21,8 +21,8 @@ Hash honesty (round rule: stdlib only, no new dependency):
 ``export_snapshot`` writes the kohya tree — numbered images, ``.txt``
 captions with the ``rp_<name>`` trigger first and count/gender tags kept,
 ``dataset_manifest.json`` in the §7.3 schema, and a regularisation folder
-stub — inside a storage root, after the storage guard, and then calls the
-dataset gate (``check_dataset.py`` by subprocess); a gate failure raises
+stub — inside a storage root, after the storage guard, and then runs the
+dataset gate (:func:`run_dataset_gate`); a gate failure raises
 :exc:`DatasetGateError` and refuses the snapshot. The 40–60 image target is
 a warning, not a refusal.
 """
@@ -34,8 +34,6 @@ import itertools
 import json
 import shutil
 import struct
-import subprocess
-import sys
 import uuid
 import zlib
 from collections.abc import Callable, Mapping, Sequence
@@ -43,12 +41,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pipeline.src import REPO_ROOT
 from pipeline.src.catalog import db
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 from pipeline.src.storage import tiers as storage
 
-GATE_SCRIPT = REPO_ROOT / "game" / "tools" / "art" / "lora_training" / "check_dataset.py"
 IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp"})
 SET_TARGET = (40, 60)
 DEFAULT_TRIGGER = "rp_charlotte"  # Character 1 (§6.6); the desk passes the right trigger
@@ -271,7 +267,7 @@ def _owner_tags(caption: str | None) -> tuple[dict, ...]:
         return ()
     return tuple(
         {"tag": tag, "category": "general", "confidence": None, "origin": "owner"}
-        for tag in tagfilter.parse_tag_list(caption)
+        for tag in banned_tags.parse_tags(caption)
     )
 
 
@@ -385,6 +381,13 @@ def import_folder(
             "adult_only": adult_only,
             "tags": _owner_tags(caption),
         }
+        final_tags = [t["tag"] for t in row.get("tags") or ()]
+        hit = banned_tags.check(final_tags)
+        if hit is not None:
+            ref = f"owner:{sha256[:12]}"
+            banned_tags.log_hit(source="owner", item=ref, line=hit)
+            warnings.append(f"skipped {path.name}: banned tag at deny line {hit}")
+            continue
         row["id"] = str(insert(row))
         by_sha[sha256] = row
         rows.append(row)
@@ -413,28 +416,35 @@ def import_folder(
 
 def build_caption(row: Mapping, trigger: str) -> str:
     """``trigger`` first, then the row's caption/site tags; count tags kept."""
-    normalized_trigger = tagfilter.normalize_tag(trigger)
+    normalized_trigger = banned_tags.normalize(trigger)
     tokens = [trigger]
-    for tag in tagfilter.parse_tag_list(str(row.get("caption") or "")):
+    for tag in banned_tags.parse_tags(str(row.get("caption") or "")):
         if tag != normalized_trigger and tag not in tokens:
             tokens.append(tag)
     for item in row.get("tags") or ():
-        tag = tagfilter.normalize_tag((item or {}).get("tag"))
+        tag = banned_tags.normalize((item or {}).get("tag"))
         if tag and tag != normalized_trigger and tag not in tokens:
             tokens.append(tag)
     return ", ".join(tokens)
 
 
 def run_dataset_gate(out_dir: Path, manifest_path: Path) -> str:
-    """Run ``check_dataset.py`` as a subprocess; return violations on refusal."""
-    proc = subprocess.run(
-        [sys.executable, str(GATE_SCRIPT), "--dataset", str(out_dir),
-         "--manifest", str(manifest_path)],
-        capture_output=True, text=True, timeout=120, check=False,
-    )
-    if proc.returncode == 0:
-        return ""
-    return (proc.stdout + proc.stderr).strip()
+    """The dataset gate: the banned-tag rule over every row's final tags.
+
+    Kohya captions are tag serializations, so they are parsed as tags. Returns
+    "" on pass, or a refusal message.
+    """
+    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    for index, row in enumerate(manifest):
+        tags = banned_tags.parse_tags(row.get("caption") or "")
+        for item in row.get("tags") or ():
+            tag = banned_tags.normalize((item or {}).get("tag"))
+            if tag and tag not in tags:
+                tags.append(tag)
+        hit = banned_tags.check(tags)
+        if hit is not None:
+            return f"row {index + 1} ({row.get('file')}): banned tag at deny line {hit}"
+    return ""
 
 
 def _snapshot_provenance(row: Mapping, index: int) -> dict:

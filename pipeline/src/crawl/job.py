@@ -3,9 +3,9 @@
 The runner is sequential — one request at a time — and every request to the
 same host waits at least the source's ``interval_s`` rate note
 (``sources.yaml``). Booru-family listings carry tags before bytes, so the
-pre-download chain (§10.2 → §10.4 → §10.3 when the source enables it → the
-job's transient query) runs on post metadata. A hard-deny hit is never
-requested and never written, not even as a temp file.
+pre-download chain (banned-tag rule, then the job's transient query) runs on
+post metadata. A banned-tag hit is never requested and never written, not
+even as a temp file.
 
 Outputs on a real run land under the cold root at
 ``archive/crawl/{source}/{date}/{job}/``: numbered-free filenames per post
@@ -31,7 +31,6 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from pipeline.src import __version__
-from pipeline.src.enrich import artists, characters
 from pipeline.src import config
 from pipeline.src.crawl import query
 from pipeline.src.crawl.adapters import adapter_for
@@ -42,7 +41,7 @@ from pipeline.src.crawl.adapters.base import (
     TransportError,
     UrllibTransport,
 )
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 from pipeline.src.storage import tiers as storage
 
 DATA_ROOT_ENV = "ROGUE_PLAY_DATA"
@@ -151,7 +150,7 @@ def _transient_miss(post, transient: query.TagQuery,
         if post.rating not in ratings_allowed:
             return f"rating {post.rating} not in ratings_allowed"
         return None
-    tags = {tagfilter.normalize_tag(t) for t in post.tags}
+    tags = {banned_tags.normalize(t) for t in post.tags}
     tags.discard("")
     for tag in transient.exclude:
         if tag in tags:
@@ -162,38 +161,25 @@ def _transient_miss(post, transient: query.TagQuery,
     for group in transient.include_or:
         if not any(alt in tags for alt in group):
             return "missing OR group: " + " | ".join(group)
-    if transient.source is not None and tagfilter.normalize_tag(source) != transient.source:
+    if transient.source is not None and banned_tags.normalize(source) != transient.source:
         return f"source {source} != requested {transient.source}"
     if transient.artist is not None and transient.artist not in {
-            tagfilter.normalize_tag(a) for a in artist_pool}:
+            banned_tags.normalize(a) for a in artist_pool}:
         return f"artist not: {transient.artist}"
     return "transient query miss"
 
 
 def _screen_post(post, *, source: str, subreddit: str | None,
-                 lists: tagfilter.TagFilterLists, blocks: characters.CharacterBlockList,
-                 artist_block: artists.ArtistBlockList, style_filter: bool,
                  transient: query.TagQuery, ratings_allowed: frozenset[str],
                  job_id: str | None, categorized_tags: bool) -> dict[str, Any] | None:
-    """The pre-download chain (§6.1). Returns a skip-log row or None to keep."""
+    """The pre-download chain. Returns a skip-log row or None to keep."""
     post_ref = f"{source}:{post.post_id}"
-    decision_102 = tagfilter.screen(post.tags, lists, source)
-    if decision_102.dropped:
-        return tagfilter.skip_log_entry(
-            decision_102, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
-    # Missing category metadata never disables a permanent exact-tag rule.
-    character_pool = post.character_tags if categorized_tags else post.tags
+    hit_line = banned_tags.check(post.tags)
+    if hit_line is not None:
+        banned_tags.log_hit(source=source, item=post_ref, line=hit_line)
+        return {"rule": "banned_tag_hits", "line": hit_line, "source": source,
+                "post_ref": post_ref, "stage": "crawl", "job_id": job_id}
     artist_pool = post.artist_tags if categorized_tags else post.tags
-    decision_104 = characters.screen_characters(
-        character_pool, None, source, subreddit, blocks=blocks, lists=lists)
-    if decision_104.dropped:
-        return characters.skip_log_entry(
-            decision_104, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
-    decision_103 = artists.screen_style(
-        enabled=style_filter, site_artist_tags=artist_pool, artists=artist_block)
-    if decision_103.dropped:
-        return artists.skip_log_entry(
-            decision_103, source=source, post_ref=post_ref, stage="crawl", job_id=job_id)
     reason = _transient_miss(post, transient, ratings_allowed, source, artist_pool)
     if reason is not None:
         return {"rule": "job", "reason": reason, "source": source,
@@ -214,9 +200,6 @@ def run_crawl(payload: Mapping[str, Any], *,
               data_root: Path | str | None = None,
               env: Mapping[str, str] | None = None,
               sources: Mapping[str, Mapping] | None = None,
-              lists: tagfilter.TagFilterLists | None = None,
-              blocks: characters.CharacterBlockList | None = None,
-              artist_block: artists.ArtistBlockList | None = None,
               storage_cfg: Mapping[str, Any] | None = None,
               statvfs: Callable[[Path | str], Any] | None = None,
               on_skip: Callable[[Mapping[str, Any]], Any] | None = None,
@@ -253,19 +236,8 @@ def run_crawl(payload: Mapping[str, Any], *,
     if interval is None or isinstance(interval, bool) or float(interval) <= 0:
         raise CrawlJobError(f"{source}: sources.yaml needs a positive interval_s rate note")
     interval_s = float(interval)
-    style_filter = bool(block.get("style_filter", False))
 
     subreddit = payload.get("subreddit")
-    if lists is None:
-        lists = tagfilter.load_lists()
-    if blocks is None:
-        blocks = characters.load_character_blocks(lists=lists)
-    if artist_block is None:
-        artist_block = artists.load_artist_block(lists=lists)
-    ok, reason = characters.startable(sources, source, None, subreddit=subreddit,
-                                      blocks=blocks, lists=lists)
-    if not ok:
-        raise CrawlJobError(reason)
 
     raw_query = payload.get("query")
     raw_tags = payload.get("tags")
@@ -282,9 +254,8 @@ def run_crawl(payload: Mapping[str, Any], *,
     else:
         transient = query.TagQuery((), (), ())
     effective = query.effective_query(
-        transient, source=source, subreddit=subreddit, style_filter=style_filter,
-        lists=lists, blocks=blocks, artist_block=artist_block)
-    compiled = query.compile_query(effective, source=source, sources=sources, lists=lists)
+        transient, source=source, subreddit=subreddit)
+    compiled = query.compile_query(effective, source=source, sources=sources)
 
     max_items = payload.get("max_items", DEFAULT_MAX_ITEMS)
     try:
@@ -384,8 +355,7 @@ def run_crawl(payload: Mapping[str, Any], *,
                     break
                 seen += 1
                 entry = _screen_post(
-                    post, source=source, subreddit=subreddit, lists=lists, blocks=blocks,
-                    artist_block=artist_block, style_filter=style_filter,
+                    post, source=source, subreddit=subreddit,
                     transient=transient, ratings_allowed=ratings, job_id=job_id,
                     categorized_tags=adapter.categorized_tags)
                 if entry is not None:

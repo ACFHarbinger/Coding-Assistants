@@ -1,0 +1,8 @@
+# Banned-tag rule: only the Kimi and Mistral agents write these paths
+# (spec: enforced by a pre-commit hook and CODEOWNERS).
+# TODO(owner): swap the interim owner reviewer for the Kimi and Mistral bot
+# usernames once those GitHub accounts exist.
+/config/banned_tags.txt  @ACFHarbinger
+/pipeline/src/banned_tags.py  @ACFHarbinger
+/pipeline/tests/test_banned_tags.py  @ACFHarbinger
+/tools/ci/banned_tags_owners.py  @ACFHarbinger

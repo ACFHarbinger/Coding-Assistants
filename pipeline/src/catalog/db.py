@@ -24,8 +24,7 @@ from typing import Any
 
 from pipeline.src.catalog.migrate import migrate
 from pipeline.src.crawl import query
-from pipeline.src.enrich import artists, characters
-from pipeline.src.enrich import tagfilter
+from pipeline.src import banned_tags
 from pipeline.src.storage import resolve_roots
 
 CATALOG_FILENAME = "catalog.sqlite3"
@@ -99,21 +98,9 @@ class Catalog:
     def __init__(
         self,
         path: Path | str,
-        *,
-        lists: tagfilter.TagFilterLists | None = None,
-        blocks: characters.CharacterBlockList | None = None,
-        artist_block: artists.ArtistBlockList | None = None,
-        style_filter: bool = False,
     ) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.lists = lists if lists is not None else tagfilter.load_lists()
-        self.blocks = (
-            blocks if blocks is not None
-            else characters.load_character_blocks(lists=self.lists)
-        )
-        self.artist_block = artist_block
-        self.style_filter = style_filter
         self._conn = sqlite3.connect(self.path)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
@@ -166,7 +153,7 @@ class Catalog:
         for i, item in enumerate(tags):
             if not isinstance(item, Mapping):
                 raise CatalogError(f"tags[{i}]: must be a mapping")
-            tag = tagfilter.normalize_tag(item.get("tag"))
+            tag = banned_tags.normalize(item.get("tag"))
             if not tag:
                 raise CatalogError(f"tags[{i}]: empty tag")
             origin = str(item.get("origin") or "")
@@ -253,15 +240,12 @@ class Catalog:
         cursor: str | None = None,
         *,
         source: str | None = None,
-        style_filter: bool | None = None,
         filters: Mapping[str, str] | None = None,
         visibility: Callable | None = None,
     ) -> SearchPage:
         if limit < 1:
             raise CatalogError("limit must be a positive integer")
-        effective = self._as_effective(
-            effective_query, source=source, style_filter=style_filter
-        )
+        effective = self._as_effective(effective_query, source=source)
         transient = effective.transient
         hide_rules = {
             chip.tag: chip.badge
@@ -398,7 +382,7 @@ class Catalog:
             "manifest": json.loads(row["manifest"]),
         }
 
-    def stats(self, dataset: str | None = None, *, style_filter_for_source: Callable | None = None) -> dict[str, Any]:
+    def stats(self, dataset: str | None = None) -> dict[str, Any]:
         """Aggregates for ``GET /catalog/stats`` (#160)."""
         if dataset is None:
             rows = self._conn.execute("SELECT * FROM images").fetchall()
@@ -422,8 +406,6 @@ class Catalog:
         by_media: Counter[str] = Counter()
         tag_hist: Counter[str] = Counter()
         blocking: Counter[str] = Counter()
-        character_hits = 0
-        style_hits = 0
         passed = 0
         missing_captions = 0
         phashes: dict[str, int] = Counter()
@@ -448,26 +430,12 @@ class Catalog:
                 v25.append(float(row["aesthetic_v25"]))
             tags = [t["tag"] for t in tags_by_id.get(str(row["id"]), ())]
             tag_hist.update(tags)
-            decision = tagfilter.screen(tags, self.lists, row["source_site"])
-            if decision.passed:
+            hit_line = banned_tags.check(tags)
+            if hit_line is None:
                 passed += 1
             else:
-                blocking.update(decision.hard_hits)
-            source_site = str(row["source_site"] or "")
-            for tag in tags:
-                entry = self.blocks.entry_for(tag)
-                if entry is not None and entry.active and entry.covers(source_site, None):
-                    character_hits += 1
-                    break
-            use_style = style_filter_for_source(source_site) if style_filter_for_source else self.style_filter
-            if use_style and self.artist_block is not None:
-                style = artists.screen_style(enabled=True, site_artist_tags=[*tags, row["artist"] or ""],
-                                             account_site=source_site, account_id=row["author"],
-                                             artists=self.artist_block)
-                if style.dropped:
-                    style_hits += 1
+                blocking[f"deny line {hit_line}"] += 1
         total = len(rows)
-        allowlist_blockers = sorted(t for t in blocking if t in self.lists.allowlist)
         skip_by_rule: dict[str, int] = {}
         if dataset is None:
             for row in self._conn.execute(
@@ -496,11 +464,8 @@ class Catalog:
             "blocking_tags": [
                 {"tag": tag, "count": n} for tag, n in blocking.most_common(20)
             ],
-            "allowlist_as_blocker": allowlist_blockers,
-            "character_block_hits": character_hits,
-            "style_artist_hits": style_hits,
             "skip_log_by_rule": skip_by_rule,
-            "list_version": self.lists.version,
+            "deny_lines": len(banned_tags._lines()),
         }
 
     def _as_effective(
@@ -508,20 +473,11 @@ class Catalog:
         value: query.EffectiveQuery | query.TagQuery,
         *,
         source: str | None,
-        style_filter: bool | None,
     ) -> query.EffectiveQuery:
-        use_style = self.style_filter if style_filter is None else style_filter
         if isinstance(value, query.EffectiveQuery):
             return value
         src = source or value.source or "danbooru"
-        return query.effective_query(
-            value,
-            source=src,
-            lists=self.lists,
-            blocks=self.blocks,
-            style_filter=use_style,
-            artist_block=self.artist_block,
-        )
+        return query.effective_query(value, source=src)
 
     def _query_transient(
         self, transient: query.TagQuery, *, limit: int, cursor: str | None,
@@ -602,17 +558,16 @@ class Catalog:
                 errors.append(f"{row.get('image_id')}: adult_only must be true")
             tags = [t["tag"] for t in image.get("tags") or ()]
             if image.get("caption"):
-                tags = list({*tags, *tagfilter.parse_tag_list(str(image["caption"]))})
-            decision = tagfilter.screen(tags, self.lists, image.get("source_site"))
-            if decision.hard_hits:
+                tags = list({*tags, *banned_tags.parse_tags(str(image["caption"]))})
+            hit_line = banned_tags.check(tags)
+            if hit_line is not None:
                 errors.append(
-                    f"{image['id']}: tags {', '.join(decision.hard_hits)} hit §10.2"
+                    f"{image['id']}: banned tag at deny line {hit_line}"
                 )
         return {
             "ok": not errors,
             "errors": errors,
             "screened": screened,
-            "list_version": self.lists.version,
         }
 
 
@@ -668,10 +623,10 @@ def _prepare_image(row: Mapping[str, Any]) -> dict[str, Any]:
     created = row.get("created_at") or datetime.now(UTC).isoformat()
     source_site = row.get("source_site")
     if source_site is not None:
-        source_site = tagfilter.normalize_tag(source_site)
+        source_site = banned_tags.normalize(source_site)
     artist = row.get("artist")
     if artist is not None:
-        artist = tagfilter.normalize_tag(artist)
+        artist = banned_tags.normalize(artist)
     adult = row.get("adult_review")
     if isinstance(adult, Mapping):
         adult = json.dumps(dict(adult), separators=(",", ":"))

@@ -18,7 +18,7 @@ from typing import Any
 
 import yaml
 
-from pipeline.src import CONFIG_DIR, MODELS_LOCK, PIPELINE_LOCK
+from pipeline.src import CONFIG_DIR, PIPELINE_LOCK
 
 SOURCES_PATH = CONFIG_DIR / "sources.yaml"
 MODELS_PATH = CONFIG_DIR / "models.yaml"
@@ -71,9 +71,6 @@ def sources_from_mapping(doc: Any, where: str = "sources.yaml") -> dict:
             raise ConfigError(f"{where}: source {name}: paid_tier must be true or false")
         if not block.get("paid_tier_notes"):
             raise ConfigError(f"{where}: source {name} needs paid_tier_notes")
-        style = block.setdefault("style_filter", False)
-        if not isinstance(style, bool):
-            raise ConfigError(f"{where}: source {name}: style_filter must be true or false")
         needs_creds = block.setdefault("requires_credentials", False)
         if not isinstance(needs_creds, bool):
             raise ConfigError(
@@ -100,8 +97,7 @@ def startable(sources: Mapping[str, Mapping], source: str, category: str | None 
     """Whether a crawl of ``source`` may start, with the reason when it may not.
 
     A Reddit crawl needs a non-empty category (§6.1). Other sources are
-    startable here; the §10.4 ``requires_active`` check is the character
-    module's (issue #145).
+    startable here.
     """
     block = sources.get(source)
     if block is None:
@@ -118,22 +114,17 @@ def startable(sources: Mapping[str, Mapping], source: str, category: str | None 
     return True, "ok"
 
 
-def load_models(path: Path | str = MODELS_PATH, lock_path: Path | str = MODELS_LOCK) -> dict:
+def load_models(path: Path | str = MODELS_PATH, lock_path: Path | str | None = None) -> dict:
     doc = load_yaml(path)
     if not isinstance(doc, Mapping) or not isinstance(doc.get("families"), Mapping):
         raise ConfigError(f"{path}: needs a 'families' mapping")
     primary = doc.get("primary")
     if primary not in doc["families"]:
         raise ConfigError(f"{path}: primary {primary!r} is not a family")
-    lock = json.loads(Path(lock_path).read_text(encoding="utf-8"))
-    known = set((lock.get("models") or {}).keys())
     for name, family in doc["families"].items():
         for key in ("checkpoint_key", "trainer", "resolution", "caption_style", "workflow_family"):
             if key not in family:
                 raise ConfigError(f"{path}: family {name} lacks {key}")
-        if family["checkpoint_key"] not in known:
-            raise ConfigError(
-                f"{path}: family {name}: {family['checkpoint_key']} is not pinned in {lock_path}")
     return dict(doc)
 
 
