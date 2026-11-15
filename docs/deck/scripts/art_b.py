@@ -196,18 +196,16 @@ def build(D):
 
     # ================================================================ 07 / LORA
     s = D.slide(LO, "Adopting a LoRA is a locked, screened change", "Rules from the pipeline doc's LoRA stage", notes=(
-        "From docs/design/art_pipeline_v0.md: a LoRA must have a loras/<file> entry in pipeline.lock.json (source, licence, "
-        "size, sha256) or --dry-run fails; run_batch.py reads ss_tag_frequency from its metadata and refuses it if any tag is "
-        "on the banned-tag deny list. A "
-        "LoRA without tag metadata needs a training_screen_waiver. Unknown licence → production_blocker on every asset it "
-        "produced."), refs=("L", "AP"), lab=True)
+        "A LoRA must have a loras/<file> entry in models.lock.json (source, licence, size, sha256) or run_batch.py "
+        "--dry-run fails. Its training tags are screened against the banned-tag deny list before the LoRA is adopted. "
+        "Unknown licence → production_blocker on every asset it produced."), refs=("L", "AP"), lab=True)
     for j, (t, sub, k) in enumerate([("models/loras/<file>", "shared model store", "dim"), ("lock entry", "source, licence, sha256", "teal"),
                                      ("banned-tag screen", "deny list", "rose"),
                                      ("stage on", "workflow or prompt", "solid")]):
         node(s, 0.6 + j * 2.47, 2.35, 2.2, 1.05, t, kind=k, size=13.5, sub=sub)
         if j < 3:
             arr(s, 2.8 + j * 2.47, 2.87, 3.07 + j * 2.47, 2.87, color=MUTED, w=1.5)
-    acard(s, 0.6, 3.8, 6.0, 2.75, "Refused when", "No lock entry or hash mismatch\nAny training tag on deny_tags\nNo tag metadata and no waiver", accent=ROSE, bs=12.5)
+    acard(s, 0.6, 3.8, 6.0, 2.75, "Refused when", "No lock entry or hash mismatch\nTraining tag on the banned-tag list", accent=ROSE, bs=12.5)
     acard(s, 6.75, 3.8, 6.0, 2.75, "Unknown licence", "Allowed only with a production_blocker\non every manifest entry it produced\nrp_validate_assets enforces it", accent=AMBER, bs=12.5)
 
     D_, A_ = int(tr["network_dim"]), int(tr["network_alpha"])
