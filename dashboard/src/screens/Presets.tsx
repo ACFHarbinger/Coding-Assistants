@@ -45,7 +45,7 @@ export function Presets() {
       </section>
       <section className="card">
         <div className="toolbar" style={{ marginTop: 0 }}>
-          <h2 style={{ margin: 0 }}>{bible?.tier || "T0"} rules</h2>
+          <h2 style={{ margin: 0 }}>Desk rules</h2>
         </div>
         <ul>{(bible?.rules || []).map((rule) => <li key={rule}>{rule}</li>)}</ul>
       </section>

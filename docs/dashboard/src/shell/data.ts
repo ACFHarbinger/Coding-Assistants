@@ -19,7 +19,6 @@ export const headlines: Record<Col, { pitch: string; open: string; bullets: stri
     bullets: [
       "Avenue explorer recomputes engine, stores, scope and the first 90 days from seven constraints (default: two people at half time, C# in Godot, painted stills).",
       "Base game complete with zero adult assets; explicit art is a separate desktop pack.",
-      "Every character an adult, written down as such; no school setting or uniforms in any pack.",
       "24-week drawing apprenticeship, 60–90 minutes a day, beside the prototype.",
     ],
   },
