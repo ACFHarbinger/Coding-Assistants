@@ -3,7 +3,6 @@ extends SceneTree
 ## Packed with the Linux playtest export. Also runnable from the editor binary.
 ## Export templates drop --script, so the main scene calls run() for this path.
 
-
 static var _running := false
 
 
