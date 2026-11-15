@@ -59,7 +59,7 @@ help: helper::_print_header
     @echo "  just dashboard               Tauri desk plus the control API"
     @echo "  just dashboard-browser       Vite desk on 127.0.0.1:5177 plus the API"
     @echo "  just art-test                Control tests, benchmark, and layout check"
-    @echo "  just pipeline-test           rogue_play_pipeline tests and config check (pipeline/)"
+    @echo "  just pipeline-test           pipeline tests and config check (pipeline/)"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
