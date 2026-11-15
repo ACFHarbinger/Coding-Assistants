@@ -253,10 +253,10 @@ def build(D):
     # ================================================================ 08 / AGENTS
     s = D.slide(AG, "The review desk: the owner scores, a model never approves", "Loopback desk at 127.0.0.1:8877", notes=(
         "From the pipeline doc's Review desk section: the desk lists workflows, prompts, the model lock and provenance; "
-        "screens a prompt against the T0 rules; stores jobs under $ROGUE_PLAY_DATA. The owner attaches or edits a PNG (crop, "
+        "stores jobs under $ROGUE_PLAY_DATA. The owner attaches or edits a PNG (crop, "
         "or a 0/90/180/270 turn), scores 1–5, then keeps or rejects. Keeps go to approved/ or desk/ready/; the desk does "
         "not write into game/, does not start ComfyUI and does not run the batch."), refs=("AP",), lab=True)
-    for j, (t, sub, k) in enumerate([("T0 prompt screen", "desk", "teal"), ("Owner runs batch", "run_batch.py", "amber"),
+    for j, (t, sub, k) in enumerate([("Lists jobs + lock", "desk", "teal"), ("Owner runs batch", "run_batch.py", "amber"),
                                      ("Attach / crop / turn", "owner", "amber"), ("Score 1–5", "owner", "amber"),
                                      ("Keep or reject", "owner", "asolid")]):
         node(s, 0.6 + j * 2.47, 2.35, 2.2, 1.0, t, kind=k, size=13.5, sub=sub)
@@ -315,11 +315,11 @@ def build(D):
 
     # ================================================================ 09 / REVIEW
     s = D.slide(RV, "An anime review rubric", "Score 0–2 per row; record the lowest row, not the average", notes=(
-        "Proposed rubric aligned with the style prefix and the T0 rules. 0 = fails, 1 = acceptable, 2 = convincing. One 0 on "
-        "the review or T0 rows reject the image regardless of the rest."), lab=True)
+        "Proposed rubric aligned with the style prefix. 0 = fails, 1 = acceptable, 2 = convincing. One 0 on any row "
+        "rejects the image regardless of the rest."), lab=True)
     table(s, 0.6, 2.3, 12.15, [2.7, 6.0, 1.7, 1.75], [
         ["Row", "Look for", "Score", "Gate"],
-        ["Review + T0", "Presentation matches the brief", "☐", ("reject on 0", ROSE)],
+        ["Review", "Presentation matches the brief", "☐", ("reject on 0", ROSE)],
         ["Silhouette", "Readable at 25% of ship size", "☐", ""],
         ["Contours", "Continuous, tapered, no doubling", "☐", ""],
         ["Fills + cel", "Flat bases, hard shadow shapes, one light", "☐", ""],

@@ -165,14 +165,15 @@ def build(D):
     acard(s, 0.6, 4.1, 6.0, 2.45, "Commit together", "PNG + .import sidecar + manifest row\nPrompt file + provenance row (if AI)", bs=12.5)
     acard(s, 6.75, 4.1, 6.0, 2.45, "Never commit", "Unreviewed candidates\nOver-size intermediates\nPrivate references", accent=ROSE, bs=12.5)
 
-    s = D.slide(IN, "Content tiers are packaging metadata", "Defined in docs/DOCUMENTATION_STANDARDS.md; enforced by the validator", notes=(
-        "Tier definitions follow docs/DOCUMENTATION_STANDARDS.md as of 2026-11-12: T0 covers store surfaces and marketing; T1 and T2 are in-game packaging tiers. "
+    s = D.slide(IN, "Content tiers are packaging metadata", "Allowed set enforced by the validator; defined in docs/design/game_design_document.md §4", notes=(
+        "Every asset manifest entry carries a tier tag from the allowed set T0/T1/T2, enforced by rp_validate_assets. "
+        "docs/design/game_design_document.md §4 defines the tiers (T1: suggestive poses, flirtation, romance). "
         "This course and every image in it are T0; the decks contain no generation instructions."), refs=("AP",), lab=True)
     for j, (t, d, c, rule) in enumerate([("T0  Clean", "Store surfaces and marketing", TEAL, "manifest tag only"),
-                                         ("T1  Suggestive", "Suggestive poses, flirtation, romance framing", AMBER, "base game"),
-                                         ("T2", "In-game packaging tier", ROSE, "base game")]):
+                                         ("T1  Suggestive", "Suggestive poses, flirtation, romance", AMBER, "design doc §4"),
+                                         ("T2", "Reserved", ROSE, "no definition yet")]):
         acard(s, 0.6 + j * 4.1, 2.35, 3.95, 2.6, t, d + "\n\n→ " + rule, accent=c, bs=12.5)
-    acard(s, 0.6, 5.2, 12.15, 1.35, "No silent fallback", "A T2 asset never substitutes for a missing T0/T1 asset; packaging checks run before any "
+    acard(s, 0.6, 5.2, 12.15, 1.35, "No silent fallback", "Packaging checks (rp_validate_assets) run before any "
           "release claim. Design status is reviewed in every image.", accent=VIOLET, bs=12.5)
 
     m = asset_manifest()

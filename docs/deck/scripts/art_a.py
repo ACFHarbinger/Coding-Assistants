@@ -33,7 +33,7 @@ def build(D):
         "Anime-only course for Project Rogue Play. Every figure that quotes a size, step count or setting is read from the "
         "repository at build time (workflows). Illustrations are anime teaching images "
         "allow-listed in docs/deck/assets/manifest.json: AI-generated artwork from the Project Dark Star CV deck, not Rogue "
-        "Play characters and not approved art. No realistic images. Content is T0; all characters are adults. Generation "
+        "Play characters and not approved art. No realistic images. Generation "
         "is the owner's run; no inference was executed for this deck."), refs=("AP", "I"))
     acard(s, 0.6, 2.35, 5.7, 1.95, "Build a repeatable process", "Art bible as checkable constraints\nPinned weights, staged ComfyUI graphs\nHuman paintover owns acceptance")
     acard(s, 0.6, 4.45, 5.7, 1.95, "Leave with", "Pipeline numbers from this repo\nRepair and cel-shading recipes\nA bounded agent loop for the desk", accent=AMBER)
@@ -86,7 +86,7 @@ def build(D):
     pic(s, "anime_color", 4.25, 2.3, 3.4, 4.25, label="Fill: flat base + designed shadows")
     acard(s, 7.95, 2.3, 4.8, 1.3, "Contour", "Continuous, tapered, heavier on the outer silhouette", bs=12.5)
     acard(s, 7.95, 3.75, 4.8, 1.3, "Fill", "Flat bases, hard-edged cel shadows, one rim light", accent=AMBER, bs=12.5)
-    acard(s, 7.95, 5.2, 4.8, 1.35, "Proportion", "Stylised but consistent; clearly adult builds", accent=VIOLET, bs=12.5)
+    acard(s, 7.95, 5.2, 4.8, 1.35, "Proportion", "Stylised but consistent proportions", accent=VIOLET, bs=12.5)
 
     s = D.slide(DI, "Readability is decided at game size", "Downsampling removes detail first and silhouette last", notes=(
         "Allow-listed teaching image (AI-generated): the same character at full resolution, on a coarse grid, and after "
@@ -95,23 +95,6 @@ def build(D):
     pic(s, "resolution_grid", 0.6, 2.3, 12.15, 3.4)
     acard(s, 0.6, 5.85, 12.15, 0.75, "Thumbnail test", "Review every candidate at 25% of ship size before judging detail", accent=AMBER, bs=12.5, hs=11)
 
-    s = D.slide(DI, "Every character is an adult — by design, not by prompt", "T0 and the adult rule are checked in the design and the image",
-                notes=("From the pipeline doc: all prototype assets are T0 (no nudity, no sexual content) and every character is "
-                       "an adult; every character prompt states adult. Prompts "
-                       "are not proof: review proportions, face, context and styling in every image, and rework any design a "
-                       "reviewer reads as possibly under 18."), refs=("AP",))
-    table(s, 6.5, 2.3, 6.25, [1.8, 4.45], [
-        ["Signal", "Design for"],
-        ["Proportions", "Adult head-to-body ratio and build"],
-        ["Face", "Structure per the style bible"],
-        ["Context", "Adult settings, roles, possessions"],
-        ["Styling", "Adult clothing, hair, accessories"],
-        ["Set", "Same adult read in every pose"],
-    ], rowh=0.45, size=12.5)
-    acard(s, 0.6, 5.15, 12.15, 1.4, "Rule", "Any reviewer doubt fails the design — rework it rather than argue it. The desk writes a "
-          "training manifest only after the owner confirms the kept images are of adults.", accent=ROSE, bs=12.5)
-
-    # ================================================================ 02 / MODEL
     s = D.slide(MO, "Keep the pinned checkpoint as the baseline", "Illustrious XL v2.0 is the owner's choice; Animagine is a comparison",
                 notes=("Local evidence: docs/design/art_pipeline_v0.md (owner decision 2026-10-14). The hosted "
                        "repo's main branch carries the v2.0-STABLE checkpoint the card describes. A comparison candidate such as "
@@ -290,7 +273,7 @@ def build(D):
 
     s = D.slide(CO, "Build a character consistency package", "A design sheet and review, not a repeated seed", notes=(
         "Allow-listed teaching image (AI-generated): silhouette and costume, palette and expression, contour design. The "
-        "repo's character-1 concept references follow the same idea: one proposed adult duelist, two moods differing by pose "
+        "repo's character-1 concept references follow the same idea: one proposed duelist, two moods differing by pose "
         "and accent colour, shots across portrait, three-quarter and full body. Lock the sheet before generating variants."),
                 refs=("IP", "AP"))
     pic(s, "character_pack", 0.6, 2.3, 7.4, 3.0)
@@ -301,7 +284,7 @@ def build(D):
         ["Reference crops", "Expression"],
         ["Palette words", "Setting"],
     ], rowh=0.6, size=13, first_col_bold=False)
-    acard(s, 0.6, 5.55, 12.15, 1.0, "Sheet contents", "Front, profile, three-quarter • palette in words • costume landmarks • clearly adult proportions",
+    acard(s, 0.6, 5.55, 12.15, 1.0, "Sheet contents", "Front, profile, three-quarter • palette in words • costume landmarks • consistent proportions",
           bs=12.5)
 
     s = D.slide(CO, "Review identity across a set", "A review sheet turns ‘looks consistent’ into checks", notes=(
@@ -313,7 +296,7 @@ def build(D):
         ["Defining feature", "Scene 1", "Scene 2", "Scene 3"],
         ["Hair shape + colour", "☐", "☐", "☐"],
         ["Costume landmarks, palette", "☐", "☐", "☐"],
-        ["Face proportions, adult read", "☐", "☐", "☐"],
+        ["Face proportions", "☐", "☐", "☐"],
     ], rowh=0.4, size=12)
 
     s = D.slide(CO, "Sprites: one figure, never a sheet", "Workflow-level blocks fixed the 3×3 grid failure (RP-12F)", notes=(

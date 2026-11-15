@@ -5,7 +5,7 @@ Two anime-only courses for Project Rogue Play, built on a shared kit ported from
 - [Anime art production](Anime_Art_Production.pptx): 50 slides. Direction, model, pipeline, control, repair, studio, LoRA, agents, review.
 - [Game asset delivery](Anime_Game_Asset_Delivery.pptx): 36 slides. Contract, cards, sprites, textures, scenes, integration, QA.
 
-Content is T0 and every character is an adult. There are no realistic or photographic images.
+There are no realistic or photographic images.
 
 ## Rebuild
 
