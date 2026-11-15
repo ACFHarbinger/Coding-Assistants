@@ -55,7 +55,7 @@ class JobTests(unittest.TestCase):
 
         job = jobs.create_job(
             workflow="card_art",
-            prompt="anime wooden training dummy, adult, full figure",
+            prompt="anime wooden training dummy, full figure",
             seed=7,
             asset_id="card.advance.art",
         )
