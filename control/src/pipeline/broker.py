@@ -6,6 +6,7 @@ import json
 import os
 import selectors
 import subprocess
+import sys
 from pathlib import Path
 
 from src.artlab.jobs import repo_root
@@ -16,17 +17,19 @@ class BrokerError(RuntimeError):
 
 
 def pipeline_command() -> list[str]:
+    """The pipeline package is ``pipeline.src``, run from the repository root."""
     python = os.environ.get("ROGUE_PLAY_PIPELINE_PYTHON")
     if not python:
-        python = str(repo_root() / "pipeline/.venv/bin/python")
-    return [python, "-m", "rogue_play_pipeline"]
+        venv = repo_root() / "pipeline/.venv/bin/python"
+        python = str(venv) if venv.exists() else sys.executable
+    return [python, "-m", "pipeline.src"]
 
 
 def worker_environment(database: Path, *, job_token: str | None = None,
                        control_url: str | None = None) -> dict[str, str]:
     env = dict(os.environ)
     env["ROGUE_PLAY_JOB_DB"] = str(database)
-    env["PYTHONPATH"] = str(repo_root() / "pipeline/src") + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(repo_root()) + os.pathsep + env.get("PYTHONPATH", "")
     if job_token:
         env["ROGUE_PLAY_JOB_TOKEN"] = job_token
     else:

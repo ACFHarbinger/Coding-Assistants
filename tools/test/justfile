@@ -24,7 +24,8 @@ smoke:
     printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
     {{godot}} --path game --headless --script res://tests/rules_core_smoke.gd
 
-# Run the pipeline/ package tests in its uv venv (pipeline/.venv; `uv venv && uv pip install -e .` there once)
+# Run the pipeline/ tests and config check. The package is `pipeline.src`, run from the repo root (needs PyYAML).
 pipeline:
-    @echo -e "{{cyan}}Running rogue_play_pipeline tests (pipeline/)...{{reset}}"
-    cd pipeline && .venv/bin/python -m rogue_play_pipeline check-config
+    @echo -e "{{cyan}}Running pipeline tests (pipeline/)...{{reset}}"
+    python3 -m unittest discover -s pipeline/tests
+    python3 -m pipeline.src check-config
