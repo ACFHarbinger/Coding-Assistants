@@ -11,5 +11,4 @@ download them.
 | [`lora/`](lora/README.md) | Where style LoRA and LoHa/LoKr/DoRA plans live. |
 | [`eval/`](eval/README.md) | T0 review sheet the owner fills after a batch. |
 
-Pipeline v0 is tier T0: no nudity, no sexual content, and every character is an
-adult. Generation stays the owner's run.
+Generation stays the owner's run.

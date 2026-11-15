@@ -30,7 +30,7 @@ EXAMPLE_GRAPH = {
     "6": {
         "class_type": "CLIPTextEncode",
         "inputs": {
-            "text": "original character, clearly adult, flat anime cel shading",
+            "text": "original character, flat anime cel shading",
             "clip": ["4", 1],
         },
     },
