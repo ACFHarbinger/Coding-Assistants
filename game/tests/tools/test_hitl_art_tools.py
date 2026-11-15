@@ -26,7 +26,7 @@ round_log = load("round_log")
 comfy_api_example = load("comfy_api_example")
 diffusers_img2img = load("diffusers_img2img")
 
-PROMPT = "original character, clearly adult woman in her late twenties, flat anime cel shading"
+PROMPT = "original character, flat anime cel shading"
 
 
 class FrameNormTests(unittest.TestCase):

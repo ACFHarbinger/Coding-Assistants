@@ -29,7 +29,7 @@ PROMPT = {
     "asset_id": "test.sweep", "workflow": "test_wf", "seed": 2026110718,
     "width": 832, "height": 1344, "ship_width": 1248, "ship_height": 2016,
     "target": "build/art_samples/mistral/test/x.png",
-    "positive": "1girl, solo, adult woman, test", "steps": 32, "cfg": 5.0,
+    "positive": "1girl, solo, test", "steps": 32, "cfg": 5.0,
     "sampler": "dpmpp_2m", "scheduler": "karras",
 }
 
