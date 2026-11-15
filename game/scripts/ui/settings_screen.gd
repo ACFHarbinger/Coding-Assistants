@@ -91,10 +91,10 @@ func _wire_focus() -> void:
 
 
 func _collect_interactive(node: Node, chain: Array[Control]) -> void:
-	for node in node.get_children():
-		if not node is Control:
+	for child in node.get_children():
+		if not child is Control:
 			continue
-		var control := node as Control
+		var control := child as Control
 		if not control.visible:
 			continue
 		if control is BaseButton or control is Slider:
