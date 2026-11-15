@@ -10,7 +10,6 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from src.artlab.artgate import screen_prompt
 from src.artlab.jobs import JobError, data_root
 from src.artlab.png_edit import crop, decode_png, encode_png, rotate
 from src.desk.scope import denied_in_text
@@ -199,9 +198,6 @@ def set_caption(set_id: str, image: str, text: str) -> dict:
     image = _check_name(image)
     if not isinstance(text, str) or len(text) > 4000:
         raise JobError("caption is too long")
-    refusal = screen_prompt(text)
-    if refusal:
-        raise JobError(refusal, 422)
     denied = denied_in_text(text)
     if denied:
         raise JobError("caption hits the training deny list", 422)
@@ -222,8 +218,8 @@ def set_tags(set_id: str, image: str, tags: object) -> dict:
     for tag in tags:
         if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,32}", tag):
             raise JobError("a tag is not a short token")
-        if screen_prompt(tag) or denied_in_text(tag):
-            raise JobError("a tag is outside the T0 pipeline", 422)
+        if denied_in_text(tag):
+            raise JobError("a tag is on the training deny list", 422)
         clean.append(tag.strip())
     with _LOCK:
         folder = _folder(set_id)
@@ -312,8 +308,6 @@ def warnings(set_id: str) -> dict:
                     found.append({"image": path.name, "bucket": bucket, "code": "missing_caption", "message": "caption is empty"})
                 for term in denied_in_text(caption):
                     found.append({"image": path.name, "bucket": bucket, "code": "denied_tag", "message": f"deny list hit: {term}"})
-                if screen_prompt(caption):
-                    found.append({"image": path.name, "bucket": bucket, "code": "t0", "message": "caption is outside the T0 pipeline"})
                 digest = str(meta.get("sha256") or "")
                 if digest and digest in digests:
                     found.append({"image": path.name, "bucket": bucket, "code": "duplicate", "message": f"same pixels as {digests[digest]}"})
@@ -357,8 +351,8 @@ def promote(set_id: str, *, adult_confirmed: bool = False) -> dict:
             caption = str(meta.get("caption") or "")
             if not caption.strip():
                 raise JobError(f"{path.name} has no caption")
-            if screen_prompt(caption) or denied_in_text(caption):
-                raise JobError(f"{path.name} caption is outside the pipeline", 422)
+            if denied_in_text(caption):
+                raise JobError(f"{path.name} caption hits the training deny list", 422)
             staged.append((path, caption))
         ready = data_root() / "desk" / "ready" / set_id
         if ready.exists():

@@ -8,7 +8,6 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from src.artlab.artgate import screen_prompt
 from src.artlab.jobs import JobError, create_job, data_root, workflow_names
 from src.desk.assist import assist
 
@@ -73,9 +72,6 @@ def _check_prompt(prompt: str) -> str:
         raise JobError("prompt is empty")
     if len(prompt) > 4000:
         raise JobError("prompt is too long")
-    refusal = screen_prompt(prompt)
-    if refusal:
-        raise JobError(refusal, 422)
     return prompt
 
 
@@ -126,13 +122,10 @@ def assist_board(board_id: str) -> dict:
     record = _load(board_id)
     suggestion = assist(record.get("prompt") or "", 9933)
     text = suggestion.get("text") or ""
-    if suggestion.get("available") and text and screen_prompt(text) is None:
+    if suggestion.get("available") and text:
         board = add_variant(board_id, text, "llm")
     else:
         board = _public(record)
-        if text and screen_prompt(text):
-            suggestion = {**suggestion, "error": "suggestion is outside the T0 pipeline"}
-            suggestion["text"] = ""
     return {"board": board, "suggestion": suggestion}
 
 

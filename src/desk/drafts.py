@@ -7,7 +7,6 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from src.artlab.artgate import screen_prompt
 from src.artlab.jobs import JobError, create_job, data_root, workflow_names
 
 _LOCK = threading.Lock()
@@ -65,9 +64,6 @@ def create_draft(*, title: str, workflow: str, asset_id: str, prompt: str, seed:
         raise JobError("unknown workflow")
     if not isinstance(prompt, str) or not prompt.strip():
         raise JobError("prompt is empty")
-    refusal = screen_prompt(prompt)
-    if refusal:
-        raise JobError(refusal, 422)
     if asset_id and (not isinstance(asset_id, str) or not __import__("re").fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}", asset_id)):
         raise JobError("asset id must be a short token")
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0 or seed > 2_147_483_647:

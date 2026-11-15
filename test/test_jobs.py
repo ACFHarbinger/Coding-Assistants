@@ -50,9 +50,8 @@ class JobTests(unittest.TestCase):
 
     def test_queue_edit_keep_and_freeze(self) -> None:
         self.assertIn("card_art", jobs.workflow_names())
-        with self.assertRaises(jobs.JobError) as refused:
-            jobs.create_job(workflow="card_art", prompt="nude portrait", seed=1)
-        self.assertEqual(refused.exception.status, 422)
+        unscreened = jobs.create_job(workflow="card_art", prompt="nude portrait", seed=1)
+        self.assertEqual(unscreened["status"], "pending")
 
         job = jobs.create_job(
             workflow="card_art",

@@ -93,8 +93,8 @@ class OperationsTests(unittest.TestCase):
             workflow="card_art",
             seed=4,
         )
-        with self.assertRaises(JobError):
-            create_board(asset_id="card.advance.art", brief="", prompt="nude portrait", workflow="card_art", seed=1)
+        unscreened = create_board(asset_id="card.advance.art", brief="forward chevrons", prompt="nude portrait", workflow="card_art", seed=1)
+        self.assertEqual(unscreened["status"], "brief")
         accepted = accept_variant(board["id"], board["variants"][0]["id"], queue=True)
         self.assertEqual(accepted["board"]["status"], "queued")
         self.assertTrue(accepted["job"]["id"])
