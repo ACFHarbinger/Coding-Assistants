@@ -89,7 +89,7 @@ class OperationsTests(unittest.TestCase):
         board = create_board(
             asset_id="card.advance.art",
             brief="forward chevrons",
-            prompt="anime adult duelist, crimson chevrons",
+            prompt="anime duelist, crimson chevrons",
             workflow="card_art",
             seed=4,
         )
