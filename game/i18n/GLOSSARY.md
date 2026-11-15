@@ -17,7 +17,7 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.tier.m | M-Rated Prototype | |
 | ui.first_run.title | Adult content notice | |
 | ui.first_run.age | You must be 18 or older to play. This notice cannot be skipped. | |
-| ui.first_run.tier | This base build is T0/T1. T2 is not in this build. Characters are adults. | |
+| ui.first_run.tier | This base build is T0/T1. T2 is not in this build. | |
 | ui.first_run.telemetry | Telemetry is local and stays off until the Settings toggle is on. | |
 | ui.first_run.confirm | I am 18 or older | |
 | ui.first_run.decline | I am under 18 | |
@@ -83,7 +83,7 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.settings.telemetry.open | Open telemetry folder | |
 | ui.settings.telemetry.toggle | Record local telemetry | |
 | ui.settings.telemetry.notice | Local JSONL telemetry stays on this machine and is off until you opt in. | |
-| ui.settings.tier.adults | Characters are adults. | |
+| ui.settings.tier.adults | This build carries the T0/T1 content tags. | |
 | ui.settings.log.path | Engine log: %s | |
 | ui.settings.telemetry.latest | Telemetry: %s | |
 | ui.settings.build.stamp | Build %s · Godot %s · %s · %s · %s | |

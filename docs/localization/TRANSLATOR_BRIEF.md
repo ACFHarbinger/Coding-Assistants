@@ -15,7 +15,7 @@ Project Rogue Play requires that every player-facing string be referenced via tr
 2. **Strict placeholder preservation**: Format specifiers (`%s`, `%d`, `%d%%`) must be preserved exactly in count, type, and order. Do not drop or translate placeholders.
 3. **Respect length budgets**: UI containers have strict spatial budgets (see §2 for container constraints).
 4. **Glossary term consistency**: Terms defined in the game glossary (`Allure`, `Stance`, `Composure`, `Abandon`, `Weak`, `Climax`, `Content Tiers`) must use consistent terminology across all cards and UI panels.
-5. **Clean vs Adult Tiers**: Strings tagged with `Content Tiers (T0 / T1 / T2)` reference content tags. T0 is the tag for assets with no adult content. T1 is suggestive and T2 is explicit. Both ship in the Steam/PC base game, and explicit content may affect gameplay. Never insert phrasing that implies a character is under 18, and never add prohibited terms.
+5. **Clean vs Adult Tiers**: Strings tagged with `Content Tiers (T0 / T1 / T2)` reference content tags. T0 is the tag for assets with no adult content. T1 is suggestive and T2 is explicit. Both ship in the Steam/PC base game, and explicit content may affect gameplay.
 
 ---
 
@@ -70,7 +70,7 @@ The table below enumerates all keys currently defined in the game, their English
 | `ui.tier.m` | M-Rated Prototype | game/scripts/main.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.first_run.title` | Adult content notice | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Header (≤30 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.first_run.age` | You must be 18 or older to play. This notice cannot be skipped. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | - |
-| `ui.first_run.tier` | This base build is T0/T1. T2 is not in this build. Characters are adults. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
+| `ui.first_run.tier` | This base build is T0/T1. T2 is not in this build. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
 | `ui.first_run.telemetry` | Telemetry is local and stays off until the Settings toggle is on. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Telemetry |
 | `ui.first_run.confirm` | I am 18 or older | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
 | `ui.first_run.decline` | I am under 18 | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
@@ -139,7 +139,7 @@ The table below enumerates all keys currently defined in the game, their English
 | `ui.settings.telemetry.open` | Open telemetry folder | game/scripts/ui/settings_screen.gd | `-` | Button (≤20 chars) | Telemetry |
 | `ui.settings.telemetry.toggle` | Record local telemetry | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Setting label (≤25 chars) | Telemetry |
 | `ui.settings.telemetry.notice` | Local JSONL telemetry stays on this machine and is off until you opt in. | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Telemetry |
-| `ui.settings.tier.adults` | Characters are adults. | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
+| `ui.settings.tier.adults` | This build carries the T0/T1 content tags. | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
 | `ui.settings.log.path` | Engine log: %s | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `%s` | Setting label (≤25 chars) | - |
 | `ui.settings.telemetry.latest` | Telemetry: %s | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `%s` | Setting label (≤25 chars) | Telemetry |
 | `ui.settings.build.stamp` | Build %s · Godot %s · %s · %s · %s | game/scripts/build_stamp.gd; game/tests/build_stamp_smoke.gd | `%s, %s, %s, %s, %s` | Setting label (≤25 chars) | - |
