@@ -1,7 +1,6 @@
 {
   "asset_id": "character1.portrait.t2",
   "workflow": "character_portrait.v1",
-  "tier": "T2",
   "seed": 2026111016,
   "sampler": "euler_ancestral",
   "scheduler": "normal",
@@ -21,5 +20,5 @@
     "refine": false
   },
   "pose_image": "game/build/art_samples/poses/pose_attention_1024x1536.png",
-  "notes": "RP-38 T2 route on the same graph as T1. The only prompt change is the explicit rating tag and the dropped anatomy filter. Output stays under build/art_samples, never game/assets. Do not run this file until a T2 shot is chosen. No scene recipe is in this prompt."
+  "notes": "RP-38 second route on the same graph. The only prompt change is the explicit rating tag and the dropped anatomy filter. Output stays under build/art_samples, never game/assets. Do not run this file until a second shot is chosen. No scene recipe is in this prompt."
 }

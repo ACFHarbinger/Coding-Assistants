@@ -1,7 +1,6 @@
 {
   "asset_id": "character1.portrait.t1.fb4",
   "workflow": "character_portrait.v1",
-  "tier": "T1",
   "seed": 2026111108,
   "sampler": "euler_ancestral",
   "scheduler": "normal",
