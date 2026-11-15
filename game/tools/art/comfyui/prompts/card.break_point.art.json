@@ -1,0 +1,23 @@
+{
+  "asset_id": "card.break_point.art",
+  "workflow": "card_art",
+  "seed": 2729214602,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/cards/break_point.png",
+  "positive": "a faceted gem cracked in two, one gold half below and one crimson half above the fracture line, card illustration",
+  "locked_reference": {
+    "path": "art/concepts/cards/break_point-locked.jpg",
+    "origin": "conversation_concept",
+    "tool": "Cursor GenerateImage",
+    "status": "owner_locked",
+    "pipeline_output": false,
+    "notes": "Owner-locked conversation concept. This prompt did not produce that file, and it is not a ComfyUI or Illustrious render. run_batch.py does not read this field."
+  }
+}

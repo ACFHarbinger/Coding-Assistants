@@ -1,0 +1,26 @@
+{
+  "asset_id": "character1.c08",
+  "workflow": "character_card",
+  "seed": 1700007976,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "art/concepts/character-1/c08.png",
+  "positive": "portrait, close-up, face focus, head and shoulders, upper body only, defined jaw, feminine presentation, dark hair in a low twist, anime duelist, solo, single character, one figure, concept reference, plain dark background, dark hair loosened over one shoulder, still a tailored cut, long dark indigo duelist coat closed to the knees, paper-white lapels and inner lining, high collar, long trousers, tall boots, no shorts, covered legs, mood abandoned, practice blade tip resting on the ground, weight sunk on one leg, exhausted after a bout, dull copper accent on the sash and coat trim, portrait shot",
+  "negative_extra": "",
+  "stages": {
+    "lora": false,
+    "ipadapter": false,
+    "controlnet": false,
+    "refine": true,
+    "face_detail": false,
+    "hand_detail": false,
+    "upscale": true
+  },
+  "notes": "Working proposal only, not a locked design: an anime duelist, feminine presentation, dark hair, deep indigo and paper-white costume accents. Composed and abandoned differ by pose and colour accent, not by explicit content. Concept reference, not a shipping asset. face_detail and hand_detail are off because this ComfyUI install has no Impact Pack nodes. LoRA stage is off."
+}

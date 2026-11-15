@@ -1,0 +1,15 @@
+{
+  "asset_id": "enemy.e1_sparring_partner.character",
+  "workflow": "character_card",
+  "seed": 704478912,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/characters/e1_sparring_partner.png",
+  "positive": "upper body portrait of a non-human object character, a wooden training dummy with rope wraps, stubby arm pegs and a friendly carved face, no humans, object, wooden training dummy, dramatic rim light, dark indigo night background with a soft spotlight, character card illustration"
+}

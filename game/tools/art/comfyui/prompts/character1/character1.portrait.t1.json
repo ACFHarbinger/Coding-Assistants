@@ -1,0 +1,25 @@
+{
+  "asset_id": "character1.portrait.t1",
+  "workflow": "character_portrait.v1",
+  "tier": "T1",
+  "seed": 2026111016,
+  "sampler": "euler_ancestral",
+  "scheduler": "normal",
+  "steps": 30,
+  "cfg": 7.0,
+  "width": 1024,
+  "height": 1536,
+  "ship_width": 1024,
+  "ship_height": 1536,
+  "denoise": 1.0,
+  "target": "build/art_samples/grok/portrait_t1_seed2026111016.png",
+  "positive_prefix": "1girl, solo, sensitive, violet-blue eyes, dark pupils, defined pupils, clear sclera, crisp upper eyelashes, eye catchlight, short navy hair, bangs, almond eyes, closed mouth, royal blue pillbox hat, gold hat band, blue bow",
+  "positive": "long navy overcoat, brown fur collar, gold buttons, ankle-length coat, covered bust, frilled skirt, asymmetric skirt, heart garter, royal blue gloves, black thighhighs, black heels, arms at sides, standing, full body, looking at viewer, dim lighting, deep shadows, dark background, masterpiece, best quality, amazing quality",
+  "negative_extra": "nsfw, explicit, nude, naked, nipples, pussy, penis, sex, 2girls, multiple girls, multiple views, collage, close-up, cropped",
+  "stages": {
+    "controlnet": true,
+    "refine": false
+  },
+  "pose_image": "game/build/art_samples/poses/pose_attention_1024x1536.png",
+  "notes": "RP-38 first sheet, seed 1 of 4 (2026111016). Text-to-image, full body, no IP-Adapter, no lock latent. Card control: Euler a, 30 steps, CFG 7. Bucket 1024x1536. The other three seeds are 2026111017, 2026111018, 2026111019 and are not separate files until this seed is looked at. VAE is the pinned fp16-fix, not the baked checkpoint VAE."
+}

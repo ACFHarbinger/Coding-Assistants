@@ -1,0 +1,15 @@
+{
+  "asset_id": "enemy.e3_twin_blades.character",
+  "workflow": "character_card",
+  "seed": 374346122,
+  "sampler": "dpmpp_2m",
+  "scheduler": "karras",
+  "steps": 28,
+  "cfg": 5.0,
+  "width": 832,
+  "height": 1344,
+  "ship_width": 360,
+  "ship_height": 576,
+  "target": "assets/characters/e3_twin_blades.png",
+  "positive": "upper body portrait of an dual-blade fighter with two swords crossed behind the shoulders, crimson sash, agile stance, dramatic rim light, dark indigo night background with a soft spotlight, character card illustration"
+}
