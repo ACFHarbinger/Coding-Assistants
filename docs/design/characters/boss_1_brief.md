@@ -1,7 +1,7 @@
 # Boss 1 Design Brief — Grand Arbiter Thalassa — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design sessions of 2026-11-10 through 2026-11-13 and from `enemy_bible.md` v1.4. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** the name Thalassa is final; skin is tan; phase 1 is the pistol; who hired Scarlett is an intentional mystery. **Owner, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths; every run gets the free warning "I only ever saw one of them," and after her defeat a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a clearly adult woman, in the 18–60 enemy range.
+> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1, v1.3). She is a woman, in the 18–60 enemy range.
 > **Visual reference**: [`game/art/concepts/boss-1/thalassa-draft.jpg`](../../../game/art/concepts/boss-1/thalassa-draft.jpg) (owner-approved conversation sketch v85c, sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v85c note is in [`art_bible.md`](../bibles/art_bible.md) §3.6. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1.
 > **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).
 
@@ -9,23 +9,23 @@ Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is l
 
 ---
 
-## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
+## 1. Proportions & Bearing
 
 - **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (owner). No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31, Dr. Verity Nightshade 40 (owner). Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
 
-> **Proposal (not canon).** Two options, both clearly adult and inside 18–60.
+> **Proposal (not canon).** Two options, both inside 18–60.
 >
 > 1. **32.** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer, and clear of the Prelate's 29, the twins' 30, and the Bailiff's 31.
 > 2. **34.** More seniority, a longer career before she was taken.
 >
 > **Recommended:** 32.
 
-- **Anatomical canon**: Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). Large bust (session note on v85c). `TODO(owner): height, build beyond "tomboyish ex-soldier", and any proportion callout the draft does not already show.`
+- **Anatomical canon**: 1:7.5 to 1:8 head-to-body, the same ratio as the other humanoids (`enemy_bible.md` §1). Large bust (session note on v85c). `TODO(owner): height, build beyond "tomboyish ex-soldier", and any proportion callout the draft does not already show.`
 
 > **Proposal (not canon).** Two options. No height number is a lock.
 >
 > 1. **Tall, athletic, broad-shouldered.** A soldier's presence, visual authority as Grand Arbiter and as Charlotte's mentor. She beat Vaelen, who is tall, and is written as a match for the twins.
-> 2. **Average height, compact and powerful.** Tomboyish, and a contrast with Charlotte's tall, statuesque bearing, without leaving the adult 1:7.5–1:8 ratio.
+> 2. **Average height, compact and powerful.** Tomboyish, and a contrast with Charlotte's tall, statuesque bearing, without leaving the 1:7.5–1:8 ratio.
 >
 > **Recommended:** tall, athletic, broad-shouldered.
 - **Bearing**: Confident, unguarded, teasing, cocky tomboy. She is always in control of her tentacles. Her art does not show her captured or distressed.
@@ -91,7 +91,7 @@ Full-body framing for reference shots: hair, boots, pistol and the tentacle fan 
 
 ## 5. Phase-Dependent Presentation [Tier: Steam base]
 
-Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, and adult proportions stay. She stays in control in both phases. The change from phase 1 to phase 2 is not fully decided. One change is confirmed.
+Player-state rows in `character_1_brief.md` §5 become phases here. Face, hair, and proportions stay. She stays in control in both phases. The change from phase 1 to phase 2 is not fully decided. One change is confirmed.
 
 | Phase | What is decided | What is open |
 | :--- | :--- | :--- |

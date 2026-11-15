@@ -12,7 +12,7 @@
 - **Who she is**: a narcissistic, manipulative femme fatale. She seduces people to get them close and kills them before they can touch her.
 - **The heart**: the red heart tattoo on her lower belly glows when she gains power, the way Charlotte's sapphires do.
 - **The glove and the rule**: she is somewhat germophobic. The single opera glove exists so she never has to touch people she sees as inferior, which is almost everyone. A very few exceptions may touch her.
-- **Sexuality**: sado-masochist with a lot of sexual energy on display, but a virgin. Her only sexual experience is with herself; the lipstick marks on her bust are her own. (Owner, 2026-11-12: explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier DLC-only limit is superseded. Adult-by-design guardrails stay.)
+- **Sexuality**: sado-masochist with a lot of sexual energy on display, but a virgin. Her only sexual experience is with herself; the lipstick marks on her bust are her own. (Owner, 2026-11-12: explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier DLC-only limit is superseded.)
 - **Arc**: formerly something of a villain. She comes to respect and trust her teammates, begrudgingly, and ends as an anti-hero: she protects her teammates from anything, does not care about other people, and would let civilians die if her comrades did not tell her not to. She never becomes a goody two-shoes.
 - **Outfit**: a flashy red CEO suit crossed with BDSM wear and luxury lingerie.
 - **Arsenal so far**: a cane with a hidden blade; sneaky style (seduce, close, stab); poisons and silenced weapons such as suppressed firearms are on the table. Open to suggestions.

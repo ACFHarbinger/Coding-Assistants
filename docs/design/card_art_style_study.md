@@ -109,7 +109,7 @@ As of Round RP-30, **20 locked card concept JPEGs** reside in `game/art/concepts
 All subsequent design briefs ([`character_1_brief.md`](characters/character_1_brief.md), `enemy_designs_brief.md`, and `card_frame_brief.md`) must anchor to the following five visual pillars established by this study:
 
 1. **The "Starlit Couture Duelist" Aesthetic**: High-contrast dark backgrounds (deep indigo/obsidian night) paired with razor-sharp anime ink linework, warm luminous skin shading, and museum-grade metallic filigree (burnished gold, steel silver, faceted gems).
-2. **Mature 25+ Proportions & Bearing**:
+2. **Proportions & Bearing**:
 3. **Layered Reveal Construction (T1)**:
 4. **Chromatic State Signalling**:
    - *Neutral / Shared*: Burnished Gold, Obsidian, and Crimson Steel.

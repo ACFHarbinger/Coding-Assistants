@@ -31,11 +31,11 @@
 
 ## 2. World premise and tone
 
-The world is a set of staged duelling spaces, not a named continent, city or calendar. Stage 1 is a nocturnal duelling academy and velvet salon; later stages extend that exam structure. Tone: mature anime cel-shaded illustration, formal military and salon manners under pressure, telegraphed duels, and adult relationships written as willing and consensual.
+The world is a set of staged duelling spaces, not a named continent, city or calendar. Stage 1 is a nocturnal duelling academy and velvet salon; later stages extend that exam structure. Tone: anime cel-shaded illustration, formal military and salon manners under pressure, telegraphed duels, and relationships written as willing and consensual.
 
 **Allure in the world.** In combat it is a duel meter shared by player and opponent ([`GLOSSARY.md`](../../GLOSSARY.md)). In enemy design it is poise pressure: constructs ignore it; human elites and bosses treat it as duelling tempo.
 
-**Content:** tiers and guardrails are in [`game_design_document.md`](../game_design_document.md) §4. Both Thalassa and Nyxara are adults, and Thalassa's bond is willing devotion, not coercion.
+**Content:** tiers and guardrails are in [`game_design_document.md`](../game_design_document.md) §4. Thalassa's bond is willing devotion, not coercion.
 
 ---
 

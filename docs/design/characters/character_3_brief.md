@@ -3,16 +3,16 @@
 > **Status**: working draft. Owner sessions of 2026-11-11 and 2026-11-12. The decisions below are the owner's. The v37j JPEG is still a design draft, not a final picture lock. Items still marked `TODO(owner)` are not decided.
 > **Scope**: §1 to §8 follow [`character_1_brief.md`](character_1_brief.md). §9 to §14 follow [`character_2_brief.md`](character_2_brief.md). The shared pass that produced these decisions is `character_3_report.md` §5.
 > **Visual reference**: [`game/art/concepts/character-3/character_3-draft.jpg`](../../../game/art/concepts/character-3/character_3-draft.jpg) (owner-approved conversation sketch v37j; sha256 `cf1397714199b79bf99a56ee62afeaa44693ab2e20a0c5726a9c7603e76253c6`, 354150 bytes, 864×1152 RGB JPEG, stored as provided). Status `owner_approved_draft`, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false. The written look is in [`art_bible.md`](../bibles/art_bible.md) §3.7 and [`art_pipeline_v0.md`](../art_pipeline_v0.md). It is the `teasing` pose. It is not a card and not a shipping asset. It is not a ComfyUI or Illustrious render and it is not in `provenance.jsonl`.
-> **Who she is**: **Sabine**, an original adult, 24. A literal masochist: she deliberately invites pain. Scarlett is the dominatrix. Charlotte is the officer. Sabine is the stitcher. She is not Thalassa.
+> **Who she is**: **Sabine**, an original character, 24. A literal masochist: she deliberately invites pain. Scarlett is the dominatrix. Charlotte is the officer. Sabine is the stitcher. She is not Thalassa.
 > **Content tier**: **T1**. v37j's coverage is the ceiling: pasties, panties, coat, stockings. Anything past that coverage stays out of this brief.
 > **Mechanics**: one meter, **Stitch**. She is the tank and the healer because the same hits fill the meter, and the two vials spend it (§12).
 
 ---
 
-## 1. Adult Age, Proportions & Bearing [Tier: T1]
+## 1. Proportions & Bearing
 
-- **Stated age**: **24**. Younger than Charlotte, who is 28, and still her peer. The cat ears and the tail do not change how the age is said. She is an adult.
-- **Original, and clearly adult**: required. Mature anime cel-shaded finish, the same family as Thalassa and Scarlett. Never chibi. Never cutesy. Always drawn solo. The game and the barks use **Sabine**. They do not use a short form.
+- **Stated age**: **24**. Younger than Charlotte, who is 28, and still her peer. The cat ears and the tail do not change how the age is said.
+- **Original**: required. Anime cel-shaded finish, the same family as Thalassa and Scarlett. Never chibi. Never cutesy. Always drawn solo. The game and the barks use **Sabine**. They do not use a short form.
 - **Anatomical canon**: the v37j draft is the proportion reference. No separate head-to-body ratio. The study frame's "very large bust" is not a spec (§2.1).
 - **Non-human traits**: pink cat ears and a pink cat tail. No further non-human trait.
 - **Bearing**:

@@ -11,7 +11,7 @@
 The aesthetic follows the **anime style** duelist aesthetic established in [`docs/design/bibles/art_bible.md`](bibles/art_bible.md):
 - **Clean anime line-art framing:** Crisp, high-contrast borders and readable silhouettes over painterly noise.
 - **Duelist tension & composure:** Visual clarity prioritizes combat state comprehension at a glance. Duelist composure, stance shifts, and Allure tension are foregrounded.
-- **Adult-by-design presentation:** Elegant M-rated base game presentation (T1, with T0-tagged neutral UI assets; no clean cut, ROADMAP D8) with mature duelist aesthetics, complying with roadmap §3 and the art bible.
+- **Presentation:** Elegant M-rated base game presentation (T1, with T0-tagged neutral UI assets; no clean cut, ROADMAP D8) with duelist aesthetics, complying with roadmap §3 and the art bible.
 
 ### 1.1 Proposed Palette Roles
 
@@ -86,7 +86,7 @@ The prototype UI consists of five primary screens:
 #### 2.1.2 Regions & Hierarchy
 - **Header:** Title banner (`ui.title`) positioned top-left; engine version and build tag (`RulesCore.version()`) top-right.
 - **Left Column — Navigation Panel:** VBoxContainer housing primary call-to-action buttons styled with clean anime borders (`Ink` border, `Paper` text, hover amber fill).
-- **Right Column — Duelist Presentation Area:** Dedicated illustration frame displaying the player character (T0/T1 compliant, adult duelist).
+- **Right Column — Duelist Presentation Area:** Dedicated illustration frame displaying the player character (T0/T1 compliant duelist).
 - **Footer Bar:** System prompt and Steam M-rated base game tier disclosure tag.
 
 #### 2.1.3 Data Bindings & Bridge Interfaces

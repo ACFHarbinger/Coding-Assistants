@@ -34,5 +34,5 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 - [Boss 2 Brief](design/characters/boss_2_brief.md) — Aster Kensington
 - [Boss 3 Brief](design/characters/boss_3_brief.md) — Vaelen and Nyxara
 - [Elite 2 Brief](design/characters/elite_2_brief.md) — Dr. Verity Nightshade
-- [Art Bible](design/bibles/art_bible.md) — adult-by-design rules, content tiers, and concept locks
+- [Art Bible](design/bibles/art_bible.md) — content tiers and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate

@@ -2,18 +2,18 @@
 
 > **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, meters) lives in the draft §9 at the end; it is a working draft, not locked.
 > **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](../art_pipeline_v0.md) §5.2).
-> **Who she is**: a **28-year-old adult woman** with mature facial bone structure and statuesque proportions (1:7.5 to 1:8 head-to-body ratio). Outfits are glamorous, alluring and revealing, with opaque coverage over the bust and lower intimates.
+> **Who she is**: a **28-year-old woman** of statuesque proportions (1:7.5 to 1:8 head-to-body ratio). Outfits are glamorous, alluring and revealing, with opaque coverage over the bust and lower intimates.
 > **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces the previous v122b lock (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes). HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not. The neutral-state pose and outfit are locked to [`game/art/concepts/character-1/neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG).
 
-This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other adult duelists.
+This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other duelists.
 
 ---
 
-## 1. Adult Age, Proportions & Bearing [Tier: T1]
+## 1. Proportions & Bearing
 
 - **Stated Age**: **28 years old**.
 - **Anatomical Canon**: Tall, statuesque 7.5-to-8-head anime figure. Broad, poised shoulders; a very full, sculpted bust; a defined waist and ribcage taper; long legs; and generous hip-to-thigh curvature with a fuller backside.
-- **Bearing**: Changes with her condition (see §6). At rest she reads as a mature, self-possessed adult woman Even in shy or flustered states, her facial structure and body proportions stay adult.
+- **Bearing**: Changes with her condition (see §6). At rest she reads as self-possessed. Even in shy or flustered states, her facial structure and body proportions stay constant.
 
 ---
 
@@ -21,7 +21,7 @@ This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance 
 
 These stay the same in every condition. Outfit, pose, and expression change; identity does not.
 
-- **Facial Structure**: Mature anime facial geometry — defined cheekbones, a slender adult jawline, a longer adult nasal bridge, and full, softly glossed lips. Eyes are almond-shaped and sharp-cornered with thick dark upper lashes, not large rounded neotenous shapes.
+- **Facial Structure**: Anime facial geometry — defined cheekbones, a slender jawline, a longer nasal bridge, and full, softly glossed lips. Eyes are almond-shaped and sharp-cornered with thick dark upper lashes, not large rounded neotenous shapes.
 - **Eyes**: Grey-blue to violet-grey, typically half-lidded. A knowing, unblinking look is her default teasing gaze; reserved states soften or avert it without changing the eye shape or colour.
 - **Hair**: Dark navy to indigo-purple, short-to-shoulder, straight to softly waved, with bangs that frame the temples while leaving her eyebrows and eyes visible. Not waist-length, not crimson, and not bicolour crimson-and-sapphire.
 - **Skin**: Warm fair white with a healthy pink flush — not pale, and not bronze-tan. Cheeks, nose, and upper chest take a rose tint that deepens in flustered and climax-adjacent states.
@@ -61,7 +61,7 @@ Full-body framing is mandatory for reference shots: clear space above the cap an
 
 ## 5. State-Dependent Presentation [Tier: T1]
 
-Her expression, pose, and outfit shift with her condition. Identity (face, hair, cap, palette, adult proportions) does not. All variants stay at Tier T1: revealing and alluring, with opaque coverage over the bust and lower intimates.
+Her expression, pose, and outfit shift with her condition. Identity (face, hair, cap, palette, proportions) does not. All variants stay at Tier T1: revealing and alluring, with opaque coverage over the bust and lower intimates.
 
 | State ID | Pose & Expression Direction | Outfit Direction |
 | :--- | :--- | :--- |
@@ -112,7 +112,7 @@ Directional notes (the locked file wins where these differ; do not copy the earl
 - A real jacket or short coat that covers more of the torso than the teasing hanging-sleeves — closer to a buttoned or held-closed coat than an off-shoulder sleeve drape.
 - Bottoms more closed than the teasing mini-pants (zipper shut or hidden; less hip string visibility).
 - Less open midriff; the corset and bust wrap may still exist underneath, glimpsed rather than presented.
-- Keep the cap, navy hair, fair flushed skin, gold-and-sapphire jewelry language, and adult proportions so she is unmistakably the same character.
+- Keep the cap, navy hair, fair flushed skin, gold-and-sapphire jewelry language, and proportions so she is unmistakably the same character.
 - Pose stays collected and self-protective rather than displayed: feet closer together or a smaller hip shift, arms used to close the silhouette.
 
 Exact buttons, coat length, and how much of the teasing lingerie remains visible are whatever [`neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) shows.

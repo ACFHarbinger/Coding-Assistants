@@ -399,7 +399,7 @@ origin `conversation_concept`, tool `Cursor GenerateImage`, and
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes.
 
-deliberately invites pain. Drawn in the same mature anime cel-shaded
+deliberately invites pain. Drawn in the same anime cel-shaded
 style as Thalassa and Character 2, solo, full body. She has long
 voluminous curly magenta-pink hair with two braids, pink cat ears and
 a pink cat tail, pink eyes, a heavy blush and her tongue out, and tan

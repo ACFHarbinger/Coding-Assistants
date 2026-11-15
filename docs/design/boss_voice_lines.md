@@ -4,7 +4,7 @@
 
 ---
 
-> **Status:** Draft, 2026-11-12. Every line in this file is a **draft and is changeable**. Nothing here is a lock, a ship asset, or a recorded take. Suggestive tone only, matching the adult-by-design guardrails (consenting adults). Nothing graphic.
+> **Status:** Draft, 2026-11-12. Every line in this file is a **draft and is changeable**. Nothing here is a lock, a ship asset, or a recorded take. Suggestive tone only, nothing graphic.
 >
 > **Intended repo path:** [`docs/design/boss_voice_lines.md`](boss_voice_lines.md). Links below are written as if this file lives in `docs/design/`.
 >

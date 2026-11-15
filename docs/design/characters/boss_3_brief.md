@@ -9,11 +9,11 @@ Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The i
 
 ---
 
-## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
+## 1. Proportions & Bearing
 
 - **Stated age**: **30**, both (owner). They share one age. The range is 18–60 (`enemy_bible.md` §1). The proposed 33 and the old stated age 31 are not their age (§9.7). Charlotte is 28. Dr. Verity Nightshade is 40 (owner).
 
-- **Anatomical canon**: Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). They share the same face. They are twins. Vaelen is tall. `TODO(owner): height and build beyond "tall" for Vaelen, and any proportion callout the drafts do not already show for Nyxara.`
+- **Anatomical canon**: 1:7.5 to 1:8 head-to-body, the same ratio as the other humanoids (`enemy_bible.md` §1). They share the same face. They are twins. Vaelen is tall. `TODO(owner): height and build beyond "tall" for Vaelen, and any proportion callout the drafts do not already show for Nyxara.`
 
 > **Proposal (not canon).** Two options. No height number is a lock.
 >
@@ -21,7 +21,7 @@ Where this file and `enemy_bible.md` §6.2 still disagree, §9.7 lists it. The i
 > 2. **Vaelen taller, Nyxara a half-head shorter.** A pair contrast at `360×576`. Unusual for identical-face twins, but it would make "Vaelen is tall" a difference rather than a shared trait.
 >
 > **Recommended:** same height, both tall.
-- **Bearing**: Vaelen is a stoic surgeon. She rebuilds captives' bodies. Nyxara is a playful sadist. She breaks captives' minds, and she is gentle with the loyal. Thalassa is written as willing and devoted to her (§9.8). Original characters, clearly adult.
+- **Bearing**: Vaelen is a stoic surgeon. She rebuilds captives' bodies. Nyxara is a playful sadist. She breaks captives' minds, and she is gentle with the loyal. Thalassa is written as willing and devoted to her (§9.8). Original characters.
 
 ---
 
@@ -92,11 +92,11 @@ Full-body framing for reference shots: hair, heels or boots, the tentacle hand, 
 
 ## 5. Phase-Dependent Presentation [Tier: Steam base]
 
-Player-state rows in `character_1_brief.md` §5 become phases here. Identity (shared face, each twin's hair, the palette, adult proportions) does not change. The session has not decided phases.
+Player-state rows in `character_1_brief.md` §5 become phases here. Identity (shared face, each twin's hair, the palette, proportions) does not change. The session has not decided phases.
 
 | Phase | What is decided | What is open |
 | :--- | :--- | :--- |
-| Both live | Two original adult women. Twins. Same face. Nyxara playful, Vaelen stoic. | `TODO(owner): the phase list, and whether "both live" is phase 1.` |
+| Both live | Two original women. Twins. Same face. Nyxara playful, Vaelen stoic. | `TODO(owner): the phase list, and whether "both live" is phase 1.` |
 | One falls | The bible says the tether breaks and the survivor arms a heavy cycle (`enemy_bible.md` §6.2). The session has not locked that. | `TODO(owner): the survivor presentation, and whether a phase exists.` |
 | `teasing` | Nyxara's bearing is playful. The v17a expression is a smirk. | `TODO(owner): a teasing state separate from the draft, if one is wanted. Vaelen's bearing is stoic.` |
 | `defeated` | Not decided. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
@@ -185,7 +185,7 @@ v17a is one full-body front draft of Nyxara. v3d is one full-body front draft of
 - **Names (owner):** **Vaelen** and **Nyxara**. Pair heading in the bible: **The Twin Sovereigns**. On fight cards, the individual titles are **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn**. In the lore, the collective name is **The Flesh-Smiths**. Both the epithets and the collective name stay.
 - **Slot**: Boss 3. Stage 3. The Sovereign Sanctum (`enemy_bible.md` §1, §4 and §6.2). The roster row calls the slot an experiment and says it teaches the target exam and the co-op exam. `enemy_design.md` also lists The Twin Sovereigns as the boss at the end of stage 3. This file is `boss_3_brief.md` because that is the repo's number.
 - **Age (owner):** both are **30**. They share one age. The proposed 33 and the old stated age 31 are not their age.
-- **Who they are**: Original characters, clearly adult women, both 30. Twins. They share the same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies, and a less-than-reputable medical doctor in her collaboration with Aster. Nyxara is the playful sadist who breaks captives' minds. She is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one, and is written as willing (§9.8).
+- **Who they are**: Original characters, both 30. Twins. They share the same face. Vaelen is the tall, stoic surgeon who rebuilds captives' bodies, and a less-than-reputable medical doctor in her collaboration with Aster. Nyxara is the playful sadist who breaks captives' minds. She is incredibly rough with pets who betray her, and surprisingly gentle with those who stay loyal. Thalassa is the loyal one, and is written as willing (§9.8).
 - **Vaelen and Aster (owner):** They have a canon scientific collaboration and are an additional duo-boss pairing. Aster, employed by the Conservatory, is willing to do anything in the search for knowledge. Vaelen feeds her interesting and useful findings. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. See [`enemy_bible.md`](../bibles/enemy_bible.md) §6.1 and §6.3, [`boss_2_brief.md`](boss_2_brief.md) §9.1, and [`lore_bible.md`](../bibles/lore_bible.md).
 - **Thalassa**: They captured Thalassa (Boss 1) and made her tentacles and her "Master NYX" brand. Nyxara is the "NYX" Thalassa is branded for. [`boss_1_brief.md`](boss_1_brief.md) §9.1 records the same sessions as Vaelen grafting the tentacles and Nyxara branding her. The bible's capture beat stays: Thalassa thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The bond is §9.8.
 - **Run tie (owner):** the bible already says the two-target lesson of this fight is the one she failed, so the player arrives already warned by her. Every party hears "I only ever saw one of them" at the stage-1 fight, free. After she is defeated, a post-exam field note — a rest-node or reward document, not a cutscene and not a captured or distressed portrait — tells the capture before this stage. If Scarlett is in the party, additional barks may colour the same beat without naming the client. Those barks are extra, not a gate. The document must not reuse Sabine's withheld name-list as the two-Sovereigns tell. This brief does not add a new fight. Placement is in [`run_structure.md`](../run_structure.md). Recorded in [`lore_bible.md`](../bibles/lore_bible.md) §8 and §11.0, and in `enemy_bible.md` §6.2 and §13.
@@ -253,7 +253,7 @@ The individual epithets and the collective name The Flesh-Smiths both stay (§9.
 
 ### 9.7 Identity reconciled in enemy bible v1.4; mechanic still open
 
-`enemy_bible.md` v1.2, v1.3, and v1.4 reconciled the body and the Thalassa run hook with this brief. Boss 3 is two adult women, not a construct plus a woman. The old bone-porcelain construct, the emerald velvet, the whip-swords, and the emerald-amber tether line are dropped. The epithets **Ivory Reliquary** and **Obsidian Thorn** stay, on fight cards. **The Flesh-Smiths** stays as the collective lore name. **Age (owner):** both are 30. The old stated age 31 is not their age. The proposed 33 is not their age.
+`enemy_bible.md` v1.2, v1.3, and v1.4 reconciled the body and the Thalassa run hook with this brief. Boss 3 is two women, not a construct plus a woman. The old bone-porcelain construct, the emerald velvet, the whip-swords, and the emerald-amber tether line are dropped. The epithets **Ivory Reliquary** and **Obsidian Thorn** stay, on fight cards. **The Flesh-Smiths** stays as the collective lore name. **Age (owner):** both are 30. The old stated age 31 is not their age. The proposed 33 is not their age.
 
 **Decided (owner),** matching the bible v1.4 and [`lore_bible.md`](../bibles/lore_bible.md) §11.0: the player arrives at this fight already warned by Thalassa. Every party hears "I only ever saw one of them" at stage 1. After her defeat, a post-exam field note tells the capture before this stage. Scarlett's barks are extra, not a gate.
 
