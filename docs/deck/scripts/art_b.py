@@ -198,11 +198,11 @@ def build(D):
     s = D.slide(LO, "Adopting a LoRA is a locked, screened change", "Rules from the pipeline doc's LoRA stage", notes=(
         "From docs/design/art_pipeline_v0.md: a LoRA must have a loras/<file> entry in pipeline.lock.json (source, licence, "
         "size, sha256) or --dry-run fails; run_batch.py reads ss_tag_frequency from its metadata and refuses it if any tag is "
-        "on the banned-tag deny list (config/banned_tags.txt). A "
+        "on the banned-tag deny list. A "
         "LoRA without tag metadata needs a training_screen_waiver. Unknown licence → production_blocker on every asset it "
         "produced."), refs=("L", "AP"), lab=True)
     for j, (t, sub, k) in enumerate([("models/loras/<file>", "shared model store", "dim"), ("lock entry", "source, licence, sha256", "teal"),
-                                     ("banned-tag screen", "config/banned_tags.txt", "rose"),
+                                     ("banned-tag screen", "deny list", "rose"),
                                      ("stage on", "workflow or prompt", "solid")]):
         node(s, 0.6 + j * 2.47, 2.35, 2.2, 1.05, t, kind=k, size=13.5, sub=sub)
         if j < 3:

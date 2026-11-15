@@ -17,7 +17,6 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.artlab.artgate import screen_prompt
 from src.artlab.png_edit import crop, decode_png, encode_png, rotate
 
 JOB_ID = re.compile(r"^[a-f0-9]{32}$")
@@ -150,9 +149,6 @@ def create_job(*, workflow: str, prompt: str, seed: object, asset_id: str | None
         raise JobError("prompt is empty")
     if len(prompt) > _PROMPT_MAX:
         raise JobError("prompt is too long")
-    refusal = screen_prompt(prompt)
-    if refusal:
-        raise JobError(refusal, 422)
     seed_value = _integer(seed, "seed")
     if seed_value < 0 or seed_value > _SEED_MAX:
         raise JobError("seed must be an integer from 0 to 2147483647")
