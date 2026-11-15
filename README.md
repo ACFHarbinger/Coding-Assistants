@@ -88,8 +88,8 @@ Kinds are `crawl`, `frames`, `enrich`, `train`, `eval`, `sweep`, and `asset`.
 Creation and cancellation of the last four require an owner; creation also
 requires `confirm: true`. Crawl payloads default to `dry_run: true`.
 
-Workers run as `python -m rogue_play_pipeline <kind> --job <id>`, using
-`pipeline/.venv/bin/python` or `ROGUE_PLAY_PIPELINE_PYTHON`. The supervisor passes
+Workers run as `python -m pipeline.src <kind> --job <id>` from the repository root, using
+`ROGUE_PLAY_PIPELINE_PYTHON`, else `pipeline/.venv/bin/python` if it exists, else the control interpreter. The supervisor passes
 `ROGUE_PLAY_JOB_DB` with the resolved database path, a per-job
 `ROGUE_PLAY_JOB_TOKEN` (hashed in `worker_processes`), and
 `ROGUE_PLAY_CONTROL_URL` for the loopback desk. The stub worker POSTs one
@@ -113,7 +113,7 @@ uses Linux process groups and `/proc`; Windows clients use the same HTTP API.
 
 ## Catalog routes
 
-The service lazily starts `python -m rogue_play_pipeline catalog-broker`. That
+The service lazily starts `python -m pipeline.src catalog-broker`. That
 stdio worker owns the SQLite connection and query compiler; control imports no
 pipeline package. It reads the current filter/config files on each request.
 

@@ -419,14 +419,14 @@ class SupervisorTests(unittest.TestCase):
             for node in ast.walk(tree):
                 modules = ([a.name for a in node.names] if isinstance(node, ast.Import)
                            else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
-                self.assertFalse(any(m.startswith("rogue_play_pipeline") for m in modules), path)
+                self.assertFalse(any(m.startswith(("rogue_play_pipeline", "pipeline")) for m in modules), path)
 
 
 class BrokerBridgeTests(unittest.TestCase):
     def test_real_pool_in_child_uses_fake_inventory_and_exit_guard(self):
         with tempfile.TemporaryDirectory() as root:
-            code = ("import sys; from rogue_play_pipeline.gpu import LeasePool,devices_from_csv; "
-                    "from rogue_play_pipeline.gpu.broker import serve; "
+            code = ("import sys; from pipeline.src.gpu import LeasePool,devices_from_csv; "
+                    "from pipeline.src.gpu.broker import serve; "
                     "serve(LeasePool(devices_from_csv('GPU-fake, NVIDIA GeForce RTX 3090 Ti, 24576 MiB\\n')), "
                     "sys.stdin,sys.stdout)")
             broker = GpuBroker(Path(root) / "jobs.sqlite3", command=[*pipeline_command()[:1], "-c", code])
