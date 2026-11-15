@@ -1,7 +1,14 @@
 extends Control
 
+const PlaytestSmoke := preload("res://scripts/playtest_smoke.gd")
+
 
 func _ready() -> void:
+	# Export templates ignore --script and start this scene. Defer so add_child
+	# is not called while the tree is still setting up its children.
+	if PlaytestSmoke.should_delegate():
+		PlaytestSmoke.run.call_deferred(get_tree())
+		return
 	GameI18n.install_csv()
 	CrashNote.install(self)
 	_bind_backdrop()

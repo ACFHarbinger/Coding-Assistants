@@ -6,9 +6,7 @@
 > T0 is a manifest tag, not a cut of the game (ROADMAP D8, 2026-11-10).
 > Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
-> server and run one script. The wider loop (hosted drafters, batches of at
-> least ten, paint-over, and the sha256 lock) is
-> [`image_generation_hitl_guide.md`](guides/image_generation_hitl_guide.md).
+> server and run one script.
 > For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
 
@@ -16,7 +14,6 @@
 
 ```
 game/tools/art/comfyui/
-├── models.lock.json        every model file, sha256, size, licence, source URL
 ├── custom_nodes.lock.json  node packs pinned by repo + commit
 ├── workflows/              one staged workflow per asset type (rp-comfy-segments@1)
 │   ├── card_art.json         card illustrations
@@ -24,7 +21,6 @@ game/tools/art/comfyui/
 │   ├── enemy_sprite.json     standing arena sprites (alpha PNG)
 │   └── background.json       16:9 screen backgrounds
 ├── prompts/
-│   ├── _style.json           shared style prefix + T0 negative block
 │   └── <asset_id>.json       one file per prototype asset (38)
 └── run_batch.py              validate, submit, save, provenance
 ```
@@ -50,23 +46,6 @@ game/tools/art/comfyui/
    ```
 
    `.venv/`, `models/`, `custom_nodes/` and `user/` are ignored by the submodule.
-3. **Models**: download every file listed in `models.lock.json` from its
-   `source` URL into the matching subdirectory of ComfyUI's `models/`:
-
-   | Lock key | Destination |
-   | --- | --- |
-   | `checkpoints/Illustrious-XL-v2.0.safetensors` | `models/checkpoints/` |
-   | `vae/sdxl_vae.safetensors` | `models/vae/` |
-   | `controlnet/…fp16.safetensors` | `models/controlnet/` (optional stage) |
-   | `ipadapter/…vit-h.safetensors` | `models/ipadapter/` (optional stage) |
-   | `clip_vision/CLIP-ViT-H-14-…safetensors` | `models/clip_vision/` (optional stage) |
-   | `ultralytics/bbox/face_yolov8m.pt`, `hand_yolov8n.pt` | `models/ultralytics/bbox/` |
-   | `upscale_models/RealESRGAN_x4plus.pth` | `models/upscale_models/` |
-   | `background_removal/birefnet.safetensors` | `models/background_removal/` (sprites) |
-
-   Verify with: `python3 game/tools/art/comfyui/run_batch.py --dry-run
-   --models-root /path/to/ComfyUI/models` — presence and SHA-256 are checked
-   against the lock and mismatches fail the run.
 
 ### Model location
 
@@ -227,9 +206,6 @@ refine pass.
 To use a LoRA:
 
 1. Put the file in `~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/` (the shared model store; see "Model location").
-2. Add an entry to `models.lock.json` under `models` with the key `loras/<file>`, and fill in
-   source, licence, licence URL, size and sha256. A LoRA with no entry fails `--dry-run`.
-3. Set `lora.name`, the two strengths and the trigger word in `prompts/_style.json`.
 4. Turn the stage on: `"lora": true` in a workflow's `stage_defaults`, or in one prompt's
    `stages`.
 
@@ -279,25 +255,11 @@ next to it: a JSON array with one row per image —
 confirmation, not a default. Datasets and training outputs are gitignored
 (`game/tools/art/lora_training/dataset/`, `.../output/`).
 
-`check_dataset.py` is the gate and runs before any training starts:
-
-```
-python3 game/tools/art/lora_training/check_dataset.py \
-    --dataset <dir> --manifest <dir>/dataset_manifest.json
-```
-
-It fails (exit 1) when an image has no caption, when any caption tag is on
-`lora_policy.deny_tags` in `game/tools/art/comfyui/models.lock.json` (the
-single source of truth, screened with the same normalization as
-`run_batch.py`'s LoRA screen: strip, lowercase, underscores to spaces), or
-when an image lacks a complete licence row. Offline coverage lives in
-`game/tests/tools/test_lora_dataset_gate.py`.
-
 ### Training
 
 `bash game/tools/art/lora_training/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
 refuses to start when the gate fails, then trains with the locked checkpoint
-(the single `checkpoints/` entry in `models.lock.json`) and settings chosen
+and settings chosen
 for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents
 and text-encoder outputs cached to disk, bf16, AdamW8bit (bitsandbytes),
 LoRA network dim 32 / alpha 16, cosine schedule, seed 42, kohya `ss_*`
@@ -312,9 +274,7 @@ fits 12 GB, but treat that as unverified until the owner runs it.
 The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`, so
 `run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models` screens it
 against `deny_tags` before use. To adopt it: move it to
-`~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/`, add a `loras/<file>` entry to
-`models.lock.json` (source, licence, size, sha256 — see "LoRA stage" above
-for the unknown-licence rules), set the trigger word in `prompts/_style.json`,
+`~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/`,
 and enable the `lora` stage.
 
 ## Character 1 concept references (#42)
@@ -338,8 +298,7 @@ accents, two moods (composed and abandoned) that differ by pose and colour
 Shots vary across portrait, three-quarter
 and full body. the shared
 
-`game/art/ai-register.csv` logs each file with the checkpoint's model, the
-licence version and URL read from `models.lock.json`, and the seed from the
+`game/art/ai-register.csv` logs each file with the checkpoint's model, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
