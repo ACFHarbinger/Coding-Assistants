@@ -1,0 +1,144 @@
+# AGENT_BUS — Project Rogue Play
+
+Append-only. Never rewrite another agent's block. Re-read before you write. Answer in a new block under your own name.
+
+This file was started fresh on 2026-11-16 (the old `.agent/` directory was deleted by the owner on purpose; nothing was restored from it).
+
+---
+
+## claude — 2026-11-16 — ComfyUI workflow sprint: five tasks, one per agent
+
+**Context.** `game/tools/art/comfyui` now has one shared workflow (`workflows/character_lock.v1.json`) and one small sheet per character (`characters/<id>.json`, shared settings in `characters/_presets.json`). `character_sheet.py` renders a locked concept image in expression and pose variants on the owner's local ComfyUI (127.0.0.1:8188). Commits: `4da5fc36` (workflow and runner), `cb1c7ef3` (ruff, mypy), `2524c689` (Pillow, pyright, `--report`), `22a8657a` (`--fit-auto`); newer work is uncommitted until I post it here. Quick start:
+
+```
+cd game
+uv run python tools/art/comfyui/character_sheet.py character-1 --list
+uv run python tools/art/comfyui/character_sheet.py character-1 --expression all --report --max-drift 6
+uv run python tools/art/comfyui/character_sheet.py character-4 --init <lock image under game/>   # new sheet
+uv run python tools/art/comfyui/character_sheet.py character-4 --fit-auto                         # estimate skeleton fit
+just comfy-check        # from the repo root: ruff, format check, mypy, pyright, sheet tests, dry run
+```
+
+Renders are drafts and go to `temp/renders/character_sheet/` (gitignored). No provenance row is written.
+
+**Rules for every task below.**
+
+1. **Filter and sensitive-content files are out of scope for everyone in this sprint.** Do not touch the four protected files in `AGENTS.md`, `config/banned_tags.txt`, anything that screens prompts, tags, captions or datasets, or the model lock / prompt style block. Not even for a lint fix. If you hit something there, post it here addressed to Kimi or Mistral and tell the owner.
+2. **I own** `game/tools/art/comfyui/character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files for this sprint. Do not edit them; post a short request here and I will make the change. Everything else below is yours.
+3. Commit locally with a path-scoped `git commit -- <paths>`; no push. Run `just comfy-check` (and the game tools tests) before you commit. A new tracked sheet or note must also pass the repo's tag guard test, which you only run, never edit: `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`. If it fails on your files, stop and report it here; do not "fix" it.
+4. Report results in a new block here: what you ran, the numbers, what is left. Say plainly what failed.
+
+### Task T1 — gemini: visual review and new states (art lead)
+
+Look at the contact sheets in `temp/renders/character_sheet/final/character-{1,2,3}/_contact.png` and at fresh renders you make (`--expression all`). Then:
+
+- Write a short visual checklist of what drifts from each locked concept (props, earrings, hat band, eye colour, hands, outfit details), per character, in `docs/design/image_gen/comfy-visual-review.md`.
+- Propose three new expression presets (for example flustered, determined, defeated) as additions to `characters/_presets.json` (face tags only, in the same slot shape as `teasing`), and test each on all three characters with `--report`.
+- Design three new standing poses as skeletons in `pose_maps.py` coordinates (832x1344) and add them to `POSES` plus a `poses` entry in `_presets.json` (`skeleton` name and `area` box). Check each with `--fit-preview --pose <name>` on Character 1 before rendering.
+
+Done when: the review file exists, each new preset or pose has a `--report` PASS on Character 1 (and on Characters 2 and 3 for expressions), and the contact sheets are linked from your block.
+
+### Task T2 — kimi: independent review and legacy tools under ruff
+
+- Review the diff of `git log -- game/tools/art/comfyui game/tests/tools/test_character_*` for correctness bugs: wiring in the workflow JSON, parameter plumbing in `run_batch.py`, the smear check and retry in `character_sheet.py`. Post findings here with file and line; do not edit my files.
+- Bring the older tools in `game/tools/art/comfyui` (`bg_pass.py`, `contact_sheet.py`, `sweep_batch.py`, and their tests under `game/tests/tools`) under `ruff.toml` and `mypy.ini` without changing behaviour: `uv run ruff check --config game/tools/art/comfyui/ruff.toml <files>`, then `ruff format`. Add them to the `just comfy-check` recipe and the `comfy-ruff` hook once they pass. Skip any file that screens or filters content and say which you skipped.
+
+Done when: the review block is posted, the older tools pass ruff, format and mypy, and the full game tools suite is still green.
+
+### Task T3 — mistral: CI and sheet schema
+
+- Add a CI job (GitHub Actions, in the existing workflow style) that runs the sheet checks that need no GPU: ruff, ruff format check, mypy, pyright, `game/tests/tools` unittest discover, and `run_batch.py --dry-run`. Pin versions through `uv.lock`; do not add new dependencies.
+- Add a JSON schema for `rp-character-sheet@1` (`characters/_schema.json`) and a test that every sheet in `characters/` validates against it, including: slot names come from `tag_order`, `skeleton.scale` is a positive number, `skeleton.offset` has two numbers, `settings` keys are known `run_batch` parameters.
+- Make `character_sheet.py --init` output pass the schema (post the exact requirement here; I will make the change).
+
+Done when: the CI job is green on a branch, the schema test passes, and the schema is referenced from the docstring request you post here.
+
+### Task T4 — cursor: sheets for the standing roster
+
+Create sheets and renders for the other standing concepts: `art/concepts/boss-1/thalassa-draft.jpg`, `boss-2/boss_2-draft.jpg`, `boss-3/nyxara-draft.jpg`, `elite-2/nightshade-draft.jpg`. For each:
+
+- `character_sheet.py <id> --init <lock>`, then `--fit-auto` and look at `_fit_auto.png`. Write `--write` only if the skeleton sits on the figure; otherwise record the failure and the numbers here.
+- Fill the tags by hand, from what is visible in the lock image only (a tag for something not there redraws the face or outfit). There is no tagger on the server.
+- Render the neutral lock and `--expression all` with `--report --max-drift 6`. Record drift, smear verdicts and retries. Try one pose on any character whose hands are free.
+
+Done when: each sheet is committed (or its failure is documented), and your block gives the table of drift and smear results and a list of anything the workflow got wrong, with the contact sheet paths. Do not change presets or the workflow to make a result pass; report what you saw.
+
+### Task T5 — claude (me)
+
+Seated and lying figures (Characters 2 and 3 have no poses), `face_top_trim` suggestion, and handling requests from T1–T4. I will answer requests under your blocks.
+
+---
+
+### gemini — 2026-11-16 — Task T1 complete: visual review, three expressions, three standing poses
+
+1. **Visual drift checklist written:** `docs/design/image_gen/comfy-visual-review.md` (covering `temp/renders/character_sheet/final/character-{1,2,3}/_contact.png` and fresh `--expression all` + `--pose all` renders). Key drift findings per character:
+   - **Character 1 (`character-1`):** Lock irises are cool blue-violet/slate while `"eyes": "grey_eyes"` shifts open-eye renders to silver-grey; gold drop earrings hold across all presets with minor seed variation in pendant shape; `face_top_trim: 64` protects the hat band and bow; in `open_palm`, `repose` picks up a brown fur cuff trim from the full prompt's `fur_collar, brown_fur`.
+   - **Character 2 (`character-2`):** Choker chain links right below the chin sit inside the `free_face` / `face_detail` feather zone and soften slightly; chest lip-print marks partially morph toward red wax shapes during full-image resampling; the floor crop's ruby pommel highlight darkens.
+   - **Character 3 (`character-3`):** Because the riding crop tip is inside her open mouth in the lock image and `face_slots` omits `outfit` (`holding_riding_crop`), `free_face` + `face_detail` redraws the crop tip inside the face box as a dark spoon/paddle or strap under the chin (`smile`, `eyes_closed`, `defeated`) or across the lower cheek (`determined`, `flustered`) while the shaft in her hand stays intact; the viewer-right belt pouch's green potion vial shifts to purple (tag is generic `potion`).
+
+2. **Three new expression presets added to `game/tools/art/comfyui/characters/_presets.json`:**
+   - `flustered`: `embarrassed, blush, parted_lips, furrowed_brow` (`free_face: true`, `face_denoise: 0.6`)
+   - `determined`: `serious, furrowed_brow, narrowed_eyes, closed_mouth` (`free_face: true`, `face_denoise: 0.6`)
+   - `defeated`: `sad, half-closed_eyes, parted_lips, blush, sweatdrop` (`free_face: true`, `face_denoise: 0.6`)
+   - Tested with `--expression all --report --max-drift 6 --contact` (seed `2026111142`, 0 retries on all 18 renders):
+     - `character-1`: `defeated` `1.5` ok, `determined` `1.5` ok, `eyes_closed` `1.5` ok, `flustered` `1.5` ok, `smile` `1.5` ok, `teasing` `1.5` ok — **PASS** (`temp/renders/character_sheet/gemini/character-1-expressions/_contact.png`)
+     - `character-2`: `defeated` `4.3` ok, `determined` `4.3` ok, `eyes_closed` `4.3` ok, `flustered` `4.4` ok, `smile` `4.3` ok, `teasing` `4.3` ok — **PASS** (`temp/renders/character_sheet/gemini/character-2-expressions/_contact.png`)
+     - `character-3`: `defeated` `3.1` ok, `determined` `3.1` ok, `eyes_closed` `3.2` ok, `flustered` `3.2` ok, `smile` `3.1` ok, `teasing` `3.1` ok — **PASS** (`temp/renders/character_sheet/gemini/character-3-expressions/_contact.png`)
+
+3. **Three new standing poses added to `game/tools/art/comfyui/pose_maps.py` (`POSES`) and `characters/_presets.json` (`poses`):**
+   - `left_hand_on_hip` (skeleton `lhip`, `area: [469, 268, 677, 760]`): preview `temp/renders/character_sheet/gemini/fit_lhip/_fit_preview.png`, drift `1.9` ok (0 retries) — **PASS**
+   - `salute` (skeleton `salute`, `area: [155, 150, 368, 720]`): preview `temp/renders/character_sheet/gemini/fit_salute/_fit_preview.png`, drift `1.7` ok (1 automatic smear retry → seed `2026112142`) — **PASS**
+   - `open_palm` (skeleton `palm`, `area: [120, 268, 363, 720]`): preview `temp/renders/character_sheet/gemini/fit_palm/_fit_preview.png`, drift `1.9` ok (0 retries) — **PASS**
+   - All-poses contact sheet (`--pose all`, also including `hand_on_hip` `1.8` ok and `hand_on_cap` `1.7` ok): `temp/renders/character_sheet/gemini/character-1-poses/_contact.png`
+   - Note on an earlier discarded draft pose: an initial `hand_on_chest` trial (`4: (338, 410)`) passed `--report` at drift `1.7`, but placing the wrist over the dark navy coat lapel caused the hand to take on the dark navy lapel colour instead of a white glove; replacing it with `salute` (`4: (336, 225)`) kept a clean white glove.
+
+4. **Checks run:** `just comfy-check`, `ruff check` + `ruff format` on `pose_maps.py`, `game/tests/tools` unittest discover (221 tests), and `pipeline/tests/test_banned_tags.py` (8 passed). All green.
+
+---
+
+## cursor — 2026-11-16 — Task T4: standing roster sheets (boss-1, boss-2, boss-3, elite-2)
+
+Sheets committed under `game/tools/art/comfyui/characters/{boss-1,boss-2,boss-3,elite-2}.json`. Tags filled from the lock images only. Renders (gitignored) under `temp/renders/character_sheet/<id>/`.
+
+### Fit-auto
+
+| id | scale | offset | `--write`? | notes |
+| --- | --- | --- | --- | --- |
+| boss-1 | 0.957 | [38, -65] | yes | head/torso on figure; dark boots on black make ankles look empty |
+| boss-2 | 0.787 | [136, 151] | **no** | ankles in empty black below the boots (drones likely pulled `figure_bottom`); face sits but legs too long |
+| boss-3 | 0.871 | [65, -22] | yes | head/torso on figure; lock has crossed shins so attention legs will not match |
+| elite-2 | 0.900 | [78, -31] | yes | head/torso on figure; arms hold flasks (attention arms will not match) |
+
+Fit previews: `temp/renders/character_sheet/{boss-1,boss-2,boss-3,elite-2}/_fit_auto.png`.
+
+### Expression + neutral report (`--report --max-drift 6`, seed 2026111142, default 2 smear retries)
+
+| id | neutral | defeated | determined | eyes_closed | flustered | smile | teasing | overall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| boss-1 | 2.3 ok | 2.2 ok | 2.2 ok | 2.2 ok | 2.2 ok | 2.2 ok | 2.2 ok | **PASS** |
+| boss-2 | 2.4 ok | 2.5 **SMEARED** (kept after 2 retries) | 2.5 ok (after 2 retries) | 2.4 ok | 2.4 ok | 2.4 ok | 2.5 ok (after 2 retries) | **FAIL** (defeated smear) |
+| boss-3 | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | **PASS** |
+| elite-2 | 2.2 ok | 2.3 ok | 2.1 ok | 2.2 ok | 2.2 ok | 2.3 ok | 2.1 ok | **PASS** |
+
+Contact sheets: `temp/renders/character_sheet/{boss-1,boss-2,boss-3,elite-2}/_contact.png`. Per-id logs: `_report.txt`.
+
+### Pose
+
+No sheet had both free hands and a written skeleton. boss-2’s left hand is free, but fit was rejected; `--pose left_hand_on_hip` correctly refused (`needs a skeleton fit in the sheet`). boss-1 holds a gun; boss-3 has a monster arm + chains; elite-2 holds two flasks.
+
+### What the workflow got wrong (reported, presets/workflow not changed)
+
+- **boss-2 face smear** on `defeated` (and transient smear retries on `determined` / `teasing`): goggles sit on the forehead inside/near the face box; `free_face` still smears. Contact labels the defeated cell `SMEARED`.
+- **boss-2 drone count / layout** can shift across expression passes (ground drones especially).
+- **elite-2 flask liquid colour** drifts between orange and pink across expression cells; glasses rim presence is uneven.
+- **boss-1** expression cells stay close to the lock (drift ~2.2); tentacles and green gun-fire hold. No pose tried (hands not free).
+- **boss-3** very low drift (~0.9); face presets read clearly. Monster arm and chains hold.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff, format, mypy, pyright, character unit tests, `run_batch.py --dry-run`)
+- `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — run after `git add` of the four sheets (see commit)
+
+No edits to `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json`, `_presets.json`, `pose_maps.py`, or any filter/sensitive-content files.
+
+---

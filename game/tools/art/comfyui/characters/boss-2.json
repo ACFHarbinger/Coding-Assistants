@@ -1,0 +1,16 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "boss-2",
+  "lock": "art/concepts/boss-2/boss_2-draft.jpg",
+  "notes": "Standing lock with drones and a prosthetic right arm. --fit-auto gave scale 0.787 offset [136, 151]; ankles landed in empty black below the boots (drones likely pulled figure_bottom), so no skeleton was written. Left hand looks free, but poses need a written fit.",
+  "settings": {"face_top_trim": 72},
+  "tags": {
+    "identity": "1girl, solo, mature_female, dark_skin, long_hair, orange_hair, twin_braids, bangs, large_breasts",
+    "eyes": "blue_eyes",
+    "expression": "grin, open_mouth, teeth",
+    "head": "goggles_on_head, round_goggles",
+    "outfit": "lab_coat, open_coat, fishnet_top, pasties, denim_shorts, single_leg_pantyhose, fishnet_pantyhose, combat_boots, prosthetic_arm, mechanical_arms, electricity, thigh_strap, battery_pack, robot, drone",
+    "pose": "standing, arms_at_sides",
+    "scene": "full_body, black_background, simple_background"
+  }
+}

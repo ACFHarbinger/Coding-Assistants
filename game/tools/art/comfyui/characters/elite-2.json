@@ -1,0 +1,22 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "elite-2",
+  "lock": "art/concepts/elite-2/nightshade-draft.jpg",
+  "notes": "Nightshade lock. Both hands hold flasks and she is pouring liquid; shared standing poses need free hands, so no pose pass on this sheet.",
+  "tags": {
+    "identity": "1girl, solo, mature_female, long_hair, wavy_hair, black_hair, large_breasts",
+    "eyes": "red_eyes",
+    "expression": "parted_lips, seductive_smile",
+    "head": "glasses, rectangular_eyewear",
+    "outfit": "lab_coat, open_coat, bare_shoulders, black_skirt, ruffled_skirt, garter_straps, black_thighhighs, lace_trim, combat_boots, holding_flask, test_tube, glowing_liquid, slime, liquid_on_body",
+    "pose": "standing, pouring",
+    "scene": "full_body, black_background, simple_background"
+  },
+  "skeleton": {
+    "scale": 0.9,
+    "offset": [
+      78,
+      -31
+    ]
+  }
+}

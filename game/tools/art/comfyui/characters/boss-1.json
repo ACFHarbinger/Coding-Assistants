@@ -1,0 +1,22 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "boss-1",
+  "lock": "art/concepts/boss-1/thalassa-draft.jpg",
+  "notes": "Thalassa lock. Standing full body with tentacles and a flaming handgun; shared standing poses fight the gun and tentacle arms, so no pose pass until those clear.",
+  "tags": {
+    "identity": "1girl, solo, mature_female, dark_skin, muscular, abs, short_hair, purple_hair, large_breasts",
+    "eyes": "green_eyes",
+    "expression": "tongue_out, mischievous",
+    "head": "dog_tags",
+    "outfit": "tentacles, purple_tentacles, bioluminescence, glowing_tattoo, heart_tattoo, fingerless_gloves, black_gloves, black_footwear, combat_boots, holding_gun, handgun, green_fire",
+    "pose": "standing, contrapposto",
+    "scene": "full_body, black_background, simple_background"
+  },
+  "skeleton": {
+    "scale": 0.957,
+    "offset": [
+      38,
+      -65
+    ]
+  }
+}
