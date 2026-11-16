@@ -1,0 +1,66 @@
+name: ComfyUI sheet tools
+
+# GPU-less checks for game/tools/art/comfyui: the sheet schema test, lint, format,
+# type checks, the offline tools suite, and a dry run of run_batch.py.
+# Python tool versions come from the root uv.lock (uv sync --frozen); no new deps.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "game/tools/art/comfyui/**"
+      - "game/tests/tools/**"
+      - "justfile"
+      - ".github/workflows/comfyui-sheets.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "game/tools/art/comfyui/**"
+      - "game/tests/tools/**"
+      - "justfile"
+      - ".github/workflows/comfyui-sheets.yml"
+
+concurrency:
+  group: comfyui-sheets-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sheet-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync locked tooling from uv.lock
+        run: uv sync --frozen --no-install-project
+
+      # Same file lists as `just comfy-check` (justfile).
+      - name: ruff check
+        working-directory: game/tools/art/comfyui
+        run: uv run --frozen ruff check --config ruff.toml character_sheet.py bg_pass.py contact_sheet.py sweep_batch.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py
+
+      - name: ruff format check
+        working-directory: game/tools/art/comfyui
+        run: uv run --frozen ruff format --config ruff.toml --check character_sheet.py bg_pass.py contact_sheet.py sweep_batch.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py
+
+      - name: mypy
+        working-directory: game/tools/art/comfyui
+        run: uv run --frozen mypy
+
+      - name: pyright
+        working-directory: game/tools/art/comfyui
+        run: uv run --frozen pyright
+
+      - name: Offline tooling regressions (incl. the sheet schema test)
+        run: uv run --frozen python -m unittest discover -s game/tests/tools -v
+
+      - name: run_batch dry run (compiles every prompt and sheet)
+        run: uv run --frozen python game/tools/art/comfyui/run_batch.py --dry-run
