@@ -43,10 +43,15 @@ SHEETS_DIR = run_batch.TOOLS_DIR / "characters"
 DEFAULT_OUT = run_batch.GAME_DIR.parent / "temp" / "renders" / "character_sheet"
 
 
+def sheet_path(name):
+    """characters/<name>.json, or the path itself when `name` already ends in .json."""
+    return Path(name) if name.endswith(".json") else SHEETS_DIR / f"{name}.json"
+
+
 def load_sheet(name):
     """The sheet merged over the shared presets."""
     presets = run_batch.load_json(SHEETS_DIR / "_presets.json", "character presets")
-    path = Path(name) if name.endswith(".json") else SHEETS_DIR / f"{name}.json"
+    path = sheet_path(name)
     sheet = run_batch.load_json(path, f"character sheet {name}")
     if sheet.get("format") != "rp-character-sheet@1":
         run_batch.fail(f"character sheet {name} has bad format")
@@ -557,7 +562,7 @@ def main():
         print(f'"skeleton": {json.dumps(fit)}')
         print(f"{dest}  (check the skeleton sits on the figure, then --write)")
         if args.write:
-            path = SHEETS_DIR / f"{args.sheet}.json"
+            path = sheet_path(args.sheet)
             raw = run_batch.load_json(path, f"character sheet {args.sheet}")
             raw["skeleton"] = fit
             path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

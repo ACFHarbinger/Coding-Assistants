@@ -182,6 +182,15 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(lines[-1], "FAIL")
 
 
+class SheetPathTests(unittest.TestCase):
+    def test_a_name_and_a_json_path_resolve_to_the_same_kind_of_file(self):
+        self.assertEqual(
+            character_sheet.sheet_path("character-1"),
+            character_sheet.SHEETS_DIR / "character-1.json",
+        )
+        self.assertEqual(character_sheet.sheet_path("/x/y/s.json"), Path("/x/y/s.json"))
+
+
 class FitEstimateTests(unittest.TestCase):
     def test_face_box_and_bottom_reproduce_the_hand_set_fit(self):
         fit = character_sheet.fit_from_boxes((375, 75, 514, 213), 1143)  # Character 1's lock
