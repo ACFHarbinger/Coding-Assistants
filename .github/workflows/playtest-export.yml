@@ -14,13 +14,11 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ git unzip
 
-      - name: Configure and build extension
+      - name: Configure and build release extension
+        working-directory: game
         run: |
-          cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build game/build --target rogue_play_core -j 2
-          mkdir -p game/bin
-          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
-          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
+          cmake --preset linux-release
+          cmake --build --preset linux-release --target rogue_play_core -j 2
 
       - name: Install Godot 4.7.2 and export templates
         env:
@@ -54,12 +52,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # game/CMakeLists.txt can emit rogue_play_core only by fetching and
-      # building godot-cpp. game/tools/export/CMakeLists.txt imports a Linux
-      # archive and defines LINUX_ENABLED. Neither produces
-      # librogue_play_core.windows.x86_64.dll without a godot-cpp rebuild or a
-      # new toolchain. No mingw toolchain and no FetchContent override.
-      # The script fails with that reason. This step does not upload anything.
+      # No Windows preset in this tree yet (Phase 1). export_windows.sh fails
+      # closed unless bin/ already holds the template_release DLL, and this
+      # step does not upload a Godot-only zip.
       - name: Export Windows playtest or fail without a Godot-only zip
         shell: bash
         run: bash game/tools/export/export_windows.sh

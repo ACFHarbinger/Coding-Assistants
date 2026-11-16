@@ -1,7 +1,0 @@
-{
-  "name": "rogue-play-core",
-  "version": "0.1.0",
-  "dependencies": [
-    "entt"
-  ]
-}

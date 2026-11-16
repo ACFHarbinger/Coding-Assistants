@@ -38,7 +38,7 @@
 ### 1. Game Client (`game/`)
 
 - `src/cpp/rules_core/` — Deterministic C++20 simulation library. Houses state definitions, pure transition functions (`step(state, action)`), combat and reward PRNG streams (SplitMix64), and card effect evaluators. Contains **no Godot dependencies, no UI code, no I/O, and no wall-clock time**.
-- `src/cpp/` — GDExtension bridge code (`register_types.cpp`, `rules_core_extension.cpp`). Uses `godot-cpp` (pinned to the `godot-4.5-stable` tag for Godot 4.7 compatibility) to expose the C++ simulation to GDScript as `RulesCore`.
+- `src/cpp/bridge/` — GDExtension bridge (`rules_core_bridge.cpp`, `register_types.cpp`). This is the only tree that includes godot-cpp. `godot-cpp` is pinned to commit `507ed9d840c01a3c5b2a39af8bb4000bfac30bf5` (`10.0.0-stable`, `GODOTCPP_API_VERSION=4.7`) and exposes the C++ simulation to GDScript as `RulesCore`.
 - `scenes/` — Godot scene files (`.tscn`), including the main scene (`res://scenes/main.tscn`), menu screens, and battle scenes (`res://scenes/battle/grey_box_fight.tscn`).
 - `scripts/` — GDScript presentation and UI logic handling player input, animation sequencing, visual effects, and scene management. Presentation logic only; all rules decisions originate in `RulesCore`.
 - `scripts/telemetry/` — Local, offline JSONL telemetry logging (`TelemetryLog`, Schema Version 1), capturing session events without personal data or network beacons.

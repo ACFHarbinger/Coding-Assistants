@@ -25,9 +25,9 @@ def extract_commands(content: str) -> set[str]:
     commands = set(re.findall(r"\bpython3\s+(game/[\w/.-]+\.py)\b", source))
     commands.update(re.findall(r"res://tests/[\w.-]+\.gd", source))
     commands.update(re.findall(r"\b(game/tools/[\w/.-]+\.sh)\b", source))
-    commands.update(re.findall(r"\./game/build/(rp_validate_\w+)\b", source))
+    commands.update(re.findall(r"\./game/build/(?:[A-Za-z0-9._-]+/)?(rp_validate_\w+)\b", source))
     for name, pattern in {
-        "ctest": r"\bctest\s+--test-dir\b",
+        "ctest": r"\bctest\s+--(?:test-dir|preset)\b",
         "unittest_tools": r"python3\s+-m\s+unittest\s+discover\s+-s\s+game/tests/tools\b",
         "gdlint": r"\bgdlint\s+\$GD_FILES\b",
         "gdformat": r"\bgdformat\s+--check\b",
