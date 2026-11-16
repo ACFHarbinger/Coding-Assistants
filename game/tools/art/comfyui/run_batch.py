@@ -42,7 +42,8 @@ CORE_NODES = {
     "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
     "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
     "RemoveBackground", "InvertMask", "JoinImageWithAlpha", "VAEEncodeTiled", "VAEDecodeTiled",
-    "ImageToMask", "SetLatentNoiseMask", "CLIPSetLastLayer", "ImageCompositeMasked", "MaskComposite",
+    "ImageToMask", "SetLatentNoiseMask", "CLIPSetLastLayer", "ImageCompositeMasked",
+    "MaskComposite",
     "ColorTransfer", "Morphology", "ImageRGBToYUV", "ImageInvert", "ImageBlend",
 }
 IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer", "BboxDetectorCombined_v2",
@@ -190,7 +191,9 @@ def validate_prompt(ctx, prompt):
             ctx.errors.append(f"{pid}: lock stage on without init_image")
         if stages.get("repose") and not (prompt.get("pose_image") and prompt.get("pose_mask")):
             ctx.errors.append(f"{pid}: repose stage on without pose_image and pose_mask")
-        for stage in ("repose", "free_face", "color_init", "controlnet", "refine", "ink", "color_match"):
+        for stage in (
+            "repose", "free_face", "color_init", "controlnet", "refine", "ink", "color_match",
+        ):
             if stages.get(stage) and not stages.get("lock"):
                 ctx.errors.append(f"{pid}: {stage} stage needs the lock stage")
     if prompt.get("stages", {}).get("line") and not prompt.get("controlnet_image"):
@@ -285,7 +288,8 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             return [node_id, slot]
         if token in params:
             resolved = params[token]
-            if token in ("controlnet_image", "ipadapter_image", "init_image", "pose_image", "pose_mask") and resolved:
+            uploaded = ("controlnet_image", "ipadapter_image", "init_image", "pose_image", "pose_mask")
+            if token in uploaded and resolved:
                 return {"__upload__": resolved}
             return resolved
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
@@ -347,11 +351,13 @@ def build_graph(ctx, prompt):
         "free_face_shrink": float(prompt.get("free_face_shrink", 0.0625)),
         "face_pass_grow": int(prompt.get("face_pass_grow", 10)),
         "face_top_trim": int(prompt.get("face_top_trim", 0)),
-        "free_face_trim": round(int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]),
+        "free_face_trim": round(
+            int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]
+        ),
         "ink_strength": float(prompt.get("ink_strength", 1.0)),
     }
     graph = {}
-    producers = {}
+    producers: dict[str, tuple[str, int]] = {}
     for name in workflow["pipeline"]:
         segment = segments[name]
         if not (segment.get("required") or stages.get(name)):

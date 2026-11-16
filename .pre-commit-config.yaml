@@ -47,6 +47,23 @@ repos:
         files: ^(config/banned_tags\.txt|pipeline/src/banned_tags\.py|pipeline/tests/test_banned_tags\.py|tools/ci/banned_tags_owners\.py)$
 
 
+  # ── ComfyUI sheet tools: ruff and mypy (game/tools/art/comfyui) ──────────
+  # Scoped to the sheet runner and its tests; settings in game/tools/art/comfyui/ruff.toml
+  # and mypy.ini. Older tools in that folder are not held to them yet.
+  - repo: local
+    hooks:
+      - id: comfy-ruff
+        name: ruff check + format --check (ComfyUI sheet tools)
+        language: system
+        entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
+        files: ^game/(tools/art/comfyui/character_sheet\.py|tests/tools/test_character_(sheet|lock_workflow)\.py)$
+      - id: comfy-mypy
+        name: mypy (ComfyUI tools)
+        language: system
+        entry: bash -c 'cd game/tools/art/comfyui && uv run mypy'
+        pass_filenames: false
+        files: ^game/tools/art/comfyui/.*\.(py|ini)$
+
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).
   - repo: local

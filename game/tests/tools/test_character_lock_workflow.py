@@ -12,10 +12,20 @@ _spec.loader.exec_module(run_batch)
 
 def _prompt(**extra):
     prompt = {
-        "asset_id": "test.lock", "workflow": "character_lock.v1", "seed": 7,
-        "sampler": "euler_ancestral", "scheduler": "normal", "steps": 30, "cfg": 3.0,
-        "denoise": 0.5, "width": 864, "height": 1152, "ship_width": 1296, "ship_height": 1728,
-        "target": "art/unused.png", "positive": "1girl, solo",
+        "asset_id": "test.lock",
+        "workflow": "character_lock.v1",
+        "seed": 7,
+        "sampler": "euler_ancestral",
+        "scheduler": "normal",
+        "steps": 30,
+        "cfg": 3.0,
+        "denoise": 0.5,
+        "width": 864,
+        "height": 1152,
+        "ship_width": 1296,
+        "ship_height": 1728,
+        "target": "art/unused.png",
+        "positive": "1girl, solo",
         "init_image": "lock.png",
     }
     prompt.update(extra)
@@ -63,15 +73,36 @@ class CharacterLockWorkflowTests(unittest.TestCase):
         self.assertEqual(graph["color_init.shrink"]["inputs"]["scale_by"], 0.0625)
 
     def test_stages_off_fall_back_to_plain_text_to_image(self):
-        stages = {"lock": False, "color_init": False, "controlnet": False, "refine": False,
-                  "face_detail": False, "ink": False, "color_match": False}
+        stages = {
+            "lock": False,
+            "color_init": False,
+            "controlnet": False,
+            "refine": False,
+            "face_detail": False,
+            "ink": False,
+            "color_match": False,
+        }
         ctx, graph = _build(_prompt(stages=stages, denoise=1.0, init_image=""))
         self.assertEqual(ctx.errors, [])
         sample = graph["sample.sample"]["inputs"]
         self.assertEqual(sample["latent_image"], ["base.latent", 0])
         self.assertEqual(sample["positive"], ["base.pos", 0])
-        self.assertFalse(any(key.startswith(("lock.", "color_init.", "controlnet.", "refine.", "face_detail.",
-                                           "ink.", "color_match.")) for key in graph))
+        self.assertFalse(
+            any(
+                key.startswith(
+                    (
+                        "lock.",
+                        "color_init.",
+                        "controlnet.",
+                        "refine.",
+                        "face_detail.",
+                        "ink.",
+                        "color_match.",
+                    )
+                )
+                for key in graph
+            )
+        )
 
     def test_free_face_feeds_the_start_image_and_both_edge_passes(self):
         ctx, graph = _build(_prompt(stages={"free_face": True}, face_denoise=0.6))
@@ -111,8 +142,9 @@ class CharacterLockWorkflowTests(unittest.TestCase):
         self.assertIn("test.lock: controlnet stage needs the lock stage", ctx.errors)
 
     def test_repose_repaints_one_area_and_becomes_the_lock(self):
-        ctx, graph = _build(_prompt(stages={"repose": True}, pose_image="pose.png",
-                                    pose_mask="area.png"))
+        ctx, graph = _build(
+            _prompt(stages={"repose": True}, pose_image="pose.png", pose_mask="area.png")
+        )
         self.assertEqual(ctx.errors, [])
         reposed = ["repose.reposed", 0]
         self.assertEqual(graph["repose.limit"]["inputs"]["mask"], ["repose.soft", 0])
@@ -128,18 +160,24 @@ class CharacterLockWorkflowTests(unittest.TestCase):
 
     def test_face_text_defaults_to_the_full_positive(self):
         _, graph = _build(_prompt())
-        self.assertEqual(graph["base.face_pos"]["inputs"]["text"], graph["base.pos"]["inputs"]["text"])
+        self.assertEqual(
+            graph["base.face_pos"]["inputs"]["text"], graph["base.pos"]["inputs"]["text"]
+        )
         _, graph = _build(_prompt(stages={"free_face": True}, face_box_grow=-8))
         self.assertEqual(graph["free_face.box"]["inputs"]["dilation"], -8)
 
     def test_face_top_trim_restores_rows_and_spares_them_in_free_face(self):
         _, graph = _build(_prompt(stages={"free_face": True}, face_top_trim=60))
         self.assertEqual(graph["face_detail.trim"]["inputs"]["y"], 60)
-        self.assertEqual(graph["free_face.trim"]["inputs"]["y"], 40)  # 60 px at ship size, base is 2/3
+        self.assertEqual(
+            graph["free_face.trim"]["inputs"]["y"], 40
+        )  # 60 px at ship size, base is 2/3
         kept = graph["face_detail.kept"]["inputs"]
         self.assertEqual(kept["source"], ["face_detail.detail", 0])
         self.assertEqual(kept["destination"], graph["face_detail.detail"]["inputs"]["image"])
-        self.assertEqual(graph["color_match.match"]["inputs"]["image_target"], ["face_detail.kept", 0])
+        self.assertEqual(
+            graph["color_match.match"]["inputs"]["image_target"], ["face_detail.kept", 0]
+        )
 
     def test_free_face_smear_strength_is_a_parameter(self):
         _, graph = _build(_prompt(stages={"free_face": True}))
@@ -150,6 +188,7 @@ class CharacterLockWorkflowTests(unittest.TestCase):
     def test_explicit_controlnet_stage_needs_no_separate_image(self):
         ctx, _ = _build(_prompt(stages={"controlnet": True}))
         self.assertEqual(ctx.errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

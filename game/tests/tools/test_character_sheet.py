@@ -15,6 +15,7 @@ run_batch = character_sheet.run_batch
 
 try:
     import PIL  # noqa: F401
+
     HAVE_PIL = True
 except ImportError:
     HAVE_PIL = False
@@ -29,7 +30,9 @@ def _compiles(prompt):
 
 class CharacterSheetTests(unittest.TestCase):
     def test_every_sheet_compiles_plain_and_with_every_expression(self):
-        sheets = sorted(p.stem for p in character_sheet.SHEETS_DIR.glob("*.json") if not p.name.startswith("_"))
+        sheets = sorted(
+            p.stem for p in character_sheet.SHEETS_DIR.glob("*.json") if not p.name.startswith("_")
+        )
         self.assertIn("character-1", sheets)
         for name in sheets:
             sheet = character_sheet.load_sheet(name)
@@ -53,7 +56,9 @@ class CharacterSheetTests(unittest.TestCase):
     def test_pose_tags_come_before_expression_and_outfit(self):
         sheet = character_sheet.load_sheet("character-1")
         positive = character_sheet.build_prompt(sheet)["positive"]
-        self.assertLess(positive.index(sheet["tags"]["pose"]), positive.index(sheet["tags"]["expression"]))
+        self.assertLess(
+            positive.index(sheet["tags"]["pose"]), positive.index(sheet["tags"]["expression"])
+        )
 
     def test_face_pass_reads_face_slots_only(self):
         sheet = character_sheet.load_sheet("character-1")
@@ -72,8 +77,15 @@ class CharacterSheetTests(unittest.TestCase):
         self.assertNotIn("red_eyes", character_sheet.build_prompt(sheet, "eyes_closed")["positive"])
 
     def test_sheet_settings_override_the_presets(self):
-        self.assertEqual(character_sheet.build_prompt(character_sheet.load_sheet("character-1"))["face_top_trim"], 64)
-        self.assertNotIn("face_top_trim", character_sheet.build_prompt(character_sheet.load_sheet("character-2")))
+        self.assertEqual(
+            character_sheet.build_prompt(character_sheet.load_sheet("character-1"))[
+                "face_top_trim"
+            ],
+            64,
+        )
+        self.assertNotIn(
+            "face_top_trim", character_sheet.build_prompt(character_sheet.load_sheet("character-2"))
+        )
 
     def test_choices_expand_none_and_all(self):
         self.assertEqual(character_sheet.choices(None, {"a": 1}), [None])
@@ -82,8 +94,11 @@ class CharacterSheetTests(unittest.TestCase):
     def test_caller_overrides_win(self):
         sheet = character_sheet.load_sheet("character-1")
         prompt = character_sheet.build_prompt(
-            sheet, "teasing", overrides={"denoise": 0.25, "stages": {"ink": False}},
-            tags={"scene": "full_body, night"})
+            sheet,
+            "teasing",
+            overrides={"denoise": 0.25, "stages": {"ink": False}},
+            tags={"scene": "full_body, night"},
+        )
         self.assertEqual(prompt["denoise"], 0.25)
         self.assertEqual(prompt["stages"], {"free_face": True, "ink": False})
         self.assertIn("full_body, night", prompt["positive"])
@@ -120,7 +135,9 @@ class SmearCheckTests(unittest.TestCase):
     @unittest.skipUnless(HAVE_PIL, "the detail check needs Pillow")
     def test_soft_cells_finds_a_wiped_patch_and_ignores_a_copy(self):
         import random
+
         from PIL import Image
+
         rng = random.Random(1)
         lock = Image.new("L", (288, 384))
         lock.putdata([rng.randrange(256) for _ in range(288 * 384)])
@@ -155,15 +172,22 @@ class RenderCheckedTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp)
                 dest, tries = character_sheet.render_checked(
-                    "lock.png", lambda offset: {"seed": 5 + offset}, out, "http://x", retries)
-                rejected = sorted(p.name for p in (out / "_rejected").glob("*")) if (out / "_rejected").exists() else []
+                    "lock.png", lambda offset: {"seed": 5 + offset}, out, "http://x", retries
+                )
+                rejected = (
+                    sorted(p.name for p in (out / "_rejected").glob("*"))
+                    if (out / "_rejected").exists()
+                    else []
+                )
                 return dest.name, tries, seeds, rejected
         finally:
             character_sheet.render, character_sheet.soft_cells, character_sheet.smeared = originals
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
     def test_retries_with_a_bumped_seed_and_keeps_the_rejects(self):
-        self.assertEqual(self._run([True, True, False]), ("r3.png", 2, [5, 1005, 2005], ["r1.png", "r2.png"]))
+        self.assertEqual(
+            self._run([True, True, False]), ("r3.png", 2, [5, 1005, 2005], ["r1.png", "r2.png"])
+        )
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
     def test_keeps_the_last_render_when_retries_run_out(self):
@@ -189,7 +213,14 @@ class NewSheetTests(unittest.TestCase):
                 sheet = character_sheet.load_sheet("character-9")
                 self.assertEqual(sheet["lock"], "lock.jpg")
                 self.assertEqual(sheet["tags"]["identity"], "")
-                self.assertNotIn("style", {k for k, v in sheet["tags"].items() if v == "" and k not in sheet["tag_order"]})
+                self.assertNotIn(
+                    "style",
+                    {
+                        k
+                        for k, v in sheet["tags"].items()
+                        if v == "" and k not in sheet["tag_order"]
+                    },
+                )
                 self.assertTrue(path.is_file())
                 with self.assertRaises(SystemExit):
                     character_sheet.new_sheet("character-9", "lock.jpg")

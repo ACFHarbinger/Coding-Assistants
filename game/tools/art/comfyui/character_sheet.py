@@ -14,6 +14,7 @@ so a new state needs no new prompt file and no new workflow:
     character_sheet.py character-1 --expression none,teasing,smile --contact   # a state set
     character_sheet.py character-1 --expression all --pose none,hand_on_hip --contact
     character_sheet.py character-1 --list
+    character_sheet.py character-1 --expression all --validate   # nodes exist on server
     character_sheet.py character-4 --init art/concepts/character-4/neutral-locked.jpg   # new sheet
     character_sheet.py character-1 --fit-preview         # skeleton drawn over the lock
 
@@ -71,9 +72,9 @@ def new_sheet(name, lock):
         "id": name,
         "lock": lock,
         "notes": "TODO: fill tags from the lock image. Name only what is visible in it: a tag "
-                 "for something that is not there redraws the face or outfit (eye colour, "
-                 "earrings, props). Add settings.face_top_trim if headwear sits on the face "
-                 "box, and a skeleton fit only for a standing figure.",
+        "for something that is not there redraws the face or outfit (eye colour, "
+        "earrings, props). Add settings.face_top_trim if headwear sits on the face "
+        "box, and a skeleton fit only for a standing figure.",
         "tags": {slot: "" for slot in presets["tag_order"] if slot != "style"},
     }
     path.write_text(json.dumps(sheet, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -87,13 +88,19 @@ def fit_point(sheet, point):
 
 def draw_skeleton(sheet, skeleton, size, image=None):
     """pose_maps skeleton moved onto the character; drawn on black, or over image."""
-    import pose_maps  # needs Pillow
     from PIL import Image, ImageDraw
-    points = {i: fit_point(sheet, p) for i, p in {**pose_maps.BASE, **pose_maps.POSES[skeleton]}.items()}
+
+    import pose_maps  # needs Pillow
+
+    points = {
+        i: fit_point(sheet, p) for i, p in {**pose_maps.BASE, **pose_maps.POSES[skeleton]}.items()
+    }
     img = image or Image.new("RGB", size, (0, 0, 0))
     draw = ImageDraw.Draw(img)
     for i, (a, b) in enumerate(pose_maps.LIMBS):
-        draw.line([points[a], points[b]], fill=tuple(int(c * 0.6) for c in pose_maps.COLORS[i]), width=8)
+        draw.line(
+            [points[a], points[b]], fill=tuple(int(c * 0.6) for c in pose_maps.COLORS[i]), width=8
+        )
     for i, p in points.items():
         draw.ellipse([p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5], fill=pose_maps.COLORS[i])
     return img
@@ -101,13 +108,16 @@ def draw_skeleton(sheet, skeleton, size, image=None):
 
 def draw_area(sheet, area, size):
     from PIL import Image, ImageDraw
+
     img = Image.new("RGB", size, (0, 0, 0))
     box = [*fit_point(sheet, area[:2]), *fit_point(sheet, area[2:])]
     ImageDraw.Draw(img).rectangle(box, fill=(255, 255, 255))
     return img
 
 
-def build_prompt(sheet, expression=None, pose=None, seed=None, overrides=None, tags=None, work_dir=None):
+def build_prompt(
+    sheet, expression=None, pose=None, seed=None, overrides=None, tags=None, work_dir=None
+):
     """One run_batch prompt for the sheet with the chosen patches applied, in that order:
     presets, expression, pose, then overrides and tags from the caller."""
     prompt = dict(sheet["settings"])
@@ -119,7 +129,9 @@ def build_prompt(sheet, expression=None, pose=None, seed=None, overrides=None, t
         if not name:
             continue
         if name not in sheet[kind]:
-            run_batch.fail(f"{sheet['id']}: no {kind[:-1]} named {name}; have {sorted(sheet[kind])}")
+            run_batch.fail(
+                f"{sheet['id']}: no {kind[:-1]} named {name}; have {sorted(sheet[kind])}"
+            )
         patches.append(sheet[kind][name])
         parts.append(name)
     for patch in patches:
@@ -138,8 +150,10 @@ def build_prompt(sheet, expression=None, pose=None, seed=None, overrides=None, t
     if pose and "pose_image" not in prompt:
         patch = sheet["poses"][pose]
         if "skeleton" not in sheet:
-            run_batch.fail(f"{sheet['id']}: pose {pose} needs a skeleton fit in the sheet "
-                           "(or pose_image and pose_mask given in the pose)")
+            run_batch.fail(
+                f"{sheet['id']}: pose {pose} needs a skeleton fit in the sheet "
+                "(or pose_image and pose_mask given in the pose)"
+            )
         size = (prompt["width"], prompt["height"])
         work_dir = Path(work_dir or DEFAULT_OUT / sheet["id"])
         work_dir.mkdir(parents=True, exist_ok=True)
@@ -152,7 +166,9 @@ def build_prompt(sheet, expression=None, pose=None, seed=None, overrides=None, t
         stages["repose"] = True
     prompt["asset_id"] = "_".join(parts) + f"_seed{prompt['seed']}"
     prompt["positive"] = ", ".join(slots[s] for s in sheet["tag_order"] if slots.get(s))
-    prompt.setdefault("face_positive", ", ".join(slots[s] for s in sheet["face_slots"] if slots.get(s)))
+    prompt.setdefault(
+        "face_positive", ", ".join(slots[s] for s in sheet["face_slots"] if slots.get(s))
+    )
     prompt["init_image"] = str(run_batch.GAME_DIR / sheet["lock"])
     prompt["target"] = "art/unused.png"
     prompt["stages"] = stages
@@ -166,9 +182,13 @@ def render(prompt, out_dir, base_url):
     if ctx.errors:
         run_batch.fail("; ".join(ctx.errors))
     run_batch.upload_stage_images(ctx, base_url, graph)
-    run_batch.validate_server_graph(graph, run_batch.comfy_get(f"{base_url}/object_info", timeout=60))
+    run_batch.validate_server_graph(
+        graph, run_batch.comfy_get(f"{base_url}/object_info", timeout=60)
+    )
     _, outputs = run_batch.run_job(base_url, graph)
-    image = next(v for k, v in outputs.items() if k.startswith("ship") and v.get("images"))["images"][0]
+    image = next(v for k, v in outputs.items() if k.startswith("ship") and v.get("images"))[
+        "images"
+    ][0]
     query = urllib.parse.urlencode({k: image[k] for k in ("filename", "subfolder", "type")})
     out_dir.mkdir(parents=True, exist_ok=True)
     dest = out_dir / f"{prompt['asset_id']}.png"
@@ -195,7 +215,10 @@ def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000):
         if not bad:
             return dest, attempt
         if attempt >= retries:
-            print("  WARNING: smeared patch kept after retries; try --set free_face_shrink=...", flush=True)
+            print(
+                "  WARNING: smeared patch kept after retries; try --set free_face_shrink=...",
+                flush=True,
+            )
             return dest, attempt
         rejected = out_dir / "_rejected"
         rejected.mkdir(exist_ok=True)
@@ -207,17 +230,23 @@ def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000):
 def colour_drift(lock_path, render_path):
     """Mean CIELAB difference between two images over a coarse 27x36 grid."""
     from PIL import Image, ImageCms
+
     to_lab = ImageCms.buildTransformFromOpenProfiles(
-        ImageCms.createProfile("sRGB"), ImageCms.createProfile("LAB"), "RGB", "LAB")
+        ImageCms.createProfile("sRGB"), ImageCms.createProfile("LAB"), "RGB", "LAB"
+    )
 
     def grid(path):
         image = Image.open(path).convert("RGB").resize((27, 36), Image.BOX)
         lab = ImageCms.applyTransform(image, to_lab)
-        return list(lab.get_flattened_data() if hasattr(lab, "get_flattened_data") else lab.getdata())
+        return list(
+            lab.get_flattened_data() if hasattr(lab, "get_flattened_data") else lab.getdata()
+        )
 
-    cells = zip(grid(lock_path), grid(render_path))
-    diffs = [(((a[0] - b[0]) * 100 / 255) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
-             for a, b in cells]
+    cells = zip(grid(lock_path), grid(render_path), strict=True)
+    diffs = [
+        (((a[0] - b[0]) * 100 / 255) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+        for a, b in cells
+    ]
     return sum(diffs) / len(diffs)
 
 
@@ -230,11 +259,14 @@ def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5):
     and the render kept under `ratio` of it. Returns the flagged (column, row) cells.
     """
     from PIL import Image
+
     size = (grid[0] * 24, grid[1] * 24)
 
     def detail(path):
         grey = Image.open(path).convert("L").resize(size, Image.BOX)
-        pixels = list(grey.get_flattened_data() if hasattr(grey, "get_flattened_data") else grey.getdata())
+        pixels = list(
+            grey.get_flattened_data() if hasattr(grey, "get_flattened_data") else grey.getdata()
+        )
         w, h = size
         cw, ch = w // grid[0], h // grid[1]
         out = {}
@@ -262,7 +294,10 @@ def smeared(cells):
 def contact_sheet(lock_path, renders, dest, cell=(432, 576)):
     """The lock and each render in a row, labelled with name and drift."""
     from PIL import Image, ImageDraw
-    entries = [("lock", lock_path, None)] + [(p.stem, p, colour_drift(lock_path, p)) for p in renders]
+
+    entries = [("lock", lock_path, None)] + [
+        (p.stem, p, colour_drift(lock_path, p)) for p in renders
+    ]
     cols = min(len(entries), 5)
     rows = -(-len(entries) // cols)
     sheet = Image.new("RGB", (cols * cell[0], rows * (cell[1] + 24)), (0, 0, 0))
@@ -282,7 +317,7 @@ def choices(value, available):
     """A comma list from the command line; 'none' is the unpatched lock, 'all' every preset."""
     if not value:
         return [None]
-    names = []
+    names: list[str | None] = []
     for name in value.split(","):
         names.extend(sorted(available) if name == "all" else [None if name == "none" else name])
     return names
@@ -302,23 +337,58 @@ def parse_pairs(pairs):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("sheet", help="character id (characters/<id>.json) or a path to a sheet")
     parser.add_argument("--expression", help="name, comma list, none or all")
     parser.add_argument("--pose", help="name, comma list, none or all")
-    parser.add_argument("--contact", action="store_true", help="also write _contact.png with drift scores")
-    parser.add_argument("--retries", type=int, default=2,
-                        help="extra tries with a bumped seed when a render has a smeared patch (default 2)")
-    parser.add_argument("--init", metavar="LOCK", help="create characters/<sheet>.json for a new "
-                        "character from this lock image (path under game/), then stop")
+    parser.add_argument(
+        "--contact", action="store_true", help="also write _contact.png with drift scores"
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=2,
+        help="extra tries with a bumped seed when a render has a smeared patch (default 2)",
+    )
+    parser.add_argument(
+        "--init",
+        metavar="LOCK",
+        help="create characters/<sheet>.json for a new "
+        "character from this lock image (path under game/), then stop",
+    )
     parser.add_argument("--seed", type=int, action="append", help="repeat for several seeds")
-    parser.add_argument("--set", action="append", metavar="KEY=VALUE", help="override a prompt key, e.g. denoise=0.25")
-    parser.add_argument("--stage", action="append", metavar="NAME=true|false", help="turn a workflow stage on or off")
+    parser.add_argument(
+        "--set",
+        action="append",
+        metavar="KEY=VALUE",
+        help="override a prompt key, e.g. denoise=0.25",
+    )
+    parser.add_argument(
+        "--stage",
+        action="append",
+        metavar="NAME=true|false",
+        help="turn a workflow stage on or off",
+    )
     parser.add_argument("--tag", action="append", metavar="SLOT=TAGS", help="replace a tag slot")
     parser.add_argument("--out", help="output directory")
-    parser.add_argument("--list", action="store_true", help="print the expressions and poses and stop")
-    parser.add_argument("--fit-preview", action="store_true", help="draw the standing skeleton over the lock and stop")
-    parser.add_argument("--dry-run", action="store_true", help="compile and print the prompt; no server contact")
+    parser.add_argument(
+        "--list", action="store_true", help="print the expressions and poses and stop"
+    )
+    parser.add_argument(
+        "--fit-preview",
+        action="store_true",
+        help="draw the standing skeleton over the lock and stop",
+    )
+    parser.add_argument(
+        "--validate",
+        action="store_true",
+        help="compile each state and check its nodes against the running ComfyUI; no render",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="compile and print the prompt; no server contact"
+    )
     args = parser.parse_args()
 
     if args.init:
@@ -330,15 +400,23 @@ def main():
     out_dir = Path(args.out) if args.out else DEFAULT_OUT / sheet["id"]
     if args.list:
         print("expressions:", ", ".join(sorted(sheet["expressions"])))
-        print("poses:", ", ".join(sorted(sheet["poses"])) if "skeleton" in sheet else "(no skeleton fit in the sheet)")
+        print(
+            "poses:",
+            ", ".join(sorted(sheet["poses"]))
+            if "skeleton" in sheet
+            else "(no skeleton fit in the sheet)",
+        )
         return
     if args.fit_preview:
         from PIL import Image
+
         size = (sheet["settings"]["width"], sheet["settings"]["height"])
         lock = Image.open(run_batch.GAME_DIR / sheet["lock"]).convert("RGB").resize(size)
         out_dir.mkdir(parents=True, exist_ok=True)
         dest = out_dir / "_fit_preview.png"
-        draw_skeleton(sheet, args.pose and sheet["poses"][args.pose]["skeleton"] or "attention", size, lock).save(dest)
+        draw_skeleton(
+            sheet, (args.pose and sheet["poses"][args.pose]["skeleton"]) or "attention", size, lock
+        ).save(dest)
         print(dest)
         return
     overrides = parse_pairs(args.set)
@@ -349,30 +427,53 @@ def main():
     for pose in choices(args.pose, sheet["poses"]):
         for expression in choices(args.expression, sheet["expressions"]):
             for seed in args.seed or [None]:
-                prompt = build_prompt(sheet, expression, pose, seed, overrides, parse_pairs(args.tag), out_dir)
-                if args.dry_run:
+                prompt = build_prompt(
+                    sheet, expression, pose, seed, overrides, parse_pairs(args.tag), out_dir
+                )
+                if args.dry_run or args.validate:
                     ctx = run_batch.Context()
                     run_batch.validate_prompt(ctx, prompt)
-                    if not ctx.errors:
-                        run_batch.build_graph(ctx, prompt)
+                    graph = run_batch.build_graph(ctx, prompt) if not ctx.errors else {}
                     if ctx.errors:
                         run_batch.fail("; ".join(ctx.errors))
-                    print(json.dumps(prompt, indent=2))
+                    if args.validate:
+                        info = run_batch.comfy_get(f"{base_url}/object_info", timeout=60)
+                        try:
+                            run_batch.validate_server_graph(graph, info)
+                        except ValueError as error:
+                            run_batch.fail(f"{prompt['asset_id']}: {error}")
+                        print(f"ok  {prompt['asset_id']}  ({len(graph)} nodes)")
+                    else:
+                        print(json.dumps(prompt, indent=2))
                     continue
                 lock_path = run_batch.GAME_DIR / sheet["lock"]
 
                 def build(offset, expression=expression, pose=pose, seed=seed):
-                    first = build_prompt(sheet, expression, pose, seed, overrides, parse_pairs(args.tag), out_dir)
+                    first = build_prompt(
+                        sheet, expression, pose, seed, overrides, parse_pairs(args.tag), out_dir
+                    )
                     if not offset:
                         return first
-                    return build_prompt(sheet, expression, pose, first["seed"] + offset, overrides,
-                                        parse_pairs(args.tag), out_dir)
+                    return build_prompt(
+                        sheet,
+                        expression,
+                        pose,
+                        first["seed"] + offset,
+                        overrides,
+                        parse_pairs(args.tag),
+                        out_dir,
+                    )
 
                 path, tries = render_checked(lock_path, build, out_dir, base_url, args.retries)
                 rendered.append(path)
-                print(path, f"(after {tries} retr{'y' if tries == 1 else 'ies'})" if tries else "", flush=True)
+                print(
+                    path,
+                    f"(after {tries} retr{'y' if tries == 1 else 'ies'})" if tries else "",
+                    flush=True,
+                )
     if args.contact and rendered:
         print(contact_sheet(run_batch.GAME_DIR / sheet["lock"], rendered, out_dir / "_contact.png"))
+
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
