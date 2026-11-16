@@ -5,6 +5,7 @@
     "pose_maps.py",
     "../../../tests/tools/test_character_sheet.py",
     "../../../tests/tools/test_character_lock_workflow.py",
+    "../../../tests/tools/test_character_sheet_schema.py",
     "bg_pass.py",
     "contact_sheet.py",
     "sweep_batch.py",

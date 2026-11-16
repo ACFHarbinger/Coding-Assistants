@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/game/tools/art/comfyui/characters/_schema.json",
+  "title": "rp-character-sheet@1",
+  "description": "One character sheet in this directory (files named <id>.json; files starting with _ are shared, not sheets). Validated by game/tests/tools/test_character_sheet_schema.py. Slot names under tags must come from tag_order in _presets.json and settings keys must be known run_batch parameters; both are checked by the test, because they depend on other files. character_sheet.py --init (new_sheet) must emit a document that validates against this schema.",
+  "type": "object",
+  "required": ["format", "id", "lock", "tags"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "rp-character-sheet@1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Sheet file name stem: characters/<id>.json."
+    },
+    "lock": {
+      "type": "string",
+      "pattern": "^art/concepts/.+\\.(jpg|jpeg|png)$",
+      "description": "Locked concept image, relative to game/. Must exist."
+    },
+    "notes": {
+      "type": "string"
+    },
+    "settings": {
+      "type": "object",
+      "description": "Sheet-level prompt overrides merged over _presets.json settings by load_sheet. Keys must be known run_batch prompt parameters (checked by the schema test); values are scalars, a stages map, or a lora block."
+    },
+    "skeleton": {
+      "type": "object",
+      "required": ["scale", "offset"],
+      "additionalProperties": false,
+      "properties": {
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Positive fit of the standing skeleton (pose_maps.py coordinates) onto the lock image."
+        },
+        "offset": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[x, y] offset applied after scale."
+        }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string" },
+      "description": "Tag slots; keys must come from tag_order in _presets.json (checked by the schema test). Empty string means the slot is unused."
+    }
+  }
+}

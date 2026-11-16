@@ -196,8 +196,8 @@ art-test:
 
 # Lint, format-check and type-check (mypy, pyright) the ComfyUI sheet tools, then run their tests
 comfy-check:
-    cd game/tools/art/comfyui && uv run ruff check --config ruff.toml character_sheet.py bg_pass.py contact_sheet.py sweep_batch.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_sweep_batch.py
-    cd game/tools/art/comfyui && uv run ruff format --config ruff.toml --check character_sheet.py bg_pass.py contact_sheet.py sweep_batch.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_sweep_batch.py
+    cd game/tools/art/comfyui && uv run ruff check --config ruff.toml character_sheet.py bg_pass.py contact_sheet.py sweep_batch.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py
+    cd game/tools/art/comfyui && uv run ruff format --config ruff.toml --check character_sheet.py bg_pass.py contact_sheet.py sweep_batch.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py
     cd game/tools/art/comfyui && uv run mypy
     cd game/tools/art/comfyui && uv run pyright
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_character*.py"
