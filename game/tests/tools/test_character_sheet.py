@@ -1,6 +1,5 @@
 """character_sheet.py turns a character sheet plus shared presets into run_batch prompts."""
 
-import importlib.util
 import sys
 import tempfile
 import unittest
@@ -8,9 +7,9 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
 sys.path.insert(0, str(TOOLS))
-_spec = importlib.util.spec_from_file_location("character_sheet", TOOLS / "character_sheet.py")
-character_sheet = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(character_sheet)
+
+import character_sheet  # noqa: E402  (needs TOOLS on the path)
+
 run_batch = character_sheet.run_batch
 
 try:
@@ -151,6 +150,36 @@ class SmearCheckTests(unittest.TestCase):
             cells = character_sheet.soft_cells(a, b)
             self.assertTrue(character_sheet.smeared(cells))
             self.assertEqual(sorted(cells), [(4, 1), (4, 2), (5, 1), (5, 2)])
+
+
+@unittest.skipUnless(HAVE_PIL, "the report needs Pillow")
+class ReportTests(unittest.TestCase):
+    def test_report_passes_a_copy_and_fails_drift_and_smear(self):
+        import random
+
+        from PIL import Image
+
+        rng = random.Random(2)
+        lock = Image.new("RGB", (288, 384))
+        lock.putdata([(rng.randrange(256),) * 3 for _ in range(288 * 384)])
+        with tempfile.TemporaryDirectory() as tmp:
+            a, same, dark, wiped = (
+                Path(tmp, f"{n}.png") for n in ("lock", "same", "dark", "wiped")
+            )
+            lock.save(a)
+            lock.save(same)
+            lock.point([v // 3 for v in range(256)] * 3).save(dark)
+            blob = lock.copy()
+            blob.paste((128, 128, 128), (96, 24, 144, 72))
+            blob.save(wiped)
+            lines, ok = character_sheet.report(a, [same], max_drift=6)
+            self.assertTrue(ok)
+            self.assertEqual(lines[-1], "PASS")
+            lines, ok = character_sheet.report(a, [same, dark, wiped], max_drift=6)
+            self.assertFalse(ok)
+            self.assertIn("drift over 6", lines[2])
+            self.assertIn("SMEARED", lines[3])
+            self.assertEqual(lines[-1], "FAIL")
 
 
 class RenderCheckedTests(unittest.TestCase):

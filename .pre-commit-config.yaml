@@ -63,6 +63,12 @@ repos:
         entry: bash -c 'cd game/tools/art/comfyui && uv run mypy'
         pass_filenames: false
         files: ^game/tools/art/comfyui/.*\.(py|ini)$
+      - id: comfy-pyright
+        name: pyright (ComfyUI tools)
+        language: system
+        entry: bash -c 'cd game/tools/art/comfyui && uv run pyright'
+        pass_filenames: false
+        files: ^game/(tools/art/comfyui/.*\.(py|json)|tests/tools/test_character_.*\.py)$
 
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).

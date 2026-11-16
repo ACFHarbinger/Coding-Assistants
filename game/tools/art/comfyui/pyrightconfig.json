@@ -1,0 +1,7 @@
+{
+  "include": ["character_sheet.py", "run_batch.py", "pose_maps.py", "../../../tests/tools/test_character_sheet.py", "../../../tests/tools/test_character_lock_workflow.py"],
+  "extraPaths": ["."],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "reportMissingModuleSource": "none"
+}

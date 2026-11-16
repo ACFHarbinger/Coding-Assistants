@@ -14,6 +14,7 @@ so a new state needs no new prompt file and no new workflow:
     character_sheet.py character-1 --expression none,teasing,smile --contact   # a state set
     character_sheet.py character-1 --expression all --pose none,hand_on_hip --contact
     character_sheet.py character-1 --list
+    character_sheet.py character-1 --expression all --report --max-drift 6   # pass/fail check
     character_sheet.py character-1 --expression all --validate   # nodes exist on server
     character_sheet.py character-4 --init art/concepts/character-4/neutral-locked.jpg   # new sheet
     character_sheet.py character-1 --fit-preview         # skeleton drawn over the lock
@@ -236,11 +237,10 @@ def colour_drift(lock_path, render_path):
     )
 
     def grid(path):
-        image = Image.open(path).convert("RGB").resize((27, 36), Image.BOX)
+        image = Image.open(path).convert("RGB").resize((27, 36), Image.Resampling.BOX)
         lab = ImageCms.applyTransform(image, to_lab)
-        return list(
-            lab.get_flattened_data() if hasattr(lab, "get_flattened_data") else lab.getdata()
-        )
+        assert lab is not None  # only None when applyTransform is given an in-place target
+        return _pixels(lab)
 
     cells = zip(grid(lock_path), grid(render_path), strict=True)
     diffs = [
@@ -248,6 +248,12 @@ def colour_drift(lock_path, render_path):
         for a, b in cells
     ]
     return sum(diffs) / len(diffs)
+
+
+def _pixels(image):
+    """Pixel values of a PIL image (getdata is deprecated from Pillow 13)."""
+    getter = getattr(image, "get_flattened_data", None) or image.getdata
+    return list(getter())
 
 
 def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5):
@@ -263,10 +269,8 @@ def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5):
     size = (grid[0] * 24, grid[1] * 24)
 
     def detail(path):
-        grey = Image.open(path).convert("L").resize(size, Image.BOX)
-        pixels = list(
-            grey.get_flattened_data() if hasattr(grey, "get_flattened_data") else grey.getdata()
-        )
+        grey = Image.open(path).convert("L").resize(size, Image.Resampling.BOX)
+        pixels = _pixels(grey)
         w, h = size
         cw, ch = w // grid[0], h // grid[1]
         out = {}
@@ -289,6 +293,27 @@ def smeared(cells):
     """True when the flagged cells include a solid 2x2 block: a lost patch, not scattered noise."""
     flagged = set(cells)
     return any({(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= flagged for x, y in flagged)
+
+
+def report(lock_path, renders, max_drift=None):
+    """A table of colour drift and smear verdict per render, and whether all of them pass.
+
+    A render fails when it is smeared or, if `max_drift` is given, drifts further than that
+    from the lock. This is the one-command check after a workflow change.
+    """
+    lines = [f"{'render':56} {'drift':>6}  verdict"]
+    ok = True
+    for path in renders:
+        drift = colour_drift(lock_path, path)
+        problems = []
+        if smeared(soft_cells(lock_path, path)):
+            problems.append("SMEARED")
+        if max_drift is not None and drift > max_drift:
+            problems.append(f"drift over {max_drift:g}")
+        ok = ok and not problems
+        lines.append(f"{path.stem:56} {drift:6.1f}  {', '.join(problems) or 'ok'}")
+    lines.append("PASS" if ok else "FAIL")
+    return lines, ok
 
 
 def contact_sheet(lock_path, renders, dest, cell=(432, 576)):
@@ -345,6 +370,16 @@ def main():
     parser.add_argument("--pose", help="name, comma list, none or all")
     parser.add_argument(
         "--contact", action="store_true", help="also write _contact.png with drift scores"
+    )
+    parser.add_argument(
+        "--report",
+        action="store_true",
+        help="print drift and smear verdict per render; exit 1 if any render fails",
+    )
+    parser.add_argument(
+        "--max-drift",
+        type=float,
+        help="also fail a render whose colour drift from the lock exceeds this (implies --report)",
     )
     parser.add_argument(
         "--retries",
@@ -471,8 +506,14 @@ def main():
                     f"(after {tries} retr{'y' if tries == 1 else 'ies'})" if tries else "",
                     flush=True,
                 )
+    lock_path = run_batch.GAME_DIR / sheet["lock"]
     if args.contact and rendered:
-        print(contact_sheet(run_batch.GAME_DIR / sheet["lock"], rendered, out_dir / "_contact.png"))
+        print(contact_sheet(lock_path, rendered, out_dir / "_contact.png"))
+    if (args.report or args.max_drift is not None) and rendered:
+        lines, passed = report(lock_path, rendered, args.max_drift)
+        print("\n".join(lines))
+        if not passed:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

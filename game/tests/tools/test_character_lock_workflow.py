@@ -1,13 +1,13 @@
 """character_lock.v1 compiles through run_batch and wires its stages as documented."""
 
-import importlib.util
+import sys
 import unittest
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-_spec = importlib.util.spec_from_file_location("run_batch", TOOLS / "run_batch.py")
-run_batch = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(run_batch)
+sys.path.insert(0, str(TOOLS))
+
+import run_batch  # noqa: E402  (needs TOOLS on the path)
 
 
 def _prompt(**extra):

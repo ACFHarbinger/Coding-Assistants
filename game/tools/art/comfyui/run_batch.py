@@ -27,6 +27,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import NoReturn
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -94,7 +95,7 @@ def sha256_of(path):
     return digest.hexdigest()
 
 
-def fail(message):
+def fail(message) -> NoReturn:
     print(f"run_batch: {message}", file=sys.stderr)
     sys.exit(1)
 
