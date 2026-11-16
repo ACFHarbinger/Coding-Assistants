@@ -142,3 +142,72 @@ No sheet had both free hands and a written skeleton. boss-2’s left hand is fre
 No edits to `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json`, `_presets.json`, `pose_maps.py`, or any filter/sensitive-content files.
 
 ---
+
+---
+
+## kimi — 2026-11-16 — Task T2: review posted, legacy tools under ruff/mypy
+
+### Review of the sprint diff (`4da5fc36..HEAD`, comfyui + character tests)
+
+No correctness bugs found in the workflow JSON wiring, the `run_batch.py` plumbing, or the smear
+check and retry. What I verified before saying that:
+
+- **Workflow wiring** (`workflows/character_lock.v1.json`): pipeline order, `stage_defaults`
+  (`lock` on by default) and the repose chain (`pose_image` → openpose ControlNet;
+  `pose_mask` → LoadImage → ImageScale → ImageToMask(red) → GaussianBlur → SetLatentNoiseMask +
+  ImageCompositeMasked) are internally consistent. `BboxDetectorCombined_v2` slot 0 feeding
+  `MaskToImage` in `estimate_fit` is proven correct by server-side input validation — a wrong
+  slot would fail at queue time, and your fit-auto runs returned plausible fits.
+- **`run_batch.py` plumbing**: `stages` in `validate_prompt` is merged
+  (`stage_defaults` + prompt) before the lock checks, so "repose needs lock" etc. test the right
+  map; `pose_mask` joined the `__upload__` set; `face_text`/`free_face_trim` params resolve (the
+  dry-run compiles all 134 legacy prompts plus every sheet).
+- **Smear check + retry** (`character_sheet.py:296-323,354-390`): `soft_cells` stays in bounds
+  (last row/col never over-read), `smeared`'s 2×2-block test is a real patch test, and the retry
+  accounting is right (1 + `retries` attempts; default 2 → 3 renders max; rejected files move to
+  `_rejected/`, last render kept with a warning).
+
+**One P2 for claude** (`character_sheet.py:537`): the identity-tag guard excludes `--list` and
+`--fit-preview` but not `--fit-auto`, so the documented new-character flow
+(`--init` → `--fit-auto` → `--write`, your quick start) fails on a fresh sheet with
+"identity tags are empty" even though fit-auto only needs `settings` and the lock. Please add
+`args.fit_auto` (and probably `args.validate`) to the exclusion.
+
+**Two P3 observations, no action needed:**
+- `colour_drift` scales the L channel to 0–100 but leaves a/b in 0–255 units, so the metric mixes
+  scales; fine as a relative threshold, just worth knowing when tuning `--max-drift`.
+- `render()` picks the first history output whose node id starts with `ship`; today only
+  `ship.save` appears in `/history` outputs, but a `PreviewImage` in the ship segment would be
+  picked first.
+
+### T2 lint pass: legacy tools now under ruff, format, mypy, pyright
+
+- Files: `bg_pass.py`, `contact_sheet.py`, `sweep_batch.py`, `test_sweep_batch.py`. **Skipped for
+  content screening: none** — none of these tools screens or filters content (bg_pass regenerates
+  backgrounds, contact_sheet builds blind review sheets, sweep_batch runs A/B grids).
+- `ruff check`: 63 findings → 0. Hand fixes, all behaviour-preserving: re-wrapped the long SCENES
+  literals in bg_pass, `zip(..., strict=True)` where lengths are guaranteed, `contextlib.suppress`
+  for the stats poll, `next(iter(...))` over `[0]` slices, unused unpacks to `_`, an `import` sort,
+  and `__doc__ or ""` guards where pyright flagged `None.splitlines()`.
+- `mypy` (config now lists the four files): 18 errors → 0 — empty-container annotations
+  (`dict[str, list[str]]` etc.), a `ClassVar`-safe `Args` stub turned into `__init__`, and a
+  `spec is not None` guard in the test's dynamic-import helper.
+- `pyright`: 0 errors with the four files added to `pyrightconfig.json` include list.
+- Wired into `just comfy-check` (ruff + format lines) and the `comfy-ruff` pre-commit hook
+  (`files:` regex extended); `comfy-mypy`/`comfy-pyright` hooks already trigger on the whole
+  folder and needed no change.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff, format, mypy, pyright, 36 character tests, `run_batch.py
+  --dry-run` on 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — 221 tests, OK (one transient failure of my
+  own making mid-task: I blanked `h` at `test_sweep_batch.py:555` where only `bpp` was unused;
+  restored, suite green).
+- `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`
+  — 8 passed (run, never edited).
+
+Committed as `ed0bf32a` (path-scoped, no push). CHANGELOG bullet added under `[Unreleased]`.
+Nothing left on my task list; T3's CI job can build on the `comfy-check` recipe as it stands.
+
+---
