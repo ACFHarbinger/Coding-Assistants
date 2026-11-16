@@ -98,6 +98,10 @@ SKELETON_SOLE_Y = 1255
 NOSE_ABOVE_CHIN = 0.348  # of the face box height
 
 
+# Half the figure width, in face widths, searched for the soles (boots flare out from the head).
+FIGURE_HALF_WIDTH = 2.5
+
+
 def fit_from_boxes(face_box, figure_bottom):
     """Skeleton scale and offset from a face box (x0, y0, x1, y1) and the figure's lowest row."""
     x0, y0, x1, y1 = face_box
@@ -107,22 +111,27 @@ def fit_from_boxes(face_box, figure_bottom):
     return {"scale": round(scale, 3), "offset": [round(offset[0]), round(offset[1])]}
 
 
-def figure_bottom(image, threshold=45, spread=40):
-    """Lowest row that differs from a plain background; refuses a busy background."""
+def figure_bottom(image, threshold=45, spread=40, columns=None):
+    """Lowest row that differs from a plain background; refuses a busy background.
+
+    columns=(x0, x1) limits the search to a band, so props on the floor beside the
+    figure (drones, pets, shadows) do not count as its soles.
+    """
     rgb = image.convert("RGB")
     w, h = rgb.size
+    x0, x1 = columns or (0, w)
     px = rgb.load()
     edge = [px[x, y] for x in range(w) for y in (0, h - 1)]
     edge += [px[x, y] for y in range(h) for x in (0, w - 1)]
     bg = [sorted(c[i] for c in edge)[len(edge) // 2] for i in range(3)]
     if sum(max(abs(c[i] - bg[i]) for i in range(3)) > threshold for c in edge) > len(edge) * 0.05:
         raise ValueError("the background is not plain, so the figure's bottom cannot be found")
-    rows = [
-        y
-        for y in range(h)
-        if sum(max(abs(px[x, y][i] - bg[i]) for i in range(3)) > threshold for x in range(0, w, 2))
-        > spread // 6
-    ]
+    xs = range(max(x0, 0), min(x1, w), 2)
+
+    def differs(x, y):
+        return max(abs(px[x, y][i] - bg[i]) for i in range(3)) > threshold
+
+    rows = [y for y in range(h) if sum(differs(x, y) for x in xs) > spread // 6]
     if not rows:
         raise ValueError("no figure found against the background")
     return rows[-1]
@@ -173,7 +182,9 @@ def estimate_fit(sheet, base_url):
     face = mask.getbbox()
     if face is None:
         raise ValueError("no face found in the lock")
-    bottom = figure_bottom(Image.open(lock).resize(size))
+    reach = round(FIGURE_HALF_WIDTH * (face[2] - face[0]))
+    centre = (face[0] + face[2]) // 2
+    bottom = figure_bottom(Image.open(lock).resize(size), columns=(centre - reach, centre + reach))
     return fit_from_boxes(face, bottom)
 
 
@@ -534,7 +545,8 @@ def main():
         print(new_sheet(args.sheet, args.init))
         return
     sheet = load_sheet(args.sheet)
-    if not sheet["tags"].get("identity") and not (args.list or args.fit_preview):
+    needs_tags = not (args.list or args.fit_preview or args.fit_auto)
+    if not sheet["tags"].get("identity") and needs_tags:
         run_batch.fail(f"{args.sheet}: the identity tags are empty; fill them in the sheet first")
     out_dir = Path(args.out) if args.out else DEFAULT_OUT / sheet["id"]
     if args.list:

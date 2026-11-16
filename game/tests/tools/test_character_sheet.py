@@ -220,6 +220,16 @@ class FitEstimateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             character_sheet.figure_bottom(busy)
 
+    @unittest.skipUnless(HAVE_PIL, "needs Pillow")
+    def test_figure_bottom_ignores_floor_props_outside_the_column_band(self):
+        from PIL import Image
+
+        scene = Image.new("RGB", (200, 300))
+        scene.paste((255, 255, 255), (80, 20, 120, 250))  # the figure
+        scene.paste((255, 255, 255), (10, 200, 50, 290))  # a prop lower than the soles
+        self.assertEqual(character_sheet.figure_bottom(scene), 289)
+        self.assertEqual(character_sheet.figure_bottom(scene, columns=(60, 140)), 249)
+
 
 class RenderCheckedTests(unittest.TestCase):
     def _run(self, verdicts, retries=2):
