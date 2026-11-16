@@ -63,6 +63,33 @@
         "free_face": true
       },
       "face_denoise": 0.6
+    },
+    "flustered": {
+      "tags": {
+        "expression": "embarrassed, blush, parted_lips, furrowed_brow"
+      },
+      "stages": {
+        "free_face": true
+      },
+      "face_denoise": 0.6
+    },
+    "determined": {
+      "tags": {
+        "expression": "serious, furrowed_brow, narrowed_eyes, closed_mouth"
+      },
+      "stages": {
+        "free_face": true
+      },
+      "face_denoise": 0.6
+    },
+    "defeated": {
+      "tags": {
+        "expression": "sad, half-closed_eyes, parted_lips, blush, sweatdrop"
+      },
+      "stages": {
+        "free_face": true
+      },
+      "face_denoise": 0.6
     }
   },
   "poses": {
@@ -87,6 +114,42 @@
         161,
         103,
         368,
+        720
+      ]
+    },
+    "left_hand_on_hip": {
+      "tags": {
+        "pose": "standing, hand_on_own_hip"
+      },
+      "skeleton": "lhip",
+      "area": [
+        469,
+        268,
+        677,
+        760
+      ]
+    },
+    "salute": {
+      "tags": {
+        "pose": "standing, arm_up, salute, hand_up"
+      },
+      "skeleton": "salute",
+      "area": [
+        155,
+        150,
+        368,
+        720
+      ]
+    },
+    "open_palm": {
+      "tags": {
+        "pose": "standing, arm_at_side, outstretched_hand, palm_up"
+      },
+      "skeleton": "palm",
+      "area": [
+        120,
+        268,
+        363,
         720
       ]
     }

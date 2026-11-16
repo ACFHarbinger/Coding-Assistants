@@ -1,0 +1,86 @@
+# ComfyUI Character Sheet Visual Review (`character_lock.v1`)
+
+**Date:** 2026-11-16
+**Author:** gemini (Task T1 — visual review and new states)
+**Workflow:** `game/tools/art/comfyui/workflows/character_lock.v1.json`
+**Runner:** `game/tools/art/comfyui/character_sheet.py`
+
+This document records the visual drift checklist comparing each character's locked concept image against the existing contact sheets (`temp/renders/character_sheet/final/character-{1,2,3}/_contact.png`) and fresh `--expression all` and `--pose all` renders (`temp/renders/character_sheet/gemini/`), followed by the verification results for the three new expression presets and three new standing poses.
+
+---
+
+## 1. Per-Character Visual Drift Checklist
+
+### Character 1 (`character-1` — lock: `game/art/concepts/character-1/neutral-locked.jpg`)
+* **Drift range:** `1.4–1.5` (expressions), `1.7–1.9` (standing poses).
+* **Eye colour:** The lock image has cool slate/blue-violet irises, whereas `characters/character-1.json` tags `"eyes": "grey_eyes"`. In `face_detail` (`face_denoise: 0.6`), open-eye expressions (`smile`, `teasing`, `flustered`, `determined`, `defeated`) shift the irises toward neutral silver-grey.
+* **Earrings:** The lock has round gold bead/teardrop drop earrings. Keeping `drop_earrings, gold_earrings` in `head` (included in `face_slots`) preserves gold earrings across all seeds and expressions, though the pendant silhouette varies slightly by seed (teardrop vs. diamond/rhombus in `smile`/`flustered`, short gold bar in `defeated`).
+* **Hat band & bow:** Setting `face_top_trim: 64` in `character-1.json` protects the blue mini-hat, blue bow, and double gold hat band during `free_face` and `face_detail`. In high-arm poses (`hand_on_cap`, `salute`), the `repose` mask (`y0 = 103..150`) reaches the viewer-left lower brim and slightly softens the lower gold band where the white glove meets the cap.
+* **Hands & cuffs:**
+  * In expression-only renders, both resting white gloves and the viewer-right sleeve's double gold stripes and three vertical cuff buttons stay locked.
+  * In `repose` renders (`hand_on_hip`, `left_hand_on_hip`, `hand_on_cap`, `salute`, `open_palm`), the resting glove inside `area` is cleanly erased and redrawn at the target skeleton wrist.
+  * In `open_palm` (`area: [120, 268, 363, 720]`), because `repose` uses the full `positive` prompt (which includes `fur_collar, brown_fur`), the repainted outstretched cuff picks up a brown fur cuff trim in place of the gold stripe.
+* **Outfit details & props:** The brown fur collar, throat clasp, six double-breasted gold buttons, cleavage cutout, viewer-left gold heart thigh-buckle and garter straps, sheer black thighhighs, and cross-laced ankle ribbons stay sharp via Canny + `ink`. The faint red/blue vertical scratch texture in the lock's black background is mildly muted by `color_match`.
+
+### Character 2 (`character-2` — lock: `game/art/concepts/character-2/character_2-draft.jpg`)
+* **Drift range:** `4.2–4.6` (expressions).
+* **Props:**
+  * **Held candle:** The red taper candle and flame in her right hand stay anchored; fine vertical wax ridges on the candle body smooth slightly during `refine`.
+  * **Choker chain & breast clamp:** The dark chain running from the studded collar to the viewer-right breast ornament stays intact over the chest, but its top links right below the chin sit inside the `free_face` / `face_detail` feather zone and soften slightly.
+  * **Floor cane/crop:** The spherical red pommel on the bed between her heels loses its bright ruby specular highlight (darkening toward black-red) and its gold collar rings dull slightly.
+* **Earrings:** Both red drop earrings remain visible and red across all six expressions, with slight rounding on the viewer-left pendant against the blonde hair curls.
+* **Eye colour:** `"eyes": "grey_eyes"` matches the lock's cool grey irises across all open-eye expressions.
+* **Hands:** The glossy red wax-coated right glove holding the candle and the bare left hand holding the chain keep their finger counts and contours, with slightly softer specular highlights on the red glove fingers.
+* **Outfit details, wax drips & markings:**
+  * **Chest wax drips & lip prints:** Full-image resampling (`denoise: 0.35`, `refine_denoise: 0.3`) slightly shifts small red wax droplets on the chest and causes the two maroon lip-print pasties/stamps to partially morph toward irregular red wax shapes.
+  * **Thigh dot-matrix tattoo:** The 6×7 grid of small dots on the viewer-left inner thigh is preserved by the `ink` pass, shifting slightly from warm crimson to dark brownish-red.
+  * **Corset, lace bra, womb tattoo & pearl string:** The red corset lacing, black lace single-cup bra, and zippered leather thighhighs hold cleanly; the red heart womb tattoo loses a bit of its inner pink gradient and the hanging pearl string shifts from bright pearl-white to neutral grey.
+
+### Character 3 (`character-3` — lock: `game/art/concepts/character-3/character_3-draft.jpg`)
+* **Drift range:** `2.9–3.2` (expressions).
+* **Props:**
+  * **Riding crop tip at mouth:** In the lock image, the leather slapper at the tip of the riding crop is held inside her open mouth. When `free_face` blurs the face box and `face_detail` repaints a closed-mouth or new expression (using `face_slots`, which omits `outfit`'s `holding_riding_crop`), the crop shaft in her right hand stays intact outside the face box, while the tip inside the face box is reinterpreted as a dark paddle/spoon edge or black strap under the chin (`smile`, `eyes_closed`, `defeated`) or across the lower cheek (`determined`, `flustered`).
+  * **Belt pouches & potion vials:** On the viewer-right belt pouch, the two glass vials (one purple, one green in the lock) drift so both vials read purple/violet (the outfit tag says only `potion`, without naming green). The heart-shaped padlock on the viewer-left pouch softens slightly.
+* **Ears & hair:** The pink cat ears sit above the detected face box and stay crisp alongside the twin front braids and curly pink hair mass.
+* **Eye colour:** `"eyes": "red_eyes"` preserves vivid crimson irises across all open-eye expressions, though the tiny heart-shaped pupil highlight in the lock is replaced by a standard round pupil highlight.
+* **Hands & feet:** Right hand gripping the crop shaft, left hand resting on the viewer-right thigh, and both stirrup-wrapped feet retain clean five-digit anatomy.
+* **Outfit details & stitches:** The black body harness, white heart pasties (picking up a faint lavender-blue inner rim tint), blue cross-laced panties, navel heart charm, and body/thigh stitch lines all hold their positions and linework.
+
+---
+
+## 2. Three New Expression Presets (`characters/_presets.json`)
+
+Added to `game/tools/art/comfyui/characters/_presets.json` using face-only tags (`stages: {"free_face": true}`, `face_denoise: 0.6`):
+
+| Preset | `tags.expression` | Visual check across Characters 1–3 |
+| --- | --- | --- |
+| `flustered` | `embarrassed, blush, parted_lips, furrowed_brow` | Soft cheek blush, upturned worried brows, small parted mouth |
+| `determined` | `serious, furrowed_brow, narrowed_eyes, closed_mouth` | Lowered brow, sharp focused gaze, firm closed mouth |
+| `defeated` | `sad, half-closed_eyes, parted_lips, blush, sweatdrop` | Drooping half-lidded eyes, flushed cheeks, parted lips, cheek sweatdrop |
+
+### `--report --max-drift 6` Results (`--expression all`, seed `2026111142`)
+
+| Character | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Verdict | Contact Sheet |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `character-1` | `1.5` (ok) | `1.5` (ok) | `1.5` (ok) | `1.5` (ok) | `1.5` (ok) | `1.5` (ok) | **PASS** | `temp/renders/character_sheet/gemini/character-1-expressions/_contact.png` |
+| `character-2` | `4.3` (ok) | `4.3` (ok) | `4.3` (ok) | `4.4` (ok) | `4.3` (ok) | `4.3` (ok) | **PASS** | `temp/renders/character_sheet/gemini/character-2-expressions/_contact.png` |
+| `character-3` | `3.1` (ok) | `3.1` (ok) | `3.2` (ok) | `3.2` (ok) | `3.1` (ok) | `3.1` (ok) | **PASS** | `temp/renders/character_sheet/gemini/character-3-expressions/_contact.png` |
+
+---
+
+## 3. Three New Standing Poses (`pose_maps.py` & `characters/_presets.json`)
+
+Added to `POSES` in `game/tools/art/comfyui/pose_maps.py` (`832x1344` space, `**LEGS_STAND`) and to `poses` in `game/tools/art/comfyui/characters/_presets.json`:
+
+| Pose Preset | Skeleton (`pose_maps.py`) | Arm Keypoints (`3: Relb, 4: Rwri, 6: Lelb, 7: Lwri`) | `area` (`[x0, y0, x1, y1]`) | `tags.pose` | `--report --max-drift 6` on `character-1` |
+| --- | --- | --- | --- | --- | --- |
+| `left_hand_on_hip` | `lhip` | `3: (295, 515), 4: (268, 650), 6: (555, 500), 7: (488, 685)` | `[469, 268, 677, 760]` | `standing, hand_on_own_hip` | `1.9` (ok, 0 retries) — **PASS** |
+| `salute` | `salute` | `3: (262, 410), 4: (336, 225), 6: (535, 520), 7: (548, 710)` | `[155, 150, 368, 720]` | `standing, arm_up, salute, hand_up` | `1.7` (ok, 1 retry → seed `2026112142`) — **PASS** |
+| `open_palm` | `palm` | `3: (285, 485), 4: (225, 535), 6: (535, 520), 7: (548, 710)` | `[120, 268, 363, 720]` | `standing, arm_at_side, outstretched_hand, palm_up` | `1.9` (ok, 0 retries) — **PASS** |
+
+* **Fit previews checked before rendering:**
+  * `temp/renders/character_sheet/gemini/fit_lhip/_fit_preview.png`
+  * `temp/renders/character_sheet/gemini/fit_salute/_fit_preview.png`
+  * `temp/renders/character_sheet/gemini/fit_palm/_fit_preview.png`
+* **All-poses contact sheet (`--pose all`, including `hand_on_hip` `1.8` ok and `hand_on_cap` `1.7` ok):**
+  * `temp/renders/character_sheet/gemini/character-1-poses/_contact.png`
