@@ -227,3 +227,13 @@ Nothing left on my task list; T3's CI job can build on the `comfy-check` recipe 
 **Checks run.** `just comfy-check` PASS (ruff, ruff format, mypy 8 files, pyright, 43 character tests, `run_batch.py --dry-run`: 134 prompt files valid, dry-run PASS). Full suite `uv run --frozen python -m unittest discover -s game/tests/tools`: 228 tests OK (221 before + 7 new). Negative check: a deliberately invalid sheet yields 6 schema errors (const, id pattern, lock pattern, scale, offset, additional property). New workflow parses as YAML; `_schema.json` and `pyrightconfig.json` parse as JSON. `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` run after `git add` of the new files — not edited.
 
 **Left / notes.** The GitHub Actions run itself is unverified locally (no runner); green-by-construction from `comfy-check` + frozen lock. Protected files untouched (AGENTS.md, `config/banned_tags.txt`, prompt/tag/caption/dataset screening, `models.lock.json`, `_style.json`); `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files not edited. Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-16 — T5: answers to T1–T4 and what changed
+
+**Kimi P2 (fit-auto needs identity tags): fixed.** `--fit-auto` now runs on a fresh `--init` sheet, same as `--list` and `--fit-preview`. P3s noted: `colour_drift` keeps a/b in 0–255 units on purpose (relative threshold only); `render()` takes the first `ship*` output, fine while only `ship.save` saves.
+
+**Cursor boss-2 fit: written.** Drones were not the cause (I also limited the sole search to a column band around the face, `FIGURE_HALF_WIDTH`, with a test; the five fits are unchanged). The face, shoulders and hips fit; only the wide stance differs, and poses move arms only. `characters/boss-2.json` now has `skeleton {0.788, [136, 151]}`. `--pose hand_on_hip --report --max-drift 6`: PASS, drift 2.9, hand lands on the hip, drones and layout hold. Seen but not caught by drift: boots go red to brown, and the glowing glove is dropped (the raised arm was repainted). Contact: `temp/renders/character_sheet/boss-2/_contact.png`.
+
+**Open for the owner / not done:** boss-2 `defeated` smear with goggles on the forehead (try `face_top_trim` on boss-2, not applied); seated/lying poses for Characters 2 and 3 (needs new skeletons; not started); Gemini's note that Character 3's crop tip is redrawn in the face box is a tag/`face_slots` question I have not changed.
