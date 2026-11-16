@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- chore(art): bring `bg_pass.py`, `contact_sheet.py`, `sweep_batch.py` and `test_sweep_batch.py` under the ComfyUI ruff/mypy/pyright configs, `just comfy-check` and the `comfy-ruff` pre-commit hook, with no behaviour change
 - feat(art): add character sheets for standing roster locks `boss-1` (Thalassa), `boss-2`, `boss-3` (Nyxara), and `elite-2` (Nightshade) under `game/tools/art/comfyui/characters/`
 - feat(art): add `flustered`, `determined`, and `defeated` expression presets, `left_hand_on_hip`, `salute`, and `open_palm` standing poses (`lhip`, `salute`, `palm` in `pose_maps.py`), and `docs/design/image_gen/comfy-visual-review.md`
 - build(game): remove the unused vcpkg manifest and EnTT dependency (declared, never linked or included; owner decision 2026-11-16)

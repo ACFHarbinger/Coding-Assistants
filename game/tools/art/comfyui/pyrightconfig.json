@@ -1,6 +1,18 @@
 {
-  "include": ["character_sheet.py", "run_batch.py", "pose_maps.py", "../../../tests/tools/test_character_sheet.py", "../../../tests/tools/test_character_lock_workflow.py"],
-  "extraPaths": ["."],
+  "include": [
+    "character_sheet.py",
+    "run_batch.py",
+    "pose_maps.py",
+    "../../../tests/tools/test_character_sheet.py",
+    "../../../tests/tools/test_character_lock_workflow.py",
+    "bg_pass.py",
+    "contact_sheet.py",
+    "sweep_batch.py",
+    "../../../tests/tools/test_sweep_batch.py"
+  ],
+  "extraPaths": [
+    "."
+  ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "basic",
   "reportMissingModuleSource": "none"

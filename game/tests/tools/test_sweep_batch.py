@@ -8,15 +8,16 @@ python3/paths only — these tests only import modules).
 import csv
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[2]
 
 
 def module(name, relative):
     spec = importlib.util.spec_from_file_location(name, GAME / relative)
+    assert spec is not None and spec.loader is not None
     loaded = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(loaded)
     return loaded
@@ -26,11 +27,19 @@ sweep = module("sweep_batch", "tools/art/comfyui/sweep_batch.py")
 sheet = module("contact_sheet", "tools/art/comfyui/contact_sheet.py")
 
 PROMPT = {
-    "asset_id": "test.sweep", "workflow": "test_wf", "seed": 2026110718,
-    "width": 832, "height": 1344, "ship_width": 1248, "ship_height": 2016,
+    "asset_id": "test.sweep",
+    "workflow": "test_wf",
+    "seed": 2026110718,
+    "width": 832,
+    "height": 1344,
+    "ship_width": 1248,
+    "ship_height": 2016,
     "target": "build/art_samples/mistral/test/x.png",
-    "positive": "1girl, solo, test", "steps": 32, "cfg": 5.0,
-    "sampler": "dpmpp_2m", "scheduler": "karras",
+    "positive": "1girl, solo, test",
+    "steps": 32,
+    "cfg": 5.0,
+    "sampler": "dpmpp_2m",
+    "scheduler": "karras",
 }
 
 GRID = {"params": {"cfg": [5.0, 7.0], "steps": [32]}}
@@ -45,47 +54,88 @@ FIXTURE_WORKFLOW = {
     "stage_defaults": {},
     "segments": {
         "base": {
-            "required": True, "inputs": [],
-            "outputs": {"model": "@ckpt.model", "clip": "@ckpt.clip",
-                        "vae": "@vae.vae", "positive": "@pos.conditioning",
-                        "negative": "@neg.conditioning",
-                        "empty_latent": "@latent.LATENT"},
+            "required": True,
+            "inputs": [],
+            "outputs": {
+                "model": "@ckpt.model",
+                "clip": "@ckpt.clip",
+                "vae": "@vae.vae",
+                "positive": "@pos.conditioning",
+                "negative": "@neg.conditioning",
+                "empty_latent": "@latent.LATENT",
+            },
             "nodes": {
-                "ckpt": {"class_type": "CheckpointLoaderSimple",
-                         "inputs": {"ckpt_name": "Illustrious-XL-v2.0.safetensors"}},
+                "ckpt": {
+                    "class_type": "CheckpointLoaderSimple",
+                    "inputs": {"ckpt_name": "Illustrious-XL-v2.0.safetensors"},
+                },
                 "vae": {"class_type": "VAELoader", "inputs": {"vae_name": "sdxl_vae.safetensors"}},
-                "pos": {"class_type": "CLIPTextEncode",
-                        "inputs": {"text": "${positive}", "clip": "@ckpt.clip"}},
-                "neg": {"class_type": "CLIPTextEncode",
-                        "inputs": {"text": "${negative}", "clip": "@ckpt.clip"}},
-                "latent": {"class_type": "EmptyLatentImage",
-                           "inputs": {"width": "${width}", "height": "${height}", "batch_size": 1}},
+                "pos": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"text": "${positive}", "clip": "@ckpt.clip"},
+                },
+                "neg": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"text": "${negative}", "clip": "@ckpt.clip"},
+                },
+                "latent": {
+                    "class_type": "EmptyLatentImage",
+                    "inputs": {"width": "${width}", "height": "${height}", "batch_size": 1},
+                },
             },
         },
         "sample": {
             "required": True,
             "inputs": ["model", "positive", "negative", "empty_latent"],
             "outputs": {"latent": "@sample.LATENT"},
-            "nodes": {"sample": {"class_type": "KSampler", "inputs": {
-                "model": "${model}", "positive": "${positive}", "negative": "${negative}",
-                "latent_image": "${empty_latent}", "seed": "${seed}", "steps": "${steps}",
-                "cfg": "${cfg}", "sampler_name": "${sampler}", "scheduler": "${scheduler}",
-                "denoise": 1.0}}},
+            "nodes": {
+                "sample": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "model": "${model}",
+                        "positive": "${positive}",
+                        "negative": "${negative}",
+                        "latent_image": "${empty_latent}",
+                        "seed": "${seed}",
+                        "steps": "${steps}",
+                        "cfg": "${cfg}",
+                        "sampler_name": "${sampler}",
+                        "scheduler": "${scheduler}",
+                        "denoise": 1.0,
+                    },
+                }
+            },
         },
         "decode": {
-            "required": True, "inputs": ["latent", "vae"],
+            "required": True,
+            "inputs": ["latent", "vae"],
             "outputs": {"image": "@decode.IMAGE"},
-            "nodes": {"decode": {"class_type": "VAEDecode",
-                                 "inputs": {"samples": "${latent}", "vae": "${vae}"}}},
+            "nodes": {
+                "decode": {
+                    "class_type": "VAEDecode",
+                    "inputs": {"samples": "${latent}", "vae": "${vae}"},
+                }
+            },
         },
         "ship": {
-            "required": True, "inputs": ["image"], "outputs": {},
+            "required": True,
+            "inputs": ["image"],
+            "outputs": {},
             "nodes": {
-                "scale": {"class_type": "ImageScale", "inputs": {
-                    "upscale_method": "lanczos", "image": "${image}",
-                    "width": "${ship_width}", "height": "${ship_height}", "crop": "disabled"}},
-                "save": {"class_type": "SaveImage",
-                         "inputs": {"images": "@scale.IMAGE", "filename_prefix": "rp/${asset_id}"}},
+                "scale": {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "upscale_method": "lanczos",
+                        "image": "${image}",
+                        "width": "${ship_width}",
+                        "height": "${ship_height}",
+                        "crop": "disabled",
+                    },
+                },
+                "save": {
+                    "class_type": "SaveImage",
+                    "inputs": {"images": "@scale.IMAGE", "filename_prefix": "rp/${asset_id}"},
+                },
             },
         },
     },
@@ -104,9 +154,12 @@ class FakeClient:
 
     def system_stats(self):
         total = 24 * 2**20
-        return {"system": {"comfyui_version": "0.43.2-test"},
-                "devices": [{"name": "fake:0", "vram_total": total,
-                             "vram_free": total - self.vram_mb * 2**20}]}
+        return {
+            "system": {"comfyui_version": "0.43.2-test"},
+            "devices": [
+                {"name": "fake:0", "vram_total": total, "vram_free": total - self.vram_mb * 2**20}
+            ],
+        }
 
     def submit(self, graph):
         pid = f"pid-{len(self.submitted) + 1}"
@@ -117,9 +170,16 @@ class FakeClient:
     def history(self, pid):
         graph = self._graphs[pid]
         save_id = next(n for n, v in graph.items() if v["class_type"] == "SaveImage")
-        return {pid: {"status": {"status_str": "success"},
-                      "outputs": {save_id: {"images": [
-                          {"filename": f"{pid}.png", "subfolder": "", "type": "output"}]}}}}
+        return {
+            pid: {
+                "status": {"status_str": "success"},
+                "outputs": {
+                    save_id: {
+                        "images": [{"filename": f"{pid}.png", "subfolder": "", "type": "output"}]
+                    }
+                },
+            }
+        }
 
     def view(self, filename, subfolder="", type_="output"):
         buf = Path(tempfile.gettempdir()) / f"sheet-test-{filename}"
@@ -127,8 +187,10 @@ class FakeClient:
         return buf.read_bytes()
 
     def models(self, folder):
-        return {"controlnet": ["diffusion_pytorch_model.fp16.safetensors"],
-                "vae": ["sdxl_vae.safetensors"]}.get(folder, [])
+        return {
+            "controlnet": ["diffusion_pytorch_model.fp16.safetensors"],
+            "vae": ["sdxl_vae.safetensors"],
+        }.get(folder, [])
 
     def object_info(self):
         return {"KSampler": {"input": {"required": {"seed": ["INT"], "steps": ["INT"]}}}}
@@ -138,13 +200,17 @@ class GridTests(unittest.TestCase):
     def test_expand_grid_deterministic_order_and_names(self):
         variants = sweep.expand_grid(GRID)
         self.assertEqual(len(variants), 2)
-        self.assertEqual([v["name"] for v in variants],
-                         ["v000_cfg-5_steps-32", "v001_cfg-7_steps-32"])
+        self.assertEqual(
+            [v["name"] for v in variants], ["v000_cfg-5_steps-32", "v001_cfg-7_steps-32"]
+        )
         self.assertEqual(variants[0]["params"]["cfg"], 5.0)
         stage_variants = sweep.expand_grid(
-            {"params": {"stages": [{"face_detail": False}, {"face_detail": True}]}})
-        self.assertEqual([v["name"] for v in stage_variants],
-                         ["v000_stages-face-detail-false", "v001_stages-face-detail-true"])
+            {"params": {"stages": [{"face_detail": False}, {"face_detail": True}]}}
+        )
+        self.assertEqual(
+            [v["name"] for v in stage_variants],
+            ["v000_stages-face-detail-false", "v001_stages-face-detail-true"],
+        )
         with self.assertRaises(ValueError):
             sweep.expand_grid({"params": {}})
 
@@ -164,8 +230,7 @@ class GridTests(unittest.TestCase):
     def test_check_out_dir_guard(self):
         ok = sweep.check_out_dir(GAME / "build/art_samples/mistral/x")
         self.assertTrue(str(ok).endswith("art_samples/mistral/x"))
-        for bad in (GAME / "art/concepts/x.png", GAME / "data/cards/x.json",
-                    GAME.parent / "etc/x"):
+        for bad in (GAME / "art/concepts/x.png", GAME / "data/cards/x.json", GAME.parent / "etc/x"):
             with self.assertRaises(ValueError):
                 sweep.check_out_dir(bad)
         # injectable root keeps the guard testable without touching the repo tree
@@ -178,27 +243,46 @@ class GridTests(unittest.TestCase):
 
 class ManifestGateTests(unittest.TestCase):
     def _row(self, variant, seed, base="aaaa", out="v.png"):
-        return {"set_id": "s", "variant": variant, "seed": seed,
-                "base_graph_sha256_16": base, "outputs": [out]}
+        return {
+            "set_id": "s",
+            "variant": variant,
+            "seed": seed,
+            "base_graph_sha256_16": base,
+            "outputs": [out],
+        }
 
     def test_manifest_check_pass_and_failures(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "a.png").write_bytes(b"x")
             m = root / "manifest.jsonl"
-            m.write_text("\n".join(json.dumps(r) for r in [
-                self._row("v000", 1, out="a.png"), self._row("v001", 1, out="a.png")]) + "\n")
+            m.write_text(
+                "\n".join(
+                    json.dumps(r)
+                    for r in [self._row("v000", 1, out="a.png"), self._row("v001", 1, out="a.png")]
+                )
+                + "\n"
+            )
             summary = sweep.manifest_check(m)
             self.assertEqual(summary["rows"], 2)
             # duplicate (variant, seed)
-            m.write_text("\n".join(json.dumps(r) for r in [
-                self._row("v000", 1), self._row("v000", 1)]) + "\n")
+            m.write_text(
+                "\n".join(json.dumps(r) for r in [self._row("v000", 1), self._row("v000", 1)])
+                + "\n"
+            )
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 sweep.manifest_check(m)
             # mixed base graph shas refused unless allowed
-            m.write_text("\n".join(json.dumps(r) for r in [
-                self._row("v000", 1, base="aaaa", out="a.png"),
-                self._row("v001", 1, base="bbbb", out="a.png")]) + "\n")
+            m.write_text(
+                "\n".join(
+                    json.dumps(r)
+                    for r in [
+                        self._row("v000", 1, base="aaaa", out="a.png"),
+                        self._row("v001", 1, base="bbbb", out="a.png"),
+                    ]
+                )
+                + "\n"
+            )
             with self.assertRaisesRegex(ValueError, "mixed base graph"):
                 sweep.manifest_check(m)
             sweep.manifest_check(m, allow_mixed=True)
@@ -212,8 +296,13 @@ class ServerParityTests(unittest.TestCase):
     def test_parity_detects_missing(self):
         client = FakeClient()
         missing, present = sweep.server_model_parity(
-            client, ["controlnet/diffusion_pytorch_model.fp16.safetensors",
-                     "controlnet/not-there.safetensors", "vae/sdxl_vae.safetensors"])
+            client,
+            [
+                "controlnet/diffusion_pytorch_model.fp16.safetensors",
+                "controlnet/not-there.safetensors",
+                "vae/sdxl_vae.safetensors",
+            ],
+        )
         self.assertEqual(missing, ["controlnet/not-there.safetensors"])
         self.assertEqual(len(present), 2)
 
@@ -241,7 +330,19 @@ class RunSweepTests(unittest.TestCase):
         self.addCleanup(setattr, sweep.rb, "WORKFLOWS_DIR", self._old_wf_dir)
 
         class Args:
-            pass
+            def __init__(self) -> None:
+                self.prompt = ""
+                self.workflow = ""
+                self.grid = ""
+                self.seeds = ""
+                self.run_id = ""
+                self.out = ""
+                self.base_url: list[str] = []
+                self.vram_budget_mb = 0
+                self.est_seconds = 0
+                self.dry_run = False
+                self.server = False
+
         a = Args()
         a.prompt = str(prompt_path)
         a.workflow = "test_wf"
@@ -272,7 +373,7 @@ class RunSweepTests(unittest.TestCase):
             client = FakeClient()
             rc = sweep.run_sweep(args, clients=[client], samples_root=tmp)
             self.assertEqual(rc, 0)
-            rows = [json.loads(l) for l in (out / "manifest.jsonl").read_text().splitlines()]
+            rows = [json.loads(line) for line in (out / "manifest.jsonl").read_text().splitlines()]
             self.assertTrue(all(r["workflow"] == "test_wf" for r in rows))
 
     def test_run_writes_manifest_and_outputs(self):
@@ -282,7 +383,7 @@ class RunSweepTests(unittest.TestCase):
             rc = sweep.run_sweep(args, clients=[client], samples_root=tmp)
             self.assertEqual(rc, 0)
             self.assertEqual(len(client.submitted), 4)  # 2 variants x 2 seeds
-            rows = [json.loads(l) for l in (out / "manifest.jsonl").read_text().splitlines()]
+            rows = [json.loads(line) for line in (out / "manifest.jsonl").read_text().splitlines()]
             self.assertEqual(len(rows), 4)
             for row in rows:
                 self.assertEqual(row["status"], "ok")
@@ -307,7 +408,12 @@ class RunSweepTests(unittest.TestCase):
 
 class SheetTests(unittest.TestCase):
     def _png(self, path, w, h, seed_byte):
-        rgb = bytes(((x * 3 + y * 7 + seed_byte) % 256) for y in range(h) for x in range(w) for _ in range(3))
+        rgb = bytes(
+            ((x * 3 + y * 7 + seed_byte) % 256)
+            for y in range(h)
+            for x in range(w)
+            for _ in range(3)
+        )
         sheet.encode_png(path, w, h, rgb)
         return rgb
 
@@ -328,8 +434,8 @@ class SheetTests(unittest.TestCase):
             self.assertEqual((w, h, bpp), (128, 128, 3))
             # letterbox ground where a smaller image does not fill its cell:
             # img1 (32x48) scales to 43x64 inside cell 1, so x=127 is ground
-            self.assertEqual(tuple(px[(0 * 128 + 127) * 3:][:3]), sheet.BG)
-            self.assertEqual(tuple(px[(127 * 128 + 127) * 3:][:3]), sheet.BG)
+            self.assertEqual(tuple(px[(0 * 128 + 127) * 3 :][:3]), sheet.BG)
+            self.assertEqual(tuple(px[(127 * 128 + 127) * 3 :][:3]), sheet.BG)
             with mapping.open() as fh:
                 rows = list(csv.DictReader(fh))
             self.assertEqual(len(rows), 3)
@@ -337,7 +443,7 @@ class SheetTests(unittest.TestCase):
             self.assertEqual(len(set(ids)), 3)
             for rid in ids:
                 self.assertRegex(rid, r"^[0-9a-f]{8}$")
-            for r, p in zip(rows, sorted(paths, key=lambda x: x.name)):
+            for r, p in zip(rows, sorted(paths, key=lambda x: x.name), strict=True):
                 self.assertEqual(r["source"], str(p))
             # sheet carries no text: every non-BG pixel belongs to a scaled image;
             # here just assert the mapping has no label column drawn into cells
@@ -354,23 +460,22 @@ class SheetTests(unittest.TestCase):
             orig_choice = sheet.secrets.choice
             sheet.secrets.choice = lambda seq: "right"
             try:
-                sheet.build_sheet([src], out, mapping, 64, 64, 1,
-                                  crops={"a.png": {"face": box}})
+                sheet.build_sheet([src], out, mapping, 64, 64, 1, crops={"a.png": {"face": box}})
             finally:
                 sheet.secrets.choice = orig_choice
-            w, h, bpp, px = sheet.decode_png(out)
+            _, _, _, px = sheet.decode_png(out)
             # face crop pasted at top-right: cx = 64-20-4 = 40, cy = 4; the 2 px
             # accent border overwrites the crop edge, so compare the interior
             cx, cy, t = 40, 4, 2
             for y in range(t, 20 - t):
                 for x in range(t, 20 - t):
-                    got = px[((cy + y) * 64 + cx + x) * 3:][:3]
-                    want = rgb[((5 + y) * 64 + 10 + x) * 3:][:3]
+                    got = px[((cy + y) * 64 + cx + x) * 3 :][:3]
+                    want = rgb[((5 + y) * 64 + 10 + x) * 3 :][:3]
                     self.assertEqual(tuple(got), tuple(want), (x, y))
             # border pixels are the accent colour, not image data
-            self.assertEqual(tuple(px[(cy * 64 + cx) * 3:][:3]), sheet.CROP_BORDER)
+            self.assertEqual(tuple(px[(cy * 64 + cx) * 3 :][:3]), sheet.CROP_BORDER)
             with mapping.open() as fh:
-                row = list(csv.DictReader(fh))[0]
+                row = next(iter(csv.DictReader(fh)))
             rendered = json.loads(row["face_crop"])
             self.assertEqual(rendered[0][:4], box)
             self.assertEqual(rendered[0][4], 1)  # native 1:1
@@ -400,14 +505,15 @@ class SheetTests(unittest.TestCase):
                     sheet.secrets.choice = lambda seq, s=side: s
                     out = root / f"sheet-{side}.png"
                     mapping = root / f"map-{side}.csv"
-                    sheet.build_sheet([src], out, mapping, 64, 64, 1,
-                                      crops={"a.png": {"face": box}})
-                    w, h, bpp, px = sheet.decode_png(out)
+                    sheet.build_sheet(
+                        [src], out, mapping, 64, 64, 1, crops={"a.png": {"face": box}}
+                    )
+                    _, _, _, px = sheet.decode_png(out)
                     # the 2px accent border starts exactly at the inset origin
-                    got = tuple(px[(4 * 64 + expect_x) * 3:][:3])
+                    got = tuple(px[(4 * 64 + expect_x) * 3 :][:3])
                     self.assertEqual(got, sheet.CROP_BORDER, side)
                     with mapping.open() as fh:
-                        row = list(csv.DictReader(fh))[0]
+                        row = next(iter(csv.DictReader(fh)))
                     self.assertEqual(json.loads(row["face_crop"])[0][5], side)
             finally:
                 sheet.secrets.choice = orig_choice
@@ -415,7 +521,12 @@ class SheetTests(unittest.TestCase):
 
 class PackTests(unittest.TestCase):
     def _png(self, path, w, h, seed_byte):
-        rgb = bytes(((x * 3 + y * 7 + seed_byte) % 256) for y in range(h) for x in range(w) for _ in range(3))
+        rgb = bytes(
+            ((x * 3 + y * 7 + seed_byte) % 256)
+            for y in range(h)
+            for x in range(w)
+            for _ in range(3)
+        )
         sheet.encode_png(path, w, h, rgb)
         return rgb
 
@@ -429,11 +540,11 @@ class PackTests(unittest.TestCase):
                 imgs.append(p)
             face_box = [8, 4, 24, 24]
             hand_boxes = [[5, 30, 10, 12], [40, 30, 10, 12]]  # both hands
-            crops = {"img0.png": {"face": face_box},
-                     "img2.png": {"hand": hand_boxes}}
+            crops = {"img0.png": {"face": face_box}, "img2.png": {"hand": hand_boxes}}
             out_dir = root / "owner-pack"
-            summary = sheet.build_pack([[imgs[0], imgs[1]], [imgs[2], imgs[3]]],
-                                       out_dir, 64, 64, crops)
+            summary = sheet.build_pack(
+                [[imgs[0], imgs[1]], [imgs[2], imgs[3]]], out_dir, 64, 64, crops
+            )
             # layout
             public_sheet = out_dir / "public" / "sheet.png"
             public_meta = out_dir / "public" / "pack.json"
@@ -453,17 +564,22 @@ class PackTests(unittest.TestCase):
             self.assertEqual({r["pair"] for r in rows}, {"Pair 01", "Pair 02"})
             self.assertEqual([r["cell"] for r in rows], ["L", "R", "L", "R"])
             # sheet geometry: 2 cols, 2 pair-rows, second pair has native panels
-            w, h, bpp, px = sheet.decode_png(public_sheet)
+            w, h, _bpp, px = sheet.decode_png(public_sheet)
             self.assertEqual(w, 128)
             label_h = 7 + 4
             strip = max(24, 12) + label_h + 6
             self.assertEqual(h, 2 * (64 + strip))  # both rows sized with strip budget
+
             # pair label chips: identical within a pair, different across pairs
             def chip_region(ox, oy):
                 cw = sheet.text_width("Pair 01") + 4
                 chh = label_h
-                return [px[((oy + 4 + y) * w + ox + 4 + x) * 3:][:3]
-                        for y in range(chh) for x in range(cw)]
+                return [
+                    px[((oy + 4 + y) * w + ox + 4 + x) * 3 :][:3]
+                    for y in range(chh)
+                    for x in range(cw)
+                ]
+
             pair0_left = chip_region(0, 0)
             pair0_right = chip_region(64, 0)
             pair1_left = chip_region(0, 64 + strip)
@@ -487,10 +603,10 @@ class PackTests(unittest.TestCase):
                 else:
                     box = next(hand_iter)
                     src_rgb, src_w = rgb2, 64
-                bx, by, bw, bh = box
+                bx, by, _, _ = box
                 for yy in range(t, ph - t):
-                    got = px[((y + yy) * w + x + t) * 3:][: (pw - 2 * t) * 3]
-                    want = src_rgb[((by + yy) * src_w + bx + t) * 3:][: (pw - 2 * t) * 3]
+                    got = px[((y + yy) * w + x + t) * 3 :][: (pw - 2 * t) * 3]
+                    want = src_rgb[((by + yy) * src_w + bx + t) * 3 :][: (pw - 2 * t) * 3]
                     self.assertEqual(tuple(got), tuple(want), panel)
 
     def test_pack_side_placement_is_random_not_argument_order(self):
@@ -510,15 +626,14 @@ class PackTests(unittest.TestCase):
             self.assertEqual(first_cells, {"L", "R"})
 
     def test_pack_rejects_bad_pairs(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(ValueError):
-                sheet.build_pack([["a.png"]], tmp, 64, 64)
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            sheet.build_pack([["a.png"]], tmp, 64, 64)
 
     def test_font_and_label(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory():
             canvas = bytearray(40 * 12 * 3)
             sheet.draw_text(canvas, 40, 2, 2, "PAIR 01")
-            lit = sum(1 for i in range(0, len(canvas), 3) if canvas[i:i + 3] != b"\x00\x00\x00")
+            lit = sum(1 for i in range(0, len(canvas), 3) if canvas[i : i + 3] != b"\x00\x00\x00")
             self.assertGreater(lit, 20)
             self.assertEqual(sheet.text_width("PAIR 01"), 6 * 7 - 1)
 

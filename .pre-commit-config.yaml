@@ -48,15 +48,15 @@ repos:
 
 
   # ── ComfyUI sheet tools: ruff and mypy (game/tools/art/comfyui) ──────────
-  # Scoped to the sheet runner and its tests; settings in game/tools/art/comfyui/ruff.toml
-  # and mypy.ini. Older tools in that folder are not held to them yet.
+  # Scoped to the sheet runner, the older batch tools and their tests; settings in
+  # game/tools/art/comfyui/ruff.toml and mypy.ini.
   - repo: local
     hooks:
       - id: comfy-ruff
         name: ruff check + format --check (ComfyUI sheet tools)
         language: system
         entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
-        files: ^game/(tools/art/comfyui/character_sheet\.py|tests/tools/test_character_(sheet|lock_workflow)\.py)$
+        files: ^game/(tools/art/comfyui/(character_sheet|bg_pass|contact_sheet|sweep_batch)\.py|tests/tools/test_character_(sheet|lock_workflow)\.py|tests/tools/test_sweep_batch\.py)$
       - id: comfy-mypy
         name: mypy (ComfyUI tools)
         language: system
