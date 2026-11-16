@@ -17,6 +17,7 @@ so a new state needs no new prompt file and no new workflow:
     character_sheet.py character-1 --expression all --report --max-drift 6   # pass/fail check
     character_sheet.py character-1 --expression all --validate   # nodes exist on server
     character_sheet.py character-4 --init art/concepts/character-4/neutral-locked.jpg   # new sheet
+    character_sheet.py character-4 --fit-auto [--write]     # estimate the skeleton fit
     character_sheet.py character-1 --fit-preview         # skeleton drawn over the lock
 
 Renders are drafts: they go to --out (default temp/renders/character_sheet/<id>/ at the
@@ -28,6 +29,7 @@ difference over a 27x36 grid; in testing a faithful render scored under 5). Pose
 """
 
 import argparse
+import io
 import json
 import os
 import sys
@@ -80,6 +82,94 @@ def new_sheet(name, lock):
     }
     path.write_text(json.dumps(sheet, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
+
+
+# Where the standing skeleton's landmarks sit in pose_maps coordinates, and how a face box
+# relates to the nose. The two ratios were measured on Character 1, whose hand-set fit
+# (scale 0.94, offset 54, -37) they reproduce; on four other standing concepts the
+# estimate put the skeleton on the face with legs of about the right length.
+SKELETON_NOSE = (416, 215)
+SKELETON_SOLE_Y = 1255
+NOSE_ABOVE_CHIN = 0.348  # of the face box height
+
+
+def fit_from_boxes(face_box, figure_bottom):
+    """Skeleton scale and offset from a face box (x0, y0, x1, y1) and the figure's lowest row."""
+    x0, y0, x1, y1 = face_box
+    nose_y = y1 - NOSE_ABOVE_CHIN * (y1 - y0)
+    scale = (figure_bottom - nose_y) / (SKELETON_SOLE_Y - SKELETON_NOSE[1])
+    offset = ((x0 + x1) / 2 - SKELETON_NOSE[0] * scale, nose_y - SKELETON_NOSE[1] * scale)
+    return {"scale": round(scale, 3), "offset": [round(offset[0]), round(offset[1])]}
+
+
+def figure_bottom(image, threshold=45, spread=40):
+    """Lowest row that differs from a plain background; refuses a busy background."""
+    rgb = image.convert("RGB")
+    w, h = rgb.size
+    px = rgb.load()
+    edge = [px[x, y] for x in range(w) for y in (0, h - 1)]
+    edge += [px[x, y] for y in range(h) for x in (0, w - 1)]
+    bg = [sorted(c[i] for c in edge)[len(edge) // 2] for i in range(3)]
+    if sum(max(abs(c[i] - bg[i]) for i in range(3)) > threshold for c in edge) > len(edge) * 0.05:
+        raise ValueError("the background is not plain, so the figure's bottom cannot be found")
+    rows = [
+        y
+        for y in range(h)
+        if sum(max(abs(px[x, y][i] - bg[i]) for i in range(3)) > threshold for x in range(0, w, 2))
+        > spread // 6
+    ]
+    if not rows:
+        raise ValueError("no figure found against the background")
+    return rows[-1]
+
+
+def estimate_fit(sheet, base_url):
+    """Estimate the skeleton fit from the lock: face detector on the server, plus pixels."""
+    from PIL import Image
+
+    size = (sheet["settings"]["width"], sheet["settings"]["height"])
+    lock = run_batch.GAME_DIR / sheet["lock"]
+    graph = {
+        "1": {
+            "class_type": "LoadImage",
+            "inputs": {"image": run_batch.comfy_upload_image(base_url, lock)},
+        },
+        "2": {
+            "class_type": "ImageScale",
+            "inputs": {
+                "image": ["1", 0],
+                "upscale_method": "bicubic",
+                "width": size[0],
+                "height": size[1],
+                "crop": "disabled",
+            },
+        },
+        "3": {
+            "class_type": "UltralyticsDetectorProvider",
+            "inputs": {"model_name": "bbox/face_yolov8m.pt"},
+        },
+        "4": {
+            "class_type": "BboxDetectorCombined_v2",
+            "inputs": {
+                "bbox_detector": ["3", 0],
+                "image": ["2", 0],
+                "threshold": 0.5,
+                "dilation": 0,
+            },
+        },
+        "5": {"class_type": "MaskToImage", "inputs": {"mask": ["4", 0]}},
+        "6": {"class_type": "PreviewImage", "inputs": {"images": ["5", 0]}},
+    }
+    _, outputs = run_batch.run_job(base_url, graph)
+    shot = outputs["6"]["images"][0]
+    query = urllib.parse.urlencode({k: shot[k] for k in ("filename", "subfolder", "type")})
+    with urllib.request.urlopen(f"{base_url}/view?{query}", timeout=60) as response:
+        mask = Image.open(io.BytesIO(response.read())).convert("L").point([0] * 128 + [255] * 128)
+    face = mask.getbbox()
+    if face is None:
+        raise ValueError("no face found in the lock")
+    bottom = figure_bottom(Image.open(lock).resize(size))
+    return fit_from_boxes(face, bottom)
 
 
 def fit_point(sheet, point):
@@ -412,6 +502,15 @@ def main():
         "--list", action="store_true", help="print the expressions and poses and stop"
     )
     parser.add_argument(
+        "--fit-auto",
+        action="store_true",
+        help="estimate the skeleton fit from the lock (face detector on the server), draw it "
+        "over the lock and print it; add --write to store it in the sheet",
+    )
+    parser.add_argument(
+        "--write", action="store_true", help="with --fit-auto: write the fit into the sheet file"
+    )
+    parser.add_argument(
         "--fit-preview",
         action="store_true",
         help="draw the standing skeleton over the lock and stop",
@@ -441,6 +540,28 @@ def main():
             if "skeleton" in sheet
             else "(no skeleton fit in the sheet)",
         )
+        return
+    if args.fit_auto:
+        from PIL import Image
+
+        base_url = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
+        try:
+            fit = estimate_fit(sheet, base_url)
+        except ValueError as error:
+            run_batch.fail(f"{args.sheet}: {error}")
+        size = (sheet["settings"]["width"], sheet["settings"]["height"])
+        lock = Image.open(run_batch.GAME_DIR / sheet["lock"]).convert("RGB").resize(size)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        dest = out_dir / "_fit_auto.png"
+        draw_skeleton({**sheet, "skeleton": fit}, "attention", size, lock).save(dest)
+        print(f'"skeleton": {json.dumps(fit)}')
+        print(f"{dest}  (check the skeleton sits on the figure, then --write)")
+        if args.write:
+            path = SHEETS_DIR / f"{args.sheet}.json"
+            raw = run_batch.load_json(path, f"character sheet {args.sheet}")
+            raw["skeleton"] = fit
+            path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(f"wrote {path}")
         return
     if args.fit_preview:
         from PIL import Image

@@ -182,6 +182,36 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(lines[-1], "FAIL")
 
 
+class FitEstimateTests(unittest.TestCase):
+    def test_face_box_and_bottom_reproduce_the_hand_set_fit(self):
+        fit = character_sheet.fit_from_boxes((375, 75, 514, 213), 1143)  # Character 1's lock
+        self.assertAlmostEqual(fit["scale"], 0.94, places=2)
+        self.assertLessEqual(abs(fit["offset"][0] - 54), 1)
+        self.assertLessEqual(abs(fit["offset"][1] - -37), 1)
+
+    def test_a_bigger_figure_gets_a_bigger_scale_and_a_moved_head(self):
+        small = character_sheet.fit_from_boxes((400, 100, 500, 200), 900)
+        large = character_sheet.fit_from_boxes((400, 100, 500, 200), 1100)
+        self.assertGreater(large["scale"], small["scale"])
+        head_x = character_sheet.SKELETON_NOSE[0] * large["scale"] + large["offset"][0]
+        self.assertAlmostEqual(head_x, 450, delta=1)
+
+    @unittest.skipUnless(HAVE_PIL, "needs Pillow")
+    def test_figure_bottom_on_a_plain_and_a_busy_background(self):
+        import random
+
+        from PIL import Image
+
+        plain = Image.new("RGB", (200, 300))
+        plain.paste((255, 255, 255), (80, 20, 120, 250))
+        self.assertEqual(character_sheet.figure_bottom(plain), 249)
+        rng = random.Random(3)
+        busy = Image.new("RGB", (200, 300))
+        busy.putdata([(rng.randrange(256),) * 3 for _ in range(200 * 300)])
+        with self.assertRaises(ValueError):
+            character_sheet.figure_bottom(busy)
+
+
 class RenderCheckedTests(unittest.TestCase):
     def _run(self, verdicts, retries=2):
         calls, seeds = [], []
