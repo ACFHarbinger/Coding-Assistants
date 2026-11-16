@@ -1,0 +1,16 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "character-1",
+  "lock": "art/concepts/character-1/neutral-locked.jpg",
+  "settings": {"face_top_trim": 64},
+  "skeleton": {"scale": 0.94, "offset": [54, -37]},
+  "tags": {
+    "identity": "1girl, solo, mature_female, short_hair, bob_cut, dark_blue_hair, hair_between_eyes, large_breasts",
+    "eyes": "grey_eyes",
+    "expression": "expressionless, closed_mouth",
+    "head": "drop_earrings, gold_earrings, mini_hat, blue_hat, hat_bow, blue_bow",
+    "outfit": "fur_collar, brown_fur, long_coat, blue_coat, double-breasted, gold_buttons, cleavage_cutout, white_gloves, thigh_strap, heart_buckle, black_thighhighs, cross-laced_footwear, high_heels",
+    "pose": "standing, arms_at_sides",
+    "scene": "full_body, black_background, simple_background"
+  }
+}

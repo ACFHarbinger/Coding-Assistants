@@ -1,0 +1,748 @@
+{
+  "format": "rp-comfy-segments@1",
+  "asset_type": "character_portrait",
+  "description": "Lock-guided character graph for states of a locked character. Per character it needs only the locked concept image (init_image) and a tag list. lock loads the image once for the stages below. repose (off by default; turn on to move a limb) repaints one area of the lock to a new pose before anything else runs: pose_image is an OpenPose skeleton drawn to the lock's proportions, pose_mask is a white-on-black image of the area to repaint (cover both where the limb was and where it goes, and nothing that must stay), repose_denoise (default 0.9) and pose_strength (default 0.8) set how hard; the stages below then treat the repainted image as the lock, so everything outside the area stays as it was. free_face (off by default; turn on for an expression change) finds the face on the lock and replaces it with a 16x blur, so neither the start image nor the edges hold the old eyes and mouth; pair it with face_denoise 0.6; face_box_grow (default 0) grows or shrinks the freed box in pixels. color_init starts sampling from the lock; color_init_scale says how much of it survives: 1.0 keeps it sharp (run at denoise 0.35; 0.25 stays closer to the lock, 0.5 redraws more and starts restyling small props), 0.0625 keeps only large colour areas (run at denoise 0.8); with the stage off use denoise 1.0. controlnet takes Canny edges of the lock at strength 0.9. refine scales the result to ship_width x ship_height, re-applies the edges at that size and resamples at refine_denoise (default 0.3); set the ship size to 1.5x the base size. ink lays the lock's own dark lines (a bottom-hat of the lock at ship size, kernel 9) over the result as a multiply blend at ink_strength (default 1.0); it runs before the face pass so the face pass settles the lines around the eyes. face_detail redraws the face at face_denoise (default 0.35) from the text conditioning only; the full-image edge guidance must not reach the face crop. The face pass repaints the whole detected face box, which on a character with a hat reaches the hat band; face_top_trim (pixels at ship size, default 0) puts the image from before the face pass back over that many rows at the top of the box, free_face leaves the same rows alone, and face_pass_grow (default 10) grows the box. The face pass reads face_positive when the prompt gives one (identity, eyes, expression and style tags only), otherwise the full positive; at face_denoise 0.6 outfit tags in the face text redrew the hat and earrings to match them (a heart_buckle tag put hearts on both). color_match shifts the finished image's overall colours toward the lock (mkl_lab statistics match; the histogram method left speckle on skin in testing). Clip skip 2, checkpoint VAE, no LoRA. Meant to run at cfg 3.0, euler_ancestral/normal, 30 steps, 864x1152 base, 1296x1728 ship. Without repose the body pose stays that of the lock; repose moves limbs, not the whole figure. Tags must describe the lock accurately: eye colour and small props follow the tags, not the image (a wrong collar or eye tag redraws them).",
+  "pipeline": [
+    "base",
+    "lock",
+    "repose",
+    "free_face",
+    "color_init",
+    "controlnet",
+    "sample",
+    "refine",
+    "decode",
+    "ink",
+    "face_detail",
+    "color_match",
+    "ship"
+  ],
+  "stage_defaults": {
+    "lock": true,
+    "free_face": false,
+    "color_init": true,
+    "controlnet": true,
+    "refine": true,
+    "face_detail": true,
+    "color_match": true,
+    "ink": true,
+    "repose": false
+  },
+  "segments": {
+    "base": {
+      "required": true,
+      "inputs": [],
+      "outputs": {
+        "model": "@ckpt.model",
+        "clip": "@clipskip.CLIP",
+        "vae": "@ckpt.vae",
+        "positive": "@pos.conditioning",
+        "negative": "@neg.conditioning",
+        "empty_latent": "@latent.LATENT",
+        "text_positive": "@pos.conditioning",
+        "text_negative": "@neg.conditioning",
+        "face_positive": "@face_pos.conditioning"
+      },
+      "nodes": {
+        "ckpt": {
+          "class_type": "CheckpointLoaderSimple",
+          "inputs": {
+            "ckpt_name": "WAI-Nsfw-Illustrious-16.safetensors"
+          }
+        },
+        "clipskip": {
+          "class_type": "CLIPSetLastLayer",
+          "inputs": {
+            "clip": "@ckpt.clip",
+            "stop_at_clip_layer": -2
+          }
+        },
+        "pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${positive}",
+            "clip": "@clipskip.CLIP"
+          }
+        },
+        "neg": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${negative}",
+            "clip": "@clipskip.CLIP"
+          }
+        },
+        "latent": {
+          "class_type": "EmptyLatentImage",
+          "inputs": {
+            "width": "${width}",
+            "height": "${height}",
+            "batch_size": 1
+          }
+        },
+        "face_pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${face_text}",
+            "clip": "@clipskip.CLIP"
+          }
+        }
+      }
+    },
+    "color_init": {
+      "required": false,
+      "inputs": [
+        "lock_image",
+        "vae"
+      ],
+      "outputs": {
+        "empty_latent": "@encode.LATENT"
+      },
+      "nodes": {
+        "shrink": {
+          "class_type": "ImageScaleBy",
+          "inputs": {
+            "image": "${lock_image}",
+            "upscale_method": "area",
+            "scale_by": "${color_init_scale}"
+          }
+        },
+        "blur": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "@shrink.IMAGE",
+            "upscale_method": "bicubic",
+            "width": "${width}",
+            "height": "${height}",
+            "crop": "disabled"
+          }
+        },
+        "encode": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": "@blur.IMAGE",
+            "vae": "${vae}"
+          }
+        }
+      }
+    },
+    "controlnet": {
+      "required": false,
+      "inputs": [
+        "lock_image",
+        "positive",
+        "negative"
+      ],
+      "outputs": {
+        "positive": "@pos_apply.CONDITIONING",
+        "negative": "@neg_apply.CONDITIONING"
+      },
+      "nodes": {
+        "canny": {
+          "class_type": "Canny",
+          "inputs": {
+            "image": "${lock_image}",
+            "low_threshold": 0.05,
+            "high_threshold": 0.15
+          }
+        },
+        "cn": {
+          "class_type": "ControlNetLoader",
+          "inputs": {
+            "control_net_name": "diffusion_pytorch_model.fp16.safetensors"
+          }
+        },
+        "pos_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${positive}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@canny.IMAGE",
+            "strength": 0.9
+          }
+        },
+        "neg_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${negative}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@canny.IMAGE",
+            "strength": 0.9
+          }
+        }
+      }
+    },
+    "sample": {
+      "required": true,
+      "inputs": [
+        "model",
+        "positive",
+        "negative",
+        "empty_latent"
+      ],
+      "outputs": {
+        "latent": "@sample.LATENT"
+      },
+      "nodes": {
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "${positive}",
+            "negative": "${negative}",
+            "latent_image": "${empty_latent}",
+            "seed": "${seed}",
+            "steps": "${steps}",
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": "${denoise}"
+          }
+        }
+      }
+    },
+    "decode": {
+      "required": true,
+      "inputs": [
+        "latent",
+        "vae"
+      ],
+      "outputs": {
+        "image": "@decode.IMAGE"
+      },
+      "nodes": {
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": "${latent}",
+            "vae": "${vae}"
+          }
+        }
+      }
+    },
+    "face_detail": {
+      "required": false,
+      "inputs": [
+        "image",
+        "model",
+        "clip",
+        "vae",
+        "face_positive",
+        "text_negative"
+      ],
+      "outputs": {
+        "image": "@kept.IMAGE"
+      },
+      "nodes": {
+        "detector": {
+          "class_type": "UltralyticsDetectorProvider",
+          "inputs": {
+            "model_name": "bbox/face_yolov8m.pt"
+          }
+        },
+        "detail": {
+          "class_type": "FaceDetailer",
+          "inputs": {
+            "image": "${image}",
+            "model": "${model}",
+            "clip": "${clip}",
+            "vae": "${vae}",
+            "positive": "${face_positive}",
+            "negative": "${text_negative}",
+            "bbox_detector": "@detector.BBOX_DETECTOR",
+            "guide_size": 1024,
+            "guide_size_for": true,
+            "max_size": 1024,
+            "seed": "${seed}",
+            "steps": 24,
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": "${face_denoise}",
+            "feather": 6,
+            "noise_mask": true,
+            "force_inpaint": true,
+            "bbox_threshold": 0.5,
+            "bbox_dilation": "${face_pass_grow}",
+            "bbox_crop_factor": 3.0,
+            "sam_detection_hint": "center-1",
+            "sam_dilation": 0,
+            "sam_threshold": 0.93,
+            "sam_bbox_expansion": 0,
+            "sam_mask_hint_threshold": 0.7,
+            "sam_mask_hint_use_negative": "False",
+            "drop_size": 10,
+            "wildcard": "",
+            "cycle": 1
+          }
+        },
+        "box": {
+          "class_type": "BboxDetectorCombined_v2",
+          "inputs": {
+            "bbox_detector": "@detector.BBOX_DETECTOR",
+            "image": "${image}",
+            "threshold": 0.5,
+            "dilation": "${face_pass_grow}"
+          }
+        },
+        "trim": {
+          "class_type": "MaskComposite",
+          "inputs": {
+            "destination": "@box.MASK",
+            "source": "@box.MASK",
+            "x": 0,
+            "y": "${face_top_trim}",
+            "operation": "and"
+          }
+        },
+        "soft": {
+          "class_type": "ImpactGaussianBlurMask",
+          "inputs": {
+            "mask": "@trim.MASK",
+            "kernel_size": 13,
+            "sigma": 4.0
+          }
+        },
+        "kept": {
+          "class_type": "ImageCompositeMasked",
+          "inputs": {
+            "destination": "${image}",
+            "source": "@detail.IMAGE",
+            "x": 0,
+            "y": 0,
+            "resize_source": false,
+            "mask": "@soft.MASK"
+          }
+        }
+      }
+    },
+    "ship": {
+      "required": true,
+      "inputs": [
+        "image"
+      ],
+      "outputs": {},
+      "nodes": {
+        "scale": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "upscale_method": "lanczos",
+            "image": "${image}",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "save": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": "@scale.IMAGE",
+            "filename_prefix": "rp/${asset_id}"
+          }
+        }
+      }
+    },
+    "refine": {
+      "required": false,
+      "inputs": [
+        "latent",
+        "model",
+        "vae",
+        "text_positive",
+        "text_negative",
+        "lock_image"
+      ],
+      "outputs": {
+        "latent": "@resample.LATENT"
+      },
+      "nodes": {
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": "${latent}",
+            "vae": "${vae}"
+          }
+        },
+        "up": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "@decode.IMAGE",
+            "upscale_method": "lanczos",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "encode": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": "@up.IMAGE",
+            "vae": "${vae}"
+          }
+        },
+        "fit": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "${lock_image}",
+            "upscale_method": "lanczos",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "canny": {
+          "class_type": "Canny",
+          "inputs": {
+            "image": "@fit.IMAGE",
+            "low_threshold": 0.05,
+            "high_threshold": 0.15
+          }
+        },
+        "cn": {
+          "class_type": "ControlNetLoader",
+          "inputs": {
+            "control_net_name": "diffusion_pytorch_model.fp16.safetensors"
+          }
+        },
+        "pos_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${text_positive}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@canny.IMAGE",
+            "strength": 0.9
+          }
+        },
+        "neg_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${text_negative}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@canny.IMAGE",
+            "strength": 0.9
+          }
+        },
+        "resample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "@pos_apply.CONDITIONING",
+            "negative": "@neg_apply.CONDITIONING",
+            "latent_image": "@encode.LATENT",
+            "seed": "${seed}",
+            "steps": 20,
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": "${refine_denoise}"
+          }
+        }
+      }
+    },
+    "lock": {
+      "required": false,
+      "inputs": [],
+      "outputs": {
+        "lock_image": "@fit.IMAGE"
+      },
+      "nodes": {
+        "source": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${init_image}"
+          }
+        },
+        "fit": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "@source.IMAGE",
+            "upscale_method": "lanczos",
+            "width": "${width}",
+            "height": "${height}",
+            "crop": "disabled"
+          }
+        }
+      }
+    },
+    "free_face": {
+      "required": false,
+      "inputs": [
+        "lock_image"
+      ],
+      "outputs": {
+        "lock_image": "@freed.IMAGE"
+      },
+      "nodes": {
+        "detector": {
+          "class_type": "UltralyticsDetectorProvider",
+          "inputs": {
+            "model_name": "bbox/face_yolov8m.pt"
+          }
+        },
+        "box": {
+          "class_type": "BboxDetectorCombined_v2",
+          "inputs": {
+            "bbox_detector": "@detector.BBOX_DETECTOR",
+            "image": "${lock_image}",
+            "threshold": 0.5,
+            "dilation": "${face_box_grow}"
+          }
+        },
+        "soft": {
+          "class_type": "ImpactGaussianBlurMask",
+          "inputs": {
+            "mask": "@trim.MASK",
+            "kernel_size": 31,
+            "sigma": 10.0
+          }
+        },
+        "shrink": {
+          "class_type": "ImageScaleBy",
+          "inputs": {
+            "image": "${lock_image}",
+            "upscale_method": "area",
+            "scale_by": "${free_face_shrink}"
+          }
+        },
+        "blur": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "@shrink.IMAGE",
+            "upscale_method": "bicubic",
+            "width": "${width}",
+            "height": "${height}",
+            "crop": "disabled"
+          }
+        },
+        "freed": {
+          "class_type": "ImageCompositeMasked",
+          "inputs": {
+            "destination": "${lock_image}",
+            "source": "@blur.IMAGE",
+            "x": 0,
+            "y": 0,
+            "resize_source": false,
+            "mask": "@soft.MASK"
+          }
+        },
+        "trim": {
+          "class_type": "MaskComposite",
+          "inputs": {
+            "destination": "@box.MASK",
+            "source": "@box.MASK",
+            "x": 0,
+            "y": "${free_face_trim}",
+            "operation": "and"
+          }
+        }
+      }
+    },
+    "color_match": {
+      "required": false,
+      "inputs": [
+        "image",
+        "lock_image"
+      ],
+      "outputs": {
+        "image": "@match.IMAGE"
+      },
+      "nodes": {
+        "match": {
+          "class_type": "ColorTransfer",
+          "inputs": {
+            "image_target": "${image}",
+            "image_ref": "${lock_image}",
+            "method": "mkl_lab",
+            "source_stats": "per_frame",
+            "strength": 1.0
+          }
+        }
+      }
+    },
+    "ink": {
+      "required": false,
+      "inputs": [
+        "image",
+        "lock_image"
+      ],
+      "outputs": {
+        "image": "@blend.IMAGE"
+      },
+      "nodes": {
+        "fit": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "${lock_image}",
+            "upscale_method": "lanczos",
+            "width": "${ship_width}",
+            "height": "${ship_height}",
+            "crop": "disabled"
+          }
+        },
+        "hat": {
+          "class_type": "Morphology",
+          "inputs": {
+            "image": "@fit.IMAGE",
+            "operation": "bottom_hat",
+            "kernel_size": 9
+          }
+        },
+        "luma": {
+          "class_type": "ImageRGBToYUV",
+          "inputs": {
+            "image": "@hat.IMAGE"
+          }
+        },
+        "lines": {
+          "class_type": "ImageInvert",
+          "inputs": {
+            "image": "@luma.Y"
+          }
+        },
+        "blend": {
+          "class_type": "ImageBlend",
+          "inputs": {
+            "image1": "${image}",
+            "image2": "@lines.IMAGE",
+            "blend_factor": "${ink_strength}",
+            "blend_mode": "multiply"
+          }
+        }
+      }
+    },
+    "repose": {
+      "required": false,
+      "inputs": [
+        "lock_image",
+        "model",
+        "vae",
+        "text_positive",
+        "text_negative"
+      ],
+      "outputs": {
+        "lock_image": "@reposed.IMAGE"
+      },
+      "nodes": {
+        "pose": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${pose_image}"
+          }
+        },
+        "pose_fit": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "@pose.IMAGE",
+            "upscale_method": "lanczos",
+            "width": "${width}",
+            "height": "${height}",
+            "crop": "disabled"
+          }
+        },
+        "area": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "${pose_mask}"
+          }
+        },
+        "area_fit": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": "@area.IMAGE",
+            "upscale_method": "lanczos",
+            "width": "${width}",
+            "height": "${height}",
+            "crop": "disabled"
+          }
+        },
+        "mask": {
+          "class_type": "ImageToMask",
+          "inputs": {
+            "image": "@area_fit.IMAGE",
+            "channel": "red"
+          }
+        },
+        "soft": {
+          "class_type": "ImpactGaussianBlurMask",
+          "inputs": {
+            "mask": "@mask.MASK",
+            "kernel_size": 31,
+            "sigma": 10.0
+          }
+        },
+        "cn": {
+          "class_type": "ControlNetLoader",
+          "inputs": {
+            "control_net_name": "xinsir_openpose_sdxl.safetensors"
+          }
+        },
+        "pos_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${text_positive}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@pose_fit.IMAGE",
+            "strength": "${pose_strength}"
+          }
+        },
+        "neg_apply": {
+          "class_type": "ControlNetApply",
+          "inputs": {
+            "conditioning": "${text_negative}",
+            "control_net": "@cn.CONTROL_NET",
+            "image": "@pose_fit.IMAGE",
+            "strength": "${pose_strength}"
+          }
+        },
+        "encode": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": "${lock_image}",
+            "vae": "${vae}"
+          }
+        },
+        "limit": {
+          "class_type": "SetLatentNoiseMask",
+          "inputs": {
+            "samples": "@encode.LATENT",
+            "mask": "@soft.MASK"
+          }
+        },
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": "${model}",
+            "positive": "@pos_apply.CONDITIONING",
+            "negative": "@neg_apply.CONDITIONING",
+            "latent_image": "@limit.LATENT",
+            "seed": "${seed}",
+            "steps": "${steps}",
+            "cfg": "${cfg}",
+            "sampler_name": "${sampler}",
+            "scheduler": "${scheduler}",
+            "denoise": "${repose_denoise}"
+          }
+        },
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": "@sample.LATENT",
+            "vae": "${vae}"
+          }
+        },
+        "reposed": {
+          "class_type": "ImageCompositeMasked",
+          "inputs": {
+            "destination": "${lock_image}",
+            "source": "@decode.IMAGE",
+            "x": 0,
+            "y": 0,
+            "resize_source": false,
+            "mask": "@soft.MASK"
+          }
+        }
+      }
+    }
+  },
+  "positive_block": "masterpiece, best quality, anime coloring, cel_shading",
+  "negative_block": "worst quality, low quality, jpeg artifacts, blurry, watermark, signature, text, painterly, soft_shading, airbrushed, bloom, lens_flare, pastel_colors"
+}

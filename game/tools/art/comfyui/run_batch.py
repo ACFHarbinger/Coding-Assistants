@@ -42,10 +42,14 @@ CORE_NODES = {
     "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
     "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
     "RemoveBackground", "InvertMask", "JoinImageWithAlpha", "VAEEncodeTiled", "VAEDecodeTiled",
-    "ImageToMask", "SetLatentNoiseMask",
+    "ImageToMask", "SetLatentNoiseMask", "CLIPSetLastLayer", "ImageCompositeMasked", "MaskComposite",
+    "ColorTransfer", "Morphology", "ImageRGBToYUV", "ImageInvert", "ImageBlend",
 }
-IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer"}
+IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer", "BboxDetectorCombined_v2",
+                "ImpactGaussianBlurMask"}
 NODE_PACK = {"FaceDetailer": "comfyui-impact-pack",
+             "BboxDetectorCombined_v2": "comfyui-impact-pack",
+             "ImpactGaussianBlurMask": "comfyui-impact-pack",
              "UltralyticsDetectorProvider": "comfyui-impact-subpack"}
 IPADAPTER_NODES = {"IPAdapterModelLoader", "CLIPVisionLoader", "IPAdapterAdvanced"}
 PACK_NODES = IMPACT_NODES | IPADAPTER_NODES
@@ -175,10 +179,20 @@ def validate_prompt(ctx, prompt):
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
-    if prompt.get("stages", {}).get("controlnet") and not (prompt.get("controlnet_image") or prompt.get("pose_image")):
+    if ("lock" not in segments and prompt.get("stages", {}).get("controlnet")
+            and not (prompt.get("controlnet_image") or prompt.get("pose_image"))):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
         ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
+    if "lock" in segments:
+        # character_lock turns its image stages on by default, so check the merged stages.
+        if stages.get("lock") and not prompt.get("init_image"):
+            ctx.errors.append(f"{pid}: lock stage on without init_image")
+        if stages.get("repose") and not (prompt.get("pose_image") and prompt.get("pose_mask")):
+            ctx.errors.append(f"{pid}: repose stage on without pose_image and pose_mask")
+        for stage in ("repose", "free_face", "color_init", "controlnet", "refine", "ink", "color_match"):
+            if stages.get(stage) and not stages.get("lock"):
+                ctx.errors.append(f"{pid}: {stage} stage needs the lock stage")
     if prompt.get("stages", {}).get("line") and not prompt.get("controlnet_image"):
         ctx.errors.append(f"{pid}: line stage on without controlnet_image")
 
@@ -200,6 +214,11 @@ OUTPUT_SOCKETS = {
     "UpscaleModelLoader": ("UPSCALE_MODEL",), "ImageUpscaleWithModel": ("IMAGE",),
     "ImageScale": ("IMAGE",), "VAEEncodeTiled": ("LATENT",), "VAEDecodeTiled": ("IMAGE",),
     "ImageToMask": ("MASK",), "SetLatentNoiseMask": ("LATENT",),
+    "CLIPSetLastLayer": ("CLIP",), "ImageCompositeMasked": ("IMAGE",),
+    "MaskComposite": ("MASK",),
+    "ColorTransfer": ("IMAGE",), "Morphology": ("IMAGE",), "ImageRGBToYUV": ("Y", "U", "V"),
+    "ImageInvert": ("IMAGE",), "ImageBlend": ("IMAGE",),
+    "BboxDetectorCombined_v2": ("MASK",), "ImpactGaussianBlurMask": ("MASK",),
 }
 
 
@@ -266,7 +285,7 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             return [node_id, slot]
         if token in params:
             resolved = params[token]
-            if token in ("controlnet_image", "ipadapter_image", "init_image", "pose_image") and resolved:
+            if token in ("controlnet_image", "ipadapter_image", "init_image", "pose_image", "pose_mask") and resolved:
                 return {"__upload__": resolved}
             return resolved
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
@@ -288,6 +307,10 @@ def build_graph(ctx, prompt):
     workflow_negative = workflow.get("negative_block", "")
     positive = trigger + ", ".join(
         part for part in (prompt.get("positive_prefix", ""), workflow_positive, prompt["positive"]) if part)
+    # character_lock: the face pass may get its own, shorter text (no outfit tags).
+    face_text = ", ".join(
+        part for part in (workflow_positive, prompt["face_positive"]) if part
+    ) if prompt.get("face_positive") else positive
     negative = ", ".join(part for part in (workflow_negative, prompt.get("negative_extra", "")) if part)
     params = {
         "asset_id": pid,
@@ -295,6 +318,7 @@ def build_graph(ctx, prompt):
         "lora_strength_model": lora["strength_model"],
         "lora_strength_clip": lora["strength_clip"],
         "positive": positive,
+        "face_text": face_text,
         "negative": negative,
         "seed": prompt["seed"],
         "steps": prompt["steps"],
@@ -310,6 +334,21 @@ def build_graph(ctx, prompt):
         "denoise": float(prompt.get("denoise", 1.0)),
         "init_image": prompt.get("init_image", ""),
         "pose_image": prompt.get("pose_image", ""),
+        # character_lock repose: the area to repaint and how hard.
+        "pose_mask": prompt.get("pose_mask", ""),
+        "repose_denoise": float(prompt.get("repose_denoise", 0.9)),
+        "pose_strength": float(prompt.get("pose_strength", 0.8)),
+        # character_lock: how much of the lock the start image keeps (1.0 sharp, 0.0625 colour
+        # areas only), the strength of the high-resolution pass, and of the face pass.
+        "color_init_scale": float(prompt.get("color_init_scale", 1.0)),
+        "refine_denoise": float(prompt.get("refine_denoise", 0.3)),
+        "face_denoise": float(prompt.get("face_denoise", 0.35)),
+        "face_box_grow": int(prompt.get("face_box_grow", 0)),
+        "free_face_shrink": float(prompt.get("free_face_shrink", 0.0625)),
+        "face_pass_grow": int(prompt.get("face_pass_grow", 10)),
+        "face_top_trim": int(prompt.get("face_top_trim", 0)),
+        "free_face_trim": round(int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]),
+        "ink_strength": float(prompt.get("ink_strength", 1.0)),
     }
     graph = {}
     producers = {}

@@ -1,0 +1,14 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "character-3",
+  "lock": "art/concepts/character-3/character_3-draft.jpg",
+  "notes": "Lying down; the shared poses are drawn for a standing figure, so no skeleton fit is given.",
+  "tags": {
+    "identity": "1girl, solo, mature_female, tan, cat_ears, cat_tail, very_long_hair, curly_hair, pink_hair, braids, large_breasts",
+    "eyes": "red_eyes",
+    "expression": "blush, open_mouth, fang",
+    "outfit": "heart_choker, black_body_harness, heart_pasties, stitches, pink_coat, open_coat, belt, belt_pouch, potion, blue_panties, cross-laced_clothes, black_thighhighs, stirrup_legwear, holding_riding_crop",
+    "pose": "lying, on_back, spread_legs",
+    "scene": "dark_red_background, bedsheet, from_above"
+  }
+}
