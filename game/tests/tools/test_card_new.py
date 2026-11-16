@@ -10,7 +10,18 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 NEW = ROOT / "game" / "tools" / "ci" / "card_new.py"
 CHECK = ROOT / "game" / "tools" / "ci" / "card_check.py"
-VALIDATOR = ROOT / "game" / "build" / "rp_validate_cards"
+def validator_bin():
+    candidates = (
+        ROOT / "game" / "build" / "linux-release" / "rp_validate_cards",
+        ROOT / "game" / "build" / "rp_validate_cards",
+    )
+    for path in candidates:
+        if path.is_file():
+            return path
+    return candidates[0]
+
+
+VALIDATOR = validator_bin()
 CATALOG = ROOT / "game" / "data" / "cards"
 
 

@@ -11,31 +11,8 @@ STAMP="$GAME/scripts/build_stamp.json"
 PRESET="$GAME/export_presets.cfg"
 GODOT="${GODOT:-godot}"
 PRESET_NAME="Windows"
-DEST_DLL="$GAME/bin/librogue_play_core.windows.x86_64.dll"
+DEST_DLL="$GAME/bin/librogue_play_core.windows.template_release.x86_64.dll"
 EXPORT_BIN="$OUT/rogue-play.exe"
-
-# Release only when the path itself says so. The gdextension file uses one
-# DLL name for both windows.debug and windows.release, so an unlabeled file
-# is the debug fallback and does not claim a template_release link.
-RELEASE_CANDIDATES=(
-	"$GAME/bin/librogue_play_core.windows.template_release.x86_64.dll"
-	"$GAME/build/librogue_play_core.windows.template_release.x86_64.dll"
-	"$GAME/build/export-release/librogue_play_core.windows.template_release.x86_64.dll"
-	"$GAME/build/export-release/rogue_play_core.dll"
-	"$GAME/build/export-release/librogue_play_core.dll"
-	"$GAME/build/Release/rogue_play_core.dll"
-	"$GAME/build/Release/librogue_play_core.dll"
-)
-DEBUG_CANDIDATES=(
-	"$GAME/bin/librogue_play_core.windows.x86_64.dll"
-	"$GAME/bin/librogue_play_core.windows.template_debug.x86_64.dll"
-	"$GAME/build/librogue_play_core.windows.x86_64.dll"
-	"$GAME/build/librogue_play_core.windows.template_debug.x86_64.dll"
-	"$GAME/build/rogue_play_core.dll"
-	"$GAME/build/librogue_play_core.dll"
-	"$GAME/build/Debug/rogue_play_core.dll"
-	"$GAME/build/Debug/librogue_play_core.dll"
-)
 
 STAMP_BACKUP=""
 STAMP_EXISTED=0
@@ -69,47 +46,21 @@ fail_no_dll() {
 	cat >&2 <<EOF
 Cannot produce a Windows extension library with this tree.
 
-rogue_play_core.gdextension loads:
-  res://bin/librogue_play_core.windows.x86_64.dll
-for both windows.debug.x86_64 and windows.release.x86_64. No such DLL is
-already built. This script will not create one.
-
-game/CMakeLists.txt builds rogue_play_core only by FetchContent of godot-cpp
-(tag godot-4.5-stable) and linking godot::cpp. Configuring that file fetches
-godot-cpp. Building the extension compiles it. That is a godot-cpp rebuild.
-This script does not configure or build it, and the Windows job does not either.
-
-game/tools/export/CMakeLists.txt imports a prebuilt Linux archive
-(libgodot-cpp.linux.template_release.x86_64.a) and defines LINUX_ENABLED and
-UNIX_ENABLED. It is not a Windows toolchain. No mingw toolchain and no
-godot-cpp FetchContent override are added.
-
-CMake in this tree therefore cannot produce
-librogue_play_core.windows.x86_64.dll without a godot-cpp rebuild or a new
-toolchain. Refusing to export. A Godot-only package will not be uploaded.
+A release export loads:
+  res://bin/librogue_play_core.windows.template_release.x86_64.dll
+That DLL is not already built. This script does not fetch or build godot-cpp
+and does not download templates. Windows CMake presets are not in this tree
+yet. Refusing to export. A Godot-only package will not be uploaded.
 EOF
 	exit 2
 }
 
 DLL=""
 CONFIGURATION=""
-for path in "${RELEASE_CANDIDATES[@]}"; do
-	if [[ -f "$path" ]]; then
-		DLL="$path"
-		CONFIGURATION="release"
-		break
-	fi
-done
-if [[ -z "$DLL" ]]; then
-	for path in "${DEBUG_CANDIDATES[@]}"; do
-		if [[ -f "$path" ]]; then
-			DLL="$path"
-			CONFIGURATION="debug"
-			break
-		fi
-	done
-fi
-if [[ -z "$DLL" ]]; then
+if [[ -f "$DEST_DLL" ]]; then
+	DLL="$DEST_DLL"
+	CONFIGURATION="release"
+else
 	fail_no_dll
 fi
 
@@ -160,9 +111,6 @@ if ! grep -q '^name="Windows"$' "$PRESET"; then
 fi
 
 mkdir -p "$GAME/bin" "$OUT"
-if [[ "$DLL" != "$DEST_DLL" ]]; then
-	cp -f "$DLL" "$DEST_DLL"
-fi
 if [[ ! -f "$DEST_DLL" ]]; then
 	echo "Extension library is missing: $DEST_DLL" >&2
 	exit 2

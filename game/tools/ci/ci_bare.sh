@@ -9,8 +9,10 @@
 # Usage: ./game/tools/ci/ci_bare.sh [ref]   (default HEAD)
 #
 # Runs against a clean archive of the ref in a temp dir. Never configures or
-# compiles godot-cpp: the existing library is reused through a dependency provider
-# and a stamp guard fails the run if the library changes. No downloads.
+# compiles godot-cpp: an existing library is reused through the dependency
+# provider in game/cmake/rp_reuse_godot_cpp.cmake. A stamp guard fails the run
+# if that library changes. No downloads. Native binaries land in the
+# linux-release preset directory, matching godot-game.yml.
 set -uo pipefail
 
 REF=${1:-HEAD}
@@ -25,17 +27,29 @@ LOG=${RP_CI_BARE_LOG:-/tmp/rp-ci-bare.log}
 # base-image territory and is linked in.
 DENYLIST="just uv uvx godot godot4"
 
-DEPS="$ROOT/game/build/_deps"
-LIB=$(find "$ROOT/game/build/bin" -name 'libgodot-cpp*.a' -print 2>/dev/null | head -n 1)
+LIB="$ROOT/game/build/linux-release/bin/libgodot-cpp.linux.template_release.x86_64.a"
+if [[ ! -f "$LIB" ]]; then
+	LIB="$ROOT/game/build/linux-debug/bin/libgodot-cpp.linux.template_debug.x86_64.a"
+fi
+if [[ ! -f "$LIB" ]]; then
+	LIB=$(find -H "$ROOT/game/build/bin" -name 'libgodot-cpp*.a' -print 2>/dev/null | head -n 1)
+fi
+if [[ -n "${LIB:-}" && -f "$LIB" ]]; then
+	DEPS="$(dirname "$(dirname "$LIB")")/_deps"
+else
+	DEPS="$ROOT/game/build/linux-release/_deps"
+fi
 WORKDIR=$(mktemp -d /tmp/rp-ci-bare-XXXX)
 BIN="$WORKDIR/bin"
 RESULTS="$WORKDIR/steps.tsv"
 : >"$RESULTS"
 mkdir -p "$BIN"
 
+_rp_base="$(basename "${LIB:-libgodot-cpp.a}" .a)"
+export RP_GODOTCPP_SUFFIX="${_rp_base#libgodot-cpp}"
 export RP_GODOT_CPP_SRC="$DEPS/godot-cpp-src"
 export RP_GODOT_CPP_GEN="$DEPS/godot-cpp-build/gen/include"
-export RP_GODOT_CPP_LIB="$LIB"
+export RP_GODOT_CPP_LIB="${LIB:-}"
 
 exec > >(tee "$LOG") 2>&1
 
@@ -152,7 +166,8 @@ fi
 
 # --- godot-cpp reuse guard ---------------------------------------------------
 if [[ -z "$LIB" || ! -f "$LIB" ]]; then
-	echo "No existing libgodot-cpp*.a under $ROOT/game/build/bin."
+	echo "No existing libgodot-cpp archive."
+	echo "Looked under game/build/linux-release/bin, game/build/linux-debug/bin, and game/build/bin."
 	echo "Refusing to fetch or build godot-cpp."
 	exit 1
 fi
@@ -177,44 +192,12 @@ guard_godot_cpp() {
 git -C "$ROOT" archive --format=tar "$REF" | tar -C "$WORKDIR" -xf - || exit $?
 cd "$WORKDIR" || exit $?
 
-cat >"$WORKDIR/reuse_godot_cpp.cmake" <<'EOF'
-function(rp_reuse_godot_cpp method dep_name)
-	if(NOT dep_name STREQUAL "godot-cpp")
-		return()
-	endif()
-	set(src "$ENV{RP_GODOT_CPP_SRC}")
-	set(gen "$ENV{RP_GODOT_CPP_GEN}")
-	set(lib "$ENV{RP_GODOT_CPP_LIB}")
-	if(NOT EXISTS "${lib}")
-		message(FATAL_ERROR "godot-cpp library does not exist: ${lib}")
-	endif()
-	add_library(godot::cpp STATIC IMPORTED GLOBAL)
-	set_target_properties(godot::cpp PROPERTIES IMPORTED_LOCATION "${lib}")
-	target_include_directories(
-		godot::cpp SYSTEM BEFORE INTERFACE "${src}/include" "${gen}" "${src}/gdextension"
-	)
-	target_compile_definitions(
-		godot::cpp
-		INTERFACE
-			GDEXTENSION
-			DEBUG_ENABLED
-			HOT_RELOAD_ENABLED
-			LINUX_ENABLED
-			UNIX_ENABLED
-			THREADS_ENABLED
-	)
-	FetchContent_SetPopulated(godot-cpp SOURCE_DIR "${src}" BINARY_DIR "${src}")
-endfunction()
-
-cmake_language(
-	SET_DEPENDENCY_PROVIDER rp_reuse_godot_cpp
-	SUPPORTED_METHODS FETCHCONTENT_MAKEAVAILABLE_SERIAL
-)
-EOF
-
 configure() {
-	cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-		-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES="$WORKDIR/reuse_godot_cpp.cmake"
+	(
+		cd game
+		cmake --preset linux-release \
+			-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES="$WORKDIR/game/cmake/rp_reuse_godot_cpp.cmake"
+	)
 }
 
 live_tree_i18n_and_manifest() {
@@ -230,7 +213,7 @@ one_game_jsonl_schema() {
 		tmp="$(mktemp)"
 		dec="$(mktemp)"
 		trap 'rm -f "$tmp" "$dec"' EXIT
-		./game/build/rp_sim \
+		./game/build/linux-release/rp_sim \
 			--seed 1 \
 			--games 1 \
 			--policy greedy \
@@ -248,11 +231,11 @@ one_game_jsonl_schema() {
 }
 
 validate_cards() {
-	./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks || return 1
-	./game/build/rp_validate_cards game/data/cards/sample_valid.json || return 1
-	! ./game/build/rp_validate_cards game/data/cards/sample_unknown_effect.json || return 1
-	! ./game/build/rp_validate_cards game/data/cards/sample_missing_field.json || return 1
-	! ./game/build/rp_validate_cards game/data/cards/sample_bad_type.json || return 1
+	./game/build/linux-release/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks || return 1
+	./game/build/linux-release/rp_validate_cards game/data/cards/sample_valid.json || return 1
+	! ./game/build/linux-release/rp_validate_cards game/data/cards/sample_unknown_effect.json || return 1
+	! ./game/build/linux-release/rp_validate_cards game/data/cards/sample_missing_field.json || return 1
+	! ./game/build/linux-release/rp_validate_cards game/data/cards/sample_bad_type.json || return 1
 }
 
 echo "commit: $COMMIT"
@@ -265,15 +248,18 @@ echo "clean tree: $WORKDIR"
 
 # --- cmake-native-tests steps, in workflow order -----------------------------
 run_step "Configure" configure
-run_step "Build native tests" nice -n 19 cmake --build game/build \
-	--target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests \
-	rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j "$JOBS"
+run_step "Build native tests" bash -c "
+	cd game
+	nice -n 19 cmake --build --preset linux-release \
+		--target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests \
+		rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j \"$JOBS\"
+"
 run_step "godot-cpp was not rebuilt" guard_godot_cpp
 run_step "Offline tooling regressions" python3 -m unittest discover -s game/tests/tools -v
 run_step "Live tree i18n and manifest checks" live_tree_i18n_and_manifest
-run_step "ctest" ctest --test-dir game/build --output-on-failure
+run_step "ctest" bash -c 'cd game && ctest --preset linux-release --output-on-failure'
 run_step "2-game policy prefix cmp (not a verdict)" \
 	game/tools/experiments/policy_prefix_cmp.sh
 run_step "1-game JSONL schema check (not a verdict)" one_game_jsonl_schema
 run_step "Validate cards" validate_cards
-run_step "Validate assets" ./game/build/rp_validate_assets game/data/assets/manifest.json
+run_step "Validate assets" ./game/build/linux-release/rp_validate_assets game/data/assets/manifest.json

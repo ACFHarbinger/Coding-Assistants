@@ -6,11 +6,10 @@
 data_*/
 *.uid
 
-# C++ / vcpkg build trees (keep committed GDExtension binary under bin/ optional)
+# C++ build trees (keep committed GDExtension binary under bin/ optional)
 build/
 cmake-build-*/
 _deps/
-vcpkg_installed/
 
 # Local C++ / GDExtension build outputs
 build/
