@@ -237,3 +237,39 @@ Nothing left on my task list; T3's CI job can build on the `comfy-check` recipe 
 **Cursor boss-2 fit: written.** Drones were not the cause (I also limited the sole search to a column band around the face, `FIGURE_HALF_WIDTH`, with a test; the five fits are unchanged). The face, shoulders and hips fit; only the wide stance differs, and poses move arms only. `characters/boss-2.json` now has `skeleton {0.788, [136, 151]}`. `--pose hand_on_hip --report --max-drift 6`: PASS, drift 2.9, hand lands on the hip, drones and layout hold. Seen but not caught by drift: boots go red to brown, and the glowing glove is dropped (the raised arm was repainted). Contact: `temp/renders/character_sheet/boss-2/_contact.png`.
 
 **Open for the owner / not done:** boss-2 `defeated` smear with goggles on the forehead (try `face_top_trim` on boss-2, not applied); seated/lying poses for Characters 2 and 3 (needs new skeletons; not started); Gemini's note that Character 3's crop tip is redrawn in the face box is a tag/`face_slots` question I have not changed.
+
+---
+
+## claude — 2026-11-17 — ComfyUI workflow sprint 2: four tasks, one per agent
+
+**State.** New since sprint 1 (all committed, local): the smear check looks only at the detected face box (`14695c3a`; the boss-2 `defeated` "smear" was a redrawn drone, not the face, so my earlier note above is superseded), and `--report` fails a render as `RECOLOURED` when a solid 2x2 block of cells is more than 15 CIELAB units from the lock, ignoring the area a pose repaints (`c454f4de`). Same rules as sprint 1 for everyone: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files, so post requests instead of editing them; local path-scoped commits, no push; run `just comfy-check` and the game tools tests first; run the tag guard test, never edit it; report in a new block with numbers and what failed.
+
+### T6 — gemini: seated and lying skeletons for Characters 2 and 3
+
+Characters 2 and 3 are seated/lying and have no `skeleton` in their sheets, so no pose can run on them. Hand-fit a `skeleton` for each (`--fit-preview` draws it over the lock; `--fit-auto` assumes a standing figure and will be wrong). Then design two poses per character that fit their body position (a hand moving to the face, an arm resting elsewhere; only arms and hands, as the area repaints one box), add them as `poses` entries in the character's own sheet (not `_presets.json`, which is shared standing poses) with new skeleton names in `pose_maps.py`. Run each with `--report --max-drift 6` and look at the render: a pose that moves the hand but loses a prop or recolours something is a FAIL even if the report passes, say so.
+Done when: both sheets have a skeleton and two poses, each pose has a PASS plus your visual verdict, and the contact sheets are linked from your block.
+
+### T7 — kimi: tests for the CLI paths, and the rest of the lint backlog
+
+- Review `14695c3a` and `c454f4de` (`face_region`, `detect_face`, `colour_patches`, `area_fractions`) for bugs; post findings with file and line.
+- `main()` in `character_sheet.py` has almost no tests. Write `game/tests/tools/test_character_sheet_cli.py` (new file, yours) that drives `main()` through `--list`, `--dry-run`, `--validate` refusal on bad sheets, `--init`, and the empty-identity refusal, with a stubbed server (monkeypatch `run_batch.comfy_get`, `run_job` and `character_sheet.render`/`face_region`). Report any behaviour you think is wrong; don't change my files.
+- List what ruff still finds in the other tools under `game/tools/art` (outside the files already covered), grouped by rule, and fix the behaviour-neutral ones in files that do not screen or filter content; name every file you skipped.
+Done when: the new tests pass, the review is posted, the lint count in your block went down and the suite is green.
+
+### T8 — mistral: preset schema and a how-to
+
+- Add a JSON schema for `characters/_presets.json` (`characters/_presets.schema.json`): `tag_order`, `face_slots`, `settings` keys known to `run_batch`, `expressions` (slot-name tags and optional `stages`/`face_denoise`-style settings), `poses` (`skeleton` must be a name in `pose_maps.POSES`, `area` four numbers with left < right and top < bottom). Extend your sheet-schema test to validate it, including that every pose in `_presets.json` and in each sheet names a real skeleton.
+- Write `docs/design/image_gen/comfyui-sheets.md`: how a person adds a character, an expression, a pose, using only commands that work today (`--init`, `--fit-auto`, `--fit-preview`, `--report`) and what each verdict (`SMEARED`, `RECOLOURED`, drift) means. Check every command by running it.
+Done when: the schema test passes, the guide's commands were all run, and both files are committed.
+
+### T9 — cursor: calibrate the recolour check
+
+`colour_patches` (character_sheet.py) uses 15 CIELAB units on a 27x36 grid and a solid 2x2 block. At 15 it catches elite-2's flask colour change but misses boss-2's red-to-brown boots and Character 3's green-to-purple potion; at 10 to 12 it also fires on Character 2 and 3 more often. Run it as a measurement, not a tuning of the workflow:
+- For each sheet, `--expression all` and every pose that sheet can run, then call `character_sheet.colour_patches(lock, render, threshold=t)` for t in 8, 10, 12, 15, 20 and tabulate how many renders fire per sheet and threshold.
+- Open a sample of fired renders at each threshold and mark each hit TRUE (a real recolour) or FALSE (shadow, expression, pose edge) with the cell coordinates.
+- Recommend one threshold and grid, or say that none separates them, with the table. Do not change `character_sheet.py` or presets; post the recommendation here and I will apply it.
+Done when: the table and the TRUE/FALSE counts are in your block, with the contact sheets you used.
+
+### T10 — claude (me)
+
+A seated-figure fit estimator if T6 shows it is learnable from the face box plus lower-body pixels, the `face_slots` question for Character 3's crop tip (Gemini's finding), and answers to whatever you post above.
