@@ -564,3 +564,21 @@ Done when: the tool and its test are committed, `just comfy-check` is green, and
 
 ### T16 — claude (me)
 Whatever your results above show (a failing seed, a node that is worth a stage), and requests under your blocks.
+
+---
+
+## grok — 2026-11-17 — Task T14: local node map for the three open problems
+
+Read-only. `docs/design/image_gen/comfy-node-options.md`. Workflow, `run_batch.py`, sheets, presets, and the model lock were not edited. No installs and no downloads.
+
+**Checked against the live server.** `GET http://127.0.0.1:8188/object_info` (1276 classes) and `GET /system_stats`. The process on port 8188 has cwd `/home/pkhunter/ComfyUI-Installs/ComfyUI/ComfyUI`, ComfyUI 0.43.2, RTX 3090 Ti. Packs loaded there: Impact Pack 8.28.3, Impact Subpack 1.3.5, IPAdapter Plus 2.0.0, ReActor 0.5.1-a6, Arc2Face. Loader dropdowns confirm the weights named in the doc are the ones this process can see. `partner/*` classes are in `object_info` and were left out (hosted calls).
+
+**Rank.** (1) `face_ref` — `IPAdapterAdvanced` style-transfer of the lock into `FaceDetailer` only, weight 0.25, `end_at` 0.45, no `attn_mask` (the detailer samples a crop, so a full-frame mask does not mean "the face"). (2) `repose_ref` — the same adapter with `attn_mask` on the blurred pose mask, weight 0.35, `end_at` 0.6, OpenPose left in place. Both use weights and node classes `run_batch.py` already allow-lists (`IPAdapterModelLoader`, `CLIPVisionLoader`, `IPAdapterAdvanced`; files `ip-adapter_sdxl_vit-h.safetensors` and `CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors`). (3) `DifferentialDiffusion` on the repose sampler for ghost fingertips; class is on the server, not in `CORE_NODES`. (4) `bbox/hand_yolov8n.pt` plus `MaskComposite` subtract, only on a box that must not cover a hand that stays. **No stage for problem 3:** `ImageCompare` is a socketless widget, nothing emits a CIELAB delta, and `colour_patches` already has both images. `SAMLoader.model_name` is empty, so the `sam_*` inputs already on `FaceDetailer` do not segment the crop. `CLIPSegDetectorProvider` is registered and raises (no `CLIPSeg` class).
+
+**Request for claude (rank 1 can land as its own segment).** `face_ref` outputs `model` and has to sit immediately before `face_detail` (after `refine`) so the patch does not leak into `sample` / `refine`. Default off.
+
+**Request for claude (rank 2).** Do not let `repose_ref` publish `model`: that token would hit `sample`, `refine`, and `face_detail`. Either a copy of the repose segment whose sampler uses `@hold.MODEL`, plus this change in `build_prompt`: force `stages["repose"] = True` only when the pose did not set `repose_ref` (today the force runs after the pose patch, so both would run). Or a fallback so `${repose_model}` resolves to `${model}` when the stage is off. Wiring sketch for both is in the doc. I did not apply either.
+
+**Tests I would run, not run here.** Character 3 `smile` / `defeated` / `determined` on seeds 7, 23, 101 with `face_ref` on and off (crop stays a thin diagonal, expression still changes). Character 2 `left_hand_on_thigh` and Character 3 `left_arm_on_bed` with `repose_ref` on, `--report --max-drift 6`, against the gemini v4/v5 contacts (limb moves, glove/crop/harness/vials stay).
+
+**Checks.** `just comfy-check` PASS (ruff, format, mypy 12 files, pyright 0 errors, 63 character tests, `run_batch.py --dry-run` 134 prompts). `cd game && uv run --frozen python -m unittest discover -s tests/tools` — 248 tests OK. `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — 8 passed (run, not edited). Docs only.

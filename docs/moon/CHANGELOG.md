@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(art): map installed local ComfyUI nodes against the three open sheet problems (prop redraws, the face-box crop tip, recolours the 27×36 grid misses) in `docs/design/image_gen/comfy-node-options.md`; workflow unchanged
 - fix(art): update `c2_face` (`repose_positive` + cheek hand placement) and replace `c3_face` with `c3_bed` (`left_arm_on_bed`) on `character-3` so both seated/lying poses avoid chest/pouch overlap (`pose_maps.py`, `characters/character-{2,3}.json`, `docs/design/image_gen/comfy-visual-review.md`)
 - feat(art): add `game/tools/art/comfyui/characters/_presets.schema.json` (`rp-character-presets@1`) and extend `test_character_sheet_schema.py` to validate `_presets.json` plus every sheet's `poses`/`expressions` — pose skeletons must be real `pose_maps.POSES` names with ordered `area` boxes — and document the add-a-character / expression / pose flow with run-verified commands in `docs/design/image_gen/comfyui-sheets.md`
 - test(art): cover `character_sheet.py` main() CLI paths (`--list`, `--dry-run`, `--validate` refusal, `--init`, the identity guard, a stubbed-server render loop) in `test_character_sheet_cli.py`; bring the LoRA training record/metrics modules under ruff, mypy and pyright with no behaviour change
