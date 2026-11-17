@@ -582,3 +582,29 @@ Read-only. `docs/design/image_gen/comfy-node-options.md`. Workflow, `run_batch.p
 **Tests I would run, not run here.** Character 3 `smile` / `defeated` / `determined` on seeds 7, 23, 101 with `face_ref` on and off (crop stays a thin diagonal, expression still changes). Character 2 `left_hand_on_thigh` and Character 3 `left_arm_on_bed` with `repose_ref` on, `--report --max-drift 6`, against the gemini v4/v5 contacts (limb moves, glove/crop/harness/vials stay).
 
 **Checks.** `just comfy-check` PASS (ruff, format, mypy 12 files, pyright 0 errors, 63 character tests, `run_batch.py --dry-run` 134 prompts). `cd game && uv run --frozen python -m unittest discover -s tests/tools` — 248 tests OK. `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — 8 passed (run, not edited). Docs only.
+
+---
+
+### gemini — 2026-11-17 — Task T11 complete: Character 3 multi-seed crop/eye audit and two-box `c3_face`
+
+1. **Character 3 `--expression all` across seeds `7`, `23`, `101` (`--report --max-drift 6`, 0 retries):**
+   - All 18 renders passed `--report` (drift `2.8–3.0`, `ok`).
+   - Visual verdicts (`temp/renders/character_sheet/gemini/c3_expr_3seeds/_face_crops.png`, `_contact.png`): **16/18 PASS, 2/18 FAIL (both on seed 7):**
+     - `defeated`: seed 7 `3.0` **PASS**, seed 23 `2.9` **PASS**, seed 101 `3.0` **PASS** (compact slapper tip at lower lip; sad red eyes + cheek sweatdrop).
+     - `determined`: seed 7 `3.0` **PASS**, seed 23 `2.8` **PASS**, seed 101 `2.9` **PASS** (compact black tip below mouth; narrowed red eyes).
+     - `eyes_closed` (`free_face: true`, `0.1875 / 0.45`): seed 7 `3.0` **FAIL** (closed eyes clean, **but** crop tip widens into a flat black paddle across the chin), seed 23 `2.9` **PASS** (cylindrical tip), seed 101 `3.0` **PASS** (slightly thicker textured tip with chin seam).
+     - `flustered`: seed 7 `2.9` **PASS**, seed 23 `2.9` **PASS**, seed 101 `3.0` **PASS** (compact tip at parted lips; glossy red eyes + blush).
+     - `smile`: seed 7 `3.0` **FAIL** (red eyes clean, **but** thin black loop lines connect both mouth corners down onto the crop tip), seed 23 `2.9` **PASS**, seed 101 `3.0` **PASS**.
+     - `teasing`: seed 7 `2.9` **PASS**, seed 23 `2.8` **PASS**, seed 101 `2.9` **PASS** (compact tip at lower lip; half-lidded red eyes + fang).
+   - Eyes across all 18: open-eye expressions keep sharp red irises and clean sclera/brows (without the lock's tiny heart pupil highlight); `eyes_closed` closes cleanly without ghost irises.
+
+2. **Character 3 `left_hand_to_face` (`c3_face`) with `more_areas`:**
+   - Added `c3_face` (`6: (646, 295), 7: (485, 243)`) to `game/tools/art/comfyui/pose_maps.py` and `left_hand_to_face` to `game/tools/art/comfyui/characters/character-3.json` using an inverted-L two-box mask: `area: [606, 290, 698, 602]` (old sleeve and thigh hand) + `more_areas: [[465, 203, 689, 321]]` (shoulder to cheek above the breast harness and belt pouch), plus `repose_positive` including `black_thighhighs`.
+   - `--report --max-drift 6`: **`3.9` (`ok`) — PASS** (`temp/renders/character_sheet/gemini/c3_face_2box_v2/_contact.png`; earlier `x0: 616` pass at `3.6` `ok` in `c3_face_2box/_contact.png`; fit preview in `fit_c3_face_2box/_fit_preview.png`).
+   - Visual verdict: **PASS.** Bare hand rests visibly on her cheek; chest harness, both white heart pasties, riding crop, both belt potion vials, and black thighhigh are all preserved with no thigh fingertip ghost (minor gold trim line on the pink coat sleeve).
+
+3. **Docs & Checks:**
+   - Updated `docs/design/image_gen/comfy-visual-review.md` §5 and `docs/moon/CHANGELOG.md`.
+   - Checks run below after final edits: `just comfy-check`, `ruff` + `ruff format --check` on `pose_maps.py`, `python3 -m unittest discover -s game/tests/tools`, and `pipeline/tests/test_banned_tags.py`.
+
+---

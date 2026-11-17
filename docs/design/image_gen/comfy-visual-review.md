@@ -103,4 +103,31 @@ Hand-fitted `skeleton` entries in `characters/character-2.json` (`scale: 1.3`, `
   * `temp/renders/character_sheet/gemini/fit_c2_face_v4/_fit_preview.png`, `temp/renders/character_sheet/gemini/fit_c2_thigh/_fit_preview.png`
   * `temp/renders/character_sheet/gemini/fit_c3_bed/_fit_preview.png`, `temp/renders/character_sheet/gemini/fit_c3_pillow/_fit_preview.png`
   * `temp/renders/character_sheet/gemini/character-2-poses-v4/_contact.png` (and `c2rep/_contact.png`)
-  * `temp/renders/character_sheet/gemini/character-3-poses-v3/_contact.png` (dropped `c3_face` proof), `temp/renders/character_sheet/gemini/character-3-poses-v5/_contact.png`
+  * `temp/renders/character_sheet/gemini/character-3-poses-v3/_contact.png` (dropped single-box `c3_face` proof), `temp/renders/character_sheet/gemini/character-3-poses-v5/_contact.png`
+
+---
+
+## 5. Character 3 Multi-Seed Crop/Eye Check & Two-Box `c3_face` (`more_areas`) — Task T11
+
+### 5.1 Character 3 `--expression all` across seeds 7, 23, 101
+
+All 18 renders passed `--report --max-drift 6` (drift `2.8–3.0` `ok`, 0 retries). Visual check of the crop tip and eyes from `temp/renders/character_sheet/gemini/c3_expr_3seeds/_face_crops.png`:
+
+| Expression | Face pass (`character-3.json`) | Seed `7` | Seed `23` | Seed `101` |
+| --- | --- | --- | --- | --- |
+| `defeated` | `free_face: false`, `face_denoise: 0.35` | **PASS** (drift `3.0`; blunt slapper at lower lip, sad red eyes) | **PASS** (drift `2.9`; compact tip at lower lip, sad red eyes) | **PASS** (drift `3.0`; compact tip at lower lip, sad red eyes) |
+| `determined` | `free_face: false`, `face_denoise: 0.35` | **PASS** (drift `3.0`; compact ridged tip below mouth, narrowed red eyes) | **PASS** (drift `2.8`; compact tip at closed mouth, narrowed red eyes) | **PASS** (drift `2.9`; compact tip below mouth, narrowed red eyes) |
+| `eyes_closed` | `free_face: true`, `shrink: 0.1875`, `face_denoise: 0.45` | **FAIL** (drift `3.0`; closed eyes clean, **but** crop tip widens into a flat black paddle across the chin) | **PASS** (drift `2.9`; closed eyes clean, cylindrical tip at mouth) | **PASS** (drift `3.0`; closed eyes clean, slightly thicker textured tip with chin seam) |
+| `flustered` | `free_face: false`, `face_denoise: 0.35` | **PASS** (drift `2.9`; compact tip at parted lips, glossy red eyes) | **PASS** (drift `2.9`; compact tip at mouth corner, red eyes) | **PASS** (drift `3.0`; compact tip at parted lips, red eyes) |
+| `smile` | `free_face: false`, `face_denoise: 0.35` | **FAIL** (drift `3.0`; red eyes clean, **but** black loop lines connect both mouth corners down onto the crop tip) | **PASS** (drift `2.9`; compact tip below smiling mouth, red eyes) | **PASS** (drift `3.0`; compact tip below smiling mouth, red eyes) |
+| `teasing` | `free_face: false`, `face_denoise: 0.35` | **PASS** (drift `2.9`; compact tip at lower lip, half-lidded red eyes) | **PASS** (drift `2.8`; compact tip at mouth corner, red eyes) | **PASS** (drift `2.9`; compact tip below mouth, red eyes) |
+
+* **Summary:** `16/18` PASS visually (`12/12` on seeds `23` and `101`; `4/6` on seed `7` with failures on `eyes_closed` and `smile`). Open-eye expressions keep sharp red irises across all seeds (replacing the lock's tiny heart highlight with a standard dot).
+* **Contact & face crops:** `temp/renders/character_sheet/gemini/c3_expr_3seeds/_contact.png`, `temp/renders/character_sheet/gemini/c3_expr_3seeds/_face_crops.png`.
+
+### 5.2 Character 3 `left_hand_to_face` (`c3_face`) with two boxes (`more_areas`)
+
+* **Skeleton & boxes:** `c3_face` (`6: (646, 295), 7: (485, 243)` in `pose_maps.py`), `area: [606, 290, 698, 602]` (vertical box clearing the old sleeve & hand on her thigh), `more_areas: [[465, 203, 689, 321]]` (horizontal box from her shoulder to her cheek, above the breast harness and belt pouch), plus `repose_positive` including `black_thighhighs`.
+* **`--report --max-drift 6`:** `3.9` (`ok`) — **PASS** (`temp/renders/character_sheet/gemini/c3_face_2box_v2/_contact.png`).
+* **Visual verdict:** **PASS.** Left hand rests visibly on her cheek, chest harness + both white heart pasties + riding crop + both belt potion vials + black thighhigh stay intact (no fingertip ghost on thigh; minor gold trim line added on the pink coat sleeve).
+* **Fit preview & earlier pass:** `temp/renders/character_sheet/gemini/fit_c3_face_2box/_fit_preview.png`, `temp/renders/character_sheet/gemini/c3_face_2box/_contact.png` (`x0: 616`, drift `3.6` `ok`).

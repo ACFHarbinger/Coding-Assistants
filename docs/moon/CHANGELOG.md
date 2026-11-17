@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): add two-box `left_hand_to_face` (`c3_face` with `area` + `more_areas`) to `character-3.json` and `pose_maps.py`, and record the 3-seed Character 3 crop/eye audit in `docs/design/image_gen/comfy-visual-review.md`
 - docs(art): map installed local ComfyUI nodes against the three open sheet problems (prop redraws, the face-box crop tip, recolours the 27×36 grid misses) in `docs/design/image_gen/comfy-node-options.md`; workflow unchanged
 - fix(art): update `c2_face` (`repose_positive` + cheek hand placement) and replace `c3_face` with `c3_bed` (`left_arm_on_bed`) on `character-3` so both seated/lying poses avoid chest/pouch overlap (`pose_maps.py`, `characters/character-{2,3}.json`, `docs/design/image_gen/comfy-visual-review.md`)
 - feat(art): add `game/tools/art/comfyui/characters/_presets.schema.json` (`rp-character-presets@1`) and extend `test_character_sheet_schema.py` to validate `_presets.json` plus every sheet's `poses`/`expressions` — pose skeletons must be real `pose_maps.POSES` names with ordered `area` boxes — and document the add-a-character / expression / pose flow with run-verified commands in `docs/design/image_gen/comfyui-sheets.md`

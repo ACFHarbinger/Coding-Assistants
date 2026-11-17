@@ -43,6 +43,27 @@
         730,
         608
       ]
+    },
+    "left_hand_to_face": {
+      "tags": {
+        "pose": "lying, on_back, spread_legs, hand_on_own_cheek"
+      },
+      "skeleton": "c3_face",
+      "area": [
+        606,
+        290,
+        698,
+        602
+      ],
+      "more_areas": [
+        [
+          465,
+          203,
+          689,
+          321
+        ]
+      ],
+      "repose_positive": "1girl, solo, mature_female, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, black_thighhighs, lying, on_back, hand_on_own_cheek, bare_hands, dark_red_background, bedsheet, from_above"
     }
   },
   "expressions": {
