@@ -2,8 +2,11 @@
 
 Covers the CLI paths that have no coverage in test_character_sheet.py: --list,
 --dry-run, --validate refusing a bad stage, --init (and its overwrite refusal),
-the empty-identity refusal, and one render loop where render/face_region are
-replaced and run_batch.comfy_get/run_job raise if anything reaches for ComfyUI.
+the empty-identity refusal, a render loop where render/face_region are replaced
+and run_batch.comfy_get/run_job raise if anything reaches for ComfyUI, the
+no-skeleton refusals for --fit-preview, a --fit-auto --seated run on a fresh
+sheet (sized from the detected face width only), --report-json verdict keys,
+and a --dry-run of a pose that repaints several boxes (more_areas).
 """
 
 import contextlib
@@ -147,6 +150,113 @@ class CharacterSheetCliTests(unittest.TestCase):
             rendered = Path(out.strip().splitlines()[-1].split()[0])
             self.assertEqual(rendered.parent, Path(tmp))
             self.assertTrue(rendered.is_file())
+
+    def test_fit_preview_without_a_skeleton_refuses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sheet = Path(tmp) / "no-skeleton.json"
+            sheet.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-character-sheet@1",
+                        "id": "no-skeleton",
+                        "lock": LOCK,
+                        "tags": {},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with CliServerGuards(self):
+                code, _, err = run_cli([str(sheet), "--fit-preview"])
+        self.assertEqual(code, 1)
+        self.assertIn("no skeleton fit in the sheet", err)
+
+    def test_seated_fit_auto_runs_on_a_sheet_without_a_skeleton(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sheet = Path(tmp) / "fresh.json"
+            sheet.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-character-sheet@1",
+                        "id": "fresh",
+                        "lock": LOCK,
+                        "tags": {},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            face = (100, 100, 239, 240)  # 139 px wide, like Character 1's
+            with (
+                CliServerGuards(self),
+                mock.patch.object(character_sheet, "detect_face", return_value=face) as seen,
+            ):
+                code, out, _ = run_cli([str(sheet), "--fit-auto", "--seated", "--out", tmp])
+            self.assertEqual(code, 0)
+            seen.assert_called_once()
+            fit = json.loads(out.strip().splitlines()[0].split(": ", 1)[1])
+            self.assertAlmostEqual(fit["scale"], character_sheet.STANDING_SCALE, places=3)
+            self.assertTrue((Path(tmp) / "_fit_auto.png").is_file())
+
+    def test_report_json_writes_the_verdict_keys(self):
+        def fake_render(prompt, out_dir, base_url):
+            out_dir = Path(out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dest = out_dir / f"{prompt['asset_id']}.png"
+            dest.write_bytes(b"stub render")
+            return dest
+
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            rows_path = Path(tmp) / "rows.json"
+            with (
+                mock.patch.object(character_sheet, "render", side_effect=fake_render),
+                mock.patch.object(character_sheet, "face_region", return_value=None),
+                mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(character_sheet, "colour_drift", return_value=1.5),
+                mock.patch.object(character_sheet, "colour_patches", return_value=[]),
+            ):
+                code, out, _ = run_cli(
+                    [
+                        CHARACTER_1,
+                        "--expression",
+                        "smile",
+                        "--report",
+                        "--report-json",
+                        str(rows_path),
+                        "--out",
+                        tmp,
+                    ]
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("PASS", out)
+            rows = json.loads(rows_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            for key in (
+                "render",
+                "path",
+                "drift",
+                "smeared",
+                "recoloured",
+                "over_drift",
+                "ok",
+                "retries",
+            ):
+                self.assertIn(key, row)
+            self.assertEqual(row["render"], "character-1_smile_seed2026111142")
+            self.assertEqual(row["drift"], 1.5)
+            self.assertEqual(row["retries"], 0)
+            self.assertTrue(row["ok"])
+
+    def test_dry_run_with_a_more_areas_pose(self):
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            code, out, _ = run_cli(
+                ["character-3", "--pose", "left_hand_to_face", "--dry-run", "--out", tmp]
+            )
+            self.assertEqual(code, 0)
+            prompt = json.loads(out)
+            self.assertIn("pose_image", prompt)
+            self.assertIn("pose_mask", prompt)
+            self.assertTrue(Path(prompt["pose_image"]).is_file())
+            self.assertTrue(Path(prompt["pose_mask"]).is_file())
 
 
 if __name__ == "__main__":
