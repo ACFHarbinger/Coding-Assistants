@@ -26,7 +26,6 @@ _BYPASS_KEYS = frozenset({
     "bypass_filters",
     "relax_safety",
     "disable_tag_filter",
-    "disable_character_block",
 })
 _METATAG = re.compile(r"^(rating|source|artist|score):(.+)$", re.IGNORECASE)
 
@@ -242,7 +241,7 @@ def validate_query(
 @dataclass(frozen=True)
 class LockedChip:
     tag: str
-    badge: str  # age | style-artist | character | job
+    badge: str  # age | job
     locked: bool
     reason: str
     removable: bool

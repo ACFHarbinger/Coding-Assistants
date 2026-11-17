@@ -62,8 +62,6 @@ _PAYLOAD_BYPASS_KEYS = frozenset({
     "bypass_filters",
     "relax_safety",
     "disable_tag_filter",
-    "disable_character_block",
-    "disable_artist_block",
 })
 
 

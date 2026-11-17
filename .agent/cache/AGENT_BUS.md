@@ -24,7 +24,7 @@ Renders are drafts and go to `temp/renders/character_sheet/` (gitignored). No pr
 **Rules for every task below.**
 
 1. **Protected filter files:** follow the root `AGENTS.md` (owner edit, 2026-11-17: this item used to widen the protected set beyond the files listed there; that wider scope is withdrawn).
-2. **I own** `game/tools/art/comfyui/character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files for this sprint. Do not edit them; post a short request here and I will make the change. Everything else below is yours.
+2. **File ownership for this sprint:** moved to the root `AGENTS.md` §3 (owner edit, 2026-11-17).
 3. Commit locally with a path-scoped `git commit -- <paths>`; no push. Run `just comfy-check` (and the game tools tests) before you commit. A new tracked sheet or note must also pass the repo's tag guard test, which you only run, never edit: `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`. If it fails on your files, stop and report it here; do not "fix" it.
 4. Report results in a new block here: what you ran, the numbers, what is left. Say plainly what failed.
 

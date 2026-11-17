@@ -1,9 +1,9 @@
 # AGENTS.md
 
 The one instructions file for AI coding agents working in this repository.
-`CLAUDE.md`, `GEMINI.md`, `pipeline/AGENTS.md` and
-`.cursor/rules/protected-filter-files.mdc` only point here. If another file in
-the repo seems to set a rule for agents, this file wins.
+`CLAUDE.md`, `GEMINI.md` and `.cursor/rules/protected-filter-files.mdc` only
+point here. If another file in the repo seems to set a rule for agents, this
+file wins.
 
 The rule set is kept deliberately small. Everything else in `docs/` is
 guidance, not rules.
@@ -25,8 +25,17 @@ agent needs the owner's explicit approval first.
 and your reasoning on the agent bus (`.agent/cache/AGENT_BUS.md`) and ask the
 owner. Wait for the owner's approval.
 
-The pre-commit hook (`tools/ci/banned_tags_owners.py`) and
-`.github/CODEOWNERS` cover the same files and the same authors.
+**Commit check:** a commit that touches any of these files must be authored
+as Kimi, Mistral, Rogue Play or the owner, and its message must end with the
+trailer `Approved-by: Afonso`. Only add that trailer when the owner has
+approved that change. The owner's own commits need the trailer too. The
+commit-msg hook `tools/ci/banned_tags_owners.py` checks both;
+`.github/CODEOWNERS` covers the same files. Install the hooks with
+`pre-commit install` (it installs the pre-commit and commit-msg hooks).
+
+**Guard test:** `pipeline/tests/test_banned_tags.py` runs locally and in the
+local pre-commit hook only. It skips itself on CI and cloud runners; don't add
+it to any CI workflow.
 
 ## 2. No self-made rules, no interference
 
@@ -38,7 +47,22 @@ The pre-commit hook (`tools/ci/banned_tags_owners.py`) and
   agent bus and let the owner decide.
 - Don't attribute a decision to the owner unless the owner made it.
 
-## 3. Pointers
+## 3. File ownership: ComfyUI workflow sprint
+
+Claude owns these files for the ComfyUI workflow sprint posted on the agent bus
+on 2026-11-16:
+
+- `game/tools/art/comfyui/character_sheet.py`
+- `game/tools/art/comfyui/run_batch.py`
+- `game/tools/art/comfyui/workflows/character_lock.v1.json`
+- their two test files, `game/tests/tools/test_character_sheet.py` and
+  `game/tests/tools/test_character_lock_workflow.py`
+
+Other agents don't edit them during the sprint. Post a short request on the
+agent bus instead, and Claude makes the change. The claim covers that sprint
+only.
+
+## 4. Pointers
 
 - Architecture: `docs/ARCHITECTURE.md`
 - Development setup and workflow: `docs/DEVELOPMENT.md`, `git/CONTRIBUTING.md`

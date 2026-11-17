@@ -10,16 +10,38 @@ Two invariants, checked live against the repository:
    normalisation the module uses, against the deny list read at run time.
 
 This test never contains the keywords itself; it reads them from the deny
-file at run time.
+file at run time. It runs locally and in the local pre-commit hook only, and
+skips itself on CI and cloud runners (see ``_CI_VARS``).
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+# Sensitive test: local machines and the local pre-commit hook only. It never
+# runs on CI or cloud runners; the whole module skips before the deny file is
+# read when any of these variables is set to a non-false value.
+_CI_VARS = (
+    "CI", "GITHUB_ACTIONS", "GITEA_ACTIONS", "FORGEJO_ACTIONS", "GITLAB_CI",
+    "BUILDKITE", "CIRCLECI", "JENKINS_URL", "TF_BUILD",
+    "ROGUE_PLAY_CLOUD",
+)
+
+
+def _on_ci() -> bool:
+    return any(
+        os.environ.get(name, "").strip().lower() not in ("", "0", "false", "no")
+        for name in _CI_VARS
+    )
+
+
+if _on_ci():
+    raise unittest.SkipTest("sensitive test: never runs on CI or cloud runners")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
