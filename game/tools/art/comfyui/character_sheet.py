@@ -833,7 +833,9 @@ def main():
         lines, passed = report(lock_path, rendered, args.max_drift, rows=rows)
         print("\n".join(lines))
         if args.report_json:
-            Path(args.report_json).write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+            report_path = Path(args.report_json)
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
         if not passed:
             sys.exit(1)
 
