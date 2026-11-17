@@ -37,14 +37,14 @@ repos:
         entry: "Refusing to commit a keystore/signing file. Use local.properties / CI secrets instead."
         files: \.(jks|keystore)$
 
-  # ── Banned-tag rule ownership ────────────────────────────────────────────
+  # ── Protected filter files (see AGENTS.md) ───────────────────────────────
   - repo: local
     hooks:
       - id: banned-tags-owners
-        name: Banned-tag files may only be committed by Kimi or Mistral
+        name: Protected filter files may only be committed by Kimi, Mistral, Rogue Play or the owner
         language: system
         entry: python3 tools/ci/banned_tags_owners.py
-        files: ^(config/banned_tags\.txt|pipeline/src/banned_tags\.py|pipeline/tests/test_banned_tags\.py|tools/ci/banned_tags_owners\.py)$
+        files: ^(config/banned_tags\.txt|pipeline/src/filter/banned_tags\.py|pipeline/tests/test_banned_tags\.py|tools/ci/banned_tags_owners\.py)$
 
 
   # ── ComfyUI sheet tools: ruff and mypy (game/tools/art/comfyui) ──────────

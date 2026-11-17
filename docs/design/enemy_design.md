@@ -65,7 +65,7 @@ The rules core today knows four intents: `attack` (with `times`), `block`, `weak
 | Multi-body enemies: two parts with separate HP and one shared goal | Twin Blades, a boss | Today "treat as one unit" |
 | Summon / spawn | bosses, elites | Slots limited by the 1–3 enemy layout |
 | Status beyond Weak: Vulnerable, Bleed, lock or bind | enemies and Charlotte's Arc Whip lock | Define with the character kit |
-| Meter pressure: raise or lower Allure, Strain, Command | meter-hook enemies | Must not make T1 content mandatory |
+| Meter pressure: raise or lower Allure, Strain, Command | meter-hook enemies | T1 and T2 content may affect gameplay (owner, 2026-11-12; see GDD §4) |
 | Armour / damage cap per hit | bosses | Prevents burst kills; telegraph it |
 | Reactive: punish a card type or a stance | elites | Telegraphed in the intent text |
 | Enrage / timer | bosses | Long fights must end |

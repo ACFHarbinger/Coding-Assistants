@@ -41,7 +41,7 @@ from pipeline.src.crawl.adapters.base import (
     TransportError,
     UrllibTransport,
 )
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 from pipeline.src.storage import tiers as storage
 
 DATA_ROOT_ENV = "ROGUE_PLAY_DATA"

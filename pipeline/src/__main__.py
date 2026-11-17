@@ -14,7 +14,7 @@ import json
 import sys
 
 from pipeline.src import config
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 
 
 def check_config(argv: list[str]) -> int:

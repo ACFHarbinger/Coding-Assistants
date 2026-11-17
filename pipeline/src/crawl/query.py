@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 from pipeline.src import CONFIG_DIR
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 
 PRESETS_SEED = CONFIG_DIR / "query_presets.seed.yaml"
 DEFAULT_TAG_SLOTS = 32

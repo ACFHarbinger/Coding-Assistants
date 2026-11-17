@@ -16,7 +16,7 @@ from pipeline.src import config
 from pipeline.src.catalog import db
 from pipeline.src.crawl import query
 from pipeline.src.datasets.import_folder import export_snapshot
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 from pipeline.src.storage import StorageGuardError, resolve_roots
 
 

@@ -1,8 +1,10 @@
-# Banned-tag rule: only the Kimi and Mistral agents write these paths
-# (spec: enforced by a pre-commit hook and CODEOWNERS).
-# TODO(owner): swap the interim owner reviewer for the Kimi and Mistral bot
-# usernames once those GitHub accounts exist.
+# Protected filter files (see AGENTS.md). Allowed authors: Kimi, Mistral and
+# Rogue Play, each only with the owner's explicit approval; the owner may also
+# change them. The pre-commit hook tools/ci/banned_tags_owners.py checks the
+# commit author.
+# TODO(owner): add the Kimi, Mistral and Rogue Play bot usernames as reviewers
+# once those GitHub accounts exist; until then the owner reviews.
 /config/banned_tags.txt  @ACFHarbinger
-/pipeline/src/banned_tags.py  @ACFHarbinger
+/pipeline/src/filter/banned_tags.py  @ACFHarbinger
 /pipeline/tests/test_banned_tags.py  @ACFHarbinger
 /tools/ci/banned_tags_owners.py  @ACFHarbinger

@@ -101,7 +101,7 @@ python3 -m unittest discover -s game/tests/tools
 
 ### 5. Art Desk & Control Service Tests (`control/test/`, `control/benchmark/`)
 
-Unit test suites and benchmarks ensure loopback safety, T0 screen enforcement, and layout invariants across the art desk:
+Unit test suites and benchmarks ensure loopback safety and layout invariants across the art desk:
 - `test_jobs.py` & `test_operations.py`: Verifies review queue jobs and image crop/rotate operations.
 - `test_server.py`: Verifies loopback-only binding (`127.0.0.1:8877`) and routes.
 - `test_presets.py` & `test_workflows.py`: Confirms model presets and ComfyUI workflow segment validity.

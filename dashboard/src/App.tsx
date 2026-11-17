@@ -46,7 +46,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "provenance", label: "Provenance", group: "Creation & Pipeline", summary: "Immutable asset generation log and model hashes" },
   { id: "crawl", label: "Crawl", group: "Dataset & Models", summary: "Transient tag crawl jobs with §6.1.1 effective query and dry-run default" },
   { id: "search", label: "Search", group: "Dataset & Models", summary: "Catalog SQL search sharing the crawl query builder and compile preview" },
-  { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, gate pass rate, and §10.3/§10.4 hit panels" },
+  { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, and gate pass rate" },
 ];
 
 const GROUPS = ["Command & Telemetry", "Art Review & Blind", "Creation & Pipeline", "Dataset & Models"];

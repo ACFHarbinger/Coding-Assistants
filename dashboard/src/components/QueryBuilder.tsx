@@ -150,7 +150,7 @@ export function QueryBuilder({
         <h2>Tag query</h2>
         <p className="muted">
           {mode === "crawl"
-            ? "Transient crawl tags union with permanent §10.2–§10.4 excludes."
+            ? "Transient crawl tags union with the permanent banned-tag excludes."
             : "Catalog search uses the same effective union as crawl (#154)."}
         </p>
         <div className="form-row">
@@ -281,18 +281,18 @@ export function QueryBuilder({
       </section>
 
       <section className="card">
-        <h2>Locked rules</h2>
+        <h2>Filters</h2>
         <table className="data-table compact">
           <thead>
             <tr>
-              <th>Rule</th>
+              <th>Filter</th>
               <th>State</th>
               <th>Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Artist block (§10.3)</td>
+              <td>Style flag (no filter uses it)</td>
               <td>
                 <span className={styleFilter ? "badge badge-ok" : "badge badge-warn"}>
                   {styleFilter ? "ON" : "OFF"}
@@ -314,14 +314,9 @@ export function QueryBuilder({
               </td>
             </tr>
             <tr>
-              <td>Age hard deny (§10.2)</td>
+              <td>Banned tags (config/banned_tags.txt)</td>
               <td><span className="badge badge-error">ON</span></td>
-              <td className="muted">Always unioned; not removable</td>
-            </tr>
-            <tr>
-              <td>Character block (§10.4)</td>
-              <td><span className="badge badge-warn">ON</span></td>
-              <td className="muted">Site-scoped blocks unioned</td>
+              <td className="muted">Always unioned as exclusions; not removable</td>
             </tr>
           </tbody>
         </table>

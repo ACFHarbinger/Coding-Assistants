@@ -1,10 +1,9 @@
-"""Paths the desk may read, and the training deny list from the model lock."""
+"""Paths the desk may read, and the model ledger."""
 
 from __future__ import annotations
 
 import csv
 import os
-import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
@@ -46,19 +45,3 @@ def load_lock() -> dict:
             "notes": row.get("notes") or "",
         }
     return {"models": models}
-
-
-def deny_tags() -> list[str]:
-    policy = load_lock().get("lora_policy") or {}
-    tags = policy.get("deny_tags") or []
-    return [str(tag).strip().lower().replace("_", " ") for tag in tags if str(tag).strip()]
-
-
-def denied_in_text(text: str) -> list[str]:
-    """Whole-word hits from lora_policy.deny_tags, same rule as the dataset gate."""
-    normalized = (text or "").strip().lower().replace("_", " ")
-    found = []
-    for term in deny_tags():
-        if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", normalized):
-            found.append(term)
-    return found
