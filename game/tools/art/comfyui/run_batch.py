@@ -27,9 +27,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import NoReturn
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import NoReturn
 
 TOOLS_DIR = Path(__file__).resolve().parent
 GAME_DIR = TOOLS_DIR.parent.parent.parent
@@ -38,21 +38,52 @@ PROMPTS_DIR = TOOLS_DIR / "prompts"
 PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
 
 CORE_NODES = {
-    "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
-    "KSampler", "VAEDecode", "VAEEncode", "ImageScaleBy", "LoadImage", "Canny", "LoraLoader",
-    "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
-    "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
-    "RemoveBackground", "InvertMask", "JoinImageWithAlpha", "VAEEncodeTiled", "VAEDecodeTiled",
-    "ImageToMask", "SetLatentNoiseMask", "CLIPSetLastLayer", "ImageCompositeMasked",
+    "CheckpointLoaderSimple",
+    "VAELoader",
+    "CLIPTextEncode",
+    "EmptyLatentImage",
+    "KSampler",
+    "VAEDecode",
+    "VAEEncode",
+    "ImageScaleBy",
+    "LoadImage",
+    "Canny",
+    "LoraLoader",
+    "ControlNetLoader",
+    "ControlNetApply",
+    "UpscaleModelLoader",
+    "ImageUpscaleWithModel",
+    "ImageScale",
+    "SaveImage",
+    "LoadBackgroundRemovalModel",
+    "RemoveBackground",
+    "InvertMask",
+    "JoinImageWithAlpha",
+    "VAEEncodeTiled",
+    "VAEDecodeTiled",
+    "ImageToMask",
+    "SetLatentNoiseMask",
+    "CLIPSetLastLayer",
+    "ImageCompositeMasked",
     "MaskComposite",
-    "ColorTransfer", "Morphology", "ImageRGBToYUV", "ImageInvert", "ImageBlend",
+    "ColorTransfer",
+    "Morphology",
+    "ImageRGBToYUV",
+    "ImageInvert",
+    "ImageBlend",
 }
-IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer", "BboxDetectorCombined_v2",
-                "ImpactGaussianBlurMask"}
-NODE_PACK = {"FaceDetailer": "comfyui-impact-pack",
-             "BboxDetectorCombined_v2": "comfyui-impact-pack",
-             "ImpactGaussianBlurMask": "comfyui-impact-pack",
-             "UltralyticsDetectorProvider": "comfyui-impact-subpack"}
+IMPACT_NODES = {
+    "UltralyticsDetectorProvider",
+    "FaceDetailer",
+    "BboxDetectorCombined_v2",
+    "ImpactGaussianBlurMask",
+}
+NODE_PACK = {
+    "FaceDetailer": "comfyui-impact-pack",
+    "BboxDetectorCombined_v2": "comfyui-impact-pack",
+    "ImpactGaussianBlurMask": "comfyui-impact-pack",
+    "UltralyticsDetectorProvider": "comfyui-impact-subpack",
+}
 IPADAPTER_NODES = {"IPAdapterModelLoader", "CLIPVisionLoader", "IPAdapterAdvanced"}
 PACK_NODES = IMPACT_NODES | IPADAPTER_NODES
 
@@ -60,20 +91,32 @@ MODEL_LOCK_KEYS = {
     "Illustrious-XL-v2.0.safetensors": "checkpoints/Illustrious-XL-v2.0.safetensors",
     "WAI-Nsfw-Illustrious-16.safetensors": "checkpoints/WAI-Nsfw-Illustrious-16.safetensors",
     "sdxl_vae.safetensors": "vae/sdxl_vae.safetensors",
-    "diffusion_pytorch_model.fp16.safetensors": "controlnet/diffusion_pytorch_model.fp16.safetensors",
+    "diffusion_pytorch_model.fp16.safetensors": (
+        "controlnet/diffusion_pytorch_model.fp16.safetensors"
+    ),
     "xinsir_openpose_sdxl.safetensors": "controlnet/xinsir_openpose_sdxl.safetensors",
     "RealESRGAN_x4plus_anime_6B.pth": "upscale_models/RealESRGAN_x4plus_anime_6B.pth",
     "ip-adapter_sdxl_vit-h.safetensors": "ipadapter/ip-adapter_sdxl_vit-h.safetensors",
-    "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
+    "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": (
+        "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+    ),
     "bbox/face_yolov8m.pt": "ultralytics/bbox/face_yolov8m.pt",
     "bbox/hand_yolov8n.pt": "ultralytics/bbox/hand_yolov8n.pt",
     "RealESRGAN_x4plus.pth": "upscale_models/RealESRGAN_x4plus.pth",
     "birefnet.safetensors": "background_removal/birefnet.safetensors",
 }
 
-MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
-                    "ipadapter_file", "clip_name", "model_name", "lora_name",
-                    "bg_removal_name"}
+MODEL_INPUT_KEYS = {
+    "ckpt_name",
+    "vae_name",
+    "control_net_name",
+    "ipadapter_name",
+    "ipadapter_file",
+    "clip_name",
+    "model_name",
+    "lora_name",
+    "bg_removal_name",
+}
 
 
 def lock_key(node, value):
@@ -89,7 +132,7 @@ def is_model_input(node, key):
 
 def sha256_of(path):
     digest = hashlib.sha256()
-    with open(path, "rb") as handle:
+    with Path(path).open("rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
@@ -124,8 +167,7 @@ class Context:
 def prompt_files(only=None):
     # Nested dirs (prompts/character1/) are concept batches, not extra workflows.
     files = sorted(
-        p for p in PROMPTS_DIR.rglob("*.json")
-        if p.is_file() and not p.name.startswith("_")
+        p for p in PROMPTS_DIR.rglob("*.json") if p.is_file() and not p.name.startswith("_")
     )
     if only:
         files = [p for p in files if p.stem == only]
@@ -143,9 +185,21 @@ def lora_settings(ctx, prompt):
 
 def validate_prompt(ctx, prompt):
     pid = prompt.get("asset_id", "<missing asset_id>")
-    for key in ("asset_id", "workflow", "seed", "width", "height",
-                "ship_width", "ship_height", "target", "positive", "steps", "cfg",
-                "sampler", "scheduler"):
+    for key in (
+        "asset_id",
+        "workflow",
+        "seed",
+        "width",
+        "height",
+        "ship_width",
+        "ship_height",
+        "target",
+        "positive",
+        "steps",
+        "cfg",
+        "sampler",
+        "scheduler",
+    ):
         if key not in prompt:
             ctx.errors.append(f"{pid}: missing key {key}")
     workflow = ctx.workflow(prompt.get("workflow", ""))
@@ -164,7 +218,8 @@ def validate_prompt(ctx, prompt):
                 if cls not in CORE_NODES and cls not in PACK_NODES:
                     ctx.errors.append(f"{pid}: segment {name}: unknown node class {cls}")
                 if cls in NODE_PACK and NODE_PACK[cls] not in [
-                        n["id"] for n in ctx.nodes_lock.get("nodes", [])]:
+                    n["id"] for n in ctx.nodes_lock.get("nodes", [])
+                ]:
                     ctx.errors.append(f"{pid}: segment {name}: {cls} needs {NODE_PACK[cls]}")
     # Model references in enabled segments must be pinned.
     for name, segment in segments.items():
@@ -173,16 +228,18 @@ def validate_prompt(ctx, prompt):
         for node_name, node in segment.get("nodes", {}).items():
             for input_key, value in node.get("inputs", {}).items():
                 if is_model_input(node, input_key) and isinstance(value, str):
-                    if value == "${lora_name}":
-                        value = lora_settings(ctx, prompt)["name"]
-                    key = lock_key(node, value)
+                    model = lora_settings(ctx, prompt)["name"] if value == "${lora_name}" else value
+                    key = lock_key(node, model)
                     if key is None:
-                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value!r}")
+                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {model!r}")
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
-    if ("lock" not in segments and prompt.get("stages", {}).get("controlnet")
-            and not (prompt.get("controlnet_image") or prompt.get("pose_image"))):
+    if (
+        "lock" not in segments
+        and prompt.get("stages", {}).get("controlnet")
+        and not (prompt.get("controlnet_image") or prompt.get("pose_image"))
+    ):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
         ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
@@ -193,7 +250,13 @@ def validate_prompt(ctx, prompt):
         if stages.get("repose") and not (prompt.get("pose_image") and prompt.get("pose_mask")):
             ctx.errors.append(f"{pid}: repose stage on without pose_image and pose_mask")
         for stage in (
-            "repose", "free_face", "color_init", "controlnet", "refine", "ink", "color_match",
+            "repose",
+            "free_face",
+            "color_init",
+            "controlnet",
+            "refine",
+            "ink",
+            "color_match",
         ):
             if stages.get(stage) and not stages.get("lock"):
                 ctx.errors.append(f"{pid}: {stage} stage needs the lock stage")
@@ -204,25 +267,44 @@ def validate_prompt(ctx, prompt):
 # Symbolic socket names used by the checked-in segment format, in API output order.
 OUTPUT_SOCKETS = {
     "CheckpointLoaderSimple": ("model", "clip", "vae"),
-    "VAELoader": ("vae",), "CLIPTextEncode": ("conditioning",),
-    "EmptyLatentImage": ("LATENT",), "KSampler": ("LATENT",),
-    "VAEDecode": ("IMAGE",), "VAEEncode": ("LATENT",),
-    "ImageScaleBy": ("IMAGE",), "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
-    "ControlNetLoader": ("CONTROL_NET",), "ControlNetApply": ("CONDITIONING",),
-    "IPAdapterModelLoader": ("IPADAPTER",), "CLIPVisionLoader": ("CLIP_VISION",),
+    "VAELoader": ("vae",),
+    "CLIPTextEncode": ("conditioning",),
+    "EmptyLatentImage": ("LATENT",),
+    "KSampler": ("LATENT",),
+    "VAEDecode": ("IMAGE",),
+    "VAEEncode": ("LATENT",),
+    "ImageScaleBy": ("IMAGE",),
+    "LoadImage": ("IMAGE", "MASK"),
+    "Canny": ("IMAGE",),
+    "ControlNetLoader": ("CONTROL_NET",),
+    "ControlNetApply": ("CONDITIONING",),
+    "IPAdapterModelLoader": ("IPADAPTER",),
+    "CLIPVisionLoader": ("CLIP_VISION",),
     "IPAdapterAdvanced": ("MODEL",),
     "UltralyticsDetectorProvider": ("BBOX_DETECTOR", "SEGM_DETECTOR"),
-    "FaceDetailer": ("IMAGE",), "LoraLoader": ("MODEL", "CLIP"),
-    "LoadBackgroundRemovalModel": ("BG_MODEL",), "RemoveBackground": ("MASK",),
-    "InvertMask": ("MASK",), "JoinImageWithAlpha": ("IMAGE",),
-    "UpscaleModelLoader": ("UPSCALE_MODEL",), "ImageUpscaleWithModel": ("IMAGE",),
-    "ImageScale": ("IMAGE",), "VAEEncodeTiled": ("LATENT",), "VAEDecodeTiled": ("IMAGE",),
-    "ImageToMask": ("MASK",), "SetLatentNoiseMask": ("LATENT",),
-    "CLIPSetLastLayer": ("CLIP",), "ImageCompositeMasked": ("IMAGE",),
+    "FaceDetailer": ("IMAGE",),
+    "LoraLoader": ("MODEL", "CLIP"),
+    "LoadBackgroundRemovalModel": ("BG_MODEL",),
+    "RemoveBackground": ("MASK",),
+    "InvertMask": ("MASK",),
+    "JoinImageWithAlpha": ("IMAGE",),
+    "UpscaleModelLoader": ("UPSCALE_MODEL",),
+    "ImageUpscaleWithModel": ("IMAGE",),
+    "ImageScale": ("IMAGE",),
+    "VAEEncodeTiled": ("LATENT",),
+    "VAEDecodeTiled": ("IMAGE",),
+    "ImageToMask": ("MASK",),
+    "SetLatentNoiseMask": ("LATENT",),
+    "CLIPSetLastLayer": ("CLIP",),
+    "ImageCompositeMasked": ("IMAGE",),
     "MaskComposite": ("MASK",),
-    "ColorTransfer": ("IMAGE",), "Morphology": ("IMAGE",), "ImageRGBToYUV": ("Y", "U", "V"),
-    "ImageInvert": ("IMAGE",), "ImageBlend": ("IMAGE",),
-    "BboxDetectorCombined_v2": ("MASK",), "ImpactGaussianBlurMask": ("MASK",),
+    "ColorTransfer": ("IMAGE",),
+    "Morphology": ("IMAGE",),
+    "ImageRGBToYUV": ("Y", "U", "V"),
+    "ImageInvert": ("IMAGE",),
+    "ImageBlend": ("IMAGE",),
+    "BboxDetectorCombined_v2": ("MASK",),
+    "ImpactGaussianBlurMask": ("MASK",),
 }
 
 
@@ -252,24 +334,29 @@ def validate_server_graph(graph, object_info):
                 if isinstance(definition[0], str) and definition[0] != outputs[value[1]]:
                     raise ValueError(f"{node_id}.{key}: output type mismatch")
 
+
 TOKEN_RE = re.compile(r"\$\{([^{}]*)\}")
 
 
 def substitute_tokens(ctx, pid, name, segment, params, value):
     """Substitute every ${token} embedded in a larger string with its param."""
+
     def embed(match):
         token = match.group(1)
         if token in segment.get("inputs", []):
-            ctx.errors.append(f"{pid}: {name}: boundary input ${{{token}}} used inside a larger string")
+            ctx.errors.append(
+                f"{pid}: {name}: boundary input ${{{token}}} used inside a larger string"
+            )
             return match.group(0)
         if token in params:
             return str(params[token])
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
         return match.group(0)
+
     return TOKEN_RE.sub(embed, value)
 
 
-def resolve_token(ctx, pid, segment, name, producers, params, value):
+def resolve_token(ctx, pid, segment, name, producers, params, value):  # noqa: PLR0911 (one return per token kind)
     """Turn one input value into a ComfyUI API value."""
     if isinstance(value, str) and value.startswith("@"):
         ref, _, slot = value[1:].partition(".")
@@ -289,7 +376,13 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             return [node_id, slot]
         if token in params:
             resolved = params[token]
-            uploaded = ("controlnet_image", "ipadapter_image", "init_image", "pose_image", "pose_mask")
+            uploaded = (
+                "controlnet_image",
+                "ipadapter_image",
+                "init_image",
+                "pose_image",
+                "pose_mask",
+            )
             if token in uploaded and resolved:
                 return {"__upload__": resolved}
             return resolved
@@ -311,17 +404,26 @@ def build_graph(ctx, prompt):
     workflow_positive = workflow.get("positive_block", "")
     workflow_negative = workflow.get("negative_block", "")
     positive = trigger + ", ".join(
-        part for part in (prompt.get("positive_prefix", ""), workflow_positive, prompt["positive"]) if part)
+        part
+        for part in (prompt.get("positive_prefix", ""), workflow_positive, prompt["positive"])
+        if part
+    )
     # character_lock: the face pass may get its own, shorter text (no outfit tags).
-    face_text = ", ".join(
-        part for part in (workflow_positive, prompt["face_positive"]) if part
-    ) if prompt.get("face_positive") else positive
+    face_text = (
+        ", ".join(part for part in (workflow_positive, prompt["face_positive"]) if part)
+        if prompt.get("face_positive")
+        else positive
+    )
     # character_lock: the repose repaint may get its own text too, so outfit tags that belong
     # elsewhere in the picture (a glove on the other hand) are not painted onto the moved limb.
-    repose_text = ", ".join(
-        part for part in (workflow_positive, prompt["repose_positive"]) if part
-    ) if prompt.get("repose_positive") else positive
-    negative = ", ".join(part for part in (workflow_negative, prompt.get("negative_extra", "")) if part)
+    repose_text = (
+        ", ".join(part for part in (workflow_positive, prompt["repose_positive"]) if part)
+        if prompt.get("repose_positive")
+        else positive
+    )
+    negative = ", ".join(
+        part for part in (workflow_negative, prompt.get("negative_extra", "")) if part
+    )
     params = {
         "asset_id": pid,
         "lora_name": lora["name"],
@@ -375,7 +477,15 @@ def build_graph(ctx, prompt):
             global_id = f"{name}.{node_name}"
             inputs = {}
             for input_key, value in node.get("inputs", {}).items():
-                inputs[input_key] = resolve_token(ctx, pid, segment, f"{name}.{node_name}.{input_key}", producers, params, value)
+                inputs[input_key] = resolve_token(
+                    ctx,
+                    pid,
+                    segment,
+                    f"{name}.{node_name}.{input_key}",
+                    producers,
+                    params,
+                    value,
+                )
             graph[global_id] = {"class_type": node["class_type"], "inputs": inputs}
         for token, ref in segment.get("outputs", {}).items():
             if ref is None:
@@ -425,12 +535,18 @@ def comfy_post_json(url, payload, timeout=30):
 def comfy_upload_image(base_url, path, timeout=60):
     boundary = "----rp10e"
     body = (
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; "
-        f"filename=\"{Path(path).name}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
-    ).encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="image"; '
+            f'filename="{Path(path).name}"\r\nContent-Type: application/octet-stream\r\n\r\n'
+        ).encode()
+        + Path(path).read_bytes()
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
     request = urllib.request.Request(
-        f"{base_url}/upload/image", data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        f"{base_url}/upload/image",
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read())["name"]
 
@@ -471,11 +587,13 @@ def save_outputs(ctx, base_url, prompt, outputs, graph):
         if node["class_type"] != "SaveImage":
             continue
         for image in outputs.get(node_id, {}).get("images", []):
-            query = urllib.parse.urlencode({
-                "filename": image["filename"],
-                "subfolder": image.get("subfolder", ""),
-                "type": image.get("type", "output"),
-            })
+            query = urllib.parse.urlencode(
+                {
+                    "filename": image["filename"],
+                    "subfolder": image.get("subfolder", ""),
+                    "type": image.get("type", "output"),
+                }
+            )
             with urllib.request.urlopen(f"{base_url}/view?{query}", timeout=120) as response:
                 data = response.read()
             target = GAME_DIR / prompt["target"]
@@ -491,11 +609,13 @@ def provenance_row(ctx, prompt, graph, prompt_id, saved):
     models = sorted(used_model_keys(graph))
     return {
         "asset_id": prompt["asset_id"],
-        "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "date": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "prompt_id": prompt_id,
         "workflow": prompt["workflow"],
         "workflow_sha256": sha256_of(WORKFLOWS_DIR / f"{prompt['workflow']}.json"),
-        "prompt_sha256": sha256_of(Path(prompt.get("_prompt_path") or (PROMPTS_DIR / f"{prompt['asset_id']}.json"))),
+        "prompt_sha256": sha256_of(
+            Path(prompt.get("_prompt_path") or (PROMPTS_DIR / f"{prompt['asset_id']}.json"))
+        ),
         "seed": prompt["seed"],
         "models": models,
         "outputs": saved,
@@ -504,7 +624,9 @@ def provenance_row(ctx, prompt, graph, prompt_id, saved):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dry-run", action="store_true", help="validate only; no server contact beyond nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="validate only; no server contact beyond nothing"
+    )
     parser.add_argument("--only", help="run a single asset id")
     parser.add_argument("--models-root", help="ComfyUI models/ directory to verify hashes against")
     args = parser.parse_args()
@@ -553,7 +675,10 @@ def main():
         stats = comfy_get(f"{base_url}/system_stats", timeout=5)
     except (urllib.error.URLError, TimeoutError, ConnectionError):
         print("run_batch: no ComfyUI server answered at", base_url, file=sys.stderr)
-        print("run_batch: generation is the owner's run (RP-10E step 6); stopping after dry-run.", file=sys.stderr)
+        print(
+            "run_batch: generation is the owner's run (RP-10E step 6); stopping after dry-run.",
+            file=sys.stderr,
+        )
         sys.exit(2)
     print(f"run_batch: ComfyUI up (devices: {[d.get('name') for d in stats.get('devices', [])]})")
 
