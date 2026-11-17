@@ -157,6 +157,30 @@ class SmearCheckTests(unittest.TestCase):
             self.assertEqual(len(character_sheet.soft_cells(a, b, region=near)), 4)
 
 
+@unittest.skipUnless(HAVE_PIL, "the colour check needs Pillow")
+class ColourPatchTests(unittest.TestCase):
+    def test_a_recoloured_block_is_found_unless_it_is_in_an_ignored_area(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp, "lock.png"), Path(tmp, "boots.png")
+            lock = Image.new("RGB", (270, 360), (120, 40, 40))
+            lock.save(a)
+            changed = lock.copy()
+            changed.paste((90, 70, 40), (100, 200, 140, 250))  # red boots turned brown
+            changed.save(b)
+            self.assertEqual(character_sheet.colour_patches(a, a), [])
+            cells = character_sheet.colour_patches(a, b)
+            self.assertGreaterEqual(len(cells), 4)
+            self.assertEqual(character_sheet.colour_patches(a, b, ignore=(0.3, 0.5, 0.6, 0.8)), [])
+            self.assertEqual(
+                character_sheet.colour_patches(a, b, ignore=(0.7, 0.0, 1.0, 0.3)), cells
+            )
+            lines, ok = character_sheet.report(a, [b])
+            self.assertFalse(ok)
+            self.assertIn("RECOLOURED", lines[1])
+
+
 @unittest.skipUnless(HAVE_PIL, "the report needs Pillow")
 class ReportTests(unittest.TestCase):
     def test_report_passes_a_copy_and_fails_drift_and_smear(self):

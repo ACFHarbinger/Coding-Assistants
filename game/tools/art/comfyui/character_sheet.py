@@ -245,6 +245,20 @@ def draw_area(sheet, area, size):
     return img
 
 
+def area_fractions(sheet, pose, margin=0.15):
+    """A pose's repaint area as picture fractions, grown by `margin` of its size."""
+    width, height = sheet["settings"]["width"], sheet["settings"]["height"]
+    left, top = fit_point(sheet, sheet["poses"][pose]["area"][:2])
+    right, bottom = fit_point(sheet, sheet["poses"][pose]["area"][2:])
+    gx, gy = (right - left) * margin, (bottom - top) * margin
+    return (
+        max(left - gx, 0) / width,
+        max(top - gy, 0) / height,
+        min(right + gx, width) / width,
+        min(bottom + gy, height) / height,
+    )
+
+
 def build_prompt(
     sheet, expression=None, pose=None, seed=None, overrides=None, tags=None, work_dir=None
 ):
@@ -357,26 +371,55 @@ def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000, re
         print(f"  smeared patch in {dest.name}; retrying with seed +{attempt * step}", flush=True)
 
 
-def colour_drift(lock_path, render_path):
-    """Mean CIELAB difference between two images over a coarse 27x36 grid."""
+def colour_cells(lock_path, render_path, grid=(27, 36)):
+    """CIELAB difference per cell of a coarse grid, as {(column, row): difference}."""
     from PIL import Image, ImageCms
 
     to_lab = ImageCms.buildTransformFromOpenProfiles(
         ImageCms.createProfile("sRGB"), ImageCms.createProfile("LAB"), "RGB", "LAB"
     )
 
-    def grid(path):
-        image = Image.open(path).convert("RGB").resize((27, 36), Image.Resampling.BOX)
+    def cells(path):
+        image = Image.open(path).convert("RGB").resize(grid, Image.Resampling.BOX)
         lab = ImageCms.applyTransform(image, to_lab)
         assert lab is not None  # only None when applyTransform is given an in-place target
         return _pixels(lab)
 
-    cells = zip(grid(lock_path), grid(render_path), strict=True)
+    pairs = zip(cells(lock_path), cells(render_path), strict=True)
     diffs = [
         (((a[0] - b[0]) * 100 / 255) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
-        for a, b in cells
+        for a, b in pairs
     ]
+    return {(i % grid[0], i // grid[0]): d for i, d in enumerate(diffs)}
+
+
+def colour_drift(lock_path, render_path):
+    """Mean CIELAB difference between two images over a coarse 27x36 grid."""
+    diffs = colour_cells(lock_path, render_path).values()
     return sum(diffs) / len(diffs)
+
+
+def colour_patches(lock_path, render_path, threshold=15.0, ignore=None, grid=(27, 36)):
+    """Cells of a solid 2x2 block whose colour moved more than `threshold` from the lock.
+
+    The mean drift hides a recoloured prop (boots, a flask); a block this large and this far
+    off is a real recolour. `ignore` (left, top, right, bottom as picture fractions) skips
+    an area that is meant to change, such as the repainted arm of a pose.
+    """
+    far = {
+        cell
+        for cell, d in colour_cells(lock_path, render_path, grid).items()
+        if d > threshold
+        and not (
+            ignore
+            and (cell[0] + 1) / grid[0] > ignore[0]
+            and cell[0] / grid[0] < ignore[2]
+            and (cell[1] + 1) / grid[1] > ignore[1]
+            and cell[1] / grid[1] < ignore[3]
+        )
+    }
+    blocks = [{(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)} for x, y in far]
+    return sorted(set().union(*(b for b in blocks if b <= far)))
 
 
 def _pixels(image):
@@ -438,11 +481,12 @@ def smeared(cells):
     return any({(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= flagged for x, y in flagged)
 
 
-def report(lock_path, renders, max_drift=None, region=None):
+def report(lock_path, renders, max_drift=None, region=None, ignores=None):
     """A table of colour drift and smear verdict per render, and whether all of them pass.
 
-    A render fails when it is smeared or, if `max_drift` is given, drifts further than that
-    from the lock. This is the one-command check after a workflow change.
+    A render fails when it is smeared, has a recoloured patch (RECOLOURED) or, if `max_drift`
+    is given, drifts further than that from the lock. This is the one-command check after a
+    workflow change.
     """
     lines = [f"{'render':56} {'drift':>6}  verdict"]
     ok = True
@@ -451,6 +495,8 @@ def report(lock_path, renders, max_drift=None, region=None):
         problems = []
         if smeared(soft_cells(lock_path, path, region=region)):
             problems.append("SMEARED")
+        if colour_patches(lock_path, path, ignore=(ignores or {}).get(path)):
+            problems.append("RECOLOURED")
         if max_drift is not None and drift > max_drift:
             problems.append(f"drift over {max_drift:g}")
         ok = ok and not problems
@@ -640,6 +686,7 @@ def main():
         except ValueError as error:
             print(f"warning: smear check covers the whole picture ({error})", file=sys.stderr)
     rendered = []
+    ignores = {}
     for pose in choices(args.pose, sheet["poses"]):
         for expression in choices(args.expression, sheet["expressions"]):
             for seed in args.seed or [None]:
@@ -684,6 +731,8 @@ def main():
                     lock_path, build, out_dir, base_url, args.retries, region=region
                 )
                 rendered.append(path)
+                if pose and "area" in sheet["poses"][pose]:
+                    ignores[path] = area_fractions(sheet, pose)
                 print(
                     path,
                     f"(after {tries} retr{'y' if tries == 1 else 'ies'})" if tries else "",
@@ -693,7 +742,7 @@ def main():
     if args.contact and rendered:
         print(contact_sheet(lock_path, rendered, out_dir / "_contact.png", region=region))
     if (args.report or args.max_drift is not None) and rendered:
-        lines, passed = report(lock_path, rendered, args.max_drift, region=region)
+        lines, passed = report(lock_path, rendered, args.max_drift, region=region, ignores=ignores)
         print("\n".join(lines))
         if not passed:
             sys.exit(1)
