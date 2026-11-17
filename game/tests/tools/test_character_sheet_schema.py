@@ -1,13 +1,15 @@
-"""Every characters/*.json sheet validates against characters/_schema.json (rp-character-sheet@1).
+"""_presets.json validates against _presets.schema.json; every sheet against _schema.json.
 
 Standard library only: this suite also runs in the bare cmake-native-tests job, where
-only python3 exists (no uv environment, no jsonschema package), so the subset of JSON
-Schema draft 2020-12 that _schema.json uses is validated here by hand. The semantic
-rules that depend on other files — tag slot names come from _presets.json tag_order,
-settings keys are known run_batch prompt parameters, the lock image exists — are
-checked on top of the schema.
+only python3 exists (no uv environment, no jsonschema package, no Pillow), so the subset
+of JSON Schema draft 2020-12 that the two schema files use is validated here by hand,
+and pose_maps.POSES is read with ast instead of imported. The semantic rules that depend
+on other files — tag slot names come from _presets.json tag_order, settings keys are
+known run_batch prompt parameters, pose skeletons exist in pose_maps.POSES with an
+ordered area box, the lock image exists — are checked on top of the schemas.
 """
 
+import ast
 import json
 import re
 import sys
@@ -24,6 +26,8 @@ run_batch = character_sheet.run_batch
 
 SHEETS_DIR = character_sheet.SHEETS_DIR
 SCHEMA_PATH = SHEETS_DIR / "_schema.json"
+PRESETS_SCHEMA_PATH = SHEETS_DIR / "_presets.schema.json"
+PRESETS_PATH = SHEETS_DIR / "_presets.json"
 
 
 _TYPE_CHECKS = {
@@ -112,6 +116,10 @@ def _validate(
         max_items = schema.get("maxItems")
         if isinstance(max_items, int) and len(node) > max_items:
             errors.append(f"{path}: more than maxItems {max_items}")
+        if schema.get("uniqueItems"):
+            encoded = {json.dumps(item, sort_keys=True) for item in node}
+            if len(encoded) != len(node):
+                errors.append(f"{path}: items are not unique")
 
 
 def _known_run_batch_params() -> set[str]:
@@ -122,6 +130,46 @@ def _known_run_batch_params() -> set[str]:
     for group in re.findall(r"for key in \(([^)]*)\)", source):
         keys.update(re.findall(r'["\']([A-Za-z_0-9]+)["\']', group))
     return keys
+
+
+def _pose_skeleton_names() -> set[str]:
+    """Names in pose_maps.POSES, read via ast: pose_maps imports Pillow, absent in bare CI."""
+    tree = ast.parse((TOOLS / "pose_maps.py").read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(isinstance(t, ast.Name) and t.id == "POSES" for t in node.targets):
+            continue
+        if isinstance(node.value, ast.Dict):
+            names: set[str] = set()
+            for key in node.value.keys:
+                if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    names.add(key.value)
+            return names
+    raise ValueError("pose_maps.py has no POSES dict literal")
+
+
+def _check_patch(
+    test: unittest.TestCase,
+    patch: dict[str, Any],
+    tag_order: set[str],
+    known_params: set[str],
+    skeletons: set[str],
+    where: str,
+    *,
+    is_pose: bool,
+) -> None:
+    """Cross-file rules for one expression/pose patch: tag slots, known params, skeleton, area."""
+    unknown_slots = set(patch.get("tags", {})) - tag_order
+    test.assertEqual(unknown_slots, set(), where)
+    extra = set(patch) - {"tags", "stages", "skeleton", "area"}
+    test.assertLessEqual(extra, known_params, where)
+    if is_pose:
+        test.assertIn(patch.get("skeleton"), skeletons, where)
+        area = patch["area"]
+        test.assertEqual(len(area), 4, where)
+        test.assertLess(area[0], area[2], where)
+        test.assertLess(area[1], area[3], where)
 
 
 class SheetSchemaTests(unittest.TestCase):
@@ -192,6 +240,35 @@ class SheetSchemaTests(unittest.TestCase):
                 self.assertEqual(len(offset), 2)
                 self.assertTrue(all(isinstance(v, (int, float)) for v in offset))
 
+    def test_sheet_poses_and_expressions_follow_the_cross_file_rules(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        tag_order = set(presets["tag_order"])
+        known = _known_run_batch_params()
+        skeletons = _pose_skeleton_names()
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                for name, patch in sheet.get("poses", {}).items():
+                    _check_patch(
+                        self,
+                        patch,
+                        tag_order,
+                        known,
+                        skeletons,
+                        f"{path.name} pose {name!r}",
+                        is_pose=True,
+                    )
+                for name, patch in sheet.get("expressions", {}).items():
+                    _check_patch(
+                        self,
+                        patch,
+                        tag_order,
+                        known,
+                        skeletons,
+                        f"{path.name} expression {name!r}",
+                        is_pose=False,
+                    )
+
     def test_init_output_passes_the_schema(self) -> None:
         probe = SHEETS_DIR / "zz-schema-probe.json"
         try:
@@ -204,6 +281,55 @@ class SheetSchemaTests(unittest.TestCase):
             self.assertEqual(errors, [])
         finally:
             probe.unlink(missing_ok=True)
+
+
+class PresetsSchemaTests(unittest.TestCase):
+    schema: dict[str, Any]
+    presets: dict[str, Any]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.schema = json.loads(PRESETS_SCHEMA_PATH.read_text(encoding="utf-8"))
+        cls.presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+
+    def test_presets_schema_file_is_the_presets_contract(self) -> None:
+        self.assertEqual(self.schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertEqual(self.schema["title"], "rp-character-presets@1")
+
+    def test_presets_validate_against_schema(self) -> None:
+        errors: list[str] = []
+        _validate(self.presets, self.schema, self.schema, "$", errors)
+        self.assertEqual(errors, [])
+
+    def test_face_slots_are_tag_order_slots(self) -> None:
+        tag_order = set(self.presets["tag_order"])
+        self.assertLessEqual(set(self.presets["face_slots"]), tag_order)
+        self.assertLessEqual(set(self.presets["tags"]), tag_order)
+
+    def test_presets_settings_keys_are_known_run_batch_params(self) -> None:
+        known = _known_run_batch_params()
+        self.assertIn("seed", known)  # sanity check that the extraction works
+        self.assertLessEqual(set(self.presets["settings"]), known)
+
+    def test_preset_expressions_follow_the_cross_file_rules(self) -> None:
+        tag_order = set(self.presets["tag_order"])
+        known = _known_run_batch_params()
+        for name, patch in self.presets["expressions"].items():
+            with self.subTest(expression=name):
+                _check_patch(
+                    self, patch, tag_order, known, set(), f"expression {name!r}", is_pose=False
+                )
+
+    def test_every_preset_pose_names_a_real_skeleton_with_ordered_area(self) -> None:
+        tag_order = set(self.presets["tag_order"])
+        known = _known_run_batch_params()
+        skeletons = _pose_skeleton_names()
+        self.assertIn("hip", skeletons)  # sanity check that the extraction works
+        for name, patch in self.presets["poses"].items():
+            with self.subTest(pose=name):
+                _check_patch(
+                    self, patch, tag_order, known, skeletons, f"pose {name!r}", is_pose=True
+                )
 
 
 if __name__ == "__main__":

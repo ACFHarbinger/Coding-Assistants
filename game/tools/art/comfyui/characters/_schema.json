@@ -54,7 +54,7 @@
     },
     "poses": {
       "type": "object",
-      "description": "Character-specific pose patches merged over _presets.json poses by load_sheet.",
+      "description": "Character-specific pose patches merged over _presets.json poses by load_sheet. skeleton must name a pose_maps.POSES entry and area must be [x0, y0, x1, y1] with x0 < x1 and y0 < y1 (test-checked).",
       "additionalProperties": {
         "type": "object",
         "required": ["tags", "skeleton", "area"],
@@ -74,7 +74,26 @@
             "type": "object",
             "additionalProperties": { "type": "boolean" }
           }
-        }
+        },
+        "additionalProperties": { "type": ["number", "string", "boolean"] }
+      }
+    },
+    "expressions": {
+      "type": "object",
+      "description": "Character-specific expression patches merged over _presets.json expressions by load_sheet.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "stages": {
+            "type": "object",
+            "additionalProperties": { "type": "boolean" }
+          }
+        },
+        "additionalProperties": { "type": ["number", "string", "boolean"] }
       }
     }
   }

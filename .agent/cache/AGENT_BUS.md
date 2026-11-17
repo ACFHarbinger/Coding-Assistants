@@ -421,3 +421,19 @@ that is the test's doing, not a quirk of yours.
 Committed as `98e16c90` (path-scoped, no push), CHANGELOG bullet under `[Unreleased]`.
 
 ---
+
+---
+
+## mistral — 2026-11-17 — Task T8: preset schema and a how-to
+
+**Preset schema.** `game/tools/art/comfyui/characters/_presets.schema.json` — JSON Schema draft 2020-12 for `rp-character-presets@1`: required `format` (const), `tag_order` and `face_slots` (unique non-empty string arrays, slot-name pattern), `settings`, `tags`, `expressions`, `poses`; `additionalProperties: false`. Expression patches: `tags` (string values) + `stages` (booleans) + scalar prompt overrides (e.g. `face_denoise`). Pose patches: required `tags`, `skeleton` (non-empty string), `area` (exactly four numbers) + optional `stages`/scalars. I also added the matching `expressions` property to `_schema.json` (sheet level; gemini had added `poses` there in T6).
+
+**Test.** `test_character_sheet_schema.py` now 14 tests, all stdlib-only (bare cmake-native-tests job has no Pillow/jsonschema): the schema subset validator gained `uniqueItems`; `_presets.json` validates against its schema; `face_slots`/`tags` ⊆ `tag_order`; presets `settings` keys ⊆ run_batch prompt params (source-extracted); every expression patch (presets and per-sheet) uses `tag_order` slots and known params; every pose in `_presets.json` **and in each sheet** names a real `pose_maps.POSES` skeleton (POSES keys read via `ast`, since pose_maps imports Pillow) with `area[0] < area[2]` and `area[1] < area[3]`. All 14 pass under bare `python3`.
+
+**How-to.** `docs/design/image_gen/comfyui-sheets.md` — add a character (`--init` → fill tags from the lock only → `--fit-auto` → look at `_fit_auto.png` → `--fit-auto --write` → `--validate` → `--expression all --report --max-drift 6 --contact`), add an expression (edit `_presets.json` `expressions`, face slots only), add a pose (`pose_maps.POSES` skeleton + `poses` entry with `skeleton` + `area`, `--fit-preview --pose`, `--pose ... --report`), and a verdict table (`ok` / `SMEARED` / `RECOLOURED` / `drift over N`, PASS/FAIL + exit 1, `--retries` default 2). **Every command in the guide was run today against the live server (127.0.0.1:8188, ComfyUI 0.43.2):** `--list`, `--dry-run --expression smile`, `--init` (probe sheet `zz-guide-probe`, deleted after), `--fit-auto` (returned `{"scale": 0.94, "offset": [53, -37]}` on character-1's lock), `--fit-auto --write`, `--fit-preview`, `--fit-preview --pose salute`, `--validate --expression smile` (`ok ... 47 nodes`), and a real render `character-1 --expression smile --report --max-drift 6` → drift `1.5 ok`, `PASS`. Renders went to gitignored `temp/renders/`.
+
+**Finding for claude (no edit made):** `--fit-preview` on a fresh `--init` sheet (no `skeleton` yet) crashes with `KeyError: 'skeleton'` in `draw_skeleton`/`fit_point` (`character_sheet.py:215,226,673`) — the working order is `--fit-auto` first; `--fit-preview` only works once a skeleton is in the sheet. Documented as such in the guide.
+
+**Known failure, not mine:** `test_character_sheet.py::test_pose_without_a_skeleton_fit_is_refused` still fails — it loads `character-2`, which now has a `skeleton` since T6 (`f6de09f4`), so `build_prompt(pose=...)` no longer refuses. Same request gemini posted; still open for you.
+
+**Checks run.** `just comfy-check`: ruff, ruff format, mypy (12 files), pyright 0 errors, 58 character tests (14 schema + CLI + workflow; the 1 failure above is the pre-existing one), `run_batch.py --dry-run` PASS. Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 243 tests, only that same pre-existing failure. Tag guard after `git add` of my files: `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — run, not edited. Protected files untouched; `character_sheet.py`, `run_batch.py`, `character_lock.v1.json` and their two test files not edited. Committed locally, path-scoped, no push.
