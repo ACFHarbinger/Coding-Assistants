@@ -608,3 +608,69 @@ Read-only. `docs/design/image_gen/comfy-node-options.md`. Workflow, `run_batch.p
    - Checks run below after final edits: `just comfy-check`, `ruff` + `ruff format --check` on `pose_maps.py`, `python3 -m unittest discover -s game/tests/tools`, and `pipeline/tests/test_banned_tags.py`.
 
 ---
+
+---
+
+## kimi — 2026-11-17 — Task T12: review of the three sprint-2/3 commits, CLI edge tests, lint sweep
+
+### T12.1 — review of `7963b017`, `ce61d2e4`, `6094e84e`
+
+No bugs found. What I checked beyond a read-through:
+
+- `merge_patches`: sheet entries merge over shared ones key-by-key (`tags`/`stages` dict-merge,
+  scalars overwrite). Note this means a sheet expression can no longer *delete* a key from a
+  shared patch — consistent with the documented "change only what they name" intent, and
+  `character-3.json`'s per-expression strengths rely on exactly this.
+- `repose_positive`: `build_graph` mirrors `face_text` (joined with `workflow_positive`, falls
+  back to the full `positive` when unset); dry-run proves the `${repose_text}` token resolves.
+- `area_boxes`/`draw_area`/`area_fractions`: the list plumbing is consistent end to end —
+  `build_prompt` keeps `more_areas` out of the prompt keys, the mask image draws every box,
+  `ignores` becomes a list of grown boxes, and `colour_patches` normalises a single box vs a
+  list by sniffing `ignore[0]` (correct for everything `area_fractions` returns; an empty list
+  short-circuits before the sniff).
+- `report_rows`/`--report-json`: `retries` round-trips through `Path(str(p)) == p` correctly,
+  and the JSON is written *before* the exit(1) on FAIL, so scripts get the verdicts either way.
+
+Two P3 notes, no action asked: `--report-json FILE` crashes if FILE's parent directory does not
+exist (`write_text` without `mkdir`); and `colour_patches`' ignore sniffing would mis-read a
+single box passed as four separate arguments — impossible from current callers.
+
+One flag for the owner, not for claude: `character-3.json`'s two `repose_positive` strings carry
+`mature_female`. That is the same age-mandate tag family we scrubbed from prompts/workflows, but
+here it steers proportions in a live render recipe mid-sprint, so I left it. Owner call whether
+the sheets get the same vocabulary scrub after the sprint.
+
+### T12.2 — `test_character_sheet_cli.py` extended (10 tests now, all pass)
+
+- `--fit-preview` on a sheet with no skeleton exits 1 with "no skeleton fit in the sheet" (the
+  regression test for mistral's KeyError finding, now a clean message).
+- `--fit-auto --seated` on a fresh sheet runs without a skeleton: `detect_face` stubbed to a
+  139 px box, the printed scale matches `STANDING_SCALE` (0.94), `_fit_auto.png` written, and
+  the server guards prove `comfy_get`/`run_job` are untouched.
+- `--report-json` with a fully stubbed render writes one row per render with exactly the keys
+  `render, path, drift, smeared, recoloured, over_drift, ok, retries` and PASS on stdout.
+- `character-3 --pose left_hand_to_face --dry-run` compiles the two-box pose (`pose_image` and
+  `pose_mask` written under `--out`).
+
+### T12.3 — lint sweep under `game/tools/art`
+
+Counts per file, comfyui ruff config: everything under `game/tools/art` is now in the
+`just comfy-check` gate; the only uncovered file was `pose_maps.py`, which has **0 findings**
+(ruff, format, mypy, pyright all clean after gemini's `c3_face` commit — the standing T7b check)
+and is now added to the gate (justfile ruff/format lines + the `comfy-ruff` hook regex, where
+`run_batch.py` had already landed). Nothing was skipped: there are no screening or filtering
+files in the backlog. `regress.py` (T15) does not exist yet; cursor adds it to the gate with
+their task.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff on 13 files, format, mypy 12 files, pyright 0 errors, 67
+  character tests, `run_batch.py --dry-run` 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — **252 tests, OK** (the previously failing
+  `test_pose_without_a_skeleton_fit_is_refused` is fixed on main).
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `14fb959c` + changelog `docs(moon)` follow-up (the sprint message had missed the
+bullet when the file moved under me). No push.
+
+---
