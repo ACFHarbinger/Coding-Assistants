@@ -39,7 +39,11 @@ class CharacterSheetTests(unittest.TestCase):
             for expression in (None, *sheet["expressions"]):
                 errors, graph = _compiles(character_sheet.build_prompt(sheet, expression))
                 self.assertEqual(errors, [], f"{name} {expression}")
-                self.assertEqual("free_face.freed" in graph, expression is not None)
+                prompt = character_sheet.build_prompt(sheet, expression)
+                stage_on = prompt["stages"].get("free_face", False)
+                self.assertEqual("free_face.freed" in graph, stage_on, f"{name} {expression}")
+                if expression is None:
+                    self.assertFalse(stage_on)
 
     def test_expression_replaces_its_slot_and_keeps_the_rest(self):
         sheet = character_sheet.load_sheet("character-1")
@@ -114,6 +118,27 @@ class CharacterSheetTests(unittest.TestCase):
         self.assertIn("repose.reposed", graph)
         self.assertIn("hand_on_own_hip", prompt["positive"])
         self.assertNotIn("arms_at_sides", prompt["positive"])
+
+    def test_character_3_keeps_the_face_pass_gentle_for_the_crop_in_her_mouth(self):
+        sheet = character_sheet.load_sheet("character-3")
+        smile = character_sheet.build_prompt(sheet, "smile")
+        self.assertFalse(smile["stages"]["free_face"])
+        self.assertEqual(smile["face_denoise"], 0.35)
+        self.assertIn("smile", smile["positive"])  # the shared preset's tags survive the merge
+        closed = character_sheet.build_prompt(sheet, "eyes_closed")
+        self.assertTrue(closed["stages"]["free_face"])
+        self.assertEqual(closed["free_face_shrink"], 0.1875)
+
+    def test_a_sheet_entry_changes_only_what_it_names_of_a_shared_one(self):
+        shared = {"smile": {"tags": {"expression": "smile"}, "stages": {"free_face": True}, "x": 1}}
+        own = {"smile": {"stages": {"free_face": False}, "x": 2}, "mine": {"tags": {"pose": "a"}}}
+        merged = character_sheet.merge_patches(shared, own)
+        self.assertEqual(
+            merged["smile"],
+            {"tags": {"expression": "smile"}, "stages": {"free_face": False}, "x": 2},
+        )
+        self.assertEqual(merged["mine"], {"tags": {"pose": "a"}})
+        self.assertEqual(shared["smile"]["stages"], {"free_face": True})  # inputs untouched
 
     def test_area_follows_the_skeleton_fit(self):
         sheet = {"skeleton": {"scale": 0.5, "offset": [10, -20]}}

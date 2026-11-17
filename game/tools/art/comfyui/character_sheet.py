@@ -48,6 +48,20 @@ def sheet_path(name):
     return Path(name) if name.endswith(".json") else SHEETS_DIR / f"{name}.json"
 
 
+def merge_patches(shared, own):
+    """Shared patches with a sheet's own on top: a sheet entry of the same name changes only
+    what it names (a tag, a stage, a setting) and keeps the rest of the shared entry."""
+    merged = {name: dict(patch) for name, patch in shared.items()}
+    for name, patch in own.items():
+        entry = merged.setdefault(name, {})
+        for key, value in patch.items():
+            if key in ("tags", "stages"):
+                entry[key] = {**entry.get(key, {}), **value}
+            else:
+                entry[key] = value
+    return merged
+
+
 def load_sheet(name):
     """The sheet merged over the shared presets."""
     presets = run_batch.load_json(SHEETS_DIR / "_presets.json", "character presets")
@@ -56,8 +70,10 @@ def load_sheet(name):
     if sheet.get("format") != "rp-character-sheet@1":
         run_batch.fail(f"character sheet {name} has bad format")
     merged = dict(sheet)
-    for key in ("settings", "tags", "expressions", "poses"):
+    for key in ("settings", "tags"):
         merged[key] = {**presets.get(key, {}), **sheet.get(key, {})}
+    for key in ("expressions", "poses"):
+        merged[key] = merge_patches(presets.get(key, {}), sheet.get(key, {}))
     for key in ("tag_order", "face_slots"):
         merged[key] = sheet.get(key) or presets[key]
     return merged
