@@ -17,8 +17,6 @@ const SOURCES = ["danbooru", "gelbooru", "reddit_booru"] as const;
 
 function badgeClass(badge: string): string {
   if (badge === "age") return "badge badge-error";
-  if (badge === "character") return "badge badge-warn";
-  if (badge === "style-artist") return "badge badge-accent";
   return "badge";
 }
 
@@ -29,8 +27,6 @@ export interface QueryBuilderProps {
   onSourceChange: (source: string) => void;
   query: TagQueryDraft;
   onQueryChange: (next: TagQueryDraft) => void;
-  styleFilter: boolean;
-  onStyleFilterChange?: (on: boolean) => void;
   showDropStats?: boolean;
   onPreview?: (body: QueryPreviewResponse) => void;
 }
@@ -42,8 +38,6 @@ export function QueryBuilder({
   onSourceChange,
   query,
   onQueryChange,
-  styleFilter,
-  onStyleFilterChange,
   showDropStats = false,
   onPreview,
 }: QueryBuilderProps) {
@@ -61,7 +55,7 @@ export function QueryBuilder({
   const refreshPreview = useCallback(async () => {
     setBusy(true);
     try {
-      const body = await previewQuery({ source, query, style_filter: styleFilter, role });
+      const body = await previewQuery({ source, query, role });
       setPreview(body);
       setPreviewError("");
       onPreview?.(body);
@@ -73,7 +67,7 @@ export function QueryBuilder({
     } finally {
       setBusy(false);
     }
-  }, [onPreview, query, role, source, styleFilter]);
+  }, [onPreview, query, role, source]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -150,7 +144,7 @@ export function QueryBuilder({
         <h2>Tag query</h2>
         <p className="muted">
           {mode === "crawl"
-            ? "Transient crawl tags union with permanent §10.2–§10.4 excludes."
+            ? "Transient crawl tags union with the permanent banned-tag excludes."
             : "Catalog search uses the same effective union as crawl (#154)."}
         </p>
         <div className="form-row">
@@ -281,47 +275,20 @@ export function QueryBuilder({
       </section>
 
       <section className="card">
-        <h2>Locked rules</h2>
+        <h2>Filters</h2>
         <table className="data-table compact">
           <thead>
             <tr>
-              <th>Rule</th>
+              <th>Filter</th>
               <th>State</th>
               <th>Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Artist block (§10.3)</td>
-              <td>
-                <span className={styleFilter ? "badge badge-ok" : "badge badge-warn"}>
-                  {styleFilter ? "ON" : "OFF"}
-                </span>
-              </td>
-              <td className="muted">
-                {onStyleFilterChange && !partnerLocked ? (
-                  <label className="inline-check">
-                    <input
-                      type="checkbox"
-                      checked={styleFilter}
-                      onChange={(e) => onStyleFilterChange(e.target.checked)}
-                    />
-                    Owner may enable for crawl jobs
-                  </label>
-                ) : (
-                  "Locked OFF for this desk session"
-                )}
-              </td>
-            </tr>
-            <tr>
-              <td>Age hard deny (§10.2)</td>
+              <td>Banned tags (config/banned_tags.txt)</td>
               <td><span className="badge badge-error">ON</span></td>
-              <td className="muted">Always unioned; not removable</td>
-            </tr>
-            <tr>
-              <td>Character block (§10.4)</td>
-              <td><span className="badge badge-warn">ON</span></td>
-              <td className="muted">Site-scoped blocks unioned</td>
+              <td className="muted">Always unioned as exclusions; not removable</td>
             </tr>
           </tbody>
         </table>

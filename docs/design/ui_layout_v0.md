@@ -380,7 +380,7 @@ The prototype UI consists of five primary screens:
 - **Header:** Back button (`ui.back`) and Settings title (`ui.settings.title`).
 - **Category Tabs:** Horizontal tab bar switching between Display, Audio, Gameplay, and Content Tier Information.
 - **Option Controls Form:** Grid of setting labels alongside OptionButton dropdowns and HSlider controls.
-- **Content Tier Disclosure Box:** States the roadmap §3 rule (owner, 2026-11-12): T0 is a manifest tag, and T1 and T2 may both appear in the Steam/PC base game. Explicit content may affect play.
+- **Content Tier Disclosure Box:** States the content tiers from GDD §4 (owner, 2026-11-12): T0 covers the UI and other innocuous assets, and T1 and T2 may both appear in the Steam/PC base game. Explicit content may affect play.
 - **Footer:** Restore Defaults button and Save & Apply button.
 
 #### 2.5.3 Data Bindings & Bridge Interfaces

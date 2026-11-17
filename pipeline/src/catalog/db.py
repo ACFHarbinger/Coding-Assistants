@@ -24,7 +24,7 @@ from typing import Any
 
 from pipeline.src.catalog.migrate import migrate
 from pipeline.src.crawl import query
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 from pipeline.src.storage import resolve_roots
 
 CATALOG_FILENAME = "catalog.sqlite3"

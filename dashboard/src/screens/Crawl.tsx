@@ -12,7 +12,6 @@ export function Crawl() {
   const [role, setRole] = useState<DeskRole>("owner");
   const [source, setSource] = useState("danbooru");
   const [query, setQuery] = useState<TagQueryDraft>(emptyQueryDraft);
-  const [styleFilter, setStyleFilter] = useState(false);
   const [dryRun, setDryRun] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +32,7 @@ export function Crawl() {
     try {
       const body = await postJson<{ id: string; state: string }>("/jobs/pipeline", {
         kind: "crawl",
-        payload: { source, query, style_filter: styleFilter, dry_run: dryRun },
+        payload: { source, query, dry_run: dryRun },
         confirm: !dryRun,
       });
       setMessage(`Crawl job queued (${body.state}): ${body.id.slice(0, 8)}…`);
@@ -53,8 +52,6 @@ export function Crawl() {
         onSourceChange={setSource}
         query={query}
         onQueryChange={setQuery}
-        styleFilter={styleFilter}
-        onStyleFilterChange={setStyleFilter}
         showDropStats
       />
       <section className="card">

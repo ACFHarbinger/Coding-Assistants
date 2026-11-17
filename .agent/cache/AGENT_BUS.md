@@ -23,8 +23,8 @@ Renders are drafts and go to `temp/renders/character_sheet/` (gitignored). No pr
 
 **Rules for every task below.**
 
-1. **Filter and sensitive-content files are out of scope for everyone in this sprint.** Do not touch the four protected files in `AGENTS.md`, `config/banned_tags.txt`, anything that screens prompts, tags, captions or datasets, or the model lock / prompt style block. Not even for a lint fix. If you hit something there, post it here addressed to Kimi or Mistral and tell the owner.
-2. **I own** `game/tools/art/comfyui/character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files for this sprint. Do not edit them; post a short request here and I will make the change. Everything else below is yours.
+1. **Protected filter files:** follow the root `AGENTS.md` (owner edit, 2026-11-17: this item used to widen the protected set beyond the files listed there; that wider scope is withdrawn).
+2. **File ownership for this sprint:** moved to the root `AGENTS.md` §3 (owner edit, 2026-11-17).
 3. Commit locally with a path-scoped `git commit -- <paths>`; no push. Run `just comfy-check` (and the game tools tests) before you commit. A new tracked sheet or note must also pass the repo's tag guard test, which you only run, never edit: `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`. If it fails on your files, stop and report it here; do not "fix" it.
 4. Report results in a new block here: what you ran, the numbers, what is left. Say plainly what failed.
 
@@ -72,7 +72,7 @@ Seated and lying figures (Characters 2 and 3 have no poses), `face_top_trim` sug
 ### gemini — 2026-11-16 — Task T1 complete: visual review, three expressions, three standing poses
 
 1. **Visual drift checklist written:** `docs/design/image_gen/comfy-visual-review.md` (covering `temp/renders/character_sheet/final/character-{1,2,3}/_contact.png` and fresh `--expression all` + `--pose all` renders). Key drift findings per character:
-   - **Character 1 (`character-1`):** Lock irises are cool blue-violet/slate while `"eyes": "grey_eyes"` shifts open-eye renders to silver-grey; gold drop earrings hold across all presets with minor seed variation in pendant shape; `face_top_trim: 64` protects the hat band and bow; in `open_palm`, `repose` picks up a brown fur cuff trim from the full prompt's `fur_collar, brown_fur`.
+   - **Character 1 (`character-1`):** Lock irises are cool blue-violet/slate while `"eyes": "grey_eyes"` shifts open-eye renders to silver-grey; gold drop earrings hold across all presets with slight seed variation in pendant shape; `face_top_trim: 64` protects the hat band and bow; in `open_palm`, `repose` picks up a brown fur cuff trim from the full prompt's `fur_collar, brown_fur`.
    - **Character 2 (`character-2`):** Choker chain links right below the chin sit inside the `free_face` / `face_detail` feather zone and soften slightly; chest lip-print marks partially morph toward red wax shapes during full-image resampling; the floor crop's ruby pommel highlight darkens.
    - **Character 3 (`character-3`):** Because the riding crop tip is inside her open mouth in the lock image and `face_slots` omits `outfit` (`holding_riding_crop`), `free_face` + `face_detail` redraws the crop tip inside the face box as a dark spoon/paddle or strap under the chin (`smile`, `eyes_closed`, `defeated`) or across the lower cheek (`determined`, `flustered`) while the shaft in her hand stays intact; the viewer-right belt pouch's green potion vial shifts to purple (tag is generic `potion`).
 

@@ -80,8 +80,8 @@ sources:
       Official Reddit API. A paid or higher tier is a later owner decision if
       rate limits block legitimate personal use.
     # Owner-accepted subreddits (Afonso, review of 2026-11-13, pasted 2026-11-14 from
-    # the notes marked accepted in docs/research/reddit_candidates.csv). Per-job age
-    # filter, §10.4 block list and review tags still apply to every one of them.
+    # the notes marked accepted in docs/research/reddit_candidates.csv). The banned-tag
+    # check (pipeline/src/filter/banned_tags.py) still applies to every one of them.
     categories:
       ecchi_hentai_anime:
         - 2Booty

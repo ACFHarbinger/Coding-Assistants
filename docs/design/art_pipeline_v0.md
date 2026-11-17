@@ -105,8 +105,7 @@ workflow hashes, model hashes, seed, output paths).
 `dashboard/dist` is present, serves the React desk there. `just dashboard`
 starts that API and the Tauri shell. `just dashboard-browser` starts the API
 and the Vite page at `http://127.0.0.1:5177`. The desk lists
-workflows, prompts, the model lock, and provenance; screens a prompt against
-the T0 rules; and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
+workflows, prompts, the model lock, and provenance, and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
 (default `~/RoguePlay-Data`). The owner attaches or edits a PNG (crop, or a
 0/90/180/270 turn), scores it from 1 to 5, then keeps or rejects it. A keep
 copies the bytes to `$ROGUE_PLAY_DATA/artlab/approved/` or, for a curation set,
@@ -209,10 +208,8 @@ To use a LoRA:
 4. Turn the stage on: `"lora": true` in a workflow's `stage_defaults`, or in one prompt's
    `stages`.
 
-Rules (ROADMAP §7, owner decision 2026-10-14):
-allowed. With `--models-root`, `run_batch.py` reads the LoRA's training tags from its own
-A LoRA without tag metadata needs a `training_screen_waiver` entry stating
-why it is safe. If the licence is unknown, set `"license": "unknown"` in the lock, and record
+Licence notes (ROADMAP §7, owner decision 2026-10-14): pin the LoRA in the model lock.
+`run_batch.py` does not read or screen a LoRA's training tags. If the licence is unknown, set `"license": "unknown"` in the lock, and record
 `lora`, `lora_licence: "unknown"`, `lora_source` and a `production_blocker` on every manifest
 entry it produced; `rp_validate_assets` rejects an unknown licence without a blocker, and a
 blocker on a `production_ready` asset. To list blocked assets:
@@ -271,9 +268,8 @@ Expected VRAM and wall time: not measured (no training run
 has happened); SDXL LoRA training at batch 1 with these caches typically
 fits 12 GB, but treat that as unverified until the owner runs it.
 
-The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`, so
-`run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models` screens it
-against `deny_tags` before use. To adopt it: move it to
+The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`;
+`run_batch.py` does not screen those tags. To adopt it: move it to
 `~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/`,
 and enable the `lora` stage.
 

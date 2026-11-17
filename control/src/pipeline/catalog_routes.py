@@ -11,7 +11,7 @@ _IMAGE = re.compile(r"^/catalog/images/([^/]{1,256})$")
 _READS = {"/catalog/images": "images", "/catalog/search": "search",
           "/catalog/stats": "stats", "/ingest/tag-vocab": "tag-vocab"}
 _ALLOWED = {"query", "q", "source", "artist", "rating", "min_site_score", "limit", "cursor",
-            "style_filter", "review_state", "content_tier", "source_site", "site_rating",
+            "review_state", "content_tier", "source_site", "site_rating",
             "media_type", "dataset", "subreddit"}
 
 
@@ -27,10 +27,6 @@ def handle(handler, method, path, query):
                     args[name] = int(args[name])
                 except ValueError as exc:
                     raise JobError(f"{name} must be an integer") from exc
-        if "style_filter" in args:
-            if args["style_filter"] not in {"true", "false"}:
-                raise JobError("style_filter must be true or false")
-            args["style_filter"] = args["style_filter"] == "true"
         if "tag" in query:
             if "query" in args or "q" in args:
                 raise JobError("use query/q or repeated tag parameters")

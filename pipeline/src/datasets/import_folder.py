@@ -42,7 +42,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from pipeline.src.catalog import db
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 from pipeline.src.storage import tiers as storage
 
 IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp"})

@@ -35,7 +35,7 @@ from pipeline.src import PIPELINE_LOCK
 from pipeline.src import config
 from pipeline.src.catalog import db
 from pipeline.src.datasets.import_folder import probe_image, sha256_bytes
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 from pipeline.src.storage import tiers as storage_tiers
 
 LOCK_TAGGER_KEY = "wd-eva02-large-tagger-v3"
@@ -620,11 +620,9 @@ class EnrichJob:
         age_signal = _resolve_age_signal(
             is_explicit, wd_age_preds, item.soft_age_signal, self.age_signal_threshold
         )
-        needs_review = (
-            tag_decision.needs_review
-            or char_decision.needs_adult_review
-            or (is_explicit and age_signal is not None)
-        )
+        # Banned-tag hits already returned above, so only the soft age signal
+        # on explicit images routes an item to adult review.
+        needs_review = is_explicit and age_signal is not None
         review_state = "needs_adult_review" if needs_review else self.default_review_state
 
         mime, width, height, dhash = probe_image(data)

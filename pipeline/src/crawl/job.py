@@ -41,7 +41,7 @@ from pipeline.src.crawl.adapters.base import (
     TransportError,
     UrllibTransport,
 )
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 from pipeline.src.storage import tiers as storage
 
 DATA_ROOT_ENV = "ROGUE_PLAY_DATA"
@@ -62,8 +62,6 @@ _PAYLOAD_BYPASS_KEYS = frozenset({
     "bypass_filters",
     "relax_safety",
     "disable_tag_filter",
-    "disable_character_block",
-    "disable_artist_block",
 })
 
 

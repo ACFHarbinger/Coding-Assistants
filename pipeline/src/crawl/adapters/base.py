@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 
 READ_CHUNK = 64 * 1024
 

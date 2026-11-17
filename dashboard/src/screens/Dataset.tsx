@@ -147,7 +147,7 @@ export function Dataset() {
             <CountTable title="Media types" rows={stats.by_media_type} />
           </div>
           <section className="card grid-wide">
-            <h2>§10.2 filter pass rate</h2>
+            <h2>Banned-tag filter pass rate</h2>
             <p>
               Pass rate: <strong>{(stats.filter_pass_rate * 100).toFixed(1)}%</strong>
               {passAlarm && (
@@ -162,27 +162,6 @@ export function Dataset() {
                 Defect: allowlisted tag(s) appear as blockers: {stats.allowlist_as_blocker.join(", ")}
               </p>
             )}
-          </section>
-          <section className="card grid-wide">
-            <h2>§10.3 / §10.4 hit panels</h2>
-            <table className="data-table compact">
-              <thead>
-                <tr>
-                  <th>Panel</th>
-                  <th>Hits</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>§10.4 character blocks (in-scope)</td>
-                  <td>{stats.character_block_hits}</td>
-                </tr>
-                <tr>
-                  <td>§10.3 style-artist (style probe on)</td>
-                  <td>{stats.style_artist_hits}</td>
-                </tr>
-              </tbody>
-            </table>
           </section>
           <section className="card grid-wide">
             <h2>Quality signals</h2>

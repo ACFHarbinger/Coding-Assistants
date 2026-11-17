@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Iterable
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 DENY_FILE = _REPO_ROOT / "config" / "banned_tags.txt"
 LOG_FILE = _REPO_ROOT / "config" / "banned_tags.log"
 

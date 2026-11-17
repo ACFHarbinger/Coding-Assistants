@@ -1,12 +1,17 @@
 # Pre-commit hooks for this repository.
 #
 # Install once: pip install pre-commit gdtoolkit==4.5.0 && pre-commit install
+#   (installs the pre-commit and commit-msg hooks; see default_install_hook_types)
 # Run manually: pre-commit run --all-files
 # Update hooks: pre-commit autoupdate
 #
 # Gate philosophy:
 #   - Blocking: gdlint and gdformat (game/), keystore-file guard
 #   - Advisory: lychee (markdown link check)
+
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks without their own `stages` run only at these stages, not at commit-msg.
+default_stages: [pre-commit, pre-push, manual]
 
 repos:
   # ── General file hygiene ─────────────────────────────────────────────────
@@ -37,14 +42,25 @@ repos:
         entry: "Refusing to commit a keystore/signing file. Use local.properties / CI secrets instead."
         files: \.(jks|keystore)$
 
-  # ── Banned-tag rule ownership ────────────────────────────────────────────
+  # ── Protected filter files (see AGENTS.md) ───────────────────────────────
   - repo: local
     hooks:
+      # commit-msg stage: the hook reads the staged files itself and needs the
+      # message for the 'Approved-by: Afonso' trailer.
       - id: banned-tags-owners
-        name: Banned-tag files may only be committed by Kimi or Mistral
+        name: "Protected filter files need an allowed author and 'Approved-by: Afonso'"
         language: system
         entry: python3 tools/ci/banned_tags_owners.py
-        files: ^(config/banned_tags\.txt|pipeline/src/banned_tags\.py|pipeline/tests/test_banned_tags\.py|tools/ci/banned_tags_owners\.py)$
+        stages: [commit-msg]
+        always_run: true
+      # Local only: the guard test skips itself on CI and cloud runners.
+      - id: banned-tags-guard
+        name: Banned-tag guard test (local only)
+        language: system
+        entry: python3 -m unittest pipeline.tests.test_banned_tags
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
 
 
   # ── ComfyUI sheet tools: ruff and mypy (game/tools/art/comfyui) ──────────

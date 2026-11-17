@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 from pipeline.src import CONFIG_DIR
-from pipeline.src import banned_tags
+from pipeline.src.filter import banned_tags
 
 PRESETS_SEED = CONFIG_DIR / "query_presets.seed.yaml"
 DEFAULT_TAG_SLOTS = 32
@@ -26,7 +26,6 @@ _BYPASS_KEYS = frozenset({
     "bypass_filters",
     "relax_safety",
     "disable_tag_filter",
-    "disable_character_block",
 })
 _METATAG = re.compile(r"^(rating|source|artist|score):(.+)$", re.IGNORECASE)
 
@@ -242,7 +241,7 @@ def validate_query(
 @dataclass(frozen=True)
 class LockedChip:
     tag: str
-    badge: str  # age | style-artist | character | job
+    badge: str  # age | job
     locked: bool
     reason: str
     removable: bool

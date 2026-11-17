@@ -26,7 +26,7 @@ The list is in [ROADMAP](../../moon/ROADMAP.md) §7. Log every model version, fi
 ### 3.3 Prompt and Style Protocol (prototype pipeline)
 - The generation pipeline lives in `game/tools/art/comfyui/` (see `docs/design/art_pipeline_v0.md`).
 - The style block fixes the anime direction, the RP-7A palette roles, clean line art, and "no text, no border, no watermark". Cards ship full-bleed; the UI frame adds borders.
-- Card art prompts in this pipeline carry the **T0** tag.
+- Every prompt carries a tier tag from [GDD §4](../game_design_document.md): T0 for the UI, menus, icons, environments and other innocuous assets; characters and cards start at T1.
 - Every AI asset records model, licence, source, and seed/prompt reference in `game/data/assets/manifest.json`.
 
 ### 3.4 Conversation concepts and locked references
