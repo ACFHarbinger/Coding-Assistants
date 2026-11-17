@@ -137,8 +137,8 @@ def figure_bottom(image, threshold=45, spread=40, columns=None):
     return rows[-1]
 
 
-def estimate_fit(sheet, base_url):
-    """Estimate the skeleton fit from the lock: face detector on the server, plus pixels."""
+def detect_face(sheet, base_url):
+    """Face box (left, top, right, bottom) of the lock at the sheet's size, from the server."""
     from PIL import Image
 
     size = (sheet["settings"]["width"], sheet["settings"]["height"])
@@ -182,6 +182,29 @@ def estimate_fit(sheet, base_url):
     face = mask.getbbox()
     if face is None:
         raise ValueError("no face found in the lock")
+    return face
+
+
+def face_region(sheet, base_url, margin=1.0):
+    """The face box grown by `margin` of its size, as picture fractions, for the smear check."""
+    width, height = sheet["settings"]["width"], sheet["settings"]["height"]
+    left, top, right, bottom = detect_face(sheet, base_url)
+    gx, gy = (right - left) * margin, (bottom - top) * margin
+    return (
+        max(left - gx, 0) / width,
+        max(top - gy, 0) / height,
+        min(right + gx, width) / width,
+        min(bottom + gy, height) / height,
+    )
+
+
+def estimate_fit(sheet, base_url):
+    """Estimate the skeleton fit from the lock: face detector on the server, plus pixels."""
+    from PIL import Image
+
+    size = (sheet["settings"]["width"], sheet["settings"]["height"])
+    lock = run_batch.GAME_DIR / sheet["lock"]
+    face = detect_face(sheet, base_url)
     reach = round(FIGURE_HALF_WIDTH * (face[2] - face[0]))
     centre = (face[0] + face[2]) // 2
     bottom = figure_bottom(Image.open(lock).resize(size), columns=(centre - reach, centre + reach))
@@ -304,7 +327,7 @@ def render(prompt, out_dir, base_url):
     return dest
 
 
-def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000):
+def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000, region=None):
     """Render, and when the result has a smeared patch try again with the next seed.
 
     `build(seed_offset)` returns the prompt for that attempt. A rejected render moves to
@@ -316,7 +339,7 @@ def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000):
         prompt = build(attempt * step)
         dest = render(prompt, out_dir, base_url)
         try:
-            bad = smeared(soft_cells(lock_path, dest))
+            bad = smeared(soft_cells(lock_path, dest, region=region))
         except ImportError:
             return dest, 0
         if not bad:
@@ -362,13 +385,15 @@ def _pixels(image):
     return list(getter())
 
 
-def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5):
+def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5, region=None):
     """Cells of a coarse grid where the render has lost most of the lock's fine detail.
 
     The colour drift averages over the whole picture, so a smeared face scores like a good
     render. Here each cell's detail (mean absolute neighbour difference in grey) is compared
     with the same cell of the lock; a cell counts when the lock had detail (above `floor`)
     and the render kept under `ratio` of it. Returns the flagged (column, row) cells.
+    `region` (left, top, right, bottom as picture fractions) limits the check to cells that
+    touch it, so props elsewhere that the refine pass redraws more cleanly are not flagged.
     """
     from PIL import Image
 
@@ -392,7 +417,19 @@ def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5):
         return out
 
     lock, render = detail(lock_path), detail(render_path)
-    return [cell for cell, d in lock.items() if d >= floor and render[cell] < ratio * d]
+
+    def inside(cell):
+        if region is None:
+            return True
+        gx, gy = cell
+        return (
+            (gx + 1) / grid[0] > region[0]
+            and gx / grid[0] < region[2]
+            and (gy + 1) / grid[1] > region[1]
+            and gy / grid[1] < region[3]
+        )
+
+    return [c for c, d in lock.items() if d >= floor and render[c] < ratio * d and inside(c)]
 
 
 def smeared(cells):
@@ -401,7 +438,7 @@ def smeared(cells):
     return any({(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= flagged for x, y in flagged)
 
 
-def report(lock_path, renders, max_drift=None):
+def report(lock_path, renders, max_drift=None, region=None):
     """A table of colour drift and smear verdict per render, and whether all of them pass.
 
     A render fails when it is smeared or, if `max_drift` is given, drifts further than that
@@ -412,7 +449,7 @@ def report(lock_path, renders, max_drift=None):
     for path in renders:
         drift = colour_drift(lock_path, path)
         problems = []
-        if smeared(soft_cells(lock_path, path)):
+        if smeared(soft_cells(lock_path, path, region=region)):
             problems.append("SMEARED")
         if max_drift is not None and drift > max_drift:
             problems.append(f"drift over {max_drift:g}")
@@ -422,7 +459,7 @@ def report(lock_path, renders, max_drift=None):
     return lines, ok
 
 
-def contact_sheet(lock_path, renders, dest, cell=(432, 576)):
+def contact_sheet(lock_path, renders, dest, cell=(432, 576), region=None):
     """The lock and each render in a row, labelled with name and drift."""
     from PIL import Image, ImageDraw
 
@@ -437,7 +474,7 @@ def contact_sheet(lock_path, renders, dest, cell=(432, 576)):
         x, y = (i % cols) * cell[0], (i // cols) * (cell[1] + 24)
         sheet.paste(Image.open(path).convert("RGB").resize(cell), (x, y))
         text = label if drift is None else f"{label}  drift {drift:.1f}"
-        if drift is not None and smeared(soft_cells(lock_path, path)):
+        if drift is not None and smeared(soft_cells(lock_path, path, region=region)):
             text += "  SMEARED"
         draw.text((x + 6, y + cell[1] + 6), text, fill=(255, 255, 255))
     sheet.save(dest)
@@ -596,6 +633,12 @@ def main():
     if args.stage:
         overrides["stages"] = parse_pairs(args.stage)
     base_url = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
+    region = None
+    if not (args.dry_run or args.validate):
+        try:
+            region = face_region(sheet, base_url)
+        except ValueError as error:
+            print(f"warning: smear check covers the whole picture ({error})", file=sys.stderr)
     rendered = []
     for pose in choices(args.pose, sheet["poses"]):
         for expression in choices(args.expression, sheet["expressions"]):
@@ -637,7 +680,9 @@ def main():
                         out_dir,
                     )
 
-                path, tries = render_checked(lock_path, build, out_dir, base_url, args.retries)
+                path, tries = render_checked(
+                    lock_path, build, out_dir, base_url, args.retries, region=region
+                )
                 rendered.append(path)
                 print(
                     path,
@@ -646,9 +691,9 @@ def main():
                 )
     lock_path = run_batch.GAME_DIR / sheet["lock"]
     if args.contact and rendered:
-        print(contact_sheet(lock_path, rendered, out_dir / "_contact.png"))
+        print(contact_sheet(lock_path, rendered, out_dir / "_contact.png", region=region))
     if (args.report or args.max_drift is not None) and rendered:
-        lines, passed = report(lock_path, rendered, args.max_drift)
+        lines, passed = report(lock_path, rendered, args.max_drift, region=region)
         print("\n".join(lines))
         if not passed:
             sys.exit(1)

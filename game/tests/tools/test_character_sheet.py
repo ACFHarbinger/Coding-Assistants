@@ -150,6 +150,11 @@ class SmearCheckTests(unittest.TestCase):
             cells = character_sheet.soft_cells(a, b)
             self.assertTrue(character_sheet.smeared(cells))
             self.assertEqual(sorted(cells), [(4, 1), (4, 2), (5, 1), (5, 2)])
+            # a region that excludes the patch (fractions of the picture) hides it
+            far = (0.6, 0.6, 1.0, 1.0)
+            self.assertEqual(character_sheet.soft_cells(a, b, region=far), [])
+            near = (0.3, 0.05, 0.5, 0.2)
+            self.assertEqual(len(character_sheet.soft_cells(a, b, region=near)), 4)
 
 
 @unittest.skipUnless(HAVE_PIL, "the report needs Pillow")
@@ -244,7 +249,7 @@ class RenderCheckedTests(unittest.TestCase):
             return dest
 
         character_sheet.render = fake_render
-        character_sheet.soft_cells = lambda lock, path: calls.append(path)
+        character_sheet.soft_cells = lambda lock, path, region=None: calls.append(path)
         character_sheet.smeared = lambda cells: next(results)
         try:
             with tempfile.TemporaryDirectory() as tmp:
