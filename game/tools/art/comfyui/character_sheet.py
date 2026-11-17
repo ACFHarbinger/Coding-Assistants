@@ -96,6 +96,8 @@ def new_sheet(name, lock):
 SKELETON_NOSE = (416, 215)
 SKELETON_SOLE_Y = 1255
 NOSE_ABOVE_CHIN = 0.348  # of the face box height
+STANDING_SCALE = 0.94  # Character 1's hand-set scale ...
+FACE_WIDTH = 139  # ... and the width of its detected face box, in pixels at 864 x 1152
 
 
 # Half the figure width, in face widths, searched for the soles (boots flare out from the head).
@@ -135,6 +137,21 @@ def figure_bottom(image, threshold=45, spread=40, columns=None):
     if not rows:
         raise ValueError("no figure found against the background")
     return rows[-1]
+
+
+def fit_from_face(face_box):
+    """Skeleton fit from the face box alone, for seated or lying figures.
+
+    The legs are bent or spread, so the soles say nothing about the figure's size; the face
+    width does. Character 1's face is FACE_WIDTH wide at scale 0.94; the hand fits of
+    Characters 2 and 3 have scales within 3 percent of this rule and offsets within about
+    35 px (they were tuned for the arm, not the nose), so treat it as a starting point.
+    """
+    x0, y0, x1, y1 = face_box
+    scale = STANDING_SCALE * (x1 - x0) / FACE_WIDTH
+    nose_y = y1 - NOSE_ABOVE_CHIN * (y1 - y0)
+    offset = ((x0 + x1) / 2 - SKELETON_NOSE[0] * scale, nose_y - SKELETON_NOSE[1] * scale)
+    return {"scale": round(scale, 3), "offset": [round(offset[0]), round(offset[1])]}
 
 
 def detect_face(sheet, base_url):
@@ -607,6 +624,11 @@ def main():
         "over the lock and print it; add --write to store it in the sheet",
     )
     parser.add_argument(
+        "--seated",
+        action="store_true",
+        help="with --fit-auto: size the skeleton from the face width alone (seated or lying)",
+    )
+    parser.add_argument(
         "--write", action="store_true", help="with --fit-auto: write the fit into the sheet file"
     )
     parser.add_argument(
@@ -646,7 +668,11 @@ def main():
 
         base_url = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
         try:
-            fit = estimate_fit(sheet, base_url)
+            fit = (
+                fit_from_face(detect_face(sheet, base_url))
+                if args.seated
+                else estimate_fit(sheet, base_url)
+            )
         except ValueError as error:
             run_batch.fail(f"{args.sheet}: {error}")
         size = (sheet["settings"]["width"], sheet["settings"]["height"])
@@ -665,6 +691,9 @@ def main():
         return
     if args.fit_preview:
         from PIL import Image
+
+        if "skeleton" not in sheet:
+            run_batch.fail(f"{args.sheet}: no skeleton fit in the sheet; run --fit-auto first")
 
         size = (sheet["settings"]["width"], sheet["settings"]["height"])
         lock = Image.open(run_batch.GAME_DIR / sheet["lock"]).convert("RGB").resize(size)

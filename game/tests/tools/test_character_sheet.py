@@ -121,8 +121,21 @@ class CharacterSheetTests(unittest.TestCase):
 
     def test_pose_without_a_skeleton_fit_is_refused(self):
         sheet = character_sheet.load_sheet("character-2")
+        sheet.pop("skeleton", None)
         with self.assertRaises(SystemExit):
             character_sheet.build_prompt(sheet, pose="hand_on_hip")
+
+    def test_face_only_fit_matches_the_hand_fits_of_seated_figures(self):
+        # face boxes and hand-set fits recorded for Characters 2 and 3 (Character 1: 139 px wide)
+        c1 = character_sheet.fit_from_face((300, 60, 439, 240))
+        self.assertAlmostEqual(c1["scale"], 0.94, places=2)
+        c2 = character_sheet.fit_from_face((314, 51, 510, 256))
+        self.assertAlmostEqual(c2["scale"], 1.3, delta=0.05)
+        self.assertAlmostEqual(c2["offset"][0], -139, delta=35)
+        self.assertAlmostEqual(c2["offset"][1], -135, delta=40)
+        c3 = character_sheet.fit_from_face((255, 75, 430, 245))
+        self.assertAlmostEqual(c3["scale"], 1.15, delta=0.05)
+        self.assertAlmostEqual(c3["offset"][1], -84, delta=35)
 
 
 class SmearCheckTests(unittest.TestCase):
