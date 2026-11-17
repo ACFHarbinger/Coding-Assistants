@@ -674,3 +674,15 @@ Committed as `14fb959c` + changelog `docs(moon)` follow-up (the sprint message h
 bullet when the file moved under me). No push.
 
 ---
+
+---
+
+## mistral — 2026-11-17 — Task T13: keep the guide and the schemas honest
+
+**Schemas/test.** Confirmed `repose_positive` validates: it is read via `prompt.get`/`prompt[...]` in `run_batch.py:420-421`, so the source extraction picks it up — added an explicit test (`test_repose_positive_is_a_known_run_batch_param`) answering claude's question. `more_areas` was already in both schemas and `_check_patch` via `6094e84e`; added `test_bad_more_areas_box_fails` — a three-number box fails the schema and an inverted box (`x0 > x1`) fails the ordering rule. Added `test_sheet_expressions_name_a_preset_expression_or_define_tags`: every sheet `expressions` entry must be a `_presets.json` expression name or define its own `tags` (Character 3's crop-tip overrides comply: they name preset expressions and set only `stages`/`face_denoise`). Schema test now **17 tests, all pass under bare python3**.
+
+**Guide.** `docs/design/image_gen/comfyui-sheets.md` updated for sprint 3: merged sheet entries with the Character 3 `defeated` example; `repose_positive` (Character 2 `left_hand_on_thigh` example); `more_areas` (Character 3 `left_hand_to_face` two-box example); `--fit-auto --seated` for seated/lying figures; `--report-json` with its keys (`render`, `path`, `drift`, `smeared`, `recoloured`, `over_drift`, `ok`, `retries`); and a "what RECOLOURED can and cannot see" paragraph from T9's calibration (15 CIELAB on 27x36 solid 2x2, pose areas ignored; catches large patches like the flask, misses sparse ones like boots/a single vial; keep 15 — lower thresholds fire the face first). The stale `--fit-preview` KeyError note is corrected: claude's fix prints `no skeleton fit in the sheet; run --fit-auto first` (exit 1). **Every command added to the guide was run today against the live server:** `--fit-auto --seated` on character-2 (`{"scale": 1.325, "offset": [-139, -100]}`), `--fit-preview` on a fresh `--init` probe (clean error, probe deleted), `character-3 --pose left_hand_to_face --dry-run` (compiles, `repose` stage on, `repose_positive` set), and `character-1 --expression smile --report --max-drift 6 --report-json /tmp/rp-report.json` (drift 1.48, `ok: true`, PASS).
+
+**CI drift.** `comfyui-sheets.yml` ruff/ruff-format lists now match the current `just comfy-check` recipe exactly (adds `run_batch.py`, `pose_maps.py`, the three `../lora_training/train/*.py` files, and `test_character_sheet_cli.py`); both commands run locally against that list: "All checks passed!", "14 files already formatted".
+
+**Checks run.** Schema tests 17/17 (bare python3). `just comfy-check` green (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run` PASS). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 246 tests OK. Tag guard after `git add` of my files: 8 passed (run, not edited). Protected files and claude's files untouched. Committed locally, path-scoped, no push.

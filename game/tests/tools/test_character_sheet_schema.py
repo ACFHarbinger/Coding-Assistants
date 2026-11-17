@@ -269,6 +269,47 @@ class SheetSchemaTests(unittest.TestCase):
                         is_pose=False,
                     )
 
+    def test_sheet_expressions_name_a_preset_expression_or_define_tags(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        shared = set(presets["expressions"])
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                for name, patch in sheet.get("expressions", {}).items():
+                    self.assertTrue(
+                        name in shared or "tags" in patch,
+                        f"{path.name} expression {name!r} is neither a _presets.json "
+                        "expression nor defines its own tags",
+                    )
+
+    def test_repose_positive_is_a_known_run_batch_param(self) -> None:
+        # Asked on the bus: pose patches may set repose_positive (read via prompt.get in run_batch).
+        self.assertIn("repose_positive", _known_run_batch_params())
+
+    def test_bad_more_areas_box_fails(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        tag_order = set(presets["tag_order"])
+        known = _known_run_batch_params()
+        skeletons = _pose_skeleton_names()
+        base = None
+        for path in self.sheets:
+            sheet, _ = self._sheet(path)
+            for patch in sheet.get("poses", {}).values():
+                if "more_areas" in patch:
+                    base = patch
+        if base is None:
+            base = next(iter(presets["poses"].values()))
+        pose_schema = self.schema["properties"]["poses"]["additionalProperties"]
+        short_box = {**base, "more_areas": [[10, 20, 30]]}
+        errors: list[str] = []
+        _validate(short_box, pose_schema, self.schema, "$", errors)
+        self.assertTrue(errors, "a three-number more_areas box must fail the schema")
+        inverted_box = {**base, "more_areas": [[300, 20, 100, 400]]}
+        with self.assertRaises(AssertionError):
+            _check_patch(
+                self, inverted_box, tag_order, known, skeletons, "inverted more_areas", is_pose=True
+            )
+
     def test_init_output_passes_the_schema(self) -> None:
         probe = SHEETS_DIR / "zz-schema-probe.json"
         try:

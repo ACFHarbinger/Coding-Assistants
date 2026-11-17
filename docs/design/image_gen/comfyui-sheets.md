@@ -1,7 +1,7 @@
 # ComfyUI character sheets — how to add a character, an expression, a pose
 
 **Date:** 2026-11-17
-**Author:** mistral (Task T8 — preset schema and a how-to)
+**Author:** mistral (Task T8 — preset schema and a how-to; updated same day for sprint 3, T13)
 **Workflow:** `game/tools/art/comfyui/workflows/character_lock.v1.json`
 **Runner:** `game/tools/art/comfyui/character_sheet.py`
 **Schemas:** `game/tools/art/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `game/tests/tools/test_character_sheet_schema.py`
@@ -21,7 +21,9 @@ Renders are drafts: they land in `temp/renders/character_sheet/<id>/` (gitignore
 
 `characters/<id>.json` is a `rp-character-sheet@1` document: the `lock` concept image (path under `game/`), one `tags` string per prompt slot, optional `settings` overrides, an optional `skeleton` fit, and optional per-character `poses` / `expressions` patches. Shared defaults live in `characters/_presets.json` (`rp-character-presets@1`): `tag_order` (slot order in the prompt), `face_slots` (what the face pass reads), default `settings`, and the shared `expressions` and standing `poses`.
 
-Both files are validated: `python3 -m unittest discover -s game/tests/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters, every pose `skeleton` is a real `pose_maps.POSES` name with an ordered `area` box `[x0, y0, x1, y1]` (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, and `--init` output passes the sheet schema.
+Both files are validated: `python3 -m unittest discover -s game/tests/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, and `--init` output passes the sheet schema.
+
+Sheet entries **merge** over the shared presets (`merge_patches`): a sheet's `expressions`/`poses` entry of the same name changes only what it names and keeps the rest of the shared entry. Character 3's crop-tip fix is the example — its sheet sets `"defeated": {"stages": {"free_face": false}, "face_denoise": 0.35}` and keeps the preset's face tags.
 
 Quick offline inspection:
 
@@ -50,7 +52,7 @@ uv run python tools/art/comfyui/character_sheet.py character-4 --init art/concep
    # .../temp/renders/character_sheet/character-4/_fit_auto.png  (check the skeleton sits on the figure, then --write)
    uv run python tools/art/comfyui/character_sheet.py character-4 --fit-auto --write
    ```
-   Look at `_fit_auto.png`: write the fit only if the skeleton sits on the figure; otherwise record the failure. `--fit-preview` redraws the skeleton over the lock (`_fit_preview.png`), and `--fit-preview --pose salute` draws a specific pose skeleton — both need a `skeleton` in the sheet, so on a fresh `--init` sheet run `--fit-auto` first (`--fit-preview` on a sheet without a skeleton fails with `KeyError: 'skeleton'` — reported to claude on the bus).
+   Look at `_fit_auto.png`: write the fit only if the skeleton sits on the figure; otherwise record the failure. `--fit-preview` redraws the skeleton over the lock (`_fit_preview.png`), and `--fit-preview --pose salute` draws a specific pose skeleton — both need a `skeleton` in the sheet, so on a fresh `--init` sheet run `--fit-auto` first (`--fit-preview` without one exits 1 with `no skeleton fit in the sheet; run --fit-auto first`; verified on a probe sheet). For **seated or lying** figures, `--fit-auto --seated` sizes the skeleton from the face width alone (`scale = 0.94 * face_w / 139`) — on Character 2 it returns `{"scale": 1.325, "offset": [-139, -100]}`, within 3% of the hand-fitted `1.3`; a starting point, not a replacement for looking at `_fit_auto.png`.
 3. **Check the sheet compiles against the running server, without rendering:**
    ```
    uv run python tools/art/comfyui/character_sheet.py character-4 --validate --expression smile
@@ -74,7 +76,7 @@ Edit `characters/_presets.json` → `expressions`. An expression is a patch in t
 }
 ```
 
-A sheet may override or add expressions under its own `"expressions"` key. Then test on every character that uses it:
+A sheet may also carry its own `"expressions"` entries: same-name entries merge over the shared ones (change only what they name — see Character 3 above), and a name that is **not** in `_presets.json` must define its own `tags`; the schema test enforces this. Then test on every character that uses it:
 
 ```
 uv run python tools/art/comfyui/character_sheet.py character-1 --expression flustered --report --max-drift 6
@@ -91,7 +93,14 @@ uv run python tools/art/comfyui/character_sheet.py character-1 --expression flus
      "area": [469, 268, 677, 760]
    }
    ```
-   `area` is the single box the repose pass repaints, in pose-map coordinates; it is moved onto the character by the sheet's `skeleton` scale/offset. Keep the box tight — a box that spans a prop erases and redraws it (see the T6 findings on the bus).
+   `area` is the box the repose pass repaints, in pose-map coordinates; it is moved onto the character by the sheet's `skeleton` scale/offset. Keep the box tight — a box that spans a prop erases and redraws it (see the T6 findings on the bus). Two more keys:
+   - `more_areas` (optional list of further `[x0, y0, x1, y1]` boxes, repainted together with `area`) — use it to move a limb without covering what must stay. Character 3's `left_hand_to_face` repaints `area: [606, 290, 698, 602]` plus `more_areas: [[465, 203, 689, 321]]` over the face, leaving the breast, harness, pouch and vials outside.
+   - `repose_positive` (optional string): the text the repaint pass sees *instead of* the full prompt. Use it to keep tags for things elsewhere in the picture out of the repainted box — Character 2's `left_hand_on_thigh` sets it with `bare_hands` and no `red_gloves`, so the bare left hand is not painted as a red glove while the candle hand keeps its glove.
+
+   Both keys are schema-validated; a malformed or inverted box fails `test_character_sheet_schema.py`. Verify a pose compiles without rendering (verified on Character 3: stages `{repose: true}`, `repose_positive` set):
+   ```
+   uv run python tools/art/comfyui/character_sheet.py character-3 --pose left_hand_to_face --dry-run
+   ```
 3. Check and render (a pose needs a `skeleton` fit in the sheet, otherwise the runner refuses with "needs a skeleton fit in the sheet"):
    ```
    uv run python tools/art/comfyui/character_sheet.py character-1 --fit-preview --pose salute
@@ -109,7 +118,11 @@ uv run python tools/art/comfyui/character_sheet.py character-1 --expression flus
 | `RECOLOURED` | a solid 2x2 block of cells more than 15 CIELAB units from the lock (a prop changed colour), ignoring the area a pose repaints |
 | `drift over N` | mean colour drift from the lock above `--max-drift` |
 
-Drift is a relative metric (the L channel is scaled to 0–100, a/b stay 0–255), so use it as a threshold, not an absolute. `--contact` additionally writes `_contact.png` with drift labels. A report PASS is necessary, not sufficient: also look at the render — a pose that moves the hand but loses a prop or recolours it is a visual FAIL even when the report passes (T6's seated-pose results are the example).
+Drift is a relative metric (the L channel is scaled to 0–100, a/b stay 0–255), so use it as a threshold, not an absolute. `--contact` additionally writes `_contact.png` with drift labels. `--report-json FILE` also writes the verdicts as JSON for scripts — one object per render with keys `render`, `path`, `drift`, `smeared`, `recoloured`, `over_drift`, `ok`, `retries` (verified: `character-1 --expression smile --report --max-drift 6 --report-json out.json` → drift `1.48`, all checks false, `"ok": true`).
+
+A report PASS is necessary, not sufficient: also look at the render — a pose that moves the hand but loses a prop or recolours it is a visual FAIL even when the report passes (T6's seated-pose results are the example).
+
+**What `RECOLOURED` can and cannot see** (calibrated in `comfy-recolour-calibration.md`): it fires when a solid 2x2 block of cells on the 27x36 grid is more than 15 CIELAB units from the lock, ignoring pose-repaint areas. That catches large patches (elite-2's flask changing colour) but misses small or sparse ones — boss-2's boots never form a solid 2x2 block, and a single vial is one cell. Lowering the threshold below 15 fires on face and expression edges first, so keep 15 and 27x36; catching the boots would need a finer legs-only pass, a separate rule, not a lower global threshold.
 
 ## 6. Do not game the checks
 
