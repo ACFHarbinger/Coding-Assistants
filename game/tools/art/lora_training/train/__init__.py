@@ -25,13 +25,13 @@ from .metrics import (
 from .run_record import RunRecord
 
 __all__ = [
-    "RunRecord",
-    "LogParseError",
     "FIXTURE_LINES",
+    "LogParseError",
+    "RunRecord",
+    "parse_file",
     "parse_line",
     "parse_lines",
-    "parse_file",
     "parse_stream",
-    "write_jsonl",
     "read_jsonl",
+    "write_jsonl",
 ]

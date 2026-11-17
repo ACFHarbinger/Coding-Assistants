@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- test(art): cover `character_sheet.py` main() CLI paths (`--list`, `--dry-run`, `--validate` refusal, `--init`, the identity guard, a stubbed-server render loop) in `test_character_sheet_cli.py`; bring the LoRA training record/metrics modules under ruff, mypy and pyright with no behaviour change
 - docs(art): calibrate `colour_patches` recolour thresholds (keep t=15 on 27×36; boots/potion need a different rule) in `docs/design/image_gen/comfy-recolour-calibration.md`
 - feat(art): add seated and lying skeleton fits and poses for `character-2` and `character-3` (`c2_face`, `c2_thigh`, `c3_face`, `c3_pillow` in `pose_maps.py`, per-sheet `poses` in `characters/_schema.json`), with visual review notes in `docs/design/image_gen/comfy-visual-review.md`
 - ci(art): add `.github/workflows/comfyui-sheets.yml`, a GPU-less `sheet-checks` job (ruff, ruff format check, mypy, pyright, `game/tests/tools` unittest discover, `run_batch.py --dry-run`) with Python tool versions pinned through the root `uv.lock` (`uv sync --frozen`); no new dependencies
