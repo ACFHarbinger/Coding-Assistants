@@ -17,8 +17,6 @@ const SOURCES = ["danbooru", "gelbooru", "reddit_booru"] as const;
 
 function badgeClass(badge: string): string {
   if (badge === "age") return "badge badge-error";
-  if (badge === "character") return "badge badge-warn";
-  if (badge === "style-artist") return "badge badge-accent";
   return "badge";
 }
 
@@ -29,8 +27,6 @@ export interface QueryBuilderProps {
   onSourceChange: (source: string) => void;
   query: TagQueryDraft;
   onQueryChange: (next: TagQueryDraft) => void;
-  styleFilter: boolean;
-  onStyleFilterChange?: (on: boolean) => void;
   showDropStats?: boolean;
   onPreview?: (body: QueryPreviewResponse) => void;
 }
@@ -42,8 +38,6 @@ export function QueryBuilder({
   onSourceChange,
   query,
   onQueryChange,
-  styleFilter,
-  onStyleFilterChange,
   showDropStats = false,
   onPreview,
 }: QueryBuilderProps) {
@@ -61,7 +55,7 @@ export function QueryBuilder({
   const refreshPreview = useCallback(async () => {
     setBusy(true);
     try {
-      const body = await previewQuery({ source, query, style_filter: styleFilter, role });
+      const body = await previewQuery({ source, query, role });
       setPreview(body);
       setPreviewError("");
       onPreview?.(body);
@@ -73,7 +67,7 @@ export function QueryBuilder({
     } finally {
       setBusy(false);
     }
-  }, [onPreview, query, role, source, styleFilter]);
+  }, [onPreview, query, role, source]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -291,28 +285,6 @@ export function QueryBuilder({
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>Style flag (no filter uses it)</td>
-              <td>
-                <span className={styleFilter ? "badge badge-ok" : "badge badge-warn"}>
-                  {styleFilter ? "ON" : "OFF"}
-                </span>
-              </td>
-              <td className="muted">
-                {onStyleFilterChange && !partnerLocked ? (
-                  <label className="inline-check">
-                    <input
-                      type="checkbox"
-                      checked={styleFilter}
-                      onChange={(e) => onStyleFilterChange(e.target.checked)}
-                    />
-                    Owner may enable for crawl jobs
-                  </label>
-                ) : (
-                  "Locked OFF for this desk session"
-                )}
-              </td>
-            </tr>
             <tr>
               <td>Banned tags (config/banned_tags.txt)</td>
               <td><span className="badge badge-error">ON</span></td>
