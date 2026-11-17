@@ -72,7 +72,7 @@ repos:
         name: ruff check + format --check (ComfyUI sheet tools)
         language: system
         entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
-        files: ^game/(tools/art/comfyui/(character_sheet|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch)\.py|tools/art/lora_training/train/.*\.py|tests/tools/test_character_(sheet|lock_workflow|sheet_cli)\.py|tests/tools/test_sweep_batch\.py)$
+        files: ^game/(tools/art/comfyui/(character_sheet|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress)\.py|tools/art/lora_training/train/.*\.py|tests/tools/test_character_(sheet|lock_workflow|sheet_cli)\.py|tests/tools/test_sweep_batch\.py|tests/tools/test_regress\.py)$
       - id: comfy-mypy
         name: mypy (ComfyUI tools)
         language: system

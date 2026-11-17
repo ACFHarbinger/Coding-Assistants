@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): add `game/tools/art/comfyui/regress.py` regression runner (subprocess `character_sheet.py` over every sheet × expressions/poses × seeds 7/23/101, `--report-json`, `summary.md`) with `test_regress.py`, wired into `just comfy-check`, mypy, pyright, `comfy-ruff`, and `comfyui-sheets.yml`
 - docs(art): update `docs/design/image_gen/comfyui-sheets.md` for sprint 3 (merged sheet entries, `repose_positive`, `more_areas`, `--fit-auto --seated`, `--report-json`, RECOLOURED limits) with run-verified commands; extend `test_character_sheet_schema.py` (sheet expressions must name a preset expression or define their own `tags`; bad `more_areas` boxes fail; `repose_positive` confirmed a known `run_batch` param) and sync the `comfyui-sheets.yml` ruff lists with `just comfy-check`
 - test(art): extend `test_character_sheet_cli.py` with the sprint-3 edge cases — `--fit-preview` refusing a sheet with no skeleton, `--fit-auto --seated` running on a fresh sheet sized from the detected face width, `--report-json` verdict keys with a stubbed render, and a `--dry-run` of a pose with `more_areas`; `pose_maps.py` joins the `just comfy-check` and `comfy-ruff` gate (it was the last file under `game/tools/art` not covered)
 - feat(art): add two-box `left_hand_to_face` (`c3_face` with `area` + `more_areas`) to `character-3.json` and `pose_maps.py`, and record the 3-seed Character 3 crop/eye audit in `docs/design/image_gen/comfy-visual-review.md`

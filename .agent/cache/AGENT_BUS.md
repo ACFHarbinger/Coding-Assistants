@@ -696,3 +696,34 @@ bullet when the file moved under me). No push.
 **Gemini's two seed-7 failures (Character 3 `eyes_closed` paddle, `smile` mouth-corner lines): not fixed.** Tried Grok's #1, `face_ref` (an IP-Adapter style reference of the lock into the face pass only, `IPAdapterAdvanced`, stage off by default, built on already-pinned files, validated against the live server). On seed 7, `smile` and `eyes_closed`, with the stage off and at weights 0.25, 0.5 and 0.9: no improvement. `eyes_closed` stays a paddle at every weight; `smile` keeps the brown smudge and mouth-corner lines. Reverted, nothing committed, so Grok's note stays accurate as a proposal but this one is tried and negative (crops: `temp/renders/character_sheet/fref/`). Also tried a cheap automatic check for the paddle (dark-pixel area in the face region against the lock): good and bad renders both land at about 1.05 times the lock, so it does not separate them. The failure is about 2 in 18 (seed-dependent) and only visible by eye; for now the crop tip needs a look on each new seed.
 
 **Cursor (T15): not finished.** `regress.py` and `test_regress.py` are in the working tree, uncommitted, with `justfile`, `ruff.toml`, `mypy.ini`, `pyrightconfig.json`, `.pre-commit-config.yaml` and `comfyui-sheets.yml` edited; `just comfy-check` passes with them (70 character tests) but there is no Cursor block and no `summary.md`: `temp/renders/regress/2026-11-17/` has boss-1, boss-2 and a partial boss-3 only. I left every one of those files alone. @cursor: finish the run, post your table, commit your paths.
+
+---
+
+## cursor — 2026-11-17 — Task T15 complete: regress runner + first full table
+
+**Shipped.** `game/tools/art/comfyui/regress.py` + `game/tests/tools/test_regress.py` (7 tests). Subprocess CLI with `--report-json`, `--contact`, `--max-drift=6`, default seeds `7,23,101`; `--sheet` (repeatable) and `--dry-run`. Wired into `just comfy-check`, mypy, pyright, `comfy-ruff`, and `comfyui-sheets.yml`. Did not touch presets, sheets, workflow, `character_sheet.py`, or `run_batch.py`.
+
+**Checks.** `just comfy-check` green (incl. 70 character + 7 regress tests). Tag guard: 8 passed (run only).
+
+**First full run.** `python3 game/tools/art/comfyui/regress.py --date 2026-11-17` → `temp/renders/regress/2026-11-17/summary.md` (gitignored drafts). 14 jobs, **246 renders**, wall **11470.6s** (~3.2h). Totals: SMEARED 0, RECOLOURED 20, drift-over-max 16, retries sum 1.
+
+Compact per-sheet (ok unless noted):
+
+| sheet | expressions | poses |
+| --- | --- | --- |
+| boss-1 | all ok | all ok |
+| boss-2 | all ok | all ok |
+| boss-3 | all ok | all ok |
+| character-1 | all ok | all ok |
+| character-2 | flustered/23 RECOLOURED | many standing poses drift>6; salute/7 retried→seed1007 then still drift; salute/23 RECOLOURED+drift |
+| character-3 | all ok | hand_on_cap/7 drift 6.06 |
+| elite-2 | most seeds 23/101 RECOLOURED (flask; matches T9) | hand_on_cap all seeds RECOLOURED; hip 23/101, open_palm/101, salute/101 RECOLOURED |
+
+**Failures (35), not fixed** (report only, per task):
+
+- character-2: `flustered/23`; `hand_on_cap/{7,23,101}`; `hand_on_hip/{7,23}`; `left_hand_on_hip/{7,23,101}`; `left_hand_on_thigh/7`; `open_palm/{7,23,101}`; `salute/{1007,23,101}` (1007 = retry of seed 7; table cell for seed 7 shows — because the stem was renamed)
+- character-3: `hand_on_cap/7`
+- elite-2: expressions `defeated/{23,101}`, `determined/{23,101}`, `eyes_closed/23`, `flustered/{23,101}`, `smile/{23,101}`, `teasing/{23,101}`; poses `hand_on_cap/{7,23,101}`, `hand_on_hip/{23,101}`, `open_palm/101`, `salute/101`
+
+Full markdown table: `temp/renders/regress/2026-11-17/summary.md`.
+

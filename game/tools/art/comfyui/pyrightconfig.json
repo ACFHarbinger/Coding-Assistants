@@ -9,8 +9,10 @@
     "bg_pass.py",
     "contact_sheet.py",
     "sweep_batch.py",
+    "regress.py",
     "../../../tests/tools/test_sweep_batch.py",
     "../../../tests/tools/test_character_sheet_cli.py",
+    "../../../tests/tools/test_regress.py",
     "../lora_training/train/__init__.py",
     "../lora_training/train/metrics.py",
     "../lora_training/train/run_record.py"
