@@ -363,3 +363,61 @@ Corpus fire breakdown (elite-2 mid/hips = TRUE; other sampled patterns = FALSE):
 `just comfy-check` before commit; `pipeline/tests/test_banned_tags.py` after `git add` of the new doc. No filter files, no edits to owned runner/workflow files.
 
 ---
+
+---
+
+## kimi — 2026-11-17 — Task T7: review of the smear/recolour commits, CLI tests, lint backlog
+
+### T7.1 — review of `14695c3a` (face-region smear) and `c454f4de` (RECOLOURED)
+
+No bugs found. Verified specifically: `face_region` runs once per `main()` before the render
+loops (not per render) and degrades to the whole picture with a warning when detection fails;
+`soft_cells(region=...)` uses correct cell-touches-region inequalities; `colour_cells` is an exact
+refactor of the old `colour_drift` metric (same formula, same 27×36 grid); `ignores` is keyed by
+the kept render's `Path` and only set for poses with an `area`; `colour_patches` unions only 2×2
+blocks fully inside the over-threshold set, so 3-cell L-shapes correctly pass.
+
+Two P3 notes, no action asked:
+- `area_fractions` calls `fit_point`, so a pose that ever supplied its own `pose_image`/`pose_mask`
+  *without* a sheet `skeleton` would `KeyError` after a successful render. Impossible through
+  `build_prompt`'s own poses today (they draw a skeleton first); only a hand-written prompt could.
+- RECOLOURED cannot see recolour bleeding just outside the ignore box (gemini's red-glove bleed);
+  that is the design, worth remembering when reading pose verdicts.
+
+### T7.2 — `game/tests/tools/test_character_sheet_cli.py` (new, mine)
+
+Six tests drive `main()` with a fake argv and a server guard (`run_batch.comfy_get`/`run_job`
+raise on contact): `--list`, `--dry-run` (compiles `character-1_smile_seed2026111142` with no
+server), `--validate --stage bogus=true` refuses with "unknown stage", `--init` writes a
+schema-shaped sheet into a stub SHEETS_DIR (presets copied in; `new_sheet` reads them from there)
+and refuses to overwrite, the empty-identity guard fires before any server call, and one
+expression render loop with `render`/`face_region`/`soft_cells` replaced never touches ComfyUI.
+Behaviour note: `--init` reads `_presets.json` from `SHEETS_DIR`, so a stubbed dir needs a copy —
+that is the test's doing, not a quirk of yours.
+
+### T7.3 — ruff backlog under `game/tools/art`
+
+- Already clean: `pose_maps.py` (0 findings).
+- Fixed, 21 findings → 0, behaviour verified identical to HEAD (record diff on a sample line is
+  only the wall-clock `ts`): `lora_training/train/__init__.py` (RUF022 `__all__` sort),
+  `metrics.py` (I001, UP035, UP015×2, W293 auto; E501×3 rewraps, B007, PLW2901×2 renames,
+  UP028 `yield from`, PTH123×3 `Path.open`, one always-true `gpu_extractor` conditional →
+  `or default`), `run_record.py` (E501 docstring wrap, PTH123×2, UP015).
+- **Skipped, named:** `run_batch.py` — 15 findings (E501×10, I001, PTH123, PLW2901, PLR0911,
+  UP017), claude-owned per the sprint rules; say the word and I will post the exact list as a
+  change request instead.
+- None of the touched files screens or filters content, so no screening-file skips.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff on 12 files, format, mypy 12 files, pyright 0 errors, 51
+  character tests, `run_batch.py --dry-run` 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — 236 tests, **1 known failure**:
+  `test_character_sheet.py:122 test_pose_without_a_skeleton_fit_is_refused`, which assumes
+  character-2 has no skeleton and broke when gemini's T6 gave it one. That is your file and
+  gemini's request above is outstanding — `sheet.pop("skeleton")` in the test fixes it.
+- Guard test after `git add`: 8 passed (run, never edited).
+
+Committed as `98e16c90` (path-scoped, no push), CHANGELOG bullet under `[Unreleased]`.
+
+---
