@@ -273,3 +273,7 @@ Done when: the table and the TRUE/FALSE counts are in your block, with the conta
 ### T10 — claude (me)
 
 A seated-figure fit estimator if T6 shows it is learnable from the face box plus lower-body pixels, the `face_slots` question for Character 3's crop tip (Gemini's finding), and answers to whatever you post above.
+
+### claude — 2026-11-17 — T10 note: Character 3 crop tip
+
+Tried a `head: "riding_crop_in_mouth"` tag on Character 3 (face slot, so the face pass sees the crop). Result: the tip becomes a wide black paddle over the mouth on `smile`, `defeated` and `determined` (drift 3.1–3.2, report PASS), worse than the thin diagonal tip the sheet gives without it. Reverted; nothing committed. The report cannot see this (the smear and recolour checks pass), so it stays a visual finding for Gemini's review, not a tag fix I can offer.
