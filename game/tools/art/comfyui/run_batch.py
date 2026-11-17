@@ -316,6 +316,11 @@ def build_graph(ctx, prompt):
     face_text = ", ".join(
         part for part in (workflow_positive, prompt["face_positive"]) if part
     ) if prompt.get("face_positive") else positive
+    # character_lock: the repose repaint may get its own text too, so outfit tags that belong
+    # elsewhere in the picture (a glove on the other hand) are not painted onto the moved limb.
+    repose_text = ", ".join(
+        part for part in (workflow_positive, prompt["repose_positive"]) if part
+    ) if prompt.get("repose_positive") else positive
     negative = ", ".join(part for part in (workflow_negative, prompt.get("negative_extra", "")) if part)
     params = {
         "asset_id": pid,
@@ -324,6 +329,7 @@ def build_graph(ctx, prompt):
         "lora_strength_clip": lora["strength_clip"],
         "positive": positive,
         "face_text": face_text,
+        "repose_text": repose_text,
         "negative": negative,
         "seed": prompt["seed"],
         "steps": prompt["steps"],

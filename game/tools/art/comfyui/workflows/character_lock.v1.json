@@ -41,7 +41,8 @@
         "empty_latent": "@latent.LATENT",
         "text_positive": "@pos.conditioning",
         "text_negative": "@neg.conditioning",
-        "face_positive": "@face_pos.conditioning"
+        "face_positive": "@face_pos.conditioning",
+        "repose_positive": "@repose_pos.conditioning"
       },
       "nodes": {
         "ckpt": {
@@ -83,6 +84,13 @@
           "class_type": "CLIPTextEncode",
           "inputs": {
             "text": "${face_text}",
+            "clip": "@clipskip.CLIP"
+          }
+        },
+        "repose_pos": {
+          "class_type": "CLIPTextEncode",
+          "inputs": {
+            "text": "${repose_text}",
             "clip": "@clipskip.CLIP"
           }
         }
@@ -615,7 +623,7 @@
         "lock_image",
         "model",
         "vae",
-        "text_positive",
+        "repose_positive",
         "text_negative"
       ],
       "outputs": {
@@ -678,7 +686,7 @@
         "pos_apply": {
           "class_type": "ControlNetApply",
           "inputs": {
-            "conditioning": "${text_positive}",
+            "conditioning": "${repose_positive}",
             "control_net": "@cn.CONTROL_NET",
             "image": "@pose_fit.IMAGE",
             "strength": "${pose_strength}"

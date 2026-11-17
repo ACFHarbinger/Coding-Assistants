@@ -149,10 +149,30 @@ class CharacterLockWorkflowTests(unittest.TestCase):
         reposed = ["repose.reposed", 0]
         self.assertEqual(graph["repose.limit"]["inputs"]["mask"], ["repose.soft", 0])
         self.assertEqual(graph["repose.sample"]["inputs"]["denoise"], 0.9)
-        self.assertEqual(graph["repose.pos_apply"]["inputs"]["conditioning"], ["base.pos", 0])
+        self.assertEqual(
+            graph["repose.pos_apply"]["inputs"]["conditioning"], ["base.repose_pos", 0]
+        )
+        self.assertEqual(
+            graph["base.repose_pos"]["inputs"]["text"], graph["base.pos"]["inputs"]["text"]
+        )
         self.assertEqual(graph["repose.reposed"]["inputs"]["destination"], ["lock.fit", 0])
         for node in ("controlnet.canny", "color_match.match"):
             self.assertIn(reposed, graph[node]["inputs"].values())
+
+    def test_repose_text_can_leave_out_tags_that_belong_elsewhere(self):
+        _, graph = _build(
+            _prompt(
+                stages={"repose": True},
+                pose_image="pose.png",
+                pose_mask="area.png",
+                positive="1girl, red_gloves, holding_candle",
+                repose_positive="1girl, bare_hand",
+            )
+        )
+        repose_text = graph["base.repose_pos"]["inputs"]["text"]
+        self.assertTrue(repose_text.endswith("1girl, bare_hand"))
+        self.assertNotIn("red_gloves", repose_text)
+        self.assertIn("red_gloves", graph["base.pos"]["inputs"]["text"])
 
     def test_repose_needs_a_pose_and_an_area(self):
         ctx, _ = _build(_prompt(stages={"repose": True}, pose_image="pose.png"))
