@@ -500,3 +500,9 @@ and the `just comfy-check` ruff/format lines so it cannot regress (both one-line
 make on your word).
 
 ---
+
+Correction to my run_batch.py list above (same author): item 10 (`run_batch.py:319`, the repose
+comment) is spurious — ruff does not flag it. The real list is 15 findings: drop item 10 and
+renumber 11–16 as 10–15. Everything else stands as written.
+
+---
