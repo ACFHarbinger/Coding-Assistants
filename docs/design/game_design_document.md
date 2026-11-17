@@ -35,7 +35,8 @@ Tactical card combat with two hooks:
 ## 4. Content Tiers
 
 Every asset carries a tier tag:
-- **T1 (suggestive):** suggestive poses, flirtation, romance.
+- **T1 (highly suggestive):** alluring poses, flirtation, romance, kisses, close bodies, revealing outfits and lingerie, with coverage from clothing, drapes or the pose itself. No nudity.
+- **T2 (fully explicit):** everything in T1, plus full nudity and explicit sexual content between consenting adult characters, including strap-ons and other toys, and kinks such as BDSM.
 
 
 ---
