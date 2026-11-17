@@ -310,3 +310,56 @@ Tried a `head: "riding_crop_in_mouth"` tag on Character 3 (face slot, so the fac
    - `game/tests/tools` (`python3 -m unittest discover -s .`): 230 tests run, 229 passed, 1 failure (`test_pose_without_a_skeleton_fit_is_refused` in `test_character_sheet.py:122-125`, requested above); `just comfy-check` passes ruff, format, mypy, pyright, and `run_batch.py --dry-run`, failing only on that same test.
 
 ---
+
+## cursor — 2026-11-17 — Task T9: recolour-check calibration
+
+Measurement only; `character_sheet.py` and presets untouched. Full write-up: `docs/design/image_gen/comfy-recolour-calibration.md`.
+
+### Corpus
+
+75 renders: `--expression all` (+ neutral where present) and every runnable pose per sheet (preset standing poses for skeleton sheets; Character 2/3 sheet poses). Pose ignore = `area_fractions` as in `--report`.
+
+Contacts: `temp/renders/character_sheet/{boss-1,boss-2,boss-3,elite-2}/_contact.png`, `gemini/{character-1,2,3}-expressions/_contact.png`, `gemini/character-1-poses/_contact.png`, `gemini/{character-2,3}-poses-v2/_contact.png`, `t9-calibrate/{boss-1,2,3,elite-2}/_contact.png`.
+
+### Fire counts (grid 27×36, solid 2×2)
+
+| sheet | n | t8 | t10 | t12 | t15 | t20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| boss-1 | 12 | 5 | 0 | 0 | 0 | 0 |
+| boss-2 | 12 | 3 | 0 | 0 | 0 | 0 |
+| boss-3 | 12 | 0 | 0 | 0 | 0 | 0 |
+| character-1 | 11 | 0 | 0 | 0 | 0 | 0 |
+| character-2 | 8 | 8 | 8 | 3 | 0 | 0 |
+| character-3 | 8 | 5 | 2 | 1 | 0 | 0 |
+| elite-2 | 12 | 12 | 12 | 10 | 10 | 9 |
+| **TOTAL** | **75** | **33** | **22** | **14** | **10** | **9** |
+
+### Sampled TRUE / FALSE (cells on 27×36)
+
+| sample | t | cells | label |
+| --- | ---: | --- | --- |
+| elite-2 flask (teasing / several poses) | 12–20 | `(18–19, 20–21)` mid/hips | **TRUE** flask orange→red |
+| character-2 smile | 12 | `(22–23, 1–2)` top | **FALSE** bedsheet/top-edge |
+| character-2 smile | 10 | top + `(20–21, 16–17)` | **FALSE** top; mid weak wax/clothing |
+| character-2 left_hand_on_thigh | 12 | `(21–23, 0–2)` top | **FALSE** |
+| character-3 flustered / smile | 8–12 | `(9–10, 3–5)` face | **FALSE** expression / crop tip |
+| boss-1 eyes_closed / hip | 8 | face or chest | **FALSE** |
+| boss-2 defeated | 8 | chest + mid | **FALSE** (not boots) |
+
+**Misses:** boss-2 boots never form a solid 2×2 on 27×36 (max boot-row cell Δ≈15.3, neighbours do not clear the same t). Character-3 potion is a lone ~15.3 cell; lowering t fires the **face** first, not the vial.
+
+Corpus fire breakdown (elite-2 mid/hips = TRUE; other sampled patterns = FALSE): t20 9/0, t15 10/0, t12 10/4, t10 12/10, t8 12/21.
+
+### Alternate grids (probe)
+
+`(36,48)` catches boots only at **t=8**, and still fires character-3 face at **t=15**. `(18,24)` drops the flask above t=8. No grid×t in {8,10,12,15,20} separates boots+potion TRUEs from face/top FALSEs.
+
+### Recommendation for claude
+
+**Keep `threshold=15` and `grid=(27, 36)`.** It is the lowest t that stays precision-clean on this corpus (flask only). **None of 8/10/12/15/20** on the current rule separates the other named TRUEs from FALSE face/expression fires; 10–12 matches the brief (Characters 2 and 3 fail for the wrong reasons). Boots need a different geometry (finer legs-only pass or sparse single-cell rule), not a lower global t.
+
+### Checks
+
+`just comfy-check` before commit; `pipeline/tests/test_banned_tags.py` after `git add` of the new doc. No filter files, no edits to owned runner/workflow files.
+
+---
