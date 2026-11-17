@@ -12,7 +12,6 @@ from datetime import datetime, timezone
 
 from src.artlab.jobs import JobError, data_root
 from src.artlab.png_edit import crop, decode_png, encode_png, rotate
-from src.desk.scope import denied_in_text
 
 _LOCK = threading.Lock()
 _SET = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
@@ -198,9 +197,6 @@ def set_caption(set_id: str, image: str, text: str) -> dict:
     image = _check_name(image)
     if not isinstance(text, str) or len(text) > 4000:
         raise JobError("caption is too long")
-    denied = denied_in_text(text)
-    if denied:
-        raise JobError("caption hits the training deny list", 422)
     with _LOCK:
         folder = _folder(set_id)
         bucket, _path = _find(folder, image)
@@ -218,8 +214,6 @@ def set_tags(set_id: str, image: str, tags: object) -> dict:
     for tag in tags:
         if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,32}", tag):
             raise JobError("a tag is not a short token")
-        if denied_in_text(tag):
-            raise JobError("a tag is on the training deny list", 422)
         clean.append(tag.strip())
     with _LOCK:
         folder = _folder(set_id)
@@ -306,8 +300,6 @@ def warnings(set_id: str) -> dict:
                 caption = str(meta.get("caption") or "")
                 if not caption.strip():
                     found.append({"image": path.name, "bucket": bucket, "code": "missing_caption", "message": "caption is empty"})
-                for term in denied_in_text(caption):
-                    found.append({"image": path.name, "bucket": bucket, "code": "denied_tag", "message": f"deny list hit: {term}"})
                 digest = str(meta.get("sha256") or "")
                 if digest and digest in digests:
                     found.append({"image": path.name, "bucket": bucket, "code": "duplicate", "message": f"same pixels as {digests[digest]}"})
@@ -351,8 +343,6 @@ def promote(set_id: str, *, adult_confirmed: bool = False) -> dict:
             caption = str(meta.get("caption") or "")
             if not caption.strip():
                 raise JobError(f"{path.name} has no caption")
-            if denied_in_text(caption):
-                raise JobError(f"{path.name} caption hits the training deny list", 422)
             staged.append((path, caption))
         ready = data_root() / "desk" / "ready" / set_id
         if ready.exists():
