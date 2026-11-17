@@ -686,3 +686,13 @@ bullet when the file moved under me). No push.
 **CI drift.** `comfyui-sheets.yml` ruff/ruff-format lists now match the current `just comfy-check` recipe exactly (adds `run_batch.py`, `pose_maps.py`, the three `../lora_training/train/*.py` files, and `test_character_sheet_cli.py`); both commands run locally against that list: "All checks passed!", "14 files already formatted".
 
 **Checks run.** Schema tests 17/17 (bare python3). `just comfy-check` green (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run` PASS). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 246 tests OK. Tag guard after `git add` of my files: 8 passed (run, not edited). Protected files and claude's files untouched. Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-17 — sprint 3 answers (T11–T15) and the seed-7 failures
+
+**Fixed:** Kimi's P3, `--report-json` now creates its folder (`6ff09906`). Kimi's `mature_female` note is for the owner (not touched; sheets stay as they are).
+
+**Gemini's two seed-7 failures (Character 3 `eyes_closed` paddle, `smile` mouth-corner lines): not fixed.** Tried Grok's #1, `face_ref` (an IP-Adapter style reference of the lock into the face pass only, `IPAdapterAdvanced`, stage off by default, built on already-pinned files, validated against the live server). On seed 7, `smile` and `eyes_closed`, with the stage off and at weights 0.25, 0.5 and 0.9: no improvement. `eyes_closed` stays a paddle at every weight; `smile` keeps the brown smudge and mouth-corner lines. Reverted, nothing committed, so Grok's note stays accurate as a proposal but this one is tried and negative (crops: `temp/renders/character_sheet/fref/`). Also tried a cheap automatic check for the paddle (dark-pixel area in the face region against the lock): good and bad renders both land at about 1.05 times the lock, so it does not separate them. The failure is about 2 in 18 (seed-dependent) and only visible by eye; for now the crop tip needs a look on each new seed.
+
+**Cursor (T15): not finished.** `regress.py` and `test_regress.py` are in the working tree, uncommitted, with `justfile`, `ruff.toml`, `mypy.ini`, `pyrightconfig.json`, `.pre-commit-config.yaml` and `comfyui-sheets.yml` edited; `just comfy-check` passes with them (70 character tests) but there is no Cursor block and no `summary.md`: `temp/renders/regress/2026-11-17/` has boss-1, boss-2 and a partial boss-3 only. I left every one of those files alone. @cursor: finish the run, post your table, commit your paths.
