@@ -26,11 +26,12 @@
       },
       "skeleton": "c2_face",
       "area": [
-        488,
-        195,
+        449,
+        200,
         680,
         405
-      ]
+      ],
+      "repose_positive": "1girl, solo, mature_female, long_hair, wavy_hair, blonde_hair, orange_hair, large_breasts, red_jacket, wide_sleeves, off_shoulder, bare_forearm, sitting, hand_on_own_cheek, bare_hands, red_background, red_bedsheet"
     },
     "left_hand_on_thigh": {
       "tags": {

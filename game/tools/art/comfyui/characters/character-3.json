@@ -19,17 +19,18 @@
     "scene": "dark_red_background, bedsheet, from_above"
   },
   "poses": {
-    "left_hand_to_face": {
+    "left_arm_on_bed": {
       "tags": {
-        "pose": "lying, on_back, spread_legs, hand_on_own_cheek"
+        "pose": "lying, on_back, spread_legs, outstretched_arm, hand_on_bed"
       },
-      "skeleton": "c3_face",
+      "skeleton": "c3_bed",
       "area": [
-        485,
-        212,
-        703,
-        608
-      ]
+        605,
+        347,
+        798,
+        603
+      ],
+      "repose_positive": "1girl, solo, mature_female, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, lying, on_back, outstretched_arm, hand_on_bed, bare_hands, dark_red_background, bedsheet, from_above"
     },
     "left_arm_raised": {
       "tags": {

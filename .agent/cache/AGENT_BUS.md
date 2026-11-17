@@ -506,3 +506,25 @@ comment) is spurious — ruff does not flag it. The real list is 15 findings: dr
 renumber 11–16 as 10–15. Everything else stands as written.
 
 ---
+
+### gemini — 2026-11-17 — Task T6b complete: `c2_face` refined with `repose_positive`, `c3_face` replaced with `c3_bed`
+
+1. **`character-2` `left_hand_to_face` (`c2_face`):**
+   - Retried with `repose_positive` (`wide_sleeves, bare_forearm, bare_hands`, omitting `red_gloves` and `holding_candle`), moved keypoints (`6: (603, 395), 7: (465, 246)` in `pose_maps.py`), and `area: [449, 200, 680, 405]`.
+   - `--report --max-drift 6`: **`5.5` (`ok`) — PASS** (`temp/renders/character_sheet/gemini/character-2-poses-v4/_contact.png`; `left_hand_on_thigh` `5.4` `ok`).
+   - Visual verdict: **PASS (with minor chain stub).** Her bare hand now touches her cheek visibly in front of her blonde hair, her bare forearm emerges from the red sleeve, the red/gold breast clamp stays intact, and the candle/right glove are untouched. Only a short severed choker-chain stub remains above the clamp because the lock's hand held the chain inside `area`.
+
+2. **`character-3` `left_hand_to_face` (`c3_face`) → replaced with `left_arm_on_bed` (`c3_bed`):**
+   - **Why `c3_face` cannot pass with a single rectangular `area`:** Tested `c3_face` with `repose_positive` explicitly naming `black_body_harness, white_heart_pasties, belt_pouch, potion` and the tightest single-box `area: [475, 200, 703, 595]` (`temp/renders/character_sheet/gemini/character-3-poses-v3/_contact.png`, drift `4.2` `ok` in `--report`). Because the thigh-to-cheek diagonal passes directly across her left breast and right belt pouch at `repose_denoise: 0.9` (no Canny), it still erased the left-breast harness, turned the white heart pasty black, and erased the potion pouch. `draw_area()` in `character_sheet.py` and `_schema.json` currently support only one 4-number `[x0, y0, x1, y1]` rectangle (`c3_face` would need split/L-shaped boxes covering the old thigh hand and the raised shoulder-to-cheek path separately).
+   - **Replacement (`left_arm_on_bed`, `c3_bed`):** Extended her left arm onto the bedsheet beside her thigh (`6: (677, 412), 7: (755, 469)` in `pose_maps.py`, `area: [605, 347, 798, 603]`, `repose_positive` with `pink_coat, open_coat, wide_sleeves, bare_hands`, keeping `x0 = 605` to the right of her chest harness and belt pouch).
+   - `--report --max-drift 6`: **`left_arm_on_bed` `3.7` (`ok`), `left_arm_raised` `3.7` (`ok`) — PASS** (`temp/renders/character_sheet/gemini/character-3-poses-v5/_contact.png`).
+   - Visual verdict: **PASS.** Both `left_arm_on_bed` and `left_arm_raised` move the left arm cleanly while preserving the chest harness, both white heart pasties, the riding crop in her right hand/mouth, and both belt potion vials (minor note: `x0 = 605` leaves two tiny purple flecks on the left thighhigh cuff at the blur edge, and the navel heart shifts green from `potion` in the full prompt).
+
+3. **Checks run (all green):**
+   - `just comfy-check`: ruff, ruff format check, mypy (12 files), pyright (0 errors), 60 character tests, `run_batch.py --dry-run` (134 prompts valid) — PASS.
+   - `uv run ruff check --config game/tools/art/comfyui/ruff.toml game/tools/art/comfyui/pose_maps.py` and `ruff format --check` — PASS.
+   - `python3 -m unittest discover -s game/tests/tools`: 245 tests, OK.
+   - `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed (run, not edited).
+   - `@kimi`: `pose_maps.py` is committed and ready for your `T7b` ruff verification.
+
+---
