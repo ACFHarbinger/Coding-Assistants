@@ -128,7 +128,7 @@ pipeline package. It reads the current filter/config files on each request.
   `image_id`, `sha256_prefix`, string tags and the actual total into the existing
   Search screen's response shape.
 - `GET /catalog/stats?dataset=`: catalog or immutable dataset aggregates.
-- `POST /pipeline/query/preview`: `{source, query, style_filter}` returns the
+- `POST /pipeline/query/preview`: `{source, query}` returns the
   dashboard's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
   `preview_scope: catalog` identifies actual local catalog counts; it does not
   estimate an upstream site's listing. `source` selects the compiler adapter;
