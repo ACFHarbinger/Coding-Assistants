@@ -129,6 +129,22 @@ class CharacterSheetTests(unittest.TestCase):
         self.assertTrue(closed["stages"]["free_face"])
         self.assertEqual(closed["free_face_shrink"], 0.1875)
 
+    def test_a_pose_can_repaint_several_boxes(self):
+        sheet = {
+            "skeleton": {"scale": 1.0, "offset": [0, 0]},
+            "settings": {"width": 100, "height": 200},
+        }
+        sheet["poses"] = {"p": {"area": [10, 20, 30, 40], "more_areas": [[60, 100, 80, 120]]}}
+        self.assertEqual(len(character_sheet.area_boxes(sheet["poses"]["p"])), 2)
+        self.assertEqual(len(character_sheet.area_fractions(sheet, "p")), 2)
+        if HAVE_PIL:
+            mask = character_sheet.draw_area(
+                sheet, character_sheet.area_boxes(sheet["poses"]["p"]), (100, 200)
+            )
+            self.assertEqual(mask.getpixel((20, 30)), (255, 255, 255))
+            self.assertEqual(mask.getpixel((70, 110)), (255, 255, 255))
+            self.assertEqual(mask.getpixel((45, 70)), (0, 0, 0))
+
     def test_a_sheet_entry_changes_only_what_it_names_of_a_shared_one(self):
         shared = {"smile": {"tags": {"expression": "smile"}, "stages": {"free_face": True}, "x": 1}}
         own = {"smile": {"stages": {"free_face": False}, "x": 2}, "mine": {"tags": {"pose": "a"}}}
@@ -214,6 +230,14 @@ class ColourPatchTests(unittest.TestCase):
             self.assertEqual(
                 character_sheet.colour_patches(a, b, ignore=(0.7, 0.0, 1.0, 0.3)), cells
             )
+            # a list of boxes works too: one elsewhere, one over the boots
+            two = [(0.7, 0.0, 1.0, 0.3), (0.3, 0.5, 0.6, 0.8)]
+            self.assertEqual(character_sheet.colour_patches(a, b, ignore=two), [])
+            rows = character_sheet.report_rows(a, [b])
+            self.assertEqual(rows[0]["render"], "boots")
+            self.assertTrue(rows[0]["recoloured"])
+            self.assertFalse(rows[0]["smeared"])
+            self.assertFalse(rows[0]["ok"])
             lines, ok = character_sheet.report(a, [b])
             self.assertFalse(ok)
             self.assertIn("RECOLOURED", lines[1])

@@ -269,27 +269,40 @@ def draw_skeleton(sheet, skeleton, size, image=None):
     return img
 
 
-def draw_area(sheet, area, size):
+def area_boxes(patch):
+    """The pose patch's repaint boxes: `area` plus any `more_areas`, each [x0, y0, x1, y1]."""
+    return [patch["area"], *patch.get("more_areas", [])]
+
+
+def draw_area(sheet, boxes, size):
+    """White-on-black mask of the repaint boxes (pose_maps coordinates moved by the fit)."""
     from PIL import Image, ImageDraw
 
     img = Image.new("RGB", size, (0, 0, 0))
-    box = [*fit_point(sheet, area[:2]), *fit_point(sheet, area[2:])]
-    ImageDraw.Draw(img).rectangle(box, fill=(255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    for area in boxes:
+        box = [*fit_point(sheet, area[:2]), *fit_point(sheet, area[2:])]
+        draw.rectangle(box, fill=(255, 255, 255))
     return img
 
 
 def area_fractions(sheet, pose, margin=0.15):
-    """A pose's repaint area as picture fractions, grown by `margin` of its size."""
+    """A pose's repaint boxes as picture fractions, each grown by `margin` of its size."""
     width, height = sheet["settings"]["width"], sheet["settings"]["height"]
-    left, top = fit_point(sheet, sheet["poses"][pose]["area"][:2])
-    right, bottom = fit_point(sheet, sheet["poses"][pose]["area"][2:])
-    gx, gy = (right - left) * margin, (bottom - top) * margin
-    return (
-        max(left - gx, 0) / width,
-        max(top - gy, 0) / height,
-        min(right + gx, width) / width,
-        min(bottom + gy, height) / height,
-    )
+    boxes = []
+    for area in area_boxes(sheet["poses"][pose]):
+        left, top = fit_point(sheet, area[:2])
+        right, bottom = fit_point(sheet, area[2:])
+        gx, gy = (right - left) * margin, (bottom - top) * margin
+        boxes.append(
+            (
+                max(left - gx, 0) / width,
+                max(top - gy, 0) / height,
+                min(right + gx, width) / width,
+                min(bottom + gy, height) / height,
+            )
+        )
+    return boxes
 
 
 def build_prompt(
@@ -317,7 +330,7 @@ def build_prompt(
                 slots.update(value)
             elif key == "stages":
                 stages.update(value)
-            elif key not in ("skeleton", "area"):
+            elif key not in ("skeleton", "area", "more_areas"):
                 prompt[key] = value
     slots.update(tags or {})
     prompt.update(overrides or {})
@@ -337,7 +350,7 @@ def build_prompt(
         pose_path = work_dir / f"_pose_{pose}.png"
         area_path = work_dir / f"_area_{pose}.png"
         draw_skeleton(sheet, patch["skeleton"], size).save(pose_path)
-        draw_area(sheet, patch["area"], size).save(area_path)
+        draw_area(sheet, area_boxes(patch), size).save(area_path)
         prompt.update(pose_image=str(pose_path), pose_mask=str(area_path))
     if pose:
         stages["repose"] = True
@@ -436,20 +449,25 @@ def colour_patches(lock_path, render_path, threshold=15.0, ignore=None, grid=(27
     """Cells of a solid 2x2 block whose colour moved more than `threshold` from the lock.
 
     The mean drift hides a recoloured prop (boots, a flask); a block this large and this far
-    off is a real recolour. `ignore` (left, top, right, bottom as picture fractions) skips
-    an area that is meant to change, such as the repainted arm of a pose.
+    off is a real recolour. `ignore` is one box or a list of boxes (left, top, right, bottom
+    as picture fractions) that are meant to change, such as the repainted arm of a pose.
     """
+    if ignore and isinstance(ignore[0], int | float):
+        ignore = [ignore]
+
+    def ignored(cell):
+        return any(
+            (cell[0] + 1) / grid[0] > box[0]
+            and cell[0] / grid[0] < box[2]
+            and (cell[1] + 1) / grid[1] > box[1]
+            and cell[1] / grid[1] < box[3]
+            for box in ignore or []
+        )
+
     far = {
         cell
         for cell, d in colour_cells(lock_path, render_path, grid).items()
-        if d > threshold
-        and not (
-            ignore
-            and (cell[0] + 1) / grid[0] > ignore[0]
-            and cell[0] / grid[0] < ignore[2]
-            and (cell[1] + 1) / grid[1] > ignore[1]
-            and cell[1] / grid[1] < ignore[3]
-        )
+        if d > threshold and not ignored(cell)
     }
     blocks = [{(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)} for x, y in far]
     return sorted(set().union(*(b for b in blocks if b <= far)))
@@ -514,26 +532,41 @@ def smeared(cells):
     return any({(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= flagged for x, y in flagged)
 
 
-def report(lock_path, renders, max_drift=None, region=None, ignores=None):
+def report_rows(lock_path, renders, max_drift=None, region=None, ignores=None):
+    """One verdict per render: drift and each check, as dicts (the data behind `report`)."""
+    rows = []
+    for path in renders:
+        drift = colour_drift(lock_path, path)
+        row = {
+            "render": path.stem,
+            "path": str(path),
+            "drift": round(drift, 2),
+            "smeared": smeared(soft_cells(lock_path, path, region=region)),
+            "recoloured": bool(colour_patches(lock_path, path, ignore=(ignores or {}).get(path))),
+            "over_drift": max_drift is not None and drift > max_drift,
+        }
+        row["ok"] = not (row["smeared"] or row["recoloured"] or row["over_drift"])
+        rows.append(row)
+    return rows
+
+
+def report(lock_path, renders, max_drift=None, region=None, ignores=None, rows=None):
     """A table of colour drift and smear verdict per render, and whether all of them pass.
 
     A render fails when it is smeared, has a recoloured patch (RECOLOURED) or, if `max_drift`
     is given, drifts further than that from the lock. This is the one-command check after a
-    workflow change.
+    workflow change. `rows` are the verdicts from `report_rows` when the caller has them.
     """
+    rows = rows or report_rows(lock_path, renders, max_drift, region, ignores)
     lines = [f"{'render':56} {'drift':>6}  verdict"]
-    ok = True
-    for path in renders:
-        drift = colour_drift(lock_path, path)
-        problems = []
-        if smeared(soft_cells(lock_path, path, region=region)):
-            problems.append("SMEARED")
-        if colour_patches(lock_path, path, ignore=(ignores or {}).get(path)):
-            problems.append("RECOLOURED")
-        if max_drift is not None and drift > max_drift:
-            problems.append(f"drift over {max_drift:g}")
-        ok = ok and not problems
-        lines.append(f"{path.stem:56} {drift:6.1f}  {', '.join(problems) or 'ok'}")
+    for row in rows:
+        problems = [
+            *(["SMEARED"] if row["smeared"] else []),
+            *(["RECOLOURED"] if row["recoloured"] else []),
+            *([f"drift over {max_drift:g}"] if row["over_drift"] else []),
+        ]
+        lines.append(f"{row['render']:56} {row['drift']:6.1f}  {', '.join(problems) or 'ok'}")
+    ok = all(row["ok"] for row in rows)
     lines.append("PASS" if ok else "FAIL")
     return lines, ok
 
@@ -592,6 +625,11 @@ def main():
     parser.add_argument("--pose", help="name, comma list, none or all")
     parser.add_argument(
         "--contact", action="store_true", help="also write _contact.png with drift scores"
+    )
+    parser.add_argument(
+        "--report-json",
+        metavar="FILE",
+        help="also write the per-render verdicts (drift, smeared, recoloured, retries) as JSON",
     )
     parser.add_argument(
         "--report",
@@ -732,6 +770,7 @@ def main():
             print(f"warning: smear check covers the whole picture ({error})", file=sys.stderr)
     rendered = []
     ignores = {}
+    retries = {}
     for pose in choices(args.pose, sheet["poses"]):
         for expression in choices(args.expression, sheet["expressions"]):
             for seed in args.seed or [None]:
@@ -776,6 +815,7 @@ def main():
                     lock_path, build, out_dir, base_url, args.retries, region=region
                 )
                 rendered.append(path)
+                retries[path] = tries
                 if pose and "area" in sheet["poses"][pose]:
                     ignores[path] = area_fractions(sheet, pose)
                 print(
@@ -786,9 +826,14 @@ def main():
     lock_path = run_batch.GAME_DIR / sheet["lock"]
     if args.contact and rendered:
         print(contact_sheet(lock_path, rendered, out_dir / "_contact.png", region=region))
-    if (args.report or args.max_drift is not None) and rendered:
-        lines, passed = report(lock_path, rendered, args.max_drift, region=region, ignores=ignores)
+    if (args.report or args.report_json or args.max_drift is not None) and rendered:
+        rows = report_rows(lock_path, rendered, args.max_drift, region, ignores)
+        for row in rows:
+            row["retries"] = retries.get(Path(row["path"]), 0)
+        lines, passed = report(lock_path, rendered, args.max_drift, rows=rows)
         print("\n".join(lines))
+        if args.report_json:
+            Path(args.report_json).write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
         if not passed:
             sys.exit(1)
 

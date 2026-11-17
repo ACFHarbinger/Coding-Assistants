@@ -72,6 +72,16 @@
             "minItems": 4,
             "maxItems": 4
           },
+          "more_areas": {
+            "type": "array",
+            "description": "Further [x0, y0, x1, y1] boxes repainted together with area.",
+            "items": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
           "stages": {
             "type": "object",
             "additionalProperties": { "type": "boolean" }

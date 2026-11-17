@@ -162,14 +162,14 @@ def _check_patch(
     """Cross-file rules for one expression/pose patch: tag slots, known params, skeleton, area."""
     unknown_slots = set(patch.get("tags", {})) - tag_order
     test.assertEqual(unknown_slots, set(), where)
-    extra = set(patch) - {"tags", "stages", "skeleton", "area"}
+    extra = set(patch) - {"tags", "stages", "skeleton", "area", "more_areas"}
     test.assertLessEqual(extra, known_params, where)
     if is_pose:
         test.assertIn(patch.get("skeleton"), skeletons, where)
-        area = patch["area"]
-        test.assertEqual(len(area), 4, where)
-        test.assertLess(area[0], area[2], where)
-        test.assertLess(area[1], area[3], where)
+        for area in [patch["area"], *patch.get("more_areas", [])]:
+            test.assertEqual(len(area), 4, where)
+            test.assertLess(area[0], area[2], where)
+            test.assertLess(area[1], area[3], where)
 
 
 class SheetSchemaTests(unittest.TestCase):
