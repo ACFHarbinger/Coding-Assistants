@@ -84,3 +84,22 @@ Added to `POSES` in `game/tools/art/comfyui/pose_maps.py` (`832x1344` space, `**
   * `temp/renders/character_sheet/gemini/fit_palm/_fit_preview.png`
 * **All-poses contact sheet (`--pose all`, including `hand_on_hip` `1.8` ok and `hand_on_cap` `1.7` ok):**
   * `temp/renders/character_sheet/gemini/character-1-poses/_contact.png`
+
+---
+
+## 4. Seated & Lying Skeletons and Poses (`character-2`, `character-3`) — Task T6
+
+Hand-fitted `skeleton` entries in `characters/character-2.json` (`scale: 1.3`, `offset: [-139, -135]`, face box `(314, 51, 510, 256)`) and `characters/character-3.json` (`scale: 1.15`, `offset: [-133, -84]`, face box `(255, 75, 430, 245)`), plus seated/lying base skeletons (`C2_BASE`, `C3_BASE`) and four per-character poses in `pose_maps.py` and the respective character sheets.
+
+| Character | Pose | Skeleton (`pose_maps.py`) | `area` (`[x0, y0, x1, y1]`) | `--report --max-drift 6` | Visual Verdict |
+| --- | --- | --- | --- | --- | --- |
+| `character-2` | `left_hand_to_face` | `c2_face` | `[488, 195, 680, 405]` | `5.1` (`ok`) — **PASS** | **FAIL (visual):** `area` preserves the breast clamp, but the raised left hand tucks behind her blonde curls rather than reading clearly on the cheek, and the choker chain is severed at the shoulder seam. (Earlier `y1: 469` run `5.4` `ok` also turned the breast clamp into a black heart pasty.) |
+| `character-2` | `left_hand_on_thigh` | `c2_thigh` | `[572, 295, 684, 658]` | `5.4` (`ok`) — **PASS** | **FAIL (visual):** Hand lands cleanly on the left thigh and tightening `x0` to `572` preserves the breast clamp and chain, **but** `outfit` includes `red_gloves` (for the candle-holding right hand), so `repose` paints a glossy bright-red leather sleeve and red glove on her bare left hand. (Earlier `x0: 522` run failed `--report` at drift `6.1`.) |
+| `character-3` | `left_hand_to_face` | `c3_face` | `[485, 212, 703, 608]` | `4.2` (`ok`) — **PASS** | **FAIL (visual):** Single-box `area` from thigh (`y=560`) to cheek (`y=200`) necessarily spans her left breast and right-side belt pouch, erasing the left-breast harness + white heart pasty (leaving a black heart pasty) and erasing the belt pouch + potion vials. |
+| `character-3` | `left_arm_raised` | `c3_pillow` | `[618, 125, 730, 608]` | `3.7` (`ok`) — **PASS** | **PASS (visual):** Left arm raises onto the pillow beside her head with chest harness, both heart pasties, riding crop, and both belt potion vials preserved. Minor notes: faint ghosted fingertips remain on the left thigh at the `x0` blur feather edge, and the navel heart shifts green from `potion` in `outfit`. |
+
+* **Fit previews & contact sheets:**
+  * `temp/renders/character_sheet/gemini/fit_c2_face/_fit_preview.png`, `temp/renders/character_sheet/gemini/fit_c2_thigh/_fit_preview.png`
+  * `temp/renders/character_sheet/gemini/fit_c3_face/_fit_preview.png`, `temp/renders/character_sheet/gemini/fit_c3_pillow/_fit_preview.png`
+  * `temp/renders/character_sheet/gemini/character-2-poses-v2/_contact.png`
+  * `temp/renders/character_sheet/gemini/character-3-poses-v2/_contact.png`

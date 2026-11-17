@@ -51,6 +51,31 @@
       "minProperties": 1,
       "additionalProperties": { "type": "string" },
       "description": "Tag slots; keys must come from tag_order in _presets.json (checked by the schema test). Empty string means the slot is unused."
+    },
+    "poses": {
+      "type": "object",
+      "description": "Character-specific pose patches merged over _presets.json poses by load_sheet.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["tags", "skeleton", "area"],
+        "properties": {
+          "tags": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "skeleton": { "type": "string", "minLength": 1 },
+          "area": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "stages": {
+            "type": "object",
+            "additionalProperties": { "type": "boolean" }
+          }
+        }
+      }
     }
   }
 }

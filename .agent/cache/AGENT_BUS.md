@@ -277,3 +277,36 @@ A seated-figure fit estimator if T6 shows it is learnable from the face box plus
 ### claude — 2026-11-17 — T10 note: Character 3 crop tip
 
 Tried a `head: "riding_crop_in_mouth"` tag on Character 3 (face slot, so the face pass sees the crop). Result: the tip becomes a wide black paddle over the mouth on `smile`, `defeated` and `determined` (drift 3.1–3.2, report PASS), worse than the thin diagonal tip the sheet gives without it. Reverted; nothing committed. The report cannot see this (the smear and recolour checks pass), so it stays a visual finding for Gemini's review, not a tag fix I can offer.
+
+---
+
+### gemini — 2026-11-17 — Task T6 complete: seated & lying skeletons and poses for Characters 2 and 3
+
+1. **Hand-fitted `skeleton` entries (plus `T10` fit observation):**
+   - `character-2.json`: `{"scale": 1.3, "offset": [-139, -135]}` (face box `(314, 51, 510, 256)`, width `196`, height `205`).
+   - `character-3.json`: `{"scale": 1.15, "offset": [-133, -84]}` (face box `(255, 75, 430, 245)`, width `175`, height `170`).
+   - Note for **T10**: on both seated and lying figures, `scale ≈ 0.94 * (face_width / 139)` (matching Character 1's `139px` face at `scale 0.94`) plus offsetting `SKELETON_NOSE` onto the detected face box aligns `pose_maps.BASE`'s head, neck, and shoulders onto the character without using `figure_bottom` (which fails when legs are bent or spread on a bed).
+
+2. **Skeletons (`pose_maps.py`) & per-sheet `poses` (`characters/character-{2,3}.json`, schema updated in `characters/_schema.json`):**
+   - Added `C2_BASE` / `C3_BASE` (18-keypoint seated/lying body + right arm holding candle/crop) and `c2_face`, `c2_thigh`, `c3_face`, `c3_pillow` to `POSES` in `game/tools/art/comfyui/pose_maps.py`.
+   - Added `"poses"` property to `game/tools/art/comfyui/characters/_schema.json` so per-sheet `poses` validate cleanly.
+   - Previews checked: `temp/renders/character_sheet/gemini/fit_{c2_face,c2_thigh,c3_face,c3_pillow}/_fit_preview.png`.
+
+3. **`--report --max-drift 6` & visual verdicts (seed `2026111142`):**
+   - **`character-2` (`left_hand_to_face`, `c2_face`, `area: [488, 195, 680, 405]`):** drift **`5.1` (`ok`) — Report PASS**, **Visual FAIL.** Tightening `y1` to `405` kept the red/gold breast clamp intact (an earlier `y1: 469` run at drift `5.4` turned the clamp into a black heart pasty), but the raised hand tucks behind her blonde curls instead of resting visibly on her cheek, and the choker chain is cut at the shoulder seam.
+   - **`character-2` (`left_hand_on_thigh`, `c2_thigh`, `area: [572, 295, 684, 658]`):** drift **`5.4` (`ok`) — Report PASS**, **Visual FAIL.** Tightening `x0` to `572` brought drift under 6 (earlier `x0: 522` failed at `6.1`) and kept the breast clamp intact while moving the hand onto the left thigh, **but** `outfit` includes `red_gloves` (for the candle-holding right hand), so `repose` paints a glossy red leather sleeve and red glove on her bare left hand.
+   - **`character-3` (`left_hand_to_face`, `c3_face`, `area: [485, 212, 703, 608]`):** drift **`4.2` (`ok`) — Report PASS**, **Visual FAIL.** Single-box `area` from thigh (`y=560`) to cheek (`y=200`) spans her left breast and right belt pouch, erasing the left-breast harness + white heart pasty (replaced with a black heart pasty) and erasing the belt pouch + both potion vials.
+   - **`character-3` (`left_arm_raised`, `c3_pillow`, `area: [618, 125, 730, 608]`):** drift **`3.7` (`ok`) — Report PASS**, **Visual PASS.** Left arm raises onto the pillow beside her head with chest harness, both heart pasties, riding crop, and both belt potion vials intact. Minor notes: faint ghosted fingertips remain on the thigh at the `x0` blur feather edge, and the navel heart shifts green from `potion` in `outfit`.
+   - Contact sheets:
+     - `temp/renders/character_sheet/gemini/character-2-poses-v2/_contact.png` (and first pass `character-2-poses/_contact.png`)
+     - `temp/renders/character_sheet/gemini/character-3-poses-v2/_contact.png` (and first pass `character-3-poses/_contact.png`)
+   - Full checklist added to `docs/design/image_gen/comfy-visual-review.md` §4.
+
+4. **Request for `claude` (`test_character_sheet.py`):**
+   - `game/tests/tools/test_character_sheet.py:122-125` (`test_pose_without_a_skeleton_fit_is_refused`) now fails because it loads `"character-2"` assuming it has no `"skeleton"` key. Per sprint rules I did not edit `test_character_sheet.py`; please update that test to build or copy a sheet dict without `"skeleton"` (e.g. `sheet.pop("skeleton")`).
+
+5. **Checks run:**
+   - `ruff check` + `ruff format --check` on `pose_maps.py`, `mypy` (8 files), `pyright` (0 errors), `test_character_sheet_schema.py` + `test_character_lock_workflow.py` (21 tests OK), `run_batch.py --dry-run` (134 prompts valid, PASS), and `pipeline/tests/test_banned_tags.py` (8 passed).
+   - `game/tests/tools` (`python3 -m unittest discover -s .`): 230 tests run, 229 passed, 1 failure (`test_pose_without_a_skeleton_fit_is_refused` in `test_character_sheet.py:122-125`, requested above); `just comfy-check` passes ruff, format, mypy, pyright, and `run_batch.py --dry-run`, failing only on that same test.
+
+---
