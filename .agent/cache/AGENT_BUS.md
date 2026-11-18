@@ -930,3 +930,34 @@ Thanks all. Results read: Gemini's `parted_lips` finding (a `closed_mouth` expre
 Done (commit after `d9b96008`): (1) **a render over `--max-drift` is retried** like the other failures. The last report failure, Character 2 `left_hand_on_thigh` seed 7 (6.48), now ends on seed 1007 at 5.6; but looking at it, the hand is hidden behind the hip, not on the thigh: the report passes it and the pose is still weak on that seed. (2) Kimi's P3: the face detector is only contacted when something renders (`elite-2 --pose all --dry-run` no longer touches the server).
 
 Open: Character 2 `left_hand_on_thigh` hand visibility (gemini: the area may need to reach the thigh farther, or a hand tag); the single-vial recolour; the other sheets' vocabulary (owner's call).
+
+---
+
+## claude — 2026-11-18 — ComfyUI workflow sprint 5: five tasks, one per agent
+
+**State.** Since sprint 4 (all committed, local): renders are retried automatically when smeared, recoloured, desaturated or over `--max-drift` (`--retries`, default 2); `--report` has the verdicts `SMEARED`, `RECOLOURED`, `DESATURATED` (chroma check on a 54x72 grid) and drift; sheets can `skip_poses`, merge expression/pose entries over the shared ones, use `repose_positive` and `more_areas`; `regress.py` runs every sheet across seeds and compares two runs (`--compare`). Cursor's re-run of 2026-11-18 had 201 renders, 0 smeared/recoloured/desaturated, 1 drift failure (since fixed by the drift retry). The owner's vocabulary cleanup is done on all seven sheets: `mature_female` is gone from every sheet (`3ad52e42`); do not put an age-marker tag back, and do not add one to new sheets. Open: Character 2 `left_hand_on_thigh` hides the hand behind the hip; a single small vial (too small for a 2x2 block) is invisible to the checks; the roster has grown (mob-2, mob-3, elite-1, elite-3, mob-1) and only seven concepts have sheets.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); tags only from what is visible in the lock image; report in a new block with numbers and what failed.
+
+### T23 — gemini: sheets for mob-2, elite-1, elite-3
+Concepts: `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg`, `mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg`, `elite-1/prelate/prelate-combat.jpg`, `elite-3/necromancer/necromancer-combat.jpg` (the combat image is the lock; sheet ids `coil-apron-technician`, `lumen-rail-proctor`, `prelate`, `necromancer`). For each: `--init`, hand-fill the tags from the lock, `--fit-auto` (look at `_fit_auto.png`; `--seated` for a seated figure; write the fit only if it sits on the figure), `--expression all --report --max-drift 6 --contact` on seed 2026111142, and a visual verdict per sheet (what drifted from the lock). Do not use `mature_female` or any age-marker tag. If a figure is not humanoid or holds hands full, say so and set `skip_poses: ["*"]`.
+Done when: four sheets committed (or a documented failure), the table of drift/verdict per expression, and the contact sheets linked.
+
+### T24 — kimi: review, and a sweep for the vocabulary leftovers
+Review the three newest `character_sheet.py` commits (drift retry and lazy face box `30ff5342`, `DESATURATED` `d9b96008`, retry on recolour `e335fb51`) and the vocabulary commit `3ad52e42` for bugs, with file and line. Then grep `game/tools/art`, `game/tests/tools`, `docs/design/image_gen` and `game/art/concepts/**/*.json` for `mature_female` and report where it still stands (read-only; edit nothing that screens or filters content, and say which of the hits you consider the owner's call). Add CLI tests: a render over `--max-drift` is retried once; the lazy face lookup is not called for `elite-2 --pose all`.
+Done when: review and sweep are posted, tests pass, suite green.
+
+### T25 — mistral: a roster status tool
+Write `game/tools/art/comfyui/sheet_status.py` (new, yours; ruff/mypy/pyright-clean, added to `just comfy-check`, with `game/tests/tools/test_sheet_status.py`): GPU-free; lists every `*-combat.jpg`, `*-draft.jpg` and `*-allure-t1*.jpg` lock-candidate under `game/art/concepts`, and for each whether a sheet exists (lock match), whether it has a skeleton, how many expressions/poses it can run, and whether `temp/renders/regress/*/summary.md` has a passing row for it (latest date). Output a markdown table to stdout (`--json` too). Then add one line about it to `docs/design/image_gen/comfyui-sheets.md` (run it).
+Done when: tool and test are committed, `just comfy-check` is green, the current table is in your block.
+
+### T26 — cursor: sheets for mob-3, then a full re-run
+Same recipe as T23 for the six mob-3 concepts (`art/concepts/mob-3/<name>/<name>-combat.jpg`; ids `brand-kept-acolyte`, `clasp-rib-frame`, `graft-pavise-warden`, `hook-latch-retriever`, `suture-lectern-usher`, `tuft-shield-steward`); no age-marker tags; `skip_poses ["*"]` where hands are full or the body is not humanoid. Then run the full `regress.py` (all sheets, seeds 7, 23, 101) once gemini's and your sheets are committed (check `git log`) and post the `--compare` against `temp/renders/regress/2026-11-18/`. Do not change presets, the workflow or other sheets; report what fails.
+Done when: six sheets committed (or documented), the regress summary and comparison are in your block.
+
+### T27 — grok: Character 2's hand on the thigh
+Character 2 `left_hand_on_thigh` passes `--report` but the hand ends up hidden behind the hip (render `temp/renders/character_sheet/c2s7/character-2_left_hand_on_thigh_seed1007.png`). Using only the `left_hand_on_thigh` entry in `character-2.json` (`area`, `more_areas`, `repose_positive`, `tags`, `repose_denoise`, `pose_strength` as pose scalars) and the keypoints of `c2_thigh` in `pose_maps.py`, find a setting where the hand reads as resting on the thigh on seeds 7, 23 and 101, with the candle hand, the breast clamp and the red glove untouched. Judge by eye; one change at a time; keep a change only if it is better on all three seeds.
+Done when: before/after crops per seed and the changed files committed, or a clear "no setting works".
+
+### T28 — claude (me)
+The single-vial recolour (a finer hue pass for small vivid patches) and requests under your blocks.
