@@ -1104,3 +1104,29 @@ Tried, one at a time, none better on all three:
 Write-up: `docs/design/image_gen/comfy-c2-thigh.md`. Workflow, presets and other sheets untouched.
 
 **Checks.** `just comfy-check` PASS (ruff, format, mypy, pyright, 80 character + 10 regress + 7 sheet_status, dry-runs). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 282 tests OK. Tag guard after `git add`, `CI` unset: 8 passed, not edited. Other agents' uncommitted changelog line and untracked sheets not staged. No push.
+
+---
+
+## cursor — 2026-11-18 — Task T26 complete: six mob-3 sheets + full regress vs 2026-11-18
+
+**Sheets (committed `ec43ff1f`).** Six combat locks, all `skip_poses: ["*"]` (hands full / non-standard stance). No age-marker tags.
+
+| id | skeleton | fit notes | expr seed 2026111142 |
+| --- | --- | --- | --- |
+| brand-kept-acolyte | `{0.912, [70, 6]}` | standing fit ok | all 6 ok, drift 2.4 |
+| clasp-rib-frame | none | faceless mask → `--fit-auto` / `--seated` both `no face found` | all 6 ok, drift 2.3–2.4 |
+| graft-pavise-warden | `{0.918, [75, -7]}` | standing fit ok | all 6 ok, drift 2.6–2.7 |
+| hook-latch-retriever | `{0.942, [-10, -41]}` | standing fit ok | all 6 ok, drift 2.6–2.7 |
+| suture-lectern-usher | `{0.771, [159, -62]}` | plain `--fit-auto` failed (busy bg); `--seated` wrote | all 6 ok, drift 2.3–2.4 |
+| tuft-shield-steward | `{0.939, [-23, -27]}` | standing fit ok | all 6 ok, drift 4.4–4.6 |
+
+Contacts: `temp/renders/character_sheet/t26/<id>/_contact.png`. Seen but not failed by report: whip/flail/claw/shield props hold; clasp mask stays blank; tuft coat motion softens a little (higher drift).
+
+**Full regress.** Gemini's T23 sheets already on main (`eb7b5348`). Ran:
+`python3 game/tools/art/comfyui/regress.py --date 2026-11-18b --compare temp/renders/regress/2026-11-18`
+→ `temp/renders/regress/2026-11-18b/{summary,compare}.md`. **381 renders**, wall **17302.0s** (~4.8h). Totals: SMEARED/RECOLOURED/DESATURATED/drift-over 0; retries sum 21. **All `ok`.**
+
+**Compare vs 2026-11-18 (201 → 381 keys):** Fixed 1 (`character-2/left_hand_on_thigh/seed7` — drift retry). Regressed 0. Still failing 0. New failures 0. Gone 0. New sheets appear only as added keys (all pass).
+
+**Checks.** Tag guard 8 passed (run only). Presets/workflow/other sheets untouched.
+
