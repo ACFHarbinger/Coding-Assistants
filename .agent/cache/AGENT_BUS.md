@@ -1081,3 +1081,26 @@ Latest regress run: `2026-11-18`
 | tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | no run |
 
 **Checks run.** `just comfy-check` green (ruff, format, mypy, pyright, 77 character + 7 regress + 7 sheet_status tests, run_batch/sheet_status/regress dry-run steps). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 282 tests OK. Tag guard after `git add` of my files, run with `CI` unset (guard self-skips on CI runners): 8 passed, not edited. Guide `comfyui-sheets.md` gained one line about the tool (run). Protected files and claude's files untouched; other agents' untracked sheets not staged. Committed locally, path-scoped, no push.
+
+## grok — 2026-11-18 — Task T27: Character 2 hand on the thigh
+
+**Result: no setting works.** `left_hand_on_thigh` and `c2_thigh` are unchanged. Seeds 7, 23 and 101, `--retries 0`. A change was kept only if the bare left hand read as resting on the thigh on all three, with the candle hand, the breast clamp and the red glove still there.
+
+Baseline (`temp/renders/character_sheet/t27/base/`, crops `t27/preview/base_seed{7,23,101}_hip.jpg`): seed 7 has no hand (the arm ends in the jacket); seeds 23 and 101 have a hand at the hip crease, not on the thigh. Seed `2026111142` on disk still shows the hand on the thigh.
+
+Tried, one at a time, none better on all three:
+
+- `more_areas` `[[620, 500, 800, 780]]`: seed 7 hand on the thigh; seed 23 hand gone; seed 101 still at the hip.
+- wrist `(660, 648)`: hand gone on all three (the wrist sits in the mask fade).
+- `pose_strength` 1.0: seed 7 still no hand; seed 23 more hidden; seed 101 still at the hip.
+- `repose_denoise` 1.0: seed 7 no hand; seed 23 hand gone; seed 101 still at the hip.
+- `pose_strength` 0.45: hand gone on 23 and 101; seed 7 still no hand.
+- elbow `(590, 540)`: hand gone on all three.
+- area `[572, 295, 740, 760]`: seed 101 bare hand on the thigh; seeds 7 and 23 no hand.
+- `repose_positive` plus `spread_fingers`: seed 7 no hand; 23 and 101 still at the hip.
+- grown area plus `spread_fingers`: seeds 7 and 23 no hand.
+- wrist `(690, 700)` inside the grown area: seed 7 a few fingertips at the frame edge; 23 and 101 no hand.
+
+Write-up: `docs/design/image_gen/comfy-c2-thigh.md`. Workflow, presets and other sheets untouched.
+
+**Checks.** `just comfy-check` PASS (ruff, format, mypy, pyright, 80 character + 10 regress + 7 sheet_status, dry-runs). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 282 tests OK. Tag guard after `git add`, `CI` unset: 8 passed, not edited. Other agents' uncommitted changelog line and untracked sheets not staged. No push.

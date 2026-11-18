@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(art): Character 2 `left_hand_on_thigh` study in `docs/design/image_gen/comfy-c2-thigh.md` — no pose-entry or `c2_thigh` setting puts the bare hand on the thigh on seeds 7, 23 and 101 together; sheet and skeleton unchanged
 - feat(art): add `game/tools/art/comfyui/characters/` sheets for `coil-apron-technician`, `lumen-rail-proctor`, `prelate`, and `necromancer` (all `skip_poses: ["*"]`, 16:9 `1280x720`/`1920x1080` settings on `prelate`/`necromancer`, written `--fit-auto` skeletons on the first three only because `necromancer`'s dual-face bbox missed into empty smoke, zero age-marker tags, all 24 expression renders `ok` on seed `2026111142` in `docs/design/image_gen/comfy-visual-review.md` §7)
 
 - feat(art): add `game/tools/art/comfyui/sheet_status.py`, a GPU-free roster status tool (every `*-combat.jpg` / `*-draft.jpg` / `*-allure-t1*.jpg` lock-candidate under `game/art/concepts`, sheet/skeleton/expression/pose coverage, latest `regress` summary result; markdown or `--json`) with `test_sheet_status.py`, wired into `just comfy-check`, ruff/mypy/pyright, the `comfy-ruff` hook and the `comfyui-sheets` CI job
