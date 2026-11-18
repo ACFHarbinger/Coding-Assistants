@@ -263,6 +263,58 @@ class CharacterSheetCliTests(unittest.TestCase):
             self.assertTrue(Path(prompt["pose_image"]).is_file())
             self.assertTrue(Path(prompt["pose_mask"]).is_file())
 
+    def test_skip_poses_lists_only_the_sheets_own_poses(self):
+        with CliServerGuards(self):
+            code, out, _ = run_cli(["character-2", "--list"])
+        self.assertEqual(code, 0)
+        poses_line = next(line for line in out.splitlines() if line.startswith("poses:"))
+        self.assertIn("left_hand_on_thigh", poses_line)
+        self.assertIn("left_hand_to_face", poses_line)
+        self.assertNotIn("hand_on_hip", poses_line)
+        self.assertNotIn("salute", poses_line)
+
+    def test_pose_all_with_every_shared_pose_skipped_renders_nothing(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            CliServerGuards(self),
+            mock.patch.object(character_sheet, "face_region", return_value=None),
+        ):
+            code, out, _ = run_cli(["elite-2", "--pose", "all", "--out", tmp])
+            self.assertEqual(code, 0)
+            self.assertNotIn("retry", out)
+
+    def test_a_recoloured_first_render_is_retried_once(self):
+        calls = []
+
+        def fake_render(prompt, out_dir, base_url):
+            out_dir = Path(out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dest = out_dir / f"{prompt['asset_id']}.png"
+            dest.write_bytes(b"stub render")
+            calls.append(dest.name)
+            return dest
+
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            with (
+                mock.patch.object(character_sheet, "render", side_effect=fake_render),
+                mock.patch.object(character_sheet, "face_region", return_value=None),
+                mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(
+                    character_sheet,
+                    "colour_patches",
+                    side_effect=[[(5, 5)], []],
+                ),
+                mock.patch.object(character_sheet, "chroma_patches", return_value=[]),
+            ):
+                code, out, _ = run_cli([CHARACTER_1, "--expression", "smile", "--out", tmp])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(calls), 2)
+            self.assertIn("after 1 retry", out)
+            self.assertEqual(calls[1], "character-1_smile_seed2026112142.png")
+            kept = Path(tmp) / calls[1]
+            self.assertTrue(kept.is_file())
+            self.assertTrue((Path(tmp) / "_rejected" / calls[0]).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
