@@ -10,7 +10,8 @@
     "width": 1280,
     "height": 720,
     "ship_width": 1920,
-    "ship_height": 1080
+    "ship_height": 1080,
+    "face_keep_box": [550, 40, 950, 300]
   },
   "tags": {
     "identity": "2girls, pale_skin, long_hair, black_hair, high_ponytail, floating_hair, bangs, large_breasts",

@@ -66,6 +66,7 @@ CORE_NODES = {
     "CLIPSetLastLayer",
     "ImageCompositeMasked",
     "MaskComposite",
+    "SolidMask",
     "ColorTransfer",
     "Morphology",
     "ImageRGBToYUV",
@@ -298,6 +299,7 @@ OUTPUT_SOCKETS = {
     "CLIPSetLastLayer": ("CLIP",),
     "ImageCompositeMasked": ("IMAGE",),
     "MaskComposite": ("MASK",),
+    "SolidMask": ("MASK",),
     "ColorTransfer": ("IMAGE",),
     "Morphology": ("IMAGE",),
     "ImageRGBToYUV": ("Y", "U", "V"),
@@ -393,6 +395,18 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):  # noqa: P
     return value
 
 
+def face_keep_params(prompt: dict) -> dict:
+    """The rectangle (ship pixels) the face pass is kept in; the whole image by default."""
+    full = (0, 0, prompt["ship_width"], prompt["ship_height"])
+    x0, y0, x1, y1 = prompt.get("face_keep_box") or full
+    return {
+        "face_keep_x": int(x0),
+        "face_keep_y": int(y0),
+        "face_keep_w": max(1, int(x1) - int(x0)),
+        "face_keep_h": max(1, int(y1) - int(y0)),
+    }
+
+
 def build_graph(ctx, prompt):
     """Assemble the ComfyUI API graph for one prompt."""
     pid = prompt["asset_id"]
@@ -460,6 +474,7 @@ def build_graph(ctx, prompt):
         "free_face_shrink": float(prompt.get("free_face_shrink", 0.0625)),
         "face_pass_grow": int(prompt.get("face_pass_grow", 10)),
         "face_top_trim": int(prompt.get("face_top_trim", 0)),
+        **face_keep_params(prompt),
         "free_face_trim": round(
             int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]
         ),

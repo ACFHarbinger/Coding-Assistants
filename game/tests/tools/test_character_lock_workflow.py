@@ -199,6 +199,17 @@ class CharacterLockWorkflowTests(unittest.TestCase):
             graph["color_match.match"]["inputs"]["image_target"], ["face_detail.kept", 0]
         )
 
+    def test_face_keep_box_limits_where_the_face_pass_is_kept(self):
+        _, graph = _build(_prompt())
+        self.assertEqual(graph["face_detail.keep_box"]["inputs"]["width"], 1296)
+        self.assertEqual(graph["face_detail.keep_box"]["inputs"]["height"], 1728)
+        _, graph = _build(_prompt(face_keep_box=[100, 50, 400, 450]))
+        area = graph["face_detail.keep_area"]["inputs"]
+        self.assertEqual((area["x"], area["y"]), (100, 50))
+        self.assertEqual(graph["face_detail.keep_box"]["inputs"]["width"], 300)
+        self.assertEqual(graph["face_detail.keep_box"]["inputs"]["height"], 400)
+        self.assertEqual(graph["face_detail.soft"]["inputs"]["mask"], ["face_detail.limit", 0])
+
     def test_free_face_smear_strength_is_a_parameter(self):
         _, graph = _build(_prompt(stages={"free_face": True}))
         self.assertEqual(graph["free_face.shrink"]["inputs"]["scale_by"], 0.0625)
