@@ -96,6 +96,7 @@ nav:
       - Art Bible: design/bibles/art_bible.md
       - Art Pipeline v0: design/art_pipeline_v0.md
       - Image Generation Guide: design/guides/image_gen/image_generation_and_hitl_art_pipeline_guide.md
+      - AI Game Asset Creation Guide: design/guides/image_gen/ai_game_asset_creation_guide.md
       - Short AI Animations Guide: design/guides/image_gen/short_ai_animations_guide.md
       - AI Game Development Guide: design/guides/ai_game_development_guide.md
       - Audio Design: design/audio_design_document.md

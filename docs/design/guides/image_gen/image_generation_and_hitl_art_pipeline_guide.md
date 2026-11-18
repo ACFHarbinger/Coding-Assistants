@@ -60,6 +60,8 @@ Checked against the linked primary docs on 2026-11-17. Model ids, prices, and li
 - [17. Evaluation and annotation: what the literature says](#17-evaluation-and-annotation-what-the-literature-says)
 - [18. Painting, posing, and the editing stack](#18-painting-posing-and-the-editing-stack)
 - [19. LLM agents and MCP](#19-llm-agents-and-mcp)
+  - [19.1 More MCP servers for painting and photo tools](#191-more-mcp-servers-for-painting-and-photo-tools)
+  - [19.2 Worked examples: a person and an agent on one editing pass](#192-worked-examples-a-person-and-an-agent-on-one-editing-pass)
 - [20. Recommended practice for a round](#20-recommended-practice-for-a-round)
 - [21. Licences, Steam, and provenance](#21-licences-steam-and-provenance)
 - [22. Open questions](#22-open-questions)
@@ -1196,6 +1198,59 @@ MCP (Model Context Protocol) is how a client gives that agent tools. The config 
 - Do not put the API key in the MCP config file if that file is committed. Environment variables, or the client's secret store.
 - The review desk already covers queue, crop, score, and keep, and it does not write into `game/`. Prefer it when the owner is at the desk. MCP is the path when the agent is preparing the round, not a second desk that approves itself.
 
+### 19.1 More MCP servers for painting and photo tools
+
+*Checked on 2026-11-18 at each project's repository or vendor page. Stars and last push are as read that day and will drift. The [AI Game Asset Creation Guide](ai_game_asset_creation_guide.md#7-mcp-servers-letting-an-agent-drive-the-tools) has the full table with maturity notes, including Blender, ComfyUI, Aseprite, Inkscape, and Godot servers.*
+
+The table above covers Krita and GIMP. These are the other painting and photo tools an agent can drive today. Each row is a bridge into an app you already run; none of them is a generator.
+
+| App | Server | Maintainer | Last push | What it talks to | Licence | Maturity and caveats |
+| --- | --- | --- | --- | --- | --- | --- |
+| Krita | [SanSaSane/krita-mcp](https://github.com/SanSaSane/krita-mcp) | SanSaSane | 2026-10-23 | Plugin bridge, Krita 5.2+ (tested 5.3.3); layers, selections, filters, `get_image` canvas readback, `run_python` | CC0 | Experimental (13 stars). Cross-platform alternative to thuanlm215's server, whose pixel-writing tools need Linux and Krita 6.0.4. |
+| Krita | [nanayax3/krita-mcp](https://github.com/nanayax3/krita-mcp) | nanayax3 | 2026-02-26 | Plugin with an HTTP server on `localhost:5678` | MIT | Experimental (about 50 stars); quiet since February. |
+| Photoshop | [alisaitteke/photoshop-mcp](https://github.com/alisaitteke/photoshop-mcp) | alisaitteke (README says unofficial) | 2026-11-14 | Running Photoshop on Windows or macOS; Node 18+; 118 tools | MIT | Usable (about 910 stars). Its optional "Jev" routing sends prompts to a third-party API only when that key is set; leaving it unset keeps prompts local to your client. |
+| Photoshop | [mikechambers/adb-mcp](https://github.com/mikechambers/adb-mcp) | mikechambers (README says not endorsed or supported by Adobe) | 2026-07-08 | UXP plugin plus a Node proxy; Photoshop 26.0+; also Premiere, InDesign, After Effects | MIT | Self-described proof of concept (about 750 stars). |
+| Photoshop | [loonghao/photoshop-python-api-mcp-server](https://github.com/loonghao/photoshop-python-api-mcp-server) | loonghao | 2026-10-17 | `photoshop-python-api` over COM | MIT | Usable; Windows only. |
+| Adobe apps (hosted) | Adobe for creativity, `adobe-creativity.adobe.io/mcp` ([announcement](https://www.anthropic.com/news/claude-for-creative-work)) | Adobe | GA April 2026 | Remote connector with 50+ tools across Photoshop, Lightroom, Firefly, Express and others | Proprietary service | Official. Reported to work at Express/Firefly level rather than full desktop Photoshop ([summary](https://www.usecarly.com/blog/adobe-mcp/)). Hosted, so [§11](#11-filters-blocks-and-the-local-fallback) applies to everything sent through it. |
+| Adobe desktop (local) | Local MCP integrations ([Adobe, Nov 2026](https://news.adobe.com/news/2026/11/adobe-transforms-creative-cloud-tools)) | Adobe | Preview | Agent edits of native Photoshop, Illustrator, Premiere, After Effects files, layers kept editable | Proprietary | Not available yet; private beta planned for early 2027. Lightroom is not in the announced list. |
+| Lightroom Classic | [Automaat/lightroom-mcp](https://github.com/Automaat/lightroom-mcp) | Automaat | 2026-11-17 | Lua plug-in inside Lightroom Classic (macOS, Windows); Node 20+ | MIT | Usable (about 220 stars). Search, develop settings, presets, collections, export. No server was found for the cloud Lightroom app other than Adobe's hosted connector. |
+| Photopea | [attalla1/photopea-mcp-server](https://github.com/attalla1/photopea-mcp-server) | attalla1 | 2026-11-03 | Photopea's JavaScript API via a WebSocket bridge to a browser tab | MIT | Experimental (55 stars). |
+| Affinity | [Affinity MCP server](https://claude.com/marketplace/connectors/affinity-106b90) | Canva | April 2026, beta | Built into Affinity (enable in Settings); `execute_script`, `render_selection`, a script library | Proprietary, free in beta | Official, beta. The listing describes use with Claude Desktop; other clients **[unverified]**. |
+| darktable | [w1ne/darktable-mcp](https://github.com/w1ne/darktable-mcp) | w1ne | 2026-10-02 | darktable library, tags, edits, export | MIT | Experimental (17 stars). |
+| Clip Studio Paint | [A2pha/clip-studio-paint-5.1.2-production-mcp](https://github.com/A2pha/clip-studio-paint-5.1.2-production-mcp) | A2pha | 2026-08 | Windows, CSP 5.1.2, screen-level control per its description | MIT | Experimental (9 stars) **[README not reviewed]**. |
+
+**What these are good for on this project.** The precise, repeatable jobs: export a layer at an exact size, apply a saved grade to a set, rename and order layers, build a mask from a selection, copy a locked face onto a reference layer, batch-export a card set. They are a weak fit for judging likeness or anatomy, which stays with a person ([§15](#15-the-human-loop)).
+
+**The same cautions as the table above.** Several servers expose a run-code tool (`run_python`, `execute_script`, ExtendScript or UXP calls). Work on copies, keep the agent's folder separate from `game/assets/`, and treat hosted connectors as hosted generators for filter purposes.
+
+### 19.2 Worked examples: a person and an agent on one editing pass
+
+The concrete handoff above covers a generation round. These two examples cover the editing steps after the pick, where most of the precision work happens. They are illustrations of the split, not a required sequence.
+
+**Example 1: fix one hand on a picked image without touching the face (Krita)**
+
+| Step | Who | What happens | Handoff |
+| --- | --- | --- | --- |
+| 1 | Owner | Picks `gd-04` and says "keep everything, fix her left hand". | Pick and one-sentence change |
+| 2 | Agent | Copies `gd-04` into the round folder, opens it in Krita through a Krita MCP server, adds the locked face crop as a locked reference layer, creates an empty `paint_fix` layer and a `mask_hand` selection mask around the hand only. Saves the `.kra`. | Working file; stops |
+| 3 | Artist | Paints the hand construction on `paint_fix` (or sketches it); adjusts the mask if needed. | "Harmonise inside `mask_hand` only" |
+| 4 | Agent | Runs one masked inpaint inside `mask_hand` (krita-ai-diffusion against the local ComfyUI, or a pinned graph with a composite-back step) at low strength, 4 options on separate layers. Diffs the pixels outside the mask against `gd-04` and reports any change. | Options and the diff result; stops |
+| 5 | Artist | Picks one option, paints the seam, hides the others. | Final `.kra` |
+| 6 | Agent | Exports a PNG, hashes it, writes the HITL log row ("masked inpaint + paint-over"), runs the review crops on face and hands ([§16](#16-review-checklists-with-zoom-crops)). | PNG, hash, crops |
+| 7 | Owner | Compares with the approved original; says lock, or names the next fix. | Lock decision |
+
+**Example 2: give a locked card set one grade (Lightroom Classic or Photoshop)**
+
+| Step | Who | What happens | Handoff |
+| --- | --- | --- | --- |
+| 1 | Owner | "The six combat cards should share the cooler night grade of the Nyx card." | Reference card and the set |
+| 2 | Artist | Builds the grade on the reference card: a Lightroom Classic preset, or a Photoshop adjustment-layer group saved as an action. | Named preset or action |
+| 3 | Agent | Applies the same preset or action to copies of the other five through the Lightroom Classic or Photoshop MCP server; exports at the card size; hashes each file. | Six exports, side by side and full size |
+| 4 | Artist | Checks skin tones and the near-black ground on each; adjusts any card where the grade crushed detail, on a per-card layer. | Notes per card |
+| 5 | Owner | Approves the set, or names cards to revisit. | Lock decision per file |
+
+In both examples a mask, a layer, or a preset bounds every change, so the parts that were already approved stay as they were.
+
 ---
 
 ## 20. Recommended practice for a round
@@ -1437,6 +1492,16 @@ Primary papers, model cards, and vendor docs. Product pages move. Vendor pages m
 - Blender Lab `blender_mcp` setup. https://projects.blender.org/lab/blender_mcp/wiki/Setup
 - krita-mcp. https://github.com/thuanlm215/krita-mcp
 - gimp-mcp. https://github.com/gimp-mcp/gimp-mcp
+- More Krita MCP servers. https://github.com/SanSaSane/krita-mcp ; https://github.com/nanayax3/krita-mcp
+- Photoshop MCP servers. https://github.com/alisaitteke/photoshop-mcp ; https://github.com/mikechambers/adb-mcp ; https://github.com/loonghao/photoshop-python-api-mcp-server
+- Adobe for creativity connector (2026-04-28). https://www.anthropic.com/news/claude-for-creative-work ; summary https://www.usecarly.com/blog/adobe-mcp/
+- Adobe local MCP preview (2026-11). https://news.adobe.com/news/2026/11/adobe-transforms-creative-cloud-tools
+- Lightroom Classic MCP. https://github.com/Automaat/lightroom-mcp
+- Photopea MCP. https://github.com/attalla1/photopea-mcp-server
+- Affinity MCP listing. https://claude.com/marketplace/connectors/affinity-106b90
+- darktable MCP. https://github.com/w1ne/darktable-mcp
+- Clip Studio Paint MCP (experimental). https://github.com/A2pha/clip-studio-paint-5.1.2-production-mcp
+- AI Game Asset Creation Guide, §7 (full MCP table). ai_game_asset_creation_guide.md
 - Model Context Protocol. https://modelcontextprotocol.io/
 
 **Platform and copyright**
