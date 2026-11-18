@@ -6,7 +6,10 @@ the empty-identity refusal, a render loop where render/face_region are replaced
 and run_batch.comfy_get/run_job raise if anything reaches for ComfyUI, the
 no-skeleton refusals for --fit-preview, a --fit-auto --seated run on a fresh
 sheet (sized from the detected face width only), --report-json verdict keys,
-and a --dry-run of a pose that repaints several boxes (more_areas).
+a --dry-run of a pose that repaints several boxes (more_areas), skip_poses
+listing, an empty --pose all run, a recoloured first render retried once, a
+first render over --max-drift retried once, and the face box never being asked
+for when a skipped-everything sheet has nothing to render.
 """
 
 import contextlib
@@ -314,6 +317,55 @@ class CharacterSheetCliTests(unittest.TestCase):
             kept = Path(tmp) / calls[1]
             self.assertTrue(kept.is_file())
             self.assertTrue((Path(tmp) / "_rejected" / calls[0]).is_file())
+
+    def test_a_render_over_the_drift_limit_is_retried_once(self):
+        calls = []
+
+        def fake_render(prompt, out_dir, base_url):
+            out_dir = Path(out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dest = out_dir / f"{prompt['asset_id']}.png"
+            dest.write_bytes(b"stub render")
+            calls.append(dest.name)
+            return dest
+
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            # once per attempt (7.5 fails --max-drift 6, 4.0 passes), then once
+            # more for the kept render when --max-drift implies the report
+            with (
+                mock.patch.object(character_sheet, "render", side_effect=fake_render),
+                mock.patch.object(character_sheet, "face_region", return_value=None),
+                mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(character_sheet, "colour_patches", return_value=[]),
+                mock.patch.object(character_sheet, "chroma_patches", return_value=[]),
+                mock.patch.object(
+                    character_sheet,
+                    "colour_drift",
+                    side_effect=[7.5, 4.0, 4.0],
+                ),
+            ):
+                code, out, _ = run_cli(
+                    [CHARACTER_1, "--expression", "smile", "--max-drift", "6", "--out", tmp]
+                )
+            self.assertEqual(code, 0)
+            self.assertEqual(len(calls), 2)
+            self.assertIn("after 1 retry", out)
+            self.assertIn("drifted result in", out)
+            self.assertEqual(calls[1], "character-1_smile_seed2026112142.png")
+            kept = Path(tmp) / calls[1]
+            self.assertTrue(kept.is_file())
+            self.assertTrue((Path(tmp) / "_rejected" / calls[0]).is_file())
+
+    def test_a_sheet_with_nothing_to_render_never_asks_for_the_face_box(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            CliServerGuards(self),
+            mock.patch.object(character_sheet, "face_region") as seen,
+        ):
+            code, out, _ = run_cli(["elite-2", "--pose", "all", "--out", tmp])
+        self.assertEqual(code, 0)
+        seen.assert_not_called()
+        self.assertNotIn("retry", out)
 
 
 if __name__ == "__main__":

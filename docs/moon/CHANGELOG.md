@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- test(art): extend `test_character_sheet_cli.py` with the sprint-5 cases — a first render over `--max-drift` is retried once with the next seed (kept `…_seed2026112142`, rejected one in `_rejected/`, `drifted result in` on stdout), and a sheet with nothing to render (`elite-2 --pose all`) never asks the server for the face box
 - feat(art): `regress.py --compare OLD_DIR` (and `--compare-only`) reports fixed / regressed / still-failing / gone against a prior run; map retried `…_seedN+1000` stems back to the requested seed so summary columns and compare keys stay aligned (`test_regress.py`)
 - docs(art): Character 3 seed-7 knob study in `docs/design/image_gen/comfy-seed7-knobs.md` — none of the listed CLI knobs clears the smile mouth and the crop tip together; no workflow change
 - fix(art): stabilize `elite-2` lower-breast green slime across seeds 7/23/101 (`purple_slime, green_liquid, neon_green, lime_green, green_slime, liquid_on_body` in `characters/elite-2.json`) and replace `closed_mouth` with `parted_lips` on `character-3` `smile` and `eyes_closed` (`characters/character-3.json`) to eliminate the seed 7 flat paddle and mouth-corner loops (`docs/design/image_gen/comfy-visual-review.md` §6)
