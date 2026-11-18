@@ -8,7 +8,7 @@
 > - [`game/art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg) — 864×1152, 390588 bytes, sha256 `d63fe649c68894da9a54b16550d422d8e09ed32ea1029bfc649a0e01a8aa4847`. Allure, fully devoted, conversation lock E12-a (same file as `/workspace/rosed/E12-a.jpg`).
 >
 > Approved art is the visual canon for this brief. None of the three is the 5:8 standing master the bible asks for (`enemy_bible.md` §8).
-> **Who she is**: the first stage elite, an optional branch on stage 1 before Boss 1 (`enemy_bible.md` §2); she can also appear as an elite after stage 1. A senior instructor of the Iron Conservatory ([`lore_bible.md`](../bibles/lore_bible.md) §4.2, §6.4) who gave the academy everything, was passed over for Arbiter, and turned to Nyx.
+> **Who she is**: the first stage elite, an optional branch on stage 1 before Boss 1 (`enemy_bible.md` §2); she can also appear as an elite after stage 1. A senior instructor of the Iron Conservatory ([`lore_bible.md`](../bibles/lore_bible.md) §4.2, §6.4) who raced Thalassa for Arbiter, went to Nyx of her own free will, and later rampaged through part of the academy.
 
 This file is `elite_1_brief.md` because the Prelate is the first documented stage elite, matching `elite_2_brief.md` and the `game/art/concepts/elite-1/` folder. `elite_2_brief.md` previously said the Prelate had no separate brief; that line is updated in the pending doc pass (§9.7).
 
@@ -125,10 +125,9 @@ Practically no clothing: a black leather collar and leash, a thin black strap at
 
 - **Name**: roster title **Rose-Halo Prelate** (all bibles; renamed from "Rival Adept", `enemy_bible.md` §4). Personal name **Rose Halo** (owner's sessions and the art commit), not in the bibles. `TODO(owner): how it appears on the fight card.`
 - **Role**: optional stage-1 elite branch before Boss 1; can also appear as an elite after stage 1. How a later-stage roll is made is open ([`run_structure.md`](../run_structure.md) §3).
-- **Devotion and betrayal** (owner, 2026-11-16): she was genuinely, extremely devoted to the academy, with no mask or pretence. When the Arbiter post went to Thalassa, she felt betrayed: she believed her seniority entitled her to it. That betrayal drove her to Nyx. The approved art shows the result: Nyx's "Master NYX" mark, a collar and leash, and halo tentacles.
+- **Nyx** (owner): she raced Thalassa for the Arbiter post and went to Nyx of her own free will, to gain the power to beat her. That made her one of Nyx's pets. Nyx's only condition was that Rose spy on the Conservatory and report its dealings, and do nothing else, so no one would get suspicious. She lost the post to Thalassa anyway, snapped, and rampaged, burning and damaging part of the academy (the burning courtyard), against Nyx's wishes. Today she is content as Nyx's pet and envious that Thalassa is Nyx's favourite. The approved art shows the pet: Nyx's "Master NYX" mark, a collar and leash, and halo tentacles.
+- **Thalassa** (owner): Thalassa believed Nyx had orchestrated the rampage, which is part of why she went after the twins. After she was captured and branded she learned Rose acted alone, which is why she came to forgive and even like Nyx. The academy confirmed Rose's free will by studying Thalassa's Nyx tattoos: they only stop their bearers from attacking Nyx, and they give Nyx no other means of control. The academy then accepted Thalassa as Arbiter as a necessary evil, so that a rampage like Rose's would not happen again.
 - **Bible voice still fits the early Rose**: "I am not the Arbiter. I am the class you should have passed to reach her." (`boss_voice_lines.md` §7).
-- **Timeline**: `TODO(owner)` — where her passing-over and her turn to Nyx sit in `lore_bible.md` §8, relative to Thalassa's capture, her return as Grand Arbiter, and the first run.
-- **Courtyard** (owner): the burning academy courtyard in the combat image is a story beat. She turned on the Conservatory and set it burning. Where that sits against Thalassa's capture, her return as Grand Arbiter, and the first run stays open (the timeline note above).
 
 ### 9.2 Voice
 
@@ -148,10 +147,10 @@ From `enemy_bible.md` §4 and §5.0, all **[H]**. Her HP and every other number 
 
 ### 9.4 Foil and relationships
 
-- **Thalassa (32)**: the Arbiter she outranks in years but not in office.
-- **Nyx (Nyxara)**: the one she turned to; her keeper in the allure pair, as in Thalassa's scenes.
+- **Thalassa (32)**: the rival she raced for Arbiter, and the favourite she envies. Rose is a year older. Thalassa holds the office.
+- **Nyx (Nyxara)**: the one she went to of her own free will; her keeper. Rose is content as her pet.
 - **Dr. Verity Nightshade**: the other stage-1 elite; both can appear after stage 1.
-- `TODO(owner)`: any tie to Charlotte, Scarlett or Sabine.
+- `TODO(owner)`: any tie to Charlotte, Scarlett or Sabine. Deferred to a future character.
 
 ### 9.5 What this needs from the rules core
 
@@ -159,16 +158,16 @@ Nothing new: compound step and Charge are live intents. Encounter data on `main`
 
 ### 9.6 Still open
 
-1. Timeline placement of the passing-over, the turn to Nyx, and the courtyard burning, against Thalassa's capture, her return as Grand Arbiter, and the first run (§9.1).
-2. Personal name on the fight card (§9.1).
-3. Dominant colour (§3).
-4. Front-facing sprite pose and 5:8 master (§4, §8).
-5. Voice update (§9.2).
+1. Personal name on the fight card (§9.1).
+2. Dominant colour (§3).
+3. Front-facing sprite pose and 5:8 master (§4, §8).
+4. Voice update (§9.2).
+5. Any tie to Charlotte, Scarlett or Sabine, deferred to a future character (§9.4).
 
-Not open: HP and the other numbers are calibrated through tests and playtesting; the tentacles, halo, and leotard are decided (owner, 2026-11-18). She keeps the thin iron circlet; the shared word with the Circlet Guard is not a conflict. The tentacles are Nyx's gift. She is average height. The burning courtyard is a story beat: she turned on the Conservatory and set it burning. A T2 set is planned and still to be designed.
+Not open: HP and the other numbers are calibrated through tests and playtesting; the tentacles, halo, and leotard are decided (owner, 2026-11-18). She keeps the thin iron circlet; the shared word with the Circlet Guard is not a conflict. The tentacles are Nyx's gift. She is average height. She went to Nyx of her own free will to beat Thalassa, lost the post, and rampaged through part of the academy against Nyx's wishes. A T2 set is planned and still to be designed.
 
 ### 9.7 Conflicts between repo docs and owner decisions
 
-The owner-approved doc pass closed this list. The bibles, `boss_voice_lines.md`, `roster_gaps_decision_sheet.md`, `elite_2_brief.md`, and the clothing guide now carry Rose at 33, Thalassa at 32, the passing-over and the turn to Nyx, the leotard, the thin iron circlet (not a conflict with the Circlet Guard), Nyx's gift as the tentacle origin, the violet guideline beside the Acolyte's crimson mark, and the PR #86 art paths. Solo HP in those docs is 45–50, provisional until playtesting. `game/data/encounters/p_a/elite_rival_adept.json` currently uses 45 and stays at 45.
+The owner-approved doc pass closed this list. The bibles, `boss_voice_lines.md`, `roster_gaps_decision_sheet.md`, `elite_2_brief.md`, and the clothing guide now carry Rose at 33, Thalassa at 32, the race for Arbiter and her free choice to go to Nyx, the leotard, the thin iron circlet (not a conflict with the Circlet Guard), Nyx's gift as the tentacle origin, the violet guideline beside the Acolyte's crimson mark, and the PR #86 art paths. Solo HP in those docs is 45–50, provisional until playtesting. `game/data/encounters/p_a/elite_rival_adept.json` currently uses 45 and stays at 45.
 
 **Sources**: `/workspace/briefs/elite_1_brief.md`; `enemy_bible.md` §1, §2, §4, §5.0, §6.0, §8; `lore_bible.md` §4.2, §6.4, §8, §11.1; `roster_gaps_decision_sheet.md`; `boss_voice_lines.md` §7; `run_structure.md` §3; `elite_2_brief.md`; `docs/design/guides/image_gen/womens_clothing_design_guide.md` cast table; `game_design_document.md` §4; the three PR #86 images and their prompts in `/workspace/rose7/`, `/workspace/rose8/`, `/workspace/rosed/`; owner sessions of 2026-11-16 and 2026-11-17.

@@ -171,7 +171,7 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 
 > **Proposal (not canon) — how she meets the run, and a Scarlett–Aster tie.** Who hired Scarlett stays an intentional mystery.
 >
-> 1. **She is the stage-2 exam; professional friction with Scarlett, no personal history.** The player meets her as the Gallery boss, employed by the Conservatory. The Conservatory's honour rules already make Scarlett's suppressed pistols and poisons dishonourable (`character_2_brief.md` §5). Aster treats her as a sloppy data point or a contaminated sample. Barks only. No shared past. A short rest-node paper about the Vaelen collaboration may sit before the fight ([`run_structure.md`](../run_structure.md)); it is not required to meet her.
+> 1. **She is the stage-2 exam; professional friction with Scarlett, no personal history.** The player meets her as the Gallery boss, employed by the Conservatory. The Conservatory's honour custom already makes Scarlett's poison dishonourable; guns are fair play (`character_2_brief.md` §5). Aster treats her as a sloppy data point or a contaminated sample. Barks only. No shared past. A short rest-node paper about the Vaelen collaboration may sit before the fight ([`run_structure.md`](../run_structure.md)); it is not required to meet her.
 > 2. **A prior contract or lab encounter, not a mentorship.** Scarlett once stole, sold, or sat for something Aster was studying (a sample, a toxin, a tool). They recognize each other. The Thalassa-contract client is not named. The exam meeting is the same as option 1.
 >
 > **Recommended:** option 1.
