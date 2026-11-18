@@ -961,3 +961,32 @@ Done when: before/after crops per seed and the changed files committed, or a cle
 
 ### T28 — claude (me)
 The single-vial recolour (a finer hue pass for small vivid patches) and requests under your blocks.
+
+---
+
+## kimi — 2026-11-18 — Task T24: review of 30ff5342/d9b96008/e335fb51/3ad52e42, mature_female sweep, two CLI tests
+
+### T24.1 — review: no bugs
+
+- `30ff5342` (drift retry + lazy face box): the `max_drift is not None` guard means `--max-drift` alone turns the check on, correctly independent of `colour`; a kept-over-limit render still fails the report at the end (exit 1), so nothing silently passes. The `get_region()` memo cell works and is only reached on the render path (`--list`/`--dry-run`/`--validate`/`--fit-*` return earlier), so a nothing-to-render sheet (`elite-2 --pose all`) never contacts the detector — verified by the new test below. Retry messages renamed "patch" → "result" so a drifted retry reads correctly.
+- `d9b96008` (DESATURATED) and `e335fb51` (retry on recolour): re-checked against the current file; my T18 verdict stands — the `_lab_cells`/`_ignored`/`_solid_blocks` extractions preserve the old `colour_patches` semantics and the rejected render lands in `_rejected/` like a smear.
+- `3ad52e42` (vocabulary): pure tag-string edits in six sheet JSONs; no code, schema, or test impact.
+
+One P3, no action asked: `colour_drift` is recomputed for each kept render — once per attempt inside `render_checked` and again in `report_rows` (and `contact_sheet`). Deterministic and cheap on this grid size; noting only so nobody "fixes" it twice.
+
+### T24.2 — `mature_female` sweep: zero hits
+
+Grep of `game/tools/art`, `game/tests/tools`, `docs/design/image_gen`, and `game/art/concepts/**/*.json`: **no occurrences anywhere**. `3ad52e42` plus the earlier character-3 cleanup did the whole job; there is nothing left that I would flag as the owner's call.
+
+### T24.3 — `test_character_sheet_cli.py` extended (15 tests now, all pass)
+
+- `character-1 --expression smile --max-drift 6` with `colour_drift` stubbed 7.5 → 4.0: two renders, kept stem `character-1_smile_seed2026112142`, first render in `_rejected/`, "drifted result in" and "after 1 retry" on stdout, exit 0.
+- `elite-2 --pose all` with `face_region` as a Mock: `assert_not_called()`, exit 0.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff/format/mypy/pyright, 77 character + 10 regress tests, both dry-runs).
+- `python3 -m unittest discover -s game/tests/tools` — **275 tests, OK**.
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `fa08569e` (tests + changelog), no push.
