@@ -138,7 +138,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 > **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner).
 
 - **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal, not canon: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist who do not share a lab, a paper, or a boss fight. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
-- **Scarlett:** A suppressed pistol and poison are already called dishonourable in the salon (`character_2_brief.md` §5; `lore_bible.md` §4.2). Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
+- **Scarlett:** Poison is dishonourable in the salon; guns are fair play (`character_2_brief.md` §5; `lore_bible.md` §4.2). The duellists hate her for the poison, not for a pistol. Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
 
 ---
 
