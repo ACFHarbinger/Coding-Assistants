@@ -46,7 +46,7 @@ Character 2 is a haughty blonde narcissist with a sadomasochistic streak, and a 
 
 `game/art/concepts/boss-1/thalassa-draft.jpg` is the draft for Boss 1, Grand Arbiter Thalassa (GenerateImage sketch v85c). sha256 `dc63e6d5026691e215d09546c1d2a64c1918aed201b00322d9ffd5ecca553f6c`, 329185 bytes.
 
-Grand Arbiter Thalassa is an original woman, fully human-bodied, a tomboyish ex-soldier (`enemy_bible.md` §5.1). Full body. A modest number of violet suckered kraken tentacles fan from her back; she stays confident and in control of them. The tentacles act as her bust cups and as full-coverage panties. Tongue tendrils sit at her mouth. She wears small dogtags on a neck chain, a neck heart mark, black combat boots and fingerless gloves, and holds a raised pistol wreathed in green flame. A violet scales-of-justice tattoo under the collarbone is the Arbiter mark. Below the navel the text reads "Master NYX" with a pink heart. Tan skin, violet tentacle glow, green flame accent, near-black ground.
+Grand Arbiter Thalassa is an original woman, fully human-bodied, a tomboyish ex-soldier (`enemy_bible.md` §5.1). Full body. A modest number of violet suckered kraken tentacles fan from her back; they are Nyx's gift, not a Flesh-Smith graft. She stays confident and in control of them. The tentacles act as her bust cups and as full-coverage panties. Tongue tendrils sit at her mouth. She wears small dogtags on a neck chain, a neck heart mark, black combat boots and fingerless gloves, and holds a raised pistol wreathed in green flame. A violet scales-of-justice tattoo under the collarbone is the Arbiter mark. Below the navel the text reads "Master NYX" with a pink heart. Tan skin, violet tentacle glow, green flame accent, near-black ground.
 
 ### 3.7 Character 3 design draft
 
@@ -73,3 +73,31 @@ A mad-scientist/engineer, the machine boss. Cute-plus-hot: freckles and a big gr
 Verity, **40**, a senior alchemist-scientist. Long wavy dark-forest-green hair is **her only green**; green is Thalassa's power colour and must not appear as a reagent, glow, or power colour on Verity. Amber-copper glasses, a smug closed-mouth smile, fair warm-peach skin, an open white lab coat off the shoulders, a black garter harness with a rack of reagent vials at each hip, black lace-top stockings, and black platform combat boots. A round flask of cobalt-violet draught in the raised hand, a round flask of amber toxin in the lowered hand. Large bust, curvy hips.
 
 **Proposal, not a lock — lime-green stain retint.** The elite-2 draft has lime-green drips on the chest and a lime-green drip on the right stocking, beside violet and cyan stains. That breaks the "hair is her only green" rule if it ships. Recommended: retint those drips to violet, cobalt, or amber, and keep the stain pattern. `TODO(owner): lock the reagent pair and the retint.`
+
+### Locked key art for later bosses and elites (§3.11–§3.13)
+
+These are owner-approved conversation key art, stored under `game/art/concepts/`. They are concept references, not ComfyUI renders. See §3.4 for how conversation concepts are logged.
+
+### 3.11 The Circlet Guard — rotating stage-2 boss (Boss 4 as a design number)
+
+Stage-2 art folder: `game/art/concepts/boss-2/circlet-guard/`. "Boss 4" is a design number, not a fourth stage. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
+
+- Combat concept, approved 2026-11-14, committed as PNG in [`5736c1a`](https://github.com/ACFHarbinger/Project-Rogue-Play/commit/5736c1a568c9d6bb090878339dc6dfc53628ff4f): [`circlet-guard-combat.png`](../../../game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png) — 1248×832, 1531785 bytes, sha256 `4bedf051e05fa2ada97891db910f93cdd466f03695a7e0db71f6abacc73655bc`.
+- Scenes from [PR #84](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/84), merge `5d610e6`: [`circlet-guard-part-1-rivals.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-1-rivals.jpg), [`circlet-guard-part-2-night.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-2-night.jpg), [`circlet-guard-part-3-morning-after.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-3-morning-after.jpg).
+
+Four original women: Louise Chevallier (33, tall, blue eyes, sapphire bikini plate, horned circlet, warhammer), Maelis (25, average height, dark navy hair, black-and-gold strappy armour, trident), Kestra (23, average height, black halter and wrap skirt, twin blades), Lady Victoria (22, average height, violet eyes, black strappy harness, violet-glowing whip and dagger). Skin is warm fair to light tan. Sigils follow the combat PNG: Maelis on her left breast, Kestra at the centre of her chest, Victoria on her left breast; Louise has no body sigil, and the sigil is on her warhammer head. They are Quicksilver Gallery officers. Victoria's violet weapon glow stands; colour reservations are guidelines.
+
+### 3.12 Elite 1 — Rose Halo, the Rose-Halo Prelate
+
+Approved key art from [PR #86](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/86), merge `03c7c86`, under `game/art/concepts/elite-1/prelate/`. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She is 33 and average height. She keeps her dark-violet halo tentacles (Nyx's gift, as are Thalassa's), her thin iron circlet, her broken iron ring, and her backless oxblood-crimson battle leotard (owner, 2026-11-18); the cassock register in the clothing guide does not apply to her combat body. The shared word with the Circlet Guard is not a conflict.
+
+- [`prelate-combat.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-combat.jpg) — conversation lock H3-b.
+- [`prelate-allure-t1-defiant.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg) — conversation lock Y1-a.
+- [`prelate-allure-t1-devoted.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg) — conversation lock E12-a.
+
+### 3.13 Elite 3 — Empress Michiko Kawashima, the Necromancer
+
+Approved key art from [PR #85](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/85), merge `2d1349b`, under `game/art/concepts/elite-3/necromancer/`. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). Three pre-placed bodies (Michiko, Izumi Uma, and the hound); nothing is summoned. She appears on stage 3, the Sanctum. Michiko is in her early twenties, tall, fair, with violet eyes. She deposed herself and began bringing down her eastern empire, beyond the Sanctum, at 18. Izumi is in her late twenties, short, and grey-pale, as in the art. The hound's name is `TODO(owner)`, deferred.
+
+- [`necromancer-combat.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-combat.jpg) — conversation lock K-FGa.
+- [`necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg) — conversation lock P-B3.
