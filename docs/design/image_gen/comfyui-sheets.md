@@ -1,7 +1,7 @@
 # ComfyUI character sheets — how to add a character, an expression, a pose
 
 **Date:** 2026-11-17
-**Author:** mistral (Task T8 — preset schema and a how-to; updated same day for sprint 3, T13)
+**Author:** mistral (Task T8 — preset schema and a how-to; updated for sprint 3, T13, and sprint 4, T19)
 **Workflow:** `game/tools/art/comfyui/workflows/character_lock.v1.json`
 **Runner:** `game/tools/art/comfyui/character_sheet.py`
 **Schemas:** `game/tools/art/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `game/tests/tools/test_character_sheet_schema.py`
@@ -96,12 +96,13 @@ uv run python tools/art/comfyui/character_sheet.py character-1 --expression flus
    `area` is the box the repose pass repaints, in pose-map coordinates; it is moved onto the character by the sheet's `skeleton` scale/offset. Keep the box tight — a box that spans a prop erases and redraws it (see the T6 findings on the bus). Two more keys:
    - `more_areas` (optional list of further `[x0, y0, x1, y1]` boxes, repainted together with `area`) — use it to move a limb without covering what must stay. Character 3's `left_hand_to_face` repaints `area: [606, 290, 698, 602]` plus `more_areas: [[465, 203, 689, 321]]` over the face, leaving the breast, harness, pouch and vials outside.
    - `repose_positive` (optional string): the text the repaint pass sees *instead of* the full prompt. Use it to keep tags for things elsewhere in the picture out of the repainted box — Character 2's `left_hand_on_thigh` sets it with `bare_hands` and no `red_gloves`, so the bare left hand is not painted as a red glove while the candle hand keeps its glove.
+3. **Skip the shared poses a character cannot do** with `"skip_poses"` in the sheet: `"*"` drops all shared standing poses, or list individual `_presets.json` pose names (seated figure, hands full). The sheet's own `poses` are kept. Character 2, Character 3 and elite-2 set `["*"]` — `character_sheet.py elite-2 --list` then shows `poses: (none)` (verified). Names must be `"*"` or a real preset pose; the schema test enforces it.
 
    Both keys are schema-validated; a malformed or inverted box fails `test_character_sheet_schema.py`. Verify a pose compiles without rendering (verified on Character 3: stages `{repose: true}`, `repose_positive` set):
    ```
    uv run python tools/art/comfyui/character_sheet.py character-3 --pose left_hand_to_face --dry-run
    ```
-3. Check and render (a pose needs a `skeleton` fit in the sheet, otherwise the runner refuses with "needs a skeleton fit in the sheet"):
+4. Check and render (a pose needs a `skeleton` fit in the sheet, otherwise the runner refuses with "needs a skeleton fit in the sheet"):
    ```
    uv run python tools/art/comfyui/character_sheet.py character-1 --fit-preview --pose salute
    uv run python tools/art/comfyui/character_sheet.py character-1 --pose salute --report --max-drift 6
@@ -113,17 +114,40 @@ uv run python tools/art/comfyui/character_sheet.py character-1 --expression flus
 
 | Verdict | Meaning |
 | --- | --- |
-| `ok` | no smear, no recolour, drift within `--max-drift` |
-| `SMEARED` | a solid 2x2 block of soft cells inside the detected face region — a lost patch. The runner retries up to `--retries` (default 2) with a bumped seed; the last render is kept with a warning if it stays smeared |
+| `ok` | no smear, no recolour, no desaturation, drift within `--max-drift` |
+| `SMEARED` | a solid 2x2 block of soft cells inside the detected face region — a lost patch |
 | `RECOLOURED` | a solid 2x2 block of cells more than 15 CIELAB units from the lock (a prop changed colour), ignoring the area a pose repaints |
+| `DESATURATED` | on a 54x72 grid, a solid 2x2 block of cells whose chroma in the lock is at least 30 but the render keeps under 60% of — a vivid prop gone muted at the same hue |
 | `drift over N` | mean colour drift from the lock above `--max-drift` |
 
-Drift is a relative metric (the L channel is scaled to 0–100, a/b stay 0–255), so use it as a threshold, not an absolute. `--contact` additionally writes `_contact.png` with drift labels. `--report-json FILE` also writes the verdicts as JSON for scripts — one object per render with keys `render`, `path`, `drift`, `smeared`, `recoloured`, `over_drift`, `ok`, `retries` (verified: `character-1 --expression smile --report --max-drift 6 --report-json out.json` → drift `1.48`, all checks false, `"ok": true`).
+Any of `SMEARED`, `RECOLOURED` or `DESATURATED` makes the runner retry with the next seed (up to `--retries`, default 2); the last render is kept with a warning if it still fails.
+
+Drift is a relative metric (the L channel is scaled to 0–100, a/b stay 0–255), so use it as a threshold, not an absolute. `--contact` additionally writes `_contact.png` with drift labels. `--report-json FILE` also writes the verdicts as JSON for scripts — one object per render with keys `render`, `path`, `drift`, `smeared`, `recoloured`, `desaturated`, `over_drift`, `ok`, `retries` (verified: `character-1 --expression smile --report --max-drift 6 --report-json out.json` → drift `1.48`, all checks false, `"ok": true`).
 
 A report PASS is necessary, not sufficient: also look at the render — a pose that moves the hand but loses a prop or recolours it is a visual FAIL even when the report passes (T6's seated-pose results are the example).
 
-**What `RECOLOURED` can and cannot see** (calibrated in `comfy-recolour-calibration.md`): it fires when a solid 2x2 block of cells on the 27x36 grid is more than 15 CIELAB units from the lock, ignoring pose-repaint areas. That catches large patches (elite-2's flask changing colour) but misses small or sparse ones — boss-2's boots never form a solid 2x2 block, and a single vial is one cell. Lowering the threshold below 15 fires on face and expression edges first, so keep 15 and 27x36; catching the boots would need a finer legs-only pass, a separate rule, not a lower global threshold.
+**What `RECOLOURED` and `DESATURATED` can and cannot see** (calibrated in `comfy-recolour-calibration.md`): `RECOLOURED` fires when a solid 2x2 block of cells on the 27x36 grid is more than 15 CIELAB units from the lock, ignoring pose-repaint areas. That catches large patches (elite-2's flask changing colour) but misses small or sparse ones — boss-2's boots never form a solid 2x2 block there, and a single vial is one cell. Lowering the threshold below 15 fires on face and expression edges first, so keep 15 and 27x36. `DESATURATED` closes part of that gap from the other side: it compares chroma (colourfulness), not distance, on a finer 54x72 grid, so it catches boss-2's boots going deep red → muted brown (same hue, so `RECOLOURED` misses them). It still cannot see a single vial — too small for a 2x2 block at this grid; that one stays a visual check.
 
-## 6. Do not game the checks
+## 6. Regression runs with `regress.py`
+
+`game/tools/art/comfyui/regress.py` drives `character_sheet.py` as a subprocess for every sheet, all expressions plus all poses the sheet can run, over several seeds (default 7, 23, 101), with `--report-json` per render, and writes `temp/renders/regress/<date>/summary.md` (gitignored draft): one table per sheet (rows = renders, columns = seeds), the SMEARED / RECOLOURED / DESATURATED / drift counts, retries, and wall time.
+
+```
+# list the jobs and planned renders without calling ComfyUI (GPU-free; also in just comfy-check and CI):
+python3 game/tools/art/comfyui/regress.py --dry-run
+# -> 13 job(s); 201 render(s)   (verified)
+
+# one sheet only:
+python3 game/tools/art/comfyui/regress.py --sheet character-3 --dry-run
+# -> character-3/expressions  seeds=[7,23,101]  states=[defeated, determined, eyes_closed, flustered, smile, teasing] ...  (verified)
+
+# a real run (uses the GPU; the first full run on 2026-11-17 was 14 jobs / 246 renders / ~3.2 h):
+python3 game/tools/art/comfyui/regress.py --date 2026-11-18
+# also: --seeds 7,23  --max-drift 6  --out-root PATH
+```
+
+Read the summary as a regression table, not a verdict on the art: a cell that fails on one seed only (Character 3 seed 7 `eyes_closed`/`smile`) is a seed-specific render problem visible mostly by eye; a cell that fails on every seed is systematic. Report failing combinations on the agent bus; do not change sheets, presets or the workflow to make a cell pass.
+
+## 7. Do not game the checks
 
 Do not change `_presets.json`, the workflow JSON, or the runner to make a report pass; record what the workflow got wrong and post it on the agent bus. The schemas and `test_character_sheet_schema.py` are the contract: `just comfy-check` (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run`) must stay green, and any new sheet or doc must pass `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`.

@@ -203,3 +203,4 @@ comfy-check:
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_character*.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_regress.py"
     python3 game/tools/art/comfyui/run_batch.py --dry-run
+    python3 game/tools/art/comfyui/regress.py --dry-run

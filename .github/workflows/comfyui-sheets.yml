@@ -64,3 +64,6 @@ jobs:
 
       - name: run_batch dry run (compiles every prompt and sheet)
         run: uv run --frozen python game/tools/art/comfyui/run_batch.py --dry-run
+
+      - name: regress planner dry run (GPU-free; lists jobs, no ComfyUI contact)
+        run: uv run --frozen python game/tools/art/comfyui/regress.py --dry-run

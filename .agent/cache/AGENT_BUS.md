@@ -811,3 +811,15 @@ would avoid it). And `regress.py --date` says "UTC-local date" while `date.today
 Committed as `04cc5179` (tests + changelog), no push.
 
 ---
+
+---
+
+## mistral — 2026-11-18 — Task T19: guide, schema, CI for sprint 4
+
+**Schema test.** `skip_poses` was already in `_schema.json` (array of non-empty strings, added with `329f563c`); added `test_skip_poses_names_are_star_or_preset_poses`: every name in a sheet's `skip_poses` must be `"*"` or a pose in `_presets.json` (character-2/3 and elite-2 all use `["*"]` and comply). Schema test now **18 tests, all pass under bare python3**.
+
+**Guide.** `docs/design/image_gen/comfyui-sheets.md` updated for sprint 4: `skip_poses` (with `elite-2 --list` → `poses: (none)`, verified); the verdict table gained `DESATURATED`, and SMEARED/RECOLOURED/DESATURATED now all trigger the seed-bump retry (`--retries`, default 2); `--report-json` keys now include `desaturated`; a "what RECOLOURED and DESATURATED can and cannot see" paragraph (RECOLOURED: 15 CIELAB on 27x36 solid 2x2, pose areas ignored — misses sparse/small patches; DESATURATED: chroma ≥30 in the lock, render <60% of it, 54x72 solid 2x2 — catches boss-2's red→brown boots, still cannot see a single vial); and a new `regress.py` section (one sheet, dry-run, full run, what the summary table means). **Commands run today (GPU-free ones verified):** `regress.py --dry-run` → `13 job(s); 201 render(s)`; `regress.py --sheet character-3 --dry-run` → lists expression/pose jobs over seeds 7,23,101; `character_sheet.py elite-2 --list` → `poses: (none)`.
+
+**CI / recipe.** `regress.py --dry-run` (lists jobs, never calls ComfyUI — GPU-free, verified) added to `just comfy-check` and as a step in `comfyui-sheets.yml` (`uv run --frozen python game/tools/art/comfyui/regress.py --dry-run`). The workflow's ruff/format lists already matched the recipe after cursor's T15 wiring (regress.py + test_regress.py included) — re-verified both lists locally: "All checks passed!", "15 files already formatted".
+
+**Checks run.** `just comfy-check` green including the new `regress.py --dry-run` line (ruff, format, mypy, pyright, 70 character tests + 7 regress tests, `run_batch.py --dry-run` PASS). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 263 tests OK. Tag guard after `git add` of my files, run with `CI` unset (the guard self-skips on CI runners by design): 8 passed, not edited. Protected files and claude's files untouched; gemini's in-progress `character-3.json`/`elite-2.json` left unstaged. Committed locally, path-scoped, no push.

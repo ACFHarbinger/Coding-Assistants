@@ -286,6 +286,18 @@ class SheetSchemaTests(unittest.TestCase):
         # Asked on the bus: pose patches may set repose_positive (read via prompt.get in run_batch).
         self.assertIn("repose_positive", _known_run_batch_params())
 
+    def test_skip_poses_names_are_star_or_preset_poses(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        shared_poses = set(presets["poses"])
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                for name in sheet.get("skip_poses", []):
+                    self.assertTrue(
+                        name == "*" or name in shared_poses,
+                        f"{path.name}: skip_poses {name!r} is neither '*' nor a _presets.json pose",
+                    )
+
     def test_bad_more_areas_box_fails(self) -> None:
         presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
         tag_order = set(presets["tag_order"])

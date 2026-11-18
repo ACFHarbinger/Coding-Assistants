@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(art): update `docs/design/image_gen/comfyui-sheets.md` for sprint 4 (`skip_poses`, retry on RECOLOURED/DESATURATED, the DESATURATED verdict and its limits, `regress.py` usage) with run-verified commands; add a `skip_poses` schema test (names must be `"*"` or a `_presets.json` pose); run `regress.py --dry-run` in `just comfy-check` and the `comfyui-sheets` CI job
 - test(art): extend `test_character_sheet_cli.py` with the sprint-4 cases — a `skip_poses` sheet lists only its own poses, `--pose all` with every shared pose skipped renders nothing, and a recoloured first render is retried once with the next seed (kept render `…_seed2026112142`, rejected one in `_rejected/`)
 - feat(art): add `game/tools/art/comfyui/regress.py` regression runner (subprocess `character_sheet.py` over every sheet × expressions/poses × seeds 7/23/101, `--report-json`, `summary.md`) with `test_regress.py`, wired into `just comfy-check`, mypy, pyright, `comfy-ruff`, and `comfyui-sheets.yml`
 - docs(art): update `docs/design/image_gen/comfyui-sheets.md` for sprint 3 (merged sheet entries, `repose_positive`, `more_areas`, `--fit-auto --seated`, `--report-json`, RECOLOURED limits) with run-verified commands; extend `test_character_sheet_schema.py` (sheet expressions must name a preset expression or define their own `tags`; bad `more_areas` boxes fail; `repose_positive` confirmed a known `run_batch` param) and sync the `comfyui-sheets.yml` ruff lists with `just comfy-check`
