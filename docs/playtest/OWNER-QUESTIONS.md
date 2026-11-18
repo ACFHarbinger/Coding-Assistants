@@ -45,7 +45,7 @@
 
 - **Context & Evidence**:
   - Audit of [`docs/playtest/OWNER-TODO.md`](OWNER-TODO.md) against repo commit history up to `e6eb900`:
-    - **Issue #36 (Card JSON schema validator & tooling)**: Listed as `In review`. Real status: `card_check.py` (RP-28A), `card_new.py` (RP-28B), authoring guide `card_authoring.md` (RP-28D), end-to-end add-a-card workflow (RP-28E), and hermetic allow-listed offline tests (RP-29A) have landed and pass cleanly on bare runners (`3c6d24c`). **Ready to close**.
+    - **Issue #36 (Card JSON schema validator & tooling)**: Listed as `In review`. Real status: `card_check.py` (RP-28A), `card_new.py` (RP-28B), authoring guide [`card_authoring.md`](../design/guides/card_authoring.md) (RP-28D), end-to-end add-a-card workflow (RP-28E), and hermetic allow-listed offline tests (RP-29A) have landed and pass cleanly on bare runners (`3c6d24c`). **Ready to close**.
     - **Issue #25 (Rules v0 & content tiers)**: Listed as `In review`. Rules v0 and the card authoring guide are in the tree. **Owner, 2026-11-12:** the content-tier rule in `rules-v0.md` §5 changed (explicit content is in the Steam/PC base game and may affect gameplay). Issue #25 was not closed or edited. Do not treat the old DLC-only wording as settled.
     - **Issue #41 (EXP-001 Allure decision)**: Listed as `In review`. Experiment analysis complete (+6.33 pp advantage, 30.3% divergence). **Ready to close**.
     - **Issue #45 (Playtester builds & telemetry)**: Build stamp (`1d6a407`), first-run age notice (`6ca26ac`), and Linux export workflow (`056f6bb`) shipped. Windows toolchain open.

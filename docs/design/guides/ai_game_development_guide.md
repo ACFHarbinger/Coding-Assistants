@@ -75,7 +75,7 @@ Automated tests and a person's play-through catch different things.
 - Tests do not judge fun or look. Dusty reverted a technically correct effect after a person saw it. Freak Bike's bot playthroughs proved scenes could be finished; the director still threw out the first game and later cut the replay. Stunt Launch: "AI testers follow the hints. The person finds what they cannot."
 - Show options before polishing. Dusty's log entry after a wasted polish pass: show a screenshot and two or three options first.
 
-For this repo, that supports the existing CTest / headless Godot smoke path in [`docs/TESTING.md`](../TESTING.md), plus an actual packaged or exported play of any build that is about to be shown or committed as playable.
+For this repo, that supports the existing CTest / headless Godot smoke path in [`docs/TESTING.md`](../../TESTING.md), plus an actual packaged or exported play of any build that is about to be shown or committed as playable.
 
 ## 6. Scope
 
@@ -94,7 +94,7 @@ Short scene clips follow the same idea: a handful of short clips from locked key
 - Lock a look with a written style and with reference images, then edit. A's prompt fix for a default costume the model kept inventing was to name only what the character does wear ([A, how we made it](https://html-classic.itch.zone/html/20558925/index.html)). The stills guides already describe that habit for this project.
 - A person picks generated assets, including audio takes, rather than dumping a batch into the build ([Malasorte](https://fantastico-studio.itch.io/malasorte/devlog/1780578/how-we-made-malasorte-three-people-four-days-about-230-ai-agent-sessions)).
 - Check claims against ledgers before anything is public. Stunt Launch warns that fast writers produce stale documents ([Stunt Launch](https://gotagamee.itch.io/stunt-launch/devlog/1781541/how-stunt-launch-was-made-one-person-24-ai-sessions-one-weekend)).
-- If generated pixels, sound, or text ship, record the model, prompt or session, date, and use, and follow the Steam AI disclosure note already in [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §7.
+- If generated pixels, sound, or text ship, record the model, prompt or session, date, and use, and follow the Steam AI disclosure note already in [`docs/moon/ROADMAP.md`](../../moon/ROADMAP.md) §7.
 
 ## 8. Lessons learned
 

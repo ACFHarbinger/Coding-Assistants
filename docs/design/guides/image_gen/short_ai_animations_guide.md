@@ -2,9 +2,9 @@
 
 A working reference for short scene clips on Project Rogue Play: image-to-video from locked key art, framing, style lock, and the review loop. It will be updated as this project learns its own lessons, the same way the other art guides are.
 
-This guide sits next to the [Image Generation and HITL Art Pipeline Guide](image_generation_and_hitl_art_pipeline_guide.md), the [Poses and Romance Scenes Guide](poses_and_romance_scenes_guide.md), the [Art Bible](../bibles/art_bible.md), and the [AI Game Development Guide](../ai_game_development_guide.md). Those own stills, pose language, what may ship, and the broader AI production loop. This one owns motion.
+This guide sits next to the [Image Generation and HITL Art Pipeline Guide](image_generation_and_hitl_art_pipeline_guide.md), the [Poses and Romance Scenes Guide](poses_and_romance_scenes_guide.md), the [Art Bible](../../bibles/art_bible.md), and the [AI Game Development Guide](../ai_game_development_guide.md). Those own stills, pose language, what may ship, and the broader AI production loop. This one owns motion.
 
-> **This is a guide, not a rulebook.** Everything here is guidance drawn from the linked sources and from this project. Adapt it when results say otherwise. Project rules, where they exist, live outside guide files. Content tiers (T0 / T1 / T2) and what may ship are owned by the [Game Design Document](../game_design_document.md) and the [Art Bible](../bibles/art_bible.md); clips follow the same tiers as the stills they come from.
+> **This is a guide, not a rulebook.** Everything here is guidance drawn from the linked sources and from this project. Adapt it when results say otherwise. Project rules, where they exist, live outside guide files. Content tiers (T0 / T1 / T2) and what may ship are owned by the [Game Design Document](../../game_design_document.md) and the [Art Bible](../../bibles/art_bible.md); clips follow the same tiers as the stills they come from.
 
 ---
 

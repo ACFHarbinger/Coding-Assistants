@@ -1,29 +1,29 @@
 # Card Authoring Guide
 
 > **Authoritative References**:
-> - Effect Grammar & Turn Rules: [`game/docs/rules-v0.md`](../../game/docs/rules-v0.md) (§1, §2, §3, §7, §8)
+> - Effect Grammar & Turn Rules: [`game/docs/rules-v0.md`](../../../game/docs/rules-v0.md) (§1, §2, §3, §7, §8)
 > - Core Parser & Effect Definitions: `game/src/cpp/rules_core/catalog.hpp` and `catalog.cpp`
-> - Prototype Card Specifications: [`docs/prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)
+> - Prototype Card Specifications: [`docs/prototypes/PAPER-PROTOTYPE-CARDS.md`](../../prototypes/PAPER-PROTOTYPE-CARDS.md)
 > - Card Schema Validator: `game/tools/validate_cards.cpp` (`rp_validate_cards`)
-> - Draft Inspection Tool: [`game/tools/ci/card_check.py`](../../game/tools/ci/card_check.py) (`just card-check`)
-> - Stub Generator: [`game/tools/ci/card_new.py`](../../game/tools/ci/card_new.py) (`just card-new`)
+> - Draft Inspection Tool: [`game/tools/ci/card_check.py`](../../../game/tools/ci/card_check.py) (`just card-check`)
+> - Stub Generator: [`game/tools/ci/card_new.py`](../../../game/tools/ci/card_new.py) (`just card-new`)
 
 ---
 
 ## 1. Overview & Architectural Boundaries
 
-All cards in **Project Rogue Play** are strictly data-driven JSON files parsed by the deterministic C++20 simulation core (`rules_core`). Card logic must never be embedded in GDScript or engine scene scripts ([`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) §1).
+All cards in **Project Rogue Play** are strictly data-driven JSON files parsed by the deterministic C++20 simulation core (`rules_core`). Card logic must never be embedded in GDScript or engine scene scripts ([`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md) §1).
 
 ### Key Rules
-1. **One rules core (owner, 2026-11-12)**: Card numbers live in `rules_core`. there is not a second edition. **Every card is tagged T1 (suggestive), owner, 2026-11-12.** This overrides the earlier note that month-one prototype cards stay T0. The tag lives on each `card.*.art` entry in [`game/data/assets/manifest.json`](../../game/data/assets/manifest.json) and shows in the card browser inspector. nothing else changes ([`rules-v0.md`](../../game/docs/rules-v0.md) §5).
-2. **Zero Hardcoded Strings**: Player-facing names, descriptions, and dynamic effect text must **never** be hardcoded in the card JSON. They must reference localization keys in [`game/i18n/strings.csv`](../../game/i18n/strings.csv) (`card_check.py:132`).
+1. **One rules core (owner, 2026-11-12)**: Card numbers live in `rules_core`. there is not a second edition. **Every card is tagged T1 (suggestive), owner, 2026-11-12.** This overrides the earlier note that month-one prototype cards stay T0. The tag lives on each `card.*.art` entry in [`game/data/assets/manifest.json`](../../../game/data/assets/manifest.json) and shows in the card browser inspector. nothing else changes ([`rules-v0.md`](../../../game/docs/rules-v0.md) §5).
+2. **Zero Hardcoded Strings**: Player-facing names, descriptions, and dynamic effect text must **never** be hardcoded in the card JSON. They must reference localization keys in [`game/i18n/strings.csv`](../../../game/i18n/strings.csv) (`card_check.py:132`).
 3. **Deterministic Evaluation**: Card effects evaluate deterministically inside `rules_core::step(state, action)`. Effects must not depend on wall-clock time, system entropy, or unseeded random generators.
 
 ---
 
 ## 2. Card Schema & JSON Fields
 
-Card JSON files reside in [`game/data/cards/`](../../game/data/cards/) (e.g. `p_a/` or `p_b/`).
+Card JSON files reside in [`game/data/cards/`](../../../game/data/cards/) (e.g. `p_a/` or `p_b/`).
 
 ```json
 {
@@ -58,7 +58,7 @@ Card JSON files reside in [`game/data/cards/`](../../game/data/cards/) (e.g. `p_
 
 ### Two-Faced Stance Cards (`faces`)
 
-For Prototype B (Stance Duelist), cards define two distinct faces corresponding to the active stance ([`catalog.hpp:113-120`](../../game/src/cpp/rules_core/catalog.hpp#L113-L120)):
+For Prototype B (Stance Duelist), cards define two distinct faces corresponding to the active stance ([`catalog.hpp:113-120`](../../../game/src/cpp/rules_core/catalog.hpp#L113-L120)):
 
 ```json
 {
@@ -92,7 +92,7 @@ For Prototype B (Stance Duelist), cards define two distinct faces corresponding 
 
 ## 3. Card Families
 
-The game features three distinct card families across the month-one prototypes ([`rules-v0.md`](../../game/docs/rules-v0.md) §1.1, [`PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md)):
+The game features three distinct card families across the month-one prototypes ([`rules-v0.md`](../../../game/docs/rules-v0.md) §1.1, [`PAPER-PROTOTYPE-CARDS.md`](../../prototypes/PAPER-PROTOTYPE-CARDS.md)):
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
@@ -112,24 +112,24 @@ The game features three distinct card families across the month-one prototypes (
 1. **Shared Primitives (12 Cards)**:
    - Fundamental combat building blocks common to both prototypes.
    - Includes standard attacks (`strike`), blocks (`block`), cantrips (`draw`, `feint`), resource management (`energy`), sustain (`recover`), and debuffs (`weak`).
-   - Cites: [`rules-v0.md`](../../game/docs/rules-v0.md) §1.1, §7 Q20.
+   - Cites: [`rules-v0.md`](../../../game/docs/rules-v0.md) §1.1, §7 Q20.
 
 2. **Prototype A: Allure Hook Cards (8 Cards)**:
    - Interacts with the mutual 0–10 duel meter.
    - Adjusts Allure positively (`tempt`, `tease`, `escalate`) or defensively (`hold_back`).
    - Reads Allure threshold bands (Composure 0–3, Neutral 4–6, Abandon 7–10) or checks whether a climax event has fired (`afterglow`, `break_point`).
-   - Cites: [`rules-v0.md`](../../game/docs/rules-v0.md) §3, §7 Q12-15; [`PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md) §2.
+   - Cites: [`rules-v0.md`](../../../game/docs/rules-v0.md) §3, §7 Q12-15; [`PAPER-PROTOTYPE-CARDS.md`](../../prototypes/PAPER-PROTOTYPE-CARDS.md) §2.
 
 3. **Prototype B: Stance Weaving Cards (8 Cards)**:
    - Uses two-faced card layouts (`faces.composure` and `faces.abandon`).
    - Triggers card-driven stance flips (`flip_stance`) to alternate between Composure (defensive focus, +2 block passive) and Abandon (aggressive focus, +2 damage passive).
-   - Cites: [`rules-v0.md`](../../game/docs/rules-v0.md) §4, §7 Q16-19; [`PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md) §3.
+   - Cites: [`rules-v0.md`](../../../game/docs/rules-v0.md) §4, §7 Q16-19; [`PAPER-PROTOTYPE-CARDS.md`](../../prototypes/PAPER-PROTOTYPE-CARDS.md) §3.
 
 ---
 
 ## 4. Effect Grammar Specification
 
-Every card effect is validated against the C++ `EffectType` registry ([`catalog.hpp:26-48`](../../game/src/cpp/rules_core/catalog.hpp#L26-L48)). Unknown effect types fail compilation and CI validation.
+Every card effect is validated against the C++ `EffectType` registry ([`catalog.hpp:26-48`](../../../game/src/cpp/rules_core/catalog.hpp#L26-L48)). Unknown effect types fail compilation and CI validation.
 
 ### 4.1 Allowed Effect Types
 
@@ -152,7 +152,7 @@ Every card effect is validated against the C++ `EffectType` registry ([`catalog.
 
 ### 4.2 Target Modes
 
-Specified via `"target"` ([`catalog.hpp:50-56`](../../game/src/cpp/rules_core/catalog.hpp#L50-L56)):
+Specified via `"target"` ([`catalog.hpp:50-56`](../../../game/src/cpp/rules_core/catalog.hpp#L50-L56)):
 - `"self"`: The player. This is also the default for `status_damage_mod`.
 - `"single_enemy"`: The targeted enemy (default for `damage`, `status_tick`, and `remove_block`). An enemy debuff must set this explicitly. Omitting `target` on Weak applies the modifier to the player, and validation still succeeds.
 - `"all_enemies"`: Every enemy currently active in the encounter.
@@ -161,7 +161,7 @@ Specified via `"target"` ([`catalog.hpp:50-56`](../../game/src/cpp/rules_core/ca
 
 ### 4.3 Triggers
 
-Specified via `"trigger"` ([`catalog.hpp:58-63`](../../game/src/cpp/rules_core/catalog.hpp#L58-L63)):
+Specified via `"trigger"` ([`catalog.hpp:58-63`](../../../game/src/cpp/rules_core/catalog.hpp#L58-L63)):
 - `"on_play"`: Evaluated immediately when the card is played (default).
 - `"on_turn_start"`: Evaluated during round start phase.
 - `"on_turn_end"`: Evaluated during end turn phase before discard.
@@ -169,7 +169,7 @@ Specified via `"trigger"` ([`catalog.hpp:58-63`](../../game/src/cpp/rules_core/c
 
 ### 4.4 Amount Formats & State Scaling
 
-An `"amount"` field can be written as a flat integer or as an expression object ([`catalog.hpp:66-70`](../../game/src/cpp/rules_core/catalog.hpp#L66-L70), [`rules-v0.md`](../../game/docs/rules-v0.md) §7 Q7):
+An `"amount"` field can be written as a flat integer or as an expression object ([`catalog.hpp:66-70`](../../../game/src/cpp/rules_core/catalog.hpp#L66-L70), [`rules-v0.md`](../../../game/docs/rules-v0.md) §7 Q7):
 
 ```json
 "amount": 6
@@ -188,7 +188,7 @@ An `"amount"` field can be written as a flat integer or as an expression object 
 
 ### 4.5 Conditions & Combinators
 
-Effects can specify a `"condition"` object ([`catalog.hpp:72-90`](../../game/src/cpp/rules_core/catalog.hpp#L72-L90), [`catalog.cpp:272-318`](../../game/src/cpp/rules_core/catalog.cpp#L272-L318)):
+Effects can specify a `"condition"` object ([`catalog.hpp:72-90`](../../../game/src/cpp/rules_core/catalog.hpp#L72-L90), [`catalog.cpp:272-318`](../../../game/src/cpp/rules_core/catalog.cpp#L272-L318)):
 
 | Predicate | Type | Meaning |
 | :--- | :--- | :--- |
@@ -237,7 +237,7 @@ Supported family presets: `primitive`, `allure`, `stance`.
 Open the generated draft JSON and fill in costs, target modes, amounts, and effects according to Section 4.
 
 ### Step 3: Register Localization Keys in `strings.csv`
-Open [`game/i18n/strings.csv`](../../game/i18n/strings.csv) and append translation keys for the card name and text:
+Open [`game/i18n/strings.csv`](../../../game/i18n/strings.csv) and append translation keys for the card name and text:
 
 ```csv
 card.flurry,Flurry Strike,Flurry Strike
@@ -283,4 +283,4 @@ Certain steps strictly require human owner decisions:
 - **Balance & Numbers Approval**: Final energy costs, damage scaling, and Allure deltas require owner sign-off.
 
 ### Step 8: Document in Changelog
-Record the addition under `[Unreleased]` in [`docs/moon/CHANGELOG.md`](../moon/CHANGELOG.md).
+Record the addition under `[Unreleased]` in [`docs/moon/CHANGELOG.md`](../../moon/CHANGELOG.md).

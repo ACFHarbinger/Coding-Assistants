@@ -133,7 +133,7 @@ gdformat $(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/bu
 
 ## Adding a New Card (End-to-End)
 
-Cards in Project Rogue Play are data-driven JSON files parsed by `rules_core` and validated offline before entering the catalog. A complete reference covering schemas, effect grammars, families, and constraints is provided in the [Card Authoring Guide](design/card_authoring.md).
+Cards in Project Rogue Play are data-driven JSON files parsed by `rules_core` and validated offline before entering the catalog. A complete reference covering schemas, effect grammars, families, and constraints is provided in the [Card Authoring Guide](design/guides/card_authoring.md).
 
 ### The Real Flow
 

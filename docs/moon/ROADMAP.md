@@ -205,7 +205,7 @@ Excluded: **NoobAI-XL** (licence bans commercial use of outputs) and **FLUX.2 [d
 
 **Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships (art, sound, text, marketing); coding assistants are out of scope. If generated pixels, or a close trace of them, reach the build or store page, disclose it.
 
-**Short scene clips (planned, after month one):** image-to-video from locked key art, kept short, for presented scenes rather than long-form video. The working guides are [`docs/design/image_gen/short_ai_animations_guide.md`](../design/image_gen/short_ai_animations_guide.md) and [`docs/design/ai_game_development_guide.md`](../design/ai_game_development_guide.md). This does not change the month-one line above: generated images stay references until a later shipping decision.
+**Short scene clips (planned, after month one):** image-to-video from locked key art, kept short, for presented scenes rather than long-form video. The working guides are [`docs/design/guides/image_gen/short_ai_animations_guide.md`](../design/guides/image_gen/short_ai_animations_guide.md) and [`docs/design/guides/ai_game_development_guide.md`](../design/guides/ai_game_development_guide.md). This does not change the month-one line above: generated images stay references until a later shipping decision.
 
 
 ## 8. Community, store page and wishlists

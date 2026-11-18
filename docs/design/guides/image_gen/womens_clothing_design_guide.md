@@ -2,7 +2,7 @@
 
 **A character-design reference for Project-Rogue-Play**
 
-Content tiers: [GDD](../game_design_document.md) §4. Every character in this game is an original adult woman. **T1** is highly suggestive with no nudity; **T2** is fully explicit, including full nudity, sexual content with strap-ons and other toys, and kinks such as BDSM. Every image is meant to be alluring.
+Content tiers: [GDD](../../game_design_document.md) §4. Every character in this game is an original adult woman. **T1** is highly suggestive with no nudity; **T2** is fully explicit, including full nudity, sexual content with strap-ons and other toys, and kinks such as BDSM. Every image is meant to be alluring.
 
 **Second edition, November 2026.** This is a text-only reference. It is written for artists and prompt writers on this project, so it covers everyday clothes, revealing cuts, lingerie, fetish wear, over-the-top anime costume logic, uniforms, and fashion subcultures — and how to combine them.
 
@@ -2032,18 +2032,18 @@ In film and television, a **costume bible** (or continuity book) records every l
 ### 21.3 A continuity sheet template
 
 ```
-CHARACTER / STATE:            
-REFERENCE FILE (+ sha256):    
-SCENE / CARD / SEQUENCE STEP: 
+CHARACTER / STATE:
+REFERENCE FILE (+ sha256):
+SCENE / CARD / SEQUENCE STEP:
 GARMENTS (head to toe, with side and state):
-  - 
-MARKS (location, colour):     
-HANDS / LIMBS:                
-HAIR (up/down, ties):         
-SHOES (on/off, where):        
+  -
+MARKS (location, colour):
+HANDS / LIMBS:
+HAIR (up/down, ties):
+SHOES (on/off, where):
 OWNER CHECK (multi-character): every garment above is on this woman only
-DO NOT INCLUDE:               
-CHANGED SINCE PREVIOUS IMAGE: 
+DO NOT INCLUDE:
+CHANGED SINCE PREVIOUS IMAGE:
 ```
 
 ---

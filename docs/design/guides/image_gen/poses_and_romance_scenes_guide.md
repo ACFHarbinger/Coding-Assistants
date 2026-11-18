@@ -2,7 +2,7 @@
 
 **A character-art and scene-design reference for Project-Rogue-Play — expanded edition (November 2026)**
 
-Background on consent, tiers and the adult cast: [GDD](../game_design_document.md) §4. Every character in this game is an adult woman.
+Background on consent, tiers and the adult cast: [GDD](../../game_design_document.md) §4. Every character in this game is an adult woman.
 
 This is a text-only reference for artists, prompt writers, and narrative designers on this project. It covers sexy solo poses for pin-up and card art; how personality should change a pose; the non-sexual romance scenes and dialogue that build a relationship during a run; a ladder of intimate CGs from a first glance to explicit sex; consensual kink staging; how two adult characters share a frame; and how multi-partner routes (a V, a triad, two couples sharing a run) and three- or four-character CGs work when the party is larger than a pair. Use it alongside the companion document, *Women's Clothing Design Guide*.
 
