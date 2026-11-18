@@ -26,7 +26,7 @@ B = [("Weave Strike",1,"Deal 5. Flip.","Deal 8.",1),("Weave Guard",1,"Gain 7 blo
  ("Lunge",1,"Deal 4. Flip.","Deal 6 to all enemies.",0),("Anchor",1,"Gain 5 block. If in Composure, retain this.","Deal 5. Flip to Composure.",0),
  ("Tempo",1,"Draw 2. Discard 1.","Draw 1. +1 energy next turn.",0),("Cross",2,"Deal 6. Flip. Gain 4 block.","Deal 11. Flip.",0)]
 E = [("Sparring Partner",22,"Attack 6 → Attack 8 → Block 5"),("Street Duelist",28,"Attack 7 → Apply Weak → Attack 10"),
- ("Twin Blades (one unit)",34,"Attack 5×2 → Block 8 → Attack 12"),("Rival Adept (elite)",45,"Attack 9 → Block 10 + Attack 6 → Charge (telegraph) → Attack 16")]
+ ("Twin Blades (one unit)",34,"Attack 5×2 → Block 8 → Attack 12"),("Rival Adept (elite)","45–50, provisional","Attack 9 → Block 10 + Attack 6 → Charge (telegraph) → Attack 16")]
 def deck(p):
     rows=[]
     for n,c,e,k,s in S: rows.append((n,c,e or ADV[p],None,p,"shared",k,s))

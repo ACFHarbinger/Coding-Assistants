@@ -73,3 +73,31 @@ A mad-scientist/engineer, the machine boss. Cute-plus-hot: freckles and a big gr
 Verity, **40**, a senior alchemist-scientist. Long wavy dark-forest-green hair is **her only green**; green is Thalassa's power colour and must not appear as a reagent, glow, or power colour on Verity. Amber-copper glasses, a smug closed-mouth smile, fair warm-peach skin, an open white lab coat off the shoulders, a black garter harness with a rack of reagent vials at each hip, black lace-top stockings, and black platform combat boots. A round flask of cobalt-violet draught in the raised hand, a round flask of amber toxin in the lowered hand. Large bust, curvy hips.
 
 **Proposal, not a lock — lime-green stain retint.** The elite-2 draft has lime-green drips on the chest and a lime-green drip on the right stocking, beside violet and cyan stains. That breaks the "hair is her only green" rule if it ships. Recommended: retint those drips to violet, cobalt, or amber, and keep the stain pattern. `TODO(owner): lock the reagent pair and the retint.`
+
+### Locked key art for later bosses and elites (§3.11–§3.13)
+
+These are owner-approved conversation key art, stored under `game/art/concepts/`. They are concept references, not ComfyUI renders. See §3.4 for how conversation concepts are logged.
+
+### 3.11 The Circlet Guard — rotating stage-2 boss (Boss 4 as a design number)
+
+Stage-2 art folder: `game/art/concepts/boss-2/circlet-guard/`. "Boss 4" is a design number, not a fourth stage. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
+
+- Combat concept, approved 2026-11-14, committed as PNG in [`5736c1a`](https://github.com/ACFHarbinger/Project-Rogue-Play/commit/5736c1a568c9d6bb090878339dc6dfc53628ff4f): [`circlet-guard-combat.png`](../../../game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png) — 1248×832, 1531785 bytes, sha256 `4bedf051e05fa2ada97891db910f93cdd466f03695a7e0db71f6abacc73655bc`.
+- Scenes from [PR #84](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/84), merge `5d610e6`: [`circlet-guard-part-1-rivals.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-1-rivals.jpg), [`circlet-guard-part-2-night.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-2-night.jpg), [`circlet-guard-part-3-morning-after.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-3-morning-after.jpg).
+
+Four original women: Louise Chevallier (33, sapphire bikini plate, horned circlet, warhammer), Maelis (25, black-and-gold strappy armour, trident), Kestra (23, black halter and wrap skirt, twin blades), Lady Victoria (22, black strappy harness, violet-glowing whip and dagger). Victoria's violet weapon glow stands; colour reservations are guidelines.
+
+### 3.12 Elite 1 — Rose Halo, the Rose-Halo Prelate
+
+Approved key art from [PR #86](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/86), merge `03c7c86`, under `game/art/concepts/elite-1/prelate/`. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She is 33. She keeps her dark-violet halo tentacles, broken iron ring, and backless oxblood-crimson battle leotard (owner, 2026-11-18); the cassock register in the clothing guide does not apply to her combat body.
+
+- [`prelate-combat.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-combat.jpg) — conversation lock H3-b.
+- [`prelate-allure-t1-defiant.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg) — conversation lock Y1-a.
+- [`prelate-allure-t1-devoted.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg) — conversation lock E12-a.
+
+### 3.13 Elite 3 — Empress Michiko Kawashima, the Necromancer
+
+Approved key art from [PR #85](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/85), merge `2d1349b`, under `game/art/concepts/elite-3/necromancer/`. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). Three pre-placed bodies (Michiko, Izumi Uma, and the hound); nothing is summoned.
+
+- [`necromancer-combat.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-combat.jpg) — conversation lock K-FGa.
+- [`necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg) — conversation lock P-B3.

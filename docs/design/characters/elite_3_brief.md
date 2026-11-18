@@ -138,7 +138,7 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 > - **Michiko** — HP 32. Cycle: Weak (2 turns) ("Kneel"); Attack 14 ("black tide"); Block 8.
 > - **Izumi Uma** — HP 18. Cycle: Attack 4; Block 6 (on herself). Her steps are small and reluctant, matching the flicker of awareness.
 > - **The hound** — HP 14. Cycle: Attack 3 ×2; Block 4.
-> - **Total HP** 64 (Prelate 50, Verity 52), spread so the player chooses a kill order.
+> - **Total HP** 64 (Prelate 45–50, provisional until playtesting; Verity 52), spread so the player chooses a kill order.
 > - **Exposure**: with all three standing, 58 by turn 5 (ratio 1.45) and 68 by turn 7 (1.7) — the ceiling for a player who ignores the followers. A typical order (hound down by turn 2, Izumi by turn 4, Michiko by turn 7) gives about 42 (ratio 1.05). Inside the elite band when the player clears the followers; above it when they rush Michiko and eat everything else.
 > - **Teaches**: kill order across three readable bodies, and playing through a two-turn Weak. The followers' pressure is small per body but adds up, so threat is read summed across bodies (`enemy_bible.md` §7). Different from the Prelate (compound step and Charge) and Verity (Toxin ticks).
 > - **Co-op** (`enemy_bible.md` §7): HP ×1.7 → Michiko 54, Izumi 31, hound 24; Michiko's Attack 14 becomes `all` at 9 each.

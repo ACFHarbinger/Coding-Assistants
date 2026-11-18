@@ -10,7 +10,7 @@
 > Approved art is the visual canon for this brief. None of the three is the 5:8 standing master the bible asks for (`enemy_bible.md` §8).
 > **Who she is**: the first stage elite, an optional branch on stage 1 before Boss 1 (`enemy_bible.md` §2); she can also appear as an elite after stage 1. A senior instructor of the Iron Conservatory ([`lore_bible.md`](../bibles/lore_bible.md) §4.2, §6.4) who gave the academy everything, was passed over for Arbiter, and turned to Nyx.
 
-This file is `elite_1_brief.md` because the Prelate is the first documented stage elite, matching `elite_2_brief.md` and the `game/art/concepts/elite-1/` folder. `elite_2_brief.md` currently says the Prelate "has no separate brief"; that line would change if this file is accepted (§9.7).
+This file is `elite_1_brief.md` because the Prelate is the first documented stage elite, matching `elite_2_brief.md` and the `game/art/concepts/elite-1/` folder. `elite_2_brief.md` previously said the Prelate had no separate brief; that line is updated in the pending doc pass (§9.7).
 
 ---
 
@@ -140,11 +140,11 @@ Draft barks are on file in [`boss_voice_lines.md`](../boss_voice_lines.md) §7 (
 
 From `enemy_bible.md` §4 and §5.0, all **[H]**. Her HP and every other number will be calibrated through tests and playtesting (owner, 2026-11-18).
 
-- **HP solo**: 50 in the bible; 45 in encounter data — to be calibrated by tests and playtesting (§9.7). **Co-op**: 85 from 50; the Attack 16 becomes `all` at 10 each.
+- **HP solo**: 45–50, provisional until playtesting (§9.7). **Co-op**: 85 [H], provisional with that range; the Attack 16 becomes `all` at 10 each.
 - **Cycle**: Attack 9; Block 10 + Attack 6 (one compound step); Charge; Attack 16.
 - **Teaches**: the compound step and Charge, the stage-1 mob lessons in one cycle. A well-timed Climax that eats the whole Block 10 + Attack 6 step is a success.
 - **Allure**: human elite; she baits and does not Brace. No phases, no Brace.
-- **Drop tests**: if she falls in under 4 turns with the Attack 16 unseen in more than half of runs, HP 50 → 58 before any cycle change; if she is confused with Boss 1 at ship size, restyle the ring first.
+- **Drop tests**: if she falls in under 4 turns with the Attack 16 unseen in more than half of runs, raise the tested HP above the provisional 45–50 band before any cycle change; if she is confused with Boss 1 at ship size, restyle the ring first.
 
 ### 9.4 Foil and relationships
 
@@ -155,7 +155,7 @@ From `enemy_bible.md` §4 and §5.0, all **[H]**. Her HP and every other number 
 
 ### 9.5 What this needs from the rules core
 
-Nothing new: compound step and Charge are live intents. Encounter data on `main` is `game/data/encounters/p_a/elite_rival_adept.json`, an older row with HP 45 and the same cycle; tests and playtesting set the final value.
+Nothing new: compound step and Charge are live intents. Encounter data on `main` is `game/data/encounters/p_a/elite_rival_adept.json`, an older row that still stores 45, the low end of the provisional solo range 45–50, and the same cycle. That file is unchanged until playtesting picks one value.
 
 ### 9.6 Still open
 
@@ -176,7 +176,7 @@ Not open: HP and the other numbers are calibrated through tests and playtesting;
 3. **Devotion and betrayal lore** — `lore_bible.md` §4.2/§6.4 describe a loyal senior instructor only; no passing-over, no turn to Nyx, no relationship-map edge to Nyxara.
 4. **Brief exists** — `elite_2_brief.md`: "The Rose-Halo Prelate remains the first elite and has no separate brief."
 5. **Wardrobe** — `docs/design/guides/image_gen/womens_clothing_design_guide.md` cast table: "No separate brief yet. Use the cassock / cope / halo register"; the approved art is a backless battle leotard. Owner, 2026-11-18: the leotard in the art stays; the guide's row needs updating.
-6. **HP** — `enemy_bible.md` §4 row and §5.0: 50; `game/data/encounters/p_a/elite_rival_adept.json`: 45. Owner, 2026-11-18: to be calibrated by tests and playtesting; the docs and data should then agree on the tested value.
+6. **HP** — docs state solo HP as 45–50, provisional until playtesting (`enemy_bible.md` §4 and §5.0, and §9.3 above). `game/data/encounters/p_a/elite_rival_adept.json` still stores 45 and is unchanged. Owner, 2026-11-18: playtesting replaces the range with one value, and the docs and data should then agree.
 7. **Violet** — `enemy_bible.md` §6.0 keeps violet kraken flesh with Thalassa and Nyxara's grafted arm; the approved art gives Rose violet halo tentacles, and the bible never mentions them. Owner, 2026-11-18: she keeps the tentacles and halo; the bible's reservation needs a note for her.
 8. **Brand colour** — the Brand-Kept Acolyte's Nyx mark is crimson, "not violet" (`enemy_bible.md` §6.0); Rose's "Master NYX" glows violet.
 9. **Circlet** — her prompts include an iron circlet; Boss 4 is named the Circlet Guard ([`boss_4_brief.md`](boss_4_brief.md)). (OPEN)

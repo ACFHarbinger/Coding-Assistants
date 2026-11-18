@@ -11,11 +11,11 @@ Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is l
 
 ## 1. Proportions & Bearing
 
-- **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (owner). No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31, Dr. Verity Nightshade 40 (owner). Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
+- **Stated age**: **32** (owner, 2026-11-16, same session as Rose's 33; recorded from [`elite_1_brief.md`](elite_1_brief.md)). The range is 18–60 (owner). Existing roster ages that are not hers: Verdigris Sabreur 27, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31, Thalassa's own lock is 32 (owner, 2026-11-16), Rose-Halo Prelate 33 (owner, 2026-11-16), Louise Chevallier 33, Dr. Verity Nightshade 40 (owner). Charlotte is 28. Sabine is 24. The Circlet Guard also takes Maelis 25, Kestra 23, and Lady Victoria 22. The old Aster identity's 30 is retired and is not hers.
 
 > **Proposal (not canon).** Two options, both inside 18–60.
 >
-> 1. **32.** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer, and clear of the Prelate's 29, the twins' 30, and the Bailiff's 31.
+> 1. **32 (now the owner decision, 2026-11-16).** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer. Rose is 33, one year older. The earlier "clear of the Prelate's 29" wording is retired.
 > 2. **34.** More seniority, a longer career before she was taken.
 >
 > **Recommended:** 32.

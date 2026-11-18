@@ -49,11 +49,11 @@ A nocturnal duelling academy and velvet salon where officers and courtesan-fence
 
 ### 3.2 Stage 2 — The Quicksilver Gallery
 
-The stance exam. Boss 2 is **Aster Kensington, PhD**, the machine boss (§6.2). Gallery staff (the Coil-Apron Technician, the Lumen-Rail Proctor) are Conservatory exam crew, and its machines are exam apparatus, not Aster's drones. No stage-2 palette or theme word is locked (`TODO(owner)`).
+The stance exam. Stage 2's boss slot rotates between **Aster Kensington, PhD**, the machine boss (§6.2), and **the Circlet Guard** (§6.2a). "Boss 4" is the Guard's design number, not a fourth stage. Gallery staff (the Coil-Apron Technician, the Lumen-Rail Proctor) are Conservatory exam crew, and its machines are exam apparatus, not Aster's drones. How a run selects between Aster and the Guard, and the Guard's employer, are `TODO(owner)`. No stage-2 palette or theme word is locked (`TODO(owner)`).
 
 ### 3.3 Stage 3 — The Sovereign Sanctum
 
-The target and co-op exam. The boss is the **Twin Sovereigns, Vaelen and Nyxara** (§6.3). Every party already heard Thalassa's warning at stage 1, and the post-exam field note tells the capture before this stage (§8). The **Brand-Kept Acolyte** is one of Nyxara's other branded pets.
+The target and co-op exam. The boss is the **Twin Sovereigns, Vaelen and Nyxara** (§6.3). Every party already heard Thalassa's warning at stage 1, and the post-exam field note tells the capture before this stage (§8). The **Brand-Kept Acolyte** is one of Nyxara's other branded pets. The Latch Pair is the **Graft-Pavise Warden** and the **Hook-Latch Retriever** (the human half was renamed from Warder; the art folder stays `graft-pavise-warder/`).
 
 ---
 
@@ -67,7 +67,7 @@ A military team including **Charlotte**, her mentor **Thalassa**, and **Sabine**
 
 ### 4.2 The Iron Conservatory — inferred grouping
 
-Named roles: Grand Arbiter and chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate), a salon enforcer (Cord-Bound Bailiff), Gallery exam crew, sparring constructs, and **Aster**, its employee. The salon has honour rules under which a suppressed pistol and poison are dishonourable, so its duellists hate Scarlett ([`character_2_brief.md`](../characters/character_2_brief.md) §5).
+Named roles: Grand Arbiter and chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate — passed over for Arbiter, then turned to Nyx), a salon enforcer (Cord-Bound Bailiff), Gallery exam crew, sparring constructs, and **Aster**, its employee. The Circlet Guard is a rotating stage-2 boss; whether the Conservatory employs them is `TODO(owner)`. The salon has honour rules under which a suppressed pistol and poison are dishonourable, so its duellists hate Scarlett ([`character_2_brief.md`](../characters/character_2_brief.md) §5).
 
 The Conservatory is **already entangled with the Flesh-Smiths**, enough that Nyxara's willing favourite holds the examining chair in public; the Aster–Vaelen collaboration is the precedent. The brand need not be hidden. It is not a declared Sovereign front, Thalassa is not a double agent, and the Scarlett-client mystery is not spent on it. Whether the Conservatory employs the military squad is undefined.
 
@@ -129,6 +129,10 @@ Part 2 is the night Thalassa gives the pleasure back. Nyxara had never liked any
 - **Story:** employed by the **Conservatory**. Canon scientific collaboration with **Vaelen**, who, as a disreputable doctor, feeds her interesting and useful findings. No foil with Charlotte and no tie to Scarlett is decided (§11.2).
 - **Contrast:** her technology against Thalassa's living tentacles and the twins' flesh-grafting.
 
+### 6.2a The Circlet Guard — rotating stage-2 boss
+
+A commander and three lieutenants who share one fight, and who rotate with Aster on stage 2 rather than replacing her. "Boss 4" is a design number, not a fourth stage. Louise is 33, Maelis 25, Kestra 23, Lady Victoria 22. Encounters may place 1–4 of them. The unit's warmth is the foil to the Necromancer's cold domination and to the Nyxara–Thalassa devotion. Fight numbers, run selection, and employer are `TODO(owner)`. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
+
 ### 6.3 The Twin Sovereigns, Vaelen and Nyxara — stage 3
 
 - **Names:** **Vaelen, the Ivory Reliquary** and **Nyxara, the Obsidian Thorn** on fight cards; **The Flesh-Smiths** in the lore. Both are **30**.
@@ -138,7 +142,9 @@ Part 2 is the night Thalassa gives the pleasure back. Nyxara had never liked any
 
 ### 6.4 Other named figures
 
-- **Rose-Halo Prelate:** a 29-year-old senior instructor; her broken iron ring is hers, not Boss 1's.
+- **Rose-Halo Prelate (Rose Halo):** a **33-year-old** senior instructor (owner, 2026-11-16; this replaces the earlier 29). Her broken iron ring is hers, not Boss 1's. She gave the Conservatory everything, was passed over for Arbiter, and turned to Nyx. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She keeps her halo tentacles, halo, and backless battle leotard (owner, 2026-11-18).
+- **The Circlet Guard:** a four-woman unit and a rotating stage-2 boss with Aster (§6.2a). **Louise Chevallier** 33, **Maelis** 25, **Kestra** 23, **Lady Victoria** 22 (owner, 2026-11-14). Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
+- **Empress Michiko Kawashima, the Necromancer:** a deposed empress of the dead, with **Izumi Uma** and a bone-and-shadow hound as two further pre-placed bodies. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). How her ruined empire sits in this world is `TODO(owner)`.
 - **Dr. Verity Nightshade:** a 40-year-old senior alchemist-scientist, a random elite ([`elite_2_brief.md`](../characters/elite_2_brief.md)). **Proposal, not canon:** Conservatory-affiliated, a quiet reagent supplier to Vaelen, not a member, no Nyxara brand, not a Sovereign front.
 - **Mobs:** names, ages and lessons are in [`enemy_bible.md`](enemy_bible.md) §5.0 and §6.0.
 - **Charlotte's childhood friend:** mentioned only, never named.
@@ -164,8 +170,14 @@ flowchart TB
   subgraph bosses [Stage bosses]
     Thalassa[Thalassa]
     Aster[Aster Kensington]
+    Circlet[Circlet Guard]
     Vaelen[Vaelen]
     Nyxara[Nyxara]
+  end
+  subgraph elites [Stage elites]
+    Rose[Rose-Halo Prelate]
+    Verity[Verity Nightshade]
+    Michiko[Michiko Kawashima]
   end
   Client["Scarlett's client\nintentional mystery"]
   Friend["Childhood friend\nmentioned only"]
@@ -186,7 +198,12 @@ flowchart TB
   Client -.->|hired; deliberately withheld| Scarlett
   Conservatory -->|chief examiner| Thalassa
   Conservatory -->|employer| Aster
+  Conservatory -->|senior instructor,\npassed over for Arbiter| Rose
+  Rose -->|turned to| Nyxara
+  Conservatory -.->|rotating stage-2 boss;\nemployer open| Circlet
+  Aster -.->|rotates the stage-2 slot with| Circlet
   Conservatory ---|already entangled with\nthe Flesh-Smiths| Nyxara
+  Michiko -.->|empire's place in this world open| Conservatory
   Vaelen ---|scientific collaboration| Aster
   Aster -.->|no decided foil| Charlotte
 ```
@@ -269,9 +286,9 @@ Decided points are stated once in the sections above: Thalassa's office and devo
 
 ### 11.1 Names, titles, and identity
 
-Thalassa's and Aster's ages are `TODO(owner)`, inside 18–60. Ages already taken: Charlotte 28, Sabine 24, Verdigris Sabreur 27, Rose-Halo Prelate 29, the twins 30, Cord-Bound Bailiff 31, Verity 40. Compact sheet: [`roster_gaps_decision_sheet.md`](../roster_gaps_decision_sheet.md).
+Aster's age is `TODO(owner)`, inside 18–60. **Thalassa is 32** (owner, 2026-11-16, same session as Rose's 33; recorded from [`elite_1_brief.md`](../characters/elite_1_brief.md)). Ages already taken: Charlotte 28, Sabine 24, Verdigris Sabreur 27, the twins 30, Cord-Bound Bailiff 31, Thalassa 32, Rose-Halo Prelate 33, Louise Chevallier 33, Verity 40. Also taken for the Circlet Guard: Maelis 25, Kestra 23, Lady Victoria 22. Compact sheet: [`roster_gaps_decision_sheet.md`](../roster_gaps_decision_sheet.md).
 
-> **Proposal (not canon) — Thalassa's age.** **32** (recommended): four years older than Charlotte, senior enough to have mentored her, clear of 29–31. Or **34**, for a longer career before the capture.
+> **Thalassa's age (owner, 2026-11-16):** **32.** Four years older than Charlotte, senior enough to have mentored her, still a peer. Rose is 33, one year older, which is one reason Rose believed the Arbiter post was hers. The earlier recommendation's "clear of 29–31" wording is retired.
 
 > **Proposal (not canon) — Aster's age.** **26** (recommended): a recently finished, still-wild PhD, fitting the early-career v18a read. Or **29**, a more established collaborator for Vaelen.
 
