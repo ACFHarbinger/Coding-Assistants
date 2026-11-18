@@ -1,7 +1,7 @@
 # Elite 3 Design Brief — Empress Michiko Kawashima, the Necromancer — DRAFT
 
 > **Status**: in the repo as a working draft, not locked. Open items are marked `TODO(owner)`. Section order follows [`elite_2_brief.md`](elite_2_brief.md) (an elite: no phases, no Brace). New brief: no Necromancer text exists in any doc on `main`; only her key art does. Everything below the art comes from the owner's design sessions (November 2026) or is marked `TODO(owner)` or **Proposal (not canon)**. Fight numbers are proposals checked against `enemy_bible.md` §4 bands, all **[H]**.
-> **Content**: Steam/PC base game. Tiers per [`game_design_document.md`](../game_design_document.md) §4: the allure image is tagged T1 by file name. Enemies are at least T1 (`enemy_bible.md` §1). A T2 set is `TODO(owner)`.
+> **Content**: Steam/PC base game. Tiers per [`game_design_document.md`](../game_design_document.md) §4: the allure image is tagged T1 by file name. Enemies are at least T1 (`enemy_bible.md` §1). A T2 set is planned; the shots are still to be designed (§8).
 > **Visual reference** (approved key art on `main`, [PR #85](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/85), commit `f4d0285`, merge `2d1349b`, 2026-11-17 02:01 Lisbon):
 > - [`game/art/concepts/elite-3/necromancer/necromancer-combat.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-combat.jpg) — 1280×720, 402062 bytes, sha256 `e086fe22c644514eebb1d2367361537418bd943b6f46f1332816d7f648c12472`. Combat art, conversation lock K-FGa (edit chain E-3a → J-ADb → K-FGa; same file as `/workspace/necro/K-FGa.jpg`).
 > - [`game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg) — 1280×720, 351993 bytes, sha256 `a605afd3040168447d7bf1487ddf3ec906ca8277807dfc96ce0d9a69b34c0b9b`. T1 allure, conversation lock P-B3 (same file as `/workspace/necro/P-B3.jpg`).
@@ -15,8 +15,8 @@ This file is `elite_3_brief.md` because the art already sits in `game/art/concep
 
 ## 1. Age, Proportions & Bearing [Tier: T1]
 
-- **Stated ages**: Michiko `TODO(owner)`; Izumi `TODO(owner)`.
-- **Build** (approved art): Michiko tall and statuesque, full bust, narrow waist, curvy hips, long legs. Izumi slighter, with a full bust under a loose kimono. `TODO(owner): heights.`
+- **Stated ages** (owner): Michiko is in her **early twenties**. She began destroying her empire at 18. Izumi Uma is in her **late twenties**.
+- **Build** (approved art): Michiko tall and statuesque, full bust, narrow waist, curvy hips, long legs. Izumi slighter, with a full bust under a loose kimono. **Heights** (owner): Michiko is tall; Izumi is short.
 - **Bearing**: Michiko cold and imperious — chin up, an outstretched commanding hand in combat; languid and untroubled in the library, reading while her servant hangs behind her. Izumi hunched and pleading, a flicker of fear and awareness in an otherwise bound body. The hound low and prowling at Michiko's side.
 
 ---
@@ -27,10 +27,10 @@ This file is `elite_3_brief.md` because the art already sits in `game/art/concep
 | :--- | :--- | :--- | :--- |
 | **Face** | Japanese; cold, faintly amused half-lidded look; dark lips | Japanese; pale, drawn, frightened, mouth open | Canine skull of bare bone, bared fangs |
 | **Hair / coat** | Long black hair, partly gathered high with long loose strands | Long, loose, unkempt black hair | Tatters of dark fur and shadow over a bone frame |
-| **Eyes** | Violet in the allure image; not a clear read in combat. `TODO(owner)` | Glowing violet (the mark of the raised) | Glowing violet |
+| **Eyes** | Violet (owner) | Glowing violet (the mark of the raised) | Glowing violet |
 | **Headwear** | A dark gold-and-black spiked crown (worn in combat; discarded on the floor in the allure image) | — | — |
 
-- **Skin**: Michiko fair; Izumi greyish-pale with a dead cast. `TODO(owner)` named tones.
+- **Skin** (owner): Michiko is fair; Izumi is grey-pale, as in the art.
 - **Shadow**: her power is mostly jet-black smoke and shadow, with a dark purplish glow only along its edges (owner). Her sleeves and robe hem fray into that smoke.
 - **Constant tells**: the crown, the staff, the grimoire, and the hound at her side.
 
@@ -109,7 +109,7 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 3. **Shot 03 — 5:8 standing master** (832×1344): `TODO(owner)`.
 4. **Shot 04 — Follower masters**: Izumi and the hound as their own bodies (§9.3). `TODO(owner)`.
 5. **Shot 05 — Smoke read**: black smoke with purple edge-glow at 360×576 on a near-black ground. `TODO(owner)`.
-6. **Shot 06 — T2 set**: `TODO(owner)`, if wanted.
+6. **Shot 06 — T2 set**: planned. The shots are still to be designed.
 
 ---
 
@@ -118,17 +118,18 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 ### 9.1 Identity
 
 - **Name**: **Empress Michiko Kawashima**, the Necromancer; a deposed "empress of the dead" (owner). Epithet and fight-card title `TODO(owner)`.
-- **Followers** (owner): **Izumi Uma**, her undead lady-in-waiting — human-looking, keeping flickers of awareness; and her own revived dog, now a bone-and-shadow hound. The hound's name is `TODO(owner)`.
-- **Backstory** (owner): a shut-in princess who preferred her dog and the study of magic to royal duties. Her parents had the lady-in-waiting kill the dog, and Michiko witnessed it. She killed the lady-in-waiting, raised her, forced the truth from her, killed her parents, and unleashed destruction on the empire — revenge aimed at the empire's rules and traditions themselves, not only at the people who enforced them. She raised the dog too.
+- **Stage** (owner): Elite 3 appears on stage 3, the Sovereign Sanctum.
+- **Followers** (owner): **Izumi Uma**, her undead lady-in-waiting — human-looking, keeping flickers of awareness; and her own revived dog, now a bone-and-shadow hound. The hound's name is `TODO(owner)`, deferred.
+- **Backstory** (owner): a shut-in princess who preferred her dog and the study of magic to royal duties. Her parents had the lady-in-waiting kill the dog, and Michiko witnessed it. She killed the lady-in-waiting, raised her, forced the truth from her, killed her parents, and began destroying the empire at 18 — revenge aimed at the empire's rules and traditions themselves, not only at the people who enforced them. She raised the dog too. She is now in her early twenties. Izumi, raised and still bound to her, is in her late twenties.
 - **Register** (owner): cold, revenge and domination; the opposite pole to the Circlet Guard's warmth and the Nyxara–Thalassa devotion.
 - **Setting** (art): her ruined empire mixes Japanese and western gothic ruin — dark weathered torii beside destroyed spires.
-- `TODO(owner)`: how she fits the three stages (Conservatory, Gallery, Sanctum), where her empire sits in the world, who deposed her and when (the backstory ends with her destroying the empire; "deposed" implies she lost a throne, and how is not on file), and any tie to the Flesh-Smiths or the Twin Sovereigns. The timeline in `lore_bible.md` §8 has no slot for her.
+- `TODO(owner)`: where her empire sits in the world, who deposed her and when (the backstory ends with her destroying the empire; "deposed" implies she lost a throne, and how is not on file), and any tie to the Flesh-Smiths or the Twin Sovereigns. Her fight appears on stage 3. The lore timeline in `lore_bible.md` §8 still has no slot for the empire.
 
 ### 9.2 Voice
 
 `TODO(owner)`: a voice table in the style of `boss_voice_lines.md`.
 
-> **Proposal (not canon)** — keep her lines short, formal and contemptuous of rules and ceremony ("Kneel. Your traditions already did."), and give Izumi one broken line that shows the flicker. **Recommended:** write them after her age and stage slot are set.
+> **Proposal (not canon)** — keep her lines short, formal and contemptuous of rules and ceremony ("Kneel. Your traditions already did."), and give Izumi one broken line that shows the flicker. **Recommended:** keep that shape. Wording stays open.
 
 ### 9.3 Kit, intents, and numbers
 
@@ -160,22 +161,20 @@ Every step uses live intents (multi-hit Attack, Weak, Block). New: a three-body 
 
 ### 9.6 Still open
 
-1. Ages for Michiko and Izumi (§1); heights; skin tones.
-2. Michiko's eye colour (§2).
-3. Staff head: thorned head with a violet gem (combat) vs spiked ring with a violet gem (allure).
-4. Glow amount: the owner's direction is black smoke with purple only on the edges; the combat art reads more purple. Whether a later edit trims it, or the art stands.
-5. Every number for the three bodies (§9.3) — proposals only.
-6. Stage slot, run roll, rewards, music.
-7. World placement, who deposed her, timeline (§9.1).
-8. Hound's name; fight-card title; voice (§9.1, §9.2).
-9. 5:8 master and follower masters (§8); T2 set.
+1. Staff head: thorned head with a violet gem (combat) vs spiked ring with a violet gem (allure).
+2. Glow amount: the owner's direction is black smoke with purple only on the edges; the combat art reads more purple. Whether a later edit trims it, or the art stands.
+3. Every number for the three bodies (§9.3) — proposals only.
+4. Run roll, rewards, music. Her stage is the Sanctum (§9.1).
+5. World placement, who deposed her, and where the empire sits (§9.1).
+6. Hound's name, deferred (`TODO(owner)`); fight-card title; voice (§9.1, §9.2).
+7. 5:8 master and follower masters (§8).
 
-### 9.7 Conflicts between repo docs and owner decisions (for a doc-update pass the owner approves)
+Decided, and not open: Michiko is in her early twenties and began destroying her empire at 18; Izumi is in her late twenties; Michiko's eyes are violet; Michiko is fair and tall; Izumi is grey-pale and short; Elite 3 appears on stage 3. A T2 set is planned and still to be designed.
 
-1. **Absent from every doc** — no Necromancer, Michiko, Izumi or elite 3 in `enemy_bible.md` §4 roster or §2 elites line ("a stage may have more than one" names only Verity and the Prelate), `lore_bible.md` §6 and relationship map, `art_bible.md` §3, `run_structure.md` §3 elite rolls, or the clothing guide cast table. Only the PR #85 art exists.
-2. **World and setting** — `lore_bible.md` §2–§3 describe a Conservatory / Gallery / Sanctum world with no empire, torii or Japanese register; her setting would need a place in it.
-3. **Summons** — `enemy_bible.md` §12 drops summons; her lore is about raising the dead. The three bodies are planted at the start, so the rule holds.
-4. **Violet** — `enemy_bible.md` §6.0 reserves violet kraken flesh for Thalassa and Nyxara; her purple is an edge-glow on smoke and eyes, not flesh, so it fits if the bible names it.
-5. **Body layout** — the owner chose three bodies for this elite. `enemy_bible.md` §2 describes the 1–3 layout for mob pairings and the Sabreur Pair, and every elite on file is one body; the rule needs to allow three-body elites explicitly.
+### 9.7 Conflicts between repo docs and owner decisions
+
+The owner-approved doc pass put her in the enemy, lore, and art bibles, in `run_structure.md`, and in the clothing guide, as a stage-3 elite of three pre-placed bodies. The no-summons guideline holds because nothing is summoned. Her purple is named there as an edge-glow, beside the violet guideline.
+
+**Still open:** where the ruined empire sits in the Conservatory / Gallery / Sanctum world (`lore_bible.md` §6.4, `TODO(owner)`).
 
 **Sources**: the two PR #85 images (viewed); `/workspace/necro/` edit chain (E-3a, J-ADb, K-FGa, P-B3); owner sessions, November 2026; `enemy_bible.md` §1, §2, §3, §4, §6.0, §7, §8, §12; `elite_2_brief.md`; `lore_bible.md` §2, §3, §6, §8; `art_bible.md` §3; `run_structure.md` §3; `game_design_document.md` §4.

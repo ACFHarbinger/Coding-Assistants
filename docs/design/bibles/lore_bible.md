@@ -49,11 +49,11 @@ A nocturnal duelling academy and velvet salon where officers and courtesan-fence
 
 ### 3.2 Stage 2 — The Quicksilver Gallery
 
-The stance exam. Stage 2's boss slot rotates between **Aster Kensington, PhD**, the machine boss (§6.2), and **the Circlet Guard** (§6.2a). "Boss 4" is the Guard's design number, not a fourth stage. Gallery staff (the Coil-Apron Technician, the Lumen-Rail Proctor) are Conservatory exam crew, and its machines are exam apparatus, not Aster's drones. How a run selects between Aster and the Guard, and the Guard's employer, are `TODO(owner)`. No stage-2 palette or theme word is locked (`TODO(owner)`).
+The stance exam. Stage 2's boss slot rotates between **Aster Kensington, PhD**, the machine boss (§6.2), and **the Circlet Guard** (§6.2a). "Boss 4" is the Guard's design number, not a fourth stage. Gallery staff (the Coil-Apron Technician, the Lumen-Rail Proctor) are Conservatory exam crew, and its machines are exam apparatus, not Aster's drones. Each run picks Aster or the Circlet Guard at random. The Guard are Quicksilver Gallery officers, and the contrast is deliberate: a squad of four women against one woman and her machines. No stage-2 palette or theme word is locked (`TODO(owner)`).
 
 ### 3.3 Stage 3 — The Sovereign Sanctum
 
-The target and co-op exam. The boss is the **Twin Sovereigns, Vaelen and Nyxara** (§6.3). Every party already heard Thalassa's warning at stage 1, and the post-exam field note tells the capture before this stage (§8). The **Brand-Kept Acolyte** is one of Nyxara's other branded pets. The Latch Pair is the **Graft-Pavise Warden** and the **Hook-Latch Retriever** (the human half was renamed from Warder; the art folder stays `graft-pavise-warder/`).
+The target and co-op exam. The boss is the **Twin Sovereigns, Vaelen and Nyxara** (§6.3). Every party already heard Thalassa's warning at stage 1, and the post-exam field note tells the capture before this stage (§8). The **Brand-Kept Acolyte** is one of Nyxara's other branded pets. **Empress Michiko Kawashima, the Necromancer**, appears on this stage. The Latch Pair is the **Graft-Pavise Warden** and the **Hook-Latch Retriever** (the human half was renamed from Warder; the art folder stays `graft-pavise-warder/`).
 
 ---
 
@@ -73,7 +73,7 @@ The Conservatory is **already entangled with the Flesh-Smiths**, enough that Nyx
 
 ### 4.3 The Twin Sovereigns / Flesh-Smiths — inferred grouping
 
-**Vaelen** and **Nyxara** captured Thalassa; Vaelen grafted her tentacles and Nyxara branded her. Nyxara has other branded "pets", whom the brand binds against rebellion. No wider organisation (officers, territory, goals) is documented.
+**Vaelen** and **Nyxara** captured Thalassa. Her tentacles are Nyx's gift, not a Flesh-Smith graft, and Nyxara branded her. Nyxara has other branded "pets", whom the brand binds against rebellion. No wider organisation (officers, territory, goals) is documented.
 
 ---
 
@@ -107,13 +107,13 @@ The roster target is in [ROADMAP](../../moon/ROADMAP.md) D9. Kits live in the br
 
 - **Name:** **Thalassa** (Greek, the sea). Title: Grand Arbiter. Epithet: the Iron Tide.
 - **Who she was:** a military officer, loyal to the death to her squad; Charlotte's mentor, who helped her overcome her shyness. On the mission before the game she saved Charlotte, and the team, not knowing she was alive, left her for dead.
-- **Capture:** she thought she was fighting one enemy and beat her: **Vaelen**, whom no one had ever beaten. Wounded, she was struck from behind by **Nyxara** and captured. Vaelen grafted the tentacles; Nyxara branded her "Master NYX", her glowing heart brand.
+- **Capture:** she thought she was fighting one enemy and beat her: **Vaelen**, whom no one had ever beaten. Wounded, she was struck from behind by **Nyxara** and captured. Her tentacles are Nyx's gift, not a Vaelen graft. Nyxara branded her "Master NYX", her glowing heart brand.
 - **Now:** the Conservatory's chief examiner, the stage-1 boss, Charlotte's foil, the teammate Scarlett was contracted to kill and the seat Scarlett fills. She lost to exactly what stage 3 teaches and is the first voice to hint at it: "I only ever saw one of them."
 - **Why she stayed:** Nyxara saw she could become her most powerful pet, tended her wounds with extraordinary care, and showed her a loyalty Thalassa believes her squad never gave. That grievance is about a betrayal that did not happen the way she believes, and it is not why she stayed. Once recovered she did not go back: she had come to feel extreme affection and loyalty toward Nyxara. Write her as someone who stays because she wants to, never as coerced, dragged, broken or fighting the brand. Her bitterness is toward the squad, not Nyxara.
 - **A match for the twins:** over time she grows into an opponent in her own right, which is why she is a boss and not a kept trophy. Nyxara is rough with pets who betray her and surprisingly gentle with those who stay loyal; Thalassa, the greatest and most loyal she has branded, shares a bond Nyxara gives no one else.
 - **The red glow:** [`enemy_bible.md`](enemy_bible.md) §5.1, **Phases, appearance**. The bind on the other pets does not apply to her.
 - **Foil to Charlotte:** everything the fight tests, Charlotte learned from her. Charlotte's danger brought out a second self she fears; Thalassa had a second self forced on her and does not fear it. Charlotte carries guilt for a wound she did not cause; Thalassa a grievance for a betrayal that did not happen as she believes. Charlotte's cap is a promise kept to the dead.
-- **Open:** a single age, card rewards and music.
+- **Open:** card rewards and music. Her age is 32 (§11.1).
 
 #### Thalassa's Reward
 
@@ -131,7 +131,7 @@ Part 2 is the night Thalassa gives the pleasure back. Nyxara had never liked any
 
 ### 6.2a The Circlet Guard — rotating stage-2 boss
 
-A commander and three lieutenants who share one fight, and who rotate with Aster on stage 2 rather than replacing her. "Boss 4" is a design number, not a fourth stage. Louise is 33, Maelis 25, Kestra 23, Lady Victoria 22. Encounters may place 1–4 of them. The unit's warmth is the foil to the Necromancer's cold domination and to the Nyxara–Thalassa devotion. Fight numbers, run selection, and employer are `TODO(owner)`. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
+A commander and three lieutenants who share one fight. Each run picks them or Aster at random for stage 2, rather than the Guard replacing her. The contrast is deliberate: a squad of four women against one woman and her machines. "Boss 4" is a design number, not a fourth stage. They are Quicksilver Gallery officers. The lieutenants are both willing and bound. Louise is 33, tall, blue-eyed; Maelis is 25, average height, dark navy hair; Kestra is 23 and average height; Lady Victoria is 22, average height, violet eyes. Skin is warm fair to light tan. Sigils follow the combat image: Maelis on her left breast, Kestra at the centre of her chest, Victoria on her left breast; Louise has no body sigil, and the sigil is on her warhammer head. Encounters may place 1–4 of them. The unit's warmth is the foil to the Necromancer's cold domination and to the Nyxara–Thalassa devotion. Fight numbers are `TODO(owner)`. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
 
 ### 6.3 The Twin Sovereigns, Vaelen and Nyxara — stage 3
 
@@ -142,9 +142,9 @@ A commander and three lieutenants who share one fight, and who rotate with Aster
 
 ### 6.4 Other named figures
 
-- **Rose-Halo Prelate (Rose Halo):** a **33-year-old** senior instructor (owner, 2026-11-16; this replaces the earlier 29). Her broken iron ring is hers, not Boss 1's. She gave the Conservatory everything, was passed over for Arbiter, and turned to Nyx. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She keeps her halo tentacles, halo, and backless battle leotard (owner, 2026-11-18).
-- **The Circlet Guard:** a four-woman unit and a rotating stage-2 boss with Aster (§6.2a). **Louise Chevallier** 33, **Maelis** 25, **Kestra** 23, **Lady Victoria** 22 (owner, 2026-11-14). Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
-- **Empress Michiko Kawashima, the Necromancer:** a deposed empress of the dead, with **Izumi Uma** and a bone-and-shadow hound as two further pre-placed bodies. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). How her ruined empire sits in this world is `TODO(owner)`.
+- **Rose-Halo Prelate (Rose Halo):** a **33-year-old** senior instructor of average height (owner, 2026-11-16; this replaces the earlier 29). Her broken iron ring is hers, not Boss 1's. She keeps a thin iron circlet; the shared word with the Circlet Guard is not a conflict. She gave the Conservatory everything, was passed over for Arbiter, and turned to Nyx. She turned on the Conservatory and set the academy courtyard burning (§8). Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She keeps her halo tentacles (Nyx's gift, as are Thalassa's), halo, and backless battle leotard (owner, 2026-11-18).
+- **The Circlet Guard:** a four-woman unit. Each run picks them or Aster at random for stage 2 (§6.2a). **Louise Chevallier** 33, **Maelis** 25, **Kestra** 23, **Lady Victoria** 22 (owner, 2026-11-14). Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).
+- **Empress Michiko Kawashima, the Necromancer:** a deposed empress of the dead who appears on stage 3, the Sanctum, with **Izumi Uma** and a bone-and-shadow hound as two further pre-placed bodies. Michiko is in her early twenties, tall and fair, with violet eyes; she began destroying her empire at 18. Izumi is in her late twenties, short, and grey-pale. The hound's name is `TODO(owner)`, deferred. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). How her ruined empire sits in this world is `TODO(owner)`.
 - **Dr. Verity Nightshade:** a 40-year-old senior alchemist-scientist, a random elite ([`elite_2_brief.md`](../characters/elite_2_brief.md)). **Proposal, not canon:** Conservatory-affiliated, a quiet reagent supplier to Vaelen, not a member, no Nyxara brand, not a Sovereign front.
 - **Mobs:** names, ages and lessons are in [`enemy_bible.md`](enemy_bible.md) §5.0 and §6.0.
 - **Charlotte's childhood friend:** mentioned only, never named.
@@ -200,8 +200,8 @@ flowchart TB
   Conservatory -->|employer| Aster
   Conservatory -->|senior instructor,\npassed over for Arbiter| Rose
   Rose -->|turned to| Nyxara
-  Conservatory -.->|rotating stage-2 boss;\nemployer open| Circlet
-  Aster -.->|rotates the stage-2 slot with| Circlet
+  Conservatory -->|Quicksilver Gallery officers| Circlet
+  Aster -->|stage 2 picks one at random;\ndeliberate contrast| Circlet
   Conservatory ---|already entangled with\nthe Flesh-Smiths| Nyxara
   Michiko -.->|empire's place in this world open| Conservatory
   Vaelen ---|scientific collaboration| Aster
@@ -227,13 +227,15 @@ Relative order only; unplaced items at the end.
 1. **Charlotte's childhood.** A friend dies in front of her; she keeps the cap; her bold side first switches on.
 2. **Mentorship.** Thalassa teaches Charlotte.
 3. **The mission before the game.** Thalassa saves Charlotte, and a team that does not know she is alive leaves her for dead. **Sabine** stays with the wounded and keeps their names; the list she later dictates does not include Thalassa.
-4. **Capture.** Thalassa defeats Vaelen and is struck from behind by Nyxara. Vaelen grafts; Nyxara brands. The mission's objective and the capture's date are not given.
+4. **Capture.** Thalassa defeats Vaelen and is struck from behind by Nyxara. Nyxara brands her. Her tentacles are Nyx's gift, not a Vaelen graft. The mission's objective and the capture's date are not given.
 5. **Staying.** Nyxara tends her and shows loyalty; once recovered, Thalassa chooses to stay.
 6. **Thalassa's Reward** (§6.1), after she has chosen to stay; not dated against Scarlett's recruitment or the first run.
 7. **Scarlett's contract.** Thalassa is missing. Scarlett, unaware of the leaving, finds Charlotte, demands the target's whereabouts, and the recruitment beats follow (§5.2). When the contract was placed is not dated.
 8. **During runs.** Scarlett's "until she comes back" is answered at the end of stage 1, when Thalassa appears as the boss, remade and not returning. With Charlotte and Scarlett both in the party, that win is also their side-quest. Every party hears "I only ever saw one of them" in the fight. Afterwards, a **post-exam field note** (a rest-node or reward document, not a cutscene and not a captured or distressed portrait) tells the two-target capture before stage 3, even in a stage-1-only demo. With Scarlett in the party, extra barks may colour it (the contract was on this woman) without naming the client; they are not a gate. It must not reuse Sabine's withheld name-list. Placement: [`run_structure.md`](../run_structure.md).
 
-**Not placed:** when the Aster–Vaelen collaboration began; when Sabine joins relative to Scarlett; Verity's backstory; which stages or tiers use the duo pairings.
+**Rose's courtyard.** Passed over for Arbiter, she turned to Nyx, turned on the Conservatory, and set the academy courtyard burning. Where that sits against Thalassa's capture, her return as Grand Arbiter, and the first run stays open ([`elite_1_brief.md`](../characters/elite_1_brief.md)).
+
+**Not placed:** when the Aster–Vaelen collaboration began; when Sabine joins relative to Scarlett; Verity's backstory; which stages or tiers use the duo pairings; where Michiko's empire sits.
 
 ---
 
@@ -246,7 +248,7 @@ Relative order only; unplaced items at the end.
 - **Colour claims.** Green is Thalassa's power colour and is forbidden on the twins. Royal blue, navy and gold are Charlotte's. Violet tentacles are Thalassa's kraken flesh, including Nyxara's grafted arm. The twins are crimson / oxblood and black.
 - **Stitching.** Sabine's stitch lines, Stitch meter and vials; Vaelen's claw wrapped in crimson suture thread. Listed together as imagery only.
 - **Exams and telegraphs.** Thalassa's fight is an exam she still runs; Aster runs the stance exam; Charge, Brace and published steps are how the world shows a promised blow.
-- **Living flesh, grafting, machines:** Thalassa's tentacles, the twins' grafts, Aster's technology.
+- **Living flesh, grafting, machines:** Thalassa's tentacles (Nyx's gift), the twins' grafts, Aster's technology.
 - **The cap and the uniform.** Charlotte's cap is a promise and a tell (adjusted when nervous, tipped when confident, slipping in Overdrive, reached for when defeated). The formal coat holds the line; loosened pieces are the other self.
 - **Candles.** Scarlett's candle card and Thalassa's candlelit Reward. No source ties them together.
 
