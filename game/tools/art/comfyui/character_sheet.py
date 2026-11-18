@@ -74,6 +74,10 @@ def load_sheet(name):
         merged[key] = {**presets.get(key, {}), **sheet.get(key, {})}
     for key in ("expressions", "poses"):
         merged[key] = merge_patches(presets.get(key, {}), sheet.get(key, {}))
+    skip = sheet.get("skip_poses", [])
+    for shared in list(presets.get("poses", {})):
+        if ("*" in skip or shared in skip) and shared not in sheet.get("poses", {}):
+            merged["poses"].pop(shared, None)
     for key in ("tag_order", "face_slots"):
         merged[key] = sheet.get(key) or presets[key]
     return merged
@@ -712,7 +716,7 @@ def main():
         print("expressions:", ", ".join(sorted(sheet["expressions"])))
         print(
             "poses:",
-            ", ".join(sorted(sheet["poses"]))
+            ", ".join(sorted(sheet["poses"])) or "(none)"
             if "skeleton" in sheet
             else "(no skeleton fit in the sheet)",
         )

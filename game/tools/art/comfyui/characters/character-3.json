@@ -3,6 +3,9 @@
   "id": "character-3",
   "lock": "art/concepts/character-3/character_3-draft.jpg",
   "notes": "Lying down on bed, viewed from above; hand-fitted skeleton from head/shoulder landmarks. Character-specific left-arm poses keep the riding crop in her right hand intact. Expressions keep the face pass gentle (free_face off, denoise 0.35; eyes_closed needs free_face at 0.1875 and 0.45): the riding crop tip is in her mouth, and a stronger face pass redraws it as a flat black paddle or blade.",
+  "skip_poses": [
+    "*"
+  ],
   "skeleton": {
     "scale": 1.15,
     "offset": [

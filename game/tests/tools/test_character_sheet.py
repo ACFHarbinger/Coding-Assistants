@@ -145,6 +145,13 @@ class CharacterSheetTests(unittest.TestCase):
             self.assertEqual(mask.getpixel((70, 110)), (255, 255, 255))
             self.assertEqual(mask.getpixel((45, 70)), (0, 0, 0))
 
+    def test_a_sheet_can_skip_shared_poses_but_keeps_its_own(self):
+        seated = character_sheet.load_sheet("character-2")
+        self.assertIn("left_hand_to_face", seated["poses"])
+        self.assertNotIn("hand_on_hip", seated["poses"])
+        standing = character_sheet.load_sheet("character-1")
+        self.assertIn("hand_on_hip", standing["poses"])
+
     def test_a_sheet_entry_changes_only_what_it_names_of_a_shared_one(self):
         shared = {"smile": {"tags": {"expression": "smile"}, "stages": {"free_face": True}, "x": 1}}
         own = {"smile": {"stages": {"free_face": False}, "x": 2}, "mine": {"tags": {"pose": "a"}}}

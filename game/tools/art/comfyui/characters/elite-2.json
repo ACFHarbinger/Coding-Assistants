@@ -3,6 +3,9 @@
   "id": "elite-2",
   "lock": "art/concepts/elite-2/nightshade-draft.jpg",
   "notes": "Nightshade lock. Both hands hold flasks and she is pouring liquid; shared standing poses need free hands, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
   "tags": {
     "identity": "1girl, solo, mature_female, long_hair, wavy_hair, black_hair, large_breasts",
     "eyes": "red_eyes",

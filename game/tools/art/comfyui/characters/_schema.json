@@ -23,6 +23,11 @@
     "notes": {
       "type": "string"
     },
+    "skip_poses": {
+      "type": "array",
+      "description": "Shared poses from _presets.json this character cannot do (a seated figure, hands full); \"*\" skips them all. The sheet's own poses are kept.",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "settings": {
       "type": "object",
       "description": "Sheet-level prompt overrides merged over _presets.json settings by load_sheet. Keys must be known run_batch prompt parameters (checked by the schema test); values are scalars, a stages map, or a lora block."

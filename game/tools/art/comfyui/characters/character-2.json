@@ -3,6 +3,9 @@
   "id": "character-2",
   "lock": "art/concepts/character-2/character_2-draft.jpg",
   "notes": "Seated on bed; hand-fitted skeleton from head/shoulder landmarks. Character-specific left-arm poses keep the candle in her right hand intact.",
+  "skip_poses": [
+    "*"
+  ],
   "skeleton": {
     "scale": 1.3,
     "offset": [
