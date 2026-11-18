@@ -391,34 +391,50 @@ def render(prompt, out_dir, base_url):
     return dest
 
 
-def render_checked(lock_path, build, out_dir, base_url, retries=2, step=1000, region=None):
+def render_checked(
+    lock_path,
+    build,
+    out_dir,
+    base_url,
+    retries=2,
+    step=1000,
+    region=None,
+    colour=False,
+    ignore=None,
+):
     """Render, and when the result has a smeared patch try again with the next seed.
 
     `build(seed_offset)` returns the prompt for that attempt. A rejected render moves to
     out_dir/_rejected/ (kept for a look, not deleted); after `retries` extra tries the last
-    render is kept and the warning stays. Without Pillow nothing is checked.
+    render is kept and the warning stays. With `colour` a recoloured patch (see
+    `colour_patches`, `ignore` as there) is rejected the same way. Without Pillow nothing is
+    checked.
     """
     attempt = 0
     while True:
         prompt = build(attempt * step)
         dest = render(prompt, out_dir, base_url)
         try:
-            bad = smeared(soft_cells(lock_path, dest, region=region))
+            problems = []
+            if smeared(soft_cells(lock_path, dest, region=region)):
+                problems.append("smeared")
+            if colour and colour_patches(lock_path, dest, ignore=ignore):
+                problems.append("recoloured")
         except ImportError:
             return dest, 0
-        if not bad:
+        if not problems:
             return dest, attempt
+        what = " and ".join(problems)
         if attempt >= retries:
             print(
-                "  WARNING: smeared patch kept after retries; try --set free_face_shrink=...",
-                flush=True,
+                f"  WARNING: {what} patch kept after retries; try --set or other tags", flush=True
             )
             return dest, attempt
         rejected = out_dir / "_rejected"
         rejected.mkdir(exist_ok=True)
         dest.replace(rejected / dest.name)
         attempt += 1
-        print(f"  smeared patch in {dest.name}; retrying with seed +{attempt * step}", flush=True)
+        print(f"  {what} patch in {dest.name}; retrying with seed +{attempt * step}", flush=True)
 
 
 def colour_cells(lock_path, render_path, grid=(27, 36)):
@@ -816,7 +832,16 @@ def main():
                     )
 
                 path, tries = render_checked(
-                    lock_path, build, out_dir, base_url, args.retries, region=region
+                    lock_path,
+                    build,
+                    out_dir,
+                    base_url,
+                    args.retries,
+                    region=region,
+                    colour=True,
+                    ignore=area_fractions(sheet, pose)
+                    if pose and "area" in sheet["poses"][pose]
+                    else None,
                 )
                 rendered.append(path)
                 retries[path] = tries

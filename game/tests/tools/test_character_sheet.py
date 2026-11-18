@@ -330,10 +330,16 @@ class FitEstimateTests(unittest.TestCase):
 
 
 class RenderCheckedTests(unittest.TestCase):
-    def _run(self, verdicts, retries=2):
+    def _run(self, verdicts, retries=2, recoloured=None):
         calls, seeds = [], []
-        originals = (character_sheet.render, character_sheet.soft_cells, character_sheet.smeared)
+        originals = (
+            character_sheet.render,
+            character_sheet.soft_cells,
+            character_sheet.smeared,
+            character_sheet.colour_patches,
+        )
         results = iter(verdicts)
+        colours = iter(recoloured or [])
 
         def fake_render(prompt, out_dir, base_url):
             seeds.append(prompt["seed"])
@@ -344,11 +350,17 @@ class RenderCheckedTests(unittest.TestCase):
         character_sheet.render = fake_render
         character_sheet.soft_cells = lambda lock, path, region=None: calls.append(path)
         character_sheet.smeared = lambda cells: next(results)
+        character_sheet.colour_patches = lambda lock, path, ignore=None: next(colours)
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp)
                 dest, tries = character_sheet.render_checked(
-                    "lock.png", lambda offset: {"seed": 5 + offset}, out, "http://x", retries
+                    "lock.png",
+                    lambda offset: {"seed": 5 + offset},
+                    out,
+                    "http://x",
+                    retries,
+                    colour=recoloured is not None,
                 )
                 rejected = (
                     sorted(p.name for p in (out / "_rejected").glob("*"))
@@ -357,7 +369,12 @@ class RenderCheckedTests(unittest.TestCase):
                 )
                 return dest.name, tries, seeds, rejected
         finally:
-            character_sheet.render, character_sheet.soft_cells, character_sheet.smeared = originals
+            (
+                character_sheet.render,
+                character_sheet.soft_cells,
+                character_sheet.smeared,
+                character_sheet.colour_patches,
+            ) = originals
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
     def test_retries_with_a_bumped_seed_and_keeps_the_rejects(self):
@@ -368,6 +385,15 @@ class RenderCheckedTests(unittest.TestCase):
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
     def test_keeps_the_last_render_when_retries_run_out(self):
         self.assertEqual(self._run([True, True], retries=1), ("r2.png", 1, [5, 1005], ["r1.png"]))
+
+    @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
+    def test_a_recoloured_render_is_retried_too_when_asked(self):
+        self.assertEqual(
+            self._run([False, False], recoloured=[[(1, 1)], []]),
+            ("r2.png", 1, [5, 1005], ["r1.png"]),
+        )
+        # the colour check is off unless asked for: the same render is kept
+        self.assertEqual(self._run([False]), ("r1.png", 0, [5], []))
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
     def test_a_clean_render_is_not_repeated(self):

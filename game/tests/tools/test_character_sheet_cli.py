@@ -144,6 +144,7 @@ class CharacterSheetCliTests(unittest.TestCase):
                 mock.patch.object(character_sheet, "render", side_effect=fake_render),
                 mock.patch.object(character_sheet, "face_region", return_value=None),
                 mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(character_sheet, "colour_patches", return_value=[]),
             ):
                 code, out, _ = run_cli([CHARACTER_1, "--expression", "smile", "--out", tmp])
             self.assertEqual(code, 0)
@@ -210,6 +211,7 @@ class CharacterSheetCliTests(unittest.TestCase):
                 mock.patch.object(character_sheet, "render", side_effect=fake_render),
                 mock.patch.object(character_sheet, "face_region", return_value=None),
                 mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(character_sheet, "colour_patches", return_value=[]),
                 mock.patch.object(character_sheet, "colour_drift", return_value=1.5),
                 mock.patch.object(character_sheet, "colour_patches", return_value=[]),
             ):
