@@ -11,11 +11,11 @@ Where this file and `enemy_bible.md` §5.1 disagree, the remaining conflict is l
 
 ## 1. Proportions & Bearing
 
-- **Stated age**: `TODO(owner): pick a single age inside 18–60.` The range is 18–60 (owner). No per-boss age is on file. Existing roster ages that are not hers: Verdigris Sabreur 27, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31, Dr. Verity Nightshade 40 (owner). Charlotte is 28. Sabine is 24. The old Aster identity's 30 is retired and is not hers.
+- **Stated age**: **32** (owner, 2026-11-16, same session as Rose's 33; recorded from [`elite_1_brief.md`](elite_1_brief.md)). The range is 18–60 (owner). Existing roster ages that are not hers: Verdigris Sabreur 27, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31, Thalassa's own lock is 32 (owner, 2026-11-16), Rose-Halo Prelate 33 (owner, 2026-11-16), Louise Chevallier 33, Dr. Verity Nightshade 40 (owner). Charlotte is 28. Sabine is 24. The Circlet Guard also takes Maelis 25, Kestra 23, and Lady Victoria 22. The old Aster identity's 30 is retired and is not hers.
 
 > **Proposal (not canon).** Two options, both inside 18–60.
 >
-> 1. **32.** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer, and clear of the Prelate's 29, the twins' 30, and the Bailiff's 31.
+> 1. **32 (now the owner decision, 2026-11-16).** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer. Rose is 33, one year older. The earlier "clear of the Prelate's 29" wording is retired.
 > 2. **34.** More seniority, a longer career before she was taken.
 >
 > **Recommended:** 32.
@@ -174,7 +174,7 @@ v85c is one full-body front draft. It is not a turnaround and not a lock. The bi
 - **Role**: Chief examiner of the Conservatory. Stage-1 boss. The demo boss. The fight is an exam she still runs.
 - **Body**: Fully human. Tomboyish ex-soldier. Violet suckered kraken tentacles from her back, a modest number. Woman and kraken hybrid in the roster sense: the tentacles are the non-human part, not a kraken body below the waist.
 - **Who she was**: Former military comrade and mentor of Character 1, Charlotte. She helped Charlotte overcome her shyness and survive in the real world. On the mission before the game she saved Charlotte. The team, not knowing she was alive, left her for dead (`enemy_bible.md` §5.1, `character_1_brief.md` §9.1, `character_2_brief.md` §2).
-- **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The one who struck from behind was Nyxara. Vaelen, the surgeon, grafted the tentacles. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX". With Thalassa that bond is willing devotion, not a breaking (§9.8).
+- **Who took her**: The Twin Sovereigns, Vaelen and Nyxara, called The Flesh-Smiths in the session notes. She thought she was fighting one, beat that one, and was struck from behind by the other (`enemy_bible.md` §5.1 and §6.2). The one she beat was Vaelen. The one who struck from behind was Nyxara. Her tentacles are Nyx's gift, not a graft by Vaelen the surgeon. Nyxara, the playful sadist and mind-breaker, branded her "Master NYX". The Rose-Halo Prelate's halo tentacles are the same gift. With Thalassa that bond is willing devotion, not a breaking (§9.8).
 - **Who she is now**: She is Charlotte's foil, and she is devoted to Nyxara (§9.8). Any bitterness is toward the squad she believes failed her loyalty, not toward Nyxara. She comes back as the stage-1 boss. She is the teammate Scarlett was contracted to kill, and the empty seat Scarlett fills.
 - **One line she has**: "I only ever saw one of them" (`enemy_bible.md` §5.1). **Owner, 2026-11-13:** every party hears this warning at the stage-1 fight, free. After she is defeated, a post-exam field note tells the two-target capture before stage 3. Scarlett's barks are extra, not a gate. No cutscene, no captured or distressed portrait, and not Sabine's withheld name-list. See [`lore_bible.md`](../bibles/lore_bible.md) §8 and [`run_structure.md`](../run_structure.md). `TODO(owner): any other spoken line.`
 - **Scarlett's client**: An intentional mystery (owner). Deliberately withheld, not a TODO. The client stays unnamed in every bark.
@@ -277,4 +277,3 @@ Still open:
 ### 9.8 Thalassa and Nyxara
 
 The full account, including **Thalassa's Reward**, is in [`lore_bible.md`](../bibles/lore_bible.md) §6.1.
-

@@ -5,7 +5,7 @@
 > **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](../bibles/art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0.
 > **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
-This file is `elite_2_brief.md` because she is the second documented stage elite, and the visual draft lives under `game/art/concepts/elite-2/`. The Rose-Halo Prelate remains the first elite and has no separate brief.
+This file is `elite_2_brief.md` because she is the second documented stage elite, and the visual draft lives under `game/art/concepts/elite-2/`. The Rose-Halo Prelate remains the first elite; her brief is [`elite_1_brief.md`](elite_1_brief.md).
 
 ## 2. Hair, Face & Constant Signature Features [Tier: Steam base]
 
@@ -167,7 +167,7 @@ Draft lines, changeable, not canon:
 
 ### 9.3 Kit, intents, and numbers
 
-The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (HP 50; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
+The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (solo HP 45–50, provisional until playtesting; encounter data currently uses 45; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
 
 - **Tier:** elite. Fight length target 5–7 turns. Pressure band 1.0–1.4 if the ticks land.
 - **Solo HP [H]:** 52. No phases, no Brace, no turn ceiling.

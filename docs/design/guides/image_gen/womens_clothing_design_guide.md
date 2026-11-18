@@ -42,7 +42,7 @@ Content tiers: [GDD](../../game_design_document.md) §4. Every character in this
 9. [Lingerie in depth](#9-lingerie-in-depth)
    - [9.1 A short history of lingerie (verified where marked)](#91-a-short-history-of-lingerie-verified-where-marked)
    - [9.2 Lingerie construction and finishes](#92-lingerie-construction-and-finishes)
-   - [9.3 Lingerie on the T1 / T2 line](#93-lingerie-on-the-t1--t2-line)
+   - [9.3 Lingerie on the T1 / T2 line](#93-lingerie-on-the-t1-t2-line)
 10. [BDSM and fetish wear](#10-bdsm-and-fetish-wear)
    - [10.1 Materials](#101-materials)
    - [10.2 Garments](#102-garments)
@@ -64,7 +64,7 @@ Content tiers: [GDD](../../game_design_document.md) §4. Every character in this
    - [13.3 Emo and scene (2000s)](#133-emo-and-scene-2000s)
    - [13.4 Grunge](#134-grunge)
    - [13.5 Metalhead](#135-metalhead)
-   - [13.6 Rivethead / industrial](#136-rivethead--industrial)
+   - [13.6 Rivethead / industrial](#136-rivethead-industrial)
    - [13.7 Cyberpunk and techwear](#137-cyberpunk-and-techwear)
    - [13.8 Steampunk](#138-steampunk)
    - [13.9 Dieselpunk](#139-dieselpunk)
@@ -74,7 +74,7 @@ Content tiers: [GDD](../../game_design_document.md) §4. Every character in this
    - [13.13 Visual kei](#1313-visual-kei)
    - [13.14 Y2K](#1314-y2k)
    - [13.15 E-girl and alt-girl](#1315-e-girl-and-alt-girl)
-   - [13.16 Witchy / occult](#1316-witchy--occult)
+   - [13.16 Witchy / occult](#1316-witchy-occult)
    - [13.17 Dark academia](#1317-dark-academia)
    - [13.18 Military surplus](#1318-military-surplus)
    - [13.19 Rave and festival](#1319-rave-and-festival)
@@ -82,10 +82,10 @@ Content tiers: [GDD](../../game_design_document.md) §4. Every character in this
    - [13.21 Burlesque](#1321-burlesque)
    - [13.22 Skater](#1322-skater)
    - [13.23 Streetwear](#1323-streetwear)
-   - [13.24 Sporty / athleisure](#1324-sporty--athleisure)
+   - [13.24 Sporty / athleisure](#1324-sporty-athleisure)
    - [13.25 Preppy, academy, and conservatory dress](#1325-preppy-academy-and-conservatory-dress)
    - [13.26 Hippie and boho](#1326-hippie-and-boho)
-   - [13.27 Cowgirl / western](#1327-cowgirl--western)
+   - [13.27 Cowgirl / western](#1327-cowgirl-western)
    - [13.28 Harajuku decora, the jewellery-maximalist take](#1328-harajuku-decora-the-jewellery-maximalist-take)
    - [13.29 Quick mix-and-match notes](#1329-quick-mix-and-match-notes)
    - [13.30 Newer internet aesthetics (added; dates approximate, not verified)](#1330-newer-internet-aesthetics-added-dates-approximate-not-verified)
@@ -117,7 +117,7 @@ Content tiers: [GDD](../../game_design_document.md) §4. Every character in this
    - [16.9 Vocabulary guidelines](#169-vocabulary-guidelines)
 17. [Design mixing: turning ordinary garments revealing](#17-design-mixing-turning-ordinary-garments-revealing)
    - [17.1 The lab coat (scientist, doctor, Boss 2)](#171-the-lab-coat-scientist-doctor-boss-2)
-   - [17.2 The military overcoat / greatcoat](#172-the-military-overcoat--greatcoat)
+   - [17.2 The military overcoat / greatcoat](#172-the-military-overcoat-greatcoat)
    - [17.3 Overalls and the mechanic's kit](#173-overalls-and-the-mechanics-kit)
    - [17.4 The conservatory uniform](#174-the-conservatory-uniform)
    - [17.5 The office shirt and pencil skirt](#175-the-office-shirt-and-pencil-skirt)
@@ -659,7 +659,7 @@ Outerwear is this project's favorite canvas for revealing designs because a coat
 | **Pea coat** | A short double-breasted naval wool coat with wide lapels and anchor buttons. | Open over lingerie; collar up. | Naval officer, dark academia. |
 | **Frock coat / tailcoat** | Fitted 19th-century coats; a frock coat has a full skirt to the knee, a tailcoat is cut away at the front. | Tailcoat over a corset and shorts is the ringmaster or magician look. | EGA, steampunk, ringmaster, vampire. |
 | **Hussar / dolman jacket** | A short, braided military jacket; a *pelisse* (fur-trimmed jacket) is slung over one shoulder. | Frogging over a bare midriff; pelisse slung. | Officer, cavalry. |
-| **Cassock / soutane** | A close-fitting, ankle-length clerical robe with a long row of buttons and a band collar. | Unbuttoned from the hem to the thigh, or from the collar to the sternum ([§17.6](#176-the-religious-habit-or-cassock)). | Iron Conservatory, Rose-Halo Prelate. |
+| **Cassock / soutane** | A close-fitting, ankle-length clerical robe with a long row of buttons and a band collar. | Unbuttoned from the hem to the thigh, or from the collar to the sternum ([§17.6](#176-the-religious-habit-or-cassock)). | Iron Conservatory. The Prelate's approved combat body is a backless battle leotard, not a cassock ([§22](#22-cast-wardrobe-quick-reference)). |
 | **Judicial / academic gown** | A full, pleated, open-front gown with wide sleeves, with bands (two white tabs) or a jabot at the throat. | Open over a corset and stockings; the bands kept as the signal. | Grand Arbiter register, faculty. |
 | **Shrug, bolero, capelet** | Already above. | — | — |
 | **Fur coat / faux-fur stole** | A long luxurious coat or a wrap for the shoulders. | Worn on the elbows over lingerie (agejo, burlesque arrival). | Nightlife, villainess. |
@@ -970,7 +970,7 @@ Uniforms are one of the best starting points because they already mean something
 | More archetypes (added) | Signature signals | Sexed-up directions | Notes |
 | --- | --- | --- | --- |
 | **Judge / arbiter** | A black open gown with wide sleeves, white bands or a lace jabot, a gavel, a seal ring, scales-of-justice iconography. | The gown open over a corset; bands kept at the throat; a slit; a severe bun. | The literal Grand Arbiter register. Thalassa wears the scales as a tattoo; keep the iconography hers. |
-| **Inquisitor / prelate** | A cassock or a cope (a semicircular ceremonial cloak), a mitre-like headdress (original), a censer, gloves, a sealed book. | Cope over a bodysuit; a halo motif in metal (Rose-Halo Prelate). | Invent the faith's symbols. |
+| **Inquisitor / prelate** | A cassock or a cope (a semicircular ceremonial cloak), a mitre-like headdress (original), a censer, gloves, a sealed book. | Cope over a bodysuit; a halo motif in metal. The Prelate's approved combat body uses the broken iron ring and halo tentacles on a leotard, not a cope ([§22](#22-cast-wardrobe-quick-reference)). | Invent the faith's symbols. |
 | **Flight attendant** | A fitted jacket, a pencil skirt, a neck scarf, a pin with wings, a small hat. | Unbuttoned jacket, the scarf as the only neck cover, a slit. | Retro 1960s airline styles are a rich source. |
 | **Croupier / dealer** | A waistcoat, a bow tie, a white shirt, sleeve garters, a card shoe. | Waistcoat and bow tie with no shirt; sleeve garters on bare arms. | Casino stage, gambler boss. |
 | **Hostess / showgirl** | Evening gown, fur, jewels, a feather headdress. | See burlesque and agejo. | — |
@@ -2050,19 +2050,21 @@ CHANGED SINCE PREVIOUS IMAGE:
 
 ## 22. Cast wardrobe quick reference
 
-Summarised from the character briefs in `docs/design/characters/` and `art_bible.md` as of 2026-11-17. **Most entries are drafts, not locks**; the brief and its locked file always win over this table. Use it to keep each woman's signature pieces, colours and asymmetries straight, especially in shared frames ([§20](#20-multi-character-frames-keeping-outfits-readable-and-owned)).
+Summarised from the character briefs in `docs/design/characters/` and `art_bible.md` as of 2026-11-18. **Most entries are drafts, not locks**; the brief and its locked file always win over this table. Use it to keep each woman's signature pieces, colours and asymmetries straight, especially in shared frames ([§20](#20-multi-character-frames-keeping-outfits-readable-and-owned)).
 
 | Character | Who she is | Signature wardrobe | Colours | Asymmetry / never |
 | --- | --- | --- | --- | --- |
 | **Charlotte** (Character 1, 28) | The officer. Statuesque, 1:7.5–1:8. | Teasing lock (HQ v8b): small blue peaked cap with gold band and bow; high black collar with gold zip into a chest piece; royal-indigo bust wrap meeting at a large outlined gold heart with sapphires; blue corset side panels; off-shoulder hanging blue sleeves with gold piping; black zip mini-pants with gold rails; gold heart and sapphire midriff chain; frilly blue side skirts; black stilettos with blue ankle straps. Neutral lock (v40a): long WW2-style overcoat. | Royal indigo blue, navy, gold, sapphire, black. | One sheer smoky thigh-high on her right leg (viewer's left) only, X straps and a hollow gold heart; short blue fingerless glove on the raised right arm, sheer full-arm glove on the left. Never piercing hardware, never burgundy for the blue. |
 | **Scarlett** (Character 2) | The dominatrix. | "A flashy red CEO suit crossed with BDSM wear and luxury lingerie" (brief). Standing and suit-on looks are still owner-driven follow-ups. | Red-led (named colours not yet set). | — |
 | **Sabine** (Character 3, 24) | The stitcher. | Teasing (v37j): open magenta coat off the arms; black strap web; white heart covers in silver settings; black choker; navel heart; belt with heart-padlock pouch and purple and green vials; hanging silver chain; navy lace-up panties with a silver heart charm; black stirrup thigh-highs; bare feet; a crop as her prop. | Magenta, black, navy, silver, white. | "One wardrobe. The coat and the crop change position." Coverage never drops past v37j. |
-| **Thalassa** (Boss 1, Grand Arbiter) | Tomboyish ex-soldier with violet kraken tentacles. | Cropped tactical / field jacket; tentacle bust cups with small suction tips; full-coverage tentacle panties; a few violet suckered back tentacles; fingerless gloves; dog tags; green-flame pistol; combat boots or block heels. | Tan skin, dark purple-brown hair, green eyes; violet kraken flesh; green flame; **green jacket** (owner ruling, November 2026; the brief still lists the jacket colour as a TODO and recommends near-black / field charcoal, so update the brief). No blue or gold dominant. | Marks: neck heart, violet scales-of-justice tattoo under the collarbone, "Master NYX" with a pink heart below the navel. **These marks are hers only.** Never high heels. |
+| **Thalassa** (Boss 1, Grand Arbiter) | Tomboyish ex-soldier with violet kraken tentacles. The tentacles are Nyx's gift, not a Flesh-Smith graft. | Cropped tactical / field jacket; tentacle bust cups with small suction tips; full-coverage tentacle panties; a few violet suckered back tentacles; fingerless gloves; dog tags; green-flame pistol; combat boots or block heels. | Tan skin, dark purple-brown hair, green eyes; violet kraken flesh; green flame; **green jacket** (owner ruling, November 2026; the brief still lists the jacket colour as a TODO and recommends near-black / field charcoal, so update the brief). No blue or gold dominant. | Marks: neck heart, violet scales-of-justice tattoo under the collarbone, "Master NYX" with a pink heart below the navel. **These marks are hers only.** Never high heels. |
 | **Aster Kensington, PhD** (Boss 2) | Mad-scientist engineer; cute-plus-hot. | v18a: lab goggles on the forehead; open white lab coat off the shoulders; X-tape on the chest with a yellow high-voltage sticker on the upper left breast; open-fly denim cutoffs over fishnet; control gauntlet; thigh battery with a coiled cable; red combat boots; drones. | White, orange (hair in twin braids), blue electricity, red, denim blue. | Freckles and a big grin. Tomboy footwear guidance. |
 | **Nyxara** (Boss 3, Twin Sovereign) | Playful twin. Thalassa is devoted to her (Boss 1 brief §9.8). Nyxara and Vaelen may be affectionate and romantic with each other (owner ruling, November 2026). | v17a: black studded heart bra cups with a heart lock; crimson brocade underbust corset strapped to garters; heart panties with a glowing red heart tattoo; fishnets with crimson thigh bands; padlocked crimson ankle cuffs; black platform heels; red flogger in a black-and-crimson thigh holster on her left thigh; black/red feathered long coat; purple drop earrings. | Black, crimson, red, violet (arm), purple (earrings). Long straight black hair with blunt bangs, red eyes, black lipstick. | Violet grafted tentacle arm with five soft tentacle fingers, not claws. In the bedroom rounds her outfit was varied (camisole and briefs passed; see [§16.8](#168-block-rate-lessons)). |
 | **Vaelen** (Boss 3, Twin Sovereign) | Stoic twin, surgeon. Affectionate and romantic with Nyxara (owner ruling, November 2026). | v9c: black latex cutout bodysuit; sleeveless long coat with crimson lining; black opera gloves; thin black garter belt with crimson lace frill and a red gem; double thigh straps with a scalpel holster and crimson vials; black thigh-highs; black heeled boots. Bedroom-round options: black or crimson silk robe, oversized crimson silk shirt, black silk slip with crimson trim, the bodysuit alone. | Black, crimson, silver-white hair, red eyes, black lipstick. | **One** bone claw with scalpel tips as her left hand, crimson suture thread at the wrist; a normal human right hand. Which arm wears an opera glove is open in the brief. |
 | **Dr. Verity Nightshade** (Elite 2, 40) | Senior alchemist. | Open white lab coat off the shoulders; no shirt; reagent stains; black garter strap web with three vials at each hip; black lace-top stockings; black platform lace-up combat boots with buckles; a cobalt-violet flask raised, an amber flask lowered. | Long wavy dark-forest-green hair (her only green), amber-copper glasses, fair warm-peach skin. | No green reagent, glow or stain (green is Thalassa's power colour); the proposed retint is violet, cobalt or amber. |
-| **Rose-Halo Prelate** (Elite 1) | Religious-register elite. | No separate brief yet. Use the cassock / cope / halo register ([§12](#12-uniforms-and-archetypes), [§17.6](#176-the-religious-habit-or-cassock)). | — | — |
+| **Rose-Halo Prelate** (Elite 1, Rose Halo, 33, average height) | Senior Conservatory instructor; passed over for Arbiter; turned to Nyx. She turned on the Conservatory and set the academy courtyard burning. Brief: [`elite_1_brief.md`](../../characters/elite_1_brief.md). | Combat (H3-b): backless oxblood-crimson high-cut leotard with a deep plunge and a blackened-steel clasp; small chest plate; detached oxblood sleeves; sheer ash-rose sash panels; black thigh-highs with steel knee guards; strappy black heels; a thin iron circlet; a dark-violet tentacle thong and halo-tentacle crown around a broken iron ring. She keeps this leotard, the halo, the circlet, and the tentacles (Nyx's gift, as are Thalassa's; owner, 2026-11-18). Not the cassock / cope register. | Oxblood crimson, blackened steel, dark rose-red hair, ash-rose, dark-violet tentacles. | "Master NYX" and other tattoos glow violet; the Acolyte's Nyx mark stays crimson. The shared word with the Circlet Guard is not a conflict. |
+| **The Circlet Guard** (Boss 4 design number; stage 2, picked at random against Aster) | Quicksilver Gallery officers. Louise Chevallier 33, tall, blue eyes; Maelis 25, average height, dark navy hair; Kestra 23, average height; Lady Victoria 22, average height, violet eyes. Skin warm fair to light tan. Lieutenants are both willing and bound. Brief: [`boss_4_brief.md`](../../characters/boss_4_brief.md). | Combat lock: Louise in sapphire-blue bikini plate, horned circlet, warhammer; Maelis in black-and-gold strappy armour with a golden trident; Kestra in a black halter and wrap skirt with twin white-silver blades; Victoria in a black strappy harness with a violet-glowing whip and dagger. Lieutenants wear black collars and chains. | Sapphire, black, gold, white-silver, violet (Victoria's eyes and weapons). | Victoria's violet glow stands; colour reservations are guidelines. Sigils, as in the combat PNG: Maelis on her left breast, Kestra at the centre of her chest, Victoria on her left breast. Louise has no body sigil; the sigil is on her warhammer head. |
+| **Empress Michiko Kawashima, the Necromancer** (Elite 3, stage 3, with Izumi Uma and the hound) | Deposed empress of the dead; three pre-placed bodies, nothing summoned. Michiko is in her early twenties, tall, fair, violet eyes; she began destroying her empire at 18. Izumi is in her late twenties, short, grey-pale. Brief: [`elite_3_brief.md`](../../characters/elite_3_brief.md). | Combat (K-FGa): Michiko in black lace lingerie under a tattered black-and-plum uchikake-style over-robe with gold crests, spiked crown, thorned staff, grimoire; Izumi in a faded torn ash-white kimono; the hound a skeletal dog of bone and shadow. | Jet black, antique gold, plum, ash-white, bone ivory; purple only as edge-glow and eyes. | Crown, staff, grimoire, and hound as her tells. The hound's name is still open. |
 
 ---
 
