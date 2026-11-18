@@ -97,7 +97,7 @@ Approved key art from [PR #86](https://github.com/ACFHarbinger/Project-Rogue-Pla
 
 ### 3.13 Elite 3 — Empress Michiko Kawashima, the Necromancer
 
-Approved key art from [PR #85](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/85), merge `2d1349b`, under `game/art/concepts/elite-3/necromancer/`. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). Three pre-placed bodies (Michiko, Izumi Uma, and the hound); nothing is summoned. She appears on stage 3, the Sanctum. Michiko is in her early twenties, tall, fair, with violet eyes, and began destroying her empire at 18. Izumi is in her late twenties, short, and grey-pale, as in the art. The hound's name is `TODO(owner)`, deferred.
+Approved key art from [PR #85](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/85), merge `2d1349b`, under `game/art/concepts/elite-3/necromancer/`. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). Three pre-placed bodies (Michiko, Izumi Uma, and the hound); nothing is summoned. She appears on stage 3, the Sanctum. Michiko is in her early twenties, tall, fair, with violet eyes. She deposed herself and began bringing down her eastern empire, beyond the Sanctum, at 18. Izumi is in her late twenties, short, and grey-pale, as in the art. The hound's name is `TODO(owner)`, deferred.
 
 - [`necromancer-combat.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-combat.jpg) — conversation lock K-FGa.
 - [`necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg) — conversation lock P-B3.

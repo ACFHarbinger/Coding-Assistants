@@ -7,7 +7,7 @@
 > - [`game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg) — 1280×720, 351993 bytes, sha256 `a605afd3040168447d7bf1487ddf3ec906ca8277807dfc96ce0d9a69b34c0b9b`. T1 allure, conversation lock P-B3 (same file as `/workspace/necro/P-B3.jpg`).
 >
 > Approved art is the visual canon for this brief. Neither image is the 5:8 standing master the bible asks for (`enemy_bible.md` §8).
-> **Who she is**: a deposed "empress of the dead" — cold, driven by revenge and domination — with two bound followers: Izumi Uma, her undead lady-in-waiting, and her own revived dog as a bone-and-shadow hound. Her register is the cold contrast to the Circlet Guard's warmth ([`boss_4_brief.md`](boss_4_brief.md)) and to the Nyxara–Thalassa devotion.
+> **Who she is**: an empress of the dead who deposed herself — cold, driven by revenge and domination — with two bound followers: Izumi Uma, her undead lady-in-waiting, and her own revived dog as a bone-and-shadow hound. Her register is the cold contrast to the Circlet Guard's warmth ([`boss_4_brief.md`](boss_4_brief.md)) and to the Nyxara–Thalassa devotion.
 
 This file is `elite_3_brief.md` because the art already sits in `game/art/concepts/elite-3/necromancer/` on `main` (PR #85): the Necromancer holds the elite-3 slot, after the Rose-Halo Prelate (elite 1, [`elite_1_brief.md`](elite_1_brief.md)) and Dr. Verity Nightshade (elite 2). No doc uses the number for anyone else, so the numbering is free and consistent.
 
@@ -117,13 +117,15 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 
 ### 9.1 Identity
 
-- **Name**: **Empress Michiko Kawashima**, the Necromancer; a deposed "empress of the dead" (owner). Epithet and fight-card title `TODO(owner)`.
+- **Name**: **Empress Michiko Kawashima**, the Necromancer. She deposed herself (owner). Epithet and fight-card title `TODO(owner)`.
 - **Stage** (owner): Elite 3 appears on stage 3, the Sovereign Sanctum.
-- **Followers** (owner): **Izumi Uma**, her undead lady-in-waiting — human-looking, keeping flickers of awareness; and her own revived dog, now a bone-and-shadow hound. The hound's name is `TODO(owner)`, deferred.
-- **Backstory** (owner): a shut-in princess who preferred her dog and the study of magic to royal duties. Her parents had the lady-in-waiting kill the dog, and Michiko witnessed it. She killed the lady-in-waiting, raised her, forced the truth from her, killed her parents, and began destroying the empire at 18 — revenge aimed at the empire's rules and traditions themselves, not only at the people who enforced them. She raised the dog too. She is now in her early twenties. Izumi, raised and still bound to her, is in her late twenties.
+- **Empire** (owner): an eastern empire beyond the Sanctum. After its collapse the Sanctum partly absorbed it. Most of it remains uninhabited because of the zombie menace.
+- **Followers** (owner): **Izumi Uma**, her undead lady-in-waiting — human-looking, keeping flickers of awareness — and the bone-and-shadow hound, which is her dog, revived. The hound's name is `TODO(owner)`, deferred.
+- **Backstory** (owner): her parents, the emperor and empress, wanted her to be a shut-in interested only in studying magic and in her dog, so they ordered the dog killed. Izumi carried out the order, because she would do it mercifully; otherwise the emperor and empress would have had the dog killed far more brutally. Michiko saw Izumi kill the dog without knowing the whole story, felt betrayed, and killed Izumi. She then revived her, and Izumi told her the truth. Her hatred spread from Izumi to her parents, and by proxy to the entire empire, which represented the reason they killed the dog. She killed her parents and brought the empire down. She began this at 18 and is now in her early twenties. Izumi is in her late twenties.
+- **Now** (owner): she raises the Sanctum's dead to grow her army. She believes her duty is to take down all human hierarchies: a revolutionary princess. The fight still plants Michiko, Izumi, and the hound, and summons nothing mid-fight (§9.3).
+- `TODO(owner)`: any personal tie to Vaelen, Nyxara, or the Flesh-Smiths. The Sanctum tie above is the one on file.
 - **Register** (owner): cold, revenge and domination; the opposite pole to the Circlet Guard's warmth and the Nyxara–Thalassa devotion.
 - **Setting** (art): her ruined empire mixes Japanese and western gothic ruin — dark weathered torii beside destroyed spires.
-- `TODO(owner)`: where her empire sits in the world, who deposed her and when (the backstory ends with her destroying the empire; "deposed" implies she lost a throne, and how is not on file), and any tie to the Flesh-Smiths or the Twin Sovereigns. Her fight appears on stage 3. The lore timeline in `lore_bible.md` §8 still has no slot for the empire.
 
 ### 9.2 Voice
 
@@ -150,8 +152,8 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 
 ### 9.4 Foil and relationships
 
-- **Izumi**: her parents' instrument, now her own — punished, kept, never forgiven. The allure scene shows the domination.
-- **The hound**: the one thing she loved, brought back.
+- **Izumi**: the lady-in-waiting who killed the dog mercifully, on the emperor and empress's order. Michiko, not knowing that, killed her, then revived her and heard the truth. The allure scene shows the domination.
+- **The hound**: that dog, revived. The name is `TODO(owner)`, deferred.
 - **Contrast** (owner): the Circlet Guard's warm unit and the Nyxara–Thalassa devotion.
 - `TODO(owner)`: any tie to the playable cast, the Prelate or Verity.
 
@@ -165,16 +167,15 @@ Every step uses live intents (multi-hit Attack, Weak, Block). New: a three-body 
 2. Glow amount: the owner's direction is black smoke with purple only on the edges; the combat art reads more purple. Whether a later edit trims it, or the art stands.
 3. Every number for the three bodies (§9.3) — proposals only.
 4. Run roll, rewards, music. Her stage is the Sanctum (§9.1).
-5. World placement, who deposed her, and where the empire sits (§9.1).
-6. Hound's name, deferred (`TODO(owner)`); fight-card title; voice (§9.1, §9.2).
-7. 5:8 master and follower masters (§8).
+5. Hound's name, deferred (`TODO(owner)`); any personal tie to Vaelen, Nyxara, or the Flesh-Smiths; fight-card title; voice (§9.1, §9.2).
+6. 5:8 master and follower masters (§8).
 
-Decided, and not open: Michiko is in her early twenties and began destroying her empire at 18; Izumi is in her late twenties; Michiko's eyes are violet; Michiko is fair and tall; Izumi is grey-pale and short; Elite 3 appears on stage 3. A T2 set is planned and still to be designed.
+Decided, and not open: Michiko is in her early twenties and began destroying her empire at 18; Izumi is in her late twenties; Michiko's eyes are violet; Michiko is fair and tall; Izumi is grey-pale and short; Elite 3 appears on stage 3. She deposed herself. The empire is an eastern empire beyond the Sanctum; the Sanctum partly absorbed it after the collapse, and most of it is uninhabited because of the zombie menace. She raises the Sanctum's dead to grow her army. A T2 set is planned and still to be designed.
 
 ### 9.7 Conflicts between repo docs and owner decisions
 
 The owner-approved doc pass put her in the enemy, lore, and art bibles, in `run_structure.md`, and in the clothing guide, as a stage-3 elite of three pre-placed bodies. The no-summons guideline holds because nothing is summoned. Her purple is named there as an edge-glow, beside the violet guideline.
 
-**Still open:** where the ruined empire sits in the Conservatory / Gallery / Sanctum world (`lore_bible.md` §6.4, `TODO(owner)`).
+The empire's place is recorded in [`lore_bible.md`](../bibles/lore_bible.md) §6.4 and §8: an eastern empire beyond the Sanctum, partly absorbed after she deposed herself.
 
 **Sources**: the two PR #85 images (viewed); `/workspace/necro/` edit chain (E-3a, J-ADb, K-FGa, P-B3); owner sessions, November 2026; `enemy_bible.md` §1, §2, §3, §4, §6.0, §7, §8, §12; `elite_2_brief.md`; `lore_bible.md` §2, §3, §6, §8; `art_bible.md` §3; `run_structure.md` §3; `game_design_document.md` §4.
