@@ -401,14 +401,15 @@ def render_checked(
     region=None,
     colour=False,
     ignore=None,
+    max_drift=None,
 ):
     """Render, and when the result has a smeared patch try again with the next seed.
 
     `build(seed_offset)` returns the prompt for that attempt. A rejected render moves to
     out_dir/_rejected/ (kept for a look, not deleted); after `retries` extra tries the last
     render is kept and the warning stays. With `colour` a recoloured patch (see
-    `colour_patches`, `ignore` as there) is rejected the same way. Without Pillow nothing is
-    checked.
+    `colour_patches`, `ignore` as there) is rejected the same way, and so is a render whose
+    mean drift is over `max_drift`. Without Pillow nothing is checked.
     """
     attempt = 0
     while True:
@@ -422,6 +423,8 @@ def render_checked(
                 problems.append("recoloured")
             if colour and chroma_patches(lock_path, dest, ignore=ignore):
                 problems.append("desaturated")
+            if max_drift is not None and colour_drift(lock_path, dest) > max_drift:
+                problems.append("drifted")
         except ImportError:
             return dest, 0
         if not problems:
@@ -429,14 +432,14 @@ def render_checked(
         what = " and ".join(problems)
         if attempt >= retries:
             print(
-                f"  WARNING: {what} patch kept after retries; try --set or other tags", flush=True
+                f"  WARNING: {what} result kept after retries; try --set or other tags", flush=True
             )
             return dest, attempt
         rejected = out_dir / "_rejected"
         rejected.mkdir(exist_ok=True)
         dest.replace(rejected / dest.name)
         attempt += 1
-        print(f"  {what} patch in {dest.name}; retrying with seed +{attempt * step}", flush=True)
+        print(f"  {what} result in {dest.name}; retrying with seed +{attempt * step}", flush=True)
 
 
 def _lab_cells(path, grid):
@@ -817,12 +820,18 @@ def main():
     if args.stage:
         overrides["stages"] = parse_pairs(args.stage)
     base_url = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
-    region = None
-    if not (args.dry_run or args.validate):
-        try:
-            region = face_region(sheet, base_url)
-        except ValueError as error:
-            print(f"warning: smear check covers the whole picture ({error})", file=sys.stderr)
+    found: list[tuple[float, float, float, float] | None] = []
+
+    def get_region():
+        """The face box for the smear check, looked up on the server once, when first needed."""
+        if not found:
+            try:
+                found.append(face_region(sheet, base_url))
+            except ValueError as error:
+                print(f"warning: smear check covers the whole picture ({error})", file=sys.stderr)
+                found.append(None)
+        return found[0]
+
     rendered = []
     ignores = {}
     retries = {}
@@ -872,8 +881,9 @@ def main():
                     out_dir,
                     base_url,
                     args.retries,
-                    region=region,
+                    region=get_region(),
                     colour=True,
+                    max_drift=args.max_drift,
                     ignore=area_fractions(sheet, pose)
                     if pose and "area" in sheet["poses"][pose]
                     else None,
@@ -889,9 +899,9 @@ def main():
                 )
     lock_path = run_batch.GAME_DIR / sheet["lock"]
     if args.contact and rendered:
-        print(contact_sheet(lock_path, rendered, out_dir / "_contact.png", region=region))
+        print(contact_sheet(lock_path, rendered, out_dir / "_contact.png", region=get_region()))
     if (args.report or args.report_json or args.max_drift is not None) and rendered:
-        rows = report_rows(lock_path, rendered, args.max_drift, region, ignores)
+        rows = report_rows(lock_path, rendered, args.max_drift, get_region(), ignores)
         for row in rows:
             row["retries"] = retries.get(Path(row["path"]), 0)
         lines, passed = report(lock_path, rendered, args.max_drift, rows=rows)

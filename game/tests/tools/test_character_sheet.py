@@ -359,7 +359,7 @@ class FitEstimateTests(unittest.TestCase):
 
 
 class RenderCheckedTests(unittest.TestCase):
-    def _run(self, verdicts, retries=2, recoloured=None):
+    def _run(self, verdicts, retries=2, recoloured=None, drifts=None, max_drift=None):
         calls, seeds = [], []
         originals = (
             character_sheet.render,
@@ -367,8 +367,10 @@ class RenderCheckedTests(unittest.TestCase):
             character_sheet.smeared,
             character_sheet.colour_patches,
             character_sheet.chroma_patches,
+            character_sheet.colour_drift,
         )
         results = iter(verdicts)
+        drift_values = iter(drifts or [])
         colours = iter(recoloured or [])
 
         def fake_render(prompt, out_dir, base_url):
@@ -382,6 +384,7 @@ class RenderCheckedTests(unittest.TestCase):
         character_sheet.smeared = lambda cells: next(results)
         character_sheet.colour_patches = lambda lock, path, ignore=None: next(colours)
         character_sheet.chroma_patches = lambda lock, path, ignore=None: []
+        character_sheet.colour_drift = lambda lock, path: next(drift_values)
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp)
@@ -392,6 +395,7 @@ class RenderCheckedTests(unittest.TestCase):
                     "http://x",
                     retries,
                     colour=recoloured is not None,
+                    max_drift=max_drift,
                 )
                 rejected = (
                     sorted(p.name for p in (out / "_rejected").glob("*"))
@@ -406,6 +410,7 @@ class RenderCheckedTests(unittest.TestCase):
                 character_sheet.smeared,
                 character_sheet.colour_patches,
                 character_sheet.chroma_patches,
+                character_sheet.colour_drift,
             ) = originals
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
@@ -425,6 +430,15 @@ class RenderCheckedTests(unittest.TestCase):
             ("r2.png", 1, [5, 1005], ["r1.png"]),
         )
         # the colour check is off unless asked for: the same render is kept
+        self.assertEqual(self._run([False]), ("r1.png", 0, [5], []))
+
+    @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
+    def test_a_render_over_the_drift_limit_is_retried_when_a_limit_is_given(self):
+        self.assertEqual(
+            self._run([False, False], drifts=[6.5, 5.0], max_drift=6),
+            ("r2.png", 1, [5, 1005], ["r1.png"]),
+        )
+        # no limit given: the drift is not looked at
         self.assertEqual(self._run([False]), ("r1.png", 0, [5], []))
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
