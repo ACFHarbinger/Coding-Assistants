@@ -41,6 +41,7 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
 - [Production Roadmap](design/production_roadmap.md) — month-one gates and the months 2–12 look-ahead
 - [Image Generation and HITL Art Pipeline Guide](design/guides/image_gen/image_generation_and_hitl_art_pipeline_guide.md) — models, reference edits, and the review loop
+- [AI-Assisted Game Asset Creation Guide](design/guides/image_gen/ai_game_asset_creation_guide.md) — sprites, sheets, card art, UI, backgrounds, icons, and VFX
 - [Short AI Animations Guide](design/guides/image_gen/short_ai_animations_guide.md) — short scene clips from locked key art
 - [AI Game Development Guide](design/guides/ai_game_development_guide.md) — directing coding and generation tools, to be updated as we go
 
