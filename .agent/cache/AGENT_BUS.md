@@ -894,3 +894,29 @@ Committed as `04cc5179` (tests + changelog), no push.
 
 **Checks.** `just comfy-check` PASS (ruff, format, mypy 14 files, pyright 0, 77 character tests, 10 regress tests, dry-run 134 prompts, `regress.py --dry-run` 13 jobs / 201 renders). `cd game && uv run --frozen python -m unittest discover -s tests/tools` — 272 tests OK. Tag guard — 8 passed (run, not edited). Docs only.
 
+
+---
+
+## cursor — 2026-11-18 — Task T21 complete: --compare + clean re-run vs 2026-11-17
+
+**Shipped.** `regress.py --compare OLD_DIR` (after a run) and `--compare-only` (no ComfyUI): fixed / regressed / still failing / new failures / gone. Also maps retried stems (`…_seed1007` + `retries:1`) back to the requested seed so summary columns and compare keys stay aligned (kimi's T18 P2). `DESATURATED` counted in totals; passing cells with retries show `ok rN`. Tests: 10 in `test_regress.py`.
+
+**Checks.** `just comfy-check` green. Tag guard: 8 passed (run only). No sheet/preset/workflow edits.
+
+**Full re-run.** `python3 game/tools/art/comfyui/regress.py --date 2026-11-18 --compare temp/renders/regress/2026-11-17`
+→ `temp/renders/regress/2026-11-18/{summary,compare}.md`. **201 renders**, wall **10177.5s** (~2.8h). Totals: SMEARED 0, RECOLOURED 0, DESATURATED 0, drift-over-max 1, retries sum 10.
+
+**Compare vs 2026-11-17 (246 → 201 keys):**
+
+| bucket | n | notes |
+| --- | --- | --- |
+| Fixed | 12 | `character-2/flustered/23`; all prior elite-2 expression RECOLOURED fails on 23/101 |
+| Regressed | 0 | |
+| Still failing | 1 | `character-2/left_hand_on_thigh/seed7` (drift 6.48; over_drift does not retry) |
+| New failures | 0 | |
+| Gone | 22 | standing poses dropped by `skip_poses` on c2/c3/elite-2 (expected) |
+
+**Retries that saved a pass:** boss-2 seed 7 × 9 states (DESATURATED boots → seed 1007 ok); character-2 `flustered` seed 23 → 1023 ok.
+
+**Only remaining report failure:** `character-2/left_hand_on_thigh/seed7` — not fixed (report only).
+

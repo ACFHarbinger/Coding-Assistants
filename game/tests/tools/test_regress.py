@@ -112,11 +112,12 @@ class RegressSummaryTests(unittest.TestCase):
                     "retries": 0,
                 },
                 {
-                    "render": "character-1_smile_seed23",
-                    "path": "/tmp/character-1_smile_seed23.png",
+                    "render": "character-1_smile_seed2023",
+                    "path": "/tmp/character-1_smile_seed2023.png",
                     "drift": 9.0,
                     "smeared": True,
                     "recoloured": False,
+                    "desaturated": False,
                     "over_drift": True,
                     "ok": False,
                     "retries": 2,
@@ -125,11 +126,110 @@ class RegressSummaryTests(unittest.TestCase):
         }
         text = regress.summarise(["character-1"], [7, 23], rows, wall_s=12.5)
         self.assertIn("## character-1", text)
+        # Retried stem seed2023 (retries=2) still fills the seed-23 column.
         self.assertIn("| smile | 1.2 ok | 9.0 SMEARED,drift,r2 |", text)
         self.assertIn("- SMEARED: 1", text)
         self.assertIn("- renders: 2", text)
         self.assertIn("`character-1/smile/seed23`", text)
         self.assertIn("Wall time: 12.5s", text)
+
+    def test_requested_seed_undoes_retry_bump(self):
+        row = {
+            "render": "elite-2_smile_seed1023",
+            "retries": 1,
+            "ok": True,
+        }
+        self.assertEqual(regress.requested_seed_of_row(row, (7, 23, 101)), 23)
+        self.assertEqual(regress.seed_of_row(row), 1023)
+
+
+class RegressCompareTests(unittest.TestCase):
+    def test_compare_verdicts_groups_fixed_regressed_still(self):
+        old = {
+            ("character-2", "flustered", 23): False,
+            ("character-2", "smile", 7): True,
+            ("elite-2", "smile", 23): False,
+            ("character-2", "hand_on_hip", 7): False,
+        }
+        new = {
+            ("character-2", "flustered", 23): True,
+            ("character-2", "smile", 7): False,
+            ("elite-2", "smile", 23): False,
+            ("boss-2", "defeated", 7): False,
+        }
+        text = regress.compare_verdicts(old, new)
+        self.assertIn("### Fixed (fail → pass) (1)", text)
+        self.assertIn("`character-2/flustered/seed23`", text)
+        self.assertIn("### Regressed (pass → fail) (1)", text)
+        self.assertIn("`character-2/smile/seed7`", text)
+        self.assertIn("### Still failing (1)", text)
+        self.assertIn("`elite-2/smile/seed23`", text)
+        self.assertIn("### New failures (not in old run) (1)", text)
+        self.assertIn("`boss-2/defeated/seed7`", text)
+        self.assertIn("### Gone (failed before, not rendered now) (1)", text)
+        self.assertIn("`character-2/hand_on_hip/seed7`", text)
+
+    def test_compare_only_reads_report_json_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old_dir = root / "old"
+            new_dir = root / "new"
+            for run, rows in (
+                (
+                    old_dir,
+                    [
+                        {
+                            "render": "character-1_smile_seed7",
+                            "path": "x.png",
+                            "drift": 1.0,
+                            "smeared": False,
+                            "recoloured": True,
+                            "over_drift": False,
+                            "ok": False,
+                            "retries": 0,
+                        }
+                    ],
+                ),
+                (
+                    new_dir,
+                    [
+                        {
+                            "render": "character-1_smile_seed1007",
+                            "path": "y.png",
+                            "drift": 1.1,
+                            "smeared": False,
+                            "recoloured": False,
+                            "over_drift": False,
+                            "ok": True,
+                            "retries": 1,
+                        }
+                    ],
+                ),
+            ):
+                report = run / "character-1" / "expressions" / "report.json"
+                report.parent.mkdir(parents=True)
+                report.write_text(json.dumps(rows) + "\n", encoding="utf-8")
+
+            code, out, err = run_main(
+                [
+                    "--compare-only",
+                    "--compare",
+                    str(old_dir),
+                    "--out-root",
+                    str(root),
+                    "--date",
+                    "new",
+                    "--sheet",
+                    "character-1",
+                    "--seeds",
+                    "7",
+                ]
+            )
+            self.assertEqual(code, 0)
+            self.assertEqual(err, "")
+            self.assertIn("Fixed (fail → pass) (1)", out)
+            self.assertIn("`character-1/smile/seed7`", out)
+            self.assertTrue((new_dir / "compare.md").is_file())
 
 
 class RegressRunTests(unittest.TestCase):

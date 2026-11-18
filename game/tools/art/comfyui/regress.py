@@ -8,14 +8,18 @@ Calls the real CLI as a subprocess (so the entry point is exercised). Default se
     python regress.py --dry-run
     python regress.py --sheet character-3
     python regress.py --seeds 7,23,101
+    python regress.py --compare temp/renders/regress/2026-11-17
 
 Summaries land under temp/renders/regress/<date>/summary.md (gitignored drafts).
+`--compare OLD_DIR` prints fixed / regressed / still-failing against a prior run's
+report.json files (or that run's summary.md Failures list).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -32,9 +36,12 @@ CHARACTER_SHEET = TOOLS_DIR / "character_sheet.py"
 DEFAULT_OUT_ROOT = REPO_ROOT / "temp" / "renders" / "regress"
 DEFAULT_SEEDS = (7, 23, 101)
 DEFAULT_MAX_DRIFT = 6.0
+RETRY_SEED_STEP = 1000
 
 sys.path.insert(0, str(TOOLS_DIR))
 import character_sheet  # noqa: E402
+
+VerdictKey = tuple[str, str, int]  # sheet, state, requested seed
 
 
 @dataclass(frozen=True)
@@ -105,11 +112,12 @@ def describe_job(job: Job) -> str:
     return f"{job.label}  seeds=[{seeds}]  states=[{states}]"
 
 
-def parse_state(sheet_id: str, stem: str, expressions: set[str], poses: set[str]) -> str | None:
+def parse_state(sheet_id: str, stem: str) -> str | None:
     """Expression or pose name encoded in a render stem, or None if unrecognised.
 
     Stems from this runner are `{sheet}_{state}_seed{N}` (expressions and poses are
-    never combined in one job). Longer names win so `left_arm_raised` beats `raised`.
+    never combined in one job). The state is taken as the body between the sheet
+    prefix and `_seed`, so prior-run poses dropped by `skip_poses` still compare.
     """
     prefix = f"{sheet_id}_"
     if not stem.startswith(prefix):
@@ -117,23 +125,20 @@ def parse_state(sheet_id: str, stem: str, expressions: set[str], poses: set[str]
     body = stem[len(prefix) :]
     if "_seed" in body:
         body = body.rsplit("_seed", 1)[0]
-    for name in sorted(expressions | poses, key=len, reverse=True):
-        if body == name:
-            return name
-    return None
+    return body or None
 
 
-def state_of_row(sheet_id: str, row: dict[str, Any], expressions: set[str], poses: set[str]) -> str:
+def state_of_row(sheet_id: str, row: dict[str, Any]) -> str:
     """Best-effort state label for a report-json row."""
     stem = str(row.get("render") or Path(str(row.get("path", ""))).stem)
-    parsed = parse_state(sheet_id, stem, expressions, poses)
+    parsed = parse_state(sheet_id, stem)
     if parsed is not None:
         return parsed
     return stem
 
 
 def seed_of_row(row: dict[str, Any]) -> int | None:
-    """Seed embedded in the render stem (`…_seedN`)."""
+    """Seed embedded in the render stem (`…_seedN`), including retry bumps."""
     stem = str(row.get("render") or Path(str(row.get("path", ""))).stem)
     if "_seed" not in stem:
         return None
@@ -144,7 +149,27 @@ def seed_of_row(row: dict[str, Any]) -> int | None:
         return None
 
 
-def load_report(path: Path) -> list[dict]:
+def requested_seed_of_row(
+    row: dict[str, Any], known_seeds: Sequence[int] | None = None
+) -> int | None:
+    """CLI seed that produced this row (undo character_sheet's +1000 retry bumps)."""
+    seed = seed_of_row(row)
+    if seed is None:
+        return None
+    retries = int(row.get("retries") or 0)
+    if retries > 0:
+        base = seed - RETRY_SEED_STEP * retries
+        if known_seeds is None or base in known_seeds:
+            return base
+    if known_seeds and seed not in known_seeds:
+        for base in sorted(known_seeds, reverse=True):
+            delta = seed - base
+            if delta > 0 and delta % RETRY_SEED_STEP == 0:
+                return base
+    return seed
+
+
+def load_report(path: Path) -> list[dict[str, Any]]:
     """Load a --report-json file; missing/empty means the job produced no rows."""
     if not path.is_file():
         return []
@@ -152,6 +177,104 @@ def load_report(path: Path) -> list[dict]:
     if not isinstance(raw, list):
         raise ValueError(f"{path}: report-json must be a list")
     return raw
+
+
+def load_run_rows(run_dir: Path) -> dict[str, list[dict[str, Any]]]:
+    """Collect every report.json under a regress run directory, keyed by sheet id."""
+    rows_by_sheet: dict[str, list[dict[str, Any]]] = {}
+    for report in sorted(run_dir.glob("*/*/report.json")):
+        sheet_id = report.parent.parent.name
+        rows_by_sheet.setdefault(sheet_id, []).extend(load_report(report))
+    return rows_by_sheet
+
+
+def parse_summary_failure_keys(summary_path: Path) -> dict[VerdictKey, bool]:
+    """Parse backtick failure labels (`sheet/state/seedN`) from a prior summary.md."""
+    if not summary_path.is_file():
+        return {}
+    pattern = re.compile(r"`([^/`]+)/([^/`]+)/seed(\d+)`")
+    found: dict[VerdictKey, bool] = {}
+    for line in summary_path.read_text(encoding="utf-8").splitlines():
+        match = pattern.search(line)
+        if match:
+            found[(match.group(1), match.group(2), int(match.group(3)))] = False
+    return found
+
+
+def verdict_index(
+    rows_by_sheet: dict[str, list[dict[str, Any]]],
+    seeds: Sequence[int] | None = None,
+) -> dict[VerdictKey, bool]:
+    """Map (sheet, state, requested_seed) -> ok for every report row."""
+    index: dict[VerdictKey, bool] = {}
+    for sheet_id, rows in rows_by_sheet.items():
+        for row in rows:
+            state = state_of_row(sheet_id, row)
+            seed = requested_seed_of_row(row, seeds)
+            if seed is None:
+                continue
+            index[(sheet_id, state, seed)] = bool(row.get("ok", False))
+    return index
+
+
+def load_verdict_index(run_dir: Path, seeds: Sequence[int] | None = None) -> dict[VerdictKey, bool]:
+    """Prefer report.json rows; fall back to summary.md Failures (fail-only)."""
+    rows = load_run_rows(run_dir)
+    if rows:
+        return verdict_index(rows, seeds)
+    return parse_summary_failure_keys(run_dir / "summary.md")
+
+
+def format_key(key: VerdictKey) -> str:
+    sheet, state, seed = key
+    return f"{sheet}/{state}/seed{seed}"
+
+
+def compare_verdicts(old: dict[VerdictKey, bool], new: dict[VerdictKey, bool]) -> str:
+    """Markdown: fixed, regressed, still failing, new fails, gone (no longer rendered)."""
+    fixed: list[str] = []
+    regressed: list[str] = []
+    still: list[str] = []
+    new_fails: list[str] = []
+    gone: list[str] = []
+    for key in sorted(set(old) | set(new)):
+        was = old.get(key)
+        now = new.get(key)
+        label = format_key(key)
+        if was is False and now is True:
+            fixed.append(label)
+        elif was is True and now is False:
+            regressed.append(label)
+        elif was is False and now is False:
+            still.append(label)
+        elif was is None and now is False:
+            new_fails.append(label)
+        elif was is False and now is None:
+            gone.append(label)
+
+    def block(title: str, items: list[str]) -> list[str]:
+        lines = [f"### {title} ({len(items)})", ""]
+        if not items:
+            lines.append("(none)")
+            lines.append("")
+            return lines
+        for item in items:
+            lines.append(f"- `{item}`")
+        lines.append("")
+        return lines
+
+    lines = [
+        "# Regress comparison",
+        "",
+        f"Old keys: {len(old)}. New keys: {len(new)}.",
+        "",
+    ]
+    lines.extend(block("Fixed (fail → pass)", fixed))
+    lines.extend(block("Regressed (pass → fail)", regressed))
+    lines.extend(block("Still failing", still))
+    lines.extend(block("New failures (not in old run)", new_fails))
+    lines.extend(block("Gone (failed before, not rendered now)", gone))
+    return "\n".join(lines)
 
 
 def summarise(
@@ -171,6 +294,7 @@ def summarise(
     total_renders = 0
     total_smeared = 0
     total_recoloured = 0
+    total_desaturated = 0
     total_over = 0
     total_retries = 0
     failures: list[str] = []
@@ -180,12 +304,12 @@ def summarise(
         expressions = set(sheet["expressions"])
         poses = set(sheet["poses"])
         rows = rows_by_sheet.get(sheet_id, [])
-        # state -> seed -> row
-        grid: dict[str, dict[int, dict]] = {}
+        # state -> requested seed -> row
+        grid: dict[str, dict[int, dict[str, Any]]] = {}
         state_order: list[str] = []
         for row in rows:
-            state = state_of_row(sheet_id, row, expressions, poses)
-            seed = seed_of_row(row)
+            state = state_of_row(sheet_id, row)
+            seed = requested_seed_of_row(row, seeds)
             if seed is None:
                 continue
             if state not in grid:
@@ -195,6 +319,7 @@ def summarise(
             total_renders += 1
             total_smeared += int(bool(row.get("smeared")))
             total_recoloured += int(bool(row.get("recoloured")))
+            total_desaturated += int(bool(row.get("desaturated")))
             total_over += int(bool(row.get("over_drift")))
             total_retries += int(row.get("retries") or 0)
             if not row.get("ok", False):
@@ -223,12 +348,17 @@ def summarise(
                     flags.append("SMEARED")
                 if verdict.get("recoloured"):
                     flags.append("RECOLOURED")
+                if verdict.get("desaturated"):
+                    flags.append("DESATURATED")
                 if verdict.get("over_drift"):
                     flags.append("drift")
                 retries = int(verdict.get("retries") or 0)
                 if retries:
                     flags.append(f"r{retries}")
-                mark = "ok" if verdict.get("ok") else ",".join(flags) or "FAIL"
+                if verdict.get("ok"):
+                    mark = "ok" + (f" r{retries}" if retries else "")
+                else:
+                    mark = ",".join(flags) or "FAIL"
                 cells.append(f"{verdict.get('drift', '?')} {mark}")
             lines.append(f"| {state} | " + " | ".join(cells) + " |")
         lines.append("")
@@ -240,6 +370,7 @@ def summarise(
             f"- renders: {total_renders}",
             f"- SMEARED: {total_smeared}",
             f"- RECOLOURED: {total_recoloured}",
+            f"- DESATURATED: {total_desaturated}",
             f"- drift over max: {total_over}",
             f"- retries (sum): {total_retries}",
             f"- wall time: {wall_s:.1f}s",
@@ -274,6 +405,21 @@ def run_job(
     return load_report(report_json), int(result.returncode)
 
 
+def write_compare(
+    old_dir: Path,
+    new_dir: Path,
+    new_index: dict[VerdictKey, bool],
+    seeds: Sequence[int],
+) -> Path:
+    """Write compare.md under new_dir and return its path."""
+    text = compare_verdicts(load_verdict_index(old_dir, seeds), new_index)
+    print(text)
+    compare_path = new_dir / "compare.md"
+    compare_path.write_text(text, encoding="utf-8")
+    print(f"wrote {compare_path}")
+    return compare_path
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -304,27 +450,46 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--date",
         default=date.today().isoformat(),
-        help="folder name under out-root (default: today UTC-local date)",
+        help="folder name under out-root (default: today's local date)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
         help="list the jobs and planned renders; do not call ComfyUI",
     )
+    parser.add_argument(
+        "--compare",
+        metavar="OLD_SUMMARY_DIR",
+        type=Path,
+        help="after the run (or with --compare-only), print fixed/regressed/still-failing "
+        "against this prior regress directory",
+    )
+    parser.add_argument(
+        "--compare-only",
+        action="store_true",
+        help="do not render; compare --date under --out-root to --compare",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     seeds = tuple(int(part.strip()) for part in args.seeds.split(",") if part.strip())
-    if not seeds:
-        print("regress: need at least one seed", file=sys.stderr)
-        return 2
     available = list_sheets()
     sheet_ids = list(args.sheets) if args.sheets else available
     unknown = [name for name in sheet_ids if name not in available]
-    if unknown:
-        print(f"regress: unknown sheet(s): {', '.join(unknown)}", file=sys.stderr)
+    error = (
+        "need at least one seed"
+        if not seeds
+        else f"unknown sheet(s): {', '.join(unknown)}"
+        if unknown
+        else "--compare-only needs --compare OLD_SUMMARY_DIR"
+        if args.compare_only and not args.compare
+        else None
+    )
+    if error:
+        print(f"regress: {error}", file=sys.stderr)
         return 2
 
     jobs = plan_jobs(sheet_ids, seeds)
+    run_dir = args.out_root / args.date
     if args.dry_run:
         for job in jobs:
             print(describe_job(job))
@@ -334,9 +499,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{len(jobs)} job(s); {sum(len(j.states) * len(j.seeds) for j in jobs)} render(s)")
         return 0
 
-    run_dir = args.out_root / args.date
+    if args.compare_only:
+        if not run_dir.is_dir():
+            print(f"regress: missing run dir {run_dir}", file=sys.stderr)
+            return 2
+        write_compare(args.compare, run_dir, load_verdict_index(run_dir, seeds), seeds)
+        return 0
+
     run_dir.mkdir(parents=True, exist_ok=True)
-    rows_by_sheet: dict[str, list[dict]] = {sheet_id: [] for sheet_id in sheet_ids}
+    rows_by_sheet: dict[str, list[dict[str, Any]]] = {sheet_id: [] for sheet_id in sheet_ids}
     failed_jobs = 0
     wall0 = time.perf_counter()
     for job in jobs:
@@ -355,6 +526,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary_path.write_text(summary, encoding="utf-8")
     print(summary)
     print(f"wrote {summary_path}")
+
+    if args.compare:
+        write_compare(args.compare, run_dir, verdict_index(rows_by_sheet, seeds), seeds)
+
     return 1 if failed_jobs else 0
 
 
