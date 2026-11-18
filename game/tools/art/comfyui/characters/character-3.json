@@ -11,7 +11,7 @@
     ]
   },
   "tags": {
-    "identity": "1girl, solo, mature_female, tan, cat_ears, cat_tail, very_long_hair, curly_hair, pink_hair, braids, large_breasts",
+    "identity": "1girl, solo, tan, cat_ears, cat_tail, very_long_hair, curly_hair, pink_hair, braids, large_breasts",
     "eyes": "red_eyes",
     "expression": "blush, open_mouth, fang",
     "outfit": "heart_choker, black_body_harness, heart_pasties, stitches, pink_coat, open_coat, belt, belt_pouch, potion, blue_panties, cross-laced_clothes, black_thighhighs, stirrup_legwear, holding_riding_crop",
@@ -30,7 +30,7 @@
         798,
         603
       ],
-      "repose_positive": "1girl, solo, mature_female, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, lying, on_back, outstretched_arm, hand_on_bed, bare_hands, dark_red_background, bedsheet, from_above"
+      "repose_positive": "1girl, solo, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, lying, on_back, outstretched_arm, hand_on_bed, bare_hands, dark_red_background, bedsheet, from_above"
     },
     "left_arm_raised": {
       "tags": {
@@ -63,7 +63,7 @@
           321
         ]
       ],
-      "repose_positive": "1girl, solo, mature_female, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, black_thighhighs, lying, on_back, hand_on_own_cheek, bare_hands, dark_red_background, bedsheet, from_above"
+      "repose_positive": "1girl, solo, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, black_thighhighs, lying, on_back, hand_on_own_cheek, bare_hands, dark_red_background, bedsheet, from_above"
     }
   },
   "expressions": {
