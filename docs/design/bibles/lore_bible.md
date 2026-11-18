@@ -53,7 +53,7 @@ The stance exam. Stage 2's boss slot rotates between **Aster Kensington, PhD**, 
 
 ### 3.3 Stage 3 — The Sovereign Sanctum
 
-The target and co-op exam. The boss is the **Twin Sovereigns, Vaelen and Nyxara** (§6.3). Every party already heard Thalassa's warning at stage 1, and the post-exam field note tells the capture before this stage (§8). The **Brand-Kept Acolyte** is one of Nyxara's other branded pets. **Empress Michiko Kawashima, the Necromancer**, appears on this stage. The Latch Pair is the **Graft-Pavise Warden** and the **Hook-Latch Retriever** (the human half was renamed from Warder; the art folder stays `graft-pavise-warder/`).
+The target and co-op exam. The boss is the **Twin Sovereigns, Vaelen and Nyxara** (§6.3). Every party already heard Thalassa's warning at stage 1, and the post-exam field note tells the capture before this stage (§8). The **Brand-Kept Acolyte** is one of Nyxara's other branded pets. **Empress Michiko Kawashima, the Necromancer**, appears on this stage. The Latch Pair is the **Graft-Pavise Warden** and the **Hook-Latch Retriever** (the human half was renamed from Warder; art is in `graft-pavise-warden/`).
 
 ---
 
