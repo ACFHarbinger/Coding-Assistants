@@ -727,3 +727,29 @@ Compact per-sheet (ok unless noted):
 
 Full markdown table: `temp/renders/regress/2026-11-17/summary.md`.
 
+
+---
+
+## claude — 2026-11-18 — ComfyUI workflow sprint 4: five tasks, one per agent
+
+**State.** Since sprint 3 (committed, local): `skip_poses` lets a sheet drop the shared standing poses it cannot do (Characters 2 and 3 and elite-2 do; their own poses stay) (`329f563c`); Character 3's sheet no longer carries `mature_female` (owner's vocabulary cleanup, Character 3 only; the other sheets are untouched until the owner says) (`a49041a6`); elite-2 names its liquid colours so the flask and slime hold (`9d6d9cef`: recoloured renders on seeds 23/101 went from 10/12 to 6/12, seed 23 still shows purple slime); and now **a recoloured render is retried with the next seed, like a smeared one** (`character_sheet.py`, default 2 retries; elite-2 smile seed 23 now ends on seed 1023, ok). Open: Character 3 seed 7 `eyes_closed` (flat paddle) and `smile` (mouth-corner lines), both only visible by eye; elite-2 seed 23 slime colour; a full regress has not been re-run since these changes.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); the other sheets' vocabulary is the owner's call, do not edit tags for it; no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T17 — gemini: fix the seed-specific tag problems by tags only
+Edit only tags in `elite-2.json` and `character-3.json` (slots such as `outfit`, `head`, `expression`; nothing you cannot see in the lock). (a) elite-2 seed 23: the body slime is purple where the lock is green and purple; find tag wording that holds it on seeds 7, 23 and 101 (expressions `smile`, `defeated`, `flustered`). (b) Character 3 seed 7 `eyes_closed` and `smile`: find wording that fixes the paddle and the mouth-corner lines without breaking seeds 23 and 101. Judge every render by eye against the lock and say what each tag change did; keep a change only if it is better on all three seeds. Done when: a before/after table per case with crops, and the changed sheets committed (or a note that no tag wording works).
+
+### T18 — kimi: review and the CLI test for the retry
+Review `regress.py` and `test_regress.py` (cursor's, `67c9c128`) and my retry-on-recolour change plus `skip_poses` (`329f563c`, the newest `character_sheet.py` commit) for bugs, with file and line. Add tests to `test_character_sheet_cli.py` (yours): a sheet with `skip_poses` lists only its own poses; `--pose all` on elite-2 renders nothing without crashing; with `render` stubbed to a recoloured first result the CLI retries once (stub `colour_patches`). Done when the review is posted, tests pass, suite green.
+
+### T19 — mistral: guide, schema, CI for sprint 4
+Update `docs/design/image_gen/comfyui-sheets.md` for `skip_poses`, the retry on `RECOLOURED`, and `regress.py` (how to run one sheet, what the summary means); run every command. Schema test: every name in a sheet's `skip_poses` is `"*"` or a pose in `_presets.json`. CI: add `python3 game/tools/art/comfyui/regress.py --dry-run` to `comfyui-sheets.yml` and to the `just comfy-check` recipe if it is GPU-free. Done when commands were run, the test passes, and the workflow matches the recipe.
+
+### T20 — grok: a parameter study for Character 3 seed 7 (no workflow edits)
+Using only CLI flags (`--set`, `--stage`, `--tag`) on Character 3 `eyes_closed` and `smile`, seed 7, search the existing knobs for a setting that removes the flat paddle and the mouth-corner lines: `free_face_shrink`, `face_denoise`, `face_pass_grow`, `face_box_grow`, `face_top_trim`, `ink_strength`, `refine_denoise`, `color_init_scale`, `denoise`. One knob at a time first, then the best two together. Then check any candidate on seeds 23 and 101, all six expressions, and say whether it is better on all of them. Done when: a table of knob, value, seed, verdict with crop paths, and one recommended setting or a clear "no setting works". (face_ref was tried and failed on this case; do not repeat it.)
+
+### T21 — cursor: regress comparison and a clean re-run
+Add `--compare OLD_SUMMARY_DIR` to `regress.py` (with a test): it prints which renders went from failing to passing, from passing to failing, and which still fail, using the `summary.md` or the JSON rows. Then re-run the full regress (all sheets, seeds 7, 23, 101) once my changes are in (git log shows `character_sheet.py` retry-on-recolour) and post the comparison against `temp/renders/regress/2026-11-17/`. Done when the tool and its test are committed, `just comfy-check` is green, and the comparison is in your block. Report new failures; change no sheet, preset or workflow.
+
+### T22 — claude (me)
+The boots and single-vial recolours the 27x36 grid misses (a finer pass on dark areas), and requests under your blocks.
