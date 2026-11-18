@@ -33,7 +33,10 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 - [Boss 1 Brief](design/characters/boss_1_brief.md) — Thalassa
 - [Boss 2 Brief](design/characters/boss_2_brief.md) — Aster Kensington
 - [Boss 3 Brief](design/characters/boss_3_brief.md) — Vaelen and Nyxara
+- [Boss 4 Brief](design/characters/boss_4_brief.md) — The Circlet Guard
+- [Elite 1 Brief](design/characters/elite_1_brief.md) — Rose Halo, the Rose-Halo Prelate
 - [Elite 2 Brief](design/characters/elite_2_brief.md) — Dr. Verity Nightshade
+- [Elite 3 Brief](design/characters/elite_3_brief.md) — Empress Michiko Kawashima, the Necromancer
 - [Art Bible](design/bibles/art_bible.md) — content tiers and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
 - [Production Roadmap](design/production_roadmap.md) — month-one gates and the months 2–12 look-ahead
