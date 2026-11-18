@@ -1,0 +1,18 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "clasp-rib-frame",
+  "lock": "art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg",
+  "notes": "Clasp Rib-Frame combat lock. Faceless white mask, ballet pointe stance on one foot, and blade talons on both wrists; shared standing poses do not fit, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, long_hair, wavy_hair, auburn_hair, red_hair, large_breasts, toned",
+    "eyes": "",
+    "expression": "",
+    "head": "white_mask, blank_mask, faceless",
+    "outfit": "white_armor, bone_armor, ribbed, corset, white_gloves, white_footwear, thigh_boots, pointe_shoes, red_straps, buckles, blade, claws, wrist_blades",
+    "pose": "ballet, standing_on_one_leg, arms_outstretched, glowing_ring",
+    "scene": "full_body, stage, marble_floor, red_curtains, spotlight"
+  }
+}

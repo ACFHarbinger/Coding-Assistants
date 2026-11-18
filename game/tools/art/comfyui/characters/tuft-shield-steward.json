@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "tuft-shield-steward",
+  "lock": "art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg",
+  "notes": "Tuft-Shield Steward combat lock. Both hands swing a tufted burgundy shield on a red braided tether; shared standing poses would drop the shield, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, short_hair, bob_cut, black_hair, large_breasts",
+    "eyes": "brown_eyes",
+    "expression": "smirk, closed_mouth, looking_at_viewer",
+    "head": "",
+    "outfit": "leather_bikini, burgundy, trench_coat, open_coat, black_gloves, thigh_boots, high_heels, black_footwear, holding_shield, tufted_shield, gold_trim, rope, braid",
+    "pose": "standing, swinging, dynamic",
+    "scene": "full_body, ballroom, chandelier, red_curtains, gothic, palace"
+  },
+  "skeleton": {
+    "scale": 0.939,
+    "offset": [
+      -23,
+      -27
+    ]
+  }
+}

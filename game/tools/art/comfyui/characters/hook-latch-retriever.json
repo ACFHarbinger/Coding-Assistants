@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "hook-latch-retriever",
+  "lock": "art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg",
+  "notes": "Hook-Latch Retriever combat lock. Left arm is a bronze prosthetic ending in a chained crescent claw; shared standing poses cannot keep the claw, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, pale_skin, blonde_hair, long_hair, ponytail, large_breasts",
+    "eyes": "glowing_eyes, white_eyes",
+    "expression": "closed_mouth",
+    "head": "metal_mask, grey_mask",
+    "outfit": "mechanical_armor, bikini_armor, bronze, gears, wiring, choker, prosthetic_arm, mechanical_legs, greaves, sabatons, holding_claw, chain, hook",
+    "pose": "standing, looking_at_viewer",
+    "scene": "full_body, dungeon, prison_bars, corridor, torch, cobblestone"
+  },
+  "skeleton": {
+    "scale": 0.942,
+    "offset": [
+      -10,
+      -41
+    ]
+  }
+}

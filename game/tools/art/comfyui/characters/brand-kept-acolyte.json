@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "brand-kept-acolyte",
+  "lock": "art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg",
+  "notes": "Brand-Kept Acolyte combat lock. Right hand holds a jagged black-and-red energy whip overhead; shared standing poses would drop the whip, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, long_hair, wavy_hair, purple_hair, burgundy_hair, large_breasts",
+    "eyes": "red_eyes",
+    "expression": "tongue_out, open_mouth, smirk",
+    "head": "",
+    "outfit": "black_bikini, strappy, harness, red_skirt, short_skirt, wrap_skirt, fishnet_stockings, garter_straps, red_gloves, elbow_gloves, red_footwear, high_heels, glowing_heart, heart_tattoo, holding_whip, energy_whip, glowing_whip, red_energy",
+    "pose": "standing, low_angle, looking_at_viewer",
+    "scene": "full_body, dark_background, red_banners, gothic"
+  },
+  "skeleton": {
+    "scale": 0.912,
+    "offset": [
+      70,
+      6
+    ]
+  }
+}
