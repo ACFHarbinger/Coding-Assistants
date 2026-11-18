@@ -420,6 +420,8 @@ def render_checked(
                 problems.append("smeared")
             if colour and colour_patches(lock_path, dest, ignore=ignore):
                 problems.append("recoloured")
+            if colour and chroma_patches(lock_path, dest, ignore=ignore):
+                problems.append("desaturated")
         except ImportError:
             return dest, 0
         if not problems:
@@ -437,21 +439,22 @@ def render_checked(
         print(f"  {what} patch in {dest.name}; retrying with seed +{attempt * step}", flush=True)
 
 
-def colour_cells(lock_path, render_path, grid=(27, 36)):
-    """CIELAB difference per cell of a coarse grid, as {(column, row): difference}."""
+def _lab_cells(path, grid):
+    """CIELAB values (L 0-255, a, b) of the image reduced to a coarse grid, row by row."""
     from PIL import Image, ImageCms
 
     to_lab = ImageCms.buildTransformFromOpenProfiles(
         ImageCms.createProfile("sRGB"), ImageCms.createProfile("LAB"), "RGB", "LAB"
     )
+    image = Image.open(path).convert("RGB").resize(grid, Image.Resampling.BOX)
+    lab = ImageCms.applyTransform(image, to_lab)
+    assert lab is not None  # only None when applyTransform is given an in-place target
+    return _pixels(lab)
 
-    def cells(path):
-        image = Image.open(path).convert("RGB").resize(grid, Image.Resampling.BOX)
-        lab = ImageCms.applyTransform(image, to_lab)
-        assert lab is not None  # only None when applyTransform is given an in-place target
-        return _pixels(lab)
 
-    pairs = zip(cells(lock_path), cells(render_path), strict=True)
+def colour_cells(lock_path, render_path, grid=(27, 36)):
+    """CIELAB difference per cell of a coarse grid, as {(column, row): difference}."""
+    pairs = zip(_lab_cells(lock_path, grid), _lab_cells(render_path, grid), strict=True)
     diffs = [
         (((a[0] - b[0]) * 100 / 255) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
         for a, b in pairs
@@ -465,32 +468,60 @@ def colour_drift(lock_path, render_path):
     return sum(diffs) / len(diffs)
 
 
+def _ignored(cell, grid, ignore):
+    """Whether a grid cell touches one of the boxes (picture fractions) that may change."""
+    if ignore and isinstance(ignore[0], int | float):
+        ignore = [ignore]
+    return any(
+        (cell[0] + 1) / grid[0] > box[0]
+        and cell[0] / grid[0] < box[2]
+        and (cell[1] + 1) / grid[1] > box[1]
+        and cell[1] / grid[1] < box[3]
+        for box in ignore or []
+    )
+
+
+def _solid_blocks(cells):
+    """The cells that belong to a solid 2x2 block of `cells`, sorted."""
+    cells = set(cells)
+    blocks = [{(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)} for x, y in cells]
+    return sorted(set().union(*(b for b in blocks if b <= cells)))
+
+
 def colour_patches(lock_path, render_path, threshold=15.0, ignore=None, grid=(27, 36)):
     """Cells of a solid 2x2 block whose colour moved more than `threshold` from the lock.
 
-    The mean drift hides a recoloured prop (boots, a flask); a block this large and this far
+    The mean drift hides a recoloured prop (a flask); a block this large and this far
     off is a real recolour. `ignore` is one box or a list of boxes (left, top, right, bottom
     as picture fractions) that are meant to change, such as the repainted arm of a pose.
     """
-    if ignore and isinstance(ignore[0], int | float):
-        ignore = [ignore]
-
-    def ignored(cell):
-        return any(
-            (cell[0] + 1) / grid[0] > box[0]
-            and cell[0] / grid[0] < box[2]
-            and (cell[1] + 1) / grid[1] > box[1]
-            and cell[1] / grid[1] < box[3]
-            for box in ignore or []
-        )
-
-    far = {
+    far = [
         cell
         for cell, d in colour_cells(lock_path, render_path, grid).items()
-        if d > threshold and not ignored(cell)
-    }
-    blocks = [{(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)} for x, y in far]
-    return sorted(set().union(*(b for b in blocks if b <= far)))
+        if d > threshold and not _ignored(cell, grid, ignore)
+    ]
+    return _solid_blocks(far)
+
+
+def chroma_patches(lock_path, render_path, floor=30.0, ratio=0.6, ignore=None, grid=(54, 72)):
+    """Cells of a solid 2x2 block where a vivid colour lost its saturation.
+
+    Boots going from deep red to muted brown keep their hue and barely move in overall
+    CIELAB distance, so `colour_patches` misses them. Here a cell counts when the lock's
+    chroma is at least `floor` and the render keeps under `ratio` of it, on a finer grid.
+    `ignore` is as for `colour_patches`.
+    """
+    import math
+
+    lock, render = _lab_cells(lock_path, grid), _lab_cells(render_path, grid)
+    lost = []
+    for i, (a, b) in enumerate(zip(lock, render, strict=True)):
+        before = math.hypot(a[1] - 128, a[2] - 128)
+        after = math.hypot(b[1] - 128, b[2] - 128)
+        cell = (i % grid[0], i // grid[0])
+        if before >= floor and after < ratio * before and not _ignored(cell, grid, ignore):
+            lost.append(cell)
+    return _solid_blocks(lost)
 
 
 def _pixels(image):
@@ -563,9 +594,12 @@ def report_rows(lock_path, renders, max_drift=None, region=None, ignores=None):
             "drift": round(drift, 2),
             "smeared": smeared(soft_cells(lock_path, path, region=region)),
             "recoloured": bool(colour_patches(lock_path, path, ignore=(ignores or {}).get(path))),
+            "desaturated": bool(chroma_patches(lock_path, path, ignore=(ignores or {}).get(path))),
             "over_drift": max_drift is not None and drift > max_drift,
         }
-        row["ok"] = not (row["smeared"] or row["recoloured"] or row["over_drift"])
+        row["ok"] = not (
+            row["smeared"] or row["recoloured"] or row["desaturated"] or row["over_drift"]
+        )
         rows.append(row)
     return rows
 
@@ -583,6 +617,7 @@ def report(lock_path, renders, max_drift=None, region=None, ignores=None, rows=N
         problems = [
             *(["SMEARED"] if row["smeared"] else []),
             *(["RECOLOURED"] if row["recoloured"] else []),
+            *(["DESATURATED"] if row["desaturated"] else []),
             *([f"drift over {max_drift:g}"] if row["over_drift"] else []),
         ]
         lines.append(f"{row['render']:56} {row['drift']:6.1f}  {', '.join(problems) or 'ok'}")

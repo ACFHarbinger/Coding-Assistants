@@ -250,6 +250,35 @@ class ColourPatchTests(unittest.TestCase):
             self.assertIn("RECOLOURED", lines[1])
 
 
+@unittest.skipUnless(HAVE_PIL, "the colour check needs Pillow")
+class ChromaPatchTests(unittest.TestCase):
+    def test_vivid_boots_gone_muted_are_found_but_a_darker_copy_is_not(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a, muted, dark = (Path(tmp, n) for n in ("lock.png", "muted.png", "dark.png"))
+            lock = Image.new("RGB", (540, 720), (20, 20, 20))
+            lock.paste((150, 15, 15), (200, 400, 280, 520))  # deep vivid red boots
+            lock.save(a)
+            changed = lock.copy()
+            changed.paste((90, 45, 40), (200, 400, 280, 520))  # same hue, muted brown
+            changed.save(muted)
+            darker = lock.copy()
+            darker.paste((120, 12, 12), (200, 400, 280, 520))  # darker but as vivid
+            darker.save(dark)
+            self.assertEqual(character_sheet.chroma_patches(a, a), [])
+            self.assertGreaterEqual(len(character_sheet.chroma_patches(a, muted)), 4)
+            self.assertEqual(character_sheet.chroma_patches(a, dark), [])
+            skip = (0.3, 0.5, 0.7, 0.8)
+            self.assertEqual(character_sheet.chroma_patches(a, muted, ignore=skip), [])
+            rows = character_sheet.report_rows(a, [muted])
+            self.assertTrue(rows[0]["desaturated"])
+            self.assertFalse(rows[0]["ok"])
+            lines, ok = character_sheet.report(a, [muted])
+            self.assertIn("DESATURATED", lines[1])
+            self.assertFalse(ok)
+
+
 @unittest.skipUnless(HAVE_PIL, "the report needs Pillow")
 class ReportTests(unittest.TestCase):
     def test_report_passes_a_copy_and_fails_drift_and_smear(self):
@@ -337,6 +366,7 @@ class RenderCheckedTests(unittest.TestCase):
             character_sheet.soft_cells,
             character_sheet.smeared,
             character_sheet.colour_patches,
+            character_sheet.chroma_patches,
         )
         results = iter(verdicts)
         colours = iter(recoloured or [])
@@ -351,6 +381,7 @@ class RenderCheckedTests(unittest.TestCase):
         character_sheet.soft_cells = lambda lock, path, region=None: calls.append(path)
         character_sheet.smeared = lambda cells: next(results)
         character_sheet.colour_patches = lambda lock, path, ignore=None: next(colours)
+        character_sheet.chroma_patches = lambda lock, path, ignore=None: []
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp)
@@ -374,6 +405,7 @@ class RenderCheckedTests(unittest.TestCase):
                 character_sheet.soft_cells,
                 character_sheet.smeared,
                 character_sheet.colour_patches,
+                character_sheet.chroma_patches,
             ) = originals
 
     @unittest.skipUnless(HAVE_PIL, "the smear check needs Pillow")
