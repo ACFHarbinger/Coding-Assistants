@@ -103,6 +103,7 @@ func end_player_turn() -> void:
 | Toolchain and dependency policies | [`docs/DEPENDENCY_POLICY.md`](DEPENDENCY_POLICY.md) |
 | Game mechanics, card balance, content tiers | [`docs/design/game_design_document.md`](design/game_design_document.md) |
 | Story, enemies, art direction | [`docs/design/bibles/`](design/bibles/lore_bible.md) |
+| AI production and short-clip guidelines | [`docs/design/ai_game_development_guide.md`](design/ai_game_development_guide.md), [`docs/design/image_gen/short_ai_animations_guide.md`](design/image_gen/short_ai_animations_guide.md) |
 | C++ and native build instructions | [`game/BUILD_CPP.md`](../game/BUILD_CPP.md) |
 
 ---

@@ -205,6 +205,9 @@ Excluded: **NoobAI-XL** (licence bans commercial use of outputs) and **FLUX.2 [d
 
 **Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships (art, sound, text, marketing); coding assistants are out of scope. If generated pixels, or a close trace of them, reach the build or store page, disclose it.
 
+**Short scene clips (planned, after month one):** image-to-video from locked key art, kept short, for presented scenes rather than long-form video. The working guides are [`docs/design/image_gen/short_ai_animations_guide.md`](../design/image_gen/short_ai_animations_guide.md) and [`docs/design/ai_game_development_guide.md`](../design/ai_game_development_guide.md). This does not change the month-one line above: generated images stay references until a later shipping decision.
+
+
 ## 8. Community, store page and wishlists
 
 **Month one: a devlog plus a mailing list, both SFW.**
@@ -241,9 +244,9 @@ Benchmarks [K]: week-one sales are about 10–15% of launch wishlists; Next Fest
 | Month 2 | Hook pair 2. EXP-002. First MCTS bot. Steamworks account. Drawabox L2 and the 250-box challenge. Bot-checked content manifest with T0/T1/T2 tags. Character 2 brief and paper card list; `RulesState` gets a per-player struct and cards a `character` field (D6) |
 | Month 3 | Hook pair 3. Review excluded model licences (O4). Character 1 concept sheet locked from your drawings plus references; character 2 concept draft. First playtest with 5 strangers |
 | Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (**2 characters**, ~25 cards each, 1 stage). Record hours spent on character 2. Co-op rules on paper and a hot-seat test of hook (e) in `rp_sim` (D6) |
-| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op if the month-4 test passed. Store page. Discord opens |
+| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op if the month-4 test passed. Store page. Discord opens. A small set of short scene clips from locked key art (see §7) |
 | Months 5–8, localization | Add a glossary (card names, keywords, statuses per language), pseudo-localization for overflow, CJK fonts (Noto CJK, OFL), and an MT pipeline on commercially licensed open-weight models on local GPUs. Review: LLM batch QA (§6), then a human pass where needed |
-| Demo (~months 9–12) | **2–3 characters**, 35–45 cards each, **1 full stage with its boss, 3 bosses developed (D7)**, **English only**; Next Fest; then EA-001 against §8's gates |
+| Demo (~months 9–12) | **2–3 characters**, 35–45 cards each, **1 full stage with its boss, 3 bosses developed (D7)**, **English only**, plus a handful of short scene clips in that stage; Next Fest; then EA-001 against §8's gates |
 | Launch | All 36 characters (D9). Simplified Chinese, Korean and Japanese (MT plus review; paid review only for flagged strings). Online co-op is decided after the demo, because it needs netcode and its own QA |
 
 **EA-001: Early Access vs. Criteria: current Valve EA practice for mature-themes games (public reports; a Steamworks support question is an input, not the plan); whether the game without the mechanic is still complete and fun (playtest it); the cost of maintaining that variant; the EA vs. 1.0 revenue pattern (the median 1.0 month earns about 40% of the EA month [K]); and content-survey implications. Decide before the store page opens; confirm at the demo. D9 currently says no Early Access.

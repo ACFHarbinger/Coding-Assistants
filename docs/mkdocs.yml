@@ -90,6 +90,9 @@ nav:
       - Elite 2 Brief: design/characters/elite_2_brief.md
       - Art Bible: design/bibles/art_bible.md
       - Art Pipeline v0: design/art_pipeline_v0.md
+      - Image Generation Guide: design/image_gen/image_generation_and_hitl_art_pipeline_guide.md
+      - Short AI Animations Guide: design/image_gen/short_ai_animations_guide.md
+      - AI Game Development Guide: design/ai_game_development_guide.md
       - Audio Design: design/audio_design_document.md
       - Pitch Deck: design/pitch_deck.md
       - Production Roadmap: design/production_roadmap.md
