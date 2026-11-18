@@ -990,3 +990,58 @@ Grep of `game/tools/art`, `game/tests/tools`, `docs/design/image_gen`, and `game
 - Tag guard after `git add`: 8 passed (run, never edited).
 
 Committed as `fa08569e` (tests + changelog), no push.
+
+---
+
+## mistral — 2026-11-18 — Task T25: a roster status tool
+
+**Tool.** `game/tools/art/comfyui/sheet_status.py` (new, mine; stdlib-only, GPU-free): lists every lock-candidate under `game/art/concepts` (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg` — 35 today) and for each whether a `characters/` sheet locks it (lock-path match), whether the sheet has a `skeleton`, how many expressions/poses it can run (via `character_sheet.load_sheet`, so `skip_poses` and merged entries are honored), and the latest `temp/renders/regress/<date>*/summary.md` result as `N/M rows ok` (newest date wins; same-date suffix dirs merge per sheet). Markdown table to stdout, `--json` for scripts. Wired into `just comfy-check` (ruff lists, a `test_sheet_status.py` discover line, and a `sheet_status.py > /dev/null` run), mypy.ini, pyrightconfig.json, the `comfy-ruff` pre-commit regex, and `comfyui-sheets.yml` (ruff lists synced + a GPU-free status step).
+
+**Test.** `game/tests/tools/test_sheet_status.py` — 7 tests on tmp fixtures: candidate patterns only, lock match + counts (skip_poses honored), unmatched rows, `parse_summary` row/ok counting, latest-date selection with same-date dir merge, and markdown/`--json` output through `main()`. All pass under bare python3.
+
+**Current table** (run today, GPU-free; untracked in-progress sheets from T23/T26 included):
+
+# Roster status
+
+Latest regress run: `2026-11-18`
+35 lock candidates, 16 with a sheet, 14 with a skeleton fit.
+
+| concept | lock | sheet | skeleton | expressions | poses | regress |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| boss-1 | `art/concepts/boss-1/thalassa-combat.jpg` | — | no | 0 | 0 | no run |
+| boss-1 | `art/concepts/boss-1/thalassa-draft.jpg` | boss-1 | yes | 6 | 5 | 11/11 rows ok |
+| boss-2 | `art/concepts/boss-2/boss_2-draft.jpg` | boss-2 | yes | 6 | 5 | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/nyxara-draft.jpg` | boss-3 | yes | 6 | 5 | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` | — | no | 0 | 0 | no run |
+| character-2 | `art/concepts/character-2/character_2-draft.jpg` | character-2 | yes | 6 | 2 | 7/8 rows ok |
+| character-3 | `art/concepts/character-3/character_3-draft.jpg` | character-3 | yes | 6 | 3 | 9/9 rows ok |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | — | no | 0 | 0 | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | — | no | 0 | 0 | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-combat.jpg` | prelate | yes | 6 | 0 | no run |
+| elite-2 | `art/concepts/elite-2/nightshade-draft.jpg` | elite-2 | yes | 6 | 0 | 0/6 rows ok |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-combat.jpg` | necromancer | no | 6 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/chime_heart_bell-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/cord_bound_bailiff-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/ember_retort_still-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/scissor_glaive_dancer-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/sparring_mannequin-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/verdigris_sabreur-draft.jpg` | — | no | 0 | 0 | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg` | coil-apron-technician | yes | 6 | 0 | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg` | lumen-rail-proctor | yes | 6 | 0 | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg` | brand-kept-acolyte | yes | 6 | 0 | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg` | clasp-rib-frame | no | 6 | 0 | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-combat.jpg` | graft-pavise-warden | yes | 6 | 0 | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg` | hook-latch-retriever | yes | 6 | 0 | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg` | suture-lectern-usher | yes | 6 | 0 | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | no run |
+
+**Checks run.** `just comfy-check` green (ruff, format, mypy, pyright, 77 character + 7 regress + 7 sheet_status tests, run_batch/sheet_status/regress dry-run steps). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 282 tests OK. Tag guard after `git add` of my files, run with `CI` unset (guard self-skips on CI runners): 8 passed, not edited. Guide `comfyui-sheets.md` gained one line about the tool (run). Protected files and claude's files untouched; other agents' untracked sheets not staged. Committed locally, path-scoped, no push.

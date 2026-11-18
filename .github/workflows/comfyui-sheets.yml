@@ -45,11 +45,11 @@ jobs:
       # Same file lists as `just comfy-check` (justfile).
       - name: ruff check
         working-directory: game/tools/art/comfyui
-        run: uv run --frozen ruff check --config ruff.toml character_sheet.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py
+        run: uv run --frozen ruff check --config ruff.toml character_sheet.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py sheet_status.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py ../../../tests/tools/test_sheet_status.py
 
       - name: ruff format check
         working-directory: game/tools/art/comfyui
-        run: uv run --frozen ruff format --config ruff.toml --check character_sheet.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py
+        run: uv run --frozen ruff format --config ruff.toml --check character_sheet.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py sheet_status.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py ../../../tests/tools/test_sheet_status.py
 
       - name: mypy
         working-directory: game/tools/art/comfyui
@@ -67,3 +67,6 @@ jobs:
 
       - name: regress planner dry run (GPU-free; lists jobs, no ComfyUI contact)
         run: uv run --frozen python game/tools/art/comfyui/regress.py --dry-run
+
+      - name: roster status (GPU-free; markdown table, --json checked by tests)
+        run: uv run --frozen python game/tools/art/comfyui/sheet_status.py > /dev/null

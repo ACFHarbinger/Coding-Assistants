@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): add `game/tools/art/comfyui/sheet_status.py`, a GPU-free roster status tool (every `*-combat.jpg` / `*-draft.jpg` / `*-allure-t1*.jpg` lock-candidate under `game/art/concepts`, sheet/skeleton/expression/pose coverage, latest `regress` summary result; markdown or `--json`) with `test_sheet_status.py`, wired into `just comfy-check`, ruff/mypy/pyright, the `comfy-ruff` hook and the `comfyui-sheets` CI job
 - test(art): extend `test_character_sheet_cli.py` with the sprint-5 cases — a first render over `--max-drift` is retried once with the next seed (kept `…_seed2026112142`, rejected one in `_rejected/`, `drifted result in` on stdout), and a sheet with nothing to render (`elite-2 --pose all`) never asks the server for the face box
 - feat(art): `regress.py --compare OLD_DIR` (and `--compare-only`) reports fixed / regressed / still-failing / gone against a prior run; map retried `…_seedN+1000` stems back to the requested seed so summary columns and compare keys stay aligned (`test_regress.py`)
 - docs(art): Character 3 seed-7 knob study in `docs/design/image_gen/comfy-seed7-knobs.md` — none of the listed CLI knobs clears the smile mouth and the crop tip together; no workflow change

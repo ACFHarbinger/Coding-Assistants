@@ -1,0 +1,172 @@
+"""sheet_status.py: the roster table over concept locks, sheets and the latest regress summary."""
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
+sys.path.insert(0, str(TOOLS))
+
+import sheet_status  # noqa: E402  (needs TOOLS on the path)
+
+PRESETS = {
+    "format": "rp-character-presets@1",
+    "tag_order": ["identity", "pose", "eyes", "expression", "head", "outfit", "scene", "style"],
+    "face_slots": ["identity", "eyes", "expression", "head", "style"],
+    "settings": {"workflow": "character_lock.v1", "seed": 1},
+    "tags": {"style": "cel_shading"},
+    "expressions": {"smile": {"tags": {"expression": "smile, closed_mouth"}}},
+    "poses": {
+        "hand_on_hip": {
+            "tags": {"pose": "standing, hand_on_own_hip"},
+            "skeleton": "hip",
+            "area": [155, 268, 363, 720],
+        }
+    },
+}
+
+
+def _write(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = data if isinstance(data, str) else json.dumps(data)
+    path.write_text(text, encoding="utf-8")
+
+
+class SheetStatusTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        self.game = root / "game"
+        self.concepts = self.game / "art" / "concepts"
+        self.sheets = root / "sheets"
+        self.regress = root / "regress"
+        for name in ("mob-x/mob-x-combat.jpg", "mob-x/mob-x-draft.jpg", "elite-y/y-allure-t1.jpg"):
+            _write(self.concepts / name, "jpg")
+        _write(self.concepts / "mob-x/notes.txt", "not a lock")
+        _write(self.sheets / "_presets.json", PRESETS)
+        _write(
+            self.sheets / "mob-x.json",
+            {
+                "format": "rp-character-sheet@1",
+                "id": "mob-x",
+                "lock": "art/concepts/mob-x/mob-x-combat.jpg",
+                "skeleton": {"scale": 0.9, "offset": [1, 2]},
+                "skip_poses": ["*"],
+                "poses": {
+                    "own_pose": {
+                        "tags": {"pose": "standing"},
+                        "skeleton": "hip",
+                        "area": [1, 2, 3, 4],
+                    }
+                },
+                "tags": {"identity": "1girl, solo"},
+            },
+        )
+        _write(
+            self.sheets / "orphan.json",
+            {
+                "format": "rp-character-sheet@1",
+                "id": "orphan",
+                "lock": "art/concepts/orphan/neutral-locked.jpg",
+                "tags": {"identity": "1girl, solo"},
+            },
+        )
+        _write(
+            self.regress / "2026-01-01" / "summary.md",
+            "# regress\n\n## mob-x\n\n| state | seed 7 | seed 23 |\n| --- | --- | --- |\n"
+            "| smile | 1.0 ok | 2.0 ok |\n| own_pose | 3.0 drift | 1.0 ok |\n\n## Totals\n\n- x\n",
+        )
+        _write(
+            self.regress / "2026-01-02" / "summary.md",
+            "# regress\n\n## mob-x\n\n| state | seed 7 |\n| --- | --- |\n| smile | 1.0 ok |\n",
+        )
+        _write(
+            self.regress / "2026-01-02b" / "summary.md",
+            "# regress\n\n## mob-x\n\n| state | seed 7 | seed 23 |\n| --- | --- | --- |\n"
+            "| smile | 1.0 ok | 1.1 ok |\n| own_pose | 2.0 ok | 2.1 ok |\n",
+        )
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _rows(self) -> tuple[list[dict[str, Any]], str | None]:
+        return sheet_status.build_rows(self.concepts, self.sheets, self.regress, self.game)
+
+    def test_find_candidates_lists_lock_patterns_only(self) -> None:
+        found = sheet_status.find_candidates(self.concepts, self.game)
+        self.assertEqual(
+            found,
+            [
+                "art/concepts/elite-y/y-allure-t1.jpg",
+                "art/concepts/mob-x/mob-x-combat.jpg",
+                "art/concepts/mob-x/mob-x-draft.jpg",
+            ],
+        )
+
+    def test_build_rows_matches_sheet_by_lock_and_counts(self) -> None:
+        rows, date = self._rows()
+        self.assertEqual(date, "2026-01-02")
+        self.assertEqual(len(rows), 3)
+        combat = next(row for row in rows if row["lock"].endswith("mob-x-combat.jpg"))
+        self.assertEqual(combat["sheet"], "mob-x")
+        self.assertIs(combat["skeleton"], True)
+        self.assertEqual(combat["expressions"], 1)  # from _presets.json
+        # own pose only: skip_poses ["*"] dropped the shared one
+        self.assertEqual(combat["poses"], 1)
+        self.assertEqual(combat["pose_names"], ["own_pose"])
+        self.assertEqual(combat["regress"], "2/2 rows ok")  # newest 2026-01-02* dir wins
+
+    def test_unmatched_candidate_has_no_sheet(self) -> None:
+        rows, _ = self._rows()
+        draft = next(row for row in rows if row["lock"].endswith("mob-x-draft.jpg"))
+        self.assertEqual(draft["sheet"], "")
+        self.assertIs(draft["skeleton"], False)
+        self.assertEqual(draft["regress"], "no run")
+
+    def test_parse_summary_counts_rows_and_ok(self) -> None:
+        counts = sheet_status.parse_summary(self.regress / "2026-01-01" / "summary.md")
+        self.assertEqual(counts, {"mob-x": {"rows": 2, "ok": 1}})
+
+    def test_latest_summary_merges_same_date_dirs(self) -> None:
+        latest = sheet_status.latest_summary(self.regress)
+        assert latest is not None
+        date, sections = latest
+        self.assertEqual(date, "2026-01-02")
+        self.assertEqual(sections["mob-x"], {"rows": 2, "ok": 2})
+
+    def test_latest_summary_none_without_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertIsNone(sheet_status.latest_summary(Path(empty)))
+
+    def test_markdown_and_json_output(self) -> None:
+        rows, date = self._rows()
+        table = sheet_status.render_markdown(rows, date)
+        self.assertIn("| concept | lock | sheet |", table)
+        self.assertIn("mob-x-combat.jpg", table)
+        self.assertIn("2/2 rows ok", table)
+        with (
+            mock.patch.object(sheet_status, "CONCEPTS_DIR", self.concepts),
+            mock.patch.object(sheet_status, "SHEETS_DIR", self.sheets),
+            mock.patch.object(sheet_status, "REGRESS_ROOT", self.regress),
+            mock.patch.object(sheet_status, "GAME_DIR", self.game),
+        ):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(sheet_status.main([]), 0)
+            self.assertIn("# Roster status", out.getvalue())
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(sheet_status.main(["--json"]), 0)
+            payload = json.loads(out.getvalue())
+            self.assertEqual(payload["regress_latest"], "2026-01-02")
+            self.assertEqual(len(payload["rows"]), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

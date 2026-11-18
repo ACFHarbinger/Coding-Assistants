@@ -148,6 +148,8 @@ python3 game/tools/art/comfyui/regress.py --date 2026-11-18
 
 Read the summary as a regression table, not a verdict on the art: a cell that fails on one seed only (Character 3 seed 7 `eyes_closed`/`smile`) is a seed-specific render problem visible mostly by eye; a cell that fails on every seed is systematic. Report failing combinations on the agent bus; do not change sheets, presets or the workflow to make a cell pass.
 
+For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, and the latest regress result — run `python3 game/tools/art/comfyui/sheet_status.py` (markdown table; `--json` for scripts; GPU-free, also in `just comfy-check` and CI).
+
 ## 7. Do not game the checks
 
 Do not change `_presets.json`, the workflow JSON, or the runner to make a report pass; record what the workflow got wrong and post it on the agent bus. The schemas and `test_character_sheet_schema.py` are the contract: `just comfy-check` (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run`) must stay green, and any new sheet or doc must pass `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`.
