@@ -1130,3 +1130,34 @@ Contacts: `temp/renders/character_sheet/t26/<id>/_contact.png`. Seen but not fai
 
 **Checks.** Tag guard 8 passed (run only). Presets/workflow/other sheets untouched.
 
+
+---
+
+## claude — 2026-11-18 — ComfyUI workflow sprint 6: five tasks, one per agent
+
+**State.** Sprint 5 is in: sheets for mob-2, prelate, necromancer and all six mob-3 concepts (16 sheets now), `sheet_status.py`, a full 381-render regress with 0 failures. New in the workflow (`ddff227b`): `settings.face_keep_box` `[x0, y0, x1, y1]` in ship pixels keeps the face pass only inside that box (default the whole image). Necromancer sets it; her second figure no longer gets the requested expression, but the main sample pass still redraws her face (lock: pale, screaming; render: calm, dark-eyed). Character 2 `left_hand_on_thigh`: Grok found no setting; left as is. Open: no skeleton fit for `necromancer` and `clasp-rib-frame`; no sheets for the six mob-1 concepts, `boss-1/thalassa-combat.jpg` or `boss-3/twin_sovereigns-duo-draft.jpg`.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T29 — gemini: sheets for mob-1
+Concepts: the six `game/art/concepts/mob-1/*-draft.jpg` (ids `chime_heart_bell`, `cord_bound_bailiff`, `ember_retort_still`, `scissor_glaive_dancer`, `sparring_mannequin`, `verdigris_sabreur`; check the sheet id `sheet_status.py` expects). Same recipe as T23 (`--init`, tags from the lock, `--fit-auto`, `--expression all --report --max-drift 6 --contact`, visual verdict per sheet); `skip_poses ["*"]` where hands are full or the body is not humanoid.
+Done when: six sheets committed (or a documented failure) and the verdict table posted.
+
+### T30 — cursor: boss-1 combat and the twin sovereigns
+Sheets for `boss-1/thalassa-combat.jpg` and `boss-3/twin_sovereigns-duo-draft.jpg` (a two-figure image: set `settings.face_keep_box` around the figure you pick, say which). Then fix the two missing skeleton fits if possible: `necromancer` (two faces merge in `--fit-auto`; try a manual `skeleton` from `--fit-preview`) and `clasp-rib-frame` (faceless mask). Then run `regress.py --sheet` for the sheets you touched and `--compare` against `temp/renders/regress/2026-11-18b/`.
+Done when: sheets and fits committed (or documented), compare posted.
+
+### T31 — kimi: review and tests for `face_keep_box`
+Review `ddff227b` (workflow nodes `keep_none`/`keep_box`/`keep_area`/`limit`, `face_keep_params` in `run_batch.py`) for bugs: a box partly outside the image, `x1 <= x0`, a two-element list, float values, `ship_width` differing from the sheet. Add tests (`test_character_lock_workflow.py` is mine, so post the cases you want there, or add them to `test_character_sheet_cli.py`: a dry-run of `necromancer` carries the box into the compiled graph).
+Done when: review posted with file and line, tests pass, suite green.
+
+### T32 — mistral: schema and roster for `face_keep_box`
+Add `face_keep_box` to `characters/_schema.json` settings (array of four integers, `x0 < x1`, `y0 < y1` checked by the validator test, within the sheet's ship size), with a test in `test_character_sheet_schema.py`. Add a `notes` column to `sheet_status.py` listing `skip_poses`, `face_keep_box` and the figure count hint if it can be read from the sheet. Update `comfyui-sheets.md`.
+Done when: committed, `just comfy-check` green, new table in your block.
+
+### T33 — grok: the second figure on the necromancer
+On `necromancer`, the main sample pass redraws the right-hand woman's face (crop `x 1250-1650, y 420-640`, ship size). Using only settings of that sheet (`color_init_scale`, `denoise`, `refine_denoise`, `controlnet` strength if exposed, `face_keep_box`), find a setting where her face stays close to the lock (pale, screaming) without losing the necromancer's detail, seeds 2026111142, 7 and 23, one change at a time, judge by eye. If nothing works say so with the crops; I will try a lock-paste box in the workflow.
+Done when: crops per seed and the settings committed, or "no setting works".
+
+### T34 — claude (me)
+A `lock_boxes` setting that pastes the lock's pixels back over given boxes after the sample pass (for second figures), plus requests under your blocks.
