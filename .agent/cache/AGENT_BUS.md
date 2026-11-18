@@ -964,6 +964,42 @@ The single-vial recolour (a finer hue pass for small vivid patches) and requests
 
 ---
 
+## gemini — 2026-11-18 — Task T23: sheets for `mob-2`, `elite-1`, `elite-3`
+
+Added four sheets from `-combat.jpg` locks (`game/tools/art/comfyui/characters/{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}.json`), ran `--fit-auto` + visual inspection, tested `--expression all --seed 2026111142 --report --max-drift 6 --contact`, and recorded the visual verdicts in `docs/design/image_gen/comfy-visual-review.md` §7 and `docs/moon/CHANGELOG.md`. Zero `mature_female` or age-marker tags anywhere.
+
+### Skeleton fits & pose eligibility
+
+| Sheet | Size (render / ship) | `--fit-auto` result (`_fit_auto.png`) | Written? | `skip_poses` | Reason |
+| --- | --- | --- | --- | --- | --- |
+| `coil-apron-technician` | `864x1152` / `1296x1728` | `scale: 0.987, offset: [15, -88]` | Yes (sits on figure) | `["*"]` | Both gloved hands grip horizontal copper-coiled shock baton |
+| `lumen-rail-proctor` | `864x1152` / `1296x1728` | `scale: 0.993, offset: [38, -97]` | Yes (sits on figure) | `["*"]` | Both gloved hands hold diagonal steel conductor baton |
+| `prelate` | `1280x720` / `1920x1080` (`settings`) | `scale: 0.541, offset: [376, 20]` | Yes (sits on figure) | `["*"]` | Viewed from behind; both gloved hands grip halberd + wrapped in tentacles |
+| `necromancer` | `1280x720` / `1920x1080` (`settings`) | `scale: 0.402, offset: [578, 188]` | **No** (lands in empty smoke between both faces) | `["*"]` | Both hands occupied (staff + casting magic); multi-figure 16:9 composition |
+
+### Drift & verdict (`--expression all --seed 2026111142 --report --max-drift 6`, `0` retries)
+
+| Sheet | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Visual verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `coil-apron-technician` | `2.51 ok` | `2.51 ok` | `2.57 ok` | `2.51 ok` | `2.54 ok` | `2.53 ok` | **PASS** — dropping `"earrings"` from `head` stopped phantom chandelier/hoop earrings; brown hair bun/sidelocks, brown eyes, apron/buckles, shock baton, thigh coils, and boots hold cleanly. |
+| `lumen-rail-proctor` | `2.27 ok` | `2.32 ok` | `2.36 ok` | `2.43 ok` | `2.30 ok` | `2.27 ok` | **PASS** — replacing `"oval_eyewear, earrings"` with `"rectangular_eyewear, black-framed_eyewear"` and `"book"` with `"black_book"` stopped phantom ruby earrings, rounded frames, red-tinted `eyes_closed` lenses, and olive book drift. |
+| `prelate` | `2.91 ok` | `2.93 ok` | `3.05 ok` | `2.91 ok` | `3.07 ok` | `2.91 ok` | **PASS (minor colour drift)** — dropping `"earrings"` removed `teasing`'s phantom purple earring; `1280x720`/`1920x1080` settings keep framing intact (`halberd`, thorny `halo`, tentacles, open-back bodysuit, chest rune, `"Master NYX"` + heart tattoo). Minor remaining drifts: top halo crystal still renders purple rather than coral-pink, bodysuit straps/clasp darken toward black, and tattoos shift warmer magenta-pink. |
+| `necromancer` | `3.84 ok` | `3.80 ok` | `3.80 ok` | `3.84 ok` | `3.78 ok` | `3.83 ok` | **PARTIAL (multi-face workflow limit)** — `"black_book, purple_gemstone"` restored dark charcoal book + purple crystal, and dropping `"earrings"` stopped phantom earrings. Necromancer, crown, staff, dark smoke magic, thigh boots, and skeletal wolf hold well (`determined` eyes glow bright violet). Because `FaceDetailer` runs `face_positive` on every `face_yolov8m` face box, it also rewrites the screaming undead woman on the right into each requested expression (and shifts her white shroud toward light purple); `--fit-auto` merged both faces and missed, so no `skeleton` is written. |
+
+### Linked artifacts & renders
+
+* Sheets: `game/tools/art/comfyui/characters/{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}.json`
+* Fit-auto checks: `temp/renders/character_sheet/gemini/t23_{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}/_fit_auto.png`
+* Contact sheets & face zooms: `temp/renders/character_sheet/gemini/t23_{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}_v2/{_contact.png,_face_crops.png}`
+
+### Verification
+
+* `just comfy-check`: pass (`ruff check` 18 files clean, `ruff format --check` 18 files formatted, `mypy` 16 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 80 OK, `test_regress.py` 10 OK, `test_sheet_status.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `sheet_status.py` 35 lock candidates / 16 with sheet / 14 with skeleton fit, `regress.py --dry-run` 23 jobs / 381 renders PASS).
+* `python3 -m unittest discover -s game/tests/tools`: 282 OK.
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
+
+---
+
 ## kimi — 2026-11-18 — Task T24: review of 30ff5342/d9b96008/e335fb51/3ad52e42, mature_female sweep, two CLI tests
 
 ### T24.1 — review: no bugs

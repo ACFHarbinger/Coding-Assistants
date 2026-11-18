@@ -175,3 +175,42 @@ In `_presets.json`, `smile` and `eyes_closed` both set `closed_mouth`, whereas t
 | `smile` | `101` | `2.90` (`ok`) — **PASS** | `2.92` (`ok`) — **PASS** | Cylindrical ringed handle held cleanly with smiling parted lips and red eyes |
 
 * **Crops & contacts:** `temp/renders/character_sheet/gemini/t17_c3_base/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_contact.png`.
+
+---
+
+## 7. Sprint 5 Roster Additions (`mob-2`, `elite-1`, `elite-3`) — Task T23
+
+Four new sheets added under `game/tools/art/comfyui/characters/` from `-combat.jpg` locks (`--expression all --seed 2026111142 --report --max-drift 6 --contact`, zero `mature_female` / age-marker tags, all four setting `skip_poses: ["*"]`):
+
+### 7.1 Fit & Pose Eligibility Summary
+
+| Sheet ID | Lock size / Ship size | `--fit-auto` result (`_fit_auto.png`) | Written? | `skip_poses` reason |
+| --- | --- | --- | --- | --- |
+| `coil-apron-technician` | `864x1152` / `1296x1728` | `scale: 0.987, offset: [15, -88]` (sits cleanly on figure) | Yes | Both gloved hands grip horizontal copper-coiled shock baton |
+| `lumen-rail-proctor` | `864x1152` / `1296x1728` | `scale: 0.993, offset: [38, -97]` (sits cleanly on figure) | Yes | Both gloved hands hold diagonal steel conductor baton |
+| `prelate` | `1280x720` / `1920x1080` (`settings` override) | `scale: 0.541, offset: [376, 20]` (sits cleanly on figure) | Yes | Viewed from behind (`from_behind`); both gloved hands grip halberd + wrapped in tentacles |
+| `necromancer` | `1280x720` / `1920x1080` (`settings` override) | `scale: 0.402, offset: [578, 188]` (**miss** — lands in empty smoke between both faces) | **No** | Right hand holds skull staff, left casts dark magic; multi-figure 16:9 composition |
+
+### 7.2 Expression Results (`seed 2026111142`, `--max-drift 6`)
+
+All 24 final renders passed with `0` retries (`RECOLOURED=false`, `DESATURATED=false`, `SMEARED=false`):
+
+| Sheet ID | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `coil-apron-technician` | `2.51 ok` | `2.51 ok` | `2.57 ok` | `2.51 ok` | `2.54 ok` | `2.53 ok` |
+| `lumen-rail-proctor` | `2.27 ok` | `2.32 ok` | `2.36 ok` | `2.43 ok` | `2.30 ok` | `2.27 ok` |
+| `prelate` | `2.91 ok` | `2.93 ok` | `3.05 ok` | `2.91 ok` | `3.07 ok` | `2.91 ok` |
+| `necromancer` | `3.84 ok` | `3.80 ok` | `3.80 ok` | `3.84 ok` | `3.78 ok` | `3.83 ok` |
+
+### 7.3 Visual Review & Tag Fixes Applied
+
+* **`coil-apron-technician`** — **PASS (visual).** Initially putting `"earrings"` in `head` caused `FaceDetailer` to enlarge her tiny ear loop into chandelier/hoop earrings (`t23_coil-apron-technician/_face_crops.png`); clearing `"head": ""` removed the hallucinated earrings while preserving brown bun/sidelocks, brown eyes, leather apron + buckles, shock baton, thigh coils, and boots across all 6 expressions.
+* **`lumen-rail-proctor`** — **PASS (visual).** v1's `"glasses, oval_eyewear, earrings"` rounded her slim frames, tinted `eyes_closed` lenses orange-red, added ruby crystal earrings, and bare `"book"` drifted olive-green (`t23_lumen-rail-proctor/_face_crops.png`). Switching to `"glasses, rectangular_eyewear, black-framed_eyewear"` and `"black_book"` restored dark rectangular clear lenses, removed phantom earrings, and returned the hip book to dark charcoal while holding coat, red ascot, leotard, thigh boots, and sparking baton (`drift` improved `2.3–2.5` → `2.27–2.43`).
+* **`prelate`** — **PASS (visual, minor colour drift).** Dropping `"earrings"` removed `teasing`'s phantom purple crystal earring (`t23_prelate/_face_crops.png`), while setting `settings` to `1280x720 -> 1920x1080` avoided aspect-ratio squash. Halberd, thorny halo, tentacles, crimson hair, open-back bodysuit, chest rune, and legible `"Master NYX"` + heart tattoo hold cleanly across all 6 expressions. Minor remaining drifts vs lock: top halo crystal renders purple instead of coral-pink (`pink_gemstone` still pulled purple near `purple_tentacles`), crimson bodysuit straps/clasp darken toward black, and chest/back glowing runes shift warmer magenta-pink than the lock's violet glow.
+* **`necromancer`** — **PARTIAL (visual, multi-face limitation).** Switching `"book"` to `"black_book, purple_gemstone"` fixed the olive book drift and restored the purple cover crystal, and removing `"earrings"` stopped phantom earrings. The necromancer herself, gold crown, skull staff, dark smoke magic, thigh boots, and skeletal wolf hold well (`determined` renders brighter glowing violet irises). Known workflow limitation: `FaceDetailer` runs on every detected `face_yolov8m` face box with the single `face_positive`, so the screaming undead woman on the viewer-right is also re-rendered with each requested expression (turning from a hollow-eyed screaming corpse into the necromancer's anime expression, with slight purple robe shift and faint crown tips on `defeated`/`determined`). Also `--fit-auto` merged both faces and missed into empty smoke, so no `skeleton` is written.
+
+* **Crops, fit-auto previews & contact sheets:**
+  * `temp/renders/character_sheet/gemini/t23_coil-apron-technician/_fit_auto.png`, `temp/renders/character_sheet/gemini/t23_coil-apron-technician_v2/{_contact.png,_face_crops.png}`
+  * `temp/renders/character_sheet/gemini/t23_lumen-rail-proctor/_fit_auto.png`, `temp/renders/character_sheet/gemini/t23_lumen-rail-proctor_v2/{_contact.png,_face_crops.png}`
+  * `temp/renders/character_sheet/gemini/t23_prelate/_fit_auto.png`, `temp/renders/character_sheet/gemini/t23_prelate_v2/{_contact.png,_face_crops.png}`
+  * `temp/renders/character_sheet/gemini/t23_necromancer/_fit_auto.png` (unwritten miss), `temp/renders/character_sheet/gemini/t23_necromancer_v2/{_contact.png,_face_crops.png}`

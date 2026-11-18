@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "coil-apron-technician",
+  "lock": "art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg",
+  "notes": "Coil Apron Technician combat lock. Both gloved hands grip a long copper-coiled shock baton horizontally across her waist, so shared standing poses cannot preserve the prop and are skipped.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, muscular, toned, abs, tan, brown_hair, hair_bun, messy_hair, sidelocks, large_breasts",
+    "eyes": "brown_eyes",
+    "expression": "seductive_smile, smirk, closed_mouth",
+    "head": "",
+    "outfit": "black_apron, leather, buckle, belt, bare_shoulders, sideboob, black_gloves, elbow_gloves, thigh_strap, combat_boots, black_footwear, holding_weapon, rod, electricity, lightning",
+    "pose": "standing, wide_stance",
+    "scene": "full_body, dark_background, industrial, machinery"
+  },
+  "skeleton": {
+    "scale": 0.987,
+    "offset": [
+      15,
+      -88
+    ]
+  }
+}
