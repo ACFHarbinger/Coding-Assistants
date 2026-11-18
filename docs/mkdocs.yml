@@ -65,6 +65,8 @@ nav:
   - Roadmap:
       - Overview: moon/ROADMAP.md
       - Changelog: moon/CHANGELOG.md
+  - Planning:
+      - Steam Adult DLC Research: planning/steam-adult-dlc-research.md
   - Localization:
       - Translator Brief: localization/TRANSLATOR_BRIEF.md
   - Playtest:
