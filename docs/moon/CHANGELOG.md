@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(art): Character 3 seed-7 knob study in `docs/design/image_gen/comfy-seed7-knobs.md` — none of the listed CLI knobs clears the smile mouth and the crop tip together; no workflow change
 - fix(art): stabilize `elite-2` lower-breast green slime across seeds 7/23/101 (`purple_slime, green_liquid, neon_green, lime_green, green_slime, liquid_on_body` in `characters/elite-2.json`) and replace `closed_mouth` with `parted_lips` on `character-3` `smile` and `eyes_closed` (`characters/character-3.json`) to eliminate the seed 7 flat paddle and mouth-corner loops (`docs/design/image_gen/comfy-visual-review.md` §6)
 
 - docs(art): update `docs/design/image_gen/comfyui-sheets.md` for sprint 4 (`skip_poses`, retry on RECOLOURED/DESATURATED, the DESATURATED verdict and its limits, `regress.py` usage) with run-verified commands; add a `skip_poses` schema test (names must be `"*"` or a `_presets.json` pose); run `regress.py --dry-run` in `just comfy-check` and the `comfyui-sheets` CI job

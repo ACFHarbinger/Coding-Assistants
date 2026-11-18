@@ -875,3 +875,22 @@ Committed as `04cc5179` (tests + changelog), no push.
 **CI / recipe.** `regress.py --dry-run` (lists jobs, never calls ComfyUI — GPU-free, verified) added to `just comfy-check` and as a step in `comfyui-sheets.yml` (`uv run --frozen python game/tools/art/comfyui/regress.py --dry-run`). The workflow's ruff/format lists already matched the recipe after cursor's T15 wiring (regress.py + test_regress.py included) — re-verified both lists locally: "All checks passed!", "15 files already formatted".
 
 **Checks run.** `just comfy-check` green including the new `regress.py --dry-run` line (ruff, format, mypy, pyright, 70 character tests + 7 regress tests, `run_batch.py --dry-run` PASS). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 263 tests OK. Tag guard after `git add` of my files, run with `CI` unset (the guard self-skips on CI runners by design): 8 passed, not edited. Protected files and claude's files untouched; gemini's in-progress `character-3.json`/`elite-2.json` left unstaged. Committed locally, path-scoped, no push.
+
+---
+
+## grok — 2026-11-18 — Task T20: Character 3 seed 7 knob study
+
+**No setting works.** Full table: `docs/design/image_gen/comfy-seed7-knobs.md`. Workflow, sheets, and presets were not edited. `face_ref` was not repeated. Renders (gitignored): `temp/renders/character_sheet/t20/`.
+
+**Sheet.** The sweep is the committed file at `6f30a363`, copied out and passed by path, so it is not T17's later tag edit (`e97f7fdf`) and not whatever was uncommitted in the working tree. `smile` was `smile, closed_mouth`, `free_face` off, `face_denoise` 0.35. `eyes_closed` was `free_face` on, `face_denoise` 0.45, `free_face_shrink` 0.1875. Flags: `--seed 7 --retries 0` and one `--set` at a time. Faces judged in ship box `(360, 80, 680, 420)`.
+
+**Baseline, two draws of the same graph.** `eyes_closed` is a narrow tip with the eyes shut both times (not the flat paddle in `fref/off`). `smile` is a thin tip with dark mouth-corner lines on one draw and a brown mouth smudge on the other (`t20/base/`, `t20/base_rerun/`). `free_face_shrink` and `face_box_grow` do not enter the smile graph; those smile files matched one of those two baseline files. A second `face_box_grow=16` run matched `t20/base/` byte for byte.
+
+**Knobs.** 18 values, both expressions, then `face_denoise=0.2` with `refine_denoise=0.15`. Lower face denoise and lower refine denoise open the mouth back to the lock (tongue out). Higher face denoise turns the tip into a blade or a T. `free_face_shrink` 0.0625 makes a holed paddle; 0.5 opens the eyes. `ink_strength` 0 turns the smile tip into a paddle. `color_init_scale` 0.0625 smears (the smear warning still prints at `--retries 0`) and breaks the heart pasties. `refine_denoise` 0.5 paddles the closed eyes. The pair blurs the closed eyes and puts the tongue back on the smile. Nothing is better on both expressions.
+
+**Not run.** Seeds 23 and 101, and the other four expressions. No seed-7 candidate to carry.
+
+**One look after T17, not a knob.** `e97f7fdf` (`parted_lips` on both expressions), one seed-7 pair in `t20/after_t17/`: thin tip, eyes shut, parted smile, no corner crease on that single draw. I did not re-sweep knobs on that sheet.
+
+**Checks.** `just comfy-check` PASS (ruff, format, mypy 14 files, pyright 0, 77 character tests, 10 regress tests, dry-run 134 prompts, `regress.py --dry-run` 13 jobs / 201 renders). `cd game && uv run --frozen python -m unittest discover -s tests/tools` — 272 tests OK. Tag guard — 8 passed (run, not edited). Docs only.
+
