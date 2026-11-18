@@ -131,3 +131,47 @@ All 18 renders passed `--report --max-drift 6` (drift `2.8–3.0` `ok`, 0 retrie
 * **`--report --max-drift 6`:** `3.9` (`ok`) — **PASS** (`temp/renders/character_sheet/gemini/c3_face_2box_v2/_contact.png`).
 * **Visual verdict:** **PASS.** Left hand rests visibly on her cheek, chest harness + both white heart pasties + riding crop + both belt potion vials + black thighhigh stay intact (no fingertip ghost on thigh; minor gold trim line added on the pink coat sleeve).
 * **Fit preview & earlier pass:** `temp/renders/character_sheet/gemini/fit_c3_face_2box/_fit_preview.png`, `temp/renders/character_sheet/gemini/c3_face_2box/_contact.png` (`x0: 616`, drift `3.6` `ok`).
+
+---
+
+## 6. Seed-Specific Tag Fixes (`elite-2` and `character-3`) — Task T17
+
+### 6.1 `elite-2` slime colour stability (`smile`, `defeated`, `flustered` × seeds 7, 23, 101)
+
+Replacing the trailing `green_slime, purple_slime, liquid_on_body` in `elite-2.json`'s `outfit` slot with `purple_slime, green_liquid, neon_green, lime_green, green_slime, liquid_on_body` stops `purple_slime` and `blue_liquid` from pulling the lower-breast green slime toward cyan-blue/purple across seeds:
+
+* **What intermediate trials showed (all `--retries 0`):**
+  * Moving `purple_slime` before `green_liquid, neon_green_slime, green_slime, multicolored_slime` (`t17_e2_candA`) cleared `smile` and `flustered` on seed `23` (`1.9 ok`, `2.0 ok`), but `defeated` seed `23` still shifted teal enough to trip `RECOLOURED` (`2.0`).
+  * Dropping `neon_green_slime` / `multicolored_slime` (`candC`: `purple_slime, green_liquid, green_slime, lime_green`) kept `smile` and `flustered` seed `23` `ok`, still leaving `defeated` seed `23` `RECOLOURED` (`2.0`).
+  * Adding `neon_green, lime_green` alongside `green_liquid, green_slime` (`candD`, kept in `elite-2.json`) pushed the lower drips away from cyan toward true bright green on all 3 seeds (`9/9` pass, 0 retries) without tag weights.
+
+| Expression | Seed | Before (`t17_e2_base`) | After (`t17_e2_after`) | Visual check against lock |
+| --- | --- | --- | --- | --- |
+| `smile` | `7` | `1.89` (`ok`) | `1.85` (`ok`) | **PASS:** Purple upper + bright green lower slime match lock |
+| `smile` | `23` | `2.39` (**`RECOLOURED`**) | `1.84` (`ok`) | **PASS:** Cyan-blue breast wash eliminated; lower drips hold green |
+| `smile` | `101` | `2.12` (`ok`) | `2.17` (`ok`) | **PASS:** Washed pale cyan-green restored to saturated purple/lime-green |
+| `defeated` | `7` | `1.96` (`ok`) | `1.82` (`ok`) | **PASS:** Purple upper + green lower drips clean |
+| `defeated` | `23` | `2.60` (**`RECOLOURED`**) | `1.93` (`ok`) | **PASS:** Lower breast slime holds green where baseline went cyan-blue |
+| `defeated` | `101` | `2.53` (`ok`) | `2.18` (`ok`) | **PASS:** Stronger green/purple saturation matching lock |
+| `flustered` | `7` | `1.93` (`ok`) | `1.82` (`ok`) | **PASS:** Clean green/purple split |
+| `flustered` | `23` | `2.66` (**`RECOLOURED`**) | `1.90` (`ok`) | **PASS:** Cyan-blue shift fixed; lower drips hold green |
+| `flustered` | `101` | `2.49` (`ok`) | `2.20` (`ok`) | **PASS:** Washed cyan replaced with crisp green and purple |
+
+* **Crops & contacts:** `temp/renders/character_sheet/gemini/t17_e2_base/_slime_crops.png`, `temp/renders/character_sheet/gemini/t17_e2_after/_slime_crops.png`, `temp/renders/character_sheet/gemini/t17_e2_after/_contact.png`.
+
+### 6.2 `character-3` crop-tip cleanups (`eyes_closed` and `smile` × seeds 7, 23, 101)
+
+In `_presets.json`, `smile` and `eyes_closed` both set `closed_mouth`, whereas the lock holds a cylindrical riding-crop cap against slightly parted lips (`open_mouth, fang`). Forcing `closed_mouth` in `FaceDetailer` caused seed `7` to close lips over or deform the handle (pointed flat black paddle in `eyes_closed`; mouth-corner loop lines along the shaft in `smile`), and flared `smile` seed `23` into a wedge. Overriding `expressions.smile.tags` to `{"expression": "smile, parted_lips"}` and `expressions.eyes_closed.tags` to `{"expression": "closed_eyes, smile, parted_lips", "eyes": ""}` in `character-3.json` fixes both defects across all three seeds (`6/6` pass, `--retries 0`):
+
+* **Tested & rejected `head` slot:** Adding `head: "black_handle"` (`t17_c3_t2_handle`) caused `FaceDetailer` to redraw the object directly (re-introducing an angled flat paddle on `eyes_closed` seed `7` and blurring `eyes_closed` seed `101`), so `head` was kept empty.
+
+| Expression | Seed | Before (`t17_c3_base`) | After (`t17_c3_after`) | Visual check against lock |
+| --- | --- | --- | --- | --- |
+| `eyes_closed` | `7` | `2.95` (`ok`) — **FAIL (visual)** | `2.91` (`ok`) — **PASS** | Flat black paddle gone; clean cylindrical ringed crop handle under parted smile |
+| `eyes_closed` | `23` | `2.89` (`ok`) — **PASS** | `2.90` (`ok`) — **PASS** | Clean cylindrical handle and closed smiling expression preserved |
+| `eyes_closed` | `101` | `2.93` (`ok`) — **PASS** | `2.94` (`ok`) — **PASS** | Cylindrical handle held cleanly (choker buckle drifts minorly rectangular on 101) |
+| `smile` | `7` | `2.88` (`ok`) — **FAIL (visual)** | `2.91` (`ok`) — **PASS** | Mouth-corner loop/stitch lines gone; crisp ringed cylinder and heart choker restored |
+| `smile` | `23` | `2.85` (`ok`) — **PASS** (wedge tip) | `2.85` (`ok`) — **PASS** | Flared wedge tip cleaned into a ringed cylindrical handle matching lock |
+| `smile` | `101` | `2.90` (`ok`) — **PASS** | `2.92` (`ok`) — **PASS** | Cylindrical ringed handle held cleanly with smiling parted lips and red eyes |
+
+* **Crops & contacts:** `temp/renders/character_sheet/gemini/t17_c3_base/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_contact.png`.

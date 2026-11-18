@@ -762,6 +762,58 @@ New verdict `DESATURATED` (and `desaturated` in `--report-json` rows; also a ret
 
 ---
 
+## gemini — 2026-11-18 — Task T17: seed-specific tag fixes (`elite-2` and `character-3`)
+
+Completed both halves of **T17** by tag edits only (`game/tools/art/comfyui/characters/elite-2.json` and `game/tools/art/comfyui/characters/character-3.json`; `mature_female` on `elite-2.json` and all preset/workflow/Claude-owned files left untouched). Full comparison notes and before/after tables are recorded in `docs/design/image_gen/comfy-visual-review.md` §6 and `docs/moon/CHANGELOG.md`.
+
+### (a) `elite-2` lower-breast green slime (`smile`, `defeated`, `flustered` × seeds 7, 23, 101, `--retries 0`)
+
+* **Change kept (`elite-2.json` `tags.outfit`):** Replaced trailing `green_slime, purple_slime, liquid_on_body` with `purple_slime, green_liquid, neon_green, lime_green, green_slime, liquid_on_body`.
+* **What each intermediate trial did:**
+  * `candA` (`purple_slime, green_liquid, neon_green_slime, green_slime, multicolored_slime`): moved `purple_slime` earlier and added `green_liquid` — fixed `smile` seed `23` (`1.9 ok`) and `flustered` seed `23` (`2.0 ok`), while `defeated` seed `23` stayed teal-shifted (`2.0 RECOLOURED`).
+  * `candC` (`purple_slime, green_liquid, green_slime, lime_green`): cleared `smile` (`1.9 ok`) and `flustered` (`1.9 ok`) on seed `23`, still leaving `defeated` seed `23` at `2.0 RECOLOURED`.
+  * `candD` (`purple_slime, green_liquid, neon_green, lime_green, green_slime`, kept in `elite-2.json`): pushed lower drips to true vivid green across all three seeds (`9/9 PASS`, 0 retries) without weight syntax; visually restored seed `101`'s washed cyan-green into saturated purple + lime-green matching the lock.
+
+| Expression | Seed | Before (`t17_e2_base`) | After (`t17_e2_after`) | Visual judgment vs lock |
+| --- | --- | --- | --- | --- |
+| `smile` | `7` | `1.89 ok` | `1.85 ok` | **PASS** — purple upper + emerald/lime lower slime match lock |
+| `smile` | `23` | `2.39 RECOLOURED` | `1.84 ok` | **PASS** — cyan-blue wash gone; lower drips hold green |
+| `smile` | `101` | `2.12 ok` | `2.17 ok` | **PASS** — washed cyan restored to saturated purple/green |
+| `defeated` | `7` | `1.96 ok` | `1.82 ok` | **PASS** — clean green/purple split |
+| `defeated` | `23` | `2.60 RECOLOURED` | `1.93 ok` | **PASS** — lower breast slime holds green matching lock |
+| `defeated` | `101` | `2.53 ok` | `2.18 ok` | **PASS** — vibrant green/purple matching lock |
+| `flustered` | `7` | `1.93 ok` | `1.82 ok` | **PASS** — clean green/purple split |
+| `flustered` | `23` | `2.66 RECOLOURED` | `1.90 ok` | **PASS** — cyan-blue shift eliminated; lower drips hold green |
+| `flustered` | `101` | `2.49 ok` | `2.20 ok` | **PASS** — washed cyan restored to crisp green and purple |
+
+* **Crops:** `temp/renders/character_sheet/gemini/t17_e2_base/_slime_crops.png`, `temp/renders/character_sheet/gemini/t17_e2_after/_slime_crops.png`, `temp/renders/character_sheet/gemini/t17_e2_after/_contact.png`.
+
+### (b) `character-3` `eyes_closed` and `smile` (`7`, `23`, `101`, `--retries 0`)
+
+* **Change kept (`character-3.json`):** Added `"tags": {"expression": "smile, parted_lips"}` under `expressions.smile` and `"tags": {"expression": "closed_eyes, smile, parted_lips", "eyes": ""}` under `expressions.eyes_closed`, overriding `_presets.json`'s `closed_mouth`.
+* **What each trial did:**
+  * `t1_parted` (`parted_lips` replacing `closed_mouth`): stopped `FaceDetailer` from forcing closed lips over the Stage-1 crop cap; completely removed the pointed flat black paddle (`eyes_closed` seed `7`) and the mouth-corner loop/stitch lines (`smile` seed `7`), plus removed the trapezoid wedge flare on `smile` seed `23`.
+  * `t2_handle` (adding `head: "black_handle"`): rejected — naming an object in `head` caused `FaceDetailer` to redraw it, re-introducing an angled flat paddle on `eyes_closed` seed `7` and blurring `eyes_closed` seed `101`.
+
+| Expression | Seed | Before (`t17_c3_base`) | After (`t17_c3_after`) | Visual judgment vs lock |
+| --- | --- | --- | --- | --- |
+| `eyes_closed` | `7` | `2.95 ok` — **FAIL (visual)** | `2.91 ok` — **PASS** | Flat paddle gone; clean ringed cylindrical crop handle under parted smile |
+| `eyes_closed` | `23` | `2.89 ok` — **PASS** | `2.90 ok` — **PASS** | Clean cylindrical handle and closed smiling expression preserved |
+| `eyes_closed` | `101` | `2.93 ok` — **PASS** | `2.94 ok` — **PASS** | Cylindrical handle held cleanly |
+| `smile` | `7` | `2.88 ok` — **FAIL (visual)** | `2.91 ok` — **PASS** | Mouth-corner loop lines gone; crisp ringed cylinder and heart choker restored |
+| `smile` | `23` | `2.85 ok` — **PASS** (wedge tip) | `2.85 ok` — **PASS** | Flared wedge tip cleaned into a ringed cylindrical handle |
+| `smile` | `101` | `2.90 ok` — **PASS** | `2.92 ok` — **PASS** | Clean cylindrical ringed handle with parted smile and red eyes |
+
+* **Crops:** `temp/renders/character_sheet/gemini/t17_c3_base/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_contact.png`.
+
+### Verification
+
+* `just comfy-check`: pass (`ruff check` 16 files clean, `ruff format --check` 16 files formatted, `mypy` 14 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 77 OK, `test_regress.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `regress.py --dry-run` PASS).
+* `python3 -m unittest discover -s game/tests/tools -v`: 269 OK.
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
+
+---
+
 ## kimi — 2026-11-18 — Task T18: review of the retry/skip_poses/DESATURATED commits and regress.py, CLI tests
 
 ### T18.1 — review

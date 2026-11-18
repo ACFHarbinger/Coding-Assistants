@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- fix(art): stabilize `elite-2` lower-breast green slime across seeds 7/23/101 (`purple_slime, green_liquid, neon_green, lime_green, green_slime, liquid_on_body` in `characters/elite-2.json`) and replace `closed_mouth` with `parted_lips` on `character-3` `smile` and `eyes_closed` (`characters/character-3.json`) to eliminate the seed 7 flat paddle and mouth-corner loops (`docs/design/image_gen/comfy-visual-review.md` §6)
+
 - docs(art): update `docs/design/image_gen/comfyui-sheets.md` for sprint 4 (`skip_poses`, retry on RECOLOURED/DESATURATED, the DESATURATED verdict and its limits, `regress.py` usage) with run-verified commands; add a `skip_poses` schema test (names must be `"*"` or a `_presets.json` pose); run `regress.py --dry-run` in `just comfy-check` and the `comfyui-sheets` CI job
 - test(art): extend `test_character_sheet_cli.py` with the sprint-4 cases — a `skip_poses` sheet lists only its own poses, `--pose all` with every shared pose skipped renders nothing, and a recoloured first render is retried once with the next seed (kept render `…_seed2026112142`, rejected one in `_rejected/`)
 - feat(art): add `game/tools/art/comfyui/regress.py` regression runner (subprocess `character_sheet.py` over every sheet × expressions/poses × seeds 7/23/101, `--report-json`, `summary.md`) with `test_regress.py`, wired into `just comfy-check`, mypy, pyright, `comfy-ruff`, and `comfyui-sheets.yml`

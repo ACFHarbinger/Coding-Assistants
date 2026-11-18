@@ -89,6 +89,9 @@
       "face_denoise": 0.35
     },
     "smile": {
+      "tags": {
+        "expression": "smile, parted_lips"
+      },
       "stages": {
         "free_face": false
       },
@@ -101,6 +104,10 @@
       "face_denoise": 0.35
     },
     "eyes_closed": {
+      "tags": {
+        "expression": "closed_eyes, smile, parted_lips",
+        "eyes": ""
+      },
       "free_face_shrink": 0.1875,
       "face_denoise": 0.45
     }
