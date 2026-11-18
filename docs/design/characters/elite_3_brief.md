@@ -7,7 +7,7 @@
 > - [`game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg) — 1280×720, 351993 bytes, sha256 `a605afd3040168447d7bf1487ddf3ec906ca8277807dfc96ce0d9a69b34c0b9b`. T1 allure, conversation lock P-B3 (same file as `/workspace/necro/P-B3.jpg`).
 >
 > Approved art is the visual canon for this brief. Neither image is the 5:8 standing master the bible asks for (`enemy_bible.md` §8).
-> **Who she is**: an empress of the dead who deposed herself — cold, driven by revenge and domination — with two bound followers: Izumi Uma, her undead lady-in-waiting, and her own revived dog as a bone-and-shadow hound. Her register is the cold contrast to the Circlet Guard's warmth ([`boss_4_brief.md`](boss_4_brief.md)) and to the Nyxara–Thalassa devotion.
+> **Who she is**: an empress of the dead who deposed herself — cold, driven by revenge and domination — with two bound followers: Izumi Uma, her undead lady-in-waiting, and Tsuki, her own revived dog as a bone-and-shadow hound. Her register is the cold contrast to the Circlet Guard's warmth ([`boss_4_brief.md`](boss_4_brief.md)) and to the Nyxara–Thalassa devotion.
 
 This file is `elite_3_brief.md` because the art already sits in `game/art/concepts/elite-3/necromancer/` on `main` (PR #85): the Necromancer holds the elite-3 slot, after the Rose-Halo Prelate (elite 1, [`elite_1_brief.md`](elite_1_brief.md)) and Dr. Verity Nightshade (elite 2). No doc uses the number for anyone else, so the numbering is free and consistent.
 
@@ -23,7 +23,7 @@ This file is `elite_3_brief.md` because the art already sits in `game/art/concep
 
 ## 2. Hair, Face & Constant Signature Features [Tier: Steam base]
 
-| | Michiko Kawashima | Izumi Uma | The hound |
+| | Michiko Kawashima | Izumi Uma | Tsuki, the hound |
 | :--- | :--- | :--- | :--- |
 | **Face** | Japanese; cold, faintly amused half-lidded look; dark lips | Japanese; pale, drawn, frightened, mouth open | Canine skull of bare bone, bared fangs |
 | **Hair / coat** | Long black hair, partly gathered high with long loose strands | Long, loose, unkempt black hair | Tatters of dark fur and shadow over a bone frame |
@@ -107,7 +107,7 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 1. **Shot 01 — Combat key art**: K-FGa, on `main`.
 2. **Shot 02 — Allure T1**: P-B3, on `main`.
 3. **Shot 03 — 5:8 standing master** (832×1344): `TODO(owner)`.
-4. **Shot 04 — Follower masters**: Izumi and the hound as their own bodies (§9.3). `TODO(owner)`.
+4. **Shot 04 — Follower masters**: Izumi and Tsuki as their own bodies (§9.3). `TODO(owner)`.
 5. **Shot 05 — Smoke read**: black smoke with purple edge-glow at 360×576 on a near-black ground. `TODO(owner)`.
 6. **Shot 06 — T2 set**: planned. The shots are still to be designed.
 
@@ -120,9 +120,9 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 - **Name**: **Empress Michiko Kawashima**, the Necromancer. She deposed herself (owner). Epithet and fight-card title `TODO(owner)`.
 - **Stage** (owner): Elite 3 appears on stage 3, the Sovereign Sanctum.
 - **Empire** (owner): an eastern empire beyond the Sanctum. After its collapse the Sanctum partly absorbed it. Most of it remains uninhabited because of the zombie menace.
-- **Followers** (owner): **Izumi Uma**, her undead lady-in-waiting — human-looking, keeping flickers of awareness — and the bone-and-shadow hound, which is her dog, revived. The hound's name is `TODO(owner)`, deferred.
+- **Followers** (owner): **Izumi Uma**, her undead lady-in-waiting — human-looking, keeping flickers of awareness — and **Tsuki**, the bone-and-shadow hound, which is her dog, revived.
 - **Backstory** (owner): her parents, the emperor and empress, wanted her to be a shut-in interested only in studying magic and in her dog, so they ordered the dog killed. Izumi carried out the order, because she would do it mercifully; otherwise the emperor and empress would have had the dog killed far more brutally. Michiko saw Izumi kill the dog without knowing the whole story, felt betrayed, and killed Izumi. She then revived her, and Izumi told her the truth. Her hatred spread from Izumi to her parents, and by proxy to the entire empire, which represented the reason they killed the dog. She killed her parents and brought the empire down. She began this at 18 and is now in her early twenties. Izumi is in her late twenties.
-- **Now** (owner): she raises the Sanctum's dead to grow her army. She believes her duty is to take down all human hierarchies: a revolutionary princess. The fight still plants Michiko, Izumi, and the hound, and summons nothing mid-fight (§9.3).
+- **Now** (owner): she raises the Sanctum's dead to grow her army. She believes her duty is to take down all human hierarchies: a revolutionary princess. The fight still plants Michiko, Izumi, and Tsuki, and summons nothing mid-fight (§9.3).
 - `TODO(owner)`: any personal tie to Vaelen, Nyxara, or the Flesh-Smiths. The Sanctum tie above is the one on file.
 - **Register** (owner): cold, revenge and domination; the opposite pole to the Circlet Guard's warmth and the Nyxara–Thalassa devotion.
 - **Setting** (art): her ruined empire mixes Japanese and western gothic ruin — dark weathered torii beside destroyed spires.
@@ -135,16 +135,16 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 
 ### 9.3 Kit, intents, and numbers
 
-**Decided (owner):** three separate bodies — Michiko, Izumi Uma and the hound — planted together at the start, like the Sabreur Pair. Nothing is summoned and nothing is revived mid-fight (`enemy_bible.md` §12 drops summons). Each body is independent: no shared HP, no link. Exact numbers are not on file; the owner asked for a provisional set inside the elite bands (`enemy_bible.md` §4: pressure 1.0–1.4 of player HP 40, fight length 5–7 turns, all **[H]**).
+**Decided (owner):** three separate bodies — Michiko, Izumi Uma, and Tsuki — planted together at the start, like the Sabreur Pair. Nothing is summoned and nothing is revived mid-fight (`enemy_bible.md` §12 drops summons). Each body is independent: no shared HP, no link. Exact numbers are not on file; the owner asked for a provisional set inside the elite bands (`enemy_bible.md` §4: pressure 1.0–1.4 of player HP 40, fight length 5–7 turns, all **[H]**).
 
 > **Proposal (not canon) — numbers for the three bodies.**
 > - **Michiko** — HP 32. Cycle: Weak (2 turns) ("Kneel"); Attack 14 ("black tide"); Block 8.
 > - **Izumi Uma** — HP 18. Cycle: Attack 4; Block 6 (on herself). Her steps are small and reluctant, matching the flicker of awareness.
-> - **The hound** — HP 14. Cycle: Attack 3 ×2; Block 4.
+> - **Tsuki** — HP 14. Cycle: Attack 3 ×2; Block 4.
 > - **Total HP** 64 (Prelate 45–50, provisional until playtesting; encounter data currently uses 45; Verity 52), spread so the player chooses a kill order.
-> - **Exposure**: with all three standing, 58 by turn 5 (ratio 1.45) and 68 by turn 7 (1.7) — the ceiling for a player who ignores the followers. A typical order (hound down by turn 2, Izumi by turn 4, Michiko by turn 7) gives about 42 (ratio 1.05). Inside the elite band when the player clears the followers; above it when they rush Michiko and eat everything else.
+> - **Exposure**: with all three standing, 58 by turn 5 (ratio 1.45) and 68 by turn 7 (1.7) — the ceiling for a player who ignores the followers. A typical order (Tsuki down by turn 2, Izumi by turn 4, Michiko by turn 7) gives about 42 (ratio 1.05). Inside the elite band when the player clears the followers; above it when they rush Michiko and eat everything else.
 > - **Teaches**: kill order across three readable bodies, and playing through a two-turn Weak. The followers' pressure is small per body but adds up, so threat is read summed across bodies (`enemy_bible.md` §7). Different from the Prelate (compound step and Charge) and Verity (Toxin ticks).
-> - **Co-op** (`enemy_bible.md` §7): HP ×1.7 → Michiko 54, Izumi 31, hound 24; Michiko's Attack 14 becomes `all` at 9 each.
+> - **Co-op** (`enemy_bible.md` §7): HP ×1.7 → Michiko 54, Izumi 31, Tsuki 24; Michiko's Attack 14 becomes `all` at 9 each.
 > - **Allure**: human elite; Michiko reads rather than baits — cold and unmoved. No phases, no Brace on any body.
 > - **Drop tests [H]**: if most runs kill Michiko first and still win easily, raise her HP 32 → 38; if the followers die before acting in more than half of runs, raise them by 4 HP each; if testers do not change play during Weak, cut it to 1 turn.
 
@@ -153,7 +153,7 @@ No phases. Presentation changes are one mass and one accent (`enemy_bible.md` §
 ### 9.4 Foil and relationships
 
 - **Izumi**: the lady-in-waiting who killed the dog mercifully, on the emperor and empress's order. Michiko, not knowing that, killed her, then revived her and heard the truth. The allure scene shows the domination.
-- **The hound**: that dog, revived. The name is `TODO(owner)`, deferred.
+- **Tsuki**: that dog, revived, now the bone-and-shadow hound.
 - **Contrast** (owner): the Circlet Guard's warm unit and the Nyxara–Thalassa devotion.
 - `TODO(owner)`: any tie to the playable cast, the Prelate or Verity.
 
@@ -167,10 +167,10 @@ Every step uses live intents (multi-hit Attack, Weak, Block). New: a three-body 
 2. Glow amount: the owner's direction is black smoke with purple only on the edges; the combat art reads more purple. Whether a later edit trims it, or the art stands.
 3. Every number for the three bodies (§9.3) — proposals only.
 4. Run roll, rewards, music. Her stage is the Sanctum (§9.1).
-5. Hound's name, deferred (`TODO(owner)`); any personal tie to Vaelen, Nyxara, or the Flesh-Smiths; fight-card title; voice (§9.1, §9.2).
+5. Any personal tie to Vaelen, Nyxara, or the Flesh-Smiths; fight-card title; voice (§9.1, §9.2).
 6. 5:8 master and follower masters (§8).
 
-Decided, and not open: Michiko is in her early twenties and began destroying her empire at 18; Izumi is in her late twenties; Michiko's eyes are violet; Michiko is fair and tall; Izumi is grey-pale and short; Elite 3 appears on stage 3. She deposed herself. The empire is an eastern empire beyond the Sanctum; the Sanctum partly absorbed it after the collapse, and most of it is uninhabited because of the zombie menace. She raises the Sanctum's dead to grow her army. A T2 set is planned and still to be designed.
+Decided, and not open: Michiko is in her early twenties and began destroying her empire at 18; Izumi is in her late twenties; Michiko's eyes are violet; Michiko is fair and tall; Izumi is grey-pale and short; Elite 3 appears on stage 3. She deposed herself. The empire is an eastern empire beyond the Sanctum; the Sanctum partly absorbed it after the collapse, and most of it is uninhabited because of the zombie menace. The hound is named Tsuki. She raises the Sanctum's dead to grow her army. A T2 set is planned and still to be designed.
 
 ### 9.7 Conflicts between repo docs and owner decisions
 
