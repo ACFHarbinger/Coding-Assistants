@@ -210,6 +210,20 @@ class CharacterLockWorkflowTests(unittest.TestCase):
         self.assertEqual(graph["face_detail.keep_box"]["inputs"]["height"], 400)
         self.assertEqual(graph["face_detail.soft"]["inputs"]["mask"], ["face_detail.limit", 0])
 
+    def test_lock_paste_puts_the_lock_back_over_a_box_before_the_ink(self):
+        _, graph = _build(_prompt())
+        self.assertFalse(any(key.startswith("lock_paste.") for key in graph))
+        ctx, graph = _build(_prompt(stages={"lock_paste": True}, lock_box=[1000, 400, 1700, 700]))
+        self.assertEqual(ctx.errors, [])
+        self.assertEqual(graph["lock_paste.fit"]["inputs"]["image"], ["lock.fit", 0])
+        self.assertEqual(graph["lock_paste.fit"]["inputs"]["width"], 1296)
+        area = graph["lock_paste.area"]["inputs"]
+        self.assertEqual((area["x"], area["y"]), (1000, 400))
+        self.assertEqual(graph["lock_paste.box"]["inputs"]["width"], 700)
+        pasted = graph["lock_paste.pasted"]["inputs"]
+        self.assertEqual(pasted["destination"], ["decode.decode", 0])
+        self.assertEqual(graph["ink.blend"]["inputs"]["image1"], ["lock_paste.pasted", 0])
+
     def test_free_face_smear_strength_is_a_parameter(self):
         _, graph = _build(_prompt(stages={"free_face": True}))
         self.assertEqual(graph["free_face.shrink"]["inputs"]["scale_by"], 0.0625)

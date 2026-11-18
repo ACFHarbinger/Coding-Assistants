@@ -256,6 +256,7 @@ def validate_prompt(ctx, prompt):
             "color_init",
             "controlnet",
             "refine",
+            "lock_paste",
             "ink",
             "color_match",
         ):
@@ -395,16 +396,21 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):  # noqa: P
     return value
 
 
-def face_keep_params(prompt: dict) -> dict:
-    """The rectangle (ship pixels) the face pass is kept in; the whole image by default."""
-    full = (0, 0, prompt["ship_width"], prompt["ship_height"])
-    x0, y0, x1, y1 = prompt.get("face_keep_box") or full
+def box_params(box: list | None, prefix: str, default: tuple) -> dict:
+    """`<prefix>_x/_y/_w/_h` from a [x0, y0, x1, y1] box in ship pixels."""
+    x0, y0, x1, y1 = box or default
     return {
-        "face_keep_x": int(x0),
-        "face_keep_y": int(y0),
-        "face_keep_w": max(1, int(x1) - int(x0)),
-        "face_keep_h": max(1, int(y1) - int(y0)),
+        f"{prefix}_x": int(x0),
+        f"{prefix}_y": int(y0),
+        f"{prefix}_w": max(1, int(x1) - int(x0)),
+        f"{prefix}_h": max(1, int(y1) - int(y0)),
     }
+
+
+def face_keep_params(prompt: dict) -> dict:
+    """The rectangle the face pass is kept in; the whole image by default."""
+    full = (0, 0, prompt["ship_width"], prompt["ship_height"])
+    return box_params(prompt.get("face_keep_box"), "face_keep", full)
 
 
 def build_graph(ctx, prompt):
@@ -475,6 +481,7 @@ def build_graph(ctx, prompt):
         "face_pass_grow": int(prompt.get("face_pass_grow", 10)),
         "face_top_trim": int(prompt.get("face_top_trim", 0)),
         **face_keep_params(prompt),
+        **box_params(prompt.get("lock_box"), "lock_box", (0, 0, 1, 1)),
         "free_face_trim": round(
             int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]
         ),
