@@ -167,7 +167,7 @@ Draft lines, changeable, not canon:
 
 ### 9.3 Kit, intents, and numbers
 
-The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (solo HP 45–50, provisional until playtesting; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
+The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (solo HP 45–50, provisional until playtesting; encounter data currently uses 45; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
 
 - **Tier:** elite. Fight length target 5–7 turns. Pressure band 1.0–1.4 if the ticks land.
 - **Solo HP [H]:** 52. No phases, no Brace, no turn ceiling.

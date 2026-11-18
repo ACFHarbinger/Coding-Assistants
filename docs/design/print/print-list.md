@@ -67,6 +67,6 @@ Paper notes: P-B's Advance has no stance effect (flavour only, per the card doc)
 | Twin Blades (one unit) | 34 | Attack 5×2 → Block 8 → Attack 12 |
 | Rival Adept (elite) | 45–50, provisional | Attack 9 → Block 10 + Attack 6 → Charge (telegraph) → Attack 16 |
 
-Rival Adept's solo HP is 45–50, provisional until playtesting. The encounter file still stores 45.
+Rival Adept's solo HP is 45–50, provisional until playtesting. The encounter file currently uses 45.
 
 Block clears at the start of the owning side's next turn (rules-v0 Q21).

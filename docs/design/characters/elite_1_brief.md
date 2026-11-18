@@ -140,11 +140,11 @@ Draft barks are on file in [`boss_voice_lines.md`](../boss_voice_lines.md) §7 (
 
 From `enemy_bible.md` §4 and §5.0, all **[H]**. Her HP and every other number will be calibrated through tests and playtesting (owner, 2026-11-18).
 
-- **HP solo**: 45–50, provisional until playtesting (§9.7). **Co-op**: 85 [H], provisional with that range; the Attack 16 becomes `all` at 10 each.
+- **HP solo**: 45–50, provisional until playtesting; encounter data currently uses 45 (§9.5). **Co-op**: 85 [H], provisional with that range; the Attack 16 becomes `all` at 10 each.
 - **Cycle**: Attack 9; Block 10 + Attack 6 (one compound step); Charge; Attack 16.
 - **Teaches**: the compound step and Charge, the stage-1 mob lessons in one cycle. A well-timed Climax that eats the whole Block 10 + Attack 6 step is a success.
 - **Allure**: human elite; she baits and does not Brace. No phases, no Brace.
-- **Drop tests**: if she falls in under 4 turns with the Attack 16 unseen in more than half of runs, raise the tested HP above the provisional 45–50 band before any cycle change; if she is confused with Boss 1 at ship size, restyle the ring first.
+- **Drop tests**: if she falls in under 4 turns with the Attack 16 unseen in more than half of runs, raise the tested HP above the provisional 45–50 band (encounter data currently uses 45) before any cycle change; if she is confused with Boss 1 at ship size, restyle the ring first.
 
 ### 9.4 Foil and relationships
 
@@ -155,7 +155,7 @@ From `enemy_bible.md` §4 and §5.0, all **[H]**. Her HP and every other number 
 
 ### 9.5 What this needs from the rules core
 
-Nothing new: compound step and Charge are live intents. Encounter data on `main` is `game/data/encounters/p_a/elite_rival_adept.json`, an older row that still stores 45, the low end of the provisional solo range 45–50, and the same cycle. That file is unchanged until playtesting picks one value.
+Nothing new: compound step and Charge are live intents. Encounter data on `main` is `game/data/encounters/p_a/elite_rival_adept.json`, an older row that currently uses 45, inside the provisional solo range 45–50, and the same cycle. That file stays at 45 until playtesting picks one value.
 
 ### 9.6 Still open
 
@@ -169,6 +169,6 @@ Not open: HP and the other numbers are calibrated through tests and playtesting;
 
 ### 9.7 Conflicts between repo docs and owner decisions
 
-The owner-approved doc pass closed this list. The bibles, `boss_voice_lines.md`, `roster_gaps_decision_sheet.md`, `elite_2_brief.md`, and the clothing guide now carry Rose at 33, Thalassa at 32, the passing-over and the turn to Nyx, the leotard, the thin iron circlet (not a conflict with the Circlet Guard), Nyx's gift as the tentacle origin, the violet guideline beside the Acolyte's crimson mark, and the PR #86 art paths. Solo HP in those docs is 45–50, provisional until playtesting. `game/data/encounters/p_a/elite_rival_adept.json` still stores 45 and is unchanged.
+The owner-approved doc pass closed this list. The bibles, `boss_voice_lines.md`, `roster_gaps_decision_sheet.md`, `elite_2_brief.md`, and the clothing guide now carry Rose at 33, Thalassa at 32, the passing-over and the turn to Nyx, the leotard, the thin iron circlet (not a conflict with the Circlet Guard), Nyx's gift as the tentacle origin, the violet guideline beside the Acolyte's crimson mark, and the PR #86 art paths. Solo HP in those docs is 45–50, provisional until playtesting. `game/data/encounters/p_a/elite_rival_adept.json` currently uses 45 and stays at 45.
 
 **Sources**: `/workspace/briefs/elite_1_brief.md`; `enemy_bible.md` §1, §2, §4, §5.0, §6.0, §8; `lore_bible.md` §4.2, §6.4, §8, §11.1; `roster_gaps_decision_sheet.md`; `boss_voice_lines.md` §7; `run_structure.md` §3; `elite_2_brief.md`; `docs/design/guides/image_gen/womens_clothing_design_guide.md` cast table; `game_design_document.md` §4; the three PR #86 images and their prompts in `/workspace/rose7/`, `/workspace/rose8/`, `/workspace/rosed/`; owner sessions of 2026-11-16 and 2026-11-17.
