@@ -130,10 +130,10 @@ Bosses get two portrait expressions, collected then provoked (`enemy_bible.md` �
 - **Slot**: Boss 4, a stage boss rotating with Aster on stage 2 (owner). Each run picks Aster or the Circlet Guard at random. The contrast is deliberate: a squad of four women against one woman and her machines.
 - **Lieutenants**: the owner calls the three women lieutenants; "Thrall" is already the stage-1 mob name. They are both willing and bound (owner).
 - **Story on file**: rivals who became lovers (§6.2). Louise loves Maelis, Kestra, and Victoria equally. Kestra saved Victoria's life. The throne, night, and morning-after scenes are that arc. Chains off read as trust.
-- **Employer** (owner): they are Quicksilver Gallery officers. The 2026-11-14 independent-unit option is not the decision. That post is the job. It is not, by itself, a story tie to the parties still open below.
-- **Sigils** (owner): Louise's crimson command sigils came from an experiment by an organization she rebelled against. The organization's name is `TODO(owner)`. The experiment was meant to control her and to boost her powers. It instead left her able to control and empower others. Because of what was done to her, she does not put the sigil on anyone who has not chosen it. Maelis, Kestra, and Victoria chose to be branded, out of extreme loyalty and affection. Whether a fight uses that as a command link stays open (§9.3).
+- **Employer** (owner): they are Quicksilver Gallery officers. The 2026-11-14 independent-unit option is not the decision. That post is the job. It is separate from the offshoot below, and it is not a story tie to Aster, Thalassa, Nyx, or the Flesh-Smiths.
+- **Sigils** (owner): Louise's crimson command sigils came from an experiment by a zealot offshoot of the Conservatory, more extremist than the Conservatory, which the Conservatory banished. The offshoot's name is `TODO(owner)`. The Conservatory took its tools and resources back and otherwise mostly ignores the offshoot, so long as the zealots do not directly interfere with Conservatory actions. The zealots kept experimenting. The experiment was meant to control Louise and to boost her powers. It instead left her able to control and empower others. She rebelled against that offshoot. Because of what was done to her, she does not put the sigil on anyone who has not chosen it. Maelis, Kestra, and Victoria chose to be branded, out of extreme loyalty and affection. Louise partly blames the Conservatory, finds the neglect appalling, and believes it is the Conservatory's responsibility to deal with its own offshoots. Whether a fight uses the sigils as a command link stays open (§9.3).
 - **The run** (owner): meeting the run is both a hunt and a rivalry.
-- **Lore still open**: `TODO(owner)` — the experimenting organization's name, and any tie to Aster, the Conservatory, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett. None of those ties is decided.
+- **Lore still open**: `TODO(owner)` — the offshoot's name, and any tie to Aster, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett. The Conservatory relationship above is the one on file. None of the other ties is decided.
 
 ### 9.2 Voice
 
@@ -150,7 +150,7 @@ Decided: a stage boss; 1–4 bodies per encounter, from a commander and three li
 - Inside the unit: rivals who became lovers; Louise loves the three equally; Kestra saved Victoria's life; chains off read as trust (§6.2, §9.1).
 - Against the roster: the warm unit is the owner's foil for the Necromancer elite's cold domination (`elite_3_brief.md`). Against Aster, the other stage-2 boss, the stage-slot contrast is deliberate (owner): a squad of four women against one woman and her machines. That contrast is not a personal tie.
 - The run: both a hunt and a rivalry (owner).
-- Outside: `TODO(owner)` — any tie to Aster, the Conservatory, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett. None of those is decided.
+- Outside: the experimenting group is a banished zealot offshoot of the Conservatory (§9.1). `TODO(owner)` — any tie to Aster, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett. None of those is decided.
 
 ### 9.5 What this needs from the rules core
 
@@ -160,11 +160,11 @@ A four-body plant is within the 1–4 guideline (`enemy_bible.md` §2). Each run
 
 1. Dominant named colours; iron, circlet, and collar metal (§3).
 2. Phases, fight numbers, link, Brace owner, rewards, music (§5, §9.3).
-3. The experimenting organization's name, and any tie to Aster, the Conservatory, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett (§9.1).
+3. The offshoot's name, and any tie to Aster, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett (§9.1). The Conservatory offshoot itself is decided.
 4. Voice (§9.2).
 5. Scene tier confirmation for T1 (header).
 
-Decided, and not open: Louise's eyes are blue; Maelis's hair is dark navy; Victoria's eyes are violet; Louise is tall and the lieutenants are average height; skin is warm fair to light tan; sigil placement is the combat image; the sigils' origin is the experiment in §9.1, and the three lieutenants chose the mark; they are Quicksilver Gallery officers; the lieutenants are both willing and bound; each run picks Aster or the Guard at random; that pairing is a stage-slot contrast; meeting the run is both a hunt and a rivalry; the unit's arc is rivals who became lovers, with Louise loving the three equally, Kestra having saved Victoria's life, and chains off as trust; a T2 set is planned and still to be designed.
+Decided, and not open: Louise's eyes are blue; Maelis's hair is dark navy; Victoria's eyes are violet; Louise is tall and the lieutenants are average height; skin is warm fair to light tan; sigil placement is the combat image; the sigils came from a banished zealot offshoot of the Conservatory (§9.1), and the three lieutenants chose the mark; they are Quicksilver Gallery officers; the lieutenants are both willing and bound; each run picks Aster or the Guard at random; that pairing is a stage-slot contrast; meeting the run is both a hunt and a rivalry; the unit's arc is rivals who became lovers, with Louise loving the three equally, Kestra having saved Victoria's life, and chains off as trust; a T2 set is planned and still to be designed.
 
 ### 9.7 Conflicts between repo docs and owner decisions
 
