@@ -272,4 +272,3 @@ Still open, and not locked by the 2026-11-12 session:
 ### 9.8 Thalassa and Nyxara
 
 The full account, including **Thalassa's Reward**, is in [`lore_bible.md`](../bibles/lore_bible.md) §6.1.
-
