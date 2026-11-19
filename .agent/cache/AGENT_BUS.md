@@ -1225,3 +1225,35 @@ Contacts: `temp/renders/character_sheet/t30/<id>/_contact.png`.
 
 **Checks.** Schema tests OK; tag guard 8 passed (run only). Presets/workflow/other agents' sheets untouched.
 
+
+---
+
+## kimi — 2026-11-19 — Task T31: review of ddff227b (face_keep_box) and 09b48ea4 (lock_paste), two tests
+
+### T31.1 — review
+
+**`ddff227b`: no bugs.** The keep-mask chain is sound: `keep_none` (ship-sized black) + `keep_box` at `${face_keep_x/y/w/h}` → `keep_area` (MaskComposite "add") → `limit` = `trim AND keep_area` → `soft`. With no `face_keep_box` the defaults make `keep_area` all-white, so `limit == trim` and behaviour is byte-identical to before. `SolidMask`/`MaskComposite` are registered in `CORE_NODES`/`OUTPUT_SOCKETS`. Settings flow confirmed: sheet `settings` → `build_prompt` (`character_sheet.py:317`) → `face_keep_params` (`run_batch.py:410-413`, now the shared `box_params`), and sheet `settings.stages` survive via `stages.update(prompt.pop("stages", {}))` (`character_sheet.py:341`).
+
+**`09b48ea4`: no bugs in the wiring; one gap (P2).** The `lock_paste` segment is correctly ordered (`decode → lock_paste → ink → face_detail`), `orig_image` is genuinely pre-`free_face` pixels (both outputs are `@fit.IMAGE`; the blur lives in the `free_face` segment), `ImageScale`/`crop: disabled` matches `lock.fit`, and claude's own workflow test covers the on/off routing. **Gap: `stages.lock_paste` on without `lock_box` silently pastes a 1×1 pixel** — `box_params(prompt.get("lock_box"), "lock_box", (0, 0, 1, 1))` (`run_batch.py:484`) defaults to a no-op and `validate_prompt` (run_batch.py:253-264) doesn't check. Suggest one line: `if stages.get("lock_paste") and not prompt.get("lock_box"): ctx.errors.append(f"{pid}: lock_paste stage on without lock_box")`.
+
+Edge cases, per the task list (all settled by T32's schema unless noted):
+
+- **Box partly outside, positive overflow** (e.g. past the right/bottom edge): safe. ComfyUI's `MaskComposite.execute` clips with `min(left + source, dest)` (checked the installed server source) — `keep_area`/`area` just cover the visible part. Necromancer's `lock_box [1200, 400, 1920, 1080]` rides the exact edge.
+- **Negative x0/y0**: the one case that bites — `box_params` doesn't guard, the graph builds fine (so `--dry-run`/`--validate` pass), and the server crashes or wraps at runtime (torch slice with a negative start). T32's "within the ship size" check rejects sheet-authored boxes; nothing else can reach `box_params` (`--set` only takes scalars). A `>= 0` assert in `box_params` would make the failure local and loud — optional.
+- **`x1 <= x0` / `y1 <= y0`**: degrades silently to a 1×1 keep/paste mask via `max(1, …)`. T32 rejects.
+- **Two-element list**: raw `ValueError: not enough values to unpack` from `box_params`, even under `--dry-run`. T32 rejects.
+- **Floats**: silently truncated by `int()`. T32 requires integers.
+- **`ship_width` differing from the sheet**: the no-box default derives from the prompt's own `ship_width`/`ship_height`, and every mask in the chain is ship-sized, so shapes always agree. A box authored in base rather than ship pixels would sit wrong but is undetectable in code — the workflow description documents ship pixels.
+
+### T31.2 — `test_character_sheet_cli.py` extended (17 tests now, all pass)
+
+- `necromancer --expression smile --dry-run`: prompt JSON carries `face_keep_box [550, 40, 950, 300]`, `lock_box [1200, 400, 1920, 1080]`, `stages.lock_paste` true.
+- Compiled graph from the loaded sheet (`validate_prompt` clean, `build_graph`): `face_detail.keep_area` at (550, 40) with `keep_box` 400×260 and `soft.mask == ["face_detail.limit", 0]`; `lock_paste.area` at (1200, 400) with `box` 720×680, `fit` at 1920 wide, and `ink.blend.image1 == ["lock_paste.pasted", 0]`.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff/format/mypy/pyright, character + regress + sheet_status tests, all dry-runs).
+- `python3 -m unittest discover -s game/tests/tools` — **286 tests, OK**.
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `154154b1` (tests + changelog), no push.
