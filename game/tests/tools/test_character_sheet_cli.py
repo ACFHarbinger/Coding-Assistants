@@ -8,8 +8,10 @@ no-skeleton refusals for --fit-preview, a --fit-auto --seated run on a fresh
 sheet (sized from the detected face width only), --report-json verdict keys,
 a --dry-run of a pose that repaints several boxes (more_areas), skip_poses
 listing, an empty --pose all run, a recoloured first render retried once, a
-first render over --max-drift retried once, and the face box never being asked
-for when a skipped-everything sheet has nothing to render.
+first render over --max-drift retried once, the face box never being asked
+for when a skipped-everything sheet has nothing to render, and a sheet with
+face_keep_box / lock_box carrying both into the dry-run prompt and the
+compiled graph nodes.
 """
 
 import contextlib
@@ -366,6 +368,34 @@ class CharacterSheetCliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         seen.assert_not_called()
         self.assertNotIn("retry", out)
+
+    def test_a_box_sheet_dry_run_carries_the_boxes_and_the_stage(self):
+        with CliServerGuards(self):
+            code, out, _ = run_cli(["necromancer", "--expression", "smile", "--dry-run"])
+        self.assertEqual(code, 0)
+        prompt = json.loads(out)
+        self.assertEqual(prompt["face_keep_box"], [550, 40, 950, 300])
+        self.assertEqual(prompt["lock_box"], [1200, 400, 1920, 1080])
+        self.assertTrue(prompt["stages"]["lock_paste"])
+
+    def test_compiled_graph_places_the_keep_and_paste_boxes(self):
+        sheet = character_sheet.load_sheet("necromancer")
+        prompt = character_sheet.build_prompt(sheet, expression="smile")
+        ctx = run_batch.Context()
+        run_batch.validate_prompt(ctx, prompt)
+        self.assertEqual(ctx.errors, [])
+        graph = run_batch.build_graph(ctx, prompt)
+        keep = graph["face_detail.keep_area"]["inputs"]
+        self.assertEqual((keep["x"], keep["y"]), (550, 40))
+        self.assertEqual(graph["face_detail.keep_box"]["inputs"]["width"], 400)
+        self.assertEqual(graph["face_detail.keep_box"]["inputs"]["height"], 260)
+        self.assertEqual(graph["face_detail.soft"]["inputs"]["mask"], ["face_detail.limit", 0])
+        paste = graph["lock_paste.area"]["inputs"]
+        self.assertEqual((paste["x"], paste["y"]), (1200, 400))
+        self.assertEqual(graph["lock_paste.box"]["inputs"]["width"], 720)
+        self.assertEqual(graph["lock_paste.box"]["inputs"]["height"], 680)
+        self.assertEqual(graph["lock_paste.fit"]["inputs"]["width"], 1920)
+        self.assertEqual(graph["ink.blend"]["inputs"]["image1"], ["lock_paste.pasted", 0])
 
 
 if __name__ == "__main__":
