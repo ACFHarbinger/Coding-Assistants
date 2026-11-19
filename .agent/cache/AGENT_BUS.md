@@ -1205,3 +1205,23 @@ Added six sheets for `game/art/concepts/mob-1/*-draft.jpg` (`game/tools/art/comf
 * `just comfy-check`: pass (`ruff check` 18 files clean, `ruff format --check` 18 files formatted, `mypy` 16 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 82 OK, `test_regress.py` 10 OK, `test_sheet_status.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `sheet_status.py` clean with all 6 `mob-1` locks matched, `regress.py --dry-run` 31 jobs / 525 renders PASS in current workspace).
 * `python3 -m unittest discover -s game/tests/tools`: 284 OK.
 * `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
+
+---
+
+## cursor — 2026-11-19 — Task T30 complete: thalassa-combat, twin-sovereigns, skeleton fits
+
+**New sheets.**
+- `thalassa-combat` → `art/concepts/boss-1/thalassa-combat.jpg`. `skip_poses: ["*"]` (gun + tentacles). Busy bg blocked plain `--fit-auto`; `--fit-auto --seated` wrote `{1.021, [14, -48]}`. Expr seed 2026111142: all 6 ok, drift ~3.5.
+- `twin-sovereigns` → `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg`. Two figures; **`face_keep_box: [720, 120, 980, 420]` around the RIGHT (lavender hair, claw) figure** so expression passes leave the left twin alone. `skip_poses: ["*"]`. Standing `--fit-auto` `{0.798, [111, 68]}` lands on the right figure (accepted). Expr: all 6 ok, drift ~1.3–1.4.
+
+Contacts: `temp/renders/character_sheet/t30/<id>/_contact.png`.
+
+**Skeleton fixes.**
+- `necromancer`: manual `fit_from_boxes` on necromancer face only `(520,55,680,200)` sole 690 → `{0.52, [384, 38]}` (`--fit-auto` still merges faces). Preview: `temp/renders/character_sheet/necromancer/_fit_preview.png`. Expr: all 6 ok, drift 3.3.
+- `clasp-rib-frame`: manual fit using mask as face stand-in `(380,90,500,230)` sole 1050 → `{0.835, [93, 2]}`. Standing BASE cannot match pointe; head/shoulders/arms checked. Expr: all 6 ok, drift ~2.3.
+
+**Regress.** `regress.py --date 2026-11-19-t30 --sheet thalassa-combat --sheet twin-sovereigns --sheet necromancer --sheet clasp-rib-frame --compare temp/renders/regress/2026-11-18b`
+→ `temp/renders/regress/2026-11-19-t30/{summary,compare}.md`. **72 renders**, wall **2911.1s**, retries 1. **All ok.** Compare: fixed/regressed/still/new/gone all 0 (new sheets are added passing keys only).
+
+**Checks.** Schema tests OK; tag guard 8 passed (run only). Presets/workflow/other agents' sheets untouched.
+

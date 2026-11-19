@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): add `thalassa-combat` and `twin-sovereigns` sheets (`skip_poses: ["*"]`; twin uses `face_keep_box` on the right lavender-haired figure) and manual skeleton fits for `necromancer` and `clasp-rib-frame` (faceless / dual-face `--fit-auto` failures); sheet-scoped regress 72/72 ok vs `2026-11-18b`
 - feat(art): add six `mob-1` character sheets (`chime-heart-bell`, `cord-bound-bailiff`, `ember-retort-still`, `scissor-glaive-dancer`, `sparring-mannequin`, `verdigris-sabreur`, kebab-case per `_schema.json`, all `skip_poses: ["*"]`, zero age-marker tags; written skeletons on `cord-bound-bailiff` via `--fit-auto --seated` and `scissor-glaive-dancer` via `--fit-auto`; expression verdicts and `ember-retort-still` 5/6 `RECOLOURED` report in `docs/design/image_gen/comfy-visual-review.md` §8)
 
 - docs(art): Character 2 `left_hand_on_thigh` study in `docs/design/image_gen/comfy-c2-thigh.md` — no pose-entry or `c2_thigh` setting puts the bare hand on the thigh on seeds 7, 23 and 101 together; sheet and skeleton unchanged

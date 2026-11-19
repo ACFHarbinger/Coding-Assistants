@@ -2,7 +2,7 @@
   "format": "rp-character-sheet@1",
   "id": "necromancer",
   "lock": "art/concepts/elite-3/necromancer/necromancer-combat.jpg",
-  "notes": "Necromancer combat lock (1280x720 widescreen, 1920x1080 ship). Multi-figure scene (necromancer holding a staff and casting dark magic, skeletal wolf, and undead woman on the right); both hands are occupied and shared standing poses assume a centered single figure, so skip_poses is [\"*\"]. --fit-auto gave scale 0.402 offset [578, 188] (BboxDetectorCombined_v2 merged both faces, landing the skeleton in empty smoke between them), so no skeleton was written.",
+  "notes": "Necromancer combat lock (1280x720 widescreen, 1920x1080 ship). Multi-figure scene (necromancer with staff, skeletal wolf, undead woman on the right); skip_poses [\"*\"]. --fit-auto merges both faces into empty smoke; skeleton is a manual fit_from_boxes on the necromancer's face only (work box ~520,55,680,200, sole row 690), checked with --fit-preview.",
   "skip_poses": [
     "*"
   ],
@@ -11,9 +11,21 @@
     "height": 720,
     "ship_width": 1920,
     "ship_height": 1080,
-    "face_keep_box": [550, 40, 950, 300],
-    "lock_box": [1200, 400, 1920, 1080],
-    "stages": {"lock_paste": true}
+    "face_keep_box": [
+      550,
+      40,
+      950,
+      300
+    ],
+    "lock_box": [
+      1200,
+      400,
+      1920,
+      1080
+    ],
+    "stages": {
+      "lock_paste": true
+    }
   },
   "tags": {
     "identity": "2girls, pale_skin, long_hair, black_hair, high_ponytail, floating_hair, bangs, large_breasts",
@@ -23,5 +35,12 @@
     "outfit": "lingerie, black_bra, panties, garter_straps, thigh_boots, black_thighhighs, kimono, open_robe, purple_robe, gold_trim, tattered_clothes, black_book, purple_gemstone, holding_staff, staff, dark_magic, purple_fire, magic, skeleton, wolf, monster",
     "pose": "standing, outstretched_arm",
     "scene": "wide_shot, full_body, gothic, ruins, torii, purple_sky, dark_background"
+  },
+  "skeleton": {
+    "scale": 0.52,
+    "offset": [
+      384,
+      38
+    ]
   }
 }
