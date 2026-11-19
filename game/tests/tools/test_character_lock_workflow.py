@@ -224,6 +224,10 @@ class CharacterLockWorkflowTests(unittest.TestCase):
         self.assertEqual(pasted["destination"], ["decode.decode", 0])
         self.assertEqual(graph["ink.blend"]["inputs"]["image1"], ["lock_paste.pasted", 0])
 
+    def test_lock_paste_without_a_box_is_refused(self):
+        ctx, _ = _build(_prompt(stages={"lock_paste": True}))
+        self.assertIn("test.lock: lock_paste stage on without lock_box", ctx.errors)
+
     def test_free_face_smear_strength_is_a_parameter(self):
         _, graph = _build(_prompt(stages={"free_face": True}))
         self.assertEqual(graph["free_face.shrink"]["inputs"]["scale_by"], 0.0625)

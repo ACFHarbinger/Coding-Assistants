@@ -6,6 +6,7 @@
   "skip_poses": [
     "*"
   ],
+  "skip_expressions": ["*"],
   "tags": {
     "identity": "no_humans, android, robot, mannequin, porcelain, cracked, doll_joints, mechanical_parts, white_body",
     "eyes": "",

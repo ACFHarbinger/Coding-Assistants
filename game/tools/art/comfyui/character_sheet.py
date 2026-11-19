@@ -74,10 +74,11 @@ def load_sheet(name):
         merged[key] = {**presets.get(key, {}), **sheet.get(key, {})}
     for key in ("expressions", "poses"):
         merged[key] = merge_patches(presets.get(key, {}), sheet.get(key, {}))
-    skip = sheet.get("skip_poses", [])
-    for shared in list(presets.get("poses", {})):
-        if ("*" in skip or shared in skip) and shared not in sheet.get("poses", {}):
-            merged["poses"].pop(shared, None)
+    for kind in ("poses", "expressions"):
+        skip = sheet.get(f"skip_{kind}", [])
+        for shared in list(presets.get(kind, {})):
+            if ("*" in skip or shared in skip) and shared not in sheet.get(kind, {}):
+                merged[kind].pop(shared, None)
     for key in ("tag_order", "face_slots"):
         merged[key] = sheet.get(key) or presets[key]
     return merged
@@ -836,7 +837,7 @@ def main():
     ignores = {}
     retries = {}
     for pose in choices(args.pose, sheet["poses"]):
-        for expression in choices(args.expression, sheet["expressions"]):
+        for expression in choices(args.expression, sheet["expressions"]) or [None]:
             for seed in args.seed or [None]:
                 prompt = build_prompt(
                     sheet, expression, pose, seed, overrides, parse_pairs(args.tag), out_dir

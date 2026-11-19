@@ -262,6 +262,8 @@ def validate_prompt(ctx, prompt):
         ):
             if stages.get(stage) and not stages.get("lock"):
                 ctx.errors.append(f"{pid}: {stage} stage needs the lock stage")
+    if stages.get("lock_paste") and not prompt.get("lock_box"):
+        ctx.errors.append(f"{pid}: lock_paste stage on without lock_box")
     if prompt.get("stages", {}).get("line") and not prompt.get("controlnet_image"):
         ctx.errors.append(f"{pid}: line stage on without controlnet_image")
 

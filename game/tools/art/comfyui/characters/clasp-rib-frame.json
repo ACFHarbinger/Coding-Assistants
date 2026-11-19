@@ -6,6 +6,7 @@
   "skip_poses": [
     "*"
   ],
+  "skip_expressions": ["*"],
   "tags": {
     "identity": "1girl, solo, dark_skin, long_hair, wavy_hair, auburn_hair, red_hair, large_breasts, toned",
     "eyes": "",

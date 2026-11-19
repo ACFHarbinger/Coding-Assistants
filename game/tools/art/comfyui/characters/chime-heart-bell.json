@@ -6,6 +6,7 @@
   "skip_poses": [
     "*"
   ],
+  "skip_expressions": ["*"],
   "tags": {
     "identity": "no_humans, robot, mecha, automaton, bronze, bell, mechanical_legs, spider_legs",
     "eyes": "",

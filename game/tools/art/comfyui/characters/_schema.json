@@ -28,6 +28,11 @@
       "description": "Shared poses from _presets.json this character cannot do (a seated figure, hands full); \"*\" skips them all. The sheet's own poses are kept.",
       "items": { "type": "string", "minLength": 1 }
     },
+    "skip_expressions": {
+      "type": "array",
+      "description": "Shared expressions from _presets.json this character cannot show (a faceless construct); \"*\" skips them all, so `--expression all` renders the plain lock once. The sheet's own expressions are kept.",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "settings": {
       "type": "object",
       "description": "Sheet-level prompt overrides merged over _presets.json settings by load_sheet. Keys must be known run_batch prompt parameters (checked by the schema test); values are scalars, a stages map, or a lora block. Box settings are [x0, y0, x1, y1] in ship pixels; ordering and ship-size bounds are checked by the schema test.",

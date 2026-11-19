@@ -94,6 +94,10 @@ class CharacterSheetTests(unittest.TestCase):
         self.assertEqual(character_sheet.choices(None, {"a": 1}), [None])
         self.assertEqual(character_sheet.choices("none,all", {"b": 1, "a": 1}), [None, "a", "b"])
 
+    def test_skip_expressions_drops_the_shared_ones_and_keeps_its_own(self):
+        sheet = character_sheet.load_sheet("ember-retort-still")
+        self.assertEqual(sheet["expressions"], {})
+
     def test_caller_overrides_win(self):
         sheet = character_sheet.load_sheet("character-1")
         prompt = character_sheet.build_prompt(
