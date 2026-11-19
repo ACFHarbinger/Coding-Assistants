@@ -30,7 +30,11 @@
     },
     "settings": {
       "type": "object",
-      "description": "Sheet-level prompt overrides merged over _presets.json settings by load_sheet. Keys must be known run_batch prompt parameters (checked by the schema test); values are scalars, a stages map, or a lora block."
+      "description": "Sheet-level prompt overrides merged over _presets.json settings by load_sheet. Keys must be known run_batch prompt parameters (checked by the schema test); values are scalars, a stages map, or a lora block. Box settings are [x0, y0, x1, y1] in ship pixels; ordering and ship-size bounds are checked by the schema test.",
+      "properties": {
+        "face_keep_box": { "$ref": "#/$defs/box" },
+        "lock_box": { "$ref": "#/$defs/box" }
+      }
     },
     "skeleton": {
       "type": "object",
@@ -110,6 +114,15 @@
         },
         "additionalProperties": { "type": ["number", "string", "boolean"] }
       }
+    }
+  },
+  "$defs": {
+    "box": {
+      "type": "array",
+      "items": { "type": "integer" },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "[x0, y0, x1, y1] in ship pixels, four integers."
     }
   }
 }

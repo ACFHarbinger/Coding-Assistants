@@ -33,6 +33,7 @@ REGRESS_ROOT = REPO_ROOT / "temp" / "renders" / "regress"
 
 LOCK_PATTERNS = ("*-combat.jpg", "*-draft.jpg", "*-allure-t1*.jpg")
 _OK_CELL = re.compile(r"\bok\b")
+_FIGURE_HINT = re.compile(r"multi-?figure|two figures|\bduo\b", re.IGNORECASE)
 
 
 def find_candidates(concepts_root: Path, game_root: Path | None = None) -> list[str]:
@@ -68,11 +69,15 @@ def sheet_index(sheets_dir: Path) -> dict[str, dict[str, Any]]:
             index["<invalid>"] = {"id": path.stem, "error": "sheet does not load"}
             continue
         lock = str(merged.get("lock", ""))
+        notes = str(merged.get("notes", ""))
         index[lock] = {
             "id": merged.get("id", path.stem),
             "skeleton": "skeleton" in merged,
             "expressions": sorted(merged.get("expressions", {})),
             "poses": sorted(merged.get("poses", {})),
+            "skip_poses": list(merged.get("skip_poses", [])),
+            "face_keep_box": merged.get("settings", {}).get("face_keep_box"),
+            "figure_hint": "multi-figure" if _FIGURE_HINT.search(notes) else "",
         }
     return index
 
@@ -130,6 +135,14 @@ def build_rows(
     rows: list[dict[str, Any]] = []
     for lock in find_candidates(concepts_root, game_root):
         sheet = index.get(lock)
+        notes_parts: list[str] = []
+        if sheet and "skip_poses" in sheet:
+            if sheet["skip_poses"]:
+                notes_parts.append(f"skip_poses: {','.join(sheet['skip_poses'])}")
+            if sheet.get("face_keep_box") is not None:
+                notes_parts.append(f"face_keep_box: {sheet['face_keep_box']}")
+            if sheet.get("figure_hint"):
+                notes_parts.append(sheet["figure_hint"])
         row: dict[str, Any] = {
             "concept": Path(lock).parent.name,
             "lock": lock,
@@ -138,6 +151,7 @@ def build_rows(
             "expressions": len(sheet["expressions"]) if sheet and "expressions" in sheet else 0,
             "poses": len(sheet["poses"]) if sheet and "poses" in sheet else 0,
             "pose_names": sheet["poses"] if sheet and "poses" in sheet else [],
+            "notes": "; ".join(notes_parts),
             "regress": "no run",
         }
         if sheet and "error" in sheet:
@@ -159,14 +173,14 @@ def render_markdown(rows: list[dict[str, Any]], regress_date: str | None) -> str
     )
     lines += [
         "",
-        "| concept | lock | sheet | skeleton | expressions | poses | regress |",
-        "| --- | --- | --- | --- | ---: | ---: | --- |",
+        "| concept | lock | sheet | skeleton | expressions | poses | notes | regress |",
+        "| --- | --- | --- | --- | ---: | ---: | --- | --- |",
     ]
     for row in rows:
         lines.append(
             f"| {row['concept']} | `{row['lock']}` | {row['sheet'] or '—'} "
             f"| {'yes' if row['skeleton'] else 'no'} | {row['expressions']} | {row['poses']} "
-            f"| {row['regress']} |"
+            f"| {row['notes']} | {row['regress']} |"
         )
     return "\n".join(lines) + "\n"
 

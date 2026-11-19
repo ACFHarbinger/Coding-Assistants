@@ -56,7 +56,9 @@ class SheetStatusTests(unittest.TestCase):
                 "format": "rp-character-sheet@1",
                 "id": "mob-x",
                 "lock": "art/concepts/mob-x/mob-x-combat.jpg",
+                "notes": "Two figures in this test scene.",
                 "skeleton": {"scale": 0.9, "offset": [1, 2]},
+                "settings": {"face_keep_box": [10, 20, 100, 200]},
                 "skip_poses": ["*"],
                 "poses": {
                     "own_pose": {
@@ -121,12 +123,16 @@ class SheetStatusTests(unittest.TestCase):
         self.assertEqual(combat["poses"], 1)
         self.assertEqual(combat["pose_names"], ["own_pose"])
         self.assertEqual(combat["regress"], "2/2 rows ok")  # newest 2026-01-02* dir wins
+        self.assertIn("skip_poses: *", combat["notes"])
+        self.assertIn("face_keep_box: [10, 20, 100, 200]", combat["notes"])
+        self.assertIn("multi-figure", combat["notes"])  # figure hint read from the sheet notes
 
     def test_unmatched_candidate_has_no_sheet(self) -> None:
         rows, _ = self._rows()
         draft = next(row for row in rows if row["lock"].endswith("mob-x-draft.jpg"))
         self.assertEqual(draft["sheet"], "")
         self.assertIs(draft["skeleton"], False)
+        self.assertEqual(draft["notes"], "")
         self.assertEqual(draft["regress"], "no run")
 
     def test_parse_summary_counts_rows_and_ok(self) -> None:
@@ -148,8 +154,10 @@ class SheetStatusTests(unittest.TestCase):
         rows, date = self._rows()
         table = sheet_status.render_markdown(rows, date)
         self.assertIn("| concept | lock | sheet |", table)
+        self.assertIn("| notes |", table)
         self.assertIn("mob-x-combat.jpg", table)
         self.assertIn("2/2 rows ok", table)
+        self.assertIn("face_keep_box: [10, 20, 100, 200]", table)
         with (
             mock.patch.object(sheet_status, "CONCEPTS_DIR", self.concepts),
             mock.patch.object(sheet_status, "SHEETS_DIR", self.sheets),

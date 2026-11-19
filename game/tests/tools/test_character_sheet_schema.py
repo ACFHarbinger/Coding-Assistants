@@ -149,6 +149,19 @@ def _pose_skeleton_names() -> set[str]:
     raise ValueError("pose_maps.py has no POSES dict literal")
 
 
+def _check_box(test: unittest.TestCase, box: Any, ship_w: int, ship_h: int, where: str) -> None:
+    """A [x0, y0, x1, y1] box in ship pixels: four integers, ordered, inside the ship."""
+    test.assertEqual(len(box), 4, where)
+    test.assertTrue(all(isinstance(v, int) and not isinstance(v, bool) for v in box), where)
+    x0, y0, x1, y1 = box
+    test.assertGreaterEqual(x0, 0, where)
+    test.assertGreaterEqual(y0, 0, where)
+    test.assertLess(x0, x1, where)
+    test.assertLess(y0, y1, where)
+    test.assertLessEqual(x1, ship_w, where)
+    test.assertLessEqual(y1, ship_h, where)
+
+
 def _check_patch(
     test: unittest.TestCase,
     patch: dict[str, Any],
@@ -297,6 +310,31 @@ class SheetSchemaTests(unittest.TestCase):
                         name == "*" or name in shared_poses,
                         f"{path.name}: skip_poses {name!r} is neither '*' nor a _presets.json pose",
                     )
+
+    def test_box_settings_are_ordered_and_within_ship_size(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, errors = self._sheet(path)
+                self.assertEqual(errors, [])  # schema: box settings are four integers
+                settings = {**presets.get("settings", {}), **sheet.get("settings", {})}
+                ship_w = settings.get("ship_width", 0)
+                ship_h = settings.get("ship_height", 0)
+                for key in ("face_keep_box", "lock_box"):
+                    box = settings.get(key)
+                    if box is not None:
+                        _check_box(self, box, ship_w, ship_h, f"{path.name} {key}")
+
+    def test_bad_box_settings_fail(self) -> None:
+        settings_schema = self.schema["properties"]["settings"]
+        for bad in ([[10, 20, 30]], [[10.5, 20, 30, 40]], ["a", "b", "c", "d"]):
+            errors: list[str] = []
+            _validate({"face_keep_box": bad}, settings_schema, self.schema, "$", errors)
+            self.assertTrue(errors, f"schema must reject {bad!r}")
+        with self.assertRaises(AssertionError):  # inverted box
+            _check_box(self, [900, 40, 100, 300], 1296, 1728, "inverted")
+        with self.assertRaises(AssertionError):  # beyond the ship size
+            _check_box(self, [0, 0, 9999, 10], 1296, 1728, "too large")
 
     def test_bad_more_areas_box_fails(self) -> None:
         presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))

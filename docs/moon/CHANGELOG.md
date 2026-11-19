@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): schema-validate `settings.face_keep_box`/`lock_box` in `characters/_schema.json` (four integers; ordering and ship-size bounds checked by `test_character_sheet_schema.py`) and add a `notes` column (`skip_poses`, `face_keep_box`, `multi-figure` hint) to `sheet_status.py`; document both in `comfyui-sheets.md`
 - test(art): extend `test_character_sheet_cli.py` with the sprint-6 cases — a `face_keep_box`/`lock_box` sheet (`necromancer`) carries both boxes and `stages.lock_paste` into the `--dry-run` prompt, and the compiled graph places the keep mask (`face_detail.keep_area` at 550,40 sized 400×260, `soft` fed by `face_detail.limit`) and the paste (`lock_paste.area` at 1200,400 sized 720×680, `ink.blend` fed by `lock_paste.pasted`)
 - feat(art): add `thalassa-combat` and `twin-sovereigns` sheets (`skip_poses: ["*"]`; twin uses `face_keep_box` on the right lavender-haired figure) and manual skeleton fits for `necromancer` and `clasp-rib-frame` (faceless / dual-face `--fit-auto` failures); sheet-scoped regress 72/72 ok vs `2026-11-18b`
 - feat(art): add six `mob-1` character sheets (`chime-heart-bell`, `cord-bound-bailiff`, `ember-retort-still`, `scissor-glaive-dancer`, `sparring-mannequin`, `verdigris-sabreur`, kebab-case per `_schema.json`, all `skip_poses: ["*"]`, zero age-marker tags; written skeletons on `cord-bound-bailiff` via `--fit-auto --seated` and `scissor-glaive-dancer` via `--fit-auto`; expression verdicts and `ember-retort-still` 5/6 `RECOLOURED` report in `docs/design/image_gen/comfy-visual-review.md` §8)
