@@ -1312,3 +1312,13 @@ Latest regress run: `2026-11-19`
 | tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | skip_poses: * | no run |
 
 **Checks run.** `just comfy-check` green (ruff, format, mypy, pyright, 80 character + 10 regress + 7 sheet_status tests, run_batch/sheet_status/regress steps). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 289 tests OK. Tag guard after `git add`, `CI` unset: 8 passed, not edited. Protected files and claude's files untouched. Committed locally, path-scoped, no push.
+
+## grok — 2026-11-19 — Task T33: the necromancer's second face
+
+**Result: no setting of the listed knobs works.** `necromancer.json` is unchanged. The committed `lock_paste` (`lock_box [1200, 400, 1920, 1080]`) already keeps the right-hand woman a pale scream on smile, seeds `2026111142`, 7 and 23. The necromancer keeps the crown, purple eyes, gold trim and the smile. Crops: `temp/renders/character_sheet/t33/preview/t30_smile_s{1142,7,23}_{second,necro}.jpg`.
+
+The paste runs after sample and refine, so `denoise`, `refine_denoise` and `color_init_scale` do not move that crop while it is on. ControlNet strength is the literal `0.9` in the workflow, not a sheet key. `face_keep_box` is already the necromancer only.
+
+With `--stage lock_paste=false` on seed `2026111142` the second face is a calm dark-eyed woman again. `denoise` 0.25 and 0.15, and `refine_denoise` 0.15, still leave that calm face (the necromancer's detail stays). `color_init_scale` is already 1.0. Those knobs were not written into the sheet. Crops: `temp/renders/character_sheet/t33/preview/{pasteoff,dn025,dn015,rf015}_s1142_second.jpg`. Write-up: `docs/design/image_gen/comfy-necromancer-second.md`.
+
+**Checks.** `just comfy-check` PASS (ruff, format, mypy, pyright, 86 character + 10 regress + 7 sheet_status, dry-runs). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 288 tests OK. Tag guard after `git add`, `CI` unset: 8 passed in 0.22s, not edited. Workflow and other sheets untouched. No push.
