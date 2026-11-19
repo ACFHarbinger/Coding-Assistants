@@ -29,7 +29,7 @@ These stay in every state. Outfit, pose, and expression change. These do not.
 
 - **Eyes**: pink, with **heart pupils**. The approved picture shows them. At `360×576` they do not have to resolve. They do on a portrait and on a face callout.
 - **Hair**: long, voluminous, curly, magenta-pink, with two braids. Pink cat ears. A pink cat tail.
-- **Skin**: tan.
+- **Skin**: white, fair. Owner, 2026-11-19: she is fair, not tan. The v37j draft reads as tan because its colours are washed out; it will be redone.
 - **Marks**: stitched scar lines in every state. They are a zoom feature. They do not have to read at `360×576`. A little blood is allowed on guard-down (`teasing`, `climax_adjacent`) and on `defeated` only. Glowing pink cracks stay out. The thrown-up arm from v6d stays out.
 - **Signature headwear**: none. The ears are the crown.
 - **Jewelry constant**: the black choker with silver heart rings. The pasties, the navel heart, and the charm on the laces are the teasing outfit, not identity.
@@ -40,7 +40,7 @@ Owner, 2026-11-11. Copyrighted frames, for study only. Do not use them as genera
 
 The study was a fair-skinned woman, long wavy pink hair in loose curls, side ponytails tied with dark purple ribbons plus a small side braid, pinkish-violet eyes, a scornful half-lidded glare, a black choker, a very large bust, and a cream ribbed sleeveless turtleneck.
 
-Where that list disagrees with v37j, v37j is the draft: tan skin, not fair; two braids in voluminous curls, not side ponytails with purple ribbons; pink eyes with heart pupils, a heavy blush, and tongue out on the teasing pose, not a scornful glare; no cream turtleneck. The bust size and the ribbon details stay in the study. They are not canon.
+Where that list disagrees with v37j, v37j is the draft (except skin: fair, per the owner on 2026-11-19); two braids in voluminous curls, not side ponytails with purple ribbons; pink eyes with heart pupils, a heavy blush, and tongue out on the teasing pose, not a scornful glare; no cream turtleneck. The bust size and the ribbon details stay in the study. They are not canon.
 
 ---
 
@@ -48,7 +48,7 @@ Where that list disagrees with v37j, v37j is the draft: tan skin, not fair; two 
 
 Named colours only. These are the lock for the draft.
 
-- **Skin tone**: **Tan**, with dark stitch lines.
+- **Skin tone**: **Fair**, with dark stitch lines.
 - **Primary hair colour**: **Magenta-Pink**. Cat ears and tail are the same pink.
 - **Eye colour**: **Pink**, heart pupils.
 - **Coat**: **Magenta**, worn as a column when guarded, open and off the shoulders when the guard is down.
@@ -231,7 +231,15 @@ The quest is three fights in which Sabine's green vial clears Scarlett's Soiled,
 
 **Romance, optional, after that gate.** Scarlett offers the bare hand once, for a stitch Sabine needs on herself. Sabine waits if Scarlett takes the hand back. If the player accepts, that pair is dating, and the touch is the one Scarlett chose. If the player declines, the refusal joke continues and the thrown-vial reward still stands. No scene past that offer. T1.
 
-### 10.3 What she does not inherit
+### 10.3 With Seraphine — "Marginalia"
+
+Owner, 2026-11-19. Sabine and Seraphine studied in the same Conservatory class, Sabine on the surgery track and Seraphine on the duelling and investigation track, and were rivals for top student. On the day of Rose's courtyard fire, Sabine treated Seraphine's wounds and they grew closer. Afterwards Sabine left for the military as the squad's stitcher.
+
+The quest completes when Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit.
+
+**Romance, optional, after that gate.** Their relationship can progress to romance. T1.
+
+### 10.4 What she does not inherit
 
 She does not use Strain, Command, Invitation, or Quiet. She does not date Charlotte on Scarlett's clock. Beating Thalassa is the Charlotte–Scarlett gate, not Sabine's.
 

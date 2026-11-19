@@ -98,6 +98,13 @@ The roster target is in [ROADMAP](../../moon/ROADMAP.md) D9. Kits live in the br
 
 - **Identity:** 24. The stitcher who stayed with the wounded on the mission Thalassa was lost on, and kept their names; Charlotte has not heard that list. She joins because this party lets her stand in the way of the hit: she wants the blow, and she closes what it leaves. She does not give orders like Scarlett or carry Charlotte's guilt ([`character_3_brief.md`](../characters/character_3_brief.md) §9).
 - She does not replace the mentor or the stage-1 boss, and does not date Charlotte on Scarlett's clock. Pair gates: §7.
+- **Before the squad:** she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (owner, 2026-11-19).
+
+### 5.4 Seraphine — draft
+
+- **Identity:** 25, one year older than Sabine. Rose Halo's former star student, who idolized her and stayed loyal to the Conservatory. She was the investigator who proved Rose acted alone, through Thalassa's Nyx tattoos ([`character_4_brief.md`](../characters/character_4_brief.md)).
+- **Personality:** a composed, polite, precise scholar day to day; a smug, teasing duellist in combat who gloats when she exposes weaknesses; a cold, clinical avenger whenever Rose comes up.
+- **Ties:** Sabine's classmate and rival, closer since the courtyard fire; pair gate "Marginalia", with optional romance.
 
 ---
 
