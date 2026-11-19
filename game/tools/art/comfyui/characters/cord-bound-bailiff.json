@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "cord-bound-bailiff",
+  "lock": "art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
+  "notes": "Cord-Bound Bailiff draft lock. Standing figure holding a heavy bronze mace in her bandaged right hand and a large tufted crimson shield on her left arm, so shared free-hand standing poses are skipped.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, muscular, abs, short_hair, curly_hair, messy_hair, black_hair, large_breasts",
+    "eyes": "brown_eyes",
+    "expression": "smirk, closed_mouth",
+    "head": "scar_on_cheek",
+    "outfit": "red_rope, rope, red_bikini, loincloth, tattered_clothes, black_choker, bandaged_hand, holding_mace, mace, shield, brown_boots, knee_boots",
+    "pose": "standing, wide_stance",
+    "scene": "full_body, dark_background, gothic, hall, red_carpet, candles"
+  },
+  "skeleton": {
+    "scale": 0.96,
+    "offset": [
+      51,
+      -16
+    ]
+  }
+}

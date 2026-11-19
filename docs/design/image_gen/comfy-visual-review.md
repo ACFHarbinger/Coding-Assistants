@@ -214,3 +214,48 @@ All 24 final renders passed with `0` retries (`RECOLOURED=false`, `DESATURATED=f
   * `temp/renders/character_sheet/gemini/t23_lumen-rail-proctor/_fit_auto.png`, `temp/renders/character_sheet/gemini/t23_lumen-rail-proctor_v2/{_contact.png,_face_crops.png}`
   * `temp/renders/character_sheet/gemini/t23_prelate/_fit_auto.png`, `temp/renders/character_sheet/gemini/t23_prelate_v2/{_contact.png,_face_crops.png}`
   * `temp/renders/character_sheet/gemini/t23_necromancer/_fit_auto.png` (unwritten miss), `temp/renders/character_sheet/gemini/t23_necromancer_v2/{_contact.png,_face_crops.png}`
+
+---
+
+## 8. Sprint 6 Roster Additions (`mob-1`) — Task T29
+
+Six new sheets added under `game/tools/art/comfyui/characters/` from `art/concepts/mob-1/*-draft.jpg` locks (`864x1152`, `--expression all --seed 2026111142 --report --max-drift 6 --contact`, zero age-marker tags, all six setting `skip_poses: ["*"]`). Sheet IDs use kebab-case hyphens (`chime-heart-bell`, `cord-bound-bailiff`, `ember-retort-still`, `scissor-glaive-dancer`, `sparring-mannequin`, `verdigris-sabreur`) because `_schema.json` requires `^[a-z0-9][a-z0-9-]*$` and `sheet_status.py` indexes sheets by `lock` path.
+
+### 8.1 Fit & Pose Eligibility Summary
+
+| Sheet ID | Lock | `--fit-auto` result (`_fit_auto.png`) | Written? | `skip_poses` reason |
+| --- | --- | --- | --- | --- |
+| `chime-heart-bell` | `mob-1/chime_heart_bell-draft.jpg` | `no face found in the lock` | No | Non-humanoid, faceless four-legged bronze bell automaton holding a mallet |
+| `cord-bound-bailiff` | `mob-1/cord_bound_bailiff-draft.jpg` | Plain: `scale 0.853, offset [95, 7]` (stopped short on dark carpet); `--seated`: `scale 0.96, offset [51, -16]` (sits cleanly to boot soles) | Yes (`--seated`) | Right hand holds bronze mace; left arm carries tufted crimson shield |
+| `ember-retort-still` | `mob-1/ember_retort_still-draft.jpg` | `no face found in the lock` | No | Non-humanoid, faceless copper furnace construct holding furnace-door shield & iron pincers |
+| `scissor-glaive-dancer` | `mob-1/scissor_glaive_dancer-draft.jpg` | `scale: 0.82, offset: [102, 122]` (sits cleanly to ballet pointe tips) | Yes | Both mechanical hands raised overhead holding twin crossed scissor-glaive blades |
+| `sparring-mannequin` | `mob-1/sparring_mannequin-draft.jpg` | `no face found in the lock` | No | Faceless fencing-mask automaton lunging on an iron rail with buckler shield & rapier |
+| `verdigris-sabreur` | `mob-1/verdigris_sabreur-draft.jpg` | Plain: non-plain ballroom background; `--seated`: `scale 1.129, offset [-64, -52]` (**miss** — merged both kissing faces, overshooting bottom) | No | Two-figure profile kiss with twin outward rapiers |
+
+### 8.2 Expression Results (`seed 2026111142`, `--max-drift 6`)
+
+| Sheet ID | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `chime-heart-bell` | `3.61 ok` (r1) | `3.62 ok` (r1) | `3.61 ok` (r1) | `3.59 ok` (r1) | `3.58 ok` (r1) | `3.59 ok` (r1) |
+| `cord-bound-bailiff` | `2.60 ok` (r2) | `2.53 ok` (r2) | `2.74 ok` (r1) | `2.73 ok` (r1) | `2.60 ok` (r2) | `2.74 ok` (r1) |
+| `ember-retort-still` (`v3`) | `4.36 RECOLOURED` (r2) | `4.36 RECOLOURED` (r2) | `4.33 RECOLOURED` (r2) | `4.38 RECOLOURED` (r2) | `4.19 ok` (r1) | `4.40 RECOLOURED` (r2) |
+| `scissor-glaive-dancer` (`v2`) | `2.40 ok` | `2.45 ok` | `2.44 ok` | `2.45 ok` | `2.43 ok` | `2.46 ok` |
+| `sparring-mannequin` | `2.79 ok` | `2.79 ok` | `2.75 ok` | `2.75 ok` | `2.75 ok` | `2.75 ok` |
+| `verdigris-sabreur` (`v2`) | `4.29 ok` | `4.31 ok` | `4.32 ok` | `4.30 ok` | `4.29 ok` | `4.43 ok` (r1) |
+
+### 8.3 Visual Review & Tag Fixes Applied
+
+* **`chime-heart-bell`** — **PASS (visual).** Seed `2026111142` tripped `DESATURATED` on the bronze mallet head (`chroma_patches` cells `18–20, 7–9`), and 1 retry (`2026112142`) passed cleanly across all 6 (`3.58–3.62 ok`). Bell chassis, glowing cracked orange heart, four spider legs, bronze mallet, red carpet, and gothic hall stay faithful to the lock.
+* **`cord-bound-bailiff`** — **PASS (visual).** Retries (1–2 per expression) cleared left wall-sconce candle chroma drops (`chroma_patches` `1–2, 13–14`). All 6 expressions (`defeated` through `teasing`) hold her curly black hair, brown eyes, cheek scar, dark muscular build, crimson rope outfit, tufted crimson shield, mace, and boots cleanly (`eyes_closed` rope bra darkens slightly to burgundy-black).
+* **`ember-retort-still`** — **FAIL (report, `1/6 ok`, `5/6 RECOLOURED`).** Replacing `orange_liquid, orange_fire` with `brass_gauge, yellow_dial, red_wax_seal, red_liquid, golden_liquid, yellow_liquid, red_pincers, crimson_glow, red_glow` restored the golden right shoulder jar, antique ivory-brass gauge, and red-orange pincers on `smile` (`seed 2026112142`, `4.19 ok`, visually faithful). On the other 5 expressions, human expression tags injected into the faceless construct prompt pushed `seed 2026112142` into `DESATURATED` at the gauge/jar and `seed 2026113142` into `RECOLOURED` at the pincers (`27x36` cells `10–11, 32–33`, turning bright yellow-orange).
+* **`scissor-glaive-dancer`** — **PASS (visual).** v1's `"gold_hair"` + `"glowing_eyes"` drew loose anime blonde bangs, human ears, and pupil-less yellow bulb eyes. Switching to `"hair_slicked_back, hair_bun, forehead"`, `"yellow_eyes"`, and `"halo, headphones, mechanical_ears, hoop_earrings"` restored slicked-back sculpted metallic hair, brass earpieces, golden irises with dark pupils, porcelain doll body, crimson ribbon skirt, and overhead crossed scissor blades (`2.40–2.46 ok`, `0` retries).
+* **`sparring-mannequin`** — **PASS (visual).** All 6 renders pass at `2.75–2.79 ok` (`0` retries), holding the black wire-mesh fencing mask, cracked ivory porcelain armor, buckler shield, rapier, iron balance rail, and gothic hall cleanly.
+* **`verdigris-sabreur`** — **PARTIAL (visual, two-girl profile kiss).** Adding `"red_choker, red_aura"` restored the left girl's crimson glowing neck collar (`4.29–4.43 ok`). All costumes, peaked cap, red fur-trimmed coat, white thigh-high boots, black harness, and twin rapiers stay intact. However, because both faces overlap lip-to-lip in `FaceDetailer`, only `eyes_closed` preserves the closed-eye kiss cleanly; open-eye expressions open both pairs of eyes and slightly separate/warp the touching lips.
+
+* **Crops, fit-auto previews & contact sheets:**
+  * `temp/renders/character_sheet/gemini/t29_chime-heart-bell/_contact.png`
+  * `temp/renders/character_sheet/gemini/t29_cord-bound-bailiff/{_fit_auto.png,_contact.png,_face_crops.png}`
+  * `temp/renders/character_sheet/gemini/t29_ember-retort-still_v3/_contact.png` (and `t29_ember-retort-still/_contact.png`, `t29_ember-retort-still_v2/_contact.png`)
+  * `temp/renders/character_sheet/gemini/t29_scissor-glaive-dancer/_fit_auto.png`, `temp/renders/character_sheet/gemini/t29_scissor-glaive-dancer_v2/{_contact.png,_face_crops.png}`
+  * `temp/renders/character_sheet/gemini/t29_sparring-mannequin/_contact.png`
+  * `temp/renders/character_sheet/gemini/t29_verdigris-sabreur/_fit_auto.png` (unwritten miss), `temp/renders/character_sheet/gemini/t29_verdigris-sabreur_v2/{_contact.png,_face_crops.png}`

@@ -1,0 +1,18 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "sparring-mannequin",
+  "lock": "art/concepts/mob-1/sparring_mannequin-draft.jpg",
+  "notes": "Sparring Mannequin draft lock. Faceless cracked-porcelain fencing automaton in a wire-mesh fencing mask lunging atop an iron rail with a round buckler shield and rapier, so shared poses are skipped. --fit-auto returned no face found in the lock; no skeleton written.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "no_humans, android, robot, mannequin, porcelain, cracked, doll_joints, mechanical_parts, white_body",
+    "eyes": "",
+    "expression": "",
+    "head": "fencing_mask, black_mask, helmet, faceless",
+    "outfit": "armor, round_shield, shield, holding_sword, rapier, sword",
+    "pose": "standing, lunge, fencing",
+    "scene": "full_body, dark_background, gothic, hall, red_carpet, candles"
+  }
+}

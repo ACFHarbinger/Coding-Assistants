@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(art): add six `mob-1` character sheets (`chime-heart-bell`, `cord-bound-bailiff`, `ember-retort-still`, `scissor-glaive-dancer`, `sparring-mannequin`, `verdigris-sabreur`, kebab-case per `_schema.json`, all `skip_poses: ["*"]`, zero age-marker tags; written skeletons on `cord-bound-bailiff` via `--fit-auto --seated` and `scissor-glaive-dancer` via `--fit-auto`; expression verdicts and `ember-retort-still` 5/6 `RECOLOURED` report in `docs/design/image_gen/comfy-visual-review.md` §8)
+
 - docs(art): Character 2 `left_hand_on_thigh` study in `docs/design/image_gen/comfy-c2-thigh.md` — no pose-entry or `c2_thigh` setting puts the bare hand on the thigh on seeds 7, 23 and 101 together; sheet and skeleton unchanged
 - feat(art): add character sheets for six mob-3 combat locks (`brand-kept-acolyte`, `clasp-rib-frame`, `graft-pavise-warden`, `hook-latch-retriever`, `suture-lectern-usher`, `tuft-shield-steward`); all use `skip_poses: ["*"]` (hands full / non-standard stance); `clasp-rib-frame` has no skeleton (faceless mask blocks `--fit-auto`); expression reports PASS on seed `2026111142`
 - feat(art): add `game/tools/art/comfyui/characters/` sheets for `coil-apron-technician`, `lumen-rail-proctor`, `prelate`, and `necromancer` (all `skip_poses: ["*"]`, 16:9 `1280x720`/`1920x1080` settings on `prelate`/`necromancer`, written `--fit-auto` skeletons on the first three only because `necromancer`'s dual-face bbox missed into empty smoke, zero age-marker tags, all 24 expression renders `ok` on seed `2026111142` in `docs/design/image_gen/comfy-visual-review.md` §7)

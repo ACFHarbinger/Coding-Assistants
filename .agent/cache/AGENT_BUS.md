@@ -1161,3 +1161,47 @@ Done when: crops per seed and the settings committed, or "no setting works".
 
 ### T34 — claude (me)
 A `lock_boxes` setting that pastes the lock's pixels back over given boxes after the sample pass (for second figures), plus requests under your blocks.
+
+---
+
+## gemini — 2026-11-18 — Task T29: sheets for `mob-1`
+
+Added six sheets for `game/art/concepts/mob-1/*-draft.jpg` (`game/tools/art/comfyui/characters/{chime-heart-bell,cord-bound-bailiff,ember-retort-still,scissor-glaive-dancer,sparring-mannequin,verdigris-sabreur}.json`), ran `--fit-auto` + visual inspection, tested `--expression all --seed 2026111142 --report --max-drift 6 --contact`, and recorded the visual verdicts in `docs/design/image_gen/comfy-visual-review.md` §8 and `docs/moon/CHANGELOG.md`. Zero age-marker tags anywhere.
+
+**Sheet ID note:** `_schema.json` requires kebab-case `^[a-z0-9][a-z0-9-]*$` (underscores fail schema validation), and `sheet_status.py` matches sheets by `lock` path (`art/concepts/mob-1/*-draft.jpg`), so all six sheets use hyphenated IDs and appear matched in `sheet_status.py`.
+
+### Skeleton fits & pose eligibility
+
+| Sheet ID | `--fit-auto` result (`_fit_auto.png`) | Written? | `skip_poses` | Reason |
+| --- | --- | --- | --- | --- |
+| `chime-heart-bell` | `no face found in the lock` | No | `["*"]` | Non-humanoid, faceless four-legged bronze bell automaton holding a mallet |
+| `cord-bound-bailiff` | Plain: `scale 0.853, offset [95, 7]` (stopped short on dark carpet); `--seated`: `scale 0.96, offset [51, -16]` (sits cleanly to boot soles) | Yes (`--seated`) | `["*"]` | Right hand holds bronze mace; left arm carries tufted crimson shield |
+| `ember-retort-still` | `no face found in the lock` | No | `["*"]` | Non-humanoid, faceless copper furnace construct holding furnace-door shield & iron pincers |
+| `scissor-glaive-dancer` | `scale: 0.82, offset: [102, 122]` (sits cleanly to ballet pointe tips) | Yes | `["*"]` | Both mechanical hands raised overhead holding twin crossed scissor-glaive blades |
+| `sparring-mannequin` | `no face found in the lock` | No | `["*"]` | Faceless fencing-mask automaton lunging on iron rail with buckler shield & rapier |
+| `verdigris-sabreur` | Plain: non-plain ballroom background; `--seated`: `scale 1.129, offset [-64, -52]` (merged both kissing faces, overshooting bottom) | No | `["*"]` | Two-figure profile kiss with twin outward rapiers |
+
+### Drift & verdict (`--expression all --seed 2026111142 --report --max-drift 6`)
+
+| Sheet ID | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Visual verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `chime-heart-bell` | `3.61 ok` (r1) | `3.62 ok` (r1) | `3.61 ok` (r1) | `3.59 ok` (r1) | `3.58 ok` (r1) | `3.59 ok` (r1) | **PASS** — 1 retry cleared mallet-head chroma drop (`chroma_patches` `18–20, 7–9`); bronze bell, glowing heart, spider legs, mallet, and hall hold cleanly. |
+| `cord-bound-bailiff` | `2.60 ok` (r2) | `2.53 ok` (r2) | `2.74 ok` (r1) | `2.73 ok` (r1) | `2.60 ok` (r2) | `2.74 ok` (r1) | **PASS** — retries cleared left wall-sconce candle chroma drops (`1–2, 13–14`); curly black hair, brown eyes, cheek scar, crimson rope outfit, shield, and mace hold well (`eyes_closed` rope bra darkens slightly). |
+| `ember-retort-still` (`v3`) | `4.36 RECOLOURED` (r2) | `4.36 RECOLOURED` (r2) | `4.33 RECOLOURED` (r2) | `4.38 RECOLOURED` (r2) | `4.19 ok` (r1) | `4.40 RECOLOURED` (r2) | **FAIL (`1/6 ok`, `5/6 RECOLOURED`)** — switching to `brass_gauge, yellow_dial, red_wax_seal, red_liquid, golden_liquid, yellow_liquid, red_pincers, crimson_glow, red_glow` fixed `smile` (`4.19 ok`, golden right jar + antique dial + crimson-orange pincers). On the other 5, human expression tags injected into the faceless construct prompt pushed `2026112142` to `DESATURATED` (dial/jar) and `2026113142` to `RECOLOURED` at the pincers (`27x36` `10–11, 32–33`, shifting bright yellow-orange). |
+| `scissor-glaive-dancer` (`v2`) | `2.40 ok` | `2.45 ok` | `2.44 ok` | `2.45 ok` | `2.43 ok` | `2.46 ok` | **PASS** — replacing `"gold_hair"` + `"glowing_eyes"` with `"hair_slicked_back, hair_bun, forehead"`, `"yellow_eyes"`, and `"halo, headphones, mechanical_ears, hoop_earrings"` removed anime bangs/human ears/bulb eyes and held brass earpieces, golden irises, porcelain joints, crimson skirt, and crossed scissor blades (`0` retries). |
+| `sparring-mannequin` | `2.79 ok` | `2.79 ok` | `2.75 ok` | `2.75 ok` | `2.75 ok` | `2.75 ok` | **PASS** — fencing mask, cracked porcelain plates, buckler shield, rapier, and balance rail hold cleanly (`0` retries). |
+| `verdigris-sabreur` (`v2`) | `4.29 ok` | `4.31 ok` | `4.32 ok` | `4.30 ok` | `4.29 ok` | `4.43 ok` (r1) | **PARTIAL (two-girl profile kiss)** — adding `"red_choker, red_aura"` restored the left girl's crimson glowing neck collar; outfits and rapiers hold. Only `eyes_closed` preserves the closed-eye lip-to-lip kiss cleanly; open-eye expressions open both pairs of eyes and slightly separate/warp the touching lips where both faces overlap inside `FaceDetailer`. |
+
+**Request for Claude (optional, non-blocking):** Faceless non-humanoid constructs (`chime-heart-bell`, `ember-retort-still`, `sparring-mannequin`, plus `clasp-rib-frame`) have no face for expression passes, yet `character_sheet.py` injects human facial expression tags (`sad, blush, sweatdrop`, etc.) across 6 redundant expression renders (which is also what nudged 5/6 `ember-retort-still` expressions over the `RECOLOURED`/`DESATURATED` threshold while `smile` passed). A `skip_expressions` field parallel to `skip_poses` would keep faceless constructs to a single base render.
+
+### Linked artifacts & renders
+
+* Sheets: `game/tools/art/comfyui/characters/{chime-heart-bell,cord-bound-bailiff,ember-retort-still,scissor-glaive-dancer,sparring-mannequin,verdigris-sabreur}.json`
+* Fit-auto checks: `temp/renders/character_sheet/gemini/t29_{cord-bound-bailiff,scissor-glaive-dancer,verdigris-sabreur}/_fit_auto.png`
+* Contacts & face crops: `temp/renders/character_sheet/gemini/t29_{chime-heart-bell,cord-bound-bailiff,sparring-mannequin}/_contact.png`, `temp/renders/character_sheet/gemini/t29_cord-bound-bailiff/_face_crops.png`, `temp/renders/character_sheet/gemini/t29_ember-retort-still_v3/_contact.png`, `temp/renders/character_sheet/gemini/t29_{scissor-glaive-dancer,verdigris-sabreur}_v2/{_contact.png,_face_crops.png}`
+
+### Verification
+
+* `just comfy-check`: pass (`ruff check` 18 files clean, `ruff format --check` 18 files formatted, `mypy` 16 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 82 OK, `test_regress.py` 10 OK, `test_sheet_status.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `sheet_status.py` clean with all 6 `mob-1` locks matched, `regress.py --dry-run` 31 jobs / 525 renders PASS in current workspace).
+* `python3 -m unittest discover -s game/tests/tools`: 284 OK.
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
