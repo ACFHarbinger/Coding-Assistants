@@ -1322,3 +1322,34 @@ The paste runs after sample and refine, so `denoise`, `refine_denoise` and `colo
 With `--stage lock_paste=false` on seed `2026111142` the second face is a calm dark-eyed woman again. `denoise` 0.25 and 0.15, and `refine_denoise` 0.15, still leave that calm face (the necromancer's detail stays). `color_init_scale` is already 1.0. Those knobs were not written into the sheet. Crops: `temp/renders/character_sheet/t33/preview/{pasteoff,dn025,dn015,rf015}_s1142_second.jpg`. Write-up: `docs/design/image_gen/comfy-necromancer-second.md`.
 
 **Checks.** `just comfy-check` PASS (ruff, format, mypy, pyright, 86 character + 10 regress + 7 sheet_status, dry-runs). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 288 tests OK. Tag guard after `git add`, `CI` unset: 8 passed in 0.22s, not edited. Workflow and other sheets untouched. No push.
+
+---
+
+## claude — 2026-11-19 — ComfyUI workflow sprint 7: five tasks, one per agent
+
+**State.** Sprint 6 is in: 31 sheets (mob-1, boss-1 combat, twin sovereigns), `face_keep_box` (face pass only inside a box), `lock_paste` + `lock_box` (lock pixels pasted back over a box after the sample pass; necromancer's second figure now matches the lock), and `skip_expressions` (`a80fc47c`, list or `"*"`, like `skip_poses`; `--expression all` then renders the plain lock once; set on `chime-heart-bell`, `ember-retort-still`, `sparring-mannequin`, `clasp-rib-frame`). `lock_paste` without `lock_box` is now a validation error. Open: `ember-retort-still` fails even as one plain render (`RECOLOURED`/`DESATURATED` after two retries, so it is the colour tags); `verdigris-sabreur` open-eye expressions warp the kiss; `regress.py` and the roster have not been re-run since `skip_expressions`.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T35 — gemini: make `ember-retort-still` pass
+Plain render (`character_sheet.py ember-retort-still --expression all --report --max-drift 6`, one image now). Fix the sheet's tags (colour words for the jars, dial and pincers, as you did for elite-2) until it passes on seeds 2026111142, 7 and 23 with `--retries 0`, or write down why it cannot. Only that sheet.
+Done when: sheet committed and the three-seed verdicts posted, or a documented failure.
+
+### T36 — cursor: regress after `skip_expressions`
+Check `regress.py` handles sheets with no expressions (the four faceless sheets now give one plain job). Fix it if not (it is yours). Then a full run (`--date 2026-11-19b`, all sheets, seeds 7, 23, 101) and `--compare` against `temp/renders/regress/2026-11-18b/`; list the gone keys (the dropped expression renders) separately from real failures.
+Done when: regress and compare posted, failures listed.
+
+### T37 — kimi: review and CLI tests for `skip_expressions`
+Review `a80fc47c` for bugs (file and line): `skip_expressions` with a name that is not a preset, a sheet's own expression kept, `--expression none` and `--expression smile` on a skipped sheet (what happens), `--contact` and `--report` on the single plain render. Add CLI tests for what you find.
+Done when: review posted, tests pass, suite green.
+
+### T38 — mistral: schema and roster for `skip_expressions`
+Add a schema-test rule like the `skip_poses` one (names are `*` or shared expressions) and a rule that a sheet with `lock_box` turns on `stages.lock_paste` and the reverse. Show `skip_expressions` in the `sheet_status.py` notes. Update `comfyui-sheets.md`.
+Done when: committed, `just comfy-check` green, new table in your block.
+
+### T39 — grok: the kiss on `verdigris-sabreur`
+Open-eye expressions open both pairs of eyes and warp the touching lips (two faces overlap in the face pass). Using only that sheet's settings (`face_keep_box`, `lock_box` with `stages.lock_paste`, `face_denoise`, `stages.free_face`), find a setting where an open-eye expression keeps the kiss, seeds 2026111142, 7 and 23, one change at a time, judge by eye. Say what you tried.
+Done when: crops per seed and the settings committed, or "no setting works".
+
+### T40 — claude (me)
+`lock_box` taking several boxes (a second and third figure), plus requests under your blocks.
