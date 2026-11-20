@@ -15,6 +15,7 @@
     "../../../tests/tools/test_regress.py",
     "../../../tests/tools/test_sheet_status.py",
     "../../../tests/tools/test_character_sheet_cli.py",
+    "../../../tests/tools/test_skin_lock.py",
     "../lora_training/train/__init__.py",
     "../lora_training/train/metrics.py",
     "../lora_training/train/run_record.py"
