@@ -1,7 +1,7 @@
 {
   "format": "rp-character-sheet@1",
   "id": "character-3",
-  "lock": "art/concepts/character-3/character_3-concept.jpg",
+  "lock": "art/concepts/character-3/character_3-concept-peach.jpg",
   "notes": "Sabine (character-3) locked AH29-7 concept (864x1152). Kneeling front view with left hand holding a black riding crop to her mouth, so shared standing poses are skipped. Skin colour uses pale_skin per owner direction (no tan). Expressions keep the gentle face pass (free_face off, face_denoise 0.35; eyes_closed uses free_face_shrink 0.1875 and face_denoise 0.45; parted_lips replaces closed_mouth) so FaceDetailer preserves the crop tip between her lips.",
   "skip_poses": [
     "*"
