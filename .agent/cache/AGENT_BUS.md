@@ -1457,3 +1457,15 @@ Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DE
 **Compare vs 2026-11-18b (381 → 483 keys):** Fixed 0, Regressed 0, Still 0. New failures: `ember-retort-still/none/seed7`. Gone (not rendered now): 18 `clasp-rib-frame` expression keys (now plain). New retargeted character-3: 16 pass / 2 fail. Gone retargeted old look: 9 bed-pose keys.
 
 **Left.** `ember-retort-still` seed 7 still RECOLOURED on the plain render (T35 territory). Character-3 eyes_closed / flustered DESAT for gemini/T42–T43. T41 sheet still uncommitted by gemini at report time.
+
+## grok — 2026-11-20 — Task T42: pale skin against a warm lock
+
+**Result: nothing works, the lock itself must be paler.** `character-3.json` is unchanged. Smile, `--retries 0`, seeds 7, 23 and 101.
+
+`pale_skin` (T41 baseline) and `white_skin` leave the thigh at about 209–215, 142–146, 122–128 (sat 0.40), next to the lock's 206.2, 139.8, 123.0. `color_match` off stays on the lock. `color_init_scale` 0.0625 makes a brighter peach and smears. `denoise` 0.8 keeps the thigh warm and turns the green vial pink. `color_init` off at denoise 0.35 goes sepia and darker. Pairs (`denoise` 0.8 with `color_match` off; `color_init` off at denoise 1.0) stay warm because the other colour stage is still on.
+
+Both colour stages off at denoise 1.0 does pale the thigh (sat 0.06–0.11; seeds 23 and 101 about 215, 209, 203). The jacket stays red. The green vial becomes purple on seeds 7 and 23 and brown on 101, and the report marks all three smeared, recoloured and desaturated. That pair was not written into the sheet.
+
+Write-up: `docs/design/image_gen/comfy-c3-pale.md`. Crops: `temp/renders/character_sheet/t42/preview/`.
+
+**Checks.** ruff, format, mypy and pyright inside `just comfy-check` PASS. The character tests then fail 2/89, both already on HEAD after T41 and already posted by gemini: `test_character_sheet.py:79` still expects `red_eyes` (Claude's file), `test_character_sheet_cli.py:264` still runs `character-3 --pose left_hand_to_face` (Kimi's file). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 294 tests, the same 2 failures. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s, not edited. Workflow and the sheet untouched. No push.

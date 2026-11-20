@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(art): character-3 pale-skin study in `docs/design/image_gen/comfy-c3-pale.md` — `pale_skin`, `white_skin`, `color_init_scale`, `denoise`, and turning `color_init` or `color_match` off leave the thigh warm on seeds 7, 23 and 101; dropping both colour stages at denoise 1.0 pales the skin and turns the green vial purple or brown; sheet unchanged
 - feat(art): `regress.py` plain jobs for `skip_expressions` sheets (`--expression none`), `--retarget SHEET` so a new lock is listed as new not as a regression, and repo-root resolution for relative `--compare`/`--out-root`; full run `2026-11-20` vs `2026-11-18b` (483 renders, 3 failures: `ember-retort-still/none/seed7` RECOLOURED, `character-3/eyes_closed/seed101` + `flustered/seed23` DESATURATED as retargeted-new)
 
 
