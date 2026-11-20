@@ -44,7 +44,9 @@ uv run python tools/art/comfyui/character_sheet.py character-4 --init art/concep
 
 `--init` writes `characters/character-4.json` with the lock path and one empty tag per `tag_order` slot (except `style`). Then:
 
-1. **Fill the tags by hand, from the lock image only.** There is no tagger on the server; a tag for something not in the image redraws the face or outfit. Put eye colour in `eyes` (so `eyes_closed` can drop it), headwear and earrings in `head`, and so on per the `notes` in the new sheet. For a **multi-figure lock** (twin sovereigns, the necromancer's second figure), set `settings.face_keep_box` to the `[x0, y0, x1, y1]` box — in ship pixels — of the figure the face pass may touch (default: the whole image); `settings.lock_box` does the same for the `lock_paste` stage. Both are schema-validated: four integers, `x0 < x1`, `y0 < y1`, within the sheet's `ship_width`/`ship_height` (merged over `_presets.json`). Example: twin-sovereigns sets `"face_keep_box": [720, 120, 980, 420]`. Mention the extra figures in the sheet's `notes` — `sheet_status.py` surfaces that as a `multi-figure` hint.
+1. **Fill the tags by hand, from the lock image only.** There is no tagger on the server; a tag for something not in the image redraws the face or outfit. Put eye colour in `eyes` (so `eyes_closed` can drop it), headwear and earrings in `head`, and so on per the `notes` in the new sheet. For a **multi-figure lock** (twin sovereigns, the necromancer's second figure), set `settings.face_keep_box` to the `[x0, y0, x1, y1]` box — in ship pixels — of the figure the face pass may touch (default: the whole image); `settings.lock_box` (or `lock_box2`) does the same for the `lock_paste` stage, and a `lock_box`/`lock_box2` requires `stages.lock_paste: true` and vice versa (schema-test-enforced). All box settings are schema-validated: four integers, `x0 < x1`, `y0 < y1`, within the sheet's `ship_width`/`ship_height` (merged over `_presets.json`). Example: twin-sovereigns sets `"face_keep_box": [720, 120, 980, 420]`. Mention the extra figures in the sheet's `notes` — `sheet_status.py` surfaces that as a `multi-figure` hint.
+
+   **When the owner locks a new look** (a `*-concept.jpg` next to the old `*-draft.jpg`), do not just retag: re-point `lock` at the new image, re-run `--fit-auto` (`--seated` for seated/lying) and re-check `_fit_auto.png`, and rewrite the tags from the new image. Skin-colour tags are the owner's stated exception and are mutually exclusive per sheet: `tan` and `pale_skin` must never appear together in one sheet (schema-test-enforced). `sheet_status.py` marks a sheet whose `-draft` lock has a `-concept` sibling as `superseded` (currently `character-3-v37j`).
 2. **Fit the skeleton** (standing figures only — `--fit-auto` assumes a standing figure):
    ```
    uv run python tools/art/comfyui/character_sheet.py character-4 --fit-auto
@@ -76,7 +78,7 @@ Edit `characters/_presets.json` → `expressions`. An expression is a patch in t
 }
 ```
 
-A sheet may also carry its own `"expressions"` entries: same-name entries merge over the shared ones (change only what they name — see Character 3 above), and a name that is **not** in `_presets.json` must define its own `tags`; the schema test enforces this. Then test on every character that uses it:
+A sheet may also carry its own `"expressions"` entries: same-name entries merge over the shared ones (change only what they name — see Character 3 above), and a name that is **not** in `_presets.json` must define its own `tags`; the schema test enforces this. A **faceless** character instead sets `"skip_expressions": ["*"]` (or lists individual `_presets.json` expression names — same rule as `skip_poses`, schema-test-enforced): `--expression all` then renders the plain lock once. `sheet_status.py` shows this in the `notes` column. Then test on every character that uses it:
 
 ```
 uv run python tools/art/comfyui/character_sheet.py character-1 --expression flustered --report --max-drift 6
@@ -148,7 +150,7 @@ python3 game/tools/art/comfyui/regress.py --date 2026-11-18
 
 Read the summary as a regression table, not a verdict on the art: a cell that fails on one seed only (Character 3 seed 7 `eyes_closed`/`smile`) is a seed-specific render problem visible mostly by eye; a cell that fails on every seed is systematic. Report failing combinations on the agent bus; do not change sheets, presets or the workflow to make a cell pass.
 
-For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, a `notes` column (`skip_poses`, `face_keep_box`, `multi-figure` hint), and the latest regress result — run `python3 game/tools/art/comfyui/sheet_status.py` (markdown table; `--json` for scripts; GPU-free, also in `just comfy-check` and CI).
+For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, a `notes` column (`skip_poses`, `skip_expressions`, `face_keep_box`, `multi-figure` hint, `superseded` for draft locks with a `-concept` sibling), and the latest regress result — run `python3 game/tools/art/comfyui/sheet_status.py` (markdown table; `--json` for scripts; GPU-free, also in `just comfy-check` and CI).
 
 ## 7. Do not game the checks
 

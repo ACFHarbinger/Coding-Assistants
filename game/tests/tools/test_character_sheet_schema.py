@@ -311,6 +311,45 @@ class SheetSchemaTests(unittest.TestCase):
                         f"{path.name}: skip_poses {name!r} is neither '*' nor a _presets.json pose",
                     )
 
+    def test_skip_expressions_names_are_star_or_preset_expressions(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        shared_expressions = set(presets["expressions"])
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                for name in sheet.get("skip_expressions", []):
+                    self.assertTrue(
+                        name == "*" or name in shared_expressions,
+                        f"{path.name}: skip_expressions {name!r} is neither '*' nor a "
+                        "_presets.json expression",
+                    )
+
+    def test_lock_box_requires_lock_paste_and_vice_versa(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                settings = {**presets.get("settings", {}), **sheet.get("settings", {})}
+                boxes = [k for k in ("lock_box", "lock_box2") if settings.get(k) is not None]
+                paste = bool(settings.get("stages", {}).get("lock_paste"))
+                self.assertEqual(
+                    bool(boxes), paste, f"{path.name}: lock_box(es) {boxes} vs lock_paste {paste}"
+                )
+
+    def test_tan_and_pale_skin_do_not_appear_together(self) -> None:
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                texts = list(sheet.get("tags", {}).values())
+                for kind in ("expressions", "poses"):
+                    for patch in sheet.get(kind, {}).values():
+                        if isinstance(patch, dict) and patch.get("repose_positive"):
+                            texts.append(str(patch["repose_positive"]))
+                tags = {t.strip() for text in texts for t in text.split(",")}
+                self.assertFalse(
+                    {"tan", "pale_skin"} <= tags, f"{path.name}: tan and pale_skin together"
+                )
+
     def test_box_settings_are_ordered_and_within_ship_size(self) -> None:
         presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
         for path in self.sheets:
@@ -320,7 +359,7 @@ class SheetSchemaTests(unittest.TestCase):
                 settings = {**presets.get("settings", {}), **sheet.get("settings", {})}
                 ship_w = settings.get("ship_width", 0)
                 ship_h = settings.get("ship_height", 0)
-                for key in ("face_keep_box", "lock_box"):
+                for key in ("face_keep_box", "lock_box", "lock_box2"):
                     box = settings.get(key)
                     if box is not None:
                         _check_box(self, box, ship_w, ship_h, f"{path.name} {key}")

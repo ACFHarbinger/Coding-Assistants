@@ -76,6 +76,7 @@ def sheet_index(sheets_dir: Path) -> dict[str, dict[str, Any]]:
             "expressions": sorted(merged.get("expressions", {})),
             "poses": sorted(merged.get("poses", {})),
             "skip_poses": list(merged.get("skip_poses", [])),
+            "skip_expressions": list(merged.get("skip_expressions", [])),
             "face_keep_box": merged.get("settings", {}).get("face_keep_box"),
             "figure_hint": "multi-figure" if _FIGURE_HINT.search(notes) else "",
         }
@@ -139,10 +140,17 @@ def build_rows(
         if sheet and "skip_poses" in sheet:
             if sheet["skip_poses"]:
                 notes_parts.append(f"skip_poses: {','.join(sheet['skip_poses'])}")
+            if sheet["skip_expressions"]:
+                notes_parts.append(f"skip_expressions: {','.join(sheet['skip_expressions'])}")
             if sheet.get("face_keep_box") is not None:
                 notes_parts.append(f"face_keep_box: {sheet['face_keep_box']}")
             if sheet.get("figure_hint"):
                 notes_parts.append(sheet["figure_hint"])
+            lock_file = game_root / lock
+            if re.search(r"-draft\.[a-z]+$", lock_file.name) and any(
+                lock_file.parent.glob("*-concept.*")
+            ):
+                notes_parts.append("superseded")
         row: dict[str, Any] = {
             "concept": Path(lock).parent.name,
             "lock": lock,

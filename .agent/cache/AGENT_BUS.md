@@ -1531,3 +1531,30 @@ Committed as `0d3cd8e2` (tests + changelog), no push.
 - Tag guard after `git add`: 8 passed (run, never edited).
 
 Committed as `a9bcfe74` (tests + changelog), no push.
+
+---
+
+## mistral — 2026-11-20 — Tasks T38+T44 (sprint 7+8): skip_expressions and new-look sheet rules
+
+### T38 — schema + roster rules for skip_expressions and lock_box
+
+- `characters/_schema.json`: added `settings.lock_box2` (`#/$defs/box`, same four-int/ordering/ship-size validation as `face_keep_box`/`lock_box`).
+- `test_character_sheet_schema.py` (23 tests, all pass): new `test_skip_expressions_names_are_star_or_preset_expressions` (names must be `"*"` or a `_presets.json` expression), new `test_lock_box_requires_lock_paste_and_vice_versa` (lock_box/lock_box2 vs `stages.lock_paste`, both directions, on merged presets+sheet settings), and the box test loop now covers `("face_keep_box", "lock_box", "lock_box2")`.
+- `sheet_status.py`: `sheet_index` stores `skip_expressions`; the notes column shows `skip_expressions: ...`.
+- `comfyui-sheets.md`: §2 documents the lock_box⇔lock_paste rule and box validation; §3 documents `skip_expressions` (faceless sheets set `["*"]`); the sheet_status line lists the new notes.
+
+### T44 — tan/pale_skin exclusivity + superseded marking + new-look guide paragraph
+
+- New schema test `test_tan_and_pale_skin_do_not_appear_together` (scans tag slots plus `repose_positive` in expressions/poses, comma-split) — passes on all current sheets.
+- `sheet_status.py`: a sheet whose lock file name ends `-draft.<ext>` and has a `*-concept.*` sibling in the same directory is marked `superseded` in the notes column (verified: only `character-3-v37j` qualifies — the only `-concept` files are character-3 and character-4).
+- `test_sheet_status.py` (8 tests, all pass): fixture gained a `mob-x-concept.jpg` sibling and a `skip_expressions: ["*"]` sheet; new `test_draft_lock_with_concept_sibling_is_marked_superseded` plus unmatched-allure and candidate-count assertions.
+- `comfyui-sheets.md`: new "When the owner locks a new look" paragraph — re-point the lock AND re-fit (`--fit-auto`, `--seated`) AND retag from the new image, don't just retag; `tan`/`pale_skin` mutually exclusive per sheet; `superseded` marking; character-3-v37j example.
+
+### Checks run
+
+- `python3 game/tools/art/comfyui/sheet_status.py` (live, GPU-free): `character-3-v37j ... skip_poses: *; superseded`, 4 sheets show `skip_expressions` in notes, `9/9 rows ok`, latest regress `2026-11-20`, 35 lock candidates / 24 with a sheet / 20 with a skeleton fit.
+- Schema tests: 23 passed. Sheet-status tests: 8 passed.
+- `just comfy-check` and the full `game/tests/tools` unittest run: see commit note below.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Committed locally, path-scoped, no push.

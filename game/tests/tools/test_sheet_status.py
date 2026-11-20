@@ -46,7 +46,12 @@ class SheetStatusTests(unittest.TestCase):
         self.concepts = self.game / "art" / "concepts"
         self.sheets = root / "sheets"
         self.regress = root / "regress"
-        for name in ("mob-x/mob-x-combat.jpg", "mob-x/mob-x-draft.jpg", "elite-y/y-allure-t1.jpg"):
+        for name in (
+            "mob-x/mob-x-combat.jpg",
+            "mob-x/mob-x-draft.jpg",
+            "mob-x/mob-x-concept.jpg",
+            "elite-y/y-allure-t1.jpg",
+        ):
             _write(self.concepts / name, "jpg")
         _write(self.concepts / "mob-x/notes.txt", "not a lock")
         _write(self.sheets / "_presets.json", PRESETS)
@@ -60,6 +65,7 @@ class SheetStatusTests(unittest.TestCase):
                 "skeleton": {"scale": 0.9, "offset": [1, 2]},
                 "settings": {"face_keep_box": [10, 20, 100, 200]},
                 "skip_poses": ["*"],
+                "skip_expressions": ["*"],
                 "poses": {
                     "own_pose": {
                         "tags": {"pose": "standing"},
@@ -76,6 +82,15 @@ class SheetStatusTests(unittest.TestCase):
                 "format": "rp-character-sheet@1",
                 "id": "orphan",
                 "lock": "art/concepts/orphan/neutral-locked.jpg",
+                "tags": {"identity": "1girl, solo"},
+            },
+        )
+        _write(
+            self.sheets / "old-x.json",
+            {
+                "format": "rp-character-sheet@1",
+                "id": "old-x",
+                "lock": "art/concepts/mob-x/mob-x-draft.jpg",
                 "tags": {"identity": "1girl, solo"},
             },
         )
@@ -114,26 +129,35 @@ class SheetStatusTests(unittest.TestCase):
     def test_build_rows_matches_sheet_by_lock_and_counts(self) -> None:
         rows, date = self._rows()
         self.assertEqual(date, "2026-01-02")
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 3)  # -concept.jpg is a sibling marker, not a candidate
         combat = next(row for row in rows if row["lock"].endswith("mob-x-combat.jpg"))
         self.assertEqual(combat["sheet"], "mob-x")
         self.assertIs(combat["skeleton"], True)
-        self.assertEqual(combat["expressions"], 1)  # from _presets.json
+        # skip_expressions ["*"] dropped the shared one
+        self.assertEqual(combat["expressions"], 0)
         # own pose only: skip_poses ["*"] dropped the shared one
         self.assertEqual(combat["poses"], 1)
         self.assertEqual(combat["pose_names"], ["own_pose"])
         self.assertEqual(combat["regress"], "2/2 rows ok")  # newest 2026-01-02* dir wins
         self.assertIn("skip_poses: *", combat["notes"])
+        self.assertIn("skip_expressions: *", combat["notes"])
         self.assertIn("face_keep_box: [10, 20, 100, 200]", combat["notes"])
         self.assertIn("multi-figure", combat["notes"])  # figure hint read from the sheet notes
+        self.assertNotIn("superseded", combat["notes"])  # combat lock is not a -draft file
+
+    def test_draft_lock_with_concept_sibling_is_marked_superseded(self) -> None:
+        rows, _ = self._rows()
+        draft = next(row for row in rows if row["lock"].endswith("mob-x-draft.jpg"))
+        self.assertEqual(draft["sheet"], "old-x")
+        self.assertIn("superseded", draft["notes"])
 
     def test_unmatched_candidate_has_no_sheet(self) -> None:
         rows, _ = self._rows()
-        draft = next(row for row in rows if row["lock"].endswith("mob-x-draft.jpg"))
-        self.assertEqual(draft["sheet"], "")
-        self.assertIs(draft["skeleton"], False)
-        self.assertEqual(draft["notes"], "")
-        self.assertEqual(draft["regress"], "no run")
+        allure = next(row for row in rows if row["lock"].endswith("y-allure-t1.jpg"))
+        self.assertEqual(allure["sheet"], "")
+        self.assertIs(allure["skeleton"], False)
+        self.assertEqual(allure["notes"], "")
+        self.assertEqual(allure["regress"], "no run")
 
     def test_parse_summary_counts_rows_and_ok(self) -> None:
         counts = sheet_status.parse_summary(self.regress / "2026-01-01" / "summary.md")
