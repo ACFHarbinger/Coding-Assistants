@@ -1712,3 +1712,15 @@ Committed as `3f23e06a` (test + wiring + changelog), path-scoped, no push.
 - Paths: `temp/renders/regress/2026-11-20b/{summary.md,compare.md}`
 
 **Failures.** None.
+
+## grok — 2026-11-20 — Task T48: eyes_closed on character-3
+
+**Result: no setting works.** `character-3.json` is unchanged. Peach lock, `--retries 0`, seeds 7, 23 and 101.
+
+Baseline (T47 renders, `face_denoise` 0.45, `free_face` off): seed 23 closes with the crop between the lips. Seed 7 stays open (purple) with the crop at the mouth corner. Seed 101 stays open (red).
+
+`free_face` on, `face_denoise` 0.50, `face_denoise` 0.55, and `eyelashes` on the expression leave seed 7 open. At 0.55 the crop has left the mouth. A short `face_positive` (`closed_eyes, eyes_closed, eyelashes, smile, parted_lips`) closes seeds 23 and 101 with the tip in the mouth, and seed 7 stays open. Adding `free_face`, or raising that pass to `face_denoise` 0.50, still leaves seed 7 open and the 0.50 pair walks the crop off the lips. `free_face` on with `face_box_grow` -32 does the same as `free_face` alone. `face_box_grow` and `free_face_shrink` are unused while `free_face` is off; the shrink stayed at the sheet's 0.1875.
+
+Write-up: `docs/design/image_gen/comfy-c3-eyes.md`. Crops: `temp/renders/character_sheet/t48/preview/`.
+
+**Checks.** `just comfy-check` PASS (ruff 19 files, format, mypy 17 files, pyright 0, 97 character + 15 regress + 10 sheet_status, `test_skin_lock` 3 skipped, dry-runs 32 jobs / 483 renders). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 310 tests OK, 3 skipped. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s, not edited. Workflow and the sheet untouched. No push.

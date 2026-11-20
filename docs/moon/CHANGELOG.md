@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(art): character-3 `eyes_closed` study in `docs/design/image_gen/comfy-c3-eyes.md` — on the peach lock, seed 23 already closes with the crop in the mouth; `free_face`, `face_denoise` 0.50 and 0.55, `eyelashes`, a short `face_positive`, and `face_box_grow` -32 do not close seed 7 without walking the crop off the lips; sheet unchanged
 - feat(art): `regress.py --skin-rgb` thigh/belly mean-RGB table (boxes scaled per image; `--sheet`-scoped compare); character-3 peach-lock run `2026-11-20b` vs `2026-11-20` — 18/18 ok, lock T226,169,155 B211,156,144, seed-7 thigh ~232 (slightly brighter), seeds 23/101 match lock; `--fit-auto --seated` 1.447/[-172,-78] vs committed 1.434/[-166,-74] (same geometry, not rewritten)
 
 - test(art): add `test_skin_lock.py` (T49, 3 tests) — a synthetic skin patch on dark ground recolours to the target median while the ground and the source image stay put, no-skin input exits cleanly, and a 6×6 image survives the morphology filters; skips cleanly without numpy/Pillow and is wired into `just comfy-check`, mypy, pyright, the `comfy-ruff` hook and the `comfyui-sheets` CI ruff lists
