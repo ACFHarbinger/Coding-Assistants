@@ -484,6 +484,8 @@ def build_graph(ctx, prompt):
         "face_top_trim": int(prompt.get("face_top_trim", 0)),
         **face_keep_params(prompt),
         **box_params(prompt.get("lock_box"), "lock_box", (0, 0, 1, 1)),
+        **box_params(prompt.get("lock_box2"), "lock_box2", (0, 0, 1, 1)),
+        "lock_box2_on": 1.0 if prompt.get("lock_box2") else 0.0,
         "free_face_trim": round(
             int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]
         ),

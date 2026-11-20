@@ -224,6 +224,21 @@ class CharacterLockWorkflowTests(unittest.TestCase):
         self.assertEqual(pasted["destination"], ["decode.decode", 0])
         self.assertEqual(graph["ink.blend"]["inputs"]["image1"], ["lock_paste.pasted", 0])
 
+    def test_lock_box2_adds_a_second_paste_box_and_is_off_without_it(self):
+        _, graph = _build(_prompt(stages={"lock_paste": True}, lock_box=[0, 0, 100, 100]))
+        self.assertEqual(graph["lock_paste.box2"]["inputs"]["value"], 0.0)
+        _, graph = _build(
+            _prompt(
+                stages={"lock_paste": True},
+                lock_box=[0, 0, 100, 100],
+                lock_box2=[500, 600, 900, 1000],
+            )
+        )
+        self.assertEqual(graph["lock_paste.box2"]["inputs"]["value"], 1.0)
+        self.assertEqual(graph["lock_paste.box2"]["inputs"]["width"], 400)
+        self.assertEqual(graph["lock_paste.area2"]["inputs"]["x"], 500)
+        self.assertEqual(graph["lock_paste.soft"]["inputs"]["mask"], ["lock_paste.area2", 0])
+
     def test_lock_paste_without_a_box_is_refused(self):
         ctx, _ = _build(_prompt(stages={"lock_paste": True}))
         self.assertIn("test.lock: lock_paste stage on without lock_box", ctx.errors)
