@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(art): add character sheets for `character-4` (`character_4-concept.jpg`, `--fit-auto --seated` skeleton, `head: "white_feather"` fixing feather-tip finger hallucinations), `prelate-allure-t1-defiant` (`face_keep_box`, `skip_seeds: {"smile": [23]}`), and `prelate-allure-t1-devoted` (`face_keep_box`, `neon_purple, purple_glow`), all `skip_poses: ["*"]` with zero age-marker/tan tags (`docs/design/image_gen/comfy-visual-review.md` §11)
+
 - fix(art): refine `character-3.json` tags on the owner-approved peach lock (`fair_skin`, `pink_cat_ears, hot_pink_ears`, `bright_blue_panties, royal_blue_panties`, cutting `--retries 0` `DESATURATED` hits from 6/18 to 2/18 with skin RGB matching lock) and update `ember-retort-still.json` colour tags (plain render passes seeds `7` and `23` at `--retries 0`; seed `2026111142` gauge dial limitation documented in `docs/design/image_gen/comfy-visual-review.md` §10)
 
 - docs(art): character-3 `eyes_closed` study in `docs/design/image_gen/comfy-c3-eyes.md` — on the peach lock, seed 23 already closes with the crop in the mouth; `free_face`, `face_denoise` 0.50 and 0.55, `eyelashes`, a short `face_positive`, and `face_box_grow` -32 do not close seed 7 without walking the crop off the lips; sheet unchanged

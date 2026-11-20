@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "character-4",
+  "lock": "art/concepts/character-4/character_4-concept.jpg",
+  "notes": "Seraphine (character-4) locked concept (864x1152). Standing rear 3/4 view looking back over her shoulder, right hand holding a white quill feather to her lips and left hand gripping a rapier hilt, so shared front standing poses are skipped.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, fair_skin, very_long_hair, straight_hair, black_hair, side_braid, bangs, large_breasts",
+    "eyes": "blue_eyes",
+    "expression": "blush, smirk, closed_mouth, looking_back",
+    "head": "white_feather",
+    "outfit": "red_jacket, cropped_jacket, gold_trim, white_sleeves, puffy_sleeves, white_bra, lace_bra, lace_trim, sideboob, white_panties, lace_panties, ass, white_thighhighs, sheer_legwear, holding_feather, white_feather, holding_sword, rapier",
+    "pose": "standing, from_behind, looking_back",
+    "scene": "indoors, red_curtains, candles, candelabra, armchair, gothic, mirror"
+  },
+  "skeleton": {
+    "scale": 1.17,
+    "offset": [
+      -77,
+      -45
+    ]
+  }
+}

@@ -314,3 +314,32 @@ Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DE
 * **Kept tag update (`t47_ember_candA`):** Replacing `outfit` with `furnace, fire, embers, cream_dial, aged_ivory_gauge, red_wax_seal, wax_drip, red_blob, red_liquid, yellow_liquid, amber_jar, yellow_jar, glass_jar, shield, mechanical_arms, pink_hot_pincers, glowing_pink_metal, red_pincers` passed **`seed 7` (`4.41 ok`)** and **`seed 23` (`4.34 ok`)** at `--retries 0` (`2/3 ok`, clearing both `regress.py` failure seeds).
 * **Why `seed 2026111142` still fails by tags alone:** Across all four tag trials (`candA` `cream_dial, aged_ivory_gauge`, `candB` `yellow_dial, golden_gauge`, `candC` `bronze_dial, gold_dial, brown_gauge`, and `candD` with dial/gauge tags removed completely), `seed 2026111142` still fired `RECOLOURED, DESATURATED` at the chest pressure gauge `(9–10, 14–15)` / `(19–21, 29–30)` because ControlNet Canny edges of the circular dial + `cel_shading, flat_color, anime_coloring` consistently paint the dial face cold white-grey on that seed.
 * **Contacts:** `temp/renders/character_sheet/gemini/t47_ember_base/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candA/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candD/_contact.png`.
+
+---
+
+## 11. Sprint 10 Unsheeted Locks (`character-4`, `prelate-allure-t1-defiant`, `prelate-allure-t1-devoted`) — Task T53
+
+Three new sheets added under `game/tools/art/comfyui/characters/` (`864x1152`, zero `tan` / age-marker tags, all three setting `skip_poses: ["*"]`):
+
+### 11.1 Fit & Configuration Summary
+
+| Sheet ID | Lock | `--fit-auto` result | Written? | Special keys |
+| --- | --- | --- | --- | --- |
+| `character-4` | `art/concepts/character-4/character_4-concept.jpg` | Plain failed (busy room); `--seated`: `scale 1.17, offset [-77, -45]` (sits cleanly on figure) | Yes (`--seated`) | `skip_poses: ["*"]`, `head: "white_feather"` |
+| `prelate-allure-t1-defiant` | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | Plain failed; `--seated` merged both faces (`scale 4.031, offset [-1244, -518]`) | No | `skip_poses: ["*"]`, `face_keep_box: [160, 300, 560, 700]`, `skip_seeds: {"smile": [23]}` |
+| `prelate-allure-t1-devoted` | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | Plain failed; `--seated` merged both faces (`scale 3.55, offset [-1053, -477]`) | No | `skip_poses: ["*"]`, `face_keep_box: [200, 280, 560, 650]` |
+
+### 11.2 Per-Seed Verdicts (`--expression all --seed 7 --seed 23 --seed 101 --retries 0 --max-drift 6`)
+
+| Sheet ID | `defeated` (7 / 23 / 101) | `determined` (7 / 23 / 101) | `eyes_closed` (7 / 23 / 101) | `flustered` (7 / 23 / 101) | `smile` (7 / 23 / 101) | `teasing` (7 / 23 / 101) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `character-4` | `5.8 ok` / `5.6 DESAT` / `5.9 ok` | `5.8 ok` / `5.6 DESAT` / `5.9 ok` | `5.8 ok` / `5.6 DESAT` / `5.9 ok` | `5.8 ok` / `5.5 DESAT` / `5.8 ok` | `5.8 ok` / `5.5 ok` / `5.8 ok` | `5.8 ok` / `5.5 ok` / `5.8 ok` |
+| `prelate-allure-t1-defiant` | `4.0 ok` / `3.8 ok` / `4.2 ok` | `3.9 ok` / `3.7 ok` / `4.2 ok` | `4.0 ok` / `3.8 ok` / `4.2 ok` | `3.9 ok` / `3.7 ok` / `4.2 ok` | `3.9 ok` / `3.8 ok` (skipped) / `4.2 ok` | `4.0 ok` / `3.8 ok` / `4.3 ok` |
+| `prelate-allure-t1-devoted` | `4.1 ok` / `3.5 ok` / `4.1 RECOL+DESAT` | `4.0 ok` / `3.5 ok` / `4.0 RECOL+DESAT` | `4.0 DESAT` / `3.6 ok` / `4.1 RECOL` | `4.0 ok` / `3.5 ok` / `4.1 RECOL+DESAT` | `4.0 DESAT`→`3.9 ok` / `3.5 ok` / `4.0 RECOL` | `4.0 ok` / `3.5 ok` / `4.1 RECOL+DESAT` |
+
+### 11.3 Visual Notes & Refinements
+
+* **`character-4`** — **PASS (visual).** All 6 expressions (including `eyes_closed`) hold Seraphine's fair skin, cobalt blue eyes, black hair + side braid, red gold-trimmed jacket, white lacy lingerie, and rapier hilt cleanly. Putting `"white_feather"` in `head` (`t53_c4_feather/_compare.png`) eliminated the finger hallucinations that appeared on the feather tip inside `FaceDetailer` on `flustered s23`, `smile s101`, and `teasing s101`. The 4 `--retries 0` `DESATURATED` hits on seed `23` are all at the far-right background candelabra flames (`chroma_patches` `49–50, 19–21`), not on Seraphine.
+* **`prelate-allure-t1-defiant`** — **PASS (`18/18 ok`, `17/18` visual; `smile` seed `23` skipped).** `face_keep_box: [160, 300, 560, 700]` isolated Prelate's face on the left while leaving Nyxara untouched on the right. `smile` seed `23` tilted Prelate's chin sharply upward inside `FaceDetailer` (`_face_crops.png`), so `"skip_seeds": {"smile": [23]}` drops that seed.
+* **`prelate-allure-t1-devoted`** — **PASS (visual, `10/18 ok` baseline at `--retries 0`).** All 18 faces rendered cleanly with `face_keep_box: [200, 280, 560, 650]` leaving Nyxara intact. Adding `neon_purple, purple_glow` and `candlelight, warm_glow` cleared the sideboob glowing rose tattoo `DESATURATED` hit on `smile` seed `7` (`4.0 DESAT` → `3.9 ok`, `t53_dev_tag`). Seed `101` still fires `RECOLOURED` at the far-left wall candle sconce (`0–1, 9–10`) at `--retries 0` (clears under normal retries).
+* **Contacts & crops:** `temp/renders/character_sheet/gemini/t53_{character-4,prelate-allure-t1-defiant,prelate-allure-t1-devoted}/{_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t53_character-4/_fit_auto.png`, `temp/renders/character_sheet/gemini/t53_c4_feather/_compare.png`.

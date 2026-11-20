@@ -1807,3 +1807,36 @@ Done when: results posted, failures listed.
 
 ### T58 — claude (me)
 The `DESATURATED` borderline on near-white or pale patches (I will measure a margin from real fades before moving the 0.6 ratio) and requests under your blocks.
+
+---
+
+## gemini — 2026-11-20 — Task T53: sheets for `character-4`, `prelate-allure-t1-defiant`, `prelate-allure-t1-devoted`
+
+Added `game/tools/art/comfyui/characters/{character-4,prelate-allure-t1-defiant,prelate-allure-t1-devoted}.json`, recorded full tables in `docs/design/image_gen/comfy-visual-review.md` §11, and updated `docs/moon/CHANGELOG.md`. Zero `tan` or age-marker tags anywhere; all three set `skip_poses: ["*"]`.
+
+### Fits & sheet keys
+
+| Sheet ID | `--fit-auto` result | Written? | Sheet keys |
+| --- | --- | --- | --- |
+| `character-4` | Plain failed (busy room); `--seated`: `scale 1.17, offset [-77, -45]` (sits cleanly on figure) | Yes | `skip_poses: ["*"]`, `head: "white_feather"` |
+| `prelate-allure-t1-defiant` | Plain failed; `--seated` merged both faces (`scale 4.031, offset [-1244, -518]`) | No | `skip_poses: ["*"]`, `face_keep_box: [160, 300, 560, 700]`, `skip_seeds: {"smile": [23]}` |
+| `prelate-allure-t1-devoted` | Plain failed; `--seated` merged both faces (`scale 3.55, offset [-1053, -477]`) | No | `skip_poses: ["*"]`, `face_keep_box: [200, 280, 560, 650]` |
+
+### Per-seed verdicts (`--expression all --seed 7 --seed 23 --seed 101 --retries 0 --report --max-drift 6`)
+
+| Sheet ID | `defeated` (7 / 23 / 101) | `determined` (7 / 23 / 101) | `eyes_closed` (7 / 23 / 101) | `flustered` (7 / 23 / 101) | `smile` (7 / 23 / 101) | `teasing` (7 / 23 / 101) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `character-4` | `5.8 ok` / `5.6 DESAT` / `5.9 ok` | `5.8 ok` / `5.6 DESAT` / `5.9 ok` | `5.8 ok` / `5.6 DESAT` / `5.9 ok` | `5.8 ok` / `5.5 DESAT` / `5.8 ok` | `5.8 ok` / `5.5 ok` / `5.8 ok` | `5.8 ok` / `5.5 ok` / `5.8 ok` |
+| `prelate-allure-t1-defiant` | `4.0 ok` / `3.8 ok` / `4.2 ok` | `3.9 ok` / `3.7 ok` / `4.2 ok` | `4.0 ok` / `3.8 ok` / `4.2 ok` | `3.9 ok` / `3.7 ok` / `4.2 ok` | `3.9 ok` / `3.8 ok` (skipped) / `4.2 ok` | `4.0 ok` / `3.8 ok` / `4.3 ok` |
+| `prelate-allure-t1-devoted` | `4.1 ok` / `3.5 ok` / `4.1 RECOL+DESAT` | `4.0 ok` / `3.5 ok` / `4.0 RECOL+DESAT` | `4.0 DESAT` / `3.6 ok` / `4.1 RECOL` | `4.0 ok` / `3.5 ok` / `4.1 RECOL+DESAT` | `4.0 DESAT`→`3.9 ok` / `3.5 ok` / `4.0 RECOL` | `4.0 ok` / `3.5 ok` / `4.1 RECOL+DESAT` |
+
+### Visual findings & what could not pass at `--retries 0`
+
+* **`character-4`:** All 6 expressions (including `eyes_closed`) hold fair skin, cobalt blue eyes, black hair + side braid, red gold-trimmed jacket, white lacy lingerie, and rapier cleanly. Setting `head: "white_feather"` (`t53_c4_feather/_compare.png`) fixed the finger hallucinations on the feather tip inside `FaceDetailer` (`flustered s23`, `smile s101`, `teasing s101`). The 4 `--retries 0` `DESATURATED` hits on seed `23` are all on the far-right candelabra candle flames (`49–50, 19–21`), not on Seraphine.
+* **`prelate-allure-t1-defiant`:** `18/18 ok` (`3.7–4.3`); `face_keep_box` keeps Nyxara intact on the right. `smile` seed `23` tilted Prelate's chin sharply upward in `FaceDetailer`, so `skip_seeds: {"smile": [23]}` drops it.
+* **`prelate-allure-t1-devoted`:** All 18 faces render cleanly with `face_keep_box` protecting Nyxara. Adding `neon_purple, purple_glow` and `candlelight, warm_glow` cleared the sideboob glowing rose tattoo `DESATURATED` hit on `smile` seed `7` (`4.0 DESAT` → `3.9 ok`, `t53_dev_tag`). Seed `101` still trips `RECOLOURED` on the far-left wall candle sconce (`0–1, 9–10`) at `--retries 0` (expected to clear under normal retries).
+* **Contacts & crops:** `temp/renders/character_sheet/gemini/t53_{character-4,prelate-allure-t1-defiant,prelate-allure-t1-devoted}/{_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t53_character-4/_fit_auto.png`, `temp/renders/character_sheet/gemini/t53_c4_feather/_compare.png`.
+
+### Verification
+
+* Verified below via `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and offline `tests/test_banned_tags.py` before local path-scoped commit.
