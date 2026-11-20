@@ -9,9 +9,10 @@ sheet (sized from the detected face width only), --report-json verdict keys,
 a --dry-run of a pose that repaints several boxes (more_areas), skip_poses
 listing, an empty --pose all run, a recoloured first render retried once, a
 first render over --max-drift retried once, the face box never being asked
-for when a skipped-everything sheet has nothing to render, and a sheet with
+for when a skipped-everything sheet has nothing to render, a sheet with
 face_keep_box / lock_box carrying both into the dry-run prompt and the
-compiled graph nodes.
+compiled graph nodes, and a pose render handing its area boxes to the
+recolour checks as the cells they may change.
 """
 
 import contextlib
@@ -259,10 +260,13 @@ class CharacterSheetCliTests(unittest.TestCase):
     def test_dry_run_with_a_more_areas_pose(self):
         with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
             code, out, _ = run_cli(
-                ["character-3", "--pose", "left_hand_to_face", "--dry-run", "--out", tmp]
+                ["character-3-v37j", "--pose", "left_hand_to_face", "--dry-run", "--out", tmp]
             )
             self.assertEqual(code, 0)
             prompt = json.loads(out)
+            self.assertEqual(
+                prompt["asset_id"], "character-3-v37j_left_hand_to_face_seed2026111142"
+            )
             self.assertIn("pose_image", prompt)
             self.assertIn("pose_mask", prompt)
             self.assertTrue(Path(prompt["pose_image"]).is_file())
@@ -368,6 +372,46 @@ class CharacterSheetCliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         seen.assert_not_called()
         self.assertNotIn("retry", out)
+
+    def test_a_pose_render_skips_the_pose_area_in_the_recolour_checks(self):
+        calls: dict[str, list] = {"colour": [], "chroma": []}
+
+        def fake_render(prompt, out_dir, base_url):
+            out_dir = Path(out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dest = out_dir / f"{prompt['asset_id']}.png"
+            dest.write_bytes(b"stub render")
+            return dest
+
+        def fake_colour_patches(lock, path, threshold=15.0, ignore=None, grid=(27, 36)):
+            calls["colour"].append(ignore)
+            return []
+
+        def fake_chroma_patches(lock, path, floor=30.0, ratio=0.6, ignore=None, grid=(54, 72)):
+            calls["chroma"].append(ignore)
+            return []
+
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            with (
+                mock.patch.object(character_sheet, "render", side_effect=fake_render),
+                mock.patch.object(character_sheet, "face_region", return_value=None),
+                mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(
+                    character_sheet, "colour_patches", side_effect=fake_colour_patches
+                ),
+                mock.patch.object(
+                    character_sheet, "chroma_patches", side_effect=fake_chroma_patches
+                ),
+                mock.patch.object(character_sheet, "colour_drift", return_value=1.5),
+            ):
+                code, _, _ = run_cli(
+                    ["character-3-v37j", "--pose", "left_hand_to_face", "--out", tmp]
+                )
+            self.assertEqual(code, 0)
+        sheet = character_sheet.load_sheet("character-3-v37j")
+        expected = character_sheet.area_fractions(sheet, "left_hand_to_face")
+        self.assertEqual(calls["colour"], [expected])
+        self.assertEqual(calls["chroma"], [expected])
 
     def test_a_box_sheet_dry_run_carries_the_boxes_and_the_stage(self):
         with CliServerGuards(self):
