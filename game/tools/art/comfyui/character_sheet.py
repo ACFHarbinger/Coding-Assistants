@@ -424,7 +424,7 @@ def render_checked(
                 problems.append("recoloured")
             if colour and chroma_patches(lock_path, dest, ignore=ignore):
                 problems.append("desaturated")
-            if max_drift is not None and colour_drift(lock_path, dest) > max_drift:
+            if max_drift is not None and colour_drift(lock_path, dest, ignore) > max_drift:
                 problems.append("drifted")
         except ImportError:
             return dest, 0
@@ -466,10 +466,24 @@ def colour_cells(lock_path, render_path, grid=(27, 36)):
     return {(i % grid[0], i // grid[0]): d for i, d in enumerate(diffs)}
 
 
-def colour_drift(lock_path, render_path):
-    """Mean CIELAB difference between two images over a coarse 27x36 grid."""
-    diffs = colour_cells(lock_path, render_path).values()
+def colour_drift(lock_path, render_path, ignore=None):
+    """Mean CIELAB difference between two images over a coarse 27x36 grid.
+
+    `ignore` (boxes as for `colour_patches`) leaves those cells out of the mean.
+    """
+    cells = colour_cells(lock_path, render_path)
+    kept = [d for cell, d in cells.items() if not _ignored(cell, (27, 36), ignore)]
+    diffs = kept or list(cells.values())
     return sum(diffs) / len(diffs)
+
+
+def ignore_boxes(sheet, pose=None):
+    """Boxes (picture fractions) the colour checks leave out: the sheet's `recolour_ignore`
+    (parts that may differ on purpose, such as skin) and the area a pose repaints."""
+    boxes = [list(box) for box in sheet.get("recolour_ignore", [])]
+    if pose and "area" in sheet["poses"][pose]:
+        boxes += area_fractions(sheet, pose)
+    return boxes or None
 
 
 def _ignored(cell, grid, ignore):
@@ -591,14 +605,15 @@ def report_rows(lock_path, renders, max_drift=None, region=None, ignores=None):
     """One verdict per render: drift and each check, as dicts (the data behind `report`)."""
     rows = []
     for path in renders:
-        drift = colour_drift(lock_path, path)
+        ignore = (ignores or {}).get(path)
+        drift = colour_drift(lock_path, path, ignore)
         row = {
             "render": path.stem,
             "path": str(path),
             "drift": round(drift, 2),
             "smeared": smeared(soft_cells(lock_path, path, region=region)),
-            "recoloured": bool(colour_patches(lock_path, path, ignore=(ignores or {}).get(path))),
-            "desaturated": bool(chroma_patches(lock_path, path, ignore=(ignores or {}).get(path))),
+            "recoloured": bool(colour_patches(lock_path, path, ignore=ignore)),
+            "desaturated": bool(chroma_patches(lock_path, path, ignore=ignore)),
             "over_drift": max_drift is not None and drift > max_drift,
         }
         row["ok"] = not (
@@ -876,6 +891,7 @@ def main():
                         out_dir,
                     )
 
+                ignore = ignore_boxes(sheet, pose)
                 path, tries = render_checked(
                     lock_path,
                     build,
@@ -885,14 +901,12 @@ def main():
                     region=get_region(),
                     colour=True,
                     max_drift=args.max_drift,
-                    ignore=area_fractions(sheet, pose)
-                    if pose and "area" in sheet["poses"][pose]
-                    else None,
+                    ignore=ignore,
                 )
                 rendered.append(path)
                 retries[path] = tries
-                if pose and "area" in sheet["poses"][pose]:
-                    ignores[path] = area_fractions(sheet, pose)
+                if ignore:
+                    ignores[path] = ignore
                 print(
                     path,
                     f"(after {tries} retr{'y' if tries == 1 else 'ies'})" if tries else "",

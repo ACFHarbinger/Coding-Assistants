@@ -76,8 +76,19 @@ class CharacterSheetTests(unittest.TestCase):
 
     def test_eyes_closed_drops_the_eye_colour(self):
         sheet = character_sheet.load_sheet("character-3")
-        self.assertIn("red_eyes", character_sheet.build_prompt(sheet)["positive"])
-        self.assertNotIn("red_eyes", character_sheet.build_prompt(sheet, "eyes_closed")["positive"])
+        self.assertIn("pink_eyes", character_sheet.build_prompt(sheet)["positive"])
+        self.assertNotIn(
+            "pink_eyes", character_sheet.build_prompt(sheet, "eyes_closed")["positive"]
+        )
+
+    def test_recolour_ignore_joins_the_pose_area_and_spares_drift(self):
+        sheet = {"recolour_ignore": [[0.0, 0.0, 0.5, 0.5]], "poses": {}}
+        self.assertEqual(character_sheet.ignore_boxes(sheet), [[0.0, 0.0, 0.5, 0.5]])
+        self.assertIsNone(character_sheet.ignore_boxes({"poses": {}}))
+        # a cell inside the box is ignored by the drift mean, one outside is not
+        grid = (27, 36)
+        self.assertTrue(character_sheet._ignored((1, 1), grid, [[0.0, 0.0, 0.5, 0.5]]))
+        self.assertFalse(character_sheet._ignored((20, 30), grid, [[0.0, 0.0, 0.5, 0.5]]))
 
     def test_sheet_settings_override_the_presets(self):
         self.assertEqual(
@@ -388,7 +399,7 @@ class RenderCheckedTests(unittest.TestCase):
         character_sheet.smeared = lambda cells: next(results)
         character_sheet.colour_patches = lambda lock, path, ignore=None: next(colours)
         character_sheet.chroma_patches = lambda lock, path, ignore=None: []
-        character_sheet.colour_drift = lambda lock, path: next(drift_values)
+        character_sheet.colour_drift = lambda lock, path, ignore=None: next(drift_values)
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 out = Path(tmp)

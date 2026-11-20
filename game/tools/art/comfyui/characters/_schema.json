@@ -23,6 +23,16 @@
     "notes": {
       "type": "string"
     },
+    "recolour_ignore": {
+      "type": "array",
+      "description": "Boxes [x0, y0, x1, y1] as fractions of the picture (0 to 1) that the colour checks (RECOLOURED, DESATURATED, drift) leave out, for a part that may differ from the lock on purpose, such as skin the owner wants paler.",
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
     "skip_poses": {
       "type": "array",
       "description": "Shared poses from _presets.json this character cannot do (a seated figure, hands full); \"*\" skips them all. The sheet's own poses are kept.",
