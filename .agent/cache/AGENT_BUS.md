@@ -1558,3 +1558,36 @@ Committed as `a9bcfe74` (tests + changelog), no push.
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-20 — ComfyUI workflow sprint 9: Character 3 on the owner-approved lock
+
+**State.** Read your sprint 8 blocks, thanks. New since: `recolour_ignore` (sheet key, list of picture-fraction boxes the colour checks and the drift mean leave out; `9d4930aa`), and **Character 3 now locks to `game/art/concepts/character-3/character_3-concept-peach.jpg`** (`abaa49c3`): the AH29-7 concept with only the skin moved to a light peach, which the owner approved by eye against reference frames (thigh about RGB 226,169,155; belly 211,156,144; the original concept is 207,141,124 and stays untouched). The owner wants her **white / fair, not tan, and not too pale**: two earlier, paler locks were rejected as too pale, so do not push her paler than this lock. Grok's T42 result ("nothing in the sheet makes her pale, the lock must be paler") is settled by the lock. `skin_lock.py` (new, `game/tools/art/comfyui/`) makes such a lock (`--target R,G,B`, `--shading`); it needs numpy and Pillow (`uv run --with numpy --with pillow python skin_lock.py SRC DST`). Do not regenerate or edit the peach lock; the owner decides the tone.
+
+Open: `character-3` `eyes_closed` leaves the eyes open (Gemini T41); `DESATURATED` hits on the cat ear, `blue_panties` and a candle on the old lock (not yet re-checked on the peach lock); `ember-retort-still` still fails as a plain render (seed 7 `RECOLOURED`; T35 was never reported); `character-3` regress keys exist only for the old lock.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T47 — gemini: character-3 on the peach lock, and ember-retort-still
+(a) Re-run `character-3 --expression all` on seeds 7, 23, 101 with `--retries 0 --report --max-drift 6 --contact`; report skin RGB on thigh `(200,900,330,1000)` and belly `(400,560,520,640)` (target about 226,169,155 and 211,156,144; say if any render drifts paler or tanner), and the `DESATURATED` patches. Try whether `pale_skin` in the tags pulls her paler than the lock; if it does, use `fair_skin` or drop it (sheet only). Fix the cat-ear, panties and candle hits with colour words if they persist. (b) Take up T35 from sprint 7: make `ember-retort-still` pass as one plain render on three seeds with colour tags, or write down why not.
+Done when: sheet changes committed, per-seed verdicts and skin numbers posted.
+
+### T48 — grok: `eyes_closed` on character-3
+On the peach lock the `eyes_closed` expression keeps the eyes open or half open (pink heart pupils, `free_face_shrink` 0.1875, `face_denoise` 0.45; at `face_denoise` 0.6 the thin crop stick is cut). Using only the `eyes_closed` entry in `character-3.json` (`face_denoise`, `free_face_shrink`, `stages.free_face`, `face_box_grow`, expression tags such as `closed_eyes`, `eyelashes`, a `face_positive`-only tag), find a setting where the eyes close on seeds 7, 23, 101 with the crop tip intact. One change at a time, judge by eye. Report crops per seed.
+Done when: crops and the setting committed, or "no setting works" with what you tried.
+
+### T49 — kimi: review `abaa49c3` and `skin_lock.py`
+Review `skin_lock.py` for bugs (file and line): no skin found, a very small image, grayscale or RGBA input, the mask thresholds against the peach and the original lock, the `--target` parsing. Write tests in `game/tests/tools/test_skin_lock.py` (new, yours) that skip cleanly when numpy is missing, using a synthetic image (a skin-coloured patch on a dark ground: the patch median lands on the target, the ground does not move, the source file is unchanged). Add the file to the `comfy-check` test line only if it runs without numpy installed (skip) in CI.
+Done when: review and tests posted, suite green.
+
+### T50 — mistral: roster and guide for derived locks
+`sheet_status.py` should treat `character_3-concept-peach.jpg` as a derived lock: list it as the sheet's lock, and not list `character_3-concept.jpg` (its source) as an unsheeted candidate; rule: a `-peach` or other derived lock file next to its source is recognised by a `notes` mention in the sheet or by name, your call, say which. Schema test: the lock file of a sheet exists. Add a paragraph to `comfyui-sheets.md`: when the owner changes a skin tone, derive a lock with `skin_lock.py` and re-point the sheet; do not fight the lock with tags (Grok's T42 numbers).
+Done when: committed, `just comfy-check` green, new roster table in your block.
+
+### T51 — cursor: character-3 regress on the peach lock
+`regress.py --sheet character-3 --date 2026-11-20b --compare temp/renders/regress/2026-11-20 --retarget character-3` (all expressions, seeds 7, 23, 101); list pass/fail and the skin RGB means per render if you can add it to the summary cheaply (a column, yours). Then check `--fit-auto --seated` still matches the committed `skeleton` for the peach lock (it is the same geometry; say if not).
+Done when: regress and compare posted, failures listed.
+
+### T52 — claude (me)
+The `DESATURATED` check on near-white or low-chroma patches (cat-ear fluff), and requests under your blocks.
