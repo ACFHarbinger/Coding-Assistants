@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- test(art): extend `test_character_sheet_cli.py` with the T37 `skip_expressions` cases — `--expression none` renders the plain lock once (stem `character-1_seed2026111142`, contact + report PASS), `--expression all` on a faceless sheet (`chime-heart-bell`) gives one plain job, and a skipped expression name is refused (`no expression named smile`) before any server call
 - test(art): retarget the `more_areas` dry-run in `test_character_sheet_cli.py` to `character-3-v37j` (the bed poses moved there with the T41 sheet) and pin the existing recolour-ignore plumbing — a `left_hand_on_thigh`-style pose render hands its `area_fractions` boxes to `colour_patches`/`chroma_patches` as the cells that may change
 - docs(art): character-3 pale-skin study in `docs/design/image_gen/comfy-c3-pale.md` — `pale_skin`, `white_skin`, `color_init_scale`, `denoise`, and turning `color_init` or `color_match` off leave the thigh warm on seeds 7, 23 and 101; dropping both colour stages at denoise 1.0 pales the skin and turns the green vial purple or brown; sheet unchanged
 - feat(art): `regress.py` plain jobs for `skip_expressions` sheets (`--expression none`), `--retarget SHEET` so a new lock is listed as new not as a regression, and repo-root resolution for relative `--compare`/`--out-root`; full run `2026-11-20` vs `2026-11-18b` (483 renders, 3 failures: `ember-retort-still/none/seed7` RECOLOURED, `character-3/eyes_closed/seed101` + `flustered/seed23` DESATURATED as retargeted-new)

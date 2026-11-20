@@ -11,8 +11,10 @@ listing, an empty --pose all run, a recoloured first render retried once, a
 first render over --max-drift retried once, the face box never being asked
 for when a skipped-everything sheet has nothing to render, a sheet with
 face_keep_box / lock_box carrying both into the dry-run prompt and the
-compiled graph nodes, and a pose render handing its area boxes to the
-recolour checks as the cells they may change.
+compiled graph nodes, a pose render handing its area boxes to the recolour
+checks as the cells they may change, and the skip_expressions paths —
+--expression none as the plain lock, --expression all on a faceless sheet
+as one plain job, and a skipped name refused before any server call.
 """
 
 import contextlib
@@ -440,6 +442,75 @@ class CharacterSheetCliTests(unittest.TestCase):
         self.assertEqual(graph["lock_paste.box"]["inputs"]["height"], 680)
         self.assertEqual(graph["lock_paste.fit"]["inputs"]["width"], 1920)
         self.assertEqual(graph["ink.blend"]["inputs"]["image1"], ["lock_paste.pasted", 0])
+
+    def test_expression_none_renders_the_plain_lock_once(self):
+        calls = []
+
+        def fake_render(prompt, out_dir, base_url):
+            out_dir = Path(out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dest = out_dir / f"{prompt['asset_id']}.png"
+            dest.write_bytes(b"stub render")
+            calls.append(dest.name)
+            return dest
+
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            with (
+                mock.patch.object(character_sheet, "render", side_effect=fake_render),
+                mock.patch.object(character_sheet, "face_region", return_value=None),
+                mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(character_sheet, "colour_patches", return_value=[]),
+                mock.patch.object(character_sheet, "chroma_patches", return_value=[]),
+                mock.patch.object(character_sheet, "colour_drift", return_value=1.5),
+                mock.patch.object(character_sheet, "contact_sheet", return_value="contact"),
+            ):
+                code, out, _ = run_cli(
+                    [
+                        CHARACTER_1,
+                        "--expression",
+                        "none",
+                        "--contact",
+                        "--report",
+                        "--max-drift",
+                        "6",
+                        "--out",
+                        tmp,
+                    ]
+                )
+            self.assertEqual(code, 0)
+            self.assertEqual(calls, ["character-1_seed2026111142.png"])
+            self.assertIn("contact", out)
+            self.assertIn("PASS", out)
+
+    def test_expression_all_on_a_skip_expressions_sheet_renders_one_plain_job(self):
+        calls = []
+
+        def fake_render(prompt, out_dir, base_url):
+            out_dir = Path(out_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dest = out_dir / f"{prompt['asset_id']}.png"
+            dest.write_bytes(b"stub render")
+            calls.append(dest.name)
+            return dest
+
+        with tempfile.TemporaryDirectory() as tmp, CliServerGuards(self):
+            with (
+                mock.patch.object(character_sheet, "render", side_effect=fake_render),
+                mock.patch.object(character_sheet, "face_region", return_value=None),
+                mock.patch.object(character_sheet, "soft_cells", return_value=[]),
+                mock.patch.object(character_sheet, "colour_patches", return_value=[]),
+                mock.patch.object(character_sheet, "chroma_patches", return_value=[]),
+                mock.patch.object(character_sheet, "colour_drift", return_value=1.5),
+            ):
+                code, _, _ = run_cli(["chime-heart-bell", "--expression", "all", "--out", tmp])
+            self.assertEqual(code, 0)
+            self.assertEqual(calls, ["chime-heart-bell_seed2026111142.png"])
+
+    def test_a_skipped_expression_name_fails_before_any_server_call(self):
+        with CliServerGuards(self):
+            code, _, err = run_cli(["chime-heart-bell", "--expression", "smile"])
+        self.assertEqual(code, 1)
+        self.assertIn("no expression named smile", err)
 
 
 if __name__ == "__main__":
