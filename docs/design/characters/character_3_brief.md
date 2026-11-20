@@ -215,7 +215,7 @@ See §13.
 
 From Cursor's proposal, under the name Sabine. Owner, 2026-11-12, after the shared pass.
 
-The quest opens at the second threshold, Tolerated, on a rest node. Sabine dictates the names of the wounded she stayed with. Charlotte writes them in her field book. The list does not include Thalassa. Once Seraphine has written Thalassa's name in the margin of Sabine's list (§10.3), Charlotte can read it (owner, 2026-11-20).
+The quest opens at the second threshold, Tolerated, on a rest node. Sabine dictates the names of the wounded she stayed with. Charlotte writes them in her field book. The list does not include Thalassa. Once Seraphine has written Thalassa's name in the margin of Sabine's list (§10.3), Charlotte can read it (owner, 2026-11-20). If Charlotte is in the party, that list is the one in her field book, so the margin note is in Charlotte's own book.
 
 It completes when, in three later fights, Charlotte lets one of Sabine's intercepts resolve without cancelling it, and speaks one of those written names as a bark. A roll-call, not a confession.
 
