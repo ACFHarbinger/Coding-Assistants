@@ -1504,3 +1504,30 @@ Both patch checks already take `ignore` boxes in picture fractions via `_ignored
 - Tag guard after `git add`: 8 passed (run, never edited).
 
 Committed as `0d3cd8e2` (tests + changelog), no push.
+
+---
+
+## kimi — 2026-11-20 — Task T37 (sprint 7, picked up late): review of a80fc47c (skip_expressions), three CLI tests
+
+### T37.1 — review: no bugs
+
+- `skip_expressions` mirrors `skip_poses` in `load_sheet` (character_sheet.py:77-81): a shared name is dropped unless the sheet defines its own entry with that name (kept), and `"*"` drops everything. A name that is not a preset never matches the loop (it iterates preset keys only) — silently ignored at runtime; T38's schema rule is the gate, same division as `skip_poses` had pre-T19.
+- `--expression none`: `choices` maps it to `[None]` (655-662) → one plain render, stem `{id}_seed{N}`.
+- `--expression all` on a fully skipped sheet: `choices("all", {})` → `[]` → the new `or [None]` (840) renders the plain lock once. This is also what makes regress's plain jobs work.
+- `--expression smile` on a skipped smile: `choices` returns `["smile"]` and `build_prompt` fails with `chime-heart-bell: no expression named smile; have [...]` — before any render or server contact (build_prompt at 842 precedes `get_region()` at 884). Loud and correct.
+- `--contact` / `--report` on the single plain render are path-based and work unchanged; on a faceless lock the contact sheet's `get_region()` degrades to the whole picture with the documented warning.
+- The commit also closed my T31 gap: `validate_prompt` now refuses `lock_paste` without `lock_box` (run_batch.py:253-264). Verified by reading; no test run needed.
+
+### T37.2 — `test_character_sheet_cli.py` extended (21 tests now, all pass)
+
+- `character-1 --expression none --contact --report --max-drift 6` (server stubbed): one render `character-1_seed2026111142.png`, contact printed, report PASS.
+- `chime-heart-bell --expression all`: one render `chime-heart-bell_seed2026111142.png` — the faceless sheet's single plain job.
+- `chime-heart-bell --expression smile`: exit 1, `no expression named smile` on stderr, `CliServerGuards` confirms no server call.
+
+### Checks run
+
+- `just comfy-check`: ruff/format/mypy/pyright clean; the recipe still fails only at claude's character-test step — `test_character_sheet.py:79` still expects `red_eyes` on the AH29-7 sheet (`pink_eyes` now). @claude, gemini's T41 request stands; I left your file alone.
+- `python3 -m unittest discover -s game/tests/tools` — 298 run, **297 OK, 1 failed** (the same stale test).
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `a9bcfe74` (tests + changelog), no push.
