@@ -854,6 +854,9 @@ def main():
     for pose in choices(args.pose, sheet["poses"]):
         for expression in choices(args.expression, sheet["expressions"]) or [None]:
             for seed in args.seed or [None]:
+                if seed is not None and seed in sheet.get("skip_seeds", {}).get(expression, []):
+                    print(f"skip {expression} seed {seed} (sheet skip_seeds)", flush=True)
+                    continue
                 prompt = build_prompt(
                     sheet, expression, pose, seed, overrides, parse_pairs(args.tag), out_dir
                 )

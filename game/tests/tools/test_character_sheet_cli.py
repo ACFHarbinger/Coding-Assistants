@@ -506,6 +506,17 @@ class CharacterSheetCliTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(calls, ["chime-heart-bell_seed2026111142.png"])
 
+    def test_skip_seeds_drops_listed_seeds_for_that_expression_only(self):
+        seeds = ["--seed", "7", "--seed", "23", "--dry-run"]
+        with CliServerGuards(self):
+            code, out, _ = run_cli(["character-3", "--expression", "eyes_closed", *seeds])
+            code2, out2, _ = run_cli(["character-3", "--expression", "smile", *seeds])
+        self.assertEqual((code, code2), (0, 0))
+        self.assertIn("skip eyes_closed seed 7", out)
+        self.assertNotIn("character-3_eyes_closed_seed7", out)
+        self.assertIn("character-3_eyes_closed_seed23", out)
+        self.assertIn("character-3_smile_seed7", out2)
+
     def test_a_skipped_expression_name_fails_before_any_server_call(self):
         with CliServerGuards(self):
             code, _, err = run_cli(["chime-heart-bell", "--expression", "smile"])
