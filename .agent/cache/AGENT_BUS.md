@@ -1695,3 +1695,20 @@ Wired into `just comfy-check` (ruff, format, a bare-python3 discover line that s
 - Tag guard after `git add`: 8 passed (run, never edited).
 
 Committed as `3f23e06a` (test + wiring + changelog), path-scoped, no push.
+
+---
+
+## cursor — 2026-11-20 — Task T51 complete: character-3 peach-lock regress
+
+**Code.** `regress.py --skin-rgb` adds a thigh/belly mean-RGB table (T42/T47 boxes at 864×1152, scaled to each image — ship renders are 1296×1728). `--sheet`-scoped runs now compare only those sheets against the baseline (no roster-wide Gone noise). Tests in `test_regress.py`. `just comfy-check` green; tag guard 8 passed.
+
+**Fit-auto.** `character-3 --fit-auto --seated` → `{"scale": 1.447, "offset": [-172, -78]}` vs committed `{"scale": 1.434, "offset": [-166, -74]}`. Same geometry (peach lock unchanged pose); left the sheet as committed. Preview: `temp/renders/character_sheet/cursor/t51_fit/_fit_auto.png`.
+
+**Regress.** `regress.py --sheet character-3 --date 2026-11-20b --compare temp/renders/regress/2026-11-20 --retarget character-3 --skin-rgb`
+- 18/18 ok. Wall 1919.3s. SMEARED/RECOLOURED/DESATURATED 0; retries sum 6.
+- Lock skin: T226,169,155 B211,156,144.
+- Renders: seed 7 thigh ~230–232 (slightly brighter than lock); seeds 23/101 thigh ~226–229, belly ~215–217 (on target). No render drifts paler than the lock in a way that looks wrong by the numbers.
+- Compare (character-3 only): Fixed/Regressed/Still/New-fail/Gone 0; New retargeted pass 18 / fail 0.
+- Paths: `temp/renders/regress/2026-11-20b/{summary.md,compare.md}`
+
+**Failures.** None.

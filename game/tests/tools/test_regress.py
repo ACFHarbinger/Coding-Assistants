@@ -178,6 +178,35 @@ class RegressSummaryTests(unittest.TestCase):
         self.assertEqual(regress.requested_seed_of_row(row, (7, 23, 101)), 23)
         self.assertEqual(regress.seed_of_row(row), 1023)
 
+    def test_summarise_skin_rgb_table_from_render_paths(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "character-3_smile_seed7.png"
+            # Solid peach fill so every skin box reads the same mean.
+            Image.new("RGB", (864, 1152), (226, 169, 155)).save(path)
+            rows = {
+                "character-3": [
+                    {
+                        "render": "character-3_smile_seed7",
+                        "path": str(path),
+                        "drift": 1.0,
+                        "smeared": False,
+                        "recoloured": False,
+                        "desaturated": False,
+                        "over_drift": False,
+                        "ok": True,
+                        "retries": 0,
+                    }
+                ]
+            }
+            text = regress.summarise(["character-3"], [7], rows, wall_s=1.0, skin_rgb=True)
+            self.assertIn("Skin RGB means", text)
+            self.assertIn("seed 7 T/B", text)
+            self.assertIn("226,169,155 / 226,169,155", text)
+
 
 class RegressCompareTests(unittest.TestCase):
     def test_compare_verdicts_groups_fixed_regressed_still(self):
@@ -234,6 +263,17 @@ class RegressCompareTests(unittest.TestCase):
         self.assertIn("`character-3/smile/seed7`", text)
         self.assertIn("### Gone (retargeted sheet, old look) (1)", text)
         self.assertIn("`character-3/left_arm_on_bed/seed7`", text)
+
+    def test_compare_verdicts_scopes_to_sheet_filter(self):
+        old = {
+            ("character-3", "smile", 7): True,
+            ("elite-2", "smile", 7): False,
+        }
+        new = {("character-3", "smile", 7): True}
+        text = regress.compare_verdicts(old, new, sheets=("character-3",))
+        self.assertIn("Old keys: 1. New keys: 1.", text)
+        self.assertIn("### Gone (not rendered now) (0)", text)
+        self.assertNotIn("elite-2", text)
 
     def test_compare_only_reads_report_json_dirs(self):
         with tempfile.TemporaryDirectory() as tmp:

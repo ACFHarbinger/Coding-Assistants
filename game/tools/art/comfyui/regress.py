@@ -37,6 +37,12 @@ DEFAULT_OUT_ROOT = REPO_ROOT / "temp" / "renders" / "regress"
 DEFAULT_SEEDS = (7, 23, 101)
 DEFAULT_MAX_DRIFT = 6.0
 RETRY_SEED_STEP = 1000
+# Skin mean boxes at the shared 864x1152 work size (T42 / T47 / peach lock).
+SKIN_REF_SIZE = (864, 1152)
+SKIN_BOXES: tuple[tuple[str, tuple[int, int, int, int]], ...] = (
+    ("thigh", (200, 900, 330, 1000)),
+    ("belly", (400, 560, 520, 640)),
+)
 
 sys.path.insert(0, str(TOOLS_DIR))
 import character_sheet  # noqa: E402
@@ -245,13 +251,19 @@ def compare_verdicts(
     old: dict[VerdictKey, bool],
     new: dict[VerdictKey, bool],
     retargeted: Sequence[str] | None = None,
+    sheets: Sequence[str] | None = None,
 ) -> str:
     """Markdown: fixed, regressed, still failing, new fails, gone (no longer rendered).
 
     Sheets listed in `retargeted` (new lock / new look) are reported under their own
     New / Gone sections so pass→fail against the old look is not counted as a
-    regression.
+    regression. When `sheets` is set (a `--sheet`-scoped run), only those sheet ids
+    are compared so the rest of a full prior roster is not listed as Gone.
     """
+    if sheets is not None:
+        sheet_set = set(sheets)
+        old = {key: value for key, value in old.items() if key[0] in sheet_set}
+        new = {key: value for key, value in new.items() if key[0] in sheet_set}
     retargeted_set = set(retargeted or ())
     fixed: list[str] = []
     regressed: list[str] = []
@@ -320,13 +332,73 @@ def compare_verdicts(
     return "\n".join(lines)
 
 
+def mean_rgb(path: Path, box: tuple[int, int, int, int]) -> tuple[float, float, float] | None:
+    """Mean RGB of `box` (x0,y0,x1,y1) on an image, or None if unreadable/empty."""
+    try:
+        from PIL import Image, ImageStat
+    except ImportError:
+        return None
+    if not path.is_file():
+        return None
+    with Image.open(path) as image:
+        rgb = image.convert("RGB")
+        x0, y0, x1, y1 = box
+        x0 = max(0, min(rgb.width, x0))
+        x1 = max(0, min(rgb.width, x1))
+        y0 = max(0, min(rgb.height, y0))
+        y1 = max(0, min(rgb.height, y1))
+        if x1 <= x0 or y1 <= y0:
+            return None
+        crop = rgb.crop((x0, y0, x1, y1))
+        means = ImageStat.Stat(crop).mean
+    if len(means) < 3:
+        return None
+    return (float(means[0]), float(means[1]), float(means[2]))
+
+
+def scale_skin_boxes(
+    size: tuple[int, int],
+) -> list[tuple[str, tuple[int, int, int, int]]]:
+    """Map SKIN_BOXES from the 864x1152 reference onto `size`."""
+    width, height = size
+    ref_w, ref_h = SKIN_REF_SIZE
+    sx = width / ref_w
+    sy = height / ref_h
+    scaled: list[tuple[str, tuple[int, int, int, int]]] = []
+    for name, (x0, y0, x1, y1) in SKIN_BOXES:
+        scaled.append(
+            (
+                name,
+                (
+                    round(x0 * sx),
+                    round(y0 * sy),
+                    round(x1 * sx),
+                    round(y1 * sy),
+                ),
+            )
+        )
+    return scaled
+
+
+def format_rgb(rgb: tuple[float, float, float] | None) -> str:
+    """Compact `R,G,B` for a summary cell."""
+    if rgb is None:
+        return "—"
+    return f"{rgb[0]:.0f},{rgb[1]:.0f},{rgb[2]:.0f}"
+
+
 def summarise(
     sheet_ids: Sequence[str],
     seeds: Sequence[int],
     rows_by_sheet: dict[str, list[dict[str, Any]]],
     wall_s: float,
+    skin_rgb: bool = False,
 ) -> str:
-    """Markdown summary: one table per sheet (rows = states, columns = seeds)."""
+    """Markdown summary: one table per sheet (rows = states, columns = seeds).
+
+    With `skin_rgb`, each sheet also gets a thigh/belly mean-RGB table (boxes from
+    SKIN_BOXES, scaled to the render size).
+    """
     lines: list[str] = [
         f"# Character sheet regress — {date.today().isoformat()}",
         "",
@@ -406,6 +478,55 @@ def summarise(
             lines.append(f"| {state} | " + " | ".join(cells) + " |")
         lines.append("")
 
+        if skin_rgb and ordered:
+            lock_path = character_sheet.run_batch.GAME_DIR / sheet["lock"]
+            lock_means: dict[str, tuple[float, float, float] | None] = {}
+            if lock_path.is_file():
+                try:
+                    from PIL import Image
+
+                    with Image.open(lock_path) as lock_im:
+                        lock_boxes = scale_skin_boxes(lock_im.size)
+                except OSError:
+                    lock_boxes = list(SKIN_BOXES)
+                for name, box in lock_boxes:
+                    lock_means[name] = mean_rgb(lock_path, box)
+                lines.append(
+                    "Skin RGB means (thigh / belly; lock "
+                    f"T{format_rgb(lock_means.get('thigh'))} "
+                    f"B{format_rgb(lock_means.get('belly'))}):"
+                )
+            else:
+                lines.append("Skin RGB means (thigh / belly):")
+            lines.append("")
+            skin_header = "| state | " + " | ".join(f"seed {seed} T/B" for seed in seeds) + " |"
+            skin_sep = "| --- | " + " | ".join("---" for _ in seeds) + " |"
+            lines.extend([skin_header, skin_sep])
+            size_cache: dict[tuple[int, int], list[tuple[str, tuple[int, int, int, int]]]] = {}
+            for state in ordered:
+                cells = []
+                for seed in seeds:
+                    verdict = grid.get(state, {}).get(seed)
+                    if verdict is None:
+                        cells.append("—")
+                        continue
+                    path = Path(str(verdict.get("path") or ""))
+                    try:
+                        from PIL import Image
+
+                        with Image.open(path) as probe:
+                            size = probe.size
+                    except (OSError, ImportError):
+                        size = SKIN_REF_SIZE
+                    if size not in size_cache:
+                        size_cache[size] = scale_skin_boxes(size)
+                    samples = {name: mean_rgb(path, box) for name, box in size_cache[size]}
+                    cells.append(
+                        f"{format_rgb(samples.get('thigh'))} / {format_rgb(samples.get('belly'))}"
+                    )
+                lines.append(f"| {state} | " + " | ".join(cells) + " |")
+            lines.append("")
+
     lines.extend(
         [
             "## Totals",
@@ -454,9 +575,15 @@ def write_compare(
     new_index: dict[VerdictKey, bool],
     seeds: Sequence[int],
     retargeted: Sequence[str] | None = None,
+    sheets: Sequence[str] | None = None,
 ) -> Path:
     """Write compare.md under new_dir and return its path."""
-    text = compare_verdicts(load_verdict_index(old_dir, seeds), new_index, retargeted=retargeted)
+    text = compare_verdicts(
+        load_verdict_index(old_dir, seeds),
+        new_index,
+        retargeted=retargeted,
+        sheets=sheets,
+    )
     print(text)
     compare_path = new_dir / "compare.md"
     compare_path.write_text(text, encoding="utf-8")
@@ -521,6 +648,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="sheet id whose new lock/look should be listed as new, not as a "
         "regression against the old compare baseline (repeatable)",
     )
+    parser.add_argument(
+        "--skin-rgb",
+        action="store_true",
+        help="add thigh/belly mean-RGB columns to the summary (864x1152 boxes, scaled)",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     seeds = tuple(int(part.strip()) for part in args.seeds.split(",") if part.strip())
@@ -575,6 +707,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_verdict_index(run_dir, seeds),
             seeds,
             retargeted=retargeted,
+            sheets=sheet_ids,
         )
         return 0
 
@@ -593,7 +726,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif code == 1:
             print(f"regress: {job.label} report FAIL (verdicts kept)", flush=True)
     wall = time.perf_counter() - wall0
-    summary = summarise(sheet_ids, seeds, rows_by_sheet, wall)
+    summary = summarise(sheet_ids, seeds, rows_by_sheet, wall, skin_rgb=bool(args.skin_rgb))
     summary_path = run_dir / "summary.md"
     summary_path.write_text(summary, encoding="utf-8")
     print(summary)
@@ -606,6 +739,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             verdict_index(rows_by_sheet, seeds),
             seeds,
             retargeted=retargeted,
+            sheets=sheet_ids,
         )
 
     return 1 if failed_jobs else 0
