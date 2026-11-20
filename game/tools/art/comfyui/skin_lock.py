@@ -48,7 +48,14 @@ def main() -> None:
     parser.add_argument("--target", default="224,166,151", help="median skin colour R,G,B")
     parser.add_argument("--shading", type=float, default=0.9)
     args = parser.parse_args()
-    target = [float(part) for part in args.target.split(",")]
+    try:
+        target = [float(part) for part in args.target.split(",")]
+    except ValueError:
+        parser.error("--target must be three numbers, R,G,B")
+    if len(target) != 3 or not all(0 <= part <= 255 for part in target):
+        parser.error("--target must be R,G,B with each value 0..255")
+    if not 0.0 <= args.shading <= 1.0:
+        parser.error("--shading must be between 0 and 1")
     recolour(Image.open(args.src).convert("RGB"), target, args.shading).save(args.dst, quality=95)
     print(args.dst)
 
