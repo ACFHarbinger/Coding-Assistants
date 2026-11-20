@@ -215,7 +215,7 @@ See §13.
 
 From Cursor's proposal, under the name Sabine. Owner, 2026-11-12, after the shared pass.
 
-The quest opens at the second threshold, Tolerated, on a rest node. Sabine dictates the names of the wounded she stayed with. Charlotte writes them in her field book. The list does not include Thalassa.
+The quest opens at the second threshold, Tolerated, on a rest node. Sabine dictates the names of the wounded she stayed with. Charlotte writes them in her field book. The list does not include Thalassa. Once Seraphine has written Thalassa's name in the margin of Sabine's list (§10.3), Charlotte can read it (owner, 2026-11-20).
 
 It completes when, in three later fights, Charlotte lets one of Sabine's intercepts resolve without cancelling it, and speaks one of those written names as a bark. A roll-call, not a confession.
 
@@ -237,7 +237,9 @@ Owner, 2026-11-19. Sabine and Seraphine studied in the same Conservatory class, 
 
 The quest completes when Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit.
 
-**Romance, optional, after that gate.** Their relationship can progress to romance. T1.
+**Turning point (owner, 2026-11-20).** At the stage-1 Thalassa fight, Sabine learns that Seraphine already knew Thalassa was alive, from examining her Nyx tattoos to prove Rose acted alone. At the next rest they have it out, and Seraphine apologises: precise, clumsy, and for once not polite. Then Seraphine writes Thalassa's name in the margin of the list Sabine kept from that mission, the one name Sabine left out. This is the Marginalia moment.
+
+**Romance, optional, after the gate and the margin note.** Their relationship can then progress to romance. If the player declines, they stay rivals who trust each other. T1.
 
 ### 10.4 What she does not inherit
 

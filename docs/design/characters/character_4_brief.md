@@ -37,7 +37,7 @@ Voice stays a TODO.
 
 ## 5. Pair gates
 
-- **With Sabine — "Marginalia"**: Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. Romance is optional after it. See [`character_3_brief.md`](character_3_brief.md) §10.3.
+- **With Sabine — "Marginalia"**: Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. After the Thalassa fight, she writes Thalassa's name in the margin of Sabine's list. Romance is optional after both. See [`character_3_brief.md`](character_3_brief.md) §10.3.
 
 ## 6. Open decisions
 

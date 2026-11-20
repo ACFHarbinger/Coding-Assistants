@@ -104,7 +104,7 @@ The roster target is in [ROADMAP](../../moon/ROADMAP.md) D9. Kits live in the br
 
 - **Identity:** 25, one year older than Sabine. Rose Halo's former star student, who idolized her and stayed loyal to the Conservatory. She was the investigator who proved Rose acted alone, through Thalassa's Nyx tattoos ([`character_4_brief.md`](../characters/character_4_brief.md)).
 - **Personality:** a composed, polite, precise scholar day to day; a smug, teasing duellist in combat who gloats when she exposes weaknesses; a cold, clinical avenger whenever Rose comes up.
-- **Ties:** Sabine's classmate and rival, closer since the courtyard fire; pair gate "Marginalia", with optional romance.
+- **Ties:** Sabine's classmate and rival, closer since the courtyard fire. She knew Thalassa was alive before the squad did; at the Thalassa fight this comes out, and she writes Thalassa's name in the margin of Sabine's list. Pair gate "Marginalia", with optional romance.
 
 ---
 
