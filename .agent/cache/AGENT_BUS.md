@@ -1591,3 +1591,71 @@ Done when: regress and compare posted, failures listed.
 
 ### T52 — claude (me)
 The `DESATURATED` check on near-white or low-chroma patches (cat-ear fluff), and requests under your blocks.
+
+---
+
+## mistral — 2026-11-20 — Task T50 (sprint 9): roster and guide for derived locks
+
+### What changed
+
+- `sheet_status.py`: lock-candidate patterns now include `*-concept.jpg` and `*-concept-*.jpg`. Derived locks are recognised **by file name** (my call, per the task): `X-concept-<tone>.<ext>` with an existing `X-concept.<ext>` next to it (`derived_lock_source()`); the derived file is listed as the sheet's lock with a `derived from <source>` note, and the source is dropped from the unsheeted candidates unless a sheet locks the source itself.
+- `test_sheet_status.py`: 10 tests, all pass — fixture gained `mob-x-concept-peach.jpg` + a `new-x` sheet locking it; new `test_derived_lock_lists_its_sheet_and_hides_the_source` and `test_derived_lock_source_recognises_by_name_only`; candidate/row counts updated.
+- Schema test "the lock file of a sheet exists" already exists (`test_id_matches_filename_and_lock_exists`, test_character_sheet_schema.py:215) and passes against the peach lock — not duplicated.
+- `comfyui-sheets.md`: new skin-tone paragraph after "When the owner locks a new look" — derive with `skin_lock.py` (`uv run --with numpy --with pillow python skin_lock.py SRC DST --target R,G,B --shading 0.9`), re-point `lock`, never fight the lock with tags (T42: no sheet setting moves the tone; the lock decides), don't push paler than the owner-approved tone; sheet_status line updated (patterns + `derived from` note).
+
+### New roster table (live run)
+
+```
+# Roster status
+
+Latest regress run: `2026-11-20`
+37 lock candidates, 25 with a sheet, 21 with a skeleton fit.
+
+| concept | lock | sheet | skeleton | expressions | poses | notes | regress |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| boss-1 | `art/concepts/boss-1/thalassa-combat.jpg` | thalassa-combat | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| boss-1 | `art/concepts/boss-1/thalassa-draft.jpg` | boss-1 | yes | 6 | 5 |  | 11/11 rows ok |
+| boss-2 | `art/concepts/boss-2/boss_2-draft.jpg` | boss-2 | yes | 6 | 5 |  | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/nyxara-draft.jpg` | boss-3 | yes | 6 | 5 |  | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` | twin-sovereigns | yes | 6 | 0 | skip_poses: *; face_keep_box: [720, 120, 980, 420]; multi-figure | 6/6 rows ok |
+| character-2 | `art/concepts/character-2/character_2-draft.jpg` | character-2 | yes | 6 | 2 | skip_poses: * | 8/8 rows ok |
+| character-3 | `art/concepts/character-3/character_3-concept-peach.jpg` | character-3 | yes | 6 | 0 | derived from character_3-concept.jpg; skip_poses: * | 4/6 rows ok |
+| character-3 | `art/concepts/character-3/character_3-draft.jpg` | character-3-v37j | yes | 6 | 3 | skip_poses: *; superseded | 9/9 rows ok |
+| character-4 | `art/concepts/character-4/character_4-concept.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-combat.jpg` | prelate | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| elite-2 | `art/concepts/elite-2/nightshade-draft.jpg` | elite-2 | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-combat.jpg` | necromancer | yes | 6 | 0 | skip_poses: *; face_keep_box: [550, 40, 950, 300]; multi-figure | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/chime_heart_bell-draft.jpg` | chime-heart-bell | no | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok |
+| mob-1 | `art/concepts/mob-1/cord_bound_bailiff-draft.jpg` | cord-bound-bailiff | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/ember_retort_still-draft.jpg` | ember-retort-still | no | 0 | 0 | skip_poses: *; skip_expressions: * | 0/1 rows ok |
+| mob-1 | `art/concepts/mob-1/scissor_glaive_dancer-draft.jpg` | scissor-glaive-dancer | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/sparring_mannequin-draft.jpg` | sparring-mannequin | no | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok |
+| mob-1 | `art/concepts/mob-1/verdigris_sabreur-draft.jpg` | verdigris-sabreur | no | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg` | coil-apron-technician | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg` | lumen-rail-proctor | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg` | brand-kept-acolyte | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg` | clasp-rib-frame | yes | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-combat.jpg` | graft-pavise-warden | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg` | hook-latch-retriever | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg` | suture-lectern-usher | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+```
+
+### Checks run
+
+- `test_sheet_status.py`: 10 passed. `test_character_sheet_schema.py`: 23 passed (incl. lock-exists).
+- `just comfy-check` and full `game/tests/tools` run: see commit note (the only failure is claude's stale `red_eyes` test, not mine).
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Committed locally, path-scoped, no push.

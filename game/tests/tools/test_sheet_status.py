@@ -50,6 +50,7 @@ class SheetStatusTests(unittest.TestCase):
             "mob-x/mob-x-combat.jpg",
             "mob-x/mob-x-draft.jpg",
             "mob-x/mob-x-concept.jpg",
+            "mob-x/mob-x-concept-peach.jpg",
             "elite-y/y-allure-t1.jpg",
         ):
             _write(self.concepts / name, "jpg")
@@ -95,6 +96,15 @@ class SheetStatusTests(unittest.TestCase):
             },
         )
         _write(
+            self.sheets / "new-x.json",
+            {
+                "format": "rp-character-sheet@1",
+                "id": "new-x",
+                "lock": "art/concepts/mob-x/mob-x-concept-peach.jpg",
+                "tags": {"identity": "1girl, solo"},
+            },
+        )
+        _write(
             self.regress / "2026-01-01" / "summary.md",
             "# regress\n\n## mob-x\n\n| state | seed 7 | seed 23 |\n| --- | --- | --- |\n"
             "| smile | 1.0 ok | 2.0 ok |\n| own_pose | 3.0 drift | 1.0 ok |\n\n## Totals\n\n- x\n",
@@ -122,6 +132,8 @@ class SheetStatusTests(unittest.TestCase):
             [
                 "art/concepts/elite-y/y-allure-t1.jpg",
                 "art/concepts/mob-x/mob-x-combat.jpg",
+                "art/concepts/mob-x/mob-x-concept-peach.jpg",
+                "art/concepts/mob-x/mob-x-concept.jpg",
                 "art/concepts/mob-x/mob-x-draft.jpg",
             ],
         )
@@ -129,7 +141,8 @@ class SheetStatusTests(unittest.TestCase):
     def test_build_rows_matches_sheet_by_lock_and_counts(self) -> None:
         rows, date = self._rows()
         self.assertEqual(date, "2026-01-02")
-        self.assertEqual(len(rows), 3)  # -concept.jpg is a sibling marker, not a candidate
+        # mob-x-concept.jpg is hidden: it is the source of the derived -peach lock
+        self.assertEqual(len(rows), 4)
         combat = next(row for row in rows if row["lock"].endswith("mob-x-combat.jpg"))
         self.assertEqual(combat["sheet"], "mob-x")
         self.assertIs(combat["skeleton"], True)
@@ -150,6 +163,30 @@ class SheetStatusTests(unittest.TestCase):
         draft = next(row for row in rows if row["lock"].endswith("mob-x-draft.jpg"))
         self.assertEqual(draft["sheet"], "old-x")
         self.assertIn("superseded", draft["notes"])
+
+    def test_derived_lock_lists_its_sheet_and_hides_the_source(self) -> None:
+        rows, _ = self._rows()
+        self.assertFalse(any(row["lock"].endswith("mob-x-concept.jpg") for row in rows))
+        peach = next(row for row in rows if row["lock"].endswith("mob-x-concept-peach.jpg"))
+        self.assertEqual(peach["sheet"], "new-x")
+        self.assertIn("derived from mob-x-concept.jpg", peach["notes"])
+
+    def test_derived_lock_source_recognises_by_name_only(self) -> None:
+        src = sheet_status.derived_lock_source(
+            self.game, "art/concepts/mob-x/mob-x-concept-peach.jpg"
+        )
+        self.assertEqual(src, "art/concepts/mob-x/mob-x-concept.jpg")
+        # no source file next to it -> not derived
+        self.assertIsNone(
+            sheet_status.derived_lock_source(self.game, "art/concepts/mob-x/mob-x-combat.jpg")
+        )
+        self.assertIsNone(
+            sheet_status.derived_lock_source(self.game, "art/concepts/elite-y/y-allure-t1.jpg")
+        )
+        # a source with no derived sibling is not a derived lock either
+        self.assertIsNone(
+            sheet_status.derived_lock_source(self.game, "art/concepts/mob-x/mob-x-concept.jpg")
+        )
 
     def test_unmatched_candidate_has_no_sheet(self) -> None:
         rows, _ = self._rows()
@@ -197,7 +234,7 @@ class SheetStatusTests(unittest.TestCase):
                 self.assertEqual(sheet_status.main(["--json"]), 0)
             payload = json.loads(out.getvalue())
             self.assertEqual(payload["regress_latest"], "2026-01-02")
-            self.assertEqual(len(payload["rows"]), 3)
+            self.assertEqual(len(payload["rows"]), 4)
 
 
 if __name__ == "__main__":

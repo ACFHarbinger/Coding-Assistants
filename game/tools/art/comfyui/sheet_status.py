@@ -2,11 +2,14 @@
 """Roster status: which concept locks have character sheets, and how far each got.
 
 GPU-free. Lists every lock-candidate image under game/art/concepts
-(`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`) and, for each, whether a
-sheet in `characters/` locks it, whether that sheet has a skeleton fit, how
-many expressions and poses it can run, and the latest
-`temp/renders/regress/*/summary.md` result for the sheet. Prints a markdown
-table to stdout; `--json` prints the same rows as JSON.
+(`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`, `*-concept.jpg`,
+`*-concept-*.jpg`) and, for each, whether a sheet in `characters/` locks it,
+whether that sheet has a skeleton fit, how many expressions and poses it can
+run, and the latest `temp/renders/regress/*/summary.md` result for the sheet.
+A derived lock (`X-concept-<tone>.<ext>` next to its source `X-concept.<ext>`,
+recognised by name) is listed with its sheet and a `derived from` note, and its
+source is not listed as an unsheeted candidate. Prints a markdown table to
+stdout; `--json` prints the same rows as JSON.
 
 Run from the repo root: `python3 game/tools/art/comfyui/sheet_status.py`
 """
@@ -31,9 +34,27 @@ CONCEPTS_DIR = GAME_DIR / "art" / "concepts"
 SHEETS_DIR = character_sheet.SHEETS_DIR
 REGRESS_ROOT = REPO_ROOT / "temp" / "renders" / "regress"
 
-LOCK_PATTERNS = ("*-combat.jpg", "*-draft.jpg", "*-allure-t1*.jpg")
+LOCK_PATTERNS = (
+    "*-combat.jpg",
+    "*-draft.jpg",
+    "*-allure-t1*.jpg",
+    "*-concept.jpg",
+    "*-concept-*.jpg",
+)
 _OK_CELL = re.compile(r"\bok\b")
 _FIGURE_HINT = re.compile(r"multi-?figure|two figures|\bduo\b", re.IGNORECASE)
+_DERIVED_LOCK = re.compile(r"^(?P<base>.+-concept)-(?P<tone>[^.]+)\.(?P<ext>[a-z]+)$")
+
+
+def derived_lock_source(game_root: Path, lock: str) -> str | None:
+    """Game/-relative source lock when `lock` is a derived lock: a file named
+    `X-concept-<tone>.<ext>` sitting next to an existing `X-concept.<ext>`.
+    Recognition is by file name, not by a mention in the sheet's notes."""
+    match = _DERIVED_LOCK.match(Path(lock).name)
+    if match is None:
+        return None
+    source = f"{Path(lock).parent.as_posix()}/{match.group('base')}.{match.group('ext')}"
+    return source if (game_root / source).is_file() else None
 
 
 def find_candidates(concepts_root: Path, game_root: Path | None = None) -> list[str]:
@@ -133,10 +154,18 @@ def build_rows(
     latest = latest_summary(regress_root)
     regress_date = latest[0] if latest else None
     sections = latest[1] if latest else {}
+    candidates = find_candidates(concepts_root, game_root)
+    derived = {lock: src for lock in candidates if (src := derived_lock_source(game_root, lock))}
+    # a derived lock's source is not an unsheeted candidate, unless a sheet locks the source itself
+    hidden_sources = {src for src in derived.values() if src not in index}
     rows: list[dict[str, Any]] = []
-    for lock in find_candidates(concepts_root, game_root):
+    for lock in candidates:
+        if lock in hidden_sources:
+            continue
         sheet = index.get(lock)
         notes_parts: list[str] = []
+        if lock in derived:
+            notes_parts.append(f"derived from {Path(derived[lock]).name}")
         if sheet and "skip_poses" in sheet:
             if sheet["skip_poses"]:
                 notes_parts.append(f"skip_poses: {','.join(sheet['skip_poses'])}")
