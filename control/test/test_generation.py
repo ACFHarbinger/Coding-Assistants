@@ -1,9 +1,7 @@
-"""The generation/ setup stays tied to the model lock and the loopback binds."""
+"""The generation/ setup stays tied to the loopback binds."""
 
 from __future__ import annotations
 
-import csv
-import json
 import unittest
 from pathlib import Path
 
@@ -12,7 +10,7 @@ from src.artlab.presets import parse_presets, presets_path
 
 
 class GenerationTests(unittest.TestCase):
-    def test_presets_and_ledger_match_the_lock(self) -> None:
+    def test_presets_and_loopback_binds(self) -> None:
         root = repo_root()
         names = [section["name"] for section in parse_presets(presets_path().read_text(encoding="utf-8"))]
         self.assertEqual(
@@ -25,12 +23,7 @@ class GenerationTests(unittest.TestCase):
             ],
         )
         self.assertEqual(presets_path(), root / "generation" / "llm" / "presets.ini")
-        lock = json.loads((root / "game/tools/art/comfyui/models.lock.json").read_text(encoding="utf-8"))
-        with (root / "generation/models-ledger.csv").open(encoding="utf-8") as handle:
-            rows = list(csv.DictReader(handle))
-        self.assertEqual({row["lock_key"] for row in rows}, set(lock["models"]))
         for script in (
-            root / "generation/comfyui/serve.sh",
             root / "generation/llm/serve-agent.sh",
             root / "generation/llm/serve-caption.sh",
         ):

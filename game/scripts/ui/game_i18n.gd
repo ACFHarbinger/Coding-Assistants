@@ -7,6 +7,12 @@ extends RefCounted
 static func install_csv() -> void:
 	var file := FileAccess.open("res://i18n/strings.csv", FileAccess.READ)
 	if file == null:
+		# The exporter packs the imported translation, not the raw CSV.
+		var packed: Variant = load("res://i18n/strings.en.translation")
+		if packed is Translation:
+			var translation := packed as Translation
+			TranslationServer.add_translation(translation)
+			TranslationServer.set_locale(translation.locale)
 		return
 	var header := file.get_csv_line()
 	if header.size() < 2:

@@ -22,7 +22,7 @@ const WEEKS = [
   {
     title: "Week 4 — Playtests and the month-one decision",
     date: "2–8 Nov 2026 · Gate G4 (month-one exit)",
-    desc: "Cross-play, 3–5 adult playtesters in counterbalanced order, and HOOK-001.md: keep A, keep B, or fuse them. G4 passes at ≥4/5 median “I wanted another run” and ≥3/5 testers explaining the hook in one sentence.",
+    desc: "Cross-play, 3–5 playtesters in counterbalanced order, and HOOK-001.md: keep A, keep B, or fuse them. G4 passes at ≥4/5 median “I wanted another run” and ≥3/5 testers explaining the hook in one sentence.",
   },
 ];
 
@@ -175,7 +175,7 @@ export default function HomeView() {
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>P-A — “Allure meter”</h3>
               <p style={{ color: "var(--text-muted)" }}>
-                Hook (f): adult content as a mechanic. A neutral rules-level Allure meter (0–10) drives a Composure/Abandon state and threshold events that cards read. EXP-001 tests whether the meter creates real decisions or is decoration.
+                Hook (f): a neutral rules-level Allure meter (0–10) drives a Composure/Abandon state and threshold events that cards read. EXP-001 tests whether the meter creates real decisions or is decoration.
               </p>
             </div>
             <div className="panel">
@@ -190,10 +190,10 @@ export default function HomeView() {
           </p>
         </section>
         <section className="roadmap-section">
-          <h2 className="section-title">Adult Content in the Base Game</h2>
+          <h2 className="section-title">Packaging: One Game, One Build</h2>
           <div className="panel">
             <p style={{ marginTop: 0, color: "var(--text-muted)" }}>
-              Explicit adult content is part of the Steam/PC base game and may affect play. There is one game, not a separate Adults-Only DLC. Assets are tagged <strong>T0</strong> (no adult content), <strong>T1</strong> suggestive, and <strong>T2</strong> explicit. Every character is a consenting adult: no school settings and no minor-coded traits.
+              One game ships: base build plus a free content pack, not a split SKU. Assets carry a content-tier tag that the validator checks at export.
             </p>
           </div>
         </section>

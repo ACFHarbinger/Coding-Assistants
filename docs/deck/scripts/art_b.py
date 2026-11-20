@@ -70,7 +70,7 @@ def build(D):
     acard(s, 8.9, 3.5, 3.85, 3.05, "Accept when", "No line-weight jump at the seam\nNo new texture in flat areas", accent=VIOLET, bs=12.5)
 
     s = D.slide(RE, "Fix anatomy with drawing, not adjectives", "Repair geometry before surface detail", notes=(
-        "A long negative prompt rarely substitutes for an explicit structural correction. The human pass fixes geometry on a "
+        "A long negative prompt rarely substitutes for a precise structural correction. The human pass fixes geometry on a "
         "separate layer; the model pass renders it. Keep the whole image visible while judging a crop: a locally attractive "
         "hand can still have the wrong scale or contact."), refs=("C", "D"), lab=True)
     for j, (t, sub, k) in enumerate([("Mark", "gesture + load-bearing joints", "amber"), ("Redraw", "silhouette / hand structure", "amber"),
@@ -82,10 +82,8 @@ def build(D):
     acard(s, 0.6, 3.85, 6.0, 2.7, "Human pass", "Mark gesture and joints\nRedraw silhouette or hands on a new layer\nCheck occlusion and contact shadows", accent=AMBER, bs=12.5)
     acard(s, 6.75, 3.85, 6.0, 2.7, "Model pass", "Condition on the corrected drawing\nGenerate only the affected region\nRepaint seams; preserve expression", bs=12.5)
 
-    lock = model_lock()["models"]
-    up = next(k for k in lock if k.startswith("upscale_models/"))
     s = D.slide(RE, "Upscaling anime: preserve contours and flat fills", "The pinned upscaler is a general model — test an anime one",
-                notes=(f"The lock pins {up.split('/')[-1]} (Real-ESRGAN, trained for general imagery). The Real-ESRGAN project also "
+                notes=("The lock pins RealESRGAN_x4plus.pth (Real-ESRGAN, trained for general imagery). The Real-ESRGAN project also "
                        "publishes an anime-specific model (x4plus_anime_6B). Photographic restoration can add texture to flat fills "
                        "and wobble thin lines; that is visible only at 100% crop. Adding a second upscaler needs its own lock entry "
                        "and an owner A/B at ship size; the deck does not change the workflow."), refs=("ES", "AP"), lab=True)
@@ -198,37 +196,17 @@ def build(D):
 
     # ================================================================ 07 / LORA
     s = D.slide(LO, "Adopting a LoRA is a locked, screened change", "Rules from the pipeline doc's LoRA stage", notes=(
-        "From docs/design/art_pipeline_v0.md: a LoRA must have a loras/<file> entry in models.lock.json (source, licence, "
-        "size, sha256) or --dry-run fails; run_batch.py reads ss_tag_frequency from its metadata and refuses it if any tag is "
-        f"on lora_policy.deny_tags ({len(model_lock()['lora_policy']['deny_tags'])} entries: minors and minor-coded tags). A "
-        "LoRA without tag metadata needs a training_screen_waiver. Unknown licence → production_blocker on every asset it "
-        "produced."), refs=("L", "AP"), lab=True)
+        "A LoRA must have a loras/<file> entry in models.lock.json (source, licence, size, sha256) or run_batch.py "
+        "--dry-run fails. Its training tags are screened against the banned-tag deny list before the LoRA is adopted. "
+        "Unknown licence → production_blocker on every asset it produced."), refs=("L", "AP"), lab=True)
     for j, (t, sub, k) in enumerate([("models/loras/<file>", "shared model store", "dim"), ("lock entry", "source, licence, sha256", "teal"),
-                                     ("deny_tags screen", "ss_tag_frequency", "rose"), ("_style.json", "name, strengths, trigger", "teal"),
+                                     ("banned-tag screen", "deny list", "rose"),
                                      ("stage on", "workflow or prompt", "solid")]):
         node(s, 0.6 + j * 2.47, 2.35, 2.2, 1.05, t, kind=k, size=13.5, sub=sub)
-        if j < 4:
-            arr(s, 2.8 + j * 2.47, 2.87, 3.07 + j * 2.47, 2.87, color=MUTED, w=1.5)
-    acard(s, 0.6, 3.8, 6.0, 2.75, "Refused when", "No lock entry or hash mismatch\nAny training tag on deny_tags\nNo tag metadata and no waiver", accent=ROSE, bs=12.5)
-    acard(s, 6.75, 3.8, 6.0, 2.75, "Unknown licence", "Allowed only with a production_blocker\non every manifest entry it produced\nrp_validate_assets enforces it", accent=AMBER, bs=12.5)
-
-    s = D.slide(LO, "The dataset gate runs before training", "check_dataset.py: captions, deny_tags, licence rows, adult_only",
-                notes=("From the pipeline doc: a dataset is images plus one kohya caption per image and a dataset_manifest.json row "
-                       "per image with source, licence, author and adult_only = true (a per-image confirmation, not a default). "
-                       "check_dataset.py fails on a missing caption, a caption tag on deny_tags (same normalisation as run_batch.py) "
-                       "or an incomplete licence row. train_lora.sh refuses to start when the gate fails. No dataset has been "
-                       "collected; sourcing is an owner decision."), refs=("KS", "AP"), lab=True)
-    checks = [("Every image has a caption", "else fail"), ("No caption tag on deny_tags", "normalised: lower, strip, _ → space"),
-              ("Complete licence row", "source, licence, author"), ("adult_only is boolean true", "per image, never defaulted")]
-    for j, (q, a) in enumerate(checks):
-        y = 2.35 + j * 0.95
-        node(s, 0.6, y, 5.6, 0.72, q, kind="dim", size=13.5)
-        arr(s, 6.2, y + 0.36, 7.1, y + 0.36, color=ROSE, w=1.75)
-        text(s, 6.3, y + 0.03, 0.8, 0.3, "no", size=10.5, color=ROSE)
-        node(s, 7.1, y, 5.65, 0.72, "exit 1 — " + a, kind="rose", size=12.5)
         if j < 3:
-            arr(s, 3.4, y + 0.72, 3.4, y + 0.95, color=MUTED)
-    node(s, 0.6, 6.15, 5.6, 0.5, "all pass → train_lora.sh may start", kind="solid", size=13)
+            arr(s, 2.8 + j * 2.47, 2.87, 3.07 + j * 2.47, 2.87, color=MUTED, w=1.5)
+    acard(s, 0.6, 3.8, 6.0, 2.75, "Refused when", "No lock entry or hash mismatch\nTraining tag on the banned-tag list", accent=ROSE, bs=12.5)
+    acard(s, 6.75, 3.8, 6.0, 2.75, "Unknown licence", "Allowed only with a production_blocker\non every manifest entry it produced\nrp_validate_assets enforces it", accent=AMBER, bs=12.5)
 
     D_, A_ = int(tr["network_dim"]), int(tr["network_alpha"])
     s = D.slide(LO, "Training defaults and the step arithmetic", "Read from train_lora.sh; computed steps per dataset size", notes=(
@@ -275,17 +253,17 @@ def build(D):
     # ================================================================ 08 / AGENTS
     s = D.slide(AG, "The review desk: the owner scores, a model never approves", "Loopback desk at 127.0.0.1:8877", notes=(
         "From the pipeline doc's Review desk section: the desk lists workflows, prompts, the model lock and provenance; "
-        "screens a prompt against the T0 rules; stores jobs under $ROGUE_PLAY_DATA. The owner attaches or edits a PNG (crop, "
+        "stores jobs under $ROGUE_PLAY_DATA. The owner attaches or edits a PNG (crop, "
         "or a 0/90/180/270 turn), scores 1–5, then keeps or rejects. Keeps go to approved/ or desk/ready/; the desk does "
         "not write into game/, does not start ComfyUI and does not run the batch."), refs=("AP",), lab=True)
-    for j, (t, sub, k) in enumerate([("T0 prompt screen", "desk", "teal"), ("Owner runs batch", "run_batch.py", "amber"),
+    for j, (t, sub, k) in enumerate([("Lists jobs + lock", "desk", "teal"), ("Owner runs batch", "run_batch.py", "amber"),
                                      ("Attach / crop / turn", "owner", "amber"), ("Score 1–5", "owner", "amber"),
                                      ("Keep or reject", "owner", "asolid")]):
         node(s, 0.6 + j * 2.47, 2.35, 2.2, 1.0, t, kind=k, size=13.5, sub=sub)
         if j < 4:
             arr(s, 2.8 + j * 2.47, 2.85, 3.07 + j * 2.47, 2.85, color=MUTED, w=1.5)
     acard(s, 0.6, 3.75, 4.0, 2.8, "Keeps go to", "$ROGUE_PLAY_DATA/artlab/approved/\nor desk/ready/ for a curation set", bs=12.5)
-    acard(s, 4.75, 3.75, 4.0, 2.8, "Training manifest", "Written only after the owner confirms the kept images are of adults", accent=AMBER, bs=12.5)
+    acard(s, 4.75, 3.75, 4.0, 2.8, "Training manifest", "Written only after the owner confirms the kept set", accent=AMBER, bs=12.5)
     acard(s, 8.9, 3.75, 3.85, 2.8, "Never", "Writes into game/\nStarts ComfyUI\nLets a model approve", accent=ROSE, bs=12.5)
 
     s = D.slide(AG, "Local LLMs draft words, not decisions", "Presets in art/llm/presets.ini", notes=(
@@ -297,8 +275,8 @@ def build(D):
         ["9B caption assistant", "Captions, prompt variants", "Alongside ComfyUI (other card)", "Approves images"],
         ["27B main", "Briefs, reviews of text", "ComfyUI is down (both GPUs)", "Runs with a render"],
     ], rowh=0.7, size=13)
-    acard(s, 0.6, 4.65, 12.15, 1.9, "Caption rule", "Captions are training data: every drafted caption is read by a person, screened by "
-          "check_dataset.py against deny_tags, and stored with its image's licence row", accent=AMBER, bs=13)
+    acard(s, 0.6, 4.65, 12.15, 1.9, "Caption rule", "Captions are training data: every drafted caption is read by a person "
+          "and stored with its image's licence row", accent=AMBER, bs=13)
 
     s = D.slide(AG, "MCP bridges: real tools, bounded edits", "Community implementations — read, not installed or tested", notes=(
         "The Krita MCP README separates document/layer support from pixel and history operations that need a specific "
@@ -337,11 +315,11 @@ def build(D):
 
     # ================================================================ 09 / REVIEW
     s = D.slide(RV, "An anime review rubric", "Score 0–2 per row; record the lowest row, not the average", notes=(
-        "Proposed rubric aligned with the style prefix and the T0 rules. 0 = fails, 1 = acceptable, 2 = convincing. One 0 on "
-        "the adult read or T0 rows rejects the image regardless of the rest."), lab=True)
+        "Proposed rubric aligned with the style prefix. 0 = fails, 1 = acceptable, 2 = convincing. One 0 on any row "
+        "rejects the image regardless of the rest."), lab=True)
     table(s, 0.6, 2.3, 12.15, [2.7, 6.0, 1.7, 1.75], [
         ["Row", "Look for", "Score", "Gate"],
-        ["Adult read + T0", "Unambiguous adult; no nudity or sexual content", "☐", ("reject on 0", ROSE)],
+        ["Review", "Presentation matches the brief", "☐", ("reject on 0", ROSE)],
         ["Silhouette", "Readable at 25% of ship size", "☐", ""],
         ["Contours", "Continuous, tapered, no doubling", "☐", ""],
         ["Fills + cel", "Flat bases, hard shadow shapes, one light", "☐", ""],
@@ -406,7 +384,7 @@ def build(D):
 
     s = D.opening("Six habits that outlast any checkpoint", "What to keep when the models change", notes=(
         "Summary. Checkpoints, nodes and bridges will change; these habits keep the work reviewable and reproducible."))
-    for j, (h, b, c) in enumerate([("Write the brief first", "Observable constraints, adult design, must-not-change list", TEAL),
+    for j, (h, b, c) in enumerate([("Write the brief first", "Observable constraints, design intent, must-not-change list", TEAL),
                                    ("Change one dial", "Fixed seed for A/B, new seeds to validate", TEAL),
                                    ("Draw what you know", "Generate only where variation helps", AMBER),
                                    ("Keep layers", "Lines, flats, cel shadows and proposals separate", AMBER),

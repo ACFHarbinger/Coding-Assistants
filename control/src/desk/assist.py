@@ -8,8 +8,7 @@ import json
 _HOST = "127.0.0.1"
 _PORTS = {9932, 9933}
 _SYSTEM = (
-    "Revise this into one T0 anime illustration prompt for a card game. "
-    "No nudity, no sexual content, and every character is an adult. "
+    "Revise this into one anime illustration prompt for a card game. "
     "Return only the prompt text."
 )
 

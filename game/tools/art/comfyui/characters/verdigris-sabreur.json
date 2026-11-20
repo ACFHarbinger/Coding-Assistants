@@ -1,0 +1,18 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "verdigris-sabreur",
+  "lock": "art/concepts/mob-1/verdigris_sabreur-draft.jpg",
+  "notes": "Verdigris Sabreur draft lock. Two-figure profile kiss (short-haired blonde woman in white coat and black harness; long red-haired woman in peaked cap, red fur-trimmed coat, and white thigh-high boots), each holding a rapier outward, so shared single-figure standing poses are skipped. Plain --fit-auto failed (non-plain ballroom background), and --fit-auto --seated merged both kissing faces (scale 1.129, offset [-64, -52], centred between both figures and overshooting the bottom), so no skeleton was written.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "2girls, yuri, short_hair, blonde_hair, long_hair, red_hair, wavy_hair, large_breasts",
+    "eyes": "",
+    "expression": "kiss, closed_eyes, blush",
+    "head": "peaked_cap, military_hat, white_hat",
+    "outfit": "white_coat, red_choker, red_aura, black_bra, black_panties, harness, thigh_strap, black_boots, red_coat, fur_trim, gold_trim, chains, white_panties, white_thighhighs, thigh_boots, high_heels, holding_sword, rapier, sword",
+    "pose": "standing, profile, kiss",
+    "scene": "full_body, ballroom, chandelier, candles, marble_floor"
+  }
+}

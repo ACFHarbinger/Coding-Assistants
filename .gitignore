@@ -33,3 +33,6 @@ game/tools/art/lora_training/output/
 # Finish references, the lock JPEG, and renders live here.
 # Do not commit this directory. Do not move it into a build directory.
 /temp/
+
+# Banned-tag rule local log (spec: log path is gitignored)
+config/banned_tags.log

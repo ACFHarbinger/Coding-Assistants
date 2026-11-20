@@ -13,7 +13,7 @@ export default function HomePage() {
       </p>
       <h1 className="mt-3 max-w-4xl text-5xl leading-[0.95] text-balance sm:text-6xl">
         Build a deckbuilder you can draw, balance, and still sell after the
-        adult pack is removed.
+        cosmetic pack is removed.
       </h1>
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
         The roguelike-deckbuilder tag on Steam more than doubled between late
@@ -62,14 +62,14 @@ export default function HomePage() {
           <p className="mt-3 leading-relaxed text-muted-foreground">
             Two people, half time, desktop first, consoles only after the PC
             game has reviews, painted stills, C# in the client, a separate
-            explicit pack. Change any of that in the explorer and the
+            cosmetic pack. Change any of that in the explorer and the
             recommendation moves with it.
           </p>
           <dl className="mt-6 flex flex-col gap-4">
             <Row term="Engine" detail={plan.engine} />
             <Row term="Why" detail={plan.engineWhy} />
             <Row term="Combat" detail={`${plan.mechanic}. ${plan.mechanicWhy}`} />
-            <Row term="Adult work" detail={plan.content} />
+            <Row term="Cosmetic pack" detail={plan.content} />
             <Row term="Scope" detail={`${plan.scope.characters}. ${plan.scope.cards}. ${plan.scope.illustrations}. ${plan.scope.envelope}`} />
           </dl>
         </div>
@@ -79,15 +79,9 @@ export default function HomePage() {
           </p>
           <ol className="mt-4 flex flex-col gap-4 text-sm leading-relaxed">
             <li>
-              <span className="font-heading text-lg">The base game is finished with zero adult assets.</span>
+              <span className="font-heading text-lg">The base game is finished on its own.</span>
               <span className="mt-1 block opacity-90">
-                Power never sits behind a costume. A player who never opens the explicit pack still has the whole game.
-              </span>
-            </li>
-            <li>
-              <span className="font-heading text-lg">Every character is an adult, written down as such.</span>
-              <span className="mt-1 block opacity-90">
-                Adult proportions, no school setting, no school uniforms, no “looks young” designs in any pack. Payment networks already cite sexual exploitation of a minor as a reason to drop a merchant.
+                Power never sits behind a costume. A player who never opens the cosmetic pack still has the whole game.
               </span>
             </li>
             <li>

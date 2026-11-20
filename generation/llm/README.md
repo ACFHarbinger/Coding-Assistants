@@ -5,8 +5,8 @@ files already in the Hugging Face cache. Nothing in this directory downloads a
 model.
 
 The art desk lists each preset and whether its file is on disk. A preset may
-draft a caption or a prompt. The T0 screen in `control/src/artlab` still
-refuses a blocked prompt, and a human keep or reject is the only approval.
+draft a caption or a prompt. Prompts and captions are not screened by any
+filter; a human keep or reject is the only approval.
 
 | Preset | GPUs | Port | Job |
 | --- | --- | --- | --- |

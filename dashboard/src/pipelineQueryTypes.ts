@@ -2,7 +2,7 @@
 
 export type DeskRole = "owner" | "partner";
 
-export type ChipBadge = "age" | "style-artist" | "character" | "job";
+export type ChipBadge = "age" | "job";
 
 export interface TagQueryDraft {
   include: string[];
@@ -70,6 +70,5 @@ export interface QueryPreset {
 export interface QueryPreviewRequest {
   source: string;
   query: TagQueryDraft;
-  style_filter: boolean;
   role: DeskRole;
 }

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 export const metadata: Metadata = {
   title: "Avenues",
   description:
-    "Engine, store, monetization, and adult-content options for a small-team anime roguelike deckbuilder.",
+    "Engine, store, and monetization options for a small-team anime roguelike deckbuilder.",
 };
 
 const avenues = [
@@ -39,22 +39,22 @@ const avenues = [
   },
   {
     group: "Stores",
-    pick: "Steam first, explicit pack separable",
+    pick: "Steam first, cosmetic pack separable",
     options: [
       {
-        name: "Steam SFW base, explicit pack apart",
+        name: "Steam base, cosmetic pack apart",
         tag: "Default",
-        body: "The base game is labeled honestly and is complete. Suggestive material uses Steam’s content tools. Explicit material is its own DLC or app id, so a payment-processor complaint can unpublish the pack without unpublishing the game. July 2025 showed that “certain kinds” of adult content can be removed with little notice.",
+        body: "The base game is complete on its own. Cosmetic material uses the store’s content tools. Pack material is its own DLC or app id, so a store-policy complaint can unpublish the pack without unpublishing the game.",
       },
       {
-        name: "SFW game, adult as a free mod",
+        name: "Base game, cosmetics as a free mod",
         tag: "Simpler compliance",
-        body: "You ship one clean build everywhere and let adults mod. You avoid a second SKU. You also take on support, piracy of the mod, and no revenue for the art that took the longest. Fine if the explicit work is a gift to yourself. Weak if it is part of the business.",
+        body: "You ship one build everywhere and let players mod. You avoid a second SKU. You also take on support, piracy of the mod, and no revenue for the art that took the longest. Fine if the cosmetic work is a gift to yourself. Weak if it is part of the business.",
       },
       {
-        name: "Adult-first on itch, DLsite, or your own site",
+        name: "Alternative stores first (itch, DLsite, own site)",
         tag: "A different company",
-        body: "Discovery tilts toward people shopping for explicit games, which trains the product into a visual novel with cards. itch.io’s own July 2025 update: Stripe will not process “content designed for sexual gratification,” and paid adult pages were still being rebuilt. DLsite lost major card brands in 2024. An adult-specialist merchant account is the fallback for a pack, not the home of the game.",
+        body: "Discovery tilts toward people shopping for that shelf’s specialty, which trains the product away from the deckbuilder comps. Store payment terms moved in 2025 and can move again; read the terms the month you submit. A specialist merchant account is the fallback for a pack, not the home of the game.",
       },
       {
         name: "Publisher, then everywhere",
@@ -78,9 +78,9 @@ const avenues = [
         body: "Mega Crit earned the right to do this in public for years. Slay the Spire 2’s mixed early reviews are the warning label on spending that right. If your first act is a prototype, keep it on itch with a password. If strangers ask for another run, then a public Early Access is a distribution avenue.",
       },
       {
-        name: "Cosmetic wardrobe, explicit pack separate",
+        name: "Cosmetic wardrobe, pack separate",
         tag: "Optional revenue",
-        body: "Sell alternate frames and costumes that do not change numbers. Price the explicit pack as art, not as the game. House Party on GOG is the structural precedent: a milder base, an Adults Only add-on, two products.",
+        body: "Sell alternate frames and costumes that do not change numbers. Price the pack as art, not as the game. Two products: a base game and a clearly marked add-on.",
       },
       {
         name: "Free-to-play, gacha, or energy",
@@ -131,30 +131,21 @@ export default function AvenuesPage() {
       </section>
 
       <section className="mt-14 max-w-3xl">
-        <h2 className="text-3xl">How the adult pack stays a cosmetic</h2>
+        <h2 className="text-3xl">How the cosmetic pack stays a cosmetic</h2>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          Three grades share one combat ruleset. Wardrobe is clothed and ships
-          in every binary. Evening is suggestive — clearer skin, sheer layers,
-          pin-up victory stills — and stays on desktop behind the store’s
-          content survey. Private is explicit and is a separate desktop product.
+          Three grades share one combat ruleset. Wardrobe ships in every
+          binary. Evening adds alternate victory stills on desktop behind the
+          store’s content survey. Private is a separate desktop product.
         </p>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          Epic’s agreement refuses pornography and Adults Only ratings, so Epic
-          receives the Wardrobe build only.
-          <Cite id="epic" /> GOG can be pitched the way House Party is sold: base
-          game on the main page, explicit add-on beside it, if they want the
-          game at all.
-          <Cite id="gog" /> Steam can carry a labeled adult game, and since July
-          2025 it can also remove “certain kinds” when a payment processor
-          objects. Keep Private inside fictional, consensual, adult material,
-          and keep a kill switch.
-          <Cite id="steam-adult" />
+          Store terms decide which build each shelf receives; the ledger on
+          the sources page tracks the current terms. Keep a kill switch so a
+          pulled pack never takes the base game down with it.
         </p>
         <p className="mt-3 leading-relaxed text-muted-foreground">
-          Gameplay sex scenes are a different craft and a different store
-          shelf. This plan is costumes, victory illustrations, and alternate
-          card frames. The minute the explicit pack is the only reason to play,
-          you are making a visual novel and the deckbuilder comps stop applying.
+          This plan is costumes, victory illustrations, and alternate card
+          frames. The minute the cosmetic pack is the only reason to play, the
+          deckbuilder comps stop applying.
         </p>
       </section>
     </div>

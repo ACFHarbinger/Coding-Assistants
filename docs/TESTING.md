@@ -93,7 +93,6 @@ Python test suites provide automated gating for data integrity and offline pipel
 - `test_check_manifest_ids.py`: Confirms that asset IDs referenced in scenes and card data are registered in asset manifests.
 - `test_check_telemetry.py`: Enforces Schema Version 1 conformance and monotonic sequencing on telemetry output.
 - `test_check_decisions.py` & `test_check_game_jsonl.py`: Validate decision streams and replay game log structures.
-- `test_lora_dataset_gate.py`: Validates strict dataset gating against deny-tags and unapproved models.
 
 Run all tool tests:
 ```bash
@@ -102,9 +101,8 @@ python3 -m unittest discover -s game/tests/tools
 
 ### 5. Art Desk & Control Service Tests (`control/test/`, `control/benchmark/`)
 
-Unit test suites and benchmarks ensure loopback safety, T0 screen enforcement, and layout invariants across the art desk:
+Unit test suites and benchmarks ensure loopback safety and layout invariants across the art desk:
 - `test_jobs.py` & `test_operations.py`: Verifies review queue jobs and image crop/rotate operations.
-- `test_artgate.py`: Validates T0 adult-content screening rules and ensures explicit prompts/assets are rejected.
 - `test_server.py`: Verifies loopback-only binding (`127.0.0.1:8877`) and routes.
 - `test_presets.py` & `test_workflows.py`: Confirms model presets and ComfyUI workflow segment validity.
 - `bench_stats.py`: Benchmarks telemetry and review statistics processing.

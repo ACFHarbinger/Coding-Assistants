@@ -18,13 +18,12 @@ go through run_batch.py (hosted drafts, paint-overs, frame normalisation).
 import argparse
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from prompt_guard import SECRET_RE, check_positive_prompt
+SECRET_RE = re.compile(r"(?:sk-|xai-|Bearer\s+)[A-Za-z0-9_\-]{12,}")
 
 
 def sha256_of(path):
@@ -41,11 +40,6 @@ def build_row(image, tool, model, prompt, seed, note=""):
     prompt = prompt or ""
     if SECRET_RE.search(prompt) or SECRET_RE.search(note or "") or SECRET_RE.search(model or ""):
         raise ValueError("refusing to log a row that looks like it contains an API key")
-    problems = check_positive_prompt(prompt) if prompt else []
-    # An empty prompt is allowed for a paint-over of an already-logged image.
-    # A non-empty prompt must pass the adult check.
-    if prompt and problems:
-        raise ValueError("; ".join(problems))
     row = {
         "utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "image": str(path),

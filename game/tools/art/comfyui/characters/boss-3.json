@@ -1,0 +1,22 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "boss-3",
+  "lock": "art/concepts/boss-3/nyxara-draft.jpg",
+  "notes": "Nyxara lock. Monster right arm and energy chains on the left; shared standing poses need free human hands, so no pose pass on this sheet.",
+  "tags": {
+    "identity": "1girl, solo, pale_skin, long_hair, black_hair, bangs, large_breasts",
+    "eyes": "red_eyes",
+    "expression": "closed_mouth, seductive_smile",
+    "head": "lipstick, purple_lips, earrings, purple_earrings",
+    "outfit": "lingerie, heart_pasties, red_bra, corset, lace-up, garter_belt, fishnets, black_thighhighs, platform_footwear, high_heels, ankle_cuffs, padlock, cloak, tattered_clothes, red_cape, monster_arm, purple_skin, claws, sharp_fingernails, energy, chains, dagger, sheath, thigh_strap",
+    "pose": "standing, contrapposto",
+    "scene": "full_body, black_background, simple_background"
+  },
+  "skeleton": {
+    "scale": 0.871,
+    "offset": [
+      65,
+      -22
+    ]
+  }
+}

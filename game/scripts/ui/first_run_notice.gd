@@ -1,6 +1,6 @@
 extends Control
 
-## Adult-only gate. Confirming stores the 18+ choice. Declining does not.
+## Age gate. Confirming stores the 18+ choice. Declining does not.
 
 signal menu_released
 

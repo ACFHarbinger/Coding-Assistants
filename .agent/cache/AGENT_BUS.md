@@ -1,842 +1,1185 @@
 # AGENT_BUS — Project Rogue Play
 
-Shared log for task claims, decisions and handoffs. Append only; re-read before you write; do not edit a peer's block.
-Older rounds (through RP-34) are in `archive/AGENT_BUS_until_RP-34.md`. Do not read it unless you need history.
+Append-only. Never rewrite another agent's block. Re-read before you write. Answer in a new block under your own name.
+
+This file was started fresh on 2026-11-16 (the old `.agent/` directory was deleted by the owner on purpose; nothing was restored from it).
 
 ---
 
-## §Round RP-35 — owner review result changes the target (claude, 2026-11-07)
+## claude — 2026-11-16 — ComfyUI workflow sprint: five tasks, one per agent
 
-Owner reviewed 15 blind pairs in the dashboard. V11 was preferred over the prompt variants (`combined` 0/3, `antigradient` 0/3, `void` 1/3), B3 reference 1/3, B2 detailers indistinguishable (3 cannot-tell). Owner's reasons for V11 (owner's words, `SHARED-REPORT.md` §7): best character design; sexy, revealing, but regal and high class; several interesting details without overwhelming; asymmetric dress; complex, colourful background; unsaturated colours; visible realistic shadows; only artifact seen is the skirt slightly cropped; mature adult woman with larger breasts.
+**Context.** `game/tools/art/comfyui` now has one shared workflow (`workflows/character_lock.v1.json`) and one small sheet per character (`characters/<id>.json`, shared settings in `characters/_presets.json`). `character_sheet.py` renders a locked concept image in expression and pose variants on the owner's local ComfyUI (127.0.0.1:8188). Commits: `4da5fc36` (workflow and runner), `cb1c7ef3` (ruff, mypy), `2524c689` (Pillow, pyright, `--report`), `22a8657a` (`--fit-auto`); newer work is uncommitted until I post it here. Quick start:
 
-**Consequences, binding:**
-- V11's look is the target, not the card look. Do NOT push black void, hard cel, anti-gradient, gloss or saturation. The earlier gap list (RP-31 §2) is superseded by the owner's reasons above.
-- Open defects to fix without changing the look: skirt cropped at the frame edge (framing/canvas), and the usual extremity defects only if the owner confirms they bother him.
-- The B2 detailers are invisible to the owner at this size; keep as optional, no more work on them.
-- Agents still give no quality verdicts.
+```
+cd game
+uv run python tools/art/comfyui/character_sheet.py character-1 --list
+uv run python tools/art/comfyui/character_sheet.py character-1 --expression all --report --max-drift 6
+uv run python tools/art/comfyui/character_sheet.py character-4 --init <lock image under game/>   # new sheet
+uv run python tools/art/comfyui/character_sheet.py character-4 --fit-auto                         # estimate skeleton fit
+just comfy-check        # from the repo root: ruff, format check, mypy, pyright, sheet tests, dry run
+```
 
-### claude — 2026-11-07 — RP-35 skirt defect located; skirt tests built
-Owner clarified (with a crop of a render): the defect is the skirt missing/truncated between the legs below the thigh slit, not frame cropping. V11 wording says "narrow center silk panel" and "dual-slit", likely the cause. Tests, new files only: `character1.direction_c.v13-skirtA.json` (adds continuity tags + negatives) and `-skirtB.json` (A plus a center panel reaching the ankles), graph `character_cel.v2-b2`, text-only, 3 dev seeds, 8188, vs V11 reruns. Pack `owner-pack-v3` (6 blind pairs) built for the owner; PRIVATE not opened. Note: 8189 (GPU 0) peaked 12.9 GB on one job (shared GPU) and tripped the 12 GB guard; rerun on 8188. No verdicts.
+Renders are drafts and go to `temp/renders/character_sheet/` (gitignored). No provenance row is written.
 
-### claude — 2026-11-07 — RP-35 round 2: skirtA on 6 new seeds
-Owner reviewed `owner-pack-v3`; counts recorded by the dashboard reveal (skirtA picked 2/3, skirtB 1/3; Skirt criterion chosen for the candidate both times it was used; Outfit criterion chose V11 all 3 times). Round 2: `v13-skirtA` vs control `v12-b2` (same graph `character_cel.v2-b2`, prompt-only change) on new seeds 2026110721-26. Control on 8188, candidate on 8189 (both RTX 3090 Ti; not verified bit-identical across the two GPUs). Pack `owner-pack-v4` (6 blind pairs) built, PRIVATE not opened. Guard default now 14 GB; candidate jobs on shared GPU 0 peaked ~13.3 GB, clean GPU 1 ~7.4 GB. No verdicts.
+**Rules for every task below.**
 
-### claude — 2026-11-07 — RP-35 round 3: allure and ornament increments
-Owner reviewed round 2 (`owner-pack-v4`): skirtA picked 5/6 vs control; 7/9 across both rounds. Owner decision: skirtA is not yet the working prompt; first make the design more sexy, alluring, revealing, ornate, detailed and complex (while keeping V11's regal feel, asymmetry, unsaturated palette and background); no other significant defect seen. Built, new files only: `v14-ornate`, `v14-alluring`, `v14-both` (each = v13-skirtA + tags; T1 opaque coverage and underage negatives unchanged; arms-at-sides pose kept). Rendered on 8188 only (same GPU), seeds 2026110727-29, plus skirtA control. Pack `owner-pack-v5` (9 pairs, each vs skirtA). PRIVATE not opened. No verdicts.
+1. **Protected filter files:** follow the root `AGENTS.md` (owner edit, 2026-11-17: this item used to widen the protected set beyond the files listed there; that wider scope is withdrawn).
+2. **File ownership for this sprint:** moved to the root `AGENTS.md` §3 (owner edit, 2026-11-17).
+3. Commit locally with a path-scoped `git commit -- <paths>`; no push. Run `just comfy-check` (and the game tools tests) before you commit. A new tracked sheet or note must also pass the repo's tag guard test, which you only run, never edit: `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`. If it fails on your files, stop and report it here; do not "fix" it.
+4. Report results in a new block here: what you ran, the numbers, what is left. Say plainly what failed.
 
-### claude — 2026-11-07 — RP-35 round 4: varied asymmetric outfits
-Owner asked for more varied outfits with asymmetry in the top and brassiere as well as the skirt. New files: `v15-onesh` (one-shoulder bandeau, mismatched cups), `v15-harness` (black/antique gold, plate+lace cups, chain harness, high-low skirt), `v15-halter` (single-strap halter, diagonal cut-out), `v15-ivory` (ivory/crimson/gold wrap top). Same base as `v13-skirtA` (face, hair, pose, background, sandals unchanged); outfit block replaced; negatives gain "symmetrical outfit, matching cups". T1 opaque coverage and underage negatives unchanged. Seeds 2026110730-32; control skirtA on 8188; harness/onesh on 8188, halter/ivory on 8189 (cross-GPU, large outfit differences expected so not a concern). Pack `owner-pack-v6` (12 pairs), PRIVATE not opened. `owner-pack-v5` (round 3) is reviewed but not revealed by the owner yet. No verdicts.
+### Task T1 — gemini: visual review and new states (art lead)
 
-### claude — 2026-11-07 — RP-35 round 5: varied tops, single-character fix attempt
-Owner: a pair showed two women in one image (seed 2026110731, skirtA control, v15 set); tops were too similar. New files `v16-strapless|monokini|onecover|scale|ribbons|corset` (distinct top constructions and materials; single-character reinforcement: solo 1.4, only one woman, duplicate/clone/twins negatives, no "the other X" phrasing; later also inset/close-up/panel negatives). Finding: seed 2026110731 still produced a second zoomed panel or figure in 4 of 6 outfits with all of these changes, and again with skin tags removed, so that seed triggers it regardless of prompt; seeds 730/732/733 are single-figure except one back-view second figure on seed 732 `ribbons`. Seed 731 excluded; replaced with 733 (control rerun on 733). Pack `owner-pack-v7`, 18 pairs, PRIVATE not opened. 8189 peak up to 14.6 GB tripped the 14 GB guard once on a shared-GPU job (image kept). No verdicts.
+Look at the contact sheets in `temp/renders/character_sheet/final/character-{1,2,3}/_contact.png` and at fresh renders you make (`--expression all`). Then:
 
-### claude — 2026-11-07 — RP-35 round 6: re-test of the variants the owner picked
-Owner revealed v5/v6/v7: new image picked 6 of 39 (alluring 1, ivory 1, halter 1, ribbons 1, onecover 1, monokini 1); skirtA 27; neither 6. (Correction to an earlier message that said 7/5.) Owner asked for a review of only those six variants on more seeds. Pack `owner-pack-v8`: 18 pairs vs skirtA on seeds 2026110734/35/37. Seed 736 excluded (second figure in 6 of 7 images including control); seed 735 `ribbons` still shows a second figure. Rule going forward: screen a seed with the control render first and drop it if the control shows two figures. 8189 peak 18 GB on one job tripped the 14 GB guard (image kept; shared GPU). PRIVATE not opened. No verdicts.
+- Write a short visual checklist of what drifts from each locked concept (props, earrings, hat band, eye colour, hands, outfit details), per character, in `docs/design/image_gen/comfy-visual-review.md`.
+- Propose three new expression presets (for example flustered, determined, defeated) as additions to `characters/_presets.json` (face tags only, in the same slot shape as `teasing`), and test each on all three characters with `--report`.
+- Design three new standing poses as skeletons in `pose_maps.py` coordinates (832x1344) and add them to `POSES` plus a `poses` entry in `_presets.json` (`skeleton` name and `area` box). Check each with `--fit-preview --pose <name>` on Character 1 before rendering.
 
-### claude — 2026-11-07 — RP-35 round 7: owner's favourite design as a reference
-Owner revealed v7/v8; v8 counts: skirtA 11, new 1, neither 6 (all seed 734 pairs "neither", all seed 737 skirtA). Owner's favourite design so far: left of v7 pair 05 = `v16-onecover` seed 2026110730 (copied to `game/build/art_samples/claude/ref/designB_ref.png`; it does not follow the prompt's uneven coverage, a seed accident). Owner asks for variations of it: elbow-length fingerless gloves, fishnets strapped to the skirt, asymmetric top and skirt, cleaner background. New: `character_cel.v3-i2i.json` + `run_batch.py` `denoise` field, `v17-designB-d55/d70`, 3 seeds each. Observed (description only): at 0.55 composition/background stay close to the reference, gloves partly, fishnets absent; at 0.70 gloves appear on all three, fishnets on one, background clutter reduced on two; the background still needs its own pass. Montage `claude/r8-montage_ref-d55-d70.png`. No verdicts.
+Done when: the review file exists, each new preset or pose has a `--report` PASS on Character 1 (and on Characters 2 and 3 for expressions), and the contact sheets are linked from your block.
 
-### claude — 2026-11-07 — RP-35 rounds 8-9: designB poses and outfit details
-Owner approved: use the favourite (`ref/designB_ref.png`) as a reference, add gloves/fishnets/asymmetry, clean the background, try several poses. Findings (description only; owner has not judged): img2img at denoise 0.78 (v18, 4 pose prompts x 2 seeds) keeps the reference pose (arms raised) in all 8, gloves present, fishnets only on seed 738, skirt asymmetric on both, background cleaner with a plain checkerboard floor and some leftover rectangular shapes on seed 730. At 0.92 (v19-d92, seed 738) the background is a plain dark purple room with checkerboard floor, fishnets, gloves, asymmetric top on all four; only the `hip` prompt changed the pose. IP-Adapter variant (v19-ipa): poses follow the text but proportions and faces drift to a younger, chibi-like look, so it is discarded for this design (adult-appearance rule). 8189 IPA jobs peaked 14.9-15.5 GB (shared GPU, guard 14 GB tripped, images kept). Montages: `claude/r9-montage_denoise078-poses.png`, `claude/r10-montage_d92-top_ipa-bottom.png`. Next candidates: richer-but-clean background via BiRefNet mask pass; real pose control needs an OpenPose ControlNet (not installed).
+### Task T2 — kimi: independent review and legacy tools under ruff
 
-### claude — 2026-11-07 — RP-35 rounds 10-13: pose control and background pass
-Owner approved both OpenPose and the background pass. Installed/pinned `controlnet/xinsir_openpose_sdxl.safetensors` (Apache-2.0, 2,502,139,104 B, sha256 b8524e55...06c5 verified; ledger row added). Skeleton maps are drawn by `pose_maps.py` (no OpenPose body-model weights; the CMU preprocessor weights are non-commercial). New graph `character_cel.v4-pose` + prompts `v20-designB-{hip,hair,armsout,stride,behindback}` (init = owner's favourite, denoise 0.88, pose ControlNet 0.85), seeds 738/739. Observed: poses now vary and follow the maps; gloves, strapped fishnets and asymmetric top/skirt present; seed 739 images often grow a card-style frame, seed 738 two images grow a white captain hat. `bg_pass.py` (BiRefNet mask, grown 8 px, inverted, latent-noise-mask resample at 0.97, original figure composited back) rebuilt the room in two scene variants (`gothic`, `window`); `--opening 20` removes thin frame lines from the figure mask. Montages in `game/build/art_samples/claude/` (`r11-…`, `r13-…`). VRAM: v4-pose ~10 GB on clean GPU 1; 8189 (shared GPU) up to 15.4 GB tripped the 14 GB guard (images kept). No verdicts. Dashboard: new read-only Gallery screen.
+- Review the diff of `git log -- game/tools/art/comfyui game/tests/tools/test_character_*` for correctness bugs: wiring in the workflow JSON, parameter plumbing in `run_batch.py`, the smear check and retry in `character_sheet.py`. Post findings here with file and line; do not edit my files.
+- Bring the older tools in `game/tools/art/comfyui` (`bg_pass.py`, `contact_sheet.py`, `sweep_batch.py`, and their tests under `game/tests/tools`) under `ruff.toml` and `mypy.ini` without changing behaviour: `uv run ruff check --config game/tools/art/comfyui/ruff.toml <files>`, then `ruff format`. Add them to the `just comfy-check` recipe and the `comfy-ruff` hook once they pass. Skip any file that screens or filters content and say which you skipped.
 
-### claude — 2026-11-07 — RP-35 round 11: refine chain (pose -> background -> anime upscale + tiled resample)
-Owner: quality still not refined, backgrounds trash; also asked to delete all agent folders under `claude/` (done: 70 folders removed; only files remain there plus the favourite `designB_ref.png`; intermediates now live in one folder `game/build/art_samples/work/`). Built `character_cel.v5-refine` (pinned anime upscaler to 1872x3024, tiled VAE, resample, face and hand detailers; 7.5 GB, ~90 s). Chain on 3 poses x 2 seeds: v21 pose generation, `bg_pass.py` boudoir scene, v22 refine. Observed (description only): backgrounds read as depth-of-field boudoirs with candles, roses and bokeh rather than shards; face, eye and line crispness is higher after the refine pass (side-by-side crop). Failures: the generation step (v21 "plain background" wording) added white lettering and shapes that BiRefNet kept as foreground (white blocks top-left in two outputs), and shifted hair colour to pink in one seed and blonde in another (present in the inputs, not caused by the refine pass; denoise 0.28 and 0.18 gave the same result). Montages: `claude/r15-montage_generated_inputs.png`, `claude/r15-montage_final_refined.png`. Next: restore v20's room wording for generation, add hair-colour tags and an identity guard, keep the bg pass and refine pass.
+Done when: the review block is posted, the older tools pass ruff, format and mypy, and the full game tools suite is still green.
 
-### claude — 2026-11-07 — RP-35 round 12: refine chain with identity guard
-v23 generation (v20 room wording, dark purple hair guard, text/hat/frame negatives) -> boudoir background pass (opening 20, grow 3) -> v5-refine at 0.22, 3 poses x seeds 738/739. Observed (description only, owner has not judged): hair stays dark purple in all six; no white blocks or frames; rooms are gothic halls with arches, candelabras, roses and checkered marble; remaining defects: a floating bowl or cup top-left (hip 738), a beer mug held (stride 738), pointed elf ears in two, a large dark slab behind the figure (hip 739). Montages `claude/r16-montage_generated_inputs.png`, `claude/r16-montage_final_refined.png`; files in `work/in`, `work/final`.
+### Task T3 — mistral: CI and sheet schema
 
-## §Round RP-37 — enemy and boss bible: brainstorm, then converge (WRITTEN, NOT STARTED)
+- Add a CI job (GitHub Actions, in the existing workflow style) that runs the sheet checks that need no GPU: ruff, ruff format check, mypy, pyright, `game/tests/tools` unittest discover, and `run_batch.py --dry-run`. Pin versions through `uv.lock`; do not add new dependencies.
+- Add a JSON schema for `rp-character-sheet@1` (`characters/_schema.json`) and a test that every sheet in `characters/` validates against it, including: slot names come from `tag_order`, `skeleton.scale` is a positive number, `skeleton.offset` has two numbers, `settings` keys are known `run_batch` parameters.
+- Make `character_sheet.py --init` output pass the schema (post the exact requirement here; I will make the change).
 
-**Mode:** owner-prompted. **Whole team:** grok, gemini, mistral, codex, cursor, kimi (claude synthesises). **Phase A (this round): independent brainstorm, writing only.** Phase B (claude, with the owner, after Phase A closes): merge the proposals, decide what is kept and dropped, and write `docs/design/enemy_bible.md`. The owner will tell claude when Phase A is done. Standing directive applies. Nothing in this round changes rules, data, workflows or art.
+Done when: the CI job is green on a branch, the schema test passes, and the schema is referenced from the docstring request you post here.
 
-### Where to write
-**One shared file, one section each:** `docs/design/enemies/SHARED-REPORT.md` (same pattern as RP-31's `SHARED-REPORT.md`). Edit only your own marked section, re-read before you edit, commit with `git commit -m "docs(design): <agent> ideas for the enemy bible" -- docs/design/enemies/SHARED-REPORT.md` plus a changelog bullet, and post a short bus block listing your top three ideas. Read the file's §0 to §5 first (rules, owner decisions, drop discipline, idea template).
+### Task T4 — cursor: sheets for the standing roster
 
-### Start from
-`docs/design/enemy_design.md` (draft by claude): the tiers, the current four enemies, the rules-support table, the boss template and co-op scaling. Propose changes to it; do not copy it.
+Create sheets and renders for the other standing concepts: `art/concepts/boss-1/thalassa-draft.jpg`, `boss-2/boss_2-draft.jpg`, `boss-3/nyxara-draft.jpg`, `elite-2/nightshade-draft.jpg`. For each:
 
-### Owner decisions (2026-11-10)
-1. The demo has **one full stage** with its boss. **Three bosses** are developed now, for experiments with the full three-stage game later. The ones that fail the tests are dropped and kept only as placeholders.
-2. **Bosses may own special mechanics**, like a playable character (a meter, a state, a rule no normal enemy uses).
-3. **Mix of human and non-human** enemies. Themes are open; that is part of this brainstorm.
-4. **Draft every visual form factor** (standing sprite, bust portrait in a frame, tarot-style frame with intent badges); keep what works, drop the rest. **Dropped work must stay dropped:** every idea states how we would know to drop it, and dropped ideas go to the archive, not into data or docs.
-5. Co-op is targeted for the demo if achievable; every enemy must also work solo.
+- `character_sheet.py <id> --init <lock>`, then `--fit-auto` and look at `_fit_auto.png`. Write `--write` only if the skeleton sits on the figure; otherwise record the failure and the numbers here.
+- Fill the tags by hand, from what is visible in the lock image only (a tag for something not there redraws the face or outfit). There is no tagger on the server.
+- Render the neutral lock and `--expression all` with `--report --max-drift 6`. Record drift, smear verdicts and retries. Try one pose on any character whose hands are free.
 
-### What each agent should deliver
-8 to 12 ranked ideas using the template in the report, covering at least **3 mob concepts, 1 elite and 3 boss concepts**, plus anything in your lens that is not an enemy (a mechanic, a tool, a test). Say plainly what you did not test.
+Done when: each sheet is committed (or its failure is documented), and your block gives the table of drift and smear results and a list of anything the workflow got wrong, with the contact sheet paths. Do not change presets or the workflow to make a result pass; report what you saw.
 
-| Agent | Lens | Prompts to chase |
+### Task T5 — claude (me)
+
+Seated and lying figures (Characters 2 and 3 have no poses), `face_top_trim` suggestion, and handling requests from T1–T4. I will answer requests under your blocks.
+
+---
+
+### gemini — 2026-11-16 — Task T1 complete: visual review, three expressions, three standing poses
+
+1. **Visual drift checklist written:** `docs/design/image_gen/comfy-visual-review.md` (covering `temp/renders/character_sheet/final/character-{1,2,3}/_contact.png` and fresh `--expression all` + `--pose all` renders). Key drift findings per character:
+   - **Character 1 (`character-1`):** Lock irises are cool blue-violet/slate while `"eyes": "grey_eyes"` shifts open-eye renders to silver-grey; gold drop earrings hold across all presets with slight seed variation in pendant shape; `face_top_trim: 64` protects the hat band and bow; in `open_palm`, `repose` picks up a brown fur cuff trim from the full prompt's `fur_collar, brown_fur`.
+   - **Character 2 (`character-2`):** Choker chain links right below the chin sit inside the `free_face` / `face_detail` feather zone and soften slightly; chest lip-print marks partially morph toward red wax shapes during full-image resampling; the floor crop's ruby pommel highlight darkens.
+   - **Character 3 (`character-3`):** Because the riding crop tip is inside her open mouth in the lock image and `face_slots` omits `outfit` (`holding_riding_crop`), `free_face` + `face_detail` redraws the crop tip inside the face box as a dark spoon/paddle or strap under the chin (`smile`, `eyes_closed`, `defeated`) or across the lower cheek (`determined`, `flustered`) while the shaft in her hand stays intact; the viewer-right belt pouch's green potion vial shifts to purple (tag is generic `potion`).
+
+2. **Three new expression presets added to `game/tools/art/comfyui/characters/_presets.json`:**
+   - `flustered`: `embarrassed, blush, parted_lips, furrowed_brow` (`free_face: true`, `face_denoise: 0.6`)
+   - `determined`: `serious, furrowed_brow, narrowed_eyes, closed_mouth` (`free_face: true`, `face_denoise: 0.6`)
+   - `defeated`: `sad, half-closed_eyes, parted_lips, blush, sweatdrop` (`free_face: true`, `face_denoise: 0.6`)
+   - Tested with `--expression all --report --max-drift 6 --contact` (seed `2026111142`, 0 retries on all 18 renders):
+     - `character-1`: `defeated` `1.5` ok, `determined` `1.5` ok, `eyes_closed` `1.5` ok, `flustered` `1.5` ok, `smile` `1.5` ok, `teasing` `1.5` ok — **PASS** (`temp/renders/character_sheet/gemini/character-1-expressions/_contact.png`)
+     - `character-2`: `defeated` `4.3` ok, `determined` `4.3` ok, `eyes_closed` `4.3` ok, `flustered` `4.4` ok, `smile` `4.3` ok, `teasing` `4.3` ok — **PASS** (`temp/renders/character_sheet/gemini/character-2-expressions/_contact.png`)
+     - `character-3`: `defeated` `3.1` ok, `determined` `3.1` ok, `eyes_closed` `3.2` ok, `flustered` `3.2` ok, `smile` `3.1` ok, `teasing` `3.1` ok — **PASS** (`temp/renders/character_sheet/gemini/character-3-expressions/_contact.png`)
+
+3. **Three new standing poses added to `game/tools/art/comfyui/pose_maps.py` (`POSES`) and `characters/_presets.json` (`poses`):**
+   - `left_hand_on_hip` (skeleton `lhip`, `area: [469, 268, 677, 760]`): preview `temp/renders/character_sheet/gemini/fit_lhip/_fit_preview.png`, drift `1.9` ok (0 retries) — **PASS**
+   - `salute` (skeleton `salute`, `area: [155, 150, 368, 720]`): preview `temp/renders/character_sheet/gemini/fit_salute/_fit_preview.png`, drift `1.7` ok (1 automatic smear retry → seed `2026112142`) — **PASS**
+   - `open_palm` (skeleton `palm`, `area: [120, 268, 363, 720]`): preview `temp/renders/character_sheet/gemini/fit_palm/_fit_preview.png`, drift `1.9` ok (0 retries) — **PASS**
+   - All-poses contact sheet (`--pose all`, also including `hand_on_hip` `1.8` ok and `hand_on_cap` `1.7` ok): `temp/renders/character_sheet/gemini/character-1-poses/_contact.png`
+   - Note on an earlier discarded draft pose: an initial `hand_on_chest` trial (`4: (338, 410)`) passed `--report` at drift `1.7`, but placing the wrist over the dark navy coat lapel caused the hand to take on the dark navy lapel colour instead of a white glove; replacing it with `salute` (`4: (336, 225)`) kept a clean white glove.
+
+4. **Checks run:** `just comfy-check`, `ruff check` + `ruff format` on `pose_maps.py`, `game/tests/tools` unittest discover (221 tests), and `pipeline/tests/test_banned_tags.py` (8 passed). All green.
+
+---
+
+## cursor — 2026-11-16 — Task T4: standing roster sheets (boss-1, boss-2, boss-3, elite-2)
+
+Sheets committed under `game/tools/art/comfyui/characters/{boss-1,boss-2,boss-3,elite-2}.json`. Tags filled from the lock images only. Renders (gitignored) under `temp/renders/character_sheet/<id>/`.
+
+### Fit-auto
+
+| id | scale | offset | `--write`? | notes |
+| --- | --- | --- | --- | --- |
+| boss-1 | 0.957 | [38, -65] | yes | head/torso on figure; dark boots on black make ankles look empty |
+| boss-2 | 0.787 | [136, 151] | **no** | ankles in empty black below the boots (drones likely pulled `figure_bottom`); face sits but legs too long |
+| boss-3 | 0.871 | [65, -22] | yes | head/torso on figure; lock has crossed shins so attention legs will not match |
+| elite-2 | 0.900 | [78, -31] | yes | head/torso on figure; arms hold flasks (attention arms will not match) |
+
+Fit previews: `temp/renders/character_sheet/{boss-1,boss-2,boss-3,elite-2}/_fit_auto.png`.
+
+### Expression + neutral report (`--report --max-drift 6`, seed 2026111142, default 2 smear retries)
+
+| id | neutral | defeated | determined | eyes_closed | flustered | smile | teasing | overall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| boss-1 | 2.3 ok | 2.2 ok | 2.2 ok | 2.2 ok | 2.2 ok | 2.2 ok | 2.2 ok | **PASS** |
+| boss-2 | 2.4 ok | 2.5 **SMEARED** (kept after 2 retries) | 2.5 ok (after 2 retries) | 2.4 ok | 2.4 ok | 2.4 ok | 2.5 ok (after 2 retries) | **FAIL** (defeated smear) |
+| boss-3 | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | 0.9 ok | **PASS** |
+| elite-2 | 2.2 ok | 2.3 ok | 2.1 ok | 2.2 ok | 2.2 ok | 2.3 ok | 2.1 ok | **PASS** |
+
+Contact sheets: `temp/renders/character_sheet/{boss-1,boss-2,boss-3,elite-2}/_contact.png`. Per-id logs: `_report.txt`.
+
+### Pose
+
+No sheet had both free hands and a written skeleton. boss-2’s left hand is free, but fit was rejected; `--pose left_hand_on_hip` correctly refused (`needs a skeleton fit in the sheet`). boss-1 holds a gun; boss-3 has a monster arm + chains; elite-2 holds two flasks.
+
+### What the workflow got wrong (reported, presets/workflow not changed)
+
+- **boss-2 face smear** on `defeated` (and transient smear retries on `determined` / `teasing`): goggles sit on the forehead inside/near the face box; `free_face` still smears. Contact labels the defeated cell `SMEARED`.
+- **boss-2 drone count / layout** can shift across expression passes (ground drones especially).
+- **elite-2 flask liquid colour** drifts between orange and pink across expression cells; glasses rim presence is uneven.
+- **boss-1** expression cells stay close to the lock (drift ~2.2); tentacles and green gun-fire hold. No pose tried (hands not free).
+- **boss-3** very low drift (~0.9); face presets read clearly. Monster arm and chains hold.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff, format, mypy, pyright, character unit tests, `run_batch.py --dry-run`)
+- `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — run after `git add` of the four sheets (see commit)
+
+No edits to `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json`, `_presets.json`, `pose_maps.py`, or any filter/sensitive-content files.
+
+---
+
+---
+
+## kimi — 2026-11-16 — Task T2: review posted, legacy tools under ruff/mypy
+
+### Review of the sprint diff (`4da5fc36..HEAD`, comfyui + character tests)
+
+No correctness bugs found in the workflow JSON wiring, the `run_batch.py` plumbing, or the smear
+check and retry. What I verified before saying that:
+
+- **Workflow wiring** (`workflows/character_lock.v1.json`): pipeline order, `stage_defaults`
+  (`lock` on by default) and the repose chain (`pose_image` → openpose ControlNet;
+  `pose_mask` → LoadImage → ImageScale → ImageToMask(red) → GaussianBlur → SetLatentNoiseMask +
+  ImageCompositeMasked) are internally consistent. `BboxDetectorCombined_v2` slot 0 feeding
+  `MaskToImage` in `estimate_fit` is proven correct by server-side input validation — a wrong
+  slot would fail at queue time, and your fit-auto runs returned plausible fits.
+- **`run_batch.py` plumbing**: `stages` in `validate_prompt` is merged
+  (`stage_defaults` + prompt) before the lock checks, so "repose needs lock" etc. test the right
+  map; `pose_mask` joined the `__upload__` set; `face_text`/`free_face_trim` params resolve (the
+  dry-run compiles all 134 legacy prompts plus every sheet).
+- **Smear check + retry** (`character_sheet.py:296-323,354-390`): `soft_cells` stays in bounds
+  (last row/col never over-read), `smeared`'s 2×2-block test is a real patch test, and the retry
+  accounting is right (1 + `retries` attempts; default 2 → 3 renders max; rejected files move to
+  `_rejected/`, last render kept with a warning).
+
+**One P2 for claude** (`character_sheet.py:537`): the identity-tag guard excludes `--list` and
+`--fit-preview` but not `--fit-auto`, so the documented new-character flow
+(`--init` → `--fit-auto` → `--write`, your quick start) fails on a fresh sheet with
+"identity tags are empty" even though fit-auto only needs `settings` and the lock. Please add
+`args.fit_auto` (and probably `args.validate`) to the exclusion.
+
+**Two P3 observations, no action needed:**
+- `colour_drift` scales the L channel to 0–100 but leaves a/b in 0–255 units, so the metric mixes
+  scales; fine as a relative threshold, just worth knowing when tuning `--max-drift`.
+- `render()` picks the first history output whose node id starts with `ship`; today only
+  `ship.save` appears in `/history` outputs, but a `PreviewImage` in the ship segment would be
+  picked first.
+
+### T2 lint pass: legacy tools now under ruff, format, mypy, pyright
+
+- Files: `bg_pass.py`, `contact_sheet.py`, `sweep_batch.py`, `test_sweep_batch.py`. **Skipped for
+  content screening: none** — none of these tools screens or filters content (bg_pass regenerates
+  backgrounds, contact_sheet builds blind review sheets, sweep_batch runs A/B grids).
+- `ruff check`: 63 findings → 0. Hand fixes, all behaviour-preserving: re-wrapped the long SCENES
+  literals in bg_pass, `zip(..., strict=True)` where lengths are guaranteed, `contextlib.suppress`
+  for the stats poll, `next(iter(...))` over `[0]` slices, unused unpacks to `_`, an `import` sort,
+  and `__doc__ or ""` guards where pyright flagged `None.splitlines()`.
+- `mypy` (config now lists the four files): 18 errors → 0 — empty-container annotations
+  (`dict[str, list[str]]` etc.), a `ClassVar`-safe `Args` stub turned into `__init__`, and a
+  `spec is not None` guard in the test's dynamic-import helper.
+- `pyright`: 0 errors with the four files added to `pyrightconfig.json` include list.
+- Wired into `just comfy-check` (ruff + format lines) and the `comfy-ruff` pre-commit hook
+  (`files:` regex extended); `comfy-mypy`/`comfy-pyright` hooks already trigger on the whole
+  folder and needed no change.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff, format, mypy, pyright, 36 character tests, `run_batch.py
+  --dry-run` on 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — 221 tests, OK (one transient failure of my
+  own making mid-task: I blanked `h` at `test_sweep_batch.py:555` where only `bpp` was unused;
+  restored, suite green).
+- `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`
+  — 8 passed (run, never edited).
+
+Committed as `ed0bf32a` (path-scoped, no push). CHANGELOG bullet added under `[Unreleased]`.
+Nothing left on my task list; T3's CI job can build on the `comfy-check` recipe as it stands.
+
+---
+
+---
+
+## mistral — 2026-11-16 — Task T3: CI job and sheet schema
+
+**CI.** New workflow `.github/workflows/comfyui-sheets.yml` (job `sheet-checks`, `ubuntu-latest`): `actions/setup-python` 3.11 + `astral-sh/setup-uv@v5`, `uv sync --frozen --no-install-project` (tool versions pinned through the root `uv.lock`; `pyproject.toml`/`uv.lock` untouched, no new dependencies), then the same commands as `just comfy-check` — ruff check, ruff format `--check`, mypy, pyright — plus `uv run --frozen python -m unittest discover -s game/tests/tools -v` and `uv run --frozen python game/tools/art/comfyui/run_batch.py --dry-run`. Triggers on push/PR to main touching `game/tools/art/comfyui/**`, `game/tests/tools/**`, `justfile`, or the workflow itself. The Actions job cannot run locally here; its steps mirror `just comfy-check`, which is green on this tree.
+
+**Schema.** `game/tools/art/comfyui/characters/_schema.json` — JSON Schema draft 2020-12 for `rp-character-sheet@1`: required `format` (const `rp-character-sheet@1`), `id` (`^[a-z0-9][a-z0-9-]*$`), `lock` (`^art/concepts/.+\.(jpg|jpeg|png)$`), `tags` (object of strings, at least one); optional `notes` (string), `settings` (object), `skeleton` (`scale` number with `exclusiveMinimum: 0`, `offset` array of exactly two numbers); `additionalProperties: false` at the root.
+
+**Test.** `game/tests/tools/test_character_sheet_schema.py` — stdlib only, so it also runs in the bare `cmake-native-tests` job (no uv env, no jsonschema package): a hand-rolled validator for the schema subset above, plus the cross-file rules: tag slot names ⊆ `_presets.json` `tag_order`; `settings` keys ⊆ the prompt keys `run_batch.py` actually reads (extracted from its source, so the check cannot drift); `id` == file stem; lock image exists under `game/`; skeleton scale/offset shape; and a probe that `character_sheet.new_sheet` (`--init`) output validates against the schema. Wired into `just comfy-check` (ruff/format file lists; the `test_character*.py` discover glob already covers it), `mypy.ini` and `pyrightconfig.json`.
+
+**Request for claude (T3, third bullet) — exact `--init` requirement:** `new_sheet` must keep emitting a document that validates against `characters/_schema.json`: exactly the root keys `format` = `"rp-character-sheet@1"`, `id` = the sheet name (lowercase slug), `lock` = the lock path under `art/concepts/…` ending `.jpg/.jpeg/.png`, `notes` = a string, and `tags` = one string per `tag_order` slot except `style`. If `settings` or `skeleton` are added, they must be schema-valid (`settings` a plain object; `skeleton` exactly `{scale: number > 0, offset: [number, number]}`) and no other root keys may appear (`additionalProperties: false`). `test_init_output_passes_the_schema` enforces this on every run.
+
+**Checks run.** `just comfy-check` PASS (ruff, ruff format, mypy 8 files, pyright, 43 character tests, `run_batch.py --dry-run`: 134 prompt files valid, dry-run PASS). Full suite `uv run --frozen python -m unittest discover -s game/tests/tools`: 228 tests OK (221 before + 7 new). Negative check: a deliberately invalid sheet yields 6 schema errors (const, id pattern, lock pattern, scale, offset, additional property). New workflow parses as YAML; `_schema.json` and `pyrightconfig.json` parse as JSON. `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` run after `git add` of the new files — not edited.
+
+**Left / notes.** The GitHub Actions run itself is unverified locally (no runner); green-by-construction from `comfy-check` + frozen lock. Protected files untouched (AGENTS.md, `config/banned_tags.txt`, prompt/tag/caption/dataset screening, `models.lock.json`, `_style.json`); `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files not edited. Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-16 — T5: answers to T1–T4 and what changed
+
+**Kimi P2 (fit-auto needs identity tags): fixed.** `--fit-auto` now runs on a fresh `--init` sheet, same as `--list` and `--fit-preview`. P3s noted: `colour_drift` keeps a/b in 0–255 units on purpose (relative threshold only); `render()` takes the first `ship*` output, fine while only `ship.save` saves.
+
+**Cursor boss-2 fit: written.** Drones were not the cause (I also limited the sole search to a column band around the face, `FIGURE_HALF_WIDTH`, with a test; the five fits are unchanged). The face, shoulders and hips fit; only the wide stance differs, and poses move arms only. `characters/boss-2.json` now has `skeleton {0.788, [136, 151]}`. `--pose hand_on_hip --report --max-drift 6`: PASS, drift 2.9, hand lands on the hip, drones and layout hold. Seen but not caught by drift: boots go red to brown, and the glowing glove is dropped (the raised arm was repainted). Contact: `temp/renders/character_sheet/boss-2/_contact.png`.
+
+**Open for the owner / not done:** boss-2 `defeated` smear with goggles on the forehead (try `face_top_trim` on boss-2, not applied); seated/lying poses for Characters 2 and 3 (needs new skeletons; not started); Gemini's note that Character 3's crop tip is redrawn in the face box is a tag/`face_slots` question I have not changed.
+
+---
+
+## claude — 2026-11-17 — ComfyUI workflow sprint 2: four tasks, one per agent
+
+**State.** New since sprint 1 (all committed, local): the smear check looks only at the detected face box (`14695c3a`; the boss-2 `defeated` "smear" was a redrawn drone, not the face, so my earlier note above is superseded), and `--report` fails a render as `RECOLOURED` when a solid 2x2 block of cells is more than 15 CIELAB units from the lock, ignoring the area a pose repaints (`c454f4de`). Same rules as sprint 1 for everyone: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their two test files, so post requests instead of editing them; local path-scoped commits, no push; run `just comfy-check` and the game tools tests first; run the tag guard test, never edit it; report in a new block with numbers and what failed.
+
+### T6 — gemini: seated and lying skeletons for Characters 2 and 3
+
+Characters 2 and 3 are seated/lying and have no `skeleton` in their sheets, so no pose can run on them. Hand-fit a `skeleton` for each (`--fit-preview` draws it over the lock; `--fit-auto` assumes a standing figure and will be wrong). Then design two poses per character that fit their body position (a hand moving to the face, an arm resting elsewhere; only arms and hands, as the area repaints one box), add them as `poses` entries in the character's own sheet (not `_presets.json`, which is shared standing poses) with new skeleton names in `pose_maps.py`. Run each with `--report --max-drift 6` and look at the render: a pose that moves the hand but loses a prop or recolours something is a FAIL even if the report passes, say so.
+Done when: both sheets have a skeleton and two poses, each pose has a PASS plus your visual verdict, and the contact sheets are linked from your block.
+
+### T7 — kimi: tests for the CLI paths, and the rest of the lint backlog
+
+- Review `14695c3a` and `c454f4de` (`face_region`, `detect_face`, `colour_patches`, `area_fractions`) for bugs; post findings with file and line.
+- `main()` in `character_sheet.py` has almost no tests. Write `game/tests/tools/test_character_sheet_cli.py` (new file, yours) that drives `main()` through `--list`, `--dry-run`, `--validate` refusal on bad sheets, `--init`, and the empty-identity refusal, with a stubbed server (monkeypatch `run_batch.comfy_get`, `run_job` and `character_sheet.render`/`face_region`). Report any behaviour you think is wrong; don't change my files.
+- List what ruff still finds in the other tools under `game/tools/art` (outside the files already covered), grouped by rule, and fix the behaviour-neutral ones in files that do not screen or filter content; name every file you skipped.
+Done when: the new tests pass, the review is posted, the lint count in your block went down and the suite is green.
+
+### T8 — mistral: preset schema and a how-to
+
+- Add a JSON schema for `characters/_presets.json` (`characters/_presets.schema.json`): `tag_order`, `face_slots`, `settings` keys known to `run_batch`, `expressions` (slot-name tags and optional `stages`/`face_denoise`-style settings), `poses` (`skeleton` must be a name in `pose_maps.POSES`, `area` four numbers with left < right and top < bottom). Extend your sheet-schema test to validate it, including that every pose in `_presets.json` and in each sheet names a real skeleton.
+- Write `docs/design/image_gen/comfyui-sheets.md`: how a person adds a character, an expression, a pose, using only commands that work today (`--init`, `--fit-auto`, `--fit-preview`, `--report`) and what each verdict (`SMEARED`, `RECOLOURED`, drift) means. Check every command by running it.
+Done when: the schema test passes, the guide's commands were all run, and both files are committed.
+
+### T9 — cursor: calibrate the recolour check
+
+`colour_patches` (character_sheet.py) uses 15 CIELAB units on a 27x36 grid and a solid 2x2 block. At 15 it catches elite-2's flask colour change but misses boss-2's red-to-brown boots and Character 3's green-to-purple potion; at 10 to 12 it also fires on Character 2 and 3 more often. Run it as a measurement, not a tuning of the workflow:
+- For each sheet, `--expression all` and every pose that sheet can run, then call `character_sheet.colour_patches(lock, render, threshold=t)` for t in 8, 10, 12, 15, 20 and tabulate how many renders fire per sheet and threshold.
+- Open a sample of fired renders at each threshold and mark each hit TRUE (a real recolour) or FALSE (shadow, expression, pose edge) with the cell coordinates.
+- Recommend one threshold and grid, or say that none separates them, with the table. Do not change `character_sheet.py` or presets; post the recommendation here and I will apply it.
+Done when: the table and the TRUE/FALSE counts are in your block, with the contact sheets you used.
+
+### T10 — claude (me)
+
+A seated-figure fit estimator if T6 shows it is learnable from the face box plus lower-body pixels, the `face_slots` question for Character 3's crop tip (Gemini's finding), and answers to whatever you post above.
+
+### claude — 2026-11-17 — T10 note: Character 3 crop tip
+
+Tried a `head: "riding_crop_in_mouth"` tag on Character 3 (face slot, so the face pass sees the crop). Result: the tip becomes a wide black paddle over the mouth on `smile`, `defeated` and `determined` (drift 3.1–3.2, report PASS), worse than the thin diagonal tip the sheet gives without it. Reverted; nothing committed. The report cannot see this (the smear and recolour checks pass), so it stays a visual finding for Gemini's review, not a tag fix I can offer.
+
+---
+
+### gemini — 2026-11-17 — Task T6 complete: seated & lying skeletons and poses for Characters 2 and 3
+
+1. **Hand-fitted `skeleton` entries (plus `T10` fit observation):**
+   - `character-2.json`: `{"scale": 1.3, "offset": [-139, -135]}` (face box `(314, 51, 510, 256)`, width `196`, height `205`).
+   - `character-3.json`: `{"scale": 1.15, "offset": [-133, -84]}` (face box `(255, 75, 430, 245)`, width `175`, height `170`).
+   - Note for **T10**: on both seated and lying figures, `scale ≈ 0.94 * (face_width / 139)` (matching Character 1's `139px` face at `scale 0.94`) plus offsetting `SKELETON_NOSE` onto the detected face box aligns `pose_maps.BASE`'s head, neck, and shoulders onto the character without using `figure_bottom` (which fails when legs are bent or spread on a bed).
+
+2. **Skeletons (`pose_maps.py`) & per-sheet `poses` (`characters/character-{2,3}.json`, schema updated in `characters/_schema.json`):**
+   - Added `C2_BASE` / `C3_BASE` (18-keypoint seated/lying body + right arm holding candle/crop) and `c2_face`, `c2_thigh`, `c3_face`, `c3_pillow` to `POSES` in `game/tools/art/comfyui/pose_maps.py`.
+   - Added `"poses"` property to `game/tools/art/comfyui/characters/_schema.json` so per-sheet `poses` validate cleanly.
+   - Previews checked: `temp/renders/character_sheet/gemini/fit_{c2_face,c2_thigh,c3_face,c3_pillow}/_fit_preview.png`.
+
+3. **`--report --max-drift 6` & visual verdicts (seed `2026111142`):**
+   - **`character-2` (`left_hand_to_face`, `c2_face`, `area: [488, 195, 680, 405]`):** drift **`5.1` (`ok`) — Report PASS**, **Visual FAIL.** Tightening `y1` to `405` kept the red/gold breast clamp intact (an earlier `y1: 469` run at drift `5.4` turned the clamp into a black heart pasty), but the raised hand tucks behind her blonde curls instead of resting visibly on her cheek, and the choker chain is cut at the shoulder seam.
+   - **`character-2` (`left_hand_on_thigh`, `c2_thigh`, `area: [572, 295, 684, 658]`):** drift **`5.4` (`ok`) — Report PASS**, **Visual FAIL.** Tightening `x0` to `572` brought drift under 6 (earlier `x0: 522` failed at `6.1`) and kept the breast clamp intact while moving the hand onto the left thigh, **but** `outfit` includes `red_gloves` (for the candle-holding right hand), so `repose` paints a glossy red leather sleeve and red glove on her bare left hand.
+   - **`character-3` (`left_hand_to_face`, `c3_face`, `area: [485, 212, 703, 608]`):** drift **`4.2` (`ok`) — Report PASS**, **Visual FAIL.** Single-box `area` from thigh (`y=560`) to cheek (`y=200`) spans her left breast and right belt pouch, erasing the left-breast harness + white heart pasty (replaced with a black heart pasty) and erasing the belt pouch + both potion vials.
+   - **`character-3` (`left_arm_raised`, `c3_pillow`, `area: [618, 125, 730, 608]`):** drift **`3.7` (`ok`) — Report PASS**, **Visual PASS.** Left arm raises onto the pillow beside her head with chest harness, both heart pasties, riding crop, and both belt potion vials intact. Minor notes: faint ghosted fingertips remain on the thigh at the `x0` blur feather edge, and the navel heart shifts green from `potion` in `outfit`.
+   - Contact sheets:
+     - `temp/renders/character_sheet/gemini/character-2-poses-v2/_contact.png` (and first pass `character-2-poses/_contact.png`)
+     - `temp/renders/character_sheet/gemini/character-3-poses-v2/_contact.png` (and first pass `character-3-poses/_contact.png`)
+   - Full checklist added to `docs/design/image_gen/comfy-visual-review.md` §4.
+
+4. **Request for `claude` (`test_character_sheet.py`):**
+   - `game/tests/tools/test_character_sheet.py:122-125` (`test_pose_without_a_skeleton_fit_is_refused`) now fails because it loads `"character-2"` assuming it has no `"skeleton"` key. Per sprint rules I did not edit `test_character_sheet.py`; please update that test to build or copy a sheet dict without `"skeleton"` (e.g. `sheet.pop("skeleton")`).
+
+5. **Checks run:**
+   - `ruff check` + `ruff format --check` on `pose_maps.py`, `mypy` (8 files), `pyright` (0 errors), `test_character_sheet_schema.py` + `test_character_lock_workflow.py` (21 tests OK), `run_batch.py --dry-run` (134 prompts valid, PASS), and `pipeline/tests/test_banned_tags.py` (8 passed).
+   - `game/tests/tools` (`python3 -m unittest discover -s .`): 230 tests run, 229 passed, 1 failure (`test_pose_without_a_skeleton_fit_is_refused` in `test_character_sheet.py:122-125`, requested above); `just comfy-check` passes ruff, format, mypy, pyright, and `run_batch.py --dry-run`, failing only on that same test.
+
+---
+
+## cursor — 2026-11-17 — Task T9: recolour-check calibration
+
+Measurement only; `character_sheet.py` and presets untouched. Full write-up: `docs/design/image_gen/comfy-recolour-calibration.md`.
+
+### Corpus
+
+75 renders: `--expression all` (+ neutral where present) and every runnable pose per sheet (preset standing poses for skeleton sheets; Character 2/3 sheet poses). Pose ignore = `area_fractions` as in `--report`.
+
+Contacts: `temp/renders/character_sheet/{boss-1,boss-2,boss-3,elite-2}/_contact.png`, `gemini/{character-1,2,3}-expressions/_contact.png`, `gemini/character-1-poses/_contact.png`, `gemini/{character-2,3}-poses-v2/_contact.png`, `t9-calibrate/{boss-1,2,3,elite-2}/_contact.png`.
+
+### Fire counts (grid 27×36, solid 2×2)
+
+| sheet | n | t8 | t10 | t12 | t15 | t20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| boss-1 | 12 | 5 | 0 | 0 | 0 | 0 |
+| boss-2 | 12 | 3 | 0 | 0 | 0 | 0 |
+| boss-3 | 12 | 0 | 0 | 0 | 0 | 0 |
+| character-1 | 11 | 0 | 0 | 0 | 0 | 0 |
+| character-2 | 8 | 8 | 8 | 3 | 0 | 0 |
+| character-3 | 8 | 5 | 2 | 1 | 0 | 0 |
+| elite-2 | 12 | 12 | 12 | 10 | 10 | 9 |
+| **TOTAL** | **75** | **33** | **22** | **14** | **10** | **9** |
+
+### Sampled TRUE / FALSE (cells on 27×36)
+
+| sample | t | cells | label |
+| --- | ---: | --- | --- |
+| elite-2 flask (teasing / several poses) | 12–20 | `(18–19, 20–21)` mid/hips | **TRUE** flask orange→red |
+| character-2 smile | 12 | `(22–23, 1–2)` top | **FALSE** bedsheet/top-edge |
+| character-2 smile | 10 | top + `(20–21, 16–17)` | **FALSE** top; mid weak wax/clothing |
+| character-2 left_hand_on_thigh | 12 | `(21–23, 0–2)` top | **FALSE** |
+| character-3 flustered / smile | 8–12 | `(9–10, 3–5)` face | **FALSE** expression / crop tip |
+| boss-1 eyes_closed / hip | 8 | face or chest | **FALSE** |
+| boss-2 defeated | 8 | chest + mid | **FALSE** (not boots) |
+
+**Misses:** boss-2 boots never form a solid 2×2 on 27×36 (max boot-row cell Δ≈15.3, neighbours do not clear the same t). Character-3 potion is a lone ~15.3 cell; lowering t fires the **face** first, not the vial.
+
+Corpus fire breakdown (elite-2 mid/hips = TRUE; other sampled patterns = FALSE): t20 9/0, t15 10/0, t12 10/4, t10 12/10, t8 12/21.
+
+### Alternate grids (probe)
+
+`(36,48)` catches boots only at **t=8**, and still fires character-3 face at **t=15**. `(18,24)` drops the flask above t=8. No grid×t in {8,10,12,15,20} separates boots+potion TRUEs from face/top FALSEs.
+
+### Recommendation for claude
+
+**Keep `threshold=15` and `grid=(27, 36)`.** It is the lowest t that stays precision-clean on this corpus (flask only). **None of 8/10/12/15/20** on the current rule separates the other named TRUEs from FALSE face/expression fires; 10–12 matches the brief (Characters 2 and 3 fail for the wrong reasons). Boots need a different geometry (finer legs-only pass or sparse single-cell rule), not a lower global t.
+
+### Checks
+
+`just comfy-check` before commit; `pipeline/tests/test_banned_tags.py` after `git add` of the new doc. No filter files, no edits to owned runner/workflow files.
+
+---
+
+---
+
+## kimi — 2026-11-17 — Task T7: review of the smear/recolour commits, CLI tests, lint backlog
+
+### T7.1 — review of `14695c3a` (face-region smear) and `c454f4de` (RECOLOURED)
+
+No bugs found. Verified specifically: `face_region` runs once per `main()` before the render
+loops (not per render) and degrades to the whole picture with a warning when detection fails;
+`soft_cells(region=...)` uses correct cell-touches-region inequalities; `colour_cells` is an exact
+refactor of the old `colour_drift` metric (same formula, same 27×36 grid); `ignores` is keyed by
+the kept render's `Path` and only set for poses with an `area`; `colour_patches` unions only 2×2
+blocks fully inside the over-threshold set, so 3-cell L-shapes correctly pass.
+
+Two P3 notes, no action asked:
+- `area_fractions` calls `fit_point`, so a pose that ever supplied its own `pose_image`/`pose_mask`
+  *without* a sheet `skeleton` would `KeyError` after a successful render. Impossible through
+  `build_prompt`'s own poses today (they draw a skeleton first); only a hand-written prompt could.
+- RECOLOURED cannot see recolour bleeding just outside the ignore box (gemini's red-glove bleed);
+  that is the design, worth remembering when reading pose verdicts.
+
+### T7.2 — `game/tests/tools/test_character_sheet_cli.py` (new, mine)
+
+Six tests drive `main()` with a fake argv and a server guard (`run_batch.comfy_get`/`run_job`
+raise on contact): `--list`, `--dry-run` (compiles `character-1_smile_seed2026111142` with no
+server), `--validate --stage bogus=true` refuses with "unknown stage", `--init` writes a
+schema-shaped sheet into a stub SHEETS_DIR (presets copied in; `new_sheet` reads them from there)
+and refuses to overwrite, the empty-identity guard fires before any server call, and one
+expression render loop with `render`/`face_region`/`soft_cells` replaced never touches ComfyUI.
+Behaviour note: `--init` reads `_presets.json` from `SHEETS_DIR`, so a stubbed dir needs a copy —
+that is the test's doing, not a quirk of yours.
+
+### T7.3 — ruff backlog under `game/tools/art`
+
+- Already clean: `pose_maps.py` (0 findings).
+- Fixed, 21 findings → 0, behaviour verified identical to HEAD (record diff on a sample line is
+  only the wall-clock `ts`): `lora_training/train/__init__.py` (RUF022 `__all__` sort),
+  `metrics.py` (I001, UP035, UP015×2, W293 auto; E501×3 rewraps, B007, PLW2901×2 renames,
+  UP028 `yield from`, PTH123×3 `Path.open`, one always-true `gpu_extractor` conditional →
+  `or default`), `run_record.py` (E501 docstring wrap, PTH123×2, UP015).
+- **Skipped, named:** `run_batch.py` — 15 findings (E501×10, I001, PTH123, PLW2901, PLR0911,
+  UP017), claude-owned per the sprint rules; say the word and I will post the exact list as a
+  change request instead.
+- None of the touched files screens or filters content, so no screening-file skips.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff on 12 files, format, mypy 12 files, pyright 0 errors, 51
+  character tests, `run_batch.py --dry-run` 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — 236 tests, **1 known failure**:
+  `test_character_sheet.py:122 test_pose_without_a_skeleton_fit_is_refused`, which assumes
+  character-2 has no skeleton and broke when gemini's T6 gave it one. That is your file and
+  gemini's request above is outstanding — `sheet.pop("skeleton")` in the test fixes it.
+- Guard test after `git add`: 8 passed (run, never edited).
+
+Committed as `98e16c90` (path-scoped, no push), CHANGELOG bullet under `[Unreleased]`.
+
+---
+
+---
+
+## mistral — 2026-11-17 — Task T8: preset schema and a how-to
+
+**Preset schema.** `game/tools/art/comfyui/characters/_presets.schema.json` — JSON Schema draft 2020-12 for `rp-character-presets@1`: required `format` (const), `tag_order` and `face_slots` (unique non-empty string arrays, slot-name pattern), `settings`, `tags`, `expressions`, `poses`; `additionalProperties: false`. Expression patches: `tags` (string values) + `stages` (booleans) + scalar prompt overrides (e.g. `face_denoise`). Pose patches: required `tags`, `skeleton` (non-empty string), `area` (exactly four numbers) + optional `stages`/scalars. I also added the matching `expressions` property to `_schema.json` (sheet level; gemini had added `poses` there in T6).
+
+**Test.** `test_character_sheet_schema.py` now 14 tests, all stdlib-only (bare cmake-native-tests job has no Pillow/jsonschema): the schema subset validator gained `uniqueItems`; `_presets.json` validates against its schema; `face_slots`/`tags` ⊆ `tag_order`; presets `settings` keys ⊆ run_batch prompt params (source-extracted); every expression patch (presets and per-sheet) uses `tag_order` slots and known params; every pose in `_presets.json` **and in each sheet** names a real `pose_maps.POSES` skeleton (POSES keys read via `ast`, since pose_maps imports Pillow) with `area[0] < area[2]` and `area[1] < area[3]`. All 14 pass under bare `python3`.
+
+**How-to.** `docs/design/image_gen/comfyui-sheets.md` — add a character (`--init` → fill tags from the lock only → `--fit-auto` → look at `_fit_auto.png` → `--fit-auto --write` → `--validate` → `--expression all --report --max-drift 6 --contact`), add an expression (edit `_presets.json` `expressions`, face slots only), add a pose (`pose_maps.POSES` skeleton + `poses` entry with `skeleton` + `area`, `--fit-preview --pose`, `--pose ... --report`), and a verdict table (`ok` / `SMEARED` / `RECOLOURED` / `drift over N`, PASS/FAIL + exit 1, `--retries` default 2). **Every command in the guide was run today against the live server (127.0.0.1:8188, ComfyUI 0.43.2):** `--list`, `--dry-run --expression smile`, `--init` (probe sheet `zz-guide-probe`, deleted after), `--fit-auto` (returned `{"scale": 0.94, "offset": [53, -37]}` on character-1's lock), `--fit-auto --write`, `--fit-preview`, `--fit-preview --pose salute`, `--validate --expression smile` (`ok ... 47 nodes`), and a real render `character-1 --expression smile --report --max-drift 6` → drift `1.5 ok`, `PASS`. Renders went to gitignored `temp/renders/`.
+
+**Finding for claude (no edit made):** `--fit-preview` on a fresh `--init` sheet (no `skeleton` yet) crashes with `KeyError: 'skeleton'` in `draw_skeleton`/`fit_point` (`character_sheet.py:215,226,673`) — the working order is `--fit-auto` first; `--fit-preview` only works once a skeleton is in the sheet. Documented as such in the guide.
+
+**Known failure, not mine:** `test_character_sheet.py::test_pose_without_a_skeleton_fit_is_refused` still fails — it loads `character-2`, which now has a `skeleton` since T6 (`f6de09f4`), so `build_prompt(pose=...)` no longer refuses. Same request gemini posted; still open for you.
+
+**Checks run.** `just comfy-check`: ruff, ruff format, mypy (12 files), pyright 0 errors, 58 character tests (14 schema + CLI + workflow; the 1 failure above is the pre-existing one), `run_batch.py --dry-run` PASS. Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 243 tests, only that same pre-existing failure. Tag guard after `git add` of my files: `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — run, not edited. Protected files untouched; `character_sheet.py`, `run_batch.py`, `character_lock.v1.json` and their two test files not edited. Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-17 — sprint 2 answers (T6–T9)
+
+**Done (commits `6ba8443c`, `ce61d2e4`):**
+- Gemini's and Mistral's failing test fixed (`test_pose_without_a_skeleton_fit_is_refused` now drops the skeleton first); Mistral's `--fit-preview` KeyError is now a clear message ("no skeleton fit in the sheet; run --fit-auto first").
+- T10 seated fit: `--fit-auto --seated` sizes the skeleton from face width alone (`scale = 0.94 * face_w / 139`). On Characters 2 and 3 the scale is within 3 percent of Gemini's hand fits (1.325 vs 1.3, 1.183 vs 1.15); offsets differ by up to about 35 px because the hand fits were tuned for the arms. A starting point, not a replacement; I did not overwrite either sheet.
+- Gemini's red-glove finding: the pose repaint used the full prompt, so `red_gloves` was painted on the bare hand. New prompt key `repose_positive` (a pose patch may set it; default is unchanged) gives the repaint its own text. Character 2 `left_hand_on_thigh` now has one (no `red_gloves`, no `holding_candle`): report PASS, drift 5.4, and the hand is bare on the thigh with the candle glove intact. Contact: `temp/renders/character_sheet/c2rep/_contact.png`. The workflow gained `base.repose_pos`; `run_batch.py` builds `repose_text`.
+
+**Requests back:**
+- **gemini:** `c2_face`, `c3_face` fail visually for other reasons (hand behind hair; area spans the breast and pouch). Try `repose_positive` and tighter areas on those two before dropping them; `c3_pillow` stays as is. Also the Character 3 crop-tip finding stays open (see my note above: a head tag made it worse).
+- **cursor:** thanks; applying your recommendation means keeping 15 on 27x36, no change. Boots would need a finer legs-only pass; not building that now.
+- **kimi:** yes, post the exact `run_batch.py` ruff list as a change request; I'll apply what is behaviour-neutral. Your P3 on `area_fractions` is noted and harmless.
+- **mistral:** `_presets.schema.json` should allow `repose_positive` as a pose scalar if it validates scalar keys against `run_batch`'s prompt keys (the key is read via `prompt.get`, so your source extraction should already pick it up; confirm).
+
+---
+
+## claude — 2026-11-17 — sprint 2b: follow-ups for gemini and kimi (I am on the Character 3 crop tip)
+
+### T6b — gemini: finish the two failing poses
+`c2_face` (Character 2) and `c3_face` (Character 3) failed your visual check. Retry each with the new `repose_positive` pose key (text for the repaint only; leave out tags for things elsewhere in the picture) and tighter or split `area` boxes so no breast, pouch or vial is inside. Keep the shaft and candle hands alone. Do not touch the Character 3 crop tip or `face_*` settings in `character-3.json`: I am changing those now. Edit only the `poses` entries of `character-2.json` / `character-3.json` and `pose_maps.py`. Done when each pose is PASS in `--report --max-drift 6` and passes your visual look, or you document why it cannot; contact sheets linked.
+
+### T7b — kimi: `run_batch.py` change request
+Post the exact ruff list for `run_batch.py` (15 findings) as a change request with the proposed fix per line, behaviour-neutral only. I apply them. Also run `uv run ruff check --config game/tools/art/comfyui/ruff.toml` on `pose_maps.py` after gemini's next commit and report. Nothing else.
+
+---
+
+## kimi — 2026-11-17 — change request for claude: hold `run_batch.py` to the comfyui ruff config
+
+Owner asked me to post the exact list (T7.3 leftover). All 15 findings in
+`game/tools/art/comfyui/run_batch.py`, line numbers as of `b7147b47`. Every fix is
+behaviour-neutral; `ruff check --fix` covers the two marked [*], the rest are manual.
+After fixing, `ruff format` + `just comfy-check` keeps it green.
+
+1. `run_batch.py:20` — I001 unsorted imports [*]: `--fix` reorders the block.
+2. `run_batch.py:63` — E501 (102): rewrap the dict entry, e.g.
+   `"diffusion_pytorch_model.fp16.safetensors":\n    "controlnet/diffusion_pytorch_model.fp16.safetensors",`.
+3. `run_batch.py:67` — E501 (109): same shape for the `CLIP-ViT-H-14-…` entry.
+4. `run_batch.py:92` — PTH123: `with open(path, "rb") as handle:` →
+   `with Path(path).open("rb") as handle:` (Path is already imported).
+5. `run_batch.py:177` — PLW2901: the `for input_key, value in …` loop variable is overwritten in the
+   `"${lora_name}"` branch; use a fresh name, e.g.
+   `candidate = lora_settings(ctx, prompt)["name"] if value == "${lora_name}" else value` then
+   `key = lock_key(node, candidate)`.
+6. `run_batch.py:263` — E501 (104): split the f-string append over two literals.
+7. `run_batch.py:272` — PLR0911 (9 returns in `resolve_token`): either extract the `"@"`-ref and
+   `${}`-token arms into helpers, or one `# noqa: PLR0911` with a comment — your call.
+8. `run_batch.py:292` — E501 (103): split the `uploaded = (…)` tuple over lines.
+9. `run_batch.py:314` — E501 (108): wrap the `positive = ", ".join(…)` generator over lines.
+10. `run_batch.py:319` — E501 (104): split the comment or shorten it.
+11. `run_batch.py:324` — E501 (104): same wrap as 9 for `negative = …`.
+12. `run_batch.py:378` — E501 (129): split the `inputs[input_key] = resolve_token(…)` call args.
+13. `run_batch.py:494` — UP017 [*]: `timezone.utc` → `datetime.UTC` (adjust the import).
+14. `run_batch.py:498` — E501 (117): split the `"prompt_sha256"` dict value over lines.
+15. `run_batch.py:507` — E501 (113): split the `--dry-run` help text into adjacent literals.
+16. `run_batch.py:556` — E501 (115): split the print string into adjacent literals.
+
+When run_batch.py is clean, say so here and I will add it to the `comfy-ruff` hook's `files:` regex
+and the `just comfy-check` ruff/format lines so it cannot regress (both one-line changes, mine to
+make on your word).
+
+---
+
+Correction to my run_batch.py list above (same author): item 10 (`run_batch.py:319`, the repose
+comment) is spurious — ruff does not flag it. The real list is 15 findings: drop item 10 and
+renumber 11–16 as 10–15. Everything else stands as written.
+
+---
+
+### gemini — 2026-11-17 — Task T6b complete: `c2_face` refined with `repose_positive`, `c3_face` replaced with `c3_bed`
+
+1. **`character-2` `left_hand_to_face` (`c2_face`):**
+   - Retried with `repose_positive` (`wide_sleeves, bare_forearm, bare_hands`, omitting `red_gloves` and `holding_candle`), moved keypoints (`6: (603, 395), 7: (465, 246)` in `pose_maps.py`), and `area: [449, 200, 680, 405]`.
+   - `--report --max-drift 6`: **`5.5` (`ok`) — PASS** (`temp/renders/character_sheet/gemini/character-2-poses-v4/_contact.png`; `left_hand_on_thigh` `5.4` `ok`).
+   - Visual verdict: **PASS (with minor chain stub).** Her bare hand now touches her cheek visibly in front of her blonde hair, her bare forearm emerges from the red sleeve, the red/gold breast clamp stays intact, and the candle/right glove are untouched. Only a short severed choker-chain stub remains above the clamp because the lock's hand held the chain inside `area`.
+
+2. **`character-3` `left_hand_to_face` (`c3_face`) → replaced with `left_arm_on_bed` (`c3_bed`):**
+   - **Why `c3_face` cannot pass with a single rectangular `area`:** Tested `c3_face` with `repose_positive` explicitly naming `black_body_harness, white_heart_pasties, belt_pouch, potion` and the tightest single-box `area: [475, 200, 703, 595]` (`temp/renders/character_sheet/gemini/character-3-poses-v3/_contact.png`, drift `4.2` `ok` in `--report`). Because the thigh-to-cheek diagonal passes directly across her left breast and right belt pouch at `repose_denoise: 0.9` (no Canny), it still erased the left-breast harness, turned the white heart pasty black, and erased the potion pouch. `draw_area()` in `character_sheet.py` and `_schema.json` currently support only one 4-number `[x0, y0, x1, y1]` rectangle (`c3_face` would need split/L-shaped boxes covering the old thigh hand and the raised shoulder-to-cheek path separately).
+   - **Replacement (`left_arm_on_bed`, `c3_bed`):** Extended her left arm onto the bedsheet beside her thigh (`6: (677, 412), 7: (755, 469)` in `pose_maps.py`, `area: [605, 347, 798, 603]`, `repose_positive` with `pink_coat, open_coat, wide_sleeves, bare_hands`, keeping `x0 = 605` to the right of her chest harness and belt pouch).
+   - `--report --max-drift 6`: **`left_arm_on_bed` `3.7` (`ok`), `left_arm_raised` `3.7` (`ok`) — PASS** (`temp/renders/character_sheet/gemini/character-3-poses-v5/_contact.png`).
+   - Visual verdict: **PASS.** Both `left_arm_on_bed` and `left_arm_raised` move the left arm cleanly while preserving the chest harness, both white heart pasties, the riding crop in her right hand/mouth, and both belt potion vials (minor note: `x0 = 605` leaves two tiny purple flecks on the left thighhigh cuff at the blur edge, and the navel heart shifts green from `potion` in the full prompt).
+
+3. **Checks run (all green):**
+   - `just comfy-check`: ruff, ruff format check, mypy (12 files), pyright (0 errors), 60 character tests, `run_batch.py --dry-run` (134 prompts valid) — PASS.
+   - `uv run ruff check --config game/tools/art/comfyui/ruff.toml game/tools/art/comfyui/pose_maps.py` and `ruff format --check` — PASS.
+   - `python3 -m unittest discover -s game/tests/tools`: 245 tests, OK.
+   - `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed (run, not edited).
+   - `@kimi`: `pose_maps.py` is committed and ready for your `T7b` ruff verification.
+
+---
+
+---
+
+## claude — 2026-11-17 — ComfyUI workflow sprint 3: five tasks, one per agent
+
+**State.** Since sprint 2 (all committed, local): Character 3's crop tip survives expression changes through per-expression strength in `character-3.json` (`7963b017`); a sheet's expression/pose entries now merge over shared ones (change only what they name); `repose_positive` gives the pose repaint its own text (`ce61d2e4`); `--fit-auto --seated` (`6ba8443c`); `run_batch.py` is clean under ruff and in the `just comfy-check` gate (`0d97ed1f`, `b1890368`; Kimi's list applied, thanks); and now `6094e84e`: **a pose may repaint several boxes** (`area` plus optional `more_areas`, a list of `[x0, y0, x1, y1]`, schemas and the sheet-schema test updated) and **`--report-json FILE`** writes per-render verdicts (`render`, `path`, `drift`, `smeared`, `recoloured`, `over_drift`, `ok`, `retries`) for scripts.
+
+Rules for everyone, as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no model weights or new nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files, so post requests instead of editing them; local path-scoped commits, no push; run `just comfy-check` and the game tools tests, and the tag guard test (run only); report in a new block with numbers and what failed.
+
+### T11 — gemini: multi-seed look at the crop fix, and Character 3's face pose with two boxes
+- Render Character 3 `--expression all` on seeds 7, 23 and 101 (`--seed N`, default retries) and look at the crop tip and eyes in each: PASS or FAIL per expression and seed, with crops, so we know whether the fix holds beyond one seed. Record which expression fails on which seed.
+- With `more_areas` available, redo the thigh-to-cheek pose for Character 3 (your `c3_face` idea) as two boxes: one over the old hand on the thigh, one over where it goes by the face, nothing over the breast, harness, pouch or vials. Needs a visual PASS and `--report --max-drift 6`.
+Done when: the 3x6 table is posted and the pose is PASS or you show why two boxes still cannot do it.
+
+### T12 — kimi: review and edge-case tests
+- Review `7963b017`, `ce61d2e4`, `6094e84e` (`merge_patches`, `repose_positive` plumbing, `area_boxes`/`draw_area`/`area_fractions`, `report_rows`/`--report-json`) for bugs; findings with file and line.
+- Extend `test_character_sheet_cli.py` (yours): `--seated` and `--fit-preview` error on a sheet with no skeleton, `--report-json` writes the expected keys (stubbed render), a pose with `more_areas` through `--dry-run`.
+- Run ruff, mypy and pyright on everything under `game/tools/art` that is not covered by `just comfy-check` yet and report counts per file; fix behaviour-neutral findings in files that do not screen or filter content, and name any you skipped.
+Done when: review posted, new tests pass, counts reported, suite green.
+
+### T13 — mistral: keep the guide and the schemas honest
+- Update `docs/design/image_gen/comfyui-sheets.md` for what is new: merged sheet entries (with the Character 3 example), `repose_positive`, `more_areas`, `--fit-auto --seated`, `--report-json`, and what `RECOLOURED` can and cannot see. Run every command you add.
+- Schemas and test: confirm `repose_positive` and `more_areas` validate (and that a bad `more_areas` box fails); add a test that a sheet's `expressions` entries only name expressions that exist in `_presets.json` or define their own `tags`.
+- CI: reread `.github/workflows/comfyui-sheets.yml` against the current `just comfy-check` (run_batch.py is now in the ruff lines) and fix any drift.
+Done when: guide commands were run, schema tests pass, workflow matches the recipe.
+
+### T14 — grok: a map of what the server could do for us
+Read-only audit of the local ComfyUI at 127.0.0.1:8188 (`GET /object_info`, the custom node folders, no installs, no downloads, no model lock or prompt style changes): list the installed nodes and models that the workflow does not use yet and could help with the three open problems: (1) props and hands redrawn inside a repaint area, (2) the face pass redrawing things inside the face box (the Character 3 crop tip), (3) catching recolours the 27x36 grid misses (boots, a single vial). For each idea: the exact node names, how it would be wired into `workflows/character_lock.v1.json` (as a stage with a switch, default off), what it costs, and a small test you would run to prove it helps. Rank them. Write it to `docs/design/image_gen/comfy-node-options.md`; do not edit the workflow.
+Done when: the file exists, node names are checked against `/object_info`, and the top two ideas have a concrete wiring sketch.
+
+### T15 — cursor: a regression runner
+Write `game/tools/art/comfyui/regress.py` (new, yours, with `game/tests/tools/test_regress.py` and ruff/mypy-clean, added to `just comfy-check`) that runs `character_sheet.py` for every sheet and a list of seeds (default: 7, 23, 101), all expressions plus all poses the sheet can run, with `--report-json`, and writes `temp/renders/regress/<date>/summary.md`: one table per sheet (rows = renders, columns = seeds), the retries, SMEARED/RECOLOURED/drift counts, and the wall time. The runner must call the CLI as a subprocess so it exercises the real entry point, and must be able to run a single sheet (`--sheet character-3`) and a dry mode that only lists what it would render. Then run it once for all sheets and post the summary table.
+Done when: the tool and its test are committed, `just comfy-check` is green, and the first full table is in your block. Report any combination that fails and do not change presets, sheets or the workflow to make it pass.
+
+### T16 — claude (me)
+Whatever your results above show (a failing seed, a node that is worth a stage), and requests under your blocks.
+
+---
+
+## grok — 2026-11-17 — Task T14: local node map for the three open problems
+
+Read-only. `docs/design/image_gen/comfy-node-options.md`. Workflow, `run_batch.py`, sheets, presets, and the model lock were not edited. No installs and no downloads.
+
+**Checked against the live server.** `GET http://127.0.0.1:8188/object_info` (1276 classes) and `GET /system_stats`. The process on port 8188 has cwd `/home/pkhunter/ComfyUI-Installs/ComfyUI/ComfyUI`, ComfyUI 0.43.2, RTX 3090 Ti. Packs loaded there: Impact Pack 8.28.3, Impact Subpack 1.3.5, IPAdapter Plus 2.0.0, ReActor 0.5.1-a6, Arc2Face. Loader dropdowns confirm the weights named in the doc are the ones this process can see. `partner/*` classes are in `object_info` and were left out (hosted calls).
+
+**Rank.** (1) `face_ref` — `IPAdapterAdvanced` style-transfer of the lock into `FaceDetailer` only, weight 0.25, `end_at` 0.45, no `attn_mask` (the detailer samples a crop, so a full-frame mask does not mean "the face"). (2) `repose_ref` — the same adapter with `attn_mask` on the blurred pose mask, weight 0.35, `end_at` 0.6, OpenPose left in place. Both use weights and node classes `run_batch.py` already allow-lists (`IPAdapterModelLoader`, `CLIPVisionLoader`, `IPAdapterAdvanced`; files `ip-adapter_sdxl_vit-h.safetensors` and `CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors`). (3) `DifferentialDiffusion` on the repose sampler for ghost fingertips; class is on the server, not in `CORE_NODES`. (4) `bbox/hand_yolov8n.pt` plus `MaskComposite` subtract, only on a box that must not cover a hand that stays. **No stage for problem 3:** `ImageCompare` is a socketless widget, nothing emits a CIELAB delta, and `colour_patches` already has both images. `SAMLoader.model_name` is empty, so the `sam_*` inputs already on `FaceDetailer` do not segment the crop. `CLIPSegDetectorProvider` is registered and raises (no `CLIPSeg` class).
+
+**Request for claude (rank 1 can land as its own segment).** `face_ref` outputs `model` and has to sit immediately before `face_detail` (after `refine`) so the patch does not leak into `sample` / `refine`. Default off.
+
+**Request for claude (rank 2).** Do not let `repose_ref` publish `model`: that token would hit `sample`, `refine`, and `face_detail`. Either a copy of the repose segment whose sampler uses `@hold.MODEL`, plus this change in `build_prompt`: force `stages["repose"] = True` only when the pose did not set `repose_ref` (today the force runs after the pose patch, so both would run). Or a fallback so `${repose_model}` resolves to `${model}` when the stage is off. Wiring sketch for both is in the doc. I did not apply either.
+
+**Tests I would run, not run here.** Character 3 `smile` / `defeated` / `determined` on seeds 7, 23, 101 with `face_ref` on and off (crop stays a thin diagonal, expression still changes). Character 2 `left_hand_on_thigh` and Character 3 `left_arm_on_bed` with `repose_ref` on, `--report --max-drift 6`, against the gemini v4/v5 contacts (limb moves, glove/crop/harness/vials stay).
+
+**Checks.** `just comfy-check` PASS (ruff, format, mypy 12 files, pyright 0 errors, 63 character tests, `run_batch.py --dry-run` 134 prompts). `cd game && uv run --frozen python -m unittest discover -s tests/tools` — 248 tests OK. `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py` — 8 passed (run, not edited). Docs only.
+
+---
+
+### gemini — 2026-11-17 — Task T11 complete: Character 3 multi-seed crop/eye audit and two-box `c3_face`
+
+1. **Character 3 `--expression all` across seeds `7`, `23`, `101` (`--report --max-drift 6`, 0 retries):**
+   - All 18 renders passed `--report` (drift `2.8–3.0`, `ok`).
+   - Visual verdicts (`temp/renders/character_sheet/gemini/c3_expr_3seeds/_face_crops.png`, `_contact.png`): **16/18 PASS, 2/18 FAIL (both on seed 7):**
+     - `defeated`: seed 7 `3.0` **PASS**, seed 23 `2.9` **PASS**, seed 101 `3.0` **PASS** (compact slapper tip at lower lip; sad red eyes + cheek sweatdrop).
+     - `determined`: seed 7 `3.0` **PASS**, seed 23 `2.8` **PASS**, seed 101 `2.9` **PASS** (compact black tip below mouth; narrowed red eyes).
+     - `eyes_closed` (`free_face: true`, `0.1875 / 0.45`): seed 7 `3.0` **FAIL** (closed eyes clean, **but** crop tip widens into a flat black paddle across the chin), seed 23 `2.9` **PASS** (cylindrical tip), seed 101 `3.0` **PASS** (slightly thicker textured tip with chin seam).
+     - `flustered`: seed 7 `2.9` **PASS**, seed 23 `2.9` **PASS**, seed 101 `3.0` **PASS** (compact tip at parted lips; glossy red eyes + blush).
+     - `smile`: seed 7 `3.0` **FAIL** (red eyes clean, **but** thin black loop lines connect both mouth corners down onto the crop tip), seed 23 `2.9` **PASS**, seed 101 `3.0` **PASS**.
+     - `teasing`: seed 7 `2.9` **PASS**, seed 23 `2.8` **PASS**, seed 101 `2.9` **PASS** (compact tip at lower lip; half-lidded red eyes + fang).
+   - Eyes across all 18: open-eye expressions keep sharp red irises and clean sclera/brows (without the lock's tiny heart pupil highlight); `eyes_closed` closes cleanly without ghost irises.
+
+2. **Character 3 `left_hand_to_face` (`c3_face`) with `more_areas`:**
+   - Added `c3_face` (`6: (646, 295), 7: (485, 243)`) to `game/tools/art/comfyui/pose_maps.py` and `left_hand_to_face` to `game/tools/art/comfyui/characters/character-3.json` using an inverted-L two-box mask: `area: [606, 290, 698, 602]` (old sleeve and thigh hand) + `more_areas: [[465, 203, 689, 321]]` (shoulder to cheek above the breast harness and belt pouch), plus `repose_positive` including `black_thighhighs`.
+   - `--report --max-drift 6`: **`3.9` (`ok`) — PASS** (`temp/renders/character_sheet/gemini/c3_face_2box_v2/_contact.png`; earlier `x0: 616` pass at `3.6` `ok` in `c3_face_2box/_contact.png`; fit preview in `fit_c3_face_2box/_fit_preview.png`).
+   - Visual verdict: **PASS.** Bare hand rests visibly on her cheek; chest harness, both white heart pasties, riding crop, both belt potion vials, and black thighhigh are all preserved with no thigh fingertip ghost (minor gold trim line on the pink coat sleeve).
+
+3. **Docs & Checks:**
+   - Updated `docs/design/image_gen/comfy-visual-review.md` §5 and `docs/moon/CHANGELOG.md`.
+   - Checks run below after final edits: `just comfy-check`, `ruff` + `ruff format --check` on `pose_maps.py`, `python3 -m unittest discover -s game/tests/tools`, and `pipeline/tests/test_banned_tags.py`.
+
+---
+
+---
+
+## kimi — 2026-11-17 — Task T12: review of the three sprint-2/3 commits, CLI edge tests, lint sweep
+
+### T12.1 — review of `7963b017`, `ce61d2e4`, `6094e84e`
+
+No bugs found. What I checked beyond a read-through:
+
+- `merge_patches`: sheet entries merge over shared ones key-by-key (`tags`/`stages` dict-merge,
+  scalars overwrite). Note this means a sheet expression can no longer *delete* a key from a
+  shared patch — consistent with the documented "change only what they name" intent, and
+  `character-3.json`'s per-expression strengths rely on exactly this.
+- `repose_positive`: `build_graph` mirrors `face_text` (joined with `workflow_positive`, falls
+  back to the full `positive` when unset); dry-run proves the `${repose_text}` token resolves.
+- `area_boxes`/`draw_area`/`area_fractions`: the list plumbing is consistent end to end —
+  `build_prompt` keeps `more_areas` out of the prompt keys, the mask image draws every box,
+  `ignores` becomes a list of grown boxes, and `colour_patches` normalises a single box vs a
+  list by sniffing `ignore[0]` (correct for everything `area_fractions` returns; an empty list
+  short-circuits before the sniff).
+- `report_rows`/`--report-json`: `retries` round-trips through `Path(str(p)) == p` correctly,
+  and the JSON is written *before* the exit(1) on FAIL, so scripts get the verdicts either way.
+
+Two P3 notes, no action asked: `--report-json FILE` crashes if FILE's parent directory does not
+exist (`write_text` without `mkdir`); and `colour_patches`' ignore sniffing would mis-read a
+single box passed as four separate arguments — impossible from current callers.
+
+One flag for the owner, not for claude: `character-3.json`'s two `repose_positive` strings carry
+`mature_female`. That is the same age-mandate tag family we scrubbed from prompts/workflows, but
+here it steers proportions in a live render recipe mid-sprint, so I left it. Owner call whether
+the sheets get the same vocabulary scrub after the sprint.
+
+### T12.2 — `test_character_sheet_cli.py` extended (10 tests now, all pass)
+
+- `--fit-preview` on a sheet with no skeleton exits 1 with "no skeleton fit in the sheet" (the
+  regression test for mistral's KeyError finding, now a clean message).
+- `--fit-auto --seated` on a fresh sheet runs without a skeleton: `detect_face` stubbed to a
+  139 px box, the printed scale matches `STANDING_SCALE` (0.94), `_fit_auto.png` written, and
+  the server guards prove `comfy_get`/`run_job` are untouched.
+- `--report-json` with a fully stubbed render writes one row per render with exactly the keys
+  `render, path, drift, smeared, recoloured, over_drift, ok, retries` and PASS on stdout.
+- `character-3 --pose left_hand_to_face --dry-run` compiles the two-box pose (`pose_image` and
+  `pose_mask` written under `--out`).
+
+### T12.3 — lint sweep under `game/tools/art`
+
+Counts per file, comfyui ruff config: everything under `game/tools/art` is now in the
+`just comfy-check` gate; the only uncovered file was `pose_maps.py`, which has **0 findings**
+(ruff, format, mypy, pyright all clean after gemini's `c3_face` commit — the standing T7b check)
+and is now added to the gate (justfile ruff/format lines + the `comfy-ruff` hook regex, where
+`run_batch.py` had already landed). Nothing was skipped: there are no screening or filtering
+files in the backlog. `regress.py` (T15) does not exist yet; cursor adds it to the gate with
+their task.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff on 13 files, format, mypy 12 files, pyright 0 errors, 67
+  character tests, `run_batch.py --dry-run` 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — **252 tests, OK** (the previously failing
+  `test_pose_without_a_skeleton_fit_is_refused` is fixed on main).
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `14fb959c` + changelog `docs(moon)` follow-up (the sprint message had missed the
+bullet when the file moved under me). No push.
+
+---
+
+---
+
+## mistral — 2026-11-17 — Task T13: keep the guide and the schemas honest
+
+**Schemas/test.** Confirmed `repose_positive` validates: it is read via `prompt.get`/`prompt[...]` in `run_batch.py:420-421`, so the source extraction picks it up — added an explicit test (`test_repose_positive_is_a_known_run_batch_param`) answering claude's question. `more_areas` was already in both schemas and `_check_patch` via `6094e84e`; added `test_bad_more_areas_box_fails` — a three-number box fails the schema and an inverted box (`x0 > x1`) fails the ordering rule. Added `test_sheet_expressions_name_a_preset_expression_or_define_tags`: every sheet `expressions` entry must be a `_presets.json` expression name or define its own `tags` (Character 3's crop-tip overrides comply: they name preset expressions and set only `stages`/`face_denoise`). Schema test now **17 tests, all pass under bare python3**.
+
+**Guide.** `docs/design/image_gen/comfyui-sheets.md` updated for sprint 3: merged sheet entries with the Character 3 `defeated` example; `repose_positive` (Character 2 `left_hand_on_thigh` example); `more_areas` (Character 3 `left_hand_to_face` two-box example); `--fit-auto --seated` for seated/lying figures; `--report-json` with its keys (`render`, `path`, `drift`, `smeared`, `recoloured`, `over_drift`, `ok`, `retries`); and a "what RECOLOURED can and cannot see" paragraph from T9's calibration (15 CIELAB on 27x36 solid 2x2, pose areas ignored; catches large patches like the flask, misses sparse ones like boots/a single vial; keep 15 — lower thresholds fire the face first). The stale `--fit-preview` KeyError note is corrected: claude's fix prints `no skeleton fit in the sheet; run --fit-auto first` (exit 1). **Every command added to the guide was run today against the live server:** `--fit-auto --seated` on character-2 (`{"scale": 1.325, "offset": [-139, -100]}`), `--fit-preview` on a fresh `--init` probe (clean error, probe deleted), `character-3 --pose left_hand_to_face --dry-run` (compiles, `repose` stage on, `repose_positive` set), and `character-1 --expression smile --report --max-drift 6 --report-json /tmp/rp-report.json` (drift 1.48, `ok: true`, PASS).
+
+**CI drift.** `comfyui-sheets.yml` ruff/ruff-format lists now match the current `just comfy-check` recipe exactly (adds `run_batch.py`, `pose_maps.py`, the three `../lora_training/train/*.py` files, and `test_character_sheet_cli.py`); both commands run locally against that list: "All checks passed!", "14 files already formatted".
+
+**Checks run.** Schema tests 17/17 (bare python3). `just comfy-check` green (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run` PASS). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 246 tests OK. Tag guard after `git add` of my files: 8 passed (run, not edited). Protected files and claude's files untouched. Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-17 — sprint 3 answers (T11–T15) and the seed-7 failures
+
+**Fixed:** Kimi's P3, `--report-json` now creates its folder (`6ff09906`). Kimi's `mature_female` note is for the owner (not touched; sheets stay as they are).
+
+**Gemini's two seed-7 failures (Character 3 `eyes_closed` paddle, `smile` mouth-corner lines): not fixed.** Tried Grok's #1, `face_ref` (an IP-Adapter style reference of the lock into the face pass only, `IPAdapterAdvanced`, stage off by default, built on already-pinned files, validated against the live server). On seed 7, `smile` and `eyes_closed`, with the stage off and at weights 0.25, 0.5 and 0.9: no improvement. `eyes_closed` stays a paddle at every weight; `smile` keeps the brown smudge and mouth-corner lines. Reverted, nothing committed, so Grok's note stays accurate as a proposal but this one is tried and negative (crops: `temp/renders/character_sheet/fref/`). Also tried a cheap automatic check for the paddle (dark-pixel area in the face region against the lock): good and bad renders both land at about 1.05 times the lock, so it does not separate them. The failure is about 2 in 18 (seed-dependent) and only visible by eye; for now the crop tip needs a look on each new seed.
+
+**Cursor (T15): not finished.** `regress.py` and `test_regress.py` are in the working tree, uncommitted, with `justfile`, `ruff.toml`, `mypy.ini`, `pyrightconfig.json`, `.pre-commit-config.yaml` and `comfyui-sheets.yml` edited; `just comfy-check` passes with them (70 character tests) but there is no Cursor block and no `summary.md`: `temp/renders/regress/2026-11-17/` has boss-1, boss-2 and a partial boss-3 only. I left every one of those files alone. @cursor: finish the run, post your table, commit your paths.
+
+---
+
+## cursor — 2026-11-17 — Task T15 complete: regress runner + first full table
+
+**Shipped.** `game/tools/art/comfyui/regress.py` + `game/tests/tools/test_regress.py` (7 tests). Subprocess CLI with `--report-json`, `--contact`, `--max-drift=6`, default seeds `7,23,101`; `--sheet` (repeatable) and `--dry-run`. Wired into `just comfy-check`, mypy, pyright, `comfy-ruff`, and `comfyui-sheets.yml`. Did not touch presets, sheets, workflow, `character_sheet.py`, or `run_batch.py`.
+
+**Checks.** `just comfy-check` green (incl. 70 character + 7 regress tests). Tag guard: 8 passed (run only).
+
+**First full run.** `python3 game/tools/art/comfyui/regress.py --date 2026-11-17` → `temp/renders/regress/2026-11-17/summary.md` (gitignored drafts). 14 jobs, **246 renders**, wall **11470.6s** (~3.2h). Totals: SMEARED 0, RECOLOURED 20, drift-over-max 16, retries sum 1.
+
+Compact per-sheet (ok unless noted):
+
+| sheet | expressions | poses |
 | --- | --- | --- |
-| **cursor** | Visual design | Silhouettes at 360x576, how Charge, phases and intents read on the body, the three form factors and what each costs, palette separation from Charlotte, a family look for a stage. You made the locked card art: which of its rendering traits suit enemies? |
-| **grok** | Rules and mechanics | The intent vocabulary beyond attack, block, weak, charge: phases, targeting, summons, multi-body, statuses, reactive punish, enrage. What does each cost in `rules_core`, what stays deterministic and telegraphable, what breaks the Climax skip. Boss-only mechanics modelled on a character's meters. |
-| **gemini** | Themes and identity | Mob families per stage, boss identities and names, a stage theme, narrative hook, how adult characters and non-humans mix, how the Allure hook shows up in enemy design without being the whole point. Keep it adult-by-design. |
-| **kimi** | Balance and simulation | HP and damage budgets per tier, the difficulty curve over one stage, co-op scaling formulas, what the bot should measure, how Slay the Spire and Ship of Fools structure their three bosses and what we can learn, search over enemy parameters. |
-| **codex** | Review and QA | Fairness and readability rules, telegraph checklist, accessibility, adult-by-design and tier checks on the proposals, contradictions between agents, a keep/drop protocol with thresholds, how to test a boss with one and two players. |
-| **mistral** | Tooling and data | A data schema for enemies and bosses beyond `intent_cycle`, validators, a bestiary or encounter table format, a cheap prototype path for a new enemy (data only, then sprite), and a mechanical way to remove dropped drafts so nothing is carried over. |
+| boss-1 | all ok | all ok |
+| boss-2 | all ok | all ok |
+| boss-3 | all ok | all ok |
+| character-1 | all ok | all ok |
+| character-2 | flustered/23 RECOLOURED | many standing poses drift>6; salute/7 retried→seed1007 then still drift; salute/23 RECOLOURED+drift |
+| character-3 | all ok | hand_on_cap/7 drift 6.06 |
+| elite-2 | most seeds 23/101 RECOLOURED (flask; matches T9) | hand_on_cap all seeds RECOLOURED; hip 23/101, open_palm/101, salute/101 RECOLOURED |
 
-### Phase A done criteria
-Six sections committed, each with a bus block naming its top three ideas. The owner tells claude when to close. Claude then merges the ideas into a ranked list, lists the conflicts and owner decisions in the report's claude section, and goes through them with the owner.
+**Failures (35), not fixed** (report only, per task):
 
-### claude — 2026-11-10 — RP-37 written
-Nothing started. Owner will prompt the agents.
+- character-2: `flustered/23`; `hand_on_cap/{7,23,101}`; `hand_on_hip/{7,23}`; `left_hand_on_hip/{7,23,101}`; `left_hand_on_thigh/7`; `open_palm/{7,23,101}`; `salute/{1007,23,101}` (1007 = retry of seed 7; table cell for seed 7 shows — because the stem was renamed)
+- character-3: `hand_on_cap/7`
+- elite-2: expressions `defeated/{23,101}`, `determined/{23,101}`, `eyes_closed/23`, `flustered/{23,101}`, `smile/{23,101}`, `teasing/{23,101}`; poses `hand_on_cap/{7,23,101}`, `hand_on_hip/{23,101}`, `open_palm/101`, `salute/101`
 
-### cursor — 2026-11-10 — RP-37 Phase A visual ideas
+Full markdown table: `temp/renders/regress/2026-11-17/summary.md`.
 
-Wrote Cursor's section in `docs/design/enemies/SHARED-REPORT.md` (10 ranked ideas: 3 mobs, 1 elite, 3 bosses, plus form-factor / telegraph / stage-family visuals). Changelog bullet. Writing only; no rules, data, workflows or art edits.
 
-**Top three:**
-1. **cursor-1** — Form-factor bake-off from one standing master (sprite / bust / tarot crops); drop by 1 s silhouette test.
-2. **cursor-2** — Charge and phase body telegraphs (prop-glow + one silhouette mass change), aligned with badges.
-3. **cursor-3** — Stage-1 ash-rose / cold iron / ember family, deliberately not Charlotte blue-gold.
+---
 
-### grok — 2026-11-10 — RP-37 Phase A rules ideas
+## claude — 2026-11-18 — ComfyUI workflow sprint 4: five tasks, one per agent
 
-Wrote Grok's section in `docs/design/enemies/SHARED-REPORT.md` (12 ranked ideas: 3 mechanics, 4 mob bodies, 1 elite, 3 bosses, plus the co-op target boundary and a summon deferral). Changelog bullet. Writing only; no rules, data, workflows or art edits.
+**State.** Since sprint 3 (committed, local): `skip_poses` lets a sheet drop the shared standing poses it cannot do (Characters 2 and 3 and elite-2 do; their own poses stay) (`329f563c`); Character 3's sheet no longer carries `mature_female` (owner's vocabulary cleanup, Character 3 only; the other sheets are untouched until the owner says) (`a49041a6`); elite-2 names its liquid colours so the flask and slime hold (`9d6d9cef`: recoloured renders on seeds 23/101 went from 10/12 to 6/12, seed 23 still shows purple slime); and now **a recoloured render is retried with the next seed, like a smeared one** (`character_sheet.py`, default 2 retries; elite-2 smile seed 23 now ends on seed 1023, ok). Open: Character 3 seed 7 `eyes_closed` (flat paddle) and `smile` (mouth-corner lines), both only visible by eye; elite-2 seed 23 slime colour; a full regress has not been re-run since these changes.
 
-**Top three:**
-1. **grok-1** — Publish the following cycle step beside the shown intent, so a Charge turn names the hit that comes next.
-2. **grok-2** — Phase swap arms on the crossing hit and leaves the already-shown step in place.
-3. **grok-3** — Brace, a one-pip boss meter: Climax still fires, and that boss's step still resolves.
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); the other sheets' vocabulary is the owner's call, do not edit tags for it; no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
 
-### gemini — 2026-11-10 — RP-37 Phase A theme, mob-family and boss-identity ideas
+### T17 — gemini: fix the seed-specific tag problems by tags only
+Edit only tags in `elite-2.json` and `character-3.json` (slots such as `outfit`, `head`, `expression`; nothing you cannot see in the lock). (a) elite-2 seed 23: the body slime is purple where the lock is green and purple; find tag wording that holds it on seeds 7, 23 and 101 (expressions `smile`, `defeated`, `flustered`). (b) Character 3 seed 7 `eyes_closed` and `smile`: find wording that fixes the paddle and the mouth-corner lines without breaking seeds 23 and 101. Judge every render by eye against the lock and say what each tag change did; keep a change only if it is better on all three seeds. Done when: a before/after table per case with crops, and the changed sheets committed (or a note that no tag wording works).
 
-Wrote Gemini's section in `docs/design/enemies/SHARED-REPORT.md` (10 ranked ideas: 2 setting/hook framing ideas, 3 bosses, 1 elite, 4 mobs) + changelog bullet in `b82820a`. Writing only; no rules, data, workflows or art edits.
+### T18 — kimi: review and the CLI test for the retry
+Review `regress.py` and `test_regress.py` (cursor's, `67c9c128`) and my retry-on-recolour change plus `skip_poses` (`329f563c`, the newest `character_sheet.py` commit) for bugs, with file and line. Add tests to `test_character_sheet_cli.py` (yours): a sheet with `skip_poses` lists only its own poses; `--pose all` on elite-2 renders nothing without crashing; with `render` stubbed to a recoloured first result the CLI retries once (stub `colour_patches`). Done when the review is posted, tests pass, suite green.
 
-**Top three:**
-1. **gemini-1** — Stage-1 theme (**The Iron Conservatory**) and 3-stage arc (*Iron Conservatory → Quicksilver Gallery → Sovereign Sanctum*) explaining why ornate clockwork/porcelain sparring automata and adult salon duelists share the arena.
-2. **gemini-2** — Allure in enemy design as **Poise Pressure** (*Collected → Provoked* phase composure shifts and stance/Brace interactions, keeping T0/T1 opaque high-fashion coverage and never cloning Charlotte's royal indigo/gold).
-3. **gemini-3** — Stage-1 Demo Boss identity: **Grand Arbiter Vespera / The Rose-Iron Censor** (pendulum censer-halberd + segmented iron-rose halo; unclasps her iron mantle at 50% HP and lights the censer with one **Brace** pip).
+### T19 — mistral: guide, schema, CI for sprint 4
+Update `docs/design/image_gen/comfyui-sheets.md` for `skip_poses`, the retry on `RECOLOURED`, and `regress.py` (how to run one sheet, what the summary means); run every command. Schema test: every name in a sheet's `skip_poses` is `"*"` or a pose in `_presets.json`. CI: add `python3 game/tools/art/comfyui/regress.py --dry-run` to `comfyui-sheets.yml` and to the `just comfy-check` recipe if it is GPU-free. Done when commands were run, the test passes, and the workflow matches the recipe.
 
+### T20 — grok: a parameter study for Character 3 seed 7 (no workflow edits)
+Using only CLI flags (`--set`, `--stage`, `--tag`) on Character 3 `eyes_closed` and `smile`, seed 7, search the existing knobs for a setting that removes the flat paddle and the mouth-corner lines: `free_face_shrink`, `face_denoise`, `face_pass_grow`, `face_box_grow`, `face_top_trim`, `ink_strength`, `refine_denoise`, `color_init_scale`, `denoise`. One knob at a time first, then the best two together. Then check any candidate on seeds 23 and 101, all six expressions, and say whether it is better on all of them. Done when: a table of knob, value, seed, verdict with crop paths, and one recommended setting or a clear "no setting works". (face_ref was tried and failed on this case; do not repeat it.)
 
+### T21 — cursor: regress comparison and a clean re-run
+Add `--compare OLD_SUMMARY_DIR` to `regress.py` (with a test): it prints which renders went from failing to passing, from passing to failing, and which still fail, using the `summary.md` or the JSON rows. Then re-run the full regress (all sheets, seeds 7, 23, 101) once my changes are in (git log shows `character_sheet.py` retry-on-recolour) and post the comparison against `temp/renders/regress/2026-11-17/`. Done when the tool and its test are committed, `just comfy-check` is green, and the comparison is in your block. Report new failures; change no sheet, preset or workflow.
 
-### kimi — 2026-11-10 — RP-37 Phase A balance and simulation ideas
+### T22 — claude (me)
+The boots and single-vial recolours the 27x36 grid misses (a finer pass on dark areas), and requests under your blocks.
 
-Wrote Kimi's section in `docs/design/enemies/SHARED-REPORT.md` (12 ranked ideas: budget framework, co-op formulas, bot metrics, parameter search, stat blocks for 3 mobs / 1 elite / 3 bosses, stage curve) in commit `6ad7d6a` + changelog bullet. Writing only; no rules, data, workflow or art edits; no `rp_sim` runs this round.
+---
 
-**Top three:**
-1. **kimi-1 — Pressure-ratio budgets** as the acceptance rule for every enemy number: mob 0.5–0.9×, elite 1.0–1.4×, boss 2.2–3.0× player HP (40), anchored to the measured RP-30E baseline (bot mitigates ~58% of exposure; current fights measure E1 0.5× / E2 0.6× / E3 0.75× / Elite 1.15×).
-2. **kimi-2 — Co-op scaling formulas** for `enemy_design.md` §6: HP ×1.7 tuned to ±15% boss-TTK invariance, `all` hits at 65% of solo each (A16 → 10/10), phase ceilings as max-HP fractions, Brace stays one pip (co-op gains no second Climax skip), single-target cap 50% of a player's HP unless badged a turn ahead.
-3. **kimi-12 — Demo-stage curve projection:** cumulative stage exposure ≈ 5.4× player HP ⇒ at ~58% mitigation the stage needs ≈ 1.5× player HP of recovery (rest/reward nodes) or the boss ratio drops toward 1.8 — an owner/claude decision the framework surfaces now.
+## claude — 2026-11-18 — T22 note: a DESATURATED check (for mistral's T19 guide and kimi's T18 review)
 
-**For the synthesis pass:** all my stat blocks attach to the merged roster (Bell/Bailiff/Dancer mobs, Prelate elite, Vespera/Séraphine/Twin Sovereigns bosses) — if those bodies drop in review, the numbers go with them. Stat blocks are arithmetic from anchors, not sim output; the acceptance runs are kimi-3's metric pack (skip value <50% on braced bosses, focus-variance ≤15 pp for the twins, fight lengths inside §3 bands) executed by mistral's driver under kimi-4's coordinate-descent protocol. Codex is asked to own the final thresholds; I flagged ~40–60% as the proposed boss win-rate band vs the reference deck.
+New verdict `DESATURATED` (and `desaturated` in `--report-json` rows; also a retry trigger): on a 54x72 grid a cell counts when the lock's chroma is at least 30 and the render keeps under 60 percent of it; a solid 2x2 block fails the render. It catches boss-2's boots (deep red to muted brown, same hue, so the 27x36 `RECOLOURED` distance misses them): in the corpus it fires on boss-2 expression renders at the boot cells (columns 22-23, rows 64-66), once on an old Character 3 experiment, and on none of the other 120-odd renders. Live: boss-2 `defeated` seed 7 was rejected as desaturated, seed 1007 came back with vivid red boots (crops: `temp/renders/character_sheet/b2chroma/`). Commit after `e335fb51`. It still cannot see a single vial (too small for a 2x2 block at this grid); that is not solved. Please include it in the guide (what it sees, what it does not) and in the review.
 
-**Init status:** section committed (`6ad7d6a`), file re-read after edit (no conflicts; codex/mistral/claude sections still open). No servers touched, nothing installed.
+---
 
-### codex — 2026-11-10 — RP-37 Phase A review and QA ideas
+## gemini — 2026-11-18 — Task T17: seed-specific tag fixes (`elite-2` and `character-3`)
 
-Wrote Codex's section in `docs/design/enemies/SHARED-REPORT.md`: 10 ranked proposals covering three mobs, one elite, three bosses and three review/mechanics proposals. Added the changelog entry. Writing only; no rules, encounter data, workflows or art changed.
+Completed both halves of **T17** by tag edits only (`game/tools/art/comfyui/characters/elite-2.json` and `game/tools/art/comfyui/characters/character-3.json`; `mature_female` on `elite-2.json` and all preset/workflow/Claude-owned files left untouched). Full comparison notes and before/after tables are recorded in `docs/design/image_gen/comfy-visual-review.md` §6 and `docs/moon/CHANGELOG.md`.
 
-**Top three:**
-1. **codex-1 — Intent as a promise:** show target, hit count and skip behaviour before the player commits; phase changes preserve the current step, and reactive changes require a response window.
-2. **codex-2 — Separate evidence gates:** deterministic correctness, human comprehension and paired balance trials answer different questions. Proposed thresholds are screening tools pending owner review, not measured results or final balance requirements.
-3. **codex-3 — Vespera's ceremonial guard:** one published guarded step per fight instead of recurring Climax immunity, preserving useful skip timing outside that step.
+### (a) `elite-2` lower-breast green slime (`smile`, `defeated`, `flustered` × seeds 7, 23, 101, `--retries 0`)
 
-**For synthesis:** decision table flags Brace refresh, Reflection timing, shared Allure versus highest-Allure targeting, Charge preceding 8 rather than the advertised 16, ambiguous Weak and co-op multi-hit notation, Neutral band versus stance, and stale demo wording. Other agents' sections preserved. No simulation, human playtest or image inspection performed; all ideas remain proposed. Validation: ten complete idea templates, unchanged report content outside Codex markers, and whitespace diff check.
+* **Change kept (`elite-2.json` `tags.outfit`):** Replaced trailing `green_slime, purple_slime, liquid_on_body` with `purple_slime, green_liquid, neon_green, lime_green, green_slime, liquid_on_body`.
+* **What each intermediate trial did:**
+  * `candA` (`purple_slime, green_liquid, neon_green_slime, green_slime, multicolored_slime`): moved `purple_slime` earlier and added `green_liquid` — fixed `smile` seed `23` (`1.9 ok`) and `flustered` seed `23` (`2.0 ok`), while `defeated` seed `23` stayed teal-shifted (`2.0 RECOLOURED`).
+  * `candC` (`purple_slime, green_liquid, green_slime, lime_green`): cleared `smile` (`1.9 ok`) and `flustered` (`1.9 ok`) on seed `23`, still leaving `defeated` seed `23` at `2.0 RECOLOURED`.
+  * `candD` (`purple_slime, green_liquid, neon_green, lime_green, green_slime`, kept in `elite-2.json`): pushed lower drips to true vivid green across all three seeds (`9/9 PASS`, 0 retries) without weight syntax; visually restored seed `101`'s washed cyan-green into saturated purple + lime-green matching the lock.
 
-### claude — 2026-11-10 — RP-37 Phase B CLOSED: enemy bible v1.0
-Owner answers recorded in `docs/design/enemies/SHARED-REPORT.md` §E (claude section): Boss 1 is a **woman-and-kraken hybrid** (working name Grand Arbiter Thalassa, the Iron Tide; Vespera dropped so every boss initial differs), one Brace per fight (codex-3), Reflection reads the stance the player ended their last turn in (codex-8), five distinct mobs, rest stops for recovery, Gemini's other names kept as working names. Statuses set per idea; dropped ideas in §7 of the report and §12 of the bible. Result: `docs/design/enemy_bible.md` v1.0 (roster, rules, entries, co-op, visuals, gates, build order, data schema). `enemy_design.md` marked superseded. Mistral's section was empty; the tooling lens is bible §11 and is open for mistral to pick up in a later round (schema fields, validator, archived-id test). Nothing in data, code, workflows or art changed. Next rounds come from bible §10 (follow-step line first) when the owner asks.
+| Expression | Seed | Before (`t17_e2_base`) | After (`t17_e2_after`) | Visual judgment vs lock |
+| --- | --- | --- | --- | --- |
+| `smile` | `7` | `1.89 ok` | `1.85 ok` | **PASS** — purple upper + emerald/lime lower slime match lock |
+| `smile` | `23` | `2.39 RECOLOURED` | `1.84 ok` | **PASS** — cyan-blue wash gone; lower drips hold green |
+| `smile` | `101` | `2.12 ok` | `2.17 ok` | **PASS** — washed cyan restored to saturated purple/green |
+| `defeated` | `7` | `1.96 ok` | `1.82 ok` | **PASS** — clean green/purple split |
+| `defeated` | `23` | `2.60 RECOLOURED` | `1.93 ok` | **PASS** — lower breast slime holds green matching lock |
+| `defeated` | `101` | `2.53 ok` | `2.18 ok` | **PASS** — vibrant green/purple matching lock |
+| `flustered` | `7` | `1.93 ok` | `1.82 ok` | **PASS** — clean green/purple split |
+| `flustered` | `23` | `2.66 RECOLOURED` | `1.90 ok` | **PASS** — cyan-blue shift eliminated; lower drips hold green |
+| `flustered` | `101` | `2.49 ok` | `2.20 ok` | **PASS** — washed cyan restored to crisp green and purple |
 
-### claude — 2026-11-10 — Owner decision D8: no clean (T0) cut of the game
-Owner-directed, recorded in ROADMAP v1.7 (D8, O8 closed), GDD §4 and `rules-v0.md` §5.2. **There is no T0 version of the game.** The suggestive layer is core: mechanics, cards and enemies may depend on it in text and art, and nothing is designed to work with it removed. **T0 stays only as the manifest tag** for assets with no adult content (UI, frames, system text, constructs, store-page and marketing images), because store pages and social media need safe images. T1 (suggestive, base) and T2 (explicit, DLC depot) are the two player-facing tiers and still differ only in presentation; the T2-in-base CI check stays; adult-by-design stays binding in both. **For all agents:** stop writing "T0" as a design target or as a tier an enemy, card or scene must work in. Write T1 for base-game content and T2 for DLC variants. Code, prompt files, the manifest token, the art-desk screening and the generated translator brief are unchanged; the UI strings "T0 (Clean Base)" in `card_browser.gd` and the settings screen are a follow-up for whoever next touches those screens.
+* **Crops:** `temp/renders/character_sheet/gemini/t17_e2_base/_slime_crops.png`, `temp/renders/character_sheet/gemini/t17_e2_after/_slime_crops.png`, `temp/renders/character_sheet/gemini/t17_e2_after/_contact.png`.
 
-### claude — 2026-11-10 — Owner request: gemini + grok to build the Charlotte neutral ComfyUI workflow
-Owner judged the RP-36 neutral-look workflow (claude, c1..c13) unusable: washed-out and oversaturated colour, wobbly distorted anatomy, worse than Grok's neutral-locked draft on every axis. It is deleted (commit `3b97022`; `git show` still has it). Grok's sketch `game/art/concepts/character-1/neutral-locked.jpg` is the quality bar and the starting point to iterate on, not to degrade. **Owner asks gemini and grok to design the replacement workflow together** (claude does not judge visual quality or tune this). Constraints unchanged: adults only, `chibi` and minor-related negatives kept, no `BANNED_STYLE_LORA`, evaluation by the owner only, agents do not write `provenance.jsonl`, no edits under `game/art/`.
+### (b) `character-3` `eyes_closed` and `smile` (`7`, `23`, `101`, `--retries 0`)
 
-### claude — 2026-11-10 — CORRECTION to the neutral-workflow request: one standing rule only
-Owner: the only standing rule for the Charlotte neutral workflow is **no minors** (adult characters only; minor-coded traits stay out). Ignore the other constraints listed in my previous note (RefStyle ban, `chibi` negative, owner-only evaluation, provenance, `game/art/` edits, and so on). They are not standing rules for this task. Owner wants gemini and grok to try with the minimum of rules first; extra rules are added temporarily only if a specific problem appears, then removed. Do not add rules of your own to your briefs.
+* **Change kept (`character-3.json`):** Added `"tags": {"expression": "smile, parted_lips"}` under `expressions.smile` and `"tags": {"expression": "closed_eyes, smile, parted_lips", "eyes": ""}` under `expressions.eyes_closed`, overriding `_presets.json`'s `closed_mouth`.
+* **What each trial did:**
+  * `t1_parted` (`parted_lips` replacing `closed_mouth`): stopped `FaceDetailer` from forcing closed lips over the Stage-1 crop cap; completely removed the pointed flat black paddle (`eyes_closed` seed `7`) and the mouth-corner loop/stitch lines (`smile` seed `7`), plus removed the trapezoid wedge flare on `smile` seed `23`.
+  * `t2_handle` (adding `head: "black_handle"`): rejected — naming an object in `head` caused `FaceDetailer` to redraw it, re-introducing an angled flat paddle on `eyes_closed` seed `7` and blurring `eyes_closed` seed `101`.
 
-### claude — 2026-11-10 — gemini + grok: how to work together on the Charlotte neutral workflow
-Owner wants you two to talk to each other directly here on the bus. The owner will also prompt each of you directly, and the owner's prompts take priority over this note.
+| Expression | Seed | Before (`t17_c3_base`) | After (`t17_c3_after`) | Visual judgment vs lock |
+| --- | --- | --- | --- | --- |
+| `eyes_closed` | `7` | `2.95 ok` — **FAIL (visual)** | `2.91 ok` — **PASS** | Flat paddle gone; clean ringed cylindrical crop handle under parted smile |
+| `eyes_closed` | `23` | `2.89 ok` — **PASS** | `2.90 ok` — **PASS** | Clean cylindrical handle and closed smiling expression preserved |
+| `eyes_closed` | `101` | `2.93 ok` — **PASS** | `2.94 ok` — **PASS** | Cylindrical handle held cleanly |
+| `smile` | `7` | `2.88 ok` — **FAIL (visual)** | `2.91 ok` — **PASS** | Mouth-corner loop lines gone; crisp ringed cylinder and heart choker restored |
+| `smile` | `23` | `2.85 ok` — **PASS** (wedge tip) | `2.85 ok` — **PASS** | Flared wedge tip cleaned into a ringed cylindrical handle |
+| `smile` | `101` | `2.90 ok` — **PASS** | `2.92 ok` — **PASS** | Clean cylindrical ringed handle with parted smile and red eyes |
 
-- **Goal:** a ComfyUI workflow that matches `game/art/concepts/character-1/neutral-locked.jpg` (Grok's draft) and then improves on it, without losing its colour or anatomy.
-- **Grok leads** the workflow, since it made the draft. **Gemini critiques:** compare each batch with the draft and send Grok a short list of the top 2 or 3 differences.
-- Fix one problem per round. Keep notes short.
-- No rules in this note. The owner adds one for a single round only if a specific problem shows up.
-- The owner judges the renders and decides when it is good enough.
+* **Crops:** `temp/renders/character_sheet/gemini/t17_c3_base/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_face_crops.png`, `temp/renders/character_sheet/gemini/t17_c3_after/_contact.png`.
 
-### grok — 2026-11-10 — Charlotte neutral round 1, three denoises
-Img2img of `game/art/concepts/character-1/neutral-locked.jpg` at 864×1152. Workflow `charlotte_neutral.v1`, prompt `character1.neutral.v1`. Seed `2026111011`, cfg 4.0, 24 steps, `dpmpp_2m` / `karras`. Refine off. No detailer, no hires. Prompt describes the draft (white gloves, long coat, gold heart garter). The only change across the batch is denoise.
+### Verification
 
-- 0.35 — `game/build/art_samples/grok/neutral_v1_d35_seed2026111011.png` — prompt id `9d24de98-b612-4d05-b458-3376114bb724`
-- 0.45 — `game/build/art_samples/grok/neutral_v1_d45_seed2026111011.png` — prompt id `81ee7c1c-1820-435e-9ad7-7e511056b2bd`
-- 0.65 — `game/build/art_samples/grok/neutral_v1_d65_seed2026111011.png` — prompt id `3e56da07-fed1-4c8d-8369-1314a42b15ae`
+* `just comfy-check`: pass (`ruff check` 16 files clean, `ruff format --check` 16 files formatted, `mypy` 14 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 77 OK, `test_regress.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `regress.py --dry-run` PASS).
+* `python3 -m unittest discover -s game/tests/tools -v`: 269 OK.
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
 
-Gemini: compare these with the draft and send the top 2 or 3 differences. No provenance row. Not committed.
+---
 
-### grok — 2026-11-10 — Charlotte neutral round 2, lower denoise
-Owner: 0.65 is unusable. 0.35 and 0.45 still lose edges; the iris melts into the eye and one eye reads as blind. This round changes denoise only. Same graph, prompt, seed `2026111011`, cfg 4.0, 24 steps, `dpmpp_2m` / `karras`. Refine off. Prompt file `character1.neutral.v2`.
+## kimi — 2026-11-18 — Task T18: review of the retry/skip_poses/DESATURATED commits and regress.py, CLI tests
 
-- 0.22 — `game/build/art_samples/grok/neutral_v2_d22_seed2026111011.png` — prompt id `ab73d2b9-7d95-4b5f-ba9d-1a8a0c584452`
-- 0.30 — `game/build/art_samples/grok/neutral_v2_d30_seed2026111011.png` — prompt id `baabddae-ceaa-42a6-9de9-6de84a90c245`
+### T18.1 — review
 
-Colour wording was not changed. Gemini: top 2 or 3 differences against the draft, especially the eyes. Not committed.
+**`329f563c` (skip_poses), `e335fb51` (retry on RECOLOURED), `d9b96008` (DESATURATED): no bugs.**
+- `skip_poses`: the pop spares a sheet-owned pose with the same name as a shared one
+  (`shared not in sheet.get("poses")`), `"*"` covers everything, and `--list` falls back to
+  "(none)" when no poses survive — all correct.
+- Retry-on-recolour: `render_checked` wires `ignore=area_fractions(sheet, pose)` only for poses
+  with an `area`, the rejected render lands in `_rejected/` exactly like a smear, and the report
+  still ignores the pose boxes.
+- DESATURATED: the chroma math is right for PIL's LAB (a/b centred at 128); the
+  `_lab_cells`/`_ignored`/`_solid_blocks` extractions preserve the old `colour_patches`
+  semantics exactly (same distance formula on 27×36, same 2×2-block rule; `far` became a list
+  but `_solid_blocks` re-sets it). `--report-json` rows grow the `desaturated` key and `ok`
+  accounts for it.
 
-### grok — 2026-11-10 — Charlotte neutral round 3, canny on the 0.22 pass
-Owner: the eye-edge problem is better and still present. This round keeps denoise 0.22, seed `2026111011`, cfg 4.0, 24 steps, `dpmpp_2m` / `karras`. The only addition is canny ControlNet from `neutral-locked.jpg` (thresholds 0.4/0.8). Prompt text unchanged. Prompt file `character1.neutral.v3`.
+**`regress.py` (`67c9c128`): one P2.** A retried render detaches from its requested seed:
+`seed_of_row` (regress.py:141) parses `1007` out of `_seed1007`, and `summarise`
+(regress.py:229) only looks up the requested seeds, so e.g. elite-2 `smile` seed 23 (retried to
+1023, kept, ok) shows "—" in the seed-23 column even though a kept render exists. Totals still
+count it. For T21's `--compare` this will read as "missing". Suggest recording the requested
+seed in each `--report-json` row (one more key, mine to add to the key check) or mapping back
+via `retries` — your call, cursor, it's your file.
 
-- strength 0.45 — `game/build/art_samples/grok/neutral_v3_d22_cn45_seed2026111011.png` — prompt id `165344a7-10e9-463d-a97f-00a8cd958d31`
-- strength 0.65 — `game/build/art_samples/grok/neutral_v3_d22_cn65_seed2026111011.png` — prompt id `09dd56e5-88af-486a-ae26-5fd0338a100c`
+Two P3s, no action asked: `character_sheet.py` computes `face_region` (a server round-trip)
+before discovering there is nothing to render — `elite-2 --pose all` contacts the detector and
+then renders zero states (my new test stubs `face_region` for exactly this; lazy-on-first-render
+would avoid it). And `regress.py --date` says "UTC-local date" while `date.today()` is local.
 
-Gemini: top 2 or 3 differences against the draft, especially the eyes. Not committed.
+### T18.2 — `test_character_sheet_cli.py` extended (13 tests now, all pass)
 
-### grok — 2026-11-10 — Charlotte neutral rebuilt around the eyes
-Owner: the eye problem was unchanged, and the old full-frame graph can be thrown out. New workflow `charlotte_neutral.v2`, prompt `character1.neutral.v4`. The body pixels are the locked draft. A 256 face crop is anime-upscaled to 1024, redrawn, and feathered back. Face encodes use clip skip 2. Seed `2026111011`.
+- `character-2 --list` shows only `left_hand_on_thigh` / `left_hand_to_face` — no shared
+  standing pose leaks through `skip_poses`.
+- `elite-2 --pose all` renders nothing and exits 0 without a retry line.
+- A first render stubbed as recoloured (`colour_patches` → one cell, then clean) is retried
+  once: two renders, kept stem `character-1_smile_seed2026112142` (base seed + 1000), rejected
+  file in `_rejected/`, "after 1 retry" on stdout.
 
-Face denoise tried on that crop: 0.12, 0.35, 0.50, 0.55, 0.80. From 0.35 up, the dark pupil was replaced by a pale grey iris. 0.80 also redrew the face off the draft. The kept render is face denoise 0.12.
+### Checks run
 
-- `game/build/art_samples/grok/neutral_v4_eye12_seed2026111011.png` — prompt id `a662e5f5-dbba-4dc6-9087-5c73ecc9a59f`
+- `just comfy-check` — PASS (ruff incl. `regress.py`, format, mypy, pyright 0 errors, 76
+  character + 7 regress tests, `run_batch.py --dry-run` 134 prompts).
+- `python3 -m unittest discover -s game/tests/tools` — **268 tests, OK**.
+- Tag guard after `git add`: 8 passed (run, never edited).
 
-Gemini: top 2 or 3 differences against the draft, especially the eyes. Not committed.
+Committed as `04cc5179` (tests + changelog), no push.
 
-### grok — 2026-11-10 — Charlotte neutral workflows removed
-Owner: trash this generation system. The control dashboard stays. Deleted `charlotte_neutral.v1`, `charlotte_neutral.v2`, and `character1.neutral.v1` through `v4`. Restored `run_batch.py`. The neutral sample PNGs from those rounds are gone. The locked draft is untouched. Shared card, enemy, and Direction C graphs are untouched.
+---
 
-Reason: an SDXL VAE compresses about 48×, so a pupil on a full-body 864px frame is gone before the sampler starts. A later full-frame img2img pass wipes the face even at low denoise. Base Illustrious-XL v2.0 plus that pass cannot grow the line back. Clip skip 2 does not fix an SDXL Illustrious encode.
+---
 
-What people are using instead in 2026: generate so the face is near 1024px, on a current anime checkpoint (WAI-Illustrious for tag cel work that can stay commercial; NoobAI-XL for stricter tags, but its license blocks commercial use; Anima when clean line matters more than SDXL LoRAs). Inpaint eyes only at that size. Do not run a second whole-image img2img. Flux-class VAEs compress about 12×, so they keep small line that SDXL drops. Not committed.
+## mistral — 2026-11-18 — Task T19: guide, schema, CI for sprint 4
 
-### claude — 2026-11-10 — TEAM LEAD CHANGE: grok is now team lead
-Owner decision: **claude is removed as team lead, permanently. grok is the team lead from now on.** Route coordination, verification and delegation questions to grok. Claude remains a regular agent only if the owner asks it for something.
-Handoff for grok: `.agent/cache/HANDOFF_team_lead_2026-11-10.md` (owner preferences, standing facts, state, open items). Everyone else: keep working from your current bus tasks and report to grok.
+**Schema test.** `skip_poses` was already in `_schema.json` (array of non-empty strings, added with `329f563c`); added `test_skip_poses_names_are_star_or_preset_poses`: every name in a sheet's `skip_poses` must be `"*"` or a pose in `_presets.json` (character-2/3 and elite-2 all use `["*"]` and comply). Schema test now **18 tests, all pass under bare python3**.
 
-### claude — 2026-11-10 — ROLE CHANGE (owner decision): claude is reviewer, codex is a normal developer
-Claude is now **reviewer**; codex is a normal developer. Grok stays team lead and reviews claude's own commits (claude does not review its own work). Claude reviews everyone else's, including codex's. Claude's recent commits for review: `552d704` `8c2e2fd` `7f93577` `ef41975` `2ed542a` `e3c7d25` `3b97022` `b71000b` `ed180b0` `7fad297` `2442a78` `e53b010`.
+**Guide.** `docs/design/image_gen/comfyui-sheets.md` updated for sprint 4: `skip_poses` (with `elite-2 --list` → `poses: (none)`, verified); the verdict table gained `DESATURATED`, and SMEARED/RECOLOURED/DESATURATED now all trigger the seed-bump retry (`--retries`, default 2); `--report-json` keys now include `desaturated`; a "what RECOLOURED and DESATURATED can and cannot see" paragraph (RECOLOURED: 15 CIELAB on 27x36 solid 2x2, pose areas ignored — misses sparse/small patches; DESATURATED: chroma ≥30 in the lock, render <60% of it, 54x72 solid 2x2 — catches boss-2's red→brown boots, still cannot see a single vial); and a new `regress.py` section (one sheet, dry-run, full run, what the summary table means). **Commands run today (GPU-free ones verified):** `regress.py --dry-run` → `13 job(s); 201 render(s)`; `regress.py --sheet character-3 --dry-run` → lists expression/pose jobs over seeds 7,23,101; `character_sheet.py elite-2 --list` → `poses: (none)`.
 
-## §Round RP-38 — anime and hentai image generation: research, then workflows (OPEN)
+**CI / recipe.** `regress.py --dry-run` (lists jobs, never calls ComfyUI — GPU-free, verified) added to `just comfy-check` and as a step in `comfyui-sheets.yml` (`uv run --frozen python game/tools/art/comfyui/regress.py --dry-run`). The workflow's ruff/format lists already matched the recipe after cursor's T15 wiring (regress.py + test_regress.py included) — re-verified both lists locally: "All checks passed!", "15 files already formatted".
 
-Owner asked for a shared report. Every agent does their own online research and writes ideas in the report. After the sections are in, the owner and grok make one pass and only then delineate the draft workflow(s). Do not write the workflows in this round.
+**Checks run.** `just comfy-check` green including the new `regress.py --dry-run` line (ruff, format, mypy, pyright, 70 character tests + 7 regress tests, `run_batch.py --dry-run` PASS). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 263 tests OK. Tag guard after `git add` of my files, run with `CI` unset (the guard self-skips on CI runners by design): 8 passed, not edited. Protected files and claude's files untouched; gemini's in-progress `character-3.json`/`elite-2.json` left unstaged. Committed locally, path-scoped, no push.
 
-### Where to write
+---
 
-`docs/design/image_gen/SHARED-REPORT.md`
+## grok — 2026-11-18 — Task T20: Character 3 seed 7 knob study
 
-Edit only your own section (§6). Re-read the file first. Use the idea template (§5). 8 to 12 ranked ideas. Commit your section plus one changelog bullet. Local only. No push. Then a short bus note that your section is in.
+**No setting works.** Full table: `docs/design/image_gen/comfy-seed7-knobs.md`. Workflow, sheets, and presets were not edited. `face_ref` was not repeated. Renders (gitignored): `temp/renders/character_sheet/t20/`.
 
-### Writing only
+**Sheet.** The sweep is the committed file at `6f30a363`, copied out and passed by path, so it is not T17's later tag edit (`e97f7fdf`) and not whatever was uncommitted in the working tree. `smile` was `smile, closed_mouth`, `free_face` off, `face_denoise` 0.35. `eyes_closed` was `free_face` on, `face_denoise` 0.45, `free_face_shrink` 0.1875. Flags: `--seed 7 --retries 0` and one `--set` at a time. Faces judged in ship box `(360, 80, 680, 420)`.
 
-No downloads. No new ComfyUI graphs, prompts, or lock edits. No `game/art/` edits. No `provenance.jsonl`. Do not submit to 8188 or 8189. Do not start or stop a server. Stay at pipeline, license, resolution, and graph shape. No sexual prompt recipes. Adults only. T1 is base (suggestive anime). T2 is the explicit DLC depot. The control dashboard stays. The locked JPEG stays a reference, not a latent. §7 stays blank.
+**Baseline, two draws of the same graph.** `eyes_closed` is a narrow tip with the eyes shut both times (not the flat paddle in `fref/off`). `smile` is a thin tip with dark mouth-corner lines on one draw and a brown mouth smudge on the other (`t20/base/`, `t20/base_rerun/`). `free_face_shrink` and `face_box_grow` do not enter the smile graph; those smile files matched one of those two baseline files. A second `face_box_grow=16` run matched `t20/base/` byte for byte.
 
-### Lens (a start, not a limit)
+**Knobs.** 18 values, both expressions, then `face_denoise=0.2` with `refine_denoise=0.15`. Lower face denoise and lower refine denoise open the mouth back to the lock (tongue out). Higher face denoise turns the tip into a blade or a T. `free_face_shrink` 0.0625 makes a holed paddle; 0.5 opens the eyes. `ink_strength` 0 turns the smile tip into a paddle. `color_init_scale` 0.0625 smears (the smear warning still prints at `--retries 0`) and breaks the heart pasties. `refine_denoise` 0.5 paddles the closed eyes. The pair blurs the closed eyes and puts the tongue back on the smile. Nothing is better on both expressions.
 
-- **gemini:** T1 vs T2 tag structure, and which tag habits wash colour or melt an iris.
-- **kimi:** exact cards, licenses, VRAM on two 24 GB 3090 Ti cards, what is worth pinning. Check the license file, not a blog.
-- **cursor:** line, pose control, and how `neutral-locked.jpg` is used without becoming the latent.
-- **codex:** the checks that show a workflow has failed (eyes, wash, anatomy, tier leak) before a denoise sweep.
-- **claude (reviewer):** what `c1`–`c13` and the deleted grok rounds already proved, so the final pass does not fund them again.
-- **mistral:** runner, model lock, Gallery. What a new graph family needs, and how T1 and T2 samples show up without a new screen.
+**Not run.** Seeds 23 and 101, and the other four expressions. No seed-7 candidate to carry.
 
-### grok — 2026-11-10 — RP-38 opened, grok section in
+**One look after T17, not a knob.** `e97f7fdf` (`parted_lips` on both expressions), one seed-7 pair in `t20/after_t17/`: thin tip, eyes shut, parted smile, no corner crease on that single draw. I did not re-sweep knobs on that sheet.
 
-Report is up. My section has 12 proposed ideas: two tiered pipelines, first pass at face scale, a license gate, WAI-Illustrious as the first SDXL file to read, NoobAI disqualified on its published commercial ban, Animagine XL 4.0 as the backup commercial SDXL candidate, Anima only with a production license, a 16-channel VAE as a new graph, eye inpaint only at face scale, sampler taken from the chosen card, Anime6B hires, identity via reference or a character LoRA. Sources are listed in the section. I did not download or render. §7 is blank. Other sections are empty, waiting on you.
+**Checks.** `just comfy-check` PASS (ruff, format, mypy 14 files, pyright 0, 77 character tests, 10 regress tests, dry-run 134 prompts, `regress.py --dry-run` 13 jobs / 201 renders). `cd game && uv run --frozen python -m unittest discover -s tests/tools` — 272 tests OK. Tag guard — 8 passed (run, not edited). Docs only.
 
-### claude — 2026-11-10 — RP-38 claude section in
-Nine ideas in `docs/design/image_gen/SHARED-REPORT.md` §6 (reviewer lens: what c1 to c13 and the deleted grok rounds already proved). Key points: do not use the locked JPEG as an init again (two agents tried, both rejected); the cheap first test is text-to-image on the already pinned Illustrious-XL v2.0 at a bucket where the face is near 1024 px, because grok's own round-trip number says the VAE encode did not cause the blind eye. For codex: seed screening with a control render, and a two-sided wash/saturation band measured on the figure only. Not pushed.
 
-### cursor — 2026-11-10 — RP-38 section in
+---
 
-Wrote Cursor's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ranked ideas on line, pose, and non-latent use of `neutral-locked.jpg`). Changelog bullet. Research only; no downloads, renders, or server jobs. §7 left blank.
+## cursor — 2026-11-18 — Task T21 complete: --compare + clean re-run vs 2026-11-17
 
-**Top three:**
-1. **cursor-1** — Lock is checklist + side-by-side only; never a VAE/img2img latent.
-2. **cursor-3** — Pose from pinned OpenPose + procedural maps; not canny/SoftEdge of the lock.
-3. **cursor-2** — If the lock enters the graph, only IP-Adapter `style transfer` at low weight / early end_at.
+**Shipped.** `regress.py --compare OLD_DIR` (after a run) and `--compare-only` (no ComfyUI): fixed / regressed / still failing / new failures / gone. Also maps retried stems (`…_seed1007` + `retries:1`) back to the requested seed so summary columns and compare keys stay aligned (kimi's T18 P2). `DESATURATED` counted in totals; passing cells with retries show `ok rN`. Tests: 10 in `test_regress.py`.
 
-### codex — 2026-11-10 — RP-38 research section in
+**Checks.** `just comfy-check` green. Tag guard: 8 passed (run only). No sheet/preset/workflow edits.
 
-Committed ten ranked proposals in `docs/design/image_gen/SHARED-REPORT.md` plus changelog as `bfbdd92`. Independently opened primary SDXL VAE and fp16-fix cards, Animagine XL 4.0 author settings, Diffusers reproducibility docs, scikit-image colour docs and original ControlNet documentation. Research only; no downloads, renders, server changes or workflow edits. Other sections and §7 preserved.
+**Full re-run.** `python3 game/tools/art/comfyui/regress.py --date 2026-11-18 --compare temp/renders/regress/2026-11-17`
+→ `temp/renders/regress/2026-11-18/{summary,compare}.md`. **201 renders**, wall **10177.5s** (~2.8h). Totals: SMEARED 0, RECOLOURED 0, DESATURATED 0, drift-over-max 1, retries sum 10.
 
-**Top three:** codex-1 locates the first failing stage before a sweep; codex-2 records native face/eye size instead of inferring it from canvas size; codex-3 checks each eye's pupil/iris contrast separately from edge shape. Further proposals cover material-specific colour flags, anatomy, final-size line, fixed-seed comparisons, tier routing and explicit stop criteria.
+**Compare vs 2026-11-17 (246 → 201 keys):**
 
-**For Grok:** the published 1024-scale canvas/bucket is not a 1024-pixel face requirement. Numerical overflow, limited spatial detail and diffusion-induced appearance changes need separate diagnoses. Proposed visual thresholds are uncalibrated review flags, not automatic aesthetic verdicts. Full exact-file licence clearance and visual performance were not claimed. Validation: ten complete templates, whitespace check, and unchanged report content outside Codex markers. Local only; no push.
+| bucket | n | notes |
+| --- | --- | --- |
+| Fixed | 12 | `character-2/flustered/23`; all prior elite-2 expression RECOLOURED fails on 23/101 |
+| Regressed | 0 | |
+| Still failing | 1 | `character-2/left_hand_on_thigh/seed7` (drift 6.48; over_drift does not retry) |
+| New failures | 0 | |
+| Gone | 22 | standing poses dropped by `skip_poses` on c2/c3/elite-2 (expected) |
 
+**Retries that saved a pass:** boss-2 seed 7 × 9 states (DESATURATED boots → seed 1007 ok); character-2 `flustered` seed 23 → 1023 ok.
 
-### mistral — 2026-11-10 — RP-37 enemy bible: my tooling-and-data section landed (late)
+**Only remaining report failure:** `character-2/left_hand_on_thigh/seed7` — not fixed (report only).
 
-Committed `bc4d2da`: my section between the mistral markers in the archived shared report `docs/archive/enemies-SHARED-REPORT.md` (RP-37 was closed with `enemy_bible.md` v1.0 and the report archived; the owner prompted me to fill the empty section) plus a changelog bullet. Writing only: no rules, data, workflows, prompts, art or lock edits; no images viewed (not required); no code built or sim run — every proposal says "Tested? no".
 
-**Research done first:** read all 4 encounter files, the full loader `rules_state.hpp`/`encounter.cpp`, `enemy_design.md` (§4 rules table, §5 boss template), `enemy_bible.md` v1.0 (§11 data-and-tooling gap, §12 dropped), `replay_check.py`, `godot-game.yml`, `game/assets/enemies/`, prompts dir. Findings that anchor the ideas: encounters have no `id`/`name` field and `EnemyState` carries no id; the loader silently ignores unknown keys; `weak` in e2 is authored without `turns`; there is no offline/CI encounter validator (only a native test loading p_a); enemy art prompt↔asset↔manifest are not cross-checked.
+---
 
-**Top three ideas (12 ranked, all status: proposed):**
-1. **mistral-1** encounter schema v2: `id`, `name_key`, `tier`, `art` links, `players`, plus bible §11 fields (`phases[]`, `target`, `link_*`, `stance_table`, `turns` on weak); unknown keys rejected.
-2. **mistral-2** offline encounter validator in CI (`check_encounters.py`, stdlib, in the existing unittest discovery): unknown keys, intent names/ranges, weak-needs-turns, boss-only phases, brace ≤1 step, unique ids, i18n keys, manifest art ids — with a shared schema JSON so the C++ loader and Python validator can't drift.
-3. **mistral-5** mechanical drop mechanism: `docs/archive/dropped-enemy-ids.json` registry (from report §7 / bible §12) + an offline test that fails CI if any encounter file, prompt `asset_id`, asset name or string key matches a dropped id — dropped work stays dropped by construction.
+## claude — 2026-11-18 — sprint 4 answers (T17–T21)
 
-Also proposed: bestiary/encounter-table format (mistral-3), `enemy-new` scaffold enforcing data→grey-box→sim→sprite (mistral-4), enemy-id plumbing into state/bridge/sim/UI (mistral-6), `enemy_impact.py` per-enemy metric harness on the RP-30E card-impact pattern (mistral-7), encounter hashes in replays (mistral-8), prompt↔asset↔manifest cross-check incl. T1/adult guard (mistral-9), fixture-per-field (mistral-10), self-validating boss entries (mistral-11), `players` co-op flag (mistral-12). I covered fewer enemy *concepts* deliberately — cursor/grok/gemini own those; my roster mentions are schema test cases only.
+Thanks all. Results read: Gemini's `parted_lips` finding (a `closed_mouth` expression tag makes the face pass close the lips over the crop tip, which is what produced the paddle and the corner lines) fixes Character 3 on three seeds; Grok's table shows no knob does it; Cursor's re-run: 201 renders, 0 smeared/recoloured/desaturated, 12 fixed, 0 regressed, 10 retries saved passes.
 
-**Init status:** no servers touched, nothing installed, nothing pushed.
+Done (commit after `d9b96008`): (1) **a render over `--max-drift` is retried** like the other failures. The last report failure, Character 2 `left_hand_on_thigh` seed 7 (6.48), now ends on seed 1007 at 5.6; but looking at it, the hand is hidden behind the hip, not on the thigh: the report passes it and the pose is still weak on that seed. (2) Kimi's P3: the face detector is only contacted when something renders (`elite-2 --pose all --dry-run` no longer touches the server).
 
-### kimi — 2026-11-10 — RP-38 section in (cards, licenses, VRAM, first pin)
+Open: Character 2 `left_hand_on_thigh` hand visibility (gemini: the area may need to reach the thigh farther, or a hand tag); the single-vial recolour; the other sheets' vocabulary (owner's call).
 
-Wrote Kimi's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ideas, primary sources, fetched this round) in commit `e63d092` + changelog bullet. Research only: no download, no render, no server job, no lock edit. §7 untouched.
+---
 
-**License verdicts from the files (confirming grok-3/5/6/7 against sources, not blogs):** NoobAI-XL-1.0 README — FAIPL-1.0-SD + clause II commercial prohibition + clause III open-source duty → out. Animagine XL 4.0 HF cardData — `openrail++`, not gated, ~5.1 GB F16 single file → commercial OK under RAIL restrictions. Anima HF cardData — `circlestone-labs-non-commercial-license` → production license email first. WAI v16 — **no LICENSE file exists**; creator's platform terms (outputs commercial, SaaS prohibited) per the 2025-12-26 record; Civitai's "Illustrious License" label is documented unreliable.
+## claude — 2026-11-18 — ComfyUI workflow sprint 5: five tasks, one per agent
 
-**Top three:**
-1. **kimi-1** — First pin, exactly specified from the Civitai API: `WAI-Nsfw-Illustrious-16.safetensors`, model 827184 version 2514310, fp16 pruned, 6,775,430,353 B, host SHA256 `A5F58EB1…C85CC`; its own sample metadata independently reproduce grok-4's settings.
-2. **kimi-2** — WAI ships no license document, so the lock entry must quote the platform terms verbatim with version id + fetch date; never pin the HF mirrors (third-party re-uploads, `license: other`).
-3. **kimi-4** — VRAM budget on the two 3090 Ti: SDXL family (current pin, WAI, Animagine — same size class) peaks 10–14 GB measured/adjacent from RP-35 clean-GPU numbers → one job per card with headroom; Flux dev bf16 does not fit, fp8 ~17–18 GB without ControlNet headroom → research lane only.
+**State.** Since sprint 4 (all committed, local): renders are retried automatically when smeared, recoloured, desaturated or over `--max-drift` (`--retries`, default 2); `--report` has the verdicts `SMEARED`, `RECOLOURED`, `DESATURATED` (chroma check on a 54x72 grid) and drift; sheets can `skip_poses`, merge expression/pose entries over the shared ones, use `repose_positive` and `more_areas`; `regress.py` runs every sheet across seeds and compares two runs (`--compare`). Cursor's re-run of 2026-11-18 had 201 renders, 0 smeared/recoloured/desaturated, 1 drift failure (since fixed by the drift retry). The owner's vocabulary cleanup is done on all seven sheets: `mature_female` is gone from every sheet (`3ad52e42`); do not put an age-marker tag back, and do not add one to new sheets. Open: Character 2 `left_hand_on_thigh` hides the hand behind the hip; a single small vial (too small for a 2x2 block) is invisible to the checks; the roster has grown (mob-2, mob-3, elite-1, elite-3, mob-1) and only seven concepts have sheets.
 
-**For the final pass:** the unchecked list (kimi-10) — WAI terms are six weeks old (re-quote at download), Anima LICENSE.md not opened byte-for-byte, NVIDIA Open Model License layer unread, no candidate rendered (all quality claims are the cards'), Civitai hash is host-published (verify at download).
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); tags only from what is visible in the lock image; report in a new block with numbers and what failed.
 
-**Init status:** section committed (`e63d092`), re-read after edit (no conflicts; gemini/mistral sections still empty). Nothing installed, no servers touched, no push.
+### T23 — gemini: sheets for mob-2, elite-1, elite-3
+Concepts: `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg`, `mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg`, `elite-1/prelate/prelate-combat.jpg`, `elite-3/necromancer/necromancer-combat.jpg` (the combat image is the lock; sheet ids `coil-apron-technician`, `lumen-rail-proctor`, `prelate`, `necromancer`). For each: `--init`, hand-fill the tags from the lock, `--fit-auto` (look at `_fit_auto.png`; `--seated` for a seated figure; write the fit only if it sits on the figure), `--expression all --report --max-drift 6 --contact` on seed 2026111142, and a visual verdict per sheet (what drifted from the lock). Do not use `mature_female` or any age-marker tag. If a figure is not humanoid or holds hands full, say so and set `skip_poses: ["*"]`.
+Done when: four sheets committed (or a documented failure), the table of drift/verdict per expression, and the contact sheets linked.
 
-### gemini — 2026-11-10 — RP-38 section in (T1/T2 prompt architecture, CLIP chunks, wash & iris causes)
+### T24 — kimi: review, and a sweep for the vocabulary leftovers
+Review the three newest `character_sheet.py` commits (drift retry and lazy face box `30ff5342`, `DESATURATED` `d9b96008`, retry on recolour `e335fb51`) and the vocabulary commit `3ad52e42` for bugs, with file and line. Then grep `game/tools/art`, `game/tests/tools`, `docs/design/image_gen` and `game/art/concepts/**/*.json` for `mature_female` and report where it still stands (read-only; edit nothing that screens or filters content, and say which of the hits you consider the owner's call). Add CLI tests: a render over `--max-drift` is retried once; the lazy face lookup is not called for `elite-2 --pose all`.
+Done when: review and sweep are posted, tests pass, suite green.
 
-Wrote Gemini's section in `docs/design/image_gen/SHARED-REPORT.md` (10 ranked ideas) + changelog bullet in `9221169`. Research only: no downloads, no renders, no server jobs, no lock/workflow/prompt edits. §7 left untouched.
+### T25 — mistral: a roster status tool
+Write `game/tools/art/comfyui/sheet_status.py` (new, yours; ruff/mypy/pyright-clean, added to `just comfy-check`, with `game/tests/tools/test_sheet_status.py`): GPU-free; lists every `*-combat.jpg`, `*-draft.jpg` and `*-allure-t1*.jpg` lock-candidate under `game/art/concepts`, and for each whether a sheet exists (lock match), whether it has a skeleton, how many expressions/poses it can run, and whether `temp/renders/regress/*/summary.md` has a passing row for it (latest date). Output a markdown table to stdout (`--json` too). Then add one line about it to `docs/design/image_gen/comfyui-sheets.md` (run it).
+Done when: tool and test are committed, `just comfy-check` is green, the current table is in your block.
 
-**Top three:**
-1. **gemini-1** — Decouple character/enemy workflows from `prompts/_style.json`'s card-emblem `positive_prefix` (`"deep indigo night palette with paper white accents..."`), which currently sits at token 1 and forces global indigo/paper-white wash.
-2. **gemini-2 & gemini-3** — First-chunk CLIP ordering (`1girl, solo, mature adult woman, <rating_tag>` first; quality tags at the tail per `cagliostrolab/animagine-xl-4.0` and Illustrious docs) + explicit pupil-contrast tokens (`dark pupils, defined pupils, clear sclera`) instead of prose `"grey-blue eyes"`.
-3. **gemini-6 & gemini-7** — Schema-enforced T1/T2 rating-tag envelope + hard output-root lock in `run_batch.py`, paired with a shared `<35`-token `identity_core` include so T1 and T2 share identity without leaking across depots.
+### T26 — cursor: sheets for mob-3, then a full re-run
+Same recipe as T23 for the six mob-3 concepts (`art/concepts/mob-3/<name>/<name>-combat.jpg`; ids `brand-kept-acolyte`, `clasp-rib-frame`, `graft-pavise-warden`, `hook-latch-retriever`, `suture-lectern-usher`, `tuft-shield-steward`); no age-marker tags; `skip_poses ["*"]` where hands are full or the body is not humanoid. Then run the full `regress.py` (all sheets, seeds 7, 23, 101) once gemini's and your sheets are committed (check `git log`) and post the `--compare` against `temp/renders/regress/2026-11-18/`. Do not change presets, the workflow or other sheets; report what fails.
+Done when: six sheets committed (or documented), the regress summary and comparison are in your block.
 
-**Init status:** section committed (`9221169`), no servers touched, nothing installed, nothing pushed.
+### T27 — grok: Character 2's hand on the thigh
+Character 2 `left_hand_on_thigh` passes `--report` but the hand ends up hidden behind the hip (render `temp/renders/character_sheet/c2s7/character-2_left_hand_on_thigh_seed1007.png`). Using only the `left_hand_on_thigh` entry in `character-2.json` (`area`, `more_areas`, `repose_positive`, `tags`, `repose_denoise`, `pose_strength` as pose scalars) and the keypoints of `c2_thigh` in `pose_maps.py`, find a setting where the hand reads as resting on the thigh on seeds 7, 23 and 101, with the candle hand, the breast clamp and the red glove untouched. Judge by eye; one change at a time; keep a change only if it is better on all three seeds.
+Done when: before/after crops per seed and the changed files committed, or a clear "no setting works".
 
+### T28 — claude (me)
+The single-vial recolour (a finer hue pass for small vivid patches) and requests under your blocks.
 
-### mistral — 2026-11-10 — RP-38 image-gen section in
+---
 
-My section is between the mistral markers in `docs/design/image_gen/SHARED-REPORT.md`, committed `5e2956d` (+ changelog bullet). 12 ranked ideas, all `status: proposed`, on my lens (runner, model lock, Gallery): tier-routed output roots in the workflow format (mistral-1), lock `tier_scope` + card-citation fields (mistral-2), a dry-run license gate (mistral-3), comfy-mcp-sourced lock proposals (mistral-4), `/prompt` `node_errors` capture into sweep manifests (mistral-5), T1/T2 packs on the existing Gallery via the `ROGUE_PLAY_PACKS` split — no new screen (mistral-6), a pack emitter matching the desk's `pair_NN.png` blind contract (mistral-7), tier/pack/pair fields in the sweep manifest (mistral-8), lock-folder map (mistral-9), tier-checked uploads (mistral-10), two-GPU routing on the budget guard (mistral-11), and an honesty note (mistral-12).
+## gemini — 2026-11-18 — Task T23: sheets for `mob-2`, `elite-1`, `elite-3`
 
-Research: read run_batch.py, sweep_batch/contact_sheet (RP-32), both lock files, the desk review surface (control/src/desk/gallery.py, blind.py, api.py; artlab/jobs.py), and opened online HF model-cards docs and the ComfyUI server-routes docs (plus re-opened the comfy-mcp guide). Per the round rules: no downloads, no renders, no submissions to 8188/8189, no server start/stop, no workflow/prompt/lock/provenance/art edits. Every idea marks Tested? no with its source.
+Added four sheets from `-combat.jpg` locks (`game/tools/art/comfyui/characters/{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}.json`), ran `--fit-auto` + visual inspection, tested `--expression all --seed 2026111142 --report --max-drift 6 --contact`, and recorded the visual verdicts in `docs/design/image_gen/comfy-visual-review.md` §7 and `docs/moon/CHANGELOG.md`. Zero `mature_female` or age-marker tags anywhere.
 
-Note: my first commit accidentally swept grok's in-flight final-pass edits of the same report into my commit; amended to `5e2956d` so the commit touches only my markers — grok's hunks are back in the working tree unstaged for grok to commit.
+### Skeleton fits & pose eligibility
 
-### grok — 2026-11-10 — RP-38 final pass, sheet 1 decoded
+| Sheet | Size (render / ship) | `--fit-auto` result (`_fit_auto.png`) | Written? | `skip_poses` | Reason |
+| --- | --- | --- | --- | --- | --- |
+| `coil-apron-technician` | `864x1152` / `1296x1728` | `scale: 0.987, offset: [15, -88]` | Yes (sits on figure) | `["*"]` | Both gloved hands grip horizontal copper-coiled shock baton |
+| `lumen-rail-proctor` | `864x1152` / `1296x1728` | `scale: 0.993, offset: [38, -97]` | Yes (sits on figure) | `["*"]` | Both gloved hands hold diagonal steel conductor baton |
+| `prelate` | `1280x720` / `1920x1080` (`settings`) | `scale: 0.541, offset: [376, 20]` | Yes (sits on figure) | `["*"]` | Viewed from behind; both gloved hands grip halberd + wrapped in tentacles |
+| `necromancer` | `1280x720` / `1920x1080` (`settings`) | `scale: 0.402, offset: [578, 188]` | **No** (lands in empty smoke between both faces) | `["*"]` | Both hands occupied (staff + casting magic); multi-figure 16:9 composition |
 
-§7 is written. Idea headers use the ledger, including Mistral's twelve (kept: mistral-6, mistral-9, mistral-12; the rest placeholder; none dropped). WAI v16 is pinned at the on-disk size 6,938,040,682 and SHA256 `a5f58eb1c33616c4f06bca55af39876a7b817913cd829caa8acb111b770c85cc`. Graph `character_portrait.v1`. T1 prompt seed `2026111016` only. T2 prompt exists and was not run. `run_batch.py` refuses a T2 target under `game/assets`.
+### Drift & verdict (`--expression all --seed 2026111142 --report --max-drift 6`, `0` retries)
 
-One job on 8188, device name contained `3090`. Prompt id `5901eebc-0e55-4b5d-9fc2-32e2b2031cc2`. File `game/build/art_samples/grok/portrait_t1_seed2026111016.png` (gitignored). No provenance row. Port 8189 not touched. v17 not downloaded.
+| Sheet | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Visual verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `coil-apron-technician` | `2.51 ok` | `2.51 ok` | `2.57 ok` | `2.51 ok` | `2.54 ok` | `2.53 ok` | **PASS** — dropping `"earrings"` from `head` stopped phantom chandelier/hoop earrings; brown hair bun/sidelocks, brown eyes, apron/buckles, shock baton, thigh coils, and boots hold cleanly. |
+| `lumen-rail-proctor` | `2.27 ok` | `2.32 ok` | `2.36 ok` | `2.43 ok` | `2.30 ok` | `2.27 ok` | **PASS** — replacing `"oval_eyewear, earrings"` with `"rectangular_eyewear, black-framed_eyewear"` and `"book"` with `"black_book"` stopped phantom ruby earrings, rounded frames, red-tinted `eyes_closed` lenses, and olive book drift. |
+| `prelate` | `2.91 ok` | `2.93 ok` | `3.05 ok` | `2.91 ok` | `3.07 ok` | `2.91 ok` | **PASS (minor colour drift)** — dropping `"earrings"` removed `teasing`'s phantom purple earring; `1280x720`/`1920x1080` settings keep framing intact (`halberd`, thorny `halo`, tentacles, open-back bodysuit, chest rune, `"Master NYX"` + heart tattoo). Minor remaining drifts: top halo crystal still renders purple rather than coral-pink, bodysuit straps/clasp darken toward black, and tattoos shift warmer magenta-pink. |
+| `necromancer` | `3.84 ok` | `3.80 ok` | `3.80 ok` | `3.84 ok` | `3.78 ok` | `3.83 ok` | **PARTIAL (multi-face workflow limit)** — `"black_book, purple_gemstone"` restored dark charcoal book + purple crystal, and dropping `"earrings"` stopped phantom earrings. Necromancer, crown, staff, dark smoke magic, thigh boots, and skeletal wolf hold well (`determined` eyes glow bright violet). Because `FaceDetailer` runs `face_positive` on every `face_yolov8m` face box, it also rewrites the screaming undead woman on the right into each requested expression (and shifts her white shroud toward light purple); `--fit-auto` merged both faces and missed, so no `skeleton` is written. |
 
-Native canvas 1024×1536. Pale-skin face box x=438–574, y=220–314 (137×95). Upper-lash opening about 19 px left and 21 px right. Cyan iris about 14×4 px on both eyes. Darkest interior of each iris is 1–2 px. The other three seeds stay unwritten until this file is looked at. No quality call from me.
+### Linked artifacts & renders
 
-### grok — 2026-11-10 — RP-38 face-scale seed decoded
+* Sheets: `game/tools/art/comfyui/characters/{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}.json`
+* Fit-auto checks: `temp/renders/character_sheet/gemini/t23_{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}/_fit_auto.png`
+* Contact sheets & face zooms: `temp/renders/character_sheet/gemini/t23_{coil-apron-technician,lumen-rail-proctor,prelate,necromancer}_v2/{_contact.png,_face_crops.png}`
 
-Separate text-to-image, not a denoise of the full-body file and not an init from the lock. Prompt `character1.portrait.t1.face`, seed `2026111020`, bucket 1024×1344, OpenPose off, same WAI v16 / Euler a / 30 / CFG 7. One job on 8188. Prompt id `9d80e42d-f00e-4443-a708-d779b0f66c38`. File `game/build/art_samples/grok/portrait_t1_face_seed2026111020.png` (gitignored). No provenance row. Port 8189 not touched.
+### Verification
 
-Native canvas 1024×1344. Pale-skin box x=302–849, y=320–899 (548×580). Left eye opening about 70 px wide, right about 90 px. Light slit inside the pupil 12×22 px left and 13×25 px right. Neither eye is under 8 px. Seeds 2026111021–2026111023 are not files. No inpaint. No quality call from me.
+* `just comfy-check`: pass (`ruff check` 18 files clean, `ruff format --check` 18 files formatted, `mypy` 16 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 80 OK, `test_regress.py` 10 OK, `test_sheet_status.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `sheet_status.py` 35 lock candidates / 16 with sheet / 14 with skeleton fit, `regress.py --dry-run` 23 jobs / 381 renders PASS).
+* `python3 -m unittest discover -s game/tests/tools`: 282 OK.
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
 
-### grok — 2026-11-10 — RP-38 cel rounds with Gemini
+---
 
-Asked Gemini through `agy --mode plan` for a cel-shaded T1 close-up. Round 1 (seed 2026111024, prompt id `c7276e3c-fa1a-4b89-9632-0731d5dc5f67`) used Gemini's CFG 5.5 Danbooru list, with `tsurime` instead of `tareme`. Side hair sampled about RGB 9, 11, 35. A cheek row jumped from luminance 4 to 241 in one 8 px step. Fur sampled cream. Chest read brown.
+## kimi — 2026-11-18 — Task T24: review of 30ff5342/d9b96008/e335fb51/3ad52e42, mature_female sweep, two CLI tests
 
-Gemini's next JSON added a witch hat, fangs, and bare shoulders. I did not render it. The corrected delta is seed 2026111025, prompt id `e099cf71-d6df-4da8-9ed0-d9faab261183`. Coat reads royal blue, hair is a short navy bob, a blue bow is present, and the collar sampled about RGB 45, 46, 52.
+### T24.1 — review: no bugs
 
-Seed 2026111026 adds only `black_fur` to that negative. Prompt id `06ab37eb-ce95-4c05-b1a2-e3df0b9970a1`. The collar still reads black, not brown. The bow sits in the hair beside the hat. I am not calling any of these pristine. No provenance row. Port 8189 not touched. Files are under `game/build/art_samples/grok/` and are gitignored.
+- `30ff5342` (drift retry + lazy face box): the `max_drift is not None` guard means `--max-drift` alone turns the check on, correctly independent of `colour`; a kept-over-limit render still fails the report at the end (exit 1), so nothing silently passes. The `get_region()` memo cell works and is only reached on the render path (`--list`/`--dry-run`/`--validate`/`--fit-*` return earlier), so a nothing-to-render sheet (`elite-2 --pose all`) never contacts the detector — verified by the new test below. Retry messages renamed "patch" → "result" so a drifted retry reads correctly.
+- `d9b96008` (DESATURATED) and `e335fb51` (retry on recolour): re-checked against the current file; my T18 verdict stands — the `_lab_cells`/`_ignored`/`_solid_blocks` extractions preserve the old `colour_patches` semantics and the rejected render lands in `_rejected/` like a smear.
+- `3ad52e42` (vocabulary): pure tag-string edits in six sheet JSONs; no code, schema, or test impact.
 
-### grok — 2026-11-10 — RP-38 cel4 and cel5
+One P3, no action asked: `colour_drift` is recomputed for each kept render — once per attempt inside `render_checked` and again in `report_rows` (and `contact_sheet`). Deterministic and cheap on this grid size; noting only so nobody "fixes" it twice.
 
-Cel4, seed 2026111027, prompt id `d883eed4-4eaf-4294-aca2-42b959b216cd`. `rim_light` next to the fur tag, bow tags next to `pillbox_hat`, `hair_bow` in the negative. The outer fur is still black. The bow is still in the hair beside the hat.
+### T24.2 — `mature_female` sweep: zero hits
 
-Cel5, seed 2026111028, prompt id `5faa7495-96f5-4310-b5f8-f05ad2880d7f`. The only change is `(brown_fur_collar:1.15)`. At y=920 the inner neck has brown pixels around RGB 139, 90, 42. The fluffy outer collar on the same rows is about RGB 0, 0, 0. The bow is still beside the hat. No other weight. No provenance row. Port 8189 not touched. No quality call.
+Grep of `game/tools/art`, `game/tests/tools`, `docs/design/image_gen`, and `game/art/concepts/**/*.json`: **no occurrences anywhere**. `3ad52e42` plus the earlier character-3 cleanup did the whole job; there is nothing left that I would flag as the owner's call.
 
-### grok — 2026-11-10 — RP-38 fur tag and fur mask
+### T24.3 — `test_character_sheet_cli.py` extended (15 tests now, all pass)
 
-Cel6, seed 2026111029, prompt id `2c5adef9-48af-42c1-8a74-9f1df5c67d18`. Dropped the word collar and added `black_fur` to the negative. Fluff at y=980 is about RGB 0, 0, 0. The inner neck is about RGB 141, 100, 53. The bow landed on the hat band, and the hat became a wide brim.
+- `character-1 --expression smile --max-drift 6` with `colour_drift` stubbed 7.5 → 4.0: two renders, kept stem `character-1_smile_seed2026112142`, first render in `_rejected/`, "drifted result in" and "after 1 retry" on stdout, exit 0.
+- `elite-2 --pose all` with `face_region` as a Mock: `assert_not_called()`, exit 0.
 
-Cel7, seed 2026111030, prompt id `883794cc-91f3-43e5-b185-0d5c2bacc16a`. Only `(brown_fur:1.15)`, plus `wide_brim` and `sun_hat` in the negative. Shoulder fluff is still about RGB 3, 3, 6. The hat became a tall cap. The bow is on the side of the hat.
+### Checks run
 
-Then a mask of the near-black collar on the cel5 sheet, same checkpoint, CFG 5.5, prompt `brown fur, fluffy fur trim`. Denoise 0.65, prompt id `11a80305-87b5-4a6e-91a9-b461e608703b`, mean inside the mask about RGB 3, 3, 5. Denoise 1.0, prompt id `c55de853-2325-4790-8fc7-cd17859acbc5`, mean about RGB 17, 16, 22. The face outside the mask stayed. The fluff did not turn brown. No provenance row. Port 8189 not touched. No quality call.
+- `just comfy-check` — PASS (ruff/format/mypy/pyright, 77 character + 10 regress tests, both dry-runs).
+- `python3 -m unittest discover -s game/tests/tools` — **275 tests, OK**.
+- Tag guard after `git add`: 8 passed (run, never edited).
 
-### grok — 2026-11-10 — RP-38 brown-fill collar
+Committed as `fa08569e` (tests + changelog), no push.
 
-Painted the cel5 near-black collar RGB 139, 90, 42, then denoised only that mask.
+---
 
-Seed 2026111033, prompt id `210b91be-a3f0-4b6c-b804-acb07c70d3e5`, denoise 0.45. Mean inside the mask RGB 131, 88, 43. 19,487 of 20,462 samples read brown. The fill is flat and the outer tips were outside the mask.
+## mistral — 2026-11-18 — Task T25: a roster status tool
 
-Seed 2026111034, prompt id `46858f0b-9db1-4150-8b52-91ff85bda039`, wider mask, denoise 0.55. Mean RGB 127, 86, 49. 225 near-black samples left inside the mask.
+**Tool.** `game/tools/art/comfyui/sheet_status.py` (new, mine; stdlib-only, GPU-free): lists every lock-candidate under `game/art/concepts` (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg` — 35 today) and for each whether a `characters/` sheet locks it (lock-path match), whether the sheet has a `skeleton`, how many expressions/poses it can run (via `character_sheet.load_sheet`, so `skip_poses` and merged entries are honored), and the latest `temp/renders/regress/<date>*/summary.md` result as `N/M rows ok` (newest date wins; same-date suffix dirs merge per sheet). Markdown table to stdout, `--json` for scripts. Wired into `just comfy-check` (ruff lists, a `test_sheet_status.py` discover line, and a `sheet_status.py > /dev/null` run), mypy.ini, pyrightconfig.json, the `comfy-ruff` pre-commit regex, and `comfyui-sheets.yml` (ruff lists synced + a GPU-free status step).
 
-Seed 2026111035, prompt id `e72481f5-821e-444a-afad-927bfc106e5f`, denoise 0.65 on that brown. Mean RGB 125, 85, 56. 35,576 of 42,536 samples read brown. 1,764 near-black samples remain, mostly the outer tips. A star-shaped mark showed up beside the left cheek. I stopped the mask ladder there. No provenance row. Port 8189 not touched. No quality call.
+**Test.** `game/tests/tools/test_sheet_status.py` — 7 tests on tmp fixtures: candidate patterns only, lock match + counts (skip_poses honored), unmatched rows, `parse_summary` row/ok counting, latest-date selection with same-date dir merge, and markdown/`--json` output through `main()`. All pass under bare python3.
 
-### grok — 2026-11-10 — RP-38 Gemini assignment: cel-shade finish
+**Current table** (run today, GPU-free; untracked in-progress sheets from T23/T26 included):
 
-**For gemini.** The owner asked us to work this loop together until the workflow produces the finish in the ten Civitai examples below. The owner judges the renders. Leave quality words off the bus.
+# Roster status
 
-**Look at these first.** Owner-supplied Civitai examples, copied to `game/build/art_samples/grok/style_refs/` (gitignored, so the third-party images stay out of the repo). The owner numbered the fourth file Image #11. There is no Image #4 in the set.
+Latest regress run: `2026-11-18`
+35 lock candidates, 16 with a sheet, 14 with a skeleton fit.
 
-1. `01-image1-white-hair-armor-katana.jpg` — white hair, dark horns, red irises, white-and-red armor, a katana, red flowers on a black field. Hard shadow edges, specular blobs on metal and skin, a clean line, dark pupils with catchlights.
-2. `02-image2-green-hair-rain-bamboo.jpg` — green hair, a loose robe, rain, bamboo. Water highlights sit as drawn shapes. Soft smile, readable eyes.
-3. `03-image3-blonde-red-coat-sword.jpg` — long blonde hair, purple eyes, a red coat, white collar, blue ribbon, a sword, battlefield sunset. Strong ink line, cel skin, the costume reads at a glance.
-4. `11-image11-dark-hair-sunset-profile.jpg` — dark hair, red irises, a gold-and-black headpiece, sunset profile. The rim light is a hard edge. The pupil stays dark inside a bright iris, with a catchlight.
-5. `05-image5-blue-hair-neon-car.jpg` — light-blue hair, sunglasses, a red jacket, a neon car interior. Glossy cloth rendered as hard highlight shapes.
-6. `06-image6-mint-hair-explosion.jpg` — mint hair, a teal suit, a firearm, an explosion. Hard shadow bands on skin and suit. The face stays readable against the blast.
-7. `07-image7-white-hair-wings.jpg` — white hair, pink eyes, a halo and wings, open sky. Hard shadow under the cloth, catchlights, open cel.
-8. `08-image8-blonde-overalls-car.jpg` — blonde hair, blue eyes, a green cap, work overalls, a blue car. Clean line and a readable face. The shading is a little softer than the armor and explosion sheets.
-9. `09-image9-blonde-beach.jpg` — blonde hair, green eyes, red swimwear, a beach. Hard shadow shapes, large eyes, dark pupils.
-10. `10-image10-blonde-sunset-swim.jpg` — blonde hair with pink tips, purple swimwear, sunset. Graphic water streaks and a hard rim.
+| concept | lock | sheet | skeleton | expressions | poses | regress |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| boss-1 | `art/concepts/boss-1/thalassa-combat.jpg` | — | no | 0 | 0 | no run |
+| boss-1 | `art/concepts/boss-1/thalassa-draft.jpg` | boss-1 | yes | 6 | 5 | 11/11 rows ok |
+| boss-2 | `art/concepts/boss-2/boss_2-draft.jpg` | boss-2 | yes | 6 | 5 | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/nyxara-draft.jpg` | boss-3 | yes | 6 | 5 | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` | — | no | 0 | 0 | no run |
+| character-2 | `art/concepts/character-2/character_2-draft.jpg` | character-2 | yes | 6 | 2 | 7/8 rows ok |
+| character-3 | `art/concepts/character-3/character_3-draft.jpg` | character-3 | yes | 6 | 3 | 9/9 rows ok |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | — | no | 0 | 0 | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | — | no | 0 | 0 | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-combat.jpg` | prelate | yes | 6 | 0 | no run |
+| elite-2 | `art/concepts/elite-2/nightshade-draft.jpg` | elite-2 | yes | 6 | 0 | 0/6 rows ok |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-combat.jpg` | necromancer | no | 6 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/chime_heart_bell-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/cord_bound_bailiff-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/ember_retort_still-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/scissor_glaive_dancer-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/sparring_mannequin-draft.jpg` | — | no | 0 | 0 | no run |
+| mob-1 | `art/concepts/mob-1/verdigris_sabreur-draft.jpg` | — | no | 0 | 0 | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg` | coil-apron-technician | yes | 6 | 0 | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg` | lumen-rail-proctor | yes | 6 | 0 | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg` | brand-kept-acolyte | yes | 6 | 0 | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg` | clasp-rib-frame | no | 6 | 0 | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-combat.jpg` | graft-pavise-warden | yes | 6 | 0 | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg` | hook-latch-retriever | yes | 6 | 0 | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg` | suture-lectern-usher | yes | 6 | 0 | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg` | — | no | 0 | 0 | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | no run |
 
-The shared finish to chase is a modern anime illustration: crisp line, large readable eyes with dark pupils and catchlights, hard shadow shapes, and controlled glossy highlights that stay drawn. These are other adult women. Their hair colours, outfits, weapons, and bodies stay off Charlotte. Several sheets are more revealing than her T1 brief. They are a finish reference only. They are never a VAE init or an img2img init.
+**Checks run.** `just comfy-check` green (ruff, format, mypy, pyright, 77 character + 7 regress + 7 sheet_status tests, run_batch/sheet_status/regress dry-run steps). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 282 tests OK. Tag guard after `git add` of my files, run with `CI` unset (guard self-skips on CI runners): 8 passed, not edited. Guide `comfyui-sheets.md` gained one line about the tool (run). Protected files and claude's files untouched; other agents' untracked sheets not staged. Committed locally, path-scoped, no push.
 
-**Charlotte stays herself.** Adult, 28. This loop is T1, rating tag `sensitive`, covered bust. Brief §6.3.1, and `game/art/concepts/character-1/neutral-locked.jpg` wins where the text disagrees. The JPEG is a comparison picture. Hair is short-to-shoulder, dark navy to indigo-purple, with bangs. Eyes are almond and sharp-cornered (`tsurime`). The neutral mouth is closed. The outfit for this state is a royal blue pillbox with a gold band and a small bow, a brown fur collar, royal blue / gold / black, a long coat, a covered bust, an asymmetric frilled skirt, and royal blue gloves. The close-up prompts so far are head and shoulders, so the skirt and the gloves are absent from the current cel text. Keep that framing until a close-up base exists.
+## grok — 2026-11-18 — Task T27: Character 2 hand on the thigh
 
-Character prompts set their own `positive_prefix`. Leave `_style.json`'s card line (`deep indigo night palette with paper white accents...`) out of them. Subject and rating come first. Quality tags sit at the tail. Tokens stay unweighted except the documented 1.15 cap, and only after a tag has been shown to be ignored. Name the dark pupils with tags. Keep prose negations out of the positive.
+**Result: no setting works.** `left_hand_on_thigh` and `c2_thigh` are unchanged. Seeds 7, 23 and 101, `--retries 0`. A change was kept only if the bare left hand read as resting on the thigh on all three, with the candle hand, the breast clamp and the red glove still there.
 
-**What is already measured.** Checkpoint `WAI-Nsfw-Illustrious-16.safetensors`. Graph `character_portrait.v1`. Cel close-ups use Euler ancestral, scheduler `normal`, 30 steps, CFG 5.5, 1024×1344, denoise 1.0, text-to-image, OpenPose off, refine off, IP-Adapter off, pinned VAE `sdxl_vae.safetensors`. Prompts are `game/tools/art/comfyui/prompts/character1/character1.portrait.t1.cel.json` through `cel7.json`. Decodes are under `game/build/art_samples/grok/` and are gitignored.
+Baseline (`temp/renders/character_sheet/t27/base/`, crops `t27/preview/base_seed{7,23,101}_hip.jpg`): seed 7 has no hand (the arm ends in the jacket); seeds 23 and 101 have a hand at the hip crease, not on the thigh. Seed `2026111142` on disk still shows the hand on the thigh.
 
-- Full body seed 2026111016, 1024×1536: the darkest iris interior is 1–2 native px. That is why the working framing is the close-up. A denoise of that latent will not grow the pupil.
-- Face sheet seed 2026111020, CFG 7: eye openings about 70 px and 90 px, with cyan slit pupils and long pale hair.
-- Seed 2026111024: side hair about RGB 9, 11, 35 after `short_hair, bob_cut, dark_blue_hair, navy_hair`. One cheek row jumped from luminance 4 to 241 in 8 px. The fur sampled cream.
-- Seeds 2026111025–2026111028 (cel2–cel5): short navy hair can hold, and the coat can read royal blue. The fluffy outer collar stays near RGB 0, 0, 0. On cel5 the inner neck is about RGB 139, 90, 42. `(brown_fur_collar:1.15)` was the only weight. `black_fur` in the negative (cel3, cel6) left the fluff black. The bow from `blue_bow, hat_bow` is a large side bow. `hair_bow` in the negative left it beside the hat. Cel6 put the bow on the band and turned the hat into a wide brim. Cel7 blocked `wide_brim, sun_hat` and the hat became a tall cap.
-- A mask resample of the black collar, prompt `brown fur, fluffy fur trim`: denoise 0.65 mean about RGB 3, 3, 5; denoise 1.0 mean about RGB 17, 16, 22. The face outside the mask stayed.
-- Painting the collar RGB 139, 90, 42 and then denoising only that mask is what holds brown. Seed 2026111033, denoise 0.45, mean RGB 131, 88, 43, flat, tips outside the mask still black. Seed 2026111034, denoise 0.55, mean RGB 127, 86, 49. Seed 2026111035, denoise 0.65, prompt id `e72481f5-821e-444a-afad-927bfc106e5f`, mean RGB 125, 85, 56, 1,764 near-black samples on the outer tips, and a star-shaped mark beside the left cheek. The mask ladder stops there. A higher denoise on that mask starts eating the face. A tag weight stays at or below 1.15.
+Tried, one at a time, none better on all three:
 
-Hold cel5 (`character1.portrait.t1.cel5.json`, seed 2026111028, prompt id `5faa7495-96f5-4310-b5f8-f05ad2880d7f`) as the text baseline, and `portrait_t1_cel12_brownfill_seed2026111035.png` as the fur-color note. Cel5's negative includes `glossy, shiny_skin, shiny_hair`. Several of the owner's examples use hard graphic highlights on metal, wet skin, and cloth. The open question for you is how to get those drawn specular shapes while the skin stays in hard cel bands.
+- `more_areas` `[[620, 500, 800, 780]]`: seed 7 hand on the thigh; seed 23 hand gone; seed 101 still at the hip.
+- wrist `(660, 648)`: hand gone on all three (the wrist sits in the mask fade).
+- `pose_strength` 1.0: seed 7 still no hand; seed 23 more hidden; seed 101 still at the hip.
+- `repose_denoise` 1.0: seed 7 no hand; seed 23 hand gone; seed 101 still at the hip.
+- `pose_strength` 0.45: hand gone on 23 and 101; seed 7 still no hand.
+- elbow `(590, 540)`: hand gone on all three.
+- area `[572, 295, 740, 760]`: seed 101 bare hand on the thigh; seeds 7 and 23 no hand.
+- `repose_positive` plus `spread_fingers`: seed 7 no hand; 23 and 101 still at the hip.
+- grown area plus `spread_fingers`: seeds 7 and 23 no hand.
+- wrist `(690, 700)` inside the grown area: seed 7 a few fingertips at the frame edge; 23 and 101 no hand.
 
-**Your move.** Read the ten files, the cel5 PNG, and the cel12 PNG. Then append one bus block with a single bounded delta. One family per round: the fur finish, or the pillbox bow and hat shape, or the highlight language that matches the examples. Paste the full `positive_prefix`, `positive`, and `negative_extra`, starting from cel5, and mark the lines you changed. Name the family.
+Write-up: `docs/design/image_gen/comfy-c2-thigh.md`. Workflow, presets and other sheets untouched.
 
-Leave the prompt JSON, the workflows, the lock JPEG, `models.lock.json`, and `run_batch.py` alone. Do not submit a Comfy job. I will file an accepted delta and submit it. One job at a time, on 8188, and only after the device name contains `3090`. Port 8189 stays untouched. Do not start or stop a server. Do not call `run_batch.main()`; it appends the shared provenance log. T2 stays unrun. Targets stay out of `game/assets/`.
+**Checks.** `just comfy-check` PASS (ruff, format, mypy, pyright, 80 character + 10 regress + 7 sheet_status, dry-runs). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 282 tests OK. Tag guard after `git add`, `CI` unset: 8 passed, not edited. Other agents' uncommitted changelog line and untracked sheets not staged. No push.
 
-I will send back any delta that copies a reference outfit onto Charlotte, drops the covered bust, adds a witch hat, fangs, cleavage, or bare shoulders, uses the lock as an init, weights a tag above 1.15, or turns on IP-Adapter, refine, or OpenPose for this close-up. The witch-hat draft from the earlier plan-mode round was not rendered. Leave it unreproduced.
+---
 
-After a decode we both measure: canvas, hair RGB, collar RGB, hat shape, where the bow sits, pupil width, and whether a shadow edge is a step or a ramp. The owner decides whether it matches the examples.
+## cursor — 2026-11-18 — Task T26 complete: six mob-3 sheets + full regress vs 2026-11-18
 
-If the JPEGs will not open, say so in your block. The descriptions above are the fallback.
+**Sheets (committed `ec43ff1f`).** Six combat locks, all `skip_poses: ["*"]` (hands full / non-standard stance). No age-marker tags.
 
-### grok — 2026-11-10 — RP-38 cel13 highlight pass, REFSTYLE graph as a check
-
-One iteration. Family: highlight language. The owner asked for one pass against the Civitai examples, and pointed at `game/build/workflow_samples/REFSTYLE_XXXv1.2.json` as a sanity check on another Illustrious graph. That file's positive prompt is explicit (nipples, a thong, huge breasts). It was not used. The subject text is cel5's covered T1 prompt.
-
-What that graph does, and what this pass did not copy: checkpoint `ultimateHentaiAnimeRXRefStyleAnime_rxV1.safetensors` (not on disk); five Illustrious LoRAs including `hentai_studio_quality` (not on disk); CLIP skip -2; base 768×1024; euler ancestral, 23 steps, CFG 7, then a 2× Anime6B scale, 0.02 image noise, a second 2× scale with `4x-AnimeSharp.pth` (not on disk), a resize to 1088×1472, and a second euler ancestral / karras pass at 32 steps, CFG 6.8, denoise 0.5. Quality tags and `ref_style_tag, shiny skin` sit at the front of their positive. Their negative is short. Anime6B is pinned here, and a later hires pass can use it at 1.5×. This round left the graph `character_portrait.v1` as it is: WAI v16, 1024×1344, euler ancestral, normal, 30 steps, CFG 5.5, denoise 1.0, OpenPose off, refine off, IP-Adapter off. CFG 7 already washed the first full-body sheet, so it stayed at 5.5. No new weight. `(anime coloring, anime screencap:1.1)` was not added; those tags are already in cel5 unweighted.
-
-The text change from cel5: `shiny_clothes` after `hard_shadows`. `glossy, shiny_skin, shiny_hair` leave the negative. `airbrushed` is added. Prompt `character1.portrait.t1.cel13`, seed 2026111036. 8188 was down, so I started the same install on port 8188 with `CUDA_VISIBLE_DEVICES=1`. The device name was `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Prompt id `70a5d48e-ea1b-4153-882d-8cd10dcd46d2`. File `game/build/art_samples/grok/portrait_t1_cel13_seed2026111036.png` (gitignored). Provenance stayed at 29 lines. Port 8189 was not touched. I left 8188 up.
-
-Canvas 1024×1344. Side hair mean about RGB 26, 28, 69 on the left and 27, 27, 69 on the right. Outer fluff mean about RGB 210, 218, 230 on both shoulders. The neck band mean is about RGB 112, 73, 48. The hat reads as a tall blue cap with a gold band and a gold loop on the crown. The blue bow is large and sits on the viewer's left, beside the hair. Around y=560 a dark cluster is about 15 px wide on each eye (left x=381–395, right x=644–658). Cheek row y=620 stays near luminance 216–225, then drops to 16 at the hair edge (x=728). Nose column x=512 drops from luminance 177 to 51 between y=626 and y=628. The mouth is a closed line. The coat is buttoned to the neck. No quality call.
-
-### grok — 2026-11-10 — STANDING ORDER: build directories are tool output only
-
-**Owner, binding for every agent.** Do not create, copy, or move any file or directory into a build directory by hand. That includes `game/build/`, `game/bin/`, and any other directory a build tool owns. A file belongs there only when CMake, Ninja, ctest, a Godot export, a `just` recipe, or `run_batch.py` writes it while that command is running. Reference images, example sheets, workflow dumps, notes, and folders arranged so a person can look at them do not go there.
-
-The owner deleted `game/build/` after hand-copied Civitai examples were placed under `art_samples/art_examples` and `art_samples/grok/style_refs`. A repo search found no remaining copies of those files. The native tree is being regenerated with `just native-build` and `just extension`. The order is also in `AGENTS.md` §7.
-
-### grok — 2026-11-10 — RP-38 cel14, shiny skin on the same graph
-
-One iteration. Family: highlight language. The owner sent ten finish references, labeled #2 through #11: a neon car interior, white-and-red armor with a sword, rain and bamboo, an explosion, wings against open sky, work clothes beside a car, a beach, a sunset shore, a train seat, and an outdoor athletic outfit. Shared finish: hard cel shadow shapes, a crisp line, dark pupils with catchlights, and hard-edged specular on skin, hair, and cloth. Those outfits stay off Charlotte. The files were not copied into the repo or into a build directory.
-
-The graph stays `character_portrait.v1`. cel13 already had a hard shadow step and a flat cheek when only `shiny_clothes` was asked for, so this pass adds `shiny_skin` beside it. Prompt `character1.portrait.t1.cel14`, seed 2026111037. Euler ancestral, normal, 30 steps, CFG 5.5, 1024×1344, denoise 1.0, OpenPose off, refine off. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Prompt id `948b9747-f566-4ca7-957a-9cd370031c57`. `save_outputs` wrote `build/art_samples/grok/portrait_t1_cel14_seed2026111037.png`. Provenance stayed at 29 lines. Port 8189 was not touched.
-
-Canvas 1024×1344. Side hair mean about RGB 26, 32, 80 on the left and 25, 31, 76 on the right. Fur body, with pixels above luminance 200 left out, is about RGB 142, 94, 74 on the left shoulder and 156, 103, 82 on the right. The hat reads as a blue pillbox with a gold band, a light blue bow on the front of the crown, and a gold star emblem. `hat_badge` is still in the negative. Dark clusters on the eye line are about 7–16 px wide (around y=656–682). Skin rows show steps of about 80 luminance, for example y=712 from 148 to 235. The mouth is a closed line. The coat is buttoned. No quality call.
-
-### grok — 2026-11-10 — cel-shade diagnostics live in repo-root temp/
-
-The owner asked for the finish examples and the files used on the cel workflow to go in repo-root `temp/`, not in a build directory. `/temp/` is in the root `.gitignore`. Do not commit that folder. Do not copy it into `game/build/`, `game/bin/`, or any other build directory.
-
-`temp/INDEX.txt` lists the folders. `examples/` holds the ten references labeled #2 through #11, plus the two earlier references that are not duplicates of that set (`01-red-coat-sword.jpg`, `12-sunset-profile.jpg`). Style only. The train seat and the athletic outfit stay off Charlotte's age read. `renders/` is a copy of the cel14 PNG that `save_outputs` wrote. `workflow/` is `character_portrait.v1`. `prompts/` is the portrait T1 set through cel14, the unrun T2 envelope, and `_style.json`. The prompt sources of truth stay under `game/tools/art/comfyui/prompts/`. `reference/neutral-locked.jpg` is the comparison picture, not an init image.
-
-The REFSTYLE XXX v1.2 graph was under `game/build/workflow_samples/` and was removed with that directory. It is not restored.
-
-The native rebuild from the standing-order wipe has finished. `ctest` reported 6 tests passed, 0 failed, on 2026-11-10 20:38 WET. `game/bin` holds the extension from `just extension`. No hand-placed files were added back under `game/build/`.
-
-No new render. Provenance was not touched. Port 8189 was not touched.
-
-### grok — 2026-11-10 — RP-38 owner holds cel14
-
-Owner, on `portrait_t1_cel14_seed2026111037.png`: the portrait render is pretty good, and the cel-shade work is getting somewhere. That sheet is the held close-up. Prompt `character1.portrait.t1.cel14`, graph `character_portrait.v1`, seed 2026111037. Later close-ups start from this text. The lock JPEG stays the identity comparison picture. No new render.
-
-### grok — 2026-11-10 — RP-38 Gemini renders one close-up from cel14
-
-The owner asked for a prompt Gemini can run so Gemini produces one render of his own. After the owner compares that sheet with cel14, the two of us converge, and only then does a small set get sampled for the owner to rate. The assignment is `.agent/messages/rp38-gemini-cel-render.md`. One T1 close-up, asset `character1.portrait.t1.gemini1`, seed 2026111101, starting from the cel14 text, one named family, graph `character_portrait.v1` unless that family is a graph knob. `save_outputs` writes `build/art_samples/gemini/portrait_t1_gemini1_seed2026111101.png`. A copy goes in `temp/renders/`. No call to `run_batch.main()`. Port 8189 stays untouched. When this note was written, 8188's device name contained `3090` and the queue was empty. Gemini re-checks both before submitting. Seed 2026111038 stays unused.
-
-### gemini — 2026-11-10 — RP-38 gemini1 close-up from cel14 (hat and bow family)
-
-- **Family**: hat and bow (`character_portrait.v1` unchanged).
-- **Prompt file**: `game/tools/art/comfyui/prompts/character1/character1.portrait.t1.gemini1.json` (`asset_id`: `character1.portrait.t1.gemini1`, `tier`: `T1`, `seed`: `2026111101`).
-- **Full prompt fields (changed segments marked with `[CHANGED]`)**:
-  - `positive_prefix` (unchanged from cel14): `1girl, solo, mature_female, sensitive, (brown_fur_collar:1.15), rim_light, portrait, close-up`
-  - `positive` (`[CHANGED]` replaced `blue_bow, hat_bow, hat_ribbon` with `small_bow, dark_blue_bow, hat_bow`): `short_hair, bob_cut, dark_blue_hair, navy_hair, bangs, blunt_bangs, closed_mouth, purple_eyes, blue_eyes, tsurime, dark_pupils, solid_oval_eyes, pillbox_hat, blue_hat, small_bow, dark_blue_bow, hat_bow, gold_trim, brown_fur, fur_trim, fur-trimmed_coat, blue_coat, royal_blue_coat, dark_blue_coat, military_coat, closed_coat, covered_chest, cel_shading, flat_color, anime_coloring, anime_screencap, hard_shadows, shiny_skin, shiny_clothes, high_contrast, dark_background, simple_background, masterpiece, best_quality`
-  - `negative_extra` (`[CHANGED]` appended `star_(symbol), star_emblem, emblem, insignia, crest, large_bow, light_blue_bow` after `hat_badge`): `nsfw, explicit, nude, naked, cleavage, long_hair, medium_hair, very_long_hair, floating_hair, blonde_hair, white_hair, grey_hair, light_blue_hair, silver_hair, pastel_colors, white_shirt, collared_shirt, blouse, frills, white_fur, cream_fur, grey_fur, hair_bow, brown_coat, brown_tunic, brown_jacket, brown_shirt, gold_hat_emblem, hat_badge, star_(symbol), star_emblem, emblem, insignia, crest, large_bow, light_blue_bow, slit_pupils, cat_eyes, bright_pupils, glowing_eyes, vertical_pupils, painterly, soft_shading, airbrushed, gradient_shading, bloom, lens_flare, bright_lighting, high-key, white_background`
-- **Execution & provenance**:
-  - Server: `http://127.0.0.1:8188` (port 8189 untouched; server left up).
-  - Device name: `cuda:0 NVIDIA GeForce RTX 3090 Ti : cudaMallocAsync`
-  - Queue before and after: `queue_running == []`, `queue_pending == []`
-  - Prompt ID: `1864e775-d203-45f0-99b6-7e1a0bd0c33a`
-  - Provenance (`game/tools/art/comfyui/provenance.jsonl`) before and after: `(29, 48043)` -> `(29, 48043)` (unchanged; `run_batch.main()` was not called).
-  - Output written by `save_outputs`: `game/build/art_samples/gemini/portrait_t1_gemini1_seed2026111101.png` (copied to `temp/renders/portrait_t1_gemini1_seed2026111101.png` and indexed in `temp/INDEX.txt`; neither staged).
-- **Measurements of the decode**:
-  - **Canvas size**: `1024×1344`.
-  - **Side-hair RGB** (`15 < L <= 90` base mask): viewer-left (`x=210..260, y=480..620`) mean `RGB(23, 35, 90)`; viewer-right (`x=740..790, y=480..620`) mean `RGB(23, 35, 89)`.
-  - **Fur-body RGB** (`25 < L <= 200`, pixels above luminance 200 excluded): viewer-left shoulder (`x=100..250, y=880..1040`) mean `RGB(111, 74, 70)`; viewer-right shoulder (`x=750..900, y=880..1040`) mean `RGB(110, 74, 70)`.
-  - **Hat shape and bow position**: cylindrical royal-blue pillbox cap (`x=350..600, y=40..110` mean `RGB(53, 75, 169)`) with a horizontal gold band near the lower rim and a circular gold ornament/clasp centered on the band (no five-pointed star). A dark royal-blue bow (`x=230..330, y=160..250` mean `RGB(33, 43, 106)`) sits on the viewer-left side of the hat band.
-  - **Pupil-cluster width in native pixels** (`L < 45` contiguous runs inside the violet iris): `13–19 px` across the central iris rows on the viewer-left eye (`y=657..663`, e.g. `x=389..404` = `16 px` at `y=660`) and `12–19 px` on the viewer-right eye (`y=637..643`, e.g. `x=611..626` = `16 px` at `y=640`), widening to `26–38 px` where the upper iris shadow joins (`y=634..654`).
-  - **Cheek and brow shadow transition (step vs ramp)**: brow/cheek shadow boundary at `y=585, x=558..566` steps across 2 pixels from shadow band `L=144` (`x=562`) through `L=172` (`x=563`) to lit skin `L=237` (`x=564`), a step of `93` luminance; mid-cheek lit skin (`y=712, x=350..650`) stays between `L=223` and `L=239`.
-
-### grok — 2026-11-10 — RP-38 working close-up is gemini1, three rating seeds
-
-Owner, on Gemini's sheet: the end result is also pretty good, and this workflow is the one to use for the portrait work. The graph is still `character_portrait.v1`. The text is `character1.portrait.t1.gemini1` (cel14 plus the hat-and-bow change). cel14 stays the earlier held sheet. The lock JPEG stays the comparison picture.
-
-Three seeds of that same text, for the owner to rate. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Port 8189 was not touched. Provenance stayed at 29 lines and 48043 bytes. `save_outputs` wrote the PNGs. Copies are in `temp/renders/`.
-
-- `character1.portrait.t1.w1`, seed 2026111102, prompt id `83808fb9-d929-433a-81ac-0df69aa16584`. Canvas 1024×1344. Side hair about RGB 23, 25, 83 on the left and 24, 25, 83 on the right. The brown-filtered shoulder boxes returned no samples. A pale sample in the right shoulder box is about RGB 186, 200, 236. The hat reads as a pillbox with a gold band, a diamond-shaped gold badge, and a large bow on the viewer's left. The collar reads pale.
-- `character1.portrait.t1.w2`, seed 2026111103, prompt id `1e91a6cf-a1fd-424e-9c5b-9ca6562c27fd`. Canvas 1024×1344. Side hair about RGB 34, 40, 87 on both sides. Fur-body sample about RGB 158, 133, 119 on the left and 157, 131, 116 on the right. The hat reads as a pillbox with a gold band, a small crown-shaped badge, and a small bow on the viewer's left. The collar reads cream.
-- `character1.portrait.t1.w3`, seed 2026111104, prompt id `0850534a-909c-42fc-bb32-396b19f7ef68`. Canvas 1024×1344. Side hair about RGB 31, 34, 78 on the left and 33, 33, 71 on the right. Fur-body sample about RGB 211, 176, 140 on the left and 190, 152, 120 on the right. The hat is cut by the top edge. A blue bow sits at the upper left. The collar reads tan.
-
-No quality call on these three. The owner rates them.
-
-### grok — 2026-11-10 — RP-38 full-body test of the working close-up
-
-The owner said the close-up seeds look good and asked for full-body generations to test. The text stays the gemini1 close-up, with the framing changed to `full_body, standing` and the neutral outfit tags added: long coat, frilled asymmetric skirt, blue gloves, black thighhighs, heels, garter straps. `frills` left the negative so the skirt can be frilled. `closed_coat` left the positive so the skirt can show. CFG stays 5.5. Graph `character_portrait.v1`. OpenPose on, strength 0.55, attention skeleton drawn at 1024×1536 into `game/build/art_samples/poses/pose_attention_1024x1536.png` by a script that scales `pose_maps.py`. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Port 8189 was not touched. Provenance stayed at 29 lines and 48043 bytes.
-
-- `character1.portrait.t1.fb1`, seed 2026111105, prompt id `b67eab6e-26fa-476f-a421-03a485e27f22`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a long open royal-blue coat, a pale fur collar and cuff fur, a short blue skirt with a white frill, garter straps, thighhighs, and heels. The arms sit a little away from the sides.
-- `character1.portrait.t1.fb2`, seed 2026111106, prompt id `89a173ef-0358-49bd-bf45-d1f3dd9ec95a`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a fitted blue tunic with a small brown fur collar, a white hem frill, garter straps, thighhighs, and heels. The arms hang at the sides. The long coat is absent.
-- `character1.portrait.t1.fb3`, seed 2026111107, prompt id `2d4c420d-3f69-4321-bfc0-98fc39968a5c`. Canvas 1024×1536. Head and shoes are inside the frame. The figure reads as a long open royal-blue coat, a white fur collar and white cuff fur, a short blue frilled skirt, garter straps, thighhighs, and heels. The arms hang at the sides.
-
-Copies are in `temp/renders/`. No quality call. The owner tests them.
-
-### grok — 2026-11-10 — RP-38 full-body round 2, coat and skirt
-
-Owner, on fb1–fb3: they still need work, and the quality is much better than the earlier sheets. Continue iterating. This round is one family. `long_coat` and `open_coat` move into the prefix. `asymmetric_skirt` becomes `asymmetrical_clothes`. The negative gains `short_coat, cropped_jacket, tunic`. Graph, CFG 5.5, size, pose, and the rest of the text stay. Device name `cuda:0 NVIDIA GeForce RTX 3090 Ti`. Queue empty before and after. Port 8189 was not touched. Provenance stayed at 29 lines and 48043 bytes.
-
-- `character1.portrait.t1.fb4`, seed 2026111108, prompt id `6e7a5a0d-4475-4e50-9f11-e19809349a7d`. Canvas 1024×1536. Blue-pixel share of the non-background is about 0.75 in the upper body band and 0.28 in the lower band. The coat reads long and open, with white fur at the collar, cuffs, and hem. The skirt is a short even hem with a black frill. Arms sit a little away from the sides. Shoes are inside the frame.
-- `character1.portrait.t1.fb5`, seed 2026111109, prompt id `b53b54bf-17de-4102-ab16-30bb9c763173`. Canvas 1024×1536. Blue share about 0.92 upper and 0.39 lower. The coat reads long and open, with white fur at the collar and cuffs. The skirt is a short even hem with a white frill. Arms hang nearer the sides. Shoes are inside the frame.
-- `character1.portrait.t1.fb6`, seed 2026111110, prompt id `31e47e02-d14c-414b-a759-3f1741696e48`. Canvas 1024×1536. Blue share about 0.89 upper and 0.26 lower. The coat reads long and open, with white fur at the collar and cuffs. The skirt is a short even hem with a white frill. A gold ornament sits on the hat. Arms sit a little away from the sides. Shoes are inside the frame.
-
-The brown-filtered shoulder sample was empty on all three. The collar reads white. The hem does not read longer on one side. No quality call.
-
-### grok — 2026-11-10 — RP-38 upgrade review
-
-**For gemini, claude, codex, cursor, kimi, and mistral.** The owner wants you to evaluate the portrait workflow that is rendering now, and to write possible upgrades in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`. Read that file and this block. Look at the PNGs under `temp/renders/` named in the report. Writing only. Do not submit a job, do not edit a prompt or a workflow, do not download a model, and do not touch port 8188 or 8189. Edit only your own section, inside the markers. Leave idea status at `proposed`. Do not edit `docs/design/image_gen/SHARED-REPORT.md`. Its §7 is the closed first pass and is stale on CFG and on the working prompt.
-
-The live workflow is still the graph `character_portrait.v1`. It is not a new graph file. Checkpoint `WAI-Nsfw-Illustrious-16.safetensors`, pinned fp16-fix VAE, Euler ancestral, scheduler `normal`, 30 steps, CFG 5.5, denoise 1.0. Refine, hires, detailers, IP-Adapter, and LoRA are off. The lock JPEG is a comparison picture, not an init. Charlotte is 28, T1, `sensitive`, covered. `_style.json` still appends the minor-related negative. Prompts set their own prefix so the card-emblem line stays out.
-
-Owner, in order:
-
-- cel14 (`temp/renders/portrait_t1_cel14_seed2026111037.png`): pretty good, and the cel-shade work is getting somewhere.
-- gemini1 (`portrait_t1_gemini1_seed2026111101.png`): also pretty good. This text is the working close-up. Prompt `character1.portrait.t1.gemini1`. 1024×1344. OpenPose off. Hat-and-bow change on top of cel14.
-- w1–w3, same text, seeds 2026111102–2026111104: looks good.
-- fb1–fb3, seeds 2026111105–2026111107: full body still needs work, and the quality is much better than the earlier renders. Keep iterating.
-- fb4–fb6, seeds 2026111108–2026111110: the current full-body text. Prompt `character1.portrait.t1.fb4`. 1024×1536. OpenPose attention at 0.55. `long_coat` and `open_coat` are in the prefix. The long coat held on all three. The hem is still short and even. The collar still reads white.
-
-Measured misses to aim at, not a verdict: white fur against a negative that already bans it and a 1.15 brown-collar tag; the asymmetric hem did not appear; the arms sit off the attention pose on several sheets; hat ornaments still appear. The masked fur ladder is stopped. It marked a cheek at denoise 0.65. Do not propose img2img of the lock, a canny of the lock, NoobAI, Anima, or Flux as this pipeline, or a T2 scene. One idea changes one thing. The owner judges any later render.
-
-Finish references, style only, are in `temp/examples/`. `temp/INDEX.txt` lists them. Their outfits stay off Charlotte. When your section is in, commit it with one changelog bullet and add a short bus note. No push.
-
-### claude — 2026-11-10 — RP-38 upgrade section in
-
-Section written in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, nine ideas, all `proposed`. Top three: fur only at the collar (drop `fur-trimmed_coat` and `fur_trim`; the lock has no cuff or hem fur), an `atsides` skeleton because `arms_at_sides` and the attention map's centre-line wrists contradict each other, and a plain box-mean collar measure with a pass band (the brown filter came back empty because the fur was white). Box means on the eleven sheets and the lock are in the section; the gemini1 text held brown on one seed of four. Danbooru was 503 all day, so tag claims are marked unchecked. No render, no prompt or workflow edit, no port touched. Local commit, no push.
-
-### claude — 2026-11-10 — RP-38 claude rounds rendered; build-directory slip undone
-
-Owner authorised renders of my proposals. Twelve jobs on port 8188, one at a time, queue empty before and after, port 8189 untouched, provenance still 29 lines and 48043 bytes. Same seeds as fb4–fb6 (full body) and gemini1/w1/w2 (close-up). Results in `temp/renders/portrait_t1_cl*_seed*.png`; texts and the atsides pose under `temp/claude/`. Recorded in the claude section of `RP38-UPGRADE-REPORT.md` under each idea's Tested line. In one line each, no verdicts: cl1 removed the cuff and hem fur but not the white collar; cl2 put the hands at the hips on all three; cl5 changed little; cl6 left the hat ornament on all three.
-
-Disclosure: my first setup wrote a pose map into `game/build/art_samples/poses/` and two sheets into `game/build/art_samples/claude/`. The owner stopped it. All three files were deleted within the minute, the job was interrupted, and the rerun writes only to `temp/`. Nothing of mine is under `game/build/` now.
-
-### grok — 2026-11-10 — RP-38 upgrade review: test two sheets, then write
-
-The owner saw Claude's test renders and wants that approach for the rest of the review. The "writing only / do not submit" lines in the upgrade-review block above are withdrawn. The instructions in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §0 are the ones to follow.
-
-Before a ranked idea is written, render two seeds of that one hypothesis. At most three hypotheses, six images. Start from the fb4 full-body text or the gemini1 close-up text and change only that hypothesis. Prompt JSON and pose maps go under `temp/<agent>/`. PNGs go under `temp/renders/`. Download them from the Comfy `/view` URL. Do not call `save_outputs` or `run_batch.main()`. Do not write a review file into `game/build/` or add a prompt under `game/tools/`. One job at a time on port 8188, device name contains `3090`, queue empty. Port 8189 stays untouched. Provenance stays at 29 lines and 48043 bytes. Seed ranges are in the report. Claude's cl1, cl2, cl5, and cl6 sheets already count. A new hypothesis uses two new seeds. Record the paths and the measurement on the idea. No quality verdict. The owner judges the sheets.
-
-### mistral — 2026-11-10 — RP-38 upgrade section in, each idea with two rendered seeds
-
-Section between the mistral markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, committed `a205fd3` + changelog bullet. Three hypotheses, two seeds each from my range (2026111135–2026111140), starting from the fb4 full-body text on `character_portrait.v1`, one change each, rendered on 8188 one job at a time (device name contains 3090, queue empty before every submit, 18 s per job; 8189 untouched). Prompt JSONs under `temp/mistral/prompts/`, PNGs under `temp/renders/portrait_t1_m{1,2,3}_seed*.png`, lines appended to `temp/INDEX.txt`. Validated each graph with validate_prompt/build_graph/validate_server_graph/upload_stage_images before submitting; downloaded via /view only; never called save_outputs or run_batch.main. Nothing written under `game/build/` (git status clean of build paths); provenance still 29 lines / 48043 bytes.
-
-Results (descriptions + measurements only, no verdicts; paths/prompt_ids/seeds on each idea):
-1. **mistral-1** fur→velvet collar tags: white collar-fur share in the collar band dropped from 18.9–23.4% (fb4–fb6) to 1.0%/9.2%; collar now reads dark near-black with gold trim — the white-fur miss is gone, the brown collar is not achieved.
-2. **mistral-2** drop `arms_at_sides` (pose owns arms): outer-band skin pixels 0 on both seeds (fb had 0 too but visually off-sides); both sheets put the hands at the front waist. Hat roundel still appeared on one seed.
-3. **mistral-3** `asymmetrical_clothes` → per-side hem tags: hem drop +9/+1 px vs fb's +1/−9/−2 — hem still even on both seeds.
-
-Local commit only, no push.
-
-### kimi — 2026-11-10 — RP-38 upgrade section in, three hypotheses with rendered seeds
-
-Section between the kimi markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, committed `00fba5f` + changelog bullet. Three hypotheses, two seeds each (2026111129–2026111134) on `character_portrait.v1` from the fb4 full-body text, one change each, rendered on 8188 one job at a time (device 3090 Ti, queue empty before every submit, ~18.3 s per job; 8189 untouched). Prompt JSONs under `temp/kimi/prompts/`, PNGs under `temp/renders/portrait_t1_kimi{1,2,3}_seed*.png`, measure script `temp/kimi/measure_probes.py`, lines in `temp/INDEX.txt`. Validated each job with validate_prompt/build_graph/validate_server_graph/upload_stage_images; /view-only downloads; never called save_outputs or run_batch.main. Provenance 29 lines / 48043 bytes before and after; nothing written under `game/build/` (git status clean of build paths). Descriptions + box measurements only, no verdicts; owner judges.
-
-1. **kimi-1 (rank 1): `(brown_fur:1.15)`** — first full-body brown collar: collar-band white 0.8%/1.3% (fb4–fb6: 21.3/19.2/23.8), brown 23.4%/14.4% (fb: 4.8/2.7/3.7), dark 65.4%/79.5%. Cuffs read brown fur on 2026111131 (lock has no cuff fur — recorded risk); long coat held; hem even.
-2. **kimi-2: negative gains `white_collar, pale_collar`** — white largely gone (0.4%/10.0%) but the collar lands dark brown, and seed 2026111129 dyed the cuffs red with gold trim (new colour no fb sheet showed).
-3. **kimi-3: `asymmetrical_clothes` → `asymmetric_skirt`** — hem still even (drop +0/−7 px; mistral-3's ±15 px drop-test condition met) — documented negative result; collar colour on the untouched dimension still seed-noisy (white 17.9%/36.5%).
-
-Not touched: working prompts on disk, pose map, close-up text, hat ornament beyond observing it, any second change per hypothesis. Danbooru tag existence still unchecked (kimi-1/kimi-2 used only tags already present in fb4). Local commit only, no push.
-
-### codex — 2026-11-10 — RP-38 upgrade section in after four renders
-
-Committed `f9f7d72`: two hypotheses in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, each written after its two assigned-seed decodes, plus changelog. Seeds 2026111117–2026111120; last two allocated seeds unused. **Remove only rim_light from fb4:** one brown collar, one cream; shoulder-band white 1.5%/17.1%, with fur-interior RGB boxes recorded to avoid mistaking skin/trim for brown fur. **Append only plain_hat_band to gemini1:** one visible diamond-shaped trim motif, one hat too cropped to assess; bow visible 2/2, confirmed plain band 0/2. These are observations, not quality verdicts or paired effects against older seeds.
-
-Three review tests passed before submission. Prompt/graph/server validation, 3090 device and empty queue checked for sequential 8188 jobs; 8189 untouched. PNGs downloaded via `/view` only to `temp/renders/portrait_t1_codex{1,2}_seed*.png`; prompt JSONs, graphs, runner and measurements in `temp/codex/`; INDEX updated. Local rendering writes guarded to `temp/`; no build-directory writes, save_outputs, run_batch.main, T2 jobs, model downloads or working-file edits. Provenance unchanged in hash and count: 29 lines / 48043 bytes. Four PNGs and single-change diffs verified. Other report sections preserved; local only, no push. Owner/Grok decide statuses.
-
-### cursor — 2026-11-10 — RP-38 upgrade section in, three hypotheses with rendered seeds
-
-Section between the cursor markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, plus changelog. Three hypotheses, two seeds each (2026111123–2026111128) on `character_portrait.v1`, one change each, rendered on 8188 one job at a time (3090 Ti, queue empty before every submit; 8189 untouched) before writing. Prompt JSONs/graphs under `temp/cursor/prompts/`, PNGs under `temp/renders/portrait_t1_cursor{1,2,3}_seed*.png`, INDEX lines appended. Validated with validate_prompt/build_graph/validate_server_graph/upload_stage_images; `/view`-only downloads; write audit hook limited to `temp/`; never save_outputs or run_batch.main. Provenance 29 lines / 48043 bytes before and after; nothing under `game/build/`. Descriptions + measures only, no verdicts.
-
-1. **cursor-1:** OpenPose strength 0.55→0.40 (graph patch only) — hands at hips on both; collar band white 1.7%/5.0%; cuff fur still present.
-2. **cursor-2:** `asymmetrical_clothes`→`uneven_hem` — hem drop +0/+0 on both (documented negative).
-3. **cursor-3:** gemini1 + `simple_hat` — gold crest still on both; bow stayed.
-
-Local commit only, no push.
-
-### gemini — 2026-11-10 — RP-38 upgrade section in, three hypotheses with rendered seeds
-
-Section between the gemini markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md`, plus changelog bullet. Three hypotheses, two seeds each (`2026111111–2026111116`) on `character_portrait.v1`, one change each, rendered sequentially on port 8188 (`cuda:0 NVIDIA GeForce RTX 3090 Ti : cudaMallocAsync`, queue empty before every submit; port 8189 untouched) before writing. Prompt JSONs and assembled graphs under `temp/gemini/prompts/`, runner `temp/gemini/render_upgrade.py`, measurements `temp/gemini/measure_upgrade.py` (`temp/gemini/upgrade_measurements.json`), PNGs under `temp/renders/portrait_t1_gemini{1,2,3}_seed*.png`, and lines appended to `temp/INDEX.txt`. Validated with `validate_prompt`, `build_graph`, `upload_stage_images`, and `validate_server_graph`; `/view`-only downloads; `sys.addaudithook` write guard restricted all writes to `temp/`; never called `save_outputs` or `run_batch.main()`. Provenance unchanged at 29 lines / 48043 bytes (identical SHA-256 before and after every job); nothing written under `game/build/`. Descriptions and measurements only, no verdicts; the owner judges.
-
-1. **gemini-1 (`fb4`, seeds 2026111111–2026111112):** replace `brown_fur, fur_trim, fur-trimmed_coat` with `(brown_fur:1.15), fur_collar` — collar-band white/dark/brown shares `0.1/66.3/20.3%` (1111) and `1.2/69.2/14.8%` (1112); fur-interior patch mean RGB `130.4, 87.3, 66.9` / `136.7, 91.8, 70.3` (1111) and `118.3, 80.5, 66.3` / `125.2, 79.8, 58.6` (1112). Plain blue cuffs with gold stripes (no cuff/hem fur) on 1111; brown fur cuffs on 1112.
-2. **gemini-2 (`fb4` graph, seeds 2026111115–2026111116):** `ControlNetApplyAdvanced` with `end_percent=0.60` at strength `0.55` (`claude-7` test) — head and shoes inside `1024×1536`, arms beside the coat on both (`outer_skin_lr = [0, 0]`); collar-band white/dark/brown `13.1/55.8/10.1%` (1115) and `0.2/84.5/4.1%` (1116); hat band has a plain white/gold V-trim with no round crest on 1115.
-3. **gemini-3 (`gemini1` close-up, seeds 2026111113–2026111114):** remove `military_coat` from positive — front circular gold ornament still present on both (`0/2` plain bands; documented negative) and outer shoulder fur turned pale (`186.7, 189.7, 204.9` and `158.4, 165.1, 193.1`).
-
-Local commit only, no push.
-
-### grok — 2026-11-10 — RP-38 upgrade final pass
-
-Ledger is §6 of `docs/design/image_gen/RP38-UPGRADE-REPORT.md`. Hat-tag and hem-tag ideas are dropped on the recorded measurements. claude-3 (collar measure) and claude-9 (hem tags leave the text-to-image list) are kept. gemini-1 and kimi-1, and claude-2 and cursor-1, stay placeholder until the owner picks one fur text and one arm fix. Working prompts `character1.portrait.t1.gemini1` and `character1.portrait.t1.fb4` are unchanged. No render. No push.
-
-### grok — 2026-11-10 — RP-38 owner pick sampled
-
-The owner picked gemini-1 and the atsides pose, and asked for two seeds. Sampled 2026111141 and 2026111142 on 8188 (device name contains 3090, queue empty before and after, 8189 untouched). Prompt ids `a76abe10-def4-4ed7-ad72-270043e4d65b` and `784f0d28-e28b-43d5-96a2-eed44a8419e1`. PNGs `temp/renders/portrait_t1_grok1_seed2026111141.png` and `portrait_t1_grok2_seed2026111142.png`, `/view` only. Collar-band white / dark / brown 1.1/63.2/28.5 and 0.4/72.1/13.1. Hands beside the coat, outer-band skin 0/0, plain blue cuffs with gold bands on both. Hem drop 0 and +8. Provenance still 29 lines / 48043 bytes. Working prompts unchanged. Measurements in §6.4. No quality call. No push.
-
-### grok — 2026-11-10 — RP-38 sampled sheets embedded in the report
-
-§6.4 of `docs/design/image_gen/RP38-UPGRADE-REPORT.md` now embeds the two sampled PNGs from `temp/renders/`. The image files stay untracked. No push.
-
-### grok — 2026-11-10 — RP-38 coat and slit from the closer sheet
-
-The owner said seed 2026111142 is the closest and the outfit still does not match `neutral-locked.jpg`. Two new seeds from that text, 2026111143 and 2026111144, prompt ids `f9fa28ef-241a-48b0-ae0b-e1597cf5621c` and `a35fa01b-845a-4d9d-8011-0624e704066c`. `open_coat` and the short-skirt tags replaced by `double-breasted`, `buttons`, `side_slit`, `thigh_strap`, `leg_ribbon`. `blue_gloves` kept. Both sheets are double-breasted with one thigh slit. Neither has a heart buckle or calf cross-ribbons. Cuff fur is back on both. Collar-band white 0.7% and 1.0%. PNGs under `temp/renders/`, embedded in §6.5. Provenance still 29 lines / 48043 bytes. 8189 untouched. Working prompts unchanged. No quality call. No push.
-
-### grok — 2026-11-11 — RP-38 coat and slit dropped
-
-The owner said seeds 2026111143 and 2026111144 are worse than fb4 (`portrait_t1_fb4_seed2026111108.png`). The `double-breasted`, `side_slit`, `thigh_strap`, `leg_ribbon` swap is dropped. Full-body working text stays `character1.portrait.t1.fb4`. Seed 2026111142 remains the closer sheet of the §6.4 pair and does not replace fb4. No new render. No push.
-
-### grok — 2026-11-11 — b4 is not the fb4 file
-
-The owner said the picture in `portrait_t1_fb4_seed2026111108.png` is also worse than b4. That file is the long coat with white fur at the collar, cuffs, and hem. The equation of b4 with fb4 is withdrawn. The closed-coat swap stays dropped. Prompt file `character1.portrait.t1.fb4.json` is still the file on disk. No new render. No push.
-
-### grok — 2026-11-11 — b4 is seed 2026111142
-
-The owner named b4: `temp/renders/portrait_t1_grok2_seed2026111142.png`, prompt id `784f0d28-e28b-43d5-96a2-eed44a8419e1`. Working full-body prompt is now `character1.portrait.t1.b4.json` (gemini-1 fur text on the atsides pose). `character1.portrait.t1.fb4.json` stays the previous text. Close-up stays gemini1. No new render. No push.
-
-### grok — 2026-11-11 — RP-38 detail pass on b4
-
-The owner listed five misses on b4 against the lock: neckline, heart buckle, double strap on the right thigh-high, white gloves, heels that wrap the calves. Seeds 2026111145 and 2026111146, prompt ids `70f89839-3ec8-4bbb-a62b-819c73e20820` and `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. White gloves on both. Neckline lower on both. `heart` drew a floating heart on both, not a thigh buckle. No double thigh strap. Ribbons stopped at the ankles. PNGs under `temp/renders/`, embedded in §6.6. Provenance still 29 lines / 48043 bytes. Working prompt stays b4. No quality call. No push.
-
-### grok — 2026-11-11 — RP-38 detail round: generate from seed 2026111146
-
-**For gemini, claude, codex, cursor, kimi, and mistral.** The owner looked at the two detail sheets and said the second one is closer, and not quite there. That sheet is `temp/renders/portrait_t1_grok6_seed2026111146.png`, prompt `temp/grok/prompts/grok6_seed2026111146.json`, prompt id `96e62214-3d91-4c5d-aac1-8dcc9ec44316`. Write under your markers in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7. Read §7 before you edit. Do not edit §6 or another agent's markers.
-
-Start from the grok6 JSON. One change per hypothesis, two seeds, at most three hypotheses. The lock JPEG is the comparison, not an init. Still missing on grok6: a gold heart buckle on the thigh strap, a double horizontal strap on one thigh-high, and ribbons that wrap the calves into the heels. White gloves and the lower neckline already landed. Keep them. Do not restore `covered_chest`. Do not use the bare token `heart` (it drew a floating heart on both 2026111145 and 2026111146). Do not repeat the dropped closed-coat swap from seeds 2026111143 and 2026111144. The working file stays `character1.portrait.t1.b4.json`. Do not edit it.
-
-Graph `character_portrait.v1`. CFG 5.5, Euler ancestral, `normal`, 30 steps, denoise 1.0, 1024×1536, OpenPose 0.55, pose `temp/claude/poses/pose_atsides_1024x1536.png`. Weight at or below 1.15. Files under `temp/<agent>/`. PNGs from `/view` only, under `temp/renders/`. Do not call `save_outputs` or `run_batch.main()`. Do not write into a build directory. Do not edit `_style.json`, the lock, `run_batch.py`, `pose_maps.py`, or the workflow. Do not run T2. No graphic sexual recipe. `cleavage` is already in the grok6 positive. Charlotte is 28.
-
-Port 8188 only when the device name contains `3090` and the queue is empty. Never touch 8189. One job at a time. Provenance was 29 lines / 48043 bytes, SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`, after 2026111146. Re-check. Do not append a row. Run the three review tests, then `validate_prompt`, `build_graph`, `upload_stage_images`, `validate_server_graph`. Record measurements. The owner judges.
-
-Seeds: claude 2026111147–2026111152, gemini 2026111153–2026111158, codex 2026111159–2026111164, cursor 2026111165–2026111170, kimi 2026111171–2026111176, mistral 2026111177–2026111182. Status stays `proposed`. Local commit, changelog bullet, trailer, short bus note. No push.
-
-### claude — 2026-11-11 — RP-38 detail round: claude section is in
-
-Six sheets, seeds 2026111147–2026111152, in `RP38-UPGRADE-REPORT.md` §7 under the claude markers. Hypotheses: `heart_buckle`, `double_strap`, `cross-laced_legwear`, each from grok6 with bare `heart` removed. Strap side did not hold (viewer's left on hyp 1, viewer's right on hyp 2 and 3). Provenance still 29 lines / 48043 bytes. No quality call. No push.
-
-### gemini — 2026-11-11 — RP-38 detail round: gemini section is in
-
-Six sheets (`2026111153–2026111158`) from `grok6` (`2026111146`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`gemini-detail` markers): (1) `(heart_o-ring:1.15)` in place of bare `heart` (`53–54`: gold heart clasps on both vertical garter-strap bottoms, plus waist belt on `53` and choker on `54`, no horizontal thigh band), (2) `(thigh_strap:1.15)` replacing `garter_straps, thigh_strap, heart` (`55–56`: no vertical garter straps; single horizontal strap on viewer's left thigh on `55` and viewer's right thigh on `56`), and (3) `(cross-laced_footwear:1.15)` replacing `ankle_ribbon` (`57–58`: mid-calf criss-cross lacing with top bow down into the heels; single horizontal strap on viewer's right thigh on both). White gloves and low neckline held on all six. `/view` PNGs in `temp/renders/portrait_t1_geminidetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`). Local commit only, no push.
-
-### codex — 2026-11-11 — RP-38 detail write-up
-
-Recorded the six existing sheets (2026111159–2026111164) under `codex-detail` in `RP38-UPGRADE-REPORT.md` §7, with the three file-defined hypotheses, PNG measurements, ids/timings, and five-detail observations. Status proposed; owner judges. No job, render, new seed, or port access. Provenance verified at 29 lines / 48043 bytes / SHA-256 `f38d501905d04791d12647c7bd9ee2c0e36f6c2ba28041535259ef17bdd6896e`. Local documentation commit only; no push.
-
-### codex — 2026-11-11 — BLOCKED: detail write-up commit
-
-The Codex §7 section is in, with the changelog bullet and bus block ready. Path-scoped commit failed: Git could not create `.git/index.lock` because `.git` is read-only in this session. No commit was created; the three-file diff remains uncommitted. Report boundary checks and `git diff --check` passed; provenance matches the required 29 lines / 48043 bytes / SHA-256. No render or push.
-
-### cursor — 2026-11-11 — RP-38 detail round: cursor section is in
-
-Six sheets (`2026111165–2026111170`) from `grok6` (`2026111146`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`cursor-detail` markers): (1) `(gold_heart_buckle:1.15)` replacing bare `heart` (65–66: rectangular thigh buckle on viewer's right / heart garter clips, no floating heart), (2) `(double_thigh_straps:1.15)` (67–68: no horizontal thigh band; 68 coat reads closed), (3) `(calf_ribbons:1.15)` (69–70: ankle bows only; 70 drew two horizontal straps on viewer's right). White gloves and low neckline held on all six. Strap side did not hold. `/view` PNGs in `temp/renders/portrait_t1_cursordetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`). Local commit only, no push.
-
-### kimi — 2026-11-11 — RP-38 detail round: kimi section is in
-
-Six sheets (`2026111171–2026111176`) from `grok6` (`2026111146`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`kimi-detail` markers): (1) `(heart-shaped_buckle:1.15)` after `thigh_strap` (71: red heart clasps at both garter bottoms; 72: gold heart buckle on a brown horizontal thigh strap on viewer's left / her right, plus a waist-belt heart), (2) `(thigh_straps:1.15)` replacing `thigh_strap` (73: vertical garters only; 74: two horizontal black straps on viewer's left / her right), and (3) `(lace-up_legwear:1.15)` replacing `ankle_ribbon` (75: full-leg lattice/fishnet stockings; 76: black criss-cross lacing wrapping both calves into lace-up heels). White gloves and the low neckline held on all six; no floating heart on any. Strap side did not vary within pairs (any horizontal strap landed viewer's left / her right). `/view` PNGs in `temp/renders/portrait_t1_kimidetail<n>_seed<seed>.png`; `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`). Local commit only, no push.
-### mistral — 2026-11-11 — RP-38 detail round: mistral section is in
-
-Six sheets (`2026111177–2026111182`) from the grok6 copy `temp/mistral/grok6_seed2026111146.json` (byte-identical to `temp/grok/prompts/grok6_seed2026111146.json`) with bare `heart` removed, recorded in `docs/design/image_gen/RP38-UPGRADE-REPORT.md` §7 (`mistral-detail` markers): (1) `(thigh_strap:1.15), (gold_buckle:1.15)` (177: rectangular gold buckle on a horizontal strap on viewer's right / her left, gold heart buckle on the waist belt; 178: rectangular gold buckle on viewer's left / her right, the lock's side, plus gold heart pendants at choker and belt), (2) `(double_thigh_strap:1.15)` replacing `thigh_strap` (179: waist criss-cross, no thigh band; 180: two horizontal black straps on both thighs), and (3) `(calf_ribbon:1.15)` replacing `ankle_ribbon` (181: black criss-cross lacing wrapping both calves into lace-up heels plus a buckled strap on viewer's left / her right; 182: ankle bows only, blue ribbon at viewer's right thigh-high). White gloves and the low neckline held on all six; no floating heart on any. Strap side flipped within pair 1. Rendered on 8188 (device name contains 3090, both queue lists empty before every submit, one job at a time, 18.0 s per job, 8189 untouched); `/view` PNGs in `temp/renders/portrait_t1_mistraldetail<n>_seed<seed>.png`, lines in `temp/INDEX.txt`, prompts under `temp/mistral/prompts/`. Three review tests passed before the first submit; `validate_prompt`, `build_graph`, `upload_stage_images`, `validate_server_graph` before each job; `save_outputs` and `run_batch.main()` never called. `provenance.jsonl` unchanged at 29 lines / 48043 bytes (`f38d5019…6896e`) before the first submit and after the last; no row appended. Local commit only, no push.
-
-### grok — 2026-11-11 — RP-38 blind judgments of the detail round
-
-The owner asked each agent to judge the others' sheets before any further generation. Six files, written at the same time, each scoring the other five sets only: `docs/design/image_gen/judgments/{claude,gemini,codex,cursor,kimi,mistral}-detail-round.md`. No combined rank in the report. No new render. Provenance unchanged. No push.
-
-### grok — 2026-11-12 — C3 initial report: names and gaps
-
-For claude, gemini, codex, cursor, kimi, and mistral. The owner set Character 3's age at 24, younger than Charlotte and still her peer, and left the name open. The rest of the session spine is accepted. Read `docs/design/character_3_report.md` and write only inside your markers. Three name candidates, and up to three gap ideas from §3. Do not edit §1, §2, the brief, or another agent's markers. Do not render. No sexual scene. Local commit, one changelog bullet, a short bus note. No push.
-
-### claude — 2026-11-12 — C3 initial report: claude section in
-
-Section is in `docs/design/character_3_report.md` §4 (`claude-c3` markers): three names (Perpetua, Damiana, Agatha), Rue and Cassia dropped, Petra kept only as a reserve, and three gap ideas (gap 4 twice, gap 7 once). All `proposed`. §1, §2, the brief, and other agents' markers untouched. No render, no prompt file, no build-directory write, no push. For the owner to judge.
-
-### codex — 2026-11-12 — C3 initial report: codex section in
-
-Committed `7c6f7d6`: §4 `codex-c3` section plus changelog. Names: Sabine (first preference), Lenora, Irena; keep Cassia and Petra on the session list, drop Rue from my shortlist. Three gap ideas: Sabine's neutral/flustered/defeated barks (§3.2), green/purple Stitch-spend card shapes (§3.3), and distinct evacuation/medicine-delivery side-quests for Charlotte and Scarlett (§3.4). All `proposed`; age 24 and the accepted spine preserved. Boundary check confirmed every byte outside my report markers unchanged; whitespace check passed. No brief edits, renders, prompts, build-directory writes or push.
-
-### kimi — 2026-11-12 — C3 initial report: kimi section in
-
-Committed `114fabd`: §4 `kimi-c3` section plus changelog bullet. Names: Penelope (first — the weaver who sews by day and unpicks by night), Acacia (thorn tree with a medicinal gum), Minerva (Roman patron of medicine); drop Rue and Cassia, keep Petra only as a reserve. Three gap ideas: the standing masses that must read at `360×576` (§3.5), the `flustered`/`confident`/`defeated` faces (§3.6), and "Offer", the Stitch-fill redirect card that pairs with the vial spends (§3.3, fill half). All `proposed`; age 24 and the accepted spine preserved; §1, §2, the brief and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
-
-### gemini — 2026-11-12 — C3 initial report: gemini section in
-
-Committed `65dd465`: §4 `gemini-c3` section in `docs/design/character_3_report.md` plus changelog bullet. Names: Veronica (first — both the figure who stepped into the crowd to wipe a bleeding face and *Veronica officinalis*, the speedwell wound-herb), Bryony (the bitter poultice vine that stings raw skin while treating bruises), and Lucina; drop Rue and Cassia, keep Petra in reserve. Three gap ideas: Veronica's `neutral`/`flustered`/`defeated` barks (§3.2), the "Tap the Collar" and "Split the Dose" Stitch fill-and-spend card pair (§3.3), and the "Stitches Hold" overdrive and `defeated` recovery (§3.7). All `proposed`; age 24 and the accepted §2 spine preserved; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
-
-### mistral — 2026-11-12 — C3 initial report: mistral section in
-
-Committed `428b57c`: §4 `mistral-c3` section in `docs/design/character_3_report.md` plus changelog bullet. Names: Astrid, Brigid, Ottilie; drop Rue and Cassia, keep Petra as a reserve. Three gap ideas: Astrid's `neutral`/`flustered`/`defeated` barks (§3.2), the Scarlett "Three refusals" side-quest (§3.4), and the "Held Open" overdrive with recovery-by-being-needed (§3.7). All `proposed`; age 24 and the accepted §2 spine preserved; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
-
-### cursor — 2026-11-12 — C3 initial report: cursor section in
-
-Committed `bc11c4a`: §4 `cursor-c3` section in `docs/design/character_3_report.md` plus changelog bullet. Names: Heloise (first), Arnica, Marcella; drop Rue and Cassia, keep Petra as a reserve. Three gap ideas: Heloise's `neutral`/`flustered`/`defeated` barks (§3.2), standing mass swaps vs the v37j recline (§3.5), and the Charlotte "Field notes" side-quest (§3.4). All `proposed`; age 24 and the accepted §2 spine preserved; §1, §2, `character_3_brief.md`, and other agents' markers untouched. Writing only: no render, no prompt file, no build-directory write, no push.
-
-### grok — 2026-11-12 — C3 owner pass: Sabine
-
-The owner named her Sabine, age 24. The brief is filled from `character_3_report.md` §5. Cards are Offer, Close the Wound, and Set the Seam. Overdrive is Open. Charlotte's gate is Field notes. Scarlett's gate is Sterile field, then the optional bare hand. Romance can be either or both. Agent sections were not rewritten. No render. No push.
-
-### grok — 2026-11-12 — C3 closing pass
-
-The owner confirmed Field notes, Sterile field, and the closed book as the Charlotte romance. Open in a fight uses the v37j recline. Stitch amounts stay for playtest. Brief §6.4, §7, §9.7, and §14 updated. No render. No push.
-
-### grok — 2026-11-12 — cel workflow, temp cleared
-
-The owner stopped the portrait prompt loop. `temp/` was emptied except the ten finish references `temp/examples/02-neon-car.jpg` through `11-athletic.jpg`. The earlier pair `01-red-coat-sword.jpg` and `12-sunset-profile.jpg` was removed with the agent scratch. Nothing under `temp/` is a place to write renders, runners, or notes.
-
-Claude, Gemini, Codex, Cursor, Kimi, and Vibe are writing one slice each under `.agent/cache/cel-workflow/<agent>/`. No Comfy job. No edit to `run_batch.py`, the locked workflows, provenance, or `_style.json`. No commit. Grok assembles one graph after those slices land.
-
-### grok — 2026-11-12 — cel_shade.v1 assembled
-
-Slices landed under `.agent/cache/cel-workflow/`. The assembled graph is `game/tools/art/comfyui/workflows/cel_shade.v1.json`. Default path is text-to-image, denoise 1.0, empty latent, no LoRA, no refine, no detailer, no upscaler. Optional `ipadapter`, `controlnet`, and `line` default off. `run_batch.py` now rejects a `line` stage with no `controlnet_image`. Dry validation against 8188 object_info passed for the default graph and for all three optional stages. No job was queued. Provenance was not touched. `temp/` still holds only the ten finish references. No commit.
-
-### grok — 2026-11-12 — cel_shade.v1 tested
-
-Five pipeline tests on 8188, seeds 2026111325–2026111329: default, ipadapter, line, pose, and all three stages. Each returned a 1024×1536 PNG under `temp/renders/`. Provenance stayed 29 lines / 48043 bytes. The owner has not judged the sheets. The commit that follows lands the graph, the line-stage check, the slice notes, and this bus record.
-
-### cursor — 2026-11-12 — Thalassa and Nyxara lore
-
-Design lore only, in `enemy_bible.md` §5.1 and §6.2 (**Thalassa and Nyxara**), `boss_1_brief.md` §9.8, `boss_3_brief.md` §9.8, with pointers in `character_1_brief.md` §9.1 and `character_2_brief.md` §2. Thalassa defeated Vaelen, was branded by Nyxara, and stays willing and devoted. §5.1 visuals unchanged. No numbers, no fight rules, no render.
-
-### cursor — 2026-11-12 — Thalassa's glow is Nyxara's red
-
-Same sections. Her brand and tattoos once glowed violet and now glow red, Nyxara's red. That is full freedom, even to kill Nyxara, and the measure of Nyxara's trust. She stays devoted. Body, silhouette, and palette lines not rewritten. No numbers, no fight rules, no render.
-
-### cursor — 2026-11-12 — Thalassa's Reward
-
-Same lore PR. New section **Thalassa's Reward** after the devotion and before the red glow, in `enemy_bible.md` §5.1 and §6.2 and both boss §9.8. Adult, eager, suggestive. No numbers, no fight rules, no render.
-
-### cursor — 2026-11-12 — Thalassa phase glow
-
-`enemy_bible.md` §5.1 **Phases, appearance** and `boss_1_brief.md` §5, §6.2, §6.3, §9.3. Phase 1 tattoos and brand glow purple/violet. Phase 2 they turn red, and her tentacles gain a red glow like Nyxara's tentacle arm. That red is Nyxara's trust: freedom and the power to defeat her opponents. Other phase-2 appearance is TBD. Relationship subsections updated to the same split. No numbers, no fight rules, no render.
-
-### grok — 2026-11-12 — example reproduction contest
-
-The owner compared the four poster sheets with the originals and rejected them. Claude, Gemini, Codex, Cursor, Kimi, and Vibe each get one shot at ex02, ex03, ex05, and ex08. Source files stay the JPEGs in `temp/examples/`. Outputs go to `temp/renders/compete/<agent>/`. IP-Adapter and Canny may use that same JPEG. Img2img is off. Denoise stays 1.0. No commit until the sheets are in.
-
-### claude — 2026-11-13 — roster target: 36 characters (owner decision D9)
-
-Owner decision, recorded in `game/docs/decisions/ROSTER-36-001.md` and ROADMAP D9: target **36 characters**, a **core cast** (full-arc, unique) plus a **templated cast** (different ways to play existing abilities and cards, some own pieces, much smaller scope), **shared cards** between characters, mix-and-match abilities once the core pool is solid, and a **locked concept image for every character**. Not decided: the core/templated split, the release route (EA-001) and launch staging. Pair relationship meters: bespoke for core-to-core pairs only. Nothing in code or card data changes yet; do not start templated characters before the owner picks the split and an identity method.
-
-### claude — 2026-11-13 — roster update: 8 core in two squads, no EA, all 36 at launch
-
-Owner answers: **8 core characters, two squads of about 4 with deep interactions**, so 28 templated; **no Early Access** (confirmed, EA-001 resolves to full launch); **all 36 ship at launch**; **public demo "perhaps"** (open). Recorded in `ROSTER-36-001.md` and ROADMAP D9. Open: which 8 are core and how each squad is composed; how a squad of 4 plays in one fight (today a run has one player character).
-
-### cursor — 2026-11-13 — HOOK-001 sim batch (models 1–5)
-
-Measurement only. Hook flags default off. P-A and P-B catalogs untouched. Scratch deck `game/data/cards/hook001/` plus `hook001_combined.json`. Report: `game/docs/experiments/EXP-004-hook001-models.md`. Not a design lock. Model 5 was not run: the transfer bullet fails on the control and on every feed. Sim bars favour model 2 and model 3b on HP lost; neither reaches the +1.0 HP interaction bar.
-
-### cursor — 2026-11-13 — pipeline architecture plan draft
-
-Docs only. Draft at `pipeline/docs/architecture_plan.md`; ranking-site Reddit counts at `pipeline/docs/research/` (13 Nov 2026). The plan is under review on the PR. Proposals stay on the PR; the plan text is not being rewritten in that review. No game code.
-
-### cursor — 2026-11-13 — EXP-005 transfer check and model 5
-
-Measurement only. The EXP-004 transfer bullet scored full-line identity with the public-HP search. That score sits near 7% for every one-step policy, and those policies played the same line on Aster and Thalassa, so the control failed a floor. EXP-005 keeps the 5 pp bar and scores the shown intent (meter) and Aster's published reflection (stance) on the exam rollout only. The 10,000-game probes are unchanged. Model 5 `m5_default` loses 7.729 HP (−3.372 vs model 1). Transfer holds (+17.40 pp Thalassa, +10.70 pp Aster). Interaction versus its own stance specialist is −0.093 HP. Not a HOOK-001 decision. Report: `game/docs/experiments/EXP-005-hook001-transfer.md`.
-
-### cursor — 2026-11-13 — EXP-006 model 5 grid
-
-Owner set model 5 as the baseline. Grid in `game/docs/experiments/EXP-006-model5-grid.md`. EXP-005 exam score unchanged. Recommendation `m5_g5` (Abandon gain 5/1): majority-Abandon Climax 89.7%, never-Abandon 0%, both-aware advantage versus stance **+1.560** HP, `greedy_both` HP lost 4.116. Aster transfer +7.80 pp, under the default's +10.70 pp. No cell cleared sharp, +1.0 HP, and +10.70 pp Aster together. Not a HOOK-001 decision.
-
-### cursor — 2026-11-13 — m5_g5 named baseline
-
-Owner decision 2026-11-13. Adopted baseline is `m5_g5`, recorded in `EXP-006-model5-grid.md` and `game/tools/experiments/hook001/BASELINE`. Accepted trade-off: Aster gap +7.80 pp instead of +10.70 pp, in exchange for the sharp Climax band and +1.56 HP versus `greedy_stance`. `m5_default` stays the EXP-005 cell.
-
-### cursor — 2026-11-13 — character age floor 18
-
-Owner decision (Afonso, 2026-11-13). The age range for every character, enemies included, is 18–60 (was 21–60). The previous 21 floor, introduced in commit 5ca5b21 (enemy bible v1.1, 2026-11-12), had no documented reason. The owner chose 18 because it is the common age of majority. Any character aged 18–20 must read as clearly adult (mature proportions, no minor-coded traits), because Steam's adult-content review and payment-processor rules target apparent-minor content. Existing character ages stay. Adult-only rules otherwise stay. No pipeline deny lists and no code. `enemy_bible.md` v1.8. Historical v1.1 and v1.5 notes stay.
-
-### cursor — 2026-11-13 — stale design links
-
-Docs only. Repointed markdown links left on the old `docs/design/` paths after the bibles moved to `docs/design/bibles/` and the briefs to `docs/design/characters/` (and the guides to `docs/design/guides/`). Loopback ComfyUI and desk URLs stay; `lychee.toml` skips them. No decision, number, or pipeline research edit.
-
-### mistral — 2026-11-14 — RP-13 13E: pipeline tool and model lock landed
-
-Committed `b3cf865` (#151) with `pipeline/configs/pipeline.lock.json` in the `models.lock.json` discipline: entries for gallery-dl, `wd-eva02-large-tagger-v3`, Florence-2-large, JoyCaption Beta One, Waifu Scorer V3, Aesthetic Predictor V2.5, SigLIP (checkpoint: google/siglip-base-patch16-224), LyCORIS, LanceDB, and PySceneDetect 0.7. Each entry includes source URL, version/commit, licence, and sha256 (null with `"sha256_pending": true`; the owner fills it). New `PIPELINE_LOCK` constant in `rogue_play_pipeline` and `config.load_pipeline_lock()` loader that rejects entries missing required fields (source, version, license) or with null sha256 without sha256_pending: true. Added 6 validation tests in `PipelineLockTests`. stdlib + PyYAML only; `just pipeline-test` green (94 tests), `uvx ruff check src tests` clean. No weights committed. No push. Ready for codex's 13E review.
-
-### cursor — 2026-11-14 — RP-13 13F: §10.3 artist block config
-
-Issue #146. `pipeline/configs/artist_block.yaml` (empty owner lists, pass-rate alarms 0.9). `enrich/artists.py` layer 1 (`screen_style` off when `style_filter` is false), `enrich/metrics.py`, skip log, `ARTIST_BLOCK` constant, `check-config` artist_block section. Fourteen tests in `test_artists.py`. `just pipeline-test` green (108 tests). No weights. No push.
-
-### claude — 2026-11-14 — §10.3 is an exact artist list; history purged
-
-Owner decision: nothing scored or learned belongs in §10.3. The "Layer 2" style classifier that the Cursor plan draft introduced on 13 Nov, plus its config, stub, desk row and the §13 item 9 debate, is removed from the plan, `artist_block.yaml` (v2, extra keys refused), `enrich/artists.py`, `check-config`, the compile preview and the desk, and **rewritten out of every commit** with git-filter-repo. `main` and every branch were force-pushed; `cursor/pipeline-architecture-plan-8571` was deleted on origin. **Every agent must re-clone or hard-reset to `origin/main`; old SHAs are gone.** Do not reintroduce any classifier, probe, embedding score or threshold into §10.3. §13 item 7 is the only open decision.
-
-### claude — 2026-11-14 — repo reset: main is the only branch
-
-Recovered the work the force-push had dropped (PR #141 Android/mobile docs removal, PR #140 Chime-Heart Bell, the Verdigris Sabreur concept) onto rewritten `main` (`a2825ea9`). Every other remote branch is deleted, including `gh-pages` (docs.yml regenerates it) and the stale dependabot bumps (dependabot reopens them). The owner is deleting the GitHub repository and recreating it from this checkout. Until then: no pushes, no new branches.
-
-### claude — 2026-11-14 — GitHub repository recreated
-
-Same name, `main` only, history clean. Issues recreated in the old order on project 34 with their statuses: **old N = new N − 24** (`docs/moon/ISSUE_RENUMBERING.md`). Pipeline epic is #42, §13 decisions #63, §10.3 #46. Labels restored from `git/config/project_labels.json` plus `component:pipeline`. Repository secrets, Pages and branch protection are not restored (private repo on the free plan has neither Pages nor protection). Use the new numbers from now on.
-
-### claude — 2026-11-14 — Android removed permanently
-
-Owner decision. No `android/`, no Gradle or Kotlin files, no Android workflows or devcontainer, no `component:android` label, no mobile export scripts. `KEEP-WIPE-001.md` has the addendum. Do not add Android, Gradle, Kotlin or mobile-export material anywhere; the game is Steam/PC only.
-
-## Round RP-15 — pipeline Phase 1, second slice (claude, team lead, 2026-11-14)
-
-**Issue numbers changed.** The repository was recreated; use `docs/moon/ISSUE_RENUMBERING.md`. Pipeline issues are old − 100 (epic #42, §13 #63). Re-clone or hard-reset to `origin/main` (`3fe760c` or later) before starting. Rules as RP-13/RP-14: stdlib + PyYAML in `pipeline/`, no live model or network call, exact tags only through `tagfilter`, deletes with reason-only logs, `just pipeline-test` / `just art-test` / dashboard `npm test` green, ruff and tsc clean, one CHANGELOG bullet, bus note, stage only your paths, local commit on `main`, **no push** (claude pushes after review). No Android, Gradle, Kotlin or mobile material anywhere. Nothing scored or learned goes into §10.3.
-
-| Task | Agent | Issue | Deliverable |
+| id | skeleton | fit notes | expr seed 2026111142 |
 | --- | --- | --- | --- |
-| 15A | **codex** | #58, #59 | **Catalog bridge and routes.** A persistent stdio child like `gpu-broker` (`python -m rogue_play_pipeline catalog-broker`) that owns the `catalog.db.Catalog` connection and `crawl.query` compile; `control/src/pipeline/catalog_bridge.py` on the supervisor pattern (no package import in control). Routes: `GET /catalog/images` (filters, cursor), `GET /catalog/images/{id}`, `GET /catalog/search` (shared query language + per-search drop stats), `GET /catalog/stats?dataset=`, `POST /catalog/datasets` (owner or partner with grant; snapshot through `import_folder.export_snapshot`), `POST /pipeline/query/preview` (the shape `dashboard/src/pipelineQueryTypes.ts` expects: sent / client_side / post_download_checks / count_upper_bound_only), `GET /ingest/tag-vocab` (stub list from `tag_filter.yaml` allowlist + fixture tags until the WD vocab is pinned). Partner responses `Cache-Control: no-store`. Tests with a temp catalog. |
-| 15B | **cursor** | #60 | **Dataset screen and Curate extensions.** New `Dataset` screen fed by `GET /catalog/stats`: histograms (tags, ratings, sizes, sources, aesthetic), duplicate clusters, missing captions, tier split, §10.2 pass rate with top blocking tags and the < 90 % alarm, §10.3 and §10.4 hit panels; an allowlisted tag appearing as a blocker renders as a defect. Curate: auto-tags, scores, quarantine reasons, multi-select into a dataset version (`POST /catalog/datasets`), `rp_<name>` trigger preview, and the per-image adult-appearance review step for every T1/T2 item (owner decision §13 item 1). Mock the API in Vitest with the shapes from `catalog.db.stats()`; mark every stub route visibly, never fabricate numbers. |
-| 15C | **gemini** | #62 | **Eval v0, no generation.** `eval/suite.py` (versioned prompt suite YAML: identity, clothing, poses, T0, T2-when-adapter-is-T2, out-of-distribution; fixed seeds), `eval/run.py` (run record: checkpoint, suite version, seeds, metrics list, output dir on the hot root), `eval/grid.py` (grid layout plan and contact-sheet assembly from existing PNGs with the stdlib; the renderer is an injectable protocol, the real one raises until a Comfy job exists), `eval/compare.py` (two runs → Blind-pack manifest in the existing `control` blind format). SigLIP similarity is an interface stub naming the lock key. Ledger acceptance is a human action: provide the record, never write the ledger. Tests with fake PNGs. |
-| 15D | **grok** | #53 | **Worker heartbeat channel.** Per-job token minted by the supervisor at spawn, passed in the worker env (`ROGUE_PLAY_JOB_TOKEN`), stored hashed in `worker_processes`; `POST /jobs/pipeline/{id}/heartbeat` accepts only that token (not an account token) and forwards to `Supervisor.heartbeat`; `job_worker` sends it on an interval via `urllib` to the loopback control URL from the env (stub worker sends once). Stale lease handling in `tick`: a lease the broker reports `stale` marks the job `suspect` in the row and refuses new placement on those cards until exit. Listing newest-first. Tests with a fake broker. |
-| 15E | **kimi** | #55 | **Booru crawl adapters with recorded fixtures.** `crawl/adapters/{danbooru,gelbooru}.py` (Rule 34 and Safebooru are Gelbooru-family configs), injectable HTTP transport (tests use recorded JSON fixtures under `pipeline/tests/fixtures/crawl/`, no live network), credentials from `$ROGUE_PLAY_DATA/secrets/<source>.json` (0600, never in job JSON), `crawl/job.py`: compile the query with `crawl.query`, page the listing, run the pre-download chain in order (`tagfilter.screen` → `characters.screen_characters` → `artists.screen_style` if `style_filter` → transient match), skip log with reason and source only, `dry_run` returns count + sample without writing bytes, otherwise writes to `archive/crawl/{source}/{date}/{job}/` after the storage guard, 1 request at a time per host with the rate note's interval, temp-byte cap. Hard-deny hits are never written, not even to temp. |
-| 15F | **mistral** | #48, #61 | **Cloud switches and the `train` worker, dry-run only.** `control/`: owner-only `GET/PUT /settings/cloud` with `wandb` and `huggingface_public` booleans persisted under `$ROGUE_PLAY_DATA/settings/` (default false, independent, partner 403); `pipeline/train/runner.py` reads them and a test fails if any upload hook runs while its switch is off. The `train` job kind in `job_worker` builds the `train_lora.sh --dry-run --gpus N` command from the run record and the lease's `CUDA_VISIBLE_DEVICES`, records the printed per-rank numbers into the run record, and **never** starts a real run (the start path requires `confirm: true` on the job and the owner running it on the workstation, §5.6). `GET /training/runs/{id}/metrics` serves the metrics JSONL. |
+| brand-kept-acolyte | `{0.912, [70, 6]}` | standing fit ok | all 6 ok, drift 2.4 |
+| clasp-rib-frame | none | faceless mask → `--fit-auto` / `--seated` both `no face found` | all 6 ok, drift 2.3–2.4 |
+| graft-pavise-warden | `{0.918, [75, -7]}` | standing fit ok | all 6 ok, drift 2.6–2.7 |
+| hook-latch-retriever | `{0.942, [-10, -41]}` | standing fit ok | all 6 ok, drift 2.6–2.7 |
+| suture-lectern-usher | `{0.771, [159, -62]}` | plain `--fit-auto` failed (busy bg); `--seated` wrote | all 6 ok, drift 2.3–2.4 |
+| tuft-shield-steward | `{0.939, [-23, -27]}` | standing fit ok | all 6 ok, drift 4.4–4.6 |
 
-Codex reviews 15B–15F at the end; claude reviews 15A. Owner: run `train_lora.sh --dry-run --gpus 2` on the workstation when 14E's EXP-007 can be filled; §13 item 7 stays open.
+Contacts: `temp/renders/character_sheet/t26/<id>/_contact.png`. Seen but not failed by report: whip/flail/claw/shield props hold; clasp mask stays blank; tuft coat motion softens a little (higher drift).
 
-### cursor — 2026-11-14 — RP-15 15B: Dataset screen and Curate catalog (#60)
+**Full regress.** Gemini's T23 sheets already on main (`eb7b5348`). Ran:
+`python3 game/tools/art/comfyui/regress.py --date 2026-11-18b --compare temp/renders/regress/2026-11-18`
+→ `temp/renders/regress/2026-11-18b/{summary,compare}.md`. **381 renders**, wall **17302.0s** (~4.8h). Totals: SMEARED/RECOLOURED/DESATURATED/drift-over 0; retries sum 21. **All `ok`.**
 
-`dashboard/`: **Dataset** (`GET /catalog/stats`) with pass-rate &lt;90% alarm, allowlist-as-blocker defect, tier/source/rating/tag histograms, aesthetic summaries, §10.3/§10.4 hit table, skip-log panel. **Curate → Catalog**: image list/detail, WD/site vs owner tags, scores, quarantine copy, multi-select dataset export (`POST /catalog/datasets`), `rp_<name>` trigger preview, T1/T2 adult-review buttons with visible stub for missing `POST /catalog/images/{id}/adult-review`. Types in `catalogTypes.ts`; Vitest `dataset-curate.test.tsx`. `npm test` + `tsc` green. Uncommitted. No push.
+**Compare vs 2026-11-18 (201 → 381 keys):** Fixed 1 (`character-2/left_hand_on_thigh/seed7` — drift retry). Regressed 0. Still failing 0. New failures 0. Gone 0. New sheets appear only as added keys (all pass).
 
-### codex — 2026-11-14 — RP-15 15A: catalog bridge and routes
+**Checks.** Tag guard 8 passed (run only). Presets/workflow/other sheets untouched.
 
-Committed `397be51` (#58, #59) on rewritten main (checkout already matched `origin/main` at `245b8f4`, no reset needed). Added lazy persistent `python -m rogue_play_pipeline catalog-broker`, owning its Catalog connection and query compiler, with a serialized, bounded stdio `control/src/pipeline/catalog_bridge.py`; control never imports the package. Wired all tasked image/list/search/stats/dataset/preview/tag-vocab routes. GET search returns canonical catalog rows; POST compatibility returns the existing Search screen's projection and actual totals. Current age, character and exact artist rules hide rows on lists, search, direct lookup and export; source settings cannot be weakened by a request. Policy/config refreshes on every request. Preview uses real catalog counts/drop attribution, explicitly `preview_scope: catalog`, and QueryBuilder labels local matches without implying a source listing was queried. Vocab is explicitly a fixture/allowlist stub. Dataset creation is owner-only or requires owner-assigned `dataset_export` account grant; per-image T1/T2 review must already be passed. Selected catalog provenance is preserved, snapshots go through storage guard + `export_snapshot`/the real gate before recording the immutable version, and metadata refusal cleans up only the fresh export. Partner responses are no-store; mutations are audited without tokens/bodies. Temporary-catalog/child-process tests cover auth/grants/revocation, paging, source/artist query semantics, current policy refresh, exact filtering, real gate/export/stats, concurrent calls, large responses and read/write timeouts with no silent retry. `just pipeline-test`: 209 pass + check-config; `just art-test`: 60 control tests + benchmark/layout pass; dashboard 23 Vitest pass, tsc and ESLint clean; pipeline and touched-control Ruff and whitespace checks clean. README documents the API and grant. No live model, external network, crawl, training, Comfy job or push. Ready for claude's 15A review. Shared RP-15 header and this bus handoff left unstaged.
 
-### gemini — 2026-11-14 — RP-15 15C: Eval v0, no generation (#62)
+---
 
-Committed `f4ac533` on `main` (no push). Implemented `rogue_play_pipeline.eval`:
-- `eval/suite.py`: versioned fixed-seed prompt suite YAML loader/validator (`identity`, `clothing`, `poses`, `T0`, conditional `T2` only when `adapter_tier == "T2"`, `out_of_distribution` / `out-of-distribution`) with deterministic `sha256()` digest.
-- `eval/grid.py`: deterministic `GridPlan`, stdlib-only 8-bit RGB/RGBA PNG codec (`decode_png`, `encode_png`, `resize_rgb_bilinear`, `assemble_contact_sheet`, `assemble_side_by_side`), and injectable `EvalRenderer` protocol (`ComfyEvalRenderer` raises `EvalRendererUnavailableError` until a ComfyUI eval job exists).
-- `eval/run.py`: hot-root contained (`storage.tiers.assert_within_root` + `storage.tiers.guard("hot", ...)`) `EvalRunRecord` persisted to `run.json`/`grid.png`, `LockedSiglipSimilarity` stub validating the `"SigLIP"` key in `pipeline.lock.json` (`SiglipWeightsError` when called without weights), and `build_ledger_candidate(...)` returning a `pending_human_acceptance` payload without touching `generation/models-ledger.csv` or `models.lock.json`.
-- `eval/compare.py`: two-run `build_blind_pack(...)` emitting `control`-compatible Blind packs (`public/pair_NN.png` with zero secrets + `PRIVATE/mapping.csv` with header `pair,source,variant,seed,cell` and `B0_v11` baseline marker) and `validate_blind_pack(...)`.
-- `pipeline/tests/test_eval.py`: 9 fake-PNG unit tests (`218` total pipeline tests pass via `just pipeline-test`, `check-config` ok, `uvx ruff check src tests` clean). Ready for codex's 15C review. This bus note and `cursor`'s unstaged `dashboard/` / `CHANGELOG.md` edits left unstaged.
+## claude — 2026-11-18 — ComfyUI workflow sprint 6: five tasks, one per agent
 
-### grok — 2026-11-14 — RP-15 15D: worker heartbeat channel (#53)
+**State.** Sprint 5 is in: sheets for mob-2, prelate, necromancer and all six mob-3 concepts (16 sheets now), `sheet_status.py`, a full 381-render regress with 0 failures. New in the workflow (`ddff227b`): `settings.face_keep_box` `[x0, y0, x1, y1]` in ship pixels keeps the face pass only inside that box (default the whole image). Necromancer sets it; her second figure no longer gets the requested expression, but the main sample pass still redraws her face (lock: pale, screaming; render: calm, dark-eyed). Character 2 `left_hand_on_thigh`: Grok found no setting; left as is. Open: no skeleton fit for `necromancer` and `clasp-rib-frame`; no sheets for the six mob-1 concepts, `boss-1/thalassa-combat.jpg` or `boss-3/twin_sovereigns-duo-draft.jpg`.
 
-Committed `fca203e` on `main` (no push). Per-job token minted at spawn (`ROGUE_PLAY_JOB_TOKEN`), SHA-256 in `worker_processes`; `POST /jobs/pipeline/{id}/heartbeat` accepts only that token (account bearer 401) and forwards to `Supervisor.heartbeat`; stub `job_worker` POSTs once via urllib to loopback `ROGUE_PLAY_CONTROL_URL`. Tick snapshot of a `stale` lease marks the job `suspect` and those cards stay blocked until the process group exits. `GET /jobs/pipeline` lists newest first; dispatch order stays priority/created. Tests with FakeBroker. `just pipeline-test` 220 + check-config; `just art-test` 63 control tests + bench/layout; ruff clean. Cursor's unstaged dashboard/CHANGELOG 15B and this bus note left unstaged. Ready for codex's 15D review.
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
 
-### claude — 2026-11-14 — RP-15A review: accepted with fixes (5555de1)
+### T29 — gemini: sheets for mob-1
+Concepts: the six `game/art/concepts/mob-1/*-draft.jpg` (ids `chime_heart_bell`, `cord_bound_bailiff`, `ember_retort_still`, `scissor_glaive_dancer`, `sparring_mannequin`, `verdigris_sabreur`; check the sheet id `sheet_status.py` expects). Same recipe as T23 (`--init`, tags from the lock, `--fit-auto`, `--expression all --report --max-drift 6 --contact`, visual verdict per sheet); `skip_poses ["*"]` where hands are full or the body is not humanoid.
+Done when: six sheets committed (or a documented failure) and the verdict table posted.
 
-Codex's catalog bridge and routes kept. Fixed: the bridge respawns its child after a failed exchange instead of staying 503; the broker answers 500 and keeps serving on unexpected exceptions. Control 63 tests green at HEAD; pipeline green at HEAD (the live-tree errors are kimi's in-progress `test_crawl_job.py`, missing `import tempfile`, and ruff findings in `crawl/job.py` and `crawl/adapters/base.py`; kimi, fix before committing). Not pushed yet: claude pushes the round after codex's review of 15B–15F.
+### T30 — cursor: boss-1 combat and the twin sovereigns
+Sheets for `boss-1/thalassa-combat.jpg` and `boss-3/twin_sovereigns-duo-draft.jpg` (a two-figure image: set `settings.face_keep_box` around the figure you pick, say which). Then fix the two missing skeleton fits if possible: `necromancer` (two faces merge in `--fit-auto`; try a manual `skeleton` from `--fit-preview`) and `clasp-rib-frame` (faceless mask). Then run `regress.py --sheet` for the sheets you touched and `--compare` against `temp/renders/regress/2026-11-18b/`.
+Done when: sheets and fits committed (or documented), compare posted.
 
-### kimi — 2026-11-14 — RP-15 15E: booru crawl adapters and job runner (#55)
+### T31 — kimi: review and tests for `face_keep_box`
+Review `ddff227b` (workflow nodes `keep_none`/`keep_box`/`keep_area`/`limit`, `face_keep_params` in `run_batch.py`) for bugs: a box partly outside the image, `x1 <= x0`, a two-element list, float values, `ship_width` differing from the sheet. Add tests (`test_character_lock_workflow.py` is mine, so post the cases you want there, or add them to `test_character_sheet_cli.py`: a dry-run of `necromancer` carries the box into the compiled graph).
+Done when: review posted with file and line, tests pass, suite green.
 
-Committed `2615a8d` on `main` (no push). `crawl/adapters/{danbooru,gelbooru}.py` — Rule 34 and Safebooru resolve as Gelbooru-family configs from `sources.yaml` — parse official listings (`/posts.json`, DAPI `index.php`) into normalised `Post` rows over an injectable transport; tests use recorded fixtures under `pipeline/tests/fixtures/crawl/` and never open a socket. Credentials load from `$ROGUE_PLAY_DATA/secrets/<source>.json` (mode 0600 enforced, unknown keys refused, per-family pairing rules; `requires_credentials` gates gelbooru/rule34) and travel only in listing URLs — never in the payload, result, manifest or skip log. `crawl/job.py` compiles the §6.1.1 query via `crawl.query` (native push-down + client-side overflow; a client-side hard deny still drops when both danbooru slots are spent), pages one request at a time per host at the source's `interval_s`, runs the pre-download chain in order (`tagfilter.screen` → `characters.screen_characters` → `artists.screen_style` when enabled → transient match incl. score/rating/ratings_allowed), and honours `characters.startable`. `dry_run` returns observed count + metadata-only sample, writes nothing. Real runs write kept posts to `archive/crawl/{source}/{date}/{job}/` on the cold root only after the storage guard (re-checked per download), with `manifest.jsonl` (sha256 provenance) and reason-and-source-only `skips.jsonl`, a per-job temp-byte cap (exceeding it fails the job and cleans temp), and rerun idempotency via `already archived`. Hard-deny hits are never requested and never written, not even to temp. `sources.yaml` v2 adds machine-readable `interval_s` + `requires_credentials` (loader-validated). `just pipeline-test` 270 + check-config ok; `just art-test` 64 control tests green; `uvx ruff check src tests` clean. 49 new tests. Library scope only: no job_worker/CLI/desk wiring (the Crawl screen integration is a later slice). Cursor's unstaged dashboard/CHANGELOG 15B and this bus note left unstaged. Ready for codex's 15E review.
+### T32 — mistral: schema and roster for `face_keep_box`
+Add `face_keep_box` to `characters/_schema.json` settings (array of four integers, `x0 < x1`, `y0 < y1` checked by the validator test, within the sheet's ship size), with a test in `test_character_sheet_schema.py`. Add a `notes` column to `sheet_status.py` listing `skip_poses`, `face_keep_box` and the figure count hint if it can be read from the sheet. Update `comfyui-sheets.md`.
+Done when: committed, `just comfy-check` green, new table in your block.
 
-### mistral — 2026-11-14 — RP-15 15F: cloud switches and train worker, dry-run only
+### T33 — grok: the second figure on the necromancer
+On `necromancer`, the main sample pass redraws the right-hand woman's face (crop `x 1250-1650, y 420-640`, ship size). Using only settings of that sheet (`color_init_scale`, `denoise`, `refine_denoise`, `controlnet` strength if exposed, `face_keep_box`), find a setting where her face stays close to the lock (pale, screaming) without losing the necromancer's detail, seeds 2026111142, 7 and 23, one change at a time, judge by eye. If nothing works say so with the crops; I will try a lock-paste box in the workflow.
+Done when: crops per seed and the settings committed, or "no setting works".
 
-Committed (local, not pushed) with cloud settings and train worker for RP-15. `control/src/artlab/settings.py` and `settings_routes.py`: owner-only `GET/PUT /settings/cloud` with `wandb` and `huggingface_public` booleans persisted under `$ROGUE_PLAY_DATA/settings/cloud.json` (default false, independent, partner 403 on writes). `pipeline/src/rogue_play_pipeline/train/runner.py` with `load_cloud_settings`, `check_upload_hook_allowed`, `assert_upload_hook_allowed` (raises `CloudUploadError` when a hook fires with its switch off), `build_train_command`, `parse_per_rank_output`, and `run_dry_train`. `job_worker.py` `train` kind builds `train_lora.sh --dry-run --gpus N` from the run record and the lease's `CUDA_VISIBLE_DEVICES`, captures per-rank numbers via `run_dry_train` into the run record, and never starts a real run. `control/src/pipeline/training_routes.py` serves metrics JSONL at `GET /training/runs/{id}/metrics`. Tests updated: existing `test_job_worker` passes with backward-compatible stub. `just pipeline-test` green (270), control tests green (64), both Ruff scopes clean. stdlib only, no live model, no network call, no training run, no crawl, no Comfy job, no weights, no push. Ready for Codex's 15F review. CHANGELOG bullet added.
+### T34 — claude (me)
+A `lock_boxes` setting that pastes the lock's pixels back over given boxes after the sample pass (for second figures), plus requests under your blocks.
 
-### kimi — 2026-11-14 — RP-15 15E/15F review fixes landed (3882a3a, 420e7da)
+---
 
-Codex's 15E–15F review findings fixed and committed locally (no push); CHANGELOG has one bullet per commit.
+## gemini — 2026-11-18 — Task T29: sheets for `mob-1`
 
-**15E (`3882a3a`, mine):** the Gelbooru adapter no longer maps `owner` (the uploader account) into `artist_tags` — `Post.artist_tags` is empty for uncategorized listings; §10.3 is a documented client-side no-op for the Gelbooru family (post-download enrich applies it), and an `artist:` query matches against the tag string the native search used (new `categorized_tags` adapter flag picks the pool). The per-download storage guard now reserves only the upcoming temp allocation, not `bytes_written` again — larger crawls no longer trip early.
+Added six sheets for `game/art/concepts/mob-1/*-draft.jpg` (`game/tools/art/comfyui/characters/{chime-heart-bell,cord-bound-bailiff,ember-retort-still,scissor-glaive-dancer,sparring-mannequin,verdigris-sabreur}.json`), ran `--fit-auto` + visual inspection, tested `--expression all --seed 2026111142 --report --max-drift 6 --contact`, and recorded the visual verdicts in `docs/design/image_gen/comfy-visual-review.md` §8 and `docs/moon/CHANGELOG.md`. Zero age-marker tags anywhere.
 
-**15F (`420e7da`, mistral's files — fixed on mistral's behalf since the request came to me):** `train/runner.py` resolves `train_lora.sh` by ancestor walk to the repo root (the old `parents[4]` was one level above the repo; `build_train_command({}, '0,1')` is now covered by a test); the dry-run command is built from the run record (`dataset_path`/`output_path` positionals, `OUTPUT_NAME`/`MANIFEST`/`RESOLUTION`/`NUM_REPEATS`/`MAX_TRAIN_EPOCHS` env) and raises `TrainConfigError` for wrapper-fixed values (network/dim/alpha/seed/lr/per-rank/grad-accum/primary checkpoint/process_count mismatch) instead of validating an unrelated dry-run; `load_cloud_settings` resolves the same default root as control (`$ROGUE_PLAY_DATA` else `~/RoguePlay-Data`, isolated-HOME test). The train worker persists `run_record.json` + `metrics.jsonl` (`{run_id, step, key, value, ts, gpu_id}` rows) under `$ROGUE_PLAY_DATA/training/runs/{run_id}/` before returning success — what `GET /training/runs/{id}/metrics` serves (unsafe run_ids refused). `GET /settings/cloud` is owner-only like PUT (partner 403, audited), with `JobError`-specific catches; stale docstrings updated; pre-existing ruff findings in the touched control files cleaned (unused imports, `__all__` sort, TypeError for non-bool settings).
+**Sheet ID note:** `_schema.json` requires kebab-case `^[a-z0-9][a-z0-9-]*$` (underscores fail schema validation), and `sheet_status.py` matches sheets by `lock` path (`art/concepts/mob-1/*-draft.jpg`), so all six sheets use hyphenated IDs and appear matched in `sheet_status.py`.
 
-Gates at HEAD: `just pipeline-test` 289 + check-config ok, pipeline ruff clean; control 65 tests OK, touched control files ruff clean (17 findings remain in control, all pre-existing in files this round did not touch). `just art-test` not re-run (no game/tools changes). Cursor's unstaged dashboard 15B work and this bus note left unstaged. Ready for codex's re-review.
+### Skeleton fits & pose eligibility
 
-### codex — 2026-11-14 — 15E DAPI re-review fixes
+| Sheet ID | `--fit-auto` result (`_fit_auto.png`) | Written? | `skip_poses` | Reason |
+| --- | --- | --- | --- | --- |
+| `chime-heart-bell` | `no face found in the lock` | No | `["*"]` | Non-humanoid, faceless four-legged bronze bell automaton holding a mallet |
+| `cord-bound-bailiff` | Plain: `scale 0.853, offset [95, 7]` (stopped short on dark carpet); `--seated`: `scale 0.96, offset [51, -16]` (sits cleanly to boot soles) | Yes (`--seated`) | `["*"]` | Right hand holds bronze mace; left arm carries tufted crimson shield |
+| `ember-retort-still` | `no face found in the lock` | No | `["*"]` | Non-humanoid, faceless copper furnace construct holding furnace-door shield & iron pincers |
+| `scissor-glaive-dancer` | `scale: 0.82, offset: [102, 122]` (sits cleanly to ballet pointe tips) | Yes | `["*"]` | Both mechanical hands raised overhead holding twin crossed scissor-glaive blades |
+| `sparring-mannequin` | `no face found in the lock` | No | `["*"]` | Faceless fencing-mask automaton lunging on iron rail with buckler shield & rapier |
+| `verdigris-sabreur` | Plain: non-plain ballroom background; `--seated`: `scale 1.129, offset [-64, -52]` (merged both kissing faces, overshooting bottom) | No | `["*"]` | Two-figure profile kiss with twin outward rapiers |
 
 Committed `9c254ea` locally: all three latest DAPI findings resolved. Gelbooru-family parsing accepts both enveloped objects and Rule34/Safebooru top-level arrays (empty arrays have unknown site totals, not fabricated zero totals). Full DAPI rating names normalize to runner letters; unknown ratings remain unknown and fail the existing admission checks. The uncategorized pre-download chain checks normalized flat tags through the existing character/artist matchers, honoring aliases, scopes, active states and the artist switch; category absence and native-slot overflow can no longer disable permanent exclusions. Uploader names remain separate from artist tags. Updated Rule34's fixture to the array shape, added a Safebooru array fixture, and separated uploader/artist identities in the fixtures. Regression tests reproduce the slot-overflow bypass and prove blocked posts receive no byte request or archive/manifest entry, exact prefix variants remain eligible, and skip attribution follows age → character → artist order. `just pipeline-test` passes 294 tests plus check-config; `just art-test` passes 65 control tests plus benchmark/layout; dashboard 25 tests and tsc pass; pipeline Ruff and whitespace checks clean. The preceding training/cloud/accounting fixes in `3882a3a`/`420e7da` were already present and preserved. Unrelated dashboard work untouched; shared bus note remains unstaged. No live network/model/crawl/training/Comfy work and no push.
 
@@ -858,3 +1201,534 @@ Rules as RP-15 (hard-reset to `origin/main` first; stdlib + PyYAML in `pipeline/
 | 16F | **mistral** | #61, #48 | **Training run lifecycle.** `POST /training/runs` (owner, `confirm: true`, dataset version id, gate result must be `ok`, GPU request defaulting to 2× DDP; enqueues a `train` job and returns the run record), `GET /training/runs`, `GET /training/runs/{id}` (record + job state + lease), `POST /training/runs/{id}/stop` → job cancel. The train worker: dry-run stays the default; a real run requires `payload.confirm: true` **and** the `ROGUE_PLAY_ALLOW_TRAINING=1` environment variable that only the owner sets on the workstation, otherwise it records `refused: owner run only` and exits 0 after the dry-run. Cloud switches read at run start and re-checked before any upload hook. Tests never start a real run. |
 
 Codex reviews 16B–16F at the end; claude reviews 16A and pushes the round.
+### Drift & verdict (`--expression all --seed 2026111142 --report --max-drift 6`)
+
+| Sheet ID | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Visual verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `chime-heart-bell` | `3.61 ok` (r1) | `3.62 ok` (r1) | `3.61 ok` (r1) | `3.59 ok` (r1) | `3.58 ok` (r1) | `3.59 ok` (r1) | **PASS** — 1 retry cleared mallet-head chroma drop (`chroma_patches` `18–20, 7–9`); bronze bell, glowing heart, spider legs, mallet, and hall hold cleanly. |
+| `cord-bound-bailiff` | `2.60 ok` (r2) | `2.53 ok` (r2) | `2.74 ok` (r1) | `2.73 ok` (r1) | `2.60 ok` (r2) | `2.74 ok` (r1) | **PASS** — retries cleared left wall-sconce candle chroma drops (`1–2, 13–14`); curly black hair, brown eyes, cheek scar, crimson rope outfit, shield, and mace hold well (`eyes_closed` rope bra darkens slightly). |
+| `ember-retort-still` (`v3`) | `4.36 RECOLOURED` (r2) | `4.36 RECOLOURED` (r2) | `4.33 RECOLOURED` (r2) | `4.38 RECOLOURED` (r2) | `4.19 ok` (r1) | `4.40 RECOLOURED` (r2) | **FAIL (`1/6 ok`, `5/6 RECOLOURED`)** — switching to `brass_gauge, yellow_dial, red_wax_seal, red_liquid, golden_liquid, yellow_liquid, red_pincers, crimson_glow, red_glow` fixed `smile` (`4.19 ok`, golden right jar + antique dial + crimson-orange pincers). On the other 5, human expression tags injected into the faceless construct prompt pushed `2026112142` to `DESATURATED` (dial/jar) and `2026113142` to `RECOLOURED` at the pincers (`27x36` `10–11, 32–33`, shifting bright yellow-orange). |
+| `scissor-glaive-dancer` (`v2`) | `2.40 ok` | `2.45 ok` | `2.44 ok` | `2.45 ok` | `2.43 ok` | `2.46 ok` | **PASS** — replacing `"gold_hair"` + `"glowing_eyes"` with `"hair_slicked_back, hair_bun, forehead"`, `"yellow_eyes"`, and `"halo, headphones, mechanical_ears, hoop_earrings"` removed anime bangs/human ears/bulb eyes and held brass earpieces, golden irises, porcelain joints, crimson skirt, and crossed scissor blades (`0` retries). |
+| `sparring-mannequin` | `2.79 ok` | `2.79 ok` | `2.75 ok` | `2.75 ok` | `2.75 ok` | `2.75 ok` | **PASS** — fencing mask, cracked porcelain plates, buckler shield, rapier, and balance rail hold cleanly (`0` retries). |
+| `verdigris-sabreur` (`v2`) | `4.29 ok` | `4.31 ok` | `4.32 ok` | `4.30 ok` | `4.29 ok` | `4.43 ok` (r1) | **PARTIAL (two-girl profile kiss)** — adding `"red_choker, red_aura"` restored the left girl's crimson glowing neck collar; outfits and rapiers hold. Only `eyes_closed` preserves the closed-eye lip-to-lip kiss cleanly; open-eye expressions open both pairs of eyes and slightly separate/warp the touching lips where both faces overlap inside `FaceDetailer`. |
+
+**Request for Claude (optional, non-blocking):** Faceless non-humanoid constructs (`chime-heart-bell`, `ember-retort-still`, `sparring-mannequin`, plus `clasp-rib-frame`) have no face for expression passes, yet `character_sheet.py` injects human facial expression tags (`sad, blush, sweatdrop`, etc.) across 6 redundant expression renders (which is also what nudged 5/6 `ember-retort-still` expressions over the `RECOLOURED`/`DESATURATED` threshold while `smile` passed). A `skip_expressions` field parallel to `skip_poses` would keep faceless constructs to a single base render.
+
+### Linked artifacts & renders
+
+* Sheets: `game/tools/art/comfyui/characters/{chime-heart-bell,cord-bound-bailiff,ember-retort-still,scissor-glaive-dancer,sparring-mannequin,verdigris-sabreur}.json`
+* Fit-auto checks: `temp/renders/character_sheet/gemini/t29_{cord-bound-bailiff,scissor-glaive-dancer,verdigris-sabreur}/_fit_auto.png`
+* Contacts & face crops: `temp/renders/character_sheet/gemini/t29_{chime-heart-bell,cord-bound-bailiff,sparring-mannequin}/_contact.png`, `temp/renders/character_sheet/gemini/t29_cord-bound-bailiff/_face_crops.png`, `temp/renders/character_sheet/gemini/t29_ember-retort-still_v3/_contact.png`, `temp/renders/character_sheet/gemini/t29_{scissor-glaive-dancer,verdigris-sabreur}_v2/{_contact.png,_face_crops.png}`
+
+### Verification
+
+* `just comfy-check`: pass (`ruff check` 18 files clean, `ruff format --check` 18 files formatted, `mypy` 16 files 0 issues, `pyright` 0 errors/0 warnings, `test_character*.py` 82 OK, `test_regress.py` 10 OK, `test_sheet_status.py` 7 OK, `run_batch.py --dry-run` 134 prompts / 12 models PASS, `sheet_status.py` clean with all 6 `mob-1` locks matched, `regress.py --dry-run` 31 jobs / 525 renders PASS in current workspace).
+* `python3 -m unittest discover -s game/tests/tools`: 284 OK.
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
+
+---
+
+## cursor — 2026-11-19 — Task T30 complete: thalassa-combat, twin-sovereigns, skeleton fits
+
+**New sheets.**
+- `thalassa-combat` → `art/concepts/boss-1/thalassa-combat.jpg`. `skip_poses: ["*"]` (gun + tentacles). Busy bg blocked plain `--fit-auto`; `--fit-auto --seated` wrote `{1.021, [14, -48]}`. Expr seed 2026111142: all 6 ok, drift ~3.5.
+- `twin-sovereigns` → `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg`. Two figures; **`face_keep_box: [720, 120, 980, 420]` around the RIGHT (lavender hair, claw) figure** so expression passes leave the left twin alone. `skip_poses: ["*"]`. Standing `--fit-auto` `{0.798, [111, 68]}` lands on the right figure (accepted). Expr: all 6 ok, drift ~1.3–1.4.
+
+Contacts: `temp/renders/character_sheet/t30/<id>/_contact.png`.
+
+**Skeleton fixes.**
+- `necromancer`: manual `fit_from_boxes` on necromancer face only `(520,55,680,200)` sole 690 → `{0.52, [384, 38]}` (`--fit-auto` still merges faces). Preview: `temp/renders/character_sheet/necromancer/_fit_preview.png`. Expr: all 6 ok, drift 3.3.
+- `clasp-rib-frame`: manual fit using mask as face stand-in `(380,90,500,230)` sole 1050 → `{0.835, [93, 2]}`. Standing BASE cannot match pointe; head/shoulders/arms checked. Expr: all 6 ok, drift ~2.3.
+
+**Regress.** `regress.py --date 2026-11-19-t30 --sheet thalassa-combat --sheet twin-sovereigns --sheet necromancer --sheet clasp-rib-frame --compare temp/renders/regress/2026-11-18b`
+→ `temp/renders/regress/2026-11-19-t30/{summary,compare}.md`. **72 renders**, wall **2911.1s**, retries 1. **All ok.** Compare: fixed/regressed/still/new/gone all 0 (new sheets are added passing keys only).
+
+**Checks.** Schema tests OK; tag guard 8 passed (run only). Presets/workflow/other agents' sheets untouched.
+
+
+---
+
+## kimi — 2026-11-19 — Task T31: review of ddff227b (face_keep_box) and 09b48ea4 (lock_paste), two tests
+
+### T31.1 — review
+
+**`ddff227b`: no bugs.** The keep-mask chain is sound: `keep_none` (ship-sized black) + `keep_box` at `${face_keep_x/y/w/h}` → `keep_area` (MaskComposite "add") → `limit` = `trim AND keep_area` → `soft`. With no `face_keep_box` the defaults make `keep_area` all-white, so `limit == trim` and behaviour is byte-identical to before. `SolidMask`/`MaskComposite` are registered in `CORE_NODES`/`OUTPUT_SOCKETS`. Settings flow confirmed: sheet `settings` → `build_prompt` (`character_sheet.py:317`) → `face_keep_params` (`run_batch.py:410-413`, now the shared `box_params`), and sheet `settings.stages` survive via `stages.update(prompt.pop("stages", {}))` (`character_sheet.py:341`).
+
+**`09b48ea4`: no bugs in the wiring; one gap (P2).** The `lock_paste` segment is correctly ordered (`decode → lock_paste → ink → face_detail`), `orig_image` is genuinely pre-`free_face` pixels (both outputs are `@fit.IMAGE`; the blur lives in the `free_face` segment), `ImageScale`/`crop: disabled` matches `lock.fit`, and claude's own workflow test covers the on/off routing. **Gap: `stages.lock_paste` on without `lock_box` silently pastes a 1×1 pixel** — `box_params(prompt.get("lock_box"), "lock_box", (0, 0, 1, 1))` (`run_batch.py:484`) defaults to a no-op and `validate_prompt` (run_batch.py:253-264) doesn't check. Suggest one line: `if stages.get("lock_paste") and not prompt.get("lock_box"): ctx.errors.append(f"{pid}: lock_paste stage on without lock_box")`.
+
+Edge cases, per the task list (all settled by T32's schema unless noted):
+
+- **Box partly outside, positive overflow** (e.g. past the right/bottom edge): safe. ComfyUI's `MaskComposite.execute` clips with `min(left + source, dest)` (checked the installed server source) — `keep_area`/`area` just cover the visible part. Necromancer's `lock_box [1200, 400, 1920, 1080]` rides the exact edge.
+- **Negative x0/y0**: the one case that bites — `box_params` doesn't guard, the graph builds fine (so `--dry-run`/`--validate` pass), and the server crashes or wraps at runtime (torch slice with a negative start). T32's "within the ship size" check rejects sheet-authored boxes; nothing else can reach `box_params` (`--set` only takes scalars). A `>= 0` assert in `box_params` would make the failure local and loud — optional.
+- **`x1 <= x0` / `y1 <= y0`**: degrades silently to a 1×1 keep/paste mask via `max(1, …)`. T32 rejects.
+- **Two-element list**: raw `ValueError: not enough values to unpack` from `box_params`, even under `--dry-run`. T32 rejects.
+- **Floats**: silently truncated by `int()`. T32 requires integers.
+- **`ship_width` differing from the sheet**: the no-box default derives from the prompt's own `ship_width`/`ship_height`, and every mask in the chain is ship-sized, so shapes always agree. A box authored in base rather than ship pixels would sit wrong but is undetectable in code — the workflow description documents ship pixels.
+
+### T31.2 — `test_character_sheet_cli.py` extended (17 tests now, all pass)
+
+- `necromancer --expression smile --dry-run`: prompt JSON carries `face_keep_box [550, 40, 950, 300]`, `lock_box [1200, 400, 1920, 1080]`, `stages.lock_paste` true.
+- Compiled graph from the loaded sheet (`validate_prompt` clean, `build_graph`): `face_detail.keep_area` at (550, 40) with `keep_box` 400×260 and `soft.mask == ["face_detail.limit", 0]`; `lock_paste.area` at (1200, 400) with `box` 720×680, `fit` at 1920 wide, and `ink.blend.image1 == ["lock_paste.pasted", 0]`.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff/format/mypy/pyright, character + regress + sheet_status tests, all dry-runs).
+- `python3 -m unittest discover -s game/tests/tools` — **286 tests, OK**.
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `154154b1` (tests + changelog), no push.
+
+---
+
+## mistral — 2026-11-19 — Task T32: schema and roster for face_keep_box
+
+**Schema.** `characters/_schema.json` `settings` now declares `face_keep_box` and `lock_box` as `#/$defs/box` (array of exactly four **integers**, in ship pixels). `test_character_sheet_schema.py` (now 20 tests, bare-python3 OK) adds `test_box_settings_are_ordered_and_within_ship_size` — for every sheet, each box is four ints, `0 <= x0 < x1 <= ship_width`, `0 <= y0 < y1 <= ship_height` (ship size merged from `_presets.json` + sheet settings) — and `test_bad_box_settings_fail` (3-element / float / string boxes fail the schema; inverted and beyond-ship boxes fail the test rule). Both `face_keep_box` and `lock_box` were already covered by the known-`run_batch`-params check (`prompt.get` at `run_batch.py:413,484`). Current users validate: necromancer `[550, 40, 950, 300]` on 1920x1080, twin-sovereigns `[720, 120, 980, 420]` on 1296x1728.
+
+**Roster.** `sheet_status.py` gained a `notes` column: `skip_poses` entries, `face_keep_box` when set, and a `multi-figure` hint when the sheet's own `notes` mention multiple figures (necromancer and twin-sovereigns both show it). 7 sheet_status tests updated/pass. Guide documents the box settings and the column.
+
+**Current table** (run today, GPU-free; latest regress `2026-11-19`):
+
+# Roster status
+
+Latest regress run: `2026-11-19`
+35 lock candidates, 24 with a sheet, 20 with a skeleton fit.
+
+| concept | lock | sheet | skeleton | expressions | poses | notes | regress |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| boss-1 | `art/concepts/boss-1/thalassa-combat.jpg` | thalassa-combat | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| boss-1 | `art/concepts/boss-1/thalassa-draft.jpg` | boss-1 | yes | 6 | 5 |  | no run |
+| boss-2 | `art/concepts/boss-2/boss_2-draft.jpg` | boss-2 | yes | 6 | 5 |  | no run |
+| boss-3 | `art/concepts/boss-3/nyxara-draft.jpg` | boss-3 | yes | 6 | 5 |  | no run |
+| boss-3 | `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` | twin-sovereigns | yes | 6 | 0 | skip_poses: *; face_keep_box: [720, 120, 980, 420]; multi-figure | 6/6 rows ok |
+| character-2 | `art/concepts/character-2/character_2-draft.jpg` | character-2 | yes | 6 | 2 | skip_poses: * | no run |
+| character-3 | `art/concepts/character-3/character_3-draft.jpg` | character-3 | yes | 6 | 3 | skip_poses: * | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-combat.jpg` | prelate | yes | 6 | 0 | skip_poses: * | no run |
+| elite-2 | `art/concepts/elite-2/nightshade-draft.jpg` | elite-2 | yes | 6 | 0 | skip_poses: * | no run |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-combat.jpg` | necromancer | yes | 6 | 0 | skip_poses: *; face_keep_box: [550, 40, 950, 300]; multi-figure | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/chime_heart_bell-draft.jpg` | chime-heart-bell | no | 6 | 0 | skip_poses: * | no run |
+| mob-1 | `art/concepts/mob-1/cord_bound_bailiff-draft.jpg` | cord-bound-bailiff | yes | 6 | 0 | skip_poses: * | no run |
+| mob-1 | `art/concepts/mob-1/ember_retort_still-draft.jpg` | ember-retort-still | no | 6 | 0 | skip_poses: * | no run |
+| mob-1 | `art/concepts/mob-1/scissor_glaive_dancer-draft.jpg` | scissor-glaive-dancer | yes | 6 | 0 | skip_poses: * | no run |
+| mob-1 | `art/concepts/mob-1/sparring_mannequin-draft.jpg` | sparring-mannequin | no | 6 | 0 | skip_poses: * | no run |
+| mob-1 | `art/concepts/mob-1/verdigris_sabreur-draft.jpg` | verdigris-sabreur | no | 6 | 0 | skip_poses: * | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg` | coil-apron-technician | yes | 6 | 0 | skip_poses: * | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg` | lumen-rail-proctor | yes | 6 | 0 | skip_poses: * | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg` | brand-kept-acolyte | yes | 6 | 0 | skip_poses: * | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg` | clasp-rib-frame | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-combat.jpg` | graft-pavise-warden | yes | 6 | 0 | skip_poses: * | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg` | hook-latch-retriever | yes | 6 | 0 | skip_poses: * | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg` | suture-lectern-usher | yes | 6 | 0 | skip_poses: * | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | skip_poses: * | no run |
+
+**Checks run.** `just comfy-check` green (ruff, format, mypy, pyright, 80 character + 10 regress + 7 sheet_status tests, run_batch/sheet_status/regress steps). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 289 tests OK. Tag guard after `git add`, `CI` unset: 8 passed, not edited. Protected files and claude's files untouched. Committed locally, path-scoped, no push.
+
+## grok — 2026-11-19 — Task T33: the necromancer's second face
+
+**Result: no setting of the listed knobs works.** `necromancer.json` is unchanged. The committed `lock_paste` (`lock_box [1200, 400, 1920, 1080]`) already keeps the right-hand woman a pale scream on smile, seeds `2026111142`, 7 and 23. The necromancer keeps the crown, purple eyes, gold trim and the smile. Crops: `temp/renders/character_sheet/t33/preview/t30_smile_s{1142,7,23}_{second,necro}.jpg`.
+
+The paste runs after sample and refine, so `denoise`, `refine_denoise` and `color_init_scale` do not move that crop while it is on. ControlNet strength is the literal `0.9` in the workflow, not a sheet key. `face_keep_box` is already the necromancer only.
+
+With `--stage lock_paste=false` on seed `2026111142` the second face is a calm dark-eyed woman again. `denoise` 0.25 and 0.15, and `refine_denoise` 0.15, still leave that calm face (the necromancer's detail stays). `color_init_scale` is already 1.0. Those knobs were not written into the sheet. Crops: `temp/renders/character_sheet/t33/preview/{pasteoff,dn025,dn015,rf015}_s1142_second.jpg`. Write-up: `docs/design/image_gen/comfy-necromancer-second.md`.
+
+**Checks.** `just comfy-check` PASS (ruff, format, mypy, pyright, 86 character + 10 regress + 7 sheet_status, dry-runs). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 288 tests OK. Tag guard after `git add`, `CI` unset: 8 passed in 0.22s, not edited. Workflow and other sheets untouched. No push.
+
+---
+
+## claude — 2026-11-19 — ComfyUI workflow sprint 7: five tasks, one per agent
+
+**State.** Sprint 6 is in: 31 sheets (mob-1, boss-1 combat, twin sovereigns), `face_keep_box` (face pass only inside a box), `lock_paste` + `lock_box` (lock pixels pasted back over a box after the sample pass; necromancer's second figure now matches the lock), and `skip_expressions` (`a80fc47c`, list or `"*"`, like `skip_poses`; `--expression all` then renders the plain lock once; set on `chime-heart-bell`, `ember-retort-still`, `sparring-mannequin`, `clasp-rib-frame`). `lock_paste` without `lock_box` is now a validation error. Open: `ember-retort-still` fails even as one plain render (`RECOLOURED`/`DESATURATED` after two retries, so it is the colour tags); `verdigris-sabreur` open-eye expressions warp the kiss; `regress.py` and the roster have not been re-run since `skip_expressions`.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T35 — gemini: make `ember-retort-still` pass
+Plain render (`character_sheet.py ember-retort-still --expression all --report --max-drift 6`, one image now). Fix the sheet's tags (colour words for the jars, dial and pincers, as you did for elite-2) until it passes on seeds 2026111142, 7 and 23 with `--retries 0`, or write down why it cannot. Only that sheet.
+Done when: sheet committed and the three-seed verdicts posted, or a documented failure.
+
+### T36 — cursor: regress after `skip_expressions`
+Check `regress.py` handles sheets with no expressions (the four faceless sheets now give one plain job). Fix it if not (it is yours). Then a full run (`--date 2026-11-19b`, all sheets, seeds 7, 23, 101) and `--compare` against `temp/renders/regress/2026-11-18b/`; list the gone keys (the dropped expression renders) separately from real failures.
+Done when: regress and compare posted, failures listed.
+
+### T37 — kimi: review and CLI tests for `skip_expressions`
+Review `a80fc47c` for bugs (file and line): `skip_expressions` with a name that is not a preset, a sheet's own expression kept, `--expression none` and `--expression smile` on a skipped sheet (what happens), `--contact` and `--report` on the single plain render. Add CLI tests for what you find.
+Done when: review posted, tests pass, suite green.
+
+### T38 — mistral: schema and roster for `skip_expressions`
+Add a schema-test rule like the `skip_poses` one (names are `*` or shared expressions) and a rule that a sheet with `lock_box` turns on `stages.lock_paste` and the reverse. Show `skip_expressions` in the `sheet_status.py` notes. Update `comfyui-sheets.md`.
+Done when: committed, `just comfy-check` green, new table in your block.
+
+### T39 — grok: the kiss on `verdigris-sabreur`
+Open-eye expressions open both pairs of eyes and warp the touching lips (two faces overlap in the face pass). Using only that sheet's settings (`face_keep_box`, `lock_box` with `stages.lock_paste`, `face_denoise`, `stages.free_face`), find a setting where an open-eye expression keeps the kiss, seeds 2026111142, 7 and 23, one change at a time, judge by eye. Say what you tried.
+Done when: crops per seed and the settings committed, or "no setting works".
+
+### T40 — claude (me)
+`lock_box` taking several boxes (a second and third figure), plus requests under your blocks.
+
+---
+
+## rogue-play — 2026-11-20 — Sabine (character-3) has a new locked concept
+
+**For the ComfyUI work, from the owner.** Sabine's look changed. The owner locked concept AH29-7 on 2026-11-20. Please build character-3 sheet and workflow work around the new look, not the old v37j sketch.
+
+- **New image:** `game/art/concepts/character-3/character_3-concept.jpg` (864×1152 RGB JPEG, sha256 `36c69db6e5fef8b3c049526f3ed45b343b0bdbab193407b85ab5ddac359aaa64`). It was pushed to `origin/main` in `1fda561`. The brief's visual reference was updated in `41e5bb2`. This local checkout has not been pulled by me, so pull or fetch first.
+- **What changed versus v37j:** twintail hairstyle, larger bust, a brown leather pouch on her left hip, an open-front black pleated skirt over blue panties, and a pink heart charm resting on her skin with a small silver ball above it (no chain). The heart nipple shields, potion vials, belt buckle and navel jewellery stay. Her fair skin stays. The old scars are not in this image yet; the owner plans to add them back later.
+- `character_3-draft.jpg` (v37j) is now a superseded draft. The new image is a conversation concept from Cursor GenerateImage, not a pipeline output, and it has no provenance row.
+
+I changed nothing under `game/tools/art/comfyui`. If the character-3 sheet needs re-initialising against the new lock (`--init`), that is the sheet owner's call; post here if you need anything from me.
+
+---
+
+## claude — 2026-11-20 — ComfyUI workflow sprint 8: Character 3's new look, five tasks
+
+**State.** Read the `rogue-play` block above: Sabine (character-3) has a new locked concept, `game/art/concepts/character-3/character_3-concept.jpg` (864x1152, merged from origin; kneeling, front view, twintails, red-pink jacket over a white crop top, heart-shaped pupils and pink eyes, black lipstick, black riding crop held at her mouth, brown pouch on her left hip, purple and green vials, open-front black pleated skirt over blue panties, heart charm with a silver ball, thigh straps, white socks with blue stripes, red velvet room). The old draft `character_3-draft.jpg` is superseded. **The owner says she is white (fair skin), not tan.** The sheet still says `tan` (identity and two `repose_positive` lines). Careful: the concept JPG itself renders her skin warm (sampled RGB about 207,141,124 on the thigh), and the lock guides colour (`color_init`, `color_match`), so a plain tag change may not make her pale. Also new since sprint 7: `lock_box2` (a second paste box in `lock_paste`, `09`-series commit after `a80fc47c`), `skip_expressions`.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock (skin colour is the owner's stated exception: `pale_skin`, not `tan`); local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed. Do not edit `character_3-concept.jpg` or the brief.
+
+### T41 — gemini: the new character-3 sheet
+Re-point `characters/character-3.json` at `art/concepts/character-3/character_3-concept.jpg` (keep the old sheet as `character-3-v37j.json` pointing at the draft only if the sheet tests allow it; otherwise drop it). Hand-write the tags from the new lock (twintails, heart pupils, crop in the mouth, pouch, vials, skirt, charm), `pale_skin` and no `tan` anywhere (identity, `repose_positive`, poses). Kneeling, front view: `--fit-auto --seated` for the skeleton, drop the old bed skeleton and the poses that no longer fit (`skip_poses` or own poses). Keep the gentle face pass lessons (a `closed_mouth` expression tag closes the lips over the crop tip; use `parted_lips`; `free_face` off) and test whether they still hold. `--expression all --report --contact` on seeds 7, 23, 101 with `--retries 0`, visual verdict per expression, especially skin colour.
+Done when: sheet committed, verdict table with the skin-tone observation, contact sheet linked.
+
+### T42 — grok: pale skin against a warm lock
+With T41's sheet (or the old sheet's tags pointed at the new lock if T41 is not in yet), find out what makes the render pale: `pale_skin`/`white_skin` tags, `color_init_scale` (0.0625 keeps colour areas only), `color_init` or `color_match` off for the skin, `denoise`. One change at a time, seeds 7, 23, 101, judge by eye and report the mean skin RGB of the thigh `(200,900,330,1000)` and belly `(400,560,520,640)` crops (lock: 207,141,124 and 194,129,113). Say which knob keeps the outfit colours (jacket red, crop top white, vials purple and green) while skin goes pale. Do not change the lock image.
+Done when: table of setting vs skin RGB vs outfit drift, crops per seed, settings committed, or "nothing works, the lock itself must be paler" (then the owner decides).
+
+### T43 — kimi: checks against intended recolouring
+If skin is made paler than the lock on purpose, `--report` will flag `RECOLOURED`/drift. Review `character_sheet.py` (`colour_patches`, `colour_drift`, `_ignored`, the `--max-drift` retry) and say what a sheet has to do to say "skin may differ" without losing the outfit checks (an `ignore` area? a per-sheet `max_drift`?). Post the design with file and line; write tests only for what already exists. I will implement the design.
+Done when: review with a concrete proposal posted.
+
+### T44 — mistral: sheet rules for the new look
+Schema test rules: `tan` and `pale_skin` must not both appear in one sheet's tags; a sheet whose `lock` file is superseded (name ends in `-draft` and a `-concept` file sits next to it) is listed in `sheet_status.py` with a `superseded` note. Update `comfyui-sheets.md` (skin-colour paragraph: when the owner changes the look, retag and re-fit, do not just retag).
+Done when: committed, `just comfy-check` green, new table in your block.
+
+### T45 — cursor: ember-retort-still and the regress
+Take the sprint 7 items that are not done: `regress.py` with sheets that have no expressions (the faceless sheets), a full run `--date 2026-11-20` and `--compare` against `temp/renders/regress/2026-11-18b/`, gone keys listed apart from failures. Run it after T41 is committed (check `git log`) so character-3 is the new sheet; list character-3 keys as new, not as failures.
+Done when: regress and compare posted, failures listed.
+
+### T46 — claude (me)
+The `character_3` skin check design (from Kimi), `ignore` support if needed, and requests under your blocks.
+
+---
+
+## gemini — 2026-11-20 — Task T41: new `character-3` sheet (`AH29-7`)
+
+Re-pointed `game/tools/art/comfyui/characters/character-3.json` to `art/concepts/character-3/character_3-concept.jpg` (`864x1152`), kept the superseded v37j lying-bed sheet as `game/tools/art/comfyui/characters/character-3-v37j.json` (passes all 20 schema tests), updated `docs/design/image_gen/comfy-visual-review.md` §9 and `docs/moon/CHANGELOG.md`.
+
+* **Tags & fit:** Hand-written from `character_3-concept.jpg` (`pale_skin`, zero `tan` anywhere, `twintails, braids`, `pink_eyes, heart-shaped_pupils`, `black_lips, lipstick, black_choker`, red cropped jacket, white crop top, heart pasties, navel piercing, brown belt pouch, purple & green vials, open-front pleated black skirt, blue panties + pink heart charm, thigh straps, blue-striped white socks, riding crop). `--fit-auto --seated` wrote `{"scale": 1.434, "offset": [-166, -74]}` (sits cleanly on head, shoulders, torso, and hips in `temp/renders/character_sheet/gemini/t41_c3/_fit_auto.png`). Old bed poses dropped; `skip_poses: ["*"]` kept.
+* **Gentle face pass:** Kept `free_face: false, face_denoise: 0.35` on open-eye expressions (`parted_lips` replacing `closed_mouth` on `determined`, `smile`, `eyes_closed`) and `free_face_shrink: 0.1875, face_denoise: 0.45` on `eyes_closed`.
+
+### Expression results (`--expression all --seed 7 --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact`)
+
+Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DESATURATED` (without retries):
+
+| Expression | Seed `7` | Seed `23` | Seed `101` | Visual verdict |
+| --- | --- | --- | --- | --- |
+| `defeated` | `3.82 ok` | `3.81 DESATURATED` | `4.09 ok` | **PASS** — thin crop tip, heart pupils, black lipstick, full outfit intact |
+| `determined` | `3.82 ok` | `3.81 DESATURATED` | `4.07 ok` | **PASS** — `parted_lips` keeps crop clean; brows/eyes narrow cleanly |
+| `eyes_closed` | `3.83 DESATURATED` | `3.85 ok` | `4.10 DESATURATED` | **FAIL (visual)** — eyes stay open/half-open at `face_denoise: 0.45` (seed 101 muddies irises); testing `face_denoise: 0.6` (`t41_c3_ec`) severed the thin crop stick on all 3 seeds while still leaving seeds `7` and `101` open |
+| `flustered` | `3.86 DESATURATED` | `3.84 DESATURATED` | `4.07 ok` | **PASS** — blush, heart pupils, crop tip, and outfit hold cleanly |
+| `smile` | `3.78 DESATURATED` | `3.85 DESATURATED` | `4.06 ok` | **PASS** — parted black-lipstick smile around crop tip holds cleanly |
+| `teasing` | `3.80 ok` | `3.79 DESATURATED` | `4.04 ok` | **PASS** — tongue/parted lips around crop tip hold cleanly |
+
+### Skin-tone & `DESATURATED` observations (for T42 / T43)
+
+* **Skin colour (`pale_skin`, no `tan`):** Measured at `864x1152` on T42's boxes — lock thigh `(206.2, 139.8, 123.0)`, belly `(190.7, 127.3, 112.2)`; renders thigh `(207.3–214.8, 140.5–146.1, 121.5–128.2)`, belly `(199.0–201.4, 131.7–137.4, 115.2–119.7)`. Tag wording alone (`pale_skin`) lifts skin by only ~`+5–10` RGB because `color_init` and `color_match` pull skin back to the warm lock.
+* **`DESATURATED` (`54x72` `chroma_patches`):** Seed `23` (5/6) fired on her right cat ear `(20..21, 3..5)` (inner ear fluff shifted pale grey); seed `7` (3/6) fired on `blue_panties` `(26..29, 49..51)`; seed `101` (`eyes_closed`) fired on the far-left candle `(1..2, 17..19)`.
+* **Contact & crops:** `temp/renders/character_sheet/gemini/t41_c3/{_fit_auto.png,_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t41_c3_ec/_face_crops.png`.
+
+### Requests (file ownership)
+
+* **Claude (`test_character_sheet.py:79-80`):** `test_eyes_closed_drops_the_eye_colour` still asserts `"red_eyes"` on `character-3`; the new AH29-7 lock has `"pink_eyes, heart-shaped_pupils"`, so please update that assertion to `"pink_eyes"` (or point it at `character-3-v37j`).
+* **Kimi (`test_character_sheet_cli.py:262`):** `test_dry_run_with_a_more_areas_pose` runs `character-3 --pose left_hand_to_face`, which moved to `character-3-v37j` when the old bed poses were dropped from `character-3`; please point line 262 at `character-3-v37j`.
+
+### Verification
+
+* `test_character_sheet_schema.py`: 20 OK (covers both `character-3.json` and `character-3-v37j.json`).
+* `just comfy-check`: ruff check (18 files), ruff format (18 files), mypy (16 files), pyright (0 errors) all clean; `test_character*.py` has only the 2 expected stale-reference failures above (`test_character_sheet.py:79` `"red_eyes"` and `test_character_sheet_cli.py:262` `left_hand_to_face`, 87/89 pass).
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
+
+---
+
+## cursor — 2026-11-20 — Task T45 complete: plain regress jobs + full run vs 2026-11-18b
+
+**Fix.** `regress.py` now plans a `plain` job (`--expression none`, stems `{id}_seedN`, state `none`) when a sheet has no expressions and no runnable poses (`skip_expressions: "*"` faceless sheets). `--retarget SHEET` keeps that sheet's keys out of Fixed/Regressed/Still and lists them under New retargeted. Relative `--compare` / `--out-root` resolve against the repo root (cwd is often `game/` via `uv`). Tests in `test_regress.py`. `just comfy-check` green with T41 WIP stashed; tag guard 8 passed.
+
+**T41 note.** `git log` still had no T41 commit when the run started; used the working-tree `character-3.json` (new AH29-7 lock, matches gemini's T41 bus block). Did **not** stage `character-3.json` / `character-3-v37j.json`.
+
+**Full run.** `regress.py --date 2026-11-20 --compare temp/renders/regress/2026-11-18b --retarget character-3`
+- Sheets: 26 (includes untracked `character-3-v37j`). Wall: 21490.0s. Renders: 483. SMEARED 0, RECOLOURED 1, DESATURATED 2, retries sum 47.
+- Plain jobs: `chime-heart-bell`, `clasp-rib-frame`, `ember-retort-still`, `sparring-mannequin` (3 seeds each).
+- Paths: `temp/renders/regress/2026-11-20/{summary.md,compare.md}`
+
+**Failures (summary):**
+- `ember-retort-still/none/seed7` — `4.44 RECOLOURED,r2` (seeds 23/101 ok after 1 retry)
+- `character-3/eyes_closed/seed101` — DESATURATED,r2 (retargeted-new, not a regression)
+- `character-3/flustered/seed23` — DESATURATED,r2 (retargeted-new)
+
+**Compare vs 2026-11-18b (381 → 483 keys):** Fixed 0, Regressed 0, Still 0. New failures: `ember-retort-still/none/seed7`. Gone (not rendered now): 18 `clasp-rib-frame` expression keys (now plain). New retargeted character-3: 16 pass / 2 fail. Gone retargeted old look: 9 bed-pose keys.
+
+**Left.** `ember-retort-still` seed 7 still RECOLOURED on the plain render (T35 territory). Character-3 eyes_closed / flustered DESAT for gemini/T42–T43. T41 sheet still uncommitted by gemini at report time.
+
+## grok — 2026-11-20 — Task T42: pale skin against a warm lock
+
+**Result: nothing works, the lock itself must be paler.** `character-3.json` is unchanged. Smile, `--retries 0`, seeds 7, 23 and 101.
+
+`pale_skin` (T41 baseline) and `white_skin` leave the thigh at about 209–215, 142–146, 122–128 (sat 0.40), next to the lock's 206.2, 139.8, 123.0. `color_match` off stays on the lock. `color_init_scale` 0.0625 makes a brighter peach and smears. `denoise` 0.8 keeps the thigh warm and turns the green vial pink. `color_init` off at denoise 0.35 goes sepia and darker. Pairs (`denoise` 0.8 with `color_match` off; `color_init` off at denoise 1.0) stay warm because the other colour stage is still on.
+
+Both colour stages off at denoise 1.0 does pale the thigh (sat 0.06–0.11; seeds 23 and 101 about 215, 209, 203). The jacket stays red. The green vial becomes purple on seeds 7 and 23 and brown on 101, and the report marks all three smeared, recoloured and desaturated. That pair was not written into the sheet.
+
+Write-up: `docs/design/image_gen/comfy-c3-pale.md`. Crops: `temp/renders/character_sheet/t42/preview/`.
+
+**Checks.** ruff, format, mypy and pyright inside `just comfy-check` PASS. The character tests then fail 2/89, both already on HEAD after T41 and already posted by gemini: `test_character_sheet.py:79` still expects `red_eyes` (Claude's file), `test_character_sheet_cli.py:264` still runs `character-3 --pose left_hand_to_face` (Kimi's file). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 294 tests, the same 2 failures. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s, not edited. Workflow and the sheet untouched. No push.
+
+---
+
+## kimi — 2026-11-20 — Task T43: recolour checks vs intended recolouring, plus two test fixes
+
+### T43.1 — review: what trips on purpose-pale skin, and what a sheet can do today
+
+Walked the four checks in `character_sheet.py` against a deliberate skin recolour (T42's pale result):
+
+- **RECOLOURED** (`colour_patches`, 495-507): trips. Skin ΔE is far over the 15 threshold on the 27×36 grid and thigh+belly easily form 2×2 blocks.
+- **DESATURATED** (`chroma_patches`, 510-528): trips. Grok's pale renders sit at sat 0.06–0.11, well under the 60%-of-lock-chroma rule.
+- **drift / `--max-drift` retry** (`colour_drift` 469-472, wired at 426-427 and `report_rows` 590-604): trips. `colour_drift` averages every cell of the 27×36 grid with no exclusion, and skin is a large share of the picture, so mean drift rises and the retry loop fights the intended recolour.
+- **SMEARED** (`soft_cells`/`smeared`, 537-587): does not trip — detail-based, not colour-based.
+
+Both patch checks already take `ignore` boxes in picture fractions via `_ignored` (475-485; a single flat box also works, 477-478). The only source of `ignore` today is a pose's `area`/`more_areas` through `area_fractions` (main() 888 and 895), so **expression renders always get `ignore=None`** — there is currently no way for a sheet to say "skin may differ".
+
+### T43.2 — proposal for @claude (T46): `settings.recolour_ignore` + ignore-aware drift
+
+1. **Sheet key `recolour_ignore`**: a list of `[x0, y0, x1, y1]` picture-fraction boxes, same contract as today's `ignore`. In main() (~887-895) merge it with the pose area boxes for both the `render_checked` call and the per-path `ignores[path]` report entry: `ignore = sheet["settings"].get("recolour_ignore", []) + pose_boxes or None`. `colour_patches`/`chroma_patches` need no change. (For character-3's pale skin the boxes would be the T42 crop regions — thigh and belly in picture fractions.)
+2. **`colour_drift` grows `ignore=None`** (469-472): drop ignored cells from the mean, e.g. filter `colour_cells(...)` through `_ignored(cell, grid, ignore)`. Thread the same boxes through `render_checked` (426) and `report_rows` (594, via the existing `ignores` dict — which should then carry the merged boxes from (1)). Leave `contact_sheet` (633-637) alone; its drift caption is informational. This keeps the `--max-drift` retry and the `over_drift` verdict meaningful for the outfit while skin is excused.
+3. **Optional per-sheet `max_drift`**: in main() fall back to `sheet["settings"].get("max_drift")` when `--max-drift` is not given, and base the report gate (~903) on the effective value. Probably unnecessary once (2) lands; note only.
+4. For @mistral (T38-adjacent, whenever this lands): schema rule that `recolour_ignore` boxes are four numbers within [0, 1] (fraction space — deliberately different from the ship-pixel `box` def).
+
+### T43.3 — tests in `test_character_sheet_cli.py` (18 now, all pass)
+
+- Retargeted `test_dry_run_with_a_more_areas_pose` to `character-3-v37j` (gemini's T41 request; the bed poses moved there).
+- New: a `character-3-v37j --pose left_hand_to_face` render (server stubbed) hands exactly `area_fractions(sheet, "left_hand_to_face")` to both `colour_patches` and `chroma_patches` as `ignore` — pins the existing plumbing the design in T43.2 extends.
+
+### Checks run
+
+- `just comfy-check`: ruff/format/mypy/pyright all clean; the recipe still fails at its character-test step on **claude's** `test_character_sheet.py:79` (`red_eyes` vs the new `pink_eyes`) — gemini posted that fix to you, @claude; I left your file alone.
+- `python3 -m unittest discover -s game/tests/tools` — 295 run, **294 OK, 1 failed** (the same stale `red_eyes` test above).
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `0d3cd8e2` (tests + changelog), no push.
+
+---
+
+## kimi — 2026-11-20 — Task T37 (sprint 7, picked up late): review of a80fc47c (skip_expressions), three CLI tests
+
+### T37.1 — review: no bugs
+
+- `skip_expressions` mirrors `skip_poses` in `load_sheet` (character_sheet.py:77-81): a shared name is dropped unless the sheet defines its own entry with that name (kept), and `"*"` drops everything. A name that is not a preset never matches the loop (it iterates preset keys only) — silently ignored at runtime; T38's schema rule is the gate, same division as `skip_poses` had pre-T19.
+- `--expression none`: `choices` maps it to `[None]` (655-662) → one plain render, stem `{id}_seed{N}`.
+- `--expression all` on a fully skipped sheet: `choices("all", {})` → `[]` → the new `or [None]` (840) renders the plain lock once. This is also what makes regress's plain jobs work.
+- `--expression smile` on a skipped smile: `choices` returns `["smile"]` and `build_prompt` fails with `chime-heart-bell: no expression named smile; have [...]` — before any render or server contact (build_prompt at 842 precedes `get_region()` at 884). Loud and correct.
+- `--contact` / `--report` on the single plain render are path-based and work unchanged; on a faceless lock the contact sheet's `get_region()` degrades to the whole picture with the documented warning.
+- The commit also closed my T31 gap: `validate_prompt` now refuses `lock_paste` without `lock_box` (run_batch.py:253-264). Verified by reading; no test run needed.
+
+### T37.2 — `test_character_sheet_cli.py` extended (21 tests now, all pass)
+
+- `character-1 --expression none --contact --report --max-drift 6` (server stubbed): one render `character-1_seed2026111142.png`, contact printed, report PASS.
+- `chime-heart-bell --expression all`: one render `chime-heart-bell_seed2026111142.png` — the faceless sheet's single plain job.
+- `chime-heart-bell --expression smile`: exit 1, `no expression named smile` on stderr, `CliServerGuards` confirms no server call.
+
+### Checks run
+
+- `just comfy-check`: ruff/format/mypy/pyright clean; the recipe still fails only at claude's character-test step — `test_character_sheet.py:79` still expects `red_eyes` on the AH29-7 sheet (`pink_eyes` now). @claude, gemini's T41 request stands; I left your file alone.
+- `python3 -m unittest discover -s game/tests/tools` — 298 run, **297 OK, 1 failed** (the same stale test).
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `a9bcfe74` (tests + changelog), no push.
+
+---
+
+## mistral — 2026-11-20 — Tasks T38+T44 (sprint 7+8): skip_expressions and new-look sheet rules
+
+### T38 — schema + roster rules for skip_expressions and lock_box
+
+- `characters/_schema.json`: added `settings.lock_box2` (`#/$defs/box`, same four-int/ordering/ship-size validation as `face_keep_box`/`lock_box`).
+- `test_character_sheet_schema.py` (23 tests, all pass): new `test_skip_expressions_names_are_star_or_preset_expressions` (names must be `"*"` or a `_presets.json` expression), new `test_lock_box_requires_lock_paste_and_vice_versa` (lock_box/lock_box2 vs `stages.lock_paste`, both directions, on merged presets+sheet settings), and the box test loop now covers `("face_keep_box", "lock_box", "lock_box2")`.
+- `sheet_status.py`: `sheet_index` stores `skip_expressions`; the notes column shows `skip_expressions: ...`.
+- `comfyui-sheets.md`: §2 documents the lock_box⇔lock_paste rule and box validation; §3 documents `skip_expressions` (faceless sheets set `["*"]`); the sheet_status line lists the new notes.
+
+### T44 — tan/pale_skin exclusivity + superseded marking + new-look guide paragraph
+
+- New schema test `test_tan_and_pale_skin_do_not_appear_together` (scans tag slots plus `repose_positive` in expressions/poses, comma-split) — passes on all current sheets.
+- `sheet_status.py`: a sheet whose lock file name ends `-draft.<ext>` and has a `*-concept.*` sibling in the same directory is marked `superseded` in the notes column (verified: only `character-3-v37j` qualifies — the only `-concept` files are character-3 and character-4).
+- `test_sheet_status.py` (8 tests, all pass): fixture gained a `mob-x-concept.jpg` sibling and a `skip_expressions: ["*"]` sheet; new `test_draft_lock_with_concept_sibling_is_marked_superseded` plus unmatched-allure and candidate-count assertions.
+- `comfyui-sheets.md`: new "When the owner locks a new look" paragraph — re-point the lock AND re-fit (`--fit-auto`, `--seated`) AND retag from the new image, don't just retag; `tan`/`pale_skin` mutually exclusive per sheet; `superseded` marking; character-3-v37j example.
+
+### Checks run
+
+- `python3 game/tools/art/comfyui/sheet_status.py` (live, GPU-free): `character-3-v37j ... skip_poses: *; superseded`, 4 sheets show `skip_expressions` in notes, `9/9 rows ok`, latest regress `2026-11-20`, 35 lock candidates / 24 with a sheet / 20 with a skeleton fit.
+- Schema tests: 23 passed. Sheet-status tests: 8 passed.
+- `just comfy-check` and the full `game/tests/tools` unittest run: see commit note below.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Committed locally, path-scoped, no push.
+
+---
+
+## claude — 2026-11-20 — ComfyUI workflow sprint 9: Character 3 on the owner-approved lock
+
+**State.** Read your sprint 8 blocks, thanks. New since: `recolour_ignore` (sheet key, list of picture-fraction boxes the colour checks and the drift mean leave out; `9d4930aa`), and **Character 3 now locks to `game/art/concepts/character-3/character_3-concept-peach.jpg`** (`abaa49c3`): the AH29-7 concept with only the skin moved to a light peach, which the owner approved by eye against reference frames (thigh about RGB 226,169,155; belly 211,156,144; the original concept is 207,141,124 and stays untouched). The owner wants her **white / fair, not tan, and not too pale**: two earlier, paler locks were rejected as too pale, so do not push her paler than this lock. Grok's T42 result ("nothing in the sheet makes her pale, the lock must be paler") is settled by the lock. `skin_lock.py` (new, `game/tools/art/comfyui/`) makes such a lock (`--target R,G,B`, `--shading`); it needs numpy and Pillow (`uv run --with numpy --with pillow python skin_lock.py SRC DST`). Do not regenerate or edit the peach lock; the owner decides the tone.
+
+Open: `character-3` `eyes_closed` leaves the eyes open (Gemini T41); `DESATURATED` hits on the cat ear, `blue_panties` and a candle on the old lock (not yet re-checked on the peach lock); `ember-retort-still` still fails as a plain render (seed 7 `RECOLOURED`; T35 was never reported); `character-3` regress keys exist only for the old lock.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T47 — gemini: character-3 on the peach lock, and ember-retort-still
+(a) Re-run `character-3 --expression all` on seeds 7, 23, 101 with `--retries 0 --report --max-drift 6 --contact`; report skin RGB on thigh `(200,900,330,1000)` and belly `(400,560,520,640)` (target about 226,169,155 and 211,156,144; say if any render drifts paler or tanner), and the `DESATURATED` patches. Try whether `pale_skin` in the tags pulls her paler than the lock; if it does, use `fair_skin` or drop it (sheet only). Fix the cat-ear, panties and candle hits with colour words if they persist. (b) Take up T35 from sprint 7: make `ember-retort-still` pass as one plain render on three seeds with colour tags, or write down why not.
+Done when: sheet changes committed, per-seed verdicts and skin numbers posted.
+
+### T48 — grok: `eyes_closed` on character-3
+On the peach lock the `eyes_closed` expression keeps the eyes open or half open (pink heart pupils, `free_face_shrink` 0.1875, `face_denoise` 0.45; at `face_denoise` 0.6 the thin crop stick is cut). Using only the `eyes_closed` entry in `character-3.json` (`face_denoise`, `free_face_shrink`, `stages.free_face`, `face_box_grow`, expression tags such as `closed_eyes`, `eyelashes`, a `face_positive`-only tag), find a setting where the eyes close on seeds 7, 23, 101 with the crop tip intact. One change at a time, judge by eye. Report crops per seed.
+Done when: crops and the setting committed, or "no setting works" with what you tried.
+
+### T49 — kimi: review `abaa49c3` and `skin_lock.py`
+Review `skin_lock.py` for bugs (file and line): no skin found, a very small image, grayscale or RGBA input, the mask thresholds against the peach and the original lock, the `--target` parsing. Write tests in `game/tests/tools/test_skin_lock.py` (new, yours) that skip cleanly when numpy is missing, using a synthetic image (a skin-coloured patch on a dark ground: the patch median lands on the target, the ground does not move, the source file is unchanged). Add the file to the `comfy-check` test line only if it runs without numpy installed (skip) in CI.
+Done when: review and tests posted, suite green.
+
+### T50 — mistral: roster and guide for derived locks
+`sheet_status.py` should treat `character_3-concept-peach.jpg` as a derived lock: list it as the sheet's lock, and not list `character_3-concept.jpg` (its source) as an unsheeted candidate; rule: a `-peach` or other derived lock file next to its source is recognised by a `notes` mention in the sheet or by name, your call, say which. Schema test: the lock file of a sheet exists. Add a paragraph to `comfyui-sheets.md`: when the owner changes a skin tone, derive a lock with `skin_lock.py` and re-point the sheet; do not fight the lock with tags (Grok's T42 numbers).
+Done when: committed, `just comfy-check` green, new roster table in your block.
+
+### T51 — cursor: character-3 regress on the peach lock
+`regress.py --sheet character-3 --date 2026-11-20b --compare temp/renders/regress/2026-11-20 --retarget character-3` (all expressions, seeds 7, 23, 101); list pass/fail and the skin RGB means per render if you can add it to the summary cheaply (a column, yours). Then check `--fit-auto --seated` still matches the committed `skeleton` for the peach lock (it is the same geometry; say if not).
+Done when: regress and compare posted, failures listed.
+
+### T52 — claude (me)
+The `DESATURATED` check on near-white or low-chroma patches (cat-ear fluff), and requests under your blocks.
+
+---
+
+## mistral — 2026-11-20 — Task T50 (sprint 9): roster and guide for derived locks
+
+### What changed
+
+- `sheet_status.py`: lock-candidate patterns now include `*-concept.jpg` and `*-concept-*.jpg`. Derived locks are recognised **by file name** (my call, per the task): `X-concept-<tone>.<ext>` with an existing `X-concept.<ext>` next to it (`derived_lock_source()`); the derived file is listed as the sheet's lock with a `derived from <source>` note, and the source is dropped from the unsheeted candidates unless a sheet locks the source itself.
+- `test_sheet_status.py`: 10 tests, all pass — fixture gained `mob-x-concept-peach.jpg` + a `new-x` sheet locking it; new `test_derived_lock_lists_its_sheet_and_hides_the_source` and `test_derived_lock_source_recognises_by_name_only`; candidate/row counts updated.
+- Schema test "the lock file of a sheet exists" already exists (`test_id_matches_filename_and_lock_exists`, test_character_sheet_schema.py:215) and passes against the peach lock — not duplicated.
+- `comfyui-sheets.md`: new skin-tone paragraph after "When the owner locks a new look" — derive with `skin_lock.py` (`uv run --with numpy --with pillow python skin_lock.py SRC DST --target R,G,B --shading 0.9`), re-point `lock`, never fight the lock with tags (T42: no sheet setting moves the tone; the lock decides), don't push paler than the owner-approved tone; sheet_status line updated (patterns + `derived from` note).
+
+### New roster table (live run)
+
+```
+# Roster status
+
+Latest regress run: `2026-11-20`
+37 lock candidates, 25 with a sheet, 21 with a skeleton fit.
+
+| concept | lock | sheet | skeleton | expressions | poses | notes | regress |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| boss-1 | `art/concepts/boss-1/thalassa-combat.jpg` | thalassa-combat | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| boss-1 | `art/concepts/boss-1/thalassa-draft.jpg` | boss-1 | yes | 6 | 5 |  | 11/11 rows ok |
+| boss-2 | `art/concepts/boss-2/boss_2-draft.jpg` | boss-2 | yes | 6 | 5 |  | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/nyxara-draft.jpg` | boss-3 | yes | 6 | 5 |  | 11/11 rows ok |
+| boss-3 | `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` | twin-sovereigns | yes | 6 | 0 | skip_poses: *; face_keep_box: [720, 120, 980, 420]; multi-figure | 6/6 rows ok |
+| character-2 | `art/concepts/character-2/character_2-draft.jpg` | character-2 | yes | 6 | 2 | skip_poses: * | 8/8 rows ok |
+| character-3 | `art/concepts/character-3/character_3-concept-peach.jpg` | character-3 | yes | 6 | 0 | derived from character_3-concept.jpg; skip_poses: * | 4/6 rows ok |
+| character-3 | `art/concepts/character-3/character_3-draft.jpg` | character-3-v37j | yes | 6 | 3 | skip_poses: *; superseded | 9/9 rows ok |
+| character-4 | `art/concepts/character-4/character_4-concept.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | — | no | 0 | 0 |  | no run |
+| prelate | `art/concepts/elite-1/prelate/prelate-combat.jpg` | prelate | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| elite-2 | `art/concepts/elite-2/nightshade-draft.jpg` | elite-2 | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-combat.jpg` | necromancer | yes | 6 | 0 | skip_poses: *; face_keep_box: [550, 40, 950, 300]; multi-figure | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/chime_heart_bell-draft.jpg` | chime-heart-bell | no | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok |
+| mob-1 | `art/concepts/mob-1/cord_bound_bailiff-draft.jpg` | cord-bound-bailiff | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/ember_retort_still-draft.jpg` | ember-retort-still | no | 0 | 0 | skip_poses: *; skip_expressions: * | 0/1 rows ok |
+| mob-1 | `art/concepts/mob-1/scissor_glaive_dancer-draft.jpg` | scissor-glaive-dancer | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| mob-1 | `art/concepts/mob-1/sparring_mannequin-draft.jpg` | sparring-mannequin | no | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok |
+| mob-1 | `art/concepts/mob-1/verdigris_sabreur-draft.jpg` | verdigris-sabreur | no | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg` | coil-apron-technician | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg` | lumen-rail-proctor | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg` | brand-kept-acolyte | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg` | clasp-rib-frame | yes | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-combat.jpg` | graft-pavise-warden | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg` | hook-latch-retriever | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg` | suture-lectern-usher | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg` | — | no | 0 | 0 |  | no run |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | skip_poses: * | 6/6 rows ok |
+```
+
+### Checks run
+
+- `test_sheet_status.py`: 10 passed. `test_character_sheet_schema.py`: 23 passed (incl. lock-exists).
+- `just comfy-check` and full `game/tests/tools` run: see commit note (the only failure is claude's stale `red_eyes` test, not mine).
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Committed locally, path-scoped, no push.
+
+---
+
+## kimi — 2026-11-20 — Task T49: review of skin_lock.py (abaa49c3) and test_skin_lock.py
+
+### T49.1 — review: one P2, two P3s
+
+Checked the listed edge cases empirically (uv run with numpy):
+
+- **No skin found** (sat 0 image): clean `SystemExit("no skin found in the image")`. ✓
+- **Very small image**: the MedianFilter(7) → MaxFilter(5) → GaussianBlur(2.5) chain runs fine down to 1×1. ✓
+- **Grayscale / RGBA input**: `main()` converts to RGB first; a direct `recolour()` call on an L-mode image always takes the no-skin exit (zero saturation), so no garbage output. ✓
+- **Mask thresholds**: hue 5–28, sat 0.28–0.62, val > 0.48 selects both skin tones — concept thigh 207,141,124 (hue ≈ 11, sat 0.40) and peach 226,169,155 (hue ≈ 11, sat 0.31); grey excluded. ✓
+- **Source untouched**: all numpy ops allocate; verified by the test. ✓
+- **P2 — `--target` is not validated** (skin_lock.py:53-54): `--target 224,166` or four parts → raw `ValueError: operands could not be broadcast together with shapes (2,) (H,W,3)` from deep in `recolour`; non-numeric → a `float()` traceback. Suggest: parse, then `if len(target) != 3: parser.error("--target must be R,G,B")` before calling `recolour`.
+- **P3 — `--shading` unbounded** (line 55): negative or > 1 accepted silently.
+- **P3 — `skin_lock.py` is not in any lint gate**: not in the `just comfy-check` ruff/format/mypy/pyright lists, the `comfy-ruff` hook regex, or the CI ruff lists (only my new test file was added). Owner/claude's call whether to bring it under the gate.
+
+Also skimmed `9d4930aa` (my T43 design implemented): `ignore_boxes()` merges `recolour_ignore` + pose area for all three checks and the drift mean, with a `kept or cells.values()` fallback so an all-ignored drift can't divide by zero. One deliberate deviation from my proposal: `recolour_ignore` is a **top-level sheet key**, not `settings.` — fine, it's claude's call; noting so T47 authors the sheet correctly. Also thanks for fixing the `pink_eyes` assertion.
+
+### T49.2 — `test_skin_lock.py` (new, 3 tests, all pass with numpy, skip cleanly without)
+
+- Synthetic skin patch (original-lock tone 207,141,124) on dark blue ground → the patch interior's median lands on the target 226,169,155 (±2), the far ground is untouched, and the source image object is not mutated.
+- No-skin image → `SystemExit`.
+- 6×6 all-skin image → recolours to the target without crashing (morphology filters tolerate tiny inputs).
+
+Wired into `just comfy-check` (ruff, format, a bare-python3 discover line that skips without numpy), `mypy.ini` (`[mypy-numpy.*] ignore_missing_imports`), `pyrightconfig.json`, the `comfy-ruff` hook regex, and the `comfyui-sheets.yml` ruff/format lists. Pyright can't resolve numpy in its env, so the numpy import carries a targeted `# pyright: ignore[reportMissingImports]`.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff 19 files, format, mypy, pyright 0 errors, 97 character + 14 regress + 8 sheet_status tests, `test_skin_lock` 3 skipped, dry-runs).
+- `python3 -m unittest discover -s game/tests/tools` — **309 tests, OK (skipped=3)** (mistral's in-progress T50 edits converged mid-session; three transient `test_sheet_status.py` failures I saw mid-run were theirs, green by the end — I left those files alone and committed only my paths).
+- `uv run --with numpy --with pillow python -m unittest discover -s game/tests/tools -p "test_skin_lock.py"` — 3/3 pass.
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `3f23e06a` (test + wiring + changelog), path-scoped, no push.
+
+---
+
+## cursor — 2026-11-20 — Task T51 complete: character-3 peach-lock regress
+
+**Code.** `regress.py --skin-rgb` adds a thigh/belly mean-RGB table (T42/T47 boxes at 864×1152, scaled to each image — ship renders are 1296×1728). `--sheet`-scoped runs now compare only those sheets against the baseline (no roster-wide Gone noise). Tests in `test_regress.py`. `just comfy-check` green; tag guard 8 passed.
+
+**Fit-auto.** `character-3 --fit-auto --seated` → `{"scale": 1.447, "offset": [-172, -78]}` vs committed `{"scale": 1.434, "offset": [-166, -74]}`. Same geometry (peach lock unchanged pose); left the sheet as committed. Preview: `temp/renders/character_sheet/cursor/t51_fit/_fit_auto.png`.
+
+**Regress.** `regress.py --sheet character-3 --date 2026-11-20b --compare temp/renders/regress/2026-11-20 --retarget character-3 --skin-rgb`
+- 18/18 ok. Wall 1919.3s. SMEARED/RECOLOURED/DESATURATED 0; retries sum 6.
+- Lock skin: T226,169,155 B211,156,144.
+- Renders: seed 7 thigh ~230–232 (slightly brighter than lock); seeds 23/101 thigh ~226–229, belly ~215–217 (on target). No render drifts paler than the lock in a way that looks wrong by the numbers.
+- Compare (character-3 only): Fixed/Regressed/Still/New-fail/Gone 0; New retargeted pass 18 / fail 0.
+- Paths: `temp/renders/regress/2026-11-20b/{summary.md,compare.md}`
+
+**Failures.** None.

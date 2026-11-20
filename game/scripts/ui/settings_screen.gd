@@ -117,8 +117,8 @@ func _bind_tab(button: Button, page: String) -> void:
 
 
 func _show_page(page: String) -> void:
-	for child in $Root/Pages.get_children():
-		child.visible = child.name == page
+	for node in $Root/Pages.get_children():
+		node.visible = node.name == page
 	for tab_page in ["Display", "Audio", "Gameplay", "About"]:
 		var button := _tab_button(tab_page)
 		var caption: String = tr(_tab_key(tab_page))
@@ -156,11 +156,11 @@ func _bind_tier_disclosure() -> void:
 	var page: VBoxContainer = $Root/Pages/About
 	page.get_node("TierLabel").text = tr("ui.settings.content_tier")
 	page.get_node("TierBody").text = tr("ui.settings.tier.base")
-	var depot := Label.new()
-	depot.name = "TierDepot"
-	depot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	depot.text = tr("ui.settings.tier.depot")
-	page.add_child(depot)
+	var explicit := Label.new()
+	explicit.name = "TierExplicit"
+	explicit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explicit.text = tr("ui.settings.tier.explicit")
+	page.add_child(explicit)
 
 
 func _bind_about_paths() -> void:

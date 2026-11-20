@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Risks",
   description:
-    "Market, store, copyright, scope, and reputation risks for a small-team deckbuilder with adult cosmetics.",
+    "Market, store, copyright, scope, and reputation risks for a small-team deckbuilder.",
 };
 
 const risks = [
@@ -24,16 +24,6 @@ const risks = [
     id: "sequel",
     title: "Planning on a sequel’s opening week",
     body: "Three million units is Mega Crit’s number for Slay the Spire 2. Using it as a base case will make every sane milestone feel like failure. Chrono Ark’s estimated few million of Steam gross is the ambitious comp. A few tens of thousands of dollars is a plausible good year. Two hundred and forty-nine dollars is what a median Steam release looked like in one 2025 accounting. Hold all three in your head.",
-  },
-  {
-    id: "processors",
-    title: "Payment processors can move the adult shelf",
-    body: "In July 2025 Steam added a rule that defers to payment processors on “certain kinds” of adult content, and games came down. itch.io deindexed NSFW pages; Stripe will not process content “designed for sexual gratification.” The mitigation is structural: Private is its own SKU, the base game does not need it, and you do not build themes the networks have already used as examples — nonconsensual sex, minors, bestiality. Re-read the rule the month you submit. Vague rules get vaguer.",
-  },
-  {
-    id: "minors",
-    title: "Ambiguous character age",
-    body: "This is the risk that ends the business and, separately, the one you do not get to shrug at. Design adults. Write ages in the bible. Use adult proportions. No school uniforms, no school setting, no faces that read as children with an “18+” label pasted on. Steam has a history of acting on school-coded sexual content. Payment rules name sexual exploitation of a minor explicitly.",
   },
   {
     id: "copyright",
@@ -58,7 +48,7 @@ const risks = [
   {
     id: "reputation",
     title: "The explicit pack becomes the only marketing",
-    body: "The NSFW tag’s higher median, in one 2024 scrape, will tempt a store page that leads with the Private art. That audience and the Slay the Spire audience overlap less than a pitch deck claims. Lead with the puzzle and the clothed silhouette. Let the pack be a page for adults, clearly marked, easy to ignore. A review war about bait-and-switch will outlive the launch discount.",
+    body: "The higher medians of a few tags, in one 2024 scrape, will tempt a store page that leads with the cosmetic art. That audience and the Slay the Spire audience overlap less than a pitch deck claims. Lead with the puzzle and the silhouette. Let the pack be a clearly marked, easy-to-ignore page. A review war about bait-and-switch will outlive the launch discount.",
   },
   {
     id: "health",
@@ -83,7 +73,7 @@ export default function RisksPage() {
       <Accordion defaultValue={["crowd"]} className="rounded-xl bg-card px-4 ring-1 ring-foreground/10">
         {risks.map((risk) => (
           <AccordionItem key={risk.id} value={risk.id}>
-            <AccordionTrigger className="text-base">{risk.title}</AccordionTrigger>
+            <AccordionTrigger className="text-base" content={risk.title} />
             <AccordionContent>
               <p>{risk.body}</p>
             </AccordionContent>
@@ -91,11 +81,9 @@ export default function RisksPage() {
         ))}
       </Accordion>
       <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        Policy citations live on the source ledger: Steam’s 2025 processor
-        rule
-        <Cite id="steam-adult" />, itch.io’s NSFW update
-        <Cite id="itch" />, and the Copyright Office report
-        <Cite id="usco" />. Numbers for the crowd and the median are on the
+        The Copyright Office report
+        <Cite id="usco" /> and the tag-median scrape
+        <Cite id="jordan" /> are on the
         market page.
       </p>
     </div>

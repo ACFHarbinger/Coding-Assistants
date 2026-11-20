@@ -30,6 +30,7 @@ contact_sheet.py, not here.
 """
 
 import argparse
+import contextlib
 import copy
 import hashlib
 import itertools
@@ -41,6 +42,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 TOOLS_DIR = Path(__file__).resolve().parent
 GAME_DIR = TOOLS_DIR.parent.parent.parent
@@ -51,8 +53,16 @@ import run_batch as rb  # noqa: E402  (same directory; read-only import)
 SAMPLES_ROOT = GAME_DIR / "build" / "art_samples"
 
 # Grid keys that map straight onto prompt fields.
-PROMPT_PARAM_KEYS = ("steps", "cfg", "sampler", "scheduler", "width", "height",
-                     "ship_width", "ship_height")
+PROMPT_PARAM_KEYS = (
+    "steps",
+    "cfg",
+    "sampler",
+    "scheduler",
+    "width",
+    "height",
+    "ship_width",
+    "ship_height",
+)
 STAGE_KEY = "stages"
 
 
@@ -68,8 +78,10 @@ class ComfyClient:
 
     def post_json(self, path, payload, timeout=30):
         req = urllib.request.Request(
-            self.base_url + path, data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"})
+            self.base_url + path,
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
 
@@ -94,17 +106,25 @@ class ComfyClient:
     def upload_image(self, path, timeout=60):
         boundary = "----rp32sweep"
         body = (
-            f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; "
-            f"filename=\"{Path(path).name}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
-        ).encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+            (
+                f'--{boundary}\r\nContent-Disposition: form-data; name="image"; '
+                f'filename="{Path(path).name}"\r\nContent-Type: application/octet-stream\r\n\r\n'
+            ).encode()
+            + Path(path).read_bytes()
+            + f"\r\n--{boundary}--\r\n".encode()
+        )
         req = urllib.request.Request(
-            f"{self.base_url}/upload/image", data=body,
-            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+            f"{self.base_url}/upload/image",
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        )
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())["name"]
 
     def view(self, filename, subfolder="", type_="output", timeout=120):
-        query = urllib.parse.urlencode({"filename": filename, "subfolder": subfolder, "type": type_})
+        query = urllib.parse.urlencode(
+            {"filename": filename, "subfolder": subfolder, "type": type_}
+        )
         with urllib.request.urlopen(f"{self.base_url}/view?{query}", timeout=timeout) as r:
             return r.read()
 
@@ -135,7 +155,7 @@ def expand_grid(grid):
     keys = sorted(params)
     combos = []
     for values in itertools.product(*(params[k] for k in keys)):
-        combos.append(dict(zip(keys, values)))
+        combos.append(dict(zip(keys, values, strict=True)))
     variants = []
     for i, combo in enumerate(combos):
         name = f"v{i:03d}_" + "_".join(f"{k}-{_fmt(v)}" for k, v in combo.items())
@@ -194,11 +214,12 @@ def server_model_parity(client, lock_keys):
     lock keys look like 'controlnet/diffusion_pytorch_model.fp16.safetensors'.
     Returns (missing, present) sorted lists.
     """
-    by_folder = {}
+    by_folder: dict[str, list[str]] = {}
     for key in lock_keys:
         folder, _, fname = key.partition("/")
         by_folder.setdefault(folder, []).append(fname)
-    missing, present = [], []
+    missing: list[str] = []
+    present: list[str] = []
     for folder in sorted(by_folder):
         try:
             listed = set(client.models(folder))
@@ -213,9 +234,8 @@ def server_model_parity(client, lock_keys):
 def validate_against_server(client, graphs):
     """mistral-4: run run_batch's live object_info validation on every graph."""
     object_info = client.object_info()
-    for label, graph in graphs.items():
+    for graph in graphs.values():
         rb.validate_server_graph(graph, object_info)  # raises ValueError
-        # touch: label used in errors upstream
     return True
 
 
@@ -250,10 +270,8 @@ def run_one_job(client, graph, run_id, variant_name, seed, out_dir, budget_mb):
     outputs = None
     while True:
         time.sleep(1)
-        try:
+        with contextlib.suppress(urllib.error.URLError, OSError):
             peak = max(peak, vram_peak_mb(client.system_stats()))
-        except (urllib.error.URLError, OSError):
-            pass
         hist = client.history(prompt_id)
         if prompt_id in hist:
             rec = hist[prompt_id]
@@ -272,16 +290,24 @@ def run_one_job(client, graph, run_id, variant_name, seed, out_dir, budget_mb):
         if node["class_type"] != "SaveImage":
             continue
         for image in outputs.get(_find_save_node_id(graph), {}).get("images", []):
-            data = client.view(image["filename"], image.get("subfolder", ""), image.get("type", "output"))
+            data = client.view(
+                image["filename"], image.get("subfolder", ""), image.get("type", "output")
+            )
             fname = f"{variant_name}__seed{seed}.png"
             (out_dir / fname).write_bytes(data)
             saved.append(fname)
     row = {
-        "run_id": run_id, "variant": variant_name, "seed": seed,
-        "prompt_id": prompt_id, "base_url": client.base_url,
-        "server_version": server_version, "device": device,
-        "seconds": seconds, "vram_peak_mb": peak,
-        "outputs": saved, "bytes": len(data),
+        "run_id": run_id,
+        "variant": variant_name,
+        "seed": seed,
+        "prompt_id": prompt_id,
+        "base_url": client.base_url,
+        "server_version": server_version,
+        "device": device,
+        "seconds": seconds,
+        "vram_peak_mb": peak,
+        "outputs": saved,
+        "bytes": len(data),
         "output_sha256": sha256_bytes(data) if data else None,
         "status": "ok" if not budget_mb or peak <= budget_mb else "budget_exceeded",
     }
@@ -308,7 +334,6 @@ def run_sweep(args, clients=None, samples_root=None):
     prompt["workflow"] = workflow_name
     workflow_path = rb.WORKFLOWS_DIR / f"{workflow_name}.json"
     workflow_sha = sha256_bytes(workflow_path.read_bytes())
-    style_sha = sha256_bytes((rb.PROMPTS_DIR / "_style.json").read_bytes())
     prompt_sha = sha256_bytes(Path(args.prompt).read_bytes())
     grid = json.loads(Path(args.grid).read_text(encoding="utf-8"))
     variants = expand_grid(grid)
@@ -323,7 +348,8 @@ def run_sweep(args, clients=None, samples_root=None):
     for v in variants:
         for seed in seeds:
             graphs[(v["name"], seed)] = build_variant_graph(
-                ctx, prompt, v["params"], args.run_id, v["name"], seed)
+                ctx, prompt, v["params"], args.run_id, v["name"], seed
+            )
     used_models = set()
     for g in graphs.values():
         used_models |= rb.used_model_keys(g)
@@ -333,19 +359,26 @@ def run_sweep(args, clients=None, samples_root=None):
 
     if args.dry_run:
         plan = len(variants) * len(seeds)
-        print(f"sweep dry-run: {len(variants)} variant(s) x {len(seeds)} seed(s) = {plan} job(s), "
-              f"~{plan * args.est_seconds}s at {args.est_seconds}s/job, out={out_dir}")
+        print(
+            f"sweep dry-run: {len(variants)} variant(s) x {len(seeds)} seed(s) = {plan} job(s), "
+            f"~{plan * args.est_seconds}s at {args.est_seconds}s/job, out={out_dir}"
+        )
         print(f"base graph sha {base_sha}; workflow {workflow_name} sha256 {workflow_sha[:16]}")
         if args.server:
             for client in clients:
-                validate_against_server(client, {k[0]: g for k, g in list(graphs.items())[:1]} or
-                                        {"base": base_graph})
+                validate_against_server(
+                    client, {k[0]: g for k, g in list(graphs.items())[:1]} or {"base": base_graph}
+                )
                 missing, present = server_model_parity(client, used_models)
-                print(f"{client.base_url}: object_info OK; models present {len(present)}, "
-                      f"missing {missing if missing else 'none'}")
+                print(
+                    f"{client.base_url}: object_info OK; models present {len(present)}, "
+                    f"missing {missing if missing else 'none'}"
+                )
                 q = client.queue()
-                print(f"{client.base_url}: queue running={len(q.get('queue_running', []))} "
-                      f"pending={len(q.get('queue_pending', []))}")
+                print(
+                    f"{client.base_url}: queue running={len(q.get('queue_running', []))} "
+                    f"pending={len(q.get('queue_pending', []))}"
+                )
         print("sweep dry-run PASS")
         return 0
 
@@ -361,21 +394,33 @@ def run_sweep(args, clients=None, samples_root=None):
                 gsha = graph_sha(graph)
                 # upload any stage images (reference mode)
                 rb.upload_stage_images(ctx, client.base_url, graph)
-                row, peak = run_one_job(client, graph, args.run_id, v["name"], seed, out_dir, budget_mb)
-                row.update({
-                    "set_id": args.run_id, "params": v["params"],
-                    "workflow": workflow_name, "workflow_sha256": workflow_sha,
-                    "prompt_sha256": prompt_sha, "style_sha256": style_sha,
-                    "base_graph_sha256_16": base_sha, "graph_sha256_16": gsha,
-                })
+                row, peak = run_one_job(
+                    client, graph, args.run_id, v["name"], seed, out_dir, budget_mb
+                )
+                row.update(
+                    {
+                        "set_id": args.run_id,
+                        "params": v["params"],
+                        "workflow": workflow_name,
+                        "workflow_sha256": workflow_sha,
+                        "prompt_sha256": prompt_sha,
+                        "base_graph_sha256_16": base_sha,
+                        "graph_sha256_16": gsha,
+                    }
+                )
                 manifest.write(json.dumps(row) + "\n")
                 manifest.flush()
-                print(f"sweep: {v['name']} seed {seed} -> {row['outputs']} "
-                      f"({row['seconds']}s, peak {row['vram_peak_mb']} MB, {row['status']})")
+                print(
+                    f"sweep: {v['name']} seed {seed} -> {row['outputs']} "
+                    f"({row['seconds']}s, peak {row['vram_peak_mb']} MB, {row['status']})"
+                )
                 job_index += 1
                 if budget_mb and peak > budget_mb:
-                    print(f"sweep: vram peak {peak} MB > budget {budget_mb} MB; "
-                          "aborting remaining queue (nothing killed)", file=sys.stderr)
+                    print(
+                        f"sweep: vram peak {peak} MB > budget {budget_mb} MB; "
+                        "aborting remaining queue (nothing killed)",
+                        file=sys.stderr,
+                    )
                     return 3
     return 1 if failures else 0
 
@@ -383,10 +428,14 @@ def run_sweep(args, clients=None, samples_root=None):
 def manifest_check(path, allow_mixed=False):
     """mistral-2 gate: one comparison set must share base graph sha, seeds and
     variants must be unique, and recorded outputs must exist."""
-    rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     if not rows:
         raise ValueError("manifest is empty")
-    sets = {}
+    sets: dict[str, list[Any]] = {}
     for row in rows:
         sets.setdefault(row.get("set_id", "?"), []).append(row)
     problems = []
@@ -406,13 +455,15 @@ def manifest_check(path, allow_mixed=False):
                     problems.append(f"set {set_id}: missing output {out}")
     if problems:
         raise ValueError("manifest-check FAILED:\n" + "\n".join(problems))
-    return {"sets": {k: len(v) for k, v in sets.items()},
-            "rows": len(rows),
-            "base_graph_shas": sorted({r.get("base_graph_sha256_16") for r in rows})}
+    return {
+        "sets": {k: len(v) for k, v in sets.items()},
+        "rows": len(rows),
+        "base_graph_shas": sorted({r.get("base_graph_sha256_16") for r in rows}),
+    }
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="expand the grid and run it")
     run.add_argument("--prompt", required=True)
@@ -421,12 +472,18 @@ def main(argv=None):
     run.add_argument("--seeds", required=True, help="comma list, e.g. 2026110718,2026110719")
     run.add_argument("--run-id", required=True)
     run.add_argument("--out", required=True, help="must be under game/build/art_samples/")
-    run.add_argument("--base-url", action="append", default=None,
-                     help="repeatable; default http://127.0.0.1:8188")
+    run.add_argument(
+        "--base-url",
+        action="append",
+        default=None,
+        help="repeatable; default http://127.0.0.1:8188",
+    )
     run.add_argument("--vram-budget-mb", type=int, default=14336)
     run.add_argument("--est-seconds", type=int, default=30, help="dry-run estimate per job")
     run.add_argument("--dry-run", action="store_true")
-    run.add_argument("--server", action="store_true", help="with --dry-run: validate vs live server")
+    run.add_argument(
+        "--server", action="store_true", help="with --dry-run: validate vs live server"
+    )
     run.set_defaults(func=run_sweep)
     chk = sub.add_parser("manifest-check", help="determinism gate on a manifest")
     chk.add_argument("manifest")

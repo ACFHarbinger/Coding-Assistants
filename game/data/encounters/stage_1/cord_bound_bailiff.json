@@ -1,0 +1,23 @@
+{
+  "provisional": true,
+  "player_hp": 40,
+  "enemies": [
+    {
+      "hp": 32,
+      "intent_cycle": [
+        {
+          "intent": "block",
+          "amount": 10
+        },
+        {
+          "intent": "attack",
+          "amount": 8
+        },
+        {
+          "intent": "weak",
+          "turns": 1
+        }
+      ]
+    }
+  ]
+}

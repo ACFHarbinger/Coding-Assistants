@@ -41,12 +41,12 @@ export const LINKS: NavLinkItem[] = [
   { id: "studio", label: "Studio", group: "Creation & Pipeline", summary: "Asset boards, prompt variants, and human-gated acceptance" },
   { id: "drafts", label: "Drafts", group: "Creation & Pipeline", summary: "Scratch prompts with optional local 9B wording assist" },
   { id: "library", label: "Library", group: "Creation & Pipeline", summary: "Pinned workflows, prompt catalog, custom nodes, and model ledger" },
-  { id: "presets", label: "Presets", group: "Creation & Pipeline", summary: "Local LLM roles and tier T0/T1 content guard rules" },
+  { id: "presets", label: "Presets", group: "Creation & Pipeline", summary: "Local LLM roles and desk working rules" },
   { id: "training", label: "Training", group: "Creation & Pipeline", summary: "Pinned LoRA network plans and dataset preflight gate" },
   { id: "provenance", label: "Provenance", group: "Creation & Pipeline", summary: "Immutable asset generation log and model hashes" },
   { id: "crawl", label: "Crawl", group: "Dataset & Models", summary: "Transient tag crawl jobs with §6.1.1 effective query and dry-run default" },
   { id: "search", label: "Search", group: "Dataset & Models", summary: "Catalog SQL search sharing the crawl query builder and compile preview" },
-  { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, gate pass rate, and §10.3/§10.4 hit panels" },
+  { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, and gate pass rate" },
 ];
 
 const GROUPS = ["Command & Telemetry", "Art Review & Blind", "Creation & Pipeline", "Dataset & Models"];

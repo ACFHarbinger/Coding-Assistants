@@ -1,0 +1,31 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "prelate",
+  "lock": "art/concepts/elite-1/prelate/prelate-combat.jpg",
+  "notes": "Prelate combat lock (1280x720 widescreen, 1920x1080 ship). Viewed from behind with both gloved hands holding a giant halberd across her shoulders and tentacles wrapping her head and legs, so shared front standing poses are skipped.",
+  "skip_poses": [
+    "*"
+  ],
+  "settings": {
+    "width": 1280,
+    "height": 720,
+    "ship_width": 1920,
+    "ship_height": 1080
+  },
+  "tags": {
+    "identity": "1girl, solo, long_hair, wavy_hair, red_hair, crimson_hair, large_breasts",
+    "eyes": "red_eyes",
+    "expression": "grin, open_mouth, teeth, looking_back, looking_at_viewer",
+    "head": "halo, spiked_halo, pink_gemstone, circlet, tentacles",
+    "outfit": "backless_outfit, bare_back, bodysuit, dark_red_bodysuit, red_bodysuit, black_choker, ass, sideboob, cape, red_cape, tattered_clothes, elbow_gloves, armored_gloves, thigh_boots, black_footwear, high_heels, purple_tentacles, holding_polearm, halberd, glowing_tattoo, purple_tattoo, heart_tattoo, back_tattoo",
+    "pose": "standing, from_behind, looking_back",
+    "scene": "wide_shot, full_body, gothic, ruins, fire, fountain, red_rose, dark_background, night"
+  },
+  "skeleton": {
+    "scale": 0.541,
+    "offset": [
+      376,
+      20
+    ]
+  }
+}

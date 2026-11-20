@@ -96,7 +96,7 @@ def classify_length_constraint(key: str, en: str) -> str:
         if key in (
             "ui.settings.telemetry.notice",
             "ui.settings.tier.base",
-            "ui.settings.tier.depot",
+            "ui.settings.tier.explicit",
             "ui.settings.tier.adults",
         ):
             return "Body text (flow wrap)"
@@ -348,7 +348,7 @@ def generate_markdown_text(rows: list[dict[str, str]]) -> str:
         "2. **Strict placeholder preservation**: Format specifiers (`%s`, `%d`, `%d%%`) must be preserved exactly in count, type, and order. Do not drop or translate placeholders.",
         "3. **Respect length budgets**: UI containers have strict spatial budgets (see §2 for container constraints).",
         "4. **Glossary term consistency**: Terms defined in the game glossary (`Allure`, `Stance`, `Composure`, `Abandon`, `Weak`, `Climax`, `Content Tiers`) must use consistent terminology across all cards and UI panels.",
-        "5. **Clean vs Adult Tiers**: Strings tagged with `Content Tiers (T0 / T1 / T2)` reference content tags. T0 is the tag for assets with no adult content. T1 is suggestive and T2 is explicit. Owner, 2026-11-12: both may appear in the Steam/PC base game, and explicit content may affect gameplay. The earlier T2-is-DLC rule is superseded. Never insert minor-coded phrasing or prohibited terms. English source strings in the table are copied from strings.csv and may still say the older depot wording.",
+        "5. **Clean vs Adult Tiers**: Strings tagged with `Content Tiers (T0 / T1 / T2)` reference content tags. T0 is the tag for assets with no adult content. T1 is suggestive and T2 is explicit. Both ship in the Steam/PC base game, and explicit content may affect gameplay.",
         "",
         "---",
         "",

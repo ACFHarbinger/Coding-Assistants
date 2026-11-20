@@ -57,7 +57,6 @@ Minimum version requirements, pinning policies, upgrade cadence, and evaluation 
 | **Security vulnerability** (High/Critical) | Within 7 days | Direct PR, expedited review, verify via CI |
 | **Security vulnerability** (Low/Moderate) | Within 30 days | Batched with routine dependency updates |
 | **Engine patch** (e.g. Godot 4.7.x) | As evaluated | Tested against headless smoke and CTest suites before bumping |
-| **Minor dependency bumps** | Bi-weekly / Monthly | Automated Dependabot PRs or routine maintenance passes |
 | **Major breaking bumps** | Planned milestone | Dedicated PR, full test verification, noted in `docs/moon/CHANGELOG.md` |
 
 ---
@@ -93,7 +92,7 @@ Before introducing any new third-party dependency, verify:
 ## Per-Stack Notes
 
 ### C++ `rules_core`
-The simulation core is strictly dependency-free. No external math, serialization, or container libraries may be added to `rules_core` without an explicit architectural decision.
+The simulation core is strictly dependency-free.
 
 ### Godot Engine
 GDExtension shared libraries must be compiled against stable ABI headers and verified in both headless and GUI environments.

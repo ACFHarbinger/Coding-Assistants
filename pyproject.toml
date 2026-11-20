@@ -31,3 +31,11 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pillow>=13.0.0",
+    "pyright>=1.1.414",
+    "ruff>=0.17.5",
+]

@@ -172,7 +172,6 @@ export default function MarketPage() {
           median is pulled by hits and by cheap visual novels, and the cheap
           end of that catalog is what payment processors squeezed in 2025.
           <Cite id="jordan" />
-          <Cite id="steam-adult" />
         </p>
         <p className="mt-3 max-w-3xl leading-relaxed text-muted-foreground">
           The $249 median for all Steam games released in 2025 and the ~$19,200

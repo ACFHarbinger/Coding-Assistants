@@ -964,31 +964,31 @@ int run_beam(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 				collect_legal(node.state, buffers);
 				const std::vector<Action> legal = buffers.legal;
 				for (int index = 0; index < static_cast<int>(legal.size()); ++index) {
-					BeamNode child = node;
-					++child.actions;
-					child.state = step(child.state, legal[static_cast<std::size_t>(index)], child.log);
-					++child.depth;
-					child.last_legal_index = index;
-					child.path.push_back(index);
-					pool.push_back(std::move(child));
+					BeamNode candidate = node;
+					++candidate.actions;
+					candidate.state = step(candidate.state, legal[static_cast<std::size_t>(index)], candidate.log);
+					++candidate.depth;
+					candidate.last_legal_index = index;
+					candidate.path.push_back(index);
+					pool.push_back(std::move(candidate));
 				}
 			}
 
 			std::vector<BeamNode> continuing;
-			for (BeamNode &child : pool) {
-				settle_beam_node(cfg, child);
-				if (child.terminal) {
-					terminals.push_back(std::move(child));
+			for (BeamNode &candidate : pool) {
+				settle_beam_node(cfg, candidate);
+				if (candidate.terminal) {
+					terminals.push_back(std::move(candidate));
 					continue;
 				}
-				if (child.depth >= kBeamDepth) {
-					if (!have_partial || beam_better(child, best_partial)) {
-						best_partial = child;
+				if (candidate.depth >= kBeamDepth) {
+					if (!have_partial || beam_better(candidate, best_partial)) {
+						best_partial = candidate;
 						have_partial = true;
 					}
 					continue;
 				}
-				continuing.push_back(std::move(child));
+				continuing.push_back(std::move(candidate));
 			}
 			if (continuing.empty()) {
 				break;

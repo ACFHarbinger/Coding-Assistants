@@ -4,7 +4,7 @@ import type { NavNode } from "../../../nav.generated";
 import "./SidebarSection.css";
 
 function containsActive(node: NavNode, path: string): boolean {
-  if (node.kind === "section") return node.children.some((child) => containsActive(child, path));
+  if (node.kind === "section") return node.items.some((sub) => containsActive(sub, path));
   if (node.kind === "external") return false;
   return node.path === path;
 }
@@ -26,9 +26,9 @@ export default function SidebarSection({ node, depth }: { node: NavNode; depth: 
           {node.title}
         </button>
         {isOpen && (
-          <div className="nav-children">
-            {node.children.map((child, i) => (
-              <SidebarSection key={i} node={child} depth={depth + 1} />
+          <div className="nav-items">
+            {node.items.map((sub, i) => (
+              <SidebarSection key={i} node={sub} depth={depth + 1} />
             ))}
           </div>
         )}

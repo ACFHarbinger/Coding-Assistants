@@ -14,7 +14,7 @@ TX, SC, IN, QA = "04 / TEXTURES", "05 / SCENES", "06 / INTEGRATION", "07 / QA"
 
 
 def scene_bands(path="scenes/battle/grey_box_fight.tscn", names=("Header", "Enemies", "AllureRail", "HudStrip", "Hand")):
-    """offset_top/offset_bottom of top-anchored children of Root, plus Root's own margin."""
+    """offset_top/offset_bottom of top-anchored nested items of Root, plus Root's own margin."""
     txt = (GAME / path).read_text()
     blocks = re.split(r"\n(?=\[node )", txt)
     get = {}
@@ -105,7 +105,7 @@ def build(D):
     margin, bands = scene_bands()
     s = D.slide(SC, "Backgrounds support the combat read", f"Real layout bands of grey_box_fight.tscn over the shipped arena ({vw}×{vh})",
                 notes=("Bands are parsed from game/scenes/battle/grey_box_fight.tscn: Root has a "
-                       f"{margin:.0f} px margin and top-anchored children with these offsets (viewport pixels): "
+                       f"{margin:.0f} px margin and top-anchored nested items with these offsets (viewport pixels): "
                        + "; ".join(f"{n} {a:.0f}–{b:.0f}" for n, a, b in bands)
                        + ". The background is the shipped fight_arena.png (1920×1080, shown at 0.67× on the 720p viewport). Keep "
                          "detail out of the hand band and behind the enemy row; never bake UI text or indicators into the art."),
@@ -165,21 +165,21 @@ def build(D):
     acard(s, 0.6, 4.1, 6.0, 2.45, "Commit together", "PNG + .import sidecar + manifest row\nPrompt file + provenance row (if AI)", bs=12.5)
     acard(s, 6.75, 4.1, 6.0, 2.45, "Never commit", "Unreviewed candidates\nOver-size intermediates\nPrivate references", accent=ROSE, bs=12.5)
 
-    s = D.slide(IN, "Content tiers are packaging metadata", "Defined in docs/DOCUMENTATION_STANDARDS.md; enforced by the validator", notes=(
-        "Tier definitions follow docs/DOCUMENTATION_STANDARDS.md as of 2026-11-12: T0 is a tag for assets with no adult content, T1 is suggestive, and T2 is explicit in the Steam/PC base game. Explicit content may affect gameplay. validate_assets.cpp still fails a T2 entry unless depot is 'dlc'; that check was not changed in the docs pass. "
-        "This course and every image in it are T0; the decks contain no explicit imagery or generation instructions. All "
-        "characters are adults."), refs=("AP",), lab=True)
-    for j, (t, d, c, rule) in enumerate([("T0  Clean", "No adult content; store surfaces and marketing", TEAL, "manifest tag only"),
-                                         ("T1  Suggestive", "Suggestive poses, flirtation, romance framing", AMBER, "base game"),
-                                         ("T2  Explicit", "In the Steam/PC base game (2026-11-12)", ROSE, "validator still wants depot dlc")]):
+    s = D.slide(IN, "Content tiers are packaging metadata", "Allowed set enforced by the validator; defined in docs/design/game_design_document.md §4", notes=(
+        "Every asset manifest entry carries a tier tag from the allowed set T0/T1/T2, enforced by rp_validate_assets. "
+        "docs/design/game_design_document.md §4 defines the tiers (T1: suggestive poses, flirtation, romance). "
+        "This course and every image in it are T0; the decks contain no generation instructions."), refs=("AP",), lab=True)
+    for j, (t, d, c, rule) in enumerate([("T0  Clean", "Store surfaces and marketing", TEAL, "manifest tag only"),
+                                         ("T1  Suggestive", "Suggestive poses, flirtation, romance", AMBER, "design doc §4"),
+                                         ("T2", "Reserved", ROSE, "no definition yet")]):
         acard(s, 0.6 + j * 4.1, 2.35, 3.95, 2.6, t, d + "\n\n→ " + rule, accent=c, bs=12.5)
-    acard(s, 0.6, 5.2, 12.15, 1.35, "No silent fallback", "A T2 asset never substitutes for a missing T0/T1 asset; packaging checks run before any "
-          "release claim. Adult status is a design property reviewed in every image.", accent=VIOLET, bs=12.5)
+    acard(s, 0.6, 5.2, 12.15, 1.35, "No silent fallback", "Packaging checks (rp_validate_assets) run before any "
+          "release claim. Design status is reviewed in every image.", accent=VIOLET, bs=12.5)
 
     m = asset_manifest()
     s = D.slide(IN, "The build gate: what CI rejects", "Rules read from game/tools/validate_assets.cpp", notes=(
-        f"The validator checks every manifest entry ({len(m)} today). Enumerations, provenance fields, blocker logic and the "
-        "T2 depot rule are listed as implemented. Runs in local CI (game/tools/ci/local_run.sh) and in the ctest suite "
+        f"The validator checks every manifest entry ({len(m)} today). Enumerations, provenance fields and blocker logic "
+        "are listed as implemented. Runs in local CI (game/tools/ci/local_run.sh) and in the ctest suite "
         "(assets_test.cpp exercises each failure message)."), refs=("AP",), lab=True)
     table(s, 0.6, 2.3, 12.15, [3.6, 8.55], [
         ["Check", "Fails when"],
@@ -189,17 +189,16 @@ def build(D):
         ["LoRA provenance", "lora without lora_licence and lora_source"],
         ["Unknown licence", "model_licence or lora_licence 'unknown' without a production_blocker"],
         ["Blocked + ready", "production_ready with a production_blocker"],
-        ["T2 placement", "tier T2 without depot = dlc"],
     ], rowh=0.52, size=12.5)
 
     # ================================================================ 07 / QA
     s = D.slide(QA, "Human + agent asset QA", "Automate objective checks; reserve art acceptance for people", notes=(
         "Suggested QA split. Everything in the agent column is measurable from files (the figures in this deck were computed "
-        "that way). A vision model may flag candidate defects, but it cannot certify adult status, consent, or artistic "
+        "that way). A vision model may flag candidate defects, but it cannot certify design decisions or artistic "
         "quality; those stay with the owner."), refs=("MCP",), lab=True)
     for j, (h, c, b) in enumerate([("Agent / script", TEAL, "Dimensions and RGBA mode\nAlpha bounds + feet baseline\nManifest fields + validator\nImport flags, file size\nContact sheets, grayscale"),
-                                   ("Owner", AMBER, "Adult read + T0\nIdentity vs character sheet\nSilhouette at frame size\nTone, palette, style\nFinal keep in context"),
-                                   ("Never automated", ROSE, "Approving an image\nAdult or consent judgement\nTier changes\nWrites into game/ without review")]):
+                                   ("Owner", AMBER, "Design read + T0\nIdentity vs character sheet\nSilhouette at frame size\nTone, palette, style\nFinal keep in context"),
+                                   ("Never automated", ROSE, "Approving an image\nDesign judgement\nTier changes\nWrites into game/ without review")]):
         acard(s, 0.6 + j * 4.1, 2.3, 3.95, 4.25, h, b, accent=c, bs=13.5)
 
     s = D.slide(QA, "A pre-commit checklist an agent can run", "Every row is a measurement made in this deck", notes=(
@@ -251,7 +250,7 @@ def build(D):
         ["Background", "1920×1080", "scene bands overlay", "busy hand band"],
         ["Import", "Lossless, no mipmaps, fix alpha border", "Linear vs Nearest", "fringes"],
         ["Manifest", "kind / status / origin / tier", "rp_validate_assets", "AI provenance"],
-        ["Tier", "T0 today", "T2 → depot dlc", "fallbacks"],
+        ["Tier", "T0 / T1 / T2 tag", "rp_validate_assets", "fallbacks"],
     ], rowh=0.52, size=11.5, hsize=11)
 
     s = D.opening("Six habits for shipping anime assets", "What survives the next art pass", notes="Summary.")

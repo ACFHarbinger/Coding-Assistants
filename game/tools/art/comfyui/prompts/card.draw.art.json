@@ -18,6 +18,6 @@
     "tool": "Cursor GenerateImage",
     "status": "owner_locked",
     "pipeline_output": false,
-    "notes": "Owner-locked conversation concept. This prompt did not produce that file, and it is not a ComfyUI or Illustrious render. run_batch.py does not read this field. The positive text above remains the T0 pipeline recipe; assets/cards/draw.png remains the placeholder."
+    "notes": "Owner-locked conversation concept. This prompt did not produce that file, and it is not a ComfyUI or Illustrious render. run_batch.py does not read this field."
   }
 }

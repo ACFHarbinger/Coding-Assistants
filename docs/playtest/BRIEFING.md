@@ -1,22 +1,8 @@
 # Playtester Briefing
 
-> **Target Audience**: External adult playtesters and cross-play evaluators<br>
+> **Target Audience**:
 > **Applicable Builds**: Prototype A (Allure) & Prototype B (Duelist Stance)<br>
 > **Source Roadmap Section**: [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md) §3, §4
-
----
-
-## 1. 18+ Adult Content Notice
-
-**Project Rogue Play** contains adult themes and suggestive content. All participants must be at least **18 years of age** (or the age of legal majority in your jurisdiction). If you are uncomfortable with romantic, suggestive, or adult-themed media, please notify the facilitator; participation is entirely voluntary and you may withdraw at any time without question.
-
-### Content Tiers & Boundaries (Roadmap §3)
-
-**Owner, 2026-11-12.** Explicit adult content is allowed in the Steam/PC base game and may affect gameplay. The earlier "one rules core, two presentation tiers" split is superseded.
-- **T0 (Neutral assets)**: UI, frames and system elements with no adult content. A tag only; there is no clean version of the game.
-- **T1 (Suggestive)**: Suggestive character portraits, flirtatious dialogue, costume shifts, and suggestive scene cards. Active in this prototype.
-- **T2 (Explicit)**: Explicit illustrations and scenes may appear in the base game. **No T2 assets are included in this prototype build.**
-- **Adult-by-Design Commitment**: All characters are designed, written, and depicted unambiguously as adults. No school settings, minor-coded traits, or non-consensual themes are permitted in any build.
 
 ---
 

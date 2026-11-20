@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "suture-lectern-usher",
+  "lock": "art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg",
+  "notes": "Suture Lectern-Usher combat lock. Right hand holds a large bone-framed kite shield; shared standing poses would drop the shield, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, black_hair, hair_bun, large_breasts, tall",
+    "eyes": "brown_eyes",
+    "expression": "closed_mouth, looking_at_viewer",
+    "head": "",
+    "outfit": "black_dress, plunging_neckline, red_lacing, lace-up, cloak, red_cloak, gold_trim, black_gloves, elbow_gloves, thighhighs, garter_straps, high_heels, black_footwear, holding_shield, kite_shield, bone, spikes",
+    "pose": "standing, hand_up",
+    "scene": "full_body, cathedral, candles, marble_floor, gothic"
+  },
+  "skeleton": {
+    "scale": 0.771,
+    "offset": [
+      159,
+      -62
+    ]
+  }
+}

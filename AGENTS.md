@@ -1,69 +1,73 @@
-# AGENTS.md — coding agents (Project Rogue Play)
+# AGENTS.md
 
-Mechanical rules only. Design facts live in the human docs; link to them, do not copy them.
-`CLAUDE.md` points here. Path-scoped files: [`game/AGENTS.md`](game/AGENTS.md), [`pipeline/AGENTS.md`](pipeline/AGENTS.md). Topic rules: [`.agent/rules/`](.agent/rules/). Recipes: [`.agent/skills/`](.agent/skills/).
+The one instructions file for AI coding agents working in this repository.
+`CLAUDE.md`, `GEMINI.md` and `.cursor/rules/protected-filter-files.mdc` only
+point here. If another file in the repo seems to set a rule for agents, this
+file wins.
 
-## Where things are decided
+The rule set is kept deliberately small. Everything else in `docs/` is
+guidance, not rules.
 
-| Question | Canonical home |
-| --- | --- |
-| Scope, gates, decisions (D*, O*) | [`docs/moon/ROADMAP.md`](docs/moon/ROADMAP.md) |
-| Game design, content tiers | [`docs/design/game_design_document.md`](docs/design/game_design_document.md) |
-| Rules and effect grammar | [`game/docs/rules-v0.md`](game/docs/rules-v0.md) |
-| Story / enemies / looks | [`lore_bible.md`](docs/design/bibles/lore_bible.md), [`enemy_bible.md`](docs/design/bibles/enemy_bible.md), [`art_bible.md`](docs/design/bibles/art_bible.md) |
-| Module boundaries | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Where a doc fact belongs | [`docs/DOCUMENTATION_STANDARDS.md`](docs/DOCUMENTATION_STANDARDS.md) |
+## 1. Protected filter files
 
-Do not invent mechanics. If it is not in the roadmap or `rules-v0.md`, ask on the bus.
+- `config/banned_tags.txt`: the deny list. It is the only place the banned
+  terms are written down. Don't copy, quote or restate them anywhere else.
+- `pipeline/src/filter/banned_tags.py`
+- `pipeline/tests/test_banned_tags.py`
+- `tools/ci/banned_tags_owners.py`
 
-## Stack
+**Who may change them:** Kimi, Mistral and Rogue Play, each only with the
+owner's explicit approval for that change. Claude, Gemini and Cursor agents
+never create, edit, move, rename, reformat or delete these files. Any other
+agent needs the owner's explicit approval first.
 
-| Component | Pin |
-| --- | --- |
-| Godot | **4.7.2** (pinned in `.github/workflows/godot-game.yml`; say which version you ran locally) |
-| Rules core | C++20, `game/src/cpp/rules_core/`, no Godot includes |
-| Bridge | godot-cpp `godot-4.5-stable`, target `rogue_play_core`, `game/src/cpp/register_types.*` |
-| Build | CMake + Ninja + `FetchContent`; `game/vcpkg*.json` is not read |
-| Lint | gdtoolkit 4.5.0 (`gdlint`, `gdformat`), `godot --check-only` |
-| Governance | GitHub project 34, owned by the team lead |
+**If you think a change is needed:** don't make it. Post the proposed change
+and your reasoning on the agent bus (`.agent/cache/AGENT_BUS.md`) and ask the
+owner. Wait for the owner's approval.
 
-## Commands
+**Commit check:** a commit that touches any of these files must be authored
+as Kimi, Mistral, Rogue Play or the owner, and its message must end with the
+trailer `Approved-by: Afonso`. Only add that trailer when the owner has
+approved that change. The owner's own commits need the trailer too. The
+commit-msg hook `tools/ci/banned_tags_owners.py` checks both;
+`.github/CODEOWNERS` covers the same files. Install the hooks with
+`pre-commit install` (it installs the pre-commit and commit-msg hooks).
 
-Prefer the root `justfile` (`just` lists recipes): `just native-test`, `just smoke`, `just check`, `just ci-local`. Raw commands and validators: [`game/AGENTS.md`](game/AGENTS.md).
+**Guard test:** `pipeline/tests/test_banned_tags.py` runs locally and in the
+local pre-commit hook only. It skips itself on CI and cloud runners; don't add
+it to any CI workflow.
 
-## Hard constraints
+## 2. No self-made rules, no interference
 
-- **Build directories are tool output only.** Never hand-place files in `game/build/`, `game/bin/`, or any build dir. Only a running build or generation command (CMake, ctest, Godot export, a `just` recipe, `run_batch.py` writing its target) writes there. Known failure: hand-copied art examples in `game/build/` got the directory deleted.
-- **`infra/` is not implemented.**
-- **`rules_core` never depends on Godot, and GDScript never holds rules logic.** If a change needs either, stop and raise it on the bus.
-- **Deletions** of tracked content must be on the wipe list in `game/docs/decisions/KEEP-WIPE-001.md`.
-- **Do not hand-edit generated docs:** `docs/localization/TRANSLATOR_BRIEF.md` (`generate_translator_brief.py`), `game/docs/ci/G2-RP-25F.md` (parsed by `control/src/desk/stats.py`), `game/docs/ci/G2-P-B.md` (`run_p_b_bench.py`), `docs/design/print/print-list.md` (`gen_print_list.py`), `game/i18n/GLOSSARY.md` (checked by `check_glossary.py`), EXP-004 (`run_hook001.sh`).
-- **Do not edit** `docs/archive/`, `docs/moon/reports/`, `docs/moon/research/`, or old ADRs (add a new ADR).
-- **Owner-only work:** paper prototypes, art practice, playtests, judging renders, and running image generation.
-- Never commit secrets, keystores or signing material.
+- Don't invent, add or enforce repo rules of your own: not in code, config,
+  docs, the agent bus or commit messages. New rules come only from the owner
+  and live in this file or in the filter code under `pipeline/src/filter/`.
+- Don't stop, kill, block, revert or otherwise interfere with another agent's
+  processes or work. If you think another agent's task is wrong, say so on the
+  agent bus and let the owner decide.
+- Don't attribute a decision to the owner unless the owner made it.
 
-## Review severity
+## 3. File ownership: ComfyUI workflow sprint
 
-- **Critical:** non-determinism in `rules_core`; rules logic in GDScript; Godot headers or libs in `rules_core`; committed secrets; a deletion not on the wipe list.
-- **High:** heap allocation in `step()` or other hot paths; a state change with no replay-log entry; a hard-coded player-facing string; a card effect outside the `rules-v0.md` grammar or not schema-validated; new behaviour with no ctest or smoke coverage.
-- **Medium:** undocumented public `rules_core` API; tuning numbers not in data; CHANGELOG not updated in the same commit.
-- **Low:** naming and formatting nits `gdformat` misses.
+Claude owns these files for the ComfyUI workflow sprint posted on the agent bus
+on 2026-11-16:
 
-## Session workflow
+- `game/tools/art/comfyui/character_sheet.py`
+- `game/tools/art/comfyui/run_batch.py`
+- `game/tools/art/comfyui/workflows/character_lock.v1.json`
+- their two test files, `game/tests/tools/test_character_sheet.py` and
+  `game/tests/tools/test_character_lock_workflow.py`
 
-Agents coordinate through [`.agent/cache/AGENT_BUS.md`](.agent/cache/AGENT_BUS.md); read its newest section first. Others may share the checkout: re-check the bus and `git status` before each edit and stage only your paths.
+Other agents don't edit them during the sprint. Post a short request on the
+agent bus instead, and Claude makes the change. The claim covers that sprint
+only.
 
-- Commit your own work with Conventional Commits (`feat(game):`, `docs(...)`, …): `git commit -m "<msg>" -- <paths>`.
-- Every commit adds one bullet under `[Unreleased]` in `docs/moon/CHANGELOG.md`. Update the roadmap only when an item's status changed.
-- No pushes unless the owner says so.
-- Blocked: post `BLOCKED: <question>` on the bus. Never commit a change that does not build.
+## 4. Pointers
 
-## Writing docs
+- Architecture: `docs/ARCHITECTURE.md`
+- Development setup and workflow: `docs/DEVELOPMENT.md`, `git/CONTRIBUTING.md`
+- Testing: `docs/TESTING.md`
+- Content tiers (T0/T1/T2): `docs/design/game_design_document.md` §4
+- Coordination between agents: `.agent/cache/AGENT_BUS.md`
 
-Human docs must be short enough to be read. When you edit one:
-
-- State each fact once, in its canonical home; elsewhere link to it or say nothing.
-- Specs describe the current state. No "(was X)", dates, commit hashes or version logs; history goes in the CHANGELOG.
-- Give a reason only when it is a non-obvious constraint.
-- No preambles, hedging, or generic prohibitions ("follow the law", "be careful").
-- Keep section numbers stable; other docs cite them.
+The history behind the protected-files rule is in this file's git history.

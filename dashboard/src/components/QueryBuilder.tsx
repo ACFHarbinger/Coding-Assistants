@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { previewQuery } from "../pipelineQueryApi";
 import {
   emptyQueryDraft,
   loadPresetsFromStorage,
+  previewQuery,
   savePresetsToStorage,
-} from "../pipelineQueryMock";
+} from "../pipelineQueryApi";
 import type {
   CompiledQuery,
   DeskRole,
@@ -17,8 +17,6 @@ const SOURCES = ["danbooru", "gelbooru", "reddit_booru"] as const;
 
 function badgeClass(badge: string): string {
   if (badge === "age") return "badge badge-error";
-  if (badge === "character") return "badge badge-warn";
-  if (badge === "style-artist") return "badge badge-accent";
   return "badge";
 }
 
@@ -29,8 +27,6 @@ export interface QueryBuilderProps {
   onSourceChange: (source: string) => void;
   query: TagQueryDraft;
   onQueryChange: (next: TagQueryDraft) => void;
-  styleFilter: boolean;
-  onStyleFilterChange?: (on: boolean) => void;
   showDropStats?: boolean;
   onPreview?: (body: QueryPreviewResponse) => void;
 }
@@ -42,8 +38,6 @@ export function QueryBuilder({
   onSourceChange,
   query,
   onQueryChange,
-  styleFilter,
-  onStyleFilterChange,
   showDropStats = false,
   onPreview,
 }: QueryBuilderProps) {
@@ -61,7 +55,7 @@ export function QueryBuilder({
   const refreshPreview = useCallback(async () => {
     setBusy(true);
     try {
-      const body = await previewQuery({ source, query, style_filter: styleFilter, role });
+      const body = await previewQuery({ source, query, role });
       setPreview(body);
       setPreviewError("");
       onPreview?.(body);
@@ -73,7 +67,7 @@ export function QueryBuilder({
     } finally {
       setBusy(false);
     }
-  }, [onPreview, query, role, source, styleFilter]);
+  }, [onPreview, query, role, source]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -150,7 +144,7 @@ export function QueryBuilder({
         <h2>Tag query</h2>
         <p className="muted">
           {mode === "crawl"
-            ? "Transient crawl tags union with permanent §10.2–§10.4 excludes."
+            ? "Transient crawl tags union with the permanent banned-tag excludes."
             : "Catalog search uses the same effective union as crawl (#154)."}
         </p>
         <div className="form-row">
@@ -169,130 +163,132 @@ export function QueryBuilder({
           </select>
         </div>
 
-        <QuerySection label="Include tags">
-          <ChipRow>
-            {query.include.map((tag) => (
-              <Chip key={tag} badge="job" locked={false} reason="transient include">
-                {tag}
-                {!partnerLocked && (
-                  <button type="button" className="chip-remove" aria-label={`Remove ${tag}`} onClick={() => removeInclude(tag)}>
-                    ×
-                  </button>
-                )}
-              </Chip>
-            ))}
-          </ChipRow>
-          {!partnerLocked && (
-            <div className="chip-input-row">
-              <input
-                type="text"
-                placeholder="Add include tag"
-                value={includeText}
-                onChange={(e) => setIncludeText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    addTag("include", includeText);
-                    setIncludeText("");
-                  }
-                }}
+        <QuerySection
+          label="Include tags"
+          content={
+            <>
+              <ChipRow
+                content={
+                  <>
+                    {query.include.map((tag) => (
+                      <Chip
+                        key={tag}
+                        badge="job"
+                        locked={false}
+                        reason="transient include"
+                        content={
+                          <>
+                            {tag}
+                            {!partnerLocked && (
+                              <button type="button" className="chip-remove" aria-label={`Remove ${tag}`} onClick={() => removeInclude(tag)}>
+                                ×
+                              </button>
+                            )}
+                          </>
+                        }
+                      />
+                    ))}
+                  </>
+                }
               />
-              <button type="button" className="quiet sm" aria-label="Add include tag" onClick={() => { addTag("include", includeText); setIncludeText(""); }}>
-                Add
-              </button>
-            </div>
-          )}
-        </QuerySection>
+              {!partnerLocked && (
+                <div className="chip-input-row">
+                  <input
+                    type="text"
+                    placeholder="Add include tag"
+                    value={includeText}
+                    onChange={(e) => setIncludeText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        addTag("include", includeText);
+                        setIncludeText("");
+                      }
+                    }}
+                  />
+                  <button type="button" className="quiet sm" aria-label="Add include tag" onClick={() => { addTag("include", includeText); setIncludeText(""); }}>
+                    Add
+                  </button>
+                </div>
+              )}
+            </>
+          }
+        />
 
-        <QuerySection label="Effective excludes">
-          <ChipRow>
-            {lockedChips.map((chip) => (
-              <Chip
-                key={`${chip.badge}-${chip.tag}`}
-                badge={chip.badge}
-                locked={chip.locked}
-                reason={chip.reason}
-              >
-                −{chip.tag}
-                {chip.removable && !partnerLocked && (
-                  <button
-                    type="button"
-                    className="chip-remove"
-                    aria-label={`Remove ${chip.tag}`}
-                    onClick={() => removeJobChip(chip)}
-                  >
-                    ×
-                  </button>
-                )}
-              </Chip>
-            ))}
-          </ChipRow>
-          {!partnerLocked && (
-            <div className="chip-input-row">
-              <input
-                type="text"
-                placeholder="Add job exclude"
-                value={excludeText}
-                onChange={(e) => setExcludeText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    addTag("exclude", excludeText);
-                    setExcludeText("");
-                  }
-                }}
+        <QuerySection
+          label="Effective excludes"
+          content={
+            <>
+              <ChipRow
+                content={
+                  <>
+                    {lockedChips.map((chip) => (
+                      <Chip
+                        key={`${chip.badge}-${chip.tag}`}
+                        badge={chip.badge}
+                        locked={chip.locked}
+                        reason={chip.reason}
+                        content={
+                          <>
+                            −{chip.tag}
+                            {chip.removable && !partnerLocked && (
+                              <button
+                                type="button"
+                                className="chip-remove"
+                                aria-label={`Remove ${chip.tag}`}
+                                onClick={() => removeJobChip(chip)}
+                              >
+                                ×
+                              </button>
+                            )}
+                          </>
+                        }
+                      />
+                    ))}
+                  </>
+                }
               />
-              <button type="button" className="quiet sm" aria-label="Add job exclude" onClick={() => { addTag("exclude", excludeText); setExcludeText(""); }}>
-                Add
-              </button>
-            </div>
-          )}
-          {partnerLocked && (
-            <p className="muted">Partner view: locked policy chips are read-only.</p>
-          )}
-        </QuerySection>
+              {!partnerLocked && (
+                <div className="chip-input-row">
+                  <input
+                    type="text"
+                    placeholder="Add job exclude"
+                    value={excludeText}
+                    onChange={(e) => setExcludeText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        addTag("exclude", excludeText);
+                        setExcludeText("");
+                      }
+                    }}
+                  />
+                  <button type="button" className="quiet sm" aria-label="Add job exclude" onClick={() => { addTag("exclude", excludeText); setExcludeText(""); }}>
+                    Add
+                  </button>
+                </div>
+              )}
+              {partnerLocked && (
+                <p className="muted">Partner view: locked policy chips are read-only.</p>
+              )}
+            </>
+          }
+        />
       </section>
 
       <section className="card">
-        <h2>Locked rules</h2>
+        <h2>Filters</h2>
         <table className="data-table compact">
           <thead>
             <tr>
-              <th>Rule</th>
+              <th>Filter</th>
               <th>State</th>
               <th>Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Artist block (§10.3)</td>
-              <td>
-                <span className={styleFilter ? "badge badge-ok" : "badge badge-warn"}>
-                  {styleFilter ? "ON" : "OFF"}
-                </span>
-              </td>
-              <td className="muted">
-                {onStyleFilterChange && !partnerLocked ? (
-                  <label className="inline-check">
-                    <input
-                      type="checkbox"
-                      checked={styleFilter}
-                      onChange={(e) => onStyleFilterChange(e.target.checked)}
-                    />
-                    Owner may enable for crawl jobs
-                  </label>
-                ) : (
-                  "Locked OFF for this desk session"
-                )}
-              </td>
-            </tr>
-            <tr>
-              <td>Age hard deny (§10.2)</td>
+              <td>Banned tags (config/banned_tags.txt)</td>
               <td><span className="badge badge-error">ON</span></td>
-              <td className="muted">Always unioned; not removable</td>
-            </tr>
-            <tr>
-              <td>Character block (§10.4)</td>
-              <td><span className="badge badge-warn">ON</span></td>
-              <td className="muted">Site-scoped blocks unioned</td>
+              <td className="muted">Always unioned as exclusions; not removable</td>
             </tr>
           </tbody>
         </table>
@@ -300,20 +296,24 @@ export function QueryBuilder({
 
       <section className="card">
         <h2>Presets</h2>
-        <ChipRow>
-          {presets.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="badge"
-              disabled={partnerLocked}
-              onClick={() => loadPreset(p.id)}
-              title={p.source}
-            >
-              {p.label}
-            </button>
-          ))}
-        </ChipRow>
+        <ChipRow
+          content={
+            <>
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="badge"
+                  disabled={partnerLocked}
+                  onClick={() => loadPreset(p.id)}
+                  title={p.source}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </>
+          }
+        />
         {!partnerLocked && (
           <div className="chip-input-row" style={{ marginTop: "0.65rem" }}>
             <input
@@ -388,19 +388,19 @@ export function QueryBuilder({
   );
 }
 
-function QuerySection(props: { label: string; children: ReactNode }) {
+function QuerySection({ label, content }: { label: string; content?: ReactNode }) {
   return (
     <div className="query-section" style={{ marginTop: "0.85rem" }}>
-      <h3 style={{ fontSize: "0.92rem", marginBottom: "0.35rem" }}>{props.label}</h3>
-      {props.children}
+      <h3 style={{ fontSize: "0.92rem", marginBottom: "0.35rem" }}>{label}</h3>
+      {content}
     </div>
   );
 }
 
-function ChipRow(props: { children: ReactNode }) {
+function ChipRow({ content }: { content?: ReactNode }) {
   return (
     <div className="chip-row" role="list">
-      {props.children}
+      {content}
     </div>
   );
 }
@@ -409,8 +409,9 @@ function Chip(props: {
   badge: string;
   locked: boolean;
   reason: string;
-  children: ReactNode;
+  content?: ReactNode;
 }) {
+  const { content } = props;
   return (
     <span
       className={`query-chip ${props.locked ? "query-chip-locked" : ""}`}
@@ -418,7 +419,7 @@ function Chip(props: {
       title={props.reason}
     >
       <span className={badgeClass(props.badge)}>{props.badge}</span>
-      {props.children}
+      {content}
     </span>
   );
 }

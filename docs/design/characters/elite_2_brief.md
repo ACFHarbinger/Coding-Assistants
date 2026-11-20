@@ -1,38 +1,19 @@
 # Elite 2 Design Brief — Dr. Verity Nightshade — DRAFT
 
 > **Status**: working draft, not locked. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (no phases, no Brace). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
-> **Content**: Steam-only. Suggestive and explicit content is part of the base game and may affect gameplay where it serves the Allure hooks (`enemy_bible.md` §1). She is a clearly adult woman, **40** (owner), in the 18–60 enemy range.
+> **Content**: Steam-only.
 > **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](../bibles/art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0.
 > **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
-This file is `elite_2_brief.md` because she is the second documented stage elite, and the visual draft lives under `game/art/concepts/elite-2/`. The Rose-Halo Prelate remains the first elite and has no separate brief.
-
-## 1. Adult Age, Proportions & Bearing [Tier: Steam base]
-
-- **Stated age:** **40** (owner). Canon. The range is 18–60 (owner). The earlier draft options 25 and 28, and the early-career reading, are not her age. Existing roster ages that are not hers: Sabine 24, Verdigris Sabreur 27, Charlotte 28, Rose-Halo Prelate 29, Vaelen and Nyxara 30 (owner), Cord-Bound Bailiff 31. Thalassa's and Aster's ages stay open, inside 18–60; the recommendations on the roster-gaps sheet are 32 and 26, not hers. She is clearly older than Aster, whose genius is a PhD at the recommended 26, and the concept art's older appearance holds.
-
-- **Anatomical canon:** Mature proportions, 1:7.5 to 1:8 head-to-body, the same adult ratio as the other humanoids (`enemy_bible.md` §1). Curvy, large bust, full hips and thighs, as in the elite-2 draft. `TODO(owner): a height callout.`
-
-> **Proposal (not canon).**
->
-> 1. **Average height, curvy.** Matches the draft's compact, full-hipped standing read. Distinct from Charlotte's tall statuesque bearing, from the Prelate's framed instructor silhouette, and from Thalassa's recommended tall, athletic build.
-> 2. **A little shorter than Charlotte, same adult ratio.** The same idea, said as a comparison. Do not write "petite."
->
-> **Recommended:** average height, curvy.
-
-- **Bearing:** Amused, clinical, unhurried, and sure of her seniority. Weight on one hip, as in the draft: she is mixing, not fencing, and she has been doing this for years. A smug closed-mouth smile. She looks as if the duel is a lab demonstration run by an established alchemist, and the player is the sample. Confident and in control of her flasks. Her art does not show her clumsy, panicked, or underage-coded.
-
----
+This file is `elite_2_brief.md` because she is the second documented stage elite, and the visual draft lives under `game/art/concepts/elite-2/`. The Rose-Halo Prelate remains the first elite; her brief is [`elite_1_brief.md`](elite_1_brief.md).
 
 ## 2. Hair, Face & Constant Signature Features [Tier: Steam base]
 
 - **Hair:** Long, wavy, dark forest green, slightly unkempt, falling past the shoulders and down the back. This is **her only green**. In shadow it may read near-black with a moss sheen, so it does not flash as Thalassa's green flame at sprite size.
 - **Eyes:** Warm amber-brown behind the lenses. `TODO(owner): confirm eye colour off the draft; the glasses sit in front of them.`
 - **Glasses:** Narrow amber-copper frames. A constant signature, like the Prelate's ring or Thalassa's dogtags. Keep them on in every fight shot unless a later expression sheet says otherwise.
-- **Face:** Adult features, a faint blush, a closed-mouth smirk. No tongue-out, no tentacle tendrils, nothing from Thalassa's v85c pose.
 - **Skin:** Fair with warm peach. Distinct from Thalassa's tan and from Charlotte's rose-flushed warm fair white.
 - **Marks:** Violet and amber reagent splatters on the chest and midriff, in the draft's star-burst pattern, once retinted off lime-green. No Conservatory rank tattoo and no "Master NYX" brand. She is not branded.
-- **Do not include:** School settings, juvenile styling, `chibi`, a second green as a glow or flame, a captured or distressed read, and any Flesh-Smith graft or brand that would make her look like a pet of Nyxara.
 
 ---
 
@@ -76,7 +57,7 @@ Full-body framing: hair, both flasks, hip vials, and boots in frame. Beside the 
 
 ## 5. Presentation [Tier: Steam base]
 
-No phases. Face, hair, glasses, and adult proportions stay. The coat, vials, and flasks stay. Presentation changes are one silhouette mass and one accent, never a new wardrobe (`enemy_bible.md` §8).
+No phases. The coat, vials, and flasks stay. Presentation changes are one silhouette mass and one accent, never a new wardrobe (`enemy_bible.md` §8).
 
 | State | What is decided | What is open |
 | :--- | :--- | :--- |
@@ -146,8 +127,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 ### 9.1 Identity
 
 - **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
-- **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → Verdigris Sabreur → Scissor-Glaive Dancer → Cord-Bound Bailiff → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
-- **Body:** Fully human adult woman. No grafts, no tentacles, no drones. The non-human read, if any, is the glowing reagents, not her anatomy.
+- **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → the Sabreur Pair → Scissor-Glaive Dancer → Cord-Bound Bailiff → Ember-Retort Still → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
 - **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair and without a brand from Nyxara. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend Scarlett's client mystery on her (`enemy_bible.md` §13; `lore_bible.md` §4.2, §11.0). The already-entangled halls make a discreet reagent channel possible; they do not make her Nyxara's pet.
 
 > **Proposal (not canon) — her place in the halls.**
@@ -158,7 +138,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 > **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner).
 
 - **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal, not canon: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist who do not share a lab, a paper, or a boss fight. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
-- **Scarlett:** A suppressed pistol and poison are already called dishonourable in the salon (`character_2_brief.md` §5; `lore_bible.md` §4.2). Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
+- **Scarlett:** Poison is dishonourable in the salon; guns are fair play (`character_2_brief.md` §5; `lore_bible.md` §4.2). The duellists hate her for the poison, not for a pistol. Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
 
 ---
 
@@ -187,7 +167,7 @@ Draft lines, changeable, not canon:
 
 ### 9.3 Kit, intents, and numbers
 
-The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (HP 50; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
+The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (solo HP 45–50, provisional until playtesting; encounter data currently uses 45; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
 
 - **Tier:** elite. Fight length target 5–7 turns. Pressure band 1.0–1.4 if the ticks land.
 - **Solo HP [H]:** 52. No phases, no Brace, no turn ceiling.
@@ -226,7 +206,7 @@ The session direction leaves exact HP and amounts open. The **[H]** cycle is rec
 Nothing in this list is already a live intent. `TODO(owner)` on each before data is written. Fixtures and a decision record land with the field, as `enemy_bible.md` §11 requires.
 
 1. **Toxin (name TBD; Poison is the plain-language alt).** A turn-based tick status: amount, turns, tick at the start of the afflicted side's turn. Q10 already accepted a tick primitive; there is still no named status and no enemy intent that applies one. Needs: stack or refresh rule; whether it bypasses Block; whether it ends when the source dies; a replay event. Proposal for v1 is in §9.3.
-2. **Draught (name TBD; Stim is the alt).** A self-applied outgoing damage buff with `turns`. Do not overload Weak's percent `status_damage_mod` without an explicit sign-and-unit rule: Weak is −25 percent; Draught is proposed as flat +N. Either extend the primitive with a unit field, or add a second status.
+2. **Draught (name TBD; Stim is the alt).** A self-applied outgoing damage buff with `turns`. Weak is −25 percent; Draught is proposed as flat +N. Either extend the primitive with a unit field, or add a second status.
 3. **Brew as a telegraph.** May be two `charge`-like steps in the cycle, using the existing following-step line (`enemy_bible.md` §3.2–§3.3). `TODO(owner): whether Brew (1/2) may show the step after next ("Then: Toxin…") on the badge, or only the immediate next step.` If only one following step is legal, testers will need the §5.0 drop-test badge revision more often.
 4. **A generic apply-status intent**, with `target` `player` or `self` and a status id, rather than one-off `toxin` and `draught` verbs, if the parser should stay small. Until the party model exists, `target` on throws is `player` (or `all` only in co-op data that is not shipped yet).
 5. **Cleanse / dispel.** Not in `rules-v0.md`. Recover heals and does not remove status. A cleanse is the second branch of the stated lesson ("rush or cleanse") and can wait on a card, a potion, or a rest action. The elite can ship with rush-only counterplay. `TODO(owner): when a cleanse exists, and what it removes (Toxin only, or Toxin and Weak).`
@@ -238,7 +218,7 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 
 ### 9.6 Still open
 
-1. ~~A single age inside 21–35 (§1). Recommendation: 25.~~ Decided, 2026-11-13, in §1: she is **40**. The range is now 18–60.
+1. ~~A single age inside 21–35 (§1). Recommendation: 25.~~ Decided, 2026-11-13, in §1: she is **40**.
 2. Height and build beyond "average height, curvy" (§1).
 3. Eye colour confirmation (§2).
 4. Reagent palette lock and the lime-green retint (§3).
@@ -247,7 +227,7 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 7. Whether she and Aster know each other (§9.1).
 8. An epithet, defeat line, card rewards, and music (§9.1–§9.3).
 9. Cleanse timing (§9.5).
-10. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The draft is suggestive-to-explicit; the base game may include both.
+10. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. the base game may include both.
 11. Faction sentence, if the Conservatory-affiliate / Vaelen-client proposal is accepted, so `lore_bible.md` §4.3 can stop saying she is "not yet placed."
 
 The kit *shape* (drink to buff, throw DoT and a debuff, brew builds for a few turns, random elite, hair is her only green) is owner-confirmed, 2026-11-13, and is not listed as open.
@@ -262,6 +242,6 @@ Already on file, and not reopened by this draft:
 - Her age is **40** (owner). Cycle, lesson, and HP were open; this file proposes them, it does not date them as owner decisions.
 - A visual draft is on file. The path is `game/art/concepts/elite-2/nightshade-draft.jpg`. The old `nightshade/` cite is retired.
 
-Art description, for prompts and for the retint (elite-2 draft): a full-body adult woman on a near-black ground, long unkempt dark-green hair, amber-copper glasses, a smug smile, fair warm skin, an open white lab coat off the shoulders, wet reagent stains across the chest and midriff, a black garter harness with three vials on each hip, black lace-top stockings, black platform combat boots, a round cobalt-violet flask poured from the raised hand, and a round amber flask held at her side. Adult proportions, large bust, curvy hips. The lime-green stains in that file are the palette conflict in §3.
+Art description, for prompts and for the retint (elite-2 draft): The lime-green stains in that file are the palette conflict in §3.
 
 ---

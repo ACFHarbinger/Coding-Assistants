@@ -571,7 +571,7 @@
         "pos": {
           "class_type": "CLIPTextEncode",
           "inputs": {
-            "text": "detailed violet eyes, white sclera, sharp pupils, clean eyelashes, adult woman, cel shading, clean lineart",
+            "text": "detailed violet eyes, white sclera, sharp pupils, clean eyelashes, cel shading, clean lineart",
             "clip": "${clip}"
           }
         }

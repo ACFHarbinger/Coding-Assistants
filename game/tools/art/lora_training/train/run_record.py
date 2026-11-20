@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 
@@ -43,7 +44,8 @@ class RunRecord:
         created: ISO timestamp when the record was created.
         per_rank_batch: Per-rank batch size (from accelerate launch).
         gradient_accumulation: Gradient accumulation steps.
-        effective_batch: Effective batch size (per_rank_batch * gradient_accumulation * process_count).
+        effective_batch: Effective batch size (per_rank_batch * gradient_accumulation *
+            process_count).
         learning_rate: Learning rate used.
         notes: Optional human-readable notes.
     """
@@ -138,12 +140,12 @@ class RunRecord:
 
     def write_json(self, path: str) -> None:
         """Write the run record to a JSON file."""
-        with open(path, "w", encoding="utf-8") as f:
+        with Path(path).open("w", encoding="utf-8") as f:
             f.write(self.to_json())
             f.write("\n")
 
     @classmethod
     def read_json(cls, path: str) -> RunRecord:
         """Read a RunRecord from a JSON file."""
-        with open(path, "r", encoding="utf-8") as f:
+        with Path(path).open(encoding="utf-8") as f:
             return cls.from_json(f.read())

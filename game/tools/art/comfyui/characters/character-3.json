@@ -1,0 +1,71 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "character-3",
+  "lock": "art/concepts/character-3/character_3-concept-peach.jpg",
+  "notes": "Sabine (character-3) locked AH29-7 concept (864x1152). Kneeling front view with left hand holding a black riding crop to her mouth, so shared standing poses are skipped. Skin colour uses pale_skin per owner direction (no tan). Expressions keep the gentle face pass (free_face off, face_denoise 0.35; eyes_closed uses free_face_shrink 0.1875 and face_denoise 0.45; parted_lips replaces closed_mouth) so FaceDetailer preserves the crop tip between her lips.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, pale_skin, cat_ears, cat_tail, very_long_hair, wavy_hair, pink_hair, twintails, braids, bangs, large_breasts",
+    "eyes": "pink_eyes, heart-shaped_pupils",
+    "expression": "blush, parted_lips",
+    "head": "black_lips, lipstick, black_choker",
+    "outfit": "cropped_jacket, red_jacket, open_jacket, white_sleeves, white_crop_top, underboob, heart_pasties, navel_piercing, belt, black_belt, belt_pouch, brown_pouch, potion, purple_liquid, green_liquid, black_skirt, pleated_skirt, open_skirt, blue_panties, heart_charm, thigh_strap, white_socks, striped_socks, holding_riding_crop",
+    "pose": "kneeling, front_view",
+    "scene": "full_body, indoors, red_velvet, couch, curtains, candles, shelves, potion_bottles, gothic"
+  },
+  "expressions": {
+    "defeated": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "determined": {
+      "tags": {
+        "expression": "serious, furrowed_brow, narrowed_eyes, parted_lips"
+      },
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "flustered": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "smile": {
+      "tags": {
+        "expression": "smile, parted_lips"
+      },
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "teasing": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "eyes_closed": {
+      "tags": {
+        "expression": "closed_eyes, smile, parted_lips",
+        "eyes": ""
+      },
+      "free_face_shrink": 0.1875,
+      "face_denoise": 0.45
+    }
+  },
+  "skeleton": {
+    "scale": 1.434,
+    "offset": [
+      -166,
+      -74
+    ]
+  }
+}

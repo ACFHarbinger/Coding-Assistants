@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Double-run a short prefix of each existing policy on the P-A run and cmp
 # the two stdout files. Default is 2 games. Not an EXP-002 verdict.
-# Binary lookup: RP_SIM if set, else this tree's game/build/rp_sim when it is
-# executable, else the main checkout build when that is executable, else exit 1.
+# Binary lookup: RP_SIM if set, else this tree's linux-release preset binary,
+# else a legacy game/build/rp_sim, else the main checkout build, else exit 1.
 # A worktree with no build falls through to the main checkout. An archive or
 # CI checkout that has built rp_sim uses its own binary.
 set -euo pipefail
@@ -11,7 +11,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 MAIN_RP_SIM="/home/pkhunter/Repositories/Repo/Project-Rogue-Play/game/build/rp_sim"
 if [[ -z "${RP_SIM:-}" ]]; then
-    if [[ -x "$REPO_ROOT/game/build/rp_sim" ]]; then
+    if [[ -x "$REPO_ROOT/game/build/linux-release/rp_sim" ]]; then
+        RP_SIM="$REPO_ROOT/game/build/linux-release/rp_sim"
+    elif [[ -x "$REPO_ROOT/game/build/rp_sim" ]]; then
         RP_SIM="$REPO_ROOT/game/build/rp_sim"
     elif [[ -x "$MAIN_RP_SIM" ]]; then
         RP_SIM="$MAIN_RP_SIM"

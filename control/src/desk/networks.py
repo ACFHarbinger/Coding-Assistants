@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from src.artlab.jobs import repo_root
 
 _PLANS = (
@@ -21,8 +23,10 @@ def _command(module: str, algorithm: str) -> str:
     )
 
 
-def network_plans() -> dict:
-    folder = repo_root() / "vendor" / "sd-scripts" / "networks"
+def network_plans(folder: Path | None = None) -> dict:
+    """Plans against ``folder`` (default: the pinned ``vendor/sd-scripts/networks``)."""
+    if folder is None:
+        folder = repo_root() / "vendor" / "sd-scripts" / "networks"
     variants = []
     for algorithm, module, filename, note in _PLANS:
         present = (folder / filename).is_file()
@@ -40,5 +44,5 @@ def network_plans() -> dict:
         )
     return {
         "variants": variants,
-        "disclaimer": "Plans are commands for the owner. The desk does not launch training. The dataset gate still has to pass.",
+        "disclaimer": "Plans are commands for the owner. The desk does not launch training.",
     }

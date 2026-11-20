@@ -1,0 +1,19 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "ember-retort-still",
+  "lock": "art/concepts/mob-1/ember_retort_still-draft.jpg",
+  "notes": "Ember Retort Still draft lock. Non-humanoid, faceless riveted copper alchemical furnace construct carrying a furnace-door shield and glowing iron pincers, so shared humanoid poses are skipped. --fit-auto returned no face found in the lock; no skeleton written.",
+  "skip_poses": [
+    "*"
+  ],
+  "skip_expressions": ["*"],
+  "tags": {
+    "identity": "no_humans, robot, mecha, automaton, copper, steampunk",
+    "eyes": "",
+    "expression": "",
+    "head": "faceless, pipe, glass_tube",
+    "outfit": "furnace, fire, embers, brass_gauge, yellow_dial, red_wax_seal, red_liquid, golden_liquid, yellow_liquid, glass_jar, shield, mechanical_arms, red_pincers, crimson_glow, red_glow",
+    "pose": "standing",
+    "scene": "full_body, dark_background, laboratory, alchemy, shelves, lantern, potion"
+  }
+}

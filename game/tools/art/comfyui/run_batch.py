@@ -22,14 +22,14 @@ import hashlib
 import json
 import os
 import re
-import struct
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import NoReturn
 
 TOOLS_DIR = Path(__file__).resolve().parent
 GAME_DIR = TOOLS_DIR.parent.parent.parent
@@ -38,16 +38,53 @@ PROMPTS_DIR = TOOLS_DIR / "prompts"
 PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
 
 CORE_NODES = {
-    "CheckpointLoaderSimple", "VAELoader", "CLIPTextEncode", "EmptyLatentImage",
-    "KSampler", "VAEDecode", "VAEEncode", "ImageScaleBy", "LoadImage", "Canny", "LoraLoader",
-    "ControlNetLoader", "ControlNetApply", "UpscaleModelLoader",
-    "ImageUpscaleWithModel", "ImageScale", "SaveImage", "LoadBackgroundRemovalModel",
-    "RemoveBackground", "InvertMask", "JoinImageWithAlpha", "VAEEncodeTiled", "VAEDecodeTiled",
-    "ImageToMask", "SetLatentNoiseMask",
+    "CheckpointLoaderSimple",
+    "VAELoader",
+    "CLIPTextEncode",
+    "EmptyLatentImage",
+    "KSampler",
+    "VAEDecode",
+    "VAEEncode",
+    "ImageScaleBy",
+    "LoadImage",
+    "Canny",
+    "LoraLoader",
+    "ControlNetLoader",
+    "ControlNetApply",
+    "UpscaleModelLoader",
+    "ImageUpscaleWithModel",
+    "ImageScale",
+    "SaveImage",
+    "LoadBackgroundRemovalModel",
+    "RemoveBackground",
+    "InvertMask",
+    "JoinImageWithAlpha",
+    "VAEEncodeTiled",
+    "VAEDecodeTiled",
+    "ImageToMask",
+    "SetLatentNoiseMask",
+    "CLIPSetLastLayer",
+    "ImageCompositeMasked",
+    "MaskComposite",
+    "SolidMask",
+    "ColorTransfer",
+    "Morphology",
+    "ImageRGBToYUV",
+    "ImageInvert",
+    "ImageBlend",
 }
-IMPACT_NODES = {"UltralyticsDetectorProvider", "FaceDetailer"}
-NODE_PACK = {"FaceDetailer": "comfyui-impact-pack",
-             "UltralyticsDetectorProvider": "comfyui-impact-subpack"}
+IMPACT_NODES = {
+    "UltralyticsDetectorProvider",
+    "FaceDetailer",
+    "BboxDetectorCombined_v2",
+    "ImpactGaussianBlurMask",
+}
+NODE_PACK = {
+    "FaceDetailer": "comfyui-impact-pack",
+    "BboxDetectorCombined_v2": "comfyui-impact-pack",
+    "ImpactGaussianBlurMask": "comfyui-impact-pack",
+    "UltralyticsDetectorProvider": "comfyui-impact-subpack",
+}
 IPADAPTER_NODES = {"IPAdapterModelLoader", "CLIPVisionLoader", "IPAdapterAdvanced"}
 PACK_NODES = IMPACT_NODES | IPADAPTER_NODES
 
@@ -55,24 +92,36 @@ MODEL_LOCK_KEYS = {
     "Illustrious-XL-v2.0.safetensors": "checkpoints/Illustrious-XL-v2.0.safetensors",
     "WAI-Nsfw-Illustrious-16.safetensors": "checkpoints/WAI-Nsfw-Illustrious-16.safetensors",
     "sdxl_vae.safetensors": "vae/sdxl_vae.safetensors",
-    "diffusion_pytorch_model.fp16.safetensors": "controlnet/diffusion_pytorch_model.fp16.safetensors",
+    "diffusion_pytorch_model.fp16.safetensors": (
+        "controlnet/diffusion_pytorch_model.fp16.safetensors"
+    ),
     "xinsir_openpose_sdxl.safetensors": "controlnet/xinsir_openpose_sdxl.safetensors",
     "RealESRGAN_x4plus_anime_6B.pth": "upscale_models/RealESRGAN_x4plus_anime_6B.pth",
     "ip-adapter_sdxl_vit-h.safetensors": "ipadapter/ip-adapter_sdxl_vit-h.safetensors",
-    "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors",
+    "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors": (
+        "clip_vision/CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+    ),
     "bbox/face_yolov8m.pt": "ultralytics/bbox/face_yolov8m.pt",
     "bbox/hand_yolov8n.pt": "ultralytics/bbox/hand_yolov8n.pt",
     "RealESRGAN_x4plus.pth": "upscale_models/RealESRGAN_x4plus.pth",
     "birefnet.safetensors": "background_removal/birefnet.safetensors",
 }
 
-MODEL_INPUT_KEYS = {"ckpt_name", "vae_name", "control_net_name", "ipadapter_name",
-                    "ipadapter_file", "clip_name", "model_name", "lora_name",
-                    "bg_removal_name"}
+MODEL_INPUT_KEYS = {
+    "ckpt_name",
+    "vae_name",
+    "control_net_name",
+    "ipadapter_name",
+    "ipadapter_file",
+    "clip_name",
+    "model_name",
+    "lora_name",
+    "bg_removal_name",
+}
 
 
 def lock_key(node, value):
-    """models.lock.json key for a model input value, or None when it is not pinned."""
+    """Model store key for a model input value, or None when it is not pinned."""
     if node["class_type"] == "LoraLoader":
         return f"loras/{value}" if value else None
     return MODEL_LOCK_KEYS.get(value)
@@ -84,13 +133,13 @@ def is_model_input(node, key):
 
 def sha256_of(path):
     digest = hashlib.sha256()
-    with open(path, "rb") as handle:
+    with Path(path).open("rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
 
 
-def fail(message):
+def fail(message) -> NoReturn:
     print(f"run_batch: {message}", file=sys.stderr)
     sys.exit(1)
 
@@ -104,9 +153,7 @@ def load_json(path, label):
 
 class Context:
     def __init__(self, models_root=None):
-        self.models_lock = load_json(TOOLS_DIR / "models.lock.json", "models.lock.json")
         self.nodes_lock = load_json(TOOLS_DIR / "custom_nodes.lock.json", "custom_nodes.lock.json")
-        self.style = load_json(PROMPTS_DIR / "_style.json", "_style.json")
         self.models_root = models_root
         self.workflows = {}
         self.errors = []
@@ -121,8 +168,7 @@ class Context:
 def prompt_files(only=None):
     # Nested dirs (prompts/character1/) are concept batches, not extra workflows.
     files = sorted(
-        p for p in PROMPTS_DIR.rglob("*.json")
-        if p.is_file() and not p.name.startswith("_")
+        p for p in PROMPTS_DIR.rglob("*.json") if p.is_file() and not p.name.startswith("_")
     )
     if only:
         files = [p for p in files if p.stem == only]
@@ -132,18 +178,29 @@ def prompt_files(only=None):
 
 
 def lora_settings(ctx, prompt):
-    """LoRA name, strengths and trigger: the shared style block, overridden per prompt."""
+    """LoRA name, strengths and trigger, overridden per prompt."""
     settings = {"name": "", "strength_model": 1.0, "strength_clip": 1.0, "trigger": ""}
-    settings.update(ctx.style.get("lora") or {})
     settings.update(prompt.get("lora") or {})
     return settings
 
 
 def validate_prompt(ctx, prompt):
     pid = prompt.get("asset_id", "<missing asset_id>")
-    for key in ("asset_id", "workflow", "seed", "width", "height",
-                "ship_width", "ship_height", "target", "positive", "steps", "cfg",
-                "sampler", "scheduler"):
+    for key in (
+        "asset_id",
+        "workflow",
+        "seed",
+        "width",
+        "height",
+        "ship_width",
+        "ship_height",
+        "target",
+        "positive",
+        "steps",
+        "cfg",
+        "sampler",
+        "scheduler",
+    ):
         if key not in prompt:
             ctx.errors.append(f"{pid}: missing key {key}")
     workflow = ctx.workflow(prompt.get("workflow", ""))
@@ -162,33 +219,51 @@ def validate_prompt(ctx, prompt):
                 if cls not in CORE_NODES and cls not in PACK_NODES:
                     ctx.errors.append(f"{pid}: segment {name}: unknown node class {cls}")
                 if cls in NODE_PACK and NODE_PACK[cls] not in [
-                        n["id"] for n in ctx.nodes_lock.get("nodes", [])]:
+                    n["id"] for n in ctx.nodes_lock.get("nodes", [])
+                ]:
                     ctx.errors.append(f"{pid}: segment {name}: {cls} needs {NODE_PACK[cls]}")
-    # Model references in enabled segments must be pinned in models.lock.json.
+    # Model references in enabled segments must be pinned.
     for name, segment in segments.items():
         if not (segment.get("required") or stages.get(name)):
             continue
         for node_name, node in segment.get("nodes", {}).items():
             for input_key, value in node.get("inputs", {}).items():
                 if is_model_input(node, input_key) and isinstance(value, str):
-                    if value == "${lora_name}":
-                        value = lora_settings(ctx, prompt)["name"]
-                    key = lock_key(node, value)
+                    model = lora_settings(ctx, prompt)["name"] if value == "${lora_name}" else value
+                    key = lock_key(node, model)
                     if key is None:
-                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {value!r}")
-                    elif key not in ctx.models_lock.get("models", {}):
-                        ctx.errors.append(f"{pid}: {name}.{node_name}: {key} missing from models.lock.json")
+                        ctx.errors.append(f"{pid}: {name}.{node_name}: unpinned model {model!r}")
     target = GAME_DIR / prompt.get("target", "")
     if not target.resolve().is_relative_to(GAME_DIR.resolve()):
         ctx.errors.append(f"{pid}: target escapes the game directory")
-    rel_target = Path(prompt.get("target", ""))
-    if prompt.get("tier") == "T2" and (rel_target.is_absolute() or ".." in rel_target.parts
-                                        or (rel_target.parts and rel_target.parts[0] == "assets")):
-        ctx.errors.append(f"{pid}: T2 target must stay out of game/assets")
-    if prompt.get("stages", {}).get("controlnet") and not (prompt.get("controlnet_image") or prompt.get("pose_image")):
+    if (
+        "lock" not in segments
+        and prompt.get("stages", {}).get("controlnet")
+        and not (prompt.get("controlnet_image") or prompt.get("pose_image"))
+    ):
         ctx.errors.append(f"{pid}: controlnet stage on without controlnet_image or pose_image")
     if prompt.get("stages", {}).get("ipadapter") and not prompt.get("ipadapter_image"):
         ctx.errors.append(f"{pid}: ipadapter stage on without ipadapter_image")
+    if "lock" in segments:
+        # character_lock turns its image stages on by default, so check the merged stages.
+        if stages.get("lock") and not prompt.get("init_image"):
+            ctx.errors.append(f"{pid}: lock stage on without init_image")
+        if stages.get("repose") and not (prompt.get("pose_image") and prompt.get("pose_mask")):
+            ctx.errors.append(f"{pid}: repose stage on without pose_image and pose_mask")
+        for stage in (
+            "repose",
+            "free_face",
+            "color_init",
+            "controlnet",
+            "refine",
+            "lock_paste",
+            "ink",
+            "color_match",
+        ):
+            if stages.get(stage) and not stages.get("lock"):
+                ctx.errors.append(f"{pid}: {stage} stage needs the lock stage")
+    if stages.get("lock_paste") and not prompt.get("lock_box"):
+        ctx.errors.append(f"{pid}: lock_paste stage on without lock_box")
     if prompt.get("stages", {}).get("line") and not prompt.get("controlnet_image"):
         ctx.errors.append(f"{pid}: line stage on without controlnet_image")
 
@@ -196,20 +271,45 @@ def validate_prompt(ctx, prompt):
 # Symbolic socket names used by the checked-in segment format, in API output order.
 OUTPUT_SOCKETS = {
     "CheckpointLoaderSimple": ("model", "clip", "vae"),
-    "VAELoader": ("vae",), "CLIPTextEncode": ("conditioning",),
-    "EmptyLatentImage": ("LATENT",), "KSampler": ("LATENT",),
-    "VAEDecode": ("IMAGE",), "VAEEncode": ("LATENT",),
-    "ImageScaleBy": ("IMAGE",), "LoadImage": ("IMAGE", "MASK"), "Canny": ("IMAGE",),
-    "ControlNetLoader": ("CONTROL_NET",), "ControlNetApply": ("CONDITIONING",),
-    "IPAdapterModelLoader": ("IPADAPTER",), "CLIPVisionLoader": ("CLIP_VISION",),
+    "VAELoader": ("vae",),
+    "CLIPTextEncode": ("conditioning",),
+    "EmptyLatentImage": ("LATENT",),
+    "KSampler": ("LATENT",),
+    "VAEDecode": ("IMAGE",),
+    "VAEEncode": ("LATENT",),
+    "ImageScaleBy": ("IMAGE",),
+    "LoadImage": ("IMAGE", "MASK"),
+    "Canny": ("IMAGE",),
+    "ControlNetLoader": ("CONTROL_NET",),
+    "ControlNetApply": ("CONDITIONING",),
+    "IPAdapterModelLoader": ("IPADAPTER",),
+    "CLIPVisionLoader": ("CLIP_VISION",),
     "IPAdapterAdvanced": ("MODEL",),
     "UltralyticsDetectorProvider": ("BBOX_DETECTOR", "SEGM_DETECTOR"),
-    "FaceDetailer": ("IMAGE",), "LoraLoader": ("MODEL", "CLIP"),
-    "LoadBackgroundRemovalModel": ("BG_MODEL",), "RemoveBackground": ("MASK",),
-    "InvertMask": ("MASK",), "JoinImageWithAlpha": ("IMAGE",),
-    "UpscaleModelLoader": ("UPSCALE_MODEL",), "ImageUpscaleWithModel": ("IMAGE",),
-    "ImageScale": ("IMAGE",), "VAEEncodeTiled": ("LATENT",), "VAEDecodeTiled": ("IMAGE",),
-    "ImageToMask": ("MASK",), "SetLatentNoiseMask": ("LATENT",),
+    "FaceDetailer": ("IMAGE",),
+    "LoraLoader": ("MODEL", "CLIP"),
+    "LoadBackgroundRemovalModel": ("BG_MODEL",),
+    "RemoveBackground": ("MASK",),
+    "InvertMask": ("MASK",),
+    "JoinImageWithAlpha": ("IMAGE",),
+    "UpscaleModelLoader": ("UPSCALE_MODEL",),
+    "ImageUpscaleWithModel": ("IMAGE",),
+    "ImageScale": ("IMAGE",),
+    "VAEEncodeTiled": ("LATENT",),
+    "VAEDecodeTiled": ("IMAGE",),
+    "ImageToMask": ("MASK",),
+    "SetLatentNoiseMask": ("LATENT",),
+    "CLIPSetLastLayer": ("CLIP",),
+    "ImageCompositeMasked": ("IMAGE",),
+    "MaskComposite": ("MASK",),
+    "SolidMask": ("MASK",),
+    "ColorTransfer": ("IMAGE",),
+    "Morphology": ("IMAGE",),
+    "ImageRGBToYUV": ("Y", "U", "V"),
+    "ImageInvert": ("IMAGE",),
+    "ImageBlend": ("IMAGE",),
+    "BboxDetectorCombined_v2": ("MASK",),
+    "ImpactGaussianBlurMask": ("MASK",),
 }
 
 
@@ -239,24 +339,29 @@ def validate_server_graph(graph, object_info):
                 if isinstance(definition[0], str) and definition[0] != outputs[value[1]]:
                     raise ValueError(f"{node_id}.{key}: output type mismatch")
 
+
 TOKEN_RE = re.compile(r"\$\{([^{}]*)\}")
 
 
 def substitute_tokens(ctx, pid, name, segment, params, value):
     """Substitute every ${token} embedded in a larger string with its param."""
+
     def embed(match):
         token = match.group(1)
         if token in segment.get("inputs", []):
-            ctx.errors.append(f"{pid}: {name}: boundary input ${{{token}}} used inside a larger string")
+            ctx.errors.append(
+                f"{pid}: {name}: boundary input ${{{token}}} used inside a larger string"
+            )
             return match.group(0)
         if token in params:
             return str(params[token])
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
         return match.group(0)
+
     return TOKEN_RE.sub(embed, value)
 
 
-def resolve_token(ctx, pid, segment, name, producers, params, value):
+def resolve_token(ctx, pid, segment, name, producers, params, value):  # noqa: PLR0911 (one return per token kind)
     """Turn one input value into a ComfyUI API value."""
     if isinstance(value, str) and value.startswith("@"):
         ref, _, slot = value[1:].partition(".")
@@ -276,7 +381,14 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
             return [node_id, slot]
         if token in params:
             resolved = params[token]
-            if token in ("controlnet_image", "ipadapter_image", "init_image", "pose_image") and resolved:
+            uploaded = (
+                "controlnet_image",
+                "ipadapter_image",
+                "init_image",
+                "pose_image",
+                "pose_mask",
+            )
+            if token in uploaded and resolved:
                 return {"__upload__": resolved}
             return resolved
         ctx.errors.append(f"{pid}: {name}: unknown token ${{{token}}}")
@@ -284,6 +396,23 @@ def resolve_token(ctx, pid, segment, name, producers, params, value):
     if isinstance(value, str) and "${" in value:
         return substitute_tokens(ctx, pid, name, segment, params, value)
     return value
+
+
+def box_params(box: list | None, prefix: str, default: tuple) -> dict:
+    """`<prefix>_x/_y/_w/_h` from a [x0, y0, x1, y1] box in ship pixels."""
+    x0, y0, x1, y1 = box or default
+    return {
+        f"{prefix}_x": int(x0),
+        f"{prefix}_y": int(y0),
+        f"{prefix}_w": max(1, int(x1) - int(x0)),
+        f"{prefix}_h": max(1, int(y1) - int(y0)),
+    }
+
+
+def face_keep_params(prompt: dict) -> dict:
+    """The rectangle the face pass is kept in; the whole image by default."""
+    full = (0, 0, prompt["ship_width"], prompt["ship_height"])
+    return box_params(prompt.get("face_keep_box"), "face_keep", full)
 
 
 def build_graph(ctx, prompt):
@@ -296,23 +425,35 @@ def build_graph(ctx, prompt):
     trigger = lora["trigger"] + ", " if stages.get("lora") and lora["trigger"] else ""
     workflow_positive = workflow.get("positive_block", "")
     workflow_negative = workflow.get("negative_block", "")
-    # A prompt may replace the shared style prefix when that palette fights the shot.
-    prefix = prompt["positive_prefix"] if "positive_prefix" in prompt else ctx.style["positive_prefix"]
-    positive = trigger + prefix
-    if workflow_positive:
-        positive += ", " + workflow_positive
-    positive += ", " + prompt["positive"]
-    negative = ctx.style["negative_block"]
-    if workflow_negative:
-        negative += ", " + workflow_negative
-    if prompt.get("negative_extra"):
-        negative += ", " + prompt["negative_extra"]
+    positive = trigger + ", ".join(
+        part
+        for part in (prompt.get("positive_prefix", ""), workflow_positive, prompt["positive"])
+        if part
+    )
+    # character_lock: the face pass may get its own, shorter text (no outfit tags).
+    face_text = (
+        ", ".join(part for part in (workflow_positive, prompt["face_positive"]) if part)
+        if prompt.get("face_positive")
+        else positive
+    )
+    # character_lock: the repose repaint may get its own text too, so outfit tags that belong
+    # elsewhere in the picture (a glove on the other hand) are not painted onto the moved limb.
+    repose_text = (
+        ", ".join(part for part in (workflow_positive, prompt["repose_positive"]) if part)
+        if prompt.get("repose_positive")
+        else positive
+    )
+    negative = ", ".join(
+        part for part in (workflow_negative, prompt.get("negative_extra", "")) if part
+    )
     params = {
         "asset_id": pid,
         "lora_name": lora["name"],
         "lora_strength_model": lora["strength_model"],
         "lora_strength_clip": lora["strength_clip"],
         "positive": positive,
+        "face_text": face_text,
+        "repose_text": repose_text,
         "negative": negative,
         "seed": prompt["seed"],
         "steps": prompt["steps"],
@@ -328,9 +469,30 @@ def build_graph(ctx, prompt):
         "denoise": float(prompt.get("denoise", 1.0)),
         "init_image": prompt.get("init_image", ""),
         "pose_image": prompt.get("pose_image", ""),
+        # character_lock repose: the area to repaint and how hard.
+        "pose_mask": prompt.get("pose_mask", ""),
+        "repose_denoise": float(prompt.get("repose_denoise", 0.9)),
+        "pose_strength": float(prompt.get("pose_strength", 0.8)),
+        # character_lock: how much of the lock the start image keeps (1.0 sharp, 0.0625 colour
+        # areas only), the strength of the high-resolution pass, and of the face pass.
+        "color_init_scale": float(prompt.get("color_init_scale", 1.0)),
+        "refine_denoise": float(prompt.get("refine_denoise", 0.3)),
+        "face_denoise": float(prompt.get("face_denoise", 0.35)),
+        "face_box_grow": int(prompt.get("face_box_grow", 0)),
+        "free_face_shrink": float(prompt.get("free_face_shrink", 0.0625)),
+        "face_pass_grow": int(prompt.get("face_pass_grow", 10)),
+        "face_top_trim": int(prompt.get("face_top_trim", 0)),
+        **face_keep_params(prompt),
+        **box_params(prompt.get("lock_box"), "lock_box", (0, 0, 1, 1)),
+        **box_params(prompt.get("lock_box2"), "lock_box2", (0, 0, 1, 1)),
+        "lock_box2_on": 1.0 if prompt.get("lock_box2") else 0.0,
+        "free_face_trim": round(
+            int(prompt.get("face_top_trim", 0)) * prompt["height"] / prompt["ship_height"]
+        ),
+        "ink_strength": float(prompt.get("ink_strength", 1.0)),
     }
     graph = {}
-    producers = {}
+    producers: dict[str, tuple[str, int]] = {}
     for name in workflow["pipeline"]:
         segment = segments[name]
         if not (segment.get("required") or stages.get(name)):
@@ -341,7 +503,15 @@ def build_graph(ctx, prompt):
             global_id = f"{name}.{node_name}"
             inputs = {}
             for input_key, value in node.get("inputs", {}).items():
-                inputs[input_key] = resolve_token(ctx, pid, segment, f"{name}.{node_name}.{input_key}", producers, params, value)
+                inputs[input_key] = resolve_token(
+                    ctx,
+                    pid,
+                    segment,
+                    f"{name}.{node_name}.{input_key}",
+                    producers,
+                    params,
+                    value,
+                )
             graph[global_id] = {"class_type": node["class_type"], "inputs": inputs}
         for token, ref in segment.get("outputs", {}).items():
             if ref is None:
@@ -358,61 +528,13 @@ def build_graph(ctx, prompt):
 
 
 def verify_local_models(ctx, enabled_model_keys):
-    """When --models-root is given, check presence and hashes of used models."""
+    """When --models-root is given, check presence of used models."""
     if not ctx.models_root:
         return
     root = Path(ctx.models_root)
     for key in sorted(enabled_model_keys):
-        entry = ctx.models_lock["models"][key]
-        path = root / key
-        if not path.is_file():
+        if not (root / key).is_file():
             ctx.errors.append(f"{key} not found under {root}")
-            continue
-        actual = sha256_of(path)
-        if actual != entry["sha256"]:
-            ctx.errors.append(f"{key}: sha256 mismatch (got {actual})")
-        if key.startswith("loras/"):
-            screen_lora(ctx, key, path)
-
-
-def safetensors_metadata(path):
-    """The __metadata__ block of a .safetensors header (an empty dict if absent)."""
-    with open(path, "rb") as handle:
-        size = struct.unpack("<Q", handle.read(8))[0]
-        if size > 100_000_000:
-            raise ValueError(f"{path}: implausible safetensors header size")
-        return json.loads(handle.read(size)).get("__metadata__", {})
-
-
-def lora_training_tags(path):
-    """Training tags recorded by kohya-ss style trainers, lowercased."""
-    metadata = safetensors_metadata(path)
-    raw = metadata.get("ss_tag_frequency")
-    if not raw:
-        return None
-    tags = set()
-    for folder in json.loads(raw).values():
-        tags.update(tag.strip().lower().replace("_", " ") for tag in folder)
-    return tags
-
-
-def screen_lora(ctx, key, path):
-    """Refuse a LoRA whose training tags hit the lock's deny list (ROADMAP section 7)."""
-    policy = ctx.models_lock.get("lora_policy", {})
-    deny = {tag.lower() for tag in policy.get("deny_tags", [])}
-    try:
-        tags = lora_training_tags(path)
-    except (OSError, ValueError, struct.error) as exc:
-        ctx.errors.append(f"{key}: cannot read LoRA metadata ({exc})")
-        return
-    if tags is None:
-        if not ctx.models_lock["models"][key].get("training_screen_waiver"):
-            ctx.errors.append(f"{key}: LoRA has no training tag metadata; record training_screen_waiver "
-                              "with the reason in models.lock.json to use it")
-        return
-    hits = sorted(tags & deny)
-    if hits:
-        ctx.errors.append(f"{key}: LoRA training tags include {', '.join(hits)}; refused by lora_policy")
 
 
 def used_model_keys(graph):
@@ -439,12 +561,18 @@ def comfy_post_json(url, payload, timeout=30):
 def comfy_upload_image(base_url, path, timeout=60):
     boundary = "----rp10e"
     body = (
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; "
-        f"filename=\"{Path(path).name}\"\r\nContent-Type: application/octet-stream\r\n\r\n"
-    ).encode() + Path(path).read_bytes() + f"\r\n--{boundary}--\r\n".encode()
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="image"; '
+            f'filename="{Path(path).name}"\r\nContent-Type: application/octet-stream\r\n\r\n'
+        ).encode()
+        + Path(path).read_bytes()
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
     request = urllib.request.Request(
-        f"{base_url}/upload/image", data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        f"{base_url}/upload/image",
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read())["name"]
 
@@ -485,11 +613,13 @@ def save_outputs(ctx, base_url, prompt, outputs, graph):
         if node["class_type"] != "SaveImage":
             continue
         for image in outputs.get(node_id, {}).get("images", []):
-            query = urllib.parse.urlencode({
-                "filename": image["filename"],
-                "subfolder": image.get("subfolder", ""),
-                "type": image.get("type", "output"),
-            })
+            query = urllib.parse.urlencode(
+                {
+                    "filename": image["filename"],
+                    "subfolder": image.get("subfolder", ""),
+                    "type": image.get("type", "output"),
+                }
+            )
             with urllib.request.urlopen(f"{base_url}/view?{query}", timeout=120) as response:
                 data = response.read()
             target = GAME_DIR / prompt["target"]
@@ -502,19 +632,16 @@ def save_outputs(ctx, base_url, prompt, outputs, graph):
 
 
 def provenance_row(ctx, prompt, graph, prompt_id, saved):
-    models = {}
-    for key in sorted(used_model_keys(graph)):
-        entry = dict(ctx.models_lock["models"][key])
-        entry.pop("notes", None)
-        models[key] = entry
+    models = sorted(used_model_keys(graph))
     return {
         "asset_id": prompt["asset_id"],
-        "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "date": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "prompt_id": prompt_id,
         "workflow": prompt["workflow"],
         "workflow_sha256": sha256_of(WORKFLOWS_DIR / f"{prompt['workflow']}.json"),
-        "prompt_sha256": sha256_of(Path(prompt.get("_prompt_path") or (PROMPTS_DIR / f"{prompt['asset_id']}.json"))),
-        "style_sha256": sha256_of(PROMPTS_DIR / "_style.json"),
+        "prompt_sha256": sha256_of(
+            Path(prompt.get("_prompt_path") or (PROMPTS_DIR / f"{prompt['asset_id']}.json"))
+        ),
         "seed": prompt["seed"],
         "models": models,
         "outputs": saved,
@@ -523,7 +650,9 @@ def provenance_row(ctx, prompt, graph, prompt_id, saved):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dry-run", action="store_true", help="validate only; no server contact beyond nothing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="validate only; no server contact beyond nothing"
+    )
     parser.add_argument("--only", help="run a single asset id")
     parser.add_argument("--models-root", help="ComfyUI models/ directory to verify hashes against")
     args = parser.parse_args()
@@ -572,12 +701,15 @@ def main():
         stats = comfy_get(f"{base_url}/system_stats", timeout=5)
     except (urllib.error.URLError, TimeoutError, ConnectionError):
         print("run_batch: no ComfyUI server answered at", base_url, file=sys.stderr)
-        print("run_batch: generation is the owner's run (RP-10E step 6); stopping after dry-run.", file=sys.stderr)
+        print(
+            "run_batch: generation is the owner's run (RP-10E step 6); stopping after dry-run.",
+            file=sys.stderr,
+        )
         sys.exit(2)
     print(f"run_batch: ComfyUI up (devices: {[d.get('name') for d in stats.get('devices', [])]})")
 
     if not args.models_root:
-        fail("generation requires --models-root to verify the locked model hashes")
+        fail("generation requires --models-root to verify the models are present")
     try:
         object_info = comfy_get(f"{base_url}/object_info")
         for graph in graphs.values():

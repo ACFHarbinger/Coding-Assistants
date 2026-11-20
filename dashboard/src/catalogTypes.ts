@@ -34,8 +34,6 @@ export interface CatalogStats {
   filter_pass_rate: number;
   blocking_tags: BlockingTagRow[];
   allowlist_as_blocker: string[];
-  character_block_hits: number;
-  style_artist_hits: number;
   skip_log_by_rule: Record<string, number>;
   list_version: string;
 }

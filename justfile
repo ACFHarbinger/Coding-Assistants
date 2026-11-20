@@ -59,7 +59,7 @@ help: helper::_print_header
     @echo "  just dashboard               Tauri desk plus the control API"
     @echo "  just dashboard-browser       Vite desk on 127.0.0.1:5177 plus the API"
     @echo "  just art-test                Control tests, benchmark, and layout check"
-    @echo "  just pipeline-test           rogue_play_pipeline tests and config check (pipeline/)"
+    @echo "  just pipeline-test           pipeline tests and config check (pipeline/)"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
@@ -193,3 +193,17 @@ dashboard-browser: helper::_print_header
 # Run the art desk unit tests
 art-test:
     just art::test
+
+# Lint, format-check and type-check (mypy, pyright) the ComfyUI sheet tools, then run their tests
+comfy-check:
+    cd game/tools/art/comfyui && uv run ruff check --config ruff.toml character_sheet.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py sheet_status.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py ../../../tests/tools/test_sheet_status.py ../../../tests/tools/test_skin_lock.py
+    cd game/tools/art/comfyui && uv run ruff format --config ruff.toml --check character_sheet.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py sheet_status.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py ../../../tests/tools/test_sheet_status.py ../../../tests/tools/test_skin_lock.py
+    cd game/tools/art/comfyui && uv run mypy
+    cd game/tools/art/comfyui && uv run pyright
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_character*.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_regress.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_sheet_status.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_skin_lock.py"
+    python3 game/tools/art/comfyui/run_batch.py --dry-run
+    python3 game/tools/art/comfyui/sheet_status.py > /dev/null
+    python3 game/tools/art/comfyui/regress.py --dry-run

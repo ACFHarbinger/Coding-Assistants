@@ -187,8 +187,8 @@ def theme_links(prs, color=TEAL):
             root = etree.fromstring(part.blob)
             for tag in ("hlink", "folHlink"):
                 for el in root.iter("{%s}%s" % (ns, tag)):
-                    for child in list(el):
-                        el.remove(child)
+                    for worker in list(el):
+                        el.remove(worker)
                     etree.SubElement(el, "{%s}srgbClr" % ns, val=color)
             part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
 

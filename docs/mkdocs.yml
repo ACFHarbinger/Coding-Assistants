@@ -65,6 +65,8 @@ nav:
   - Roadmap:
       - Overview: moon/ROADMAP.md
       - Changelog: moon/CHANGELOG.md
+  - Planning:
+      - Steam Adult DLC Research: planning/steam-adult-dlc-research.md
   - Localization:
       - Translator Brief: localization/TRANSLATOR_BRIEF.md
   - Playtest:
@@ -75,7 +77,7 @@ nav:
       - Survey: playtest/SURVEY.md
       - Consent and Data: playtest/CONSENT_AND_DATA.md
   - Design:
-      - Card Authoring Guide: design/card_authoring.md
+      - Card Authoring Guide: design/guides/card_authoring.md
       - Game Design Document: design/game_design_document.md
       - Lore Bible: design/bibles/lore_bible.md
       - Enemy Bible: design/bibles/enemy_bible.md
@@ -87,12 +89,16 @@ nav:
       - Boss 1 Brief: design/characters/boss_1_brief.md
       - Boss 2 Brief: design/characters/boss_2_brief.md
       - Boss 3 Brief: design/characters/boss_3_brief.md
+      - Boss 4 Brief: design/characters/boss_4_brief.md
+      - Elite 1 Brief: design/characters/elite_1_brief.md
       - Elite 2 Brief: design/characters/elite_2_brief.md
+      - Elite 3 Brief: design/characters/elite_3_brief.md
       - Art Bible: design/bibles/art_bible.md
       - Art Pipeline v0: design/art_pipeline_v0.md
-      - Image Generation and HITL: design/guides/image_generation_hitl_guide.md
-      - Women's Clothing Design Guide: design/guides/womens_clothing_design_guide.md
-      - Poses and Romance Scenes: design/guides/poses_and_romance_scenes_guide.md
+      - Image Generation Guide: design/guides/image_gen/image_generation_and_hitl_art_pipeline_guide.md
+      - AI Game Asset Creation Guide: design/guides/image_gen/ai_game_asset_creation_guide.md
+      - Short AI Animations Guide: design/guides/image_gen/short_ai_animations_guide.md
+      - AI Game Development Guide: design/guides/ai_game_development_guide.md
       - Audio Design: design/audio_design_document.md
       - Pitch Deck: design/pitch_deck.md
       - Production Roadmap: design/production_roadmap.md

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Linux x86_64 playtest export.
-# Never fetches, configures, or builds godot-cpp. Never downloads templates.
+# Configures the linux-release preset and builds rogue_play_core against
+# godot-cpp template_release. No separate export CMake, no debug fallback.
+# Never downloads export templates.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -10,7 +12,7 @@ STAMP="$GAME/scripts/build_stamp.json"
 PRESET="$GAME/export_presets.cfg"
 GODOT="${GODOT:-godot}"
 JOBS="${JOBS:-2}"
-OWNER_BUILD="nice -n 19 cmake --build game/build --target rogue_play_core -j 2"
+RELEASE_SO="$GAME/bin/librogue_play_core.linux.template_release.x86_64.so"
 
 if ! command -v "$GODOT" >/dev/null 2>&1 && [[ ! -x "$GODOT" ]]; then
 	echo "GODOT binary not found: $GODOT" >&2
@@ -26,20 +28,6 @@ TPZ_URL="https://github.com/godotengine/godot-builds/releases/download/${RELEASE
 DEFAULT_TEMPLATES="${HOME}/.local/share/godot/export_templates"
 TEMPLATES_ROOT="${GODOT_EXPORT_TEMPLATES:-$DEFAULT_TEMPLATES}"
 
-RELEASE_LIB="$GAME/build/bin/libgodot-cpp.linux.template_release.x86_64.a"
-GODOT_CPP_SRC="$GAME/build/_deps/godot-cpp-src"
-GODOT_CPP_GEN="$GAME/build/_deps/godot-cpp-build/gen/include"
-DEBUG_SO="$GAME/build/librogue_play_core.so"
-BIN_SO="$GAME/bin/librogue_play_core.linux.x86_64.so"
-
-godot_cpp_stamp() {
-	find "$GAME/build" -name 'libgodot-cpp*.a' -printf '%p %T@ %s\n' 2>/dev/null | sort
-}
-
-headers_ready() {
-	[[ -d "$GODOT_CPP_SRC/include" && -d "$GODOT_CPP_GEN" && -d "$GODOT_CPP_SRC/gdextension" ]]
-}
-
 json_escape() {
 	local value=$1
 	value=${value//\\/\\\\}
@@ -50,62 +38,20 @@ json_escape() {
 	printf '%s' "$value"
 }
 
-SO=""
-CONFIGURATION="debug"
-if [[ -f "$RELEASE_LIB" ]]; then
-	if ! headers_ready; then
-		echo "Release archive exists at $RELEASE_LIB but godot-cpp headers are missing." >&2
-		echo "Looked for $GODOT_CPP_SRC/include, $GODOT_CPP_GEN, and $GODOT_CPP_SRC/gdextension." >&2
-		echo "Refusing to fetch or build godot-cpp." >&2
-		exit 2
-	fi
-	echo "Release godot-cpp found at $RELEASE_LIB"
-	echo "Configuring isolated build $GAME/build/export-release (imported archive; godot-cpp is not built)."
-	BEFORE="$(godot_cpp_stamp)"
-	mkdir -p "$GAME/build"
-	cmake -S "$GAME/tools/export" -B "$GAME/build/export-release" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-		-DRP_GODOT_CPP_LIB="$RELEASE_LIB" \
-		-DRP_GODOT_CPP_SRC="$GODOT_CPP_SRC" \
-		-DRP_GODOT_CPP_GEN="$GODOT_CPP_GEN"
-	BUILD_LOG="$GAME/build/export-release-build.log"
-	nice -n 19 cmake --build "$GAME/build/export-release" --target rogue_play_core -j "$JOBS" | tee "$BUILD_LOG"
-	if grep -qE 'godot-cpp-build/|Scanning dependencies of target godot-cpp|Building CXX object .*godot-cpp' "$BUILD_LOG"; then
-		echo "godot-cpp compile step appeared in $BUILD_LOG" >&2
-		exit 1
-	fi
-	AFTER="$(godot_cpp_stamp)"
-	if [[ "$BEFORE" != "$AFTER" ]]; then
-		echo "A libgodot-cpp archive under $GAME/build changed during the release build." >&2
-		exit 1
-	fi
-	SO="$GAME/build/export-release/librogue_play_core.so"
-	CONFIGURATION="release"
-	echo "Shipped a release-linked extension from the isolated build."
-else
-	echo "No release godot-cpp library at $RELEASE_LIB"
-	echo "Debug fallback: copying the existing debug extension. CMake is not invoked."
-	if [[ -f "$DEBUG_SO" ]]; then
-		SO="$DEBUG_SO"
-	elif [[ -f "$BIN_SO" ]]; then
-		SO="$BIN_SO"
-	else
-		echo "Missing debug extension." >&2
-		echo "Looked for $DEBUG_SO and $BIN_SO." >&2
-		echo "Build it from the repository root with:" >&2
-		echo "  $OWNER_BUILD" >&2
-		exit 2
-	fi
-	echo "Shipping the existing debug extension: $SO"
-fi
-
-if [[ ! -f "$SO" ]]; then
-	echo "Extension library is missing: $SO" >&2
+echo "Configuring linux-release (godot-cpp template_release)."
+(
+	cd "$GAME"
+	cmake --preset linux-release
+	nice -n 19 cmake --build --preset linux-release --target rogue_play_core --parallel "$JOBS"
+)
+if [[ ! -f "$RELEASE_SO" ]]; then
+	echo "Release extension was not written: $RELEASE_SO" >&2
 	exit 2
 fi
-mkdir -p "$GAME/bin" "$OUT"
-# Only the release entry in rogue_play_core.gdextension; the editor's debug
-# library under bin/ is left as it is.
-cp -f "$SO" "$GAME/bin/librogue_play_core.linux.template_release.x86_64.so"
+CONFIGURATION="release"
+echo "Release extension: $RELEASE_SO"
+
+mkdir -p "$OUT"
 
 template_dir=""
 if [[ -f "${TEMPLATES_ROOT}/linux_release.x86_64" ]]; then

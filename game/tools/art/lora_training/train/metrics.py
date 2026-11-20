@@ -19,9 +19,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from datetime import datetime
-from typing import Any, Iterator, TextIO
-
+from pathlib import Path
+from typing import Any, TextIO
 
 # Timestamp format: ISO 8601 with Z suffix for UTC
 _TIMESTAMP_FMT = "%Y-%m-%dT%H:%M:%S.%fZ"
@@ -55,9 +56,7 @@ _TQDM_RE = re.compile(
 )
 
 # Memory usage pattern: "Memory: 20480MiB / 24576MiB"
-_MEMORY_RE = re.compile(
-    r"Memory:\s*(?P<used>\d+)MiB\s*/\s*(?P<total>\d+)MiB"
-)
+_MEMORY_RE = re.compile(r"Memory:\s*(?P<used>\d+)MiB\s*/\s*(?P<total>\d+)MiB")
 
 # Gradient norm pattern: "Grad norm: 1.2345"
 _GRAD_NORM_RE = re.compile(r"Grad norm:\s*(?P<grad_norm>\S+)")
@@ -187,7 +186,12 @@ def _parse_grad_norm(line: str) -> dict[str, Any] | None:
 # Order matters: try accelerate first (more specific with [rankN] prefix),
 # then kohya (without prefix), then other patterns
 _PARSERS = [
-    ("accelerate_step", _ACCELERATE_RANK_RE, _parse_accelerate_step, lambda m: f"rank{m.group('rank')}"),
+    (
+        "accelerate_step",
+        _ACCELERATE_RANK_RE,
+        _parse_accelerate_step,
+        lambda m: f"rank{m.group('rank')}",
+    ),
     ("kohya_step", _KOHYA_STEP_RE, _parse_kohya_step, lambda m: None),
     ("tqdm", _TQDM_RE, _parse_tqdm, lambda m: None),
     ("memory", _MEMORY_RE, _parse_memory, lambda m: None),
@@ -214,7 +218,7 @@ def parse_line(line: str, run_id: str = "", default_gpu_id: str = "") -> list[di
     results: list[dict[str, Any]] = []
     timestamp = _make_timestamp()
 
-    for name, pattern, parser, gpu_extractor in _PARSERS:
+    for _name, pattern, parser, gpu_extractor in _PARSERS:
         match = pattern.search(line)
         if not match:
             continue
@@ -223,7 +227,7 @@ def parse_line(line: str, run_id: str = "", default_gpu_id: str = "") -> list[di
         if parsed is None:
             continue
 
-        gpu_id = gpu_extractor(match) if gpu_extractor else default_gpu_id
+        gpu_id = gpu_extractor(match) or default_gpu_id
 
         # Flatten the parsed dict into individual metric records
         for key, value in parsed.items():
@@ -237,7 +241,7 @@ def parse_line(line: str, run_id: str = "", default_gpu_id: str = "") -> list[di
                     "gpu_id": gpu_id if gpu_id else default_gpu_id,
                 }
                 results.append(record)
-        
+
         # If we got results from a parser, stop here to avoid duplicates
         # This is important for lines that might match multiple patterns
         if results:
@@ -246,7 +250,9 @@ def parse_line(line: str, run_id: str = "", default_gpu_id: str = "") -> list[di
     return results
 
 
-def parse_lines(lines: list[str], run_id: str = "", default_gpu_id: str = "") -> list[dict[str, Any]]:
+def parse_lines(
+    lines: list[str], run_id: str = "", default_gpu_id: str = ""
+) -> list[dict[str, Any]]:
     """Parse multiple log lines.
 
     Args:
@@ -263,7 +269,9 @@ def parse_lines(lines: list[str], run_id: str = "", default_gpu_id: str = "") ->
     return all_results
 
 
-def parse_stream(stream: TextIO, run_id: str = "", default_gpu_id: str = "") -> Iterator[dict[str, Any]]:
+def parse_stream(
+    stream: TextIO, run_id: str = "", default_gpu_id: str = ""
+) -> Iterator[dict[str, Any]]:
     """Parse a stream of log lines.
 
     Args:
@@ -274,10 +282,9 @@ def parse_stream(stream: TextIO, run_id: str = "", default_gpu_id: str = "") -> 
     Yields:
         Metric record dicts as they are parsed.
     """
-    for line in stream:
-        line = line.rstrip("\n").rstrip("\r")
-        for record in parse_line(line, run_id, default_gpu_id):
-            yield record
+    for raw in stream:
+        line = raw.rstrip("\n").rstrip("\r")
+        yield from parse_line(line, run_id, default_gpu_id)
 
 
 def parse_file(path: str, run_id: str = "", default_gpu_id: str = "") -> list[dict[str, Any]]:
@@ -291,7 +298,7 @@ def parse_file(path: str, run_id: str = "", default_gpu_id: str = "") -> list[di
     Returns:
         List of all metric record dicts from the file.
     """
-    with open(path, "r", encoding="utf-8") as f:
+    with Path(path).open(encoding="utf-8") as f:
         return list(parse_stream(f, run_id, default_gpu_id))
 
 
@@ -302,7 +309,7 @@ def write_jsonl(records: list[dict[str, Any]], path: str) -> None:
         records: List of metric record dicts.
         path: Path to the output JSONL file.
     """
-    with open(path, "w", encoding="utf-8") as f:
+    with Path(path).open("w", encoding="utf-8") as f:
         for record in records:
             f.write(json.dumps(record, sort_keys=True) + "\n")
 
@@ -317,9 +324,9 @@ def read_jsonl(path: str) -> list[dict[str, Any]]:
         List of metric record dicts.
     """
     records: list[dict[str, Any]] = []
-    with open(path, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
+    with Path(path).open(encoding="utf-8") as f:
+        for raw in f:
+            line = raw.strip()
             if line:
                 records.append(json.loads(line))
     return records

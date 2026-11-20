@@ -100,7 +100,7 @@ export default function CraftPage() {
                 ControlNet on your line art, IP-Adapter on your own paintings,
                 regional prompts tied to layers, inpaint inside a mask. Custom
                 graphs run from Krita so you are not tabbing into a node
-                playground to finish a card. Adult studies stay on your
+                playground to finish a card. Studies stay on your
                 machine.
               </span>
             </li>

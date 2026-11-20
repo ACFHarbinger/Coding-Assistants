@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "scissor-glaive-dancer",
+  "lock": "art/concepts/mob-1/scissor_glaive_dancer-draft.jpg",
+  "notes": "Scissor-Glaive Dancer draft lock. Clockwork porcelain ballerina automaton holding twin crossed bronze scissor-glaive blades overhead in both mechanical hands, so shared free-hand standing poses are skipped.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, android, robot, porcelain, doll_joints, mechanical_parts, pale_skin, hair_slicked_back, hair_bun, forehead",
+    "eyes": "yellow_eyes",
+    "expression": "smile, closed_mouth",
+    "head": "halo, headphones, mechanical_ears, hoop_earrings",
+    "outfit": "white_body, armor, red_skirt, sash, ribbon, tattered_clothes, ballet_slippers, dual_wielding, holding_weapon, scissors, blade",
+    "pose": "standing, arms_up, dancing",
+    "scene": "full_body, dark_background, gothic, stained_glass, red_rose"
+  },
+  "skeleton": {
+    "scale": 0.82,
+    "offset": [
+      102,
+      122
+    ]
+  }
+}

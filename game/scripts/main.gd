@@ -1,7 +1,14 @@
 extends Control
 
+const PlaytestSmoke := preload("res://scripts/playtest_smoke.gd")
+
 
 func _ready() -> void:
+	# Export templates ignore --script and start this scene. Defer so add_child
+	# is not called while the tree is still setting up its children.
+	if PlaytestSmoke.should_delegate():
+		PlaytestSmoke.run.call_deferred(get_tree())
+		return
 	GameI18n.install_csv()
 	CrashNote.install(self)
 	_bind_backdrop()
@@ -43,9 +50,9 @@ func _gate_first_run_notice() -> void:
 
 
 func _set_menu_usable(usable: bool) -> void:
-	for child in $Menu.get_children():
-		if child is BaseButton:
-			(child as BaseButton).disabled = not usable
+	for node in $Menu.get_children():
+		if node is BaseButton:
+			(node as BaseButton).disabled = not usable
 
 
 func _bind_backdrop() -> void:

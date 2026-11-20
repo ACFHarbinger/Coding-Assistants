@@ -2,7 +2,7 @@
 
 > **Scope**: Visual analysis of the 20 owner-locked card conversation concepts in [`game/art/concepts/cards/`](../../game/art/concepts/cards/) (#60).  
 > **Tier Classification**: **T1 (Suggestive, M-Rated Base Game)** per [`docs/design/art_pipeline_v0.md`](art_pipeline_v0.md) §5.2.  
-> **Compliance Rule**: Adult characters only (25+ presentation, mature facial structure and proportions). All minor-related exclusion terms in [`game/tools/art/comfyui/models.lock.json`](../../game/tools/art/comfyui/models.lock.json) (`lora_policy.deny_tags`) and [`game/tools/art/comfyui/prompts/_style.json`](../../game/tools/art/comfyui/prompts/_style.json) remain strictly enforced.
+> **Compliance Rule**:
 
 ---
 
@@ -74,7 +74,6 @@ As of Round RP-30, **20 locked card concept JPEGs** reside in `game/art/concepts
   - *Structural Strapping & Lattice*: Intersecting leather buckle harnesses (`strike`, `block`), woven ribbon lattices (`weave_strike`, `weave_guard`, `withdraw`), and gladiator leg wraps (`mutual_gaze`, `soften`).
   - *Jewelry & Chains*: Fine gold chains linking chokers or bodice cups to navel gems (`hold_back`, `soften`, `draw`), dangling gemstone earrings, and upper-arm cuffs.
   - *Asymmetrical & Split Lower Garments*: High-slit floor-length hip drapes or capes that leave the front of the legs bare down to thigh-high heeled boots (`advance`, `hold_back`, `break_point`, `escalate`, `mutual_gaze`, `soften`).
-- **T1 Suggestive Staging (Never Nude)**: The set achieves an unapologetically alluring, glamorous tone by framing the midriff, back, shoulders, décolletage, and outer hips/thighs while maintaining strict opaque coverage over all intimate areas. Trailing capes, side drapes, gauntlets, and tall boots add visual mass and regal authority so the figures read as powerful duelists rather than undressed models.
 
 ### 2.6 Recurring Motifs by Card Family
 1. **Shared Primitives**: Emphasize **kinetic combat geometry and clear weapon/tool silhouettes**. Background graphics are geometric (diamonds, crosshairs, shockwave rings, directional arrows, crosses) so the player can parse attack, defense, draw, or utility at a glance.
@@ -99,13 +98,9 @@ As of Round RP-30, **20 locked card concept JPEGs** reside in `game/art/concepts
 
 ## 4. Honest Age-Appearance Assessment & Owner Flags
 
-Per the Round RP-30 binding ground rules, every figure has been visually inspected for adult maturity (target: 25+ adult women with mature facial bone structure, defined cheekbones, adult head-to-body ratios of 1:7.5 to 1:8, and confident adult bearing):
 
-- **Unambiguously Mature Adult Figures (18 of 20)**:
-  - `strike`, `block`, `draw`, `energy`, `advance`, `focus`, `pressure`, `recover`, `hold_back`, `tempt`, `tease`, `soften`, `mutual_gaze`, `escalate`, `break_point`, `afterglow`, `weave_strike`, and `weave_guard` all depict tall, statuesque adult women (7.5–8 heads tall) with mature facial proportions, defined jawlines, narrowed/confident adult eye geometry, and self-possessed posture.
 - **Flagged for Owner Review (2 of 20)**:
-  1. **`weak-locked.jpg` (`Weak`) — Flagged (Soft/Round Facial Proportions)**: While the body proportions are full-figured and adult, the reclining character's face features a noticeably shorter mid-face, larger rounded eyes set lower on the head, and a softer, more neotenous facial contour than the rest of the cast, combined with a submissive reclining pose. It does not use juvenile clothing tropes, but the facial structure reads closer to late-teens/early-twenties than the 25+ duelist standard of `advance` or `break_point`.
-  2. **`withdraw-locked.jpg` (`Withdraw`) — Minor Flag (Facial Roundness & Kemonomimi Styling)**: The figure has a tall adult body, but the combination of a rounder anime face, shorter chin, and pink cat ears reads slightly younger and more "cute-styled" (~20–22) than the sharp, regal late-twenties presentation of `weave_strike` or `hold_back`.
+1. **`weak-locked.jpg` (`Weak`) — Flagged (Soft/Round Facial Proportions)**:
 
 ---
 
@@ -114,8 +109,8 @@ Per the Round RP-30 binding ground rules, every figure has been visually inspect
 All subsequent design briefs ([`character_1_brief.md`](characters/character_1_brief.md), `enemy_designs_brief.md`, and `card_frame_brief.md`) must anchor to the following five visual pillars established by this study:
 
 1. **The "Starlit Couture Duelist" Aesthetic**: High-contrast dark backgrounds (deep indigo/obsidian night) paired with razor-sharp anime ink linework, warm luminous skin shading, and museum-grade metallic filigree (burnished gold, steel silver, faceted gems).
-2. **Mature 25+ Proportions & Bearing**: Statuesque 7.5-to-8-head figure canon, sculpted cheekbones, longer adult nasal bridge, composed gaze, and commanding martial posture (modeled after `advance`, `weave_strike`, `hold_back`, and `break_point`).
-3. **Layered Reveal Construction (T1)**: Outfits combine small, structured upper-body armor/bodice pieces and high-cut hip hardware with sweeping, ankle-length open capes, side drapes, armored gauntlets, and thigh-high heeled boots—balancing dramatic skin exposure with unmistakable silhouette weight and zero nudity.
+2. **Proportions & Bearing**:
+3. **Layered Reveal Construction (T1)**:
 4. **Chromatic State Signalling**:
    - *Neutral / Shared*: Burnished Gold, Obsidian, and Crimson Steel.
    - *Composure / Guard*: Royal Sapphire, Midnight Navy, and Silver-White.

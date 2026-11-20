@@ -24,7 +24,7 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 
 - [Game Design Document](design/game_design_document.md) — pillars, content tiers, and the duo-boss note
 - [Lore Bible](design/bibles/lore_bible.md) — world, people, and open questions (draft, 2026-11-13)
-- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.6)
+- [Enemy Bible](design/bibles/enemy_bible.md) — roster, fight rules, and stage entries (v1.11)
 - [Run Structure](design/run_structure.md) — stages, map nodes, rest, rewards, and the Thalassa field note (draft, 2026-11-13)
 - [Boss Voice Lines](design/boss_voice_lines.md) — draft barks, changeable
 - [Character 1 Brief](design/characters/character_1_brief.md) — Charlotte
@@ -33,9 +33,18 @@ This repository holds a Godot 4.7.2 game client and C++20 `rules_core` under `ga
 - [Boss 1 Brief](design/characters/boss_1_brief.md) — Thalassa
 - [Boss 2 Brief](design/characters/boss_2_brief.md) — Aster Kensington
 - [Boss 3 Brief](design/characters/boss_3_brief.md) — Vaelen and Nyxara
+- [Boss 4 Brief](design/characters/boss_4_brief.md) — The Circlet Guard
+- [Elite 1 Brief](design/characters/elite_1_brief.md) — Rose Halo, the Rose-Halo Prelate
 - [Elite 2 Brief](design/characters/elite_2_brief.md) — Dr. Verity Nightshade
-- [Art Bible](design/bibles/art_bible.md) — adult-by-design rules, content tiers, and concept locks
+- [Elite 3 Brief](design/characters/elite_3_brief.md) — Empress Michiko Kawashima, the Necromancer
+- [Art Bible](design/bibles/art_bible.md) — content tiers and concept locks
 - [Art Pipeline v0](design/art_pipeline_v0.md) — pinned ComfyUI runner, model lock, and LoRA gate
-- [Image Generation and HITL](design/guides/image_generation_hitl_guide.md) — hosted and local generation, the human review loop, and provenance
-- [Women's Clothing Design Guide](design/guides/womens_clothing_design_guide.md) — wardrobe vocabulary and prompt phrasing
-- [Poses and Romance Scenes](design/guides/poses_and_romance_scenes_guide.md) — pose, scene, and romance staging vocabulary
+- [Production Roadmap](design/production_roadmap.md) — month-one gates and the months 2–12 look-ahead
+- [Image Generation and HITL Art Pipeline Guide](design/guides/image_gen/image_generation_and_hitl_art_pipeline_guide.md) — models, reference edits, and the review loop
+- [AI-Assisted Game Asset Creation Guide](design/guides/image_gen/ai_game_asset_creation_guide.md) — sprites, sheets, card art, UI, backgrounds, icons, and VFX
+- [Short AI Animations Guide](design/guides/image_gen/short_ai_animations_guide.md) — short scene clips from locked key art
+- [AI Game Development Guide](design/guides/ai_game_development_guide.md) — directing coding and generation tools, to be updated as we go
+
+## Planning
+
+- [Steam adult DLC research](planning/steam-adult-dlc-research.md) — findings on a T1 Steam base, a separate T2 DLC, and an off-Steam backup (guideline, 2026-11-18)

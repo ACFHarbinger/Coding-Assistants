@@ -50,7 +50,7 @@ last enabled owner cannot be disabled or demoted.
 
 Owner checks precede dispatch for safety-list writes (`/filters/*`), source and
 `paid_tier` writes (`/sources/*`), cloud/storage settings writes (`/settings/*`),
-training/Comfy mutations and adult-confirm/promote. Pipeline filter and settings
+training/Comfy mutations and reviewed-confirm/promote. Pipeline filter and settings
 write handlers are integration hooks: owners receive 501 until those handlers
 land; partners receive 403; reads fall through to 404. Partner search, curation, drafts and studio use their own
 tokens. Image responses use `Cache-Control: no-store`.
@@ -88,15 +88,15 @@ Kinds are `crawl`, `frames`, `enrich`, `train`, `eval`, `sweep`, and `asset`.
 Creation and cancellation of the last four require an owner; creation also
 requires `confirm: true`. Crawl payloads default to `dry_run: true`.
 
-Workers run as `python -m rogue_play_pipeline <kind> --job <id>`, using
-`pipeline/.venv/bin/python` or `ROGUE_PLAY_PIPELINE_PYTHON`. The supervisor passes
+Workers run as `python -m pipeline.src <kind> --job <id>` from the repository root, using
+`ROGUE_PLAY_PIPELINE_PYTHON`, else `pipeline/.venv/bin/python` if it exists, else the control interpreter. The supervisor passes
 `ROGUE_PLAY_JOB_DB` with the resolved database path, a per-job
 `ROGUE_PLAY_JOB_TOKEN` (hashed in `worker_processes`), and
 `ROGUE_PLAY_CONTROL_URL` for the loopback desk. The stub worker POSTs one
 heartbeat over urllib. **Workers are row-reading stubs:** `succeeded` means the
 row was validated; no crawl, training, generation, or other backend work runs yet.
 
-GPU requests use the §3.1 request shape through a persistent `gpu-broker` child
+GPU requests use the §3.1 request shape through a persistent `gpu-broker` worker
 and its `LeasePool`; the API never imports the pipeline package. CPU workers
 receive an empty `CUDA_VISIBLE_DEVICES`; GPU workers receive their leased UUIDs.
 Process existence does not refresh a heartbeat. A broker snapshot of `stale`
@@ -113,8 +113,8 @@ uses Linux process groups and `/proc`; Windows clients use the same HTTP API.
 
 ## Catalog routes
 
-The service lazily starts `python -m rogue_play_pipeline catalog-broker`. That
-stdio child owns the SQLite connection and query compiler; control imports no
+The service lazily starts `python -m pipeline.src catalog-broker`. That
+stdio worker owns the SQLite connection and query compiler; control imports no
 pipeline package. It reads the current filter/config files on each request.
 
 - `GET /catalog/images`: `q` or JSON `query`, repeated `tag`, `source_site`,
@@ -128,7 +128,7 @@ pipeline package. It reads the current filter/config files on each request.
   `image_id`, `sha256_prefix`, string tags and the actual total into the existing
   Search screen's response shape.
 - `GET /catalog/stats?dataset=`: catalog or immutable dataset aggregates.
-- `POST /pipeline/query/preview`: `{source, query, style_filter}` returns the
+- `POST /pipeline/query/preview`: `{source, query}` returns the
   dashboard's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
   `preview_scope: catalog` identifies actual local catalog counts; it does not
   estimate an upstream site's listing. `source` selects the compiler adapter;
@@ -141,7 +141,7 @@ pipeline package. It reads the current filter/config files on each request.
 The owner can export; a partner needs the `dataset_export` grant, assigned through
 owner-only `POST /accounts` using `grants: ["dataset_export"]` (`[]` revokes it).
 This rotates the account token as other account updates do. Every selected T1/T2
-image must already have a passed adult-appearance review recorded in the catalog.
+image must already have a passed appearance review recorded in the catalog.
 The request cannot supply replacement provenance or review fields.
 
 Snapshots go to `$ROGUE_PLAY_HOT/datasets/{version_id}` through the storage guard

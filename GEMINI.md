@@ -1,3 +1,4 @@
 # GEMINI.md
 
-See [AGENTS.md](AGENTS.md) — the authoritative instructions file for AI coding assistants working on this repository.
+See [AGENTS.md](AGENTS.md). It is the only instructions file for AI coding
+agents in this repository.

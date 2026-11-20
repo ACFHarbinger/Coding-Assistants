@@ -22,7 +22,6 @@ sources:
     paid_tier_notes: >
       Gold/Platinum raise the tag-slot cap and some query limits. Owner
       decision, case by case; the free Member tier is the default.
-    style_filter: false
   gelbooru:
     adapter: gelbooru
     host: gelbooru.com
@@ -33,7 +32,6 @@ sources:
     tags_before_download: true
     paid_tier: false
     paid_tier_notes: No paid API tier is used; the free DAPI is the default.
-    style_filter: false
   safebooru:
     adapter: gelbooru
     host: safebooru.org
@@ -44,7 +42,6 @@ sources:
     tags_before_download: true
     paid_tier: false
     paid_tier_notes: No paid tier exists.
-    style_filter: false
   rule34:
     adapter: gelbooru
     host: rule34.xxx
@@ -56,7 +53,6 @@ sources:
     nsfw_subset: true
     paid_tier: false
     paid_tier_notes: No paid tier is used.
-    style_filter: false
   pixiv:
     adapter: pixiv
     host: www.pixiv.net
@@ -65,7 +61,6 @@ sources:
     tags_before_download: false
     paid_tier: false
     paid_tier_notes: Pixiv Premium does not change API access; stays off.
-    style_filter: false
   deviantart:
     adapter: deviantart
     host: www.deviantart.com
@@ -74,7 +69,6 @@ sources:
     tags_before_download: false
     paid_tier: false
     paid_tier_notes: No paid API tier is used.
-    style_filter: false
   reddit:
     adapter: praw
     host: oauth.reddit.com
@@ -85,10 +79,9 @@ sources:
     paid_tier_notes: >
       Official Reddit API. A paid or higher tier is a later owner decision if
       rate limits block legitimate personal use.
-    style_filter: false
     # Owner-accepted subreddits (Afonso, review of 2026-11-13, pasted 2026-11-14 from
-    # the notes marked accepted in docs/research/reddit_candidates.csv). Per-job age
-    # filter, §10.4 block list and review tags still apply to every one of them.
+    # the notes marked accepted in docs/research/reddit_candidates.csv). The banned-tag
+    # check (pipeline/src/filter/banned_tags.py) still applies to every one of them.
     categories:
       ecchi_hentai_anime:
         - 2Booty

@@ -1,0 +1,26 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "clasp-rib-frame",
+  "lock": "art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg",
+  "notes": "Clasp Rib-Frame combat lock. Faceless white mask, ballet pointe stance, wrist blades; skip_poses [\"*\"]. --fit-auto finds no face; skeleton is a manual fit_from_boxes using the mask as a face stand-in (work box ~380,90,500,230, sole row 1050). Standing BASE cannot match the raised pointe leg; head/shoulders/arm span checked with --fit-preview.",
+  "skip_poses": [
+    "*"
+  ],
+  "skip_expressions": ["*"],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, long_hair, wavy_hair, auburn_hair, red_hair, large_breasts, toned",
+    "eyes": "",
+    "expression": "",
+    "head": "white_mask, blank_mask, faceless",
+    "outfit": "white_armor, bone_armor, ribbed, corset, white_gloves, white_footwear, thigh_boots, pointe_shoes, red_straps, buckles, blade, claws, wrist_blades",
+    "pose": "ballet, standing_on_one_leg, arms_outstretched, glowing_ring",
+    "scene": "full_body, stage, marble_floor, red_curtains, spotlight"
+  },
+  "skeleton": {
+    "scale": 0.835,
+    "offset": [
+      93,
+      2
+    ]
+  }
+}

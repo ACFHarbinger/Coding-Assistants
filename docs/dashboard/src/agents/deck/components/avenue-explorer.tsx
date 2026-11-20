@@ -82,84 +82,105 @@ export function AvenueExplorer() {
               </Button>
             ))}
           </div>
-          <Field label="Team">
-            <Choice
-              value={brief.team}
-              options={[
-                [1, "1"],
-                [2, "2"],
-                [3, "3"],
-              ]}
-              onChange={(team) => setBrief({ ...brief, team })}
-            />
-          </Field>
-          <Field label="Pace">
-            <Choice
-              value={brief.pace}
-              options={[
+          <Field
+            label="Team"
+            content={
+              <Choice
+                value={brief.team}
+                options={[
+                  [1, "1"],
+                  [2, "2"],
+                  [3, "3"],
+                ]}
+                onChange={(team) => setBrief({ ...brief, team })}
+              />
+            }
+          />
+          <Field
+            label="Pace"
+            content={
+              <Choice
+                value={brief.pace}
+                options={[
                 ["nights", "Nights"],
                 ["half", "Half time"],
                 ["full", "Full time"],
-              ]}
-              onChange={(pace) => setBrief({ ...brief, pace })}
-            />
-          </Field>
-          <Field label="Consoles">
-            <Choice
-              value={brief.console}
-              options={[
+                ]}
+                onChange={(pace) => setBrief({ ...brief, pace })}
+              />
+            }
+          />
+          <Field
+            label="Consoles"
+            content={
+              <Choice
+                value={brief.console}
+                options={[
                 ["pc-only", "PC only"],
                 ["later", "After PC"],
                 ["required", "Required"],
-              ]}
-              onChange={(console) => setBrief({ ...brief, console })}
-            />
-          </Field>
-          <Field label="Adult cosmetics">
-            <Choice
-              value={brief.adult}
-              options={[
-                ["wardrobe", "All-ages only"],
+                ]}
+                onChange={(console) => setBrief({ ...brief, console })}
+              />
+            }
+          />
+          <Field
+            label="Cosmetics"
+            content={
+              <Choice
+                value={brief.adult}
+                options={[
+                ["wardrobe", "No separate pack"],
                 ["split", "Separate pack"],
                 ["in-base", "Inside the base game"],
-              ]}
-              onChange={(adult) => setBrief({ ...brief, adult })}
-            />
-          </Field>
-          <Field label="Art depth">
-            <Choice
-              value={brief.art}
-              options={[
+                ]}
+                onChange={(adult) => setBrief({ ...brief, adult })}
+              />
+            }
+          />
+          <Field
+            label="Art depth"
+            content={
+              <Choice
+                value={brief.art}
+                options={[
                 ["system", "Systemic"],
                 ["illustrated", "Painted stills"],
                 ["animated", "Animated cast"],
-              ]}
-              onChange={(art) => setBrief({ ...brief, art })}
-            />
-          </Field>
-          <Field label="Language you want to live in">
-            <Choice
-              value={brief.code}
-              options={[
+                ]}
+                onChange={(art) => setBrief({ ...brief, art })}
+              />
+            }
+          />
+          <Field
+            label="Language you want to live in"
+            content={
+              <Choice
+                value={brief.code}
+                options={[
                 ["gdscript", "GDScript"],
                 ["csharp", "C#"],
                 ["typescript", "TypeScript"],
                 ["rust", "Rust"],
-              ]}
-              onChange={(code) => setBrief({ ...brief, code })}
-            />
-          </Field>
-          <Field label="Combat shape">
-            <Choice
-              value={brief.mechanic}
-              options={[
+                ]}
+                onChange={(code) => setBrief({ ...brief, code })}
+              />
+            }
+          />
+          <Field
+            label="Combat shape"
+            content={
+              <Choice
+                value={brief.mechanic}
+                options={[
                 ["forecast", "Forecast"],
                 ["lanes", "Lanes"],
                 ["party", "Party"],
-              ]}
-              onChange={(mechanic) => setBrief({ ...brief, mechanic })}
-            />
-          </Field>
+                ]}
+                onChange={(mechanic) => setBrief({ ...brief, mechanic })}
+              />
+            }
+          />
         </CardContent>
       </Card>
 
@@ -247,17 +268,17 @@ export function AvenueExplorer() {
 
 function Field({
   label,
-  children,
+  content,
 }: {
   label: string;
-  children: ReactNode;
+  content?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">
         {label}
       </p>
-      {children}
+      {content}
     </div>
   );
 }

@@ -1,54 +1,62 @@
-# Building `rules_core` (godot-cpp GDExtension)
+# Building the GDExtension
 
-The week-1 skeleton is a C++20 rules stub plus a GDExtension class `RulesCore`.
-There is no card data and no FlatBuffers schema. The Godot scene is a title
-label; it does not require the native library to show `ui.title`.
+C++20 `rules_core` plus the `RulesCore` GDExtension. `rules_core` has no Godot
+headers. Card, encounter, and run JSON live under `game/data/`.
 
 ## Prerequisites
 
-- CMake ≥ 3.22, a C++20 compiler, Git, Ninja (optional)
-- Godot 4.7.x. CI uses 4.7.2. This machine's check used the `godot` on `PATH`.
+- CMake ≥ 3.22, a C++20 compiler, Git, Ninja, Python 3 (godot-cpp generates bindings at configure time)
+- Godot 4.7.x. CI uses 4.7.2.
 
-`CMakeLists.txt` fetches `godot-cpp` at tag `godot-4.5-stable`. There is no
-`godot-4.7` tag. An extension built against 4.5 loads in later 4.x minors.
-`compatibility_minimum` in `rogue_play_core.gdextension` is `4.5`.
+`cmake/rp_godot_cpp.cmake` fetches godot-cpp commit `507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`
+(tag `10.0.0-stable`) and sets `GODOTCPP_API_VERSION=4.7`.
+`rogue_play_core.gdextension` sets `compatibility_minimum` to `4.7`.
+
+Offline configure, when that commit is already on disk:
+
+```bash
+cmake --preset linux-debug -DFETCHCONTENT_SOURCE_DIR_GODOT_CPP=/path/to/godot-cpp
+```
+
+The FetchContent name `godot-cpp` becomes `GODOT_CPP` in that variable.
 
 ## Build
 
+From `game/`:
+
 ```bash
-cmake -S game -B game/build -DCMAKE_BUILD_TYPE=Release
-cmake --build game/build --target rogue_play_core rules_core_tests
-cmake --build game/build --target rules_core_tests
-ctest --test-dir game/build --output-on-failure
-mkdir -p game/bin
-cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
-cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
+cmake --preset linux-debug
+cmake --build --preset linux-debug --target rogue_play_core
+ctest --preset linux-debug --output-on-failure
+
+cmake --preset linux-release
+cmake --build --preset linux-release --target rogue_play_core
 ```
 
-`game/bin/` is gitignored. `rogue_play_core.gdextension` loads
-`res://bin/librogue_play_core.linux.x86_64.so`. Use `;` comments only in
+`linux-debug` is the editor library: `RP_GODOT_TARGET=template_debug` and
+`RelWithDebInfo` (`-O2 -g`), with godot-cpp hot-reload accounting on.
+`linux-release` is the export library: `template_release` and `-O2`, hot reload off.
+CMake writes the names from godot-cpp's `GODOTCPP_SUFFIX`:
+
+- `game/bin/librogue_play_core.linux.template_debug.x86_64.so`
+- `game/bin/librogue_play_core.linux.template_release.x86_64.so`
+
+`game/bin/` is gitignored. No manual copy. Use `;` comments only in
 `.gdextension` files (`#` breaks library resolution).
 
-Headless `--script` on Godot 4.7.1 loads the extension only when
+Passing `-DCMAKE_BUILD_TYPE=Release` without a preset also selects
+`template_release`. `Debug` and `RelWithDebInfo` select `template_debug`.
+`RP_GODOT_TARGET` overrides that.
+
+Headless `--script` on Godot 4.7 loads the extension only when
 `game/.godot/extension_list.cfg` lists `res://rogue_play_core.gdextension`.
-Opening the editor writes that file. `godot --headless --editor --quit` also
-writes it, then aborts while loading docks (exit 134 on this machine). CI
-writes the one-line file itself.
-
-## API (stub)
-
-| Symbol | Purpose |
-| --- | --- |
-| `rp::make_state(seed)` | Seeded combat and reward PRNG counters |
-| `rp::step(state, action)` | Pure placeholder. `EndTurn` increments `turn` and advances the combat stream |
-| `RulesCore.version()` | Non-empty version string |
-| `RulesCore.step(state, action)` | Same transition over dictionaries (`kind`: `end_turn`) |
+The editor writes that file. CI writes the one-line file itself. The editor
+binary loads the `linux.debug` entry, so smoke runs need the debug library.
 
 ```bash
 godot --path game --headless --script res://tests/rules_core_smoke.gd
 ```
 
-Player-facing copy is `game/i18n/strings.csv` (`ui.title`). The main scene
-reads it with `tr()`.
-
-Next (roadmap week 2, not this skeleton): JSON cards, a replay log, and `rp_sim`.
+Player-facing copy is `game/i18n/strings.csv`. A Linux playtest export is
+`just export-linux`, which configures the `linux-release` preset and stamps
+`"configuration":"release"`.

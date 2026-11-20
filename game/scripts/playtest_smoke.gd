@@ -1,50 +1,69 @@
 extends SceneTree
 
 ## Packed with the Linux playtest export. Also runnable from the editor binary.
+## Export templates drop --script, so the main scene calls run() for this path.
+
+static var _running := false
+
+
+static func should_delegate() -> bool:
+	if _running:
+		return false
+	var args := OS.get_cmdline_args()
+	for flag in ["--script", "-s"]:
+		var idx := args.find(flag)
+		if idx >= 0 and idx + 1 < args.size() and str(args[idx + 1]).ends_with("playtest_smoke.gd"):
+			return true
+	return false
+
+
+static func run(tree: SceneTree) -> void:
+	_running = true
+	await _run(tree)
 
 
 func _init() -> void:
-	_run.call_deferred()
+	run.call_deferred(self)
 
 
-func _run() -> void:
+static func _run(tree: SceneTree) -> void:
 	var failures: Array[String] = []
-	root.size = Vector2i(1280, 720)
+	tree.root.size = Vector2i(1280, 720)
 	GameI18n.install_csv()
-	CrashNote.install(root)
+	CrashNote.install(tree.root)
 	var packed_main: PackedScene = load("res://scenes/main.tscn")
 	if packed_main == null:
 		failures.append("main scene did not load")
-		_finish(failures)
+		_finish(tree, failures)
 		return
 	var main := packed_main.instantiate()
-	root.add_child(main)
+	tree.root.add_child(main)
 	if not main.is_node_ready():
 		main._ready()
-	await process_frame
+	await tree.process_frame
 	var version := str(main.get_node("Version").text)
 	if version.find(BuildStamp.commit()) < 0:
 		failures.append("main menu missing build stamp: '%s'" % version)
-	if str(main.get_node("Title").text) != tr("ui.title"):
+	if str(main.get_node("Title").text) != TranslationServer.translate("ui.title"):
 		failures.append("title '%s'" % main.get_node("Title").text)
 	main.free()
 	if not ClassDB.class_exists("RulesCore"):
 		failures.append("RulesCore class is not registered")
-		_finish(failures)
+		_finish(tree, failures)
 		return
 	SessionSettings.set_prototype(SessionSettings.PROTO_PA)
 	var packed_fight: PackedScene = load("res://scenes/battle/grey_box_fight.tscn")
 	if packed_fight == null:
 		failures.append("fight scene did not load")
-		_finish(failures)
+		_finish(tree, failures)
 		return
 	var fight := packed_fight.instantiate()
-	root.add_child(fight)
+	tree.root.add_child(fight)
 	if not fight.is_node_ready():
 		fight._ready()
 	fight.start_fight(1)
-	await process_frame
-	await process_frame
+	await tree.process_frame
+	await tree.process_frame
 	if str(fight.snapshot().get("outcome", "")) != "ongoing":
 		failures.append("fight did not start ongoing")
 	if fight.snapshot().get("hand", []).is_empty():
@@ -63,16 +82,16 @@ func _run() -> void:
 	if str(fight.snapshot().get("outcome", "")) == "":
 		failures.append("fight snapshot has no outcome after one action")
 	fight.free()
-	await process_frame
-	_finish(failures)
+	await tree.process_frame
+	_finish(tree, failures)
 
 
-func _finish(failures: Array[String]) -> void:
+static func _finish(tree: SceneTree, failures: Array[String]) -> void:
 	SessionSettings.restore_defaults()
 	if failures.is_empty():
 		print("playtest_smoke: PASS")
-		quit(0)
+		tree.quit(0)
 		return
 	for failure in failures:
 		push_error(failure)
-	quit(1)
+	tree.quit(1)

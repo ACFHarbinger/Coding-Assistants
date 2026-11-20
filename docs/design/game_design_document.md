@@ -6,15 +6,13 @@ Scope and schedule live in [`docs/moon/ROADMAP.md`](../moon/ROADMAP.md).
 
 ## 1. High Concept & Genre
 
-An NSFW, Steam-only, anime-style roguelike deckbuilder. Tactical card combat with two hooks: **adult content as a mechanic** and **stance-weaving duelists**.
+Tactical card combat with two hooks:
 
 ---
 
 ## 2. Core Pillars
 
 1. **Stance weaving (hook c):** each card has two faces; the duelist's current stance picks which one resolves (aggression, parries, resource building).
-2. **Adult content as a mechanic (hook f):** an **Allure** meter (0–10) and **Composure/Abandon** states in the rules core trigger threshold events.
-3. **One game:** explicit content ships in the base game and may affect play. No Adults-Only DLC, no second presentation.
 4. **Deterministic simulation:** seeded, data-driven C++20 rules engine, for reproducible replays and fast bot simulation.
 
 ---
@@ -37,13 +35,10 @@ An NSFW, Steam-only, anime-style roguelike deckbuilder. Tactical card combat wit
 ## 4. Content Tiers
 
 Every asset carries a tier tag:
-- **T0:** no adult content (UI frames, system text, card frames, icons, store and marketing images). A manifest tag only; there is no T0 cut of the game (ROADMAP D8). Everything else, cards and enemies included, is at least T1.
-- **T1 (suggestive):** suggestive poses, flirtation, romance.
-- **T2 (explicit):** explicit illustrations and text, in the base game.
+- **T0 (safe for work):** no adult content. Used for the UI, menus, icons, environments and other innocuous assets. These stay T0 even though characters and cards start at T1.
+- **T1 (highly suggestive):** alluring poses, flirtation, romance, kisses, close bodies, revealing outfits and lingerie, with coverage from clothing, drapes or the pose itself. No nudity.
+- **T2 (fully explicit):** everything in T1, plus full nudity and explicit sexual content between consenting adult characters, including strap-ons and other toys, and kinks such as BDSM.
 
-A validator still rejects a T2 asset unless `depot` is `dlc`; it predates the base-game decision and has not been changed.
-
-**Characters** are 18–60 with adult faces and proportions. Every scene shows explicit consent. Cute and hot are both pillars, but nothing childlike: no chibi proportions, school settings, schoolchild styling or minor-coded traits.
 
 ---
 

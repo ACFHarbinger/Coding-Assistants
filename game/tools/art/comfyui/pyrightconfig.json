@@ -1,0 +1,29 @@
+{
+  "include": [
+    "character_sheet.py",
+    "run_batch.py",
+    "pose_maps.py",
+    "sheet_status.py",
+    "../../../tests/tools/test_character_sheet.py",
+    "../../../tests/tools/test_character_lock_workflow.py",
+    "../../../tests/tools/test_character_sheet_schema.py",
+    "bg_pass.py",
+    "contact_sheet.py",
+    "sweep_batch.py",
+    "regress.py",
+    "../../../tests/tools/test_sweep_batch.py",
+    "../../../tests/tools/test_regress.py",
+    "../../../tests/tools/test_sheet_status.py",
+    "../../../tests/tools/test_character_sheet_cli.py",
+    "../../../tests/tools/test_skin_lock.py",
+    "../lora_training/train/__init__.py",
+    "../lora_training/train/metrics.py",
+    "../lora_training/train/run_record.py"
+  ],
+  "extraPaths": [
+    "."
+  ],
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "basic",
+  "reportMissingModuleSource": "none"
+}

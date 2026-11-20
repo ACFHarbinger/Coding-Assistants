@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import type { PropsWithChildren } from "react";
 import ReduxProvider from "../src/libraries/redux/store/ReduxProvider";
 import "../src/styles/tailwind.css";
 import "../src/styles/theme.css";
@@ -18,11 +18,11 @@ export const metadata: Metadata = {
  * the Vite entry (src/main.tsx), since this mounts the identical
  * src/frameworks/react/ shell under Next's App Router instead of Vite.
  */
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout(props: Required<PropsWithChildren>) {
   return (
     <html lang="en">
       <body>
-        <ReduxProvider>{children}</ReduxProvider>
+        <ReduxProvider {...props} />
       </body>
     </html>
   );

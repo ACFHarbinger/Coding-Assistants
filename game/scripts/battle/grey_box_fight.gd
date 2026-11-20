@@ -438,8 +438,8 @@ func _living_enemy_indexes() -> PackedInt32Array:
 func _enemy_index_at(global_pos: Vector2) -> int:
 	var host: Node = $Root/Enemies
 	for i in host.get_child_count():
-		var child: Control = host.get_child(i)
-		if child.get_global_rect().has_point(global_pos):
+		var node: Control = host.get_child(i)
+		if node.get_global_rect().has_point(global_pos):
 			return i
 	return -1
 
@@ -626,10 +626,10 @@ func _wire_fight_focus() -> void:
 		return
 	var chain: Array[Control] = []
 	FocusOrder.collect($Root/Header/Settings, chain)
-	for child in $Root/Enemies.get_children():
-		FocusOrder.collect(child as Control, chain)
-	for child in $Root/Hand.get_children():
-		FocusOrder.collect(child as Control, chain)
+	for node in $Root/Enemies.get_children():
+		FocusOrder.collect(node as Control, chain)
+	for node in $Root/Hand.get_children():
+		FocusOrder.collect(node as Control, chain)
 	FocusOrder.collect($Root/EndTurn, chain)
 	FocusOrder.collect($Root/Piles, chain)
 	if $Root/Result.visible:
@@ -639,9 +639,9 @@ func _wire_fight_focus() -> void:
 
 
 func _free_children(host: Node) -> void:
-	for child in host.get_children():
-		host.remove_child(child)
-		child.queue_free()
+	for node in host.get_children():
+		host.remove_child(node)
+		node.queue_free()
 
 
 func _ensure_feedback() -> void:

@@ -14,10 +14,8 @@ layout:
   hot: [catalog/index, catalog/thumbs, catalog/blobs-hot, datasets, caches/latents, caches/text_encoder, runs, tmp]
   cold: [archive/crawl, archive/frames, archive/blobs-cold, archive/checkpoints, archive/eval]
 retention:
-  hard_deny_hits: delete            # never archived
-  adult_review_failed: delete
-  style_artist_hits: delete
-  character_block_hits: delete
+  banned_tag_hits: delete           # never archived (pipeline/src/storage/tiers.py)
+  adult_review_failed: delete       # never archived
   rejected_prune_days: 90           # optional owner prune
   checkpoint_demote_days: 7
   checkpoint_delete_days: 30

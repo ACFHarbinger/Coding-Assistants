@@ -1,12 +1,17 @@
 # Pre-commit hooks for this repository.
 #
 # Install once: pip install pre-commit gdtoolkit==4.5.0 && pre-commit install
+#   (installs the pre-commit and commit-msg hooks; see default_install_hook_types)
 # Run manually: pre-commit run --all-files
 # Update hooks: pre-commit autoupdate
 #
 # Gate philosophy:
 #   - Blocking: gdlint and gdformat (game/), keystore-file guard
 #   - Advisory: lychee (markdown link check)
+
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks without their own `stages` run only at these stages, not at commit-msg.
+default_stages: [pre-commit, pre-push, manual]
 
 repos:
   # ── General file hygiene ─────────────────────────────────────────────────
@@ -36,6 +41,50 @@ repos:
         language: fail
         entry: "Refusing to commit a keystore/signing file. Use local.properties / CI secrets instead."
         files: \.(jks|keystore)$
+
+  # ── Protected filter files (see AGENTS.md) ───────────────────────────────
+  - repo: local
+    hooks:
+      # commit-msg stage: the hook reads the staged files itself and needs the
+      # message for the 'Approved-by: Afonso' trailer.
+      - id: banned-tags-owners
+        name: "Protected filter files need an allowed author and 'Approved-by: Afonso'"
+        language: system
+        entry: python3 tools/ci/banned_tags_owners.py
+        stages: [commit-msg]
+        always_run: true
+      # Local only: the guard test skips itself on CI and cloud runners.
+      - id: banned-tags-guard
+        name: Banned-tag guard test (local only)
+        language: system
+        entry: python3 -m unittest pipeline.tests.test_banned_tags
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+
+  # ── ComfyUI sheet tools: ruff and mypy (game/tools/art/comfyui) ──────────
+  # Scoped to the sheet runner, the older batch tools and their tests; settings in
+  # game/tools/art/comfyui/ruff.toml and mypy.ini.
+  - repo: local
+    hooks:
+      - id: comfy-ruff
+        name: ruff check + format --check (ComfyUI sheet tools)
+        language: system
+        entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
+        files: ^game/(tools/art/comfyui/(character_sheet|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status)\.py|tools/art/lora_training/train/.*\.py|tests/tools/test_character_(sheet|lock_workflow|sheet_cli)\.py|tests/tools/test_skin_lock\.py|tests/tools/test_sweep_batch\.py|tests/tools/test_regress\.py|tests/tools/test_sheet_status\.py)$
+      - id: comfy-mypy
+        name: mypy (ComfyUI tools)
+        language: system
+        entry: bash -c 'cd game/tools/art/comfyui && uv run mypy'
+        pass_filenames: false
+        files: ^game/tools/art/comfyui/.*\.(py|ini)$
+      - id: comfy-pyright
+        name: pyright (ComfyUI tools)
+        language: system
+        entry: bash -c 'cd game/tools/art/comfyui && uv run pyright'
+        pass_filenames: false
+        files: ^game/(tools/art/comfyui/.*\.(py|json)|tests/tools/test_character_.*\.py)$
 
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).

@@ -1,0 +1,53 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "character-2",
+  "lock": "art/concepts/character-2/character_2-draft.jpg",
+  "notes": "Seated on bed; hand-fitted skeleton from head/shoulder landmarks. Character-specific left-arm poses keep the candle in her right hand intact.",
+  "skip_poses": [
+    "*"
+  ],
+  "skeleton": {
+    "scale": 1.3,
+    "offset": [
+      -139,
+      -135
+    ]
+  },
+  "tags": {
+    "identity": "1girl, solo, long_hair, wavy_hair, blonde_hair, orange_hair, red_lips, large_breasts",
+    "eyes": "grey_eyes",
+    "expression": "tongue_out",
+    "head": "earrings, red_earrings",
+    "outfit": "black_choker, studded_choker, red_jacket, off_shoulder, red_corset, black_lace_bra, lip_print_pasties, wax_drips, red_wax, holding_candle, red_gloves, black_thighhighs, zipper, garter_belt, pearl_string, heart_tattoo, red_high_heels",
+    "pose": "sitting, on_bed, spread_legs",
+    "scene": "red_background, red_bedsheet"
+  },
+  "poses": {
+    "left_hand_to_face": {
+      "tags": {
+        "pose": "sitting, on_bed, spread_legs, hand_on_own_cheek"
+      },
+      "skeleton": "c2_face",
+      "area": [
+        449,
+        200,
+        680,
+        405
+      ],
+      "repose_positive": "1girl, solo, long_hair, wavy_hair, blonde_hair, orange_hair, large_breasts, red_jacket, wide_sleeves, off_shoulder, bare_forearm, sitting, hand_on_own_cheek, bare_hands, red_background, red_bedsheet"
+    },
+    "left_hand_on_thigh": {
+      "tags": {
+        "pose": "sitting, on_bed, spread_legs, hand_on_own_thigh"
+      },
+      "skeleton": "c2_thigh",
+      "area": [
+        572,
+        295,
+        684,
+        658
+      ],
+      "repose_positive": "1girl, solo, long_hair, wavy_hair, blonde_hair, orange_hair, red_lips, large_breasts, red_jacket, off_shoulder, red_corset, black_thighhighs, garter_belt, sitting, on_bed, spread_legs, hand_on_own_thigh, bare_hands, red_background, red_bedsheet"
+    }
+  }
+}

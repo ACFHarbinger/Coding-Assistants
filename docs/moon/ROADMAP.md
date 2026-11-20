@@ -11,8 +11,7 @@ Sources are in `docs/archive/moon/` (reports, research, and the Kimi swarm repor
 | Game | Anime roguelike deckbuilder, Steam/PC |
 | Engine | Godot **4.7.2**. GDScript client plus a C++ rules core via GDExtension, in `game/` |
 | Scope | **36 characters (D9):** 8 full-arc core characters (two squads of 4) plus 28 templated, all shipping at launch, no Early Access. Vertical-slice floor: two characters. Local co-op targeted for the demo; online co-op is a stretch goal |
-| Hooks | Start with **(f) adult content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
-| Adult content | Part of the base game's mechanics, explicit content included (§3) |
+| Hooks | Start with **(f) content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
 | AI art | Concept references only, for now (§7) |
 | Art practice | About 1 h/day: Drawabox, then Proko, then anime style. Paper first, then Krita with a pen tablet. Little or no outside help |
 | Budget | €100–500/month. Paid software is fine within that. No legal or tax planning here |
@@ -30,22 +29,7 @@ D1, D3 and D5 are accepted; D2 was replaced at your request; D4's DLC split is s
 - **D5. Communities in month one: a devlog plus a mailing list, both SFW.** Discord comes later (§8).
 - **D6. Two characters early, and co-op on the roadmap.** (Record: `game/docs/decisions/ROSTER-COOP-001.md`; roster size superseded by D9.) A second character from the start keeps the rules, UI and data from being shaped around Charlotte, so character 2 gets **different core mechanics**; later characters may mix the first ones' mechanics. Co-op: party-ready code now, a hot-seat test with hook (e) in month 4, **local 2-player in the demo if achievable**, online co-op as a **stretch goal**. The card audit found about 36 cards missing for a two-character demo.
 - **D7. One full stage in the demo; three bosses developed.** Three bosses are built so the three-stage loop can be tested in experiments; failures are dropped and kept only as placeholders. Bosses may own special mechanics. Enemies mix human and non-human themes, and every visual form factor is drafted before one is kept. Canon: [`docs/design/bibles/enemy_bible.md`](../design/bibles/enemy_bible.md).
-- **D8. No clean cut of the game; T0 is an asset tag only.** The suggestive encounters are the hook, so mechanics, cards and enemies may depend on them. Hedging for a wider audience makes niche games appeal to nobody. **T0** tags assets with no adult content (UI, frames, system text, icons, store and marketing images), because Steam store assets and social media need safe images. Everything else, cards and enemies included, is at least **T1**.
 - **D9. A 36-character roster.** (Record: `game/docs/decisions/ROSTER-36-001.md`.) 8 full-arc core characters in two squads of about 4 with deep interactions, plus 28 templated characters that offer new ways to play shared abilities and cards, with a few unique pieces and a much smaller design scope. Cards are shared to hold the card count down. Every character needs a locked concept image. No Early Access; all 36 ship at launch; a public demo is "perhaps". Pair relationship meters stay; the deep pair content is the 6 pairs inside each squad, the rest share bonds by tag or archetype [S]. **Open:** whether the demo is public, which characters are core, squad composition, and how a squad of 4 plays in a fight.
-
-## 3. Adult content in the base game
-
-There is one Steam/PC game: explicit content may affect gameplay, with no Adults-Only DLC and no second presentation to maintain. This supersedes D4, O1, O11 and O14.
-
-- The mechanic lives in the C++ rules core in neutral terms: an **Allure** meter (0–10), a **Composure/Abandon** state, events such as `allure_threshold_crossed`, and cards that read them. Numbers live in `rules-v0.md`.
-- Every asset carries a tier tag in a content manifest: **T0** neutral (D8), **T1** suggestive, **T2** explicit. A validator still rejects a T2 asset unless `depot` is `dlc`; it has not been updated.
-- **Adult-by-design from day one:** characters are 18–60 with adult proportions, no school settings or minor-coded traits, explicit consent in every scene, and none of the themes on the card networks' prohibited lists.
-
-**Steam constraints:**
-
-- **Early Access and "mature themes" [V].** Since about late August 2025, Valve has rejected Early Access submissions for games with "mature themes", with no published definition. Decision task EA-001 (§9).
-- **No links to adult patches on Steam surfaces [K]** since 2017. Matters only if distribution ever moves to an off-Steam patch.
-- **AO-flagged apps are geolocked in Germany and China [K].**
 
 ## 4. Month one, week by week
 
@@ -57,7 +41,7 @@ Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of 
 | --- | --- |
 | U | `game/docs/rules-v0.md`: turn structure, effect grammar (target, amount, condition, trigger), Allure meter and stance definitions |
 | U | Two paper prototypes, 20 index cards each: **P-A Allure** (f) and **P-B Stance** (c). Five solo paper fights each |
-| U | One page: content tiers T0/T1/T2 and the adult-by-design rules (§3) |
+| U | One page: content tiers T0/T1/T2 and the -by-design rules (§3) |
 | U (done, #27) | Keep/wipe review of `game/`, recorded in `game/docs/decisions/KEEP-WIPE-001.md`, then the wipe in one commit |
 | U (CI pin done; local install open, #28) | Godot pin 4.7.1 → 4.7.2 in `.github/workflows/godot-game.yml` and U's local install (P2's install is in P2 onboarding) |
 | U (done, #29) | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one smoke pass |
@@ -114,7 +98,7 @@ Weeks 3–4 still list P2 for P-B, telemetry, playtester builds and cross-play, 
 | Owner | Deliverable |
 | --- | --- |
 | U + P2 | Cross-play: each plays the other's prototype for 3 runs and writes notes |
-| U | Playtest with 3–5 adult friends, both prototypes in counterbalanced order (protocol in §6) |
+| U | Playtest with 3–5 friends, both prototypes in counterbalanced order (protocol in §6) |
 | P2 | Linux and Windows builds for playtesters; crash and telemetry collection |
 | U | `game/docs/decisions/HOOK-001.md`: keep A, keep B, or fuse them (A's meter drives B's stance), plus the month-two pair |
 | U | Art hour: Drawabox Lesson 2 started; first paper-to-Krita transfer (scan, trace, clean lines) |
@@ -124,7 +108,6 @@ Weeks 3–4 still list P2 for P-B, telemetry, playtester builds and cross-play, 
 - At least one prototype scores **≥4/5 median on "I wanted another run"**.
 - At least 3 of 5 testers can explain the hook in one sentence without help.
 - EXP-001 passes for any prototype that keeps (f).
-- No tester finds the adult framing confusing or off-putting enough to stop playing. Record comfort ratings.
 
 **On failure:** don't polish. Write down why in `HOOK-001.md`, pull the next pair (§5), and repeat weeks 3–4 on the existing core (about 2 weeks). If (f) fails twice in different forms, bring it to you before a third try.
 
@@ -135,14 +118,14 @@ Weeks 3–4 still list P2 for P-B, telemetry, playtester builds and cross-play, 
 | Rules core | Deterministic, data-driven, 20 cards × 2 prototypes, replayable from a seed |
 | Harness | ≥1,000 games/min on one core; determinism across 2 machines |
 | Experiments | EXP-001 done; EXP-002 designed |
-| Playtests | 3–5 adults × 2 prototypes, results in the experiment log |
+| Playtests | 3–5 × 2 prototypes, results in the experiment log |
 | Decision | `HOOK-001.md` written; month-two pair chosen |
 | Art | About 25 h of practice; Drawabox L1 done; first Krita transfers |
 | Spend | ≤ €500 |
 
 ## 5. Hook-testing pipeline
 
-Each pair gets two throwaway prototypes on the shared `rules_core`. The first pair takes 4 weeks (it includes building the core); later pairs about 2–3. (f) stays the adult layer in every pair unless it fails G4 twice; each pair finds the gameplay hook that works best alongside it.
+Each pair gets two throwaway prototypes on the shared `rules_core`. The first pair takes 4 weeks (it includes building the core); later pairs about 2–3. each pair finds the gameplay hook that works best alongside it.
 
 | Pair | When | Prototypes | Why this order |
 | --- | --- | --- | --- |
@@ -186,7 +169,6 @@ Owned by U. Every feature is an experiment first: a hypothesis, a bot measuremen
 
 - Write the hypothesis and metric before the session.
 - Within-subject, counterbalanced order (half the testers play A first).
-- 3 runs per condition, then a 5-question survey: fun, replay intent, clarity, comfort with the adult framing, and "explain the hook in one sentence".
 - Telemetry stays on locally; collect the files after each session.
 - The sample is tiny: report medians, show every data point, treat results as direction. Bots answer "is it broken?"; humans answer "is it fun?".
 - Every assist is visible and can be switched off.
@@ -219,9 +201,12 @@ Excluded: **NoobAI-XL** (licence bans commercial use of outputs) and **FLUX.2 [d
 
 **Draw first, AI second [K]:** AI never draws what you are learning to draw. If AI-assisted assets ever ship (not now), the pipeline is your thumbnail and line art, then AI colour on your lines (krita-ai-diffusion with ControlNet line-art), then your overpaint, keeping the layered files as provenance. Purely AI-generated images can't be copyrighted in the US.
 
-**Rules:** generated images are references and don't ship in month one. Anime LoRAs, including ones trained on adult art, are allowed, because base models lack adult anatomy. A LoRA whose training tags hit the minor-coded deny list in `game/tools/art/comfyui/models.lock.json` is never used; `run_batch.py` checks the file's own metadata. A LoRA with no known licence is for prototype images only, and every image made with it carries `production_blocker` in the asset manifest. Every reference goes in `game/art/ai-register.csv` (file, model, version, seed, prompt, date, use).
+**Rules:** generated images are references and don't ship in month one. `run_batch.py` checks the file's own metadata. A LoRA with no known licence is for prototype images only, and every image made with it carries `production_blocker` in the asset manifest. Every reference goes in `game/art/ai-register.csv` (file, model, version, seed, prompt, date, use).
 
-**Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships (art, sound, text, marketing); coding assistants are out of scope. Live-generated adult sexual content is not allowed. If generated pixels, or a close trace of them, reach the build or store page, disclose it.
+**Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships (art, sound, text, marketing); coding assistants are out of scope. If generated pixels, or a close trace of them, reach the build or store page, disclose it.
+
+**Short scene clips (planned, after month one):** image-to-video from locked key art, kept short, for presented scenes rather than long-form video. The working guides are [`docs/design/guides/image_gen/short_ai_animations_guide.md`](../design/guides/image_gen/short_ai_animations_guide.md) and [`docs/design/guides/ai_game_development_guide.md`](../design/guides/ai_game_development_guide.md). This does not change the month-one line above: generated images stay references until a later shipping decision.
+
 
 ## 8. Community, store page and wishlists
 
@@ -230,14 +215,11 @@ Excluded: **NoobAI-XL** (licence bans commercial use of outputs) and **FLUX.2 [d
 - **Devlog:** a static site (e.g. GitHub Pages) or itch.io posts, weekly: rules, simulation charts, the art practice page. The ML angle is a story nobody else in the genre tells.
 - **Mailing list:** Buttondown or MailerLite free tier, sign-up on every post. Email is the one channel no platform can deindex.
 
-Platform rules (re-check before posting adult material):
 
 | Platform | Rules |
 | --- | --- |
-| itch.io | Paid adult NSFW pages are deindexed from browse and search (Aug 2026 [V]); free NSFW pages are indexed with warnings. Free SFW builds and devlogs only |
-| Reddit | NSFW posts need NSFW tags, in subreddits that allow them; most dev subs are SFW-only |
-| Discord | Adult content only in age-restricted channels, and age-restricted servers are excluded from Discovery. Open a server at the vertical slice with an 18+ channel |
-| X | Adult media allowed if marked sensitive, which may cut reach. Main account SFW; a separate 18+ account for adult art |
+| Discord | content only in age-restricted channels, and age-restricted servers are excluded from Discovery. Open a server at the vertical slice with an 18+ channel |
+| X | media allowed if marked sensitive, which may cut reach. Main account SFW; a separate 18+ account for art |
 
 **Where to post SFW material [K]:** genre subs (r/roguelikes, r/deckbuildergames), not dev-promotion subs, whose wishlists convert poorly. Anime art travels on X, Bluesky and Pixiv.
 
@@ -262,12 +244,12 @@ Benchmarks [K]: week-one sales are about 10–15% of launch wishlists; Next Fest
 | Month 2 | Hook pair 2. EXP-002. First MCTS bot. Steamworks account. Drawabox L2 and the 250-box challenge. Bot-checked content manifest with T0/T1/T2 tags. Character 2 brief and paper card list; `RulesState` gets a per-player struct and cards a `character` field (D6) |
 | Month 3 | Hook pair 3. Review excluded model licences (O4). Character 1 concept sheet locked from your drawings plus references; character 2 concept draft. First playtest with 5 strangers |
 | Month 4 | Hook pair 4. `HOOK-FINAL.md`. Vertical-slice plan (**2 characters**, ~25 cards each, 1 stage). Record hours spent on character 2. Co-op rules on paper and a hot-seat test of hook (e) in `rp_sim` (D6) |
-| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op if the month-4 test passed. Store page. Discord opens |
+| Months 5–8 | Vertical slice with 2 characters. Local 2-player co-op if the month-4 test passed. Store page. Discord opens. A small set of short scene clips from locked key art (see §7) |
 | Months 5–8, localization | Add a glossary (card names, keywords, statuses per language), pseudo-localization for overflow, CJK fonts (Noto CJK, OFL), and an MT pipeline on commercially licensed open-weight models on local GPUs. Review: LLM batch QA (§6), then a human pass where needed |
-| Demo (~months 9–12) | **2–3 characters**, 35–45 cards each, **1 full stage with its boss, 3 bosses developed (D7)**, **English only**; Next Fest; then EA-001 against §8's gates |
+| Demo (~months 9–12) | **2–3 characters**, 35–45 cards each, **1 full stage with its boss, 3 bosses developed (D7)**, **English only**, plus a handful of short scene clips in that stage; Next Fest; then EA-001 against §8's gates |
 | Launch | All 36 characters (D9). Simplified Chinese, Korean and Japanese (MT plus review; paid review only for flagged strings). Online co-op is decided after the demo, because it needs netcode and its own QA |
 
-**EA-001: Early Access vs. full launch (O9).** Compare (b) a full launch by default with (c) an EA build without the sexual mechanic. Criteria: current Valve EA practice for mature-themes games (public reports; a Steamworks support question is an input, not the plan); whether the game without the mechanic is still complete and fun (playtest it); the cost of maintaining that variant; the EA vs. 1.0 revenue pattern (the median 1.0 month earns about 40% of the EA month [K]); and content-survey implications. Decide before the store page opens; confirm at the demo. D9 currently says no Early Access.
+**EA-001: Early Access vs. Criteria: current Valve EA practice for mature-themes games (public reports; a Steamworks support question is an input, not the plan); whether the game without the mechanic is still complete and fun (playtest it); the cost of maintaining that variant; the EA vs. 1.0 revenue pattern (the median 1.0 month earns about 40% of the EA month [K]); and content-survey implications. Decide before the store page opens; confirm at the demo. D9 currently says no Early Access.
 
 Calendar estimates assume 20–25 h/week. Re-plan at the end of every month.
 
@@ -293,8 +275,7 @@ Calendar estimates assume 20–25 h/week. Re-plan at the end of every month.
 | Risk | Signal | Mitigation |
 | --- | --- | --- |
 | (f) is controversial or confusing to testers | Low comfort ratings at G4 | Comfort question in every session |
-| Adult mechanics feel bolted on | Testers describe an optional coat on a normal deckbuilder | §3: explicit content may affect play |
-| Payment or platform pressure on adult content (itch.io 2025, card networks) | Policy changes | Store and social images stay T0; the mailing list is the owned channel |
+| Payment or platform pressure on content (itch.io 2025, card networks) | Policy changes | Store and social images stay T0; the mailing list is the owned channel |
 | Not enough hours | Gates slip two weeks running | Cut to one prototype per pair; never cut the determinism check |
 | Research track eats game time | Experiments with no decision attached | Every EXP ends with a decision; research ≤30% of U's hours |
 | Art progress feels slow | Skipped practice days | Track sessions, not quality; weekly devlog page; O13 decides any commissions |

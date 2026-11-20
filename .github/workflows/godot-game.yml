@@ -29,14 +29,16 @@ jobs:
       - name: Cache FetchContent deps
         uses: actions/cache@v4
         with:
-          path: game/build/_deps
-          key: rp-game-deps-${{ runner.os }}-${{ hashFiles('game/CMakeLists.txt') }}
+          path: game/build/linux-release/_deps
+          key: rp-game-deps-${{ runner.os }}-linux-release-${{ hashFiles('game/CMakeLists.txt', 'game/cmake/**', 'game/CMakePresets.json') }}
 
       - name: Configure
-        run: cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        working-directory: game
+        run: cmake --preset linux-release
 
       - name: Build native tests
-        run: cmake --build game/build --target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j
+        working-directory: game
+        run: cmake --build --preset linux-release --target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j
 
       - name: Offline tooling regressions
         run: python3 -m unittest discover -s game/tests/tools -v
@@ -49,7 +51,8 @@ jobs:
           python3 game/tools/assets/check_manifest_ids.py
 
       - name: ctest
-        run: ctest --test-dir game/build --output-on-failure
+        working-directory: game
+        run: ctest --preset linux-release --output-on-failure
 
       - name: 2-game policy prefix cmp (not a verdict)
         run: game/tools/experiments/policy_prefix_cmp.sh
@@ -60,7 +63,7 @@ jobs:
           tmp="$(mktemp)"
           dec="$(mktemp)"
           trap 'rm -f "$tmp" "$dec"' EXIT
-          ./game/build/rp_sim \
+          ./game/build/linux-release/rp_sim \
             --seed 1 \
             --games 1 \
             --policy greedy \
@@ -77,14 +80,14 @@ jobs:
 
       - name: Validate cards
         run: |
-          ./game/build/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks
-          ./game/build/rp_validate_cards game/data/cards/sample_valid.json
-          ! ./game/build/rp_validate_cards game/data/cards/sample_unknown_effect.json
-          ! ./game/build/rp_validate_cards game/data/cards/sample_missing_field.json
-          ! ./game/build/rp_validate_cards game/data/cards/sample_bad_type.json
+          ./game/build/linux-release/rp_validate_cards game/data/cards/valid game/data/cards/p_a game/data/cards/p_b game/data/decks
+          ./game/build/linux-release/rp_validate_cards game/data/cards/sample_valid.json
+          ! ./game/build/linux-release/rp_validate_cards game/data/cards/sample_unknown_effect.json
+          ! ./game/build/linux-release/rp_validate_cards game/data/cards/sample_missing_field.json
+          ! ./game/build/linux-release/rp_validate_cards game/data/cards/sample_bad_type.json
 
       - name: Validate assets
-        run: ./game/build/rp_validate_assets game/data/assets/manifest.json
+        run: ./game/build/linux-release/rp_validate_assets game/data/assets/manifest.json
 
   godot-simulation-smoke:
     runs-on: ubuntu-latest
@@ -98,16 +101,15 @@ jobs:
       - name: Cache FetchContent deps
         uses: actions/cache@v4
         with:
-          path: game/build/_deps
-          key: rp-game-deps-${{ runner.os }}-${{ hashFiles('game/CMakeLists.txt') }}
+          path: game/build/linux-debug/_deps
+          key: rp-game-deps-${{ runner.os }}-linux-debug-${{ hashFiles('game/CMakeLists.txt', 'game/cmake/**', 'game/CMakePresets.json') }}
 
       - name: Configure and build extension
+        working-directory: game
+        # The editor binary loads linux.debug (template_debug), not the release library.
         run: |
-          cmake -S game -B game/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build game/build --target rogue_play_core -j
-          mkdir -p game/bin
-          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
-          cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
+          cmake --preset linux-debug
+          cmake --build --preset linux-debug --target rogue_play_core -j
 
       - name: Install Godot 4.7.2
         env:

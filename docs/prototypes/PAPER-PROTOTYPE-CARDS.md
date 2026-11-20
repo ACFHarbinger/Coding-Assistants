@@ -71,7 +71,9 @@ P-B starting 10: 2 Strike, 2 Block, Draw, Weak, Feint, Withdraw, Weave Strike, W
 | E1 | Sparring Partner | 22 | Attack 6 → Attack 8 → Block 5 |
 | E2 | Street Duelist | 28 | Attack 7 → Apply Weak → Attack 10 |
 | E3 | Twin Blades (treat as one unit) | 34 | Attack 5×2 → Block 8 → Attack 12 |
-| Elite | Rival Adept | 45 | Attack 9 → Block 10 + Attack 6 → Charge (telegraph) → Attack 16 |
+| Elite | Rival Adept | 45–50, provisional | Attack 9 → Block 10 + Attack 6 → Charge (telegraph) → Attack 16 |
+
+Rival Adept's solo HP is 45–50, provisional until playtesting. `game/data/encounters/p_a/elite_rival_adept.json` currently uses 45.
 
 Block clears at start of owning side's next turn (rules-v0 Q21).
 

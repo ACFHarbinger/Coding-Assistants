@@ -1,0 +1,115 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "character-3-v37j",
+  "lock": "art/concepts/character-3/character_3-draft.jpg",
+  "notes": "Superseded v37j draft lock for Sabine (character-3), kept for reference/tests while character-3.json tracks the locked AH29-7 concept (character_3-concept.jpg). Lying down on bed, viewed from above; hand-fitted skeleton from head/shoulder landmarks.",
+  "skip_poses": [
+    "*"
+  ],
+  "skeleton": {
+    "scale": 1.15,
+    "offset": [
+      -133,
+      -84
+    ]
+  },
+  "tags": {
+    "identity": "1girl, solo, tan, cat_ears, cat_tail, very_long_hair, curly_hair, pink_hair, braids, large_breasts",
+    "eyes": "red_eyes",
+    "expression": "blush, open_mouth, fang",
+    "outfit": "heart_choker, black_body_harness, heart_pasties, stitches, pink_coat, open_coat, belt, belt_pouch, potion, blue_panties, cross-laced_clothes, black_thighhighs, stirrup_legwear, holding_riding_crop",
+    "pose": "lying, on_back, spread_legs",
+    "scene": "dark_red_background, bedsheet, from_above"
+  },
+  "poses": {
+    "left_arm_on_bed": {
+      "tags": {
+        "pose": "lying, on_back, spread_legs, outstretched_arm, hand_on_bed"
+      },
+      "skeleton": "c3_bed",
+      "area": [
+        605,
+        347,
+        798,
+        603
+      ],
+      "repose_positive": "1girl, solo, tan, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, lying, on_back, outstretched_arm, hand_on_bed, bare_hands, dark_red_background, bedsheet, from_above"
+    },
+    "left_arm_raised": {
+      "tags": {
+        "pose": "lying, on_back, spread_legs, arm_up, hand_on_pillow"
+      },
+      "skeleton": "c3_pillow",
+      "area": [
+        618,
+        125,
+        730,
+        608
+      ]
+    },
+    "left_hand_to_face": {
+      "tags": {
+        "pose": "lying, on_back, spread_legs, hand_on_own_cheek"
+      },
+      "skeleton": "c3_face",
+      "area": [
+        606,
+        290,
+        698,
+        602
+      ],
+      "more_areas": [
+        [
+          465,
+          203,
+          689,
+          321
+        ]
+      ],
+      "repose_positive": "1girl, solo, very_long_hair, curly_hair, pink_hair, braids, pink_coat, open_coat, wide_sleeves, black_thighhighs, lying, on_back, hand_on_own_cheek, bare_hands, dark_red_background, bedsheet, from_above"
+    }
+  },
+  "expressions": {
+    "defeated": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "determined": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "flustered": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "smile": {
+      "tags": {
+        "expression": "smile, parted_lips"
+      },
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "teasing": {
+      "stages": {
+        "free_face": false
+      },
+      "face_denoise": 0.35
+    },
+    "eyes_closed": {
+      "tags": {
+        "expression": "closed_eyes, smile, parted_lips",
+        "eyes": ""
+      },
+      "free_face_shrink": 0.1875,
+      "face_denoise": 0.45
+    }
+  }
+}

@@ -7,8 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageOps
 from pptx.enum.chart import XL_CHART_TYPE
 
-from art_a import prompts
-from kit import GAME, acard, asset_manifest, derived_pic, game_image, game_pic, mono, pic, workflow
+from kit import GAME, acard, asset_manifest, derived_pic, game_image, game_pic, mono, pic
 from lib import AMBER, LINE, MUTED, ROSE, TEAL, TXT, VIOLET, arr, box, chart, node, table, text
 
 CT, CA, SP = "01 / CONTRACT", "02 / CARDS", "03 / SPRITES"
@@ -109,7 +108,7 @@ def build(D):
         ["kind", "card_art, enemy_art, background, ui, icon, tile"],
         ["status", "placeholder, production_ready"],
         ["origin", "human, ai_generated, human_ai_assisted"],
-        ["tier", "T0, T1, T2 (T2 needs depot dlc)"],
+        ["tier", "T0, T1, T2 (all allowed in the base game)"],
         ["AI extra", "tool, model, model_licence, model_source, seed_or_prompt_ref"],
     ], rowh=0.7, size=11.5)
 
@@ -141,13 +140,12 @@ def build(D):
     s = D.slide(CT, "Provenance travels with an AI asset", "What the validator demands when origin is not 'human'", notes=(
         "From validate_assets.cpp: ai_generated and human_ai_assisted entries need tool, model, model_licence, model_source "
         "and seed_or_prompt_ref; a LoRA needs lora_licence and lora_source; an unknown licence needs a non-empty "
-        "production_blocker; a production_ready asset may not carry a blocker; a T2 asset outside depot 'dlc' fails."),
+        "production_blocker; a production_ready asset may not carry a blocker."),
                 refs=("AP",), lab=True)
     rules = [("origin is ai_* ?", "require tool, model, model_licence, model_source, seed_or_prompt_ref"),
              ("lora field present?", "require lora_licence, lora_source"),
              ("licence 'unknown'?", "require production_blocker (non-empty)"),
-             ("status production_ready?", "must have no production_blocker"),
-             ("tier T2?", "must have depot = dlc")]
+             ("status production_ready?", "must have no production_blocker")]
     for j, (q, a) in enumerate(rules):
         y = 2.3 + j * 0.85
         node(s, 0.6, y, 4.2, 0.66, q, kind="dim", size=13)
@@ -170,24 +168,6 @@ def build(D):
     acard(s, 8.3, 5.0, 4.45, 1.55, "Rule", "Same id, new pixels • asset_id in the prompt = manifest id", accent=AMBER, bs=12.5)
 
     # ================================================================ 02 / CARDS
-    P = prompts()
-    fam = {}
-    for p in P:
-        fam.setdefault(p["workflow"], (p["width"], p["height"], p.get("ship_width"), p.get("ship_height")))
-    s = D.slide(CA, "Four asset families, four workflows", "Base and ship sizes from the prompt files; stages from the workflows",
-                notes=("Read at build time from prompts/*.json and workflows/*.json. Character cards and sprites share the card's "
-                       "base and ship size; the sprite workflow adds background removal; backgrounds generate wide and ship at "
-                       "1920×1080."), refs=("AP",), lab=True)
-    rows = [["Workflow", "Base", "Ship", "Detailers", "Alpha"]]
-    for w in ["card_art", "character_card", "enemy_sprite", "background"]:
-        d = workflow(w)
-        b = fam[w]
-        det = "on" if d["stage_defaults"].get("face_detail") else "off"
-        rows.append([w, f"{b[0]}×{b[1]}", f"{b[2]}×{b[3]}", det, ("yes", TEAL) if "remove_background" in d["pipeline"] else ("no", MUTED)])
-    table(s, 0.6, 2.3, 12.15, [3.0, 2.3, 2.3, 2.2, 2.35], rows, rowh=0.62, size=13)
-    acard(s, 0.6, 5.65, 12.15, 0.95, "Read", "Same 360 × 576 canvas for card art, character cards and sprites → one frame, one baseline, one atlas cell",
-          accent=AMBER, bs=12.5, hs=11)
-
     s = D.slide(CA, "The shipped card set at a glance", f"All {len(cards)} card PNGs in game/assets/cards (T0 placeholders)", notes=(
         "Contact sheet of the repository's shipped placeholder card art, placed unchanged. These are procedural emblems, not "
         "final anime illustrations; they are useful here because they are the real files the game loads today."), refs=("T",))

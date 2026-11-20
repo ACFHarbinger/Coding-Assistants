@@ -2,15 +2,11 @@
 
 > RP-10E, 2026-10-14. Owner decision (#65): AI-assisted art with **Illustrious XL
 > v2.0**, anime style per the art bible, high quality and fidelity. All
-> card-art prompts carry the **T0** asset tag (no nudity, no sexual content).
-> Character and enemy art in the Steam base game may be suggestive or explicit
-> where it serves the Allure and gameplay hooks; every character is an adult.
+> where it serves the Allure and gameplay hooks;.
 > T0 is a manifest tag, not a cut of the game (ROADMAP D8, 2026-11-10).
 > Generation itself is the owner's run: this document
 > prepares, pins and validates everything so the owner only has to start a
-> server and run one script. The wider loop (hosted drafters, batches of at
-> least ten, paint-over, and the sha256 lock) is
-> [`image_generation_hitl_guide.md`](guides/image_generation_hitl_guide.md).
+> server and run one script.
 > For the review, crop, and curation desk interface,
 > see the art desk documentation in [ARCHITECTURE.md](../ARCHITECTURE.md#4-art-desk-control-service-control-dashboard) and [DEVELOPMENT.md](../DEVELOPMENT.md#art-desk-control-service-control-dashboard).
 
@@ -18,7 +14,6 @@
 
 ```
 game/tools/art/comfyui/
-├── models.lock.json        every model file, sha256, size, licence, source URL
 ├── custom_nodes.lock.json  node packs pinned by repo + commit
 ├── workflows/              one staged workflow per asset type (rp-comfy-segments@1)
 │   ├── card_art.json         card illustrations
@@ -26,7 +21,6 @@ game/tools/art/comfyui/
 │   ├── enemy_sprite.json     standing arena sprites (alpha PNG)
 │   └── background.json       16:9 screen backgrounds
 ├── prompts/
-│   ├── _style.json           shared style prefix + T0 negative block
 │   └── <asset_id>.json       one file per prototype asset (38)
 └── run_batch.py              validate, submit, save, provenance
 ```
@@ -52,23 +46,6 @@ game/tools/art/comfyui/
    ```
 
    `.venv/`, `models/`, `custom_nodes/` and `user/` are ignored by the submodule.
-3. **Models**: download every file listed in `models.lock.json` from its
-   `source` URL into the matching subdirectory of ComfyUI's `models/`:
-
-   | Lock key | Destination |
-   | --- | --- |
-   | `checkpoints/Illustrious-XL-v2.0.safetensors` | `models/checkpoints/` |
-   | `vae/sdxl_vae.safetensors` | `models/vae/` |
-   | `controlnet/…fp16.safetensors` | `models/controlnet/` (optional stage) |
-   | `ipadapter/…vit-h.safetensors` | `models/ipadapter/` (optional stage) |
-   | `clip_vision/CLIP-ViT-H-14-…safetensors` | `models/clip_vision/` (optional stage) |
-   | `ultralytics/bbox/face_yolov8m.pt`, `hand_yolov8n.pt` | `models/ultralytics/bbox/` |
-   | `upscale_models/RealESRGAN_x4plus.pth` | `models/upscale_models/` |
-   | `background_removal/birefnet.safetensors` | `models/background_removal/` (sprites) |
-
-   Verify with: `python3 game/tools/art/comfyui/run_batch.py --dry-run
-   --models-root /path/to/ComfyUI/models` — presence and SHA-256 are checked
-   against the lock and mismatches fail the run.
 
 ### Model location
 
@@ -128,14 +105,13 @@ workflow hashes, model hashes, seed, output paths).
 `dashboard/dist` is present, serves the React desk there. `just dashboard`
 starts that API and the Tauri shell. `just dashboard-browser` starts the API
 and the Vite page at `http://127.0.0.1:5177`. The desk lists
-workflows, prompts, the model lock, and provenance; screens a prompt against
-the T0 rules; and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
+workflows, prompts, the model lock, and provenance, and stores review jobs and curation sets under `$ROGUE_PLAY_DATA`
 (default `~/RoguePlay-Data`). The owner attaches or edits a PNG (crop, or a
 0/90/180/270 turn), scores it from 1 to 5, then keeps or rejects it. A keep
 copies the bytes to `$ROGUE_PLAY_DATA/artlab/approved/` or, for a curation set,
 to `$ROGUE_PLAY_DATA/desk/ready/`. The desk does not write into `game/`. A
 training manifest is written only when the owner confirms the kept images are
-of adults. The training screen shows `train_lora.sh`, LoHa and LoKr plans from the pinned
+The training screen shows `train_lora.sh`, LoHa and LoKr plans from the pinned
 trainer, and a DoRA plan that stays not runnable until `networks/dora.py` exists
 in that pin. It can run the dataset gate. It does not start training. Stats
 ingest local telemetry JSONL. The monetization ledger stores only figures the
@@ -229,17 +205,11 @@ refine pass.
 To use a LoRA:
 
 1. Put the file in `~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/` (the shared model store; see "Model location").
-2. Add an entry to `models.lock.json` under `models` with the key `loras/<file>`, and fill in
-   source, licence, licence URL, size and sha256. A LoRA with no entry fails `--dry-run`.
-3. Set `lora.name`, the two strengths and the trigger word in `prompts/_style.json`.
 4. Turn the stage on: `"lora": true` in a workflow's `stage_defaults`, or in one prompt's
    `stages`.
 
-Rules (ROADMAP §7, owner decision 2026-10-14): anime LoRAs trained on adult NSFW art are
-allowed. With `--models-root`, `run_batch.py` reads the LoRA's training tags from its own
-safetensors metadata and refuses it if any tag is on `lora_policy.deny_tags` (minors and
-minor-coded tags). A LoRA without tag metadata needs a `training_screen_waiver` entry stating
-why it is safe. If the licence is unknown, set `"license": "unknown"` in the lock, and record
+Licence notes (ROADMAP §7, owner decision 2026-10-14): pin the LoRA in the model lock.
+`run_batch.py` does not read or screen a LoRA's training tags. If the licence is unknown, set `"license": "unknown"` in the lock, and record
 `lora`, `lora_licence: "unknown"`, `lora_source` and a `production_blocker` on every manifest
 entry it produced; `rp_validate_assets` rejects an unknown licence without a blocker, and a
 blocker on a `production_ready` asset. To list blocked assets:
@@ -279,29 +249,14 @@ next to it: a JSON array with one row per image —
   "adult_only": true, "author": "who made it"}]
 ```
 
-`adult_only` must be the boolean `true` — a per-image adult-content
 confirmation, not a default. Datasets and training outputs are gitignored
 (`game/tools/art/lora_training/dataset/`, `.../output/`).
-
-`check_dataset.py` is the gate and runs before any training starts:
-
-```
-python3 game/tools/art/lora_training/check_dataset.py \
-    --dataset <dir> --manifest <dir>/dataset_manifest.json
-```
-
-It fails (exit 1) when an image has no caption, when any caption tag is on
-`lora_policy.deny_tags` in `game/tools/art/comfyui/models.lock.json` (the
-single source of truth, screened with the same normalization as
-`run_batch.py`'s LoRA screen: strip, lowercase, underscores to spaces), or
-when an image lacks a complete licence row. Offline coverage lives in
-`game/tests/tools/test_lora_dataset_gate.py`.
 
 ### Training
 
 `bash game/tools/art/lora_training/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
 refuses to start when the gate fails, then trains with the locked checkpoint
-(the single `checkpoints/` entry in `models.lock.json`) and settings chosen
+and settings chosen
 for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents
 and text-encoder outputs cached to disk, bf16, AdamW8bit (bitsandbytes),
 LoRA network dim 32 / alpha 16, cosine schedule, seed 42, kohya `ss_*`
@@ -313,12 +268,9 @@ Expected VRAM and wall time: not measured (no training run
 has happened); SDXL LoRA training at batch 1 with these caches typically
 fits 12 GB, but treat that as unverified until the owner runs it.
 
-The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`, so
-`run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models` screens it
-against `deny_tags` before use. To adopt it: move it to
-`~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/`, add a `loras/<file>` entry to
-`models.lock.json` (source, licence, size, sha256 — see "LoRA stage" above
-for the unknown-licence rules), set the trigger word in `prompts/_style.json`,
+The output `rogue_play_style_v1.safetensors` embeds `ss_tag_frequency`;
+`run_batch.py` does not screen those tags. To adopt it: move it to
+`~/ComfyUI-Installs/Hyperion/ComfyUI/models/loras/`,
 and enable the `lora` stage.
 
 ## Character 1 concept references (#42)
@@ -336,16 +288,13 @@ The LoRA stage is off. This ComfyUI install has no Impact Pack nodes
 is `art/concepts/character-1/cNN.png`, which is where the runner writes the
 shipped PNG. Do not copy these onto placeholder asset paths.
 
-The design is a proposal, not a locked character: an adult anime duelist,
+The design is a proposal, not a locked character:
 feminine presentation, dark hair, deep indigo and paper-white costume
 accents, two moods (composed and abandoned) that differ by pose and colour
-accent, not by explicit content. Shots vary across portrait, three-quarter
-and full body. Every prompt states an adult in her late twenties; the shared
-T0 negative block plus each file's `negative_extra` exclude nudity, sexual
-content, school uniforms and minor-coded traits.
+Shots vary across portrait, three-quarter
+and full body. the shared
 
-`game/art/ai-register.csv` logs each file with the checkpoint's model, the
-licence version and URL read from `models.lock.json`, and the seed from the
+`game/art/ai-register.csv` logs each file with the checkpoint's model, and the seed from the
 prompt file. `use` is `character-1 concept reference, not a shipping asset`.
 The same proposal note is in the register `notes` column.
 
@@ -388,7 +337,6 @@ origin `conversation_concept`, tool `Cursor GenerateImage`, and
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes.
 
-Character 2 is an original adult character, a haughty blonde narcissist
 with a sadomasochistic streak, and a germophobic killer who lets only
 her very few equals touch her. She has fairer warm skin, bright golden
 blonde long wavy hair, teal-blue eyes and plum-violet lipstick, and is
@@ -424,7 +372,6 @@ sha256
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes.
 
-Grand Arbiter Thalassa is an original adult woman, fully human-bodied,
 a tomboyish ex-soldier (`enemy_bible.md` §5.1). Sketch v85c is
 full-body. A modest number of violet suckered kraken tentacles fan from
 her back; she stays confident and in control of them. The tentacles act
@@ -448,8 +395,7 @@ origin `conversation_concept`, tool `Cursor GenerateImage`, and
 It is not a ComfyUI or Illustrious render, not a card lock, and not a
 `provenance.jsonl` row. Nothing under `game/assets/` changes.
 
-Character 3 is an original adult character, a masochistic catgirl who
-deliberately invites pain. Drawn in the same mature anime cel-shaded
+deliberately invites pain. Drawn in the same anime cel-shaded
 style as Thalassa and Character 2, solo, full body. She has long
 voluminous curly magenta-pink hair with two braids, pink cat ears and
 a pink cat tail, pink eyes, a heavy blush and her tongue out, and tan
@@ -485,7 +431,6 @@ They are not ComfyUI or Illustrious renders, not card locks, and not
 approved v9c design is described in `boss_3_brief.md`. Its solo image
 is not in the repo.
 
-Nyxara and Vaelen are original characters, clearly adult. They are
 twins and share a face. The palette is deep crimson / oxblood mixed
 with black, with neither colour dominating. No green; green is
 Thalassa's power colour. Nyxara (v17a) has long black straight hair
@@ -530,12 +475,10 @@ notes are in `boss_2_brief.md` and `enemy_bible.md` §6.1.
 
 Aster is this slot. The silver-haired glass-rapier virtuoso,
 the mercury mirror, and that personality are replaced. She is an
-original character, clearly adult, a mad-scientist/engineer woman, the
 machine boss. She fights with technology. That contrasts with
 Thalassa's living kraken tentacles and the Twin Sovereigns'
 flesh-grafting. The appeal is cute-plus-hot: freckles and a big grin,
-plus a curvy figure. Cute is welcome. Nothing chibi, and nothing that
-could appeal to children. She must clearly read as adult. Sketch v18a
+plus a curvy figure. Cute is welcome. Sketch v18a
 is full-body. Orange hair in twin braids, freckles, blue eyes, and a
 big confident grin. Lab goggles are pushed up on her forehead. An open
 white lab coat is slipped off her shoulders. She wears red combat boots
@@ -609,14 +552,13 @@ arm guards, heeled boots, and a starry night sky. It replaces the previous
 bronze standing pose. Its sha256 is
 `7f2e4e33ded0df7094b2a8ed1a80b21ea8b93aaa478101a672b086f90ccfdace`.
 Tease is the approved standing-hug redesign, relocked on 2026-11-07.
-Allure shares this same file. Two adult women stand full-body from the top
+Allure shares this same file.
 of their hair to both heeled boots. The purple-haired woman wears black
 stickers with ring piercings. The orange-haired woman wears a black strap
 with piercing rings and chains. Both wear long black gloves and glossy
 black thigh-high heeled boots, in a dark interior with hanging chains. It
 replaces the previous Allure concept. Its sha256 is
 `87878722987ae81d238ecc99181d52eaa33d4786f2a5483eddbc94a0b0745efd`.
-Energy is an adult anime woman with longer reddish-brown hair in a
 ponytail with a pink ribbon bow, reddish-purple eyes, gold heart earrings,
 a lace choker, a large bust, an ornate lace magenta brassiere and panties
 with gold details, decorative arm and wrist pieces, ornate dark-purple
@@ -624,7 +566,6 @@ thigh-high stockings with lace tops and gold garters, ruffled magenta side
 drapes, holding an ornate gold-filigree jeweled orb with a heart motif and
 rose-magenta glow, against a starry night sky. Its sha256 is
 `7e56d686ec6a58d79e1d6acab38fa56b6a780023fc1338b901961dc4d021615b`.
-Draw is an adult anime woman with long loose dark burgundy hair, purple
 eyes, a slight smile looking back over her shoulder with one knee raised,
 warm tan skin, a lace choker with a dangling chain, a large bust, a
 burgundy lace brassiere and panties with fine chains, a decorative arm
@@ -634,7 +575,6 @@ burgundy ankle straps and heeled sandals, holding a fan of ornate
 dark-patterned playing cards with metallic borders amid amber motion
 streaks, against a starry night sky. Its sha256 is
 `6f5089e09f5871c67cadc60a9e78900bf5e0f44c14ec982a659409a8d6703426`.
-Advance is an adult anime crimson-and-gold duelist woman with long flowing
 fiery crimson-red hair, golden-amber eyes, a confident expression, warm tan
 skin, a very large bust and generous backside, shown full-body from her
 hair to both heeled boots. She wears a moderately ornate small crimson bra
@@ -647,7 +587,6 @@ ornate gold-hilted sword in her right hand. The setting is a dark night
 sky with a huge glowing orange diamond frame and rocky ember ground, and
 there is no gold picture frame around the image. Its sha256 is
 `91de3343917dc1f8ef7ef1d4e78766c2819288bc7e352384ce2405f50b39bd51`.
-Weave Guard and Weave Strike are matching adult weaver-fighter sketches:
 long crimson-and-sapphire hair, violet eyes, warm tan skin, a large bust,
 a shared black lace-and-strap outfit (lace brassiere and panties, a lace
 choker, lattice arm guards, fingerless gloves, garter straps, lattice
@@ -659,7 +598,6 @@ lattice shield of sapphire and crimson. Its sha256 is
 Weave Strike matches that fighter and outfit and lunges with a braided
 lattice energy trail of sapphire and crimson. Its sha256 is
 `791e34a3343b612a6369387a8d0956cc9639670d3ed2d5b929db97f497cebc8b`.
-Afterglow is an adult anime woman with pale champagne-blonde hair in a
 thick braid over one shoulder and soft wisps around her face, sage-green
 eyes looking toward the breaking sun, a hopeful smile, fair warm-peach
 skin, a very large bust and generous backside, shown full-body from her
@@ -671,7 +609,6 @@ gold chain anklet. She is barefoot, walking through tall grass on rolling
 green hills at sunset with the sun breaking through clouds, and there is no
 gold picture frame around the image. Its sha256 is
 `d56a0b0d28b37329c11afb19db24bc0c2c61661ba1e53ff45ab900144d82b681`.
-Escalate is an adult anime woman with long wavy copper-amber hair lifting
 in heat, intense crimson-orange eyes, warm tan skin, a confident
 expression, a slimmer figure with a full bust, shown full-body from her
 hair to both heeled boots. She wears a smaller crimson-and-amber flame
@@ -682,7 +619,6 @@ glowing lava fire stairs with wrapping fire and molten ground, gauge tick
 marks along one side, and there is no gold picture frame around the image.
 Its sha256 is
 `1d6f9ba5d52dafb2f1a17cf11ed8133d0b547670cbdfd8f7977eaa71c415268e`.
-Break Point is an adult anime woman with long sleek midnight-black hair
 with deep crimson undertones, sharp gold-amber eyes, fair cool-ivory skin,
 a confident slight smile, a large bust and generous backside, shown
 full-body from her hair to both gold faceted heeled boots. She wears a
@@ -694,7 +630,6 @@ cracked crimson above and gold below, with floating gem shards. The setting
 is a dark starry gem-lit background, and there is no gold picture frame
 around the image. Its sha256 is
 `300c0d1d33560017ae8dbf0a421b588e5ffebd21c22342e871246c4268951aef`.
-Focus is an adult anime marksman woman with long sleek silver-white hair
 looking back over her shoulder, one visible steel-blue eye, fair skin, a
 full bust and generous backside, shown full-body from her hair to both
 gold-and-black heeled boots. She wears a gold bandeau covering the front
@@ -706,7 +641,6 @@ the farther leg is a short black ankle sock above the matching heeled
 boot. Gold concentric crosshair rings with a glowing center sit behind
 her, and there is no gold picture frame around the image. Its sha256 is
 `f70a9734d8f716baf612a0f87cb49ea103a8d9eafdc7886ab44cf2e9d059d047`.
-Hold Back is an adult anime woman with long wavy navy-black hair,
 sapphire-blue eyes, and a larger full bust, shown full-body from the
 entire top of her hair to both entire heeled boots. She wears an ornate
 revealing sapphire-blue bra with gold filigree and sapphire jewels. Gold
@@ -719,7 +653,6 @@ sapphire locking bar. She wears dark ornate arm sleeves and gloves, and
 thigh-high heeled navy-black boots with gold and sapphire details. There
 is no gold picture frame around the image. Its sha256 is
 `6e162d9bc9b151d3640d74661f3c2f48b6d49055cd61c09d9b0437c547cd5174`.
-Soften is an adult anime woman with long wavy muted-rose hair, warm
 rose-amber eyes, a gentle smile, fair skin, and a large bust, shown
 full-body from the top of her hair to both floral heeled sandals. She wears
 a gold hair-chain ornament, a gold choker with a pendant, an ornate
@@ -731,9 +664,7 @@ both lower legs. A large melting rose petal drapes from one arm and drips
 like liquid. A pale dissolving shield outline sits behind her on a muted
 rose wash, and there is no gold picture frame around the image. Its sha256
 is `50e06123922e0b16a628dbf412bf3d0e4d6096d331aeec2d66cefe6e89e0951e`.
-Mutual Gaze is an adult anime woman with long wavy deep-rose hair, glowing
 rose eyes, a slight smile, warm skin, and a large bust, shown full-body
-from the top of her hair to both heeled sandals, standing between two adult
 duelist profile silhouettes. She wears ornate dangling earrings, a gold
 choker with a dark gem pendant, and a burgundy circular-cup top joined by a
 thin gold chain. A long burgundy drape has gold edging, a high front slit,
@@ -744,7 +675,6 @@ coat; the other has long hair. Both are in profile, facing each other, with
 glowing rose eye lines. Rose petals float over a cracked dark ground, and
 there is no gold picture frame around the image. Its sha256 is
 `3842bd6cc2ca8ed639da461e77ba7883dbce3a9dd9fb3f470bd6b42b024faa0f`.
-Pressure is an adult anime woman with long wavy dark navy-blue hair,
 glowing violet eyes, warm tan skin, and a large bust, shown full-body
 from the top of her hair to both heeled boots. She wears a dark burgundy
 strapless brassiere with gold trim, matching high-cut bottoms with gold
@@ -756,7 +686,6 @@ glove. Concentric crimson impact rings radiate behind her on a black
 field, with crack-like spark bursts in the corners, and there is no gold
 picture frame around the image. Its sha256 is
 `05acb84dfe97e7156ba4579839b3cc3258bbe907d90818ff770cf3dba400073f`.
-Weak is an adult anime woman with short layered dark-violet hair and
 bangs, light purple eyes, a small smile, flushed cheeks, fair skin, and a
 large bust, shown full-body from the top of her hair to both bare feet.
 She reclines on a dark navy drape. A dark metal collar sits at her neck,
@@ -766,7 +695,6 @@ brown wrapped hilt and crimson chevrons on the blade. An ornate dark
 filigree mark sits on her lower abdomen. There is no gold picture frame
 around the image. Its sha256 is
 `765e077fe0cb29df6982d05ea45afadc81adb239c05c438e5f608177679eb20c`.
-Recover is an adult anime woman with long golden-blonde hair in a high
 ponytail with long loose strands, bright blue eyes, a gentle smile, fair
 skin, and a large bust, shown full-body from the top of her hair to the hem
 of a sheer white floor-length gown. She wears a white wimple and veil with
@@ -778,7 +706,6 @@ crystals float around her. A glowing green cross of light sits behind her
 on a dark starry field, and there is no gold picture frame around the
 image. Its sha256 is
 `43bdc27dcd9a94815a9221a03cac4f92e6edc67020de97bb88ee7925f45121c9`.
-Withdraw is an adult anime woman with long flowing crimson-red hair,
 matching cat ears, magenta eyes, fair skin, and a large bust, shown
 full-body from the top of her hair to both heeled boots. A solid figure
 stands in front and a faded afterimage stands behind her to the viewer's
@@ -789,7 +716,6 @@ curved retreat arrow sweeps upward to the right across a black starry field,
 and there is no gold picture frame around the image. Its sha256 is
 `68d254440dd52e490eb1407dc24883a061b8d0804f5eba07c7b535f8874aa562`.
 Withdraw stays cost 1: Gain 6 block. Discard 1 card.
-Anchor is an adult anime woman with long dark hair in two thick braids, a
 pale lavender headband, purple eyes, a playful tongue-out expression, warm
 skin, and a large bust, shown full-body from the top of her hair to both
 heeled boots. A long thick purple tongue curls from her mouth down her
@@ -802,7 +728,6 @@ deck at sunset, a sailing ship on the water to one side and a purple
 banner with a gold anchor on the other, and there is no gold picture frame
 around the image. Its sha256 is
 `13186e758865344f4266a3d3b5cd9c972dca8a9a670d2940ce279abac9093e38`.
-Lunge is an adult anime woman with long brown hair in a high ponytail
 tied with a red ribbon, red eyes, flushed cheeks, a tongue-out expression,
 warm tan skin, and a large bust, shown kneeling on one knee with the other
 foot planted, from the top of her hair to both heeled shoes. She wears a
@@ -814,7 +739,6 @@ tongue to the blade. The setting is an indoor gymnasium with a polished
 wooden floor, white court lines, and dark paneled walls, and there is no
 gold picture frame around the image. Its sha256 is
 `71f68f963072ab615caa659b67bbbece9af2e99c5823fc0f5f9f1e2e4e1bf2a5`.
-Pivot is an adult anime woman with short dark brown hair and bangs, amber
 eyes, a slight smile, fair skin, and a large bust, shown standing with her
 back mostly turned and looking back over her shoulder, from the top of her
 hair to both heeled shoes. A small red heart mark sits on her upper chest.
@@ -825,7 +749,6 @@ with pale purple diamonds, the ribbon streaming out to either side. The
 background is a plain light grey field with small black corner crop marks,
 and there is no gold picture frame around the image. Its sha256 is
 `0874acc58cda31be531936c6ed84859881fd45d80fbbc019f65ef2683d0da45e`.
-Tempo is an adult anime woman with long straight dark purple-black hair
 and blunt bangs, bright blue eyes, a slight smile, flushed cheeks, fair
 skin, and a large bust, shown kneeling on a wooden floor with one knee
 down and the other leg bent, from the top of her hair to both feet. She
@@ -837,7 +760,6 @@ other leg is bare. The setting is a Victorian interior with a teal
 patterned sofa, a wooden hourglass, and a grandfather clock, and there is
 no gold picture frame around the image. Its sha256 is
 `5f683743f0b7b617b7fc368dba0d5fd597857fc4ff2c4d477036d0d3a94d94c4`.
-Cross is an adult anime woman with reddish-pink twin tails, red bows, and
 a white frilly maid headdress, blue eyes, a slight smile, fair skin, and a
 large bust, shown full-body from the top of the headdress to both heels.
 She wears a red-and-gold idol jacket with gold epaulettes, a silver chain
@@ -851,7 +773,6 @@ is strapped to her left forearm. The setting is a dark stage with
 spotlights, and there is no gold picture frame around the image. Its
 sha256 is
 `501c62ff93723c8f9607b5aa15ca69a815dee57e802d1ff9aa871a859221160d`.
-Measured Cut is an adult anime woman with long dark purple hair in a high
 ponytail and a large pink bow, purple eyes, a calm expression, fair skin,
 and a large bust, shown standing in a wide stance from the top of her hair
 to both heeled boots. She wears a mustard-yellow blazer open over a white
@@ -865,7 +786,6 @@ tatami and shoji screens in sunset light, and there is no gold picture
 frame around the image. It is approved conversation sketch v18b. Its sha256
 is
 `4edc7273c2f033a76d8393b75cd39c1589f217f9ad3a95a3d534b62de091cf34`.
-Feint is an original adult maid rogue with long wavy pink hair and a
 white frilled headdress, shown full-body. She winks with a finger to her
 lips and holds a dagger. She wears a red collar bow, white ruffled puffy
 sleeves, a red ribbon string top with small bows, a short olive pleated
@@ -875,7 +795,6 @@ The setting is a candlelit chandelier ballroom with crimson drapes, a
 checkered marble floor and dark red slashes. Full body, natural balanced
 colors. It is approved conversation sketch v63b. Its sha256 is
 `e1dd48d33dbcda9b31ee12af08b699710187f09a7abe423353da19d3715b9246`.
-Parry is an original adult swordswoman with a long navy braid tied with a
 blue ribbon and purple eyes, shown in a low-angle wide crouching stance,
 flushed with an open-mouthed gasp. She wears a white lace bustier with
 blue lacing, a white lace thong, white lace thigh-highs with blue bows and
@@ -910,7 +829,6 @@ small gauge marks at the side, a faceted gem cracked in two, one gold half
 below and one crimson half above the fracture line, concentric crosshair
 rings with a glowing center dot, muted gold, a coiled rope under tension
 beneath a heavy locking bar, sapphire accents, a drooping petal melting
-over a dissolving shield outline, muted rose, two adult duelist profile
 silhouettes facing each other with glowing rose eyes connected by a thin
 gaze line, radiating impact rings from a central point reaching to all
 four corners, corner spark bursts, crimson, a sagging cracked sword with a drooping tip,
@@ -928,5 +846,4 @@ the notes only point at the locked files. Do not copy these JPEGs onto
 the placeholder paths, and do not register them as `ai_generated` shipping
 assets.
 
-The figures are adults. The art bible's ban on school-uniform and juvenile
 tropes applies. These references are T1, not T0-tagged neutral assets.

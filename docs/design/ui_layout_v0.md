@@ -11,7 +11,7 @@
 The aesthetic follows the **anime style** duelist aesthetic established in [`docs/design/bibles/art_bible.md`](bibles/art_bible.md):
 - **Clean anime line-art framing:** Crisp, high-contrast borders and readable silhouettes over painterly noise.
 - **Duelist tension & composure:** Visual clarity prioritizes combat state comprehension at a glance. Duelist composure, stance shifts, and Allure tension are foregrounded.
-- **Adult-by-design presentation:** Elegant M-rated base game presentation (T1, with T0-tagged neutral UI assets; no clean cut, ROADMAP D8) with mature duelist aesthetics, complying with roadmap §3 and the art bible.
+- **Presentation:** Elegant M-rated base game presentation (T1, with T0-tagged neutral UI assets; no clean cut, ROADMAP D8) with duelist aesthetics, complying with roadmap §3 and the art bible.
 
 ### 1.1 Proposed Palette Roles
 
@@ -86,7 +86,7 @@ The prototype UI consists of five primary screens:
 #### 2.1.2 Regions & Hierarchy
 - **Header:** Title banner (`ui.title`) positioned top-left; engine version and build tag (`RulesCore.version()`) top-right.
 - **Left Column — Navigation Panel:** VBoxContainer housing primary call-to-action buttons styled with clean anime borders (`Ink` border, `Paper` text, hover amber fill).
-- **Right Column — Duelist Presentation Area:** Dedicated illustration frame displaying the player character (T0/T1 compliant, adult duelist).
+- **Right Column — Duelist Presentation Area:** Dedicated illustration frame displaying the player character (T0/T1 compliant duelist).
 - **Footer Bar:** System prompt and Steam M-rated base game tier disclosure tag.
 
 #### 2.1.3 Data Bindings & Bridge Interfaces
@@ -380,7 +380,7 @@ The prototype UI consists of five primary screens:
 - **Header:** Back button (`ui.back`) and Settings title (`ui.settings.title`).
 - **Category Tabs:** Horizontal tab bar switching between Display, Audio, Gameplay, and Content Tier Information.
 - **Option Controls Form:** Grid of setting labels alongside OptionButton dropdowns and HSlider controls.
-- **Content Tier Disclosure Box:** States the roadmap §3 rule (owner, 2026-11-12): T0 is a manifest tag, and T1 and T2 may both appear in the Steam/PC base game. Explicit content may affect play. The string `ui.settings.tier.depot` in `game/i18n/strings.csv` still uses the older depot wording and was not changed in this pass.
+- **Content Tier Disclosure Box:** States the content tiers from GDD §4 (owner, 2026-11-12): T0 covers the UI and other innocuous assets, and T1 and T2 may both appear in the Steam/PC base game. Explicit content may affect play.
 - **Footer:** Restore Defaults button and Save & Apply button.
 
 #### 2.5.3 Data Bindings & Bridge Interfaces

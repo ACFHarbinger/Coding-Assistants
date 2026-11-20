@@ -13,20 +13,33 @@ DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 MACHINE=$(uname -srm)
 LOG=${RP_SANITIZER_LOG:-/tmp/rp-28c-sanitizers.log}
 CELL_DIR=${RP_SANITIZER_CELLS:-/tmp/rp-28c-cells}
-DEPS="$ROOT/game/build/_deps"
+DEPS=""
+LIB="$ROOT/game/build/linux-debug/bin/libgodot-cpp.linux.template_debug.x86_64.a"
+if [[ ! -f "$LIB" ]]; then
+	LIB="$ROOT/game/build/linux-release/bin/libgodot-cpp.linux.template_release.x86_64.a"
+fi
+if [[ ! -f "$LIB" ]]; then
+	# -H follows a symlinked game/build/bin. Default find does not descend into it.
+	LIB=$(find -H "$ROOT/game/build/bin" -name 'libgodot-cpp*.a' -print 2>/dev/null | head -n 1)
+fi
+if [[ -n "${LIB:-}" && -f "$LIB" ]]; then
+	DEPS="$(dirname "$(dirname "$LIB")")/_deps"
+else
+	DEPS="$ROOT/game/build/_deps"
+fi
 SRC="$DEPS/godot-cpp-src"
 GEN="$DEPS/godot-cpp-build/gen/include"
-# -H follows a symlinked game/build/bin. Default find does not descend into it.
-LIB=$(find -H "$ROOT/game/build/bin" -name 'libgodot-cpp*.a' -print 2>/dev/null | head -n 1)
 UNSANITIZED="$ROOT/game/build/rp_sim"
 BUILD="$ROOT/game/build/asan"
 REUSE=$(mktemp /tmp/rp-asan-reuse-XXXX.cmake)
 RESULTS=$(mktemp /tmp/rp-asan-steps-XXXX.tsv)
 : >"$RESULTS"
 
+_rp_base="$(basename "${LIB:-libgodot-cpp.a}" .a)"
+export RP_GODOTCPP_SUFFIX="${_rp_base#libgodot-cpp}"
 export RP_GODOT_CPP_SRC="$SRC"
 export RP_GODOT_CPP_GEN="$GEN"
-export RP_GODOT_CPP_LIB="$LIB"
+export RP_GODOT_CPP_LIB="${LIB:-}"
 
 mkdir -p "$(dirname "$LOG")" "$CELL_DIR"
 exec > >(tee "$LOG") 2>&1
@@ -621,7 +634,8 @@ done
 echo "ninja: $(command -v ninja) ($(ninja --version))"
 
 if [[ -z "$LIB" || ! -f "$LIB" ]]; then
-	echo "No existing libgodot-cpp*.a under $ROOT/game/build/bin."
+	echo "No existing libgodot-cpp archive."
+	echo "Looked under game/build/linux-debug/bin, game/build/linux-release/bin, and game/build/bin."
 	echo "Refusing to fetch or build godot-cpp."
 	exit 1
 fi
@@ -638,40 +652,7 @@ echo "generated headers: $GEN"
 
 run_step "Build unsanitized rp_sim" build_unsanitized_rp_sim
 
-cat >"$REUSE" <<'EOF'
-function(rp_reuse_godot_cpp method dep_name)
-	if(NOT dep_name STREQUAL "godot-cpp")
-		return()
-	endif()
-	set(src "$ENV{RP_GODOT_CPP_SRC}")
-	set(gen "$ENV{RP_GODOT_CPP_GEN}")
-	set(lib "$ENV{RP_GODOT_CPP_LIB}")
-	if(NOT EXISTS "${lib}")
-		message(FATAL_ERROR "godot-cpp library does not exist: ${lib}")
-	endif()
-	add_library(godot::cpp STATIC IMPORTED GLOBAL)
-	set_target_properties(godot::cpp PROPERTIES IMPORTED_LOCATION "${lib}")
-	target_include_directories(
-		godot::cpp SYSTEM BEFORE INTERFACE "${src}/include" "${gen}" "${src}/gdextension"
-	)
-	target_compile_definitions(
-		godot::cpp
-		INTERFACE
-			GDEXTENSION
-			DEBUG_ENABLED
-			HOT_RELOAD_ENABLED
-			LINUX_ENABLED
-			UNIX_ENABLED
-			THREADS_ENABLED
-	)
-	FetchContent_SetPopulated(godot-cpp SOURCE_DIR "${src}" BINARY_DIR "${src}")
-endfunction()
-
-cmake_language(
-	SET_DEPENDENCY_PROVIDER rp_reuse_godot_cpp
-	SUPPORTED_METHODS FETCHCONTENT_MAKEAVAILABLE_SERIAL
-)
-EOF
+cp "$ROOT/game/cmake/rp_reuse_godot_cpp.cmake" "$REUSE"
 
 run_step "Configure" configure_asan
 run_step "Build rules_core_tests" nice -n 19 cmake --build "$BUILD" --target rules_core_tests -j 2

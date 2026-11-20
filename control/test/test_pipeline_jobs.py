@@ -118,11 +118,16 @@ class SupervisorTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as output:
             self.assertEqual(main(["jobs"]), 0)
         self.assertEqual(json.loads(output.getvalue())["jobs"][0]["id"], row["id"])
+        self.assertEqual(self.supervisor.enqueue("retain")["payload"], {"dry_run": True})
+        self.assertEqual(self.supervisor.enqueue("retain", {"dry_run": False})["payload"],
+                         {"dry_run": False})
+        self.assertEqual(self.supervisor.enqueue("embed")["payload"], {})
 
     def test_invalid_requests_do_not_queue(self):
         for kind, payload, kwargs in [
             ("bad", {}, {}), ([], {}, {}), ("crawl", [], {}),
-            ("crawl", {"dry_run": "false"}, {}), ("frames", {}, {"priority": True}),
+            ("crawl", {"dry_run": "false"}, {}), ("retain", {"dry_run": 0}, {}),
+            ("frames", {}, {"priority": True}),
             ("enrich", {}, {"gpu_request": {"count": 1, "vram_gb": float("nan")}}),
             ("enrich", {}, {"gpu_request": {"count": True, "vram_gb": 8}}),
             ("enrich", {}, {"gpu_request": {"count": 1, "vram_gb": 8, "prefer": []}}),
@@ -195,10 +200,10 @@ class SupervisorTests(unittest.TestCase):
 
     def test_gpu_lease_waits_for_descendant_process_group_on_cancel(self):
         marker = self.root / "ready"
-        child = ("import signal,time; from pathlib import Path; "
+        prog = ("import signal,time; from pathlib import Path; "
                  "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
                  f"Path({str(marker)!r}).write_text('ready'); time.sleep(20)")
-        self.script = f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', {child!r}])"
+        self.script = f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', {prog!r}])"
         row = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
         self.until(marker.exists)
         running = self.supervisor._running[row["id"]]
@@ -308,7 +313,7 @@ class SupervisorTests(unittest.TestCase):
             with response:
                 return response.status, json.load(response)
 
-        for kind in ("train", "eval", "sweep", "asset"):
+        for kind in ("train", "eval", "sweep", "asset", "retain"):
             self.assertEqual(call("POST", "/jobs/pipeline", {"kind": kind, "confirm": True})[0], 403)
         self.assertEqual(call("POST", "/jobs/pipeline", {"kind": "train"}, owner)[0], 400)
         status, job = call("POST", "/jobs/pipeline", {"kind": "train", "confirm": True}, owner)
@@ -414,14 +419,14 @@ class SupervisorTests(unittest.TestCase):
             for node in ast.walk(tree):
                 modules = ([a.name for a in node.names] if isinstance(node, ast.Import)
                            else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
-                self.assertFalse(any(m.startswith("rogue_play_pipeline") for m in modules), path)
+                self.assertFalse(any(m.startswith(("rogue_play_pipeline", "pipeline")) for m in modules), path)
 
 
 class BrokerBridgeTests(unittest.TestCase):
     def test_real_pool_in_child_uses_fake_inventory_and_exit_guard(self):
         with tempfile.TemporaryDirectory() as root:
-            code = ("import sys; from rogue_play_pipeline.gpu import LeasePool,devices_from_csv; "
-                    "from rogue_play_pipeline.gpu.broker import serve; "
+            code = ("import sys; from pipeline.src.gpu import LeasePool,devices_from_csv; "
+                    "from pipeline.src.gpu.broker import serve; "
                     "serve(LeasePool(devices_from_csv('GPU-fake, NVIDIA GeForce RTX 3090 Ti, 24576 MiB\\n')), "
                     "sys.stdin,sys.stdout)")
             broker = GpuBroker(Path(root) / "jobs.sqlite3", command=[*pipeline_command()[:1], "-c", code])

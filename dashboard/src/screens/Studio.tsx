@@ -95,7 +95,7 @@ export function Studio() {
     <div className="grid">
       <section className="card">
         <h2>Asset studio</h2>
-        <p className="muted">A human accepts every prompt. The local model only proposes a variant. This desk is for T0 card-game art.</p>
+        <p className="muted">A human accepts every prompt. The local model only proposes a variant. This desk is for card-game art.</p>
         <label htmlFor="studio-asset">Asset id</label>
         <input id="studio-asset" value={assetId} onChange={(event) => setAssetId(event.target.value)} />
         <label htmlFor="studio-workflow">Workflow</label>

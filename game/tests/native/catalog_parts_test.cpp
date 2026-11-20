@@ -252,11 +252,11 @@ void test_two_faced_card_step_and_stance_flip() {
 	weave_strike.cost = 1;
 	weave_strike.has_faces = true;
 	weave_strike.composure_face.effects.push_back(
-			rp::Effect{rp::EffectType::Damage, rp::TargetMode::SingleEnemy, rp::Trigger::OnPlay, rp::AmountExpr{5, 0, 0}});
+			rp::Effect{rp::EffectType::Damage, rp::TargetMode::SingleEnemy, rp::Trigger::OnPlay, rp::AmountExpr{5, 0, 0}, {}});
 	weave_strike.composure_face.effects.push_back(
-			rp::Effect{rp::EffectType::FlipStance, rp::TargetMode::Self, rp::Trigger::OnPlay, rp::AmountExpr{0, 0, 0}});
+			rp::Effect{rp::EffectType::FlipStance, rp::TargetMode::Self, rp::Trigger::OnPlay, rp::AmountExpr{0, 0, 0}, {}});
 	weave_strike.abandon_face.effects.push_back(
-			rp::Effect{rp::EffectType::Damage, rp::TargetMode::SingleEnemy, rp::Trigger::OnPlay, rp::AmountExpr{8, 0, 0}});
+			rp::Effect{rp::EffectType::Damage, rp::TargetMode::SingleEnemy, rp::Trigger::OnPlay, rp::AmountExpr{8, 0, 0}, {}});
 	catalog.cards.push_back(weave_strike);
 
 	rp::EncounterDef encounter;
@@ -332,10 +332,10 @@ void test_anchor_retention_in_composure_vs_abandon() {
 	anchor.has_faces = true;
 	anchor.composure_face.retain = true;
 	anchor.composure_face.effects.push_back(
-			rp::Effect{rp::EffectType::Block, rp::TargetMode::Self, rp::Trigger::OnPlay, rp::AmountExpr{5, 0, 0}});
+			rp::Effect{rp::EffectType::Block, rp::TargetMode::Self, rp::Trigger::OnPlay, rp::AmountExpr{5, 0, 0}, {}});
 	anchor.abandon_face.retain = false;
 	anchor.abandon_face.effects.push_back(
-			rp::Effect{rp::EffectType::Damage, rp::TargetMode::SingleEnemy, rp::Trigger::OnPlay, rp::AmountExpr{5, 0, 0}});
+			rp::Effect{rp::EffectType::Damage, rp::TargetMode::SingleEnemy, rp::Trigger::OnPlay, rp::AmountExpr{5, 0, 0}, {}});
 	anchor.abandon_face.effects.push_back(
 			rp::Effect{rp::EffectType::FlipStance, rp::TargetMode::Self, rp::Trigger::OnPlay, rp::AmountExpr{0, 0, 0}, rp::Condition{}, false, 0, true, rp::Stance::Composure});
 	catalog.cards.push_back(anchor);

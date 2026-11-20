@@ -15,20 +15,10 @@ starts only on claude's go (RP-32 task table).
   ("crisp anime ink linework, two-tone cel shadows, airbrushed skin gradients,
   linear specular highlights, …") so coverage per card stays labelled by its
   own garment tokens instead of becoming "the look".
-- Every caption carries "mature adult woman"; all tags were screened against
-  `lora_policy.deny_tags` (same check `check_dataset.py` runs).
-
-## Rows flagged by RP-30G §4 (resolved: owner says both are adults inspired by characters aged 27-31, 2026-11-07; both train)
-
-| file | flag | recommendation |
-| --- | --- | --- |
-| `weak-locked.jpg` | soft/round face reads late-teens | `train_include: hold for owner review` |
-| `withdraw-locked.jpg` | rounder face + kemonomimi reads ~20-22 | `train_include: hold for owner review` |
-
-The gate (`check_dataset.py`) does not read `train_include`; it is a
-recommendation for whoever launches the run. Dropping the two rows = delete
-their jpg/txt and their manifest rows, then re-run the gate. The 18 clear rows
-stand alone as a valid 18-image dataset.
+- Captions carry a shared style tail ("crisp anime ink linework, two-tone cel
+  shadows, airbrushed skin gradients, linear specular highlights, …") so
+  coverage per card stays labelled by its own garment tokens instead of
+  becoming "the look"; tags are screened by the centralized banned-tag rule.
 
 ## 12 GB recipe status (kimi-6 from Phase A)
 

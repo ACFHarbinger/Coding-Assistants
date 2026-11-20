@@ -53,7 +53,7 @@ const phases = [
   {
     id: "06",
     name: "Private pack",
-    exit: "It is a separate SKU. Unpublishing it leaves the base game up. Every character in it is the adult from the bible.",
+    exit: "It is a separate SKU. Unpublishing it leaves the base game up.",
     stop: "Any design that is fun only with the pack installed. Fold that design into Wardrobe or cut it.",
     work: "Extra layers, victory stills, frames. A lawyer if this SKU is load-bearing money. A re-read of Steam, GOG, and your payment processor that month.",
   },
@@ -129,7 +129,7 @@ export default function RoadmapPage() {
         <p className="mt-3 leading-relaxed text-muted-foreground">
           Cash is the small bill: the Steam app fee, a domain, Krita at no
           cost, a Clip Studio license when you earn it, a GPU you may already
-          have so adult studies are not uploaded. The large bill is the months.
+          have so studies are not uploaded. The large bill is the months.
           Video Game Insights’ hobbyist sketch, about $50,000 in a first year,
           is a pleasant surprise, not rent. Keep the job, or keep a runway that
           assumes the median, until strangers finish runs without you in the

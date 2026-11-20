@@ -1,0 +1,11 @@
+# Protected filter files (see AGENTS.md). Allowed authors: Kimi, Mistral and
+# Rogue Play, each only with the owner's explicit approval; the owner may also
+# change them. Every commit touching them needs the 'Approved-by: Afonso'
+# trailer; the commit-msg hook tools/ci/banned_tags_owners.py checks the author
+# and the trailer.
+# TODO(owner): add the Kimi, Mistral and Rogue Play bot usernames as reviewers
+# once those GitHub accounts exist; until then the owner reviews.
+/config/banned_tags.txt  @ACFHarbinger
+/pipeline/src/filter/banned_tags.py  @ACFHarbinger
+/pipeline/tests/test_banned_tags.py  @ACFHarbinger
+/tools/ci/banned_tags_owners.py  @ACFHarbinger

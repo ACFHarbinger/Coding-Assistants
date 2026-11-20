@@ -1,7 +1,6 @@
 {
   "asset_id": "character1.portrait.t1.face",
   "workflow": "character_portrait.v1",
-  "tier": "T1",
   "seed": 2026111020,
   "sampler": "euler_ancestral",
   "scheduler": "normal",
@@ -13,9 +12,9 @@
   "ship_height": 1344,
   "denoise": 1.0,
   "target": "build/art_samples/grok/portrait_t1_face_seed2026111020.png",
-  "positive_prefix": "1girl, solo, mature female, adult woman, sensitive, violet-blue eyes, dark pupils, defined pupils, clear sclera, crisp upper eyelashes, eye catchlight, short navy hair, bangs, almond eyes, closed mouth, royal blue pillbox hat, gold hat band, blue bow",
+  "positive_prefix": "1girl, solo, sensitive, violet-blue eyes, dark pupils, defined pupils, clear sclera, crisp upper eyelashes, eye catchlight, short navy hair, bangs, almond eyes, closed mouth, royal blue pillbox hat, gold hat band, blue bow",
   "positive": "close-up, portrait, face focus, head and shoulders, brown fur collar, royal blue coat, gold buttons, covered bust, looking at viewer, dim lighting, deep shadows, dark background, masterpiece, best quality, amazing quality",
-  "negative_extra": "nsfw, explicit, nude, naked, nipples, pussy, penis, sex, 2girls, multiple girls, multiple views, collage, full body, wide shot, cowboy shot, child, loli",
+  "negative_extra": "nsfw, explicit, nude, naked, nipples, pussy, penis, sex, 2girls, multiple girls, multiple views, collage, full body, wide shot, cowboy shot",
   "stages": {
     "controlnet": false,
     "refine": false

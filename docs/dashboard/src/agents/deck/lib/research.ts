@@ -111,7 +111,7 @@ export const sources: Source[] = [
     when: "Collected mid-January 2025",
     kind: "Estimate",
     summary:
-      "About 18,000 Steam games released in 2024. Filtering to AA, indie, and hobbyist titles with at least $500 left 5,773 games; games under $500 were the largest cut, from about 18,000 down to 6,509 before the other filters. 84.98% of indie revenue and 83.92% of AA revenue sat in the top 10% of each set. Median revenue in this already-successful slice: $3,285 self-published, $16,222 publisher-backed. Tags with higher medians included NSFW, nudity, anime, simulation, strategy, and roguelite/roguelike. Lower medians included puzzle, arcade, platformer, and top-down. Balatro’s 2024 revenue in that dataset was about $28.0 million. Publisher correlation is not a causal claim.",
+      "About 18,000 Steam games released in 2024. Filtering to AA, indie, and hobbyist titles with at least $500 left 5,773 games; games under $500 were the largest cut, from about 18,000 down to 6,509 before the other filters. 84.98% of indie revenue and 83.92% of AA revenue sat in the top 10% of each set. Median revenue in this already-successful slice: $3,285 self-published, $16,222 publisher-backed. Tags with higher medians included anime, simulation, strategy, and roguelite/roguelike. Lower medians included puzzle, arcade, platformer, and top-down. Balatro’s 2024 revenue in that dataset was about $28.0 million. Publisher correlation is not a causal claim.",
   },
   {
     id: "median-249",
@@ -122,56 +122,6 @@ export const sources: Source[] = [
     kind: "Secondary",
     summary:
       "Reports a $249 median gross for a Steam game released in 2025, about $174 after a 30% platform cut, and says half of 2026 releases were under $290. About 300 of roughly 20,000 games shipped on Steam in 2025 passed $1 million (1.5% of that cohort). Also claims 12% of Steam indies eventually clear $1 million lifetime, a $30–60k median indie development cost, and 2025 funding mix of 56% self-funded, 28% publishing or project funding, 11% crowdfunding. This is a different universe from the genre study: all Steam releases, not the deckbuilder tag, and a different estimator. Read them together.",
-  },
-  {
-    id: "steam-adult",
-    title: "Steam payment-processor adult-content rule",
-    outlet: "Valve, via Ars Technica, Kotaku, and Game Developer",
-    url: "https://arstechnica.com/gaming/2025/07/steam-cracks-down-on-some-sex-games-to-appease-payment-processors/",
-    when: "July–August 2025",
-    kind: "Policy",
-    summary:
-      "In July 2025 Valve added a rule against content that may violate the rules of Steam’s payment processors, card networks, banks, or internet providers, “in particular, certain kinds of adult only content.” Games referencing incest, and some using slave or prison sexual framing, were removed. Valve told Kotaku that Mastercard did not speak to Valve directly; processors cited Mastercard Rule 5.12.7, which bars illegal transactions and, at the network’s discretion, material that may damage the brand, with examples including nonconsensual sexual behavior, sexual exploitation of a minor, nonconsensual mutilation, and bestiality. Labeled, age-gated adult content was not banned as a class. The phrase “certain kinds” is still vague.",
-  },
-  {
-    id: "itch",
-    title: "itch.io NSFW updates",
-    outlet: "itch.io",
-    url: "https://itch.io/updates/update-on-nsfw-content",
-    when: "July 2025",
-    kind: "Policy",
-    summary:
-      "Payment-processor scrutiny led itch.io to deindex NSFW pages and audit them. Stripe told itch.io it cannot support “content designed for sexual gratification.” Free adult pages were reindexed on 31 July 2025 if payments were disabled. Paid adult reindexing was still in progress, with itch.io looking for other processors. Sexualized images of real people are forbidden. Depictions of minors or minor-presenting characters are forbidden. Fictional illustrated adult content can be allowed when it is legal and within the processor rules.",
-  },
-  {
-    id: "epic",
-    title: "Epic Games Store distribution agreement",
-    outlet: "Epic Games",
-    url: "https://dev.epicgames.com/portal/en-US/distribution-agreement",
-    when: "Current public agreement",
-    kind: "Policy",
-    summary:
-      "The product must not be pornography or intended for sexual gratification, and it must not carry an ESRB Adults Only rating (a blockchain exception exists and does not help here). An explicit pack does not belong on Epic. A non-explicit build might.",
-  },
-  {
-    id: "gog",
-    title: "GOG mature catalog and explicit add-ons",
-    outlet: "GOG",
-    url: "https://www.gog.com/en/game/house_party_explicit_content_addon",
-    when: "House Party add-on page; FreedomToBuy campaign August 2025",
-    kind: "Policy",
-    summary:
-      "GOG is curated and does sell explicit games, including ESRB Adults Only add-ons kept separate from a milder base game. House Party’s explicit add-on is the structural precedent: the base game stays sellable on stricter shelves, the adult scenes live in a DLC. In August 2025 GOG publicly opposed payment-processor delistings. Curation means they can still say no.",
-  },
-  {
-    id: "dlsite",
-    title: "DLsite card-brand suspension",
-    outlet: "Automaton West",
-    url: "https://automaton-media.com/en/news/dlsite-disables-visa-mastercard-payment-after-attempt-to-outsmart-credit-card-companies/",
-    when: "April 2024",
-    kind: "Secondary",
-    summary:
-      "DLsite suspended Visa and Mastercard, then American Express, after a dispute over adult-content tags. JCB was the remaining card brand in that report. A Japanese adult storefront is not a stable day-one cash register.",
   },
   {
     id: "usco",

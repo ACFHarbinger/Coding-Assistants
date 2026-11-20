@@ -63,7 +63,7 @@ class CatalogBridge:
                             raise TimeoutError("catalog bridge timeout")
                         chunk = os.read(self.process.stdout.fileno(), 65536)
                         if not chunk:
-                            raise OSError("catalog child exited")
+                            raise OSError("catalog worker exited")
                         data.extend(chunk)
                         if len(data) > 16 * 1024 * 1024:
                             raise ValueError("catalog response too large")
@@ -71,7 +71,7 @@ class CatalogBridge:
                 if not isinstance(result, dict) or not isinstance(result.get("ok"), bool):
                     raise TypeError("invalid catalog response")
             except (OSError, ValueError, TypeError, TimeoutError) as exc:
-                # A half-consumed stream cannot be reused; the child holds no GPU or
+                # A half-consumed stream cannot be reused; the worker holds no GPU or
                 # lease, so discard it and let the next call spawn a fresh one.
                 self._discard()
                 raise JobError("catalog bridge communication failed; retry", 503) from exc

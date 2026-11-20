@@ -1,10 +1,10 @@
 # Boss and Elite Voice Lines: Project Rogue Play
 
-*Draft combat barks for the stage bosses, the two lore-linked duo pairings, and the stage elites (the Rose-Halo Prelate and Dr. Verity Nightshade). Changeable. Not locks.*
+*Draft combat barks for the stage bosses, the two lore-linked duo pairings, and the stage elites (the Rose-Halo Prelate, Dr. Verity Nightshade, and the Necromancer). Changeable. Not locks.*
 
 ---
 
-> **Status:** Draft, 2026-11-12. Every line in this file is a **draft and is changeable**. Nothing here is a lock, a ship asset, or a recorded take. Suggestive tone only, matching the adult-by-design guardrails (consenting adults). Nothing graphic.
+> **Status:** Draft, 2026-11-12. Every line in this file is a **draft and is changeable**. Nothing here is a lock, a ship asset, or a recorded take. Suggestive tone only, nothing graphic.
 >
 > **Intended repo path:** [`docs/design/boss_voice_lines.md`](boss_voice_lines.md). Links below are written as if this file lives in `docs/design/`.
 >
@@ -12,7 +12,7 @@
 >
 > **Owner, 2026-11-12:** drafts commissioned so there is something on file to revise. Thalassa's decided line **"I only ever saw one of them."** is kept and is not a draft in the same sense as the rest.
 
-**How to read the tables.** Each trigger lists four or five alternate lines, not a sequence. Pick one per beat, or rewrite. Duo sections are short exchanges, not full monologues. The Rose-Halo Prelate has less personality on file; her table is thinner and is marked as such. Verity's table is the draft in her brief, also changeable.
+**How to read the tables.** Each trigger lists four or five alternate lines, not a sequence. Pick one per beat, or rewrite. Duo sections are short exchanges, not full monologues. The Rose-Halo Prelate now has a brief ([`elite_1_brief.md`](characters/elite_1_brief.md)); her table below is still thinner than the bosses' and is marked as such. Verity's table is the draft in her brief, also changeable.
 
 ---
 
@@ -218,7 +218,7 @@ Nyxara is playful with her loyal favourite; Thalassa stays the examiner, devoted
 
 ## 7. Rose-Halo Prelate
 
-Stage-1 elite. A 29-year-old senior instructor in oxblood crimson and blackened steel, with a broken iron ring set with a rose-quartz gem. She teaches the compound step and Charge. A well-timed Climax that eats the Block 10 + Attack 6 step is a success, not a bug. No phases and no Brace. Less personality is on file than for the bosses, so this table is thinner and even more changeable.
+Stage-1 elite. A 33-year-old senior instructor in oxblood crimson and blackened steel, with a broken iron ring set with a rose-quartz gem and dark-violet halo tentacles. She keeps the tentacles, the halo, and her backless battle leotard (owner, 2026-11-18). She teaches the compound step and Charge. A well-timed Climax that eats the Block 10 + Attack 6 step is a success, not a bug. No phases and no Brace. Brief: [`elite_1_brief.md`](characters/elite_1_brief.md). This table is still thinner than the bosses' and even more changeable.
 
 | Trigger | Lines (draft, changeable) |
 | --- | --- |

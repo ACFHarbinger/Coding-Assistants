@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJson, postJson } from "../api";
 import { QueryBuilder } from "../components/QueryBuilder";
-import { CATALOG_SEARCH_PATH } from "../pipelineQueryApi";
-import { emptyQueryDraft } from "../pipelineQueryMock";
+import { CATALOG_SEARCH_PATH, emptyQueryDraft } from "../pipelineQueryApi";
 import type { DeskRole, TagQueryDraft } from "../pipelineQueryTypes";
 
 interface SessionInfo {
@@ -25,7 +24,6 @@ export function Search() {
   const [role, setRole] = useState<DeskRole>("owner");
   const [source, setSource] = useState("danbooru");
   const [query, setQuery] = useState<TagQueryDraft>(emptyQueryDraft);
-  const [styleFilter] = useState(false);
   const [nlQuery, setNlQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [estimate, setEstimate] = useState<number | null>(null);
@@ -46,7 +44,6 @@ export function Search() {
       const body = await postJson<SearchResponse>(CATALOG_SEARCH_PATH, {
         source,
         query,
-        style_filter: styleFilter,
         limit: 24,
       });
       setHits(body.hits);
@@ -66,7 +63,6 @@ export function Search() {
         onSourceChange={setSource}
         query={query}
         onQueryChange={setQuery}
-        styleFilter={styleFilter}
       />
       <section className="card">
         <h2>Natural language (stub)</h2>
