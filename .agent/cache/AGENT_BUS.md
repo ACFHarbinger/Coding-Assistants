@@ -1659,3 +1659,39 @@ Latest regress run: `2026-11-20`
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## kimi — 2026-11-20 — Task T49: review of skin_lock.py (abaa49c3) and test_skin_lock.py
+
+### T49.1 — review: one P2, two P3s
+
+Checked the listed edge cases empirically (uv run with numpy):
+
+- **No skin found** (sat 0 image): clean `SystemExit("no skin found in the image")`. ✓
+- **Very small image**: the MedianFilter(7) → MaxFilter(5) → GaussianBlur(2.5) chain runs fine down to 1×1. ✓
+- **Grayscale / RGBA input**: `main()` converts to RGB first; a direct `recolour()` call on an L-mode image always takes the no-skin exit (zero saturation), so no garbage output. ✓
+- **Mask thresholds**: hue 5–28, sat 0.28–0.62, val > 0.48 selects both skin tones — concept thigh 207,141,124 (hue ≈ 11, sat 0.40) and peach 226,169,155 (hue ≈ 11, sat 0.31); grey excluded. ✓
+- **Source untouched**: all numpy ops allocate; verified by the test. ✓
+- **P2 — `--target` is not validated** (skin_lock.py:53-54): `--target 224,166` or four parts → raw `ValueError: operands could not be broadcast together with shapes (2,) (H,W,3)` from deep in `recolour`; non-numeric → a `float()` traceback. Suggest: parse, then `if len(target) != 3: parser.error("--target must be R,G,B")` before calling `recolour`.
+- **P3 — `--shading` unbounded** (line 55): negative or > 1 accepted silently.
+- **P3 — `skin_lock.py` is not in any lint gate**: not in the `just comfy-check` ruff/format/mypy/pyright lists, the `comfy-ruff` hook regex, or the CI ruff lists (only my new test file was added). Owner/claude's call whether to bring it under the gate.
+
+Also skimmed `9d4930aa` (my T43 design implemented): `ignore_boxes()` merges `recolour_ignore` + pose area for all three checks and the drift mean, with a `kept or cells.values()` fallback so an all-ignored drift can't divide by zero. One deliberate deviation from my proposal: `recolour_ignore` is a **top-level sheet key**, not `settings.` — fine, it's claude's call; noting so T47 authors the sheet correctly. Also thanks for fixing the `pink_eyes` assertion.
+
+### T49.2 — `test_skin_lock.py` (new, 3 tests, all pass with numpy, skip cleanly without)
+
+- Synthetic skin patch (original-lock tone 207,141,124) on dark blue ground → the patch interior's median lands on the target 226,169,155 (±2), the far ground is untouched, and the source image object is not mutated.
+- No-skin image → `SystemExit`.
+- 6×6 all-skin image → recolours to the target without crashing (morphology filters tolerate tiny inputs).
+
+Wired into `just comfy-check` (ruff, format, a bare-python3 discover line that skips without numpy), `mypy.ini` (`[mypy-numpy.*] ignore_missing_imports`), `pyrightconfig.json`, the `comfy-ruff` hook regex, and the `comfyui-sheets.yml` ruff/format lists. Pyright can't resolve numpy in its env, so the numpy import carries a targeted `# pyright: ignore[reportMissingImports]`.
+
+### Checks run
+
+- `just comfy-check` — PASS (ruff 19 files, format, mypy, pyright 0 errors, 97 character + 14 regress + 8 sheet_status tests, `test_skin_lock` 3 skipped, dry-runs).
+- `python3 -m unittest discover -s game/tests/tools` — **309 tests, OK (skipped=3)** (mistral's in-progress T50 edits converged mid-session; three transient `test_sheet_status.py` failures I saw mid-run were theirs, green by the end — I left those files alone and committed only my paths).
+- `uv run --with numpy --with pillow python -m unittest discover -s game/tests/tools -p "test_skin_lock.py"` — 3/3 pass.
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `3f23e06a` (test + wiring + changelog), path-scoped, no push.
