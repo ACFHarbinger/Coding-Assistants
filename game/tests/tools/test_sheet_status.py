@@ -51,6 +51,7 @@ class SheetStatusTests(unittest.TestCase):
             "mob-x/mob-x-draft.jpg",
             "mob-x/mob-x-concept.jpg",
             "mob-x/mob-x-concept-peach.jpg",
+            "mob-x/mob-x-allure-t1.jpg",
             "elite-y/y-allure-t1.jpg",
         ):
             _write(self.concepts / name, "jpg")
@@ -67,6 +68,7 @@ class SheetStatusTests(unittest.TestCase):
                 "settings": {"face_keep_box": [10, 20, 100, 200]},
                 "skip_poses": ["*"],
                 "skip_expressions": ["*"],
+                "skip_seeds": {"smile": [23, 101]},
                 "poses": {
                     "own_pose": {
                         "tags": {"pose": "standing"},
@@ -116,7 +118,10 @@ class SheetStatusTests(unittest.TestCase):
         _write(
             self.regress / "2026-01-02b" / "summary.md",
             "# regress\n\n## mob-x\n\n| state | seed 7 | seed 23 |\n| --- | --- | --- |\n"
-            "| smile | 1.0 ok | 1.1 ok |\n| own_pose | 2.0 ok | 2.1 ok |\n",
+            "| smile | 1.0 ok | skip |\n| own_pose | 2.0 ok | 2.1 ok |\n"
+            "\nSkin RGB means (thigh / belly):\n\n"
+            "| state | seed 7 T/B | seed 23 T/B |\n| --- | --- | --- |\n"
+            "| smile | 232,173,158 / 219,160,146 | 226,170,156 / 216,160,146 |\n",
         )
 
     def tearDown(self) -> None:
@@ -131,6 +136,7 @@ class SheetStatusTests(unittest.TestCase):
             found,
             [
                 "art/concepts/elite-y/y-allure-t1.jpg",
+                "art/concepts/mob-x/mob-x-allure-t1.jpg",
                 "art/concepts/mob-x/mob-x-combat.jpg",
                 "art/concepts/mob-x/mob-x-concept-peach.jpg",
                 "art/concepts/mob-x/mob-x-concept.jpg",
@@ -142,7 +148,7 @@ class SheetStatusTests(unittest.TestCase):
         rows, date = self._rows()
         self.assertEqual(date, "2026-01-02")
         # mob-x-concept.jpg is hidden: it is the source of the derived -peach lock
-        self.assertEqual(len(rows), 4)
+        self.assertEqual(len(rows), 5)
         combat = next(row for row in rows if row["lock"].endswith("mob-x-combat.jpg"))
         self.assertEqual(combat["sheet"], "mob-x")
         self.assertIs(combat["skeleton"], True)
@@ -154,6 +160,7 @@ class SheetStatusTests(unittest.TestCase):
         self.assertEqual(combat["regress"], "2/2 rows ok")  # newest 2026-01-02* dir wins
         self.assertIn("skip_poses: *", combat["notes"])
         self.assertIn("skip_expressions: *", combat["notes"])
+        self.assertIn("skip_seeds: smile=23,101", combat["notes"])
         self.assertIn("face_keep_box: [10, 20, 100, 200]", combat["notes"])
         self.assertIn("multi-figure", combat["notes"])  # figure hint read from the sheet notes
         self.assertNotIn("superseded", combat["notes"])  # combat lock is not a -draft file
@@ -195,6 +202,21 @@ class SheetStatusTests(unittest.TestCase):
         self.assertIs(allure["skeleton"], False)
         self.assertEqual(allure["notes"], "")
         self.assertEqual(allure["regress"], "no run")
+        self.assertEqual(allure["suggest"], "")  # no sheet in the elite-y concept dir
+
+    def test_unsheeted_locks_get_a_nearest_suggested_sheet(self) -> None:
+        rows, _ = self._rows()
+        mob_allure = next(row for row in rows if row["lock"].endswith("mob-x-allure-t1.jpg"))
+        self.assertEqual(mob_allure["sheet"], "")
+        self.assertEqual(mob_allure["suggest"], "mob-x")  # sheets live in the same dir
+        sheeted = next(row for row in rows if row["lock"].endswith("mob-x-combat.jpg"))
+        self.assertEqual(sheeted["suggest"], "")  # only unsheeted locks get a suggestion
+
+    def test_parse_summary_ignores_skin_table_and_counts_skip_as_ok(self) -> None:
+        # 2026-01-02b has a Skin RGB means table under ## mob-x and a "skip" cell:
+        # only the two state rows count, and smile (ok, skip) is ok
+        counts = sheet_status.parse_summary(self.regress / "2026-01-02b" / "summary.md")
+        self.assertEqual(counts, {"mob-x": {"rows": 2, "ok": 2}})
 
     def test_parse_summary_counts_rows_and_ok(self) -> None:
         counts = sheet_status.parse_summary(self.regress / "2026-01-01" / "summary.md")
@@ -219,6 +241,8 @@ class SheetStatusTests(unittest.TestCase):
         self.assertIn("mob-x-combat.jpg", table)
         self.assertIn("2/2 rows ok", table)
         self.assertIn("face_keep_box: [10, 20, 100, 200]", table)
+        self.assertIn("## Unsheeted locks (2)", table)
+        self.assertIn("| `art/concepts/mob-x/mob-x-allure-t1.jpg` | mob-x |", table)
         with (
             mock.patch.object(sheet_status, "CONCEPTS_DIR", self.concepts),
             mock.patch.object(sheet_status, "SHEETS_DIR", self.sheets),
@@ -234,7 +258,7 @@ class SheetStatusTests(unittest.TestCase):
                 self.assertEqual(sheet_status.main(["--json"]), 0)
             payload = json.loads(out.getvalue())
             self.assertEqual(payload["regress_latest"], "2026-01-02")
-            self.assertEqual(len(payload["rows"]), 4)
+            self.assertEqual(len(payload["rows"]), 5)
 
 
 if __name__ == "__main__":

@@ -324,6 +324,27 @@ class SheetSchemaTests(unittest.TestCase):
                         "_presets.json expression",
                     )
 
+    def test_skip_seeds_names_are_known_expressions_and_seeds_are_ints(self) -> None:
+        presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
+        shared_expressions = set(presets["expressions"])
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                known = shared_expressions | set(sheet.get("expressions", {}))
+                for name, seeds in sheet.get("skip_seeds", {}).items():
+                    self.assertIn(
+                        name,
+                        known,
+                        f"{path.name}: skip_seeds {name!r} is neither a _presets.json nor a "
+                        "sheet expression",
+                    )
+                    self.assertIsInstance(seeds, list, f"{path.name}: skip_seeds[{name!r}]")
+                    for seed in seeds:
+                        self.assertIsInstance(seed, int, f"{path.name}: seed {seed!r} not an int")
+                        self.assertNotIsInstance(
+                            seed, bool, f"{path.name}: seed {seed!r} is a bool"
+                        )
+
     def test_lock_box_requires_lock_paste_and_vice_versa(self) -> None:
         presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
         for path in self.sheets:

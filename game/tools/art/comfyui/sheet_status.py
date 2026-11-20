@@ -9,7 +9,8 @@ run, and the latest `temp/renders/regress/*/summary.md` result for the sheet.
 A derived lock (`X-concept-<tone>.<ext>` next to its source `X-concept.<ext>`,
 recognised by name) is listed with its sheet and a `derived from` note, and its
 source is not listed as an unsheeted candidate. Prints a markdown table to
-stdout; `--json` prints the same rows as JSON.
+stdout, then the unsheeted locks with a suggested sheet (another sheet in the
+same concept directory); `--json` prints the same rows as JSON.
 
 Run from the repo root: `python3 game/tools/art/comfyui/sheet_status.py`
 """
@@ -42,6 +43,7 @@ LOCK_PATTERNS = (
     "*-concept-*.jpg",
 )
 _OK_CELL = re.compile(r"\bok\b")
+_SKIP_CELL = re.compile(r"\bskip\b")
 _FIGURE_HINT = re.compile(r"multi-?figure|two figures|\bduo\b", re.IGNORECASE)
 _DERIVED_LOCK = re.compile(r"^(?P<base>.+-concept)-(?P<tone>[^.]+)\.(?P<ext>[a-z]+)$")
 
@@ -98,6 +100,7 @@ def sheet_index(sheets_dir: Path) -> dict[str, dict[str, Any]]:
             "poses": sorted(merged.get("poses", {})),
             "skip_poses": list(merged.get("skip_poses", [])),
             "skip_expressions": list(merged.get("skip_expressions", [])),
+            "skip_seeds": dict(merged.get("skip_seeds", {})),
             "face_keep_box": merged.get("settings", {}).get("face_keep_box"),
             "figure_hint": "multi-figure" if _FIGURE_HINT.search(notes) else "",
         }
@@ -122,24 +125,47 @@ def latest_summary(regress_root: Path) -> tuple[str, dict[str, dict[str, int]]] 
 
 
 def parse_summary(path: Path) -> dict[str, dict[str, int]]:
-    """sheet id -> {rows, ok}: table rows under each `## <sheet>` section; a row is ok when
-    every seed cell contains the verdict `ok`."""
+    """sheet id -> {rows, ok}: rows of the state table under each `## <sheet>` section
+    (header `state | seed N | ...`); a row is ok when every seed cell is `ok` or `skip`
+    (a skipped seed is a sheet decision, not a failure). Later tables under the same
+    section (the Skin RGB means table, `seed N T/B` headers) are not counted."""
     sections: dict[str, dict[str, int]] = {}
     current: str | None = None
+    in_table = False
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
             name = line[3:].strip()
             current = name if name not in ("Totals", "Failures") else None
+            in_table = False
             if current is not None:
                 sections.setdefault(current, {"rows": 0, "ok": 0})
         elif current is not None and line.startswith("|"):
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-            if len(cells) < 2 or cells[0] == "state" or set(cells[0]) <= {"-"}:
+            if len(cells) < 2 or set(cells[0]) <= {"-"}:
+                continue  # short row or separator; the table stays open
+            if cells[0] == "state" and all(re.fullmatch(r"seed \d+", cell) for cell in cells[1:]):
+                in_table = True
                 continue
+            if not in_table:
+                continue  # not the state table (e.g. the Skin RGB means table)
             sections[current]["rows"] += 1
-            if all(_OK_CELL.search(cell) for cell in cells[1:]):
+            if all(_OK_CELL.search(cell) or _SKIP_CELL.search(cell) for cell in cells[1:]):
                 sections[current]["ok"] += 1
+        else:
+            in_table = False
     return sections
+
+
+def suggest_sheet(lock: str, index: dict[str, dict[str, Any]]) -> str:
+    """Nearest existing sheet for an unsheeted lock: the first sheet (by id) that locks
+    another candidate file in the same concept directory; '' when none."""
+    parent = Path(lock).parent.as_posix()
+    ids = sorted(
+        entry["id"]
+        for other, entry in index.items()
+        if "id" in entry and Path(other).parent.as_posix() == parent
+    )
+    return ids[0] if ids else ""
 
 
 def build_rows(
@@ -171,6 +197,12 @@ def build_rows(
                 notes_parts.append(f"skip_poses: {','.join(sheet['skip_poses'])}")
             if sheet["skip_expressions"]:
                 notes_parts.append(f"skip_expressions: {','.join(sheet['skip_expressions'])}")
+            if sheet.get("skip_seeds"):
+                skips = ",".join(
+                    f"{name}={','.join(str(seed) for seed in seeds)}"
+                    for name, seeds in sorted(sheet["skip_seeds"].items())
+                )
+                notes_parts.append(f"skip_seeds: {skips}")
             if sheet.get("face_keep_box") is not None:
                 notes_parts.append(f"face_keep_box: {sheet['face_keep_box']}")
             if sheet.get("figure_hint"):
@@ -184,6 +216,7 @@ def build_rows(
             "concept": Path(lock).parent.name,
             "lock": lock,
             "sheet": sheet["id"] if sheet else "",
+            "suggest": "" if sheet else suggest_sheet(lock, index),
             "skeleton": bool(sheet and sheet.get("skeleton")),
             "expressions": len(sheet["expressions"]) if sheet and "expressions" in sheet else 0,
             "poses": len(sheet["poses"]) if sheet and "poses" in sheet else 0,
@@ -219,6 +252,17 @@ def render_markdown(rows: list[dict[str, Any]], regress_date: str | None) -> str
             f"| {'yes' if row['skeleton'] else 'no'} | {row['expressions']} | {row['poses']} "
             f"| {row['notes']} | {row['regress']} |"
         )
+    unsheeted = [row for row in rows if not row["sheet"]]
+    if unsheeted:
+        lines += [
+            "",
+            f"## Unsheeted locks ({len(unsheeted)})",
+            "",
+            "| lock | suggest sheet (same concept dir) |",
+            "| --- | --- |",
+        ]
+        for row in unsheeted:
+            lines.append(f"| `{row['lock']}` | {row['suggest'] or '—'} |")
     return "\n".join(lines) + "\n"
 
 
