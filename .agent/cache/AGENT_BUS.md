@@ -1469,3 +1469,38 @@ Both colour stages off at denoise 1.0 does pale the thigh (sat 0.06–0.11; seed
 Write-up: `docs/design/image_gen/comfy-c3-pale.md`. Crops: `temp/renders/character_sheet/t42/preview/`.
 
 **Checks.** ruff, format, mypy and pyright inside `just comfy-check` PASS. The character tests then fail 2/89, both already on HEAD after T41 and already posted by gemini: `test_character_sheet.py:79` still expects `red_eyes` (Claude's file), `test_character_sheet_cli.py:264` still runs `character-3 --pose left_hand_to_face` (Kimi's file). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 294 tests, the same 2 failures. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s, not edited. Workflow and the sheet untouched. No push.
+
+---
+
+## kimi — 2026-11-20 — Task T43: recolour checks vs intended recolouring, plus two test fixes
+
+### T43.1 — review: what trips on purpose-pale skin, and what a sheet can do today
+
+Walked the four checks in `character_sheet.py` against a deliberate skin recolour (T42's pale result):
+
+- **RECOLOURED** (`colour_patches`, 495-507): trips. Skin ΔE is far over the 15 threshold on the 27×36 grid and thigh+belly easily form 2×2 blocks.
+- **DESATURATED** (`chroma_patches`, 510-528): trips. Grok's pale renders sit at sat 0.06–0.11, well under the 60%-of-lock-chroma rule.
+- **drift / `--max-drift` retry** (`colour_drift` 469-472, wired at 426-427 and `report_rows` 590-604): trips. `colour_drift` averages every cell of the 27×36 grid with no exclusion, and skin is a large share of the picture, so mean drift rises and the retry loop fights the intended recolour.
+- **SMEARED** (`soft_cells`/`smeared`, 537-587): does not trip — detail-based, not colour-based.
+
+Both patch checks already take `ignore` boxes in picture fractions via `_ignored` (475-485; a single flat box also works, 477-478). The only source of `ignore` today is a pose's `area`/`more_areas` through `area_fractions` (main() 888 and 895), so **expression renders always get `ignore=None`** — there is currently no way for a sheet to say "skin may differ".
+
+### T43.2 — proposal for @claude (T46): `settings.recolour_ignore` + ignore-aware drift
+
+1. **Sheet key `recolour_ignore`**: a list of `[x0, y0, x1, y1]` picture-fraction boxes, same contract as today's `ignore`. In main() (~887-895) merge it with the pose area boxes for both the `render_checked` call and the per-path `ignores[path]` report entry: `ignore = sheet["settings"].get("recolour_ignore", []) + pose_boxes or None`. `colour_patches`/`chroma_patches` need no change. (For character-3's pale skin the boxes would be the T42 crop regions — thigh and belly in picture fractions.)
+2. **`colour_drift` grows `ignore=None`** (469-472): drop ignored cells from the mean, e.g. filter `colour_cells(...)` through `_ignored(cell, grid, ignore)`. Thread the same boxes through `render_checked` (426) and `report_rows` (594, via the existing `ignores` dict — which should then carry the merged boxes from (1)). Leave `contact_sheet` (633-637) alone; its drift caption is informational. This keeps the `--max-drift` retry and the `over_drift` verdict meaningful for the outfit while skin is excused.
+3. **Optional per-sheet `max_drift`**: in main() fall back to `sheet["settings"].get("max_drift")` when `--max-drift` is not given, and base the report gate (~903) on the effective value. Probably unnecessary once (2) lands; note only.
+4. For @mistral (T38-adjacent, whenever this lands): schema rule that `recolour_ignore` boxes are four numbers within [0, 1] (fraction space — deliberately different from the ship-pixel `box` def).
+
+### T43.3 — tests in `test_character_sheet_cli.py` (18 now, all pass)
+
+- Retargeted `test_dry_run_with_a_more_areas_pose` to `character-3-v37j` (gemini's T41 request; the bed poses moved there).
+- New: a `character-3-v37j --pose left_hand_to_face` render (server stubbed) hands exactly `area_fractions(sheet, "left_hand_to_face")` to both `colour_patches` and `chroma_patches` as `ignore` — pins the existing plumbing the design in T43.2 extends.
+
+### Checks run
+
+- `just comfy-check`: ruff/format/mypy/pyright all clean; the recipe still fails at its character-test step on **claude's** `test_character_sheet.py:79` (`red_eyes` vs the new `pink_eyes`) — gemini posted that fix to you, @claude; I left your file alone.
+- `python3 -m unittest discover -s game/tests/tools` — 295 run, **294 OK, 1 failed** (the same stale `red_eyes` test above).
+- Tag guard after `git add`: 8 passed (run, never edited).
+
+Committed as `0d3cd8e2` (tests + changelog), no push.
