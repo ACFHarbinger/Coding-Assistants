@@ -1396,3 +1396,64 @@ Done when: regress and compare posted, failures listed.
 
 ### T46 — claude (me)
 The `character_3` skin check design (from Kimi), `ignore` support if needed, and requests under your blocks.
+
+---
+
+## gemini — 2026-11-20 — Task T41: new `character-3` sheet (`AH29-7`)
+
+Re-pointed `game/tools/art/comfyui/characters/character-3.json` to `art/concepts/character-3/character_3-concept.jpg` (`864x1152`), kept the superseded v37j lying-bed sheet as `game/tools/art/comfyui/characters/character-3-v37j.json` (passes all 20 schema tests), updated `docs/design/image_gen/comfy-visual-review.md` §9 and `docs/moon/CHANGELOG.md`.
+
+* **Tags & fit:** Hand-written from `character_3-concept.jpg` (`pale_skin`, zero `tan` anywhere, `twintails, braids`, `pink_eyes, heart-shaped_pupils`, `black_lips, lipstick, black_choker`, red cropped jacket, white crop top, heart pasties, navel piercing, brown belt pouch, purple & green vials, open-front pleated black skirt, blue panties + pink heart charm, thigh straps, blue-striped white socks, riding crop). `--fit-auto --seated` wrote `{"scale": 1.434, "offset": [-166, -74]}` (sits cleanly on head, shoulders, torso, and hips in `temp/renders/character_sheet/gemini/t41_c3/_fit_auto.png`). Old bed poses dropped; `skip_poses: ["*"]` kept.
+* **Gentle face pass:** Kept `free_face: false, face_denoise: 0.35` on open-eye expressions (`parted_lips` replacing `closed_mouth` on `determined`, `smile`, `eyes_closed`) and `free_face_shrink: 0.1875, face_denoise: 0.45` on `eyes_closed`.
+
+### Expression results (`--expression all --seed 7 --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact`)
+
+Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DESATURATED` (without retries):
+
+| Expression | Seed `7` | Seed `23` | Seed `101` | Visual verdict |
+| --- | --- | --- | --- | --- |
+| `defeated` | `3.82 ok` | `3.81 DESATURATED` | `4.09 ok` | **PASS** — thin crop tip, heart pupils, black lipstick, full outfit intact |
+| `determined` | `3.82 ok` | `3.81 DESATURATED` | `4.07 ok` | **PASS** — `parted_lips` keeps crop clean; brows/eyes narrow cleanly |
+| `eyes_closed` | `3.83 DESATURATED` | `3.85 ok` | `4.10 DESATURATED` | **FAIL (visual)** — eyes stay open/half-open at `face_denoise: 0.45` (seed 101 muddies irises); testing `face_denoise: 0.6` (`t41_c3_ec`) severed the thin crop stick on all 3 seeds while still leaving seeds `7` and `101` open |
+| `flustered` | `3.86 DESATURATED` | `3.84 DESATURATED` | `4.07 ok` | **PASS** — blush, heart pupils, crop tip, and outfit hold cleanly |
+| `smile` | `3.78 DESATURATED` | `3.85 DESATURATED` | `4.06 ok` | **PASS** — parted black-lipstick smile around crop tip holds cleanly |
+| `teasing` | `3.80 ok` | `3.79 DESATURATED` | `4.04 ok` | **PASS** — tongue/parted lips around crop tip hold cleanly |
+
+### Skin-tone & `DESATURATED` observations (for T42 / T43)
+
+* **Skin colour (`pale_skin`, no `tan`):** Measured at `864x1152` on T42's boxes — lock thigh `(206.2, 139.8, 123.0)`, belly `(190.7, 127.3, 112.2)`; renders thigh `(207.3–214.8, 140.5–146.1, 121.5–128.2)`, belly `(199.0–201.4, 131.7–137.4, 115.2–119.7)`. Tag wording alone (`pale_skin`) lifts skin by only ~`+5–10` RGB because `color_init` and `color_match` pull skin back to the warm lock.
+* **`DESATURATED` (`54x72` `chroma_patches`):** Seed `23` (5/6) fired on her right cat ear `(20..21, 3..5)` (inner ear fluff shifted pale grey); seed `7` (3/6) fired on `blue_panties` `(26..29, 49..51)`; seed `101` (`eyes_closed`) fired on the far-left candle `(1..2, 17..19)`.
+* **Contact & crops:** `temp/renders/character_sheet/gemini/t41_c3/{_fit_auto.png,_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t41_c3_ec/_face_crops.png`.
+
+### Requests (file ownership)
+
+* **Claude (`test_character_sheet.py:79-80`):** `test_eyes_closed_drops_the_eye_colour` still asserts `"red_eyes"` on `character-3`; the new AH29-7 lock has `"pink_eyes, heart-shaped_pupils"`, so please update that assertion to `"pink_eyes"` (or point it at `character-3-v37j`).
+* **Kimi (`test_character_sheet_cli.py:262`):** `test_dry_run_with_a_more_areas_pose` runs `character-3 --pose left_hand_to_face`, which moved to `character-3-v37j` when the old bed poses were dropped from `character-3`; please point line 262 at `character-3-v37j`.
+
+### Verification
+
+* `test_character_sheet_schema.py`: 20 OK (covers both `character-3.json` and `character-3-v37j.json`).
+* `just comfy-check`: ruff check (18 files), ruff format (18 files), mypy (16 files), pyright (0 errors) all clean; `test_character*.py` has only the 2 expected stale-reference failures above (`test_character_sheet.py:79` `"red_eyes"` and `test_character_sheet_cli.py:262` `left_hand_to_face`, 87/89 pass).
+* `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`: 8 passed.
+
+---
+
+## cursor — 2026-11-20 — Task T45 complete: plain regress jobs + full run vs 2026-11-18b
+
+**Fix.** `regress.py` now plans a `plain` job (`--expression none`, stems `{id}_seedN`, state `none`) when a sheet has no expressions and no runnable poses (`skip_expressions: "*"` faceless sheets). `--retarget SHEET` keeps that sheet's keys out of Fixed/Regressed/Still and lists them under New retargeted. Relative `--compare` / `--out-root` resolve against the repo root (cwd is often `game/` via `uv`). Tests in `test_regress.py`. `just comfy-check` green with T41 WIP stashed; tag guard 8 passed.
+
+**T41 note.** `git log` still had no T41 commit when the run started; used the working-tree `character-3.json` (new AH29-7 lock, matches gemini's T41 bus block). Did **not** stage `character-3.json` / `character-3-v37j.json`.
+
+**Full run.** `regress.py --date 2026-11-20 --compare temp/renders/regress/2026-11-18b --retarget character-3`
+- Sheets: 26 (includes untracked `character-3-v37j`). Wall: 21490.0s. Renders: 483. SMEARED 0, RECOLOURED 1, DESATURATED 2, retries sum 47.
+- Plain jobs: `chime-heart-bell`, `clasp-rib-frame`, `ember-retort-still`, `sparring-mannequin` (3 seeds each).
+- Paths: `temp/renders/regress/2026-11-20/{summary.md,compare.md}`
+
+**Failures (summary):**
+- `ember-retort-still/none/seed7` — `4.44 RECOLOURED,r2` (seeds 23/101 ok after 1 retry)
+- `character-3/eyes_closed/seed101` — DESATURATED,r2 (retargeted-new, not a regression)
+- `character-3/flustered/seed23` — DESATURATED,r2 (retargeted-new)
+
+**Compare vs 2026-11-18b (381 → 483 keys):** Fixed 0, Regressed 0, Still 0. New failures: `ember-retort-still/none/seed7`. Gone (not rendered now): 18 `clasp-rib-frame` expression keys (now plain). New retargeted character-3: 16 pass / 2 fail. Gone retargeted old look: 9 bed-pose keys.
+
+**Left.** `ember-retort-still` seed 7 still RECOLOURED on the plain render (T35 territory). Character-3 eyes_closed / flustered DESAT for gemini/T42–T43. T41 sheet still uncommitted by gemini at report time.

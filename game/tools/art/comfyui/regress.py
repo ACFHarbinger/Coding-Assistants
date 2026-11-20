@@ -49,7 +49,7 @@ class Job:
     """One character_sheet.py invocation."""
 
     sheet: str
-    kind: str  # "expressions" | "poses"
+    kind: str  # "expressions" | "poses" | "plain"
     seeds: tuple[int, ...]
     states: tuple[str, ...]
 
@@ -68,7 +68,11 @@ def list_sheets() -> list[str]:
 
 
 def plan_jobs(sheet_ids: Sequence[str], seeds: Sequence[int]) -> list[Job]:
-    """Build the expression and pose jobs for each sheet."""
+    """Build the expression, pose, or plain-lock jobs for each sheet.
+
+    Sheets with `skip_expressions: "*"` (empty expressions after load) and no
+    runnable poses get one plain job (`--expression none` → `{id}_seed{N}`).
+    """
     jobs: list[Job] = []
     seed_tuple = tuple(seeds)
     for sheet_id in sheet_ids:
@@ -81,6 +85,8 @@ def plan_jobs(sheet_ids: Sequence[str], seeds: Sequence[int]) -> list[Job]:
         poses = tuple(sorted(sheet["poses"]))
         if poses and "skeleton" in sheet:
             jobs.append(Job(sheet=sheet_id, kind="poses", seeds=seed_tuple, states=poses))
+        elif not expressions:
+            jobs.append(Job(sheet=sheet_id, kind="plain", seeds=seed_tuple, states=("none",)))
     return jobs
 
 
@@ -100,8 +106,10 @@ def job_argv(job: Job, out_dir: Path, report_json: Path, max_drift: float) -> li
         argv.extend(["--seed", str(seed)])
     if job.kind == "expressions":
         argv.extend(["--expression", "all"])
-    else:
+    elif job.kind == "poses":
         argv.extend(["--pose", "all"])
+    else:
+        argv.extend(["--expression", "none"])
     return argv
 
 
@@ -116,16 +124,19 @@ def parse_state(sheet_id: str, stem: str) -> str | None:
     """Expression or pose name encoded in a render stem, or None if unrecognised.
 
     Stems from this runner are `{sheet}_{state}_seed{N}` (expressions and poses are
-    never combined in one job). The state is taken as the body between the sheet
-    prefix and `_seed`, so prior-run poses dropped by `skip_poses` still compare.
+    never combined in one job). Plain lock renders are `{sheet}_seed{N}` and map to
+    state `none`. The state is taken as the body between the sheet prefix and
+    `_seed`, so prior-run poses dropped by `skip_poses` still compare.
     """
     prefix = f"{sheet_id}_"
     if not stem.startswith(prefix):
         return None
     body = stem[len(prefix) :]
-    if "_seed" in body:
-        body = body.rsplit("_seed", 1)[0]
-    return body or None
+    # `{sheet}_seedN` (plain) or `{sheet}_{state}_seedN` (expression/pose).
+    match = re.fullmatch(r"(?:(?P<state>.+)_)?seed\d+", body)
+    if match is None:
+        return None
+    return match.group("state") or "none"
 
 
 def state_of_row(sheet_id: str, row: dict[str, Any]) -> str:
@@ -230,17 +241,38 @@ def format_key(key: VerdictKey) -> str:
     return f"{sheet}/{state}/seed{seed}"
 
 
-def compare_verdicts(old: dict[VerdictKey, bool], new: dict[VerdictKey, bool]) -> str:
-    """Markdown: fixed, regressed, still failing, new fails, gone (no longer rendered)."""
+def compare_verdicts(
+    old: dict[VerdictKey, bool],
+    new: dict[VerdictKey, bool],
+    retargeted: Sequence[str] | None = None,
+) -> str:
+    """Markdown: fixed, regressed, still failing, new fails, gone (no longer rendered).
+
+    Sheets listed in `retargeted` (new lock / new look) are reported under their own
+    New / Gone sections so pass→fail against the old look is not counted as a
+    regression.
+    """
+    retargeted_set = set(retargeted or ())
     fixed: list[str] = []
     regressed: list[str] = []
     still: list[str] = []
     new_fails: list[str] = []
     gone: list[str] = []
+    new_retargeted_ok: list[str] = []
+    new_retargeted_fail: list[str] = []
+    gone_retargeted: list[str] = []
     for key in sorted(set(old) | set(new)):
         was = old.get(key)
         now = new.get(key)
         label = format_key(key)
+        if key[0] in retargeted_set:
+            if now is True:
+                new_retargeted_ok.append(label)
+            elif now is False:
+                new_retargeted_fail.append(label)
+            elif was is not None and now is None:
+                gone_retargeted.append(label)
+            continue
         if was is False and now is True:
             fixed.append(label)
         elif was is True and now is False:
@@ -249,7 +281,8 @@ def compare_verdicts(old: dict[VerdictKey, bool], new: dict[VerdictKey, bool]) -
             still.append(label)
         elif was is None and now is False:
             new_fails.append(label)
-        elif was is False and now is None:
+        elif was is not None and now is None:
+            # Dropped renders (e.g. skip_expressions plain sheets) — pass or fail.
             gone.append(label)
 
     def block(title: str, items: list[str]) -> list[str]:
@@ -269,11 +302,21 @@ def compare_verdicts(old: dict[VerdictKey, bool], new: dict[VerdictKey, bool]) -
         f"Old keys: {len(old)}. New keys: {len(new)}.",
         "",
     ]
+    if retargeted_set:
+        lines.append(
+            f"Retargeted sheets (listed as new, not as regressions): "
+            f"{', '.join(sorted(retargeted_set))}."
+        )
+        lines.append("")
     lines.extend(block("Fixed (fail → pass)", fixed))
     lines.extend(block("Regressed (pass → fail)", regressed))
     lines.extend(block("Still failing", still))
     lines.extend(block("New failures (not in old run)", new_fails))
-    lines.extend(block("Gone (failed before, not rendered now)", gone))
+    lines.extend(block("Gone (not rendered now)", gone))
+    if retargeted_set:
+        lines.extend(block("New retargeted sheet (pass)", new_retargeted_ok))
+        lines.extend(block("New retargeted sheet (fail)", new_retargeted_fail))
+        lines.extend(block("Gone (retargeted sheet, old look)", gone_retargeted))
     return "\n".join(lines)
 
 
@@ -410,9 +453,10 @@ def write_compare(
     new_dir: Path,
     new_index: dict[VerdictKey, bool],
     seeds: Sequence[int],
+    retargeted: Sequence[str] | None = None,
 ) -> Path:
     """Write compare.md under new_dir and return its path."""
-    text = compare_verdicts(load_verdict_index(old_dir, seeds), new_index)
+    text = compare_verdicts(load_verdict_index(old_dir, seeds), new_index, retargeted=retargeted)
     print(text)
     compare_path = new_dir / "compare.md"
     compare_path.write_text(text, encoding="utf-8")
@@ -469,17 +513,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="do not render; compare --date under --out-root to --compare",
     )
+    parser.add_argument(
+        "--retarget",
+        action="append",
+        dest="retargeted",
+        metavar="SHEET",
+        help="sheet id whose new lock/look should be listed as new, not as a "
+        "regression against the old compare baseline (repeatable)",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     seeds = tuple(int(part.strip()) for part in args.seeds.split(",") if part.strip())
     available = list_sheets()
     sheet_ids = list(args.sheets) if args.sheets else available
     unknown = [name for name in sheet_ids if name not in available]
+    retargeted = tuple(args.retargeted or ())
+    unknown_retarget = [name for name in retargeted if name not in available]
     error = (
         "need at least one seed"
         if not seeds
         else f"unknown sheet(s): {', '.join(unknown)}"
         if unknown
+        else f"unknown --retarget sheet(s): {', '.join(unknown_retarget)}"
+        if unknown_retarget
         else "--compare-only needs --compare OLD_SUMMARY_DIR"
         if args.compare_only and not args.compare
         else None
@@ -488,14 +544,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"regress: {error}", file=sys.stderr)
         return 2
 
+    # Resolve relative paths against the repo root (cwd is often game/ via uv).
+    out_root = args.out_root if args.out_root.is_absolute() else REPO_ROOT / args.out_root
+    compare_dir = None
+    if args.compare is not None:
+        compare_dir = args.compare if args.compare.is_absolute() else REPO_ROOT / args.compare
+
     jobs = plan_jobs(sheet_ids, seeds)
-    run_dir = args.out_root / args.date
+    run_dir = out_root / args.date
     if args.dry_run:
         for job in jobs:
             print(describe_job(job))
             for state in job.states:
                 for seed in job.seeds:
-                    print(f"  would render  {job.sheet}_{state}_seed{seed}")
+                    if job.kind == "plain":
+                        print(f"  would render  {job.sheet}_seed{seed}")
+                    else:
+                        print(f"  would render  {job.sheet}_{state}_seed{seed}")
         print(f"{len(jobs)} job(s); {sum(len(j.states) * len(j.seeds) for j in jobs)} render(s)")
         return 0
 
@@ -503,7 +568,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not run_dir.is_dir():
             print(f"regress: missing run dir {run_dir}", file=sys.stderr)
             return 2
-        write_compare(args.compare, run_dir, load_verdict_index(run_dir, seeds), seeds)
+        assert compare_dir is not None
+        write_compare(
+            compare_dir,
+            run_dir,
+            load_verdict_index(run_dir, seeds),
+            seeds,
+            retargeted=retargeted,
+        )
         return 0
 
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -527,8 +599,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(summary)
     print(f"wrote {summary_path}")
 
-    if args.compare:
-        write_compare(args.compare, run_dir, verdict_index(rows_by_sheet, seeds), seeds)
+    if compare_dir is not None:
+        write_compare(
+            compare_dir,
+            run_dir,
+            verdict_index(rows_by_sheet, seeds),
+            seeds,
+            retargeted=retargeted,
+        )
 
     return 1 if failed_jobs else 0
 

@@ -43,6 +43,34 @@ class RegressPlanTests(unittest.TestCase):
         self.assertEqual([job.kind for job in jobs], ["expressions", "poses"])
         self.assertEqual(jobs[1].states, ("hand_on_hip",))
 
+    def test_plan_jobs_plain_when_no_expressions_and_no_poses(self):
+        sheet: dict = {"expressions": {}, "poses": {}}
+        with mock.patch.object(regress.character_sheet, "load_sheet", return_value=sheet):
+            jobs = regress.plan_jobs(["ember-retort-still"], [7, 23])
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0].kind, "plain")
+        self.assertEqual(jobs[0].states, ("none",))
+        self.assertEqual(jobs[0].seeds, (7, 23))
+
+        # Poses without a skeleton still cannot run → plain lock job.
+        sheet_no_skel: dict = {
+            "expressions": {},
+            "poses": {"idle": {"skeleton": "attention", "area": [0, 0, 1, 1]}},
+        }
+        with mock.patch.object(regress.character_sheet, "load_sheet", return_value=sheet_no_skel):
+            jobs = regress.plan_jobs(["clasp-rib-frame"], [7])
+        self.assertEqual([job.kind for job in jobs], ["plain"])
+
+    def test_parse_state_maps_plain_stem_to_none(self):
+        self.assertEqual(
+            regress.parse_state("ember-retort-still", "ember-retort-still_seed7"),
+            "none",
+        )
+        self.assertEqual(
+            regress.parse_state("character-1", "character-1_smile_seed7"),
+            "smile",
+        )
+
     def test_job_argv_calls_character_sheet_with_report_json_and_seeds(self):
         job = regress.Job(
             sheet="character-1",
@@ -73,6 +101,14 @@ class RegressPlanTests(unittest.TestCase):
         self.assertIn("--pose", pose_argv)
         self.assertIn("all", pose_argv)
         self.assertNotIn("--expression", pose_argv)
+
+        plain_job = regress.Job(
+            sheet="ember-retort-still", kind="plain", seeds=(7,), states=("none",)
+        )
+        plain_argv = regress.job_argv(plain_job, out, report, 6.0)
+        self.assertIn("--expression", plain_argv)
+        self.assertIn("none", plain_argv)
+        self.assertNotIn("--pose", plain_argv)
 
 
 class RegressDryRunTests(unittest.TestCase):
@@ -166,8 +202,38 @@ class RegressCompareTests(unittest.TestCase):
         self.assertIn("`elite-2/smile/seed23`", text)
         self.assertIn("### New failures (not in old run) (1)", text)
         self.assertIn("`boss-2/defeated/seed7`", text)
-        self.assertIn("### Gone (failed before, not rendered now) (1)", text)
+        self.assertIn("### Gone (not rendered now) (1)", text)
         self.assertIn("`character-2/hand_on_hip/seed7`", text)
+
+        # A previously-passing key that is no longer rendered also counts as gone.
+        old_pass_gone = {("clasp-rib-frame", "smile", 7): True}
+        text_gone = regress.compare_verdicts(old_pass_gone, {})
+        self.assertIn("### Gone (not rendered now) (1)", text_gone)
+        self.assertIn("`clasp-rib-frame/smile/seed7`", text_gone)
+
+    def test_compare_verdicts_lists_retargeted_sheet_as_new(self):
+        old = {
+            ("character-3", "smile", 7): True,
+            ("character-3", "left_arm_on_bed", 7): False,
+            ("elite-2", "smile", 7): True,
+        }
+        new = {
+            ("character-3", "smile", 7): False,
+            ("character-3", "flustered", 7): True,
+            ("elite-2", "smile", 7): False,
+        }
+        text = regress.compare_verdicts(old, new, retargeted=("character-3",))
+        self.assertIn("Retargeted sheets", text)
+        self.assertIn("### Regressed (pass → fail) (1)", text)
+        self.assertIn("`elite-2/smile/seed7`", text)
+        regressed_block = text.split("### Regressed")[1].split("###")[0]
+        self.assertNotIn("`character-3/smile/seed7`", regressed_block)
+        self.assertIn("### New retargeted sheet (pass) (1)", text)
+        self.assertIn("`character-3/flustered/seed7`", text)
+        self.assertIn("### New retargeted sheet (fail) (1)", text)
+        self.assertIn("`character-3/smile/seed7`", text)
+        self.assertIn("### Gone (retargeted sheet, old look) (1)", text)
+        self.assertIn("`character-3/left_arm_on_bed/seed7`", text)
 
     def test_compare_only_reads_report_json_dirs(self):
         with tempfile.TemporaryDirectory() as tmp:
