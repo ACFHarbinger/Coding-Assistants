@@ -259,3 +259,31 @@ Six new sheets added under `game/tools/art/comfyui/characters/` from `art/concep
   * `temp/renders/character_sheet/gemini/t29_scissor-glaive-dancer/_fit_auto.png`, `temp/renders/character_sheet/gemini/t29_scissor-glaive-dancer_v2/{_contact.png,_face_crops.png}`
   * `temp/renders/character_sheet/gemini/t29_sparring-mannequin/_contact.png`
   * `temp/renders/character_sheet/gemini/t29_verdigris-sabreur/_fit_auto.png` (unwritten miss), `temp/renders/character_sheet/gemini/t29_verdigris-sabreur_v2/{_contact.png,_face_crops.png}`
+
+---
+
+## 9. Character 3 New Locked Concept (`AH29-7`) — Task T41
+
+Re-pointed `game/tools/art/comfyui/characters/character-3.json` to `art/concepts/character-3/character_3-concept.jpg` (`864x1152`), preserving the superseded v37j lying-bed sheet as `character-3-v37j.json` (passes all 20 schema tests).
+
+* **Tags & fit:** Hand-written from the new lock (`pale_skin`, zero `tan` anywhere, `twintails, braids`, `pink_eyes, heart-shaped_pupils`, `black_lips, lipstick, black_choker`, `cropped_jacket, red_jacket, white_crop_top, heart_pasties, navel_piercing, belt_pouch, brown_pouch, potion, purple_liquid, green_liquid, black_skirt, pleated_skirt, open_skirt, blue_panties, heart_charm, thigh_strap, white_socks, striped_socks, holding_riding_crop`, `kneeling, front_view`). `--fit-auto --seated` gave `scale: 1.434, offset: [-166, -74]`, sitting cleanly on head, shoulders, torso, and hips (`_fit_auto.png`); old bed poses dropped and `skip_poses: ["*"]` kept.
+* **Gentle face pass:** Kept `free_face: false, face_denoise: 0.35` on open-eye expressions (`parted_lips` replacing `closed_mouth` on `determined`, `smile`, `eyes_closed`) and `free_face_shrink: 0.1875, face_denoise: 0.45` on `eyes_closed`.
+
+### 9.1 Expression Results (`seeds 7, 23, 101`, `--retries 0`, `--max-drift 6`)
+
+Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DESATURATED` at `--retries 0`:
+
+| Expression | Seed `7` | Seed `23` | Seed `101` | Visual verdict |
+| --- | --- | --- | --- | --- |
+| `defeated` | `3.82 ok` | `3.81 DESATURATED` (cat ear) | `4.09 ok` | **PASS** — thin crop tip, heart pupils, black lipstick, outfit intact |
+| `determined` | `3.82 ok` | `3.81 DESATURATED` (cat ear) | `4.07 ok` | **PASS** — `parted_lips` keeps crop clean; brows/eyes narrow cleanly |
+| `eyes_closed` | `3.83 DESATURATED` (panties) | `3.85 ok` | `4.10 DESATURATED` (candle) | **FAIL (visual)** — eyes remain open/half-open at `face_denoise: 0.45` (seed 101 muddies irises); bumping to `0.6` (`t41_c3_ec`) severed the thin crop stick on all 3 seeds while still leaving seeds `7` and `101` open |
+| `flustered` | `3.86 DESATURATED` (panties) | `3.84 DESATURATED` (cat ear) | `4.07 ok` | **PASS** — blush, heart pupils, crop tip, and outfit hold cleanly |
+| `smile` | `3.78 DESATURATED` (panties) | `3.85 DESATURATED` (cat ear) | `4.06 ok` | **PASS** — parted black-lipstick smile around crop tip holds cleanly |
+| `teasing` | `3.80 ok` | `3.79 DESATURATED` (cat ear) | `4.04 ok` | **PASS** — tongue/parted lips around crop tip hold cleanly |
+
+### 9.2 Skin-Tone & `DESATURATED` Observations
+
+* **Skin colour (`pale_skin`, no `tan`):** Sampled at `864x1152` on the T42 boxes — lock thigh `(206.2, 139.8, 123.0)`, belly `(190.7, 127.3, 112.2)`; renders thigh `(207.3–214.8, 140.5–146.1, 121.5–128.2)`, belly `(199.0–201.4, 131.7–137.4, 115.2–119.7)`. Pure tag wording (`pale_skin`) lifts skin by only ~`+5–10` RGB because `color_init` and `color_match` hold the lock's warm peach tone (handed off to Grok's T42).
+* **`DESATURATED` locations (`54x72` `chroma_patches`):** Seed `23` (5/6 expressions) fired at her right cat ear `(20..21, 3..5)` where inner fur shifted pale grey; seed `7` (3/6) fired at `blue_panties` `(26..29, 49..51)`; seed `101` (`eyes_closed`) fired at the far-left candle `(1..2, 17..19)`.
+* **Contact, fit-auto & face crops:** `temp/renders/character_sheet/gemini/t41_c3/{_fit_auto.png,_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t41_c3_ec/_face_crops.png`.
