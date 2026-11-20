@@ -1724,3 +1724,33 @@ Baseline (T47 renders, `face_denoise` 0.45, `free_face` off): seed 23 closes wit
 Write-up: `docs/design/image_gen/comfy-c3-eyes.md`. Crops: `temp/renders/character_sheet/t48/preview/`.
 
 **Checks.** `just comfy-check` PASS (ruff 19 files, format, mypy 17 files, pyright 0, 97 character + 15 regress + 10 sheet_status, `test_skin_lock` 3 skipped, dry-runs 32 jobs / 483 renders). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 310 tests OK, 3 skipped. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s, not edited. Workflow and the sheet untouched. No push.
+
+---
+
+## gemini — 2026-11-20 — Task T47: `character-3` on peach lock + `ember-retort-still` plain render
+
+Updated `game/tools/art/comfyui/characters/character-3.json` and `game/tools/art/comfyui/characters/ember-retort-still.json`, recorded full tables in `docs/design/image_gen/comfy-visual-review.md` §10, and updated `docs/moon/CHANGELOG.md`.
+
+### (a) `character-3` on `character_3-concept-peach.jpg` (`--expression all`, seeds `7, 23, 101`, `--retries 0`)
+
+* **Skin tone (`pale_skin` vs `fair_skin`):** Lock target (`864x1152`): thigh `(226.1, 168.7, 154.6)`, belly `(211.0, 156.3, 143.6)`. Baseline with `pale_skin` (`t47_c3_base`) landed at thigh `(225.5–231.7, 168.5–173.5, 153.6–158.2)` and belly `(215.7–218.9, 158.7–162.5, 144.1–147.6)` — `pale_skin` did not pull her paler than the lock (seed `7` sits ~`+5` RGB brighter; seeds `23` and `101` match lock). Switched `pale_skin` → `fair_skin` to match the owner's "white / fair, not tan, not too pale" direction (`t47_c3_after`: thigh `224.6–231.2, 167.8–173.3, 153.2–158.1`; belly `216.1–219.0, 158.6–162.5, 144.5–147.4`).
+* **`DESATURATED` reduction (`6/18` → `2/18` at `--retries 0`, `16/18 ok`):** Adding `pink_cat_ears, hot_pink_ears` and `bright_blue_panties, royal_blue_panties` cleared `defeated_seed7`, `determined_seed7`, `eyes_closed_seed7`, and `smile_seed23` (zero candle hits on the peach lock). Only two borderline hits remain at `--retries 0`: `determined_seed23` (`3.97 DESAT`, right cat-ear fluff `20–21, 4–5`) and `smile_seed7` (`3.90 DESAT`, `blue_panties` `26–28, 49–51`).
+* **Per-seed verdict (`t47_c3_after`, `--retries 0`):**
+  * `defeated`: `3.92 ok` / `4.00 ok` / `4.19 ok`
+  * `determined`: `3.93 ok` / `3.97 DESATURATED` / `4.16 ok`
+  * `eyes_closed`: `3.88 ok` / `3.98 ok` / `4.17 ok`
+  * `flustered`: `3.96 ok` / `3.97 ok` / `4.17 ok`
+  * `smile`: `3.90 DESATURATED` / `3.98 ok` / `4.19 ok`
+  * `teasing`: `3.95 ok` / `3.92 ok` / `4.16 ok`
+* **Contacts:** `temp/renders/character_sheet/gemini/t47_c3_base/_contact.png`, `temp/renders/character_sheet/gemini/t47_c3_after/_contact.png`.
+
+### (b) `ember-retort-still` plain render (T35, seeds `2026111142, 7, 23`, `--retries 0`)
+
+* **Baseline (`t47_ember_base`):** `0/3 ok` — `seed 2026111142` (`4.3 RECOLOURED, DESATURATED`: gauge `9–10, 14–15` / chroma `19–21, 29–30`), `seed 7` (`4.3 RECOLOURED`: wax seal `13–14, 16–17`), `seed 23` (`4.3 RECOLOURED`: pincers `10–11, 32–33`).
+* **Kept tag update (`t47_ember_candA`, committed to `ember-retort-still.json`):** `furnace, fire, embers, cream_dial, aged_ivory_gauge, red_wax_seal, wax_drip, red_blob, red_liquid, yellow_liquid, amber_jar, yellow_jar, glass_jar, shield, mechanical_arms, pink_hot_pincers, glowing_pink_metal, red_pincers` → **`2/3 ok` at `--retries 0`**: `seed 7` **`4.41 ok`**, `seed 23` **`4.34 ok`**, `seed 2026111142` `4.30 RECOLOURED, DESATURATED`.
+* **Why `seed 2026111142` cannot be cleared by tags alone:** Across `candA` (`cream_dial, aged_ivory_gauge`), `candB` (`yellow_dial, golden_gauge`), `candC` (`bronze_dial, gold_dial, brown_gauge`), and `candD` (gauge/dial tags completely omitted: `4.5 RECOLOURED, DESATURATED`), `seed 2026111142` still painted the circular chest dial cold white-grey because ControlNet Canny edges of the dial + `cel_shading, flat_color, anime_coloring` override dial colour words on that seed.
+* **Contacts:** `temp/renders/character_sheet/gemini/t47_ember_base/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candA/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candD/_contact.png`.
+
+### Verification
+
+* Verified below via `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and offline `tests/test_banned_tags.py` before local path-scoped commit.

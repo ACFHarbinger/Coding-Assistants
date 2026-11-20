@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- fix(art): refine `character-3.json` tags on the owner-approved peach lock (`fair_skin`, `pink_cat_ears, hot_pink_ears`, `bright_blue_panties, royal_blue_panties`, cutting `--retries 0` `DESATURATED` hits from 6/18 to 2/18 with skin RGB matching lock) and update `ember-retort-still.json` colour tags (plain render passes seeds `7` and `23` at `--retries 0`; seed `2026111142` gauge dial limitation documented in `docs/design/image_gen/comfy-visual-review.md` §10)
+
 - docs(art): character-3 `eyes_closed` study in `docs/design/image_gen/comfy-c3-eyes.md` — on the peach lock, seed 23 already closes with the crop in the mouth; `free_face`, `face_denoise` 0.50 and 0.55, `eyelashes`, a short `face_positive`, and `face_box_grow` -32 do not close seed 7 without walking the crop off the lips; sheet unchanged
 - feat(art): `regress.py --skin-rgb` thigh/belly mean-RGB table (boxes scaled per image; `--sheet`-scoped compare); character-3 peach-lock run `2026-11-20b` vs `2026-11-20` — 18/18 ok, lock T226,169,155 B211,156,144, seed-7 thigh ~232 (slightly brighter), seeds 23/101 match lock; `--fit-auto --seated` 1.447/[-172,-78] vs committed 1.434/[-166,-74] (same geometry, not rewritten)
 

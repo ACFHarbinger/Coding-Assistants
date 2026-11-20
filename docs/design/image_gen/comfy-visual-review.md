@@ -287,3 +287,30 @@ Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DE
 * **Skin colour (`pale_skin`, no `tan`):** Sampled at `864x1152` on the T42 boxes — lock thigh `(206.2, 139.8, 123.0)`, belly `(190.7, 127.3, 112.2)`; renders thigh `(207.3–214.8, 140.5–146.1, 121.5–128.2)`, belly `(199.0–201.4, 131.7–137.4, 115.2–119.7)`. Pure tag wording (`pale_skin`) lifts skin by only ~`+5–10` RGB because `color_init` and `color_match` hold the lock's warm peach tone (handed off to Grok's T42).
 * **`DESATURATED` locations (`54x72` `chroma_patches`):** Seed `23` (5/6 expressions) fired at her right cat ear `(20..21, 3..5)` where inner fur shifted pale grey; seed `7` (3/6) fired at `blue_panties` `(26..29, 49..51)`; seed `101` (`eyes_closed`) fired at the far-left candle `(1..2, 17..19)`.
 * **Contact, fit-auto & face crops:** `temp/renders/character_sheet/gemini/t41_c3/{_fit_auto.png,_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t41_c3_ec/_face_crops.png`.
+
+---
+
+## 10. Sprint 9: Character 3 Peach Lock & `ember-retort-still` Plain Render — Task T47
+
+### 10.1 `character-3` on `character_3-concept-peach.jpg` (`--expression all`, seeds `7, 23, 101`, `--retries 0`)
+
+* **Skin-tone check (`pale_skin` vs `fair_skin`):** Lock target RGB (`864x1152`) is thigh `(226.1, 168.7, 154.6)`, belly `(211.0, 156.3, 143.6)`. With `pale_skin` (`t47_c3_base`), renders landed at thigh `(225.5–231.7, 168.5–173.5, 153.6–158.2)` and belly `(215.7–218.9, 158.7–162.5, 144.1–147.6)` — seed `7` sits ~`+5` RGB lighter than lock while seeds `23` and `101` sit right on lock; neither paler nor tanner in a way that drifts visually. Switched `pale_skin` → `fair_skin` in `character-3.json` to match the owner's "white / fair, not tan, not too pale" guidance (`t47_c3_after`: thigh `224.6–231.2, 167.8–173.3, 153.2–158.1`; belly `216.1–219.0, 158.6–162.5, 144.5–147.4`).
+* **`DESATURATED` tag fix:** Adding `pink_cat_ears, hot_pink_ears` and `bright_blue_panties, royal_blue_panties` cut `DESATURATED` at `--retries 0` from `6/18` (`t47_c3_base`) down to **`2/18`** (`16/18 ok`; zero candle hits on the peach lock):
+
+| Expression | Seed `7` (`base` → `after`) | Seed `23` (`base` → `after`) | Seed `101` (`base` → `after`) | After skin RGB (thigh / belly, `s7..s101`) |
+| --- | --- | --- | --- | --- |
+| `defeated` | `3.93 DESAT` → **`3.92 ok`** | `3.97 ok` → `4.00 ok` | `4.19 ok` → `4.19 ok` | `(225.6–230.6, 169.5–172.6, 154.1–157.5)` / `(216.7–218.9, 159.5–162.5, 144.9–147.1)` |
+| `determined` | `3.88 DESAT` → **`3.93 ok`** | `3.94 DESAT` → `3.97 DESAT` (cat ear `20–21, 4–5`) | `4.09 ok` → `4.16 ok` | `(225.5–230.4, 169.5–172.5, 154.2–157.6)` / `(216.1–217.9, 158.6–161.7, 144.5–146.8)` |
+| `eyes_closed` | `3.90 DESAT` → **`3.88 ok`** | `3.94 ok` → `3.98 ok` | `4.16 ok` → `4.17 ok` | `(224.6–229.9, 167.8–171.4, 153.2–157.4)` / `(216.5–218.4, 158.8–161.5, 145.3–147.2)` |
+| `flustered` | `3.90 ok` → `3.96 ok` | `3.91 ok` → `3.97 ok` | `4.16 ok` → `4.17 ok` | `(226.2–231.2, 170.1–173.3, 154.7–158.1)` / `(216.4–219.0, 159.5–162.0, 145.2–147.3)` |
+| `smile` | `3.88 DESAT` → `3.90 DESAT` (panties `26–28, 49–51`) | `3.92 DESAT` → **`3.98 ok`** | `4.14 ok` → `4.19 ok` | `(225.9–230.4, 169.6–172.1, 153.4–157.3)` / `(216.5–218.8, 159.3–162.4, 145.2–147.4)` |
+| `teasing` | `3.90 ok` → `3.95 ok` | `3.93 ok` → `3.92 ok` | `4.14 ok` → `4.16 ok` | `(226.3–231.0, 169.8–172.9, 154.4–158.0)` / `(216.5–218.8, 159.5–162.2, 145.3–147.1)` |
+
+* **Contacts:** `temp/renders/character_sheet/gemini/t47_c3_base/_contact.png`, `temp/renders/character_sheet/gemini/t47_c3_after/_contact.png`.
+
+### 10.2 `ember-retort-still` plain render (T35 / T47b, seeds `2026111142, 7, 23`, `--retries 0`)
+
+* **Baseline (`t47_ember_base`):** `0/3` pass (`seed 2026111142` `4.3 RECOLOURED, DESATURATED` at gauge `9–10, 14–15` / chroma `19–21, 29–30`; `seed 7` `4.3 RECOLOURED` at wax seal `13–14, 16–17`; `seed 23` `4.3 RECOLOURED` at pincers `10–11, 32–33`).
+* **Kept tag update (`t47_ember_candA`):** Replacing `outfit` with `furnace, fire, embers, cream_dial, aged_ivory_gauge, red_wax_seal, wax_drip, red_blob, red_liquid, yellow_liquid, amber_jar, yellow_jar, glass_jar, shield, mechanical_arms, pink_hot_pincers, glowing_pink_metal, red_pincers` passed **`seed 7` (`4.41 ok`)** and **`seed 23` (`4.34 ok`)** at `--retries 0` (`2/3 ok`, clearing both `regress.py` failure seeds).
+* **Why `seed 2026111142` still fails by tags alone:** Across all four tag trials (`candA` `cream_dial, aged_ivory_gauge`, `candB` `yellow_dial, golden_gauge`, `candC` `bronze_dial, gold_dial, brown_gauge`, and `candD` with dial/gauge tags removed completely), `seed 2026111142` still fired `RECOLOURED, DESATURATED` at the chest pressure gauge `(9–10, 14–15)` / `(19–21, 29–30)` because ControlNet Canny edges of the circular dial + `cel_shading, flat_color, anime_coloring` consistently paint the dial face cold white-grey on that seed.
+* **Contacts:** `temp/renders/character_sheet/gemini/t47_ember_base/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candA/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candD/_contact.png`.
