@@ -70,6 +70,7 @@ help: helper::_print_header
     @echo "  just loop-grok               Loop the Grok agent on a stateful context"
     @echo "  just loop-gemini             Loop the Gemini agent on a stateful context"
     @echo "  just loop-chatgpt            Loop the ChatGPT (Codex) agent on a stateful context"
+    @echo "  just worktree <agent>        Create or reuse that agent's isolated worktree (#107)"
     @echo ""
     @echo "Run 'just <module>::' with no recipe to list that module's recipes, e.g. 'just build::'"
 
@@ -91,6 +92,10 @@ loop-gemini prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, u
 # Loop the ChatGPT (Codex) agent on a stateful context
 loop-chatgpt prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work": helper::_print_header
     just agent::loop-chatgpt "{{prompt}}"
+
+# Create or reuse one isolated worktree for an agent (#107)
+worktree agent *flags: helper::_print_header
+    just agent::worktree {{agent}} {{flags}}
 
 # Configure and build the native rules core tests
 native-build: helper::_print_header

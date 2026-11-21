@@ -88,3 +88,7 @@ loop-chatgpt prompt="Continue implementing Rogue Play per docs/moon/ROADMAP.md, 
         echo "Review the updates you just made to Rogue Play, the ROADMAP, and the CHANGELOG in the previous step. Continue implementing Rogue Play per docs/moon/ROADMAP.md, updating the CHANGELOG, and committing your work based on your current state." > "$FEED_FILE"
         sleep 5
     done
+
+# Create or reuse one isolated worktree for an agent (#107); flags: --base <ref>, --node, --no-sync
+worktree agent *flags:
+    bash scripts/agent-worktree.sh {{agent}} {{flags}}

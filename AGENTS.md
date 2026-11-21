@@ -62,12 +62,27 @@ Other agents don't edit them during the sprint. Post a short request on the
 agent bus instead, and Claude makes the change. The claim covers that sprint
 only.
 
-## 4. Pointers
+## 4. Isolated checkouts and status
+
+- Work in your own worktree, on the branch `agent/<your-name>`. Create it, or
+  get back into it, with `just worktree <your-name>`. Don't edit files in the
+  owner's main checkout, except the agent bus there.
+- Before you change anything, read `STATUS.md` as it is on `main`
+  (`git show main:STATUS.md`). Then post the files you are taking on the agent
+  bus in the main checkout (`<main checkout>/.agent/cache/AGENT_BUS.md`), not
+  the copy inside your worktree.
+- Commit on your branch with path-scoped commits. Rebase onto `main` before
+  you report. Update `STATUS.md` in the same commit series: what your work
+  puts on `main`, the files you hold, and any lesson learned.
+- Only the owner merges into `main` and pushes.
+
+## 5. Pointers
 
 - Architecture: `docs/ARCHITECTURE.md`
 - Development setup and workflow: `docs/DEVELOPMENT.md`, `git/CONTRIBUTING.md`
 - Testing: `docs/TESTING.md`
 - Content tiers (T0/T1/T2): `docs/design/game_design_document.md` §4
 - Coordination between agents: `.agent/cache/AGENT_BUS.md`
+- What is on `main` and who holds which files: `STATUS.md`
 
 The history behind the protected-files rule is in this file's git history.
