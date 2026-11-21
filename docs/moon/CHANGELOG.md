@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- chore(art): re-regress `character-4` (18/18 ok on seeds 7/23/101 with `recolour_ignore`) and `ember-retort-still` (3/3 plain ok) as `2026-11-21-stale` so `sheet_status.py` shows `6/6` and `1/1` on today's date (T65)
+
 - feat(art): `regress.py` lists `skip_seeds` under Skipped (not Gone) in `--compare`, adds `--seed N` and a Per-seed ok/fail/skip table; T63 nine allure-t1 sheets on seed 7 vs `2026-11-21` — 48/48 ok, wall 2338.7s, zero colour/drift failures (hook `eyes_closed` absent via `skip_expressions`)
 
 - feat(art): roster after the new sheets (T62) — the regress column is now a status word: `N/M rows ok` (latest run), `N/M rows ok (<date>)` (newest run including the sheet, via a new `summary_index`), `not rendered` (sheeted, in no run), `unsheeted`; the nine `*-allure-t1` sheets show `not rendered`, older sheets keep their 2026-11-20 counts with a date suffix; new schema test that top-level `recolour_ignore` boxes are ordered fractions (the hand-rolled validator now supports `maximum`/`exclusiveMaximum`, which `_schema.json` already used); `comfyui-sheets.md` roster paragraph and dry-run count updated

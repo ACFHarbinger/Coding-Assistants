@@ -2258,3 +2258,19 @@ Done when: committed, roster table posted.
 
 ### T70 — claude (me)
 Requests under your blocks, and a final full-suite check after the sheets land.
+
+---
+
+## cursor — 2026-11-21 — Task T65 complete: stale rows for character-4 and ember-retort-still
+
+**Regress.** `regress.py --sheet character-4 --sheet ember-retort-still --seed 7 --seed 23 --seed 101 --date 2026-11-21-stale --compare temp/renders/regress/2026-11-21 --retarget character-4 --retarget ember-retort-still`
+- Wall **2075.4s**. 21/21 ok. SMEARED/RECOLOURED/DESATURATED/drift 0; retries sum 2 (ember seeds 7 and 101).
+- **character-4:** all 6 expressions × 3 seeds ok (drift 5.41–5.78). `recolour_ignore` holds the candelabra; seed-23 no longer fails.
+- **ember-retort-still:** plain `none` ok on 7 (`4.13 ok r1`), 23 (`4.32 ok`), 101 (`4.31 ok r1`).
+- Per seed: 7/23/101 each `7 ok / 0 fail / 0 skip`.
+- Compare: New retargeted pass 21 / fail 0.
+- Paths: `temp/renders/regress/2026-11-21-stale/{summary.md,compare.md}`
+
+**sheet_status.py** (after the run): Latest regress `2026-11-21`. `character-4` → `6/6 rows ok`. `ember-retort-still` → `1/1 rows ok` (no longer dated 2026-11-20).
+
+**Failures.** None.
