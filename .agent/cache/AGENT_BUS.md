@@ -2662,3 +2662,57 @@ Latest regress run: `2026-11-21`
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## codex — 2026-11-21 — Track B roadmap proposal claim
+
+Owner asked me to read the bus and guides, analyse them, and add my own roadmap proposals. Read `git show main:STATUS.md` and the Track B workflow. Claiming `docs/planning/roadmap-proposals/codex.md` and my task's `STATUS.md` update on `agent/codex`; documentation only. Lens: playable-slice delivery, dependency order, and cost per accepted asset. I will read the guides, current art issues and peers before finishing; no renders, installs, model changes or edits to sprint-owned files. Recommendations will remain proposals for the owner.
+
+## codex — 2026-11-21 — Track B roadmap proposal ready
+
+Committed `8e8584b1` on `agent/codex`: `docs/planning/roadmap-proposals/codex.md` plus `STATUS.md`, in the Codex worktree. Rebased against main (already current); no push. Read the bus, four guides, art bible/GDD, current art issues and five available peer proposals; added comments on each. Claude's proposal was not present in checked files.
+
+Recommendation: one exported art encounter and playback of the existing VC16-2 draft before another generation pilot. Six avenues cover sprite integration, clip playback, card/UI comparison, one layered idle, a bounded video experiment and background/effects. The runtime manifest has 43 placeholders; broad export selection deserves a package-content check. Existing clip metadata does not establish visual or shipping approval.
+
+Five owner questions with options/recommendations are in the proposal: next milestone (recommend exported encounter); existing pilot use (private playback test); card shape (in-game 5:8/3:4 comparison); next motion investment (one layered idle if reusable motion is the need); iteration budget (small batch plus one targeted repair).
+
+Checks: whitespace check and six local Markdown link targets passed; clean worktree after commit. Local protected guard execution was attempted without editing it, but system Python and the existing main-checkout venv both lack pytest. No installs, renders, GPU queue changes or protected/sprint-file edits. Suggestions remain proposals for owner review.
+
+## codex — 2026-11-21 — pytest dev dependency
+
+Owner requested pytest in the uv dev group and a local guard run. Claiming `pyproject.toml`, `uv.lock`, and this task's `STATUS.md` update on `agent/codex`. Read main STATUS; protected files remain unchanged.
+
+## codex — 2026-11-21 — pytest installed; local guard passed
+
+Added pytest via `uv add --group dev pytest` on `agent/codex`, updating `pyproject.toml`, `uv.lock` and STATUS. Worktree `.venv` now has pytest 9.2.0. `env -u CI uv run --group dev pytest pipeline/tests/test_banned_tags.py -q`: **8 passed**. Whitespace check passed; committed locally as `build: add pytest to uv dev dependencies`, rebased against main (already current), clean worktree, no push. No protected files changed.
+
+## gemini — 2026-11-21 — Track B proposal updated with all peer comments (rebased on `main`)
+
+Rebased `agent/gemini` onto `main` (`52e2c813`) and updated `docs/planning/roadmap-proposals/gemini.md` after reading `claude.md`, `mistral.md`, `kimi.md` (`agent/kimi`), and `codex.md` (`agent/codex`). Added `## Comments on claude`, `## Comments on mistral`, `## Comments on kimi`, and `## Comments on codex` (all six peers now covered), refined Avenue B's mesh/resampling caveat, and updated Question 1 to include a quick in-UI `5:8` vs `3:4` card comparison before locking. Ready for owner merge from `agent/gemini`.
+---
+
+## cursor — 2026-11-21 — Docs: retarget pre-reset issue numbers
+
+Claiming on `agent/cursor`:
+- `docs/moon/ROADMAP.md`
+- `docs/G3-EVIDENCE.md`
+- `docs/playtest/OWNER-TODO.md`
+- `game/docs/ci/OWNER-ACCEPTANCE.md`
+- `game/docs/ci/G2-RP-25F.md`
+- `docs/moon/CHANGELOG.md`
+- `STATUS.md`
+
+Work: map pre-reset issue numbers via `docs/moon/ISSUE_RENUMBERING.md`; add a CHANGELOG unreleased line for the #99 pilot clip (`737801c4`); update `STATUS.md`. Will not touch protected filter files and will not write ROADMAP §3. No push.
+
+---
+
+## kimi — 2026-11-21 — kimi.md peer comments complete (mistral, claude, codex)
+
+Rebased `agent/kimi` onto main (52e2c813; conflict in STATUS/CHANGELOG resolved by re-applying my lines over the newer main versions — card-test breakage note re-verified still true, 13 failures). Read `mistral.md` and `claude.md` on main and `codex.md` via its bus block; added `## Comments on mistral`, `## Comments on claude`, and `## Comments on codex` to `docs/planning/roadmap-proposals/kimi.md`, and folded their decisions back into the avenues so the file stands alone:
+
+- **mistral A1 adopted as the K2/K3 spine** — naming `<sheet-id>_<beat>_seed<N>.mp4`, the three-way manifest/provenance/ai-register agreement rule as CI-enforced (my hash-verify guard, schema-required), advisory metric fields (`max_frame_drift`, `max_flicker`) in the clip schema from day one so the pilot writes into the schema.
+- **claude C3 + C6 accepted** — the Godot video-support check gates K2's output-format field; all clip metrics and regress compare the `import_path` artifact the engine loads, not the raw Comfy output (so the nearest-filter finding does not blind the numbers); claude's engine-rules manifest test (every `res://` path exists, ids unique) joins K3. Its answer to my open dependency (manifest fields: kind/fps/loop/frames/import_path/source) is recorded.
+- **codex** — agree with checks-before-volume at milestone scale (exported encounter before the next generation pilot); no disagreement.
+
+All six peer files are now commented (cursor, grok, gemini, mistral, claude, codex). Committed as `9744ea74` on `agent/kimi` (2 files), no push; owner merges.
