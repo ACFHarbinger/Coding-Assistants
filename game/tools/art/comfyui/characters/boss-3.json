@@ -2,7 +2,13 @@
   "format": "rp-character-sheet@1",
   "id": "boss-3",
   "lock": "art/concepts/boss-3/nyxara-draft.jpg",
-  "notes": "Nyxara lock. Monster right arm and energy chains on the left; shared standing poses need free human hands, so no pose pass on this sheet.",
+  "notes": "Nyxara lock. Monster right arm and energy chains on the left. Seed 7: left_hand_on_hip puts the human hand on the hip and keeps the claw, the chains, and the sheathed dagger. skip_poses drops hand_on_cap (a hat brim appears), hand_on_hip (a drawn sword appears beside the sheathed dagger), open_palm (the claw becomes a flame blade), and salute (the hand combs the hair).",
+  "skip_poses": [
+    "hand_on_cap",
+    "hand_on_hip",
+    "open_palm",
+    "salute"
+  ],
   "tags": {
     "identity": "1girl, solo, pale_skin, long_hair, black_hair, bangs, large_breasts",
     "eyes": "red_eyes",

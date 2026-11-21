@@ -400,3 +400,20 @@ All five sheets passed **`50/50 ok`** on seeds `23` and `101` without retries or
 * **`suture-lectern-usher-allure-t1`** — `eyes_closed` `face_denoise` 0.75 closes seeds 23 and 101 and keeps the head with the lock. The string pinch, bone bracelet, bone garter, dress, and bed hand hold. Drift `1.7` / `1.8`.
 * **`tuft-shield-steward-allure-t1`** — Eyes close on both seeds. Shield, rope, gloves, and thigh boots hold.
 * **Contacts:** `temp/renders/character_sheet/t67/{graft-pavise-warden,hook-latch-retriever,suture-lectern-usher,tuft-shield-steward}-allure-t1/_contact.png`.
+
+## 14. Sprint 13 Boss Poses — Task T73
+
+By-eye review of the five shared poses on `boss-1`, `boss-2`, and `boss-3`. Source: `temp/renders/regress/2026-11-20/`. Seed `7`, except four `boss-2` poses whose checker retry is the kept file (`seed1007`; seed `7` of those four is in `poses/_rejected/`). The 2026-11-20 summary marks every reviewed row `ok` (drift about `1.2–3.4`). No new render. A skip does not change the pixels of a kept pose.
+
+Image-left boxes are the character's right side. A pose can pass when the free hand does the gesture and the signature prop stays. A pose is skipped when it duplicates or replaces that prop, or when the named gesture is not on screen.
+
+| Sheet | `hand_on_cap` | `hand_on_hip` | `left_hand_on_hip` | `open_palm` | `salute` |
+| --- | --- | --- | --- | --- | --- |
+| `boss-1` | skip (second gun, one a rifle); drift `3.2` | keep; `3.02` | keep; `2.85` | skip (free hand stays shut); `2.99` | skip (pistol stretches into a rifle); `3.18` |
+| `boss-2` | keep (seed `1007`); `3.4 ok r1` | skip (arc leaves the hand); `3.07 ok r1` | skip (bare left hand grows a glove); `3.14 ok r1` | keep (seed `7`); `3.39` | keep (seed `1007`); `3.38 ok r1` |
+| `boss-3` | skip (a hat brim appears); `1.3` | skip (a drawn sword beside the sheathed dagger); `1.23` | keep; `1.65` | skip (claw becomes a flame blade); `1.84` | skip (hand combs the hair); `1.59` |
+
+* **`boss-1`** — The flaming pistol stays in her right hand on `hand_on_hip` and `left_hand_on_hip`, with the other hand on the hip. Face, tongue, tentacles, and dog tags hold. `hand_on_cap` adds a second gun. `salute` stretches the pistol into a rifle. `open_palm` leaves the free hand hanging, fingers down.
+* **`boss-2`** — `open_palm` (seed `7`) shows the prosthetic as an open mechanical palm with the arc in the palm; the human left hand hangs free; drones, goggles, and the coat hold. `hand_on_cap` and `salute` (seed `1007`) move that prosthetic to the goggles and the brow and keep the drones. `hand_on_hip` lets the arc leave the hand. `left_hand_on_hip` puts a black fingerless glove on the bare left hand.
+* **`boss-3`** — `left_hand_on_hip` puts the human hand on the hip and keeps the monster claw, the chains, and the sheathed dagger. `hand_on_hip` draws a sword beside that sheath. `open_palm` turns the claw into a flame blade. `hand_on_cap` invents a hat brim. `salute` reads as a hand in the hair.
+* **Files:** `temp/renders/regress/2026-11-20/boss-{1,2,3}/poses/`.

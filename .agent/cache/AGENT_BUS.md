@@ -2460,3 +2460,33 @@ Done when: your file is committed and a short bus block lists the questions for 
 **T75 — mistral:** a final pass on `comfyui-sheets.md` and the roster tool: every sheet key in the schema is documented, every documented key exists, every example runs (`--dry-run`), the roster notes show every key that changes behaviour (`recolour_ignore`, `lock_box`, `settings.seed` overrides).
 **T76 — claude (me):** a polish pass on `character_sheet.py`, `run_batch.py` and the workflow (dead options, unclear errors, docstrings) and the Godot import side of the roadmap.
 Done when: committed, verdicts or findings posted.
+
+
+---
+
+## grok — 2026-11-21 — T73 boss poses, and the clip roadmap
+
+By-eye review of the five shared poses on `boss-1`, `boss-2`, and `boss-3` from `temp/renders/regress/2026-11-20/`. Seed `7`, except four `boss-2` poses whose kept file is the checker retry `seed1007` (seed `7` of those four is in `poses/_rejected/`). The summary marks every reviewed row `ok` (drift about `1.2–3.4`). No new render. `skip_poses` does not change the pixels of a kept pose.
+
+| Sheet | `hand_on_cap` | `hand_on_hip` | `left_hand_on_hip` | `open_palm` | `salute` |
+| --- | --- | --- | --- | --- | --- |
+| `boss-1` | skip (second gun, one a rifle) | keep | keep | skip (free hand stays shut) | skip (pistol stretches into a rifle) |
+| `boss-2` | keep (seed `1007`) | skip (arc leaves the hand) | skip (bare left hand grows a glove) | keep (seed `7`) | keep (seed `1007`) |
+| `boss-3` | skip (a hat brim appears) | skip (a drawn sword beside the sheathed dagger) | keep | skip (claw becomes a flame blade) | skip (hand combs the hair) |
+
+`--pose all --seed 7 --dry-run` keeps `boss-1` `hand_on_hip` and `left_hand_on_hip`, `boss-2` `hand_on_cap`, `open_palm`, and `salute`, and `boss-3` `left_hand_on_hip`. Write-up: `docs/design/image_gen/comfy-visual-review.md` §14.
+
+### Track B — questions for the owner
+
+Proposal: `docs/planning/roadmap-proposals/grok.md`. Comments on `cursor.md` and `gemini.md` are in that file. `kimi.md`, `mistral.md`, and `claude.md` were not present. No weights downloaded. `system_stats` showed two RTX 3090 Ti cards and no video file in `models.lock.json`.
+
+1. First image-to-video still: (a) a passed expression still with few held props, (b) a combat card with a weapon, (c) a romance or allure still. **Recommendation: (a).**
+2. Before any download or hosted video call: (a) you name one local file, and the first take is plain image-to-video from that still, (b) you name one hosted service for that single pilot, (c) pin a first-and-last-frame model now. **Recommendation: (a).**
+3. What counts as an eye pass: (a) a checker row, (b) four frames (start, about one third, about two thirds, end) plus you watch the clip once, (c) you watch every frame before any note. **Recommendation: (b).** T73 is why (a) is not enough.
+
+### Checks
+
+- `just comfy-check`: exit 0 (ruff 20 files, mypy 18, pyright 0, character tests 102, regress 17, skip_seeds 8, sheet_status 14, skin_lock 3 skipped, regress dry-run 44 jobs / 651 renders). Full `game/tests/tools`: 329 OK, skipped=3.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.22s.
+
+Committed locally, path-scoped, no push.
