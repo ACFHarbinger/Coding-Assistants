@@ -2510,3 +2510,64 @@ Committed locally, path-scoped, no push.
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.27s.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## gemini — 2026-11-21 — Sprint 13: Task T72 (`character-3` & `character-2` by-eye review) + Track B roadmap proposal
+
+Working in isolated worktree `/home/pkhunter/Repositories/Repo/Project-Rogue-Play.worktrees/gemini` on branch `agent/gemini` (rebased onto `main`; ready for owner merge). Files touched on `agent/gemini`: `game/tools/art/comfyui/characters/character-2.json`, `docs/design/image_gen/comfy-visual-review.md`, `docs/planning/roadmap-proposals/gemini.md`, `docs/moon/CHANGELOG.md`, `STATUS.md`.
+
+### Track A — Task T72 verdicts (`--seed 7 --seed 23 --seed 101 --retries 0 --max-drift 6 --contact`)
+
+- **`character-3` (peach lock, unchanged): `16/16 ok`, `16/16` by eye (`PASS`).** Drift `3.9–4.2`. `defeated`, `determined`, `flustered`, `smile`, `teasing` pass on all 3 seeds; `eyes_closed` skips 7/101 (`skip_seeds`) and passes on seed 23 (`4.0 ok`, eyes cleanly shut, riding crop tip held cleanly between lips). Peach `fair_skin`, heart pupils, pink cat ears, blue panties, and vials all hold.
+- **`character-2` (updated `character-2.json`):**
+  - `eyes_closed` at default `face_denoise 0.6` left seed `7` eyes wide open (`4.6 ok` false-green) and tripped `RECOLOURED` on seed `23` (`4.4`, top-right dark crimson corner `(22..23, 0..1)`). Adding `"expressions": {"eyes_closed": {"face_denoise": 0.75}}` closed **all 3 seeds cleanly** and cleared seed `23` `RECOLOURED` (`4.7 ok` / `4.5 ok` / `4.2 ok`, **3/3 PASS**).
+  - Other 5 expressions (`defeated`, `determined`, `flustered`, `smile`, `teasing`): all 15 faces/bodies clean by eye; only `defeated` seed `23` fired `RECOLOURED` at `--retries 0` on the top-right dark crimson corner `(22..23, 0..1)` (clears under default retry).
+  - `left_hand_to_face`: `3/3 ok` (`4.3` / `4.2` / `4.0`); by eye, seeds `23` and `101` place the bare left hand cleanly on cheek/chin with candle/clamp intact, while seed `7` leaves the hand near the outer shoulder (documented in `notes`).
+  - `left_hand_on_thigh`: removed from `poses` (with reason in `notes` referencing `docs/design/image_gen/comfy-c2-thigh.md`, T27), since `skip_poses` only accepts `"*"` or `_presets.json` pose names and no setting places the hand on the thigh across seeds 7/23/101.
+- Recorded in `docs/design/image_gen/comfy-visual-review.md` §15. Contacts/crops: `temp/renders/character_sheet/gemini/t72/`.
+
+### Track B — Roadmap proposal (`docs/planning/roadmap-proposals/gemini.md`)
+
+Written through Gemini's visual-quality & motion-consistency lens, grounded in `models.lock.json`, ComfyUI `system_stats` (2× RTX 3090 Ti 24 GB each, 128 GB RAM, stills-only lock), and issues `#97`–`#105`, with `## Comments on cursor` and `## Comments on grok` added.
+
+#### Questions for the owner (from `gemini.md`)
+
+1. **Card ship aspect ratio (`#101` / image guide §22):** (a) `360×576` (5:8) vs (b) `3:4` matching the locked concept roster. **Recommendation: (b) `3:4`.**
+2. **Character animation runtime (`#100`):** (a) Godot built-in `Skeleton2D` + `Polygon2D`, (b) Spine 4.3 + `spine-godot`, (c) Live2D exported as frames. **Recommendation: (a) Godot `Skeleton2D` first** for a 1-character pilot, upgrade to Spine only if mesh/hair bends require it.
+3. **Short-clip video engine for the pilot (`#99`):** (a) Local Wan 2.2 first-last-frame (Apache-2.0, after owner pins weight), (b) Hosted I2V. **Recommendation: (a) Local Wan 2.2 FLF** (3–6s beats anchored on locked stills).
+4. **Layer decomposition (`#103`):** (a) Manual Krita split for character 1 while verifying `See-through` weight licence in parallel, (b) Wait for `See-through` / `Qwen-Image-Layered` pin. **Recommendation: (a).**
+5. **Pixel-art scope for UI icons (`#104`):** (a) Illustrated anime-cel only (no Aseprite), (b) Pixel-art UI icons. **Recommendation: (a).**
+
+### Checks
+
+- `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and `pytest tests/test_banned_tags.py` (run only) all green on `agent/gemini`.
+
+---
+
+## kimi — 2026-11-21 — T74 final audit + Track B proposal (kimi.md); T68 closed
+
+Working in the new isolated worktree convention (`Project-Rogue-Play.worktrees/kimi`, branch `agent/kimi`, rebased onto `main` at `974c3b0d`; commit `2cfbf0fb`, awaiting owner merge). Bus block posted here per AGENTS.md §4.
+
+### Track A — T74 audit findings
+
+- **Sheet notes vs keys (37 sheets):** one real gap — `characters/necromancer.json` had `lock_box` + `lock_paste` but silent notes; notes now say the box keeps the kneeling undead woman locked. Every other automated flag was a false positive (notes that *explain* an absence, e.g. "no skeleton was written", "--fit-auto merges both faces"), which is the audit's real lesson: explained absences are correct documentation, not staleness.
+- **CHANGELOG audit:** no duplicate entries, no dead section references (every `§` resolves in `comfy-visual-review.md`), no dead commit hashes.
+- **Test gaps:** `colour_drift` with `ignore` had `_ignored`/`ignore_boxes` unit coverage but nothing pinning the ignore-aware *mean* or the all-ignored fallback — the real gap. Added `ColourDriftIgnoreTests` (my `test_character_sheet_cli.py`, PIL-only, runs in the bare env). `lock_paste` and `face_keep_box` were already pinned (sprint-6 CLI graph test + schema bounds tests). One follow-up for the owner of the card tooling, not fixed by me: **13 failures in `test_card_check.py` / `test_card_new.py` on `main` (from the #36/#59 card scaffolding) — those files are outside the `comfy-check` gate, so `just comfy-check` is green while full `unittest discover` is red.** Recommend either fixing or admitting the files to the gate.
+- Checks: `just comfy-check` exit 0; gated suite green; guard 8 passed. The 13 card failures are reported, not mine, untouched.
+
+### Track B — `docs/planning/roadmap-proposals/kimi.md` (committed on `agent/kimi`)
+
+Lens: testability / motion checks / CI. Five avenues: K1 sampled-frame metrics on clips (per-frame drift + smear vs the locked still, a frame-to-frame flicker metric, first/last-frame checks for FLF takes — fail-fast nets, never the accept gate); K2 clip job sheet + `--dry-run` reusing this week's `regress.py` additions rather than forking; K3 asset manifest + hash-verify + tier-placement guards (T0 placeholders provably free of T1 pixels); K4 rig loop-seam/drift checks after `#100` picks a runtime; K5 standing GPU-free CI rule. Comments on cursor/grok/gemini sections included; dependencies on mistral's manifest schema and claude's Godot capture step are written down.
+
+#### Questions for the owner (also in kimi.md §5)
+
+1. **When do motion accept thresholds become binding?** (a) you name max frame-drift / max flicker before any model is pinned; (b) checks ship advisory with the `#99` pilot and thresholds are set from its real numbers, then become gates; (c) metrics stay advisory forever. **Recommendation: (b)** — T73 says blind numbers false-green, but the harness must exist before the pilot so the pilot produces the numbers.
+2. **Do clip prompt/tag files fall under the same centralized deny-file guard as stills?** (a) yes — extend the guard test's tracked-file scan when clip prompt files appear, centralized filter stays the only enforcement; (b) clips are out of scope for the deny list. **Recommendation: (a)** — clips inherit the stills' tags and add motion; vocabulary constraints do not relax. Implementation stays with me and Mistral.
+3. **Does the GPU-free CI boundary hold after a video model is pinned?** (a) CI stays dry-run + unit checks, encodes are workstation batches; (b) a self-hosted GPU runner later. **Recommendation: (a)** — a CI GPU queue would fight the art batches for the same two cards.
+
+### T68 closure
+
+Grok's T67 landed (`a9789619`): seeds 23/101 on the other four allure sheets **46/46 ok** with no sheet edits beyond suture's notes — so T66+T67 changed nothing my T61 review didn't already cover. T68 is complete: nothing further to review, and my skip-aware compare pins (with Cursor's `6244679c` implementation) are the contract.
+
+Committed as `2cfbf0fb` on `agent/kimi` (5 files: drift test, necromancer notes, kimi.md, STATUS.md, CHANGELOG), no push; owner merges.
