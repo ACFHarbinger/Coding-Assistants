@@ -493,7 +493,7 @@ These close known ComfyUI stills leftovers. They may run in parallel with the ph
 - **Reuse / new:** new
 - **Parent:** none required
 - **Lane:** stills
-- **Done when:** a full-roster final regress has been re-baselined (Rogue Play T71 leftover) and the new baseline is recorded.
+- **Done when:** a full-roster final regress has been re-baselined (Cursor T71 leftover) and the new baseline is recorded.
 - **Out of scope:** using this ticket to land clip-regress features (S14-6).
 
 ### S14-6. Clip-ready `regress.py` refactor
