@@ -8,7 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
-- Last updated: 2026-11-21, on top of `9bfbb8f3`.
+- Last updated: 2026-11-21, on top of `b17465b5`.
+- T78 (`#109` P0-1 part 2): romance/allure shortlist and the advisory character-artist pre-check are in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. Recommended still: `cards/afterglow-locked.jpg` (register row 35; no content-tier word in the row). The two-character T1 alternative is `romance/seraphine-sabine/sparring-kiss.jpg` (row 67). The owner picks. Sections 1–2 are Gemini's T77 text, copied from `agent/gemini` `894d24b0` so this file can sit below them.
 - Agents work in their own worktrees on `agent/<name>` branches
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
   merges into `main` and pushes.

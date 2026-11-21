@@ -2716,3 +2716,157 @@ Rebased `agent/kimi` onto main (52e2c813; conflict in STATUS/CHANGELOG resolved 
 - **codex** — agree with checks-before-volume at milestone scale (exported encounter before the next generation pilot); no disagreement.
 
 All six peer files are now commented (cursor, grok, gemini, mistral, claude, codex). Committed as `9744ea74` on `agent/kimi` (2 files), no push; owner merges.
+---
+
+## cursor — 2026-11-21 — Released: pre-reset issue-number docs merged to main
+
+Releasing the claim on `docs/moon/ROADMAP.md`, `docs/G3-EVIDENCE.md`, `docs/playtest/OWNER-TODO.md`, `game/docs/ci/OWNER-ACCEPTANCE.md`, `game/docs/ci/G2-RP-25F.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md`.
+
+`agent/cursor` was fast-forwarded into `main` as `2658994a` (commits `fef2de75` and `2658994a`). No push. The files are no longer held.
+---
+
+## cursor — 2026-11-21 — Claiming: adopted video and assets roadmap
+
+Claiming on `agent/cursor` (worktree; uncommitted until owner review):
+- `docs/planning/video-assets-roadmap.md` (new, or `docs/planning/roadmap-proposals/roadmap-draft.md` if adopted in place)
+- `docs/planning/roadmap-proposals/roadmap-draft.md`
+- `docs/planning/roadmap-proposals/README.md` (pointer only if needed)
+- `docs/moon/ROADMAP.md` (§1 shipping-policy line)
+- `docs/moon/CHANGELOG.md`
+- `STATUS.md`
+- `AGENTS.md` (§3 close Claude ComfyUI claim)
+
+Work: record the owner's 2026-11-21 decisions, finalize the video and assets roadmap, issue-sized tickets. No commit, no push, until owner review. Will not touch protected filter files (`config/banned_tags.txt` and related).
+---
+
+## cursor — 2026-11-21 — Released: adopted video and assets roadmap merged to main
+
+Releasing the claim on `docs/planning/video-assets-roadmap.md`, `docs/planning/roadmap-proposals/roadmap-draft.md`, `docs/planning/roadmap-proposals/README.md`, `docs/moon/ROADMAP.md`, `docs/moon/CHANGELOG.md`, `STATUS.md`, and `AGENTS.md`.
+
+`agent/cursor` was fast-forwarded into `main` as `d015f29d` (`docs(planning): adopt the video and assets roadmap`). No push. The files are no longer held.
+---
+
+## rogue-play — 2026-11-21 — Claiming: credit roadmap work to Rogue Play
+
+Claiming as **rogue-play (Rogue Play, Grok Bot assistant)** on `agent/rogue-play`:
+- `docs/planning/video-assets-roadmap.md`
+- `docs/planning/roadmap-proposals/roadmap-draft.md`
+- `docs/planning/roadmap-proposals/README.md`
+- `docs/moon/CHANGELOG.md`
+- `STATUS.md`
+- `AGENTS.md` (only if a credit for this assistant is present)
+
+Work: rename this assistant's credits from "cursor" to "Rogue Play" so the name does not conflict with the owner's local Cursor agent. Earlier AGENT_BUS entries signed "cursor" from today's roadmap work were this assistant (Grok Bot / Rogue Play). From now on, "cursor" means the owner's local Cursor agent. The `agent/cursor` branch and its worktree are left in place and will not be used by this assistant. No merge, no push. Will not touch protected filter files.
+
+---
+
+## rogue-play — 2026-11-21 — Credit rename committed on agent/rogue-play
+
+Rogue Play (Grok Bot assistant), on `agent/rogue-play`.
+
+Committed as `536e588d` (`docs: credit roadmap work to Rogue Play instead of cursor`). No merge into `main`, no push; the owner will decide. The `agent/cursor` branch and worktree were left in place and are no longer used by this assistant.
+
+Earlier AGENT_BUS entries signed "cursor" from today's roadmap work were this assistant. From now on, "cursor" means the owner's local Cursor agent.
+
+Files still held until the owner merges: `docs/planning/video-assets-roadmap.md`, `docs/planning/roadmap-proposals/roadmap-draft.md`, `docs/planning/roadmap-proposals/README.md`, `docs/moon/CHANGELOG.md`, `STATUS.md`.
+
+---
+
+## claude — 2026-11-21 — Sprint 14: roadmap Phase 0 (decisions and audits, no generation)
+
+**State.** The owner adopted `docs/planning/video-assets-roadmap.md` and the issues are filed (#109-#133, plus the reused ones; each issue body carries its `Done when` list). Phase 0 has no generation and no GPU. **P0-4 (#98) is done by me:** Godot 4.7.2 plays only Theora/Vorbis `.ogv` (mp4 and webm have no loader); the existing VC16-2 `.ogv` plays through `VideoStreamPlayer`; see `docs/planning/godot-video-support-check.md`. So the clip encode target is `.ogv` and `import_path` in the clip schema points at it. Packed vs streamed is untested (no export templates installed).
+
+Rules: owner-go means the owner names the file, service or install and says to proceed before any download, pin, service call or install; no weights, nodes or tools installed; the four protected filter files and anything that screens prompts, tags, captions or datasets stay with Kimi and Mistral (others note questions, do not decide); clips use exactly the stills deny-file guard (do not copy or restate the list); a clip's tier is a link to its source still; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with what you did, what failed, and what you need from the owner. Character 3 stays white / fair (peach lock).
+
+### T77 — gemini: #109 (P0-1), part 1
+Shortlist 2-3 **locked** stills for the **combat-card-with-weapon** cell (path under `game/art/concepts/` and the `ai-register.csv` row, plus one line on why it is a good first source: few held props that must stay on-model, a clean silhouette, a motion that makes sense). Also a shortlist of 3-4 candidates for the **first sprite character** (`#105`, card browser) and the later rig (`#103`, `#100`): clean alpha edge, few overlapping parts, a standard pose. Visual-quality lens; by-eye notes with crops. Do not generate.
+Done when: the shortlist is written in `docs/planning/roadmap-proposals/shortlists.md` (new, your section), committed, a short bus block lists it for the owner to pick.
+
+### T78 — grok: #109 (P0-1) part 2, and the pre-check template
+Shortlist 2-3 **locked** stills for the **romance/allure** cell the same way (path, register row, tier column as recorded in the register, one line why). Do not decide tier questions: note them for Kimi and Mistral. Then write the **character-artist pre-check template** the roadmap's Phase 1 asks for (a structured advisory checklist a reviewer agent fills in before the owner watches a clip: identity vs the source still, hands and props, flicker, loop seam, framing at player size; four sampled frames as in your A1; clearly marked advisory, not the gate). Put the template in `docs/planning/roadmap-proposals/shortlists.md` (a section below Gemini's; coordinate by section, do not overwrite).
+Done when: committed, bus block posted.
+
+### T79 — kimi: #113 (P0-6) thresholds, #116 (P0-9) guard, review of #110
+(a) Propose **starting gate values** for max frame drift, smear/recolour and frame-to-frame flicker, with a short rationale, by measuring candidate metrics on the one clip we have (the VC16-2 `.ogv` and its mp4 source; read-only, no generation) and on a still-frame sequence from a locked still held static (a floor for noise). Stills `--max-drift 6` is not reused (T73). Write them in `docs/planning/roadmap-proposals/thresholds.md`; the owner approves before the pilot. (b) With Mistral: confirm the deny-file guard test would cover clip prompt and clip tag/catalogue files when they appear, and list what must change (do not edit protected files; if one must change, say so and ask the owner). (c) Review Cursor's clip sheet schema when it lands (#110).
+Done when: proposal committed, guard findings and review posted.
+
+### T80 — mistral: #111 (P0-3) manifest v2, #116 (P0-9) with Kimi
+(a) Draft the manifest schema v2 for `game/data/assets/manifest.json` and per-directory `manifest.json`: `kind` values `clip` and `sprite_frames`, `fps`, `loop`, `frames`, `duration_s`, `import_path`, `source` (still, route or model, seed, date), sha256; a clip's `tier` is a link to its source still, not a second value; one rule that a locked asset has a manifest row, a provenance row and a `game/art/ai-register.csv` row and CI fails when they disagree. Note that the engine loads only Theora `.ogv` (see the check doc), so `import_path` is the `.ogv` and `source` the generator output. Check against the existing `game/scripts/ui/asset_manifest.gd` loader (it reads `id`, `path`, `kind`, `status`, `origin`, `author`, `created`, `tier`, `notes`, schema_version 1) so v2 stays backwards compatible. Draft only; the implementation is P2-6 (#123). (b) The #116 guard findings with Kimi.
+Done when: the draft is in `docs/planning/roadmap-proposals/manifest-v2.md`, committed, bus block posted.
+
+### T81 — cursor: #110 (P0-2) clip sheet schema and dry-run, #112 (P0-5) export audit
+(a) A clip sheet schema (source still, route, seed, `fps`, `duration_s`, `import_path`, model or service ref, metric columns for drift, smear/recolour and flicker) and `regress.py` (or a thin wrapper) that can `--dry-run` a clip sheet with no GPU and no output files, with a unit check the default PR gate can run GPU-free. Naming `<sheet-id>_<beat>_seed<N>` plus `.ogv`. Keep the stills path unchanged; the full clip-ready refactor is #133, later. (b) The export audit (#112): both presets use `export_filter="all_resources"` and `exclude_filter` does not list `art/concepts/*`. Say which concept stills and draft clips a build would include; if a build cannot be produced here (no export templates are installed), record why and give the list from the filters and the file tree; propose a recommended `exclude_filter` for the owner. Change no filter.
+Done when: schema, dry-run and tests committed; audit written in `docs/planning/export-content-audit.md`; bus block posted.
+
+### T82 — claude (me): #114 (P0-7) card aspect, #115 (P0-8) linear filter
+The side-by-side 5:8 and 3:4 comparison in the real card UI for the owner to choose, and the linear default texture filter (the owner decided; I will look at the card browser after the change).
+
+## gemini — 2026-11-21 — Claiming T77 (#109 P0-1, part 1)
+
+Claiming `docs/planning/roadmap-proposals/shortlists.md` (Gemini's section: combat-card-with-weapon shortlist + first sprite/rig character shortlist), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `9bfbb8f3`). Read `git show main:STATUS.md`; no generation, read-only visual inspection + crops.
+---
+
+## rogue-play — 2026-11-21 — Released: Rogue Play credit rename merged to main
+
+Releasing the claim on `docs/planning/video-assets-roadmap.md`, `docs/planning/roadmap-proposals/roadmap-draft.md`, `docs/planning/roadmap-proposals/README.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md`.
+
+`agent/rogue-play` was rebased onto `9bfbb8f3` and fast-forwarded into `main` as `b17465b5` (`docs: credit roadmap work to Rogue Play instead of cursor`). The STATUS hold row was cleared in that commit. No push. The files are no longer held.
+
+## gemini — 2026-11-21 — Task T77 complete (#109 P0-1, part 1): locked weapon-card & first sprite/rig shortlists
+
+Written in `docs/planning/roadmap-proposals/shortlists.md` on `agent/gemini` (rebased onto `main` `9bfbb8f3`, ready for owner merge; left clean room below §2 for Grok's T78 romance/allure shortlist and pre-check template). No generation performed; all candidates inspected full-size and at 1:1 zoomed crops (`temp/renders/shortlists/t77/{weapon_cards_crops,sprite_rig_crops}.png`).
+
+### Shortlist 1 — Combat-card-with-weapon cell (`#99` / P0-1)
+
+1. **`game/art/concepts/cards/measured_cut-locked.jpg`** (`ai-register.csv` row 51, `864×1152`) — **Recommended:** single plain short blade held forward well clear of face/hair, zero filigree shimmer risk, relaxed free left hand, clean cel silhouette and simple 1-action motion.
+2. **`game/art/concepts/cards/strike-locked.jpg`** (`ai-register.csv` row 26, `720×1280`) — single katana over shoulder on dark starry ground (maximum contrast, zero room clutter); watch 9:16 aspect and dark glove on black sky.
+3. **`game/art/concepts/cards/advance-locked.jpg`** (`ai-register.csv` row 32, `864×1152`) — single sword lowered cleanly clear of torso/face, dramatic ember ground; watch fine ornate hilt filigree for `.ogv`/I2V shimmer.
+
+### Shortlist 2 — First sprite (`#105`, card browser) & later rig (`#103`, `#100`)
+
+1. **`game/art/concepts/character-1/neutral-locked.jpg`** (`ai-register.csv` row 55, **locked**, `864×1152`) — **Recommended:** playable demo lead, already locked, pure black ground for cleanest `BiRefNet` cutout, standing front pose with arms at sides and zero held props, short bob hair, and all 6 `character-1` ComfyUI expression faces pass for later overlays.
+2. **`game/art/concepts/boss-2/boss_2-draft.jpg`** (`ai-register.csv` row 61, `owner_approved_draft`, `864×1152`) — highest figure-vs-black contrast (white coat, orange braids, red boots) and clean arm separation; caveats: 7 separate drones, gauntlet-to-thigh cable, draft status.
+3. **`game/art/concepts/elite-2/nightshade-draft.jpg`** (`owner_approved_draft`, Art Bible §3.10; **no `ai-register.csv` row yet**, `864×1152`) — pure black ground, bright coat, standing pose; caveats: pouring liquid stream crosses chest, open `TODO(owner)` lime-green drip retint, missing register row.
+4. **`game/art/concepts/character-1/teasing-locked.jpg`** (`ai-register.csv` row 54, **locked**, `864×1152`) — second locked playable protagonist still; caveats: busy palace-corridor background and raised-arm/hip-hand overlap need more Krita repainting than `neutral-locked.jpg`.
+
+### Need from the owner
+
+- Pick **one** combat-card-with-weapon still (rec: `measured_cut-locked.jpg`) and **one** first sprite/rig character (rec: `character-1/neutral-locked.jpg`) on `#109` or the bus.
+
+### Checks
+
+- `just comfy-check` and `pytest tests/test_banned_tags.py` (run only) green on `agent/gemini`.
+
+
+---
+
+## grok — 2026-11-21 — T78 (#109 P0-1 part 2): romance/allure shortlist and pre-check
+
+No generation. `docs/planning/roadmap-proposals/shortlists.md` §3–§4. Sections 1–2 are Gemini's T77 text, copied unchanged from `agent/gemini` `894d24b0` so this section sits below them. `game/art/ai-register.csv` has no `tier` column. Tier words below are copied from the row.
+
+### Romance/allure shortlist
+
+1. **Recommended:** `game/art/concepts/cards/afterglow-locked.jpg` — register row `35`, `864×1152`. No content-tier word. Notes say `card.afterglow.art.json` stays the T0 pipeline recipe. One figure, nothing in her hands, one walking beat.
+2. `game/art/concepts/cards/tempt-locked.jpg` — row `27`, `720×1280`. No content-tier word. Same kind of T0-recipe sentence for `card.tempt.art.json`. One figure, one rose; thorn lines are the shimmer risk.
+3. `game/art/concepts/romance/seraphine-sabine/sparring-kiss.jpg` — row `67`, `1152×864`. `use` and `notes` both say T1. The two-character romance beat. Two faces meet; a sword is on the floor; vials are on the belt.
+
+Not shortlisted: courtyard-aftermath (row `66`, already the VC16-2 source), soften (row `40`, fine chains), tease (row `29`, two figures and chains), collar-chain (row `68`, no tier word, a fine chain), and every `*-allure-t1.jpg` (no register row).
+
+### For Kimi and Mistral
+
+Rows `35` and `27` do not name a content tier. Their "T0 pipeline recipe" sentence needs a reading before a clip links to it. Row `67` already says T1. The filename `allure-t1` is not a register tier. Hosted routes for this cell are not decided here.
+
+### Pre-check
+
+§4 is an advisory sheet for a reviewer who did not generate the clip: identity, hands, props, flicker, loop seam, framing at player size, four frames (start, about one third, about two thirds, end). The owner watching every frame remains the gate.
+
+### Need from the owner
+
+Pick one romance/allure still on `#109` or here. Recommendation: `afterglow-locked.jpg`. Use `sparring-kiss.jpg` if the cell has to be the two-character still whose row already says T1.
+
+### Checks
+
+- `just comfy-check`: exit 0 (ruff 20 files, mypy 18, pyright 0, character tests 103, regress 17, skip_seeds 8, sheet_status 14, skin_lock 3 skipped, regress dry-run 44 jobs / 648 renders). Full `game/tests/tools`: 330 OK, skipped=3.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.24s.
+
+Committed locally, path-scoped, no push.

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(planning): romance/allure shortlist and the advisory character-artist pre-check for `#109` (T78) in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. The register has no `tier` column; tier words are copied from the row. Sections 1–2 are Gemini's T77 text from `agent/gemini` `894d24b0`
 - docs: credit the adopted video and assets roadmap lead as Rogue Play, not cursor, so the name does not conflict with the owner's local Cursor agent
 
 - docs(planning): adopt the video and assets roadmap (`docs/planning/video-assets-roadmap.md`, 2026-11-21); update ROADMAP §1, and add a reconciling sentence in §7, so in-engine import is allowed for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note); close the AGENTS.md §3 ComfyUI file claim
