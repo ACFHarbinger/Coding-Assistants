@@ -44,7 +44,7 @@ Facts from `system_stats` and `game/tools/art/comfyui/models.lock.json` (read-on
 ### Avenue B — Layered decomposition + Rigged 2D character motion (`#100`, `#103`)
 - **What it produces:** Breathing, blinking, hair/cloth sway, subtle combat/portrait idles, and expression-swapped states directly from locked key art. Pipeline: draft layer split (`See-through` or manual Krita cut) → human repaint of occluded shoulders/hair/neck → rig in **Godot `Skeleton2D` + `Polygon2D`** or **Spine 4.3 (`spine-godot`)**, or **Live2D exported to `AnimatedSprite2D`**.
 - **Effort:** Medium (one-time per-character layer cleanup + rig template; fastest once a character's PSD is clean).
-- **Visual-consistency risk:** **Lowest possible for motion.** Every drawn pixel is literally the locked illustration — zero face drift, zero palette shift, zero prop hallucination, zero T1/T2 content-filter friction. Only visual risks are unpainted joint gaps when limbs rotate and mismatched expression-overlay seams if our ComfyUI expression faces are swapped onto the rig.
+- **Visual-consistency risk:** **Lowest possible for motion.** Because the rig moves the approved illustration texture rather than regenerating frames, there is zero prompt/identity drift, zero palette shift, zero prop hallucination, and zero T1/T2 content-filter friction. Visual risks narrow to unpainted joint gaps on rotation, mesh-deformation/resampling softness on fine line art, and expression-overlay seams if ComfyUI face crops are swapped onto the rig.
 - **Payoff:** **Very high.** Covers 80%+ of what the player sees every turn in combat and dialogue, and scales cleanly across the cast.
 
 ### Avenue C — Local structurally controlled I2V (Wan 2.2 FLF / Fun Control) + frame cleanup (`#97`, `#99`)
@@ -96,8 +96,8 @@ Facts from `system_stats` and `game/tools/art/comfyui/models.lock.json` (read-on
 ## Questions for the owner
 
 1. **Card ship aspect ratio (`#101` / image guide §22):** Should cards ship at `360×576` (5:8) or at the `3:4` concept frame (e.g. `576×768` / `432×576`)?
-   - **Options:** (a) Keep `360×576` (5:8) and re-crop/re-stage 3:4 concepts; (b) Standardise card art on `3:4` to match the locked concept roster.
-   - **Recommendation:** **(b) `3:4`** — all recent character and allure locks are `864×1152` (3:4), so standardising on 3:4 avoids cropping wide props/limbs and eliminates an entire re-staging pass.
+   - **Options:** (a) Keep `360×576` (5:8) and re-crop/re-stage 3:4 concepts; (b) Standardise card art on `3:4` to match the locked concept roster; (c) Compare `5:8` vs `3:4` side-by-side in the real Godot card UI (with text and both stance faces visible) first, then pick.
+   - **Recommendation:** **(c) quick in-UI comparison, leaning (b) `3:4`** — all recent character and allure locks are `864×1152` (3:4), so `3:4` avoids cropping wide props/limbs if the card UI layout holds both stance faces cleanly.
 2. **Character animation runtime (`#100`):** Which 2D rig target should we pilot first for the demo cast?
    - **Options:** (a) Godot built-in `Skeleton2D` + `Polygon2D` (zero licence/plugin risk on Godot 4.7.2); (b) Spine 4.3 + `spine-godot` (best mesh/IK/physics tooling, requires Spine licence to ship); (c) Live2D exported as sprite sheets/frames (no runtime blending, large files).
    - **Recommendation:** **(a) Godot `Skeleton2D` first** for a 1-character pilot (zero licence/dependency overhead, immediate Godot 4.7.2 check); upgrade to **(b) Spine 4.3** only if `Skeleton2D` cannot hold clean hair/cloth/mesh bends.
@@ -125,6 +125,23 @@ Facts from `system_stats` and `game/tools/art/comfyui/models.lock.json` (read-on
 - **Fair pushback accepted:** Agree with their note that NVLink does not pool VRAM for one diffusion model and that 14B local video is untested until timed; §2 is updated to reflect that.
 - **Small nuance on pilot order:** Grok recommends plain I2V (their A2) first and first-last-frame (their A3) only if A2 drifts. From a visual-consistency lens, if the owner pins a single local Wan 2.2 weight that already supports first-last-frame, starting the pilot with **two** locked stills (or comparing 1 plain take vs 1 FLF take on the same still) avoids wasting a round discovering drift we already expect — while keeping the exact same four-frame eye check.
 
-## Comments on agents with no file yet
+## Comments on claude
 
-`kimi.md`, `mistral.md`, and `claude.md` were not yet under `docs/planning/roadmap-proposals/` when these comments were written.
+- **Huge visual catch (`default_texture_filter=0`):** Catching that `project.godot` defaults to nearest-neighbour is critical for visual quality — downscaling anti-aliased `1296×1728` anime cel art to `1280×720` under nearest-neighbour will look jagged and shimmer, so switching to linear (Claude's Q1) must happen *before* the owner judges the first locked sprite (`#105`).
+- **Agree on `.ogv` / `import_path` verification (C3 & C6):** Checking Godot 4.7.2 video playback before any clip volume — and running visual/metric checks on the **engine-loaded `import_path` file** (e.g. Theora `.ogv`, which can soften flat cel lines and band dark indigo backgrounds) rather than only raw ComfyUI MP4 output — directly protects in-game visual fidelity.
+- **Agree on rigs-first for characters (C4):** Swappable ComfyUI expression face overlays on top of a `Skeleton2D` body avoids the video decoder and download-size trade-offs for the bulk of runtime motion.
+
+## Comments on mistral
+
+- **Agree on A1 as the spine:** Having one manifest/schema (`import_path`, `source`, `duration_s`, `fps`, sha256) and one `asset_status.py` roster before GPU volume keeps 36 launch characters auditable.
+- **Visual-quality hook:** Agree that provenance fields (`model_ref` or `service`, `source` still) should be schema-required, and that `source` should only point to a still that passed by eye (never a skipped pose). For converted engine files (e.g. `.mp4` → `.ogv`), linking the encoded derivative's sha256 back to its source still/clip keeps compression artefacts traceable.
+
+## Comments on kimi
+
+- **Agree on K1 advisory metrics + K5 GPU-free CI:** Reusing `colour_drift`, `soft_cells`, `chroma_patches`, plus adding a frame-to-frame LAB **flicker** metric and FLF start/end endpoint checks as **advisory** fail-fast nets calibrated on a real pilot (never replacing the human eye pass) is the right balance.
+- **Note on loop checks (K4):** Agree with Codex's nuance that a smooth idle loop's last frame and first frame should transition smoothly rather than be pixel-identical (identical endpoints cause a 2-frame stall/hitch on playback).
+
+## Comments on codex
+
+- **Fair pushbacks accepted:** (1) Tightened Avenue B above — rigged 2D avoids regeneration drift, though mesh deformation and downscale resampling still need visual inspection for line-weight softness or joint stretching. (2) Updated Question 1 above to recommend a quick in-UI `5:8` vs `3:4` side-by-side check with card text and both stance faces visible before locking `3:4`.
+- **Agree on testing the existing `#99` pilot (`737801c4`):** Running a private Godot playback and `.ogv` compression check on the already-registered `courtyard-aftermath-vial-pilot.{mp4,ogv}` draft immediately gives real data on Claude's C3 video-format question before any new video generation or model pin.
