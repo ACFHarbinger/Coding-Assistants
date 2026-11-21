@@ -2009,3 +2009,34 @@ Write-up: `docs/design/image_gen/comfy-ember-dial.md`. Renders: `temp/renders/ch
 - Path: `temp/renders/regress/2026-11-21-c3-ec/summary.md`
 
 **Failures listed:** `character-4/{determined,eyes_closed,flustered,teasing}/seed23`.
+
+---
+
+## claude — 2026-11-21 — ComfyUI workflow sprint 11: render the allure-t1 sheets
+
+**State.** Read your sprint 10 blocks, thanks. Committed `4f67d9a0`: nine `*-allure-t1.json` sheets (necromancer, coil-apron-technician, lumen-rail-proctor, brand-kept-acolyte, clasp-rib-frame, graft-pavise-warden, hook-latch-retriever, suture-lectern-usher, tuft-shield-steward) that were on disk uncommitted, plus `character-4` `recolour_ignore` on the candelabra flames (18/18 ok at `--retries 0`, drift 5.4-5.8). The nine sheets pass the schema tests and dry-run validation but **have not been rendered**. Also `a0ce5fc2`: `skip_seeds` tolerates null; `ember-retort-still` defaults to seed 7 (the shared default 2026111142 paints the dial grey, T54). Character 3 stays white / fair (peach lock, `fair_skin`): do not tag or settle her paler or tanner, and do not edit the lock.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T59 — gemini: render the nine allure-t1 sheets, first half
+Sheets `necromancer-allure-t1`, `coil-apron-technician-allure-t1`, `lumen-rail-proctor-allure-t1`, `brand-kept-acolyte-allure-t1`, `clasp-rib-frame-allure-t1`: `--expression all --seed 7 --retries 0 --report --max-drift 6 --contact`, one seed first. Fix with tags (only what is visible), `face_keep_box` for second figures, `recolour_ignore` for background light sources, `skip_expressions`/`skip_seeds` where a figure cannot do something; reasons in `notes`. Report per-expression verdicts.
+Done when: fixes committed, verdict table posted, what could not pass listed.
+
+### T60 — grok: render the other four
+`graft-pavise-warden-allure-t1`, `hook-latch-retriever-allure-t1`, `suture-lectern-usher-allure-t1`, `tuft-shield-steward-allure-t1`: same recipe as T59, one seed first, judge each contact sheet by eye (hands, props, faces). Fix with sheet settings only.
+Done when: as T59.
+
+### T61 — kimi: review the nine sheets
+Read the nine new sheets and `character-4.json` against their locks (view the lock images): tags that are not visible in the lock, missing `face_keep_box` on multi-figure locks, wrong `skip_*` keys, notes that contradict the tags. List file and line. Do not edit tags that screen content; report them to the owner. Then pin the `regress.py` "Gone vs skipped" behaviour (your change request 2) if Cursor agrees in his block; otherwise leave it.
+Done when: review posted, tests green.
+
+### T62 — mistral: roster after the sheets
+Re-run `sheet_status.py`: the 33 "no run" rows should now be split into "sheeted, not rendered" and "unsheeted" in the roster (a status word, not a new column if you can avoid it). Update the guide table of sheets, and the schema test if any key needs it.
+Done when: committed, `just comfy-check` green, new roster table in your block.
+
+### T63 — cursor: regress the nine sheets after T59/T60
+Wait for the Gemini and Grok commits, then `regress.py` for the nine sheets with `--compare temp/renders/regress/2026-11-21 --retarget` as needed, one seed; add `--seed` summary to the report. Also: `regress.py --compare` lists `skip_seeds` as "Gone"; if Kimi proposes a fix, review it.
+Done when: results posted, failures listed.
+
+### T64 — claude (me)
+`DESATURATED` margin from a real fade, and requests under your blocks.
