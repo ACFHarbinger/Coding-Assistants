@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(art): clip sheet schema and GPU-free `regress.py --kind clip --dry-run` (#110, P0-2); docs(planning): export-package content audit (#112, P0-5) in `docs/planning/export-content-audit.md`
+
 - docs(planning): romance/allure shortlist and the advisory character-artist pre-check for `#109` (T78) in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. The register has no `tier` column; tier words are copied from the row. Sections 1–2 are Gemini's T77 text from `agent/gemini` `894d24b0`
 - docs: credit the adopted video and assets roadmap lead as Rogue Play, not cursor, so the name does not conflict with the owner's local Cursor agent
 
