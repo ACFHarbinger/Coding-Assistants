@@ -2,7 +2,7 @@
   "format": "rp-character-sheet@1",
   "id": "clasp-rib-frame-allure-t1",
   "lock": "art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg",
-  "notes": "Clasp Rib-Frame T1 allure lock (864x1152). Faceless white mask; she stands before a full-length mirror in white rib-laced latex with wrist claws, her masked reflection beside her. Same rules as the combat sheet: skip_poses [\"*\"], skip_expressions [\"*\"] (no face to redraw), one plain render job.",
+  "notes": "Clasp Rib-Frame T1 allure lock (864x1152). Faceless white mask; she stands before a full-length mirror in white rib-laced latex with wrist claws, her masked reflection beside her. Same rules as the combat sheet: skip_poses [\"*\"], skip_expressions [\"*\"] (no face to redraw), one plain render job. No skeleton: poses are skipped and --fit-auto would chase the mirror reflection (the combat sheet's skeleton was a manual fit_from_boxes on the mask).",
   "skip_poses": [
     "*"
   ],
