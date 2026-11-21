@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- chore(export): exclude `art/concepts/` from both Godot export presets (#112); existing exclude entries were kept
+
 - feat(art): clip sheet schema and GPU-free `regress.py --kind clip --dry-run` (#110, P0-2); docs(planning): export-package content audit (#112, P0-5) in `docs/planning/export-content-audit.md`
 
 - docs(planning): romance/allure shortlist and the advisory character-artist pre-check for `#109` (T78) in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. The register has no `tier` column; tier words are copied from the row. Sections 1–2 are Gemini's T77 text from `agent/gemini` `894d24b0`

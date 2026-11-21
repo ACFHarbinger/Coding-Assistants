@@ -1,6 +1,6 @@
 # Export-package content audit (#112, P0-5)
 
-Checked 2026-11-21 on local `main` (`85b8854b`) in the `agent/rogue-play` worktree. No export filter was changed. No package was built.
+Checked 2026-11-21 on local `main` (`85b8854b`) in the `agent/rogue-play` worktree; originally no export filter was changed and no package was built. On 2026-11-21 the owner approved the proposed `exclude_filter` and it was applied to both presets in `game/export_presets.cfg`. Existing exclude entries were kept and the `art/concepts/` patterns were appended. No package has been built yet (Godot and export templates are still missing).
 
 ## 1. Why no package was built
 
@@ -15,9 +15,9 @@ Both presets (`Linux` and `Windows Desktop`) use:
 
 - `export_filter="all_resources"` — the whole project's resources are candidates for the pack.
 - `include_filter="data/**/*.json,scripts/build_stamp.json"` — extra non-resource files, not art.
-- `exclude_filter="src/*,cmake/*,CMakeLists.txt,CMakePresets.json,BUILD_CPP.md,tools/*,tests/native/*,docs/*"` — does **not** list `art/concepts/*`.
+- `exclude_filter="src/*,cmake/*,CMakeLists.txt,CMakePresets.json,BUILD_CPP.md,tools/*,tests/native/*,docs/*,art/concepts/*,art/concepts/*/*,art/concepts/*/*/*,art/concepts/*/*/*/*"` — existing entries kept; `art/concepts/` patterns added on 2026-11-21 by owner approval.
 
-So nothing in the current exclude list keeps concept stills or draft clips out of a build.
+Section 3 is the pre-change inventory: those files were at risk under the old filter. With the applied filter they should be excluded, pending confirmation by a packaged export (`#108`) once templates exist.
 
 ## 3. What a build would include from `art/concepts/`
 
@@ -230,7 +230,7 @@ The courtyard pilot is `owner_approved_draft`, not a shipping asset; model, lice
 - `ak6-19.jpg` (no sidecar)
 - `ak6-20.jpg` (no sidecar)
 
-## 4. Recommended `exclude_filter` (not applied)
+## 4. Applied `exclude_filter` (owner approved, 2026-11-21)
 
 Leave the existing entries and append patterns that cover the current `art/concepts/` tree (four path segments under `art/concepts/`, e.g. `boss-2/circlet-guard/scenes/`). Godot's export globs may treat `*` as a single path segment, matching this repo's existing `src/*` / `docs/*` style, so the proposal is explicit rather than a single `**` (unverified without an export):
 
@@ -238,7 +238,7 @@ Leave the existing entries and append patterns that cover the current `art/conce
 src/*,cmake/*,CMakeLists.txt,CMakePresets.json,BUILD_CPP.md,tools/*,tests/native/*,docs/*,art/concepts/*,art/concepts/*/*,art/concepts/*/*/*,art/concepts/*/*/*/*
 ```
 
-If the owner confirms that Godot 4.7.2 accepts `art/concepts/**` as recursive, that single token can replace the four `art/concepts` patterns. Apply the change only after owner approval; this audit does not edit `game/export_presets.cfg`.
+If a later export shows that Godot 4.7.2 accepts `art/concepts/**` as recursive, that single token can replace the four `art/concepts` patterns. The four-pattern form was applied as approved.
 
 Shipping or evaluation imports that should be in a pack ought to live outside `art/concepts/` (or be listed in a later include once the manifest says they may ship). In-engine import for evaluation is allowed; shipping still needs an owner lock and a ROADMAP or GDD note.
 
