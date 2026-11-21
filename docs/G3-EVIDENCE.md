@@ -2,8 +2,8 @@
 
 > **Milestone**: Month-One Gate G3 (Week 3: 26 Oct–1 Nov 2026)<br>
 > **Authoritative Gate Criteria**: [`docs/moon/ROADMAP.md`](moon/ROADMAP.md) §4 (Week 3)<br>
-> **Status**: **Technical criteria passed locally; gate #43 remains open pending dependency #37**<br>
-> **Assembled For**: Round RP-25D (Issues #39, #40, #43)
+> **Status**: **Technical criteria passed locally; gate #19 remains open pending dependency #13**<br>
+> **Assembled For**: Round RP-25D (Issues #15, #16, #19)
 
 ---
 
@@ -48,9 +48,9 @@ As documented below, all three criteria have been fully achieved, verified with 
   - Godot 4.7.2 GDExtension bridge: `grey_box_fight.tscn` provides full hand management, energy accounting, enemy intent display, and targeting.
   - Multi-fight lifecycle: `grey_box_fight.gd` advances across encounters, preserving HP and resetting turn-local combat state per `rules-v0 §9`.
 - **Key Commits**:
-  - `f232ad5` / `b78f36a` (#35): grey-box fight scene and rules core integration.
-  - `cee0dab` / `13c702e` (#36): card validator and deck definitions.
-  - `d0da7e7` (#38): 3-fight run progression and multi-fight state management.
+  - `f232ad5` / `b78f36a` (#11): grey-box fight scene and rules core integration.
+  - `cee0dab` / `13c702e` (#12): card validator and deck definitions.
+  - `d0da7e7` (#14): 3-fight run progression and multi-fight state management.
 - **Verification**:
   - Headless smoke test [`game/tests/run_smoke.gd`](../game/tests/run_smoke.gd) executes a complete 3-fight run to victory.
   - Telemetry smoke test [`game/tests/telemetry_smoke.gd`](../game/tests/telemetry_smoke.gd) executes a complete 3-fight run headlessly.
@@ -69,9 +69,9 @@ See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
   - C++20 stance rules: `stance_before`, `stance_after`, stance passives, and flip mechanics implemented in `rules_core`.
   - Authoritative stance telemetry: `rp_sim --decisions` emits core-observed `stance_before` and `stance_after` fields.
 - **Key Commits**:
-  - `e0eb242` (#39): P-B stance mechanics and two-faced card evaluation in `rules_core`.
-  - `13d1831` (#39, #43): Stance instrumentation in `rp_sim` and benchmark runner `run_p_b_bench.py`.
-  - `0384e2f` (#39): Stance reading validation from measured rows; Claude RP-12 review.
+  - `e0eb242` (#15): P-B stance mechanics and two-faced card evaluation in `rules_core`.
+  - `13d1831` (#15, #19): Stance instrumentation in `rp_sim` and benchmark runner `run_p_b_bench.py`.
+  - `0384e2f` (#15): Stance reading validation from measured rows; Claude RP-12 review.
 - **Measured Benchmark Results** (re-verified in RP-25D, 10,000 games per cell, seed 1, core 0, `nice -n 19`, 3 identical runs):
   - **P-B Run (Random)**: 30.9% win rate, 12.74 mean turns, 3.32 mean final HP, 54.2% Composure / 45.8% Abandon, 1.64 flips/fight (MD5 `628af452c1f726b9f5d44b4a282b0fb7`).
   - **P-B Run (Greedy)**: 100.0% win rate, 7.69 mean turns, 29.15 mean final HP, 53.1% Composure / 46.9% Abandon, 1.15 flips/fight (MD5 `5851d3d46917e79ad47123c86142c279`).
@@ -117,7 +117,7 @@ See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
   - Asserts emission of all mandatory event types.
   - Invokes `check_telemetry.py` on the resulting `/tmp/rp_telemetry_smoke.jsonl` file and asserts exit code `0`.
 - **CI Enforcement**: Integrated in `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`.
-- **Key Commit**: `2373007` (#40).
+- **Key Commit**: `2373007` (#16).
 
 ---
 
@@ -137,8 +137,8 @@ See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
 
 ### Measured Results & Verdict
 
-- **Initial Measurement (RP-12A)**: Commit `cbac0c7` (#41).
-- **Re-verification Rerun (RP-25C, 2026-10-30)**: Commit `12a4bc7` (#41).
+- **Initial Measurement (RP-12A)**: Commit `cbac0c7` (#17).
+- **Re-verification Rerun (RP-25C, 2026-10-30)**: Commit `12a4bc7` (#17).
   - **3-Fight Run vs Blind Baseline**:
     - Win rate delta: **+5.39 pp** (95% CI: [+4.69, +6.09])
     - Decision divergence: **27.5%**

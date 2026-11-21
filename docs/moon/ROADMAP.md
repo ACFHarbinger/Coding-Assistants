@@ -42,13 +42,13 @@ Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of 
 | U | `game/docs/rules-v0.md`: turn structure, effect grammar (target, amount, condition, trigger), Allure meter and stance definitions |
 | U | Two paper prototypes, 20 index cards each: **P-A Allure** (f) and **P-B Stance** (c). Five solo paper fights each |
 | U | One page: content tiers T0/T1/T2 and the -by-design rules (§3) |
-| U (done, #27) | Keep/wipe review of `game/`, recorded in `game/docs/decisions/KEEP-WIPE-001.md`, then the wipe in one commit |
-| U (CI pin done; local install open, #28) | Godot pin 4.7.1 → 4.7.2 in `.github/workflows/godot-game.yml` and U's local install (P2's install is in P2 onboarding) |
-| U (done, #29) | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one smoke pass |
-| U (done except GUT, #28) | `godot-game` CI job on the new targets (CMake build, `ctest`, headless smoke), plus gdtoolkit and `godot --headless --check-only` on changed scripts. GUT is in P2 onboarding |
-| U (done, #30) | i18n from day one: every card and UI string is a translation CSV key |
-| U (#38) | **Playable P-A Allure:** the 20-card deck as validated card JSON; Allure meter and threshold events visible in the grey-box fight with T1 placeholder presentation |
-| U (#38) | Win/lose state: victory when all enemies are down, defeat at 0 HP, result screen and restart; one headless smoke covering both outcomes |
+| U (done, #3) | Keep/wipe review of `game/`, recorded in `game/docs/decisions/KEEP-WIPE-001.md`, then the wipe in one commit |
+| U (CI pin done; local install open, #4) | Godot pin 4.7.1 → 4.7.2 in `.github/workflows/godot-game.yml` and U's local install (P2's install is in P2 onboarding) |
+| U (done, #5) | Rebuilt `game/` Godot 4.7.2 project on the kept skeleton; `rules_core` builds; one ctest and one smoke pass |
+| U (done except GUT, #4) | `godot-game` CI job on the new targets (CMake build, `ctest`, headless smoke), plus gdtoolkit and `godot --headless --check-only` on changed scripts. GUT is in P2 onboarding |
+| U (done, #6) | i18n from day one: every card and UI string is a translation CSV key |
+| U (#14) | **Playable P-A Allure:** the 20-card deck as validated card JSON; Allure meter and threshold events visible in the grey-box fight with T1 placeholder presentation |
+| U (#14) | Win/lose state: victory when all enemies are down, defeat at 0 HP, result screen and restart; one headless smoke covering both outcomes |
 | U | Krita installed and tablet mapped; Drawabox Lessons 0 and 1 started (art hour) |
 
 **Gate G1.** Pass: both paper prototypes finish a fight with no rules arguments, `rules-v0.md` is done, `KEEP-WIPE-001.md` is committed and applied, CI is green on `game/` with Godot 4.7.2, and P-A is playable: one fight with the 20-card deck runs from the first turn to a win or loss, can be restarted, and shows the Allure meter. If P-A isn't playable by Sunday, that criterion alone carries to Wednesday 21 October without pushing week-2 work.
@@ -61,11 +61,11 @@ Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of 
 | --- | --- |
 | U | `rules_core` v0 in C++20: data-driven cards (JSON), one seeded PRNG stream per subsystem, a pure `step(state, action)` API, full replay log |
 | U | `rp_sim` headless CLI: `--seed --games --policy`; random and greedy policies; JSONL results |
-| U (done, #35) | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension |
-| U (done, #36) | Card JSON schema plus a CI validator (unknown effect = fail) |
+| U (done, #11) | Godot grey-box fight scene: hand, energy, enemy intent, play and end turn, all through the GDExtension |
+| U (done, #12) | Card JSON schema plus a CI validator (unknown effect = fail) |
 | U | Art hour: finish Drawabox Lesson 1 exercises on paper |
 
-**Gate G2.** Pass: `rp_sim` runs **≥1,000 complete games/min on one CPU core** (stretch: 1,000 games/s [K]); the same seed gives byte-identical replay logs in three runs on two of U's machines; one digital fight is playable start to finish (met by #35).
+**Gate G2.** Pass: `rp_sim` runs **≥1,000 complete games/min on one CPU core** (stretch: 1,000 games/s [K]); the same seed gives byte-identical replay logs in three runs on two of U's machines; one digital fight is playable start to finish (met by #11).
 Measured: P-A full deck 690,450–709,369 games/min (`game/docs/ci/G2-RP-25F.md`), P-B full deck 400,000–447,000 games/min (`game/docs/ci/G2-P-B.md`), 3-run determinism byte-identical; `just replay-check` checks replays. **Pending:** replay verification on a second physical machine (owner).
 **On failure:** under 1,000 games/min, profile first; the usual causes are allocation per step or JSON parsed every game. If logs aren't deterministic, stop feature work until they are.
 **Also at G2:** if P2's start date is still TBD, re-plan weeks 3–4 (below).
@@ -85,13 +85,13 @@ Weeks 3–4 still list P2 for P-B, telemetry, playtester builds and cross-play, 
 
 | Owner | Deliverable |
 | --- | --- |
-| U (done, #38, #43) | P-A Allure: the playable fight extended to a 3-fight run; `run_smoke.gd`, `docs/G3-EVIDENCE.md` |
-| U (done, #39) | P-B Stance: two-faced cards, stance flip, stance UI showing both faces without hover; `p_b_run_smoke.gd` |
-| U (done, #40) | Telemetry: versioned JSONL events (`run_start`, `card_played`, `meter_changed`, `fight_end`) written locally; opt-in toggle in `user://settings.cfg` (#45) |
-| U (done, #41) | **EXP-001** run and written up (§6): pass (+6.33 pp win rate, 30.3% divergence) |
-| U (logged, #42) | 20–30 AI concept references for character 1 in `game/art/ai-register.csv` (§7): 24 logged |
+| U (done, #14, #19) | P-A Allure: the playable fight extended to a 3-fight run; `run_smoke.gd`, `docs/G3-EVIDENCE.md` |
+| U (done, #15) | P-B Stance: two-faced cards, stance flip, stance UI showing both faces without hover; `p_b_run_smoke.gd` |
+| U (done, #16) | Telemetry: versioned JSONL events (`run_start`, `card_played`, `meter_changed`, `fight_end`) written locally; opt-in toggle in `user://settings.cfg` (#45) <!-- flagged: not retargeted. Even in pre-reset numbering, #45 was playtester builds (now #21 per docs/moon/ISSUE_RENUMBERING.md), not the settings.cfg opt-in. Telemetry is old #40 / new #16. --> |
+| U (done, #17) | **EXP-001** run and written up (§6): pass (+6.33 pp win rate, 30.3% divergence) |
+| U (logged, #18) | 20–30 AI concept references for character 1 in `game/art/ai-register.csv` (§7): 24 logged |
 
-**Gate G3.** Pass: both prototypes play a 3-fight run digitally, telemetry files parse, and EXP-001 is logged with a result. All three pass locally (`docs/G3-EVIDENCE.md`); gate issue #43 stays open until the cross-machine replay check (#37). **On failure:** if EXP-001 fails, redesign the three weakest Allure cards and rerun before the playtest.
+**Gate G3.** Pass: both prototypes play a 3-fight run digitally, telemetry files parse, and EXP-001 is logged with a result. All three pass locally (`docs/G3-EVIDENCE.md`); gate issue #19 stays open until the cross-machine replay check (#13). **On failure:** if EXP-001 fails, redesign the three weakest Allure cards and rerun before the playtest.
 
 ### Week 4 (2–8 Nov): playtests and the month-one decision
 
@@ -291,8 +291,8 @@ Calendar estimates assume 20–25 h/week. Re-plan at the end of every month.
 
 Open:
 
-- **O2.** Set P2's start date (#48).
+- **O2.** Set P2's start date (#24).
 - **O4.** Review NoobAI-XL and FLUX.2 [dev] licences in month 3.
 - **O6.** Is the daily art hour part of your 10–15 h/week or on top? This plan assumes on top.
 
-Closed: **O1, O11, O14** superseded by §3 (issues #50 and #53 not edited). **O3** Illustrious XL allowed (§7). **O5** wishlist gates adopted (§8). **O7** hook (g) research committed. **O8** no clean cut (D8). **O9** became EA-001 (§9). **O10** ML is hook (h) and a research track. **O12** English-only demo; zh-Hans, Korean and Japanese at launch. **O13** commissioning evaluation (§8). **O15** Animagine XL 4.0 allowed. **O16** character 2 is Scarlett with different mechanics (Invitation/Quiet/Heart, [`character_2_brief.md`](../design/characters/character_2_brief.md) §4); co-op per D6.
+Closed: **O1, O11, O14** superseded by §3 (issues #26 and #29 not edited). **O3** Illustrious XL allowed (§7). **O5** wishlist gates adopted (§8). **O7** hook (g) research committed. **O8** no clean cut (D8). **O9** became EA-001 (§9). **O10** ML is hook (h) and a research track. **O12** English-only demo; zh-Hans, Korean and Japanese at launch. **O13** commissioning evaluation (§8). **O15** Animagine XL 4.0 allowed. **O16** character 2 is Scarlett with different mechanics (Invitation/Quiet/Heart, [`character_2_brief.md`](../design/characters/character_2_brief.md) §4); co-op per D6.

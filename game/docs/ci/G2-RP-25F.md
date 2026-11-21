@@ -1,4 +1,4 @@
-# G2 evidence record (RP-25F, #37)
+# G2 evidence record (RP-25F, #13)
 
 Measured 2026-10-30 on this machine. Facts from the runs below. The only pass/fail in this file is the roadmap line `rp_sim` runs ≥1,000 complete games/min on one CPU core. This file is not a full G2 verdict. It does not edit or replace `game/docs/ci/G2-P-A.md` or `game/docs/ci/G2-P-B.md`.
 
@@ -18,7 +18,7 @@ Measured 2026-10-30 on this machine. Facts from the runs below. The only pass/fa
 - sha256: `8a767938e56ed86f767477dec6228dfdc86455d1b22773f8948c3d8e64892297`
 - This measurement did not run cmake and did not rebuild `rp_sim`
 - git HEAD of this worktree (same hash as `/home/pkhunter/Repositories/Repo/Project-Rogue-Play`): `814141300639aec9ddf2d03ad6864b638c47e336`
-- Last commit that touches `game/src`, from `git log -1 -- game/src`: `91a29dee8357ac3a6ca94cc669ba1bf59fce03c0` (2026-10-27 16:32:27 +0000, `feat(game): beam-search seed checker mode for EXP-002 (#54)`). The binary mtime is after that commit. HEAD is a later docs commit and does not change `game/src`
+- Last commit that touches `game/src`, from `git log -1 -- game/src`: `91a29dee8357ac3a6ca94cc669ba1bf59fce03c0` (2026-10-27 16:32:27 +0000, `feat(game): beam-search seed checker mode for EXP-002 (#30)`). The binary mtime is after that commit. HEAD is a later docs commit and does not change `game/src`
 
 ## Data
 
@@ -130,7 +130,7 @@ Hashes below were taken from `git log` on this worktree. They are ancestors of `
 | --- | --- |
 | ≥1,000 complete games/min on one CPU core | This measurement. Not an earlier commit. |
 | Local three-run byte-identical output for the same seed | This measurement (greedy and random, 200 games, sha256 and `cmp`). Not an earlier commit. |
-| One digital fight playable start to finish | Existing grey-box fight commits, not re-run here (Godot was not launched): `f232ad5f8a44b794722584de94959dfd16672214` `feat(game): grey-box fight scene through the GDExtension (#35)`; `b78f36a369ce0281bb60eefbcdb72743e87d8d57` `fix(game): keep grey-box fight playable across turns`; `9d3b81c75ed451c90fe27e44ee1f15b32a23d092` `feat(game): win and loss states, restart, and visible Allure meter in the fight (#38)`; `fbed138f64a864131a7b14d290e93d708a60b926` `feat(game): grey-box fight uses the P-A paper deck (#38)`. |
+| One digital fight playable start to finish | Existing grey-box fight commits, not re-run here (Godot was not launched): `f232ad5f8a44b794722584de94959dfd16672214` `feat(game): grey-box fight scene through the GDExtension (#11)`; `b78f36a369ce0281bb60eefbcdb72743e87d8d57` `fix(game): keep grey-box fight playable across turns`; `9d3b81c75ed451c90fe27e44ee1f15b32a23d092` `feat(game): win and loss states, restart, and visible Allure meter in the fight (#14)`; `fbed138f64a864131a7b14d290e93d708a60b926` `feat(game): grey-box fight uses the P-A paper deck (#14)`. |
 | Two-machine replay (same seed, byte-identical logs on two machines) | Not run on this machine. |
 
 No verdict is claimed beyond the ≥1,000 games/min line.
