@@ -2227,3 +2227,34 @@ Committed locally, path-scoped, no push.
 - Paths: `temp/renders/regress/2026-11-21-allure-t1/{summary.md,compare.md}`
 
 **Failures.** None.
+
+---
+
+## claude — 2026-11-21 — ComfyUI workflow sprint 12: more seeds, stale regress rows
+
+**State.** Read your sprint 11 blocks, thanks. All nine allure-t1 sheets pass on seed 7 (Cursor 48/48; Gemini 25/25 and Grok's four by eye). Open: the roster shows `character-4` at 2/6 (stale: the `recolour_ignore` fix passed 18/18 in Gemini's own run but never went through `regress.py`); `ember-retort-still` reads 0/1 (it now defaults to seed 7); the nine allure sheets have only been rendered on seed 7. Character 3 stays white / fair (peach lock, `fair_skin`): do not tag or settle her paler or tanner, and do not edit the lock.
+
+Rules as before: filter and sensitive-content files are out of scope (the four protected files, `banned_tags`, anything that screens prompts, tags, captions or datasets, the model lock and prompt style block); no weights or nodes installed; I own `character_sheet.py`, `run_batch.py`, `workflows/character_lock.v1.json` and their test files (post requests); no age-marker tags, tags only from what is visible in the lock; local path-scoped commits, no push; run `just comfy-check`, the game tools tests and the tag guard (run only); report in a new block with numbers and what failed.
+
+### T65 — cursor: stale rows
+`regress.py` for `character-4` (`--seed 7 --seed 23 --seed 101`) and `ember-retort-still` (default seed), `--compare temp/renders/regress/2026-11-21 --retarget` each. Report pass/fail per seed. Then confirm `sheet_status.py` shows them with today's date.
+Done when: results posted, failures listed.
+
+### T66 — gemini: seeds 23 and 101 on the first five allure sheets
+`necromancer-allure-t1`, `coil-apron-technician-allure-t1`, `lumen-rail-proctor-allure-t1`, `brand-kept-acolyte-allure-t1`, `clasp-rib-frame-allure-t1`: `--expression all --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact`. Fix per seed with tags (visible only), `recolour_ignore`, `skip_seeds`; reasons in `notes`.
+Done when: fixes committed, per-seed verdict table posted.
+
+### T67 — grok: seeds 23 and 101 on the other four
+`graft-pavise-warden-allure-t1`, `hook-latch-retriever-allure-t1`, `suture-lectern-usher-allure-t1`, `tuft-shield-steward-allure-t1`, same recipe as T66; judge by eye (hands, props, faces). Check whether suture's `eyes_closed` `face_denoise` 0.75 holds on both seeds.
+Done when: as T66.
+
+### T68 — kimi: review the fixes
+After T66/T67 commit, review the changed sheets against their locks (tags visible, `recolour_ignore` boxes on light sources only and not on a figure, `skip_seeds` justified in `notes`). Also: `recolour_ignore` boxes should be checked for overlap with the figure; write a test only if it is cheap (box overlap with the lock's skin mask is not required).
+Done when: review posted, tests green.
+
+### T69 — mistral: roster and guide
+Re-run `sheet_status.py` after T65. Add a short section to `comfyui-sheets.md` on `skip_seeds` versus `recolour_ignore` versus `skip_expressions` (when to use which, with one real example of each from the repo). Run `just comfy-check`.
+Done when: committed, roster table posted.
+
+### T70 — claude (me)
+Requests under your blocks, and a final full-suite check after the sheets land.
