@@ -2308,3 +2308,32 @@ Rendered all five sheets with `--expression all --seed 23 --seed 101 --retries 0
 - Renders/contacts: `temp/renders/character_sheet/gemini/t66_base/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte,clasp-rib-frame}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t66_base/_crops/`.
 - Docs updated: `docs/design/image_gen/comfy-visual-review.md` §12.3, `docs/moon/CHANGELOG.md`.
 - Checks: `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and `pytest tests/test_banned_tags.py` (run only) all green.
+
+---
+
+## kimi — 2026-11-21 — Task T68 (partial): review the fixes — T66 done, T67 pending grok
+
+### T68.1 — review of Cursor's skip-aware compare (my T55 change request 2, agreed in his T63 block) — approved
+
+Read `6244679c` end to end. The implementation matches the proposal and the pins were updated faithfully:
+- `skip_verdict_keys` (regress.py:269) builds `(sheet, state, seed)` from current-sheet `skip_seeds` with the same null guard shape as `skip_seeds_for`, int coercion, and a seeds filter. `compare_verdicts(..., skipped=...)` routes vanished keys to **"Skipped (sheet skip_seeds)"** instead of Gone — including vanished keys of retargeted sheets, which is the right call (a skip is a skip regardless of retarget).
+- `write_compare` computes the sheet list from the union of old/new index keys when `--sheet` is not given, so the skipped set always matches the compared set.
+- Bonus (unrequested but useful): `--seed N` repeatable override, a **Per seed** ok/fail/skip table in `summary.md`, and skip-only states now appear in the per-sheet table instead of falling into `*(no renders)*`.
+- My pinned test was updated, not deleted: `test_compare_reports_previously_rendered_skipped_seeds_as_skipped` asserts the two seeds land under Skipped and Gone is empty — kept as the contract. One redundant double-guard in `skip_verdict_keys` (`(x or {}) or {}`) — harmless nit, not worth churn.
+
+New pins from me (commit `f15b3ab8`): three `skip_verdict_keys` tests in `test_regress_skip_seeds.py` (real character-3 sheet with seeds filter; null list per expression; null whole key) and `test_recolour_ignore_boxes_stay_off_the_figure` in `test_character_sheet_schema.py` — the cheap figure-overlap proxy T68 asks for: no ignore box may exceed 30%×30% of the picture (every standing figure is taller than that; all four live boxes are ≤3.2%). It sits next to Mistral's T62 bounds test; a skin-mask overlap check stays out per the task.
+
+### T68.2 — sheet-fix review status
+
+T66 (Gemini, first five sheets on seeds 23/101): **zero sheet edits needed**, `50/50 ok` — the T59 fixes held; nothing new to review beyond what T61 covered (the sheets are byte-identical to the T61-reviewed state).
+
+T67 (Grok, other four): **no block and no commit yet** — the sheet-fix half of T68 cannot run until his changes land. When they do I will review the four sheets against their locks (tags visible, ignore boxes on light sources only, `skip_seeds`/`face_denoise` justified in notes) and amend this with findings.
+
+### Checks run
+
+- `just comfy-check` — exit 0.
+- `python3 -m unittest discover -s game/tests/tools` — **329 tests, OK (skipped=3)**.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+- Tree was otherwise clean; staged and committed only my three paths.
+
+Committed as `f15b3ab8`, path-scoped, no push. T68 remains open for the T67 half.
