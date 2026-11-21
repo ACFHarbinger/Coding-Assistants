@@ -95,6 +95,8 @@ def sheet_index(sheets_dir: Path) -> dict[str, dict[str, Any]]:
             continue
         lock = str(merged.get("lock", ""))
         notes = str(merged.get("notes", ""))
+        settings = merged.get("settings", {})
+        raw = json.loads(path.read_text(encoding="utf-8"))
         index[lock] = {
             "id": merged.get("id", path.stem),
             "skeleton": "skeleton" in merged,
@@ -103,7 +105,13 @@ def sheet_index(sheets_dir: Path) -> dict[str, dict[str, Any]]:
             "skip_poses": list(merged.get("skip_poses", [])),
             "skip_expressions": list(merged.get("skip_expressions", [])),
             "skip_seeds": dict(merged.get("skip_seeds", {})),
-            "face_keep_box": merged.get("settings", {}).get("face_keep_box"),
+            "face_keep_box": settings.get("face_keep_box"),
+            "lock_box": [
+                settings[k] for k in ("lock_box", "lock_box2") if settings.get(k) is not None
+            ]
+            or None,
+            "recolour_ignore": list(merged.get("recolour_ignore", [])),
+            "seed_override": raw.get("settings", {}).get("seed"),
             "figure_hint": "multi-figure" if _FIGURE_HINT.search(notes) else "",
         }
     return index
@@ -215,6 +223,12 @@ def build_rows(
                 notes_parts.append(f"skip_seeds: {skips}")
             if sheet.get("face_keep_box") is not None:
                 notes_parts.append(f"face_keep_box: {sheet['face_keep_box']}")
+            if sheet.get("lock_box"):
+                notes_parts.append(f"lock_box: {sheet['lock_box']}")
+            if sheet.get("recolour_ignore"):
+                notes_parts.append(f"recolour_ignore: {sheet['recolour_ignore']}")
+            if sheet.get("seed_override") is not None:
+                notes_parts.append(f"seed: {sheet['seed_override']}")
             if sheet.get("figure_hint"):
                 notes_parts.append(sheet["figure_hint"])
             lock_file = game_root / lock

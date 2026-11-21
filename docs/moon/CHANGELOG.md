@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): final guide/roster pass (T75) — `comfyui-sheets.md` §1 gains an explicit table of all 13 `_schema.json` keys (documented ⇔ exists, incl. the `settings.seed` override, ember-retort-still = 7 per T54) and §4's pose example retargeted to `character-3-v37j` (bed poses moved there with T41; verified `--dry-run`); `sheet_status.py` notes now show every behaviour-changing key (`recolour_ignore`, `lock_box`, `seed` override alongside the existing ones); all guide examples re-run (`--list`, `--dry-run`, `regress --dry-run` = 44 jobs / 651 renders)
 - docs(planning): finish `docs/planning/roadmap-proposals/cursor.md` — seed-7 full roster is 44 jobs / 226 renders (about 3 h at the T63 allure pace, plan 3–6 h); owner questions on local-vs-hosted video, sprite import before clips, and advisory flicker/frame-drift checks; comments on gemini, grok, kimi, and mistral
 - chore(agent): one isolated worktree per agent (`just worktree <agent>`, `scripts/agent-worktree.sh`, branch `agent/<agent>`), a tracked `STATUS.md` (what is on `main`, who holds which files, lessons learned), and `AGENTS.md` §4 on using them; file claims go on the main checkout's agent bus (#107)
 - docs(planning): `docs/planning/roadmap-proposals/grok.md` follows the short-animation review loop (approved template before a generate, four-frame eye sample, playback at player size, provenance beside the still). The three owner recommendations are unchanged

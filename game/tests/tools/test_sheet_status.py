@@ -65,7 +65,8 @@ class SheetStatusTests(unittest.TestCase):
                 "lock": "art/concepts/mob-x/mob-x-combat.jpg",
                 "notes": "Two figures in this test scene.",
                 "skeleton": {"scale": 0.9, "offset": [1, 2]},
-                "settings": {"face_keep_box": [10, 20, 100, 200]},
+                "settings": {"face_keep_box": [10, 20, 100, 200], "seed": 7},
+                "recolour_ignore": [[0.1, 0.2, 0.3, 0.4]],
                 "skip_poses": ["*"],
                 "skip_expressions": ["*"],
                 "skip_seeds": {"smile": [23, 101]},
@@ -164,6 +165,8 @@ class SheetStatusTests(unittest.TestCase):
         self.assertIn("skip_expressions: *", combat["notes"])
         self.assertIn("skip_seeds: smile=23,101", combat["notes"])
         self.assertIn("face_keep_box: [10, 20, 100, 200]", combat["notes"])
+        self.assertIn("recolour_ignore: [[0.1, 0.2, 0.3, 0.4]]", combat["notes"])
+        self.assertIn("seed: 7", combat["notes"])  # settings.seed override shows in the notes
         self.assertIn("multi-figure", combat["notes"])  # figure hint read from the sheet notes
         self.assertNotIn("superseded", combat["notes"])  # combat lock is not a -draft file
 
