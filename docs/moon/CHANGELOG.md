@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning): adopt the video and assets roadmap (`docs/planning/video-assets-roadmap.md`, 2026-11-21); update ROADMAP §1, and add a reconciling sentence in §7, so in-engine import is allowed for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note); close the AGENTS.md §3 ComfyUI file claim
+
 - chore(art): add the courtyard-aftermath pilot clip and its Godot `.ogv` copy (`game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4` and `.ogv`), recorded in `game/art/ai-register.csv` (#99, 737801c4)
 
 - fix(art): Sprint 13 T72 by-eye review of `character-3` (`16/16 ok`, peach lock + riding crop + `eyes_closed` seed `23` all clean, no edits) and `character-2` (`face_denoise: 0.75` on `eyes_closed` closes seed `7` and clears seed `23` `RECOLOURED` → `3/3 ok`; removed broken `left_hand_on_thigh` pose per T27 `comfy-c2-thigh.md` and documented in `notes`; `docs/design/image_gen/comfy-visual-review.md` §15); added Gemini's Track B roadmap proposal `docs/planning/roadmap-proposals/gemini.md` (visual quality & motion consistency lens, with comments on `claude`, `cursor`, `grok`, `kimi`, `mistral`, `codex`)

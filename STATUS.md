@@ -8,19 +8,20 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
-- Last updated: 2026-11-21, on top of `c1c440ae`.
+- Last updated: 2026-11-21, on top of `2658994a`.
 - Agents work in their own worktrees on `agent/<name>` branches
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
   merges into `main` and pushes.
-- Docs on `agent/cursor`: retargeted pre-reset issue numbers via `docs/moon/ISSUE_RENUMBERING.md` in `docs/moon/ROADMAP.md`, `docs/G3-EVIDENCE.md`, `docs/playtest/OWNER-TODO.md`, `game/docs/ci/OWNER-ACCEPTANCE.md`, and `game/docs/ci/G2-RP-25F.md`. Added a CHANGELOG unreleased line for the #99 pilot clip (`737801c4`). ROADMAP §3 is still missing (not invented). The `user://settings.cfg` (#45) cite in ROADMAP week 3 was left unmapped; see the HTML comment there.
+- The pre-reset issue-number retargets, the CHANGELOG line for the #99 pilot clip (`737801c4`), and the STATUS note for that work are on `main` as `fef2de75` and `2658994a`. ROADMAP §3 is still missing (not invented). The `user://settings.cfg` (#45) cite in ROADMAP week 3 was left unmapped; see the HTML comment there.
+- Adopted video and assets roadmap (owner decisions 2026-11-21): living doc `docs/planning/video-assets-roadmap.md` (lead: cursor / Rogue Play). The proposals draft is marked superseded. ROADMAP §1 and a sentence in §7 allow in-engine import for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note). The AGENTS.md §3 ComfyUI file claim is closed (2026-11-21).
 - Local test tooling: `pytest` is included in the uv `dev` dependency group; local protected guard verified with 8 passing tests.
 - Codex roadmap proposal: `docs/planning/roadmap-proposals/codex.md` (six avenues prioritising an exported art slice, existing pilot playback, effort per accepted asset, and peer comments; pending owner decisions).
 - Cursor clip/asset roadmap proposal: `docs/planning/roadmap-proposals/cursor.md` (pipeline and regress lens; measured stills wall time; comments on the peer proposals present at commit time).
 - Kimi's sprint-13 series (on `agent/kimi`, awaiting merge): T74 audit results + `ColourDriftIgnoreTests` (the `colour_drift` ignore-aware mean and all-ignored fallback are now pinned), a `lock_box` note on `characters/necromancer.json`, and `docs/planning/roadmap-proposals/kimi.md` (motion-checks/CI proposal; peer comments now cover cursor, grok, gemini, mistral, claude).
 - Known breakage on `main` (not kimi's, reported on the bus): 13 failures in `game/tests/tools/test_card_check.py` and `test_card_new.py`; those files are outside the `comfy-check` gate, so `just comfy-check` stays green while the full `unittest discover` is red.
-- Pilot short clip for #99:
+- Existing courtyard draft clip (VC16-2; playback/packaging test under `#98` in the adopted roadmap; not the new `#99` six-cell pilot):
   `game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4`
-  and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`.
+  and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`. Model, licence and seed stay `unknown`.
 - Sprint 13 (`agent/gemini`, pending owner merge): T72 by-eye review of
   `character-3` (`16/16 ok`, unchanged) and `character-2` (`eyes_closed`
   `face_denoise: 0.75`, `left_hand_on_thigh` removed), visual review §15, and
@@ -32,14 +33,13 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 | --- | --- | --- | --- |
 | `docs/planning/roadmap-proposals/codex.md` and this task's status update | codex | 2026-11-21 | proposal merged |
 | `pyproject.toml`, `uv.lock` and this task's status update | codex | 2026-11-21 | dependency change merged |
-| ComfyUI sprint files listed in `AGENTS.md` §3 | claude | 2026-11-16 | end of that sprint |
-| `docs/moon/ROADMAP.md`, `docs/G3-EVIDENCE.md`, `docs/playtest/OWNER-TODO.md`, `game/docs/ci/OWNER-ACCEPTANCE.md`, `game/docs/ci/G2-RP-25F.md`, `docs/moon/CHANGELOG.md`, `STATUS.md` | cursor | 2026-11-21 | until this docs work is merged |
 
 Add a row when you take files for a task, and remove it when your work is
 merged.
 
 ## Lessons learned
 
+- The video and assets roadmap was adopted 2026-11-21: a new six-cell video pilot comes before stills-into-the-build; in-engine import is for evaluation until an owner lock and a ROADMAP or GDD note; Claude's AGENTS.md §3 ComfyUI claim is closed.
 - Pre-reset GitHub issue numbers in docs need `docs/moon/ISSUE_RENUMBERING.md`. `docs/moon/ROADMAP.md` still has no `## 3` section (it jumps from §2 to §4). One ROADMAP cite (`user://settings.cfg` (#45)) was already doubtful in the old numbering and was left unmapped.
 - An existing draft clip can test playback before another generation experiment. Runtime manifest acceptance and export inclusion are separate: broad resource export settings need a package-content check.
 

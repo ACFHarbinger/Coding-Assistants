@@ -49,8 +49,8 @@ it to any CI workflow.
 
 ## 3. File ownership: ComfyUI workflow sprint
 
-Claude owns these files for the ComfyUI workflow sprint posted on the agent bus
-on 2026-11-16:
+Claude's exclusive claim on these ComfyUI workflow-sprint files, posted on the
+agent bus on 2026-11-16, **closed on 2026-11-21**. The files were:
 
 - `game/tools/art/comfyui/character_sheet.py`
 - `game/tools/art/comfyui/run_batch.py`
@@ -58,9 +58,8 @@ on 2026-11-16:
 - their two test files, `game/tests/tools/test_character_sheet.py` and
   `game/tests/tools/test_character_lock_workflow.py`
 
-Other agents don't edit them during the sprint. Post a short request on the
-agent bus instead, and Claude makes the change. The claim covers that sprint
-only.
+Those files are no longer reserved. Edit them under the usual rules in this
+file. The protected filter files in §1 are unchanged.
 
 ## 4. Isolated checkouts and status
 

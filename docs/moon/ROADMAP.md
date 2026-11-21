@@ -12,7 +12,7 @@ Sources are in `docs/archive/moon/` (reports, research, and the Kimi swarm repor
 | Engine | Godot **4.7.2**. GDScript client plus a C++ rules core via GDExtension, in `game/` |
 | Scope | **36 characters (D9):** 8 full-arc core characters (two squads of 4) plus 28 templated, all shipping at launch, no Early Access. Vertical-slice floor: two characters. Local co-op targeted for the demo; online co-op is a stretch goal |
 | Hooks | Start with **(f) content as a mechanic**. Try every hook eventually, two throwaway digital prototypes at a time |
-| AI art | Concept references only, for now (§7) |
+| AI art | In-engine import of locked stills and clips is allowed for evaluation. Shipping an asset needs an owner lock and a note in this roadmap or the GDD. Adopted video and assets roadmap: [`docs/planning/video-assets-roadmap.md`](../planning/video-assets-roadmap.md) (2026-11-21). Month-one practice notes remain in §7 |
 | Art practice | About 1 h/day: Drawabox, then Proko, then anime style. Paper first, then Krita with a pen tablet. Little or no outside help |
 | Budget | €100–500/month. Paid software is fine within that. No legal or tax planning here |
 | Release | Demo first; Early Access only if the demo does well and EA-001 (§9) picks an EA route |
@@ -206,6 +206,8 @@ Excluded: **NoobAI-XL** (licence bans commercial use of outputs) and **FLUX.2 [d
 **Steam AI disclosure [V]:** Valve's Content Survey covers AI-generated content that ships (art, sound, text, marketing); coding assistants are out of scope. If generated pixels, or a close trace of them, reach the build or store page, disclose it.
 
 **Short scene clips (planned, after month one):** image-to-video from locked key art, kept short, for presented scenes rather than long-form video. The working guides are [`docs/design/guides/image_gen/short_ai_animations_guide.md`](../design/guides/image_gen/short_ai_animations_guide.md) and [`docs/design/guides/ai_game_development_guide.md`](../design/guides/ai_game_development_guide.md). This does not change the month-one line above: generated images stay references until a later shipping decision.
+
+Generated art may be imported into the engine for evaluation; shipping needs an owner lock plus a note in this roadmap or the GDD (see [`docs/planning/video-assets-roadmap.md`](../planning/video-assets-roadmap.md)).
 
 
 ## 8. Community, store page and wishlists

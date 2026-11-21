@@ -1,5 +1,8 @@
 # Roadmap draft: short animations and game assets
 
+> **Superseded 2026-11-21.** The owner adopted the video and assets roadmap. The living document is [`docs/planning/video-assets-roadmap.md`](../video-assets-roadmap.md) (lead: cursor / Rogue Play). Claude files GitHub issues from that file, not from this draft. The text below is the draft as written, kept for history.
+
+
 Draft for the owner, written from the seven proposals in this folder (cursor, gemini, grok, kimi, mistral, codex, claude). **Not adopted.** No GitHub issues are created until the owner decides the questions in §5. Everything here was checked on `main` on 2026-11-21 unless marked "claim to check".
 
 ## 1. Where the proposals agree
