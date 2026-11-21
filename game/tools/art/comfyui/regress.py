@@ -6,6 +6,7 @@ Calls the real CLI as a subprocess (so the entry point is exercised). Default se
 (those that need a skeleton are skipped when the sheet has none), each with --report-json.
 
     python regress.py --dry-run
+    python regress.py --kind clip --dry-run
     python regress.py --sheet character-3
     python regress.py --seeds 7,23,101
     python regress.py --compare temp/renders/regress/2026-11-17
@@ -675,7 +676,7 @@ def write_compare(
     return compare_path
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0911
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -721,6 +722,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="list the jobs and planned renders; do not call ComfyUI",
     )
     parser.add_argument(
+        "--kind",
+        choices=("stills", "clip"),
+        default="stills",
+        help="stills (default) uses character sheets; clip dry-runs clip sheets (#110)",
+    )
+    parser.add_argument(
         "--compare",
         metavar="OLD_SUMMARY_DIR",
         type=Path,
@@ -753,6 +760,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="limit expression jobs to this name (repeatable); skips pose/plain jobs",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if args.kind == "clip":
+        import clip_sheet
+
+        return clip_sheet.run_from_regress(args, argv)
 
     if args.seed_list:
         seeds = tuple(args.seed_list)
