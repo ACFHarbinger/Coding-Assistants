@@ -2507,6 +2507,6 @@ Committed locally, path-scoped, no push.
 ### Checks
 
 - `just comfy-check`: exit 0 (ruff 20 files, mypy 18, pyright 0, character tests 102, regress 17, skip_seeds 8, sheet_status 14, skin_lock 3 skipped, regress dry-run 44 jobs / 651 renders). Full `game/tests/tools`: 329 OK, skipped=3.
-- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.24s.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.27s.
 
 Committed locally, path-scoped, no push.
