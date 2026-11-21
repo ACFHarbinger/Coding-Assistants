@@ -517,6 +517,33 @@ class CharacterSheetCliTests(unittest.TestCase):
         self.assertIn("character-3_eyes_closed_seed23", out)
         self.assertIn("character-3_smile_seed7", out2)
 
+    def test_all_seeds_skipped_exits_zero_without_report_or_contact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "report.json"
+            with CliServerGuards(self):
+                code, out, _ = run_cli(
+                    [
+                        "character-3",
+                        "--expression",
+                        "eyes_closed",
+                        "--seed",
+                        "7",
+                        "--seed",
+                        "101",
+                        "--report",
+                        "--max-drift",
+                        "6",
+                        "--contact",
+                        f"--report-json={report}",
+                        f"--out={tmp}",
+                    ]
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("skip eyes_closed seed 7", out)
+            self.assertIn("skip eyes_closed seed 101", out)
+            self.assertFalse(report.exists())
+            self.assertFalse((Path(tmp) / "_contact.png").exists())
+
     def test_a_skipped_expression_name_fails_before_any_server_call(self):
         with CliServerGuards(self):
             code, _, err = run_cli(["chime-heart-bell", "--expression", "smile"])
