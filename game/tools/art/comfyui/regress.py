@@ -266,29 +266,51 @@ def format_key(key: VerdictKey) -> str:
     return f"{sheet}/{state}/seed{seed}"
 
 
+def skip_verdict_keys(
+    sheet_ids: Sequence[str], seeds: Sequence[int] | None = None
+) -> set[VerdictKey]:
+    """`(sheet, state, seed)` keys listed in each sheet's `skip_seeds`."""
+    seed_set = set(seeds) if seeds is not None else None
+    skipped: set[VerdictKey] = set()
+    for sheet_id in sheet_ids:
+        sheet = character_sheet.load_sheet(sheet_id)
+        for state, raw in ((sheet.get("skip_seeds") or {}) or {}).items():
+            for seed in raw or []:
+                seed_i = int(seed)
+                if seed_set is not None and seed_i not in seed_set:
+                    continue
+                skipped.add((sheet_id, str(state), seed_i))
+    return skipped
+
+
 def compare_verdicts(
     old: dict[VerdictKey, bool],
     new: dict[VerdictKey, bool],
     retargeted: Sequence[str] | None = None,
     sheets: Sequence[str] | None = None,
+    skipped: set[VerdictKey] | None = None,
 ) -> str:
-    """Markdown: fixed, regressed, still failing, new fails, gone (no longer rendered).
+    """Markdown: fixed, regressed, still failing, new fails, gone, skipped.
 
     Sheets listed in `retargeted` (new lock / new look) are reported under their own
     New / Gone sections so pass→fail against the old look is not counted as a
     regression. When `sheets` is set (a `--sheet`-scoped run), only those sheet ids
     are compared so the rest of a full prior roster is not listed as Gone.
+    Keys in `skipped` (current-sheet `skip_seeds`) that vanish between runs are
+    listed under Skipped, not Gone (Kimi T55 / Cursor T63).
     """
     if sheets is not None:
         sheet_set = set(sheets)
         old = {key: value for key, value in old.items() if key[0] in sheet_set}
         new = {key: value for key, value in new.items() if key[0] in sheet_set}
     retargeted_set = set(retargeted or ())
+    skipped_set = set(skipped or ())
     fixed: list[str] = []
     regressed: list[str] = []
     still: list[str] = []
     new_fails: list[str] = []
     gone: list[str] = []
+    skipped_labels: list[str] = []
     new_retargeted_ok: list[str] = []
     new_retargeted_fail: list[str] = []
     gone_retargeted: list[str] = []
@@ -302,7 +324,10 @@ def compare_verdicts(
             elif now is False:
                 new_retargeted_fail.append(label)
             elif was is not None and now is None:
-                gone_retargeted.append(label)
+                if key in skipped_set:
+                    skipped_labels.append(label)
+                else:
+                    gone_retargeted.append(label)
             continue
         if was is False and now is True:
             fixed.append(label)
@@ -313,8 +338,11 @@ def compare_verdicts(
         elif was is None and now is False:
             new_fails.append(label)
         elif was is not None and now is None:
-            # Dropped renders (e.g. skip_expressions plain sheets) — pass or fail.
-            gone.append(label)
+            if key in skipped_set:
+                skipped_labels.append(label)
+            else:
+                # Dropped renders (e.g. skip_expressions plain sheets) — pass or fail.
+                gone.append(label)
 
     def block(title: str, items: list[str]) -> list[str]:
         lines = [f"### {title} ({len(items)})", ""]
@@ -344,6 +372,7 @@ def compare_verdicts(
     lines.extend(block("Still failing", still))
     lines.extend(block("New failures (not in old run)", new_fails))
     lines.extend(block("Gone (not rendered now)", gone))
+    lines.extend(block("Skipped (sheet skip_seeds)", skipped_labels))
     if retargeted_set:
         lines.extend(block("New retargeted sheet (pass)", new_retargeted_ok))
         lines.extend(block("New retargeted sheet (fail)", new_retargeted_fail))
@@ -432,6 +461,8 @@ def summarise(
     total_over = 0
     total_retries = 0
     failures: list[str] = []
+    # seed -> [ok, fail, skip]
+    per_seed: dict[int, list[int]] = {seed: [0, 0, 0] for seed in seeds}
 
     for sheet_id in sheet_ids:
         sheet = character_sheet.load_sheet(sheet_id)
@@ -458,6 +489,8 @@ def summarise(
             total_retries += int(row.get("retries") or 0)
             if not row.get("ok", False):
                 failures.append(f"{sheet_id}/{state}/seed{seed}")
+            if seed in per_seed:
+                per_seed[seed][0 if row.get("ok", False) else 1] += 1
 
         lines.append(f"## {sheet_id}")
         lines.append("")
@@ -468,6 +501,9 @@ def summarise(
         ordered = [name for name in sorted(expressions) if name in grid]
         ordered += [name for name in sorted(poses) if name in grid and name not in ordered]
         ordered += [name for name in state_order if name not in ordered]
+        for state in sorted(expressions) + sorted(poses):
+            if state not in ordered and skip_seeds_for(sheet, state):
+                ordered.append(state)
         if not ordered:
             lines.append("| *(no renders)* | " + " | ".join("—" for _ in seeds) + " |")
         skip_by_state = {state: skip_seeds_for(sheet, state) for state in ordered}
@@ -476,6 +512,8 @@ def summarise(
             for seed in seeds:
                 if seed in skip_by_state.get(state, set()):
                     cells.append("skip")
+                    if seed in per_seed:
+                        per_seed[seed][2] += 1
                     continue
                 verdict = grid.get(state, {}).get(seed)
                 if verdict is None:
@@ -555,6 +593,19 @@ def summarise(
 
     lines.extend(
         [
+            "## Per seed",
+            "",
+            "| seed | ok | fail | skip |",
+            "| --- | --- | --- | --- |",
+        ]
+    )
+    for seed in seeds:
+        ok_n, fail_n, skip_n = per_seed[seed]
+        lines.append(f"| {seed} | {ok_n} | {fail_n} | {skip_n} |")
+    lines.append("")
+
+    lines.extend(
+        [
             "## Totals",
             "",
             f"- renders: {total_renders}",
@@ -604,11 +655,18 @@ def write_compare(
     sheets: Sequence[str] | None = None,
 ) -> Path:
     """Write compare.md under new_dir and return its path."""
+    old_index = load_verdict_index(old_dir, seeds)
+    sheet_ids = (
+        list(sheets)
+        if sheets is not None
+        else sorted({key[0] for key in set(old_index) | set(new_index)})
+    )
     text = compare_verdicts(
-        load_verdict_index(old_dir, seeds),
+        old_index,
         new_index,
         retargeted=retargeted,
         sheets=sheets,
+        skipped=skip_verdict_keys(sheet_ids, seeds),
     )
     print(text)
     compare_path = new_dir / "compare.md"
@@ -631,6 +689,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--seeds",
         default=",".join(str(seed) for seed in DEFAULT_SEEDS),
         help=f"comma-separated seeds (default: {','.join(str(s) for s in DEFAULT_SEEDS)})",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        action="append",
+        dest="seed_list",
+        metavar="N",
+        help="seed to run (repeatable); overrides --seeds when given",
     )
     parser.add_argument(
         "--max-drift",
@@ -688,7 +754,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
-    seeds = tuple(int(part.strip()) for part in args.seeds.split(",") if part.strip())
+    if args.seed_list:
+        seeds = tuple(args.seed_list)
+    else:
+        seeds = tuple(int(part.strip()) for part in args.seeds.split(",") if part.strip())
     available = list_sheets()
     sheet_ids = list(args.sheets) if args.sheets else available
     unknown = [name for name in sheet_ids if name not in available]

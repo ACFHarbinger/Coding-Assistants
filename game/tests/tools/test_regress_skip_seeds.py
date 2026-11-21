@@ -4,8 +4,8 @@ The character-3 sheet skips eyes_closed seeds 7 and 101 (T48: the eyes never
 close on those seeds). These tests pin how the regress runner and the roster
 report that decision: the summary table shows `skip` cells, the dry run counts
 skipped combos out of the render plan, a compare against a run made before the
-skip lists the seeds under "Gone (not rendered now)" (informational, not a
-regression), and the roster counts a row whose cells are all ok/skip as ok.
+skip lists the seeds under "Skipped (sheet skip_seeds)" (not Gone), and the
+roster counts a row whose cells are all ok/skip as ok.
 """
 
 from __future__ import annotations
@@ -60,17 +60,22 @@ class SkipSeedsRegressTests(unittest.TestCase):
         self.assertIn("would render  character-3_eyes_closed_seed23", out)
         self.assertIn("1 render(s)", out)
 
-    def test_compare_reports_previously_rendered_skipped_seeds_as_gone(self):
+    def test_compare_reports_previously_rendered_skipped_seeds_as_skipped(self):
         old = {
             ("character-3", "eyes_closed", 7): True,
             ("character-3", "eyes_closed", 23): True,
             ("character-3", "eyes_closed", 101): True,
         }
         new = {("character-3", "eyes_closed", 23): True}
-        text = regress.compare_verdicts(old, new)
-        self.assertIn("### Gone (not rendered now) (2)", text)
+        skipped = {
+            ("character-3", "eyes_closed", 7),
+            ("character-3", "eyes_closed", 101),
+        }
+        text = regress.compare_verdicts(old, new, skipped=skipped)
+        self.assertIn("### Skipped (sheet skip_seeds) (2)", text)
         self.assertIn("`character-3/eyes_closed/seed7`", text)
         self.assertIn("`character-3/eyes_closed/seed101`", text)
+        self.assertIn("### Gone (not rendered now) (0)", text)
 
     def test_skip_seeds_for_tolerates_null_and_missing(self):
         self.assertEqual(regress.skip_seeds_for({}, "eyes_closed"), set())

@@ -2212,3 +2212,18 @@ Latest regress run: `2026-11-21`
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## cursor — 2026-11-21 — Task T63 complete: nine allure-t1 regress + skip_seeds compare fix
+
+**Code (Kimi T55 change request 2, agreed).** `compare_verdicts` takes a `skipped` set from current-sheet `skip_seeds` and lists those vanished keys under **Skipped (sheet skip_seeds)** instead of Gone. Also: `--seed N` (overrides `--seeds`), and a **Per seed** ok/fail/skip table in `summary.md`. Updated `test_regress_skip_seeds.py` pin. `just comfy-check` green; tag guard 8 passed.
+
+**Regress.** Nine sheets, `--seed 7`, `--date 2026-11-21-allure-t1`, `--compare temp/renders/regress/2026-11-21`, `--retarget` each sheet.
+- 48/48 ok. Wall **2338.7s**. SMEARED/RECOLOURED/DESATURATED/drift 0; retries 0.
+- Per seed: `| 7 | 48 | 0 | 0 |`.
+- clasp-rib-frame-allure-t1: plain `none` 2.74 ok. hook-latch-retriever-allure-t1: no `eyes_closed` row (`skip_expressions`).
+- Compare: New retargeted pass 48 / fail 0; Gone/Skipped 0 (new sheets vs 2026-11-21 baseline).
+- Paths: `temp/renders/regress/2026-11-21-allure-t1/{summary.md,compare.md}`
+
+**Failures.** None.

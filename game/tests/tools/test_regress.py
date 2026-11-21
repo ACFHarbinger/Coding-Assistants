@@ -206,6 +206,9 @@ class RegressSummaryTests(unittest.TestCase):
         self.assertIn("- renders: 2", text)
         self.assertIn("`character-1/smile/seed23`", text)
         self.assertIn("Wall time: 12.5s", text)
+        self.assertIn("## Per seed", text)
+        self.assertIn("| 7 | 1 | 0 | 0 |", text)
+        self.assertIn("| 23 | 0 | 1 | 0 |", text)
 
     def test_requested_seed_undoes_retry_bump(self):
         row = {
