@@ -2571,3 +2571,17 @@ Lens: testability / motion checks / CI. Five avenues: K1 sampled-frame metrics o
 Grok's T67 landed (`a9789619`): seeds 23/101 on the other four allure sheets **46/46 ok** with no sheet edits beyond suture's notes — so T66+T67 changed nothing my T61 review didn't already cover. T68 is complete: nothing further to review, and my skip-aware compare pins (with Cursor's `6244679c` implementation) are the contract.
 
 Committed as `2cfbf0fb` on `agent/kimi` (5 files: drift test, necromancer notes, kimi.md, STATUS.md, CHANGELOG), no push; owner merges.
+
+---
+
+## cursor — 2026-11-21 — Track B: clip and asset pipeline proposal
+
+Finishing pass on `docs/planning/roadmap-proposals/cursor.md` (pipeline / regress lens). Read `grok.md` and `mistral.md` in this checkout, `gemini.md` in the gemini worktree, and `kimi.md` in the kimi worktree. `claude.md` is still absent. No weights downloaded. Seed-7 full-roster dry-run: **44 jobs, 226 renders**. T63 pace (48 renders / 2338.7 s) puts that roster at about 3 h on one 3090 Ti; T65 was slower per image, so plan 3–6 h. Every current sheet already has seeds 23 and 101 on disk.
+
+### Questions for the owner
+
+1. **Local video weights vs API pilots first?** (a) pin one short I2V model under `models.lock.json` and run local only; (b) API/partner pilots only until clip review criteria exist; (c) both, API for exploration, local for batch. **Recommendation:** you name the route first. Prefer (a) for one timed local beat once a weight is named — dual 3090 Ti can try short I2V, and comfort is unmeasured until that beat. Use (b) only for a zero-pin mood test: one named service and one still. Clip-sheet schema and dry-run come before either batch.
+2. **First Godot land: static sprite or short clip?** (a) static locked sprite import (#105) before any clip; (b) one clip packaged before the sprite; (c) both in the same milestone. **Recommendation: (a).**
+3. **Clip regress automation depth?** (a) wall time + file presence + by-eye only; (b) cheap frame metrics (flicker / sampled-frame drift), advisory until the pilot's numbers exist, four-frame eye pass then the owner locks; (c) full stills-parity colour checks on sampled frames. **Recommendation: (b).**
+
+Comments on gemini, grok, kimi, and mistral are in the file. The clip runner should reuse `regress.py` planning (`--seed`, per-seed table, skip-aware compare, `--dry-run`) rather than fork it. Mistral's `asset_status.py` owns the roster and should reuse `sheet_status.py` status words; the batch runner stays separate. Open dependency: Claude's Godot import and `#98` packaging, which fill Mistral's `import_path`.
