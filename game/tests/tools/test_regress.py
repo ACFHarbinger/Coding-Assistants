@@ -61,6 +61,44 @@ class RegressPlanTests(unittest.TestCase):
             jobs = regress.plan_jobs(["clasp-rib-frame"], [7])
         self.assertEqual([job.kind for job in jobs], ["plain"])
 
+    def test_plan_jobs_expression_filter_skips_poses(self):
+        sheet: dict = {
+            "expressions": {"smile": {}, "eyes_closed": {}},
+            "poses": {"hand_on_hip": {"skeleton": "hip", "area": [0, 0, 1, 1]}},
+            "skeleton": {"scale": 1.0, "offset": [0, 0]},
+        }
+        with mock.patch.object(regress.character_sheet, "load_sheet", return_value=sheet):
+            jobs = regress.plan_jobs(["character-3"], [7, 23], expressions_filter=("eyes_closed",))
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0].kind, "expressions")
+        self.assertEqual(jobs[0].states, ("eyes_closed",))
+
+    def test_summarise_marks_skip_seeds(self):
+        sheet = {
+            "expressions": {"eyes_closed": {}},
+            "poses": {},
+            "skip_seeds": {"eyes_closed": [7, 101]},
+            "lock": "art/concepts/character-3/character_3-concept-peach.jpg",
+        }
+        rows = {
+            "character-3": [
+                {
+                    "render": "character-3_eyes_closed_seed23",
+                    "path": "/tmp/missing.png",
+                    "drift": 2.0,
+                    "smeared": False,
+                    "recoloured": False,
+                    "desaturated": False,
+                    "over_drift": False,
+                    "ok": True,
+                    "retries": 0,
+                }
+            ]
+        }
+        with mock.patch.object(regress.character_sheet, "load_sheet", return_value=sheet):
+            text = regress.summarise(["character-3"], [7, 23, 101], rows, wall_s=1.0)
+        self.assertIn("| eyes_closed | skip | 2.0 ok | skip |", text)
+
     def test_parse_state_maps_plain_stem_to_none(self):
         self.assertEqual(
             regress.parse_state("ember-retort-still", "ember-retort-still_seed7"),
@@ -87,7 +125,7 @@ class RegressPlanTests(unittest.TestCase):
         self.assertIn("--report", argv)
         self.assertIn("--contact", argv)
         self.assertIn("--expression", argv)
-        self.assertIn("all", argv)
+        self.assertIn("smile", argv)
         self.assertNotIn("--pose", argv)
         self.assertEqual(argv.count("--seed"), 3)
         self.assertIn(f"--report-json={report}", argv)

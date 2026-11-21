@@ -1987,3 +1987,25 @@ Committed as `dac0bac7`, path-scoped, no push.
 Write-up: `docs/design/image_gen/comfy-ember-dial.md`. Renders: `temp/renders/character_sheet/t54/`.
 
 **Checks.** `just comfy-check` PASS (ruff 20 files, format, mypy 18 files, pyright 0, 100 character + 17 regress + 5 skip_seeds + 12 sheet_status, `test_skin_lock` 3 skipped, dry-run 134 prompts, regress dry-run 35 jobs / 534 renders). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 322 tests OK, 3 skipped. Tag guard after `git add`, `CI` unset: 8 passed in 0.23s. Cursor's in-flight `regress.py` and `test_regress.py` were on disk; the suite was green against them. Committed only the study, the changelog bullet and this block. Sheet and workflow untouched. No push.
+
+---
+
+## cursor — 2026-11-21 — Task T57 complete: new-sheet regress + character-3 eyes_closed skip_seeds
+
+**Code.** `regress.py --expression NAME` (expression-only jobs); dry-run and summary mark `skip_seeds` as `skip` (not missing). `job_argv` passes the planned expression list. Tests in `test_regress.py`. `just comfy-check` green; tag guard 8 passed.
+
+**New sheets** (`--sheet character-4 --sheet prelate-allure-t1-defiant --sheet prelate-allure-t1-devoted --date 2026-11-21 --compare temp/renders/regress/2026-11-20 --skin-rgb`):
+- 53 renders (defiant `smile` seed 23 skipped). Wall **3271.4s**. SMEARED 0, RECOLOURED 1, DESATURATED 0, drift-over-max 4, retries sum 14.
+- **character-4:** 14/18 ok. Failures (all seed 23, after retries): `determined` RECOLOURED+drift, `eyes_closed`/`flustered`/`teasing` drift. Seeds 7/101 all ok. (Gemini T53 had DESAT on seed 23 candles at `--retries 0`; with default retries four still fail on drift.)
+- **prelate-allure-t1-defiant:** 17/17 planned ok; `smile` seed 23 = `skip`.
+- **prelate-allure-t1-devoted:** 18/18 ok (seed 101 needed 1 retry each).
+- Skin RGB: `--skin-rgb` uses the shared thigh/belly boxes (calibrated on character-3); on these silhouettes the numbers sample whatever sits in those boxes (reported in `summary.md`). Character-3-shaped boxes are not meaningful skin on the prelates.
+- Compare (new sheets only vs 2026-11-20): Old keys 0; New failures = the four character-4 seed-23 keys.
+- Paths: `temp/renders/regress/2026-11-21/{summary.md,compare.md}`
+
+**character-3 eyes_closed** (`--date 2026-11-21-c3-ec --expression eyes_closed --skin-rgb`):
+- CLI printed `skip eyes_closed seed 7` and `skip … 101`; only seed 23 rendered.
+- Summary: `| eyes_closed | skip | 4.0 ok | skip |`. Skin seed 23: T226,170,155 / B217,160,146 (lock T226,169,155 B211,156,144). Wall 42.9s.
+- Path: `temp/renders/regress/2026-11-21-c3-ec/summary.md`
+
+**Failures listed:** `character-4/{determined,eyes_closed,flustered,teasing}/seed23`.

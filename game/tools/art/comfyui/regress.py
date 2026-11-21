@@ -73,27 +73,44 @@ def list_sheets() -> list[str]:
     )
 
 
-def plan_jobs(sheet_ids: Sequence[str], seeds: Sequence[int]) -> list[Job]:
+def plan_jobs(
+    sheet_ids: Sequence[str],
+    seeds: Sequence[int],
+    expressions_filter: Sequence[str] | None = None,
+) -> list[Job]:
     """Build the expression, pose, or plain-lock jobs for each sheet.
 
     Sheets with `skip_expressions: "*"` (empty expressions after load) and no
     runnable poses get one plain job (`--expression none` → `{id}_seed{N}`).
+    `expressions_filter` limits expression jobs to those names (poses unchanged).
     """
     jobs: list[Job] = []
     seed_tuple = tuple(seeds)
+    wanted = set(expressions_filter) if expressions_filter is not None else None
     for sheet_id in sheet_ids:
         sheet = character_sheet.load_sheet(sheet_id)
         expressions = tuple(sorted(sheet["expressions"]))
+        if wanted is not None:
+            expressions = tuple(name for name in expressions if name in wanted)
         if expressions:
             jobs.append(
                 Job(sheet=sheet_id, kind="expressions", seeds=seed_tuple, states=expressions)
             )
+        if wanted is not None:
+            # Expression-only run: do not schedule poses or plain lock jobs.
+            continue
         poses = tuple(sorted(sheet["poses"]))
         if poses and "skeleton" in sheet:
             jobs.append(Job(sheet=sheet_id, kind="poses", seeds=seed_tuple, states=poses))
-        elif not expressions:
+        elif not sheet["expressions"]:
             jobs.append(Job(sheet=sheet_id, kind="plain", seeds=seed_tuple, states=("none",)))
     return jobs
+
+
+def skip_seeds_for(sheet: dict[str, Any], state: str) -> set[int]:
+    """Seeds listed under `sheet["skip_seeds"][state]` (empty if none)."""
+    raw = (sheet.get("skip_seeds") or {}).get(state) or []
+    return {int(seed) for seed in raw}
 
 
 def job_argv(job: Job, out_dir: Path, report_json: Path, max_drift: float) -> list[str]:
@@ -111,7 +128,9 @@ def job_argv(job: Job, out_dir: Path, report_json: Path, max_drift: float) -> li
     for seed in job.seeds:
         argv.extend(["--seed", str(seed)])
     if job.kind == "expressions":
-        argv.extend(["--expression", "all"])
+        # Pass the planned state list so a filtered run (e.g. --expression eyes_closed)
+        # does not pull in every expression; character_sheet still honours skip_seeds.
+        argv.extend(["--expression", ",".join(job.states)])
     elif job.kind == "poses":
         argv.extend(["--pose", "all"])
     else:
@@ -451,9 +470,13 @@ def summarise(
         ordered += [name for name in state_order if name not in ordered]
         if not ordered:
             lines.append("| *(no renders)* | " + " | ".join("—" for _ in seeds) + " |")
+        skip_by_state = {state: skip_seeds_for(sheet, state) for state in ordered}
         for state in ordered:
             cells: list[str] = []
             for seed in seeds:
+                if seed in skip_by_state.get(state, set()):
+                    cells.append("skip")
+                    continue
                 verdict = grid.get(state, {}).get(seed)
                 if verdict is None:
                     cells.append("—")
@@ -506,6 +529,9 @@ def summarise(
             for state in ordered:
                 cells = []
                 for seed in seeds:
+                    if seed in skip_by_state.get(state, set()):
+                        cells.append("skip")
+                        continue
                     verdict = grid.get(state, {}).get(seed)
                     if verdict is None:
                         cells.append("—")
@@ -653,6 +679,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="add thigh/belly mean-RGB columns to the summary (864x1152 boxes, scaled)",
     )
+    parser.add_argument(
+        "--expression",
+        action="append",
+        dest="expressions",
+        metavar="NAME",
+        help="limit expression jobs to this name (repeatable); skips pose/plain jobs",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     seeds = tuple(int(part.strip()) for part in args.seeds.split(",") if part.strip())
@@ -661,6 +694,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     unknown = [name for name in sheet_ids if name not in available]
     retargeted = tuple(args.retargeted or ())
     unknown_retarget = [name for name in retargeted if name not in available]
+    expressions_filter = tuple(args.expressions) if args.expressions else None
     error = (
         "need at least one seed"
         if not seeds
@@ -682,18 +716,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.compare is not None:
         compare_dir = args.compare if args.compare.is_absolute() else REPO_ROOT / args.compare
 
-    jobs = plan_jobs(sheet_ids, seeds)
+    jobs = plan_jobs(sheet_ids, seeds, expressions_filter=expressions_filter)
+    if expressions_filter is not None and not jobs:
+        print(
+            f"regress: no expression jobs for {', '.join(expressions_filter)} "
+            f"on {', '.join(sheet_ids)}",
+            file=sys.stderr,
+        )
+        return 2
     run_dir = out_root / args.date
     if args.dry_run:
+        planned = 0
         for job in jobs:
             print(describe_job(job))
+            sheet = character_sheet.load_sheet(job.sheet)
             for state in job.states:
+                skipped = skip_seeds_for(sheet, state)
                 for seed in job.seeds:
+                    if seed in skipped:
+                        print(f"  skip         {job.sheet}_{state}_seed{seed}")
+                        continue
+                    planned += 1
                     if job.kind == "plain":
                         print(f"  would render  {job.sheet}_seed{seed}")
                     else:
                         print(f"  would render  {job.sheet}_{state}_seed{seed}")
-        print(f"{len(jobs)} job(s); {sum(len(j.states) * len(j.seeds) for j in jobs)} render(s)")
+        print(f"{len(jobs)} job(s); {planned} render(s)")
         return 0
 
     if args.compare_only:
