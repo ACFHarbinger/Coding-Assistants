@@ -16,6 +16,10 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 - Pilot short clip for #99:
   `game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4`
   and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`.
+- Sprint 13 (`agent/gemini`, pending owner merge): T72 by-eye review of
+  `character-3` (`16/16 ok`, unchanged) and `character-2` (`eyes_closed`
+  `face_denoise: 0.75`, `left_hand_on_thigh` removed), visual review §15, and
+  Track B roadmap proposal `docs/planning/roadmap-proposals/gemini.md`.
 
 ## Who holds which files
 

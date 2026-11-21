@@ -417,3 +417,38 @@ Image-left boxes are the character's right side. A pose can pass when the free h
 * **`boss-2`** — `open_palm` (seed `7`) shows the prosthetic as an open mechanical palm with the arc in the palm; the human left hand hangs free; drones, goggles, and the coat hold. `hand_on_cap` and `salute` (seed `1007`) move that prosthetic to the goggles and the brow and keep the drones. `hand_on_hip` lets the arc leave the hand. `left_hand_on_hip` puts a black fingerless glove on the bare left hand.
 * **`boss-3`** — `left_hand_on_hip` puts the human hand on the hip and keeps the monster claw, the chains, and the sheathed dagger. `hand_on_hip` draws a sword beside that sheath. `open_palm` turns the claw into a flame blade. `hand_on_cap` invents a hat brim. `salute` reads as a hand in the hair.
 * **Files:** `temp/renders/regress/2026-11-20/boss-{1,2,3}/poses/`.
+
+---
+
+## 15. Sprint 13 `character-3` and `character-2` By-Eye Review — Task T72
+
+Rendered with `--seed 7 --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact` and inspected full contact sheets plus zoomed 3-seed face grids by eye.
+
+### 15.1 `character-3` (Peach Lock, Expressions)
+
+| Expression | Seed `7` | Seed `23` | Seed `101` | By-eye verdict |
+| --- | --- | --- | --- | --- |
+| `defeated` | `3.9 ok` | `4.0 ok` | `4.2 ok` | **PASS** (3/3) |
+| `determined` | `3.9 ok` | `3.9 ok` | `4.2 ok` | **PASS** (3/3) |
+| `eyes_closed` | skipped (`skip_seeds`) | `4.0 ok` | skipped (`skip_seeds`) | **PASS** (1/1; eyes shut, crop in mouth) |
+| `flustered` | `4.0 ok` | `3.9 ok` | `4.2 ok` | **PASS** (3/3) |
+| `smile` | `3.9 ok` | `3.9 ok` | `4.2 ok` | **PASS** (3/3) |
+| `teasing` | `3.9 ok` | `3.9 ok` | `4.2 ok` | **PASS** (3/3) |
+
+* **Summary (`16/16 ok`, `16/16` by eye):** Every rendered expression holds Sabine's peach `fair_skin`, heart-shaped pink pupils, pink cat ears, bright blue panties, vials, and black riding crop cleanly between her lips (zero flat paddle or mouth-corner loops). No sheet changes needed.
+
+### 15.2 `character-2` (Expressions & Poses)
+
+| State | Seed `7` | Seed `23` | Seed `101` | By-eye & fix notes |
+| --- | --- | --- | --- | --- |
+| `defeated` | `4.6 ok` | `4.4 RECOLOURED` | `4.2 ok` | All 3 faces/bodies clean by eye; seed `23` `RECOLOURED` is on dark crimson top-right corner `(22..23, 0..1)` (clears under default retry). |
+| `determined` | `4.6 ok` | `4.4 ok` | `4.2 ok` | **PASS** (3/3) |
+| `eyes_closed` (baseline) | `4.6 ok` (eyes open!) | `4.4 RECOLOURED` | `4.2 ok` | Seed `7` left eyes wide open at default `face_denoise 0.6`. |
+| `eyes_closed` (`face_denoise: 0.75`) | **`4.7 ok`** | **`4.5 ok`** | **`4.2 ok`** | **PASS** (3/3): closes all 3 seeds cleanly, removes stray cheek wax drops on seed `23`, and clears seed `23` `RECOLOURED`. |
+| `flustered` | `4.6 ok` | `4.4 ok` | `4.2 ok` | **PASS** (3/3) |
+| `smile` | `4.6 ok` | `4.4 ok` | `4.2 ok` | **PASS** (3/3) |
+| `teasing` | `4.6 ok` | `4.5 ok` | `4.2 ok` | **PASS** (3/3) |
+| `left_hand_to_face` | `4.3 ok` | `4.2 ok` | `4.0 ok` | Seeds `23` and `101` place bare left hand on cheek/chin cleanly with candle/clamp intact; seed `7` leaves hand down near outer shoulder (noted in `character-2.json`). |
+| `left_hand_on_thigh` | — | — | — | **Removed from `character-2.json` `poses`** (`comfy-c2-thigh.md`, T27: hides hand / no setting works across seeds 7/23/101). |
+
+* **Contacts & crops:** `temp/renders/character_sheet/gemini/t72/{character-3,character-2_expr,character-2_face,character-2_ec075}/_contact.png`, `temp/renders/character_sheet/gemini/t72/_crops/{c2_faces,c3_faces}.png`.
