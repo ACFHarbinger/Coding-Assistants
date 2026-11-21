@@ -2435,6 +2435,6 @@ Rendered `graft-pavise-warden-allure-t1`, `hook-latch-retriever-allure-t1`, `sut
 - Renders/contacts: `temp/renders/character_sheet/t67/{graft-pavise-warden,hook-latch-retriever,suture-lectern-usher,tuft-shield-steward}-allure-t1/_contact.png`.
 - Docs: `docs/design/image_gen/comfy-visual-review.md` §13. Suture `notes` only.
 - `just comfy-check`: exit 0 (ruff 20 files, mypy 18, pyright 0, character tests 102, regress 17, skip_seeds 8, sheet_status 14, skin_lock 3 skipped, regress dry-run 44 jobs / 678 renders). Full `game/tests/tools`: 329 OK, skipped=3.
-- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.24s.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.23s.
 
 Committed locally, path-scoped, no push.
