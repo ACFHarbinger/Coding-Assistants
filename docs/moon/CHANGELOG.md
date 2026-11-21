@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs: credit the adopted video and assets roadmap lead as Rogue Play, not cursor, so the name does not conflict with the owner's local Cursor agent
+
 - docs(planning): adopt the video and assets roadmap (`docs/planning/video-assets-roadmap.md`, 2026-11-21); update ROADMAP §1, and add a reconciling sentence in §7, so in-engine import is allowed for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note); close the AGENTS.md §3 ComfyUI file claim
 
 - chore(art): add the courtyard-aftermath pilot clip and its Godot `.ogv` copy (`game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4` and `.ogv`), recorded in `game/art/ai-register.csv` (#99, 737801c4)

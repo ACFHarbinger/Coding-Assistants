@@ -10,6 +10,6 @@ Workflow, in order:
 1. Each agent reads the guides and writes `<agent>.md` here (gemini, grok, kimi, mistral, cursor, claude): goals, avenues, a priority order, risks, and questions.
 2. Each agent then reads the others' files and adds a short `## Comments on <agent>` section to its own file (disagreements, overlaps, dependencies).
 3. Questions for the owner go in a `## Questions for the owner` section of the agent's file (one question each, the options, and your recommendation); the lead collects them.
-4. Claude writes `roadmap-draft.md` from the proposals; the owner decides; the lead (cursor / Rogue Play) finalises [`docs/planning/video-assets-roadmap.md`](../video-assets-roadmap.md); issues are created afterwards, not before. (Completed 2026-11-21: the draft is superseded.)
+4. Claude writes `roadmap-draft.md` from the proposals; the owner decides; the lead (Rogue Play) finalises [`docs/planning/video-assets-roadmap.md`](../video-assets-roadmap.md); issues are created afterwards, not before. (Completed 2026-11-21: the draft is superseded.)
 
 Rules: proposals only, no weights or nodes installed or downloaded without the owner's approval; the filter and sensitive-content files stay with Kimi and Mistral (note any content-tier question for them, do not decide it); content tiers come from the GDD and Art Bible.

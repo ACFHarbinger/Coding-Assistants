@@ -8,12 +8,12 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
-- Last updated: 2026-11-21, on top of `2658994a`.
+- Last updated: 2026-11-21, on top of `9bfbb8f3`.
 - Agents work in their own worktrees on `agent/<name>` branches
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
   merges into `main` and pushes.
 - The pre-reset issue-number retargets, the CHANGELOG line for the #99 pilot clip (`737801c4`), and the STATUS note for that work are on `main` as `fef2de75` and `2658994a`. ROADMAP §3 is still missing (not invented). The `user://settings.cfg` (#45) cite in ROADMAP week 3 was left unmapped; see the HTML comment there.
-- Adopted video and assets roadmap (owner decisions 2026-11-21): living doc `docs/planning/video-assets-roadmap.md` (lead: cursor / Rogue Play). The proposals draft is marked superseded. ROADMAP §1 and a sentence in §7 allow in-engine import for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note). The AGENTS.md §3 ComfyUI file claim is closed (2026-11-21).
+- Adopted video and assets roadmap (owner decisions 2026-11-21): living doc `docs/planning/video-assets-roadmap.md` (lead: Rogue Play). The proposals draft is marked superseded. ROADMAP §1 and a sentence in §7 allow in-engine import for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note). The AGENTS.md §3 ComfyUI file claim is closed (2026-11-21). Credits that named this assistant "cursor" were corrected to Rogue Play so the name does not conflict with the owner's local Cursor agent.
 - Local test tooling: `pytest` is included in the uv `dev` dependency group; local protected guard verified with 8 passing tests.
 - Codex roadmap proposal: `docs/planning/roadmap-proposals/codex.md` (six avenues prioritising an exported art slice, existing pilot playback, effort per accepted asset, and peer comments; pending owner decisions).
 - Cursor clip/asset roadmap proposal: `docs/planning/roadmap-proposals/cursor.md` (pipeline and regress lens; measured stills wall time; comments on the peer proposals present at commit time).
