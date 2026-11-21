@@ -279,8 +279,8 @@ class CharacterSheetCliTests(unittest.TestCase):
             code, out, _ = run_cli(["character-2", "--list"])
         self.assertEqual(code, 0)
         poses_line = next(line for line in out.splitlines() if line.startswith("poses:"))
-        self.assertIn("left_hand_on_thigh", poses_line)
         self.assertIn("left_hand_to_face", poses_line)
+        self.assertNotIn("left_hand_on_thigh", poses_line)
         self.assertNotIn("hand_on_hip", poses_line)
         self.assertNotIn("salute", poses_line)
 
