@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning): `docs/planning/roadmap-proposals/manifest-v2.md` (T80/#111 P0-3 draft) — manifest schema v2 backwards-compatible with the v1 `asset_manifest.gd` loader (root `schema_version: 2`, `id`/`path`/`tier` unchanged, new fields optional); `kind` gains `clip` and `sprite_frames` with `fps`/`frames`/`duration_s`/`loop`; `import_path` = the `.ogv` (Godot 4.7.2 loads only Theora, P0-4) with `source` holding the generator output; a clip's `tier` is a link to its source still, not a stored value; three-rows rule drafted (manifest row + sha256, provenance.jsonl row, ai-register.csv row; CI fails when they disagree — implementation P2-6); #116 guard findings with Kimi: clip prompt/tag/catalogue files covered from first commit, embedded tags screened at the clip-tool call site, no protected-file change needed; manifest rows reference prompt files by path and never embed tag text
+
 - docs(planning): romance/allure shortlist and the advisory character-artist pre-check for `#109` (T78) in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. The register has no `tier` column; tier words are copied from the row. Sections 1–2 are Gemini's T77 text from `agent/gemini` `894d24b0`
 - docs: credit the adopted video and assets roadmap lead as Rogue Play, not cursor, so the name does not conflict with the owner's local Cursor agent
 
