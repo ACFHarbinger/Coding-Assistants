@@ -6,7 +6,7 @@ headers. Card, encounter, and run JSON live under `game/data/`.
 ## Prerequisites
 
 - CMake ≥ 3.22, a C++20 compiler, Git, Ninja, Python 3 (godot-cpp generates bindings at configure time)
-- Godot 4.7.x. CI uses 4.7.2.
+- Godot 4.7.x. CI uses 4.7.2 (the version the project targets, not a filename). On the owner's Linux PCs the editor is not on `PATH`; it lives at `~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`. Glob for it (`ls ~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) and set `GODOT`. See AGENTS.md §6.
 
 `cmake/rp_godot_cpp.cmake` fetches godot-cpp commit `507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`
 (tag `10.0.0-stable`) and sets `GODOTCPP_API_VERSION=4.7`.
@@ -59,4 +59,9 @@ godot --path game --headless --script res://tests/rules_core_smoke.gd
 
 Player-facing copy is `game/i18n/strings.csv`. A Linux playtest export is
 `just export-linux`, which configures the `linux-release` preset and stamps
-`"configuration":"release"`.
+`"configuration":"release"`. A headless pack-only export works without
+templates: `$GODOT --headless --path game --import`, then
+`$GODOT --headless --path game --export-pack "Linux" <out>.pck`. `--import`
+dirties concept `.import` sidecars under `game/art/concepts/`; restore them
+afterwards. A full playtest export still needs templates installed;
+`export_linux.sh` will not download them.

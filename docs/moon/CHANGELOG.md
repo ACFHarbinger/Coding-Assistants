@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs: record the owner's Godot editor path (`~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`; glob, not a hard-coded filename; not on `PATH`) and pack-only export notes in AGENTS.md §6, `docs/DEVELOPMENT.md`, and `game/BUILD_CPP.md`
+
 - chore(export): exclude `art/concepts/` from both Godot export presets (#112); existing exclude entries were kept
 
 - feat(art): clip sheet schema and GPU-free `regress.py --kind clip --dry-run` (#110, P0-2); docs(planning): export-package content audit (#112, P0-5) in `docs/planning/export-content-audit.md`

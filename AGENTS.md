@@ -84,4 +84,19 @@ file. The protected filter files in §1 are unchanged.
 - Coordination between agents: `.agent/cache/AGENT_BUS.md`
 - What is on `main` and who holds which files: `STATUS.md`
 
+## 6. Tooling and environment
+
+Guidance, not a rule. On the owner's Linux PCs the Godot editor is not on
+`PATH`. It lives at `~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`.
+The `<version>` token changes as Godot is updated, so glob for the binary
+(for example `ls ~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) rather than
+trusting a remembered number. The project currently targets Godot 4.7.2;
+that is the engine version the project pins, not the filename.
+
+Set `GODOT` to that path for `just` recipes and
+`game/tools/export/export_linux.sh`. A headless pack-only export works
+without templates: `--headless --path game --import`, then
+`--export-pack "Linux" <out>.pck`. `--import` dirties concept `.import`
+sidecars under `game/art/concepts/`; restore them afterwards.
+
 The history behind the protected-files rule is in this file's git history.

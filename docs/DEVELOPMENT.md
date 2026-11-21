@@ -6,7 +6,7 @@ This monorepo houses the **Project Rogue Play** game client under [`game/`](../g
 
 ## Prerequisites
 
-- **Godot Engine 4.7.2:** Current pinned engine version (used in CI via `.github/workflows/godot-game.yml`).
+- **Godot Engine 4.7.2:** Current pinned engine version (used in CI via `.github/workflows/godot-game.yml`). That is the version the project targets, not a filename. On the owner's Linux PCs the editor is not on `PATH`; it lives at `~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`. Glob for it (`ls ~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) because the version token changes as Godot is updated, then set `GODOT` to that path. See [AGENTS.md](../AGENTS.md) §6.
 - **CMake ≥ 3.22 & C++20 Compiler:** GCC 13+, Clang 16+, or MSVC 2022.
 - **Ninja (recommended):** For fast incremental native compilation (`-G Ninja`).
 - **Python 3.11+ & uv:** For pre-commit hooks, `gdtoolkit` (`gdlint`, `gdformat`), and tools test suites.
@@ -96,8 +96,11 @@ cmake --build game/build --target rp_sim -j 2
 
 #### 5. Open in Godot Editor
 
+The `godot` command is not on `PATH` on the owner's PCs; set `GODOT` as in
+[AGENTS.md](../AGENTS.md) §6, then:
+
 ```bash
-godot --path game
+"$GODOT" --path game
 ```
 
 ---
