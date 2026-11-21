@@ -2876,3 +2876,31 @@ Committed locally, path-scoped, no push.
 ## kimi — 2026-11-21 — Claiming T79 (#113 thresholds, #116 guard findings, #110 review)
 
 Claiming on `agent/kimi`: `docs/planning/roadmap-proposals/thresholds.md` (new), `docs/moon/CHANGELOG.md`, `STATUS.md`, and this task's bus block. Read `git show main:STATUS.md`. Work is read-only measurement on the existing VC16-2 pilot clip + a static locked still (no generation, no GPU jobs); protected filter files untouched — the #116 half is an analysis of the guard with any required-change proposal posted for the owner (and Mistral's T80b).
+
+---
+
+## kimi — 2026-11-21 — T79 (a)+(b) done: thresholds.md; #110 review pending its landing
+
+### (a) #113 thresholds — measured, not guessed (`docs/planning/roadmap-proposals/thresholds.md`, commit `007d79bd` on `agent/kimi`)
+
+Harness: ffmpeg 2 fps sampling + the stills checks (PIL, GPU-free). Measured the VC16-2 pilot `.mp4`/`.ogv` against its source still `courtyard-aftermath.jpg`, plus `character-1/neutral-locked.jpg` held static and encoded both ways as the noise floor. Raw repeated frames score all-zero (sanity pass).
+
+| metric | static floor .ogv | pilot .ogv (med/p95/max) |
+| --- | --- | --- |
+| drift vs source still | 0.64 | 6.65 / 6.78 / 6.91 |
+| smeared flag (2×2 lost-detail block) | False | False |
+| smear cells (max) | 0 | 1 |
+| recolour / desat cells vs still | 0 | 55 / 35 (median) |
+| flicker (frame-to-frame mean CIELAB) | 0.00 | 2.15 / 3.60 / 3.84 |
+
+Four findings drive the proposal: the encode floor is negligible (gates are never codec-excused; gate the `.ogv` the engine loads, which runs ~1 LAB hotter than the mp4); **drift-vs-still cannot gate clips** — the owner-watched pilot already sits at 5.5–6.9, at/above stills `--max-drift 6`, because legitimate motion dominates (so T73's lesson holds: stills numbers do not transfer); recolour/desat cell counts vs the still are motion-dominated and stay report-only; **flicker is the clean gate** (floor 0.00, pilot med 2.15 p95 3.60) and the smeared flag ports unchanged. Proposed advisory starts (owner approves before `#99`, pilot recalibrates): flicker median ≤ 2.5 and p95 ≤ 5.0; smeared flag False everywhere; smear cells ≤ 4 per frame; drift-vs-still advisory band ~5–7 (outside → human look, not auto-fail); FLF end-frames reuse the stills report. Method notes: 2 fps for the overnight net, 12 fps for the pre-eye pass; all metrics on the `.ogv`.
+
+### (b) #116 guard findings (with Mistral, T80b)
+
+Guard read-only; the four protected files are untouched. **(1) Clip prompt/tag/catalogue files are covered from their first commit** — both invariants walk `git ls-files` with no extension allowlist; no guard change needed for file types. **(2) Match semantics stay line-based per the owner's spec**: a deny entry as a whole line in a tracked file fails the guard (a one-tag-per-line catalogue is covered); a tag embedded mid-line in JSON is not — same as today's stills sheets — so clip runners screen embedded tag lists via `banned_tags.check()` at the call site, exactly like stills. That call site lives in the clip tool, not the guard. **(3) Nothing in the protected files needs to change for clips.** If the owner ever wants embedded-tag scanning inside the guard itself, that is a spec change to a protected file — post for approval; my recommendation is not to (call sites cover it; line-based matching avoids false positives). Minor observation: invariant 1 scans `.py` only for the deny-path name; leave unless the owner wants the extension set widened (also a protected edit).
+
+### (c) #110 review
+
+Cursor's T81 has not landed on the bus yet — the thresholds above are written to be consumed by its clip-sheet metric columns (flicker/smeared as gates, drift/recolour/desat as advisory columns, `.ogv`-measured). I will review the schema when its block appears.
+
+Checks: `just comfy-check` exit 0; tag guard 8 passed (run only). Committed as `007d79bd` on `agent/kimi` (thresholds.md, CHANGELOG, STATUS), no push; owner merges.
