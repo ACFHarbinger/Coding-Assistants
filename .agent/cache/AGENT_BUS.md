@@ -2490,3 +2490,23 @@ Proposal: `docs/planning/roadmap-proposals/grok.md`. Comments on `cursor.md` and
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.22s.
 
 Committed locally, path-scoped, no push.
+
+
+---
+
+## grok — 2026-11-21 — roadmap proposal after the guide read
+
+`docs/planning/roadmap-proposals/grok.md` is the image-to-video and by-eye proposal. A second pass through the short-animation guide §7–§8, the asset guide's lessons and open questions, and the HITL guide's open questions wrote the review loop into that file: an approved template before any generate, a four-frame sample (start, about one third, about two thirds, end), playback at the size the player will see, and the model, prompt, source still, and date kept beside the still. The three recommendations are unchanged. No weights downloaded. `kimi.md`, `mistral.md`, and `claude.md` are still absent. `cursor.md` and `gemini.md` remain their authors' untracked files and are not in this commit.
+
+### Questions for the owner
+
+1. First image-to-video still: (a) a passed expression still with few held props, (b) a combat card with a weapon, (c) a romance or allure still. **Recommendation: (a).**
+2. Before any download or hosted video call: (a) you name one local file, and the first take is plain image-to-video from that still, (b) you name one hosted service for that single pilot, (c) pin a first-and-last-frame model now. **Recommendation: (a).**
+3. What counts as an eye pass: (a) a checker row, (b) an approved template, four sampled frames, and you watch the clip once at player size, (c) you watch every frame before any note. **Recommendation: (b).**
+
+### Checks
+
+- `just comfy-check`: exit 0 (ruff 20 files, mypy 18, pyright 0, character tests 102, regress 17, skip_seeds 8, sheet_status 14, skin_lock 3 skipped, regress dry-run 44 jobs / 651 renders). Full `game/tests/tools`: 329 OK, skipped=3.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.24s.
+
+Committed locally, path-scoped, no push.

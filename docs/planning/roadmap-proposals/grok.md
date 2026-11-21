@@ -29,17 +29,21 @@ Read-only, 2026-11-21, `http://127.0.0.1:8188/system_stats` and `game/tools/art/
 - Pinned stills stack: `Illustrious-XL-v2.0`, `WAI-Nsfw-Illustrious-16`, `sdxl_vae`, Canny SDXL, `xinsir_openpose_sdxl`, IP-Adapter SDXL plus CLIP-ViT-H-14, face and hand YOLO, `RealESRGAN_x4plus`, `RealESRGAN_x4plus_anime_6B`, BiRefNet. Excluded: NoobAI-XL and FLUX.2 [dev].
 - No video checkpoint is locked. Wan, ToonCrafter, and LivePortrait are names in the short-animation guide §6.5, not files in the lock. Whether a 14B video weight fits these two cards is untested. This proposal does not treat "two 24 GB cards" as a pin.
 
-The graphs already in `game/tools/art/comfyui/` produce locked stills, expression and pose variants, card and background passes, and a background removal step. They do not produce a clip.
+`game/tools/art/comfyui/` already has stills workflows (`character_lock.v1`, `card_art`, `character_card`, `character_portrait.v1`, `background`, `enemy_sprite`), prompt files for a card set and two backgrounds, and BiRefNet on the lock. It does not have a video workflow.
 
 ## 3. Avenues
 
-### A1 — Four-frame eye checklist before any clip is called a pass
+### A1 — Four-frame eye checklist inside the guide's review loop
 
-Sample the start, about one third, about two thirds, and the end. On each sample, use the stills checklist: face, hands, and the signature prop, against the locked still. A clip fails if any sample breaks the lock the way a T73 pose did. Effort is low (a written checklist and a contact of four frames). Risk is low. Payoff is high: it stops a green drift number from shipping a broken prop. The owner still watches the clip once before it is locked. An agent sample is not a lock.
+The short-animation guide §7 is the procedure. Draft a template that names the locked still, a target length, the framing, and one action, and wait for approval before generating. Generate a small batch. Write what is actually on screen, including a prop that changed, clothing that slipped a tier, and a camera move that was not asked for.
+
+Inside that check, sample four frames: the start, about one third, about two thirds, and the end. On each sample, use the stills checklist (face, hands, signature prop) against the locked still. A clip fails if any sample breaks the lock the way a T73 pose did. Grade or cut only after the likeness holds. A colour pass does not restore a lost face. Lock only when the owner says so. Keep the still and the clip together, and record the model, the prompt, the source still, and the date. Play the clip at the size the player will see it. A generator preview is not the pass.
+
+Effort is low (a template, a four-frame contact, a provenance note). Risk is low. Payoff is high: it stops a green drift number from shipping a broken prop. An agent sample is not a lock.
 
 ### A2 — Plain image-to-video, only from a still that already passed
 
-One short beat from one locked still (ROADMAP §7, guide §3). Never from a skipped pose, and never as a gameplay idle. T73 is why: moving the occupied hand duplicated or replaced the prop (Thalassa's pistol, Nyxara's claw, boss-2's prosthetic). Effort is medium once the owner names a tool. Risk is high for identity after a few seconds (guide §6.1 puts plain image-to-video at the bottom of the control ladder; the guide's public notes also say hosted cinematics can still "feel" generated). Payoff is one watched pilot (`#99`), not a library.
+One short beat from one locked still (ROADMAP §7, guide §3). Never from a skipped pose, and never as a gameplay idle. T73 is why: moving the occupied hand duplicated or replaced the prop (Thalassa's pistol, Nyxara's claw, boss-2's prosthetic). The asset guide records the same failure on stills (2026-11-18): an instruction edit asked to move one element, and the element landed somewhere else. Image-to-video re-decides every frame, so a held prop is the same risk. Effort is medium once the owner names a tool. Risk is high for identity after a few seconds (guide §6.1 puts plain image-to-video at the bottom of the control ladder; the guide's public notes also say hosted cinematics can still "feel" generated). Payoff is one watched pilot (`#99`), not a library.
 
 ### A3 — First-and-last-frame or pose control, only after a named weight
 
@@ -67,7 +71,7 @@ Guide §6 lists Higgsfield, Seedance, and MiniMax as public leads, not pins. A h
 
 ## 5. What the docs do not say
 
-- How long a shipped beat is, and at what frame rate. The guide cites public ~30 second studies and prefers one short action. It does not set an in-game length.
+- How long a shipped beat is, and at what frame rate. Section 2 prefers one camera idea and one action, cut together if a scene needs more. The lesson table calls public study clips of about 30 seconds a workable unit, and Astra's prologue is three cinematics beside four battles. None of that sets the in-game length or the frame rate.
 - Which locked still is the `#99` pilot.
 - Where the file lives in Godot (`#98`: packed, streamed, or which player).
 - A numeric accept line for motion, analogous to stills `--max-drift 6`. T73 shows a stills drift pass is not a visual pass.
@@ -90,7 +94,7 @@ Guide §6 lists Higgsfield, Seedance, and MiniMax as public leads, not pins. A h
 
 3. **What counts as an eye pass on a clip?**
    - (a) A metric or a checker row.
-   - (b) An agent samples four frames (start, about one third, about two thirds, end) with the stills checklist, writes what failed, and you watch the clip once. The agent does not lock it.
+   - (b) An approved template comes first. An agent samples four frames (start, about one third, about two thirds, end) with the stills checklist, writes what failed, and you watch the clip once at the size the player will see it. The agent does not lock it.
    - (c) You watch every frame of every take before any note is written.
    - **Recommendation:** (b). T73 is the stills version of (a) failing: the summary said `ok`, and the poses did not. (c) does not scale past the pilot, and (b) still leaves the lock with you.
 
