@@ -2,7 +2,7 @@
   "format": "rp-character-sheet@1",
   "id": "necromancer",
   "lock": "art/concepts/elite-3/necromancer/necromancer-combat.jpg",
-  "notes": "Necromancer combat lock (1280x720 widescreen, 1920x1080 ship). Multi-figure scene (necromancer with staff, skeletal wolf, undead woman on the right); skip_poses [\"*\"]. --fit-auto merges both faces into empty smoke; skeleton is a manual fit_from_boxes on the necromancer's face only (work box ~520,55,680,200, sole row 690), checked with --fit-preview.",
+  "notes": "Necromancer combat lock (1280x720 widescreen, 1920x1080 ship). Multi-figure scene (necromancer with staff, skeletal wolf, undead woman on the right); skip_poses [\"*\"]. --fit-auto merges both faces into empty smoke; skeleton is a manual fit_from_boxes on the necromancer's face only (work box ~520,55,680,200, sole row 690), checked with --fit-preview. lock_box + lock_paste keep the kneeling undead woman on the right as locked while the rest repaints.",
   "skip_poses": [
     "*"
   ],

@@ -551,5 +551,33 @@ class CharacterSheetCliTests(unittest.TestCase):
         self.assertIn("no expression named smile", err)
 
 
+class ColourDriftIgnoreTests(unittest.TestCase):
+    """`colour_drift` leaves `ignore` boxes out of the mean and survives all-ignored.
+
+    The grid is 27x36, so a 270x360 picture aligns one flat region per cell column.
+    """
+
+    def test_ignored_cells_leave_the_mean_and_all_ignored_falls_back(self):
+        from PIL import Image
+
+        lock = Image.new("RGB", (270, 360), (50, 50, 50))
+        render = lock.copy()
+        render.paste((0, 0, 0), (0, 0, 135, 360))  # the left half changes
+        with tempfile.TemporaryDirectory() as tmp:
+            lock_path, render_path = Path(tmp, "lock.png"), Path(tmp, "render.png")
+            lock.save(lock_path)
+            render.save(render_path)
+            full = character_sheet.colour_drift(lock_path, render_path)
+            ignored = character_sheet.colour_drift(
+                lock_path, render_path, ignore=[[0.0, 0.0, 0.5, 1.0]]
+            )
+            fallback = character_sheet.colour_drift(
+                lock_path, render_path, ignore=[[0.0, 0.0, 1.0, 1.0]]
+            )
+        self.assertGreater(full, 0.0)
+        self.assertAlmostEqual(ignored, 0.0, places=6)
+        self.assertAlmostEqual(fallback, full, places=6)
+
+
 if __name__ == "__main__":
     unittest.main()
