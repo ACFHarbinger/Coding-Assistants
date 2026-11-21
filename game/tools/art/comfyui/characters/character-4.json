@@ -2,7 +2,15 @@
   "format": "rp-character-sheet@1",
   "id": "character-4",
   "lock": "art/concepts/character-4/character_4-concept.jpg",
-  "notes": "Seraphine (character-4) locked concept (864x1152). Standing rear 3/4 view looking back over her shoulder, right hand holding a white quill feather to her lips and left hand gripping a rapier hilt, so shared front standing poses are skipped.",
+  "notes": "Seraphine (character-4) locked concept (864x1152). Standing rear 3/4 view looking back over her shoulder, right hand holding a white quill feather to her lips and left hand gripping a rapier hilt, so shared front standing poses are skipped. recolour_ignore leaves out the far-right background candelabra flames ([0.88, 0.12, 1.0, 0.38]) that otherwise trigger DESATURATED on seed 23 and force retries onto high-drift seed 2023.",
+  "recolour_ignore": [
+    [
+      0.88,
+      0.12,
+      1.0,
+      0.38
+    ]
+  ],
   "skip_poses": [
     "*"
   ],

@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "coil-apron-technician-allure-t1",
+  "lock": "art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg",
+  "notes": "Coil Apron Technician T1 allure lock (864x1152). She leans over a workbench in profile, both gloved hands working a sparking copper probe, vials and tools on the hip belt; shared standing poses cannot preserve the lean and the bench contact, so skip_poses [\"*\"].",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, muscular, toned, abs, tan, brown_hair, hair_bun, messy_hair, sidelocks, large_breasts",
+    "eyes": "brown_eyes",
+    "expression": "smirk, smile, looking_down",
+    "head": "",
+    "outfit": "black_apron, leather, straps, buckle, tool_belt, bare_back, sideboob, black_gloves, elbow_gloves, black_thighhighs, boots, black_footwear, holding_tool, sparks, electricity",
+    "pose": "standing, leaning_forward, from_side",
+    "scene": "indoors, workshop, machinery, gears, pipes, gauge, workbench, copper_wire, dark_background, full_body"
+  },
+  "skeleton": {
+    "scale": 0.933,
+    "offset": [
+      -18,
+      -37
+    ]
+  }
+}

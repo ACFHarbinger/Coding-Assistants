@@ -1,0 +1,21 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "clasp-rib-frame-allure-t1",
+  "lock": "art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg",
+  "notes": "Clasp Rib-Frame T1 allure lock (864x1152). Faceless white mask; she stands before a full-length mirror in white rib-laced latex with wrist claws, her masked reflection beside her. Same rules as the combat sheet: skip_poses [\"*\"], skip_expressions [\"*\"] (no face to redraw), one plain render job.",
+  "skip_poses": [
+    "*"
+  ],
+  "skip_expressions": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, long_hair, wavy_hair, auburn_hair, red_hair, large_breasts, toned",
+    "eyes": "",
+    "expression": "",
+    "head": "white_mask, blank_mask, faceless",
+    "outfit": "white_corset, corset, strapless, white_panties, white_gloves, opera_gloves, claws, blade, wrist_blades, white_thighhighs, thigh_boots, pointe_shoes, red_straps, buckles, latex, shiny",
+    "pose": "standing, facing_mirror",
+    "scene": "indoors, mirror, full-length_mirror, reflection, curtains, red_curtains, candles, candelabra, marble_floor, full_body"
+  }
+}

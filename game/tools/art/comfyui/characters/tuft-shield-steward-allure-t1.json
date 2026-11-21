@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "tuft-shield-steward-allure-t1",
+  "lock": "art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg",
+  "notes": "Tuft-Shield Steward T1 allure lock (864x1152). She reclines on a baroque couch in an open burgundy military jacket and black leather bra, rope harness with tassels at the hips, latex thigh boots, her tufted shield leaning beside her; a seated figure cannot take the shared standing poses, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, short_hair, bob_cut, black_hair, large_breasts",
+    "eyes": "brown_eyes",
+    "expression": "fangs, smirk, smile, looking_at_viewer",
+    "head": "",
+    "outfit": "black_bra, leather_bra, burgundy_jacket, military_jacket, open_clothes, off_shoulder, belt, rope, tassel, black_gloves, choker, thigh_boots, black_thighhighs, latex, high_heels, gold_trim, shield, kite_shield, tufted_shield",
+    "pose": "sitting, spread_legs, reclining, looking_at_viewer",
+    "scene": "indoors, couch, baroque, candles, candelabra, curtains, red_curtains, mirror, dark_background, full_body"
+  },
+  "skeleton": {
+    "scale": 1.008,
+    "offset": [
+      -142,
+      -22
+    ]
+  }
+}

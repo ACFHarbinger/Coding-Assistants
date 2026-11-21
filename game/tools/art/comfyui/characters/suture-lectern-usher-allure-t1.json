@@ -1,0 +1,25 @@
+{
+  "format": "rp-character-sheet@1",
+  "id": "suture-lectern-usher-allure-t1",
+  "lock": "art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg",
+  "notes": "Suture Lectern-Usher T1 allure lock (864x1152). She sits on the edge of a canopy bed, legs crossed, in a high-collared black dress laced open down the front with red thread, bone bracelet and bone garter, red string in hand; a seated figure cannot take the shared standing poses, so no pose pass on this sheet.",
+  "skip_poses": [
+    "*"
+  ],
+  "tags": {
+    "identity": "1girl, solo, dark_skin, black_hair, hair_bun, braid, large_breasts, tall",
+    "eyes": "brown_eyes",
+    "expression": "smirk, looking_at_viewer, closed_mouth",
+    "head": "",
+    "outfit": "black_dress, high_collar, sleeveless_dress, open_front, plunging_neckline, red_lacing, lace-up, black_gloves, elbow_gloves, thighhighs, garter_straps, bone, jewelry, boots, high_heels, holding_string, red_string, string",
+    "pose": "sitting, crossed_legs, looking_at_viewer",
+    "scene": "indoors, bedroom, bed, canopy_bed, curtains, candles, candelabra, mirror, dark_background, full_body"
+  },
+  "skeleton": {
+    "scale": 0.913,
+    "offset": [
+      123,
+      -42
+    ]
+  }
+}
