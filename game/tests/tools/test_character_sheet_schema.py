@@ -420,6 +420,22 @@ class SheetSchemaTests(unittest.TestCase):
             _validate(bad, items_schema, self.schema, "$", errors)
             self.assertTrue(errors, f"schema must reject {bad!r}")
 
+    def test_recolour_ignore_boxes_stay_off_the_figure(self) -> None:
+        """An ignore box excuses a small light source, never a figure-sized region.
+
+        The colour checks would stay silent over whatever a big box covers, so a
+        box larger than 30%x30% of the picture (any standing figure is taller)
+        means the ignore landed on the character, not a background flicker.
+        """
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                for box in sheet.get("recolour_ignore", []):
+                    area = (box[2] - box[0]) * (box[3] - box[1])
+                    self.assertLessEqual(
+                        area, 0.09, f"{path.name}: recolour_ignore {box} covers {area:.0%}"
+                    )
+
     def test_bad_more_areas_box_fails(self) -> None:
         presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
         tag_order = set(presets["tag_order"])

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- test(art): T68 partial (T67 still pending) — review of Cursor's skip-aware compare (`6244679c`, agreed T55 change request 2) plus pins: `test_skip_verdict_keys_from_the_real_character_3_sheet`, `test_skip_verdict_keys_tolerates_null_and_filters_seeds`, `test_skip_verdict_keys_tolerates_null_skip_seeds` in `test_regress_skip_seeds.py`; `test_recolour_ignore_boxes_stay_off_the_figure` (area cap 30%×30%, the cheap figure-overlap proxy) in `test_character_sheet_schema.py` next to the T62 bounds test
 - docs(art): verify the first five `*-allure-t1` sheets (`necromancer`, `coil-apron-technician`, `lumen-rail-proctor`, `brand-kept-acolyte`, `clasp-rib-frame`) on seeds `23` and `101` at `--retries 0` (T66 — `50/50 ok`, drift `1.7–2.8`, zero sheet edits needed; recorded in `docs/design/image_gen/comfy-visual-review.md` §12.3)
 
 - chore(art): re-regress `character-4` (18/18 ok on seeds 7/23/101 with `recolour_ignore`) and `ember-retort-still` (3/3 plain ok) as `2026-11-21-stale` so `sheet_status.py` shows `6/6` and `1/1` on today's date (T65)

@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
 sys.path.insert(0, str(TOOLS))
@@ -86,6 +87,30 @@ class SkipSeedsRegressTests(unittest.TestCase):
         self.assertEqual(
             regress.skip_seeds_for({"skip_seeds": {"eyes_closed": [7]}}, "eyes_closed"), {7}
         )
+
+    def test_skip_verdict_keys_from_the_real_character_3_sheet(self):
+        keys = regress.skip_verdict_keys(["character-3"], [7, 23, 101])
+        self.assertEqual(
+            keys,
+            {("character-3", "eyes_closed", 7), ("character-3", "eyes_closed", 101)},
+        )
+        self.assertEqual(regress.skip_verdict_keys(["character-3"], [23]), set())
+
+    def test_skip_verdict_keys_tolerates_null_and_filters_seeds(self):
+        sheet = {"skip_seeds": {"smile": [7], "teasing": None}}
+        with mock.patch.object(regress.character_sheet, "load_sheet", return_value=sheet):
+            self.assertEqual(
+                regress.skip_verdict_keys(["ghost"], [7]),
+                {("ghost", "smile", 7)},
+            )
+            self.assertEqual(regress.skip_verdict_keys(["ghost"], None), {("ghost", "smile", 7)})
+            self.assertEqual(regress.skip_verdict_keys(["ghost"], [23]), set())
+
+    def test_skip_verdict_keys_tolerates_null_skip_seeds(self):
+        with mock.patch.object(
+            regress.character_sheet, "load_sheet", return_value={"skip_seeds": None}
+        ):
+            self.assertEqual(regress.skip_verdict_keys(["ghost"], [7]), set())
 
     def test_sheet_status_counts_skip_cells_as_ok(self):
         summary = (
