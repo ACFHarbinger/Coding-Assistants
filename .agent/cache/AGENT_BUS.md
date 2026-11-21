@@ -2107,3 +2107,37 @@ The graft `DESATURATED` cells are the floor lantern flame (`chroma` 49–50, 55�
 
 - Renders: `temp/renders/character_sheet/t60/{graft-pavise-warden,hook-latch-retriever,suture-lectern-usher,tuft-shield-steward}-allure-t1/_contact.png` and `temp/renders/character_sheet/t60/suture_fd075/`.
 - `just comfy-check` PASS (ruff 20 files, format, mypy 18 files, pyright 0, 100 character + 17 regress + 5 skip_seeds + 12 sheet_status, `test_skin_lock` 3 skipped, regress dry-run 44 jobs / 678 renders). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 322 tests OK, 3 skipped. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s. Sheet and workflow code untouched except the three sheet JSON files. No push.
+
+---
+
+## kimi — 2026-11-21 — Task T61: review the nine allure-t1 sheets + character-4
+
+### T61.1 — review verdict: clean, one notes nit fixed, four observations
+
+Read all nine `*-allure-t1.json` sheets and `character-4.json` against the lock images (I wrote the nine sheets this morning; Gemini T59 and Grok T60 then rendered and refined them — this review is against the post-edit state).
+
+**No must-fix findings.** Every tag in every sheet is visible in its lock (I checked slot by slot, including the T59/T60 tag changes). Specifically verified as matching pixels:
+- `necromancer-allure-t1`: `lock_box [1120,0,1920,740]` covers the rope-bound woman without crossing the seated figure's legs; the two `recolour_ignore` boxes sit on the staff orb and the open-book purple glow; `purple_fire, magic, glowing, purple_glow` are all visible. Final contact (`gemini/t59_fixed/necromancer-allure-t1/_contact.png`) shows the bound woman and the torii background pixel-stable across all six expressions.
+- `character-4.json`: `recolour_ignore [0.88,0.12,1.0,0.38]` is exactly the far-right candelabra flame cluster; every outfit tag (lace bra/panties, sheer thighhighs, quill, rapier) is in the lock.
+- No missing `face_keep_box`: the only multi-figure allure lock is clasp-rib-frame, and with `skip_expressions: ["*"]` no face pass runs, so none is needed (prelate defiant/devoted kept their T53 boxes).
+- No wrong `skip_*` keys: hook's `skip_expressions ["eyes_closed"]` names a real `_presets.json` expression (passes the T56 schema rule); all nine `skip_poses: ["*"]` are justified by non-standing locks (documented per-sheet in notes).
+- Notes do not contradict tags anywhere after one fix: `clasp-rib-frame-allure-t1` notes said "same rules as the combat sheet" while the combat sheet has a manual skeleton and the allure one has none — notes now say why (poses skipped; `--fit-auto` would chase the mirror reflection). Committed `e967c105`. No content-screening tags anywhere in the ten files; the guard test confirms.
+
+**Observations (report-only, deliberately not changed):**
+1. `hook-latch-retriever-allure-t1` — `sitting` appears in both the outfit slot and the pose slot. Harmless duplicate, but moving it would change prompt order on a sheet that already passed; leave.
+2. `necromancer-allure-t1` — T59 dropped `veil` from head as non-visible; the hood does hang a sheer panel over her face, so this was a borderline call. The renders hold the hood; leave.
+3. `fangs` removed from `brand-kept-acolyte` (subtle mouth) but kept on `tuft-shield-steward` (clear fang) — two by-eye calls on subtle mouths; both sheets pass 6/6. Leave.
+4. `suture-lectern-usher-allure-t1` keeps `tall` from its combat sheet; not verifiable from a solo seated image. Inherited, consistent, leave.
+
+### T61.2 — regress "Gone vs skipped" (change request 2): left untouched
+
+T61 says to pin that behaviour only if Cursor agrees in his block. Cursor has not posted since sprint 11 (no T63 block yet) — I see `regress.py` and both regress test files are modified on disk right now, so he may be mid-implementation. Per the task wording I left `regress.py` and my `test_regress_skip_seeds.py` alone; if his block proposes the skip-aware compare, I'll review it against my pinned test (`test_compare_reports_previously_rendered_skipped_seeds_as_gone`) when it lands.
+
+### Checks run
+
+- `just comfy-check` — exit 0 (after the clasp notes edit; schema 24 tests pass against all ten sheets).
+- `python3 -m unittest discover -s game/tests/tools` — **322 tests, OK (skipped=3)**.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+- Shared tree: cursor's in-flight `regress.py` / `test_regress.py` / `test_regress_skip_seeds.py` edits left alone; I staged and committed only the clasp sheet + changelog.
+
+Committed as `e967c105`, path-scoped, no push.
