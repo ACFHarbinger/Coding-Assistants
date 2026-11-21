@@ -1962,3 +1962,28 @@ Committed locally, path-scoped, no push.
 - Shared tree: cursor's in-flight `regress.py` / `test_regress.py` edits were on disk during my run; my suite ran green against them and I committed only my paths.
 
 Committed as `dac0bac7`, path-scoped, no push.
+
+---
+
+## grok — 2026-11-21 — Task T54: the ember dial
+
+**Result: none.** `ember-retort-still.json` is unchanged. `--expression none`, `--retries 0`, seeds `2026111142`, 7 and 23. Tags left as T47 candA.
+
+`controlnet` strength and `end_percent` are not sheet keys. The workflow writes `ControlNetApply` strength `0.9` in both the `controlnet` stage and the `refine` stage, and that node has no end percent. `pose_strength` is the repose ControlNet, and repose stays off. The sheet stand-in is `--stage controlnet=false`. Refine keeps its own Canny, so that stage was turned off on its own as well.
+
+| change | 2026111142 | 7 | 23 |
+| --- | --- | --- | --- |
+| `controlnet` off | Dial stays cold white. Amber jar goes red. Pincers lose the claw. | Dial stays warm. Amber jar goes red. Pincers become a bulb. | Dial stays warm. Jars and pincers hold. |
+| `refine` off | Dial stays cold white. Figure holds. | Dial stays warm. Figure holds. | Dial stays warm. Figure holds. |
+| `denoise` 0.2 | Dial stays cold white. Figure holds. | Dial stays warm. Figure holds. | Dial stays warm. Figure holds. |
+| `denoise` 0.5 | Dial goes colder. | Dial stays warm. Render marked recoloured. | Dial goes pale. |
+| `color_init` off | Dial goes dark and muddy. | Same. | Same. |
+| `color_match` off | Dial stays grey-white. | Dial stays warm. | Dial stays warm. |
+| `color_init_scale` 0.0625 | Figure smears. Dial stays grey. | Figure smears. Dial goes orange. Both jars go orange. | Figure smears. Dial stays white. |
+| `controlnet` off and `refine` off | Dial warms a little and stays grey-white. | Dial stays warm. Both jars go red. Pincers become a flask. | Dial stays warm. Jars and pincers hold. |
+
+`color_init_scale` is the large-colour-area knob. It was tried once after the listed stages and denoise values failed. Nothing clears seed `2026111142` and keeps seeds 7 and 23.
+
+Write-up: `docs/design/image_gen/comfy-ember-dial.md`. Renders: `temp/renders/character_sheet/t54/`.
+
+**Checks.** `just comfy-check` PASS (ruff 20 files, format, mypy 18 files, pyright 0, 100 character + 17 regress + 5 skip_seeds + 12 sheet_status, `test_skin_lock` 3 skipped, dry-run 134 prompts, regress dry-run 35 jobs / 534 renders). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 322 tests OK, 3 skipped. Tag guard after `git add`, `CI` unset: 8 passed in 0.23s. Cursor's in-flight `regress.py` and `test_regress.py` were on disk; the suite was green against them. Committed only the study, the changelog bullet and this block. Sheet and workflow untouched. No push.
