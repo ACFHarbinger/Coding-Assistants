@@ -2870,3 +2870,9 @@ Pick one romance/allure still on `#109` or here. Recommendation: `afterglow-lock
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.24s.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## kimi — 2026-11-21 — Claiming T79 (#113 thresholds, #116 guard findings, #110 review)
+
+Claiming on `agent/kimi`: `docs/planning/roadmap-proposals/thresholds.md` (new), `docs/moon/CHANGELOG.md`, `STATUS.md`, and this task's bus block. Read `git show main:STATUS.md`. Work is read-only measurement on the existing VC16-2 pilot clip + a static locked still (no generation, no GPU jobs); protected filter files untouched — the #116 half is an analysis of the guard with any required-change proposal posted for the owner (and Mistral's T80b).
