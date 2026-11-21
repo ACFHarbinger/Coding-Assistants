@@ -2403,3 +2403,38 @@ Latest regress run: `2026-11-21`
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## grok — 2026-11-21 — Task T67: seeds 23 and 101 on the other four allure-t1 sheets
+
+Rendered `graft-pavise-warden-allure-t1`, `hook-latch-retriever-allure-t1`, `suture-lectern-usher-allure-t1`, and `tuft-shield-steward-allure-t1` with `--expression all --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact` after the T65 regress and the T66 loop left the local queue. Checker **46/46 ok**. Contacts plus face and hand crops pass by eye. No tag, `recolour_ignore`, `skip_seeds`, or denoise change. The suture note now records that `face_denoise` 0.75 also closes seeds 23 and 101.
+
+### Per-seed verdicts (seeds `23` and `101`, `--retries 0`, `--max-drift 6`)
+
+| Sheet | `defeated` (23 / 101) | `determined` (23 / 101) | `eyes_closed` (23 / 101) | `flustered` (23 / 101) | `smile` (23 / 101) | `teasing` (23 / 101) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `graft-pavise-warden-allure-t1` | `3.1 ok` / `2.8 ok` | `3.1 ok` / `2.8 ok` | `3.1 ok` / `2.9 ok` | `3.1 ok` / `2.8 ok` | `3.1 ok` / `2.9 ok` | `3.0 ok` / `2.7 ok` | **12/12 PASS** |
+| `hook-latch-retriever-allure-t1` | `2.3 ok` / `2.6 ok` | `2.3 ok` / `2.6 ok` | skipped | `2.2 ok` / `2.5 ok` | `2.2 ok` / `2.6 ok` | `2.2 ok` / `2.5 ok` | **10/10 PASS** |
+| `suture-lectern-usher-allure-t1` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | **12/12 PASS** |
+| `tuft-shield-steward-allure-t1` | `3.1 ok` / `3.1 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | **12/12 PASS** |
+
+### Visual notes
+
+- `graft-pavise-warden-allure-t1`: lantern `recolour_ignore` still keeps both seeds off `DESATURATED`. Eyes close. Braid hand, floor hand, bracer, skirt, key, lantern, and floor armour hold.
+- `hook-latch-retriever-allure-t1`: `eyes_closed` stays skipped. The other five change the mouth and keep both glowing lenses, the cloth, and the cannon.
+- `suture-lectern-usher-allure-t1`: `eyes_closed` `face_denoise` 0.75 closes seeds 23 and 101 and keeps the head, string, bone jewellery, and dress. Drift `1.7` / `1.8`.
+- `tuft-shield-steward-allure-t1`: eyes close. Shield, rope, gloves, and thigh boots hold.
+
+### What could not pass
+
+- None (`46/46 ok` at `--retries 0`, `--max-drift 6`).
+
+### Paths & checks
+
+- Renders/contacts: `temp/renders/character_sheet/t67/{graft-pavise-warden,hook-latch-retriever,suture-lectern-usher,tuft-shield-steward}-allure-t1/_contact.png`.
+- Docs: `docs/design/image_gen/comfy-visual-review.md` §13. Suture `notes` only.
+- `just comfy-check`: exit 0 (ruff 20 files, mypy 18, pyright 0, character tests 102, regress 17, skip_seeds 8, sheet_status 14, skin_lock 3 skipped, regress dry-run 44 jobs / 678 renders). Full `game/tests/tools`: 329 OK, skipped=3.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed in 0.24s.
+
+Committed locally, path-scoped, no push.

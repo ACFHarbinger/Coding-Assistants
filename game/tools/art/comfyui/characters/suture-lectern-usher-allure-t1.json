@@ -2,7 +2,7 @@
   "format": "rp-character-sheet@1",
   "id": "suture-lectern-usher-allure-t1",
   "lock": "art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg",
-  "notes": "Suture Lectern-Usher T1 allure lock (864x1152). She sits on the edge of a canopy bed, legs crossed, in a high-collared black dress laced open down the front with red thread, bone bracelet and bone garter, red string in hand; a seated figure cannot take the shared standing poses, so no pose pass on this sheet. eyes_closed at the shared face_denoise 0.6 leaves seed 7's eyes open and turns the head; 0.75 closes them and keeps the string, bone jewellery and dress.",
+  "notes": "Suture Lectern-Usher T1 allure lock (864x1152). She sits on the edge of a canopy bed, legs crossed, in a high-collared black dress laced open down the front with red thread, bone bracelet and bone garter, red string in hand; a seated figure cannot take the shared standing poses, so no pose pass on this sheet. eyes_closed at the shared face_denoise 0.6 leaves seed 7's eyes open and turns the head; 0.75 closes them and keeps the string, bone jewellery and dress. Seeds 23 and 101 at the same 0.75 also close the eyes (drift 1.7 and 1.8) and keep the string, bone jewellery and dress.",
   "skip_poses": [
     "*"
   ],

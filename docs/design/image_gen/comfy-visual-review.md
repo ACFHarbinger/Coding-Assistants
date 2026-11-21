@@ -383,3 +383,20 @@ All five sheets passed **`50/50 ok`** on seeds `23` and `101` without retries or
 
 * **Visual check (contacts + zoomed seed 23/101 face grids):** All 50 renders pass by eye. `necromancer-allure-t1` keeps the bound figure pixel-locked with zero leg seam (`lock_box: [1120, 0, 1920, 740]`), vivid purple book glow, and clean `eyes_closed` on both seeds; `coil-apron-technician-allure-t1` holds profile expressions, sparking probe, and tools; `lumen-rail-proctor-allure-t1` keeps round glasses intact across all 12 expressions; `brand-kept-acolyte-allure-t1` holds all 6 expressions, whip, and candles; `clasp-rib-frame-allure-t1` keeps the faceless white mask, reflection, and wrist blades clean. No sheet changes needed.
 * **Contacts & crops:** `temp/renders/character_sheet/gemini/t66_base/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte,clasp-rib-frame}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t66_base/_crops/`.
+
+## 13. Sprint 12 Allure-T1 Sheets (Other Four) — Task T67
+
+`graft-pavise-warden-allure-t1`, `hook-latch-retriever-allure-t1`, `suture-lectern-usher-allure-t1`, and `tuft-shield-steward-allure-t1` rendered with `--expression all --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact`. Checker **46/46 ok**. Contacts and face/hand crops pass by eye. No tag, `recolour_ignore`, `skip_seeds`, or denoise change. The suture note now records that `face_denoise` 0.75 also closes seeds 23 and 101.
+
+| Sheet ID | `defeated` (23 / 101) | `determined` (23 / 101) | `eyes_closed` (23 / 101) | `flustered` (23 / 101) | `smile` (23 / 101) | `teasing` (23 / 101) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `graft-pavise-warden-allure-t1` | `3.1 ok` / `2.8 ok` | `3.1 ok` / `2.8 ok` | `3.1 ok` / `2.9 ok` | `3.1 ok` / `2.8 ok` | `3.1 ok` / `2.9 ok` | `3.0 ok` / `2.7 ok` | **12/12 PASS** |
+| `hook-latch-retriever-allure-t1` | `2.3 ok` / `2.6 ok` | `2.3 ok` / `2.6 ok` | skipped | `2.2 ok` / `2.5 ok` | `2.2 ok` / `2.6 ok` | `2.2 ok` / `2.5 ok` | **10/10 PASS** |
+| `suture-lectern-usher-allure-t1` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | `1.7 ok` / `1.8 ok` | **12/12 PASS** |
+| `tuft-shield-steward-allure-t1` | `3.1 ok` / `3.1 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | `3.1 ok` / `3.0 ok` | **12/12 PASS** |
+
+* **`graft-pavise-warden-allure-t1`** — Lantern `recolour_ignore` `[0.88, 0.72, 1.0, 0.88]` still keeps both seeds off `DESATURATED`. Eyes close on both seeds. Braid hand, floor hand, bracer, wrap skirt, key, lantern, and floor armour hold.
+* **`hook-latch-retriever-allure-t1`** — `eyes_closed` stays skipped (mask lenses stay lit). The other five change the mouth and keep both glowing lenses, the cloth, and the cannon. The polishing hand stays on the cloth.
+* **`suture-lectern-usher-allure-t1`** — `eyes_closed` `face_denoise` 0.75 closes seeds 23 and 101 and keeps the head with the lock. The string pinch, bone bracelet, bone garter, dress, and bed hand hold. Drift `1.7` / `1.8`.
+* **`tuft-shield-steward-allure-t1`** — Eyes close on both seeds. Shield, rope, gloves, and thigh boots hold.
+* **Contacts:** `temp/renders/character_sheet/t67/{graft-pavise-warden,hook-latch-retriever,suture-lectern-usher,tuft-shield-steward}-allure-t1/_contact.png`.
