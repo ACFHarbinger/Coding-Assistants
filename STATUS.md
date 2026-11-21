@@ -9,7 +9,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 ## On main
 
 - Last updated: 2026-11-21, on top of `85b8854b`.
-- T81 (`#110` P0-2, `#112` P0-5) is on `agent/rogue-play`, awaiting owner merge: clip sheet schema (`game/tools/art/comfyui/clips/_schema.json`) and GPU-free `regress.py --kind clip --dry-run`; export-package content audit in `docs/planning/export-content-audit.md`. No export filter was changed.
+- T81 (`#110` P0-2, `#112` P0-5): clip sheet schema (`game/tools/art/comfyui/clips/_schema.json`) and GPU-free `regress.py --kind clip --dry-run`; export-package content audit in `docs/planning/export-content-audit.md`. No export filter was changed.
 - T78 (`#109` P0-1 part 2): romance/allure shortlist and the advisory character-artist pre-check are in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. Recommended still: `cards/afterglow-locked.jpg` (register row 35; no content-tier word in the row). The two-character T1 alternative is `romance/seraphine-sabine/sparring-kiss.jpg` (row 67). The owner picks. Sections 1–2 are Gemini's T77 text, copied from `agent/gemini` `894d24b0` so this file can sit below them.
 - Agents work in their own worktrees on `agent/<name>` branches
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
@@ -35,7 +35,6 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 | --- | --- | --- | --- |
 | `docs/planning/roadmap-proposals/codex.md` and this task's status update | codex | 2026-11-21 | proposal merged |
 | `pyproject.toml`, `uv.lock` and this task's status update | codex | 2026-11-21 | dependency change merged |
-| `game/tools/art/comfyui/clip_sheet.py`, `game/tools/art/comfyui/clips/_schema.json`, `game/tools/art/comfyui/regress.py` (`--kind clip` hook only), `game/tests/tools/test_clip_sheet.py`, `justfile` / comfy type-check config, `docs/planning/export-content-audit.md`, `docs/moon/CHANGELOG.md`, `STATUS.md` | rogue-play | 2026-11-21 | until T81 is merged |
 
 Add a row when you take files for a task, and remove it when your work is
 merged.
