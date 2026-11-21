@@ -157,3 +157,11 @@ For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `
 ## 7. Do not game the checks
 
 Do not change `_presets.json`, the workflow JSON, or the runner to make a report pass; record what the workflow got wrong and post it on the agent bus. The schemas and `test_character_sheet_schema.py` are the contract: `just comfy-check` (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run`) must stay green, and any new sheet or doc must pass `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`.
+
+## 8. `skip_expressions` vs `skip_seeds` vs `recolour_ignore` — when to use which
+
+Three sheet keys look alike but answer different questions; all three show up in the `sheet_status.py` notes column.
+
+- **`skip_expressions`** — the figure *cannot* show the expression at all. A faceless construct sets `["*"]` (`chime-heart-bell`, `ember-retort-still`; `--expression all` then renders the plain lock once); a single expression can be skipped by name (`hook-latch-retriever-allure-t1` skips `eyes_closed` because the glowing mask lenses stay lit). Names must be `"*"` or a `_presets.json`/sheet expression (schema test).
+- **`skip_seeds`** — the expression *works*, but only on some seeds. Drop just those seeds per expression: `character-3` sets `{"eyes_closed": [7, 101]}` (only seed 23 closes the eyes with the crop tip intact, T48); `prelate-allure-t1-defiant` sets `{"smile": [23]}` (FaceDetailer tilts the chin sharply up on that seed). Seeds must be integers (schema test); a `skip` cell counts as ok in the roster. Put the evidence in `notes`.
+- **`recolour_ignore`** — a part of the *picture* may legitimately differ from the lock, so the colour checks (RECOLOURED / DESATURATED / drift) leave those picture-fraction boxes out: `character-4` excuses the candelabra flames `[[0.88, 0.12, 1.0, 0.38]]` (18/18 ok), `graft-pavise-warden-allure-t1` the floor lantern `[[0.88, 0.72, 1.0, 0.88]]`, `necromancer-allure-t1` the staff orb and book glow. Boxes are ordered fractions 0..1 (schema test). Use it for background light sources only — never on a figure: a skin-tone change goes through a derived lock (`skin_lock.py`) plus re-pointing `lock`, not through tags or ignore boxes.
