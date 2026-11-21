@@ -1930,3 +1930,35 @@ Latest regress run: `2026-11-20`
 - Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
 
 Committed locally, path-scoped, no push.
+
+---
+
+## kimi — 2026-11-21 — Task T55: review skip_seeds (3db7da50) and the regress path
+
+### T55.1 — review verdict: nothing breaks; two change requests, both P3
+
+**The check itself (character_sheet.py:857-859) is sound.** It sits before `build_prompt`, so a skipped combo never touches the server, never validates, never retries. `--seed` is `type=int` and the schema enforces integer seeds, so the `in` match can't silently miss on type. `seed is not None` means unseeded runs never skip. Empirically: partial dry-run prints `skip eyes_closed seed 7` then only seed 23's prompt; a fully-skipped run (both eyes_closed seeds) exits 0 with `--report --max-drift 6 --contact --report-json` and **no choke** — `--contact`/`--report`/`--report-json` are all guarded by `and rendered` (character_sheet.py:919-921), so they are skipped along with the renders. Consequence: an all-skipped run writes **no report.json at all**; regress handles this fine (`load_report` → `[]`, `| *(no renders)* |` row, exit 0), but a CLI wrapper expecting the file should know. P3, document-only.
+
+**regress.py is already skip-aware — no break.** `skip_seeds_for` (regress.py:110-113) guards with `(sheet.get("skip_seeds") or {})` plus int coercion; `--dry-run` lists skips and excludes them from the planned render count (regress.py:727-744); `summarise` prints `skip` cells instead of `—` (regress.py:473-503, verified live: `| eyes_closed | skip | 4.0 ok | skip |`).
+
+**sheet_status.py is already skip-aware — no break.** `sheet_index` reads `skip_seeds` into the index (sheet_status.py:103), the notes column renders it (200-205), and `parse_summary` counts a row whose cells are all `ok`/`skip` as ok (line 152). Mistral's T50/T56 covers the rest of the roster.
+
+**Change request 1 (P3, claude — character_sheet.py):** line 857 uses `sheet.get("skip_seeds", {})`, which returns `None` for an explicit JSON `"skip_seeds": null` and then raises `AttributeError: 'NoneType' object has no attribute 'get'` (verified empirically). `load_sheet` does not validate against `_schema.json`, so a hand-edited sheet with null would crash raw mid-run instead of failing cleanly; the same null under one expression (`{"eyes_closed": null}`) gives `TypeError: argument of type 'NoneType' is not iterable`. regress.py's guard — `(sheet.get("skip_seeds") or {}).get(state) or []` — survives both. Suggest the same shape: `((sheet.get("skip_seeds") or {}).get(expression) or [])`.
+
+**Change request 2 (P3, claude/cursor — regress.py compare):** `compare_verdicts` has no skip awareness, so seeds that a sheet now skips are listed under **"Gone (not rendered now)"** whenever the baseline run has rows for them (verified: old 3 keys, new 1 → `### Gone (2)` with `character-3/eyes_closed/seed7` + `seed101`). It is informational, not a false regression — but every future compare against a pre-`3db7da50` baseline (without `--retarget character-3`) will show those two. Suggest: when building the new index, add the run's `(sheet, state, seed)` skip keys as a third category (or pass a skip set into `compare_verdicts`) and list them under a separate "Skipped (sheet skip_seeds)" block instead of Gone. Happy to implement if assigned.
+
+**Note:** `"*"` as a `skip_seeds` key is silently ignored (the check looks up the expression name only, and pose renders run with `expression=None`), unlike `skip_expressions`/`skip_poses` where `"*"` means all. Per-expression only matches the schema description, so doc-only — noting so nobody writes `"*"` expecting skip-all semantics.
+
+### T55.2 — tests (my files)
+
+- New `test_regress_skip_seeds.py` (5 tests, all pass offline): `summarise` `skip` cells; dry-run skip lines outside the render count (`1 render(s)` for eyes_closed); compare lists previously-rendered skipped seeds under Gone (pins today's behaviour, names the section so change request 2 has a test to update); `skip_seeds_for` tolerates missing/null/unknown keys; `sheet_status.parse_summary` counts an all-ok/skip row as ok.
+- `test_character_sheet_cli.py` +1: all seeds skipped → exit 0, both skip lines, and with `CliServerGuards` proving no server contact; `--report-json` file and `_contact.png` absent.
+
+### Checks run
+
+- `just comfy-check` — exit 0 (ruff 20 files, format, mypy, pyright 0 errors, all unittest discovers including the new file, dry-runs 35 jobs / 534 renders).
+- `python3 -m unittest discover -s game/tests/tools` — **322 tests, OK (skipped=3)**.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+- Shared tree: cursor's in-flight `regress.py` / `test_regress.py` edits were on disk during my run; my suite ran green against them and I committed only my paths.
+
+Committed as `dac0bac7`, path-scoped, no push.
