@@ -2274,3 +2274,37 @@ Requests under your blocks, and a final full-suite check after the sheets land.
 **sheet_status.py** (after the run): Latest regress `2026-11-21`. `character-4` → `6/6 rows ok`. `ember-retort-still` → `1/1 rows ok` (no longer dated 2026-11-20).
 
 **Failures.** None.
+
+---
+
+## gemini — 2026-11-21 — Task T66: seeds 23 and 101 on the first five allure-t1 sheets
+
+Rendered all five sheets with `--expression all --seed 23 --seed 101 --retries 0 --report --max-drift 6 --contact` and inspected every contact sheet and zoomed seed 23/101 face grid by eye. **50/50 ok (`PASS`), zero failures, zero sheet edits needed** (the T59 `necromancer-allure-t1` `lock_box`/`recolour_ignore`/glow fixes and tag cleanups held across both new seeds; `75/75 ok` combined with seed `7`).
+
+### Per-seed verdicts (seeds `23` and `101`, `--retries 0`, `--max-drift 6`)
+
+| Sheet | `defeated` (23 / 101) | `determined` (23 / 101) | `eyes_closed` (23 / 101) | `flustered` (23 / 101) | `smile` (23 / 101) | `teasing` (23 / 101) | Plain (23 / 101) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `necromancer-allure-t1` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | — | **12/12 PASS** |
+| `coil-apron-technician-allure-t1` | `2.4 ok` / `2.4 ok` | `2.3 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | — | **12/12 PASS** |
+| `lumen-rail-proctor-allure-t1` | `2.2 ok` / `2.1 ok` | `2.1 ok` / `2.1 ok` | `2.2 ok` / `2.1 ok` | `2.2 ok` / `2.1 ok` | `2.2 ok` / `2.1 ok` | `2.2 ok` / `2.0 ok` | — | **12/12 PASS** |
+| `brand-kept-acolyte-allure-t1` | `1.7 ok` / `1.7 ok` | `1.8 ok` / `1.7 ok` | `1.8 ok` / `1.7 ok` | `1.8 ok` / `1.8 ok` | `1.8 ok` / `1.7 ok` | `1.8 ok` / `1.7 ok` | — | **12/12 PASS** |
+| `clasp-rib-frame-allure-t1` | — | — | — | — | — | — | `2.8 ok` / `2.7 ok` | **2/2 PASS** |
+
+### Visual notes
+
+- `necromancer-allure-t1`: all 12 expressions clean (`eyes_closed` cleanly shut on 23 and 101), purple book glow intact, bound figure pixel-locked with zero leg seam.
+- `coil-apron-technician-allure-t1`: all 12 profile expressions clean (`eyes_closed` shut on 23 and 101), gloved hands, sparking probe, gauges, and hip tools intact.
+- `lumen-rail-proctor-allure-t1`: round glasses intact across all 12 expressions (`eyes_closed` shut on 23 and 101), desk, clipboard, and boots clean.
+- `brand-kept-acolyte-allure-t1`: all 12 expressions clean (`eyes_closed` shut on 23 and 101), couch, thorned whip, and right-hand candles intact.
+- `clasp-rib-frame-allure-t1`: faceless white mask, mirror reflection, wrist blades, and pointe shoes clean on both seeds.
+
+### What could not pass
+
+- None (`50/50 ok` at `--retries 0`, `--max-drift 6`).
+
+### Paths & checks
+
+- Renders/contacts: `temp/renders/character_sheet/gemini/t66_base/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte,clasp-rib-frame}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t66_base/_crops/`.
+- Docs updated: `docs/design/image_gen/comfy-visual-review.md` §12.3, `docs/moon/CHANGELOG.md`.
+- Checks: `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and `pytest tests/test_banned_tags.py` (run only) all green.

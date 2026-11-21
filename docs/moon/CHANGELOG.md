@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(art): verify the first five `*-allure-t1` sheets (`necromancer`, `coil-apron-technician`, `lumen-rail-proctor`, `brand-kept-acolyte`, `clasp-rib-frame`) on seeds `23` and `101` at `--retries 0` (T66 — `50/50 ok`, drift `1.7–2.8`, zero sheet edits needed; recorded in `docs/design/image_gen/comfy-visual-review.md` §12.3)
+
 - chore(art): re-regress `character-4` (18/18 ok on seeds 7/23/101 with `recolour_ignore`) and `ember-retort-still` (3/3 plain ok) as `2026-11-21-stale` so `sheet_status.py` shows `6/6` and `1/1` on today's date (T65)
 
 - feat(art): `regress.py` lists `skip_seeds` under Skipped (not Gone) in `--compare`, adds `--seed N` and a Per-seed ok/fail/skip table; T63 nine allure-t1 sheets on seed 7 vs `2026-11-21` — 48/48 ok, wall 2338.7s, zero colour/drift failures (hook `eyes_closed` absent via `skip_expressions`)

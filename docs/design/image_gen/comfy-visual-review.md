@@ -368,3 +368,18 @@ Five `*-allure-t1` sheets rendered on seed `7` with `--expression all --seed 7 -
 * **`brand-kept-acolyte-allure-t1`** — `6/6 ok` (drift `1.6`). All 6 expressions, velvet couch, coiled thorned whip, and right-hand candles hold cleanly. Removed non-visible `fangs` from `expression` and re-verified `6/6 ok`.
 * **`clasp-rib-frame-allure-t1`** — `1/1 ok` (drift `2.7`, plain render). Faceless white mask, mirror reflection, white rib-laced latex, wrist claws, pointe shoes, and candelabra hold cleanly; no edits needed.
 * **Contacts & crops:** `temp/renders/character_sheet/gemini/t59_fixed/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/clasp-rib-frame-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/_crops/`.
+
+### 12.3 Multi-Seed Verification (Seeds `23` and `101`, `--retries 0`, `--max-drift 6`) — Task T66
+
+All five sheets passed **`50/50 ok`** on seeds `23` and `101` without retries or further sheet edits (`75/75 ok` combined with seed `7`):
+
+| Sheet ID | `defeated` (23 / 101) | `determined` (23 / 101) | `eyes_closed` (23 / 101) | `flustered` (23 / 101) | `smile` (23 / 101) | `teasing` (23 / 101) | Plain (23 / 101) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `necromancer-allure-t1` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | `2.2 ok` / `2.2 ok` | — | **12/12 PASS** |
+| `coil-apron-technician-allure-t1` | `2.4 ok` / `2.4 ok` | `2.3 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | `2.4 ok` / `2.4 ok` | — | **12/12 PASS** |
+| `lumen-rail-proctor-allure-t1` | `2.2 ok` / `2.1 ok` | `2.1 ok` / `2.1 ok` | `2.2 ok` / `2.1 ok` | `2.2 ok` / `2.1 ok` | `2.2 ok` / `2.1 ok` | `2.2 ok` / `2.0 ok` | — | **12/12 PASS** |
+| `brand-kept-acolyte-allure-t1` | `1.7 ok` / `1.7 ok` | `1.8 ok` / `1.7 ok` | `1.8 ok` / `1.7 ok` | `1.8 ok` / `1.8 ok` | `1.8 ok` / `1.7 ok` | `1.8 ok` / `1.7 ok` | — | **12/12 PASS** |
+| `clasp-rib-frame-allure-t1` | — | — | — | — | — | — | `2.8 ok` / `2.7 ok` | **2/2 PASS** |
+
+* **Visual check (contacts + zoomed seed 23/101 face grids):** All 50 renders pass by eye. `necromancer-allure-t1` keeps the bound figure pixel-locked with zero leg seam (`lock_box: [1120, 0, 1920, 740]`), vivid purple book glow, and clean `eyes_closed` on both seeds; `coil-apron-technician-allure-t1` holds profile expressions, sparking probe, and tools; `lumen-rail-proctor-allure-t1` keeps round glasses intact across all 12 expressions; `brand-kept-acolyte-allure-t1` holds all 6 expressions, whip, and candles; `clasp-rib-frame-allure-t1` keeps the faceless white mask, reflection, and wrist blades clean. No sheet changes needed.
+* **Contacts & crops:** `temp/renders/character_sheet/gemini/t66_base/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte,clasp-rib-frame}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t66_base/_crops/`.
