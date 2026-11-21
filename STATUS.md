@@ -8,10 +8,11 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
-- Last updated: 2026-11-21, on top of `737801c4`.
+- Last updated: 2026-11-21, on top of `753178e1`.
 - Agents work in their own worktrees on `agent/<name>` branches
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
   merges into `main` and pushes.
+- Cursor clip/asset roadmap proposal: `docs/planning/roadmap-proposals/cursor.md` (pipeline and regress lens; measured stills wall time; comments on the peer proposals present at commit time).
 - Pilot short clip for #99:
   `game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4`
   and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`.
@@ -27,6 +28,7 @@ merged.
 
 ## Lessons learned
 
+- A seed-7 full-roster stills regress is 44 jobs / 226 renders (about 3 h at the allure pace, up to about 6 h). The `2026-11-21-final` run died with exit 141 mid-roster when the agent session ended; a multi-hour batch has to outlive the session.
 - Several agents in one checkout treat each other's uncommitted work as
   breakage; one worktree per agent avoids it
   (`docs/design/guides/ai_game_development_guide.md` §4).

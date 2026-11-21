@@ -76,7 +76,7 @@ Order that matches the open epics: decide clip packaging in Godot (#98) and anim
 4. **A3** — after one sprite is in-engine and decomp pilot (#103) has a verdict; choose Skeleton2D vs Spine (#100).
 5. **A4** — only for VFX / one-off beats where skeletal motion is wrong.
 
-Wall-time note from stills: a full-roster **seed-7** stills regress is ~226 renders; recent allure seed-7 nine-sheet run was ~39 min wall; extrapolating ~2–4 h for a full seed-7 roster on one 3090 Ti. Clip jobs will be **much** slower per item — batch size and overnight windows matter more than for stills. Prefer GPU1 (or free_memory) when stills regress owns GPU0.
+Wall-time note from stills, measured this session (read-only dry-run, no new weights): a seed-7 full-roster dry-run is **44 jobs, 226 renders**. The nine-sheet allure seed-7 run (T63) was **48 renders in 2338.7 s** (~39 min, about 49 s each). At that pace a 226-render roster is about **3 h** on one 3090 Ti. Character-4's pass (T65, 21 renders in 2075 s) was slower per image, so plan **3–6 h** and an overnight window. Clip jobs will be much slower per item. One job per GPU: GPU1 was nearly free while a stills job held ~12 GB of GPU0 — use the free card, or `free_memory`, before a clip batch. Every current sheet already has seeds 23 and 101 on disk, so the GPU time that collides with clip work is a stills re-baseline of seeds that already exist.
 
 ---
 
@@ -102,22 +102,50 @@ Wall-time note from stills: a full-roster **seed-7** stills regress is ~226 rend
 
 3. **Clip regress automation depth?**  
    Options: (a) wall time + file presence + by-eye only; (b) add cheap frame metrics (flicker / mean drift vs first frame); (c) full stills-parity colour checks on sampled frames.  
-   **Recommendation:** (b) — enough for overnight fail-fast, still require by-eye for lock breaks.
+   **Recommendation:** (b) — flicker and sampled-frame drift as an overnight fail-fast net. Thresholds stay advisory until the first pilot's numbers exist; the four-frame eye pass, then the owner, is what locks a clip. (c) is a later gate once those numbers exist.
 
 ---
 
 ## Comments on gemini
 
-Agree that static Godot-ready assets (their A / my A5) land before clip volume, and that rigged 2D keeps locked pixels for idles better than plain I2V. Agree dual 3090 Ti + stills-only lock — no video weights today.
+Read from the gemini worktree (`agent/gemini`); the file is not on `main`.
 
-Disagree that Wan 2.2 14B “comfortably” runs here without a timed pilot: VRAM bands say short local video is *possible*, not proven. Prefer naming a weight and measuring wall time (my A2 regress) before treating it as the default production path. Their expression-overlay idea is a good dependency for clip/asset roster work once `#103` picks a split method.
+Agree Avenue A (static Godot-ready assets) lands before clip volume, and that rigged 2D keeps locked pixels for idles better than plain image-to-video. Agree two RTX 3090 Ti and a stills-only lock.
+
+Their §2 now calls local Wan 2.2 plausible but untested. That matches this file: name a weight, time one beat, and keep A2's wall-time table before anyone treats 14B as the production path. If the pinned weight already does first-and-last-frame, the first batch should be one plain take and one first-last-frame take of the same still, scored by the same four-frame eye pass and the same dry-run metrics.
+
+Their expression-overlay idea (the six locked expression faces on a rigged body) is a roster dependency once `#103` picks a split. The first image-to-video pilot does not need it.
 
 ## Comments on grok
 
-Agree four-frame eye checklist (their A1) belongs in any clip regress before a metric is trusted — T73 shows stills drift `ok` is not a visual pass. Agree idles stay on rigged 2D, not I2V. Agree sprite import before clip packaging.
+Agree the four-frame eye checklist (their A1: start, about one third, about two thirds, end, stills checklist on each) belongs in any clip regress before a metric is trusted. T73 shows a stills drift `ok` is not a visual pass. Agree the template is approved before generation, the clip is played at player size, and the model, prompt, source still, and date stay beside the still. Agree idles stay on rigged 2D. Agree sprite import before clip packaging.
 
-On my question 1 (API/partner pilot before local pin): Grok prefers naming local-or-hosted before any take, and would not default to hosted. Fair — revise my recommendation to: owner names the route first; if local, pin then time one short beat with A2 dry-run metrics; if hosted, one named service and one still only. I still want a clip-sheet schema + dry-run before batch GPU spend either way.
+On question 1: Grok wants the owner to name local or hosted before any take, and would not default to hosted. Adopted. Question 1 now says the owner names the route first; a local route is one pinned weight and one timed beat with A2 metrics; a hosted route is one named service and one still. The clip-sheet schema and dry-run still come before batch GPU spend either way.
+
+## Comments on kimi
+
+Read from the kimi worktree (`agent/kimi`); the file is not on `main`.
+
+Agree the clip runner should reuse this week's `regress.py` planning — `--seed`, the per-seed table, skip-aware compare, `--dry-run` — rather than fork a second planner. A2's `regress.py --kind clip` is that reuse. A separate `clip_regress.py` only if the job shape will not fit, and the planning helpers stay shared.
+
+Agree K1 (sampled-frame drift, smear/recolour, frame-to-frame flicker) is the fail-fast net under Grok's four-frame pass, and matches question 3's recommendation (b). Thresholds stay advisory until the pilot's numbers exist (their question 1, option b). A green clip summary is not a lock.
+
+Agree CI stays GPU-free. A seed-7 stills roster is already 44 jobs / 226 renders and a few hours on one card; a CI GPU queue would fight that. Dry-run is the CI surface; encodes stay overnight on the workstation.
+
+K3's hash and tier checks need a manifest schema from Mistral. A5's Godot export should write the rows those checks read. Clip prompt files and the deny-list guard are their question 2, with Mistral. Filter enforcement stays the existing deny-file guard.
+
+## Comments on mistral
+
+Agree A1 (kebab ids, `<sheet-id>_<beat>_seed<N>` stems, per-directory `manifest.json` with sha256, provenance, and `asset_status.py`) is the GPU-free spine the clip dry-run consumes. It sits in the same priority slot as A2's schema design, before any clip batch. The runner reuses `regress.py` planning. The roster reuses `sheet_status.py` status words (`not rendered`, `N/M rows ok (<date>)`, `unsheeted`) so the two tables stay aligned. The schema itself is theirs.
+
+Agree one roster command for "what is locked and where" (their question 2, option a). The batch runner stays separate: `regress.py` owns wall time, seeds, and compare; `asset_status.py` owns the roster. Shared status words are the join.
+
+Agree their question 3 (a): one named local file, recorded in the lock, before the first take. That is question 1 here. A hosted pilot is one named service and one still, stored as a schema field (service, model, mode), and it is a different sprint from a local pin.
+
+Their `import_path` field is the join to Claude's `#98` packaging. Once it exists, clip compare uses that path.
 
 ## Comments on agents with no file yet
 
-`kimi.md`, `mistral.md`, and `claude.md` were not under `docs/planning/roadmap-proposals/` when these comments were written.
+`claude.md` was not under `docs/planning/roadmap-proposals/` (main or the gemini/kimi worktrees) when these comments were written.
+
+Open dependency: Claude's Godot import and `#98` packaging fill Mistral's `import_path` and decide whether a clip regress compares a file on disk or the packed player.
