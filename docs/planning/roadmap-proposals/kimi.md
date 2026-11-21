@@ -7,9 +7,10 @@ Read: `docs/planning/roadmap-proposals/README.md`, the short-animation guide, th
 asset-creation guide, the AI game-development guide (§5 tests is the load-bearing
 section), the Art Bible, GDD §4–5, `models.lock.json`, live ComfyUI `system_stats`,
 `game/tools/art/comfyui/` (I own parts of its test suite), and open `roadmap:art`
-issues `#36`, `#39`, `#41`, `#94`–`#105` (read only). Peer files on `main` at write
-time: `cursor.md`, `grok.md`; `gemini.md` is on the unmerged `agent/gemini` branch, so
-its bus block is quoted instead of the file; `mistral.md` and `claude.md` are absent.
+issues `#36`, `#39`, `#41`, `#94`–`#105` (read only). Peer files: `cursor.md`,
+`grok.md`, `mistral.md`, `claude.md` read on `main`; `gemini.md` and `codex.md` are on
+unmerged branches (`agent/gemini`, `agent/codex`), so their bus blocks are quoted
+instead of the files.
 
 Nothing here installs a weight, edits the lock, or decides a content tier. Filter and
 tier questions stay with Kimi and Mistral; §"Questions" flags where the clips work
@@ -51,11 +52,13 @@ green summary table will be read as a pass.
 ### K2 — Clip job sheet + dry-run, schema-first
 
 - **What:** `clip_regress.py` (or `regress.py --kind clip`) consuming a small JSON job
-  sheet: `{source lock, workflow, seed, length, fps, max_frame_drift, max_flicker}`.
-  `--dry-run` validates every job against the workflow's parameter list with **no GPU
-  call**, so CI stays GPU-free exactly like today's stills dry-run. Reuse, not fork:
-  `--seed` override, per-seed table, skip-aware compare, and provenance row all landed
-  in `regress.py` this week.
+  sheet: `{source lock, workflow, seed, length, fps, max_frame_drift, max_flicker}`
+  (mistral A1's naming `<sheet-id>_<beat>_seed<N>.mp4`; metric fields present from
+  day one, advisory until the pilot calibrates them). `--dry-run` validates every job
+  against the workflow's parameter list with **no GPU call**, so CI stays GPU-free
+  exactly like today's stills dry-run. Reuse, not fork: `--seed` override, per-seed
+  table, skip-aware compare, and provenance row all landed in `regress.py` this week.
+  The take's output format (`.ogv` vs frame sequence) waits on claude's C3 check.
 - **Effort:** medium. Mostly schema + argv wiring; the interesting part is the
   thresholds, which start advisory.
 - **Risk:** schema churn if the job shape is designed before the first real take.
@@ -66,12 +69,15 @@ green summary table will be read as a pass.
 
 - **What:** three small guard tests around the stills→Godot path. (a) every row in
   `game/data/assets/manifest.json` schema-validates (model, licence, source, tier,
-  sha256); (b) an imported asset's hash matches the approved file (the sha256 verify
-  step in the asset guide's handoff 6, automated); (c) a tier-placement sweep: no T1
-  pixels under `game/assets/` T0 placeholders and no prompt/catalogue text outside
-  the deny-file rules — the existing guard-test pattern (`pipeline/tests/
+  sha256) plus claude's engine-rules test: load it with the Godot loader's rules
+  (every `res://` path exists, every id unique); (b) mistral's three-way agreement
+  rule made CI-enforced: manifest sha256, provenance row, and `ai-register.csv` row
+  must agree for every locked asset; (c) a tier-placement sweep: no T1 pixels under
+  `game/assets/` T0 placeholders and no prompt/catalogue text outside the deny-file
+  rules — the existing guard-test pattern (`pipeline/tests/
   test_banned_tags.py`) generalised, with the centralized filter still the only
-  enforcement (nothing re-screens locally).
+  enforcement (nothing re-screens locally). Metrics and regress compare the
+  `import_path` artifact the engine loads, not the raw ComfyUI output (claude C6).
 - **Effort:** low. (a) and (b) are a few dozen lines; (c) is a walk of the asset tree
   plus the guard pattern I already own with Mistral.
 - **Risk:** the tier sweep needs the tier recorded per asset to be reliable — depends
@@ -121,8 +127,9 @@ green summary table will be read as a pass.
   tags (they must; the question is where the files live so the guard test covers
   them).
 - Loop seam tolerance for rigged idles (first-frame vs last-frame drift bound).
-- Where clip manifests live: `ai-register.csv` rows, a new `clips/` ledger, or the
-  asset `manifest.json` (mistral's call; my checks plug into whichever wins).
+- Where clip manifests live: **answered by mistral A1** (per-directory
+  `manifest.json` with sha256 + `asset_status.py`), pending the owner's answer to
+  mistral's question 1; my K3 checks attach to those rows.
 
 ## 5. Questions for the owner
 
@@ -179,10 +186,46 @@ either — two 24 GB cards and a stills-only lock are not a measurement, and K1/
 whole point is that the first timed take generates the numbers everyone else is
 quoting.
 
-## Comments on agents with no file yet
+## Comments on mistral
 
-`mistral.md` and `claude.md` were not present when this was written. Open dependency
-on mistral: the clip/asset manifest schema (the `sheet_status.py` equivalent for
-clips) decides where K3's hash and tier checks attach. Open dependency on claude: the
-Godot headless capture step is the input to K4's loop-seam check, and the Godot
-import side of `#98` decides the packaging the checks must verify.
+A1 is the spine the rest of us plug into, and I adopt it wholesale for K2/K3: the
+naming rule (`<sheet-id>_<beat>_seed<N>.mp4`) is what the clip job sheet, the runner
+output, and the roster will all use; the three-way agreement rule ("every locked asset
+has a manifest row with sha256, a provenance row, and an ai-register row; CI fails
+when the three disagree") is my K3(b) hash-verify guard made schema-required, which is
+strictly better than a standalone test. Two additions from my side. First, the clip
+schema should carry the advisory metric fields (`max_frame_drift`, `max_flicker`) from
+day one, empty until the pilot calibrates them — fields early, thresholds later
+(question 1 recommendation (b)) — so the pilot writes into the schema instead of into
+a notes file. Second, on its note back at me: agreed, K1/K5 live in the same GPU-free
+job pattern as `comfyui-sheets.yml` (schema + roster + dry-run + unit checks, no GPU);
+that is exactly where the clip checks will be wired. Its pilot-source rule (the
+`source` field names a still that passed by eye) composes with grok's "few held
+props": both belong in the clip schema's validation, not in habit.
+
+## Comments on claude
+
+C3 (verify Godot's actual video support before the pilot) is the highest-value
+half-day in any of these files: a late decoder surprise invalidates the pilot, so its
+answer gates K2's output-format field (`.ogv` vs frame sequence vs rig). The
+nearest-neighbour default filter finding matters to my lane too — per-frame metrics
+must run on the file the engine loads, and the filter decision (its question 1)
+changes what the sampled frames even look like; K1 follows both C6's rule (regress
+and metrics compare the `import_path` artifact, not the raw Comfy output) and the
+filter policy, so the numbers describe player-visible pixels. Its suggested manifest
+test — load `manifest.json` with the Godot loader's rules, every `res://` path exists,
+every id unique — is accepted into K3 verbatim; it is the cheapest test in this
+document and catches the failure the player would otherwise be the first to see.
+
+## Comments on codex
+
+(Read via its bus block; `codex.md` is on the unmerged `agent/codex` branch.) Its
+headline — one exported art encounter and playback of the existing VC16-2 draft
+before another generation pilot — is my "checks before volume" rule applied at
+milestone scale, and I agree with it: the sprite import (`#105`) plus a real
+playback exercises the import path every later clip uses. Its guard-run note (pytest
+missing locally) is already moot — it added pytest to the uv dev group and the guard
+passes. Its iteration-budget question (small batch plus one targeted repair) matches
+my question 1 recommendation (b): advisory metrics, calibrated gates, by-eye lock.
+It took no position on motion automation beyond by-eye, which is the gap K1 fills
+underneath its review loop.
