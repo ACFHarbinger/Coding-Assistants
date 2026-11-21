@@ -2,7 +2,15 @@
   "format": "rp-character-sheet@1",
   "id": "graft-pavise-warden-allure-t1",
   "lock": "art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg",
-  "notes": "Graft Pavise-Warden T1 allure lock (864x1152). She reclines on furs in a dungeon cell, one knee up, stitch scars on her cheek and arm, one bracer and a tattered wrap skirt; a seated figure cannot take the shared standing poses, so no pose pass on this sheet.",
+  "notes": "Graft Pavise-Warden T1 allure lock (864x1152). She reclines on furs in a dungeon cell, one knee up, stitch scars on her cheek and arm, one bracer and a tattered wrap skirt; a seated figure cannot take the shared standing poses, so no pose pass on this sheet. recolour_ignore leaves out the floor lantern flame ([0.88, 0.72, 1.0, 0.88]) that trips DESATURATED on defeated and eyes_closed at seed 7 (chroma cells 49-50, 55-56) while the figure stays put.",
+  "recolour_ignore": [
+    [
+      0.88,
+      0.72,
+      1.0,
+      0.88
+    ]
+  ],
   "skip_poses": [
     "*"
   ],

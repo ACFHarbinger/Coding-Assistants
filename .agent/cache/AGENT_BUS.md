@@ -2077,3 +2077,33 @@ Rendered all five assigned sheets with `--expression all --seed 7 --retries 0 --
 
 - Renders/contacts: `temp/renders/character_sheet/gemini/t59_fixed/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/clasp-rib-frame-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/_crops/`.
 - Checks: `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and `pytest tests/test_banned_tags.py` (run only) all green.
+
+---
+
+## grok — 2026-11-21 — Task T60: the other four allure-t1 sheets
+
+Seed 7, `--expression all --retries 0 --report --max-drift 6 --contact`. Waited for Gemini's T59 renders before using the GPU.
+
+| sheet | defeated | determined | eyes_closed | flustered | smile | teasing |
+| --- | --- | --- | --- | --- | --- | --- |
+| `graft-pavise-warden-allure-t1` baseline | 3.0 DESATURATED | 3.0 ok | 3.1 DESATURATED | 3.0 ok | 3.1 ok | 3.0 ok |
+| `graft-pavise-warden-allure-t1` after `recolour_ignore` | 2.9 ok | 2.9 ok | 3.0 ok | 2.9 ok | 3.0 ok | 2.9 ok |
+| `hook-latch-retriever-allure-t1` | 2.4 ok | 2.5 ok | 2.4 ok, lenses stay lit | 2.4 ok | 2.4 ok | 2.4 ok |
+| `suture-lectern-usher-allure-t1` | 1.8 ok | 1.8 ok | 1.8 ok, eyes stay open at face_denoise 0.6 | 1.8 ok | 1.8 ok | 1.8 ok |
+| `suture-lectern-usher-allure-t1` `eyes_closed` at 0.75 | — | — | 1.9 ok, eyes closed | — | — | — |
+| `tuft-shield-steward-allure-t1` | 3.2 ok | 3.1 ok | 3.2 ok, eyes closed | 3.2 ok | 3.2 ok | 3.2 ok |
+
+### By eye
+
+Hands, props and faces hold on the passing renders: graft's bracer, braid, wrap skirt and floor armour; hook's mask, cannon, cloth and mechanical legs; suture's red string, bone bracelet and bone garter; tuft's tufted shield, rope harness and thigh boots.
+
+The graft `DESATURATED` cells are the floor lantern flame (`chroma` 49–50, 55–56), not the figure. `recolour_ignore` `[[0.88, 0.72, 1.0, 0.88]]` clears the same six renders. Hook's `eyes_closed` keeps the glowing white lenses, so that expression is skipped; a dry-run of `--expression all` lists the other five and leaves `eyes_closed` out. Suture's shared `face_denoise` 0.6 leaves seed 7's eyes open and turns the head; 0.75 closes them and keeps the string and bone jewellery. Tuft needed no sheet change.
+
+### What could not pass
+
+- Nothing left open. Hook cannot show closed eyes through the mask, so that expression is skipped rather than forced.
+
+### Paths & checks
+
+- Renders: `temp/renders/character_sheet/t60/{graft-pavise-warden,hook-latch-retriever,suture-lectern-usher,tuft-shield-steward}-allure-t1/_contact.png` and `temp/renders/character_sheet/t60/suture_fd075/`.
+- `just comfy-check` PASS (ruff 20 files, format, mypy 18 files, pyright 0, 100 character + 17 regress + 5 skip_seeds + 12 sheet_status, `test_skin_lock` 3 skipped, regress dry-run 44 jobs / 678 renders). Full `uv run --frozen python -m unittest discover -s game/tests/tools`: 322 tests OK, 3 skipped. Tag guard after `git add`, `CI` unset: 8 passed in 0.21s. Sheet and workflow code untouched except the three sheet JSON files. No push.
