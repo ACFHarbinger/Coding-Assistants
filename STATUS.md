@@ -22,10 +22,13 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 - Existing courtyard draft clip (VC16-2; playback/packaging test under `#98` in the adopted roadmap; not the new `#99` six-cell pilot):
   `game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4`
   and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`. Model, licence and seed stay `unknown`.
-- Sprint 13 (`agent/gemini`, pending owner merge): T72 by-eye review of
+- Sprint 13 (`agent/gemini`, merged): T72 by-eye review of
   `character-3` (`16/16 ok`, unchanged) and `character-2` (`eyes_closed`
   `face_denoise: 0.75`, `left_hand_on_thigh` removed), visual review §15, and
   Track B roadmap proposal `docs/planning/roadmap-proposals/gemini.md`.
+- Sprint 14 T77 (`agent/gemini`, pending owner merge): `#109` (P0-1 part 1)
+  shortlists in `docs/planning/roadmap-proposals/shortlists.md` (combat-card-with-weapon
+  and first sprite/rig character, with 1:1 inspection crops).
 
 ## Who holds which files
 

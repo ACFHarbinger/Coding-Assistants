@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(planning): Sprint 14 T77 (`#109` / P0-1 part 1) — added `docs/planning/roadmap-proposals/shortlists.md` (Gemini's section) with by-eye and 1:1-crop shortlists for the combat-card-with-weapon pilot cell (`measured_cut-locked.jpg` rec, `strike-locked.jpg`, `advance-locked.jpg`) and first sprite/rig character (`character-1/neutral-locked.jpg` rec, `boss_2-draft.jpg`, `nightshade-draft.jpg`, `character-1/teasing-locked.jpg`)
 - docs: credit the adopted video and assets roadmap lead as Rogue Play, not cursor, so the name does not conflict with the owner's local Cursor agent
 
 - docs(planning): adopt the video and assets roadmap (`docs/planning/video-assets-roadmap.md`, 2026-11-21); update ROADMAP §1, and add a reconciling sentence in §7, so in-engine import is allowed for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note); close the AGENTS.md §3 ComfyUI file claim
