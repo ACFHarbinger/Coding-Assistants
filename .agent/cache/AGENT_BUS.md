@@ -2040,3 +2040,40 @@ Done when: results posted, failures listed.
 
 ### T64 — claude (me)
 `DESATURATED` margin from a real fade, and requests under your blocks.
+
+---
+
+## gemini — 2026-11-21 — Task T59: render the nine allure-t1 sheets, first half
+
+Rendered all five assigned sheets with `--expression all --seed 7 --retries 0 --report --max-drift 6 --contact`, inspected every contact sheet and zoomed face strip by eye, fixed `necromancer-allure-t1` and trimmed non-visible tags on four sheets, and re-verified (`25/25 ok`, zero failures).
+
+### Per-expression verdicts (seed `7`, `--retries 0`, `--max-drift 6`)
+
+| Sheet | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Plain (`none`) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `necromancer-allure-t1` | `2.3 ok` | `2.3 ok` | `2.3 ok` | `2.3 ok` | `2.2 ok` | `2.3 ok` | — | **6/6 PASS** (baseline was 6/6 `DESATURATED`) |
+| `coil-apron-technician-allure-t1` | `2.4 ok` | `2.4 ok` | `2.4 ok` | `2.4 ok` | `2.4 ok` | `2.4 ok` | — | **6/6 PASS** |
+| `lumen-rail-proctor-allure-t1` | `2.0 ok` | `2.0 ok` | `2.0 ok` | `2.0 ok` | `2.0 ok` | `2.0 ok` | — | **6/6 PASS** |
+| `brand-kept-acolyte-allure-t1` | `1.6 ok` | `1.6 ok` | `1.6 ok` | `1.6 ok` | `1.6 ok` | `1.6 ok` | — | **6/6 PASS** |
+| `clasp-rib-frame-allure-t1` | — | — | — | — | — | — | `2.7 ok` | **1/1 PASS** (`skip_expressions: ["*"]`) |
+
+### Changes made
+
+- `game/tools/art/comfyui/characters/necromancer-allure-t1.json`:
+  - Tightened `lock_box` from `[1050, 0, 1920, 1080]` to `[1120, 0, 1920, 740]` — baseline `lock_box` cut vertically across the seated necromancer's knees/shins, leaving a brightness seam; `[1120, 0, 1920, 740]` keeps the entire bound undead woman pixel-exact while staying above the necromancer's legs (seam eliminated).
+  - Added `"recolour_ignore": [[0.04, 0.04, 0.14, 0.18], [0.42, 0.27, 0.56, 0.39]]` for the two glowing purple light sources that triggered `DESATURATED` on 6/6 baseline renders (`chroma_patches` `(4..5, 6..7)` staff orb and `(24..27, 22..24)` open-book magic).
+  - Removed non-visible `veil` from `head`; added `purple_fire, magic, glowing, purple_glow` to `outfit` (visibly restored the purple magic glow rising from the open book). Updated `notes`.
+- `game/tools/art/comfyui/characters/coil-apron-technician-allure-t1.json`: removed non-visible `abs` from `identity` (back/side view); re-verified `6/6 ok`.
+- `game/tools/art/comfyui/characters/lumen-rail-proctor-allure-t1.json`: replaced non-visible `cleavage` with `sideboob` in `outfit`; re-verified `6/6 ok` (round glasses intact on all 6 expressions).
+- `game/tools/art/comfyui/characters/brand-kept-acolyte-allure-t1.json`: removed non-visible `fangs` from `expression`; re-verified `6/6 ok`.
+- `game/tools/art/comfyui/characters/clasp-rib-frame-allure-t1.json`: unchanged (`1/1 ok`, drift `2.7`, faceless mask, mirror reflection, wrist claws, and pointe shoes all clean).
+- Recorded visual review in `docs/design/image_gen/comfy-visual-review.md` §12 and updated `docs/moon/CHANGELOG.md`.
+
+### What could not pass
+
+- None (`25/25 ok` at `--retries 0`, `--max-drift 6`).
+
+### Paths & checks
+
+- Renders/contacts: `temp/renders/character_sheet/gemini/t59_fixed/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/clasp-rib-frame-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/_crops/`.
+- Checks: `just comfy-check`, `python3 -m unittest discover -s game/tests/tools`, and `pytest tests/test_banned_tags.py` (run only) all green.

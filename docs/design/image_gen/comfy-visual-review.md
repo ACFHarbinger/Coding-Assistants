@@ -343,3 +343,28 @@ Three new sheets added under `game/tools/art/comfyui/characters/` (`864x1152`, z
 * **`prelate-allure-t1-defiant`** — **PASS (`18/18 ok`, `17/18` visual; `smile` seed `23` skipped).** `face_keep_box: [160, 300, 560, 700]` isolated Prelate's face on the left while leaving Nyxara untouched on the right. `smile` seed `23` tilted Prelate's chin sharply upward inside `FaceDetailer` (`_face_crops.png`), so `"skip_seeds": {"smile": [23]}` drops that seed.
 * **`prelate-allure-t1-devoted`** — **PASS (visual, `10/18 ok` baseline at `--retries 0`).** All 18 faces rendered cleanly with `face_keep_box: [200, 280, 560, 650]` leaving Nyxara intact. Adding `neon_purple, purple_glow` and `candlelight, warm_glow` cleared the sideboob glowing rose tattoo `DESATURATED` hit on `smile` seed `7` (`4.0 DESAT` → `3.9 ok`, `t53_dev_tag`). Seed `101` still fires `RECOLOURED` at the far-left wall candle sconce (`0–1, 9–10`) at `--retries 0` (clears under normal retries).
 * **Contacts & crops:** `temp/renders/character_sheet/gemini/t53_{character-4,prelate-allure-t1-defiant,prelate-allure-t1-devoted}/{_contact.png,_face_crops.png}`, `temp/renders/character_sheet/gemini/t53_character-4/_fit_auto.png`, `temp/renders/character_sheet/gemini/t53_c4_feather/_compare.png`.
+
+---
+
+## 12. Sprint 11 Allure-T1 Sheets (First Half) — Task T59
+
+Five `*-allure-t1` sheets rendered on seed `7` with `--expression all --seed 7 --retries 0 --report --max-drift 6 --contact` (`25/25 ok` after fixes, zero failures).
+
+### 12.1 Per-Expression Verdicts (Seed `7`, `--retries 0`, `--max-drift 6`)
+
+| Sheet ID | `defeated` | `determined` | `eyes_closed` | `flustered` | `smile` | `teasing` | Plain (`none`) | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `necromancer-allure-t1` | `2.3 ok` | `2.3 ok` | `2.3 ok` | `2.3 ok` | `2.2 ok` | `2.3 ok` | — | **6/6 PASS** (was 6/6 `DESATURATED`) |
+| `coil-apron-technician-allure-t1` | `2.4 ok` | `2.4 ok` | `2.4 ok` | `2.4 ok` | `2.4 ok` | `2.4 ok` | — | **6/6 PASS** |
+| `lumen-rail-proctor-allure-t1` | `2.0 ok` | `2.0 ok` | `2.0 ok` | `2.0 ok` | `2.0 ok` | `2.0 ok` | — | **6/6 PASS** |
+| `brand-kept-acolyte-allure-t1` | `1.6 ok` | `1.6 ok` | `1.6 ok` | `1.6 ok` | `1.6 ok` | `1.6 ok` | — | **6/6 PASS** |
+| `clasp-rib-frame-allure-t1` | — | — | — | — | — | — | `2.7 ok` | **1/1 PASS** (`skip_expressions: ["*"]`) |
+
+### 12.2 Visual Notes & Sheet Fixes
+
+* **`necromancer-allure-t1`** — Baseline failed `6/6 DESATURATED` (drift `2.2–2.3`) on two glowing purple light sources (`chroma_patches` `(4..5, 6..7)` staff orb top-left and `(24..27, 22..24)` open-book purple magic), and `lock_box: [1050, 0, 1920, 1080]` left a visible vertical seam across the seated figure's knees/shins. Tightened `lock_box` to `[1120, 0, 1920, 740]` (encloses the bound undead woman cleanly above the necromancer's legs — seam gone), added `"recolour_ignore": [[0.04, 0.04, 0.14, 0.18], [0.42, 0.27, 0.56, 0.39]]` for the staff orb and book glow, removed non-visible `veil` from `head`, and added `purple_fire, magic, glowing, purple_glow` to `outfit` (which also restored the visible purple magic rising from the book). Re-render passed `6/6 ok` (drift `2.2–2.3`, all 6 expressions clean).
+* **`coil-apron-technician-allure-t1`** — `6/6 ok` (drift `2.4`). All 6 profile expressions, gloved hands, sparking copper probe, workbench gauges, hip tools, stockings, and boots hold cleanly. Removed non-visible `abs` from `identity` (back/side view) and re-verified `6/6 ok`.
+* **`lumen-rail-proctor-allure-t1`** — `6/6 ok` (drift `2.0`). All 6 over-the-shoulder expressions keep her round glasses, grey eyes, braided bun, red ascot, desk hands, clipboard, and boots intact. Replaced non-visible `cleavage` with `sideboob` in `outfit` and re-verified `6/6 ok`.
+* **`brand-kept-acolyte-allure-t1`** — `6/6 ok` (drift `1.6`). All 6 expressions, velvet couch, coiled thorned whip, and right-hand candles hold cleanly. Removed non-visible `fangs` from `expression` and re-verified `6/6 ok`.
+* **`clasp-rib-frame-allure-t1`** — `1/1 ok` (drift `2.7`, plain render). Faceless white mask, mirror reflection, white rib-laced latex, wrist claws, pointe shoes, and candelabra hold cleanly; no edits needed.
+* **Contacts & crops:** `temp/renders/character_sheet/gemini/t59_fixed/{necromancer,coil-apron-technician,lumen-rail-proctor,brand-kept-acolyte}-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/clasp-rib-frame-allure-t1/_contact.png`, `temp/renders/character_sheet/gemini/t59_base/_crops/`.

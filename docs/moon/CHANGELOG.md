@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- fix(art): verify and refine the first five `*-allure-t1` character sheets on seed `7` at `--retries 0` (T59 — `25/25 ok` in `docs/design/image_gen/comfy-visual-review.md` §12): tightened `necromancer-allure-t1.json` `lock_box` to `[1120, 0, 1920, 740]` (removes leg seam while keeping the bound figure locked), added `recolour_ignore` for the staff orb and open-book purple glow plus `purple_fire, magic, glowing, purple_glow` (clears `6/6 DESATURATED` → `6/6 ok`, drift `2.2–2.3`), and trimmed non-visible tags (`veil`, `abs`, `cleavage`→`sideboob`, `fangs`) across four sheets
+
 - fix(art): add `"recolour_ignore": [[0.88, 0.12, 1.0, 0.38]]` (far-right background candelabra flames) to `characters/character-4.json` so seed `23` stops tripping `DESATURATED` and retrying onto high-drift seed `2023`; live 3-seed `--retries 0` verification passes `18/18 ok` (drift `5.4–5.8`)
 
 - feat(art): `regress.py --expression NAME` and `skip_seeds` awareness (dry-run + summary `skip` cells); T57 runs — `character-4` / `prelate-allure-t1-defiant` / `prelate-allure-t1-devoted` vs `2026-11-20` (53 renders, 3271s; 4 character-4 seed-23 drift/RECOLOURED fails; defiant `smile` seed 23 skipped); `character-3 --expression eyes_closed` skips 7/101, seed 23 ok (skin T226,170,155)

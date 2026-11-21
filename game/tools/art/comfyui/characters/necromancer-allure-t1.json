@@ -2,9 +2,23 @@
   "format": "rp-character-sheet@1",
   "id": "necromancer-allure-t1",
   "lock": "art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg",
-  "notes": "Necromancer T1 allure lock (1280x720 widescreen, 1920x1080 ship, same geometry as the combat sheet). Multi-figure night library scene: the necromancer seated on the left in a gold-trimmed black hood and open robe reading a glowing purple book, the same bound undead woman hanging by ropes on the right. face_keep_box keeps the face pass on the seated figure's face only; lock_box + lock_paste leave the bound woman and the right-hand background as locked. Shared standing poses do not apply to a seated figure, so skip_poses [\"*\"]. --fit-auto --seated merged both faces (scale 3.679), so no skeleton was written.",
+  "notes": "Necromancer T1 allure lock (1280x720 widescreen, 1920x1080 ship, same geometry as the combat sheet). Multi-figure night library scene: the necromancer seated on the left in a gold-trimmed black hood and open robe reading a glowing purple book, the same bound undead woman hanging by ropes on the right. face_keep_box keeps the face pass on the seated figure's face only; lock_box [1120, 0, 1920, 740] + lock_paste preserve the bound woman without crossing the necromancer's legs. recolour_ignore covers the glowing purple staff orb [0.04, 0.04, 0.14, 0.18] and open-book purple magic [0.42, 0.27, 0.56, 0.39] which otherwise trip DESATURATED. Shared standing poses do not apply to a seated figure, so skip_poses [\"*\"]. --fit-auto --seated merged both faces (scale 3.679), so no skeleton was written.",
   "skip_poses": [
     "*"
+  ],
+  "recolour_ignore": [
+    [
+      0.04,
+      0.04,
+      0.14,
+      0.18
+    ],
+    [
+      0.42,
+      0.27,
+      0.56,
+      0.39
+    ]
   ],
   "settings": {
     "width": 1280,
@@ -18,10 +32,10 @@
       400
     ],
     "lock_box": [
-      1050,
+      1120,
       0,
       1920,
-      1080
+      740
     ],
     "stages": {
       "lock_paste": true
@@ -31,8 +45,8 @@
     "identity": "2girls, pale_skin, long_hair, black_hair, large_breasts",
     "eyes": "purple_eyes",
     "expression": "smile, parted_lips, looking_down",
-    "head": "hood, black_hood, veil",
-    "outfit": "nude, open_robe, dark_robe, gold_trim, holding_book, book, purple_gemstone, staff, rope, bound, arms_up, tattered_clothes",
+    "head": "hood, black_hood",
+    "outfit": "nude, open_robe, dark_robe, gold_trim, holding_book, book, purple_gemstone, purple_fire, magic, glowing, purple_glow, staff, rope, bound, arms_up, tattered_clothes",
     "pose": "sitting, barefoot",
     "scene": "indoors, library, bookshelf, books, scroll, skull, crown, gold_crown, night, torii, dark_background, wide_shot"
   }
