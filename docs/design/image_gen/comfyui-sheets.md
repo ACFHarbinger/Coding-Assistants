@@ -21,7 +21,7 @@ Renders are drafts: they land in `temp/renders/character_sheet/<id>/` (gitignore
 
 `characters/<id>.json` is a `rp-character-sheet@1` document: the `lock` concept image (path under `game/`), one `tags` string per prompt slot, optional `settings` overrides, an optional `skeleton` fit, and optional per-character `poses` / `expressions` patches. Shared defaults live in `characters/_presets.json` (`rp-character-presets@1`): `tag_order` (slot order in the prompt), `face_slots` (what the face pass reads), default `settings`, and the shared `expressions` and standing `poses`.
 
-Both files are validated: `python3 -m unittest discover -s game/tests/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, and `--init` output passes the sheet schema.
+Both files are validated: `python3 -m unittest discover -s game/tests/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, top-level `recolour_ignore` boxes are ordered picture fractions, and `--init` output passes the sheet schema.
 
 Sheet entries **merge** over the shared presets (`merge_patches`): a sheet's `expressions`/`poses` entry of the same name changes only what it names and keeps the rest of the shared entry. Character 3's crop-tip fix is the example — its sheet sets `"defeated": {"stages": {"free_face": false}, "face_denoise": 0.35}` and keeps the preset's face tags.
 
@@ -139,7 +139,7 @@ A report PASS is necessary, not sufficient: also look at the render — a pose t
 ```
 # list the jobs and planned renders without calling ComfyUI (GPU-free; also in just comfy-check and CI):
 python3 game/tools/art/comfyui/regress.py --dry-run
-# -> 13 job(s); 201 render(s)   (verified)
+# -> 44 job(s); 678 render(s)   (verified 2026-11-21, with the nine allure-t1 sheets)
 
 # one sheet only:
 python3 game/tools/art/comfyui/regress.py --sheet character-3 --dry-run
@@ -152,7 +152,7 @@ python3 game/tools/art/comfyui/regress.py --date 2026-11-18
 
 Read the summary as a regression table, not a verdict on the art: a cell that fails on one seed only (Character 3 seed 7 `eyes_closed`/`smile`) is a seed-specific render problem visible mostly by eye; a cell that fails on every seed is systematic. Report failing combinations on the agent bus; do not change sheets, presets or the workflow to make a cell pass.
 
-For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`, `*-concept.jpg`, `*-concept-*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, a `notes` column (`skip_poses`, `skip_expressions`, `skip_seeds`, `face_keep_box`, `multi-figure` hint, `superseded` for draft locks with a `-concept` sibling, `derived from …` for skin-tone-derived locks whose source is then not listed), and the latest regress result — run `python3 game/tools/art/comfyui/sheet_status.py` (markdown table plus an unsheeted-locks list with a suggested sheet from the same concept directory; `--json` for scripts; GPU-free, also in `just comfy-check` and CI). The regress column counts only the state table of the newest run (not the Skin RGB table) and treats `skip` cells as ok.
+For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`, `*-concept.jpg`, `*-concept-*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, a `notes` column (`skip_poses`, `skip_expressions`, `skip_seeds`, `face_keep_box`, `multi-figure` hint, `superseded` for draft locks with a `-concept` sibling, `derived from …` for skin-tone-derived locks whose source is then not listed), and the regress status — run `python3 game/tools/art/comfyui/sheet_status.py` (markdown table plus an unsheeted-locks list with a suggested sheet from the same concept directory; `--json` for scripts; GPU-free, also in `just comfy-check` and CI). The regress column counts only the state table of a run (not the Skin RGB table) and treats `skip` cells as ok, and reads as a status word: `N/M rows ok` (latest run), `N/M rows ok (<date>)` (newest run that includes the sheet), `not rendered` (sheeted, in no run yet), `unsheeted` (no sheet locks the candidate).
 
 ## 7. Do not game the checks
 

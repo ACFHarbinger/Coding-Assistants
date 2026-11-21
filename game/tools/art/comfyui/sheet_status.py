@@ -5,8 +5,10 @@ GPU-free. Lists every lock-candidate image under game/art/concepts
 (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`, `*-concept.jpg`,
 `*-concept-*.jpg`) and, for each, whether a sheet in `characters/` locks it,
 whether that sheet has a skeleton fit, how many expressions and poses it can
-run, and the latest `temp/renders/regress/*/summary.md` result for the sheet.
-A derived lock (`X-concept-<tone>.<ext>` next to its source `X-concept.<ext>`,
+run, and the regress result for the sheet: `N/M rows ok` from the latest run,
+`N/M rows ok (<date>)` from an older run, `not rendered` when no run includes the
+sheet, `unsheeted` when no sheet locks it. A derived lock
+(`X-concept-<tone>.<ext>` next to its source `X-concept.<ext>`,
 recognised by name) is listed with its sheet and a `derived from` note, and its
 source is not listed as an unsheeted candidate. Prints a markdown table to
 stdout, then the unsheeted locks with a suggested sheet (another sheet in the
@@ -107,21 +109,29 @@ def sheet_index(sheets_dir: Path) -> dict[str, dict[str, Any]]:
     return index
 
 
-def latest_summary(regress_root: Path) -> tuple[str, dict[str, dict[str, int]]] | None:
-    """(date, per-sheet {rows, ok}) from the newest date's summaries (suffix dirs merge in)."""
+def summary_index(regress_root: Path) -> dict[str, tuple[str, dict[str, int]]]:
+    """sheet id -> (date, {rows, ok}) from the newest run that includes the sheet
+    (suffix dirs of the same date merge in, later dir name wins)."""
+    index: dict[str, tuple[str, dict[str, int]]] = {}
     if not regress_root.is_dir():
-        return None
+        return index
     dates = sorted({p.name[:10] for p in regress_root.iterdir() if (p / "summary.md").is_file()})
-    if not dates:
+    for date in dates:
+        for run_dir in sorted(p for p in regress_root.iterdir() if p.name.startswith(date)):
+            summary = run_dir / "summary.md"
+            if summary.is_file():
+                for sheet_id, counts in parse_summary(summary).items():
+                    index[sheet_id] = (date, counts)
+    return index
+
+
+def latest_summary(regress_root: Path) -> tuple[str, dict[str, dict[str, int]]] | None:
+    """(newest date, per-sheet {rows, ok} of that date) — the roster header's run."""
+    index = summary_index(regress_root)
+    if not index:
         return None
-    date = dates[-1]
-    sections: dict[str, dict[str, int]] = {}
-    for run_dir in sorted(p for p in regress_root.iterdir() if p.name.startswith(date)):
-        summary = run_dir / "summary.md"
-        if summary.is_file():
-            for sheet_id, counts in parse_summary(summary).items():
-                sections[sheet_id] = counts
-    return date, sections
+    date = max(run_date for run_date, _ in index.values())
+    return date, {sid: counts for sid, (d, counts) in index.items() if d == date}
 
 
 def parse_summary(path: Path) -> dict[str, dict[str, int]]:
@@ -177,9 +187,9 @@ def build_rows(
     """One row per lock candidate, plus the latest regress date (None when there is no run)."""
     game_root = game_root or GAME_DIR
     index = sheet_index(sheets_dir)
+    all_summaries = summary_index(regress_root)
     latest = latest_summary(regress_root)
     regress_date = latest[0] if latest else None
-    sections = latest[1] if latest else {}
     candidates = find_candidates(concepts_root, game_root)
     derived = {lock: src for lock in candidates if (src := derived_lock_source(game_root, lock))}
     # a derived lock's source is not an unsheeted candidate, unless a sheet locks the source itself
@@ -222,13 +232,18 @@ def build_rows(
             "poses": len(sheet["poses"]) if sheet and "poses" in sheet else 0,
             "pose_names": sheet["poses"] if sheet and "poses" in sheet else [],
             "notes": "; ".join(notes_parts),
-            "regress": "no run",
+            "regress": "unsheeted",
         }
         if sheet and "error" in sheet:
             row["regress"] = "invalid sheet"
-        elif sheet and sheet["id"] in sections:
-            counts = sections[sheet["id"]]
-            row["regress"] = f"{counts['ok']}/{counts['rows']} rows ok"
+        elif sheet:
+            hit = all_summaries.get(str(sheet["id"]))
+            if hit is None:
+                row["regress"] = "not rendered"
+            else:
+                run_date, counts = hit
+                cell = f"{counts['ok']}/{counts['rows']} rows ok"
+                row["regress"] = cell if run_date == regress_date else f"{cell} ({run_date})"
         rows.append(row)
     return rows, regress_date
 

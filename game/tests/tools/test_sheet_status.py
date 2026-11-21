@@ -109,7 +109,9 @@ class SheetStatusTests(unittest.TestCase):
         _write(
             self.regress / "2026-01-01" / "summary.md",
             "# regress\n\n## mob-x\n\n| state | seed 7 | seed 23 |\n| --- | --- | --- |\n"
-            "| smile | 1.0 ok | 2.0 ok |\n| own_pose | 3.0 drift | 1.0 ok |\n\n## Totals\n\n- x\n",
+            "| smile | 1.0 ok | 2.0 ok |\n| own_pose | 3.0 drift | 1.0 ok |\n"
+            "\n## old-x\n\n| state | seed 7 |\n| --- | --- |\n| smile | 1.0 ok |\n"
+            "\n## Totals\n\n- x\n",
         )
         _write(
             self.regress / "2026-01-02" / "summary.md",
@@ -201,7 +203,7 @@ class SheetStatusTests(unittest.TestCase):
         self.assertEqual(allure["sheet"], "")
         self.assertIs(allure["skeleton"], False)
         self.assertEqual(allure["notes"], "")
-        self.assertEqual(allure["regress"], "no run")
+        self.assertEqual(allure["regress"], "unsheeted")
         self.assertEqual(allure["suggest"], "")  # no sheet in the elite-y concept dir
 
     def test_unsheeted_locks_get_a_nearest_suggested_sheet(self) -> None:
@@ -220,7 +222,27 @@ class SheetStatusTests(unittest.TestCase):
 
     def test_parse_summary_counts_rows_and_ok(self) -> None:
         counts = sheet_status.parse_summary(self.regress / "2026-01-01" / "summary.md")
-        self.assertEqual(counts, {"mob-x": {"rows": 2, "ok": 1}})
+        self.assertEqual(counts, {"mob-x": {"rows": 2, "ok": 1}, "old-x": {"rows": 1, "ok": 1}})
+
+    def test_regress_cell_splits_latest_older_not_rendered_unsheeted(self) -> None:
+        rows, _ = self._rows()
+        by_sheet = {row["sheet"]: row for row in rows if row["sheet"]}
+        # in the latest run (2026-01-02*): plain count
+        self.assertEqual(by_sheet["mob-x"]["regress"], "2/2 rows ok")
+        # only in an older run: count plus that run's date
+        self.assertEqual(by_sheet["old-x"]["regress"], "1/1 rows ok (2026-01-01)")
+        # sheeted but in no run at all
+        self.assertEqual(by_sheet["new-x"]["regress"], "not rendered")
+        # no sheet
+        self.assertEqual(
+            next(r for r in rows if r["lock"].endswith("y-allure-t1.jpg"))["regress"],
+            "unsheeted",
+        )
+
+    def test_summary_index_keeps_newest_run_per_sheet(self) -> None:
+        index = sheet_status.summary_index(self.regress)
+        self.assertEqual(index["mob-x"], ("2026-01-02", {"rows": 2, "ok": 2}))
+        self.assertEqual(index["old-x"], ("2026-01-01", {"rows": 1, "ok": 1}))
 
     def test_latest_summary_merges_same_date_dirs(self) -> None:
         latest = sheet_status.latest_summary(self.regress)

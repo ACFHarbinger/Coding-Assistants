@@ -88,6 +88,16 @@ def _validate(
             and number <= exclusive
         ):
             errors.append(f"{path}: {number} not above exclusiveMinimum {exclusive}")
+        maximum = schema.get("maximum")
+        if isinstance(maximum, (int, float)) and not isinstance(maximum, bool) and number > maximum:
+            errors.append(f"{path}: {number} above maximum {maximum}")
+        exclusive_max = schema.get("exclusiveMaximum")
+        if (
+            isinstance(exclusive_max, (int, float))
+            and not isinstance(exclusive_max, bool)
+            and number >= exclusive_max
+        ):
+            errors.append(f"{path}: {number} not below exclusiveMaximum {exclusive_max}")
     if isinstance(node, dict):
         for key in schema.get("required", []):
             if key not in node:
@@ -395,6 +405,20 @@ class SheetSchemaTests(unittest.TestCase):
             _check_box(self, [900, 40, 100, 300], 1296, 1728, "inverted")
         with self.assertRaises(AssertionError):  # beyond the ship size
             _check_box(self, [0, 0, 9999, 10], 1296, 1728, "too large")
+
+    def test_recolour_ignore_boxes_are_ordered_fractions(self) -> None:
+        for path in self.sheets:
+            with self.subTest(sheet=path.name):
+                sheet, _ = self._sheet(path)
+                for box in sheet.get("recolour_ignore", []):
+                    self.assertEqual(len(box), 4, f"{path.name}: recolour_ignore {box}")
+                    self.assertLess(box[0], box[2], f"{path.name}: recolour_ignore {box} x order")
+                    self.assertLess(box[1], box[3], f"{path.name}: recolour_ignore {box} y order")
+        items_schema = self.schema["properties"]["recolour_ignore"]["items"]
+        for bad in ([0.1, 0.2, 0.3], [0.1, 0.2, 0.3, 1.5], ["a", "b", "c", "d"]):
+            errors: list[str] = []
+            _validate(bad, items_schema, self.schema, "$", errors)
+            self.assertTrue(errors, f"schema must reject {bad!r}")
 
     def test_bad_more_areas_box_fails(self) -> None:
         presets = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))

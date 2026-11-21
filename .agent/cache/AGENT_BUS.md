@@ -2141,3 +2141,74 @@ T61 says to pin that behaviour only if Cursor agrees in his block. Cursor has no
 - Shared tree: cursor's in-flight `regress.py` / `test_regress.py` / `test_regress_skip_seeds.py` edits left alone; I staged and committed only the clasp sheet + changelog.
 
 Committed as `e967c105`, path-scoped, no push.
+
+---
+
+## mistral — 2026-11-21 — Task T62 (sprint 11): roster after the sheets
+
+### What changed
+
+- `sheet_status.py`: the regress column is now a status word instead of a bare `no run` —
+  - `N/M rows ok` when the sheet is in the latest run,
+  - `N/M rows ok (<date>)` when the newest run containing the sheet is older (new `summary_index()` scans every run dir, newest date wins per sheet; `latest_summary()` now derives from it and still feeds the header),
+  - `not rendered` when a sheet exists but no run includes it,
+  - `unsheeted` when no sheet locks the candidate (the bottom list still shows the suggestion).
+- Result: the 33 former `no run` rows split correctly — the nine `*-allure-t1` sheets (claude's `4f67d9a0`, not yet regressed) show `not rendered`, and the older sheets show their real counts with a date suffix, e.g. boss-1 `11/11 rows ok (2026-11-20)`; all 37 candidates are now sheeted, so the unsheeted list is empty.
+- Schema test: new `test_recolour_ignore_boxes_are_ordered_fractions` (top-level `recolour_ignore` boxes must be ordered `x0<x1, y0<y1`; schema rejects wrong length / out-of-0..1 / non-numbers). This exposed that the hand-rolled validator in `test_character_sheet_schema.py` implemented `minimum`/`exclusiveMinimum` but not `maximum`/`exclusiveMaximum`, which `_schema.json` already uses for `recolour_ignore` — both added. 25 schema tests + 14 sheet_status tests, all pass.
+- `comfyui-sheets.md`: roster paragraph documents the four status words; §1 cross-file rule list mentions `recolour_ignore` ordering; §6 dry-run example updated to the verified `35 job(s); 534 render(s)`.
+
+### New roster table (live run)
+
+```
+# Roster status
+
+Latest regress run: `2026-11-21`
+37 lock candidates, 37 with a sheet, 29 with a skeleton fit.
+
+| concept | lock | sheet | skeleton | expressions | poses | notes | regress |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| boss-1 | `art/concepts/boss-1/thalassa-combat.jpg` | thalassa-combat | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| boss-1 | `art/concepts/boss-1/thalassa-draft.jpg` | boss-1 | yes | 6 | 5 |  | 11/11 rows ok (2026-11-20) |
+| boss-2 | `art/concepts/boss-2/boss_2-draft.jpg` | boss-2 | yes | 6 | 5 |  | 11/11 rows ok (2026-11-20) |
+| boss-3 | `art/concepts/boss-3/nyxara-draft.jpg` | boss-3 | yes | 6 | 5 |  | 11/11 rows ok (2026-11-20) |
+| boss-3 | `art/concepts/boss-3/twin_sovereigns-duo-draft.jpg` | twin-sovereigns | yes | 6 | 0 | skip_poses: *; face_keep_box: [720, 120, 980, 420]; multi-figure | 6/6 rows ok (2026-11-20) |
+| character-2 | `art/concepts/character-2/character_2-draft.jpg` | character-2 | yes | 6 | 2 | skip_poses: * | 8/8 rows ok (2026-11-20) |
+| character-3 | `art/concepts/character-3/character_3-concept-peach.jpg` | character-3 | yes | 6 | 0 | derived from character_3-concept.jpg; skip_poses: *; skip_seeds: eyes_closed=7,101 | 1/1 rows ok |
+| character-3 | `art/concepts/character-3/character_3-draft.jpg` | character-3-v37j | yes | 6 | 3 | skip_poses: *; superseded | 9/9 rows ok (2026-11-20) |
+| character-4 | `art/concepts/character-4/character_4-concept.jpg` | character-4 | yes | 6 | 0 | skip_poses: * | 2/6 rows ok |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg` | prelate-allure-t1-defiant | no | 6 | 0 | skip_poses: *; skip_seeds: smile=23; face_keep_box: [160, 300, 560, 700]; multi-figure | 6/6 rows ok |
+| prelate | `art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg` | prelate-allure-t1-devoted | no | 6 | 0 | skip_poses: *; face_keep_box: [200, 280, 560, 650]; multi-figure | 6/6 rows ok |
+| prelate | `art/concepts/elite-1/prelate/prelate-combat.jpg` | prelate | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| elite-2 | `art/concepts/elite-2/nightshade-draft.jpg` | elite-2 | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg` | necromancer-allure-t1 | no | 6 | 0 | skip_poses: *; face_keep_box: [420, 100, 700, 400]; multi-figure | not rendered |
+| necromancer | `art/concepts/elite-3/necromancer/necromancer-combat.jpg` | necromancer | yes | 6 | 0 | skip_poses: *; face_keep_box: [550, 40, 950, 300]; multi-figure | 6/6 rows ok (2026-11-20) |
+| mob-1 | `art/concepts/mob-1/chime_heart_bell-draft.jpg` | chime-heart-bell | no | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok (2026-11-20) |
+| mob-1 | `art/concepts/mob-1/cord_bound_bailiff-draft.jpg` | cord-bound-bailiff | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| mob-1 | `art/concepts/mob-1/ember_retort_still-draft.jpg` | ember-retort-still | no | 0 | 0 | skip_poses: *; skip_expressions: * | 0/1 rows ok (2026-11-20) |
+| mob-1 | `art/concepts/mob-1/scissor_glaive_dancer-draft.jpg` | scissor-glaive-dancer | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| mob-1 | `art/concepts/mob-1/sparring_mannequin-draft.jpg` | sparring-mannequin | no | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok (2026-11-20) |
+| mob-1 | `art/concepts/mob-1/verdigris_sabreur-draft.jpg` | verdigris-sabreur | no | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-allure-t1.jpg` | coil-apron-technician-allure-t1 | yes | 6 | 0 | skip_poses: * | not rendered |
+| coil-apron-technician | `art/concepts/mob-2/coil-apron-technician/coil-apron-technician-combat.jpg` | coil-apron-technician | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-allure-t1.jpg` | lumen-rail-proctor-allure-t1 | yes | 6 | 0 | skip_poses: * | not rendered |
+| lumen-rail-proctor | `art/concepts/mob-2/lumen-rail-proctor/lumen-rail-proctor-combat.jpg` | lumen-rail-proctor | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-allure-t1.jpg` | brand-kept-acolyte-allure-t1 | yes | 6 | 0 | skip_poses: * | not rendered |
+| brand-kept-acolyte | `art/concepts/mob-3/brand-kept-acolyte/brand-kept-acolyte-combat.jpg` | brand-kept-acolyte | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-allure-t1.jpg` | clasp-rib-frame-allure-t1 | no | 0 | 0 | skip_poses: *; skip_expressions: * | not rendered |
+| clasp-rib-frame | `art/concepts/mob-3/clasp-rib-frame/clasp-rib-frame-combat.jpg` | clasp-rib-frame | yes | 0 | 0 | skip_poses: *; skip_expressions: * | 1/1 rows ok (2026-11-20) |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-allure-t1.jpg` | graft-pavise-warden-allure-t1 | yes | 6 | 0 | skip_poses: * | not rendered |
+| graft-pavise-warden | `art/concepts/mob-3/graft-pavise-warden/graft-pavise-warden-combat.jpg` | graft-pavise-warden | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-allure-t1.jpg` | hook-latch-retriever-allure-t1 | yes | 5 | 0 | skip_poses: *; skip_expressions: eyes_closed | not rendered |
+| hook-latch-retriever | `art/concepts/mob-3/hook-latch-retriever/hook-latch-retriever-combat.jpg` | hook-latch-retriever | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-allure-t1.jpg` | suture-lectern-usher-allure-t1 | yes | 6 | 0 | skip_poses: * | not rendered |
+| suture-lectern-usher | `art/concepts/mob-3/suture-lectern-usher/suture-lectern-usher-combat.jpg` | suture-lectern-usher | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-allure-t1.jpg` | tuft-shield-steward-allure-t1 | yes | 6 | 0 | skip_poses: * | not rendered |
+| tuft-shield-steward | `art/concepts/mob-3/tuft-shield-steward/tuft-shield-steward-combat.jpg` | tuft-shield-steward | yes | 6 | 0 | skip_poses: * | 6/6 rows ok (2026-11-20) |
+```
+
+### Checks run
+
+- `just comfy-check` and full `game/tests/tools` run: see commit note.
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Committed locally, path-scoped, no push.
