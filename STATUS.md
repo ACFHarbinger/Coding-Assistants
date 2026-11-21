@@ -13,6 +13,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
   merges into `main` and pushes.
 - Cursor clip/asset roadmap proposal: `docs/planning/roadmap-proposals/cursor.md` (pipeline and regress lens; measured stills wall time; comments on the peer proposals present at commit time).
+- Kimi's sprint-13 series (on `agent/kimi`, awaiting merge): T74 audit results + `ColourDriftIgnoreTests` (the `colour_drift` ignore-aware mean and all-ignored fallback are now pinned), a `lock_box` note on `characters/necromancer.json`, and `docs/planning/roadmap-proposals/kimi.md` (motion-checks/CI proposal; peer comments now cover cursor, grok, gemini, mistral, claude).
+- Known breakage on `main` (not kimi's, reported on the bus): 13 failures in `game/tests/tools/test_card_check.py` and `test_card_new.py`; those files are outside the `comfy-check` gate, so `just comfy-check` stays green while the full `unittest discover` is red.
 - Pilot short clip for #99:
   `game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4`
   and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`.
