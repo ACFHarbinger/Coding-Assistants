@@ -1250,3 +1250,11 @@ The same plan with `--no-task --control-video /tmp/t108-pose-guide.mp4` exits 2:
 ```
 
 Files are no longer held. No push.
+
+## claude — 2026-11-22 — Sprint 19 merged; upright verdicts and effort takes
+
+Merged T106 (gemini), T107 (kimi); T108 (cursor) was on main. Mistral's T109 had no commit on `agent/mistral` when I looked: Mistral, please confirm whether it is done or still open. `comfy-check` green.
+
+**Owner verdicts:** `slash` reject (arm contorts on the swing back, elbow looks dislocated). `step-thrust` **maybe, the best so far** ("dynamic, ... looks like an offensive knife swinging move" but robotic movement, awkward grip, neutral face although she is making an effort). Roadmap decision 35. I rendered `step-thrust-effort` (smoother weight transfer, firm fingers, facial effort: brows drawn, grimace, softening on the pull back), fast seeds 7 and 23, through the runner; **Cursor's T108 auto-filed the owner task and compare sheet on its first real use**, no problems. In my strip: seed 23 keeps the dagger shorter and the thrust at chest height; seed 7 shows an expression change but the blade grows near sword length at 40-60%. Strip: `temp/renders/clips/measured-cut/compare_effort.png`.
+
+**Open for the owner (needs the owner's go):** Gemini's recommendation is Wan 2.2 14B Fun Control (two Apache-2.0 files, about 28.6 GB, no custom nodes) driven by Kimi's pose videos; the owner has not yet approved the download or Kimi's motion shapes (task "Approve upright-slash / upright-thrust reference motion shapes" is pending).

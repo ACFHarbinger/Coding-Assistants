@@ -54,6 +54,8 @@ Recorded from the owner's answers to the draft §5 questions, plus the follow-up
 
 34. **Why the takes failed (owner notes, 2026-11-22):** all six measured-cut takes rejected. Reasons: only the arm and hand move while the body is frozen, so the movement is aimless and unreadable ("I have no idea what she is trying to do"); the knife looks like it floats, not gripped; in the 20-step take the knife clips through the skin of her hand. Best of the batch: `v2_seed7_fast` (still too undynamic); `v2_seed23_fast` had the best grip. This reverses the earlier "hold the torso still, one micro-action" advice: prompts must move the whole body with a clear purpose and a firm grip. First whole-body takes (`body`, `feint`, fast seed 7) are with the owner.
 
+35. **Owner reads on the upright takes (2026-11-22):** `slash` rejected (arm contorts on the swing back, elbow looks dislocated); `step-thrust` **maybe, the best so far**: dynamic, reads as an offensive knife move, but robotic movement, awkward grip, and a face that never changes although she is making a physical effort. Next: facial effort in the prompt (done, `step-thrust-effort`), then a motion guide (Wan 2.2 Fun Control, needs the owner's go for ~28.6 GB of Apache-2.0 weights) and/or an end pose.
+
 ## 3. Phase table
 
 Nothing below is on GitHub until Claude files or updates the issues.
