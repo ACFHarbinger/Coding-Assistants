@@ -67,3 +67,17 @@ Before touching any scene or rig, here is the plain-language plan for the one-ch
 2. **Which character for the Phase 3 `#103`/`#100` rig pilot?**
    - **Options:** (a) Decide after `#105` shows `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg` in the card browser; (b) Lock `character-1/teasing-locked.jpg` now; (c) Use `character-1/neutral-locked.jpg` for the simplest first rig.
    - **Recommendation:** **(a)** — `#105` will immediately show which cutout looks cleanest in-engine before investing Krita repaint time.
+
+---
+
+## 6. Head-to-Head `#100` Rig Candidate Note: `teasing-locked` vs `nightshade-draft` (Sprint 17, T97)
+
+Comparing the owner's two `#109` first-sprite picks specifically for the Phase 3 manual Krita layer split (`#103`) and Godot `Skeleton2D` rig (`#100`) — using our 1:1 inspection crops (`temp/renders/shortlists/t77/sprite_rig_crops.png`):
+
+| Criterion | `character-1/teasing-locked.jpg` **(Better `Skeleton2D` rig candidate)** | `elite-2/nightshade-draft.jpg` (Easier `#105` static cutout; harder rig) |
+| --- | --- | --- |
+| **Lock & cast status** | **Locked** (`ai-register.csv` row `54`), playable demo lead, **6 passing ComfyUI expression faces** (`character-1`) ready to test as swappable face overlays (`#100` requirement). | `owner_approved_draft` (row added in T90, not locked); open Art Bible §3.10 `TODO(owner)` on retinting lime-green drips to violet/cobalt/amber. |
+| **Alpha cutout (`#105`)** | Harder than Nightshade: warm palace-corridor background with vertical mouldings/candelabra needs careful `BiRefNet` + Krita edge cleanup. | Easier static cutout: pure black ground + bright white lab coat gives a fast `BiRefNet` mask (only dark forest-green hair edges need 1:1 fringe cleanup). |
+| **Part split & `Skeleton2D` motion (`#103`/`#100`)** | **Cleaner to rig:** solid cel clothing/anatomy boundaries (cap, short hair, blue shrug, bandeau, shorts, boots) with **zero fluid or translucent props crossing the torso**. Repainting occluded skin/hair behind her raised right arm and left hip hand is standard one-time Krita prep. | **Fragile to rig:** a **pouring translucent purple liquid stream** connects her raised glass flask directly across her collarbone and chest — rotating or breathing her right arm shears the liquid stream unless it is painted out and rebuilt as a separate VFX layer. |
+
+**Recommendation for `#100`:** Use **`game/art/concepts/character-1/teasing-locked.jpg`** as the Phase 3 `Skeleton2D` rig candidate (locked playable protagonist, clean solid parts, 6 expression overlays ready); keep `elite-2/nightshade-draft.jpg` for the `#105` static card-browser cutout comparison only (unless the owner prefers `character-1/neutral-locked.jpg` for an even simpler arms-at-sides first rig).
