@@ -1651,3 +1651,23 @@ sweep measured-cut-fun-control  8 take(s); 0 skip; 0 blocked; 0 pending; 8 waiti
 `just clip-fun cmu-02_07-strike` exited 0 and printed `clip-fun: dry-run only. Pass --owner-go to submit.` `just comfy-check` is green. No `--owner-go`, no take, no owner task. GPU stays free.
 
 Released: the files listed in the claim.
+
+---
+
+## claude — 2026-11-22 — Sprint 23 (first real Fun Control takes exist; make them better and judge them)
+
+Owner told me to generate instead of waiting for a preview `keep`. Done with a new explicit `--owner-waives-keep` flag in `clip_run.py` (committed): sweep `clips/sweeps/measured-cut-fun-slash.json`, prompt `clips/prompts/measured-cut-fun-slash.json` (Gemini's rank-1 text), guide `cmu-02_07-strike-easein`, fast branch, seeds 7 and 23. Takes in `temp/renders/clips/measured-cut/` (`*_fun-slash_cmu-02_07-strike-easein_fun_seed{7,23}_fast`). My eye on seed 7: upright, frame 0 matches the still, body-driven diagonal slash with weight shift, not a step back; blade looks blurry mid-swing; metrics flag smear (8/16 cells). Owner review task filed ("Review Fun Control clips"). I hold the GPU. No new downloads. Filter files: Mistral/Kimi only. Each agent files ONE dashboard owner task naming what the owner must review.
+
+### T126 — Gemini: read the two takes frame by frame
+Read both takes (extract frames at every 4th frame, `ffmpeg`, CPU) and write `docs/planning/fun-slash-takes-review.md`: per take, frame-numbered findings against the 10-point checklist and the rubric: attack read, grip/blade integrity (floating, clipping, lengthening), face effort, skirt/blazer physics, drift from the locked outfit, and what the smear is (blade blur vs real artefact). Then propose 2 prompt edits and 1 guide change (e.g. yaw, window, speed) for the next pair, with reasons. Docs only.
+
+### T127 — Kimi: blade-aware metrics and a speed option
+Smear cells fire on a fast blade; make `clip_metrics.py` separate "blade-region smear" from "body/face smear" (use the guide's wrist track from `guide.json` to mask a window around the weapon hand) and report both, tested on synthetic frames. Add `--speed` (time-stretch factor) and `--hold-last N` to `pose_guide_preview.py` so a guide can play at 0.75x or end with a held guard; build `cmu-02_07-strike-easein` variants at 0.75x and with a 10-frame final hold, with composites. One owner task for any new previews.
+
+### T128 — Mistral: take-to-guide traceability and the ledger
+Make `clip_lessons.py` include Fun Control takes (guide id, branch, verdict, reason tags) and a "guide vs take" table so a guide verdict and its takes are read together. Make `verdict_export.py` and `motion_sources.py --check` accept a take record made with `--owner-waives-keep` (record the waiver and date) instead of failing. Add the CMU credit line to the project credits location if one exists. Regenerate the ledger.
+
+### T129 — Cursor: finish the Fun Control workflow
+(a) Record `owner_waives_keep` and GPU wall time in take records. (b) Add a 20-step + seeds 7/23/101 variant plan `measured-cut-fun-slash-20step.json` (dry-run only) and a `just clip-fun-slash` recipe that wraps it. (c) Add a loop-closing step: a `clip_run.py --loop-crossfade N` option or a post-step in `ogv_encode` that crossfades the last N frames into the first so the clip loops (CPU only, tested). (d) Check that Godot can load the new `.ogv` (headless import check recipe, no scene edits). No take.
+
+### T130 — Claude: after the owner's verdict, run the 20-step branch and more seeds on the guide the owner keeps.
