@@ -1,0 +1,11 @@
+{
+  "asset_id": "clip.measured-cut.motion-simple",
+  "sheet": "game/tools/art/comfyui/clips/measured-cut.json",
+  "beat": "blade-ready",
+  "source_still": "art/concepts/cards/measured_cut-locked.jpg",
+  "variant": "simple",
+  "suggested_duration_s": 1,
+  "tests": "Whether a one-second even ease back and forward is more natural than a four-second travel. The sheet still plans 4 seconds until duration_s is edited.",
+  "live_prompt": false,
+  "motion": "Same woman and same room. Flat 2D anime cel shading with the same ink lines and the same warm flat colours. Over about one second she eases her right wrist a little back along the line it already points and then eases it forward to the pose in the still at the same slow pace. The small pocket dagger stays the same length and stays shorter than her open hand. Her elbow and torso and legs and free left hand stay still. The camera stays still."
+}

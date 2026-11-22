@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on `agent/grok` (T98), based on main `8db2e2b6`.
+- T98 (no generation): motion-first prompts in `game/tools/art/comfyui/clips/prompts/` — `measured-cut-motion.json` (eased draw-back, hold, return; dagger length fixed), `measured-cut-simple.json` (about one second), `measured-cut-idle.json` (breath loop fallback), `sparring-kiss-eased.json`, `sparring-kiss-idle.json`. They are not the live `<sheet-id>.json` prompts. Review (`dashboard/src/screens/Review.tsx`) compares two clips with shared play, pause, and frame-step, and a verdict form per take. Row 67 still says T1; hosted-route questions stay with Kimi and Mistral.
 - Last updated: 2026-11-22, on top of `b8769073` (T99 clip sweep planner).
 - Sprint 17 T97 (`agent/gemini`, pending owner merge): independent advisory pre-check of all six `measured-cut` takes (`docs/planning/measured-cut-takes-1-3-precheck.md` with blade-to-hand ratios + awkwardness audit), cel-Wan prompt guide §6 update (`docs/planning/wan22-cel-prompt-guide.md`), and `#100` `Skeleton2D` rig comparison (`docs/planning/animation-approach-100.md` §6, recommending `character-1/teasing-locked.jpg` over `elite-2/nightshade-draft.jpg`).
 - T99 (no generation): `clip_run.py --sweep` reads a plan file (`rp-clip-sweep@1`) and expands cells × prompt files × seeds × branch. Dry-run prints the rows and a planning range from `clips/sweeps/estimates.json` (fast 2–3 min, 20-step 10–15 min per pending take) and does not take the GPU lock. `--owner-go` runs pending rows under that lock, skips a take whose `.take.json` exists, refuses media that has no record, and writes `temp/renders/clips/sweeps/<id>/summary.md`. The motion column stays blank until a record has `motion_median`. Example plan: `clips/sweeps/measured-cut-variants.json` (prop-lock and tight, seed 7, fast and 20-step). Those stems include the beat, so they do not match the already-rendered `measured-cut_proplock_*` / `measured-cut_tight_*` files, and no `.take.json` exists for those files yet. No sweep was run.
@@ -59,6 +61,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
+| T98: `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json`, `measured-cut-simple.json`, `measured-cut-idle.json`, `sparring-kiss-eased.json`, `sparring-kiss-idle.json`, `dashboard/src/screens/Review.tsx`, `dashboard/test/media.test.tsx`, `docs/moon/CHANGELOG.md`, `STATUS.md` | grok | 2026-11-22 | T98 merged |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
 | `STATUS.md`, `docs/planning/video-assets-roadmap.md` | Codex | 2026-11-22 | Owner merge of documentation reconciliation |
 
