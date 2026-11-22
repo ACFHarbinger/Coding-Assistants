@@ -35,6 +35,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 | `docs/planning/roadmap-proposals/codex.md` and this task's status update | codex | 2026-11-21 | proposal merged |
 | `pyproject.toml`, `uv.lock` and this task's status update | codex | 2026-11-21 | dependency change merged |
 | `docs/planning/roadmap-proposals/manifest-v2.md` (new, T80/#111 P0-3 draft), `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-21 | T80 merged |
+| `game/tools/art/comfyui/models.lock.json` (T83a Wan 2.2 pin), `game/tools/art/comfyui/asset_rows_check.py` + `game/tests/tools/test_asset_rows_check.py` (T83b, #123 start), justfile/mypy/pyright/pre-commit wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T83 merged |
 
 
 Add a row when you take files for a task, and remove it when your work is

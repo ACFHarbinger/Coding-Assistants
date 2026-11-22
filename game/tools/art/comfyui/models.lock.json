@@ -2,7 +2,7 @@
   "lock_version": 1,
   "locked_at": "2026-10-14",
   "pinned_by": "RP-10E (kimi)",
-  "notes": "Every sha256 is the Hugging Face LFS oid read from the repository tree API on 2026-10-14 (claude), except RealESRGAN_x4plus.pth, hashed from the downloaded GitHub release asset. The values first recorded by RP-10E did not match the published files and were replaced. Keys are paths under ComfyUI's models/ directory. A LoRA is pinned under loras/<file>.",
+  "notes": "Every sha256 is the Hugging Face LFS oid read from the repository tree API on 2026-10-14 (claude), except RealESRGAN_x4plus.pth, hashed from the downloaded GitHub release asset. The values first recorded by RP-10E did not match the published files and were replaced. Keys are paths under ComfyUI's models/ directory. A LoRA is pinned under loras/<file>. 2026-11-22 (T83, mistral): six Wan 2.2 files pinned for the #99 pilot under the owner's go; each sha256 was hashed from the local ComfyUI file and verified equal to the Hugging Face LFS oid of the source repo; all six licences read from the model cards as Apache-2.0 (repackaged repos, upstream Wan-AI Wan2.2/Wan2.1 models, lightx2v distill LoRAs).",
   "models": {
     "checkpoints/Illustrious-XL-v2.0.safetensors": {
       "source": "https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0/resolve/main/Illustrious-XL-v2.0.safetensors",
@@ -123,6 +123,66 @@
       "license_url": "https://huggingface.co/xinsir/controlnet-openpose-sdxl-1.0",
       "commercial_use": true,
       "notes": "OpenPose ControlNet for SDXL (RP-35 pose variation). Owner go 2026-11-07. Skeleton images are drawn procedurally by the repo, so no OpenPose body-model preprocessor (CMU non-commercial weights) is used. sha256 is the Hugging Face LFS oid and matches the local download."
+    },
+    "diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+      "size": 14294742832,
+      "sha256": "6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "Wan 2.2 I2V 14B high-noise fp8 repack; upstream base Wan-AI/Wan2.2-I2V-A14B is apache-2.0 (card read 2026-11-22). Pinned 2026-11-22 under the owner-go for the #99 pilot (T83); sha256 hashed from the local file and equal to the HF LFS oid."
+    },
+    "diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors",
+      "size": 14294742832,
+      "sha256": "5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "Wan 2.2 I2V 14B low-noise fp8 repack; upstream base Wan-AI/Wan2.2-I2V-A14B is apache-2.0 (card read 2026-11-22). Pinned 2026-11-22 under the owner-go for the #99 pilot (T83); sha256 hashed locally, equals the HF LFS oid."
+    },
+    "vae/wan_2.1_vae.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors",
+      "size": 253815318,
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "Wan 2.1 VAE used by Wan 2.2 workflows (per the ComfyUI video_wan2_2_14B_flf2v template); upstream Wan-AI/Wan2.1 models are apache-2.0. Pinned 2026-11-22 (T83); sha256 hashed locally, equals the HF LFS oid."
+    },
+    "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+      "size": 1226977424,
+      "sha256": "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "lightx2v 4-step distill LoRA (high noise); upstream lightx2v/Wan2.2-Distill-Loras is apache-2.0 (card read 2026-11-22). Pinned 2026-11-22 (T83); sha256 hashed locally, equals the HF LFS oid."
+    },
+    "loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+      "size": 1226977424,
+      "sha256": "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "lightx2v 4-step distill LoRA (low noise); upstream lightx2v/Wan2.2-Distill-Loras is apache-2.0 (card read 2026-11-22). Pinned 2026-11-22 (T83); sha256 hashed locally, equals the HF LFS oid."
+    },
+    "text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "size": 6735906897,
+      "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+      "commercial_use": true,
+      "notes": "UMT5-XXL fp8 text encoder, linked by the video_wan2_2_14B_flf2v template from the Wan 2.1 repack (same LFS oid also in the Wan 2.2 repack); upstream Wan-AI/Wan2.1 models are apache-2.0. Pinned 2026-11-22 (T83); sha256 hashed locally, equals the HF LFS oid."
     }
   },
   "excluded_models": [
