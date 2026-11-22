@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { controlBase, getJson, postJson, WORKTREES_CHANGED } from "../api";
+import { controlBase, getJson, postJson, MEDIA_CHANGED, WORKTREES_CHANGED } from "../api";
+import { parseReviewHash } from "../deskHash";
 import { GlbViewer } from "../components/GlbViewer";
 
 export type Library = "packs" | "concepts" | "clips" | "models";
 type Kind = "video" | "image" | "model";
 type TypeFilter = "all" | Kind;
 
-type MediaFile = { name: string; kind: Kind; size: number; mtime: number; has_record: boolean; worktree?: string };
+type MediaFile = { name: string; kind: Kind; size: number; mtime: number; has_record: boolean; worktree?: string; reviewed?: boolean };
 type MediaListing = { root: string; path: string; dirs: string[]; files: MediaFile[]; truncated: boolean };
 type PackImage = { name: string; worktree?: string };
 type PackListing = { path: string; dirs: string[]; images: Array<string | PackImage>; truncated: boolean };
@@ -21,7 +22,31 @@ type GridItem = {
   worktree?: string;
   size?: number;
   has_record?: boolean;
+  reviewed?: boolean;
+  rel?: string;
 };
+
+
+function kindFromName(name: string): Kind {
+  const ext = name.toLowerCase().includes(".") ? name.toLowerCase().slice(name.lastIndexOf(".")) : "";
+  if (ext === ".ogv" || ext === ".mp4" || ext === ".webm") return "video";
+  if (ext === ".glb") return "model";
+  return "image";
+}
+
+function parseLinkedPath(raw: string, fallback: Library = "concepts"): { library: Library; rel: string; name: string; dir: string } {
+  let library: Library = fallback === "packs" ? "concepts" : fallback;
+  let rel = raw.replace(/^\/+/, "");
+  for (const root of ["concepts", "clips", "models"] as const) {
+    if (rel === root || rel.startsWith(`${root}/`)) {
+      library = root;
+      rel = rel.slice(root.length).replace(/^\/+/, "");
+      break;
+    }
+  }
+  const parts = rel.split("/").filter(Boolean);
+  return { library, rel: parts.join("/"), name: parts[parts.length - 1] || rel, dir: parts.slice(0, -1).join("/") };
+}
 
 const LIBRARY_LABEL: Record<Library, string> = {
   packs: "Packs (game/build/art_samples)",
@@ -221,6 +246,10 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [zoom, setZoom] = useState<number | null>(null);
   const [natural, setNatural] = useState(0);
   const [thumbPx, setThumbPx] = useState<number>(loadThumb);
+  const [unreviewedOnly, setUnreviewedOnly] = useState(false);
+  const [linkedPaths, setLinkedPaths] = useState<string[]>([]);
+  const [linkedWorktrees, setLinkedWorktrees] = useState<string[]>([]);
+  const [unreviewed, setUnreviewed] = useState<{ total: number; by_root: Record<string, number> }>({ total: 0, by_root: {} });
   const sync = useRef<HTMLVideoElement[]>([]);
   const viewerRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -234,8 +263,46 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   useEffect(() => {
     const onChange = () => setTick((n) => n + 1);
     window.addEventListener(WORKTREES_CHANGED, onChange);
-    return () => window.removeEventListener(WORKTREES_CHANGED, onChange);
+    window.addEventListener(MEDIA_CHANGED, onChange);
+    return () => {
+      window.removeEventListener(WORKTREES_CHANGED, onChange);
+      window.removeEventListener(MEDIA_CHANGED, onChange);
+    };
   }, []);
+
+  useEffect(() => {
+    const apply = () => {
+      const parsed = parseReviewHash();
+      if (parsed.library && (["packs", "concepts", "clips", "models"] as const).includes(parsed.library as Library)) {
+        setLibrary(parsed.library as Library);
+      }
+      if (parsed.type) setTypeFilter(parsed.type);
+      setUnreviewedOnly(parsed.unreviewedOnly);
+      setLinkedWorktrees(parsed.worktrees);
+      setLinkedPaths(parsed.paths);
+      if (parsed.paths.length) {
+        const rows = parsed.paths.map((path) => parseLinkedPath(path, (parsed.library as Library) || "concepts"));
+        const libs = new Set(rows.map((row) => row.library));
+        if (libs.size === 1) setLibrary([...libs][0]);
+        const dirs = new Set(rows.map((row) => row.dir));
+        if (dirs.size === 1) setDir([...dirs][0]);
+        setOpen("");
+        setCompare("");
+      }
+      if (parsed.paths.length || parsed.worktrees.length || parsed.library || parsed.type || parsed.unreviewedOnly) {
+        setTick((n) => n + 1);
+      }
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
+  }, []);
+
+  useEffect(() => {
+    getJson<{ total: number; by_root: Record<string, number> }>("/media/unreviewed")
+      .then((body) => setUnreviewed({ total: body.total || 0, by_root: body.by_root || {} }))
+      .catch(() => setUnreviewed({ total: 0, by_root: {} }));
+  }, [tick]);
 
   useEffect(() => {
     setError("");
@@ -253,52 +320,135 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
       return;
     }
     setPackListing(null);
-    getJson<MediaListing>(`/media/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`)
-      .then(setMediaListing)
+    const trees = linkedWorktrees;
+    const listUrls = trees.length
+      ? trees.map((tree) => `/media/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}&worktree=${encodeURIComponent(tree)}`)
+      : [`/media/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`];
+    const verdictUrls = trees.length
+      ? trees.map((tree) => `/media/verdicts?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}&worktree=${encodeURIComponent(tree)}`)
+      : [`/media/verdicts?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`];
+    Promise.all(listUrls.map((url) => getJson<MediaListing>(url)))
+      .then((rows) => {
+        if (rows.length === 1) {
+          setMediaListing(rows[0]);
+          return;
+        }
+        const dirs: string[] = [];
+        const seen = new Set<string>();
+        const files: MediaFile[] = [];
+        let truncated = false;
+        for (const one of rows) {
+          for (const name of one.dirs || []) {
+            if (!seen.has(name)) {
+              seen.add(name);
+              dirs.push(name);
+            }
+          }
+          files.push(...(one.files || []));
+          truncated = truncated || Boolean(one.truncated);
+        }
+        setMediaListing({ root: library, path: dir, dirs, files, truncated });
+      })
       .catch((reason: unknown) => {
         setMediaListing(null);
         setError(reason instanceof Error ? reason.message : "media list failed");
       })
       .finally(() => setLoading(false));
-    getJson<{ verdicts: Record<string, Verdict> }>(`/media/verdicts?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`)
-      .then((r) => setVerdicts(indexVerdicts(r)))
+    Promise.all(verdictUrls.map((url) => getJson<{ verdicts: unknown }>(url)))
+      .then((rows) => {
+        const merged: Record<string, Verdict> = {};
+        for (const row of rows) Object.assign(merged, indexVerdicts(row));
+        setVerdicts(merged);
+      })
       .catch(() => setVerdicts({}));
-  }, [library, dir, tick]);
+  }, [library, dir, tick, linkedWorktrees]);
 
   const join = useCallback((name: string) => (dir ? `${dir}/${name}` : name), [dir]);
 
   const dirs = library === "packs" ? packListing?.dirs || [] : mediaListing?.dirs || [];
   const truncated = library === "packs" ? Boolean(packListing?.truncated) : Boolean(mediaListing?.truncated);
 
+  const linkedParsed = useMemo(
+    () => linkedPaths.map((path) => parseLinkedPath(path, library === "packs" ? "concepts" : library)),
+    [linkedPaths, library]
+  );
+
   const items = useMemo<GridItem[]>(() => {
+    let rows: GridItem[] = [];
     if (library === "packs") {
-      return asImages(packListing?.images).map((image) => ({
+      rows = asImages(packListing?.images).map((image) => ({
         library: "packs" as const,
         name: image.name,
         kind: "image" as const,
         worktree: image.worktree,
+        reviewed: true,
+        rel: dir ? `${dir}/${image.name}` : image.name,
+      }));
+    } else {
+      rows = (mediaListing?.files || []).map((file) => ({
+        library,
+        name: file.name,
+        kind: file.kind,
+        worktree: file.worktree,
+        size: file.size,
+        has_record: file.has_record,
+        reviewed: file.reviewed,
+        rel: dir ? `${dir}/${file.name}` : file.name,
       }));
     }
-    return (mediaListing?.files || []).map((file) => ({
-      library,
-      name: file.name,
-      kind: file.kind,
-      worktree: file.worktree,
-      size: file.size,
-      has_record: file.has_record,
-    }));
-  }, [library, packListing, mediaListing]);
+    if (linkedParsed.length) {
+      const have = new Set(rows.map((row) => `${row.library}::${row.worktree || ""}::${row.rel || row.name}`));
+      const trees = linkedWorktrees.length ? linkedWorktrees : [undefined];
+      for (const item of linkedParsed) {
+        for (const tree of trees) {
+          const key = `${item.library}::${tree || ""}::${item.rel}`;
+          if (have.has(key)) continue;
+          have.add(key);
+          rows.push({
+            library: item.library,
+            name: item.name,
+            kind: kindFromName(item.name),
+            worktree: tree,
+            rel: item.rel,
+            reviewed: false,
+          });
+        }
+      }
+    }
+    return rows;
+  }, [library, packListing, mediaListing, dir, linkedParsed, linkedWorktrees]);
+
+  const itemRel = (item: GridItem) => item.rel || (dir ? `${dir}/${item.name}` : item.name);
+
+  const isReviewed = (item: GridItem) => {
+    if (item.library === "packs") return true;
+    if (item.reviewed) return true;
+    const rel = itemRel(item);
+    return Boolean(verdicts[verdictKey(rel, item.worktree)] || verdicts[rel]);
+  };
+
+  const isLinkedItem = (item: GridItem) => {
+    if (!linkedParsed.length) return false;
+    const rel = itemRel(item);
+    return linkedParsed.some((row) => row.rel === rel || row.name === item.name);
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((item) => (typeFilter === "all" || item.kind === typeFilter) && (!q || item.name.toLowerCase().includes(q)));
-  }, [items, typeFilter, query]);
+    return items.filter((item) => {
+      if (typeFilter !== "all" && item.kind !== typeFilter) return false;
+      if (q && !item.name.toLowerCase().includes(q)) return false;
+      if (unreviewedOnly && (item.library === "packs" || isReviewed(item))) return false;
+      if (linkedParsed.length && !isLinkedItem(item)) return false;
+      return true;
+    });
+  }, [items, typeFilter, query, unreviewedOnly, linkedParsed, verdicts, dir]);
 
   const openItem = useMemo(
     () => filtered.find((item) => itemKey(item) === open) || items.find((item) => itemKey(item) === open) || null,
     [filtered, items, open]
   );
-  const openRel = openItem ? join(openItem.name) : "";
+  const openRel = openItem ? itemRel(openItem) : "";
   const openTree = openItem?.worktree;
   const index = openItem ? filtered.findIndex((item) => itemKey(item) === open) : -1;
   const isMedia = Boolean(openItem && openItem.library !== "packs");
@@ -359,6 +509,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         worktree: openTree,
       });
       setSaved(`Saved: ${verdict}`);
+      window.dispatchEvent(new Event(MEDIA_CHANGED));
       setTick((t) => t + 1);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "could not save the verdict");
@@ -448,7 +599,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   });
 
   const previewUrl = (item: GridItem, version = 0) => {
-    const rel = join(item.name);
+    const rel = itemRel(item);
     if (item.library === "packs") return imageUrl(rel, version, item.worktree);
     return mediaUrl(item.library, rel, item.worktree);
   };
@@ -474,18 +625,29 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         </p>
 
         <div className="row compact" role="tablist" aria-label="Asset type">
-          {TYPE_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              className="quiet"
-              aria-current={typeFilter === tab.id ? "true" : undefined}
-              onClick={() => applyType(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {TYPE_TABS.map((tab) => {
+            const count =
+              tab.id === "all"
+                ? unreviewed.total
+                : tab.id === "image"
+                  ? unreviewed.by_root.concepts || 0
+                  : tab.id === "video"
+                    ? unreviewed.by_root.clips || 0
+                    : unreviewed.by_root.models || 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                className="quiet"
+                aria-current={typeFilter === tab.id ? "true" : undefined}
+                onClick={() => applyType(tab.id)}
+              >
+                {tab.label}
+                {count > 0 && <span className="badge badge-new">{count}</span>}
+              </button>
+            );
+          })}
         </div>
 
         <div className="row compact" role="tablist" aria-label="Library">
@@ -500,9 +662,45 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
             >
               {LIBRARY_LABEL[id]}
               {id !== "packs" && presentOf(id) === false ? " (missing)" : ""}
+              {id !== "packs" && (unreviewed.by_root[id] || 0) > 0 && (
+                <span className="badge badge-new">{unreviewed.by_root[id]}</span>
+              )}
             </button>
           ))}
         </div>
+
+        <div className="row compact">
+          <label className="muted" style={{ display: "inline-flex", gap: "0.35rem", alignItems: "center" }}>
+            <input
+              type="checkbox"
+              checked={unreviewedOnly}
+              onChange={(event) => setUnreviewedOnly(event.target.checked)}
+            />
+            Unreviewed only
+          </label>
+          {unreviewed.total > 0 && (
+            <span className="badge badge-new" aria-label={`${unreviewed.total} unreviewed media items`}>
+              {unreviewed.total} unreviewed
+            </span>
+          )}
+        </div>
+        {(linkedPaths.length > 0 || linkedWorktrees.length > 0) && (
+          <p className="ok" role="status">
+            Showing {linkedPaths.length ? `${linkedPaths.length} linked item${linkedPaths.length === 1 ? "" : "s"}` : "a worktree filter"}
+            {linkedWorktrees.length ? ` from ${linkedWorktrees.join(", ")}` : ""}.{" "}
+            <button
+              type="button"
+              className="quiet sm"
+              onClick={() => {
+                setLinkedPaths([]);
+                setLinkedWorktrees([]);
+                setUnreviewedOnly(false);
+              }}
+            >
+              Clear task filter
+            </button>
+          </p>
+        )}
 
         <div className="breadcrumbs" aria-label="Folder path">
           <button
@@ -821,11 +1019,13 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
 
         {filtered.length === 0 && (
           <p className="muted">
-            {allCount === 0
-              ? library === "clips"
-                ? "Nothing here yet. Rendered takes land in temp/renders/clips/<sheet>/."
-                : "No items in this folder. Pick a subfolder or another library above."
-              : "No items match your filter."}
+            {unreviewedOnly && library === "packs"
+              ? "Pack stills are view-only and are not part of the unreviewed queue."
+              : allCount === 0
+                ? library === "clips"
+                  ? "Nothing here yet. Rendered takes land in temp/renders/clips/<sheet>/."
+                  : "No items in this folder. Pick a subfolder or another library above."
+                : "No items match your filter."}
           </p>
         )}
 
@@ -833,14 +1033,15 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
           {filtered.map((item) => {
             const key = itemKey(item);
             const seed = extractSeed(item.name);
-            const rel = join(item.name);
+            const rel = itemRel(item);
+            const isUnreviewed = item.library !== "packs" && !isReviewed(item);
             const v = item.library !== "packs" ? verdicts[verdictKey(rel, item.worktree)] || verdicts[rel] : undefined;
             const url = previewUrl(item, tick);
             return (
               <button
                 key={key}
                 type="button"
-                className="quiet thumb-card"
+                className={`quiet thumb-card${isUnreviewed ? " is-unreviewed" : ""}${isLinkedItem(item) ? " is-linked" : ""}`}
                 aria-current={open === key ? "true" : undefined}
                 onClick={() => setOpen(key)}
               >
@@ -878,6 +1079,11 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                     </>
                   )}
                 </span>
+                {isUnreviewed && (
+                  <span className="badge badge-new" style={{ marginTop: "0.25rem", fontSize: "0.68rem" }}>
+                    New
+                  </span>
+                )}
                 {seed && (
                   <span className="badge" style={{ marginTop: "0.25rem", fontSize: "0.68rem" }}>
                     seed {seed}

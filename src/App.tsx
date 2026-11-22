@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getJson, putJson, WORKTREES_CHANGED } from "./api";
+import { getJson, putJson, MEDIA_CHANGED, WORKTREES_CHANGED } from "./api";
+import { TaskBell } from "./components/TaskBell";
+import { hashRoute, ROUTE_ALIASES, splitDeskHash } from "./deskHash";
 import { Blind } from "./screens/Blind";
 import { Curate } from "./screens/Curate";
 import { Drafts } from "./screens/Drafts";
@@ -12,6 +14,7 @@ import { Provenance } from "./screens/Provenance";
 import { Report } from "./screens/Report";
 import { JobQueue } from "./screens/JobQueue";
 import { Review } from "./screens/Review";
+import { Tasks } from "./screens/Tasks";
 import { Stats } from "./screens/Stats";
 import { Studio } from "./screens/Studio";
 import { Training } from "./screens/Training";
@@ -54,6 +57,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "stats", label: "Stats", group: "Command & Telemetry", summary: "Combat telemetry, Allure bands, card plays, and JSONL ingest" },
   { id: "economy", label: "Economy", group: "Command & Telemetry", summary: "Local monetization ledger and SKU breakdown" },
   { id: "review", label: "Review", group: "Art Review", summary: "Stills, clips and 3D assets in one grid: packs, concepts, frame-step playback, orbit viewer, and verdicts" },
+  { id: "tasks", label: "Tasks", group: "Art Review", summary: "Owner task queue: pending, in progress, done, and rejected" },
   { id: "blind", label: "Blind pairs", group: "Art Review", summary: "Human-only A/B pair comparison and sealed reveal" },
   { id: "jobs", label: "Job Queue", group: "Art Review", summary: "Job queue, PNG attach, crop/rotate, and keep/reject decisions" },
   { id: "curate", label: "Curate", group: "Art Review", summary: "Dataset inbox/kept/rejected buckets, captions, tags, and promotion" },
@@ -71,31 +75,22 @@ export const LINKS: NavLinkItem[] = [
 
 const GROUPS = ["Command & Telemetry", "Art Review", "Creation & Pipeline", "Dataset & Models"];
 
-const ROUTE_ALIASES: Record<string, string> = {
-  gallery: "review",
-  media: "review",
-  queue: "jobs",
-};
-
-function hashName(): string {
-  return window.location.hash.replace(/^#\/?/, "").split("/")[0] || "";
-}
-
 function resolveRoute(name: string): string {
   const resolved = ROUTE_ALIASES[name] || name;
   return LINKS.some((link) => link.id === resolved) ? resolved : "";
 }
 
 function currentRoute(): string {
-  return resolveRoute(hashName());
+  return resolveRoute(hashRoute());
 }
 
-/** Old gallery/media hashes open Review; #/queue is an alias for Job Queue. */
+/** Old gallery/media hashes open Review; #/queue is an alias for Job Queue. Query params are kept. */
 function redirectLegacyHash(): void {
-  const raw = hashName();
-  const next = resolveRoute(raw);
-  if (!next || next === raw) return;
-  const url = `#/${next}`;
+  const { path, query } = splitDeskHash();
+  const name = path.split("/")[0] || "";
+  const next = resolveRoute(name);
+  if (!next || next === name) return;
+  const url = `#/${next}${query ? `?${query}` : ""}`;
   if (window.location.hash !== url) {
     window.history.replaceState(null, "", url);
   }
@@ -123,6 +118,7 @@ export function App() {
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
   const [worktrees, setWorktrees] = useState<WorktreeState | null>(null);
   const [worktreeError, setWorktreeError] = useState("");
+  const [unreviewedTotal, setUnreviewedTotal] = useState(0);
   const filterRef = useRef<HTMLInputElement | null>(null);
 
   const checkHealth = useCallback(() => {
@@ -170,6 +166,23 @@ export function App() {
     checkHealth();
     loadWorktrees();
   }, [checkHealth, loadWorktrees]);
+
+  useEffect(() => {
+    const loadUnreviewed = () => {
+      getJson<{ total: number }>("/media/unreviewed")
+        .then((body) => setUnreviewedTotal(body.total || 0))
+        .catch(() => setUnreviewedTotal(0));
+    };
+    loadUnreviewed();
+    const timer = window.setInterval(loadUnreviewed, 20000);
+    window.addEventListener(WORKTREES_CHANGED, loadUnreviewed);
+    window.addEventListener(MEDIA_CHANGED, loadUnreviewed);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(WORKTREES_CHANGED, loadUnreviewed);
+      window.removeEventListener(MEDIA_CHANGED, loadUnreviewed);
+    };
+  }, []);
 
   const applyWorktrees = async (next: { read: string[]; write: string }) => {
     if (next.read.length === 0) return;
@@ -261,6 +274,11 @@ export function App() {
                     title={link.summary}
                   >
                     <span>{link.label}</span>
+                    {link.id === "review" && unreviewedTotal > 0 && (
+                      <span className="badge badge-new" aria-label={`${unreviewedTotal} unreviewed`}>
+                        {unreviewedTotal}
+                      </span>
+                    )}
                   </a>
                 ))}
               </div>
@@ -347,6 +365,7 @@ export function App() {
               </div>
             )}
             {worktreeError && <span className="error">{worktreeError}</span>}
+            <TaskBell />
             <button type="button" className="quiet sm" onClick={() => { checkHealth(); loadWorktrees(); }} title="Re-check loopback control server health">
               Check desk
             </button>
@@ -354,6 +373,7 @@ export function App() {
         </header>
         {route === "" && <Overview />}
         {route === "review" && <Review />}
+        {route === "tasks" && <Tasks />}
         {route === "jobs" && <JobQueue />}
         {route === "blind" && <Blind />}
         {route === "curate" && <Curate />}

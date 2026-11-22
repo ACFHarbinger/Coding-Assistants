@@ -43,3 +43,26 @@ The running checkout is the default read set and write target. `repo_root()`,
 pipeline jobs, workflows and the model ledger stay on the checkout that is
 serving the API. Godot loads only
 Theora `.ogv`; the browser build plays the generator's `.mp4` as well.
+
+Unreviewed concept stills, clips and models (no owner verdict for that worktree id
+and relative path) get a **New** badge and a highlight ring. Each type and library
+tab shows an unreviewed count, and the Review nav item does too. **Unreviewed only**
+hides items that already have a verdict. Pack stills under `game/build/art_samples`
+are view-only and are excluded from this queue: they have no verdict log, and
+opening one does not mark it reviewed.
+
+Review deep links accept hash query params: `worktree` (comma-separated ids),
+`library` (`concepts`, `clips`, `models`, or `packs`), `type` (`all`, `image`,
+`video`, `model`), `paths` (comma-separated relative paths, optionally prefixed
+with a library), and `unreviewed=1`. Example:
+`#/review?worktree=art-lab&library=concepts&paths=mob-1/a.png,mob-1/b.png`.
+
+## Tasks
+
+The header bell lists open owner tasks (pending and in progress) with an
+unread/pending count and a **Go** button that jumps to the task's in-app hash
+link. The **Tasks** screen (Art Review) is the full queue, grouped as Pending,
+In progress, Done, and Rejected. The owner can start, finish, reject with a
+note, reopen, and mark notifications read. Agents add tasks with the CLI
+(`python3 -m src.main task add` or `just task-add`) even when the desk server
+is not running; see `control/README.md` and AGENTS.md §7.
