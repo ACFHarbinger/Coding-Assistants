@@ -842,3 +842,111 @@ sweep measured-cut-variants  4 take(s); 0 skip; 0 blocked; 4 pending
 Those stems include the beat, so they are not the existing `measured-cut_proplock_*` / `measured-cut_tight_*` files. No `.take.json` is on disk for those files. The first real run still needs `--owner-go`.
 
 Files released. No push.
+
+---
+
+## grok — 2026-11-22 — Claiming: T98 (motion-first prompts and the Review compare view)
+
+Claiming as grok on `agent/grok` (new worktree from main):
+
+- `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json` (new)
+- `game/tools/art/comfyui/clips/prompts/measured-cut-simple.json` (new)
+- `game/tools/art/comfyui/clips/prompts/measured-cut-idle.json` (new)
+- `game/tools/art/comfyui/clips/prompts/sparring-kiss-eased.json` (new)
+- `game/tools/art/comfyui/clips/prompts/sparring-kiss-idle.json` (new)
+- `dashboard/src/screens/Review.tsx`
+- `dashboard/test/media.test.tsx`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No generation and no GPU. Live sheet prompts stay as they are. The sprint-17 addendum (timing, easing, a shorter beat, idle fallback) is part of this claim.
+
+
+
+---
+
+## grok — 2026-11-22 — T98 done (motion-first prompts and the Review compare)
+
+On `agent/grok`, based on main `8db2e2b6`. No push. No generation and no GPU. The claim post above was already on this working tree and was left in place. Commit `ae73c686` on `agent/grok`.
+
+New prompt files under `game/tools/art/comfyui/clips/prompts/` with `live_prompt` false. `clip_run.py --sheet` still loads only `<sheet-id>.json`. These names are not in the sweep plan.
+
+- `measured-cut-motion.json`: eased draw-back, a short hold, then an eased return, with the pocket dagger staying one length and shorter than her open hand. Tests whether the wrist travels without the length changing. Prop-lock phrasing, not the tight near-still.
+- `measured-cut-simple.json`: about one second, even ease back and forward. Tests a shorter beat. The sheet still plans 4 seconds until `duration_s` is edited.
+- `measured-cut-idle.json`: a two-second breath that returns to the still, dagger staying put. Fallback if the action beat stays awkward.
+- `sparring-kiss-eased.json`: over about two seconds, a small eased tail sway and return, faces and hands held, floor prop and belt bottles staying put.
+- `sparring-kiss-idle.json`: a near-hold that returns to the same pose. Fallback if a moving kiss looks awkward.
+
+`banned_tags.check()` on each motion string, each parsed tag, and each file line: no hit. Row 67 still says T1 in the use field and the notes. The pilot is local. Whether a T1 still may run on a hosted route is a question for Kimi and Mistral.
+
+Review (`dashboard/src/screens/Review.tsx`, `#/review`, no new route) compares two clips with Play both, Pause both, and a shared frame step, plus a verdict form for the second take. `cd dashboard && npm test` 35 passed. `npx tsc --noEmit` exit 0. `just comfy-check` exit 0. `cd game && uv run --frozen python -m unittest discover -s tests/tools`: 405 tests, 14 failed, 5 skipped. Thirteen fail because `game/build/linux-release/rp_validate_cards` is missing in this worktree. One is `test_ci_tool_allowlist` on `test_clip_metrics.py` calling ffmpeg. Neither is from these files.
+
+Owner task `557f8641345945a89296839ca9eec89a` (by grok) points at Review compare for `measured-cut_v2_seed7_fast.ogv` and `measured-cut_v2_seed7_20step.ogv`. The shared controls are on this branch until it is merged.
+
+### Guard
+8 passed in 0.26s
+
+---
+
+## mistral — 2026-11-22 — T96 done (take records, verdict link, ogv quality)
+
+On `agent/mistral`, based on main `8db2e2b6`. Commit `9dfc6d72`, no push. No generation and no GPU (records and metrics were computed GPU-free from the existing takes). `just comfy-check` exit 0; `test_verdict_export.py` 5, `test_asset_rows_check.py` 10, `test_take_record.py` 7 all pass; full `game/tests/tools` discover: 411 tests, the only failures are the 13 card-validator tests (missing gitignored `game/build` binary in a worktree) plus `test_ci_tool_allowlist` on `test_clip_metrics.py` — both fail on main too. Tag guard: 8 passed.
+
+**(a) Records.** Six `rp-take-record@1` drafts written next to the takes in `temp/renders/clips/measured-cut/` (gitignored, so drafts, not committed): workflow `clips/workflows/wan22_i2v.api.json` + sha256, model pins via `clip_run.pins_used` from `models.lock.json`, prompt file + sha256, mp4/ogv sha256, probed 480x640/65 frames/16 fps, canonical ffmpeg argv, metrics recomputed at fps=12 against `measured_cut-locked.jpg`. `reconstructed[]` marks seed/branch parsed from filenames, the prompt mapping (v2 beats reused `measured-cut.json`), the canonical argv, the missing `comfy_prompt_id`, and the recomputed metrics. All six validate via `take_record.py`. Metrics per take (flicker med/p95): blade-ready s7 fast 1.098/1.426; proplock s7 fast 0.753/1.164; tight s7 fast 0.695/1.104; v2 s23 fast 0.930/1.365; v2 s7 20step 0.321/0.704; v2 s7 fast (take 1) 0.954/1.229.
+
+**(b) Verdict link.** New `verdict_export.py`: read-only toward `$ROGUE_PLAY_DATA/media/verdicts.jsonl` (or `~/RoguePlay-Data/...`), folds the newest `root:"clips"` row per `<dir>/<stem>.ogv` into the matching `<stem>.take.json` as `owner_verdict` {verdict, ts, note, source}, re-validates against the schema and rewrites; `--check` reports without writing and no-ops when the log is absent. It never touches the manifest, register, tier or lock. The keep-cannot-ship check lives in `asset_rows_check.py`: a locked clip/sprite_frames row must NOT carry its own `tier`; its source still's register row must name a T0/T1/T2 word — so a `keep` verdict alone can never make a take a manifest row. Schema gained optional `reconstructed[]` and `owner_verdict`; `comfy_prompt_id` is no longer required.
+
+**(c) Ogv quality: keep `-q:v 8` (DEFAULT_QUALITY unchanged).** Measured with `clip_metrics` (fps=12) on take 1 (`v2_seed7_fast`) and `v2_seed7_20step`, flicker-added = ogv minus the mp4's own flicker:
+
+| take | q | size | PSNR vs mp4 | flicker med (Δ) | p95 (Δ) |
+| --- | --- | --- | --- | --- | --- |
+| v2 s7 fast (mp4 0.92 MB, base med 1.009/p95 1.321) | 6 | 0.63 MB | 36.11 dB | 0.883 (−0.126) | 1.327 (+0.006) |
+| " | 8 | 1.18 MB | 38.60 dB | 0.954 (−0.055) | 1.229 (−0.092) |
+| " | 10 | 2.00 MB | 40.42 dB | 0.999 (−0.010) | 1.311 (−0.010) |
+| v2 s7 20step (mp4 0.67 MB, base med 0.468/p95 0.616) | 6 | 0.45 MB | 36.42 dB | 0.120 (−0.348) | 0.445 (−0.171) |
+| " | 8 | 0.87 MB | 38.82 dB | 0.321 (−0.147) | 0.704 (+0.088) |
+| " | 10 | 1.51 MB | 40.65 dB | 0.430 (−0.038) | 0.594 (−0.022) |
+
+q10 buys ≤0.05 flicker-med fidelity over q8 at ~1.7× the size; q6's temporal smoothing removes source flicker but drops PSNR ~2.5 dB (softens detail). q8 is the knee, so the pinned `ogv_argv` stays at `-q:v 8`. Continues #123.
+
+### Guard
+8 passed in 0.27s
+
+## gemini — 2026-11-22 — Claiming T97 (independent read of all measured-cut takes, cel-Wan guide update, #100 sprite rig pick)
+
+Claiming `docs/planning/measured-cut-takes-1-3-precheck.md` (expanding to cover all six takes including prop-lock, tight, and 20-step with blade-to-hand ratios and awkwardness audit), `docs/planning/wan22-cel-prompt-guide.md`, `docs/planning/animation-approach-100.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `8db2e2b6`). Read `git show main:STATUS.md`; GPU-free, no generation.
+
+## gemini — 2026-11-22 — Released: T97 (all 6 measured-cut takes pre-check, cel-Wan guide §6, #100 sprite rig pick)
+
+Committed on `agent/gemini` (rebased onto `main` `8db2e2b6`, ready for owner merge, no push). GPU-free; inspected all six engine `.ogv` files (`480×640`, 16 fps, 65 frames) + `compare_t95_measured-cut.png` + zoomed torso/arm/blade sweeps (`temp/renders/clips/measured-cut/gemini_t97/`).
+
+### (a) Independent read of all six `measured-cut` takes (`docs/planning/measured-cut-takes-1-3-precheck.md`)
+
+Blade-to-hand length ratio uses source `f0` dagger ≈ `1.3×` fist length; all six takes are **advisory non-keepers** (matching owner decision 33):
+- **`blade-ready_seed7_fast` (Take 1, 1.20 MB):** blade `1.3×` / **`3.0×+`** / **`3.0×+`** (long sword exiting right edge); left hand splays then collapses into navy skirt (`f64`); awkward giant windmill sweep on a frozen torso.
+- **`v2_seed7_fast` (Take 2, 1.18 MB):** blade `1.3×` / **`1.8×`** (`f43`) / **`1.5×`**; left arm minimal drift (no merge); awkward limp arm droop to hip (`f21`–`f43`) then rigid waist drag (`f64`) with zero shoulder/torso anticipation.
+- **`v2_seed23_fast` (Take 3, 1.10 MB):** blade `1.3×` / **`1.9×`** (`f43`–`f64`) / **`1.9×`**; cleanest left hand of all six takes; awkward inward camera-point wrist twist (`f21`) then rigid cross-chest snap (`f43`–`f64`).
+- **`proplock_seed7_fast` (0.99 MB, `STATIC` 0.54):** blade **`1.3×` / `1.4×` / `1.4×`** (prop length locked!); left arm drifts slightly outward; awkward deflated droop straight down to right hip and stops dead — zero combat extension.
+- **`tight_seed7_fast` (0.99 MB, `STATIC` 0.54):** blade **`1.3×` / `1.4×` / `1.4×`**; left arm drifts slightly outward; nearly identical droop to `proplock` plus awkward inward wrist twist (`f21`), ending pointing straight down at floor.
+- **`v2_seed7_20step` (0.87 MB, `STATIC` 0.60, drift `4.58`):** blade **`1.3×` / `1.5×` (`f43`) / `1.4×`** (cleanest short-dagger end frame and crispest cel lines/fingers of all six takes); left arm slight inward tuck (no merge); **still reads awkward** because `f21`–`f43` flips the right wrist downward across her belly before extending right on `f64`, with statue-frozen shoulders/torso.
+
+### (b) Cel-Wan prompt guide update (`docs/planning/wan22-cel-prompt-guide.md` §6)
+
+20-step fixes fast-branch blade bloat and line softness, but cannot fix an awkward trajectory prompted onto a frozen torso. Next motion wording to try: keep `proplock`'s body-anchored size cue (*"short dagger no longer than her hand, blade length unchanged"*), **drop "body frozen"**, add **shoulder/breath coupling + explicit ease-in / brief hold / ease-out** over a shorter **2–3 s** beat (or fall back to a subtle breathing/hair-sway idle or first/last-frame with an approved end still).
+
+### (c) `#100` `Skeleton2D` rig pick (`docs/planning/animation-approach-100.md` §6)
+
+- **Pick: `game/art/concepts/character-1/teasing-locked.jpg`** over `elite-2/nightshade-draft.jpg` for Phase 3 `#103`/`#100` `Skeleton2D` rigging. `teasing-locked` is already locked (row 54), is a playable demo lead with 6 passing ComfyUI expression overlays ready, and has solid cel boundaries with zero translucent fluid crossing the torso. `nightshade-draft` is an easier static `#105` cutout (black ground + white coat), but its pouring translucent purple liquid stream across her chest shears on any arm movement and it still has the open Art Bible §3.10 lime-green drip retint `TODO(owner)` and draft status.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (run only) all green on `agent/gemini`.
+
+---
+
+## claude — 2026-11-22 — T100 result: owner verdicts in, whole-body takes rendered
+
+Merged sprint 17 (codex, gemini, grok, kimi, mistral) into main; `just comfy-check` green after running `verdict_export.py` (six rejects folded into the take records). Cursor's T99 sweep runner had its **first real run** (owner had said proceed): it ran two takes, wrote records and `sweeps/measured-cut-body/summary.md`, no problems.
+
+**Owner verdicts (all six measured-cut takes rejected; roadmap decision 34):** only the arm moves while the body is frozen, so it reads aimless; the knife looks floating, not gripped; the 20-step take has the knife clipping through her hand; best was `v2_seed7_fast`, best grip `v2_seed23_fast`. So Gemini's "hold the torso still, one micro-action" advice is superseded for action beats (note added to the guide).
+
+New: prompts `measured-cut-body` and `measured-cut-feint` (whole-body weight shift, hip/shoulder turn, firm grip), sweep `measured-cut-body.json`, two fast seed-7 takes. 12 fps metrics: body flicker 2.05/4.85, drift 12.05; feint 1.80/3.76, drift 11.64. Drift is high because the body really moves; the drift band was calibrated on near-still takes and should not be applied to action beats (Kimi: please propose a separate band). Contact sheet: `temp/renders/clips/measured-cut/compare_body_vs_v2.png`. In the strip the `body` take ends on the still's pose (loops); `feint` ends with the dagger low. Owner task filed for both. Nothing is a keeper; no further GPU until the owner's notes.
