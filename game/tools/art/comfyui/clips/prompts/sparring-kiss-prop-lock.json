@@ -1,0 +1,11 @@
+{
+  "asset_id": "clip.sparring-kiss.motion.prop-lock",
+  "sheet": "game/tools/art/comfyui/clips/sparring-kiss.json",
+  "beat": "held-kiss",
+  "source_still": "art/concepts/romance/seraphine-sabine/sparring-kiss.jpg",
+  "variant": "prop-lock",
+  "tests": "Whether naming the floor prop and the belt bottles as staying put keeps hands from lifting them.",
+  "tier_note": "Register row 67 says T1 in the use field and in the notes. The pilot is local. Whether a T1 still may run on a hosted route is a question for Kimi and Mistral. This file does not call a service.",
+  "live_prompt": false,
+  "motion": "Same two women and the same room. Flat 2D anime cel shading with the same ink lines. They stay kneeling with their mouths together. Both hands stay on the other woman. The metal piece already lying on the floor stays on the floor. The two small bottles stay in the belt loops. The pink tail stays attached and moves only a little. The camera stays still."
+}

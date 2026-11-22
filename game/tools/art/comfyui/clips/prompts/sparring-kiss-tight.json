@@ -1,0 +1,11 @@
+{
+  "asset_id": "clip.sparring-kiss.motion.tight",
+  "sheet": "game/tools/art/comfyui/clips/sparring-kiss.json",
+  "beat": "held-kiss",
+  "source_still": "art/concepts/romance/seraphine-sabine/sparring-kiss.jpg",
+  "variant": "tight",
+  "tests": "Whether a smaller tail motion keeps both faces together and both hands where they already rest.",
+  "tier_note": "Register row 67 says T1 in the use field and in the notes. The pilot is local. Whether a T1 still may run on a hosted route is a question for Kimi and Mistral. This file does not call a service.",
+  "live_prompt": false,
+  "motion": "Same two women and the same room. Flat 2D anime cel shading with the same ink lines. They stay kneeling with their mouths together. Both hands stay where they already rest. The pink tail moves only a little. The camera stays still."
+}

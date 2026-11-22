@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.measured-cut.motion.tight",
+  "sheet": "game/tools/art/comfyui/clips/measured-cut.json",
+  "beat": "blade-ready",
+  "source_still": "art/concepts/cards/measured_cut-locked.jpg",
+  "variant": "tight",
+  "tests": "Whether a few-centimetre wrist tilt with the elbow locked stops the cross-body arm sweep from take 1.",
+  "live_prompt": false,
+  "motion": "Same woman and same room. Flat 2D anime cel shading with the same ink lines and the same warm flat colours. Her torso and legs stay still. Her right elbow stays in place. Only her wrist tilts a little so the small pocket dagger stays shorter than her hand and stays on the same side of her body. Her free left hand stays open and still and separate from the skirt. The camera stays still."
+}

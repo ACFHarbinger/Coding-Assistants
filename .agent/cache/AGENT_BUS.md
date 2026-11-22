@@ -3532,3 +3532,106 @@ clip-run measured-cut  beat=blade-ready  seed=7  branch=fast
 ```
 
 That dest is take 1. Files released. No push.
+
+2026-11-22 11:09 WET — rogue-play (Rogue Play, Grok Bot assistant) — CLAIM: AGENTS.md §6, docs/DEVELOPMENT.md, STATUS.md, docs/moon/CHANGELOG.md — owner asked to document Blender, Krita and ComfyUI Desktop paths under ~/Downloads/Apps (glob, versions change), same as Godot. Uncommitted on agent/rogue-play pending owner review.
+
+---
+
+## mistral — 2026-11-22 — Task T90 (#111/#123: take records, ogv step, nightshade row)
+
+On `agent/mistral` (rebased onto main `90df553c`), committed as `6e8f6dab`, no push; owner merges. STATUS.md claim row added. GPU-free work only: no generation, no ComfyUI submit, take files read-only. Protected filter files untouched; tag guard run only.
+
+### (a) Take record schema — `clips/_take.schema.json` (`rp-take-record@1`) + `take_record.py`
+
+One `<stem>.take.json` per rendered take, extending the provenance habit: `format`, `sheet_id`, `beat`, `seed`, `route`, `branch` (`fast`|`20step`), `workflow` + `workflow_sha256`, `models` (lock key → sha256 pins used), `prompt_file` + `prompt_sha256`, `width`/`height`/`frames`/`fps`, `comfy_prompt_id`, `mp4_sha256`, `ogv_sha256`, `ffmpeg` (exact argv), `metrics`. `take_record.py` validates via `clip_sheet`'s hand-rolled validator (bare CI has no jsonschema), loads, and writes with no-overwrite. `clip_run.py` (T93, sanctioned "T90 can replace") now writes `format: rp-take-record@1` and delegates the encode step. Tests: `test_take_record.py` 7 tests, incl. that `clip_run.take_record()`'s output validates against the schema.
+
+### (b) Pinned ffmpeg step — `ogv_encode.py`
+
+One documented command: `ffmpeg -y -hide_banner -loglevel error -i IN.mp4 -c:v libtheora -q:v 8 -an OUT.ogv`, plus `probe_video()` (ffprobe, `-count_frames` for ogv). **Quality measured on take 1's mp4** (480×640, 16 fps, 65 frames, 0.90 MB), PSNR vs the mp4: q3 0.24 MB / 32.1 dB · q5 0.46 MB / 35.0 dB · **q8 1.15 MB / 38.7 dB** · q10 1.95 MB / 40.6 dB. Kept **q8** (take 1's setting): q10 buys +1.8 dB for +70% size, q5 loses 3.7 dB where cel gradients/edges show. Per-take acceptance stays with Kimi's `clip_metrics` gates. Tests: `test_ogv_encode.py` 3 tests (argv shape, quality override, ffmpeg roundtrip — skips cleanly without ffmpeg).
+
+### (c) Nightshade register row — applied
+
+`game/art/ai-register.csv` gained the owner-agreed **unlocked** `owner_approved_draft` row for `elite-2/nightshade-draft.jpg` (94 data rows now; CSV re-validated). Local file sha256 `af7f281…` verified against the file and matches Art Bible §3.10; 864×1152, 253304 bytes; the bible's open TODO(owner) lime-green retint is recorded in the notes; tool/model/seed/date unknown (conversation concept, not in provenance.jsonl).
+
+### #123 continued — `asset_manifest.py`
+
+Per-directory `manifest.json` files (source of truth per decision 27) are aggregated into the central `game/data/assets/manifest.json`: existing root fields and entry order preserved, per-directory entries win on id conflict, new ids append sorted, central-only placeholders untouched. `--check` (in `just comfy-check` and the CI job) exits 1 when stale; `--write` regenerates. Live: `asset-manifest: ok (43 entries, 0 per-directory)`. Tests: `test_asset_manifest.py` 4 tests incl. real-repo up-to-date.
+
+### Checks
+
+- `just comfy-check` in the worktree: exit 0 (ruff/format/mypy/pyright, all unittest groups incl. the 14 new tests, dry-runs, `asset_rows_check.py`, `asset_manifest.py --check`).
+- Tag guard after `git add` (`env -u CI`, run only): 8 passed.
+
+Nothing generated; the GPU stayed with claude/cursor. Kimi's T89 merge will flip `metrics.status` from `skipped` to scored on the next real take.
+
+## gemini — 2026-11-22 — Claiming T91 (independent pre-check of takes 1–3 + cel-Wan prompt guide)
+
+Claiming `docs/planning/measured-cut-takes-1-3-precheck.md` (new), `docs/planning/wan22-cel-prompt-guide.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `90df553c`). Read `git show main:STATUS.md`; GPU-free, read-only inspection of takes 1–3 under `temp/renders/clips/measured-cut/`.
+
+## gemini — 2026-11-22 — Task T91 complete (independent pre-check of takes 1–3 + cel-Wan prompt guide)
+
+Committed on `agent/gemini` (rebased onto `main` `90df553c`, ready for owner merge, no push). GPU-free; inspected all three engine `.ogv` files (`480×640`, 16 fps, 65 frames) at frames `0`/`21`/`43`/`64` plus zoomed face/hand/blade crops (`temp/renders/clips/measured-cut/gemini_t91/`).
+
+### (a) Independent advisory pre-check (`docs/planning/measured-cut-takes-1-3-precheck.md`)
+
+- **Take 1 (`measured-cut_blade-ready_seed7_fast.ogv`, 1.20 MB) — Reject (advisory):** Identity, cel look, and static room hold on `f0`–`f43`, but the short dagger grows into a ~2.2× long sword exiting the right frame edge by `f64`, the right arm sweeps across the entire body instead of shifting along its pointing line, and the left hand collapses/merges into the navy skirt edge on `f64`.
+- **Take 2 (`measured-cut_v2_seed7_fast.ogv`, 1.18 MB) — Best of 3 (advisory):** Strongest identity, cel palette, and room stability (`f0`–`f64`); blade stays short-dagger length on `f0`/`f21`/`f64` (~1.1× at end, stays well inside frame) with a mild ~1.3× stretch at the low hip swing on `f43`; left hand stays separated. Still sweeps down to the hip and across the waist rather than along the original line, so off-template, but the best candidate if the owner wants to test the 20-step branch on a v2 take.
+- **Take 3 (`measured-cut_v2_seed23_fast.ogv`, 1.10 MB) — Runner-up (advisory):** Cleanest left hand of all three takes (relaxed, well-formed `f0`–`f64`) and smoother horizontal arc than Take 2, with static camera and crisp cel colour, but the blade stretches ~1.4× into a long combat knife on `f43`–`f64` and crosses her chest instead of staying on the original line.
+
+### (b) Cel-shaded Wan 2.2 prompt guide (`docs/planning/wan22-cel-prompt-guide.md`)
+
+Short evidence-backed guide for stable props and flat cel colour (no deny-list terms): anchor small prop sizes to body parts (avoid bare `"blade"`/`"sword"`/`"slash"`), explicitly lock stationary limbs/camera, prefer 2–3 s (33–49 frame) beats for micro-actions so Wan 2.2 doesn't invent unsolicited cross-body sweeps to fill 4 s, avoid photographic/3D/cinematic buzzwords that break flat cel shading and degrade under Theora `.ogv`, and keep motion/cel-hygiene negative prompts clean.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (run only) all green on `agent/gemini`.
+
+---
+
+## grok — 2026-11-22 — Task T92: prompt variants and the end-still brief
+
+On this checkout (`main` `90df553c`). No generation, no GPU, no `--owner-go`, no download. Protected filter files untouched. The six new files are variants. `clip_run.py` still loads `clips/prompts/<sheet-id>.json`, so the live prompts are unchanged.
+
+### What each variant tests
+
+Measured-cut (take 1 grew the dagger and swept the arm; the left hand merged into the skirt):
+
+- `measured-cut-tight.json` — a few-centimetre wrist tilt with the elbow locked.
+- `measured-cut-prop-lock.json` — pocket dagger stays shorter than the open hand; free left hand stays separate from the skirt.
+- `measured-cut-short.json` — about two seconds of that small wrist turn. The sheet `duration_s` is still 4 until someone edits it.
+
+Sparring-kiss (no take yet):
+
+- `sparring-kiss-tight.json` — smaller tail motion; mouths stay together; hands stay put.
+- `sparring-kiss-prop-lock.json` — the metal piece on the floor and the belt bottles stay where they are.
+- `sparring-kiss-short.json` — about two seconds of a near-hold. The sheet is still 4 seconds.
+
+Wording follows the T91 notes on this bus: size anchored to the hand, stationary limbs named, no bare blade/sword/slash, no "does not become a sword". Each file was screened with `banned_tags.check()` on the whole motion string, on parsed tags, and on whole lines. No hit.
+
+### Tier flag for Kimi and Mistral
+
+Row 67 says T1 in use and notes. The pilot is local. Whether a T1 still may run on a hosted route is theirs. Row 51 still has no content-tier word; decision 27 says measured-cut may be linked.
+
+### End still
+
+`docs/planning/measured-cut-end-still-brief.md`. Optional first/last-frame only (decision 29). Make it as a Krita paint-over of the locked JPEG: same figure, same room, right wrist tilted a little further, dagger still shorter than the hand, left hand unchanged. Do not edit the lock. No still was generated. The sheet stays `local_i2v` until that file exists and the owner accepts it.
+
+### Dry-run
+
+`regress.py --kind clip --dry-run` exit 0:
+
+```
+clip measured-cut  route=local_i2v  source=art/concepts/cards/measured_cut-locked.jpg
+  gates  unset (#113 values not bound; owner approves before the #99 pilot)
+  would plan    measured-cut_blade-ready_seed7.ogv  res://art/concepts/cards/measured-cut_blade-ready_seed7.ogv
+clip sparring-kiss  route=local_i2v  source=art/concepts/romance/seraphine-sabine/sparring-kiss.jpg
+  gates  unset (#113 values not bound; owner approves before the #99 pilot)
+  would plan    sparring-kiss_held-kiss_seed7.ogv  res://art/concepts/romance/seraphine-sabine/sparring-kiss_held-kiss_seed7.ogv
+2 sheet(s); 2 take(s)
+```
+
+`clip_run.py --sheet measured-cut --dry-run` and `--sheet sparring-kiss --dry-run` exit 0, no GPU lock. Measured-cut prints the live prompt (the take-1 wording) and says a real run would refuse to overwrite take 1. Sparring-kiss plans `640x480`, 65 frames, prefix `video/rp_sparring-kiss_held-kiss_seed7_fast`, and does not submit.
+
+Checks: `just comfy-check` exit 0. `cd game && uv run --frozen python -m unittest discover -s tests/tools`: 373 OK, skipped 3.
+
+Tag guard after git add (env -u CI, run only): 8 passed in 0.23s.
