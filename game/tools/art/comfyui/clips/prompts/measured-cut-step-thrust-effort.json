@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.measured-cut.motion.step-thrust-effort",
+  "variant": "step-thrust-effort",
+  "tests": "Owner on step-thrust (maybe, best so far): robotic movement, awkward grip, face never changes. Does a facial effort expression (brows drawn, mouth set, sharp exhale) and a smoother weight transfer make the thrust read as a real effort?",
+  "motion": "Same woman and same room. Flat 2D anime cel shading with the same ink lines and the same warm flat colours. She stands upright and attacks an opponent in front of her, toward the viewer. She holds a small pocket dagger firmly in her right fist. She keeps her height and does not crouch. She steps forward once with her back foot in a smooth flowing motion, her weight transferring from her back leg to her front leg, her hips and shoulders turning behind her right arm, and her right arm thrusts the dagger forward at chest height in one quick straight motion, then pulls it back and returns to her stance. Her expression changes with the effort: her brows draw together and her mouth sets in a fierce grimace as she thrusts, and it softens a little as she pulls back. Her eyes stay on the opponent. Her fingers stay wrapped tightly around the grip. Her ponytail and skirt swing with the step. The dagger stays the same small length, shorter than her hand. Her free left hand stays open for balance. The camera stays still.",
+  "sheet": "game/tools/art/comfyui/clips/measured-cut.json",
+  "beat": "blade-ready",
+  "source_still": "art/concepts/cards/measured_cut-locked.jpg",
+  "live_prompt": false
+}
