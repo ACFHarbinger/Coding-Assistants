@@ -38,10 +38,13 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 - Sprint 14 T77 (`agent/gemini`, merged): `#109` (P0-1 part 1)
   shortlists in `docs/planning/roadmap-proposals/shortlists.md` (combat-card-with-weapon
   and first sprite/rig character, with 1:1 inspection crops).
-- Sprint 15 T86 (`agent/gemini`, pending owner merge): verified closure of
+- Sprint 15 T86 (`agent/gemini`, merged): verified closure of
   stills leftovers `#128`, `#129` (`comfy-visual-review.md` §10.2 cross-ref),
   and `#130` (zero new sheet edits/renders needed); drafted plain-language
   `#100` animation-approach proposal in `docs/planning/animation-approach-100.md`.
+- Sprint 16 T91 (`agent/gemini`, pending owner merge): independent advisory
+  pre-check of `measured-cut` Takes 1–3 (`docs/planning/measured-cut-takes-1-3-precheck.md`)
+  and cel-shaded Wan 2.2 prompt guide (`docs/planning/wan22-cel-prompt-guide.md`).
 
 ## Who holds which files
 
