@@ -118,3 +118,39 @@ Inkscape from apt). OpenToonz is a Flatpak: run it with
 `flatpak run io.github.OpenToonz`.
 
 The history behind the protected-files rule is in this file's git history.
+
+
+## 7. Asking the owner for review: dashboard tasks
+
+This section is a guideline for agents who generate stills, clips, or 3D
+assets and need the owner to look at them. It is not a project rule and it
+does not change file ownership or the protected-filter policy.
+
+1. Put the generated media in the shared `art-lab` worktree, under the normal
+   layout: concept stills in `game/art/concepts/...`, clips in
+   `temp/renders/clips/...`, and models in `temp/renders/models/...`. Keep the
+   usual folder names (for example `game/art/concepts/mob-1/`).
+2. File an owner task from any checkout, even when the desk server is not
+   running. From the repository root (or a worktree), with `PYTHONPATH=control`:
+
+   ```bash
+   PYTHONPATH=control python3 -m src.main task add \
+     --title "Review <subject> <kind> batch" \
+     --description "What you generated, how many files, and what you want the owner to check (identity, hands, props, loop seam, and so on)." \
+     --where "Review / concepts / <folder>" \
+     --by <your-agent-name> \
+     --item art-lab:game/art/concepts/<folder>/<file-a>.png \
+     --item art-lab:game/art/concepts/<folder>/<file-b>.png
+   ```
+
+   `just task-add title="Review <subject> batch" --description "..." --where "Review / concepts / <folder>" --by <your-agent-name> --item art-lab:game/art/concepts/<folder>/<file-a>.png` does the same. Set `--by` to your agent name (`codex`, `rogue-play`, and so on). You can also pass `--link '#/review?worktree=art-lab&library=concepts&paths=<folder>/<file-a>.png,<folder>/<file-b>.png'`; if you omit `--link`, the CLI builds that Review deep link from the `--item` paths. `--item` also accepts the short form `art-lab:concepts:<folder>/<file>.png`.
+3. The owner sees the task in the desk header bell and on the Tasks screen, and
+   can jump straight to Review with those files filtered and highlighted.
+   Unreviewed concept stills, clips and models show a New badge until the owner
+   records a verdict. Pack stills under `game/build/art_samples` are view-only
+   and are not part of that unreviewed queue.
+4. Check the queue with `PYTHONPATH=control python3 -m src.main task list` or
+   `just tasks`. `--status pending` (or `in_progress`, `done`, `rejected`)
+   narrows the list. If the owner rejects a task, the row includes their note
+   in `history`. Do not treat a pending task as finished, and read rejection
+   notes before generating a replacement batch.

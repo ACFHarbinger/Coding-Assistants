@@ -59,6 +59,9 @@ help: helper::_print_header
     @echo "  just dashboard               Tauri desk plus the control API"
     @echo "  just dashboard-browser       Vite desk on 127.0.0.1:5177 plus the API"
     @echo "  just art-test                Control tests, benchmark, and layout check"
+    @echo "  just task-add                Add an owner dashboard task (no server needed)"
+    @echo "  just tasks                   List owner dashboard tasks"
+    @echo "  just task-update             Update a dashboard task status or mark it read"
     @echo "  just pipeline-test           pipeline tests and config check (pipeline/)"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
@@ -198,6 +201,19 @@ dashboard-browser: helper::_print_header
 # Run the art desk unit tests
 art-test:
     just art::test
+
+# Add an owner dashboard task. Works without the desk server.
+# Example: just task-add title="Review batch" --description "..." --where "Review / concepts" --by codex --item art-lab:game/art/concepts/mob-1/a.png
+task-add title *flags:
+    PYTHONPATH=control python3 -m src.main task add --title "{{title}}" {{flags}}
+
+# List owner dashboard tasks (optional: just tasks --status pending)
+tasks *flags:
+    PYTHONPATH=control python3 -m src.main task list {{flags}}
+
+# Update a task: just task-update id="abc..." --status done --note "ok"
+task-update id *flags:
+    PYTHONPATH=control python3 -m src.main task update "{{id}}" {{flags}}
 
 # Lint, format-check and type-check (mypy, pyright) the ComfyUI sheet tools, then run their tests
 comfy-check:

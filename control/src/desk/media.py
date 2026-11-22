@@ -121,7 +121,8 @@ def _list_one(root_name: str, rel: str, worktree_id: str | None) -> dict:
                 entry["worktree"] = worktree_id
             files.append(entry)
     base = "/".join(p for p in (rel or "").split("/") if p)
-    return {"root": root_name, "path": base, "dirs": dirs, "files": files[:_MAX],
+    files = _mark_reviewed(root_name, base, files[:_MAX], worktree_id)
+    return {"root": root_name, "path": base, "dirs": dirs, "files": files,
             "truncated": len(files) > _MAX, "worktree": worktree_id}
 
 
@@ -254,3 +255,104 @@ def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all:
     with _log().open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
+
+_UNREVIEWED_CAP = 8000
+
+
+def _verdict_index(root_name: str) -> dict[tuple[str, str], dict]:
+    latest: dict[tuple[str, str], dict] = {}
+    for row in _read_log():
+        if row.get("root") != root_name:
+            continue
+        rel = str(row.get("path") or "")
+        tree = str(row.get("worktree") or "")
+        latest[(tree, rel)] = row
+    return latest
+
+
+def _mark_reviewed(root_name: str, rel_dir: str, files: list[dict], worktree_id: str | None) -> list[dict]:
+    latest = _verdict_index(root_name)
+    prefix = "/".join(p for p in (rel_dir or "").split("/") if p)
+    for entry in files:
+        rel = f"{prefix}/{entry['name']}" if prefix else entry["name"]
+        tree = str(entry.get("worktree") or worktree_id or "")
+        entry["reviewed"] = (tree, rel) in latest
+    return files
+
+
+def _walk_media(root: Path):
+    """Yield relative posix paths of media files under root, skipping hidden or unsafe names."""
+    if not root.is_dir():
+        return
+    stack = [root]
+    while stack:
+        current = stack.pop()
+        try:
+            items = list(current.iterdir())
+        except OSError:
+            continue
+        for item in items:
+            if item.name.startswith(".") or item.is_symlink() or not _PART.fullmatch(item.name):
+                continue
+            if item.is_dir():
+                stack.append(item)
+            elif item.is_file() and item.suffix.lower() in _KINDS:
+                rel = item.relative_to(root).as_posix()
+                yield rel
+
+
+def unreviewed(worktree_id: str | None = None) -> dict:
+    """Count media files with no owner verdict across the selected read worktrees.
+
+    Pack stills under art_samples are view-only and are excluded: they have no
+    verdict log, so they are not part of the unreviewed highlight.
+    """
+    if worktree_id:
+        trees = [(worktree_id, None)]
+    elif any(_env_root(name) is not None for name in _RELATIVE):
+        trees = [(None, None)]
+    else:
+        trees = [(ident, None) for ident, _path in worktrees.read_paths()] or [(None, None)]
+
+    latest: dict[tuple[str, str, str], dict] = {}
+    for row in _read_log():
+        root = str(row.get("root") or "")
+        rel = str(row.get("path") or "")
+        tree = str(row.get("worktree") or "")
+        latest[(root, tree, rel)] = row
+
+    by_root = {name: 0 for name in _RELATIVE}
+    by_worktree: dict[str, int] = {}
+    scanned = 0
+    truncated = False
+    for ident, _ in trees:
+        for root_name in _RELATIVE:
+            try:
+                root = _root(root_name, ident)
+            except JobError:
+                continue
+            if not root.is_dir():
+                continue
+            for rel in _walk_media(root):
+                scanned += 1
+                if scanned > _UNREVIEWED_CAP:
+                    truncated = True
+                    break
+                tree = ident or ""
+                if (root_name, tree, rel) in latest:
+                    continue
+                by_root[root_name] += 1
+                key = tree or "default"
+                by_worktree[key] = by_worktree.get(key, 0) + 1
+            if truncated:
+                break
+        if truncated:
+            break
+    return {
+        "total": sum(by_root.values()),
+        "by_root": by_root,
+        "by_worktree": by_worktree,
+        "truncated": truncated,
+        "worktree": worktree_id,
+    }
+

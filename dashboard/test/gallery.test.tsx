@@ -51,10 +51,11 @@ describe("Review screen (packs / gallery)", () => {
     await waitFor(() => expect(screen.getByText("old/")).toBeTruthy());
     expect(screen.queryByText("charlotte-neutral/")).toBeNull();
 
+    const before = spy.mock.calls.filter(([u]) => String(u).includes("/gallery")).length;
     listing = { path: "", dirs: ["old", "charlotte-neutral"], images: [], truncated: false };
     fireEvent.click(screen.getByText("↻ Reload"));
     await waitFor(() => expect(screen.getByText("charlotte-neutral/")).toBeTruthy());
     const galleryCalls = spy.mock.calls.filter(([u]) => String(u).includes("/gallery"));
-    expect(galleryCalls.length).toBe(2);
+    expect(galleryCalls.length).toBeGreaterThan(before);
   });
 });

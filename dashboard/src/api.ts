@@ -2,6 +2,10 @@
 
 export const WORKTREES_CHANGED = "rp-desk-worktrees";
 
+export const TASKS_CHANGED = "rp-desk-tasks";
+
+export const MEDIA_CHANGED = "rp-desk-media";
+
 export const DEFAULT_CONTROL_URL = "http://127.0.0.1:8877";
 
 let resolvedBase = "";
@@ -72,6 +76,11 @@ export async function postJson<T>(path: string, payload: unknown): Promise<T> {
 
 export async function putJson<T>(path: string, payload: unknown): Promise<T> {
   const response = await fetch(`${controlBase()}${path}`, options("PUT", JSON.stringify(payload), "application/json"));
+  return (await read(response)) as T;
+}
+
+export async function patchJson<T>(path: string, payload: unknown): Promise<T> {
+  const response = await fetch(`${controlBase()}${path}`, options("PATCH", JSON.stringify(payload), "application/json"));
   return (await read(response)) as T;
 }
 

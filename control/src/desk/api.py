@@ -12,7 +12,7 @@ from src.desk.bible import bible
 from src.desk.browse import browse
 from src.desk.catalog import catalog
 from src.desk.gallery import image_file, list_dir
-from src.desk import media, worktrees
+from src.desk import media, tasks, worktrees
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
@@ -66,7 +66,13 @@ def claims(method: str, path: str) -> bool:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
     if path in {"/gallery", "/gallery/image"} and method == "GET":
         return True
-    if path in {"/media", "/media/list", "/media/info", "/media/verdicts"} and method == "GET":
+    if path in {"/media", "/media/list", "/media/info", "/media/verdicts", "/media/unreviewed"} and method == "GET":
+        return True
+    if path == "/tasks" and method in {"GET", "POST"}:
+        return True
+    if re.fullmatch(r"/tasks/[a-f0-9]{32}", path) and method in {"GET", "PATCH"}:
+        return True
+    if path == "/tasks/read" and method == "POST":
         return True
     if path == "/media/verdict" and method == "POST":
         return True
@@ -131,6 +137,39 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, media.save_verdict(str(payload.get("root") or ""), str(payload.get("path") or ""), str(payload.get("verdict") or ""),
                                        str(payload.get("note") or ""), payload.get("watched_all") is True,
                                        str(tree) if tree else None), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/unreviewed":
+        tree = (query.get("worktree") or [""])[0] or None
+        return 200, media.unreviewed(tree), "application/json; charset=utf-8"
+    if method == "GET" and path == "/tasks":
+        status = (query.get("status") or [""])[0] or None
+        open_only = (query.get("open") or [""])[0] in {"1", "true", "yes"}
+        return 200, tasks.list_tasks(status, open_only=open_only), "application/json; charset=utf-8"
+    if method == "POST" and path == "/tasks":
+        payload = body or {}
+        return 201, tasks.create(
+            str(payload.get("title") or ""),
+            str(payload.get("description") or ""),
+            where=str(payload.get("where") or ""),
+            link=str(payload.get("link") or ""),
+            created_by=str(payload.get("created_by") or payload.get("by") or ""),
+            items=payload.get("items"),
+        ), "application/json; charset=utf-8"
+    if method == "POST" and path == "/tasks/read":
+        return 200, tasks.mark_all_read(), "application/json; charset=utf-8"
+    task_one = re.fullmatch(r"/tasks/([a-f0-9]{32})", path)
+    if task_one and method == "GET":
+        return 200, tasks.get_task(task_one.group(1)), "application/json; charset=utf-8"
+    if task_one and method == "PATCH":
+        payload = body or {}
+        read = payload.get("read")
+        read_flag = True if read is True else False if read is False else None
+        status = payload.get("status")
+        return 200, tasks.update(
+            task_one.group(1),
+            status=str(status) if status else None,
+            note=str(payload.get("note") or ""),
+            read=read_flag,
+        ), "application/json; charset=utf-8"
     if method == "GET" and path == "/gallery/image":
         data, ctype = image_file((query.get("path") or [""])[0], (query.get("worktree") or [""])[0] or None)
         return 200, data, ctype

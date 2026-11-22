@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(dashboard): unreviewed highlights on the Review screen (New badge and ring, per-tab and nav counts, Unreviewed-only filter) for concept stills, clips and models with no owner verdict; pack stills stay view-only and are excluded. Owner tasks/notifications in `$ROGUE_PLAY_DATA/desk/tasks.json` with CLI (`python3 -m src.main task add|list|update`, `just task-add` / `just tasks`) and API (`GET/POST /tasks`, `PATCH /tasks/<id>`), a header bell, a Tasks screen queue (pending / in progress / done / rejected), and Review deep links (`#/review?worktree=&library=&paths=`). Guideline for agents: AGENTS.md §7.
+
 - feat(dashboard): merge the Gallery and Clips & assets screens into one Review screen (All / Images / Clips / Models type filter, library tabs for packs, concepts, clips and models, shared grid, existing viewers and verdicts, worktree tags kept). Rename the nav section "Art Review & Blind" to "Art Review". Rename the former Review screen to Job Queue (`#/jobs`, alias `#/queue`). `#/gallery` and `#/media` redirect to `#/review`.
 
 - feat(dashboard): read-many/write-one worktree selector so a desk running from the main checkout can review images, clips and assets in the shared `art-lab` worktree and any other worktree of this repo; the Review screen merges the read set (items tagged by worktree id); blind reviews write into one write-target tree. `just worktree art-lab` (branch `agent/art-lab`) is the shared Rogue Play + Codex generation checkout.
