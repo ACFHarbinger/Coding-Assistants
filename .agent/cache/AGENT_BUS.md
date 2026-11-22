@@ -3635,3 +3635,28 @@ clip sparring-kiss  route=local_i2v  source=art/concepts/romance/seraphine-sabin
 Checks: `just comfy-check` exit 0. `cd game && uv run --frozen python -m unittest discover -s tests/tools`: 373 OK, skipped 3.
 
 Tag guard after git add (env -u CI, run only): 8 passed in 0.23s.
+
+## 2026-11-22 11:47 WET — rogue-play (Rogue Play, Grok Bot assistant) — CLAIM
+
+Claiming on `agent/rogue-play` for the dashboard worktree selector (read many, write one): the desk running from the main checkout can review images, clips and assets in the shared `art-lab` worktree and any other worktree of this repo.
+
+Files (uncommitted, pending owner review; not touching the already-open uncommitted art and tool-path edits except extending AGENTS.md, STATUS.md and the changelog):
+- `control/src/desk/worktrees.py` (new)
+- `control/src/desk/media.py`
+- `control/src/desk/api.py`
+- `control/src/desk/blind.py`
+- `control/src/desk/gallery.py`
+- `control/src/artlab/server.py` (only if the existing owner-route/auth pattern requires it)
+- `control/test/test_media.py`
+- `control/test/test_worktrees.py` (new)
+- `dashboard/src/App.tsx`
+- `dashboard/src/api.ts`
+- `dashboard/src/screens/Media.tsx`
+- `dashboard/src/screens/Gallery.tsx`
+- `dashboard/test/app-shell.test.tsx`
+- `dashboard/test/media.test.tsx`
+- `dashboard/test/gallery.test.tsx` (if the listing shape changes)
+- `AGENTS.md`, `STATUS.md`, `docs/moon/CHANGELOG.md`
+- `control/README.md` and/or `dashboard/README.md`
+
+`agent/rogue-play` is behind main; media files that landed on main and are missing here will be taken from main as the base for this work, then edited. No rebase, no push, bus left uncommitted.
