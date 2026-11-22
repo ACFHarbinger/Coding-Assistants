@@ -104,6 +104,45 @@ class ScoreSampledTests(unittest.TestCase):
         self.assertIsNone(score.flicker_max)
         self.assertEqual(score.frames, 1)
 
+    def test_motion_median_is_the_flicker_series_median(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 32)
+            frames = [
+                _solid(tmp / f"f{i}.png", (288, 384), 32 if i % 2 == 0 else 224) for i in range(5)
+            ]
+            score = clip_metrics.score_sampled(still, frames)
+        self.assertEqual(score.motion_median, score.flicker_median)
+
+    def test_static_take_fails_the_proposed_motion_floor(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 96)
+            frames = [_solid(tmp / f"f{i}.png", (288, 384), 96) for i in range(4)]
+            score = clip_metrics.score_sampled(still, frames)
+        verdicts = clip_metrics.evaluate_proposed(score)
+        self.assertTrue(any("STATIC" in line for line in verdicts), verdicts)
+
+    def test_moving_take_passes_the_motion_floor(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 32)
+            frames = []
+            for i in range(5):
+                frame = Image.new("RGB", (288, 384), (32, 32, 32))
+                for x in range(20 + i * 40, 60 + i * 40):
+                    for y in range(150, 190):
+                        frame.putpixel((x, y), (235, 235, 235))
+                path = tmp / f"m{i}.png"
+                frame.save(path)
+                frames.append(path)
+            score = clip_metrics.score_sampled(still, frames)
+        self.assertIsNotNone(score.motion_median)
+        assert score.motion_median is not None
+        self.assertGreaterEqual(score.motion_median, clip_metrics.PROPOSED_MOTION_FLOOR)
+        verdicts = clip_metrics.evaluate_proposed(score)
+        self.assertFalse(any("STATIC" in line for line in verdicts), verdicts)
+
 
 class PropProbeTests(unittest.TestCase):
     def _frames(self, tmp: Path, growing: bool) -> list[Path]:
