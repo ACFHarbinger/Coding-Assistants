@@ -32,7 +32,7 @@ class GalleryTests(unittest.TestCase):
     def test_listing_hides_private_and_non_images(self):
         top = gallery.list_dir("")
         self.assertEqual(top["dirs"], ["a", "pack"])
-        self.assertEqual(gallery.list_dir("a")["images"], ["x.png"])
+        self.assertEqual([img["name"] for img in gallery.list_dir("a")["images"]], ["x.png"])
         pack = gallery.list_dir("pack")
         self.assertEqual(pack["dirs"], ["public"])
 

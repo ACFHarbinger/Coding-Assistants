@@ -27,6 +27,17 @@ The Tauri dashboard lives in `dashboard/` and talks only to `http://127.0.0.1:88
 `just dashboard` starts the API and the desktop shell. `just dashboard-browser` starts
 the same API with the Vite page. Neither command launches ComfyUI or training.
 
+`GET /worktrees` lists every `git worktree list` entry that shares this repo's
+git-common-dir, plus the current read set and write target. `PUT /worktree` with
+`{ "read": ["id", ...], "write": "id" }` updates the selection (read set non-empty;
+write may be any allowlisted tree; ids or absolute paths; `..` and NUL rejected).
+The selection is owner-only once accounts exist, is kept in memory and under
+`$ROGUE_PLAY_DATA/desk/worktree.json`, and affects only media roots
+(`game/art/concepts`, `temp/renders/clips`, `temp/renders/models`) and
+`packs_root` (`game/build/art_samples`, including blind review writes).
+`ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still override those paths.
+`repo_root()` itself is unchanged.
+
 ## Accounts and transport
 
 Bootstrap the first owner locally before using the API:
