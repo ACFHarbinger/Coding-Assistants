@@ -71,15 +71,22 @@ def metric_line(
     )
 
 
+STRIP_HEIGHT = 72
+
+
 def build_sheet(
     rows: Sequence[tuple[str, Sequence[Path], str]],
     out: Path,
     *,
     thumb_height: int = THUMB_HEIGHT,
+    strips: Sequence[Path | None] | None = None,
 ) -> None:
-    """Compose the PNG: one row per take (label, frames, metric line)."""
+    """Compose the PNG: one row per take (optional guide strip, label, frames, metric line)."""
     from PIL import Image, ImageDraw
 
+    bands = list(strips) if strips is not None else [None] * len(rows)
+    if len(bands) != len(rows):
+        raise ValueError("strips must match rows one-to-one")
     scaled: list[list[Image.Image]] = []
     cell_width = 1
     for _label, frames, _line in rows:
@@ -93,9 +100,22 @@ def build_sheet(
         scaled.append(row)
 
     header = TEXT_LINE + PAD
-    row_height = thumb_height + 2 * TEXT_LINE + 2 * PAD
     sheet_width = PAD + len(rows[0][1]) * (cell_width + PAD)
-    sheet_height = header + len(rows) * row_height + PAD
+    prepared: list[Image.Image | None] = []
+    extras: list[int] = []
+    for source in bands:
+        if source is None or not source.is_file():
+            prepared.append(None)
+            extras.append(0)
+            continue
+        with Image.open(source) as image:
+            strip = image.convert("RGB").resize(
+                (sheet_width - 2 * PAD, STRIP_HEIGHT), Image.Resampling.LANCZOS
+            )
+        prepared.append(strip)
+        extras.append(STRIP_HEIGHT + PAD)
+    row_body = thumb_height + 2 * TEXT_LINE + 2 * PAD
+    sheet_height = header + sum(row_body + extra for extra in extras) + PAD
     sheet = Image.new("RGB", (sheet_width, sheet_height), (24, 24, 28))
     draw = ImageDraw.Draw(sheet)
 
@@ -108,13 +128,19 @@ def build_sheet(
             fill=(200, 200, 200),
         )
 
+    top = header
     for row_index, (label, _frames, line) in enumerate(rows):
-        top = header + row_index * row_height
-        draw.text((PAD, top), label, fill=(230, 230, 230))
+        cursor = top
+        band = prepared[row_index]
+        if band is not None:
+            sheet.paste(band, (PAD, cursor))
+            cursor += STRIP_HEIGHT + PAD
+        draw.text((PAD, cursor), label, fill=(230, 230, 230))
         for col_index, thumb in enumerate(scaled[row_index]):
             left = PAD + col_index * (cell_width + PAD)
-            sheet.paste(thumb, (left, top + TEXT_LINE))
-        draw.text((PAD, top + TEXT_LINE + thumb_height + PAD), line, fill=(170, 220, 170))
+            sheet.paste(thumb, (left, cursor + TEXT_LINE))
+        draw.text((PAD, cursor + TEXT_LINE + thumb_height + PAD), line, fill=(170, 220, 170))
+        top += row_body + extras[row_index]
 
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
@@ -128,6 +154,7 @@ def compare(
     cols: int = DEFAULT_COLS,
     thumb_height: int = THUMB_HEIGHT,
     labels: Sequence[str] | None = None,
+    strips: Sequence[Path | None] | None = None,
 ) -> list[str]:
     """Sample each take, score it, and write the comparison sheet.
 
@@ -161,7 +188,7 @@ def compare(
             )
             rows.append((names[index], pick_row_frames(frames, cols), line))
             lines.append(line)
-        build_sheet(rows, out, thumb_height=thumb_height)
+        build_sheet(rows, out, thumb_height=thumb_height, strips=strips)
     return lines
 
 

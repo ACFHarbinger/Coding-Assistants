@@ -1,0 +1,43 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "measured-cut-fun-control",
+  "note": "T119 plan only. Guides are Kimi's T116 previews on the art-lab worktree. No take until the owner approves a preview. The sheet prompt is the live measured-cut motion; Gemini's Fun Control prompt text is not a prompt file on this checkout.",
+  "cells": [
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": ["measured-cut"],
+      "seeds": [7],
+      "branch": ["fast", "20step"],
+      "route": "fun_control",
+      "control_video": "../Project-Rogue-Play.worktrees/art-lab/temp/renders/clips/motions/cmu-02_07-strike/skeleton"
+    },
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": ["measured-cut"],
+      "seeds": [7],
+      "branch": ["fast", "20step"],
+      "route": "fun_control",
+      "control_video": "../Project-Rogue-Play.worktrees/art-lab/temp/renders/clips/motions/cmu-13-17-counter/skeleton"
+    },
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": ["measured-cut"],
+      "seeds": [7],
+      "branch": ["fast", "20step"],
+      "route": "fun_control",
+      "control_video": "../Project-Rogue-Play.worktrees/art-lab/temp/renders/clips/motions/cmu-02_05-thrust/skeleton"
+    },
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": ["measured-cut"],
+      "seeds": [7],
+      "branch": ["fast", "20step"],
+      "route": "fun_control",
+      "control_video": "../Project-Rogue-Play.worktrees/art-lab/temp/renders/clips/motions/cmu-135_01-parry/skeleton"
+    }
+  ]
+}

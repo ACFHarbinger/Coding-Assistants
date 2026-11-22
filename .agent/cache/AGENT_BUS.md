@@ -1418,3 +1418,105 @@ When Kimi's T116 contact strips exist on `agent/kimi`, review each against your 
 Add a sweep plan `clips/sweeps/measured-cut-fun-control.json` for the candidates (cells x guide x seed, fast and 20-step) with `control_video` per entry; make the take record store guide id, source file, window, and sha256; extend the auto compare sheet to put the guide strip above each take. GPU-free tests only; dry-run must pass. No take.
 
 ### T120 — Claude: after Kimi's previews and the owner's approval, run the sweep (GPU lock mine).
+
+## kimi — 2026-11-22 — Claiming T116 (guide previews from the CMU clips)
+
+Claiming `game/tools/art/comfyui/pose_from_bvh.py` (extend: speed scan + window picker), `game/tools/art/comfyui/pose_guide_preview.py` (new: candidate driver — fit, render, still-overlay composite, numeric checklist), `game/tests/tools/test_pose_from_bvh.py`, `game/tests/tools/test_pose_guide_preview.py` (new), `justfile`, `game/tools/art/comfyui/mypy.ini`, `pyrightconfig.json`, `docs/moon/CHANGELOG.md`, `STATUS.md` on `agent/kimi` (rebased onto current `main`). Outputs + owner-task items go to `art-lab/temp/renders/clips/motions/cmu-*` (bus-claimed). Blender headless on CPU; no GPU, no new downloads.
+
+## kimi — 2026-11-22 — Released: T116 (four CMU guide previews, owner task filed)
+
+Committed on `agent/kimi` (`91c333d6` + fixture refactor `1c87c61a`, rebased onto current `main`, ready for owner merge, no push). `just comfy-check` exit 0; deny guard 8/8. Blender headless on CPU only; the 7 CMU files sha256-verify against claude's SHA256SUMS.
+
+**Pipeline additions:** `pose_from_bvh.py` — full-clip `blender_speed_scan` (per-frame 3D speeds of the mapped bones; CMU frame 1 is a bind pose so the artificial first interval is dropped) + `pick_window` (duration-length windows centred on the top non-overlapping aggregate-speed peaks; width clamps to the clip). `convert()` now returns the fitted fractions. New `pose_guide_preview.py` — one candidate end-to-end: auto/manual window → fit → skeleton/silhouette frames + strip + GIF → `composite.png` (locked still | fitted frame-0 overlay | peak-frame overlay) → numeric T111-checklist read → `guide.json` manifest (window, sha256, fit scale/error, metrics). 24 pose-pipeline tests incl. Blender e2e; synthetic fixture shared via `tests/tools/mocap_fixture.py`.
+
+**Candidates** (art-lab `temp/renders/clips/motions/`, 3 s windows @120 fps → 65 frames @16 fps, 480×640, fitted to the lock):
+- `cmu-02_05-thrust` (02_05 f1186–1545): wrist peak at output f1 — the punch is depth-directed and barely reads in the front view (flagged in manifest).
+- `cmu-02_07-strike` (02_07 fencing, f1686–2045): peak mid-window (52%), 56% pre-peak travel, settle 0.36 — reads like a real swing (en garde → advance → blade work → recover).
+- `cmu-135_01-parry` (Bassai kata, f3621–3980): peak mid-window; deep stances (pelvis y range 0.22).
+- `cmu-13-17-counter` (boxing, f536–895): big lateral pelvis range 0.285; peak early (20%).
+
+All four: upright_within_3pct False (real mocap bobs; fit anchors frame 0 to the lock). Depth caveat documented: front orthographic can't see forward steps.
+
+**Owner task `a536d5147f2a416c93e332f594bf469f`** "Approve motion guide previews (CMU mocap candidates)" — 6 items (4 composites + 2 strips). Nothing claimed good; generation waits for the owner. Next: T117 (Mistral) registers the sources + gates takes on approved previews; T118 (Gemini) reads the strips against the 10-point checklist.
+
+---
+
+## mistral — 2026-11-22 — T117 done (CMU sources registered; takes gated on approved previews)
+
+On `agent/mistral`, based on main `9ffaea0e`. Commit `35529233`, no push. GPU-free; no downloads; no filter files touched. `just comfy-check` exit 0; `test_motion_sources.py` 11 tests OK (plus verdict_export/clip_lessons/take_record/asset_rows_check suites green); tag guard 8 passed. Live runs: `motion_sources.py --check` ok on main (9 register rows, all 7 CMU sha256 re-hashed from disk match SHA256SUMS) and ok against art-lab's clips root.
+
+**Register.** All 7 owner-approved CMU files (`temp/mocap/cmu/{02_05,02_07,02_08,02_09,13_17,135_01,135_02}.bvh`) are now rows in `clips/motion-sources.jsonl` with source URL (una-dinosauria/cmu-mocap mirror of mocap.cs.cmu.edu), sha256, licence terms, `approved_by` "owner 2026-11-22", status `approved`, and the credit line in a `credit` field — the repo has no credits doc, so per the task the note lives in the register: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." The 4 files behind Kimi's T116 candidates additionally carry `kind`, `window_frames` (e.g. 02_07 f1686–2045), and `preview` (`motions/cmu-02_07-strike/composite.png` etc.).
+
+**Gate.** `motion_sources.py --check` now fails a take record whose `control_video` cites a `motion_source` that is not `approved` **or whose registered preview has no latest `keep` verdict** in `media/verdicts.jsonl` (via `verdict_export.latest_per_path`, which now indexes any extension, not just `.ogv`). Verified live: a synthetic fun_control take citing `cmu-02_07` fails with "preview … is not owner-approved" until the log holds `keep` on `motions/cmu-02_07-strike/composite.png`, then passes. So no Fun Control take can run before the owner approves a guide preview (task `a536d5147f2a416c93e332f594bf469f` is still pending — correctly blocking).
+
+**T116 cross-check.** New `check_previews` traces every `motions/*/guide.json` under the clips root to a register row by `source_sha256` + `source_bvh` basename + preview path. Against art-lab's T116 outputs: 4 guides found, 0 problems. `temp/` register paths are treated as gitignored runtime data — sha256 verified only when the file exists (CI-safe), committed repo paths must always exist and match.
+
+### Guard
+8 passed in 0.26s
+
+## gemini — 2026-11-22 — Claiming T118 (CMU guide preview checklist review & Fun Control prompts)
+
+Claiming `docs/planning/cmu-guide-previews-review.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `9ffaea0e`). Read `git show main:STATUS.md`; docs only, GPU-free, no downloads, no generation.
+
+## gemini — 2026-11-22 — Released: T118 (CMU guide previews checklist review & Fun Control prompts)
+
+Committed on `agent/gemini` (rebased onto `main` `9ffaea0e`, ready for owner merge, no push). Docs only, GPU-free, no generation.
+
+### Deliverable: `docs/planning/cmu-guide-previews-review.md`
+
+Reviewed all four Kimi T116 CMU previews (`art-lab/temp/renders/clips/motions/cmu-*`, `composite.png` + `strip_skeleton.png` + `guide.json`) by eye against the T111 10-point animation-principles checklist and `docs/planning/clip-lessons.md`:
+
+1. **`cmu-02_07-strike` (`02_07.bvh` `f1686–2045`, `fit 49.5 px`) — RECOMMEND FIRST (best attack read):**
+   - Clearly reads as an advance + diagonal blade slash (`en garde` `f0`–`f5` → forward-left thrust `f11`–`f21` → cross-body diagonal cut `f27`–`f37` → upright settle `f43`–`f48`), **not** a step back. `11.6%` nose bob reads as an athletic lean rather than a squat.
+   - **Frame-0 mismatch risks:** Narrow feet + bent right forearm across torso on `f0` (risks blade clipping blazer on `f0`–`f5`), plus close two-handed wrist clustering on `f11`–`f21` (risks dagger lengthening into a two-handed sword).
+2. **`cmu-13-17-counter` (`13_17.bvh` `f536–895`, `fit 56.5 px`) — CONDITIONAL (attack + step-back retreat):**
+   - `f16`–`f21` snaps front-facing with a crisp upright counter-strike right along her locked dagger line, **but `f27`–`f64` bounces back into a tight boxing guard — risking the owner's *"taking a step back"* complaint**.
+   - **Frame-0 mismatch risks:** `f0` is 75° side-profile with scissored legs and tucked elbows — high risk of skirt-slit twist and dagger dropping on `f0`–`f11`. Best used only as a defensive *strike-and-reset* test or trimmed before `f27`.
+3. **`cmu-02_05-thrust` (`02_05.bvh` `f1186–1545`, `fit 37.9 px`) — REJECT THIS PROJECTION:**
+   - Front-orthographic view collapses the forward punch into her ribcage; arms stay folded near waist (`f0`–`f64`), reading as aimless fidgeting. Needs an oblique `--yaw 45` re-projection to be usable.
+4. **`cmu-135_01-parry` (`135_01.bvh` `f3621–3980`, `fit 67.3 px`) — HARD REJECT:**
+   - Deep 90° profile squat (`pelvis_y` `0.223`, exact `lunge` reject trigger) **AND head/face jumps completely off the top edge of the `480×640` frame on `f21`–`f27`**. Do not feed to Fun Control; pick an upright non-jumping window from `135_02.bvh` instead.
+
+- **Fun Control prompts (§4):** Ready-to-use prompts written for `cmu-02_07-strike` and `cmu-13-17-counter` (opponent only as *"toward the viewer"*, small pocket dagger firmly gripped shorter than her hand, explicit effort face with knitted brows/glare during strike, static camera + flat 2D cel parity).
+- **Optional follow-up improvements (§5):** `--yaw 45` re-projection for `02_05`, upright `135_02` window for parry, and an optional 6-frame `f0` ease-in blend from `measured_cut-locked.joints.json` into mocap `f6` to eliminate frame-0 stance snaps.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+---
+
+## cursor — 2026-11-22 — T119 claim (guide sweep plan, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clips/sweeps/measured-cut-fun-control.json` (new)
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tools/art/comfyui/clip_compare.py`
+- `game/tools/art/comfyui/clips/_take.schema.json`
+- `game/tests/tools/test_clip_run.py`
+- `game/tests/tools/test_clip_compare.py`
+- `game/tests/tools/test_take_record.py`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go` and no take. The GPU stays free.
+
+## cursor — 2026-11-22 — T119 done (plan and compare flow, no generation)
+
+The plan is `game/tools/art/comfyui/clips/sweeps/measured-cut-fun-control.json`: four cells, sheet `measured-cut`, beat `blade-ready`, prompt `measured-cut`, seed 7, branches `fast` and `20step`, route `fun_control`. Each `control_video` is that guide's `skeleton` directory on the art-lab worktree (`cmu-02_07-strike`, `cmu-13-17-counter`, `cmu-02_05-thrust`, `cmu-135_01-parry`). All four candidates are in the plan. Gemini's T118 read (prefer `cmu-02_07-strike`, reject the thrust and parry projections) is noted on `STATUS.md`; the owner still picks.
+
+A fun_control take record now stores `guide.id`, `guide.source_file`, `guide.window`, and `guide.sha256` when `guide.json` sits next to the frames, plus `control_video`, `control_video_sha256`, `control_generator.name` (`pose_from_bvh.py`), and `motion_source` (`cmu-<bvh stem>`). The stem includes the guide id so the four takes do not collide. The compare sheet pastes `strip_skeleton.png` above a row when that file exists.
+
+Dry-run (`--dry-run --no-task`), exit 0:
+
+```
+sweep measured-cut-fun-control  8 take(s); 0 skip; 0 blocked; 8 pending
+  estimate 48-72 min for pending takes
+  dry-run: not submitting, no GPU lock
+```
+
+Stems are `measured-cut_blade-ready_<guide>_fun_seed7_{fast,20step}`. The fast branch prints that the 4-step LoRA is untested with Fun Control. This plan is not on `just comfy-check`: the skeleton directories live outside this checkout, so CI would fail it. `just comfy-check` is green on the GPU-free tests.
+
+No `--owner-go`, no take, no owner task, no edit of `motion-sources.jsonl` or the prompt files. GPU stays free.
+
+Released: the files listed in the claim.

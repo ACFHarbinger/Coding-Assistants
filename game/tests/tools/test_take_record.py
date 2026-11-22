@@ -253,6 +253,19 @@ class TakeRecordTests(unittest.TestCase):
         self.assertEqual(take_record.validate_record(record), [])
         self.assertEqual(take_record.flf_failures(record, self._sheet()), [])
 
+    def test_guide_provenance_validates(self) -> None:
+        record = self._fun_control_record(
+            guide={
+                "id": "cmu-02_07-strike",
+                "source_file": "temp/mocap/cmu/02_07.bvh",
+                "window": [1686, 2045],
+                "sha256": SHA,
+            }
+        )
+        self.assertEqual(take_record.validate_record(record), [])
+        bad = self._fun_control_record(guide={"id": "x"})
+        self.assertTrue(take_record.validate_record(bad))
+
 
 if __name__ == "__main__":
     unittest.main()

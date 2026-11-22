@@ -871,7 +871,7 @@ class FunControlTests(unittest.TestCase):
                 route="fun_control",
                 control_video=video,
             )
-            self.assertEqual(planned.stem, "demo-clip_glance_fun_seed7_fast")
+            self.assertEqual(planned.stem, "demo-clip_glance_pose_fun_seed7_fast")
             self.assertEqual(planned.route, "fun_control")
             self.assertEqual(planned.workflow_path, clip_run.CONTROL_WORKFLOW_PATH)
             graph = clip_run.load_workflow(clip_run.CONTROL_WORKFLOW_PATH)
@@ -911,7 +911,7 @@ class FunControlTests(unittest.TestCase):
                 route="fun_control",
                 control_video=frames,
             )
-            self.assertEqual(planned.stem, "demo-clip_glance_fun_seed23_20step")
+            self.assertEqual(planned.stem, "demo-clip_glance_frames_fun_seed23_20step")
             graph = clip_run.load_workflow(clip_run.CONTROL_WORKFLOW_PATH)
             names = [path.name for path in clip_run.control_paths(frames)]
             self.assertEqual(names, ["a.png", "b.png", "c.png"])
@@ -971,6 +971,61 @@ class FunControlTests(unittest.TestCase):
                     control_video=empty,
                 )
             self.assertIn("no png or jpeg", str(no_frames.exception))
+
+    def test_guide_manifest_lands_on_the_take_record_fields(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            guide = root / "cmu-02_07-strike"
+            frames = guide / "skeleton"
+            frames.mkdir(parents=True)
+            (frames / "f0000.png").write_bytes(b"png")
+            _solid = guide / "strip_skeleton.png"
+            _solid.write_bytes(b"strip")
+            sha = "a" * 64
+            source = root / "02_07.bvh"
+            source.write_bytes(b"bvh")
+            (guide / "guide.json").write_text(
+                json.dumps(
+                    {
+                        "label": "cmu-02_07-strike",
+                        "source_bvh": str(source),
+                        "source_sha256": sha,
+                        "window_frames": [1686, 2045],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            fields = clip_run.fun_control_fields(frames)
+            self.assertEqual(fields["guide"]["id"], "cmu-02_07-strike")
+            self.assertEqual(fields["guide"]["window"], [1686, 2045])
+            self.assertEqual(fields["guide"]["sha256"], sha)
+            self.assertTrue(str(fields["guide"]["source_file"]).endswith("02_07.bvh"))
+            self.assertEqual(fields["motion_source"], "cmu-02_07")
+            self.assertEqual(fields["control_generator"]["name"], "pose_from_bvh.py")
+            self.assertEqual(clip_run.guide_strip(frames), _solid)
+            self.assertEqual(len(fields["control_video_sha256"]), 64)
+
+    def test_fun_control_plan_lists_each_guide(self):
+        path = clip_run.TOOLS_DIR / "clips" / "sweeps" / "measured-cut-fun-control.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["id"], "measured-cut-fun-control")
+        guides = []
+        for cell in data["cells"]:
+            self.assertEqual(cell["route"], "fun_control")
+            self.assertEqual(cell["sheet"], "measured-cut")
+            self.assertEqual(cell["seeds"], [7])
+            self.assertEqual(cell["branch"], ["fast", "20step"])
+            self.assertTrue(cell["control_video"].endswith("/skeleton"))
+            guides.append(Path(cell["control_video"]).parent.name)
+        self.assertEqual(
+            guides,
+            [
+                "cmu-02_07-strike",
+                "cmu-13-17-counter",
+                "cmu-02_05-thrust",
+                "cmu-135_01-parry",
+            ],
+        )
 
 
 if __name__ == "__main__":

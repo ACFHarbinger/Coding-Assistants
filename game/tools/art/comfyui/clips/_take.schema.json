@@ -254,6 +254,35 @@
       "type": "string",
       "minLength": 1,
       "description": "id of the clips/motion-sources.jsonl row the guide traces to (T113c). Required for fun_control takes."
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_file", "window", "sha256"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Guide preview id, e.g. cmu-02_07-strike."
+        },
+        "source_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Licensed source file the guide was cut from."
+        },
+        "window": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {"type": "integer"},
+          "description": "Inclusive source-frame window [start, end]."
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "sha256 of the source file."
+        }
+      },
+      "description": "The motion guide this take was driven by (T119). Present on fun_control takes that have a guide.json next to the control frames."
     }
   },
   "$defs": {

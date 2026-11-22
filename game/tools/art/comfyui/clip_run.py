@@ -274,15 +274,27 @@ def take_stem(
     branch: str,
     prompt: str = "",
     route: str = "",
+    guide: str = "",
 ) -> str:
     parts = [sheet_id, beat_id]
     if prompt:
         parts.append(prompt)
+    if guide:
+        parts.append(guide)
     if route:
         parts.append(route)
     parts.append(f"seed{seed}")
     parts.append(branch)
     return "_".join(parts)
+
+
+def guide_tag(path: Path | None) -> str:
+    """Stem piece so two guides for one beat do not share an output name."""
+    if path is None:
+        return ""
+    if path.name in {"skeleton", "silhouette"}:
+        return path.parent.name
+    return path.stem if path.suffix else path.name
 
 
 def frame_size(path: Path, short: int = SHORT_SIDE) -> tuple[int, int]:
@@ -522,8 +534,15 @@ def plan_take(
         width = fitted_w if width is None else width
         height = fitted_h if height is None else height
     route_tag = {"first_last_frame": "flf", "fun_control": "fun"}.get(chosen_route, "")
+    tag = guide_tag(control_video) if chosen_route == "fun_control" else ""
     stem = take_stem(
-        sheet_id, beat.beat_id, chosen, branch, prompt_tag(sheet_id, chosen_prompt), route_tag
+        sheet_id,
+        beat.beat_id,
+        chosen,
+        branch,
+        prompt_tag(sheet_id, chosen_prompt),
+        route_tag,
+        tag,
     )
     chosen_workflow = workflow_path
     if chosen_workflow is None:
@@ -929,11 +948,13 @@ def write_compare_sheets(plan: SweepPlan, out_root: Path) -> list[Path]:
     for still, takes in grouped.items():
         name = "compare.png" if single else f"compare-{takes[0].sheet_id}.png"
         dest = folder / name
+        strips = [guide_strip(take.control_video) for take in takes]
         clip_compare.compare(
             [take.out_dir / f"{take.stem}.ogv" for take in takes],
             still,
             dest,
             labels=[take.stem for take in takes],
+            strips=strips if any(strips) else None,
         )
         written.append(dest)
     return written
@@ -1259,6 +1280,80 @@ def _repo_path(path: Path) -> str:
         return str(path)
 
 
+def _path_sha256(path: Path) -> str:
+    """sha256 of a file, or of a directory's files in name order."""
+    if path.is_file():
+        return sha256_file(path)
+    digest = hashlib.sha256()
+    files = sorted(item for item in path.iterdir() if item.is_file())
+    for item in files:
+        digest.update(item.name.encode())
+        digest.update(item.read_bytes())
+    return digest.hexdigest()
+
+
+def _guide_root(control: Path) -> Path:
+    if control.name in {"skeleton", "silhouette"} or not control.is_dir():
+        return control.parent
+    return control
+
+
+def _guide_manifest(control: Path) -> dict[str, Any] | None:
+    path = _guide_root(control) / "guide.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else None
+
+
+def fun_control_fields(control: Path) -> dict[str, Any]:
+    """Provenance a fun_control take record stores for its guide.
+
+    ``guide`` is the preview id, the licensed source file, the source-frame
+    window, and that file's sha256, read from ``guide.json`` when it sits next
+    to the frames. ``motion_source`` is the register id (``cmu-<clip>``).
+    """
+    fields: dict[str, Any] = {
+        "control_video": _repo_path(control),
+        "control_video_sha256": _path_sha256(control),
+        "control_generator": {"name": "pose_from_bvh.py"},
+    }
+    manifest = _guide_manifest(control)
+    if not manifest:
+        return fields
+    source = manifest.get("source_bvh")
+    window = manifest.get("window_frames")
+    sha = manifest.get("source_sha256")
+    label = manifest.get("label")
+    source_path = Path(source) if isinstance(source, str) and source else None
+    if (
+        isinstance(label, str)
+        and label.strip()
+        and source_path is not None
+        and isinstance(sha, str)
+        and isinstance(window, list)
+        and len(window) == 2
+        and len(sha) == 64
+        and all(char in "0123456789abcdef" for char in sha)
+    ):
+        fields["guide"] = {
+            "id": label.strip(),
+            "source_file": _repo_path(source_path),
+            "window": [int(window[0]), int(window[1])],
+            "sha256": sha,
+        }
+        fields["motion_source"] = f"cmu-{source_path.stem}"
+    return fields
+
+
+def guide_strip(control: Path | None) -> Path | None:
+    """The skeleton contact strip that belongs above this take, if it was rendered."""
+    if control is None:
+        return None
+    strip = _guide_root(control) / "strip_skeleton.png"
+    return strip if strip.is_file() else None
+
+
 def take_record(
     plan: PlannedTake,
     graph: dict[str, Any],
@@ -1295,6 +1390,8 @@ def take_record(
     if plan.end_still is not None:
         record["end_still"] = _game_relative(plan.end_still)
         record["end_still_sha256"] = sha256_file(plan.end_still)
+    if plan.route == "fun_control" and plan.control_video is not None:
+        record.update(fun_control_fields(plan.control_video))
     return record
 
 

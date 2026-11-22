@@ -114,6 +114,32 @@ class BuildSheetTests(unittest.TestCase):
                 row_height = 80 + 2 * clip_compare.TEXT_LINE + 2 * clip_compare.PAD
                 self.assertEqual(sheet.size, (width, header + 2 * row_height + clip_compare.PAD))
 
+    def test_guide_strip_sits_above_the_take(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            frame = _solid(tmp / "frame.png", (40, 80), 40)
+            strip = _solid(tmp / "strip_skeleton.png", (80, 10), 220)
+            out = tmp / "sheet.png"
+            clip_compare.build_sheet(
+                [("take", [frame], "metrics")],
+                out,
+                thumb_height=40,
+                strips=[strip],
+            )
+            with Image.open(out) as sheet:
+                bare = tmp / "bare.png"
+                clip_compare.build_sheet(
+                    [("take", [frame], "metrics")], out.with_name("bare.png"), thumb_height=40
+                )
+                with Image.open(bare) as plain:
+                    extra = clip_compare.STRIP_HEIGHT + clip_compare.PAD
+                    self.assertEqual(sheet.size[1], plain.size[1] + extra)
+                band_y = clip_compare.TEXT_LINE + clip_compare.PAD + 2
+                pixel = sheet.getpixel((clip_compare.PAD + 2, band_y))
+            self.assertIsInstance(pixel, tuple)
+            assert isinstance(pixel, tuple)
+            self.assertGreater(pixel[0], 180)
+
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
 class CompareSmokeTests(unittest.TestCase):
