@@ -2,6 +2,7 @@
   "include": [
     "character_sheet.py",
     "frame_metrics.py",
+    "clip_metrics.py",
     "run_batch.py",
     "pose_maps.py",
     "sheet_status.py",
@@ -11,6 +12,7 @@
     "asset_manifest.py",
     "../../../tests/tools/test_character_sheet.py",
     "../../../tests/tools/test_frame_metrics.py",
+    "../../../tests/tools/test_clip_metrics.py",
     "../../../tests/tools/test_character_lock_workflow.py",
     "../../../tests/tools/test_character_sheet_schema.py",
     "bg_pass.py",
