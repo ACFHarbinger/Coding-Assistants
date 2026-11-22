@@ -16,6 +16,8 @@
 
 ## 2. What to say
 
+> **Superseded in part (owner notes 2026-11-22, roadmap decision 34):** "anchor what does NOT move / torso stays still / one micro-action" produced arm-only motion that the owner found aimless. For action beats, move the whole body together (weight shift, hip and shoulder turn, eyes following the prop) with one clear purpose; keep the size anchor and the grip wording.
+
 - **Name the exact small object and anchor its size to a body part.** Say *"small pocket dagger shorter than her hand"* or *"short 15 cm knife"* — never bare *"blade"* or *"sword"*, which pulls katana/longsword priors.
 - **Anchor what does NOT move.** Explicitly state *"her torso, legs, and free left hand stay still; her right elbow stays in place, only her wrist tilts slightly."* In Takes 1–3, saying *"The camera stays still"* locked the camera 3/3 times; the same explicit lock helps hands and shoulders.
 - **Keep one micro-action per 2–3 second beat.** For a subtle combat-card or portrait beat, target **33–49 frames (2–3 s at 16 fps)** or describe slow, continuous motion (*"slow steady breathing, gentle hair sway in the breeze, slight wrist turn"*). Use shorter clips rather than stretching one small gesture across 4–5 seconds.

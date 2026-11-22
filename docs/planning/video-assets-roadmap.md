@@ -52,6 +52,8 @@ Recorded from the owner's answers to the draft §5 questions, plus the follow-up
 
 33. **Clip quality and review loop (2026-11-22):** the owner judged the measured-cut takes "still too awkward looking ... not good to go"; none is a keeper and the pipeline needs further improvement before any clip ships. From now on agents file a **dashboard owner task** (AGENTS.md section 7) naming exactly what the owner must view and judge, instead of asking in chat. The owner's verdict notes in the Review screen drive the next prompts.
 
+34. **Why the takes failed (owner notes, 2026-11-22):** all six measured-cut takes rejected. Reasons: only the arm and hand move while the body is frozen, so the movement is aimless and unreadable ("I have no idea what she is trying to do"); the knife looks like it floats, not gripped; in the 20-step take the knife clips through the skin of her hand. Best of the batch: `v2_seed7_fast` (still too undynamic); `v2_seed23_fast` had the best grip. This reverses the earlier "hold the torso still, one micro-action" advice: prompts must move the whole body with a clear purpose and a firm grip. First whole-body takes (`body`, `feint`, fast seed 7) are with the owner.
+
 ## 3. Phase table
 
 Nothing below is on GitHub until Claude files or updates the issues.

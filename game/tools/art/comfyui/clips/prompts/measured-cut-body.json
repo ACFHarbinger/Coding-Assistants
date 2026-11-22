@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.measured-cut.motion.body",
+  "variant": "body",
+  "tests": "Owner verdict 2026-11-22: arm-only motion with a still body reads aimless. Does moving the whole body (weight shift, hip and shoulder turn, eyes following the dagger) make the action read as one purposeful move with the dagger firmly gripped?",
+  "motion": "Same woman and same room. Flat 2D anime cel shading with the same ink lines and the same warm flat colours. She is sparring and holds a small pocket dagger firmly in her right fist, fingers wrapped around the grip. Her whole body moves as one. She shifts her weight onto her back leg, her hips and shoulders turn, and her right arm follows the turn and draws the dagger back toward her side. Then her weight rolls forward again, her front knee bends, and her arm extends forward in one smooth motion. Her eyes follow the dagger. Her ponytail, jacket and skirt sway with the movement. Her free left hand opens a little for balance. The dagger stays the same small length, shorter than her hand. The camera stays still.",
+  "sheet": "game/tools/art/comfyui/clips/measured-cut.json",
+  "beat": "blade-ready",
+  "source_still": "art/concepts/cards/measured_cut-locked.jpg",
+  "live_prompt": false
+}
