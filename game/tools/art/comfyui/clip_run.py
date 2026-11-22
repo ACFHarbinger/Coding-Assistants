@@ -1669,7 +1669,8 @@ def _main_sweep(args: argparse.Namespace) -> int:
         import verdict_export
 
         log = args.verdict_log if args.verdict_log is not None else verdict_export.default_log()
-        plan = apply_guide_wait(plan, log=log)
+        if not args.owner_waives_keep:
+            plan = apply_guide_wait(plan, log=log)
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
@@ -1714,6 +1715,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="override the sheet route for this beat. fun_control needs --control-video.",
     )
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--owner-waives-keep",
+        action="store_true",
+        help="owner said to generate before a guide preview keep; skips the waiting gate",
+    )
     parser.add_argument(
         "--only-guide",
         default=None,
