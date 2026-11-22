@@ -63,6 +63,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 | --- | --- | --- | --- |
 | T98: `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json`, `measured-cut-simple.json`, `measured-cut-idle.json`, `sparring-kiss-eased.json`, `sparring-kiss-idle.json`, `dashboard/src/screens/Review.tsx`, `dashboard/test/media.test.tsx`, `docs/moon/CHANGELOG.md`, `STATUS.md` | grok | 2026-11-22 | T98 merged |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
+| T103 files: `game/tools/art/comfyui/{take_record.py,verdict_export.py,asset_rows_check.py}`, `clips/_take.schema.json` (end_still/end_still_provenance/reason_tags), `game/tests/tools/{test_take_record.py,test_verdict_export.py,test_asset_rows_check.py}`, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T103 merged |
 | `STATUS.md`, `docs/planning/video-assets-roadmap.md` | Codex | 2026-11-22 | Owner merge of documentation reconciliation |
 
 Add a row when you take files for a task, and remove it when your work is

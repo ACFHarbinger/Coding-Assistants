@@ -7,6 +7,10 @@ beat, seed, route/branch, workflow file + sha256, model/LoRA pins from
 output (mp4) sha256, converted `.ogv` sha256, the exact ffmpeg argv, and the
 metrics block. `clip_run.py` writes records through `write_record`.
 
+First/last-frame takes (route `first_last_frame`, T103) additionally carry
+`end_still` + `end_still_sha256` + `end_still_provenance`; `flf_failures`
+cross-checks them against the clip sheet's `source.end_still`.
+
 Validation reuses the hand-rolled subset validator in `clip_sheet.py` (bare CI
 has no jsonschema package). GPU-free.
 
@@ -53,6 +57,47 @@ def write_record(path: Path, record: dict[str, Any]) -> Path:
         raise ValueError(f"refusing to overwrite {path}")
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return path
+
+
+FLF_ROUTE = "first_last_frame"
+
+
+def flf_failures(record: dict[str, Any], sheet: dict[str, Any]) -> list[str]:
+    """Cross-checks between a take record and its clip sheet for the FLF route (T103a).
+
+    A `first_last_frame` take must name the end still (path + sha256 + provenance),
+    use the FLF workflow file, and its `end_still` must equal the sheet's
+    `source.end_still`. An end still on a non-FLF take is an error.
+    """
+    errors: list[str] = []
+    route = str(record.get("route", ""))
+    end_still = record.get("end_still")
+    sheet_source = sheet.get("source", {}) if isinstance(sheet.get("source"), dict) else {}
+    sheet_end = str(sheet_source.get("end_still", ""))
+    sheet_route = str(sheet.get("route", ""))
+    if route == FLF_ROUTE:
+        if not end_still:
+            errors.append("$.end_still: required when route is 'first_last_frame'")
+        if "end_still_sha256" not in record:
+            errors.append("$.end_still_sha256: required when route is 'first_last_frame'")
+        if "end_still_provenance" not in record:
+            errors.append(
+                "$.end_still_provenance: required when route is 'first_last_frame' (T103b)"
+            )
+        workflow = str(record.get("workflow", ""))
+        if "flf" not in Path(workflow).name.lower():
+            errors.append(f"$.workflow: {workflow!r} does not look like the FLF workflow file")
+        if sheet_route and sheet_route != FLF_ROUTE:
+            errors.append(f"sheet route {sheet_route!r} != record route 'first_last_frame'")
+        if sheet_route == FLF_ROUTE and not sheet_end:
+            errors.append(
+                "sheet source.end_still: required when the sheet route is 'first_last_frame'"
+            )
+        if sheet_end and end_still and str(sheet_end) != str(end_still):
+            errors.append(f"$.end_still {end_still!r} != sheet source.end_still {sheet_end!r}")
+    elif end_still:
+        errors.append(f"$.end_still set but route is {route!r}, not 'first_last_frame'")
+    return errors
 
 
 def main(argv: list[str] | None = None) -> int:
