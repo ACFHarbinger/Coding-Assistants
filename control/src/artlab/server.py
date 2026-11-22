@@ -187,10 +187,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 raise JobError("not found", 404)
             job_id, action = match.group(1), match.group(2)
             self._job(method, job_id, action)
+        except (BrokenPipeError, ConnectionResetError):
+            return  # client went away (page reload, aborted video Range request)
         except JobError as exc:
             self._send(exc.status, {"error": str(exc)})
         except Exception:  # noqa: BLE001 — never expose local paths or credentials
-            self._send(500, {"error": "internal error"})
+            try:
+                self._send(500, {"error": "internal error"})
+            except (BrokenPipeError, ConnectionResetError):
+                return
 
     def _media_file(self, query: dict[str, list[str]]) -> None:
         """Serve one clip, still or model from a media root, with Range so players can seek."""
