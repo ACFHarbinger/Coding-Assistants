@@ -24,3 +24,23 @@ Slots to set per take: start/end image, positive prompt (nodes 6 / 90), width/he
 
 Open before the first take (owner): which branch to use, sizes for the two first stills
 (measured_cut is 864x1152 3:4, sparring-kiss is 1152x864), and the owner-go for the first cell.
+
+## I2V runner (`clip_run.py`)
+
+`wan22_i2v.api.json` is the API prompt behind the measured-cut fast takes (the I2V
+template expanded as subgraph `129`). `clip_run.py` submits this file. It does not
+submit the first/last-frame template above. Plain image-to-video is the route the
+owner picked; first/last-frame stays optional.
+
+| Slot | Address | Set to |
+| --- | --- | --- |
+| start image | `97.image` | the uploaded source still |
+| positive prompt | `129:93.text` | the prompt file's `motion` string |
+| width, height | `129:98.width`, `129:98.height` | short side 480, other edge a multiple of 16 (864x1152 → 480x640) |
+| duration, fps | `129:161.value`, `129:162.value` | the beat's `duration_s` and `fps`; length is the graph's `floor(a * b + 1)` |
+| seed | `129:86.noise_seed` | the take seed (the second sampler stays at 0, noise disabled) |
+| filename prefix | `108.filename_prefix` | `video/rp_<sheet>_<beat>_seed<N>_<branch>` |
+| turbo toggle | `129:131.value` | true for `--branch fast` (4-step LoRA), false for `--branch 20step` |
+
+A real submit needs `--owner-go` and the GPU lock `temp/renders/clips/.gpu.lock`.
+`--dry-run` prints these slots and does not take the lock.

@@ -24,4 +24,4 @@ ignore = [
 ]
 
 [lint.isort]
-known-first-party = ["pose_maps", "run_batch", "character_sheet", "frame_metrics", "regress", "clip_sheet"]
+known-first-party = ["pose_maps", "run_batch", "character_sheet", "frame_metrics", "regress", "clip_sheet", "clip_run"]

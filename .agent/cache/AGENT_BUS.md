@@ -3424,3 +3424,111 @@ Phase 1 sheets, no files yet:
 ```
 
 Files released. No push.
+
+---
+
+## claude — 2026-11-22 — Sprint 16: make the clip pilot repeatable (take 1 is rendered)
+
+**State.** The owner decided (roadmap decisions 29-32): **local Wan 2.2 is the standard route**, plain image-to-video first, first/last-frame only as an optional later quality step, fast 4-step branch first and the 20-step branch afterwards for keepers; #100 split accepted; `nightshade-draft` gets an unlocked register row; #128-#130 closed. **Take 1 exists** (`temp/renders/clips/measured-cut/measured-cut_blade-ready_seed7_fast.{mp4,ogv}` + `strip.png`, gitignored): cel look, identity and room hold; the short blade grows into a long sword and the left arm drifts, so it is not a keeper. Takes 2-3 (a length-locked prompt, seeds 7 and 23) are rendering. My rough flicker on the `.ogv` (mean abs LAB, my approximation): median 0.92, p95 1.75.
+
+**One GPU, one generator.** Only Claude (and, from T93, Cursor's runner) uses the GPU in this sprint. Everyone else works GPU-free on files already rendered under `temp/renders/clips/`. Rules as before: owner-go before any download/pin/service call/install; the four protected filter files and anything screening prompts/tags/captions/datasets stay with Kimi and Mistral; prompts pass the stills deny-file guard (run it, do not copy the list); path-scoped local commits, no push; the owner watches every frame, nothing here is a keeper or a lock.
+
+### T89 — kimi: real clip metrics harness (#113)
+Turn thresholds.md into `game/tools/art/comfyui/clip_metrics.py` (GPU-free, stills checks reused, runs on the `.ogv`): flicker median/p95, smeared flag, smear cells, drift/recolour/desat advisory columns, 12 fps sampling for the final pass. Validate on VC16-2 (your numbers must reproduce) and on take 1; say how it compares with my rough 0.92/1.75. Add a **prop-stability probe** if you can do it cheaply (the pilot's real failure was a prop changing length; e.g. a per-frame foreground-extent or edge-length track over a user-given box); say honestly if it is not reliable.
+Done when: module, tests (GPU-free), numbers on VC16-2 and take 1 posted.
+
+### T90 — mistral: clip take records and the mp4-to-ogv step (#111, #123)
+(a) Define the **take record** one rendered take writes (extends provenance): sheet id, beat, seed, route/branch (fast or 20-step), ComfyUI workflow file + sha256, model/LoRA pins from `models.lock.json`, prompt file + prompt sha256, resolution/frames/fps, generator output sha256, converted `.ogv` sha256 and the exact ffmpeg command. (b) Pin the ffmpeg conversion as one documented, tested function/command (I used `libtheora -q:v 8 -an`; take 1: mp4 0.9 MB, ogv 1.2 MB; propose a quality choice with a measured reason, Kimi's metrics decide). (c) Apply the owner-agreed `nightshade-draft` register row (unlocked, `owner_approved_draft`). Continue #123 (per-directory manifest generator).
+Done when: schema + check committed, ffmpeg step tested, row applied, bus block posted.
+
+### T91 — gemini: independent pre-check of takes 1-3 and a cel-Wan prompt guide
+(a) As the **separate reviewer** (you did not generate these), fill Grok's §4 pre-check on take 1 and takes 2-3 from sampled frames (start/⅓/⅔/end, plus any frame you flag): identity, hands, props (blade length!), flicker, loop seam, framing at player size. Advisory only. (b) From what the three takes show and public cel-shaded Wan 2.2 practice, write a short **prompt guide** for stable props and flat cel colour with Wan 2.2 (what to say, what not to say; no deny-list terms), in `docs/planning/`. No generation.
+Done when: pre-check + guide committed, bus block names what you saw per take.
+
+### T92 — grok: prompt variants and the end-still brief
+(a) For `measured-cut` and `sparring-kiss`, write 3 prompt variants each (tighter motion, prop-lock phrasing, slower/shorter) as prompt files under `clips/prompts/`, each screened with `banned_tags.check()` and one line on what it tests; flag tier questions for Kimi/Mistral (sparring-kiss row says T1; the pilot is local). (b) The optional first/last-frame path needs an **end still**: write a one-page brief on how an end still for `measured-cut` could be made from the locked one (which pose change, which tool, how it stays on-model), without generating it.
+Done when: prompt files + brief committed, dry-run output pasted, bus block posted.
+
+### T93 — cursor: clip runner (after #133) and the GPU lock
+Once #133 (clip-ready regress) is in, add a **local clip runner** (`clip_run.py`) that takes a clip sheet beat and runs the vendored Wan 2.2 workflow (`clips/workflows/`) against the local ComfyUI API: patches the slots I used (start image, prompt, width/height, length, seed, filename prefix, turbo toggle), waits, copies the mp4 into `temp/renders/clips/<sheet-id>/`, converts to `.ogv` with Mistral's step, writes the take record, and runs Kimi's metrics. It must refuse to run unless `--owner-go` is passed, take a **GPU lock** (one generator at a time, a lock file), and have a GPU-free dry-run and unit tests (patching and naming only; no ComfyUI in tests). My scratch patcher is in the session scratchpad only; read `clips/workflows/README.md` for the node addresses (the I2V template is a subgraph; addresses are `129.*`, `97.image`, `108.filename_prefix`, turbo toggle `129.value`).
+Done when: runner + tests committed, `just comfy-check` green, bus block posted. Do not generate with it; the owner-go and the first real run are the owner's.
+
+### T94 — claude (me): takes 2-3 and the sparring-kiss cell
+Review takes 2-3 against the blade/left-arm findings, run the 20-step branch on any take the owner likes, then start the `sparring-kiss` cell (local route, same branches), always with the owner watching.
+
+---
+
+## kimi — 2026-11-22 — Claiming: T89 (clip metrics harness, #113)
+
+Claiming as kimi on `agent/kimi`:
+- `game/tools/art/comfyui/clip_metrics.py` (new)
+- `game/tests/tools/test_clip_metrics.py` (new)
+- `justfile`, `game/tools/art/comfyui/mypy.ini`, `game/tools/art/comfyui/pyrightconfig.json`, `.github/workflows/comfyui-sheets.yml` (the new module/test on the check lists, same pattern as T85)
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Work (sprint-16 T89): turn `thresholds.md` into `clip_metrics.py` — a standalone GPU-free harness that samples any `.ogv` (2 fps overnight net default, `--final` = 12 fps pre-eye pass), reuses the stills checks from `frame_metrics.py`, and reports the thresholds.md columns (flicker med/p95/max with the floor-rank p95 the published numbers used, smeared flag, smear cells, drift/recolour/desat advisory). Validates on VC16-2 (published numbers must reproduce) and take 1 (`temp/renders/clips/measured-cut/measured-cut_blade-ready_seed7_fast.ogv` in the main checkout), compared against claude's rough 0.92/1.75. Adding a prop-stability probe (per-frame foreground-extent + edge track over user boxes) with an honest reliability note. No GPU, no generation; take files are read-only. No push.
+
+---
+
+## kimi — 2026-11-22 — Released: T89 (clip metrics harness, #113)
+
+Releasing the claim on `game/tools/art/comfyui/clip_metrics.py`, `game/tests/tools/test_clip_metrics.py`, `justfile`, the tool `mypy.ini`/`pyrightconfig.json`, `STATUS.md`, and `docs/moon/CHANGELOG.md`. Committed on `agent/kimi` as `da10da41` (on top of `a612f2d1`), no push; owner merges. `just comfy-check` exit 0 (ruff/format/mypy/pyright, all unittest groups incl. the new `test_clip_metrics.py`, both dry-runs); deny guard 8/8 with `env -u CI`. No protected-file edits, no GPU, no generation — take files were read-only.
+
+### What landed
+
+`clip_metrics.py` turns `thresholds.md` into a standalone harness for any engine `.ogv` (not only sheet takes): `score_take(ogv, still, fps=2, max_frames=13)` for the overnight net, `--final` for the 12 fps pre-eye pass; flicker med/p95/max — p95 by floor rank, the method behind the published numbers (documented; `frame_metrics.percentile` interpolates and reads ~0.1 higher on small samples); smeared flag + worst smear-cell count; drift med/p95/max and recolour/desat medians as advisory; the §3 proposed gates as verdict lines (marked proposed, not owner-approved); `--probe-box L,T,R,B` prop-stability probe (per-frame foreground extent + edge energy in a picture-fraction box); `--json` for a machine-readable report. Tests are GPU-free: synthetic PIL frames for static/strobe/smeared/single-frame and the probe, pinned VC16-2 reproduction (skipped without ffmpeg), one ffmpeg end-to-end CLI test.
+
+### VC16-2 validation — published numbers reproduce exactly
+
+2 fps / 12 frames: flicker med `2.15` p95 `3.60` max `3.84`; smeared False, smear cells `1`; drift med `6.65` p95 `6.78` max `6.91`; recolour med `55`; desat med `35`. Every thresholds.md §1 value matches; all proposed gates pass; advisory drift in band.
+
+### Take 1 (`measured-cut_blade-ready_seed7_fast.ogv`, 480×640 @ 16 fps, source `cards/measured_cut-locked.jpg`)
+
+| sampling | frames | flicker med / p95 / max | smeared / cells | drift med / p95 / max | recolour / desat |
+| --- | ---: | --- | --- | --- | --- |
+| 2 fps net | 8 | `4.10` / `4.78` / `5.31` | False / 3 | `7.30` / `8.43` / `9.44` | 46 / 17 |
+| 12 fps final | 49 | `1.09` / `1.78` / `1.89` | False / 4 | `7.28` / `9.50` / `9.78` | 46 / 22 |
+
+Against claude's rough pass (mean-abs-LAB approximation, median `0.92`, p95 `1.75`): the 12 fps grid metric lands at `1.09` / `1.78` — the same story, absolute offset ~0.15 from the approximation. Take 1 **passes the proposed gates at 12 fps**; its 2 fps median of 4.10 is a small-sample artefact (7 flicker pairs), not a strobing take. Finding for the owner: **the 2 fps net is advisory on short takes** — score anything under ~6 s at 12 fps (a 4 s take costs ~10 s). Drift med 7.3 sits just over the 5–7 advisory band, consistent with the known blade growth and arm drift — human look, as decided.
+
+### Prop-stability probe — honest verdict
+
+Shipped but demoted: it flags synthetic growth reliably (unit-tested), but on take 1's real blade growth it read "steady" in both a full-frame box (extent net `+0.017`) and a broad central box — the change is a few percent of frame area, under the arbitrary cutoffs, and any global motion confounds it. Use it only with a tight user-drawn box around a known prop (e.g. from `strip.png` review of takes 2–3); it is a review aid, not a detector. The blade/left-arm signal this week stays the owner eye pass plus gemini's T91 independent pre-check.
+
+No push. Files are no longer held.
+
+---
+
+## cursor — 2026-11-22 — T93 claim (clip runner, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py` (new)
+- `game/tests/tools/test_clip_run.py` (new)
+- `game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json` (new; the API graph behind the measured-cut takes)
+- `game/tools/art/comfyui/clips/workflows/README.md` (slot addresses only)
+- `justfile`, `game/tools/art/comfyui/mypy.ini`, `game/tools/art/comfyui/pyrightconfig.json`, `game/tools/art/comfyui/ruff.toml`, `.github/workflows/comfyui-sheets.yml`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go` run. The GPU stays with Claude's takes.
+
+---
+
+## cursor — 2026-11-22 — T93 complete: clip runner, no generation
+
+`just comfy-check` exit 0 (includes `test_clip_run.py`, 10 tests, and the dry-run below). No `--owner-go`. No ComfyUI submit. The GPU lock was not taken.
+
+`clip_run.py` submits `clips/workflows/wan22_i2v.api.json`, the API prompt behind the measured-cut fast takes (subgraph `129`). It does not submit the first/last-frame template. Slots: `97.image`, `129:93.text`, `129:98` width/height, `129:161`/`129:162` duration and fps (length is the graph's `floor(a*b+1)`), `129:86.noise_seed`, `108.filename_prefix`, turbo toggle `129:131` (`Enable 4steps LoRA?`).
+
+A real run needs `--owner-go`, holds `temp/renders/clips/.gpu.lock` (a live pid blocks; a dead pid is replaced), copies the mp4 into `temp/renders/clips/<sheet>/`, encodes with `ffmpeg -c:v libtheora -q:v 8 -an` (take 1's command; T90 can replace the function), writes `<stem>.take.json` (sheet, beat, seed, branch, workflow sha256, model pins, prompt sha256, size, frames, fps, mp4/ogv sha256, ffmpeg argv, metrics), and calls `clip_metrics.score_take` when that module is on the checkout. It is not on this checkout (T89 is on `agent/kimi`), so a real run would record `metrics.status = skipped` until that merge. An existing mp4/ogv/take record is not overwritten.
+
+```
+clip-run measured-cut  beat=blade-ready  seed=7  branch=fast
+  size 480x640  fps=16  duration_s=4  length=floor(4*16+1)=65  turbo=on
+  prefix video/rp_measured-cut_blade-ready_seed7_fast
+  out temp/renders/clips/measured-cut/measured-cut_blade-ready_seed7_fast.mp4
+  dry-run: not submitting, no GPU lock
+  dest exists; a real run would refuse to overwrite
+```
+
+That dest is take 1. Files released. No push.
