@@ -1,0 +1,104 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Media } from "../src/screens/Media";
+import { parseGlb } from "../src/components/GlbViewer";
+
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+
+function routes(extra: Record<string, unknown> = {}) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    const method = (init as RequestInit | undefined)?.method || "GET";
+    if (url.endsWith("/media")) return json({ roots: [{ id: "clips", present: true }, { id: "concepts", present: true }, { id: "models", present: false }] });
+    if (url.includes("/media/list")) {
+      return json({
+        root: "clips", path: "", dirs: ["cut"], truncated: false,
+        files: [
+          { name: "take_seed7.ogv", kind: "video", size: 1_200_000, mtime: 1, has_record: true },
+          { name: "still.png", kind: "image", size: 5000, mtime: 1, has_record: false },
+          { name: "prop.glb", kind: "model", size: 9000, mtime: 1, has_record: false },
+        ],
+      });
+    }
+    if (url.includes("/media/verdicts")) return json({ root: "clips", verdicts: { "take_seed7.ogv": { verdict: "maybe", note: "blade", watched_all: false, ts: 1 } } });
+    if (url.includes("/media/info")) return json({ size: 1_200_000, record: { seed: 7, branch: "fast", fps: 16 } });
+    if (url.includes("/media/verdict") && method === "POST") return json({ ok: true, ...extra });
+    return json({});
+  });
+}
+
+describe("Media screen", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("lists clips, stills and models with kind filters and the saved verdict badge", async () => {
+    routes();
+    render(<Media />);
+    await waitFor(() => expect(screen.getByText("take_seed7.ogv")).toBeTruthy());
+    expect(screen.getByText("still.png")).toBeTruthy();
+    expect(screen.getByText("prop.glb")).toBeTruthy();
+    expect(screen.getByText("maybe")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "3D" }));
+    expect(screen.queryByText("take_seed7.ogv")).toBeNull();
+    expect(screen.getByText("prop.glb")).toBeTruthy();
+  });
+
+  it("opens a clip, shows its take record and posts the owner's verdict", async () => {
+    const spy = routes();
+    render(<Media />);
+    await waitFor(() => expect(screen.getByText("take_seed7.ogv")).toBeTruthy());
+    fireEvent.click(screen.getByText("take_seed7.ogv"));
+    await waitFor(() => expect(screen.getByLabelText("Clip player")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/"branch": "fast"/)).toBeTruthy());
+    fireEvent.click(screen.getByLabelText("I watched every frame"));
+    fireEvent.change(screen.getByLabelText("Verdict note"), { target: { value: "blade holds" } });
+    fireEvent.click(screen.getByText("Keep"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("keep"));
+    const post = spy.mock.calls.find(([u, i]) => String(u).includes("/media/verdict") && (i as RequestInit)?.method === "POST");
+    expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ root: "clips", path: "take_seed7.ogv", verdict: "keep", note: "blade holds", watched_all: true });
+  });
+});
+
+describe("GLB parser", () => {
+  function glb(): ArrayBuffer {
+    const bin = new ArrayBuffer(36 + 6);
+    const f = new Float32Array(bin, 0, 9);
+    f.set([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    new Uint16Array(bin, 36, 3).set([0, 1, 2]);
+    const gltf = {
+      asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+      accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }, { bufferView: 1, componentType: 5123, count: 3, type: "SCALAR" }],
+      bufferViews: [{ byteOffset: 0 }, { byteOffset: 36 }],
+    };
+    let j = new TextEncoder().encode(JSON.stringify(gltf));
+    const pad = (4 - (j.length % 4)) % 4;
+    j = new Uint8Array([...j, ...new Array(pad).fill(0x20)]);
+    const binPadded = new Uint8Array(44);
+    binPadded.set(new Uint8Array(bin));
+    const total = 12 + 8 + j.length + 8 + binPadded.length;
+    const out = new ArrayBuffer(total);
+    const dv = new DataView(out);
+    dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+    dv.setUint32(12, j.length, true); dv.setUint32(16, 0x4e4f534a, true);
+    new Uint8Array(out, 20, j.length).set(j);
+    const o = 20 + j.length;
+    dv.setUint32(o, binPadded.length, true); dv.setUint32(o + 4, 0x004e4942, true);
+    new Uint8Array(out, o + 8, binPadded.length).set(binPadded);
+    return out;
+  }
+
+  it("reads a one-triangle GLB and makes flat normals when none are stored", () => {
+    const prims = parseGlb(glb());
+    expect(prims).toHaveLength(1);
+    expect(prims[0].pos.length).toBe(9);
+    expect(prims[0].nrm.length).toBe(9);
+    expect(Array.from(prims[0].nrm.slice(0, 3))).toEqual([0, 0, 1]);
+  });
+
+  it("rejects a file that is not a GLB", () => {
+    expect(() => parseGlb(new ArrayBuffer(32))).toThrow("not a GLB");
+  });
+});
