@@ -434,6 +434,8 @@ class PoseVideoResult:
     # Fitted joint fractions per output frame (post-fit, before pixel
     # scaling); None only when convert() was never run.
     fractions: tuple[dict[str, tuple[float, float]], ...] | None = None
+    # The BVH frame span actually used (speed shortens/extends the window).
+    source_span: tuple[int, int] | None = None
 
 
 def convert(
@@ -449,21 +451,35 @@ def convert(
     yaw: float = 0.0,
     fit: bool = True,
     ease_in: int = 0,
+    speed: float = 1.0,
+    hold_last: int = 0,
     still_joints: Path = DEFAULT_STILL_JOINTS,
     kinds: Sequence[str] = ("skeleton", "silhouette"),
     gif: bool = True,
     strip: bool = True,
 ) -> PoseVideoResult:
     """Full pipeline: BVH -> fitted OpenPose fractions -> rendered outputs."""
+    if speed <= 0:
+        raise ValueError(f"speed must be > 0, got {speed}")
+    if hold_last < 0:
+        raise ValueError(f"hold_last must be >= 0, got {hold_last}")
+    motion_frames = frames - hold_last
+    if motion_frames < 2:
+        raise ValueError(f"hold_last {hold_last} leaves no motion frames in {frames}")
     total, _bvh_fps = parse_bvh_header(bvh)
     start = 1 if frame_start is None else frame_start
     end = total if frame_end is None else frame_end
     if not (1 <= start <= end <= total):
         raise ValueError(f"frame range {start}-{end} outside 1..{total}")
+    if speed != 1.0:
+        # speed < 1 slows the guide: keep the window start and use only the
+        # first `speed` fraction of the source; > 1 extends toward the end.
+        span = max(2, round((end - start + 1) * speed))
+        end = min(total, start + span - 1)
 
     positions = blender_positions(bvh, blender, start, end)
     mapping = resolve_joints(sorted(positions[0]))
-    sampled = resample(positions, list(mapping.values()), frames)
+    sampled = resample(positions, list(mapping.values()), motion_frames)
 
     scale: float | None = None
     fit_err: float | None = None
@@ -492,6 +508,10 @@ def convert(
                 )
                 for name, frac in fractions[i].items()
             }
+
+    if hold_last:
+        guard = dict(fractions[-1])
+        fractions.extend(dict(guard) for _ in range(hold_last))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
@@ -526,6 +546,7 @@ def convert(
         fit_scale=scale,
         fit_error=fit_err,
         fractions=tuple(fractions),
+        source_span=(start, end),
     )
 
 
@@ -563,6 +584,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=0,
         metavar="N",
         help="blend the first N output frames from the still joints into the mocap",
+    )
+    parser.add_argument(
+        "--speed",
+        type=float,
+        default=1.0,
+        help="time-stretch: < 1 slows (uses less of the window), > 1 speeds up",
+    )
+    parser.add_argument(
+        "--hold-last",
+        type=int,
+        default=0,
+        metavar="N",
+        help="repeat the final motion frame N times (held guard at the end)",
     )
     parser.add_argument("--no-fit", action="store_true", help="skip the still retarget fit")
     parser.add_argument(
@@ -605,6 +639,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             yaw=args.yaw,
             fit=not args.no_fit,
             ease_in=args.ease_in,
+            speed=args.speed,
+            hold_last=args.hold_last,
             still_joints=args.still_joints,
             kinds=kinds,
             gif=not args.no_gif,

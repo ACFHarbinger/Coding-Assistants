@@ -210,6 +210,8 @@ def build_candidate(
     window_s: float = WINDOW_S,
     yaw: float = 0.0,
     ease_in: int = 0,
+    speed: float = 1.0,
+    hold_last: int = 0,
     constrain: bool = True,
     pelvis_drop_max: float = 0.08,
     max_trials: int = 8,
@@ -257,6 +259,8 @@ def build_candidate(
                 size=size,
                 yaw=yaw,
                 ease_in=ease_in,
+                speed=speed,
+                hold_last=hold_last,
             )
             problems = head_in_frame(attempt.fractions or ()) if constrain else []
             if problems:
@@ -281,6 +285,8 @@ def build_candidate(
             size=size,
             yaw=yaw,
             ease_in=ease_in,
+            speed=speed,
+            hold_last=hold_last,
         )
     if result.fractions is None:
         raise RuntimeError("convert() returned no fractions")
@@ -297,14 +303,24 @@ def build_candidate(
         "source_bvh": str(bvh),
         "source_sha256": _sha256(bvh),
         "source_fps": source_fps,
-        "window_frames": list(window),
-        "window_s": round((window[1] - window[0] + 1) / source_fps, 3),
+        "window_frames": list(result.source_span or window),
+        "window_s": round(
+            ((result.source_span or window)[1] - (result.source_span or window)[0] + 1)
+            / source_fps,
+            3,
+        ),
         "output_frames": frames,
         "size": list(size),
         "fit_scale": result.fit_scale,
         "fit_mean_error_px": result.fit_error,
         "yaw": yaw,
         "ease_in": ease_in,
+        "speed": speed,
+        "hold_last": hold_last,
+        "wrist_track": {
+            "Rwr": [[round(x, 4), round(y, 4)] for x, y in (f["Rwr"] for f in result.fractions)],
+            "Lwr": [[round(x, 4), round(y, 4)] for x, y in (f["Lwr"] for f in result.fractions)],
+        },
         "window_trials_rejected": trials,
         "checklist": metrics,
         "note": "advisory preview; not claimed good; owner approval required before any generation",
@@ -343,6 +359,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=0,
         metavar="N",
         help="blend the first N frames from the still",
+    )
+    parser.add_argument(
+        "--speed", type=float, default=1.0, help="time-stretch: < 1 slows, > 1 speeds up"
+    )
+    parser.add_argument(
+        "--hold-last",
+        type=int,
+        default=0,
+        metavar="N",
+        help="repeat the final motion frame N times (held guard)",
     )
     parser.add_argument(
         "--no-constraints",
@@ -388,6 +414,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             window=window,
             yaw=args.yaw,
             ease_in=args.ease_in,
+            speed=args.speed,
+            hold_last=args.hold_last,
             constrain=not args.no_constraints,
             pelvis_drop_max=args.pelvis_drop_max,
             window_s=args.window_s,

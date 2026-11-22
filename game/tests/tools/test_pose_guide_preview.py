@@ -128,6 +128,69 @@ class WindowPickerTests(unittest.TestCase):
             pose_from_bvh.aggregate_speed(speeds, ["missing"])
 
 
+class SpeedAndHoldTests(unittest.TestCase):
+    @unittest.skipUnless(BLENDER, "needs the Blender binary (find-tool.sh blender)")
+    def test_speed_slows_the_motion(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=17)
+
+            def travel(result: pose_from_bvh.PoseVideoResult) -> float:
+                assert result.fractions is not None
+                total = 0.0
+                for a, b in zip(result.fractions, result.fractions[1:], strict=False):
+                    total += abs(a["Rwr"][0] - b["Rwr"][0]) + abs(a["Rwr"][1] - b["Rwr"][1])
+                return total
+
+            full = pose_from_bvh.convert(
+                bvh, tmp / "o1", blender=Path(BLENDER or ""), frames=17, size=(96, 128)
+            )
+            slow = pose_from_bvh.convert(
+                bvh,
+                tmp / "o2",
+                blender=Path(BLENDER or ""),
+                frames=17,
+                size=(96, 128),
+                speed=0.5,
+            )
+        assert full.fractions is not None and slow.fractions is not None
+        self.assertEqual(len(slow.fractions), 17)
+        self.assertLess(travel(slow), travel(full))
+
+    @unittest.skipUnless(BLENDER, "needs the Blender binary (find-tool.sh blender)")
+    def test_hold_last_repeats_the_guard(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=17)
+            result = pose_from_bvh.convert(
+                bvh,
+                tmp / "out",
+                blender=Path(BLENDER or ""),
+                frames=9,
+                size=(96, 128),
+                hold_last=3,
+            )
+        assert result.fractions is not None
+        self.assertEqual(len(result.fractions), 9)
+        for i in (6, 7, 8):
+            self.assertEqual(result.fractions[i]["Rwr"], result.fractions[5]["Rwr"])
+        self.assertNotEqual(result.fractions[4]["Rwr"], result.fractions[5]["Rwr"])
+
+    def test_hold_last_without_motion_frames_raises(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=6)
+            with self.assertRaises(ValueError):
+                pose_from_bvh.convert(
+                    bvh,
+                    tmp / "out",
+                    blender=Path("/bin/true"),
+                    frames=4,
+                    size=(96, 128),
+                    hold_last=3,
+                )
+
+
 class BlendAndConstraintTests(unittest.TestCase):
     def test_ease_in_blends_from_the_still(self):
         with tempfile.TemporaryDirectory() as raw:
