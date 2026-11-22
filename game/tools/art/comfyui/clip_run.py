@@ -859,6 +859,15 @@ def score_take_metrics(ogv: Path, still: Path) -> dict[str, Any]:
     return payload
 
 
+def _game_relative(path: Path) -> str:
+    """Path under ``game/`` (``art/concepts/...``), as a sheet ``source.end_still`` writes it."""
+    parts = path.resolve().parts
+    if "game" in parts:
+        i = len(parts) - 1 - parts[::-1].index("game")
+        return "/".join(parts[i + 1 :])
+    return path.name
+
+
 def _repo_path(path: Path) -> str:
     try:
         return str(path.relative_to(REPO_ROOT))
@@ -900,7 +909,7 @@ def take_record(
         "metrics": metrics,
     }
     if plan.end_still is not None:
-        record["end_still"] = _repo_path(plan.end_still)
+        record["end_still"] = _game_relative(plan.end_still)
         record["end_still_sha256"] = sha256_file(plan.end_still)
     return record
 
