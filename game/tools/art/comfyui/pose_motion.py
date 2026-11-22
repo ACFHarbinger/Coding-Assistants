@@ -222,17 +222,20 @@ def load_motion(path: Path) -> Motion:
     )
 
 
-def _to_pixels(motion: Motion, joints: dict[str, tuple[float, float]]):
-    return {name: (x * motion.width, y * motion.height) for name, (x, y) in joints.items()}
+def _to_pixels(
+    joints: dict[str, tuple[float, float]], size: tuple[int, int]
+) -> dict[str, tuple[float, float]]:
+    width, height = size
+    return {name: (x * width, y * height) for name, (x, y) in joints.items()}
 
 
-def render_skeleton(motion: Motion, frame: int):
-    """One skeleton frame: black RGB image with coloured limbs + joint dots."""
+def draw_skeleton(joints: dict[str, tuple[float, float]], size: tuple[int, int]):
+    """Skeleton image from joint picture fractions (the rendering core)."""
     from PIL import Image, ImageDraw
 
-    joints = _to_pixels(motion, motion.joints_at(frame))
-    stick = max(3, min(motion.width, motion.height) // STROKE_DIVISOR)
-    image = Image.new("RGB", (motion.width, motion.height), (0, 0, 0))
+    joints = _to_pixels(joints, size)
+    stick = max(3, min(size) // STROKE_DIVISOR)
+    image = Image.new("RGB", size, (0, 0, 0))
     draw = ImageDraw.Draw(image)
     for i, (a, b) in enumerate(BONES):
         color = BONE_COLORS[min(i, len(BONE_COLORS) - 1)]
@@ -252,13 +255,18 @@ def render_skeleton(motion: Motion, frame: int):
     return image
 
 
-def render_silhouette(motion: Motion, frame: int):
-    """One silhouette frame: flat white body mask on black (no depth shading)."""
+def render_skeleton(motion: Motion, frame: int):
+    """One skeleton frame of a loaded motion."""
+    return draw_skeleton(motion.joints_at(frame), (motion.width, motion.height))
+
+
+def draw_silhouette(joints: dict[str, tuple[float, float]], size: tuple[int, int]):
+    """Silhouette image from joint picture fractions (the rendering core)."""
     from PIL import Image, ImageDraw
 
-    joints = _to_pixels(motion, motion.joints_at(frame))
-    stick = max(3, min(motion.width, motion.height) // STROKE_DIVISOR)
-    image = Image.new("L", (motion.width, motion.height), 0)
+    joints = _to_pixels(joints, size)
+    stick = max(3, min(size) // STROKE_DIVISOR)
+    image = Image.new("L", size, 0)
     draw = ImageDraw.Draw(image)
     # Head: filled circle at the nose, sized off the nose-neck distance.
     nose, neck = joints["nose"], joints["neck"]
@@ -280,6 +288,11 @@ def render_silhouette(motion: Motion, frame: int):
         for p in (p_a, p_b):
             draw.ellipse([p[0] - radius, p[1] - radius, p[0] + radius, p[1] + radius], fill=255)
     return image.convert("RGB")
+
+
+def render_silhouette(motion: Motion, frame: int):
+    """One silhouette frame of a loaded motion."""
+    return draw_silhouette(motion.joints_at(frame), (motion.width, motion.height))
 
 
 def _strip_frames(motion: Motion, count: int) -> list[int]:
@@ -320,6 +333,29 @@ def write_strip(images: dict[int, Any], out: Path, *, thumb_height: int = 256) -
     sheet.save(out)
 
 
+def write_gif(
+    pngs: Sequence[Path],
+    out: Path,
+    *,
+    fps: float,
+    half_size: tuple[int, int] | None = None,
+) -> None:
+    """Animated GIF from rendered frame PNGs (palette-quantized, looping)."""
+    from PIL import Image
+
+    if not pngs:
+        raise ValueError("write_gif needs at least one frame")
+    frames = []
+    for png in pngs:
+        with Image.open(png) as image:
+            frame = image.convert("RGB")
+            if half_size is not None:
+                frame = frame.resize(half_size, Image.Resampling.NEAREST)
+            frames.append(frame.convert("P", palette=Image.Palette.ADAPTIVE))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    frames[0].save(out, save_all=True, append_images=frames[1:], duration=round(1000 / fps), loop=0)
+
+
 def render_motion(
     motion: Motion,
     out_dir: Path,
@@ -329,8 +365,6 @@ def render_motion(
     strip: bool = True,
 ) -> list[Path]:
     """Render all requested outputs; returns the files written."""
-    from PIL import Image
-
     written: list[Path] = []
     out_dir.mkdir(parents=True, exist_ok=True)
     strip_pick = _strip_frames(motion, 13)
@@ -354,21 +388,11 @@ def render_motion(
             written.append(strip_path)
         if gif and kind == "skeleton":
             gif_path = out_dir / f"{motion.motion_id}.gif"
-            half = motion.width // 2, motion.height // 2
-            gif_frames = []
-            for frame in range(motion.frames):
-                with Image.open(sub / f"f{frame:04d}.png") as png:
-                    gif_frames.append(
-                        png.resize(half, Image.Resampling.NEAREST).convert(
-                            "P", palette=Image.Palette.ADAPTIVE
-                        )
-                    )
-            gif_frames[0].save(
+            write_gif(
+                [sub / f"f{frame:04d}.png" for frame in range(motion.frames)],
                 gif_path,
-                save_all=True,
-                append_images=gif_frames[1:],
-                duration=round(1000 / motion.fps),
-                loop=0,
+                fps=motion.fps,
+                half_size=(motion.width // 2, motion.height // 2),
             )
             written.append(gif_path)
     return written

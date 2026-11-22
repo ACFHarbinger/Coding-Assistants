@@ -8,15 +8,18 @@ and a labelled contact strip. Pillow only, deterministic, no model runs.
 
 ## Files
 
-- `upright-slash.json` / `upright-thrust.json` — the two upright
-  `measured-cut` attack motions from the T106 storyboard
-  (`docs/planning/measured-cut-beat-storyboard.md`): wind-up → drive →
-  upright extension → hold → recovery, 65 frames at 16 fps, 480×640.
-  Start joints were eyeballed from `game/art/concepts/cards/measured_cut-locked.jpg`,
-  so frame 0 approximates the locked guard and no frame drops standing height.
+- `upright-slash.json` / `upright-thrust.json` — **OWNER-REJECTED motion
+  shapes** (sprint 20, 2026-11-22: "too awkward, don't read like an offensive
+  or defensive move"). Kept only as format examples and for the start joints
+  in their frame 0; **do not reuse these motions or render them into a
+  guide**. Hand-placed keyframes are not the guide source; real mocap is
+  (see below).
+- `measured_cut-locked.joints.json` — the lock's OpenPose-18 joints
+  (eyeballed, T107) as reusable data; the retarget-fit target for
+  `pose_from_bvh.py`.
 - Owner approval of the *motion shapes* is a prerequisite for any
-  pose-guided generation (dashboard task; the strips and GIFs live under
-  `temp/renders/clips/motions/<id>/`).
+  pose-guided generation: the owner reviews the strip/GIF previews, and the
+  mocap source must come from a licensed origin (T111/T113 register).
 
 ## Format
 
@@ -60,3 +63,14 @@ sequence from this tool (or the silhouette variant for a mask-style
 control). Frame 0 is guided, not pixel-clamped, so it should be checked
 against the lock (frame-0 LAB drift). Nothing here runs a model; this tool
 only manufactures the reference inputs.
+
+## BVH mocap route (the guide source after the sprint-20 rejection)
+
+`pose_from_bvh.py` (same directory) converts a `.bvh` clip (Blender
+headless) into the same skeleton/silhouette outputs: it maps the BVH
+skeleton to OpenPose-18, projects it with an orthographic front camera,
+**retarget-fits** frame 0 to `measured_cut-locked.joints.json` (uniform
+scale + offset, both facings tried), and resamples to the take's frame
+count. Use it with a licensed mocap clip (T111 recommends the CMU
+database; the source must be registered per T113) rather than authoring
+keyframes by hand.

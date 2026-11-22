@@ -1,0 +1,491 @@
+#!/usr/bin/env python3
+"""BVH mocap -> OpenPose-style pose video (T112).
+
+Imports a ``.bvh`` clip with Blender headless (``.agent/skills/blender``),
+maps the skeleton to the OpenPose-18 layout, projects it with an
+orthographic front camera, **retarget-fits** frame 0 to the locked still's
+body proportions (uniform scale + offset against
+``clips/motions/measured_cut-locked.joints.json``), and writes the same
+outputs ``pose_motion.py`` writes: skeleton PNG sequence (ControlNet
+annotator colours), flat silhouette variant, a GIF, and a labelled contact
+strip, at the take's size and frame count (480x640, 65 frames by default).
+
+This is the motion-guide source the Fun Control route consumes (see
+``clips/motions/README.md``): real mocap (T111 recommends the CMU database,
+commercial-OK with a credit) instead of hand-placed keyframes, which the
+owner rejected. Nothing here runs a model; Blender only converts BVH to
+per-frame 3D joint positions and Pillow draws the pixels.
+
+    python3 pose_from_bvh.py take.bvh --out-dir temp/renders/clips/motions/<id> \
+        [--frame-start N] [--frame-end N] [--frames 65] [--size 480x640] \
+        [--yaw 0] [--no-fit] [--blender PATH]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+TOOLS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+import pose_motion  # noqa: E402
+
+DEFAULT_STILL_JOINTS = TOOLS_DIR / "clips" / "motions" / "measured_cut-locked.joints.json"
+DEFAULT_SIZE = (480, 640)
+DEFAULT_FRAMES = 65
+DEFAULT_FPS = 16.0
+STRIP_PICK = 13
+
+# Blender-side probe: import the BVH, dump per-frame world-space bone head
+# positions as JSON. Kept tiny on purpose; all decisions happen out here.
+_BLENDER_PROBE = r"""
+import bpy, json, sys
+argv = sys.argv[sys.argv.index("--") + 1:]
+bvh, start, end, out = argv[0], int(argv[1]), int(argv[2]), argv[3]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+if not hasattr(bpy.ops.import_anim, "bvh"):
+    raise SystemExit("io_anim_bvh not available in this Blender build")
+bpy.ops.import_anim.bvh(filepath=bvh)
+arm = next((o for o in bpy.data.objects if o.type == "ARMATURE"), None)
+if arm is None:
+    raise SystemExit("no armature after BVH import")
+action = arm.animation_data.action if arm.animation_data else None
+if action is None:
+    raise SystemExit("no action after BVH import")
+base = int(action.frame_range[0])  # BVH frame 1 lands here
+scene = bpy.context.scene
+frames = []
+for k in range(start, end + 1):
+    scene.frame_set(base + k - 1)
+    bones = {}
+    for pb in arm.pose.bones:
+        w = arm.matrix_world @ pb.head
+        bones[pb.name] = [round(w.x, 5), round(w.y, 5), round(w.z, 5)]
+    frames.append({"frame": k, "bones": bones})
+with open(out, "w", encoding="utf-8") as fh:
+    json.dump({"frames": frames}, fh)
+"""
+
+# OpenPose-18 joint -> accepted BVH bone aliases, normalized (lowercase,
+# no "mixamorig:"/"bip" prefixes, no spaces/underscores/dots, no ".001").
+_ALIASES: dict[str, tuple[str, ...]] = {
+    "head": ("head", "head1"),
+    "neck": ("neck", "neck1", "neck01", "neck_01"),
+    "Rsho": ("rightarm", "rarm", "upperarmr", "rightupperarm", "armr"),
+    "Relb": ("rightforearm", "rforearm", "forearmr", "rightlowerarm", "lowerarmr"),
+    "Rwr": ("righthand", "rhand", "handr", "rightwrist", "wristr"),
+    "Lsho": ("leftarm", "larm", "upperarml", "leftupperarm", "arml"),
+    "Lelb": ("leftforearm", "lforearm", "forearml", "leftlowerarm", "lowerarml"),
+    "Lwr": ("lefthand", "lhand", "handl", "leftwrist", "wristl"),
+    "Rhip": ("rightupleg", "rupleg", "thighr", "rightthigh", "rightupperleg"),
+    "Rknee": ("rightleg", "rleg", "shinr", "rightshin", "rightlowerleg", "calf_r"),
+    "Rank": ("rightfoot", "rfoot", "footr"),
+    "Lhip": ("leftupleg", "lupleg", "thighl", "leftthigh", "leftupperleg"),
+    "Lknee": ("leftleg", "lleg", "shinl", "leftshin", "leftlowerleg", "calf_l"),
+    "Lank": ("leftfoot", "lfoot", "footl"),
+}
+_FITTED = tuple(_ALIASES)  # the 14 joints the fit uses
+_SYNTHESIZED = ("nose", "Leye", "Reye", "Lear", "Rear")
+
+
+def _normalize_bone(name: str) -> str:
+    for prefix in ("mixamorig:", "mixamorig", "bip01", "bip"):
+        if name.lower().startswith(prefix):
+            name = name[len(prefix) :]
+    name = name.rsplit(".", 1)[0] if name[-4:].startswith(".") and name[-3:].isdigit() else name
+    return "".join(ch for ch in name.lower() if ch.isalnum())
+
+
+def resolve_joints(bones: Sequence[str]) -> dict[str, str]:
+    """Map OpenPose joint -> actual BVH bone name; raise on missing limbs."""
+    normalized = {_normalize_bone(b): b for b in bones}
+    mapping: dict[str, str] = {}
+    missing: list[str] = []
+    for joint, aliases in _ALIASES.items():
+        hit = next((normalized[a] for a in aliases if a in normalized), None)
+        if hit is None:
+            missing.append(joint)
+        else:
+            mapping[joint] = hit
+    if missing:
+        raise ValueError(
+            f"BVH skeleton misses required joints {sorted(missing)}; "
+            f"available bones: {sorted(bones)[:12]}"
+        )
+    return mapping
+
+
+def parse_bvh_header(path: Path) -> tuple[int, float]:
+    """(frame_count, fps) from the BVH MOTION header."""
+    frames, fps = 0, 0.0
+    with path.open("r", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            stripped = line.strip()
+            if stripped.startswith("Frames:"):
+                frames = int(stripped.split(":", 1)[1])
+            elif stripped.startswith("Frame Time:"):
+                fps = 1.0 / float(stripped.split(":", 1)[1])
+                break  # nothing after this line is header
+    if frames < 1 or fps <= 0:
+        raise ValueError(f"{path}: no valid MOTION header")
+    return frames, fps
+
+
+def blender_positions(
+    bvh: Path,
+    blender: Path,
+    frame_start: int,
+    frame_end: int,
+) -> list[dict[str, tuple[float, float, float]]]:
+    """Per-frame world joint positions via a headless Blender probe."""
+    with tempfile.TemporaryDirectory() as raw:
+        out = Path(raw) / "bones.json"
+        proc = subprocess.run(
+            [
+                str(blender),
+                "-b",
+                "--factory-startup",
+                "--python-expr",
+                _BLENDER_PROBE,
+                "--",
+                str(bvh),
+                str(frame_start),
+                str(frame_end),
+                str(out),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=600,
+        )
+        if proc.returncode != 0 or not out.is_file():
+            raise RuntimeError(
+                f"Blender probe failed (exit {proc.returncode}): {proc.stderr[-800:]}"
+            )
+        raw_frames = json.loads(out.read_text(encoding="utf-8"))["frames"]
+    return [
+        {name: (p[0], p[1], p[2]) for name, p in frame["bones"].items()} for frame in raw_frames
+    ]
+
+
+def project(
+    joints3d: dict[str, tuple[float, float, float]],
+    mapping: dict[str, str],
+    yaw_deg: float,
+) -> dict[str, tuple[float, float]]:
+    """Orthographic front projection (Blender z-up world) after a yaw spin."""
+    theta = math.radians(yaw_deg)
+    cos_t, sin_t = math.cos(theta), math.sin(theta)
+    out: dict[str, tuple[float, float]] = {}
+    for joint, bone in mapping.items():
+        x, y, z = joints3d[bone]
+        x2 = x * cos_t - y * sin_t
+        out[joint] = (x2, -z)  # image y grows downward; world z is up
+    return out
+
+
+def synthesize_face(points: dict[str, tuple[float, float]]) -> None:
+    """Fill nose/eyes/ears around the head (BVH has no facial bones).
+
+    Deterministic: the eye line is perpendicular to the head-neck direction,
+    and Reye is always placed image-left of Leye regardless of facing.
+    """
+    head, neck = points["head"], points["neck"]
+    dx, dy = head[0] - neck[0], head[1] - neck[1]
+    length = math.hypot(dx, dy) or 1.0
+    ux, uy = dx / length, dy / length  # up, along the neck
+    px, py = -uy, ux  # one perpendicular; sign fixed below
+    points["nose"] = head
+    eye = (head[0] + ux * length * 0.2, head[1] + uy * length * 0.2)
+    left = (eye[0] + px * length * 0.28, eye[1] + py * length * 0.28)
+    right = (eye[0] - px * length * 0.28, eye[1] - py * length * 0.28)
+    if left[0] > right[0]:  # her right must read image-left
+        left, right = right, left
+    points["Reye"], points["Leye"] = left, right
+    points["Rear"] = (eye[0] + (left[0] - eye[0]) * 2.2, eye[1] + (left[1] - eye[1]) * 2.2)
+    points["Lear"] = (eye[0] + (right[0] - eye[0]) * 2.2, eye[1] + (right[1] - eye[1]) * 2.2)
+
+
+def resample(
+    frames: Sequence[dict[str, tuple[float, float, float]]],
+    bones: Sequence[str],
+    count: int,
+) -> list[dict[str, tuple[float, float, float]]]:
+    """Resample M 3D poses to ``count`` frames with linear interpolation."""
+    if not frames:
+        raise ValueError("resample needs at least one frame")
+    if count < 2:
+        raise ValueError("resample needs count >= 2")
+    if len(frames) == 1:
+        return [dict(frames[0]) for _ in range(count)]
+    last = len(frames) - 1
+    out = []
+    for i in range(count):
+        pos = i * last / (count - 1)
+        lo, hi = math.floor(pos), math.ceil(pos)
+        u = pos - lo
+        a, b = frames[lo], frames[min(hi, last)]
+        out.append(
+            {
+                bone: (
+                    a[bone][0] + (b[bone][0] - a[bone][0]) * u,
+                    a[bone][1] + (b[bone][1] - a[bone][1]) * u,
+                    a[bone][2] + (b[bone][2] - a[bone][2]) * u,
+                )
+                for bone in bones
+            }
+        )
+    return out
+
+
+def fit_similarity(
+    src: dict[str, tuple[float, float]],
+    dst: dict[str, tuple[float, float]],
+) -> tuple[float, tuple[float, float]]:
+    """Closed-form uniform scale + offset mapping src joints onto dst."""
+    names = [n for n in _FITTED if n in src and n in dst]
+    if len(names) < 4:
+        raise ValueError("fit needs at least 4 common joints")
+    sp = [(src[n][0], src[n][1]) for n in names]
+    dq = [(dst[n][0], dst[n][1]) for n in names]
+    sp_c = (sum(p[0] for p in sp) / len(sp), sum(p[1] for p in sp) / len(sp))
+    dq_c = (sum(p[0] for p in dq) / len(dq), sum(p[1] for p in dq) / len(dq))
+    num = sum(
+        (p[0] - sp_c[0]) * (q[0] - dq_c[0]) + (p[1] - sp_c[1]) * (q[1] - dq_c[1])
+        for p, q in zip(sp, dq, strict=True)
+    )
+    den = sum((p[0] - sp_c[0]) ** 2 + (p[1] - sp_c[1]) ** 2 for p in sp)
+    if den <= 0:
+        raise ValueError("degenerate source pose: all joints coincide")
+    scale = num / den
+    offset = (dq_c[0] - scale * sp_c[0], dq_c[1] - scale * sp_c[1])
+    return scale, offset
+
+
+def load_still_joints(path: Path, size: tuple[int, int]) -> dict[str, tuple[float, float]]:
+    """Still joints as pixel coordinates at the output size (fractions file)."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if raw.get("format") != "rp-still-joints@1":
+        raise ValueError(f"{path}: not an rp-still-joints@1 file")
+    out_w, out_h = size
+    return {
+        name: (float(xy[0]) * out_w, float(xy[1]) * out_h) for name, xy in raw["joints"].items()
+    }
+
+
+def fit_error(src: dict[str, tuple[float, float]], dst: dict[str, tuple[float, float]]) -> float:
+    names = [n for n in _FITTED if n in src and n in dst]
+    if not names:
+        return float("inf")
+    return sum(math.dist(src[n], dst[n]) for n in names) / len(names)
+
+
+def _apply(
+    points: dict[str, tuple[float, float]], mirror: bool, scale: float, offset: tuple[float, float]
+):
+    return {
+        name: (scale * (-x if mirror else x) + offset[0], scale * y + offset[1])
+        for name, (x, y) in points.items()
+    }
+
+
+def best_fit(points: dict[str, tuple[float, float]], target: dict[str, tuple[float, float]]):
+    """Similarity fit trying both facings; returns (mirror, scale, offset, error).
+
+    An orthographic front projection cannot tell a figure facing the camera
+    from its mirror image, and BVH files disagree on which way is front — so
+    both orientations are fitted and the lower-residual one wins.
+    """
+    candidates = []
+    for mirror in (False, True):
+        src = {n: (-p[0], p[1]) for n, p in points.items()} if mirror else dict(points)
+        scale, offset = fit_similarity(src, target)
+        error = fit_error(_apply(points, mirror, scale, offset), target)
+        candidates.append((error, mirror, scale, offset))
+    error, mirror, scale, offset = min(candidates, key=lambda c: c[0])
+    return mirror, scale, offset, error
+
+
+@dataclass(frozen=True)
+class PoseVideoResult:
+    frames: int
+    written: tuple[Path, ...]
+    fit_scale: float | None
+    fit_error: float | None
+
+
+def convert(
+    bvh: Path,
+    out_dir: Path,
+    *,
+    blender: Path,
+    frame_start: int | None = None,
+    frame_end: int | None = None,
+    frames: int = DEFAULT_FRAMES,
+    size: tuple[int, int] = DEFAULT_SIZE,
+    fps: float = DEFAULT_FPS,
+    yaw: float = 0.0,
+    fit: bool = True,
+    still_joints: Path = DEFAULT_STILL_JOINTS,
+    kinds: Sequence[str] = ("skeleton", "silhouette"),
+    gif: bool = True,
+    strip: bool = True,
+) -> PoseVideoResult:
+    """Full pipeline: BVH -> fitted OpenPose fractions -> rendered outputs."""
+    total, _bvh_fps = parse_bvh_header(bvh)
+    start = 1 if frame_start is None else frame_start
+    end = total if frame_end is None else frame_end
+    if not (1 <= start <= end <= total):
+        raise ValueError(f"frame range {start}-{end} outside 1..{total}")
+
+    positions = blender_positions(bvh, blender, start, end)
+    mapping = resolve_joints(sorted(positions[0]))
+    sampled = resample(positions, list(mapping.values()), frames)
+
+    scale: float | None = None
+    fit_err: float | None = None
+    fractions: list[dict[str, tuple[float, float]]] = []
+    target_px = load_still_joints(still_joints, size) if fit else {}
+    mirror = False
+    offset = (0.0, 0.0)
+    for index, pose3d in enumerate(sampled):
+        points = project(pose3d, mapping, yaw)
+        synthesize_face(points)
+        if fit:
+            if index == 0:
+                mirror, scale, offset, fit_err = best_fit(points, target_px)
+            points = _apply(points, mirror, scale or 1.0, offset)
+        fractions.append({n: (p[0] / size[0], p[1] / size[1]) for n, p in points.items()})
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    picks = sorted({round(i * (frames - 1) / (STRIP_PICK - 1)) for i in range(STRIP_PICK)})
+    for kind in kinds:
+        sub = out_dir / kind
+        sub.mkdir(parents=True, exist_ok=True)
+        draw = pose_motion.draw_skeleton if kind == "skeleton" else pose_motion.draw_silhouette
+        kept: dict[int, Any] = {}
+        pngs: list[Path] = []
+        for index, joints in enumerate(fractions):
+            image = draw(joints, size)
+            png = sub / f"f{index:04d}.png"
+            image.save(png)
+            pngs.append(png)
+            if index in picks:
+                kept[index] = image
+            else:
+                image.close()
+        written.append(sub)
+        if strip:
+            strip_path = out_dir / f"strip_{kind}.png"
+            pose_motion.write_strip(kept, strip_path)
+            written.append(strip_path)
+        if gif and kind == "skeleton":
+            gif_path = out_dir / f"{bvh.stem}.gif"
+            pose_motion.write_gif(pngs, gif_path, fps=fps, half_size=(size[0] // 2, size[1] // 2))
+            written.append(gif_path)
+    return PoseVideoResult(
+        frames=frames, written=tuple(written), fit_scale=scale, fit_error=fit_err
+    )
+
+
+def _find_blender() -> Path | None:
+    env = os.environ.get("POSE_FROM_BVH_BLENDER", "").strip()
+    if env and Path(env).is_file():
+        return Path(env)
+    apps = Path.home() / "Downloads" / "Apps"
+    hits = sorted(apps.glob("blender-*-linux-x64/blender"))
+    return hits[-1] if hits else None
+
+
+def _size(text: str) -> tuple[int, int]:
+    width, height = (int(part) for part in text.split("x"))
+    if width < 16 or height < 16:
+        raise argparse.ArgumentTypeError("size must be like 480x640")
+    return width, height
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("bvh", type=Path, help="BVH motion clip")
+    parser.add_argument("--out-dir", type=Path, required=True, help="output directory")
+    parser.add_argument("--frame-start", type=int, default=None, help="first BVH frame (default 1)")
+    parser.add_argument("--frame-end", type=int, default=None, help="last BVH frame (default last)")
+    parser.add_argument("--frames", type=int, default=DEFAULT_FRAMES, help="output frame count")
+    parser.add_argument("--size", type=_size, default=DEFAULT_SIZE, help="WxH output size")
+    parser.add_argument("--fps", type=float, default=DEFAULT_FPS, help="GIF timing fps")
+    parser.add_argument("--yaw", type=float, default=0.0, help="rotate the figure (degrees)")
+    parser.add_argument("--no-fit", action="store_true", help="skip the still retarget fit")
+    parser.add_argument(
+        "--still-joints",
+        type=Path,
+        default=DEFAULT_STILL_JOINTS,
+        help="rp-still-joints@1 fit target (default: the measured_cut lock)",
+    )
+    parser.add_argument(
+        "--blender", type=Path, default=None, help="Blender binary (default: find-tool glob)"
+    )
+    parser.add_argument(
+        "--kind",
+        choices=("skeleton", "silhouette", "both"),
+        default="both",
+        help="which variant(s) to render (default: both)",
+    )
+    parser.add_argument("--no-gif", action="store_true", help="skip the skeleton GIF")
+    parser.add_argument("--no-strip", action="store_true", help="skip the contact strips")
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    blender = args.blender or _find_blender()
+    if blender is None:
+        print(
+            "pose_from_bvh: no Blender binary found (see .agent/tools/find-tool.sh)",
+            file=sys.stderr,
+        )
+        return 2
+    kinds = ("skeleton", "silhouette") if args.kind == "both" else (args.kind,)
+    try:
+        result = convert(
+            args.bvh,
+            args.out_dir,
+            blender=blender,
+            frame_start=args.frame_start,
+            frame_end=args.frame_end,
+            frames=args.frames,
+            size=args.size,
+            fps=args.fps,
+            yaw=args.yaw,
+            fit=not args.no_fit,
+            still_joints=args.still_joints,
+            kinds=kinds,
+            gif=not args.no_gif,
+            strip=not args.no_strip,
+        )
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+        print(f"pose_from_bvh: {exc}", file=sys.stderr)
+        return 2
+    if result.fit_scale is not None:
+        print(
+            f"pose-from-bvh {args.bvh.name}  {result.frames} frames  "
+            f"fit scale={result.fit_scale:.4f} mean-err={result.fit_error:.2f}px"
+        )
+    else:
+        print(f"pose-from-bvh {args.bvh.name}  {result.frames} frames  (no fit)")
+    for path in result.written:
+        print(f"  wrote {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
