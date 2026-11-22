@@ -1,0 +1,23 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "measured-cut-fun-slash-clean",
+  "note": "Owner rejected fast takes (point cloud). 20-step, original vs v2 prompt, seed 7.",
+  "cells": [
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": [
+        "measured-cut-fun-slash",
+        "measured-cut-fun-slash-v2"
+      ],
+      "seeds": [
+        7
+      ],
+      "branch": [
+        "20step"
+      ],
+      "route": "fun_control",
+      "control_video": "/home/pkhunter/Repositories/Repo/Project-Rogue-Play.worktrees/art-lab/temp/renders/clips/motions/cmu-02_07-strike-easein/skeleton"
+    }
+  ]
+}

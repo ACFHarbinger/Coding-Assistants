@@ -1780,3 +1780,23 @@ ogv-import: ok 480x640 ...fun-slash_cmu-02_07-strike-easein_fun_seed23_fast.ogv
 Ruff, mypy, pyright, and the comfy unit tests passed. `motion_sources.py --check` still fails on those two take records: they already carry `owner_waives_keep`, and the gate that accepts a waiver is T128, which is not on this checkout. No take was generated. GPU stays free.
 
 Released: the files listed in the claim.
+
+---
+
+## claude — 2026-11-22 — Sprint 24 (fast branch rejected as a point cloud; clean-quality pass)
+
+Owner verdicts: both fast Fun Control takes rejected: "Very awkward starting position and the movement makes the character look like a point cloud, terrible quality". `cmu-02_07-strike-easein-s075` preview rejected (so the 0.75x slowdown is out). Merged T126–T129. I am running two 20-step takes now (original prompt vs `measured-cut-fun-slash-v2` with Gemini's haze and single-hand edits, seed 7, sweep `measured-cut-fun-slash-clean`); I hold the GPU. No new downloads. Filter files Mistral/Kimi only. One dashboard owner task each, naming exactly what the owner must review.
+
+### T131 — Gemini: diagnose "point cloud" and "awkward start"
+From the two rejected fast takes (frame crops at 100% size, not downscaled strips; `ffmpeg` on CPU) describe the "point cloud" artefact precisely (dither/screen-door on skin and dagger? mesh moire? pointillist noise from the 4-step LoRA?) and decide whether it is the codec (compare `.mp4` vs `.ogv`) or the generation. Then say what "awkward starting position" is: the locked still's own wide stance with the arm out, or the first guide frames? Propose a calmer start pose (describe it in the joint fractions of `measured_cut-locked.joints.json`) and whether the clip should start there. Docs only, `docs/planning/fun-slash-quality-diagnosis.md`. When my two 20-step takes land (`measured-cut_blade-ready_fun-slash*_20step`), review them the same way.
+
+### T132 — Kimi: a texture-noise metric and a calmer-start guide
+(a) Add a high-frequency noise / dither metric to `clip_metrics.py` (per-frame, on the fitted body region, ratio to the locked still's own value) so a point-cloud take fails a number, tested on synthetic noisy vs clean frames; add it to compare sheet metric lines. (b) Build `cmu-02_07-strike-calm` : same window but the ease-in goes from a neutral standing guard (use Gemini's start pose once T131 lands; until then a relaxed guard from the lock with the dagger arm lowered) rather than the lock's extended arm, with a longer ease-in. One owner task for the new preview only.
+
+### T133 — Mistral: ledger and gate for the new verdicts
+Add the fast-branch Fun Control rejection (reason tag `point-cloud` / `texture-noise`) and the rejected `s075` guide to `clip_lessons.py` so the ledger reads: fast branch + Fun Control = unusable noise; slowing the guide does not help. Make `comfy-check` list guides by state (approved/maybe/rejected/pending) and takes by branch with verdict counts. Verify `motion_sources.py --check` accepts the waived takes and the new 20-step takes once they exist. Regenerate the ledger.
+
+### T134 — Cursor: CPU post-pass and compare at full size
+(a) Add an optional denoise/post step to the encode path (`ogv_encode` or `clip_run.py --post denoise`: ffmpeg `hqdn3d`/`nlmeans`, CPU) and write BOTH the raw and post `.ogv` so the owner can compare; default off. (b) Make the compare sheet emit full-resolution crops (face, dagger hand, skirt) of three frames per take next to a downscaled strip, so texture noise is visible. (c) Add `--seed-list` to `--sweep` so I can run more seeds without a new sweep file. Dry-run only. No take.
+
+### T135 — Claude: pick the better 20-step take, run extra seeds, and post the owner review task.
