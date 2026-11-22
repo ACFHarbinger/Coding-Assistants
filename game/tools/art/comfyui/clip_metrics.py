@@ -54,6 +54,13 @@ PROPOSED_FLICKER_MEDIAN = 2.5
 PROPOSED_FLICKER_P95 = 5.0
 PROPOSED_SMEAR_CELLS = 4
 PROPOSED_DRIFT_BAND = (5.0, 7.0)  # mean LAB; outside → human look, not auto-fail
+# T95 proposed floor for the amount-of-motion metric, calibrated on the five
+# measured-cut takes 2026-11-22 at 12 fps (agent bus): the takes that actually
+# move read 0.86-1.09, the barely-moving prop-lock/tight/20-step take reads
+# 0.54-0.60. A take under the floor passes flicker for the wrong reason.
+# At 2 fps all takes read inflated (1.8-4.1 LAB), so judge motion on the 12 fps
+# final pass only. Proposed, not owner-approved.
+PROPOSED_MOTION_FLOOR = 0.7
 
 EXTENT_BG_DELTA = 24  # grey levels from the border median that count as foreground
 
@@ -89,9 +96,20 @@ class ClipScore:
     flicker_series: tuple[float, ...]
     drift_series: tuple[float, ...]
 
+    @property
+    def motion_median(self) -> float | None:
+        """Amount of motion: median frame-to-frame mean-LAB change.
+
+        The same consecutive-frame series as flicker, read the other way:
+        flicker gates defect variance on an accepted take; motion floors a
+        take that barely moves and would pass flicker for the wrong reason.
+        """
+        return self.flicker_median
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "frames": self.frames,
+            "motion_median": self.motion_median,
             "flicker_median": self.flicker_median,
             "flicker_p95": self.flicker_p95,
             "flicker_max": self.flicker_max,
@@ -250,6 +268,13 @@ def evaluate_proposed(score: ClipScore) -> list[str]:
             f"proposed gate flicker median {score.flicker_median:.2f} "
             f"{'<=' if med_ok else '>'} {PROPOSED_FLICKER_MEDIAN:g}  {'pass' if med_ok else 'FAIL'}"
         )
+    if score.motion_median is not None:
+        moving = score.motion_median >= PROPOSED_MOTION_FLOOR
+        lines.append(
+            f"proposed floor motion {score.motion_median:.2f} "
+            f"{'>=' if moving else '<'} {PROPOSED_MOTION_FLOOR:g}  "
+            f"{'pass' if moving else 'STATIC — barely moves, flicker pass is meaningless'}"
+        )
     if score.flicker_p95 is not None:
         p95_ok = score.flicker_p95 <= PROPOSED_FLICKER_P95
         lines.append(
@@ -291,9 +316,15 @@ def format_report(
         if score.flicker_median is not None
         else "flicker (single frame)"
     )
+    motion = (
+        f"motion med={score.motion_median:.2f} (floor {PROPOSED_MOTION_FLOOR:g} proposed)"
+        if score.motion_median is not None
+        else "motion (single frame)"
+    )
     lines = [
         f"== {name}  frames={score.frames}",
         f"  {flicker}",
+        f"  {motion}",
         f"  smeared={score.smeared}  smear_cells={score.smear_cells}",
         f"  drift med={score.drift_median:.2f} p95={score.drift_p95:.2f} max={score.drift_max:.2f}",
         f"  recolour med={score.recolour_cells:.0f}  desat med={score.desat_cells:.0f}",
