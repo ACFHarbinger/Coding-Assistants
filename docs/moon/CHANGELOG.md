@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-- feat(dashboard): read-many/write-one worktree selector so a desk running from the main checkout can review images, clips and assets in the shared `art-lab` worktree and any other worktree of this repo; Media and Gallery merge the read set (items tagged by worktree id); blind reviews write into one write-target tree. `just worktree art-lab` (branch `agent/art-lab`) is the shared Rogue Play + Codex generation checkout.
+- feat(dashboard): merge the Gallery and Clips & assets screens into one Review screen (All / Images / Clips / Models type filter, library tabs for packs, concepts, clips and models, shared grid, existing viewers and verdicts, worktree tags kept). Rename the nav section "Art Review & Blind" to "Art Review". Rename the former Review screen to Job Queue (`#/jobs`, alias `#/queue`). `#/gallery` and `#/media` redirect to `#/review`.
+
+- feat(dashboard): read-many/write-one worktree selector so a desk running from the main checkout can review images, clips and assets in the shared `art-lab` worktree and any other worktree of this repo; the Review screen merges the read set (items tagged by worktree id); blind reviews write into one write-target tree. `just worktree art-lab` (branch `agent/art-lab`) is the shared Rogue Play + Codex generation checkout.
 
 - docs: record the owner's Blender, Krita and ComfyUI Desktop locations under `~/Downloads/Apps/` (glob, version tokens change; not on `PATH`) in AGENTS.md §6, `docs/DEVELOPMENT.md` and `STATUS.md`, plus GIMP, FFmpeg and Inkscape on `PATH` and OpenToonz as a Flatpak (`io.github.OpenToonz`)
 

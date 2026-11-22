@@ -58,22 +58,22 @@ export function Overview() {
   return (
     <div>
       <div className="stat-grid" aria-label="Desk summary metrics">
-        <a href="#/review" className="stat-card">
+        <a href="#/jobs" className="stat-card">
           <span className="stat-label">Pending jobs</span>
           <span className="stat-value">{body.jobs.pending}</span>
           <span className="stat-sub">Awaiting human review</span>
         </a>
-        <a href="#/review" className="stat-card">
+        <a href="#/jobs" className="stat-card">
           <span className="stat-label">Ready for batch</span>
           <span className="stat-value">{body.jobs.ready_for_batch}</span>
           <span className="stat-sub">Probed &amp; command ready</span>
         </a>
-        <a href="#/review" className="stat-card">
+        <a href="#/jobs" className="stat-card">
           <span className="stat-label">Kept assets</span>
           <span className="stat-value">{body.jobs.kept}</span>
           <span className="stat-sub">Approved by owner</span>
         </a>
-        <a href="#/review" className="stat-card">
+        <a href="#/jobs" className="stat-card">
           <span className="stat-label">Rejected</span>
           <span className="stat-value">{body.jobs.rejected}</span>
           <span className="stat-sub">Filtered out</span>
@@ -157,9 +157,9 @@ export function Overview() {
             Generation stays your run. Probe records a command. It does not start ComfyUI, and a model does not approve an image.
           </p>
           <div className="row compact" style={{ marginTop: "0.85rem" }}>
-            <a href="#/gallery" className="badge badge-accent">Gallery</a>
-            <a href="#/blind" className="badge badge-accent">Blind pairs</a>
             <a href="#/review" className="badge badge-accent">Review</a>
+            <a href="#/blind" className="badge badge-accent">Blind pairs</a>
+            <a href="#/jobs" className="badge badge-accent">Job Queue</a>
             <a href="#/studio" className="badge badge-accent">Studio</a>
             <a href="#/curate" className="badge badge-accent">Curate</a>
             <a href="#/library" className="badge badge-accent">Library</a>

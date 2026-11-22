@@ -41,6 +41,18 @@ describe("App shell", () => {
           { status: 200, headers: { "content-type": "application/json" } }
         );
       }
+      if (url.includes("/workflows")) {
+        return new Response(JSON.stringify({ workflows: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/jobs")) {
+        return new Response(JSON.stringify({ jobs: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
       return new Response(
         JSON.stringify({
           jobs: { pending: 1, ready_for_batch: 2, kept: 3, rejected: 0 },
@@ -62,7 +74,7 @@ describe("App shell", () => {
   it("renders grouped navigation and filters screens via the search input", () => {
     render(<App />);
     expect(screen.getAllByText("Command & Telemetry").length).toBeGreaterThan(0);
-    expect(screen.getByText("Art Review & Blind")).toBeTruthy();
+    expect(screen.getByText("Art Review")).toBeTruthy();
     expect(screen.getByText("Creation & Pipeline")).toBeTruthy();
     expect(screen.getByText("Dataset & Models")).toBeTruthy();
 
@@ -97,5 +109,34 @@ describe("App shell", () => {
       .map(([, init]) => JSON.parse(String(init?.body)));
     expect(bodies).toContainEqual({ read: ["main", "art-lab"], write: "main" });
     expect(bodies).toContainEqual({ read: ["main", "art-lab"], write: "art-lab" });
+  });
+
+  it("lists Review and Job Queue in the Art Review group, not Gallery or Clips & assets", () => {
+    render(<App />);
+    expect(screen.getByRole("link", { name: "Review" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Job Queue" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Blind pairs" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Gallery" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Clips & assets" })).toBeNull();
+  });
+
+  it("redirects #/gallery and #/media to Review, and #/queue to Job Queue", async () => {
+    window.location.hash = "#/gallery";
+    const { unmount } = render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe("#/review"));
+    expect(screen.getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe("page");
+    unmount();
+
+    window.location.hash = "#/media";
+    const second = render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe("#/review"));
+    expect(screen.getByRole("link", { name: "Review" }).getAttribute("aria-current")).toBe("page");
+    second.unmount();
+
+    window.location.hash = "#/queue";
+    render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe("#/jobs"));
+    expect(screen.getByRole("link", { name: "Job Queue" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("heading", { name: /^Job Queue/ })).toBeTruthy();
   });
 });
