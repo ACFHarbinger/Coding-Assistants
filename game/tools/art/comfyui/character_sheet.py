@@ -38,6 +38,15 @@ import urllib.request
 from pathlib import Path
 
 import run_batch
+from frame_metrics import (
+    _ignored,  # noqa: F401  (re-exported; tests call character_sheet._ignored)
+    chroma_patches,
+    colour_cells,  # noqa: F401  (re-exported; was a character_sheet name)
+    colour_drift,
+    colour_patches,
+    smeared,
+    soft_cells,
+)
 
 SHEETS_DIR = run_batch.TOOLS_DIR / "characters"
 DEFAULT_OUT = run_batch.GAME_DIR.parent / "temp" / "renders" / "character_sheet"
@@ -443,40 +452,6 @@ def render_checked(
         print(f"  {what} result in {dest.name}; retrying with seed +{attempt * step}", flush=True)
 
 
-def _lab_cells(path, grid):
-    """CIELAB values (L 0-255, a, b) of the image reduced to a coarse grid, row by row."""
-    from PIL import Image, ImageCms
-
-    to_lab = ImageCms.buildTransformFromOpenProfiles(
-        ImageCms.createProfile("sRGB"), ImageCms.createProfile("LAB"), "RGB", "LAB"
-    )
-    image = Image.open(path).convert("RGB").resize(grid, Image.Resampling.BOX)
-    lab = ImageCms.applyTransform(image, to_lab)
-    assert lab is not None  # only None when applyTransform is given an in-place target
-    return _pixels(lab)
-
-
-def colour_cells(lock_path, render_path, grid=(27, 36)):
-    """CIELAB difference per cell of a coarse grid, as {(column, row): difference}."""
-    pairs = zip(_lab_cells(lock_path, grid), _lab_cells(render_path, grid), strict=True)
-    diffs = [
-        (((a[0] - b[0]) * 100 / 255) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
-        for a, b in pairs
-    ]
-    return {(i % grid[0], i // grid[0]): d for i, d in enumerate(diffs)}
-
-
-def colour_drift(lock_path, render_path, ignore=None):
-    """Mean CIELAB difference between two images over a coarse 27x36 grid.
-
-    `ignore` (boxes as for `colour_patches`) leaves those cells out of the mean.
-    """
-    cells = colour_cells(lock_path, render_path)
-    kept = [d for cell, d in cells.items() if not _ignored(cell, (27, 36), ignore)]
-    diffs = kept or list(cells.values())
-    return sum(diffs) / len(diffs)
-
-
 def ignore_boxes(sheet, pose=None):
     """Boxes (picture fractions) the colour checks leave out: the sheet's `recolour_ignore`
     (parts that may differ on purpose, such as skin) and the area a pose repaints."""
@@ -484,121 +459,6 @@ def ignore_boxes(sheet, pose=None):
     if pose and "area" in sheet["poses"][pose]:
         boxes += area_fractions(sheet, pose)
     return boxes or None
-
-
-def _ignored(cell, grid, ignore):
-    """Whether a grid cell touches one of the boxes (picture fractions) that may change."""
-    if ignore and isinstance(ignore[0], int | float):
-        ignore = [ignore]
-    return any(
-        (cell[0] + 1) / grid[0] > box[0]
-        and cell[0] / grid[0] < box[2]
-        and (cell[1] + 1) / grid[1] > box[1]
-        and cell[1] / grid[1] < box[3]
-        for box in ignore or []
-    )
-
-
-def _solid_blocks(cells):
-    """The cells that belong to a solid 2x2 block of `cells`, sorted."""
-    cells = set(cells)
-    blocks = [{(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)} for x, y in cells]
-    return sorted(set().union(*(b for b in blocks if b <= cells)))
-
-
-def colour_patches(lock_path, render_path, threshold=15.0, ignore=None, grid=(27, 36)):
-    """Cells of a solid 2x2 block whose colour moved more than `threshold` from the lock.
-
-    The mean drift hides a recoloured prop (a flask); a block this large and this far
-    off is a real recolour. `ignore` is one box or a list of boxes (left, top, right, bottom
-    as picture fractions) that are meant to change, such as the repainted arm of a pose.
-    """
-    far = [
-        cell
-        for cell, d in colour_cells(lock_path, render_path, grid).items()
-        if d > threshold and not _ignored(cell, grid, ignore)
-    ]
-    return _solid_blocks(far)
-
-
-def chroma_patches(lock_path, render_path, floor=30.0, ratio=0.6, ignore=None, grid=(54, 72)):
-    """Cells of a solid 2x2 block where a vivid colour lost its saturation.
-
-    Boots going from deep red to muted brown keep their hue and barely move in overall
-    CIELAB distance, so `colour_patches` misses them. Here a cell counts when the lock's
-    chroma is at least `floor` and the render keeps under `ratio` of it, on a finer grid.
-    `ignore` is as for `colour_patches`.
-    """
-    import math
-
-    lock, render = _lab_cells(lock_path, grid), _lab_cells(render_path, grid)
-    lost = []
-    for i, (a, b) in enumerate(zip(lock, render, strict=True)):
-        before = math.hypot(a[1] - 128, a[2] - 128)
-        after = math.hypot(b[1] - 128, b[2] - 128)
-        cell = (i % grid[0], i // grid[0])
-        if before >= floor and after < ratio * before and not _ignored(cell, grid, ignore):
-            lost.append(cell)
-    return _solid_blocks(lost)
-
-
-def _pixels(image):
-    """Pixel values of a PIL image (getdata is deprecated from Pillow 13)."""
-    getter = getattr(image, "get_flattened_data", None) or image.getdata
-    return list(getter())
-
-
-def soft_cells(lock_path, render_path, grid=(12, 16), ratio=0.3, floor=1.5, region=None):
-    """Cells of a coarse grid where the render has lost most of the lock's fine detail.
-
-    The colour drift averages over the whole picture, so a smeared face scores like a good
-    render. Here each cell's detail (mean absolute neighbour difference in grey) is compared
-    with the same cell of the lock; a cell counts when the lock had detail (above `floor`)
-    and the render kept under `ratio` of it. Returns the flagged (column, row) cells.
-    `region` (left, top, right, bottom as picture fractions) limits the check to cells that
-    touch it, so props elsewhere that the refine pass redraws more cleanly are not flagged.
-    """
-    from PIL import Image
-
-    size = (grid[0] * 24, grid[1] * 24)
-
-    def detail(path):
-        grey = Image.open(path).convert("L").resize(size, Image.Resampling.BOX)
-        pixels = _pixels(grey)
-        w, h = size
-        cw, ch = w // grid[0], h // grid[1]
-        out = {}
-        for gy in range(grid[1]):
-            for gx in range(grid[0]):
-                total = 0
-                for y in range(gy * ch, (gy + 1) * ch - 1):
-                    row = y * w
-                    for x in range(gx * cw, (gx + 1) * cw - 1):
-                        v = pixels[row + x]
-                        total += abs(v - pixels[row + x + 1]) + abs(v - pixels[row + w + x])
-                out[(gx, gy)] = total / (cw * ch)
-        return out
-
-    lock, render = detail(lock_path), detail(render_path)
-
-    def inside(cell):
-        if region is None:
-            return True
-        gx, gy = cell
-        return (
-            (gx + 1) / grid[0] > region[0]
-            and gx / grid[0] < region[2]
-            and (gy + 1) / grid[1] > region[1]
-            and gy / grid[1] < region[3]
-        )
-
-    return [c for c, d in lock.items() if d >= floor and render[c] < ratio * d and inside(c)]
-
-
-def smeared(cells):
-    """True when the flagged cells include a solid 2x2 block: a lost patch, not scattered noise."""
-    flagged = set(cells)
-    return any({(x + 1, y), (x, y + 1), (x + 1, y + 1)} <= flagged for x, y in flagged)
 
 
 def report_rows(lock_path, renders, max_drift=None, region=None, ignores=None):

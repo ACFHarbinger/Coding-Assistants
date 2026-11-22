@@ -77,6 +77,12 @@ def _sheet(**overrides: object) -> dict:
     return data
 
 
+def _solid_png(path: Path, rgb: tuple[int, int, int]) -> None:
+    from PIL import Image
+
+    Image.new("RGB", (64, 64), rgb).save(path)
+
+
 def run_main(argv: list[str]) -> tuple[int, str, str]:
     stdout, stderr = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
@@ -270,7 +276,63 @@ class PlanAndDryRunTests(unittest.TestCase):
     def test_regress_kind_clip_without_dry_run_is_refused(self):
         code, _, err = run_main(["--kind", "clip"])
         self.assertEqual(code, 2)
-        self.assertIn("only supports --dry-run", err)
+        self.assertIn("does not generate", err)
+
+    def test_compare_only_reports_a_missing_ogv(self):
+        data = _sheet()
+        data["beats"][0]["import_path"] = "res://art/concepts/no-such-take.ogv"
+        with tempfile.TemporaryDirectory() as raw:
+            sheets_dir = Path(raw) / "clips"
+            sheets_dir.mkdir()
+            (sheets_dir / "demo-clip.json").write_text(json.dumps(data), encoding="utf-8")
+            stdout = io.StringIO()
+            code = clip_sheet.compare_run(
+                ["demo-clip"], None, sheets_dir=sheets_dir, game_dir=GAME, out=stdout
+            )
+        self.assertEqual(code, 0)
+        text = stdout.getvalue()
+        self.assertIn("missing", text)
+        self.assertIn("demo-clip_glance_seed7.ogv", text)
+        self.assertIn("0 gate fail(s)", text)
+
+    def test_compare_only_scores_sampled_frames_and_a_bound_gate(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            red = root / "red.png"
+            grey = root / "grey.png"
+            _solid_png(red, (200, 20, 20))
+            _solid_png(grey, (80, 80, 80))
+            ogv = root / "take.ogv"
+            ogv.write_bytes(b"not-a-video")
+            data = _sheet(
+                metrics={
+                    "max_flicker_median": 0.0,
+                    "max_flicker_p95": 0.0,
+                    "smeared": False,
+                    "max_smear_cells": 4,
+                    "max_frame_drift": None,
+                    "max_recolour_cells": None,
+                    "max_desat_cells": None,
+                }
+            )
+            data["beats"][0]["import_path"] = "res://take.ogv"
+            sheets_dir = root / "clips"
+            sheets_dir.mkdir()
+            (sheets_dir / "demo-clip.json").write_text(json.dumps(data), encoding="utf-8")
+            stdout = io.StringIO()
+            with (
+                mock.patch.object(clip_sheet, "resolve_import_path", return_value=ogv),
+                mock.patch.object(clip_sheet, "sample_ogv", return_value=[red, grey]),
+            ):
+                code = clip_sheet.compare_run(
+                    ["demo-clip"], [7], sheets_dir=sheets_dir, game_dir=GAME, out=stdout
+                )
+            text = stdout.getvalue()
+            self.assertEqual(code, 1, text)
+            self.assertIn("flicker med=", text)
+            self.assertIn("gates FAIL", text)
+            self.assertIn("flicker_median", text)
+            self.assertIn("0 missing", text)
 
     def test_regress_default_kind_is_unchanged_stills_dry_run(self):
         code, out, err = run_main(["--dry-run", "--sheet", "character-1", "--seeds", "7"])

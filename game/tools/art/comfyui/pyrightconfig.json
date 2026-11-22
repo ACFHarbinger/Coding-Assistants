@@ -1,11 +1,13 @@
 {
   "include": [
     "character_sheet.py",
+    "frame_metrics.py",
     "run_batch.py",
     "pose_maps.py",
     "sheet_status.py",
     "asset_rows_check.py",
     "../../../tests/tools/test_character_sheet.py",
+    "../../../tests/tools/test_frame_metrics.py",
     "../../../tests/tools/test_character_lock_workflow.py",
     "../../../tests/tools/test_character_sheet_schema.py",
     "bg_pass.py",

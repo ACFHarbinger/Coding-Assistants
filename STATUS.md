@@ -8,7 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
-- Last updated: 2026-11-22, on top of `888cc5ab`.
+- Last updated: 2026-11-22, on top of `a985e8b4`.
+- T85 (`#131`, `#132`, `#133`): the `DESATURATED` ratio stays 0.6. The rejected boss-2 boot fade is a solid block at 0.565; the closest kept summary row is `character-3` `defeated` seed 7 at 0.611; zero kept pngs in `2026-11-21-final` fail the check. `#132` is the T71 baseline (216/216 ok, 1 skip, 37/37 lock candidates `N/N rows ok`). `frame_metrics.py` is the shared stills/clip metric code. `regress.py --kind clip --compare-only` scores an existing `.ogv` at `import_path` and does not generate. VC16-2 `.ogv` (12 frames, 2 fps): flicker med 2.15, p95 3.72, max 3.84, drift med 6.65, recolour med 55, desat med 35, smeared false, smear cells 1. The two Phase 1 takes have no file yet.
 - T71 / S14-5: seed-7 full-roster baseline is `temp/renders/regress/2026-11-21-final` (216/216 ok, `character-3` `eyes_closed` seed 7 skipped, active wall 11977.6s). Compare vs `2026-11-20`: 0 regressions; `ember-retort-still/none/seed7` fixed. `sheet_status.py` shows every lock candidate `N/N rows ok` on `2026-11-21`. Seeds 23 and 101 were already rendered for every sheet.
 - T87 (dry-run only, on this checkout): two `rp-clip-sheet@1` sheets, `game/tools/art/comfyui/clips/measured-cut.json` and `sparring-kiss.json`, plus motion prompts `game/tools/art/comfyui/clips/prompts/measured-cut.json` and `sparring-kiss.json`. Route is `local_i2v` because no approved end still exists for the owner's first/last-frame choice. Metrics are omitted so the sheet matches this checkout's schema (`max_flicker`) and the unmerged T84 keys (`max_flicker_median` / `max_flicker_p95` on `agent/kimi`). Advisory pre-check copies: `docs/planning/roadmap-proposals/clip-precheck-dry-run.md`. No generation.
 - Owner `#109` (P0-1) picks, 2026-11-22, recorded in `docs/planning/roadmap-proposals/shortlists.md` §5 and video-assets-roadmap decision 25: combat card `game/art/concepts/cards/measured_cut-locked.jpg` (row 51); romance/allure `game/art/concepts/romance/seraphine-sabine/sparring-kiss.jpg` (row 67); first sprite try both `game/art/concepts/character-1/teasing-locked.jpg` (row 54) and `game/art/concepts/elite-2/nightshade-draft.jpg`. Nightshade is `owner_approved_draft` with no register row; adding the row and deciding lock status is an owner/Kimi-Mistral follow-up (not done here).
@@ -56,6 +57,8 @@ merged.
 - An existing draft clip can test playback before another generation experiment. Runtime manifest acceptance and export inclusion are separate: broad resource export settings need a package-content check.
 
 - A seed-7 full-roster stills regress on the current sheets is 216 renders plus one `skip_seeds` cell (about 3.3 h of active GPU time). The first `2026-11-21-final` attempt died with exit 141 when the agent session ended; the resume had to be started in its own session (`setsid`) so it would outlive the chat.
+- The `DESATURATED` ratio 0.6 sits between the boss-2 boot fade (solid block 0.565) and the closest kept roster row (`character-3` `defeated` seed 7 at 0.611). Moving it to 0.55 would miss that fade; moving it to 0.65 would fail the kept boss-2 `smile` seed 7.
+- Clip compare reads the `.ogv` at `import_path` (ffmpeg, 2 fps, 13 frames max) and uses the same metric functions as stills. It does not generate a take.
 - Several agents in one checkout treat each other's uncommitted work as
   breakage; one worktree per agent avoids it
   (`docs/design/guides/ai_game_development_guide.md` §4).

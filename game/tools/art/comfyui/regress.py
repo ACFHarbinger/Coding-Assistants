@@ -7,6 +7,7 @@ Calls the real CLI as a subprocess (so the entry point is exercised). Default se
 
     python regress.py --dry-run
     python regress.py --kind clip --dry-run
+    python regress.py --kind clip --compare-only
     python regress.py --sheet character-3
     python regress.py --seeds 7,23,101
     python regress.py --compare temp/renders/regress/2026-11-17
@@ -725,7 +726,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0911
         "--kind",
         choices=("stills", "clip"),
         default="stills",
-        help="stills (default) uses character sheets; clip dry-runs clip sheets (#110)",
+        help="stills (default) uses character sheets; clip plans or scores an existing .ogv",
     )
     parser.add_argument(
         "--compare",

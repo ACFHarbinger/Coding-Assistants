@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Clip sheet load, validation, and GPU-free dry-run planning (#110, P0-2).
 
-Stills regress is unchanged. ``regress.py --kind clip --dry-run`` delegates here.
-This module does not generate clips, write takes, call a GPU, or download weights.
-The later clip-ready regress is #133.
+Stills regress is unchanged. ``regress.py --kind clip --dry-run`` plans takes.
+``--kind clip --compare-only`` scores an existing ``.ogv`` at ``import_path``
+with the stills metric functions in ``frame_metrics`` (flicker, smear, and the
+advisory drift/recolour/desat columns). This module does not generate clips,
+write takes, call a GPU, or download weights. Generation needs owner-go.
 
 Take names are ``<sheet-id>_<beat>_seed<N>.ogv``. ``import_path`` points at the
 Theora file the engine loads (see ``docs/planning/godot-video-support-check.md``).
@@ -22,11 +24,15 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
+import tempfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import frame_metrics
 
 TOOLS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TOOLS_DIR.parents[3]
@@ -56,6 +62,11 @@ METRIC_FIELDS = (
 )
 GATE_FIELDS = ("max_flicker_median", "max_flicker_p95", "smeared", "max_smear_cells")
 ADVISORY_FIELDS = ("max_frame_drift", "max_recolour_cells", "max_desat_cells")
+# Overnight net from thresholds.md: ffmpeg samples at 2 fps, 13 frames max.
+SAMPLE_FPS = 2.0
+MAX_SAMPLE_FRAMES = 13
+# First/last-frame takes reuse the stills drift gate on the last sampled frame.
+END_FRAME_MAX_DRIFT = 6.0
 
 
 @dataclass(frozen=True)
@@ -425,12 +436,203 @@ def _seeds_from_regress_args(
     return [int(part) for part in str(raw).split(",") if part.strip()]
 
 
-def run_from_regress(args: argparse.Namespace, argv: Sequence[str] | None = None) -> int:
-    """Entry used by ``regress.py --kind clip``. Only --dry-run is implemented."""
-    if not args.dry_run:
+def resolve_import_path(import_path: str, game_dir: Path) -> Path:
+    """Map a ``res://`` engine path onto a file under ``game_dir``."""
+    prefix = "res://"
+    if not import_path.startswith(prefix):
+        raise ValueError(f"import_path must start with res://, got {import_path!r}")
+    return game_dir / import_path[len(prefix) :]
+
+
+def sample_ogv(
+    ogv: Path,
+    dest: Path,
+    *,
+    fps: float = SAMPLE_FPS,
+    max_frames: int = MAX_SAMPLE_FRAMES,
+) -> list[Path]:
+    """Extract up to ``max_frames`` PNG frames from the engine ``.ogv`` at ``fps``.
+
+    The score runs on these frames, which are the file the player loads, not a
+    generator mp4. Raises ``RuntimeError`` when ffmpeg is missing or writes nothing.
+    """
+    dest.mkdir(parents=True, exist_ok=True)
+    pattern = dest / "frame-%03d.png"
+    try:
+        proc = subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(ogv),
+                "-vf",
+                f"fps={fps}",
+                "-frames:v",
+                str(max_frames),
+                str(pattern),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError("ffmpeg is not on PATH") from exc
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"ffmpeg failed ({proc.returncode}): {detail}")
+    frames = sorted(dest.glob("frame-*.png"))
+    if not frames:
+        raise RuntimeError(f"ffmpeg wrote no frames from {ogv}")
+    return frames
+
+
+def _num(value: float | None) -> str:
+    return "-" if value is None else f"{value:.2f}"
+
+
+def format_score(score: frame_metrics.FrameScore) -> str:
+    """One measured line: flicker, smear, and the advisory drift/recolour/desat columns."""
+    return (
+        f"flicker med={_num(score.flicker_median)} p95={_num(score.flicker_p95)} "
+        f"max={_num(score.flicker_max)}  smeared={score.smeared} "
+        f"smear_cells={score.smear_cells}  drift med={_num(score.drift_median)}  "
+        f"recolour med={_num(score.recolour_cells)} desat med={_num(score.desat_cells)}"
+    )
+
+
+def gate_failures(score: frame_metrics.FrameScore, metrics: dict[str, Any]) -> list[str]:
+    """Bound gate columns the take misses. Unset columns are not failures.
+
+    Advisory drift, recolour, and desat are reported by ``format_score`` and do
+    not fail a take. A set ``smeared`` value means a smeared frame fails.
+    """
+    failures: list[str] = []
+    median_cap = metrics.get("max_flicker_median")
+    if (
+        median_cap is not None
+        and score.flicker_median is not None
+        and score.flicker_median > median_cap
+    ):
+        failures.append("flicker_median")
+    p95_cap = metrics.get("max_flicker_p95")
+    if p95_cap is not None and score.flicker_p95 is not None and score.flicker_p95 > p95_cap:
+        failures.append("flicker_p95")
+    if metrics.get("smeared") is not None and score.smeared:
+        failures.append("smeared")
+    cell_cap = metrics.get("max_smear_cells")
+    if cell_cap is not None and score.smear_cells > cell_cap:
+        failures.append("smear_cells")
+    return failures
+
+
+def end_frame_failures(end_still: Path, frame: Path) -> list[str]:
+    """Stills gates on the last sampled frame against the approved end still."""
+    failures: list[str] = []
+    if frame_metrics.smeared(frame_metrics.soft_cells(end_still, frame)):
+        failures.append("end_smeared")
+    if frame_metrics.colour_patches(end_still, frame):
+        failures.append("end_recoloured")
+    if frame_metrics.chroma_patches(end_still, frame):
+        failures.append("end_desaturated")
+    if frame_metrics.colour_drift(end_still, frame) > END_FRAME_MAX_DRIFT:
+        failures.append("end_drift")
+    return failures
+
+
+def _gates_label(metrics: dict[str, Any], failures: list[str]) -> str:
+    if failures:
+        return "gates FAIL " + ",".join(failures)
+    if not any(metrics.get(key) is not None for key in GATE_FIELDS):
+        return "gates unset"
+    return "gates pass"
+
+
+def compare_run(
+    sheet_ids: Sequence[str],
+    seeds: Sequence[int] | None,
+    *,
+    sheets_dir: Path | None = None,
+    game_dir: Path | None = None,
+    out=None,
+) -> int:
+    """Score each planned take's ``import_path`` ``.ogv``. Does not generate.
+
+    A missing file is reported and is not a gate failure. A take whose bound
+    gates fail returns exit 1. ffmpeg or sheet errors return exit 2.
+    """
+    stream = sys.stdout if out is None else out
+    game = GAME_DIR if game_dir is None else game_dir
+    directory = SHEETS_DIR if sheets_dir is None else sheets_dir
+    jobs, errors, metrics_by_sheet = plan_all(sheet_ids, seeds, sheets_dir=directory, game_dir=game)
+    if errors:
+        for item in errors:
+            print(f"regress: {item}", file=sys.stderr)
+        return 2
+    end_stills: dict[str, Path | None] = {}
+    routes: dict[str, str] = {}
+    for sheet_id in {job.sheet_id for job in jobs}:
+        data = load_sheet(sheet_id, sheets_dir=directory)
+        routes[sheet_id] = data["route"]
+        end_rel = (data.get("source") or {}).get("end_still")
+        end_stills[sheet_id] = game / end_rel if end_rel else None
+    missing = 0
+    failed = 0
+    for job in jobs:
+        if not job.import_path:
+            print(f"  unset      {job.filename}  import_path unset", file=stream)
+            missing += 1
+            continue
+        ogv = resolve_import_path(job.import_path, game)
+        if not ogv.is_file():
+            print(f"  missing    {job.filename}  {job.import_path}", file=stream)
+            missing += 1
+            continue
+        still = game / job.source_still
+        try:
+            with tempfile.TemporaryDirectory() as raw:
+                frames = sample_ogv(ogv, Path(raw))
+                score = frame_metrics.score_frames(still, frames)
+                failures = gate_failures(score, metrics_by_sheet.get(job.sheet_id) or {})
+                end = end_stills.get(job.sheet_id)
+                if routes.get(job.sheet_id) == "first_last_frame" and end is not None:
+                    failures = [*failures, *end_frame_failures(end, frames[-1])]
+        except (OSError, RuntimeError, ValueError) as exc:
+            print(f"regress: {job.filename}: {exc}", file=sys.stderr)
+            return 2
+        label = _gates_label(metrics_by_sheet.get(job.sheet_id) or {}, failures)
+        if failures:
+            failed += 1
         print(
-            "regress: --kind clip only supports --dry-run in #110; "
-            "generation is #133 and needs owner-go",
+            f"  scored     {job.filename}  frames={score.frames}  {format_score(score)}  {label}",
+            file=stream,
+        )
+    print(
+        f"{len({job.sheet_id for job in jobs})} sheet(s); {len(jobs)} take(s); "
+        f"{missing} missing; {failed} gate fail(s)",
+        file=stream,
+    )
+    return 1 if failed else 0
+
+
+def run_from_regress(args: argparse.Namespace, argv: Sequence[str] | None = None) -> int:
+    """Entry used by ``regress.py --kind clip``. Plans, or scores an existing ``.ogv``.
+
+    Generation stays refused: a clip is produced only with owner-go, outside this tool.
+    """
+    if args.dry_run and args.compare_only:
+        print(
+            "regress: --kind clip takes either --dry-run or --compare-only",
+            file=sys.stderr,
+        )
+        return 2
+    if not args.dry_run and not args.compare_only:
+        print(
+            "regress: --kind clip does not generate; "
+            "use --dry-run to plan or --compare-only to score an existing .ogv "
+            "(generation needs owner-go)",
             file=sys.stderr,
         )
         return 2
@@ -441,4 +643,6 @@ def run_from_regress(args: argparse.Namespace, argv: Sequence[str] | None = None
             print(f"regress: unknown clip sheet {', '.join(unknown)}", file=sys.stderr)
             return 2
     seeds = _seeds_from_regress_args(args, argv)
+    if args.compare_only:
+        return compare_run(ids, seeds)
     return dry_run(ids, seeds)

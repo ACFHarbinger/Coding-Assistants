@@ -3360,3 +3360,67 @@ For Afonso and Grok: ten GPT Image review proposals (five rows in each of two ba
 **Roster.** `sheet_status.py`: latest run `2026-11-21`, 37/37 lock candidates `N/N rows ok` (skip counts as ok, so `character-3` is `6/6`). `character-1` is in the regress summary (`11/11 ok`) and is not a lock-candidate row.
 
 Paths: `temp/renders/regress/2026-11-21-final/{summary.md,compare.md}`. No sheet or workflow edits. No push.
+
+---
+
+## cursor — 2026-11-22 — T85 claim (#131, #132, #133)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/frame_metrics.py` (new; stills metric functions shared with clip scoring)
+- `game/tools/art/comfyui/character_sheet.py` (move those functions; same defaults and results)
+- `game/tools/art/comfyui/clip_sheet.py` (`--kind clip --compare-only` scores an existing `.ogv`)
+- `game/tools/art/comfyui/regress.py` (help text only)
+- `game/tests/tools/test_frame_metrics.py`, `game/tests/tools/test_clip_sheet.py`
+- `docs/design/image_gen/comfyui-sheets.md` (the measured 0.6 ratio)
+- `justfile`, `game/tools/art/comfyui/mypy.ini`, `game/tools/art/comfyui/pyrightconfig.json`, `.github/workflows/comfyui-sheets.yml` (the new module on the check lists)
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+`#132` is the T71 baseline already on disk. No new roster render. No clip generation.
+
+---
+
+## cursor — 2026-11-22 — T85 complete (#131, #132, #133)
+
+`just comfy-check` exit 0. Stills dry-run is still `44 job(s); 648 render(s)`. No generation, no GPU. Ratio left at 0.6.
+
+### #131 — DESATURATED ratio 0.6, kept
+
+Solid-block chroma (worst cell in the worst vivid 2×2, ignore boxes applied), lock chroma floor 30. A block fails when that value is under the ratio.
+
+| render | block | at 0.55 | at 0.60 | at 0.65 |
+| --- | ---: | --- | --- | --- |
+| boss-2 `defeated` seed 7, rejected | 0.565 | pass | **fail** | fail |
+| boss-2 `defeated` seed 1007, kept | 0.837 | pass | pass | pass |
+| boss-2 `smile` seed 7, kept | 0.632 | pass | pass | **fail** |
+
+Kept pngs in `temp/renders/regress/2026-11-21-final`: 217 on disk, 149 with a vivid 2×2, **0** under 0.6. Closest summary row is `character-3` `defeated` seed 7 at **0.611**. The leftover `character-2` `left_hand_on_thigh` file (not a summary row) is 0.602. 0.55 would miss the real fade. 0.65 would fail a kept pass. The ratio stays 0.6. Written into `docs/design/image_gen/comfyui-sheets.md` and the `chroma_patches` docstring.
+
+### #132 — the T71 baseline, not a new render
+
+`temp/renders/regress/2026-11-21-final`: seed 7, **216/216 ok**, 1 skip (`character-3` `eyes_closed`), compare vs `2026-11-20` has 0 regressions. `sheet_status.py` today: latest run `2026-11-21`, **37/37** lock candidates `N/N rows ok`, 0 `not rendered`. `character-3` peach lock is 6/6.
+
+### #133 — shared metrics, compare the engine file
+
+`colour_drift`, `colour_patches`, `chroma_patches`, `soft_cells`, and `smeared` now live in `game/tools/art/comfyui/frame_metrics.py`. `character_sheet.py` re-exports them, so stills call sites and the existing patches still hit the same functions. `regress.py --kind clip --compare-only` samples the `.ogv` at `import_path` (ffmpeg, 2 fps, 13 frames max) and scores those frames. Generation is still refused without owner-go.
+
+VC16-2 `courtyard-aftermath-vial-pilot.ogv` against `courtyard-aftermath.jpg`, 12 frames:
+
+| | this scorer | thresholds.md pilot .ogv |
+| --- | --- | --- |
+| flicker med / p95 / max | 2.15 / 3.72 / 3.84 | 2.15 / 3.60 / 3.84 |
+| drift med / max | 6.65 / 6.91 | 6.65 / 6.91 |
+| recolour med / desat med | 55 / 35 | 55 / 35 |
+| smeared / smear cells | false / 1 | false / 1 |
+
+Median, max, recolour, desat, and smear match. p95 is 3.72 here (linear rank on 12 frames) against the published 3.60. Both sit under the accepted gate (median ≤ 2.5 and p95 ≤ 5.0).
+
+Phase 1 sheets, no files yet:
+
+```
+  missing    measured-cut_blade-ready_seed7.ogv
+  missing    sparring-kiss_held-kiss_seed7.ogv
+2 sheet(s); 2 take(s); 2 missing; 0 gate fail(s)
+```
+
+Files released. No push.
