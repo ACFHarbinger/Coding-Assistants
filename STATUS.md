@@ -8,7 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
-- Last updated: 2026-11-21, on top of `fc2a5424`.
+- Last updated: 2026-11-22, on top of `720e6172`.
+- Cleared stale Codex holds on `docs/planning/roadmap-proposals/codex.md`, `pyproject.toml`, and `uv.lock`: those commits were already on `main` (`8e8584b1`, `859eedfd`, merged as `38d92f01`). The Codex worktree was removed and the fully merged local `agent/codex` branch was deleted so a new one can be created; `origin/agent/codex` was left in place (no push).
 - Godot editor location on the owner's Linux PCs is documented in AGENTS.md §6, `docs/DEVELOPMENT.md`, and `game/BUILD_CPP.md` (`~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`; glob, not a hard-coded version; not on `PATH`). Headless pack-only export works without templates; restore concept `.import` sidecars after `--import`.
 - T81 (`#110` P0-2, `#112` P0-5): clip sheet schema (`game/tools/art/comfyui/clips/_schema.json`) and GPU-free `regress.py --kind clip --dry-run`; export-package content audit in `docs/planning/export-content-audit.md`. The owner-approved `exclude_filter` that excludes `art/concepts/` is now in both presets in `game/export_presets.cfg`.
 - T78 (`#109` P0-1 part 2): romance/allure shortlist and the advisory character-artist pre-check are in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. Recommended still: `cards/afterglow-locked.jpg` (register row 35; no content-tier word in the row). The two-character T1 alternative is `romance/seraphine-sabine/sparring-kiss.jpg` (row 67). The owner picks. Sections 1–2 are Gemini's T77 text, copied from `agent/gemini` `894d24b0` so this file can sit below them.
@@ -34,8 +35,6 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
-| `docs/planning/roadmap-proposals/codex.md` and this task's status update | codex | 2026-11-21 | proposal merged |
-| `pyproject.toml`, `uv.lock` and this task's status update | codex | 2026-11-21 | dependency change merged |
 
 Add a row when you take files for a task, and remove it when your work is
 merged.
