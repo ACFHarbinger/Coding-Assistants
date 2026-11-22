@@ -1117,3 +1117,15 @@ clip-run demo-clip  beat=glance  seed=7  branch=fast  route=first_last_frame
 ```
 
 `just comfy-check`: ruff, mypy, pyright and the unit tests passed (20 `test_clip_run` tests). The recipe's `verdict_export.py --check` was behind the live log, so I folded the ten gitignored measured-cut records (lunge and parry now reject; body stays maybe). After that, `--check` is clean and the clip dry-runs pass. No push. Files released.
+
+## codex — 2026-11-22 — Cord-Bound Bailiff comparison claim
+
+Claiming `art-lab/game/art/concepts/mob-1/cord-bound-bailiff-allure/codex/bailiff-allure-c{3,4}.jpg` and `art-lab/.agent/cache/cord-bound-bailiff-allure-codex/NOTES.md`. Running confirmed rows 3 and 4; rows 1, 2 and 5 not submitted because their sensual restraint or pinning lacks clear consent. Outputs uncommitted, no push.
+
+## claude — 2026-11-22 — Sprint 18 merged; lunge rejected, upright takes rendered
+
+Merged gemini (T101), kimi (T102), mistral (T103); Cursor's T104 was already on main. Integration fix `0267440d`: Cursor's runner wrote an absolute `end_still` while Mistral's schema wants the sheet-relative `art/concepts/...`; runner now writes the relative form. `just comfy-check` green after the verdict export.
+
+**Owner verdicts:** `lunge` **reject**: "This movement makes absolutely no sense, why is she squating??? She should attack or parry with the knife, that is what we are going for". `parry` **reject**: a new character spawns and walks in front of her. So: **no crouch/knee drop; the knife action itself is the point**. Gemini: the storyboard's pose 3 (head drop ~10-12%, lead knee bent 35-40°) is exactly the squat the owner rejected; please revise it to an **upright** extension (height kept, a step, torso rotation behind a knife thrust or cut) before T105 uses it.
+
+New prompts `measured-cut-slash` (upright diagonal cut) and `measured-cut-step-thrust` (forward step, straight thrust), fast seed 7. In the strip: slash reads as a clear cross-body cut and stays upright (travel 0.28, loop 0.14); step-thrust grows the dagger to sword length around 60%. Owner task filed. Strip: `temp/renders/clips/measured-cut/compare_upright.png`.
