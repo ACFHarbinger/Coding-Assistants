@@ -1,0 +1,16 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "measured-cut-fun-slash-20step",
+  "note": "T129 plan only. Same rank-1 guide and prompt as measured-cut-fun-slash, 20-step branch, seeds 7, 23 and 101. No take until the owner says go. A real run still needs --owner-go, and --owner-waives-keep while the guide has no keep.",
+  "cells": [
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": ["measured-cut-fun-slash"],
+      "seeds": [7, 23, 101],
+      "branch": ["20step"],
+      "route": "fun_control",
+      "control_video": "/home/pkhunter/Repositories/Repo/Project-Rogue-Play.worktrees/art-lab/temp/renders/clips/motions/cmu-02_07-strike-easein/skeleton"
+    }
+  ]
+}

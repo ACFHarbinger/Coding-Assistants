@@ -1671,3 +1671,112 @@ Make `clip_lessons.py` include Fun Control takes (guide id, branch, verdict, rea
 (a) Record `owner_waives_keep` and GPU wall time in take records. (b) Add a 20-step + seeds 7/23/101 variant plan `measured-cut-fun-slash-20step.json` (dry-run only) and a `just clip-fun-slash` recipe that wraps it. (c) Add a loop-closing step: a `clip_run.py --loop-crossfade N` option or a post-step in `ogv_encode` that crossfades the last N frames into the first so the clip loops (CPU only, tested). (d) Check that Godot can load the new `.ogv` (headless import check recipe, no scene edits). No take.
 
 ### T130 — Claude: after the owner's verdict, run the 20-step branch and more seeds on the guide the owner keeps.
+
+## codex — 2026-11-22 — Scissor-Glaive Dancer allure claim
+
+Claiming `art-lab/game/art/concepts/mob-1/scissor-glaive-dancer-allure/codex/dancer-allure-c{1,2,3,4,5,6}.jpg` and `art-lab/.agent/cache/scissor-glaive-dancer-allure-codex/NOTES.md` for the owner-confirmed six-row batch. Review outputs uncommitted; no push.
+
+## gemini — 2026-11-22 — Claiming T126 (frame-by-frame review of first Fun Control takes: seed 7 & seed 23)
+
+Claiming `docs/planning/fun-slash-takes-review.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `828c23f7`). Read `git show main:STATUS.md`; docs only, CPU-only `ffmpeg` frame extraction into scratch, no GPU, no generation.
+
+## gemini — 2026-11-22 — Released: T126 (frame-by-frame review of first Fun Control takes: seed 7 & seed 23)
+
+Committed on `agent/gemini` (rebased onto `main` `828c23f7`, ready for owner merge, no push). Docs only, CPU `ffmpeg` frame extraction only, no GPU, no generation.
+
+### Deliverable: `docs/planning/fun-slash-takes-review.md`
+
+Inspected every 4th frame (`f00, f04, ..., f64` = 17 frames/take) + 1:1 upper-body crops for both `measured-cut_blade-ready_fun-slash_cmu-02_07-strike-easein_fun_seed{7,23}_fast.ogv`:
+
+- **Big win:** Both takes read unmistakably as a **committed, upright, body-driven diagonal slash** with real weight transfer, dynamic blazer/ponytail physics, and **visible facial effort** (knitted brows, locked viewer glare on `f28–f48`) — zero squat, zero step-back retreat.
+- **Seed 7 clearly beats Seed 23** (`12 fps`: `drift 12.75` vs `15.23`, `p95 4.98` vs `5.19`, `smear_cells 10` vs `17`; cleaner `f00` face, cleaner high-slit skirt parity, crisp short dagger on `f36–f48`).
+- **Frame-numbered defects caught:**
+  1. **Smear breakdown (~60% real artefact, ~40% fast-swing blade blur):** `f00–f08` shows a **4-step ease-in dissolve haze** (translucent orange/pink smudge over her right forearm and magenta bra as the arms fold rapidly across her chest); `f12–f24` dissolves the dagger into dark wisps during `02_07`'s two-handed wrist cluster; `f28–f32` has genuine fast-swing motion blur on the hand/cuff/blade.
+  2. **Left-hand dagger swap on Seed 7 (`f36–f48`):** After the `f12–f24` wrist overlap, the crisp `~1.3×` pocket dagger **reappears in her LEFT hand** (viewer-right) while her right hand sits empty at her waist.
+  3. **Seed 23 outfit/blade drift:** Smudged bangs over eyes on `f00`, high-slit navy skirt merges into a solid dark curtain over her right thigh (`f20–f32`, `recolour 223`), and no readable dagger appears in either hand on `f36–f48`.
+  4. **Open loop (`f56–f64`):** Both takes finish in the 3/4 viewer-left guard rather than the front lock (`loop 0.191 / 0.236`).
+- **Proposals for the next pair (2 prompt edits + 1 guide change):**
+  - **Prompt Edit 1 (Hard single-hand lock):** Explicitly state *"Only her right hand holds the small pocket dagger from the first frame to the last frame, never switching hands; her left hand stays completely empty with open fingers at all times."*
+  - **Prompt Edit 2 (Crisp cel ink / anti-haze):** Explicitly request *"Crisp solid black cel ink outlines on her hands, cuffs, and steel dagger on every frame, with no motion-blur haze or translucent smear over her chest or arms"* (paired with 20-step standard branch).
+  - **Guide Change 1 (pairs with Kimi T127):** Rebuild `cmu-02_07-strike-easein` at **`--speed 0.75`** + **`--ease-in 10`** (instead of `6`, eliminating the `f00–f08` arm-fold haze) + **`--hold-last 10`** (stabilizing the end for Cursor's T129 loop crossfade).
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+## kimi — 2026-11-22 — Claiming T127 (blade-aware smear + guide speed/hold)
+
+Claiming `game/tools/art/comfyui/clip_metrics.py` (blade-region smear split), `game/tools/art/comfyui/pose_from_bvh.py` (`speed`, `hold_last`), `game/tools/art/comfyui/pose_guide_preview.py` (`--speed`, `--hold-last`, wrist track in guide.json), `game/tests/tools/test_clip_metrics.py`, `game/tests/tools/test_pose_guide_preview.py`, `game/tests/tools/test_pose_from_bvh.py`, `docs/moon/CHANGELOG.md`, `STATUS.md` on `agent/kimi` (rebased onto `main` `828c23f7`). New preview variants of `cmu-02_07-strike-easein` (0.75x, hold-10, combo) go to art-lab `temp/renders/clips/motions/`; one owner task. GPU-free.
+
+## codex — 2026-11-22 — Scissor-Glaive Dancer allure release
+
+Released claimed paths. Six uncommitted review images under `art-lab/game/art/concepts/mob-1/scissor-glaive-dancer-allure/codex/`; no refusals. Per-row visual notes in `art-lab/.agent/cache/scissor-glaive-dancer-allure-codex/NOTES.md`, including extra or ambiguous arm/blade ownership. Dashboard task `4df6ade182164f31b343ee0cfb885ff4` confirmed pending with all six. No image locked, committed or pushed.
+
+## kimi — 2026-11-22 — Released: T127 (blade-aware smear + guide speed/hold)
+
+Committed on `agent/kimi` (rebased onto `main` `828c23f7`, ready for owner merge, no push). `just comfy-check` exit 0; deny guard 8/8. GPU-free.
+
+**Blade-aware smear split** — `clip_metrics.py`: `split_smear_cells` partitions flagged smear cells into blade-region vs body/face (same cell-touches-box semantics as `soft_cells`' `region`); `blade_box_from_guide` reads the wrist track from a `guide.json`, or pass `--blade-box L,T,R,B`. `ClipScore.smear_cells_blade/_body` (None without a box); report prints `smear cells blade=X body=Y`. Demo on the real Fun Control takes (12 fps final, guide = cmu-02_07-strike-easein): **seed 7: 10 cells → 7 blade/4 body; seed 23: 17 cells → 7 blade/11 body** — seed 23's extra smear is body/face (smudged bangs/skirt), not the swing, matching Gemini's T126 read. Runner wiring: `clip_metrics --final --guide <dir>/guide.json <take>.ogv --still <lock>`.
+
+**Guide timing options** — `pose_from_bvh.py`: `speed` (< 1 slows: keeps the window start, uses the first `speed` fraction of the source — manifest `window_frames` now records the effective span) and `hold_last N` (motion over frames−N, then the final frame repeats N times for a held guard). `pose_guide_preview.py`: `--speed`, `--hold-last` passthrough; `guide.json` persists `wrist_track` (Rwr/Lwr per frame, 65 entries).
+
+**New guides** (art-lab, 02_07 f1686–2045 base): `cmu-02_07-strike-easein-s075` (ease-in 10 + 0.75× — Gemini's T126 combo; effective span 2.25 s), `cmu-02_07-strike-hold10` (held guard, pairs with Cursor's T129 loop crossfade), `cmu-02_07-strike-s075-ease10-hold10` (full combo); base `cmu-02_07-strike-easein` refreshed with the wrist track (frames deterministic, unchanged).
+
+**Owner task `f2718e910af142c19f9d9e44e5be07af`** "Approve motion guide previews, round 3" (3 composites). Nothing claimed good; generation still waits for a `keep`. 6 new tests; 58 across the three suites.
+
+---
+
+## mistral — 2026-11-22 — T128 done (take-to-guide traceability, waiver gate, ledger)
+
+On `agent/mistral`, based on main `828c23f7`. Commit `27cf8f2b`, no push. GPU-free; no downloads; no filter files touched. `just comfy-check` exit 0; test_take_record / test_motion_sources / test_clip_lessons / test_verdict_export / test_guide_checks all OK; tag guard 8 passed. Live on main: `motion_sources.py --check` exit 0 (waived fun takes accepted), `clip_lessons.py --check` ok (16 takes, 16 judged).
+
+**Waiver.** `rp-take-record@1` gains optional `owner_waives_keep` {date (YYYY-MM-DD), note}. `motion_sources.py --check` now accepts a fun_control take whose preview lacks a `keep` when the record carries the waiver, instead of failing; without the waiver the check still fails (message updated). The two existing fun-slash records (`...fun-slash_cmu-02_07-strike-easein_fun_seed{7,23}_fast`) were backfilled with the waiver (date 2026-11-22, note names sprint 23 / `--owner-waives-keep`) and their owner verdicts folded (both **reject**, reason tag `awkward` — "point cloud" notes). `verdict_export.py` needed no behavioral change: with the schema field in place its fold validates the waived records fine.
+
+**Ledger.** `clip_lessons.py` takes table gains a `guide` column (guide.id, with a `(waived)` marker when `owner_waives_keep` is set, else motion_source), and a new **Guide vs take** section pairs each register guide's verdict-log status with the takes citing it. Regenerated `docs/planning/clip-lessons.md` from live data: 16 takes, all judged; the cmu-02_07 row reads `maybe` with both fun-slash takes listed as `reject awkward` — guide verdict and take outcomes now read together.
+
+**Credits.** Checked for a project credits location (README, docs/, root files): none exists, so per the task the CMU credit line ("…obtained from mocap.cs.cmu.edu… NSF EIA-0196217") stays in the `credit` field of every CMU row in `clips/motion-sources.jsonl` (added in T117).
+
+### Guard
+8 passed in 0.27s
+
+## cursor — 2026-11-22 — T129 claim (Fun Control workflow finish, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tools/art/comfyui/ogv_encode.py`
+- `game/tools/art/comfyui/clips/_take.schema.json`
+- `game/tools/art/comfyui/clips/sweeps/measured-cut-fun-slash-20step.json` (new)
+- `game/tests/tools/test_clip_run.py`
+- `game/tests/tools/test_ogv_encode.py`
+- `game/tests/tools/test_take_record.py`
+- `game/scripts/dev/ogv_import_check.gd` (new; no scene)
+- `justfile`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go` and no take. The GPU stays free.
+
+## cursor — 2026-11-22 — T129 done (Fun Control workflow finish, no generation)
+
+`--owner-waives-keep` now writes `owner_waives_keep` `{date, note}` on the take record. `gpu_wall_s` was already written (T124). `--loop-crossfade N` blends the last N frames of the mp4 into frame 0 before the Theora encode (`ogv_encode.crossfade_frames`); the record stores `loop_crossfade` when N is set.
+
+`clips/sweeps/measured-cut-fun-slash-20step.json` is the same guide and prompt as the fast fun-slash takes, 20-step only, seeds 7, 23 and 101. Dry-run (`--dry-run --no-task`), exit 0:
+
+```
+sweep measured-cut-fun-slash-20step  3 take(s); 0 skip; 0 blocked; 0 pending; 3 waiting
+  would run: (none)
+  dry-run: not submitting, no GPU lock
+```
+
+`just clip-fun-slash` exited 0 and printed `clip-fun-slash: dry-run only. Pass --owner-go to submit.` A real run still needs `--owner-go`, and `--owner-waives-keep` while the guide has no keep.
+
+`just ogv-import` runs headless Godot 4.7.2 (`scripts/dev/ogv_import_check.gd`, no scene). Both existing fun-slash files loaded:
+
+```
+ogv-import: ok 480x640 ...fun-slash_cmu-02_07-strike-easein_fun_seed7_fast.ogv
+ogv-import: ok 480x640 ...fun-slash_cmu-02_07-strike-easein_fun_seed23_fast.ogv
+```
+
+Ruff, mypy, pyright, and the comfy unit tests passed. `motion_sources.py --check` still fails on those two take records: they already carry `owner_waives_keep`, and the gate that accepts a waiver is T128, which is not on this checkout. No take was generated. GPU stays free.
+
+Released: the files listed in the claim.

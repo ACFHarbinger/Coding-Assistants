@@ -19,8 +19,11 @@ GPU-free. `probe_video` shells out to ffprobe.
 
 import json
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+
+from PIL import Image
 
 DEFAULT_QUALITY = 8
 
@@ -90,3 +93,75 @@ def probe_video(path: Path) -> VideoProbe:
         frames=int(stream.get("nb_read_frames") or stream.get("nb_frames") or 0),
         fps=fps,
     )
+
+
+def crossfade_frames(frames: list[Image.Image], n: int) -> list[Image.Image]:
+    """Blend the last ``n`` frames toward frame 0 so the clip can loop.
+
+    Frame 0 is left as the still match. The last frame becomes a copy of frame 0.
+    Frames before the tail are unchanged. ``n`` must be at least 1 and shorter
+    than the clip.
+    """
+    if n < 1 or n >= len(frames):
+        raise ValueError(f"loop crossfade n must be in 1..{len(frames) - 1}, got {n}")
+    out = [frame.copy() for frame in frames]
+    opening = frames[0].convert("RGB")
+    length = len(frames)
+    for step in range(n):
+        toward = (step + 1) / n
+        tail = frames[length - n + step].convert("RGB")
+        out[length - n + step] = Image.blend(tail, opening, toward)
+    return out
+
+
+def crossfade_mp4(mp4: Path, n: int) -> None:
+    """Rewrite ``mp4`` so its last ``n`` frames dissolve into its first frame. CPU only."""
+    if n <= 0:
+        return
+    probe = probe_video(mp4)
+    with tempfile.TemporaryDirectory() as raw:
+        tmp = Path(raw)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(mp4),
+                str(tmp / "f%04d.png"),
+            ],
+            check=True,
+        )
+        paths = sorted(tmp.glob("f*.png"))
+        if not paths:
+            raise RuntimeError(f"ffmpeg extracted no frames from {mp4}")
+        opened = [Image.open(path).convert("RGB") for path in paths]
+        blended = crossfade_frames(opened, n)
+        for path, image in zip(paths, blended, strict=True):
+            image.save(path)
+        start = int(paths[0].stem.removeprefix("f"))
+        looped = tmp / "looped.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-framerate",
+                f"{probe.fps:.6f}",
+                "-start_number",
+                str(start),
+                "-i",
+                str(tmp / "f%04d.png"),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(looped),
+            ],
+            check=True,
+        )
+        mp4.write_bytes(looped.read_bytes())

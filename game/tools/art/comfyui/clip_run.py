@@ -38,6 +38,7 @@ import urllib.request
 from collections.abc import Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -1180,8 +1181,13 @@ def ogv_argv(mp4: Path, ogv: Path) -> list[str]:
     return ogv_encode.ogv_argv(mp4, ogv)
 
 
-def convert_mp4_to_ogv(mp4: Path, ogv: Path) -> list[str]:
+def convert_mp4_to_ogv(mp4: Path, ogv: Path, *, loop_crossfade: int = 0) -> list[str]:
+    if loop_crossfade:
+        ogv_encode.crossfade_mp4(mp4, loop_crossfade)
     return ogv_encode.convert_mp4_to_ogv(mp4, ogv)
+
+
+WAIVER_NOTE = "owner passed --owner-waives-keep"
 
 
 def sha256_file(path: Path) -> str:
@@ -1440,6 +1446,9 @@ def take_record(
     ffmpeg: list[str],
     metrics: dict[str, Any],
     gpu_wall_s: float | None = None,
+    owner_waives_keep: bool = False,
+    waiver_date: str | None = None,
+    loop_crossfade: int = 0,
 ) -> dict[str, Any]:
     """One rendered take. Field list matches the T90 take-record brief (clips/_take.schema.json)."""
     record = {
@@ -1471,10 +1480,24 @@ def take_record(
         record.update(fun_control_fields(plan.control_video))
     if gpu_wall_s is not None:
         record["gpu_wall_s"] = round(gpu_wall_s, 3)
+    if owner_waives_keep:
+        record["owner_waives_keep"] = {
+            "date": waiver_date or date.today().isoformat(),
+            "note": WAIVER_NOTE,
+        }
+    if loop_crossfade:
+        record["loop_crossfade"] = loop_crossfade
     return record
 
 
-def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
+def _render(
+    plan: PlannedTake,
+    graph: dict[str, Any],
+    *,
+    base_url: str,
+    owner_waives_keep: bool = False,
+    loop_crossfade: int = 0,
+) -> Path:
     mp4 = plan.out_dir / f"{plan.stem}.mp4"
     ogv = plan.out_dir / f"{plan.stem}.ogv"
     record_path = take_record_path(plan)
@@ -1513,7 +1536,7 @@ def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
     else:
         prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
     gpu_wall_s = time.perf_counter() - started
-    ffmpeg = convert_mp4_to_ogv(mp4, ogv)
+    ffmpeg = convert_mp4_to_ogv(mp4, ogv, loop_crossfade=loop_crossfade)
     metrics = score_take_metrics(ogv, plan.still)
     record = take_record(
         plan,
@@ -1524,6 +1547,8 @@ def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
         ffmpeg=ffmpeg,
         metrics=metrics,
         gpu_wall_s=gpu_wall_s,
+        owner_waives_keep=owner_waives_keep,
+        loop_crossfade=loop_crossfade,
     )
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -1537,6 +1562,8 @@ def execute(
     base_url: str,
     lock_path: Path,
     already_locked: bool = False,
+    owner_waives_keep: bool = False,
+    loop_crossfade: int = 0,
 ) -> Path:
     """Submit one take. Caller has already required --owner-go.
 
@@ -1546,9 +1573,21 @@ def execute(
     if existing:
         raise ValueError(f"refusing to overwrite {existing[0]}")
     if already_locked:
-        return _render(plan, graph, base_url=base_url)
+        return _render(
+            plan,
+            graph,
+            base_url=base_url,
+            owner_waives_keep=owner_waives_keep,
+            loop_crossfade=loop_crossfade,
+        )
     with gpu_lock(lock_path, plan):
-        return _render(plan, graph, base_url=base_url)
+        return _render(
+            plan,
+            graph,
+            base_url=base_url,
+            owner_waives_keep=owner_waives_keep,
+            loop_crossfade=loop_crossfade,
+        )
 
 
 def execute_sweep(
@@ -1560,6 +1599,8 @@ def execute_sweep(
     out_root: Path,
     file_task: bool = True,
     worktree: str = "main",
+    owner_waives_keep: bool = False,
+    loop_crossfade: int = 0,
 ) -> Path:
     """Run pending takes under one lock. Records already on disk are left alone.
 
@@ -1585,6 +1626,8 @@ def execute_sweep(
                         base_url=base_url,
                         lock_path=lock_path,
                         already_locked=True,
+                        owner_waives_keep=owner_waives_keep,
+                        loop_crossfade=loop_crossfade,
                     )
     finally:
         written = write_summary(plan, out_root)
@@ -1592,6 +1635,11 @@ def execute_sweep(
     if file_task and sheets:
         print(file_owner_task(plan, sheets, worktree=worktree))
     return written
+
+
+def _print_loop(n: int) -> None:
+    if n > 0:
+        print(f"  loop crossfade: last {n} frames blend into frame 0")
 
 
 def _refuse_without_go() -> int:
@@ -1622,13 +1670,21 @@ def _main_sheet(args: argparse.Namespace) -> int:
         return 2
     if args.dry_run:
         print(format_plan(planned))
+        _print_loop(args.loop_crossfade)
         return _print_control_block([planned])
     if _print_control_block([planned]):
         return 2
     graph = load_workflow(planned.workflow_path)
     lock = args.lock_file or LOCK_PATH
     try:
-        record = execute(planned, graph, base_url=args.base_url.rstrip("/"), lock_path=lock)
+        record = execute(
+            planned,
+            graph,
+            base_url=args.base_url.rstrip("/"),
+            lock_path=lock,
+            owner_waives_keep=args.owner_waives_keep,
+            loop_crossfade=args.loop_crossfade,
+        )
     except LockHeld as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
@@ -1677,6 +1733,7 @@ def _main_sweep(args: argparse.Namespace) -> int:
     plans = [item.plan for item in plan.items]
     if args.dry_run:
         print(format_sweep(plan, file_task=not args.no_task))
+        _print_loop(args.loop_crossfade)
         return _print_control_block(plans)
     if _print_control_block(plans):
         return 2
@@ -1690,6 +1747,8 @@ def _main_sweep(args: argparse.Namespace) -> int:
             lock_path=lock,
             out_root=out_root,
             file_task=not args.no_task,
+            owner_waives_keep=args.owner_waives_keep,
+            loop_crossfade=args.loop_crossfade,
         )
     except LockHeld as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
@@ -1735,6 +1794,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="required to submit. Dry-run does not need it and does not submit.",
     )
+    parser.add_argument(
+        "--loop-crossfade",
+        type=int,
+        default=0,
+        help="blend the last N frames of the mp4 into frame 0 before the ogv encode",
+    )
     parser.add_argument("--width", type=int, default=None)
     parser.add_argument("--height", type=int, default=None)
     parser.add_argument("--workflow", type=Path, default=None)
@@ -1766,8 +1831,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("clip_run: --list-open does not take --sheet or --sweep", file=sys.stderr)
             return 2
         return _main_list_open(args)
-    if (args.sheet is None) == (args.sweep is None):
-        print("clip_run: pass exactly one of --sheet or --sweep", file=sys.stderr)
+    if args.loop_crossfade < 0 or (args.sheet is None) == (args.sweep is None):
+        if args.loop_crossfade < 0:
+            print("clip_run: --loop-crossfade must be 0 or more", file=sys.stderr)
+        else:
+            print("clip_run: pass exactly one of --sheet or --sweep", file=sys.stderr)
         return 2
     if not args.dry_run and not args.owner_go:
         return _refuse_without_go()

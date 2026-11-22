@@ -213,7 +213,7 @@ class LockTests(unittest.TestCase):
                 dest.write_bytes(b"mp4")
                 return "prompt-1"
 
-            def fake_convert(_mp4, ogv):
+            def fake_convert(_mp4, ogv, **_extra):
                 ogv.write_bytes(b"ogv")
                 return ["ffmpeg", "-c:v", "libtheora", "-q:v", "8", "-an"]
 
@@ -362,7 +362,9 @@ class SweepTests(unittest.TestCase):
             )
             calls: list[str] = []
 
-            def fake_execute(planned, _graph, *, base_url, lock_path, already_locked=False):
+            def fake_execute(
+                planned, _graph, *, base_url, lock_path, already_locked=False, **_extra
+            ):
                 self.assertTrue(already_locked)
                 self.assertEqual(base_url, "http://127.0.0.1:9")
                 self.assertTrue(lock_path.is_file())
@@ -490,9 +492,15 @@ class FirstLastFrameTests(unittest.TestCase):
                 ffmpeg=["ffmpeg"],
                 metrics={"status": "scored"},
                 gpu_wall_s=1.23456,
+                owner_waives_keep=True,
+                waiver_date="2026-11-22",
+                loop_crossfade=10,
             )
             self.assertEqual(take_record.validate_record(record), [])
             self.assertEqual(record["gpu_wall_s"], 1.235)
+            self.assertEqual(record["owner_waives_keep"]["date"], "2026-11-22")
+            self.assertIn("--owner-waives-keep", record["owner_waives_keep"]["note"])
+            self.assertEqual(record["loop_crossfade"], 10)
             self.assertEqual(record["route"], "first_last_frame")
             self.assertTrue(record["end_still"].endswith("art/concepts/end.png"))
             self.assertEqual(len(record["end_still_sha256"]), 64)
@@ -1149,6 +1157,28 @@ class FunControlTests(unittest.TestCase):
                 )
             self.assertEqual(missing, 2)
             self.assertIn("no-such-guide", err.getvalue())
+
+    def test_twenty_step_plan_and_loop_flag_do_not_submit(self):
+        path = clip_run.TOOLS_DIR / "clips" / "sweeps" / "measured-cut-fun-slash-20step.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(data["id"], "measured-cut-fun-slash-20step")
+        cell = data["cells"][0]
+        self.assertEqual(cell["seeds"], [7, 23, 101])
+        self.assertEqual(cell["branch"], ["20step"])
+        self.assertEqual(cell["prompts"], ["measured-cut-fun-slash"])
+        self.assertTrue(cell["control_video"].endswith("cmu-02_07-strike-easein/skeleton"))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = clip_run.main(["--sheet", "measured-cut", "--dry-run", "--loop-crossfade", "-1"])
+        self.assertEqual(code, 2)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            shown = clip_run.main(
+                ["--sheet", "measured-cut", "--dry-run", "--loop-crossfade", "10"]
+            )
+        self.assertEqual(shown, 0)
+        self.assertIn("last 10 frames blend into frame 0", out.getvalue())
+        self.assertIn("no GPU lock", out.getvalue())
 
 
 if __name__ == "__main__":

@@ -269,6 +269,13 @@ class TakeRecordTests(unittest.TestCase):
         self.assertEqual(take_record.validate_record(timed), [])
         negative = self._fun_control_record(gpu_wall_s=-1)
         self.assertTrue(take_record.validate_record(negative))
+        waived = self._fun_control_record(
+            owner_waives_keep={"date": "2026-11-22", "note": "owner passed --owner-waives-keep"},
+            loop_crossfade=10,
+        )
+        self.assertEqual(take_record.validate_record(waived), [])
+        bad_date = self._fun_control_record(owner_waives_keep={"date": "22-11-2026"})
+        self.assertTrue(take_record.validate_record(bad_date))
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on top of `b85fcee4` (T129 Fun Control workflow finish).
+- T129 (no generation): `--owner-waives-keep` writes `owner_waives_keep` (date, note) on the take record; `gpu_wall_s` was already written. `clips/sweeps/measured-cut-fun-slash-20step.json` is seeds 7, 23 and 101, 20-step only, same guide and prompt as the fast fun-slash takes. Dry-run: 3 waiting, `would run: (none)`, exit 0. `just clip-fun-slash` stops after that dry run unless `--owner-go` is passed. `--loop-crossfade N` blends the last N mp4 frames into frame 0 before the Theora encode. `just ogv-import <file.ogv>` loads it in headless Godot 4.7.2; both existing fun-slash `.ogv` files reported `ok 480x640`. No scene was edited and no take was submitted.
 - Last updated: 2026-11-22, on top of `d6c32349` (T124 sweep ergonomics).
 - T124 (no generation): a Fun Control sweep leaves a take `waiting` when its guide has no owner `keep` on `composite.png` or `strip_skeleton.png`, prints "waiting for owner keep", and lists the guide ids that would run. `--only-guide <id>` and `--fast-only` narrow the plan. `gpu_wall_s` is written on a real take record. `just clip-fun <guide>` dry-runs that guide and submits only with `--owner-go`. No take was submitted.
 - Last updated: 2026-11-22, on `agent/kimi` (T121), rebased onto `main` `d6c32349`.

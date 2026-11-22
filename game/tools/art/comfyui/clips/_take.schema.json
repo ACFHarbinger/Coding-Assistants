@@ -260,6 +260,28 @@
       "minimum": 0,
       "description": "Seconds this take held the GPU, from submit until the mp4 came back (T124). Absent on records written before the clock was added."
     },
+    "loop_crossfade": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Last N frames of the mp4 were blended into frame 0 before the ogv encode (T129). Absent when the take was not loop-closed."
+    },
+    "owner_waives_keep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date"],
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date the owner waived the guide-preview keep gate for this take (--owner-waives-keep)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Free text, e.g. which sprint/decision waived it."
+        }
+      },
+      "description": "T128/T129: records that a take was made under --owner-waives-keep. The motion-source gate accepts this instead of an approved preview; without it, an unapproved preview fails the check."
+    },
     "guide": {
       "type": "object",
       "additionalProperties": false,

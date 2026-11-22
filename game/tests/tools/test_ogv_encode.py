@@ -1,4 +1,7 @@
-"""ogv_encode.py: the pinned ffmpeg mp4-to-ogv step (T90). GPU-free; ffmpeg tests skip without it."""
+"""ogv_encode.py: the pinned ffmpeg mp4-to-ogv step (T90).
+
+GPU-free; ffmpeg tests skip without it.
+"""
 
 import shutil
 import subprocess
@@ -6,6 +9,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from PIL import Image
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
 sys.path.insert(0, str(TOOLS))
@@ -50,6 +55,45 @@ class OgvEncodeTests(unittest.TestCase):
             self.assertEqual((probe.width, probe.height), (160, 120))
             self.assertEqual(probe.frames, 8)
             self.assertAlmostEqual(probe.fps, 8.0)
+
+    def test_last_frames_blend_into_frame_zero(self) -> None:
+        colours = ((10, 0, 0), (20, 0, 0), (30, 0, 0), (40, 0, 0), (50, 0, 0))
+        frames = [Image.new("RGB", (4, 4), colour) for colour in colours]
+        out = ogv_encode.crossfade_frames(frames, 2)
+        self.assertEqual(len(out), 5)
+        self.assertEqual(out[0].getpixel((0, 0)), (10, 0, 0))
+        self.assertEqual(out[2].getpixel((0, 0)), (30, 0, 0))
+        self.assertEqual(out[3].getpixel((0, 0)), (25, 0, 0))
+        self.assertEqual(out[4].getpixel((0, 0)), (10, 0, 0))
+        self.assertEqual(frames[4].getpixel((0, 0)), (50, 0, 0))
+        with self.assertRaises(ValueError):
+            ogv_encode.crossfade_frames(frames, 5)
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe not installed")
+    def test_crossfade_mp4_keeps_the_frame_count(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mp4 = tmp_path / "in.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "testsrc=duration=1:size=64x64:rate=8",
+                    "-pix_fmt",
+                    "yuv420p",
+                    str(mp4),
+                ],
+                check=True,
+            )
+            ogv_encode.crossfade_mp4(mp4, 2)
+            probe = ogv_encode.probe_video(mp4)
+            self.assertEqual(probe.frames, 8)
 
 
 if __name__ == "__main__":
