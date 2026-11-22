@@ -66,7 +66,10 @@ static func _ensure_manifest() -> void:
 	for entry_val: Variant in assets_val:
 		if typeof(entry_val) == TYPE_DICTIONARY:
 			var id := str(entry_val.get("id", ""))
-			var path := str(entry_val.get("path", ""))
+			# v2 rows (#111): import_path is what the engine loads; v1 rows have only path.
+			var path := str(entry_val.get("import_path", ""))
+			if path.is_empty():
+				path = str(entry_val.get("path", ""))
 			if not id.is_empty() and not path.is_empty():
 				_entries[id] = path
 				var tier_val: Variant = entry_val.get("tier", "")
