@@ -119,6 +119,56 @@ class VerdictExportTests(unittest.TestCase):
         self.assertTrue(any("INVALID" in c for c in changes))
         self.assertNotIn("owner_verdict", json.loads(self.record_path.read_text(encoding="utf-8")))
 
+    def test_derive_reason_tags_keyword_rules(self) -> None:
+        self.assertEqual(
+            verdict_export.derive_reason_tags(
+                "The movement makes no sense and the knife looks like its floating"
+            ),
+            ["aimless", "floating-prop"],
+        )
+        self.assertEqual(
+            verdict_export.derive_reason_tags("the knife literally clips through the skin"),
+            ["clipping"],
+        )
+        self.assertEqual(verdict_export.derive_reason_tags("worst, awkward grip"), ["awkward"])
+        self.assertEqual(verdict_export.derive_reason_tags(""), [])
+        self.assertEqual(verdict_export.derive_reason_tags("a lovely take"), [])
+
+    def test_fold_adds_reason_tags_to_owner_verdict(self) -> None:
+        self._log_rows(
+            {
+                "ts": 5,
+                "root": "clips",
+                "path": OG,
+                "verdict": "reject",
+                "note": "awkward and aimless, knife floating",
+            }
+        )
+        verdict_export.fold(self.log, self.clips.parent, write=True)
+        record = take_record.load_record(self.record_path)
+        self.assertEqual(
+            record["owner_verdict"]["reason_tags"], ["aimless", "awkward", "floating-prop"]
+        )
+
+    def test_group_by_reason(self) -> None:
+        other = self.clips / "measured-cut_v2_seed7_fast.take.json"
+        take_record.write_record(other, _record(beat="v2"))
+        self._log_rows(
+            {"ts": 5, "root": "clips", "path": OG, "verdict": "reject", "note": "aimless"},
+            {
+                "ts": 6,
+                "root": "clips",
+                "path": "measured-cut/measured-cut_v2_seed7_fast.ogv",
+                "verdict": "reject",
+                "note": "clips through her hand",
+            },
+        )
+        verdict_export.fold(self.log, self.clips.parent, write=True)
+        groups, untagged = verdict_export.group_by_reason(self.clips.parent)
+        self.assertEqual(len(groups["aimless"]), 1)
+        self.assertEqual(len(groups["clipping"]), 1)
+        self.assertEqual(untagged, [])
+
 
 if __name__ == "__main__":
     unittest.main()

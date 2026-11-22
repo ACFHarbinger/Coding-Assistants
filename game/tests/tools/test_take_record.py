@@ -1,4 +1,4 @@
-"""take_record.py: the rp-take-record@1 schema for clip take records (T90)."""
+"""take_record.py: the rp-take-record@1 schema for clip take records (T90, T103 FLF fields)."""
 
 import json
 import sys
@@ -24,7 +24,12 @@ def _record(**overrides: object) -> dict:
         "branch": "fast",
         "workflow": "game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json",
         "workflow_sha256": SHA,
-        "models": [{"key": "diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", "sha256": SHA}],
+        "models": [
+            {
+                "key": "diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors",
+                "sha256": SHA,
+            }
+        ],
         "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut.json",
         "prompt_sha256": SHA,
         "width": 480,
@@ -34,7 +39,18 @@ def _record(**overrides: object) -> dict:
         "comfy_prompt_id": "ec7da562-7e21-4dac-a0d2-f4441e1efd3b",
         "mp4_sha256": SHA,
         "ogv_sha256": SHA,
-        "ffmpeg": ["ffmpeg", "-y", "-i", "in.mp4", "-c:v", "libtheora", "-q:v", "8", "-an", "out.ogv"],
+        "ffmpeg": [
+            "ffmpeg",
+            "-y",
+            "-i",
+            "in.mp4",
+            "-c:v",
+            "libtheora",
+            "-q:v",
+            "8",
+            "-an",
+            "out.ogv",
+        ],
         "metrics": {"status": "skipped"},
     }
     record.update(overrides)
@@ -51,14 +67,30 @@ class TakeRecordTests(unittest.TestCase):
         self.assertTrue(any("ogv_sha256" in e for e in take_record.validate_record(record)))
 
     def test_bad_sha_and_format_fail(self) -> None:
-        self.assertTrue(any("workflow_sha256" in e for e in take_record.validate_record(_record(workflow_sha256="xyz"))))
-        self.assertTrue(any("format" in e for e in take_record.validate_record(_record(format="rp-take-record@2"))))
+        self.assertTrue(
+            any(
+                "workflow_sha256" in e
+                for e in take_record.validate_record(_record(workflow_sha256="xyz"))
+            )
+        )
+        self.assertTrue(
+            any(
+                "format" in e
+                for e in take_record.validate_record(_record(format="rp-take-record@2"))
+            )
+        )
 
     def test_bad_branch_fails(self) -> None:
-        self.assertTrue(any("branch" in e for e in take_record.validate_record(_record(branch="slow"))))
+        self.assertTrue(
+            any("branch" in e for e in take_record.validate_record(_record(branch="slow")))
+        )
 
     def test_extra_key_fails(self) -> None:
-        self.assertTrue(any("unexpected property" in e for e in take_record.validate_record(_record(surprise=1))))
+        self.assertTrue(
+            any(
+                "unexpected property" in e for e in take_record.validate_record(_record(surprise=1))
+            )
+        )
 
     def test_write_refuses_overwrite_and_validates(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -114,6 +146,62 @@ class TakeRecordTests(unittest.TestCase):
             )
         self.assertEqual(take_record.validate_record(record), [])
         self.assertEqual(record["format"], "rp-take-record@1")
+
+    def _sheet(self, **overrides: object) -> dict:
+        sheet: dict = {
+            "format": "rp-clip-sheet@1",
+            "id": "measured-cut",
+            "source": {
+                "still": "art/concepts/cards/measured_cut-locked.jpg",
+                "end_still": "art/concepts/cards/measured_cut-lunge-end.png",
+            },
+            "route": "first_last_frame",
+        }
+        sheet.update(overrides)
+        return sheet
+
+    def _flf_record(self, **overrides: object) -> dict:
+        record = _record(
+            route="first_last_frame",
+            workflow="game/tools/art/comfyui/clips/workflows/wan22_flf2v.api.json",
+            end_still="art/concepts/cards/measured_cut-lunge-end.png",
+            end_still_sha256=SHA,
+            end_still_provenance={
+                "kind": "krita_paintover",
+                "register_file": "game/art/concepts/cards/measured_cut-lunge-end.png",
+            },
+        )
+        record.update(overrides)
+        return record
+
+    def test_flf_record_valid_and_cross_checks_pass(self) -> None:
+        record = self._flf_record()
+        self.assertEqual(take_record.validate_record(record), [])
+        self.assertEqual(take_record.flf_failures(record, self._sheet()), [])
+
+    def test_flf_record_requires_end_still_fields(self) -> None:
+        record = _record(route="first_last_frame")
+        errors = take_record.flf_failures(record, self._sheet())
+        self.assertTrue(any("end_still:" in e for e in errors))
+        self.assertTrue(any("end_still_sha256" in e for e in errors))
+        self.assertTrue(any("end_still_provenance" in e for e in errors))
+        self.assertTrue(any("FLF workflow" in e for e in errors))
+
+    def test_flf_end_still_must_match_sheet(self) -> None:
+        record = self._flf_record(end_still="art/concepts/cards/other-end.png")
+        errors = take_record.flf_failures(record, self._sheet())
+        self.assertTrue(any("!= sheet source.end_still" in e for e in errors))
+
+    def test_end_still_on_non_flf_take_fails(self) -> None:
+        record = _record(end_still="art/concepts/cards/measured_cut-lunge-end.png")
+        errors = take_record.flf_failures(record, {"route": "local_i2v", "source": {}})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("not 'first_last_frame'", errors[0])
+
+    def test_flf_schema_fields_validate(self) -> None:
+        self.assertEqual(take_record.validate_record(self._flf_record()), [])
+        bad = self._flf_record(end_still_provenance={"kind": "magic", "register_file": "x"})
+        self.assertTrue(take_record.validate_record(bad))
 
 
 if __name__ == "__main__":

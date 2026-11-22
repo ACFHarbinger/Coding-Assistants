@@ -11,7 +11,11 @@ GPU-free. For every entry in the asset manifest(s) with `status: "locked"`:
 3. a `game/art/ai-register.csv` row whose `file` column is the imported path
    (for `kind` `clip`/`sprite_frames`: the `source.still` path, per
    `docs/planning/roadmap-proposals/manifest-v2.md` §3 — a clip's register row
-   is its source still's row).
+   is its source still's row);
+4. (T103) a locked clip row with `source.end_still` names the end still's
+   provenance (`source.end_still_provenance`: kind + register row), and the
+   end still has its own ai-register.csv row — an unregistered end still
+   keeps the take out of the manifest.
 
 Also checked for every entry: ids are unique and every `path`/`import_path`
 is a `res://` path that exists. `placeholder` and `draft` entries are exempt
@@ -153,6 +157,30 @@ def check_entries(
                 problems.append(
                     f"{where}: source still {register_file!r} register row names no tier (T0/T1/T2)"
                 )
+        # T103b: a take made with an end still must name the end still's provenance,
+        # and a locked clip row cannot exist while the end still is unregistered.
+        if entry.get("kind") in CLIP_KINDS:
+            source = entry.get("source", {})
+            end_still = str(source.get("end_still", "")) if isinstance(source, dict) else ""
+            if end_still:
+                prov = source.get("end_still_provenance") if isinstance(source, dict) else None
+                if (
+                    not isinstance(prov, dict)
+                    or prov.get("kind") not in ("krita_paintover", "generated")
+                    or not prov.get("register_file")
+                ):
+                    problems.append(
+                        f"{where}: end still {end_still!r} has no source.end_still_provenance"
+                        " (kind krita_paintover|generated + register_file)"
+                    )
+                reg_rows = [
+                    r for r in register if r.get("file") in (end_still, f"game/{end_still}")
+                ]
+                if not reg_rows:
+                    problems.append(
+                        f"{where}: end still {end_still!r} is not registered in ai-register.csv;"
+                        " a take made with it cannot be a manifest row"
+                    )
     return problems
 
 

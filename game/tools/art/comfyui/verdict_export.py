@@ -10,10 +10,16 @@ verdict for `<dir>/<stem>.ogv`, the newest row is written into the record as
 register, tier or lock state: a `keep` verdict does not make a take shippable —
 `asset_rows_check.py` enforces that a locked clip row's source still names a tier.
 
+T103c: the fold also derives advisory `reason_tags` from the note text by simple
+keyword rules (`derive_reason_tags`; one-line tag set, never feeds the filter
+files), and `--group` prints takes grouped by reason so a sweep summary can
+cluster rejects.
+
 GPU-free. Run from the repo root:
 
     python3 game/tools/art/comfyui/verdict_export.py                 # fold, write records
     python3 game/tools/art/comfyui/verdict_export.py --check         # report only, exit 1 if stale
+    python3 game/tools/art/comfyui/verdict_export.py --group         # group takes by reason tag
 """
 
 import argparse
@@ -31,6 +37,60 @@ import take_record  # noqa: E402  (needs TOOLS on the path)
 REPO_ROOT = TOOLS.parents[3]
 CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
 VERDICT_SOURCE = "media/verdicts.jsonl"
+
+# Advisory reject-reason tag set (T103c), in report order. Derived from the owner's
+# note text by lowercase substring rules only; advisory, never touches filter files.
+REASON_TAGS = ("aimless", "awkward", "floating-prop", "clipping", "identity", "loop-seam")
+REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "aimless": (
+        "aimless",
+        "no sense",
+        "unclear what",
+        "not attacking or defending",
+        "lack of dynamic",
+        "not dynamic",
+    ),
+    "awkward": ("awkward",),
+    "floating-prop": ("floating", "not being grab", "not grabbed", "detached"),
+    "clipping": ("clips through", "clipping", "clip through", "pass through"),
+    "identity": (
+        "identity",
+        "different character",
+        "new character",
+        "second character",
+        "not the same",
+        "face change",
+    ),
+    "loop-seam": ("loop", "seam", "snap back", "snaps back", "jumps back", "does not return"),
+}
+
+
+def derive_reason_tags(note: str) -> list[str]:
+    """Advisory reason tags for a verdict note, in REASON_TAGS order (T103c)."""
+    text = note.lower()
+    return [tag for tag in REASON_TAGS if any(kw in text for kw in REASON_KEYWORDS[tag])]
+
+
+def group_by_reason(clips_root: Path) -> tuple[dict[str, list[str]], list[str]]:
+    """Group take stems by owner_verdict.reason_tags. Returns (groups, untagged-with-verdict)."""
+    groups: dict[str, list[str]] = {tag: [] for tag in REASON_TAGS}
+    untagged: list[str] = []
+    for record_path in sorted(clips_root.rglob("*.take.json")):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        verdict = record.get("owner_verdict")
+        if not isinstance(verdict, dict):
+            continue
+        stem = record_path.name[: -len(".take.json")]
+        label = f"{stem} ({verdict.get('verdict', '?')})"
+        tags = [t for t in verdict.get("reason_tags", []) if t in REASON_TAGS]
+        if not tags:
+            untagged.append(label)
+        for tag in tags:
+            groups[tag].append(label)
+    return groups, untagged
 
 
 def default_log() -> Path:
@@ -78,11 +138,13 @@ def fold(log: Path, clips_root: Path, write: bool) -> list[str]:
         if row is None:
             continue
         record = json.loads(record_path.read_text(encoding="utf-8"))
+        note = str(row.get("note", ""))
         verdict = {
             "verdict": str(row.get("verdict", "")),
             "ts": int(row.get("ts", 0)),
-            "note": str(row.get("note", "")),
+            "note": note,
             "source": VERDICT_SOURCE,
+            "reason_tags": derive_reason_tags(note),
         }
         if record.get("owner_verdict") == verdict:
             continue
@@ -108,7 +170,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check", action="store_true", help="report only; exit 1 when records would change"
     )
+    parser.add_argument(
+        "--group", action="store_true", help="print take records grouped by reason tag and exit"
+    )
     args = parser.parse_args(argv)
+    if args.group:
+        groups, untagged = group_by_reason(args.clips_root)
+        for tag in REASON_TAGS:
+            stems = groups[tag]
+            print(f"{tag} ({len(stems)}):")
+            for label in stems:
+                print(f"  {label}")
+        print(f"no reason tag ({len(untagged)}):")
+        for label in untagged:
+            print(f"  {label}")
+        return 0
     log = args.log or default_log()
     changes = fold(log, args.clips_root, write=not args.check)
     if not changes:

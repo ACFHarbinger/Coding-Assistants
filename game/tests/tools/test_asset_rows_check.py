@@ -248,6 +248,79 @@ class AssetRowsCheckTests(unittest.TestCase):
         )
         self.assertEqual(problems, [])
 
+    def _locked_clip_entry(self, source: dict) -> dict:
+        sha = self._write_asset("art/clips/pilot.ogv")
+        self._write_asset("art/concepts/cards/measured_cut-locked.jpg", b"jpg")
+        entry = {
+            "id": "measured_cut_intro",
+            "path": "res://art/clips/pilot.ogv",
+            "kind": "clip",
+            "status": "locked",
+            "sha256": sha,
+            "provenance_id": "measured_cut_intro",
+            "source": source,
+        }
+        self._prov([{"asset_id": "measured_cut_intro", "outputs": ["art/clips/pilot.ogv"]}])
+        return entry
+
+    def _tiered_register(self, files: list[str]) -> None:
+        lines = ["file,model,version,licence,licence_url,seed,prompt_file,date,use,notes"]
+        lines += [f'{f},,,,,,,"ok T1"' for f in files]
+        self.register.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_locked_clip_with_unregistered_end_still_fails(self) -> None:
+        entry = self._locked_clip_entry(
+            {
+                "still": "art/concepts/cards/measured_cut-locked.jpg",
+                "end_still": "art/concepts/cards/measured_cut-lunge-end.png",
+                "end_still_provenance": {
+                    "kind": "krita_paintover",
+                    "register_file": "game/art/concepts/cards/measured_cut-lunge-end.png",
+                },
+            }
+        )
+        self._manifest([entry])
+        self._tiered_register(["art/concepts/cards/measured_cut-locked.jpg"])
+        problems = self._run()
+        self.assertTrue(any("not registered" in p for p in problems), problems)
+
+    def test_locked_clip_with_registered_end_still_passes(self) -> None:
+        entry = self._locked_clip_entry(
+            {
+                "still": "art/concepts/cards/measured_cut-locked.jpg",
+                "end_still": "art/concepts/cards/measured_cut-lunge-end.png",
+                "end_still_provenance": {
+                    "kind": "krita_paintover",
+                    "register_file": "game/art/concepts/cards/measured_cut-lunge-end.png",
+                },
+            }
+        )
+        self._manifest([entry])
+        self._tiered_register(
+            [
+                "art/concepts/cards/measured_cut-locked.jpg",
+                "game/art/concepts/cards/measured_cut-lunge-end.png",
+            ]
+        )
+        self.assertEqual(self._run(), [])
+
+    def test_locked_clip_end_still_needs_provenance(self) -> None:
+        entry = self._locked_clip_entry(
+            {
+                "still": "art/concepts/cards/measured_cut-locked.jpg",
+                "end_still": "art/concepts/cards/measured_cut-lunge-end.png",
+            }
+        )
+        self._manifest([entry])
+        self._tiered_register(
+            [
+                "art/concepts/cards/measured_cut-locked.jpg",
+                "game/art/concepts/cards/measured_cut-lunge-end.png",
+            ]
+        )
+        problems = self._run()
+        self.assertTrue(any("end_still_provenance" in p for p in problems), problems)
+
 
 if __name__ == "__main__":
     unittest.main()
