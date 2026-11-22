@@ -31,9 +31,13 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
   `character-3` (`16/16 ok`, unchanged) and `character-2` (`eyes_closed`
   `face_denoise: 0.75`, `left_hand_on_thigh` removed), visual review §15, and
   Track B roadmap proposal `docs/planning/roadmap-proposals/gemini.md`.
-- Sprint 14 T77 (`agent/gemini`, pending owner merge): `#109` (P0-1 part 1)
+- Sprint 14 T77 (`agent/gemini`, merged): `#109` (P0-1 part 1)
   shortlists in `docs/planning/roadmap-proposals/shortlists.md` (combat-card-with-weapon
   and first sprite/rig character, with 1:1 inspection crops).
+- Sprint 15 T86 (`agent/gemini`, pending owner merge): verified closure of
+  stills leftovers `#128`, `#129` (`comfy-visual-review.md` §10.2 cross-ref),
+  and `#130` (zero new sheet edits/renders needed); drafted plain-language
+  `#100` animation-approach proposal in `docs/planning/animation-approach-100.md`.
 
 ## Who holds which files
 

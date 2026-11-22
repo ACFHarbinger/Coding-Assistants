@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning): Sprint 15 T86 — verified closure of stills leftovers `#128` (`character-2` `left_hand_on_thigh` removed + reason in notes, `poses: 1` in `sheet_status.py` / `regress.py --dry-run`), `#129` (`ember-retort-still` `settings.seed: 7` formally avoiding `2026111142` dial, cross-referenced in `comfy-visual-review.md` §10.2 and `comfy-ember-dial.md`), and `#130` (`character-3` `eyes_closed` skips `7`/`101`, seed `23` passes `4.0 ok`); added plain-language `#100` animation-approach decision draft `docs/planning/animation-approach-100.md` (`Skeleton2D` cutout rig vs looping `.ogv` Decision 27 vs PNG `SpriteFrames` vs Spine 4.3 fallback, flagging Theora's lack of native alpha)
+
 - docs(planning): record the owner's 2026-11-22 `#109` (P0-1) picks in `docs/planning/roadmap-proposals/shortlists.md` §5 and the video-assets-roadmap decisions log: combat card `measured_cut-locked.jpg`, romance/allure `sparring-kiss.jpg`, first sprite try both `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg` (Nightshade register row is an owner/Kimi-Mistral follow-up)
 
 - docs: record the owner's Godot editor path (`~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`; glob, not a hard-coded filename; not on `PATH`) and pack-only export notes in AGENTS.md §6, `docs/DEVELOPMENT.md`, and `game/BUILD_CPP.md`
