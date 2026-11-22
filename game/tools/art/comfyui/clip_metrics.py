@@ -119,6 +119,11 @@ class ClipScore:
     desat_cells: float
     flicker_series: tuple[float, ...]
     drift_series: tuple[float, ...]
+    # T127: when a blade box is known (guide wrist track), smear cells split
+    # into the blade region (fast swing / dissolve around the weapon hand)
+    # and everything else (body/face). None when no box was given.
+    smear_cells_blade: int | None = None
+    smear_cells_body: int | None = None
 
     @property
     def motion_median(self) -> float | None:
@@ -139,6 +144,8 @@ class ClipScore:
             "flicker_max": self.flicker_max,
             "smeared": self.smeared,
             "smear_cells": self.smear_cells,
+            "smear_cells_blade": self.smear_cells_blade,
+            "smear_cells_body": self.smear_cells_body,
             "drift_median": self.drift_median,
             "drift_p95": self.drift_p95,
             "drift_max": self.drift_max,
@@ -149,13 +156,21 @@ class ClipScore:
         }
 
 
-def score_sampled(still: Path, frames: Sequence[Path]) -> ClipScore:
+def score_sampled(
+    still: Path,
+    frames: Sequence[Path],
+    *,
+    blade_box: tuple[float, float, float, float] | None = None,
+) -> ClipScore:
     """Score already-sampled frames against the source still.
 
     Flicker is ``colour_drift`` between consecutive sampled frames; smear,
     drift, recolour, and desat use the stills functions on each frame against
     the still. Smear cells are the per-frame max, drift/recolour/desat are
-    medians (p95 floor-rank for drift, as published).
+    medians (p95 floor-rank for drift, as published). With ``blade_box``
+    (left, top, right, bottom fractions), smear cells are also split into
+    blade-region and body counts so a fast swing at the weapon hand does not
+    hide a smeared face.
     """
     if not frames:
         raise ValueError("score_sampled needs at least one frame")
@@ -163,6 +178,8 @@ def score_sampled(still: Path, frames: Sequence[Path]) -> ClipScore:
         frame_metrics.colour_drift(frames[i], frames[i + 1]) for i in range(len(frames) - 1)
     ]
     smear_counts: list[int] = []
+    blade_counts: list[int] = []
+    body_counts: list[int] = []
     smear_flags: list[bool] = []
     drifts: list[float] = []
     recolours: list[int] = []
@@ -170,6 +187,10 @@ def score_sampled(still: Path, frames: Sequence[Path]) -> ClipScore:
     for frame in frames:
         cells = frame_metrics.soft_cells(still, frame)
         smear_counts.append(len(cells))
+        if blade_box is not None:
+            blade, body = split_smear_cells(cells, blade_box)
+            blade_counts.append(len(blade))
+            body_counts.append(len(body))
         smear_flags.append(frame_metrics.smeared(cells))
         drifts.append(frame_metrics.colour_drift(still, frame))
         recolours.append(len(frame_metrics.colour_patches(still, frame)))
@@ -181,6 +202,8 @@ def score_sampled(still: Path, frames: Sequence[Path]) -> ClipScore:
         flicker_max=None if not flickers else max(flickers),
         smeared=any(smear_flags),
         smear_cells=max(smear_counts),
+        smear_cells_blade=max(blade_counts) if blade_box is not None else None,
+        smear_cells_body=max(body_counts) if blade_box is not None else None,
         drift_median=float(statistics.median(drifts)),
         drift_p95=p95_floor(drifts),
         drift_max=max(drifts),
@@ -189,6 +212,60 @@ def score_sampled(still: Path, frames: Sequence[Path]) -> ClipScore:
         flicker_series=tuple(flickers),
         drift_series=tuple(drifts),
     )
+
+
+def split_smear_cells(
+    cells: Sequence[tuple[int, int]],
+    blade_box: tuple[float, float, float, float],
+    grid: tuple[int, int] = (12, 16),
+) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Partition flagged smear cells into the blade region and the rest.
+
+    The box is picture fractions; a cell counts as blade when it touches the
+    box, same semantics as ``frame_metrics.soft_cells``' ``region``.
+    """
+    blade: list[tuple[int, int]] = []
+    body: list[tuple[int, int]] = []
+    for gx, gy in cells:
+        inside = (
+            (gx + 1) / grid[0] > blade_box[0]
+            and gx / grid[0] < blade_box[2]
+            and (gy + 1) / grid[1] > blade_box[1]
+            and gy / grid[1] < blade_box[3]
+        )
+        (blade if inside else body).append((gx, gy))
+    return blade, body
+
+
+def blade_box_from_wrists(
+    wrist_track: Sequence[Sequence[float]],
+    *,
+    pad: float = 0.10,
+) -> tuple[float, float, float, float]:
+    """Fraction box around the weapon-hand track, padded on every side."""
+    if not wrist_track:
+        raise ValueError("wrist track is empty")
+    xs = [float(p[0]) for p in wrist_track]
+    ys = [float(p[1]) for p in wrist_track]
+    return (
+        max(0.0, min(xs) - pad),
+        max(0.0, min(ys) - pad),
+        min(1.0, max(xs) + pad),
+        min(1.0, max(ys) + pad),
+    )
+
+
+def blade_box_from_guide(
+    guide: Path,
+    *,
+    pad: float = 0.10,
+) -> tuple[float, float, float, float] | None:
+    """Blade box from a ``guide.json`` wrist track; None when absent."""
+    raw = json.loads(guide.read_text(encoding="utf-8"))
+    track = raw.get("wrist_track", {}).get("Rwr") if isinstance(raw, dict) else None
+    if not track:
+        return None
+    return blade_box_from_wrists(track, pad=pad)
 
 
 @dataclass(frozen=True)
@@ -456,6 +533,8 @@ def format_report(
         f"  drift med={score.drift_median:.2f} p95={score.drift_p95:.2f} max={score.drift_max:.2f}",
         f"  recolour med={score.recolour_cells:.0f}  desat med={score.desat_cells:.0f}",
     ]
+    if score.smear_cells_blade is not None:
+        lines.append(f"  smear cells blade={score.smear_cells_blade} body={score.smear_cells_body}")
     if proposed:
         lines.extend(f"  {line}" for line in evaluate_proposed(score, action=action))
     if track is not None:
@@ -480,6 +559,7 @@ def score_take_tracked(
     fps: float = NET_FPS,
     max_frames: int = NET_MAX_FRAMES,
     probe_boxes: Sequence[tuple[float, float, float, float]] = (),
+    blade_box: tuple[float, float, float, float] | None = None,
 ) -> tuple[ClipScore, list[PropProbe], MotionTrack]:
     """Sample ``ogv`` once; score it, probe boxes, and the centroid track."""
     if not ogv.is_file():
@@ -488,7 +568,7 @@ def score_take_tracked(
         raise FileNotFoundError(f"source still not found: {still}")
     with tempfile.TemporaryDirectory() as raw:
         frames = clip_sheet.sample_ogv(ogv, Path(raw), fps=fps, max_frames=max_frames)
-        score = score_sampled(still, frames)
+        score = score_sampled(still, frames, blade_box=blade_box)
         probes = [probe_prop(frames, box) for box in probe_boxes]
         track = track_motion(frames)
     return score, probes, track
@@ -559,6 +639,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="also print the T102 centroid track (travel/loop/hold progress proxy)",
     )
+    parser.add_argument(
+        "--guide",
+        type=Path,
+        default=None,
+        help="guide.json with a wrist track: split smear cells into blade vs body",
+    )
+    parser.add_argument(
+        "--blade-box",
+        type=_box,
+        default=None,
+        metavar="L,T,R,B",
+        help="blade region as picture fractions (overrides --guide)",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     fps = args.fps
@@ -569,9 +662,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     fps = NET_FPS if fps is None else fps
     max_frames = NET_MAX_FRAMES if max_frames is None else max_frames
 
+    blade_box = args.blade_box
+    if blade_box is None and args.guide is not None:
+        try:
+            blade_box = blade_box_from_guide(args.guide)
+        except (OSError, ValueError) as exc:
+            print(f"clip_metrics: {exc}", file=sys.stderr)
+            return 2
+        if blade_box is None:
+            print(f"clip_metrics: {args.guide} has no wrist_track.Rwr", file=sys.stderr)
+            return 2
     try:
         score, probes, track = score_take_tracked(
-            args.ogv, args.still, fps=fps, max_frames=max_frames, probe_boxes=args.probe_box
+            args.ogv,
+            args.still,
+            fps=fps,
+            max_frames=max_frames,
+            probe_boxes=args.probe_box,
+            blade_box=blade_box,
         )
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"clip_metrics: {exc}", file=sys.stderr)

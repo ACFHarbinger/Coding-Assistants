@@ -144,6 +144,72 @@ class ScoreSampledTests(unittest.TestCase):
         self.assertFalse(any("STATIC" in line for line in verdicts), verdicts)
 
 
+class BladeSplitTests(unittest.TestCase):
+    def test_blade_box_from_wrists_pads_and_clamps(self):
+        box = clip_metrics.blade_box_from_wrists([[0.3, 0.4], [0.5, 0.6]], pad=0.1)
+        for got, want in zip(box, (0.2, 0.3, 0.6, 0.7), strict=True):
+            self.assertAlmostEqual(got, want)
+        edge = clip_metrics.blade_box_from_wrists([[0.02, 0.95]], pad=0.1)
+        for got, want in zip(edge, (0.0, 0.85, 0.12, 1.0), strict=True):
+            self.assertAlmostEqual(got, want)
+
+    def test_blade_box_from_guide_reads_track(self):
+        import json as jsonlib
+
+        with tempfile.TemporaryDirectory() as raw:
+            guide = Path(raw) / "guide.json"
+            guide.write_text(
+                jsonlib.dumps({"wrist_track": {"Rwr": [[0.3, 0.4], [0.5, 0.6]]}}),
+                encoding="utf-8",
+            )
+            for got, want in zip(
+                clip_metrics.blade_box_from_guide(guide) or (), (0.2, 0.3, 0.6, 0.7), strict=True
+            ):
+                self.assertAlmostEqual(got, want)
+            guide.write_text(jsonlib.dumps({"checklist": {}}), encoding="utf-8")
+            self.assertIsNone(clip_metrics.blade_box_from_guide(guide))
+
+    def test_split_smear_cells_partitions_by_box(self):
+        cells = [(2, 2), (3, 2), (10, 12)]
+        box = (0.1, 0.1, 0.4, 0.3)  # covers columns 1-4, rows 1-4 on a 12x16 grid
+        blade, body = clip_metrics.split_smear_cells(cells, box)
+        self.assertEqual(blade, [(2, 2), (3, 2)])
+        self.assertEqual(body, [(10, 12)])
+
+    def test_score_sampled_splits_blade_and_body_smear(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _noise_with_flat_block(tmp / "still.png", None)
+            frame = Image.open(still)
+            for x in range(60, 120):  # flat block inside the blade box
+                for y in range(60, 120):
+                    frame.putpixel((x, y), (128, 128, 128))
+            for x in range(200, 240):  # flat block outside the blade box
+                for y in range(300, 340):
+                    frame.putpixel((x, y), (128, 128, 128))
+            frame.save(tmp / "f0.png")
+            score = clip_metrics.score_sampled(
+                still, [tmp / "f0.png"], blade_box=(0.15, 0.12, 0.45, 0.36)
+            )
+        self.assertTrue(score.smeared)
+        self.assertIsNotNone(score.smear_cells_blade)
+        self.assertIsNotNone(score.smear_cells_body)
+        assert score.smear_cells_blade is not None
+        assert score.smear_cells_body is not None
+        self.assertGreaterEqual(score.smear_cells_blade, 1)
+        self.assertGreaterEqual(score.smear_cells_body, 1)
+        self.assertEqual(score.smear_cells_blade + score.smear_cells_body, score.smear_cells)
+
+    def test_score_sampled_without_box_keeps_split_none(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 96)
+            frames = [_solid(tmp / f"f{i}.png", (288, 384), 96) for i in range(3)]
+            score = clip_metrics.score_sampled(still, frames)
+        self.assertIsNone(score.smear_cells_blade)
+        self.assertIsNone(score.smear_cells_body)
+
+
 class PropProbeTests(unittest.TestCase):
     def _frames(self, tmp: Path, growing: bool) -> list[Path]:
         frames = []
