@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on `agent/kimi` (T107), rebased onto `main` `82937db8`.
+- Sprint 19 T107 (`agent/kimi`, pending owner merge): `pose_motion.py` renders `clips/motions/*.json` keyframe files (OpenPose-18 joints, fractions, easing) into skeleton PNG sequences + silhouette variants + GIF + contact strips, Pillow-only and deterministic. Two upright `measured-cut` motions shipped as data (`upright-slash`, `upright-thrust`) per the T106 storyboard; start joints eyeballed from the lock. The pose-guided route is NOT wired: T108 adds the `control_video` plan slot, then Fun Control (`Wan22FunControlToVideo`, no custom nodes, 2 model files need owner approval per T106). Owner task `ee951f6a…` pending on the art-lab previews (`temp/renders/clips/motions/`) to approve the motion shapes. 22 tests; `just comfy-check` covers the new files.
 - Last updated: 2026-11-22, on top of `3b720cbe` (T104 first/last-frame runner).
 - T104 (no generation): `clip_run.py` submits `clips/workflows/wan22_flf2v.api.json` for a `first_last_frame` sheet or a sweep cell with `"route": "flf"`. One branch per take. Start images are nodes 62 (fast) and 80 (20-step); end images are 68 and 89. A missing `source.end_still` is refused before the GPU lock. The stem includes `_flf`. Sweep `summary.md` has a verdict column read from the dashboard log. The UI template is unchanged. No FLF take was submitted.
 - Last updated: 2026-11-22, on `agent/grok` (T98), based on main `8db2e2b6`.
@@ -64,7 +66,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
-| T102: `game/tools/art/comfyui/clip_metrics.py`, `clip_compare.py`, `game/tests/tools/test_clip_metrics.py`, `test_clip_compare.py`, `docs/planning/roadmap-proposals/thresholds.md`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T102 merged |
+| T107: `game/tools/art/comfyui/pose_motion.py`, `game/tests/tools/test_pose_motion.py`, `game/tools/art/comfyui/clips/motions/` (json + README), `justfile`, `game/tools/art/comfyui/mypy.ini`, `pyrightconfig.json`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T107 merged |
 | T98: `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json`, `measured-cut-simple.json`, `measured-cut-idle.json`, `sparring-kiss-eased.json`, `sparring-kiss-idle.json`, `dashboard/src/screens/Review.tsx`, `dashboard/test/media.test.tsx`, `docs/moon/CHANGELOG.md`, `STATUS.md` | grok | 2026-11-22 | T98 merged |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
 | T103 files: `game/tools/art/comfyui/{take_record.py,verdict_export.py,asset_rows_check.py}`, `clips/_take.schema.json` (end_still/end_still_provenance/reason_tags), `game/tests/tools/{test_take_record.py,test_verdict_export.py,test_asset_rows_check.py}`, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T103 merged |
