@@ -12,7 +12,7 @@
 ## 1. Proportions & Bearing
 
 - **Stated age**: **24**. Younger than Charlotte, who is 28, and still her peer. The cat ears and the tail do not change how the age is said.
-- **Original**: required. Anime cel-shaded finish, the same family as Thalassa and Scarlett. Never chibi. Never cutesy. Always drawn solo. The game and the barks use **Sabine**. They do not use a short form.
+- **Original**: required. Anime cel-shaded finish, the same family as Thalassa and Scarlett. Never chibi. Never cutesy. The game and the barks use **Sabine**. They do not use a short form.
 - **Anatomical canon**: the v37j draft is the proportion reference. No separate head-to-body ratio. The study frame's "very large bust" is not a spec (§2.1).
 - **Non-human traits**: pink cat ears and a pink cat tail. No further non-human trait.
 - **Bearing**:
