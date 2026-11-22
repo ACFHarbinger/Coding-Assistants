@@ -169,6 +169,35 @@ class VerdictExportTests(unittest.TestCase):
         self.assertEqual(len(groups["clipping"]), 1)
         self.assertEqual(untagged, [])
 
+    def test_guide_verdict_spans_composite_and_strip(self) -> None:
+        preview = "motions/cmu-02_07-strike/composite.png"
+        strip = "motions/cmu-02_07-strike/strip_skeleton.png"
+        # reject on the composite, later keep on the strip -> keep wins (T123)
+        self._log_rows(
+            {"ts": 1, "root": "clips", "path": preview, "verdict": "reject", "note": ""},
+            {"ts": 2, "root": "clips", "path": strip, "verdict": "keep", "note": "strip reads"},
+        )
+        row = verdict_export.guide_verdict(preview, self.log)
+        assert row is not None
+        self.assertEqual(row["verdict"], "keep")
+        # a later reject on the composite overrides the earlier keep on the strip
+        self._log_rows(
+            {"ts": 1, "root": "clips", "path": strip, "verdict": "keep", "note": ""},
+            {
+                "ts": 3,
+                "root": "clips",
+                "path": preview,
+                "verdict": "reject",
+                "note": "changed mind",
+            },
+        )
+        row = verdict_export.guide_verdict(preview, self.log)
+        assert row is not None
+        self.assertEqual(row["verdict"], "reject")
+        # no verdicts at all -> None
+        self._log_rows({"ts": 1, "root": "concepts", "path": "cards/x.jpg", "verdict": "keep"})
+        self.assertIsNone(verdict_export.guide_verdict(preview, self.log))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -91,7 +91,9 @@ class ClipLessonsTests(unittest.TestCase):
     def test_check_stale_fails_and_fresh_passes(self) -> None:
         self._log_rows({"ts": 9, "root": "clips", "path": OG, "verdict": "keep", "note": ""})
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)
-        self.doc.write_text(clip_lessons.render(rows), encoding="utf-8")
+        # main() renders with the guide section from the real register + this log
+        text = clip_lessons.render(rows, clip_lessons.guide_rows(self.log))
+        self.doc.write_text(text, encoding="utf-8")
         argv = [
             "--clips-root",
             str(self.clips.parent),
@@ -120,6 +122,26 @@ class ClipLessonsTests(unittest.TestCase):
         )
         self.assertEqual(rc, 0)
         self.assertIn("## Takes and owner verdicts", self.doc.read_text(encoding="utf-8"))
+
+    def test_render_includes_guide_section(self) -> None:
+        guides = [
+            {
+                "id": "cmu-02_07",
+                "kind": "strike",
+                "window": [1686, 2045],
+                "preview": "motions/cmu-02_07-strike/composite.png",
+                "status": "pending",
+            }
+        ]
+        rows = clip_lessons.collect_rows(self.clips.parent, self.log)
+        text = clip_lessons.render(rows, guides)
+        self.assertIn("## Guide previews (motion-source register + verdict log)", text)
+        row = (
+            "| `cmu-02_07` | strike | 1686-2045 | "
+            "`motions/cmu-02_07-strike/composite.png` | pending |"
+        )
+        self.assertIn(row, text)
+        self.assertIn("strip_skeleton.png", text)
 
 
 if __name__ == "__main__":

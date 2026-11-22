@@ -239,6 +239,19 @@ class MotionSourcesTests(unittest.TestCase):
         with_preview = [r for r in cmu if r.get("preview")]
         self.assertEqual(len(with_preview), 4)  # the four T116 candidates
 
+    def test_strip_skeleton_keep_also_approves(self) -> None:
+        self._write_register(_row(sha256=self.sha))
+        self._write_record(_record())
+        rows = motion_sources.load_register(self.register)
+        strip = "motions/cmu-01-take/strip_skeleton.png"
+        log = _log(self.root, {"ts": 1, "root": "clips", "path": strip, "verdict": "keep"})
+        self.assertEqual(motion_sources.check_records(self.clips, rows, log), [])
+        self.assertEqual(motion_sources.guide_status(rows[0], log), "approved")
+        report = motion_sources.guide_report(rows, log)
+        self.assertTrue(any("cmu-01-take" in line and "approved" in line for line in report))
+        log2 = _log(self.root, {"ts": 1, "root": "clips", "path": strip, "verdict": "maybe"})
+        self.assertEqual(motion_sources.guide_status(rows[0], log2), "maybe")
+
 
 if __name__ == "__main__":
     unittest.main()
