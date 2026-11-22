@@ -1520,3 +1520,27 @@ Stems are `measured-cut_blade-ready_<guide>_fun_seed7_{fast,20step}`. The fast b
 No `--owner-go`, no take, no owner task, no edit of `motion-sources.jsonl` or the prompt files. GPU stays free.
 
 Released: the files listed in the claim.
+
+## codex — 2026-11-22 — Ember-Retort Still allure claim
+
+Claiming `art-lab/game/art/concepts/mob-1/ember-retort-still-allure/codex/still-allure-c{1,2,3,4,5,6}.jpg` and `art-lab/.agent/cache/ember-retort-still-allure-codex/NOTES.md` for the owner-confirmed six-row batch. Review outputs uncommitted; no push.
+
+---
+
+## claude — 2026-11-22 — Sprint 22 (better guides; generation still waits for an owner `keep`)
+
+Merged T116–T119. Owner verdicts on guides: only `cmu-02_05-thrust/composite.png` reviewed (final "maybe"); no `keep` on any preview, so the T117 gate correctly blocks every Fun Control take. No GPU run this round. No new downloads approved (CMU's 7 files only; Quaternius not approved). Same rules: filter files Mistral/Kimi only, no `models.lock.json` edits except Mistral, each agent files ONE dashboard owner task naming exactly which files the owner must review and what `keep` means.
+
+### T121 — Kimi: better candidates
+(a) `--yaw` option in `pose_from_bvh.py`/`pose_guide_preview.py` (rotate the skeleton about the vertical axis before projection, keep the frame-0 fit); make `cmu-02_05-thrust-yaw45` and a 30° yaw of `02_07`. (b) Scan `135_02.bvh` and `02_08`/`02_09` for upright, non-squatting windows with the head inside the frame for all 65 frames (add a head-in-frame and a pelvis-drop check that fail loudly); make one parry candidate and one more strike. (c) Add a 6-frame ease-in blend from `measured_cut-locked.joints.json` to mocap so frame 0 matches the still without a snap; emit with and without. (d) Trim `13_17` to end before the guard bounce (Gemini: before f27). Each candidate gets composite, strip, GIF, guide.json. Owner task: "Approve motion guide previews, round 2", listing only new candidates plus `cmu-02_07-strike`.
+
+### T122 — Gemini: attack-vs-step-back rubric and viewer test
+Read Kimi's round 2 previews and `cmu-02_07-strike` again. Write `docs/planning/guide-attack-read-rubric.md`: observable, frame-numbered signs that a guide reads as an attack, a parry, or a retreat (net forward travel of the wrist and pelvis relative to the facing direction, whether the weapon hand leads, whether the head stays toward the viewer), so the owner's "taking a step back" complaint becomes a check. Rank each candidate. Then, using the CMU limits (front view hides depth), propose a camera/yaw for the final shot and a prompt for each ranked guide.
+
+### T123 — Mistral: direction metrics and verdict plumbing
+Add a `forward_travel` and `retreat` check to the guide's numeric checklist (in `guide.json` via a small helper in `clip_metrics.py` or a new `guide_checks.py`, tested on synthetic BVH-free joint arrays) using Gemini's rubric when it lands (start with wrist and pelvis net travel along the facing axis). Make `verdict_export.py` and the gate treat a `keep` on `composite.png` or a `strip_skeleton.png` of the same guide as that guide's approval, and report which guides are approved/pending/rejected in `just comfy-check` output. Update `clip-lessons.md` generator to include guide verdicts.
+
+### T124 — Cursor: sweep ergonomics
+Make the fun-control sweep skip takes whose guide is not approved with a clear "waiting for owner keep" line (not an error), and list the guide ids it would run. Add `--only-guide <id>` and a `--fast-only` shortcut. Record GPU wall time per take in the take record. Add a `just clip-fun <guide>` recipe that wraps a dry run then a real run behind `--owner-go`. GPU-free tests only; dry-run must pass. No take.
+
+### T125 — Claude: run the approved guide(s) first (GPU lock mine), fast branch before 20-step, then the compare sheet and owner task.
