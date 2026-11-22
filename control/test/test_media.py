@@ -1,0 +1,120 @@
+"""Media browser: sandbox, kinds, take records, verdict log, HTTP Range."""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest.mock import patch
+
+from src.artlab.accounts import bootstrap_owner
+from src.artlab.jobs import JobError
+from src.artlab.server import serve
+from src.desk import media
+
+
+class MediaTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        base = Path(self._tmp.name)
+        self.clips = base / "clips"
+        (self.clips / "cut").mkdir(parents=True)
+        (self.clips / "cut" / "take_seed7.ogv").write_bytes(bytes(range(200)))
+        (self.clips / "cut" / "take_seed7.take.json").write_text(json.dumps({"seed": 7, "branch": "fast"}))
+        (self.clips / "cut" / "take_seed7.mp4").write_bytes(b"mp4data")
+        (self.clips / "cut" / "notes.txt").write_text("no")
+        (self.clips / "cut" / ".hidden.mp4").write_bytes(b"x")
+        (base / "models").mkdir()
+        (base / "models" / "prop.glb").write_bytes(b"glTF")
+        env = patch.dict(os.environ, {
+            "ROGUE_PLAY_DATA": str(base / "data"),
+            "ROGUE_PLAY_HOT": str(base / "hot"),
+            "ROGUE_PLAY_MEDIA_CLIPS": str(self.clips),
+            "ROGUE_PLAY_MEDIA_MODELS": str(base / "models"),
+            "ROGUE_PLAY_MEDIA_CONCEPTS": str(base / "missing"),
+        })
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_listing_kinds_and_hidden(self):
+        top = media.list_dir("clips", "")
+        self.assertEqual(top["dirs"], ["cut"])
+        files = {f["name"]: f for f in media.list_dir("clips", "cut")["files"]}
+        self.assertEqual(sorted(files), ["take_seed7.mp4", "take_seed7.ogv"])
+        self.assertEqual(files["take_seed7.ogv"]["kind"], "video")
+        self.assertTrue(files["take_seed7.ogv"]["has_record"])
+        self.assertEqual(media.list_dir("models", "")["files"][0]["kind"], "model")
+        self.assertEqual(media.list_dir("concepts", "")["files"], [])  # missing root is empty, not an error
+
+    def test_sandbox(self):
+        for bad in ("../x", "cut/../../x", "/etc", "cut/..", "a\\b"):
+            with self.assertRaises(JobError, msg=bad):
+                media.list_dir("clips", bad)
+        with self.assertRaises(JobError):
+            media.list_dir("nope", "")
+        with self.assertRaises(JobError):
+            media.file_info("clips", "cut/notes.txt")
+        outside = Path(self._tmp.name) / "secret.png"
+        outside.write_bytes(b"x")
+        (self.clips / "link.png").symlink_to(outside)
+        with self.assertRaises(JobError):
+            media.file_info("clips", "link.png")
+
+    def test_record_beside_clip(self):
+        self.assertEqual(media.record("clips", "cut/take_seed7.ogv")["record"], {"seed": 7, "branch": "fast"})
+        # the same record serves the mp4 and the ogv of one take
+        self.assertEqual(media.record("clips", "cut/take_seed7.mp4")["record"]["seed"], 7)
+        self.assertIsNone(media.record("models", "prop.glb")["record"])
+
+    def test_verdicts_latest_wins_and_validates(self):
+        media.save_verdict("clips", "cut/take_seed7.ogv", "maybe", "blade grows", False)
+        media.save_verdict("clips", "cut/take_seed7.ogv", "reject", " blade too long ", True)
+        latest = media.latest_verdicts("clips")["verdicts"]["cut/take_seed7.ogv"]
+        self.assertEqual((latest["verdict"], latest["note"], latest["watched_all"]), ("reject", "blade too long", True))
+        self.assertEqual(media.latest_verdicts("clips", "other")["verdicts"], {})
+        with self.assertRaises(JobError):
+            media.save_verdict("clips", "cut/take_seed7.ogv", "winner", "", False)
+        with self.assertRaises(JobError):
+            media.save_verdict("clips", "cut/missing.ogv", "keep", "", False)
+
+    def test_http_range_and_verdict(self):
+        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        server = serve("127.0.0.1", 0)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        host, port = server.server_address[:2]
+        base = f"http://{host}:{port}"
+        url = f"{base}/media/file?root=clips&path=cut/take_seed7.ogv"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers)) as r:
+            self.assertEqual((r.status, r.headers["Content-Type"], r.headers["Accept-Ranges"]), (200, "video/ogg", "bytes"))
+            self.assertEqual(len(r.read()), 200)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={**headers, "Range": "bytes=10-19"})) as r:
+            self.assertEqual(r.status, 206)
+            self.assertEqual(r.headers["Content-Range"], "bytes 10-19/200")
+            self.assertEqual(r.read(), bytes(range(10, 20)))
+        with urllib.request.urlopen(urllib.request.Request(url, headers={**headers, "Range": "bytes=-5"})) as r:
+            self.assertEqual(r.read(), bytes(range(195, 200)))
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(urllib.request.Request(url, headers={**headers, "Range": "bytes=500-"}))
+        self.assertEqual(ctx.exception.code, 416)
+        ctx.exception.close()
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(urllib.request.Request(f"{base}/media/file?root=clips&path=../x", headers=headers))
+        self.assertEqual(ctx.exception.code, 400)
+        ctx.exception.close()
+        body = json.dumps({"root": "clips", "path": "cut/take_seed7.ogv", "verdict": "keep", "note": "ok", "watched_all": True}).encode()
+        req = urllib.request.Request(f"{base}/media/verdict", data=body, method="POST",
+                                     headers={**headers, "content-type": "application/json"})
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(json.load(r)["verdict"], "keep")
+        with urllib.request.urlopen(urllib.request.Request(f"{base}/media/verdicts?root=clips", headers=headers)) as r:
+            self.assertIn("cut/take_seed7.ogv", json.load(r)["verdicts"])
+
+
+if __name__ == "__main__":
+    unittest.main()

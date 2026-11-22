@@ -7,6 +7,7 @@ import { Economy } from "./screens/Economy";
 import { Editor } from "./screens/Editor";
 import { Gallery } from "./screens/Gallery";
 import { Library } from "./screens/Library";
+import { Media } from "./screens/Media";
 import { Overview } from "./screens/Overview";
 import { Presets } from "./screens/Presets";
 import { Provenance } from "./screens/Provenance";
@@ -34,6 +35,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "stats", label: "Stats", group: "Command & Telemetry", summary: "Combat telemetry, Allure bands, card plays, and JSONL ingest" },
   { id: "economy", label: "Economy", group: "Command & Telemetry", summary: "Local monetization ledger and SKU breakdown" },
   { id: "gallery", label: "Gallery", group: "Art Review & Blind", summary: "Read-only browser for generated art samples" },
+  { id: "media", label: "Clips & assets", group: "Art Review & Blind", summary: "Watch clips frame by frame, view stills and 3D models, record your verdict" },
   { id: "blind", label: "Blind pairs", group: "Art Review & Blind", summary: "Human-only A/B pair comparison and sealed reveal" },
   { id: "review", label: "Review", group: "Art Review & Blind", summary: "Job queue, PNG attach, crop/rotate, and keep/reject decisions" },
   { id: "curate", label: "Curate", group: "Art Review & Blind", summary: "Dataset inbox/kept/rejected buckets, captions, tags, and promotion" },
@@ -231,6 +233,7 @@ export function App() {
         {route === "review" && <Review />}
         {route === "blind" && <Blind />}
         {route === "gallery" && <Gallery />}
+        {route === "media" && <Media />}
         {route === "curate" && <Curate />}
         {route === "editor" && <Editor />}
         {route === "library" && <Library />}

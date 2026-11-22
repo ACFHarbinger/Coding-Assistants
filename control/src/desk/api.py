@@ -12,6 +12,7 @@ from src.desk.bible import bible
 from src.desk.browse import browse
 from src.desk.catalog import catalog
 from src.desk.gallery import image_file, list_dir
+from src.desk import media
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
@@ -61,6 +62,10 @@ def claims(method: str, path: str) -> bool:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
     if path in {"/gallery", "/gallery/image"} and method == "GET":
         return True
+    if path in {"/media", "/media/list", "/media/info", "/media/verdicts"} and method == "GET":
+        return True
+    if path == "/media/verdict" and method == "POST":
+        return True
     if path == "/blind" and method == "GET":
         return True
     if re.fullmatch(r"/blind/[a-z0-9][a-z0-9-]{0,48}", path) and method == "GET":
@@ -100,6 +105,18 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     """Return (status, payload, content_type) or None."""
     if method == "GET" and path == "/gallery":
         return 200, list_dir((query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media":
+        return 200, media.list_roots(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/list":
+        return 200, media.list_dir((query.get("root") or [""])[0], (query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/info":
+        return 200, media.record((query.get("root") or [""])[0], (query.get("path") or [""])[0]), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/verdicts":
+        return 200, media.latest_verdicts((query.get("root") or [""])[0], (query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+    if method == "POST" and path == "/media/verdict":
+        payload = body or {}
+        return 200, media.save_verdict(str(payload.get("root") or ""), str(payload.get("path") or ""), str(payload.get("verdict") or ""),
+                                       str(payload.get("note") or ""), payload.get("watched_all") is True), "application/json; charset=utf-8"
     if method == "GET" and path == "/gallery/image":
         data, ctype = image_file((query.get("path") or [""])[0])
         return 200, data, ctype
