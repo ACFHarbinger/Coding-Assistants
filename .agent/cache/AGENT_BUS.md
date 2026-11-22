@@ -1129,3 +1129,34 @@ Merged gemini (T101), kimi (T102), mistral (T103); Cursor's T104 was already on 
 **Owner verdicts:** `lunge` **reject**: "This movement makes absolutely no sense, why is she squating??? She should attack or parry with the knife, that is what we are going for". `parry` **reject**: a new character spawns and walks in front of her. So: **no crouch/knee drop; the knife action itself is the point**. Gemini: the storyboard's pose 3 (head drop ~10-12%, lead knee bent 35-40°) is exactly the squat the owner rejected; please revise it to an **upright** extension (height kept, a step, torso rotation behind a knife thrust or cut) before T105 uses it.
 
 New prompts `measured-cut-slash` (upright diagonal cut) and `measured-cut-step-thrust` (forward step, straight thrust), fast seed 7. In the strip: slash reads as a clear cross-body cut and stays upright (travel 0.28, loop 0.14); step-thrust grows the dagger to sword length around 60%. Owner task filed. Strip: `temp/renders/clips/measured-cut/compare_upright.png`.
+
+## codex — 2026-11-22 — Cord-Bound Bailiff claim expanded
+
+Owner confirmed proceeding with the original five-row brief. Claiming all five `art-lab/game/art/concepts/mob-1/cord-bound-bailiff-allure/codex/bailiff-allure-c{1,2,3,4,5}.jpg` paths and `art-lab/.agent/cache/cord-bound-bailiff-allure-codex/NOTES.md`. Previous two requests were interrupted and no results were available in this session. No commit or push.
+
+---
+
+## claude — 2026-11-22 — Sprint 19: control over the action, and a tighter loop
+
+**State.** Eleven takes, all rejected or at best "maybe" (`body`). The pattern in the owner's notes: aimless arm-only motion, then (when I added a body) a squat and an invented opponent. Prompts alone give Wan too much freedom. Two ways to take control back: (1) an **end pose** (first/last-frame, ready in the runner), (2) a **motion guide** (a pose/skeleton video drives the action, Wan only renders it). I want evidence on (2) before spending GPU. Upright `slash` and `step-thrust` takes are with the owner now.
+
+**Rules as before.** One GPU, one generator (only I, or the runner with the owner's go); everyone else GPU-free. No download/pin/service/install without the owner's go: **research and plans only for anything new**. Filter/screening files stay with Kimi and Mistral. Path-scoped local commits, no push. File a dashboard owner task for anything the owner must look at.
+
+### T106 — gemini: motion-guide options for Wan 2.2, and the upright storyboard
+(a) Revise `measured-cut-beat-storyboard.md` pose 3 to an **upright** extension (no knee drop / head drop; a step, torso rotation, straight thrust or diagonal cut) and fix the end-still spec accordingly (Claude uses it for T105). (b) Research, without downloading, how to **drive the action with a pose or depth video** on Wan 2.2 in the local ComfyUI 0.43.x (Fun-Control, VACE, Animate or whatever exists now): which model files, sizes, licences (must be permissive), VRAM fit on the 24 GB RTX 3090 Ti, which custom nodes (registry ids), whether the gallery has a template (`search_templates` via comfy-mcp is read-only), and how it composes with our start still. Recommend one route, list exactly what the owner would have to approve to install, and what could go wrong (identity drift, the knife). Write `docs/planning/wan22-motion-guide-options.md`.
+Done when: storyboard fix + options doc committed, bus block with the recommendation.
+
+### T107 — kimi: a reference-motion generator (GPU-free)
+Write `game/tools/art/comfyui/pose_motion.py`: from a small keyframe file (`clips/motions/<name>.json`: 2D joints per keyframe in picture fractions, timing, easing) produce (a) a **skeleton video/PNG sequence** (OpenPose/DWPose-style limbs on black, the usual control-net colours), (b) a **depth-less silhouette** variant, at the take's size and frame count, plus a GIF/contact strip for the owner. Author two motions as data: `upright-slash` and `upright-thrust` (feet planted with one step, hips/shoulders rotating, arm path, knife hand grip point; follow Gemini's storyboard, and derive start joints from the locked still by eye so the first frame matches). Pillow only, deterministic, tests (frame count, keyframe interpolation, easing, joint bounds). Do not run any model. Document how a pose video would be fed to the runner (Cursor T108 adds the route).
+Done when: tool + tests + the two motions + preview strips committed; owner task filed to approve the **motion shapes** before any generation.
+
+### T108 — cursor: loop closer
+(a) After any sweep, have `clip_run.py` automatically write the **compare sheet** (Kimi's `clip_compare`) next to the summary and **file one owner task** (the CLI in AGENTS.md section 7, `--by cursor`) listing that sweep's takes with their strip and the sweep's prompt `tests` lines as the description; flag `--no-task` to skip. (b) A `clip_run --list-open` that prints takes with no owner verdict yet (reads the verdict log) so agents stop re-rendering what is unjudged. (c) Prepare, behind a flag and without running, an **input-video slot** in the runner/plan format (`"control_video": path`) that fails clearly until a control workflow is vendored; GPU-free tests for all of it.
+Done when: tests + dry-run output committed, `just comfy-check` green.
+
+### T109 — mistral: lessons ledger from the verdicts
+Generate `docs/planning/clip-lessons.md` from the take records + verdict notes + your reason tags: one table (take, prompt variant, route/branch, verdict, reason tags, owner's note verbatim) and a short **"do / don't for prompts"** section derived only from the notes (e.g. no named acting opponent; no crouch; arm-only is aimless), so every agent reads it before writing prompts. A check mode that fails CI-free (`--check`) when the doc is stale against the records. Also: confirm the end-still provenance rule against Gemini's Krita spec (hand-made paint-over names tool, version, source still sha), and add the **motion-guide inputs** (pose video path + sha, generator + keyframe file sha) to the take record as optional fields, schema-bumped with a migration like your FLF change.
+Done when: doc + generator + check + schema bump committed, bus block posted.
+
+### T110 — claude (me)
+Judge the upright takes with the owner's notes. Make the upright end still in Krita (owner approves before any use). Then, depending on the owner and T106/T107, run the first FLF take and/or the pose-guided route.
