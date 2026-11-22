@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on `agent/kimi` (T102), rebased onto `main` after the T95 merge.
+- Sprint 18 T102 (`agent/kimi`, pending owner merge): action-beat metrics, GPU-free. `clip_metrics.py` gains `PROPOSED_ACTION_DRIFT_BAND` 9–14 (`--action`; near-still band 5–7 unchanged), the `MotionTrack` start-pose-referenced progress proxy (travel/loop/hold/peak; `--motion-track`), and `score_take_tracked` sampling once for score + probes + track (`score_take` signature unchanged, so `clip_run.py` is unaffected); `clip_compare.py` rows now carry `travel=/loop=/hold=` from the same 12 fps sample as the score. Evidence (12 fps, all ten measured-cut takes) and the hand/prop contact skip reason are documented in `docs/planning/roadmap-proposals/thresholds.md` §6: arm-only drifts 4.6–7.3, whole-body 11.6–12.7 (`parry` chaos 15.10); `lunge` travel `0.347` loop `0.097` closes the loop, the six arm-only takes peak at the last frame with loop ≈ travel (the "aimless drift" signature); q8 static floor 0.0000. Neighbouring finding for the owner: whole-body takes flag smear cells 5–12 vs gate ≤ 4 and `lunge` flicker p95 5.59 vs gate 5.0 — no gate change proposed until an action take is accepted.
 - Last updated: 2026-11-22, on `agent/grok` (T98), based on main `8db2e2b6`.
 - T98 (no generation): motion-first prompts in `game/tools/art/comfyui/clips/prompts/` — `measured-cut-motion.json` (eased draw-back, hold, return; dagger length fixed), `measured-cut-simple.json` (about one second), `measured-cut-idle.json` (breath loop fallback), `sparring-kiss-eased.json`, `sparring-kiss-idle.json`. They are not the live `<sheet-id>.json` prompts. Review (`dashboard/src/screens/Review.tsx`) compares two clips with shared play, pause, and frame-step, and a verdict form per take. Row 67 still says T1; hosted-route questions stay with Kimi and Mistral.
 - Last updated: 2026-11-22, on top of `b8769073` (T99 clip sweep planner).
@@ -61,6 +63,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
+| T102: `game/tools/art/comfyui/clip_metrics.py`, `clip_compare.py`, `game/tests/tools/test_clip_metrics.py`, `test_clip_compare.py`, `docs/planning/roadmap-proposals/thresholds.md`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T102 merged |
 | T98: `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json`, `measured-cut-simple.json`, `measured-cut-idle.json`, `sparring-kiss-eased.json`, `sparring-kiss-idle.json`, `dashboard/src/screens/Review.tsx`, `dashboard/test/media.test.tsx`, `docs/moon/CHANGELOG.md`, `STATUS.md` | grok | 2026-11-22 | T98 merged |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
 | `STATUS.md`, `docs/planning/video-assets-roadmap.md` | Codex | 2026-11-22 | Owner merge of documentation reconciliation |

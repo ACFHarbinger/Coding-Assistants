@@ -39,7 +39,8 @@ class PickRowFramesTests(unittest.TestCase):
     def test_cols_beyond_frames_repeat_evenly(self):
         frames = [Path("a"), Path("b")]
         self.assertEqual(
-            clip_compare.pick_row_frames(frames, 4), [frames[0], frames[0], frames[1], frames[1]]
+            clip_compare.pick_row_frames(frames, 4),
+            [frames[0], frames[0], frames[1], frames[1]],
         )
 
 
@@ -73,6 +74,26 @@ class MetricLineTests(unittest.TestCase):
         line = clip_compare.metric_line("take-b", score)
         self.assertNotIn("STATIC", line)
         self.assertIn("motion=", line)
+
+    def test_track_appends_progress_numbers(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 32)
+            frames = []
+            for i in range(4):
+                frame = Image.new("L", (288, 384), 16)
+                for x in range(20 + i * 40, 60 + i * 40):
+                    for y in range(150, 190):
+                        frame.putpixel((x, y), 235)
+                path = tmp / f"p{i}.png"
+                frame.save(path)
+                frames.append(path)
+            track = clip_metrics.track_motion(frames)
+            score = clip_metrics.score_sampled(still, frames)
+        line = clip_compare.metric_line("take-c", score, track)
+        self.assertIn("travel=", line)
+        self.assertIn("loop=", line)
+        self.assertIn("hold=", line)
 
 
 class BuildSheetTests(unittest.TestCase):

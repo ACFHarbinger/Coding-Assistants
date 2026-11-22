@@ -4,7 +4,8 @@
 Takes N engine ``.ogv`` files and writes one PNG contact sheet: one row per
 take, each row showing the same normalised sample times, with a metric line
 under the row from ``clip_metrics`` (at the 12 fps final-pass sampling, so
-the numbers match the motion floor; 2 fps over-reads short takes). Built for
+the numbers match the motion floor; 2 fps over-reads short takes), including
+the T102 centroid-track travel/loop/hold progress numbers. Built for
 the owner and reviewers comparing takes of one cell at a glance — for
 example fast vs 20-step, or the prop-lock variant against the sheet's
 intended motion.
@@ -46,7 +47,11 @@ def pick_row_frames(frames: Sequence[Path], cols: int) -> list[Path]:
     return [frames[round(i * last / (cols - 1))] for i in range(cols)]
 
 
-def metric_line(name: str, score: clip_metrics.ClipScore) -> str:
+def metric_line(
+    name: str,
+    score: clip_metrics.ClipScore,
+    track: clip_metrics.MotionTrack | None = None,
+) -> str:
     """One under-row metric line, same numbers as the harness report."""
     if score.motion_median is None:
         return f"{name}  single frame"
@@ -54,10 +59,15 @@ def metric_line(name: str, score: clip_metrics.ClipScore) -> str:
     if score.motion_median < clip_metrics.PROPOSED_MOTION_FLOOR:
         static = "  STATIC"
     smear = f" smeared={score.smeared}:{score.smear_cells}" if score.smeared else ""
+    progress = ""
+    if track is not None:
+        progress = (
+            f" travel={track.travel:.3f} loop={track.loop_gap:.3f} hold={track.hold_step:.4f}"
+        )
     return (
         f"{name}  motion={score.motion_median:.2f}{static} "
         f"flicker med={score.flicker_median:.2f} p95={score.flicker_p95:.2f} "
-        f"drift={score.drift_median:.2f}{smear}"
+        f"drift={score.drift_median:.2f}{smear}{progress}"
     )
 
 
@@ -140,10 +150,12 @@ def compare(
                 raise FileNotFoundError(f"take not found: {take}")
             # Metrics run at the 12 fps final-pass sampling: the T95 motion
             # floor is calibrated there, and 2 fps over-reads short takes.
-            score, _ = clip_metrics.score_take(
+            # The T102 centroid track rides the same sample, so the row
+            # numbers and the progress numbers describe the same frames.
+            score, _, track = clip_metrics.score_take_tracked(
                 take, still, fps=clip_metrics.FINAL_FPS, max_frames=clip_metrics.FINAL_MAX_FRAMES
             )
-            line = metric_line(names[index], score)
+            line = metric_line(names[index], score, track)
             frames = clip_sheet.sample_ogv(
                 take, tmp / f"row{index}", fps=SHEET_FPS, max_frames=SHEET_MAX_FRAMES
             )
