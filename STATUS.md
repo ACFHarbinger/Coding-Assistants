@@ -31,8 +31,9 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 - Local test tooling: `pytest` is included in the uv `dev` dependency group; local protected guard verified with 8 passing tests.
 - Codex roadmap proposal: `docs/planning/roadmap-proposals/codex.md` (six avenues prioritising an exported art slice, existing pilot playback, effort per accepted asset, and peer comments; pending owner decisions).
 - Cursor clip/asset roadmap proposal: `docs/planning/roadmap-proposals/cursor.md` (pipeline and regress lens; measured stills wall time; comments on the peer proposals present at commit time).
-- Kimi's merged series: T74 audit + `ColourDriftIgnoreTests`, the necromancer `lock_box` note, `docs/planning/roadmap-proposals/kimi.md`, and T79 `thresholds.md` (`#113` measured clip gates + `#116` guard findings). On `agent/kimi` now, awaiting owner merge: Sprint 15 T84 — the `#116` clip-tool call site (a clip sheet's embedded `tags` screened by the shared deny-file `check()`; hit → `log_hit` (line number only) → the sheet fails validation; tests read the deny file at run time and skip on CI like the guard test), the `#110` schema review folded into the tool (two-sided `max_flicker_median`/`max_flicker_p95` per `thresholds.md`, optional `source.end_still` required when route is `first_last_frame`), and the clip dry-run report printing each sheet's metric gates as columns (`gates  … | advisory …`, or `gates  unset` until the owner approves `#113`). Same series fixes the T81 `clip_sheet.py` docstring that named the deny file and tripped guard invariant 1 (back to 8/8). Wan 2.2 pin review (T84c, read-only): licences, sizes, and LFS oids verified against the HF API — findings on the bus.
-- Known breakage on `main` (not kimi's, reported on the bus): 13 failures in `game/tests/tools/test_card_check.py` and `test_card_new.py`; those files are outside the `comfy-check` gate, so `just comfy-check` stays green while the full `unittest discover` is red.
+- Kimi's merged series includes T74, T79 and T84 (`3ad5660b`): clip-sheet guard integration, schema and gate reporting, and the fix for the guard failure caused by the T81 docstring. Kimi also reviewed the Wan 2.2 pins.
+- Mistral's T83 (`58e8b03e`) is merged: six Wan 2.2 files are pinned and an initial GPU-free asset-record consistency check is present. The Nightshade register row remains a draft pending the owner.
+- Earlier reports of 13 card-tool test failures are superseded by Grok's T87 report: `game/tests/tools` unittest discovery passed (342 tests, 3 skipped) on `main` `e498c734` with the T87 changes. Kimi reported 8/8 local guard tests after the T84 fix; these results have not been rerun after the merges.
 - Existing courtyard draft clip (VC16-2; playback/packaging test under `#98` in the adopted roadmap; not the new `#99` six-cell pilot):
   `game/art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.mp4`
   and its Godot copy `.ogv`, recorded in `game/art/ai-register.csv`. Model, licence and seed stay `unknown`.
@@ -56,6 +57,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
+| `STATUS.md`, `docs/planning/video-assets-roadmap.md` | Codex | 2026-11-22 | Owner merge of documentation reconciliation |
 
 Add a row when you take files for a task, and remove it when your work is
 merged.
