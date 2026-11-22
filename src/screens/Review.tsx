@@ -1,387 +1,903 @@
-import { useEffect, useMemo, useState } from "react";
-import { getJson, pngUrl, postJson, postPng } from "../api";
-import type { Job } from "../types";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { controlBase, getJson, postJson, WORKTREES_CHANGED } from "../api";
+import { GlbViewer } from "../components/GlbViewer";
 
-function statusBadge(status: string): string {
-  const s = status.toLowerCase();
-  if (s === "kept") return "badge badge-ok";
-  if (s === "rejected") return "badge badge-error";
-  return "badge badge-warn";
+export type Library = "packs" | "concepts" | "clips" | "models";
+type Kind = "video" | "image" | "model";
+type TypeFilter = "all" | Kind;
+
+type MediaFile = { name: string; kind: Kind; size: number; mtime: number; has_record: boolean; worktree?: string };
+type MediaListing = { root: string; path: string; dirs: string[]; files: MediaFile[]; truncated: boolean };
+type PackImage = { name: string; worktree?: string };
+type PackListing = { path: string; dirs: string[]; images: Array<string | PackImage>; truncated: boolean };
+type Verdict = { verdict: "keep" | "maybe" | "reject"; note: string; watched_all: boolean; ts: number };
+type Info = { size: number; record: Record<string, unknown> | null };
+type Roots = { roots: { id: string; present: boolean }[] };
+
+type GridItem = {
+  library: Library;
+  name: string;
+  kind: Kind;
+  worktree?: string;
+  size?: number;
+  has_record?: boolean;
+};
+
+const LIBRARY_LABEL: Record<Library, string> = {
+  packs: "Packs (game/build/art_samples)",
+  concepts: "Stills (game/art/concepts)",
+  clips: "Clips (temp/renders/clips)",
+  models: "3D models (temp/renders/models)",
+};
+
+const LIBRARIES: Library[] = ["packs", "concepts", "clips", "models"];
+
+const TYPE_TABS: { id: TypeFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "image", label: "Images" },
+  { id: "video", label: "Clips" },
+  { id: "model", label: "Models" },
+];
+
+const THUMB_MIN = 60;
+const THUMB_MAX = 700;
+const THUMB_PRESETS = [
+  { label: "Compact", px: 130 },
+  { label: "Medium", px: 185 },
+  { label: "Large", px: 260 },
+] as const;
+const ZOOM_MIN = 0.1;
+const ZOOM_MAX = 4;
+const SPEEDS = [0.1, 0.25, 0.5, 1, 2] as const;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+function loadThumb(): number {
+  try {
+    const v = Number(window.localStorage.getItem("gallery.thumbPx"));
+    return v >= THUMB_MIN && v <= THUMB_MAX ? v : 185;
+  } catch {
+    return 185;
+  }
 }
 
-export function Review() {
-  const [workflows, setWorkflows] = useState<string[]>([]);
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [selected, setSelected] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "kept" | "rejected">("all");
-  const [query, setQuery] = useState("");
-  const [workflow, setWorkflow] = useState("");
-  const [prompt, setPrompt] = useState("");
-  const [seed, setSeed] = useState(1);
-  const [assetId, setAssetId] = useState("");
-  const [note, setNote] = useState("");
-  const [rating, setRating] = useState(3);
-  const [crop, setCrop] = useState({ x: "", y: "", w: "", h: "", rotate: "" });
-  const [stamp, setStamp] = useState(0);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+export function imageUrl(rel: string, version = 0, worktree?: string): string {
+  const bust = version ? `&v=${version}` : "";
+  const tree = worktree ? `&worktree=${encodeURIComponent(worktree)}` : "";
+  return `${controlBase()}/gallery/image?path=${encodeURIComponent(rel)}${tree}${bust}`;
+}
 
-  async function reload() {
-    const listed = await getJson<{ jobs: Job[] }>("/jobs");
-    const nextJobs = listed.jobs || [];
-    setJobs(nextJobs);
-    return nextJobs;
+export const mediaUrl = (root: string, rel: string, worktree?: string) => {
+  const tree = worktree ? `&worktree=${encodeURIComponent(worktree)}` : "";
+  return `${controlBase()}/media/file?root=${encodeURIComponent(root)}&path=${encodeURIComponent(rel)}${tree}`;
+};
+
+function asImages(images: Array<string | PackImage> | undefined): PackImage[] {
+  return (images || []).map((item) => (typeof item === "string" ? { name: item } : item));
+}
+
+function extractSeed(name: string): string | null {
+  const match = name.match(/seed[_-]?(\d+)/i);
+  return match ? match[1] : null;
+}
+
+const itemKey = (item: { library: Library; name: string; worktree?: string }) =>
+  item.worktree ? `${item.library}::${item.worktree}::${item.name}` : `${item.library}::${item.name}`;
+
+const verdictKey = (path: string, worktree?: string) => (worktree ? `${worktree}::${path}` : path);
+
+function indexVerdicts(payload: { verdicts?: unknown }): Record<string, Verdict> {
+  const raw = payload.verdicts;
+  const out: Record<string, Verdict> = {};
+  if (Array.isArray(raw)) {
+    for (const row of raw) {
+      if (!row || typeof row !== "object") continue;
+      const item = row as Verdict & { path?: string; worktree?: string };
+      if (!item.path) continue;
+      out[verdictKey(item.path, item.worktree)] = item;
+      if (!item.worktree && !(item.path in out)) out[item.path] = item;
+    }
+    return out;
   }
+  if (raw && typeof raw === "object") return raw as Record<string, Verdict>;
+  return out;
+}
+
+const sizeText = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} kB`);
+
+function frameRate(record: Info["record"]): number {
+  const fps = record && typeof record.fps === "number" ? record.fps : 16;
+  return fps > 0 && fps <= 120 ? fps : 16;
+}
+
+function defaultLibraryForType(kind: TypeFilter, current: Library): Library {
+  if (kind === "video") return "clips";
+  if (kind === "model") return "models";
+  if (kind === "image" && (current === "clips" || current === "models")) return "packs";
+  return current;
+}
+
+/** One clip with frame stepping, slow motion and a loop switch. The owner's eye pass is the gate. */
+function ClipPlayer({
+  url,
+  fps,
+  onWatched,
+  sync,
+}: {
+  url: string;
+  fps: number;
+  onWatched?: () => void;
+  sync?: React.MutableRefObject<HTMLVideoElement[]>;
+}) {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  const [speed, setSpeed] = useState<number>(1);
+  const [loop, setLoop] = useState(true);
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
-    getJson<{ workflows: string[] }>("/workflows")
-      .then((body) => {
-        const nextWorkflows = body.workflows || [];
-        setWorkflows(nextWorkflows);
-        setWorkflow(nextWorkflows[0] || "");
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "workflows failed"));
-    reload().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "jobs failed"));
+    const v = ref.current;
+    if (!v || !sync) return;
+    sync.current.push(v);
+    return () => {
+      sync.current = sync.current.filter((x) => x !== v);
+    };
+  }, [sync, url]);
+
+  useEffect(() => {
+    if (ref.current) ref.current.playbackRate = speed;
+  }, [speed, url]);
+
+  const frame = (delta: number) => {
+    const v = ref.current;
+    if (!v) return;
+    v.pause();
+    v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + delta / fps));
+  };
+
+  return (
+    <div>
+      <video
+        ref={ref}
+        key={url}
+        src={url}
+        controls
+        loop={loop}
+        muted
+        playsInline
+        preload="auto"
+        aria-label="Clip player"
+        style={{ width: "100%", maxHeight: 560, background: "#0a0705", borderRadius: 8 }}
+        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onEnded={() => {
+          setEnded(true);
+          onWatched?.();
+        }}
+      />
+      <div className="row compact" role="group" aria-label="Playback">
+        <button type="button" className="quiet" onClick={() => frame(-1)} title="One frame back (,)">
+          ⏮ frame
+        </button>
+        <button type="button" className="quiet" onClick={() => frame(1)} title="One frame forward (.)">
+          frame ⏭
+        </button>
+        {SPEEDS.map((s) => (
+          <button key={s} type="button" className="quiet" aria-current={speed === s ? "true" : undefined} onClick={() => setSpeed(s)}>
+            {s}×
+          </button>
+        ))}
+        <label className="muted" style={{ display: "inline-flex", gap: "0.3rem", alignItems: "center" }}>
+          <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> loop
+        </label>
+      </div>
+      <p className="muted">
+        frame {Math.round(time * fps)} / {dur ? Math.round(dur * fps) : "?"} at {fps} fps
+        {ended ? " · played to the end once" : ""}
+      </p>
+    </div>
+  );
+}
+
+export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library } = {}) {
+  const [roots, setRoots] = useState<Roots["roots"]>([]);
+  const [library, setLibrary] = useState<Library>(initialLibrary);
+  const [dir, setDir] = useState("");
+  const [packListing, setPackListing] = useState<PackListing | null>(null);
+  const [mediaListing, setMediaListing] = useState<MediaListing | null>(null);
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState("");
+  const [compare, setCompare] = useState("");
+  const [info, setInfo] = useState<Info | null>(null);
+  const [note, setNote] = useState("");
+  const [watchedAll, setWatchedAll] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const [tick, setTick] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [natural, setNatural] = useState(0);
+  const [thumbPx, setThumbPx] = useState<number>(loadThumb);
+  const sync = useRef<HTMLVideoElement[]>([]);
+  const viewerRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    getJson<Roots>("/media")
+      .then((r) => setRoots(Array.isArray(r.roots) ? r.roots : []))
+      .catch(() => setRoots([]));
+  }, [tick]);
+
+  useEffect(() => {
+    const onChange = () => setTick((n) => n + 1);
+    window.addEventListener(WORKTREES_CHANGED, onChange);
+    return () => window.removeEventListener(WORKTREES_CHANGED, onChange);
   }, []);
 
-  const job = jobs.find((item) => item.id === selected) || null;
+  useEffect(() => {
+    setError("");
+    setLoading(true);
+    if (library === "packs") {
+      setMediaListing(null);
+      setVerdicts({});
+      getJson<PackListing>(`/gallery?dir=${encodeURIComponent(dir)}`)
+        .then(setPackListing)
+        .catch((reason: unknown) => {
+          setPackListing(null);
+          setError(reason instanceof Error ? reason.message : "gallery failed");
+        })
+        .finally(() => setLoading(false));
+      return;
+    }
+    setPackListing(null);
+    getJson<MediaListing>(`/media/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`)
+      .then(setMediaListing)
+      .catch((reason: unknown) => {
+        setMediaListing(null);
+        setError(reason instanceof Error ? reason.message : "media list failed");
+      })
+      .finally(() => setLoading(false));
+    getJson<{ verdicts: Record<string, Verdict> }>(`/media/verdicts?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`)
+      .then((r) => setVerdicts(indexVerdicts(r)))
+      .catch(() => setVerdicts({}));
+  }, [library, dir, tick]);
 
-  const filteredJobs = useMemo(() => {
+  const join = useCallback((name: string) => (dir ? `${dir}/${name}` : name), [dir]);
+
+  const dirs = library === "packs" ? packListing?.dirs || [] : mediaListing?.dirs || [];
+  const truncated = library === "packs" ? Boolean(packListing?.truncated) : Boolean(mediaListing?.truncated);
+
+  const items = useMemo<GridItem[]>(() => {
+    if (library === "packs") {
+      return asImages(packListing?.images).map((image) => ({
+        library: "packs" as const,
+        name: image.name,
+        kind: "image" as const,
+        worktree: image.worktree,
+      }));
+    }
+    return (mediaListing?.files || []).map((file) => ({
+      library,
+      name: file.name,
+      kind: file.kind,
+      worktree: file.worktree,
+      size: file.size,
+      has_record: file.has_record,
+    }));
+  }, [library, packListing, mediaListing]);
+
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return jobs.filter((item) => {
-      if (statusFilter !== "all" && item.status.toLowerCase() !== statusFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        item.id.toLowerCase().includes(q) ||
-        item.asset_id.toLowerCase().includes(q) ||
-        item.workflow.toLowerCase().includes(q) ||
-        item.prompt.toLowerCase().includes(q)
-      );
-    });
-  }, [jobs, statusFilter, query]);
+    return items.filter((item) => (typeFilter === "all" || item.kind === typeFilter) && (!q || item.name.toLowerCase().includes(q)));
+  }, [items, typeFilter, query]);
 
-  async function act(work: () => Promise<void>) {
+  const openItem = useMemo(
+    () => filtered.find((item) => itemKey(item) === open) || items.find((item) => itemKey(item) === open) || null,
+    [filtered, items, open]
+  );
+  const openRel = openItem ? join(openItem.name) : "";
+  const openTree = openItem?.worktree;
+  const index = openItem ? filtered.findIndex((item) => itemKey(item) === open) : -1;
+  const isMedia = Boolean(openItem && openItem.library !== "packs");
+
+  useEffect(() => {
+    setInfo(null);
+    setSaved("");
+    setWatchedAll(false);
+    setZoom(null);
+    setNatural(0);
+    const prior = openRel && isMedia ? verdicts[verdictKey(openRel, openTree)] || verdicts[openRel] : undefined;
+    setNote(prior?.note || "");
+    if (!openRel || !openItem || openItem.library === "packs") return;
+    const tree = openTree ? `&worktree=${encodeURIComponent(openTree)}` : "";
+    getJson<Info>(`/media/info?root=${encodeURIComponent(openItem.library)}&path=${encodeURIComponent(openRel)}${tree}`)
+      .then(setInfo)
+      .catch(() => setInfo(null));
+  }, [openRel, openTree, openItem?.library, isMedia]);
+
+  const changeLibrary = (next: Library) => {
+    if (next === library) return;
+    setLibrary(next);
+    setDir("");
+    setOpen("");
+    setCompare("");
+    setQuery("");
+  };
+
+  const applyType = (next: TypeFilter) => {
+    setTypeFilter(next);
+    setOpen("");
+    setCompare("");
+    const dest = defaultLibraryForType(next, library);
+    if (dest !== library) {
+      setLibrary(dest);
+      setDir("");
+    }
+  };
+
+  const up = () => {
+    setOpen("");
+    setCompare("");
+    setDir(dir.split("/").slice(0, -1).join("/"));
+  };
+
+  const segments = useMemo(() => (dir ? dir.split("/").filter(Boolean) : []), [dir]);
+
+  const submit = async (verdict: Verdict["verdict"]) => {
+    if (!openRel || !openItem || openItem.library === "packs") return;
     setError("");
     try {
-      await work();
-    } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "request failed");
+      await postJson("/media/verdict", {
+        root: openItem.library,
+        path: openRel,
+        verdict,
+        note,
+        watched_all: watchedAll,
+        worktree: openTree,
+      });
+      setSaved(`Saved: ${verdict}`);
+      setTick((t) => t + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "could not save the verdict");
     }
-  }
+  };
+
+  const syncPlay = () =>
+    sync.current.forEach((v) => {
+      v.currentTime = 0;
+      void v.play();
+    });
+  const fps = frameRate(info?.record ?? null);
+  const compareFile = compare ? filtered.find((item) => itemKey(item) === compare && item.kind === "video") : undefined;
+
+  const changeThumb = (px: number) => {
+    const v = Math.round(clamp(px, THUMB_MIN, THUMB_MAX));
+    setThumbPx(v);
+    try {
+      window.localStorage.setItem("gallery.thumbPx", String(v));
+    } catch {
+      /* per-viewer convenience only */
+    }
+  };
+  const zoomBy = (factor: number) =>
+    setZoom((z) => clamp((z ?? (natural ? Math.min(1, 920 / natural) : 1)) * factor, ZOOM_MIN, ZOOM_MAX));
+
+  const zoomRef = useRef({ zoomBy, changeThumb, thumbPx });
+  zoomRef.current = { zoomBy, changeThumb, thumbPx };
+  useEffect(() => {
+    const make = (kind: "viewer" | "grid") => (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const f = event.deltaY < 0 ? 1.1 : 1 / 1.1;
+      if (kind === "viewer") zoomRef.current.zoomBy(f);
+      else zoomRef.current.changeThumb(zoomRef.current.thumbPx * f);
+    };
+    const v = viewerRef.current;
+    const g = gridRef.current;
+    const onV = make("viewer");
+    const onG = make("grid");
+    v?.addEventListener("wheel", onV, { passive: false });
+    g?.addEventListener("wheel", onG, { passive: false });
+    return () => {
+      v?.removeEventListener("wheel", onV);
+      g?.removeEventListener("wheel", onG);
+    };
+  });
+
+  const step = (delta: number) => {
+    if (filtered.length === 0) return;
+    const base = index >= 0 ? index : 0;
+    setOpen(itemKey(filtered[(base + delta + filtered.length) % filtered.length]));
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        step(1);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen("");
+      } else if (event.key === "f" || event.key === "F") {
+        event.preventDefault();
+        setZoom((z) => (z === null ? 1 : null));
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        zoomBy(1.25);
+      } else if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        zoomBy(0.8);
+      } else if (event.key === "0") {
+        event.preventDefault();
+        setZoom(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const previewUrl = (item: GridItem, version = 0) => {
+    const rel = join(item.name);
+    if (item.library === "packs") return imageUrl(rel, version, item.worktree);
+    return mediaUrl(item.library, rel, item.worktree);
+  };
+
+  const folderCount = dirs.length;
+  const allCount = items.length;
+  const presentOf = (id: string) => (Array.isArray(roots) ? roots : []).find((r) => r.id === id)?.present;
 
   return (
     <div className="grid">
       <section className="card">
         <h2>
-          <span>Queue</span>
-          <span className="badge">{workflows.length} workflows</span>
-        </h2>
-        <label htmlFor="workflow">Workflow</label>
-        <select id="workflow" value={workflow} onChange={(event) => setWorkflow(event.target.value)}>
-          {workflows.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-
-        <label htmlFor="asset">Asset id</label>
-        <input
-          id="asset"
-          value={assetId}
-          onChange={(event) => setAssetId(event.target.value)}
-          placeholder="card.advance.art"
-        />
-
-        <label htmlFor="seed">Seed</label>
-        <div className="row" style={{ marginTop: 0 }}>
-          <input
-            id="seed"
-            type="number"
-            min={0}
-            value={seed}
-            onChange={(event) => setSeed(Number(event.target.value))}
-          />
-          <button
-            type="button"
-            className="quiet sm"
-            style={{ flex: "0 0 auto" }}
-            onClick={() => setSeed(Math.floor(Math.random() * 900000000) + 100000000)}
-          >
-            Randomize
-          </button>
-        </div>
-
-        <label htmlFor="prompt">Prompt</label>
-        <textarea
-          id="prompt"
-          value={prompt}
-          placeholder="masterpiece, anime style, cel shaded…"
-          onChange={(event) => setPrompt(event.target.value)}
-        />
-
-        <div className="row">
-          <button
-            type="button"
-            onClick={() =>
-              act(async () => {
-                const created = await postJson<Job>("/jobs", { workflow, prompt, seed, asset_id: assetId });
-                setSelected(created.id);
-                setMessage(`Queued ${created.id.slice(0, 8)}.`);
-                await reload();
-              })
-            }
-          >
-            Queue job
-          </button>
-        </div>
-        <p className={error ? "error" : "ok"}>{error || message}</p>
-      </section>
-
-      <section className="card">
-        <h2>
-          <span>Jobs</span>
+          <span>Review</span>
           <span className="badge">
-            {filteredJobs.length} / {jobs.length}
+            {folderCount} folders · {typeFilter === "all" ? allCount : filtered.length} items
           </span>
         </h2>
+        <p className="muted">
+          One place to review generated stills (art-sample packs and concepts), clips, and 3D models. Packs are a
+          read-only browser of <code>game/build/art_samples</code>. Clips, concept stills, and models stay read-only;
+          your verdict is a note in your local data folder. The desk never decides for you. Use Blind pairs when you want
+          to judge a still without seeing which variant made it.
+        </p>
 
-        <div className="row compact" style={{ marginTop: 0, marginBottom: "0.5rem" }}>
-          {(["all", "pending", "kept", "rejected"] as const).map((st) => (
+        <div className="row compact" role="tablist" aria-label="Asset type">
+          {TYPE_TABS.map((tab) => (
             <button
-              key={st}
+              key={tab.id}
               type="button"
-              className="quiet sm"
-              aria-current={statusFilter === st ? "true" : undefined}
-              onClick={() => setStatusFilter(st)}
+              role="tab"
+              className="quiet"
+              aria-current={typeFilter === tab.id ? "true" : undefined}
+              onClick={() => applyType(tab.id)}
             >
-              {st === "all" ? "All" : st.charAt(0).toUpperCase() + st.slice(1)}
+              {tab.label}
             </button>
           ))}
         </div>
 
-        <input
-          type="search"
-          aria-label="Filter jobs"
-          placeholder="Filter jobs by asset id, workflow, or hash…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-
-        {filteredJobs.length === 0 && <p className="muted">No jobs match the current filter.</p>}
-        <ul className="plain">
-          {filteredJobs.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="quiet"
-                aria-current={item.id === selected ? "true" : undefined}
-                onClick={() => {
-                  setSelected(item.id);
-                  setNote(item.note);
-                  if (item.owner_rating) setRating(item.owner_rating);
-                  setStamp(Date.now());
-                }}
-              >
-                <span>
-                  {item.status} · <strong>{item.asset_id || item.workflow}</strong> · <code>{item.id.slice(0, 8)}</code>
-                </span>
-                <span style={{ display: "inline-flex", gap: "0.3rem", alignItems: "center" }}>
-                  {item.has_image && <span className="badge badge-accent">PNG</span>}
-                  {item.owner_rating ? <span className="badge">★ {item.owner_rating}</span> : null}
-                  <span className={statusBadge(item.status)}>{item.status}</span>
-                </span>
-              </button>
-            </li>
+        <div className="row compact" role="tablist" aria-label="Library">
+          {LIBRARIES.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              className="quiet"
+              aria-current={library === id ? "true" : undefined}
+              onClick={() => changeLibrary(id)}
+            >
+              {LIBRARY_LABEL[id]}
+              {id !== "packs" && presentOf(id) === false ? " (missing)" : ""}
+            </button>
           ))}
-        </ul>
-      </section>
+        </div>
 
-      <section className="card">
-        <h2>
-          <span>Selected</span>
-          {job && <span className={statusBadge(job.status)}>{job.status}</span>}
-        </h2>
-        {!job && <p className="muted">Select a job from the list to attach a PNG, crop, rate, or record a decision.</p>}
-        {job && (
-          <>
-            <p>
-              <strong>{job.workflow}</strong> · seed <code>{job.seed}</code> · {job.status}
-              {job.owner_rating ? ` · rated ${job.owner_rating}/5` : ""}
-            </p>
-            <div className="row compact" style={{ marginTop: "0.35rem" }}>
-              {job.width && job.height && (
-                <span className="badge">
-                  {job.width} × {job.height} px
-                </span>
-              )}
-              {job.image_sha256 && <span className="badge">sha256 {job.image_sha256.slice(0, 10)}…</span>}
-              {(job.edits?.length ?? 0) > 0 && <span className="badge badge-accent">{job.edits.length} edits</span>}
-            </div>
-
-            {job.has_image && <img className="preview" alt={`PNG for ${job.id}`} src={pngUrl(`/jobs/${job.id}/image`) + stamp} />}
-
-            <label htmlFor="upload">PNG</label>
-            <input
-              id="upload"
-              type="file"
-              accept="image/png"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                act(async () => {
-                  await postPng(`/jobs/${job.id}/image`, await file.arrayBuffer());
-                  setStamp(Date.now());
-                  setMessage("PNG attached.");
-                  await reload();
-                });
-              }}
-            />
-
-            <div className="row">
-              {(["x", "y", "w", "h"] as const).map((key) => (
-                <div key={key}>
-                  <label htmlFor={`crop-${key}`}>{key}</label>
-                  <input
-                    id={`crop-${key}`}
-                    value={crop[key]}
-                    onChange={(event) => setCrop({ ...crop, [key]: event.target.value })}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <label htmlFor="rotate">Rotate</label>
-            <select id="rotate" value={crop.rotate} onChange={(event) => setCrop({ ...crop, rotate: event.target.value })}>
-              <option value="">No rotation</option>
-              <option value="0">0</option>
-              <option value="90">90</option>
-              <option value="180">180</option>
-              <option value="270">270</option>
-            </select>
-
-            <div className="row">
-              <button
-                type="button"
-                onClick={() =>
-                  act(async () => {
-                    const payload: Record<string, number> = {};
-                    if (crop.w && crop.h) {
-                      payload.x = Number(crop.x || 0);
-                      payload.y = Number(crop.y || 0);
-                      payload.w = Number(crop.w);
-                      payload.h = Number(crop.h);
-                    }
-                    if (crop.rotate !== "") payload.rotate = Number(crop.rotate);
-                    await postJson(`/jobs/${job.id}/edit`, payload);
-                    setStamp(Date.now());
-                    setMessage("Edit applied.");
-                    await reload();
-                  })
-                }
-              >
-                Apply edit
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() =>
-                  act(async () => {
-                    await postJson(`/jobs/${job.id}/undo`, {});
-                    setStamp(Date.now());
-                    setMessage("Restored the original PNG.");
-                    await reload();
-                  })
-                }
-              >
-                Undo
-              </button>
-            </div>
-
-            <label htmlFor="rating">Owner rating</label>
-            <div className="rating-row">
-              {[1, 2, 3, 4, 5].map((star) => (
+        <div className="breadcrumbs" aria-label="Folder path">
+          <button
+            type="button"
+            className="quiet"
+            aria-current={segments.length === 0 ? "true" : undefined}
+            onClick={() => {
+              setOpen("");
+              setCompare("");
+              setDir("");
+            }}
+          >
+            /root
+          </button>
+          {segments.map((seg, idx) => {
+            const pathToHere = segments.slice(0, idx + 1).join("/");
+            const isLast = idx === segments.length - 1;
+            return (
+              <span key={pathToHere} style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                <span className="muted">/</span>
                 <button
-                  key={star}
                   type="button"
-                  className="quiet rating-pip"
-                  aria-current={rating === star ? "true" : undefined}
-                  onClick={() => setRating(star)}
-                  title={`Rate ${star} of 5`}
+                  className="quiet"
+                  aria-current={isLast ? "true" : undefined}
+                  onClick={() => {
+                    setOpen("");
+                    setCompare("");
+                    setDir(pathToHere);
+                  }}
                 >
-                  {star}
+                  {seg}
+                </button>
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="row compact">
+          <button type="button" className="quiet sm" disabled={!dir} onClick={up}>
+            ↑ Up
+          </button>
+          <button
+            type="button"
+            className="quiet sm"
+            onClick={() => {
+              setOpen("");
+              setCompare("");
+              setDir("");
+            }}
+          >
+            Top
+          </button>
+          <button
+            type="button"
+            className="quiet sm"
+            disabled={loading}
+            title="Re-read this folder from disk to pick up new files"
+            onClick={() => setTick((n) => n + 1)}
+          >
+            {loading ? "Reloading…" : "↻ Reload"}
+          </button>
+        </div>
+
+        {dirs.length > 0 && (
+          <>
+            <h3>Subfolders</h3>
+            <div className="row compact">
+              {dirs.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="quiet sm"
+                  onClick={() => {
+                    setOpen("");
+                    setCompare("");
+                    setDir(join(name));
+                  }}
+                >
+                  {name}/
                 </button>
               ))}
-              <input
-                id="rating"
-                type="number"
-                min={1}
-                max={5}
-                value={rating}
-                style={{ width: "4.5rem", marginLeft: "auto" }}
-                onChange={(event) => setRating(Number(event.target.value))}
-              />
             </div>
-
-            <label htmlFor="note">Note</label>
-            <textarea id="note" value={note} onChange={(event) => setNote(event.target.value)} />
-
-            <div className="row">
-              <button
-                type="button"
-                onClick={() =>
-                  act(async () => {
-                    await postJson(`/jobs/${job.id}/rating`, { owner_rating: rating, note });
-                    await postJson(`/jobs/${job.id}/decision`, { decision: "keep", note });
-                    setMessage("Kept under the data directory.");
-                    await reload();
-                  })
-                }
-              >
-                Keep
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() =>
-                  act(async () => {
-                    await postJson(`/jobs/${job.id}/decision`, { decision: "reject", note });
-                    setMessage("Rejected.");
-                    await reload();
-                  })
-                }
-              >
-                Reject
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() =>
-                  act(async () => {
-                    const updated = await postJson<Job>(`/jobs/${job.id}/comfy`, {});
-                    setMessage(
-                      updated.comfy?.reachable
-                        ? "ComfyUI answered."
-                        : "ComfyUI did not answer. The command is recorded."
-                    );
-                    await reload();
-                  })
-                }
-              >
-                Probe ComfyUI
-              </button>
-            </div>
-
-            <pre>
-              {job.comfy
-                ? `${job.comfy.reachable ? "ComfyUI answered. " : "ComfyUI did not answer. "}${job.comfy.batch_command}`
-                : "Probe records the batch command. It does not start generation."}
-            </pre>
           </>
         )}
+
+        <p className={error ? "error" : "ok"} role={error ? "alert" : undefined}>
+          {error ||
+            (library === "packs"
+              ? packListing
+                ? `${folderCount} folders, ${allCount} images${truncated ? " (list truncated)" : ""}`
+                : "loading"
+              : mediaListing
+                ? `${folderCount} folders, ${allCount} files${truncated ? " (list truncated)" : ""}`
+                : "loading")}
+        </p>
+      </section>
+
+      {openItem && (
+        <section className="card grid-wide" aria-label="Viewer">
+          <h2>
+            <span>{openItem.name}</span>
+            <span className="badge badge-accent">
+              {index >= 0 ? `${index + 1} of ${filtered.length}` : openItem.name}
+              {extractSeed(openItem.name) ? ` · seed ${extractSeed(openItem.name)}` : ""}
+              {openItem.worktree ? ` · ${openItem.worktree}` : ""}
+              {` · ${openItem.kind}`}
+            </span>
+          </h2>
+
+          {openItem.kind === "image" && (
+            <>
+              <div className="toolbar">
+                <div className="row compact" style={{ marginTop: 0 }}>
+                  <button type="button" className="quiet sm" onClick={() => step(-1)}>
+                    ← Previous
+                  </button>
+                  <button type="button" className="quiet sm" onClick={() => step(1)}>
+                    Next →
+                  </button>
+                  <button type="button" className="quiet sm" aria-label="Zoom out" onClick={() => zoomBy(0.8)}>
+                    −
+                  </button>
+                  <span className="muted" style={{ fontSize: "0.82rem", minWidth: "3.2rem", textAlign: "center" }}>
+                    {zoom === null ? "Fit" : `${Math.round(zoom * 100)}%`}
+                  </span>
+                  <button type="button" className="quiet sm" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
+                    +
+                  </button>
+                  <button type="button" className="quiet sm" onClick={() => setZoom(null)}>
+                    Fit (0)
+                  </button>
+                  <button type="button" className="quiet sm" onClick={() => setZoom(1)}>
+                    1:1 (F)
+                  </button>
+                </div>
+                <div className="row compact" style={{ marginTop: 0 }}>
+                  <span className="muted" style={{ fontSize: "0.78rem" }}>
+                    Keys: ← / → navigate · + / − zoom · 0 fit · F 1:1 · Ctrl+wheel zoom · Esc close
+                  </span>
+                  <button type="button" className="quiet sm" onClick={() => setOpen("")}>
+                    Close
+                  </button>
+                </div>
+              </div>
+              <div
+                ref={viewerRef}
+                style={{
+                  overflow: "auto",
+                  maxWidth: "100%",
+                  maxHeight: "80vh",
+                  textAlign: "center",
+                  background: "#090605",
+                  padding: "0.5rem",
+                  borderRadius: "6px",
+                }}
+              >
+                <img
+                  src={previewUrl(openItem, tick)}
+                  alt={openItem.name}
+                  onLoad={(event) => setNatural(event.currentTarget.naturalWidth)}
+                  style={
+                    zoom === null || !natural
+                      ? { width: "100%", maxWidth: 920, height: "auto" }
+                      : { width: natural * zoom, maxWidth: "none", height: "auto" }
+                  }
+                />
+              </div>
+            </>
+          )}
+
+          {openItem.kind === "video" && (
+            <>
+              <div className="row compact">
+                <label className="muted">
+                  Compare with{" "}
+                  <select aria-label="Compare with another clip" value={compare} onChange={(e) => setCompare(e.target.value)}>
+                    <option value="">(none)</option>
+                    {filtered
+                      .filter((item) => item.kind === "video" && itemKey(item) !== open)
+                      .map((item) => (
+                        <option key={itemKey(item)} value={itemKey(item)}>
+                          {item.worktree ? `${item.name} · ${item.worktree}` : item.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {compareFile && (
+                  <button type="button" className="quiet" onClick={syncPlay}>
+                    ▶ Play both from the start
+                  </button>
+                )}
+                <button type="button" className="quiet sm" onClick={() => setOpen("")}>
+                  Close
+                </button>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: compareFile ? "1fr 1fr" : "1fr", gap: "0.75rem" }}>
+                <ClipPlayer url={previewUrl(openItem)} fps={fps} onWatched={() => setWatchedAll(true)} sync={sync} />
+                {compareFile && <ClipPlayer url={previewUrl(compareFile)} fps={fps} sync={sync} />}
+              </div>
+            </>
+          )}
+
+          {openItem.kind === "model" && (
+            <>
+              <div className="row compact">
+                <button type="button" className="quiet sm" onClick={() => setOpen("")}>
+                  Close
+                </button>
+              </div>
+              <GlbViewer url={previewUrl(openItem)} />
+            </>
+          )}
+
+          {info?.record && (
+            <details open>
+              <summary>Take record</summary>
+              <pre className="code" style={{ maxHeight: 260, overflow: "auto" }}>
+                {JSON.stringify(info.record, null, 2)}
+              </pre>
+            </details>
+          )}
+
+          {isMedia && (
+            <>
+              <h3>Your verdict</h3>
+              <p className="muted">
+                Metrics and agent pre-checks are advisory. Tick &quot;I watched every frame&quot; only when you did; playing
+                to the end once ticks it for you.
+              </p>
+              <label className="muted" style={{ display: "inline-flex", gap: "0.3rem", alignItems: "center" }}>
+                <input type="checkbox" checked={watchedAll} onChange={(e) => setWatchedAll(e.target.checked)} /> I watched
+                every frame
+              </label>
+              <textarea
+                aria-label="Verdict note"
+                rows={3}
+                placeholder="What you saw: identity, hands, props, loop seam, anything off"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                style={{ width: "100%" }}
+              />
+              <div className="row compact">
+                <button type="button" onClick={() => submit("keep")}>
+                  Keep
+                </button>
+                <button type="button" className="quiet" onClick={() => submit("maybe")}>
+                  Maybe
+                </button>
+                <button type="button" className="quiet" onClick={() => submit("reject")}>
+                  Reject
+                </button>
+                {saved && (
+                  <span className="badge badge-ok" role="status">
+                    {saved}
+                  </span>
+                )}
+              </div>
+              {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]) && (
+                <p className="muted">
+                  Last verdict: {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).verdict}
+                  {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).watched_all ? ", watched every frame" : ""}
+                  {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).note
+                    ? ` — ${(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).note}`
+                    : ""}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="card grid-wide">
+        <div className="toolbar">
+          <div style={{ flex: "1 1 240px", maxWidth: 420 }}>
+            <input
+              type="search"
+              aria-label="Filter by name"
+              placeholder="Filter by filename, variant, or seed…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+          <div className="row compact" style={{ marginTop: 0 }}>
+            <span className="muted" style={{ fontSize: "0.82rem" }}>
+              Showing {filtered.length} of {allCount}
+            </span>
+            <button type="button" className="quiet sm" aria-label="Smaller thumbnails" onClick={() => changeThumb(thumbPx * 0.8)}>
+              −
+            </button>
+            <input
+              type="range"
+              aria-label="Thumbnail size"
+              min={THUMB_MIN}
+              max={THUMB_MAX}
+              step={5}
+              value={thumbPx}
+              onChange={(event) => changeThumb(Number(event.target.value))}
+              style={{ width: 140 }}
+            />
+            <button type="button" className="quiet sm" aria-label="Larger thumbnails" onClick={() => changeThumb(thumbPx * 1.25)}>
+              +
+            </button>
+            {THUMB_PRESETS.map((pre) => (
+              <button
+                key={pre.label}
+                type="button"
+                className="quiet sm"
+                aria-current={thumbPx === pre.px ? "true" : undefined}
+                onClick={() => changeThumb(pre.px)}
+              >
+                {pre.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filtered.length === 0 && (
+          <p className="muted">
+            {allCount === 0
+              ? library === "clips"
+                ? "Nothing here yet. Rendered takes land in temp/renders/clips/<sheet>/."
+                : "No items in this folder. Pick a subfolder or another library above."
+              : "No items match your filter."}
+          </p>
+        )}
+
+        <div className="thumb-grid" ref={gridRef} style={{ "--thumb-size": `${thumbPx}px`, marginTop: "0.75rem" } as React.CSSProperties}>
+          {filtered.map((item) => {
+            const key = itemKey(item);
+            const seed = extractSeed(item.name);
+            const rel = join(item.name);
+            const v = item.library !== "packs" ? verdicts[verdictKey(rel, item.worktree)] || verdicts[rel] : undefined;
+            const url = previewUrl(item, tick);
+            return (
+              <button
+                key={key}
+                type="button"
+                className="quiet thumb-card"
+                aria-current={open === key ? "true" : undefined}
+                onClick={() => setOpen(key)}
+              >
+                {item.kind === "image" && <img src={url} alt={item.name} loading="lazy" />}
+                {item.kind === "video" && (
+                  <video
+                    src={`${url}#t=0.1`}
+                    muted
+                    preload="metadata"
+                    aria-label={`Preview of ${item.name}`}
+                    style={{ width: "100%", aspectRatio: "3 / 4", objectFit: "cover", borderRadius: 4, background: "#0a0705" }}
+                  />
+                )}
+                {item.kind === "model" && (
+                  <div style={{ aspectRatio: "3 / 4", display: "grid", placeItems: "center", background: "#0a0705", borderRadius: 4 }}>
+                    3D
+                  </div>
+                )}
+                <span className="thumb-caption">
+                  <span>{item.worktree ? `${item.name} · ${item.worktree}` : item.name}</span>
+                  {item.library !== "packs" && item.size != null && (
+                    <>
+                      <br />
+                      {item.kind} · {sizeText(item.size)}
+                      {item.has_record ? " · take record" : ""}
+                    </>
+                  )}
+                  {v && (
+                    <>
+                      <br />
+                      <span className={`badge ${v.verdict === "keep" ? "badge-ok" : v.verdict === "reject" ? "badge-error" : "badge-warn"}`}>
+                        {v.verdict}
+                        {v.watched_all ? " · watched" : ""}
+                      </span>
+                    </>
+                  )}
+                </span>
+                {seed && (
+                  <span className="badge" style={{ marginTop: "0.25rem", fontSize: "0.68rem" }}>
+                    seed {seed}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {truncated && <p className="muted">Showing the first 500 files; narrow the folder or filter.</p>}
       </section>
     </div>
   );
+}
+
+/** Back-compat wrappers so existing tests and imports keep working. */
+export function Gallery() {
+  return <Review initialLibrary="packs" />;
+}
+
+export function Media() {
+  return <Review initialLibrary="clips" />;
 }

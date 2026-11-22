@@ -1,16 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Review } from "../src/screens/Review";
+import { JobQueue } from "../src/screens/JobQueue";
 import { Curate } from "../src/screens/Curate";
 import { Editor } from "../src/screens/Editor";
 
-describe("Review, Curate, and Editor screens", () => {
+describe("Job Queue, Curate, and Editor screens", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it("filters Review jobs by status and updates rating via star pips", async () => {
+  it("filters Job Queue jobs by status and updates rating via star pips", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/jobs")) {
@@ -58,7 +58,7 @@ describe("Review, Curate, and Editor screens", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<Review />);
+    render(<JobQueue />);
     await waitFor(() => {
       expect(screen.getByText(/character1\.velvet/)).toBeTruthy();
       expect(screen.getByText(/card\.strike/)).toBeTruthy();

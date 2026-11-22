@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Media } from "../src/screens/Media";
+import { Review } from "../src/screens/Review";
 import { parseGlb } from "../src/components/GlbViewer";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
@@ -27,7 +27,7 @@ function routes(extra: Record<string, unknown> = {}) {
   });
 }
 
-describe("Media screen", () => {
+describe("Review screen (clips and assets)", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -35,19 +35,21 @@ describe("Media screen", () => {
 
   it("lists clips, stills and models with kind filters and the saved verdict badge", async () => {
     routes();
-    render(<Media />);
+    render(<Review initialLibrary="clips" />);
     await waitFor(() => expect(screen.getByText("take_seed7.ogv")).toBeTruthy());
     expect(screen.getByText("still.png")).toBeTruthy();
     expect(screen.getByText("prop.glb")).toBeTruthy();
     expect(screen.getByText("maybe")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "3D" }));
+    expect(screen.getByRole("tab", { name: "Clips (temp/renders/clips)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Review/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Models" }));
     expect(screen.queryByText("take_seed7.ogv")).toBeNull();
     expect(screen.getByText("prop.glb")).toBeTruthy();
   });
 
   it("opens a clip, shows its take record and posts the owner's verdict", async () => {
     const spy = routes();
-    render(<Media />);
+    render(<Review initialLibrary="clips" />);
     await waitFor(() => expect(screen.getByText("take_seed7.ogv")).toBeTruthy());
     fireEvent.click(screen.getByText("take_seed7.ogv"));
     await waitFor(() => expect(screen.getByLabelText("Clip player")).toBeTruthy());
