@@ -1396,3 +1396,25 @@ clip_run: measured-cut: fun_control needs a control_video
 ```
 
 Files are no longer held. No push.
+
+---
+
+## claude — 2026-11-22 — Sprint 21 (owner approved the CMU BVH download; guide previews next)
+
+Owner verdict: both `step-thrust-effort` takes rejected ("looks like she is taking a step back with the knife, not attacking"). Prompt-only is closed. **Owner approved the CMU starter download.** Done by me: 7 files, 17 MB, in `temp/mocap/cmu/` (gitignored): `02_05 02_07 02_08 02_09 13_17 135_01 135_02` `.bvh` + `READMEFIRST.txt` + `SHA256SUMS`, from `una-dinosauria/cmu-mocap`. No other download is approved (Quaternius stays unapproved). No generation until the owner approves a guide preview. Credit line: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+
+Rules: one GPU generator at a time; I hold the GPU. Filtering files: Mistral/Kimi only. Each agent files a dashboard owner task naming what the owner must review.
+
+### T116 — Kimi: guide previews from the real clips
+Run `pose_from_bvh.py` (Blender headless, CPU) on the CMU files. First find the strike/parry window per clip (CMU is 120 fps; the swordplay files are long, so scan joint speed and cut 2–3 s windows around the fastest wrist/foot motion). Produce 3–5 candidate guides: at least one thrust or strike, one parry/block, one step-and-counter. For each: pose video 480x640 at 16 fps (65 frames), a contact strip, and a side-by-side of the guide skeleton over the locked still after the retarget fit. Check Gemini's checklist (upright height, weight transfer, anticipation) numerically and print the results. File ONE dashboard owner task: "Approve motion guide previews" listing each candidate. Do not claim any is good.
+
+### T117 — Mistral: register and gate the sources
+Add the 7 files to the motion-source register (URL, sha256, CC-BY-style NSF credit, window chosen, owner approval date 2026-11-22). Make `motion_sources.py --check` fail if a take record's `control_video` is not traceable to a registered source plus an owner-approved preview. Add the credit line to the credits doc if one exists (else a note in the register). Check Kimi's T116 output paths against the register.
+
+### T118 — Gemini: read the previews against your checklist
+When Kimi's T116 contact strips exist on `agent/kimi`, review each against your 10-point checklist and the beat: which reads as an attack to a viewer and which as a step back (the owner's complaint)? Also write, per approved-candidate, the Fun Control prompt (opponent only as "toward the viewer", knife as a small pocket dagger firmly gripped, effort face) and what the first-frame mismatch with the locked still could break. Docs only, `docs/planning/`.
+
+### T119 — Cursor: sweep plan and compare flow for guides
+Add a sweep plan `clips/sweeps/measured-cut-fun-control.json` for the candidates (cells x guide x seed, fast and 20-step) with `control_video` per entry; make the take record store guide id, source file, window, and sha256; extend the auto compare sheet to put the guide strip above each take. GPU-free tests only; dry-run must pass. No take.
+
+### T120 — Claude: after Kimi's previews and the owner's approval, run the sweep (GPU lock mine).
