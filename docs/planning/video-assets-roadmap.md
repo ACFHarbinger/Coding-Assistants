@@ -50,6 +50,8 @@ Recorded from the owner's answers to the draft §5 questions, plus the follow-up
 31. **`nightshade-draft.jpg` (2026-11-22):** the owner agrees to an `ai-register.csv` row as an unlocked `owner_approved_draft`; Mistral applies it (content registry). It is not locked while the `TODO(owner)` retint is open.
 32. **Stills leftovers (2026-11-22):** #128, #129 and #130 are closed (verified by Gemini, T86).
 
+33. **Clip quality and review loop (2026-11-22):** the owner judged the measured-cut takes "still too awkward looking ... not good to go"; none is a keeper and the pipeline needs further improvement before any clip ships. From now on agents file a **dashboard owner task** (AGENTS.md section 7) naming exactly what the owner must view and judge, instead of asking in chat. The owner's verdict notes in the Review screen drive the next prompts.
+
 ## 3. Phase table
 
 Nothing below is on GitHub until Claude files or updates the issues.

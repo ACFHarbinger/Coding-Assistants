@@ -10,3 +10,4 @@
 8. **Owner watches every frame.** Metrics and reviews are advisory. Say "pre-check" not "approved".
 9. **Protected content.** Filtering/screening files and tag/prompt screening belong to Kimi and Mistral only. Prompts you write pass the stills deny-file guard (run it).
 10. **Be honest about what ran.** Report the command, the exit code and the output file's size/dimensions; say when something was not run.
+11. **Ask for review through a dashboard task**, not chat: `PYTHONPATH=control python3 -m src.main task add ...` (AGENTS.md section 7). Name what to look at, which files, and what judgement you need; use `--item <worktree>:<path>` (the main checkout is `main`). Read rejection notes before the next batch.
