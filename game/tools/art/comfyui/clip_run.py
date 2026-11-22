@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Local Wan 2.2 clip runner (T93). One generator, and only with --owner-go.
+"""Local Wan 2.2 clip runner (T93) and sweep planner (T99).
 
-Dry-run prints the patched slots and does not touch ComfyUI or the GPU lock.
-A real run requires --owner-go, holds ``temp/renders/clips/.gpu.lock`` for the
-whole take, submits ``clips/workflows/wan22_i2v.api.json``, copies the mp4,
-converts it to Theora ``.ogv`` (``libtheora -q:v 8 -an``, the command used on
-take 1; Mistral's T90 step replaces this when it lands), writes a take record,
-and scores the ``.ogv`` with ``clip_metrics.score_take`` when that module is
-on the checkout (Kimi T89).
+One generator, and only with --owner-go. Dry-run prints the patched slots, or
+the sweep plan and its planning-time estimate, and does not touch ComfyUI or
+the GPU lock. A real run holds ``temp/renders/clips/.gpu.lock``, submits
+``clips/workflows/wan22_i2v.api.json``, copies the mp4, converts it to Theora
+``.ogv`` via ``ogv_encode`` (T90), writes a take record, and scores the
+``.ogv`` with ``clip_metrics.score_take`` when that module is on the checkout.
 
-The motion string is screened with the stills deny-file guard at this call
-site (whole-tag match). This module does not open the deny file.
+A sweep file is the product of cells, prompt files, seeds and branch. One
+``--owner-go`` runs the pending rows in order. A row whose take record already
+exists is skipped. The motion string is screened with the stills deny-file
+guard at this call site (whole-tag match). This module does not open the deny
+file.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ import ogv_encode  # noqa: E402  (T90: the one pinned mp4-to-ogv step)
 REPO_ROOT = TOOLS_DIR.parents[3]
 GAME_DIR = REPO_ROOT / "game"
 WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_i2v.api.json"
+ESTIMATES_PATH = TOOLS_DIR / "clips" / "sweeps" / "estimates.json"
 LOCK_PATH = REPO_ROOT / "temp" / "renders" / "clips" / ".gpu.lock"
 OUT_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
 MODELS_LOCK = TOOLS_DIR / "models.lock.json"
@@ -58,6 +61,18 @@ PREFIX_NODE = "108"
 TURBO_NODE = "129:131"
 DURATION_NODE = "129:161"
 FPS_NODE = "129:162"
+
+# Summary columns. motion_median is T95 and stays "-" until a record has it.
+SUMMARY_COLUMNS = (
+    ("flicker_median", "flicker med"),
+    ("flicker_p95", "flicker p95"),
+    ("smeared", "smeared"),
+    ("smear_cells", "smear cells"),
+    ("drift_median", "drift med"),
+    ("recolour_cells", "recolour"),
+    ("desat_cells", "desat"),
+    ("motion_median", "motion"),
+)
 
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(TOOLS_DIR))
@@ -96,7 +111,24 @@ def length_frames(duration_s: float, fps: float) -> int:
     return math.floor(duration_s * fps + 1)
 
 
-def take_stem(sheet_id: str, beat_id: str, seed: int, branch: str) -> str:
+def prompt_tag(sheet_id: str, prompt_file: Path) -> str:
+    """Stem suffix so two prompts for one sheet do not share an output name.
+
+    The sheet's own prompt file (``measured-cut.json``) adds nothing, so a
+    single-take stem stays ``measured-cut_blade-ready_seed7_fast``.
+    """
+    stem = prompt_file.stem
+    if stem == sheet_id:
+        return ""
+    prefix = f"{sheet_id}-"
+    if stem.startswith(prefix):
+        return stem[len(prefix) :]
+    return stem
+
+
+def take_stem(sheet_id: str, beat_id: str, seed: int, branch: str, prompt: str = "") -> str:
+    if prompt:
+        return f"{sheet_id}_{beat_id}_{prompt}_seed{seed}_{branch}"
     return f"{sheet_id}_{beat_id}_seed{seed}_{branch}"
 
 
@@ -177,6 +209,7 @@ def plan_take(
     out_root: Path | None = None,
     width: int | None = None,
     height: int | None = None,
+    prompt_file: Path | None = None,
 ) -> PlannedTake:
     """Resolve one sheet beat into the slots a run would patch. No GPU, no files written."""
     game = GAME_DIR if game_dir is None else game_dir
@@ -196,8 +229,8 @@ def plan_take(
         beat = match[0]
     chosen = seed if seed is not None else int(data["seeds"][0])
     prompt_dir = (TOOLS_DIR / "clips" / "prompts") if prompts_dir is None else prompts_dir
-    prompt_file = prompt_dir / f"{sheet_id}.json"
-    motion = _prompt_motion(prompt_file)
+    chosen_prompt = prompt_dir / f"{sheet_id}.json" if prompt_file is None else prompt_file
+    motion = _prompt_motion(chosen_prompt)
     reason = screen_motion(sheet_id, motion)
     if reason:
         raise ValueError(reason)
@@ -208,7 +241,7 @@ def plan_take(
         fitted_w, fitted_h = frame_size(still)
         width = fitted_w if width is None else width
         height = fitted_h if height is None else height
-    stem = take_stem(sheet_id, beat.beat_id, chosen, branch)
+    stem = take_stem(sheet_id, beat.beat_id, chosen, branch, prompt_tag(sheet_id, chosen_prompt))
     return PlannedTake(
         sheet_id=sheet_id,
         beat_id=beat.beat_id,
@@ -216,7 +249,7 @@ def plan_take(
         branch=branch,
         still=still,
         prompt=motion,
-        prompt_file=prompt_file,
+        prompt_file=chosen_prompt,
         width=width,
         height=height,
         duration_s=beat.duration_s,
@@ -228,6 +261,10 @@ def plan_take(
         workflow_path=workflow_path or WORKFLOW_PATH,
         out_dir=(OUT_ROOT if out_root is None else out_root) / sheet_id,
     )
+
+
+def take_record_path(plan: PlannedTake) -> Path:
+    return plan.out_dir / f"{plan.stem}.take.json"
 
 
 def existing_outputs(plan: PlannedTake) -> list[Path]:
@@ -256,6 +293,207 @@ def format_plan(plan: PlannedTake) -> str:
     return "\n".join(lines)
 
 
+@dataclass(frozen=True)
+class SweepItem:
+    plan: PlannedTake
+    status: str
+
+
+@dataclass(frozen=True)
+class SweepPlan:
+    sweep_id: str
+    items: list[SweepItem]
+    estimates: dict[str, tuple[int, int]]
+    estimates_note: str
+
+
+def load_estimates(
+    data: dict[str, Any], config_path: Path | None = None
+) -> tuple[dict[str, tuple[int, int]], str]:
+    """Minute ranges per branch. The plan file wins; otherwise the config file.
+
+    The numbers are a planning range for the owner's 3090 Ti, not a measurement.
+    """
+    raw = data.get("estimates_min")
+    source = config_path or ESTIMATES_PATH
+    note = "plan estimates_min"
+    if raw is None:
+        raw = json.loads(source.read_text(encoding="utf-8"))
+        note = _repo_path(source)
+    if not isinstance(raw, dict):
+        raise ValueError("sweep estimates must be an object")
+    out: dict[str, tuple[int, int]] = {}
+    for key in ("fast", "20step"):
+        pair = raw.get(key)
+        if (
+            not isinstance(pair, list)
+            or len(pair) != 2
+            or not all(
+                isinstance(item, int) and not isinstance(item, bool) and item >= 0 for item in pair
+            )
+        ):
+            raise ValueError(f"estimate {key} must be [low, high] minutes")
+        if pair[0] > pair[1]:
+            raise ValueError(f"estimate {key}: low is above high")
+        out[key] = (pair[0], pair[1])
+    return out, note
+
+
+def _cell_list(cell: dict[str, Any], key: str) -> list[Any]:
+    value = cell.get(key)
+    if not isinstance(value, list) or not value:
+        raise ValueError(f"sweep cell needs a non-empty {key} list")
+    return value
+
+
+def item_status(plan: PlannedTake) -> str:
+    """skip when the take record exists; blocked when media would be overwritten."""
+    if take_record_path(plan).is_file():
+        return "skip"
+    if existing_outputs(plan):
+        return "blocked"
+    return "pending"
+
+
+def expand_sweep(
+    path: Path,
+    *,
+    sheets_dir: Path | None = None,
+    prompts_dir: Path | None = None,
+    game_dir: Path | None = None,
+    workflow_path: Path | None = None,
+    out_root: Path | None = None,
+    estimates_path: Path | None = None,
+) -> SweepPlan:
+    """Cartesian product of each cell's prompts, seeds and branches. No GPU."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: sweep must be an object")
+    if data.get("format") != "rp-clip-sweep@1":
+        raise ValueError(f"{path}: format must be rp-clip-sweep@1")
+    sweep_id = data.get("id")
+    if not isinstance(sweep_id, str) or not sweep_id.strip():
+        raise ValueError(f"{path}: sweep needs an id")
+    cells = data.get("cells")
+    if not isinstance(cells, list) or not cells:
+        raise ValueError(f"{path}: sweep needs a cells list")
+    prompt_dir = (TOOLS_DIR / "clips" / "prompts") if prompts_dir is None else prompts_dir
+    estimates, note = load_estimates(data, estimates_path)
+    items: list[SweepItem] = []
+    for cell in cells:
+        if not isinstance(cell, dict):
+            raise ValueError("sweep cell must be an object")
+        sheet = cell.get("sheet")
+        if not isinstance(sheet, str) or not sheet:
+            raise ValueError("sweep cell needs a sheet")
+        beat = cell.get("beat")
+        if beat is not None and not isinstance(beat, str):
+            raise ValueError("sweep cell beat must be a string")
+        for prompt_name in _cell_list(cell, "prompts"):
+            if not isinstance(prompt_name, str) or not prompt_name:
+                raise ValueError("sweep prompt names must be strings")
+            prompt_path = prompt_dir / f"{prompt_name}.json"
+            for seed in _cell_list(cell, "seeds"):
+                if isinstance(seed, bool) or not isinstance(seed, int):
+                    raise ValueError("sweep seeds must be integers")
+                for branch in _cell_list(cell, "branch"):
+                    if branch not in ("fast", "20step"):
+                        raise ValueError(f"sweep branch must be fast or 20step, got {branch!r}")
+                    planned = plan_take(
+                        sheet,
+                        beat,
+                        seed,
+                        branch,
+                        sheets_dir=sheets_dir,
+                        prompts_dir=prompts_dir,
+                        game_dir=game_dir,
+                        workflow_path=workflow_path,
+                        out_root=out_root,
+                        prompt_file=prompt_path,
+                    )
+                    items.append(SweepItem(planned, item_status(planned)))
+    return SweepPlan(sweep_id, items, estimates, note)
+
+
+def estimate_span(plan: SweepPlan) -> tuple[int, int]:
+    """Sum the config range over pending takes. Skipped and blocked add nothing."""
+    low = high = 0
+    for item in plan.items:
+        if item.status != "pending":
+            continue
+        pair = plan.estimates[item.plan.branch]
+        low += pair[0]
+        high += pair[1]
+    return low, high
+
+
+def format_sweep(plan: SweepPlan) -> str:
+    pending = sum(item.status == "pending" for item in plan.items)
+    skipped = sum(item.status == "skip" for item in plan.items)
+    blocked = sum(item.status == "blocked" for item in plan.items)
+    low, high = estimate_span(plan)
+    fast = plan.estimates["fast"]
+    slow = plan.estimates["20step"]
+    lines = [
+        (
+            f"sweep {plan.sweep_id}  {len(plan.items)} take(s); "
+            f"{skipped} skip; {blocked} blocked; {pending} pending"
+        ),
+        f"  estimate {low}-{high} min for pending takes",
+        (
+            f"  per take: fast {fast[0]}-{fast[1]} min, "
+            f"20step {slow[0]}-{slow[1]} min ({plan.estimates_note})"
+        ),
+        "  planning range, not a measurement",
+    ]
+    for item in plan.items:
+        dest = item.plan.out_dir / f"{item.plan.stem}.mp4"
+        lines.append(f"  {item.status:<8} {item.plan.stem}  prompt={item.plan.prompt_file.name}")
+        lines.append(f"           {item.plan.width}x{item.plan.height}  {dest}")
+    lines.append("  dry-run: not submitting, no GPU lock")
+    return "\n".join(lines)
+
+
+def summary_path(out_root: Path, sweep_id: str) -> Path:
+    return out_root / "sweeps" / sweep_id / "summary.md"
+
+
+def _metric_cell(metrics: dict[str, Any], key: str) -> str:
+    if key not in metrics:
+        return "-"
+    value = metrics[key]
+    if isinstance(value, float):
+        return f"{value:.2f}"
+    return str(value)
+
+
+def write_summary(plan: SweepPlan, out_root: Path) -> Path:
+    """One table. Motion stays '-' until a take record carries motion_median."""
+    header = ["take", "status", *[label for _key, label in SUMMARY_COLUMNS]]
+    rows = [
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join("---" for _ in header) + " |",
+    ]
+    for item in plan.items:
+        record_file = take_record_path(item.plan)
+        status = item.status
+        metrics: dict[str, Any] = {}
+        if record_file.is_file():
+            payload = json.loads(record_file.read_text(encoding="utf-8"))
+            raw = payload.get("metrics") if isinstance(payload, dict) else None
+            if isinstance(raw, dict):
+                metrics = raw
+            if status == "pending":
+                status = "done"
+        cells = [item.plan.stem, status]
+        cells.extend(_metric_cell(metrics, key) for key, _label in SUMMARY_COLUMNS)
+        rows.append("| " + " | ".join(cells) + " |")
+    dest = summary_path(out_root, plan.sweep_id)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return dest
+
+
 def pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
@@ -278,18 +516,19 @@ def _lock_pid(path: Path) -> int | None:
 
 
 @contextmanager
-def gpu_lock(path: Path, plan: PlannedTake):
+def gpu_lock(path: Path, plan: PlannedTake, *, sweep_id: str | None = None):
     """Hold the one-generator lock. A lock whose pid is dead is replaced."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(
-        {
-            "pid": os.getpid(),
-            "sheet": plan.sheet_id,
-            "beat": plan.beat_id,
-            "seed": plan.seed,
-            "branch": plan.branch,
-        }
-    )
+    payload_data: dict[str, Any] = {
+        "pid": os.getpid(),
+        "sheet": plan.sheet_id,
+        "beat": plan.beat_id,
+        "seed": plan.seed,
+        "branch": plan.branch,
+    }
+    if sweep_id is not None:
+        payload_data["sweep"] = sweep_id
+    payload = json.dumps(payload_data)
     acquired = False
     for _ in range(2):
         try:
@@ -439,6 +678,7 @@ def score_take_metrics(ogv: Path, still: Path) -> dict[str, Any]:
         "drift_max",
         "recolour_cells",
         "desat_cells",
+        "motion_median",
     ):
         if hasattr(score, key):
             value = getattr(score, key)
@@ -488,59 +728,84 @@ def take_record(
     }
 
 
+def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
+    mp4 = plan.out_dir / f"{plan.stem}.mp4"
+    ogv = plan.out_dir / f"{plan.stem}.ogv"
+    record_path = take_record_path(plan)
+    patched = apply_slots(graph, plan, image_name=plan.still.name)
+    prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
+    ffmpeg = convert_mp4_to_ogv(mp4, ogv)
+    metrics = score_take_metrics(ogv, plan.still)
+    record = take_record(
+        plan, patched, prompt_id=prompt_id, mp4=mp4, ogv=ogv, ffmpeg=ffmpeg, metrics=metrics
+    )
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return record_path
+
+
 def execute(
     plan: PlannedTake,
     graph: dict[str, Any],
     *,
     base_url: str,
     lock_path: Path,
+    already_locked: bool = False,
 ) -> Path:
-    """Submit one take. Caller has already required --owner-go."""
-    mp4 = plan.out_dir / f"{plan.stem}.mp4"
-    ogv = plan.out_dir / f"{plan.stem}.ogv"
-    record_path = plan.out_dir / f"{plan.stem}.take.json"
+    """Submit one take. Caller has already required --owner-go.
+
+    ``already_locked`` is for a sweep that holds the GPU lock across the batch.
+    """
     existing = existing_outputs(plan)
     if existing:
         raise ValueError(f"refusing to overwrite {existing[0]}")
+    if already_locked:
+        return _render(plan, graph, base_url=base_url)
     with gpu_lock(lock_path, plan):
-        patched = apply_slots(graph, plan, image_name=plan.still.name)
-        prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
-        ffmpeg = convert_mp4_to_ogv(mp4, ogv)
-        metrics = score_take_metrics(ogv, plan.still)
-        record = take_record(
-            plan, patched, prompt_id=prompt_id, mp4=mp4, ogv=ogv, ffmpeg=ffmpeg, metrics=metrics
-        )
-        record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    return record_path
+        return _render(plan, graph, base_url=base_url)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sheet", required=True)
-    parser.add_argument("--beat", default=None)
-    parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--branch", choices=("fast", "20step"), default="fast")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument(
-        "--owner-go",
-        action="store_true",
-        help="required to submit. Dry-run does not need it and does not submit.",
+def execute_sweep(
+    plan: SweepPlan,
+    graph: dict[str, Any],
+    *,
+    base_url: str,
+    lock_path: Path,
+    out_root: Path,
+) -> Path:
+    """Run pending takes under one lock. Records already on disk are left alone.
+
+    The summary is written even when a later take fails, so a resume can see
+    which rows finished.
+    """
+    pending = [item for item in plan.items if item.status == "pending"]
+    written: Path | None = None
+    try:
+        if pending:
+            with gpu_lock(lock_path, pending[0].plan, sweep_id=plan.sweep_id):
+                for item in pending:
+                    execute(
+                        item.plan,
+                        graph,
+                        base_url=base_url,
+                        lock_path=lock_path,
+                        already_locked=True,
+                    )
+    finally:
+        written = write_summary(plan, out_root)
+    return written
+
+
+def _refuse_without_go() -> int:
+    print(
+        "clip_run: refused. Pass --dry-run to plan, or --owner-go to submit. "
+        "Generation without owner-go is not run.",
+        file=sys.stderr,
     )
-    parser.add_argument("--width", type=int, default=None)
-    parser.add_argument("--height", type=int, default=None)
-    parser.add_argument("--workflow", type=Path, default=None)
-    parser.add_argument("--lock-file", type=Path, default=None)
-    parser.add_argument("--out-root", type=Path, default=None)
-    parser.add_argument("--base-url", default=os.environ.get("COMFYUI_URL", DEFAULT_BASE))
-    args = parser.parse_args(list(argv) if argv is not None else None)
+    return 2
 
-    if not args.dry_run and not args.owner_go:
-        print(
-            "clip_run: refused. Pass --dry-run to plan, or --owner-go to submit. "
-            "Generation without owner-go is not run.",
-            file=sys.stderr,
-        )
-        return 2
+
+def _main_sheet(args: argparse.Namespace) -> int:
     try:
         planned = plan_take(
             args.sheet,
@@ -565,11 +830,76 @@ def main(argv: Sequence[str] | None = None) -> int:
     except LockHeld as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
-    except (OSError, RuntimeError, urllib.error.URLError, KeyError) as exc:
+    except (OSError, RuntimeError, urllib.error.URLError, KeyError, ValueError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 1
     print(f"clip_run: wrote {record}")
     return 0
+
+
+def _main_sweep(args: argparse.Namespace) -> int:
+    out_root = OUT_ROOT if args.out_root is None else args.out_root
+    try:
+        plan = expand_sweep(
+            args.sweep,
+            workflow_path=args.workflow,
+            out_root=out_root,
+        )
+    except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+        print(f"clip_run: {exc}", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        print(format_sweep(plan))
+        return 0
+    graph = load_workflow(plan.items[0].plan.workflow_path if plan.items else args.workflow)
+    lock = args.lock_file or LOCK_PATH
+    try:
+        summary = execute_sweep(
+            plan,
+            graph,
+            base_url=args.base_url.rstrip("/"),
+            lock_path=lock,
+            out_root=out_root,
+        )
+    except LockHeld as exc:
+        print(f"clip_run: {exc}", file=sys.stderr)
+        return 2
+    except (OSError, RuntimeError, urllib.error.URLError, KeyError, ValueError) as exc:
+        print(f"clip_run: {exc}", file=sys.stderr)
+        return 1
+    print(f"clip_run: wrote {summary}")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sheet", default=None)
+    parser.add_argument("--sweep", type=Path, default=None)
+    parser.add_argument("--beat", default=None)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--branch", choices=("fast", "20step"), default="fast")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--owner-go",
+        action="store_true",
+        help="required to submit. Dry-run does not need it and does not submit.",
+    )
+    parser.add_argument("--width", type=int, default=None)
+    parser.add_argument("--height", type=int, default=None)
+    parser.add_argument("--workflow", type=Path, default=None)
+    parser.add_argument("--lock-file", type=Path, default=None)
+    parser.add_argument("--out-root", type=Path, default=None)
+    parser.add_argument("--base-url", default=os.environ.get("COMFYUI_URL", DEFAULT_BASE))
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if (args.sheet is None) == (args.sweep is None):
+        print("clip_run: pass exactly one of --sheet or --sweep", file=sys.stderr)
+        return 2
+    if not args.dry_run and not args.owner_go:
+        return _refuse_without_go()
+    if args.sweep is not None:
+        return _main_sweep(args)
+    return _main_sheet(args)
 
 
 if __name__ == "__main__":

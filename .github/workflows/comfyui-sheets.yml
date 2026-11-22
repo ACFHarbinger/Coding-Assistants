@@ -71,6 +71,9 @@ jobs:
       - name: clip runner dry run (GPU-free; no submit, no lock)
         run: uv run --frozen python game/tools/art/comfyui/clip_run.py --sheet measured-cut --dry-run
 
+      - name: clip sweep dry run (GPU-free; plan and estimate, no submit)
+        run: uv run --frozen python game/tools/art/comfyui/clip_run.py --sweep game/tools/art/comfyui/clips/sweeps/measured-cut-variants.json --dry-run
+
       - name: roster status (GPU-free; markdown table, --json checked by tests)
         run: uv run --frozen python game/tools/art/comfyui/sheet_status.py > /dev/null
         run: uv run --frozen python game/tools/art/comfyui/asset_rows_check.py

@@ -241,3 +241,4 @@ comfy-check:
     python3 game/tools/art/comfyui/regress.py --dry-run
     python3 game/tools/art/comfyui/regress.py --kind clip --dry-run
     python3 game/tools/art/comfyui/clip_run.py --sheet measured-cut --dry-run
+    python3 game/tools/art/comfyui/clip_run.py --sweep game/tools/art/comfyui/clips/sweeps/measured-cut-variants.json --dry-run

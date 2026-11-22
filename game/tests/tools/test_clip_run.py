@@ -234,5 +234,177 @@ class LockTests(unittest.TestCase):
             self.assertTrue((planned.out_dir / "demo-clip_glance_seed7_fast.mp4").is_file())
 
 
+def _sweep_file(root: Path) -> Path:
+    path = root / "sweep.json"
+    path.write_text(
+        json.dumps(
+            {
+                "format": "rp-clip-sweep@1",
+                "id": "demo",
+                "cells": [
+                    {
+                        "sheet": "demo-clip",
+                        "prompts": ["demo-clip", "demo-clip-tight"],
+                        "seeds": [7, 23],
+                        "branch": ["fast", "20step"],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _estimates(root: Path) -> Path:
+    path = root / "estimates.json"
+    path.write_text(json.dumps({"fast": [2, 3], "20step": [10, 15]}), encoding="utf-8")
+    return path
+
+
+class SweepTests(unittest.TestCase):
+    def test_expansion_names_every_prompt_seed_and_branch(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            (prompts / "demo-clip-tight.json").write_text(
+                json.dumps({"motion": "The camera stays still."}), encoding="utf-8"
+            )
+            plan = clip_run.expand_sweep(
+                _sweep_file(root),
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
+        stems = [item.plan.stem for item in plan.items]
+        self.assertEqual(len(stems), 8)
+        self.assertEqual(len(set(stems)), 8)
+        self.assertIn("demo-clip_glance_seed7_fast", stems)
+        self.assertIn("demo-clip_glance_tight_seed23_20step", stems)
+        self.assertNotIn("demo-clip_glance_demo-clip_seed7_fast", stems)
+        self.assertTrue(all(item.status == "pending" for item in plan.items))
+
+    def test_resume_skips_a_record_and_blocks_media_without_one(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            (prompts / "demo-clip-tight.json").write_text(
+                json.dumps({"motion": "The camera stays still."}), encoding="utf-8"
+            )
+            kwargs = {
+                "sheets_dir": sheets,
+                "prompts_dir": prompts,
+                "game_dir": game,
+                "out_root": root / "out",
+                "estimates_path": _estimates(root),
+            }
+            first = clip_run.expand_sweep(_sweep_file(root), **kwargs)
+            done = next(item for item in first.items if item.plan.stem.endswith("seed7_fast"))
+            done.plan.out_dir.mkdir(parents=True)
+            clip_run.take_record_path(done.plan).write_text("{}", encoding="utf-8")
+            blocked = next(
+                item
+                for item in first.items
+                if item.plan.stem == "demo-clip_glance_tight_seed7_20step"
+            )
+            (blocked.plan.out_dir / f"{blocked.plan.stem}.mp4").write_bytes(b"mp4")
+            plan = clip_run.expand_sweep(_sweep_file(root), **kwargs)
+            by_stem = {item.plan.stem: item.status for item in plan.items}
+            self.assertEqual(by_stem["demo-clip_glance_seed7_fast"], "skip")
+            self.assertEqual(by_stem["demo-clip_glance_tight_seed7_20step"], "blocked")
+            self.assertEqual(sum(item.status == "pending" for item in plan.items), 6)
+            low, high = clip_run.estimate_span(plan)
+            self.assertEqual((low, high), (3 * 2 + 3 * 10, 3 * 3 + 3 * 15))
+            text = clip_run.format_sweep(plan)
+            self.assertIn("6 pending", text)
+            self.assertIn("36-54 min", text)
+            self.assertIn("planning range, not a measurement", text)
+            self.assertIn("no GPU lock", text)
+
+    def test_config_file_holds_the_3090_ti_planning_range(self):
+        estimates, note = clip_run.load_estimates({}, clip_run.ESTIMATES_PATH)
+        self.assertEqual(estimates["fast"], (2, 3))
+        self.assertEqual(estimates["20step"], (10, 15))
+        self.assertIn("sweeps/estimates.json", note)
+
+    def test_owner_go_sweep_skips_records_and_writes_the_summary(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            (prompts / "demo-clip-tight.json").write_text(
+                json.dumps({"motion": "The camera stays still."}), encoding="utf-8"
+            )
+            out = root / "out"
+            plan = clip_run.expand_sweep(
+                _sweep_file(root),
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=out,
+                estimates_path=_estimates(root),
+            )
+            skip = plan.items[0]
+            clip_run.take_record_path(skip.plan).parent.mkdir(parents=True)
+            clip_run.take_record_path(skip.plan).write_text(
+                json.dumps({"metrics": {"flicker_median": 0.5}}), encoding="utf-8"
+            )
+            plan = clip_run.expand_sweep(
+                _sweep_file(root),
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=out,
+                estimates_path=_estimates(root),
+            )
+            calls: list[str] = []
+
+            def fake_execute(planned, _graph, *, base_url, lock_path, already_locked=False):
+                self.assertTrue(already_locked)
+                self.assertEqual(base_url, "http://127.0.0.1:9")
+                self.assertTrue(lock_path.is_file())
+                calls.append(planned.stem)
+                dest = clip_run.take_record_path(planned)
+                dest.write_text(
+                    json.dumps({"metrics": {"flicker_median": 1.25, "motion_median": 0.9}}),
+                    encoding="utf-8",
+                )
+                return dest
+
+            lock = root / ".gpu.lock"
+            with mock.patch.object(clip_run, "execute", side_effect=fake_execute):
+                summary = clip_run.execute_sweep(
+                    plan, {}, base_url="http://127.0.0.1:9", lock_path=lock, out_root=out
+                )
+            self.assertNotIn(skip.plan.stem, calls)
+            self.assertEqual(len(calls), 7)
+            self.assertFalse(lock.exists())
+            table = summary.read_text(encoding="utf-8")
+            self.assertIn("| motion |", table)
+            self.assertIn("| 1.25 |", table)
+            self.assertIn("| 0.90 |", table)
+            self.assertIn(f"| {skip.plan.stem} | skip |", table)
+
+    def test_sweep_dry_run_prints_and_refuses_without_owner_go(self):
+        sweep = TOOLS / "clips" / "sweeps" / "measured-cut-variants.json"
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            refused = clip_run.main(["--sweep", str(sweep)])
+        self.assertEqual(refused, 2)
+        self.assertIn("refused", err.getvalue())
+        existed = clip_run.LOCK_PATH.exists()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = clip_run.main(["--sweep", str(sweep), "--dry-run"])
+        self.assertEqual(code, 0)
+        text = buf.getvalue()
+        self.assertIn("measured-cut_blade-ready_prop-lock_seed7_fast", text)
+        self.assertIn("measured-cut_blade-ready_tight_seed7_20step", text)
+        self.assertIn("24-36 min", text)
+        self.assertIn("no GPU lock", text)
+        self.assertEqual(clip_run.LOCK_PATH.exists(), existed)
+
+
 if __name__ == "__main__":
     unittest.main()

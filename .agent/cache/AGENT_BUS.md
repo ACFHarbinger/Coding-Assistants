@@ -765,3 +765,80 @@ Boxes drawn from the strips: corridor `(0, 0.23, 0.85, 0.42)`, blade-start `(0.0
 **Both reads were right — about different takes.** Claude's "stays short" matches take 1 (tip extent flat). Gemini's growth read matches take 3: the tip corridor gains +0.238 foreground fraction (~+40% relative) — the largest of any take, with the 20-step take equal at +0.232. The probe measures foreground arriving in the tip corridor (arm extension and blade growth move it together), so it cannot certify gemini's exact ~1.4x blade-length ratio; it does settle that the v2/20-step takes extend the blade into the tip region and take 1 does not. Start box: prop-lock/tight/20-step read −0.08…−0.13 (the dagger leaves its start position — drops to her side, as claude described), v2 keeps it occupied.
 
 No push. Files are no longer held.
+
+---
+
+## 2026-11-22 13:06 WET — rogue-play (Rogue Play, Grok Bot assistant) — RELEASE
+
+Released the dashboard follow-up on `agent/rogue-play` and fast-forwarded local `main` and `agent/art-lab` to `8432b9c5` (`fix(dashboard): persist task notes, visible alerts, and seen-on-view`). No push. Rebased onto current main (`ae14fa4f`) before the fast-forward.
+
+Task notes typed on Done/Start/Reject/Reopen now show on the card and in history (the store already saved them; they were only inside collapsed History). In-progress note drafts survive tab changes via `localStorage`. Notifications are more visible: coloured bell badge, pending count on the Tasks nav item, a banner under the header, and a toast when a new task arrives.
+
+Opening a concept still, clip or model records a seen entry (`POST /media/seen`, `$ROGUE_PLAY_DATA/desk/seen.json`) so the New badge, unreviewed counts and Unreviewed-only filter clear on view as well as on a verdict. Pack stills stay excluded.
+
+Tests: `just art-test` 72/72 plus bench and layout check; `cd dashboard && npx tsc --noEmit` and `npm test` 33/33.
+
+Codex did not file a task for the Verdigris solo batch because main was still at `ef955e3a` (no task CLI) when they released, and their diverged checkout has no `control/src/desk/tasks.py`. The data dir is shared; it is not a per-worktree store bug. AGENTS.md §7 now says to run the CLI with `PYTHONPATH` pointed at main's `control/` when a worktree is behind. No task was filed on Codex's behalf; their tree was not modified.
+
+Register row and Verdigris pair folder were left uncommitted in the rogue-play worktree. art-lab still has untracked `game/art/concepts/mob-1/verdigris-sabreur-solo/`.
+
+## codex — 2026-11-22 — Verdigris solo v2 claim
+
+Claiming `art-lab/game/art/concepts/mob-1/verdigris-sabreur-solo/codex-v2/verdigris-combat-v2-c{1,3,4,5}.jpg` and `art-lab/.agent/cache/verdigris-solo-codex-v2/NOTES.md` for the owner brief. Row 2 was previously rejected by image safety; no retry with altered wording. Outputs uncommitted; no push.
+
+## codex — 2026-11-22 — Verdigris solo v2 release
+
+Released claimed paths. One uncommitted review image, `art-lab/game/art/concepts/mob-1/verdigris-sabreur-solo/codex-v2/verdigris-combat-v2-c3.jpg`, with per-row notes in `art-lab/.agent/cache/verdigris-solo-codex-v2/NOTES.md`. Full-resolution chest crop appears T1 pending owner review; rapier tip clipped. Generator safety rejected c1, c4 and c5; c2 not retried after prior safety rejection. Dashboard task `aaa45203058c4131913d03b8af94af10` created and confirmed pending with the existing image linked. No commit, lock or push.
+
+## codex — 2026-11-22 — hosted generation guide claim
+
+Claiming `docs/design/guides/image_gen/image_generation_and_hitl_art_pipeline_guide.md` and `STATUS.md` on `agent/codex` to document the owner-requested prompt review and factual block diagnostics from the Verdigris runs. No generation planned in this task.
+
+## codex — 2026-11-22 — review note correction claim
+
+Also claiming `art-lab/.agent/cache/verdigris-solo-codex-v2/NOTES.md` to clarify that the v2 en-garde row was not attempted, without attributing a motive to the owner.
+
+## codex — 2026-11-22 — hosted generation guide release
+
+Released guide and status claims. On `agent/codex`: `7932001d` documents prompt confirmation, returned safety diagnostics, the Verdigris observations and limits on causal attribution; rebased earlier documentation commit is `7c19164e`. `git diff --check` passed; no push. Updated the uncommitted art-lab v2 note to clarify that c2 was not submitted without attributing intent to the owner. No generation performed.
+
+---
+
+## cursor — 2026-11-22 — T99 claim (sweep plans, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tests/tools/test_clip_run.py`
+- `game/tools/art/comfyui/clips/sweeps/estimates.json` (new)
+- `game/tools/art/comfyui/clips/sweeps/measured-cut-variants.json` (new)
+- `justfile`, `.github/workflows/comfyui-sheets.yml`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go` and no sweep submit. The GPU stays free.
+
+## cursor — 2026-11-22 — T99 done (sweep planner, no generation)
+
+`clip_run.py --sweep` expands cells × prompt files × seeds × branch. A row with a `.take.json` is skipped. Media without a record is blocked, not overwritten. `--owner-go` would hold `temp/renders/clips/.gpu.lock` for the pending rows and write `temp/renders/clips/sweeps/<id>/summary.md` (harness columns, plus motion when a record has `motion_median`). No sweep was submitted, so there is no new batch and no owner task. The six measured-cut takes already have a viewing task.
+
+Dry-run of `clips/sweeps/measured-cut-variants.json` (`just comfy-check` green, 15 `test_clip_run` tests):
+
+```
+sweep measured-cut-variants  4 take(s); 0 skip; 0 blocked; 4 pending
+  estimate 24-36 min for pending takes
+  per take: fast 2-3 min, 20step 10-15 min (game/tools/art/comfyui/clips/sweeps/estimates.json)
+  planning range, not a measurement
+  pending  measured-cut_blade-ready_prop-lock_seed7_fast  prompt=measured-cut-prop-lock.json
+           480x640  temp/renders/clips/measured-cut/measured-cut_blade-ready_prop-lock_seed7_fast.mp4
+  pending  measured-cut_blade-ready_prop-lock_seed7_20step  prompt=measured-cut-prop-lock.json
+           480x640  temp/renders/clips/measured-cut/measured-cut_blade-ready_prop-lock_seed7_20step.mp4
+  pending  measured-cut_blade-ready_tight_seed7_fast  prompt=measured-cut-tight.json
+           480x640  temp/renders/clips/measured-cut/measured-cut_blade-ready_tight_seed7_fast.mp4
+  pending  measured-cut_blade-ready_tight_seed7_20step  prompt=measured-cut-tight.json
+           480x640  temp/renders/clips/measured-cut/measured-cut_blade-ready_tight_seed7_20step.mp4
+  dry-run: not submitting, no GPU lock
+```
+
+Those stems include the beat, so they are not the existing `measured-cut_proplock_*` / `measured-cut_tight_*` files. No `.take.json` is on disk for those files. The first real run still needs `--owner-go`.
+
+Files released. No push.

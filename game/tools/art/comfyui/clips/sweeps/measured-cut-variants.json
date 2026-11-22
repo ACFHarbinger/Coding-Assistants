@@ -1,0 +1,13 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "measured-cut-variants",
+  "cells": [
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": ["measured-cut-prop-lock", "measured-cut-tight"],
+      "seeds": [7],
+      "branch": ["fast", "20step"]
+    }
+  ]
+}
