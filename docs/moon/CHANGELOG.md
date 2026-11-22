@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs: record the owner's Blender, Krita and ComfyUI Desktop locations under `~/Downloads/Apps/` (glob, version tokens change; not on `PATH`) in AGENTS.md §6, `docs/DEVELOPMENT.md` and `STATUS.md`, plus GIMP, FFmpeg and Inkscape on `PATH` and OpenToonz as a Flatpak (`io.github.OpenToonz`)
+
 - feat(dashboard): Clips & assets screen — watch clips frame by frame, view stills and `.glb` models, record keep/maybe/reject verdicts; control API `/media/*` with Range support (read-only roots, verdict log in the data dir).
 
 - docs(art): Sprint 16 T92 — six clip prompt variants under `game/tools/art/comfyui/clips/prompts/` (tight, prop-lock, and short for `measured-cut` and `sparring-kiss`). `clip_run.py` still reads `<sheet-id>.json`, so the variants are not the live prompt. End-still brief: `docs/planning/measured-cut-end-still-brief.md` (Krita paint-over of the locked still, small wrist tilt, no file generated). Dry-run plans 2 sheets and 2 takes. No generation.

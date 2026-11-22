@@ -7,6 +7,7 @@ This monorepo houses the **Project Rogue Play** game client under [`game/`](../g
 ## Prerequisites
 
 - **Godot Engine 4.7.2:** Current pinned engine version (used in CI via `.github/workflows/godot-game.yml`). That is the version the project targets, not a filename. On the owner's Linux PCs the editor is not on `PATH`; it lives at `~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`. Glob for it (`ls ~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) because the version token changes as Godot is updated, then set `GODOT` to that path. See [AGENTS.md](../AGENTS.md) §6.
+- **Art tools (owner's Linux PCs):** Blender, Krita and ComfyUI Desktop live next to Godot in `~/Downloads/Apps/`, off `PATH`. Glob for them because the version tokens change: `ls ~/Downloads/Apps/blender-*-linux-x64/blender`, `ls ~/Downloads/Apps/krita-*-x86_64.appimage`, `ls ~/Downloads/Apps/comfyui-desktop-*-x86_64.AppImage` (Blender 5.3.0, Krita 5.3.4.1 and ComfyUI Desktop 1.1.9 as of 2026-11-22). GIMP, FFmpeg and Inkscape (apt) are system packages on `PATH`; OpenToonz is a Flatpak (`flatpak run io.github.OpenToonz`). See [AGENTS.md](../AGENTS.md) §6.
 - **CMake ≥ 3.22 & C++20 Compiler:** GCC 13+, Clang 16+, or MSVC 2022.
 - **Ninja (recommended):** For fast incremental native compilation (`-G Ninja`).
 - **Python 3.11+ & uv:** For pre-commit hooks, `gdtoolkit` (`gdlint`, `gdformat`), and tools test suites.

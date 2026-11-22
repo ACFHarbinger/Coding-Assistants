@@ -99,4 +99,21 @@ without templates: `--headless --path game --import`, then
 `--export-pack "Linux" <out>.pck`. `--import` dirties concept `.import`
 sidecars under `game/art/concepts/`; restore them afterwards.
 
+The art tools sit in the same folder, also off `PATH`, and their version
+tokens change too, so glob for them the same way rather than trusting the
+numbers below (current as of 2026-11-22):
+
+- Blender (5.3.0): `~/Downloads/Apps/blender-<version>-linux-x64/blender`
+  (glob `ls ~/Downloads/Apps/blender-*-linux-x64/blender`).
+- Krita (5.3.4.1): `~/Downloads/Apps/krita-<version>-x86_64.appimage`
+  (glob `ls ~/Downloads/Apps/krita-*-x86_64.appimage`).
+- ComfyUI Desktop (1.1.9):
+  `~/Downloads/Apps/comfyui-desktop-<version>-x86_64.AppImage`
+  (glob `ls ~/Downloads/Apps/comfyui-desktop-*-x86_64.AppImage`); the build
+  token in the filename changes with every release.
+
+GIMP, FFmpeg and Inkscape are system packages on `PATH` (`/usr/bin`;
+Inkscape from apt). OpenToonz is a Flatpak: run it with
+`flatpak run io.github.OpenToonz`.
+
 The history behind the protected-files rule is in this file's git history.
