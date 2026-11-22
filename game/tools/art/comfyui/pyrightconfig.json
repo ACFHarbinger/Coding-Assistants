@@ -24,7 +24,8 @@
     "../lora_training/train/run_record.py"
   ],
   "extraPaths": [
-    "."
+    ".",
+    "../../../.."
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "basic",

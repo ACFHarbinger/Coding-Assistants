@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(art): Sprint 15 T84 (`#116` call site, `#110` review) — clip sheets gain an optional `tags` list screened at the clip-tool call site by the shared deny-file `check()` (crawl-chain parity: whole-tag match → `log_hit` with the line number only → the sheet fails validation and no takes are planned; the guard test stays unchanged and the tool never opens the deny file). The `regress.py --kind clip --dry-run` report now prints each sheet's metric gates as columns (`gates  flicker med<=… p95<=… smeared=never smear_cells<=… | advisory drift/recolour/desat`, or `gates  unset` until the owner approves `#113`). Schema review against `thresholds.md` folded in: the single `max_flicker` became the two-sided `max_flicker_median`/`max_flicker_p95` the T79 gate needs, and `source.end_still` was added (required when route is `first_last_frame`). Also fixes the T81 `clip_sheet.py` docstring that named the deny file and tripped guard invariant 1 (7/8 tests passing on main HEAD before this)
+
 - docs(planning): record the owner's 2026-11-22 `#109` (P0-1) picks in `docs/planning/roadmap-proposals/shortlists.md` §5 and the video-assets-roadmap decisions log: combat card `measured_cut-locked.jpg`, romance/allure `sparring-kiss.jpg`, first sprite try both `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg` (Nightshade register row is an owner/Kimi-Mistral follow-up)
 
 - docs: record the owner's Godot editor path (`~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`; glob, not a hard-coded filename; not on `PATH`) and pack-only export notes in AGENTS.md §6, `docs/DEVELOPMENT.md`, and `game/BUILD_CPP.md`
