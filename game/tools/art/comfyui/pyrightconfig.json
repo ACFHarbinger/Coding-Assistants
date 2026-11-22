@@ -6,6 +6,7 @@
     "clip_compare.py",
     "pose_motion.py",
     "pose_from_bvh.py",
+    "pose_guide_preview.py",
     "run_batch.py",
     "pose_maps.py",
     "sheet_status.py",
@@ -21,7 +22,9 @@
     "../../../tests/tools/test_clip_metrics.py",
     "../../../tests/tools/test_clip_compare.py",
     "../../../tests/tools/test_pose_motion.py",
+    "../../../tests/tools/mocap_fixture.py",
     "../../../tests/tools/test_pose_from_bvh.py",
+    "../../../tests/tools/test_pose_guide_preview.py",
     "../../../tests/tools/test_character_lock_workflow.py",
     "../../../tests/tools/test_character_sheet_schema.py",
     "bg_pass.py",
@@ -51,7 +54,8 @@
   ],
   "extraPaths": [
     ".",
-    "../../../.."
+    "../../../..",
+    "../../../tests/tools"
   ],
   "pythonVersion": "3.11",
   "typeCheckingMode": "basic",

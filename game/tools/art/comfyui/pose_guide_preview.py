@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Motion-guide candidate previews from real mocap (T116).
+
+Wraps ``pose_from_bvh.py``: resolves the clip's skeleton, speed-scans it,
+cuts a window around the fastest motion of the chosen joint group
+(wrists for strikes/blocks, wrists+feet for step-and-counter), renders the
+guide (skeleton + silhouette + strip + GIF), and produces the two owner
+review artefacts:
+
+- ``composite.png`` — the locked still with the fitted skeleton overlaid at
+  frame 0 and at the wrist-speed peak, side by side;
+- a printed numeric read of the T111 animation-principles checklist
+  (upright height, weight transfer, anticipation, settle), plus a
+  ``guide.json`` manifest next to the frames.
+
+Nothing here judges the clip: the numbers are printed, not gated, and no
+candidate is claimed good. GPU-free (Blender headless on CPU).
+
+    python3 pose_guide_preview.py temp/mocap/cmu/02_05.bvh \
+        --label cmu-02_05-thrust --kind thrust --out-dir <dir>
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+TOOLS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+import pose_from_bvh  # noqa: E402
+import pose_motion  # noqa: E402
+
+STILL = Path("game/art/concepts/cards/measured_cut-locked.jpg")
+WINDOW_S = 3.0
+
+# Joint groups per candidate kind (OpenPose names on the scan output side we
+# use bone names from the mapping; here we name the OpenPose joints).
+GROUPS = {
+    "thrust": ("Rwr", "Lwr"),
+    "strike": ("Rwr", "Lwr"),
+    "parry": ("Rwr", "Lwr"),
+    "counter": ("Rwr", "Lwr", "Rank", "Lank"),
+}
+
+_WRIST = ("Rwr", "Lwr")
+
+
+def checklist_metrics(fractions: Sequence[dict[str, tuple[float, float]]]) -> dict[str, Any]:
+    """Numeric read of the T111 checklist on fitted joint fractions.
+
+    Front-orthographic honesty: depth motion (a forward step toward the
+    viewer) is invisible to these numbers; only its side-effects (pelvis
+    sway, hip height, arm path) show.
+    """
+    n = len(fractions)
+    nose_y = [f["nose"][1] for f in fractions]
+    pelvis = [
+        ((f["Rhip"][0] + f["Lhip"][0]) / 2, (f["Rhip"][1] + f["Lhip"][1]) / 2) for f in fractions
+    ]
+    wrists = [
+        (
+            abs(f["Rwr"][0] - fractions[i - 1]["Rwr"][0])
+            + abs(f["Rwr"][1] - fractions[i - 1]["Rwr"][1])
+            + abs(f["Lwr"][0] - fractions[i - 1]["Lwr"][0])
+            + abs(f["Lwr"][1] - fractions[i - 1]["Lwr"][1])
+        )
+        / 2
+        for i, f in enumerate(fractions)
+        if i > 0
+    ]
+    peak = max(range(len(wrists)), key=lambda i: wrists[i]) + 1 if wrists else 0  # frame index
+    upright_delta = max(nose_y) - min(nose_y)
+    pelvis_x_range = max(p[0] for p in pelvis) - min(p[0] for p in pelvis)
+    pelvis_y_range = max(p[1] for p in pelvis) - min(p[1] for p in pelvis)
+    pre_travel = sum(wrists[:peak]) if wrists else 0.0
+    total_travel = sum(wrists)
+    settle = (
+        sum(wrists[int(len(wrists) * 0.8) :]) / max(1, len(wrists) - int(len(wrists) * 0.8))
+        if wrists
+        else 0.0
+    )
+    peak_speed = max(wrists) if wrists else 0.0
+    return {
+        "frames": n,
+        "upright_nose_y_range_frac": round(upright_delta, 4),
+        "upright_within_3pct": bool(upright_delta <= 0.03),
+        "pelvis_x_range_frac": round(pelvis_x_range, 4),
+        "pelvis_y_range_frac": round(pelvis_y_range, 4),
+        "wrist_peak_frame": peak,
+        "wrist_peak_at_frac": round(peak / max(1, n - 1), 3),
+        "wrist_pre_peak_travel_frac": round(pre_travel / total_travel, 3) if total_travel else 0.0,
+        "wrist_settle_vs_peak": round(settle / peak_speed, 3) if peak_speed else 0.0,
+        "depth_note": "front orthographic: forward steps are invisible except via pelvis sway",
+    }
+
+
+def overlay_on_still(still: Path, joints: dict[str, tuple[float, float]], size: tuple[int, int]):
+    """The still dimmed with the fitted skeleton drawn on top (review aid)."""
+    from PIL import Image, ImageDraw, ImageEnhance
+
+    with Image.open(still) as source:
+        canvas = source.convert("RGB").resize(size, Image.Resampling.LANCZOS)
+    canvas = ImageEnhance.Brightness(canvas).enhance(0.5)
+    draw = ImageDraw.Draw(canvas)
+    width, height = size
+    pixels = {name: (x * width, y * height) for name, (x, y) in joints.items()}
+    stick = max(3, min(size) // pose_motion.STROKE_DIVISOR)
+    for i, (a, b) in enumerate(pose_motion.BONES):
+        color = pose_motion.BONE_COLORS[min(i, len(pose_motion.BONE_COLORS) - 1)]
+        p_a, p_b = pixels[pose_motion.KEYPOINTS[a - 1]], pixels[pose_motion.KEYPOINTS[b - 1]]
+        draw.line([p_a, p_b], fill=color, width=stick)
+    dot = max(2, stick // 2)
+    for name in pose_motion.KEYPOINTS:
+        p = pixels[name]
+        draw.ellipse(
+            [p[0] - dot, p[1] - dot, p[0] + dot, p[1] + dot],
+            fill=(255, 255, 255),
+            outline=(0, 0, 0),
+        )
+    return canvas
+
+
+def composite_preview(
+    still: Path,
+    fractions: Sequence[dict[str, tuple[float, float]]],
+    *,
+    peak_frame: int,
+    size: tuple[int, int],
+    labels: Sequence[str] = ("locked still", "frame 0 (fit)", "peak frame"),
+) -> Any:
+    """Side-by-side: still | frame 0 overlay | peak-frame overlay."""
+    from PIL import Image, ImageDraw
+
+    with Image.open(still) as source:
+        base = source.convert("RGB").resize(size, Image.Resampling.LANCZOS)
+    panels = [base, overlay_on_still(still, fractions[0], size)]
+    peak = min(max(peak_frame, 0), len(fractions) - 1)
+    if peak != 0:
+        panels.append(overlay_on_still(still, fractions[peak], size))
+    pad, label_h = 8, 18
+    sheet = Image.new(
+        "RGB",
+        (pad + len(panels) * (size[0] + pad), pad + label_h + size[1] + pad),
+        (24, 24, 28),
+    )
+    draw = ImageDraw.Draw(sheet)
+    for index, panel in enumerate(panels):
+        left = pad + index * (size[0] + pad)
+        sheet.paste(panel, (left, pad + label_h))
+        label = labels[index] if index < len(labels) else f"panel {index}"
+        draw.text((left + 2, pad + 3), label, fill=(230, 230, 230))
+    return sheet
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_candidate(
+    bvh: Path,
+    out_dir: Path,
+    *,
+    blender: Path,
+    kind: str,
+    label: str,
+    still: Path = STILL,
+    frames: int = 65,
+    size: tuple[int, int] = (480, 640),
+    window: tuple[int, int] | None = None,
+    window_s: float = WINDOW_S,
+) -> dict[str, Any]:
+    """One candidate guide: window -> fit -> render -> composite -> metrics."""
+    total, source_fps = pose_from_bvh.parse_bvh_header(bvh)
+    bones = pose_from_bvh.blender_bone_names(bvh, blender)
+    mapping = pose_from_bvh.resolve_joints(bones)
+    if window is None:
+        group = GROUPS.get(kind, GROUPS["strike"])
+        bone_group = [mapping[j] for j in group]
+        speeds = pose_from_bvh.blender_speed_scan(bvh, blender, list(mapping.values()))
+        window = pose_from_bvh.pick_window(
+            speeds,
+            bone_group,
+            fps=source_fps,
+            total_frames=total,
+            duration_s=window_s,
+            top=1,
+        )[0]
+    result = pose_from_bvh.convert(
+        bvh,
+        out_dir,
+        blender=blender,
+        frame_start=window[0],
+        frame_end=window[1],
+        frames=frames,
+        size=size,
+    )
+    if result.fractions is None:
+        raise RuntimeError("convert() returned no fractions")
+    metrics = checklist_metrics(result.fractions)
+    composite = composite_preview(
+        still, result.fractions, peak_frame=metrics["wrist_peak_frame"], size=size
+    )
+    composite_path = out_dir / "composite.png"
+    composite.save(composite_path)
+    manifest = {
+        "format": "rp-guide-preview@1",
+        "label": label,
+        "kind": kind,
+        "source_bvh": str(bvh),
+        "source_sha256": _sha256(bvh),
+        "source_fps": source_fps,
+        "window_frames": list(window),
+        "window_s": round((window[1] - window[0] + 1) / source_fps, 3),
+        "output_frames": frames,
+        "size": list(size),
+        "fit_scale": result.fit_scale,
+        "fit_mean_error_px": result.fit_error,
+        "checklist": metrics,
+        "note": "advisory preview; not claimed good; owner approval required before any generation",
+    }
+    manifest_path = out_dir / "guide.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return {
+        "manifest": manifest,
+        "composite": composite_path,
+        "manifest_path": manifest_path,
+        "result": result,
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("bvh", type=Path, help="BVH motion clip")
+    parser.add_argument("--label", required=True, help="candidate id (used for the out dir)")
+    parser.add_argument(
+        "--kind",
+        choices=sorted(GROUPS),
+        default="strike",
+        help="joint group for the auto window (default: strike)",
+    )
+    parser.add_argument("--out-dir", type=Path, required=True)
+    parser.add_argument("--still", type=Path, default=STILL)
+    parser.add_argument("--frames", type=int, default=65)
+    parser.add_argument("--window-start", type=int, default=None, help="manual BVH window start")
+    parser.add_argument("--window-end", type=int, default=None, help="manual BVH window end")
+    parser.add_argument("--blender", type=Path, default=None)
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    blender = args.blender or pose_from_bvh._find_blender()
+    if blender is None:
+        print("pose_guide_preview: no Blender binary found", file=sys.stderr)
+        return 2
+    window = None
+    if args.window_start is not None or args.window_end is not None:
+        if args.window_start is None or args.window_end is None:
+            print(
+                "pose_guide_preview: --window-start and --window-end go together", file=sys.stderr
+            )
+            return 2
+        window = (args.window_start, args.window_end)
+    try:
+        built = build_candidate(
+            args.bvh,
+            args.out_dir,
+            blender=blender,
+            kind=args.kind,
+            label=args.label,
+            still=args.still,
+            frames=args.frames,
+            window=window,
+        )
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+        print(f"pose_guide_preview: {exc}", file=sys.stderr)
+        return 2
+    manifest = built["manifest"]
+    checklist = manifest["checklist"]
+    print(
+        f"guide {manifest['label']}  window f{manifest['window_frames'][0]}-"
+        f"f{manifest['window_frames'][1]} ({manifest['window_s']}s)"
+    )
+    print(f"  fit scale={manifest['fit_scale']:.4f} mean-err={manifest['fit_mean_error_px']:.2f}px")
+    for key, value in checklist.items():
+        print(f"  {key}: {value}")
+    print(f"  wrote {built['composite']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

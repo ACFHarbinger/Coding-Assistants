@@ -46,12 +46,16 @@ DEFAULT_FRAMES = 65
 DEFAULT_FPS = 16.0
 STRIP_PICK = 13
 
-# Blender-side probe: import the BVH, dump per-frame world-space bone head
-# positions as JSON. Kept tiny on purpose; all decisions happen out here.
+# Blender-side probe with three modes. Kept tiny on purpose; all decisions
+# happen out here in plain Python:
+#   bones     -> dump the sorted bone-name list
+#   positions -> dump world bone heads for BVH frames start..end (all bones)
+#   scan      -> dump per-frame 3D speeds of the named bones over the whole
+#                clip (speeds[i] is the move between BVH frames i+1 and i+2)
 _BLENDER_PROBE = r"""
-import bpy, json, sys
+import bpy, json, math, sys
 argv = sys.argv[sys.argv.index("--") + 1:]
-bvh, start, end, out = argv[0], int(argv[1]), int(argv[2]), argv[3]
+mode, bvh = argv[0], argv[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if not hasattr(bpy.ops.import_anim, "bvh"):
     raise SystemExit("io_anim_bvh not available in this Blender build")
@@ -63,17 +67,43 @@ action = arm.animation_data.action if arm.animation_data else None
 if action is None:
     raise SystemExit("no action after BVH import")
 base = int(action.frame_range[0])  # BVH frame 1 lands here
+last = int(action.frame_range[1])
 scene = bpy.context.scene
-frames = []
-for k in range(start, end + 1):
-    scene.frame_set(base + k - 1)
-    bones = {}
-    for pb in arm.pose.bones:
-        w = arm.matrix_world @ pb.head
-        bones[pb.name] = [round(w.x, 5), round(w.y, 5), round(w.z, 5)]
-    frames.append({"frame": k, "bones": bones})
-with open(out, "w", encoding="utf-8") as fh:
-    json.dump({"frames": frames}, fh)
+
+def world_head(pb):
+    w = arm.matrix_world @ pb.head
+    return (round(w.x, 5), round(w.y, 5), round(w.z, 5))
+
+if mode == "bones":
+    out = {"bones": sorted(pb.name for pb in arm.pose.bones)}
+else:
+    if mode == "positions":
+        start, end = int(argv[2]), int(argv[3])
+        frames = []
+        for k in range(start, end + 1):
+            scene.frame_set(base + k - 1)
+            bones = {pb.name: world_head(pb) for pb in arm.pose.bones}
+            frames.append({"frame": k, "bones": bones})
+        out = {"frames": frames}
+    elif mode == "scan":
+        wanted = [n for n in argv[2].split(",") if n]
+        targets = [pb for pb in arm.pose.bones if pb.name in wanted]
+        speeds = {pb.name: [] for pb in targets}
+        prev = None
+        n = 0
+        for f in range(base, last + 1):
+            scene.frame_set(f)
+            cur = {pb.name: world_head(pb) for pb in targets}
+            if prev is not None:
+                for name, p in cur.items():
+                    speeds[name].append(round(math.dist(p, prev[name]), 5))
+            prev = cur
+            n += 1
+        out = {"frames": n, "speeds": speeds}
+    else:
+        raise SystemExit(f"unknown probe mode {mode}")
+with open(argv[-1], "w", encoding="utf-8") as fh:
+    json.dump(out, fh)
 """
 
 # OpenPose-18 joint -> accepted BVH bone aliases, normalized (lowercase,
@@ -141,15 +171,10 @@ def parse_bvh_header(path: Path) -> tuple[int, float]:
     return frames, fps
 
 
-def blender_positions(
-    bvh: Path,
-    blender: Path,
-    frame_start: int,
-    frame_end: int,
-) -> list[dict[str, tuple[float, float, float]]]:
-    """Per-frame world joint positions via a headless Blender probe."""
+def _run_probe(blender: Path, args: Sequence[str], timeout: int = 900) -> dict:
+    """Run the Blender probe; args are everything between ``--`` and out.json."""
     with tempfile.TemporaryDirectory() as raw:
-        out = Path(raw) / "bones.json"
+        out = Path(raw) / "out.json"
         proc = subprocess.run(
             [
                 str(blender),
@@ -158,24 +183,99 @@ def blender_positions(
                 "--python-expr",
                 _BLENDER_PROBE,
                 "--",
-                str(bvh),
-                str(frame_start),
-                str(frame_end),
+                *args,
                 str(out),
             ],
             capture_output=True,
             text=True,
             check=False,
-            timeout=600,
+            timeout=timeout,
         )
         if proc.returncode != 0 or not out.is_file():
             raise RuntimeError(
                 f"Blender probe failed (exit {proc.returncode}): {proc.stderr[-800:]}"
             )
-        raw_frames = json.loads(out.read_text(encoding="utf-8"))["frames"]
+        return json.loads(out.read_text(encoding="utf-8"))
+
+
+def blender_bone_names(bvh: Path, blender: Path) -> list[str]:
+    """Sorted bone names of the imported skeleton (for alias resolution)."""
+    return sorted(str(name) for name in _run_probe(blender, ["bones", str(bvh)])["bones"])
+
+
+def blender_positions(
+    bvh: Path,
+    blender: Path,
+    frame_start: int,
+    frame_end: int,
+) -> list[dict[str, tuple[float, float, float]]]:
+    """Per-frame world joint positions via a headless Blender probe."""
+    raw_frames = _run_probe(blender, ["positions", str(bvh), str(frame_start), str(frame_end)])[
+        "frames"
+    ]
     return [
         {name: (p[0], p[1], p[2]) for name, p in frame["bones"].items()} for frame in raw_frames
     ]
+
+
+def blender_speed_scan(
+    bvh: Path,
+    blender: Path,
+    bones: Sequence[str],
+) -> dict[str, list[float]]:
+    """Per-frame 3D speed of the named bones over the whole clip.
+
+    CMU clips start with a bind pose: frame 1 is all-zero rotations and the
+    frame1->frame2 interval is an artificial pop, so the first interval is
+    dropped. Afterwards ``speeds[bone][i]`` is the distance moved between
+    BVH frames i+2 and i+3 (1-based), so index i describes motion around
+    BVH frame i+2.
+    """
+    raw = _run_probe(blender, ["scan", str(bvh), ",".join(bones)], timeout=1800)
+    return {
+        name: [float(v) for v in series[1:]] for name, series in raw["speeds"].items() if series
+    }
+
+
+def aggregate_speed(speeds: dict[str, list[float]], joints: Sequence[str]) -> list[float]:
+    """Mean per-frame speed across the given joints (shortest series length)."""
+    series = [speeds[j] for j in joints if speeds.get(j)]
+    if not series:
+        raise ValueError(f"none of the joints {joints} appear in the scan")
+    n = min(len(s) for s in series)
+    return [sum(s[i] for s in series) / len(series) for i in range(n)]
+
+
+def pick_window(
+    speeds: dict[str, list[float]],
+    joints: Sequence[str],
+    *,
+    fps: float,
+    total_frames: int,
+    duration_s: float = 3.0,
+    min_gap_s: float = 2.0,
+    top: int = 1,
+) -> list[tuple[int, int]]:
+    """Top ``top`` non-overlapping BVH frame windows around the fastest motion.
+
+    The aggregate speed curve is scanned for peaks; each window is
+    ``duration_s`` long centred on a peak, clamped to 1..total_frames.
+    """
+    agg = aggregate_speed(speeds, joints)
+    width = max(2, min(round(duration_s * fps), total_frames))
+    gap = max(1, round(min_gap_s * fps))
+    work = list(agg)
+    picks: list[tuple[int, int]] = []
+    for _ in range(top):
+        best = max(range(len(work)), key=lambda i: work[i])
+        # agg index i describes motion around BVH frame i+2 (1-based; the
+        # scan dropped the bind-pose pop at frame 1)
+        centre = best + 2
+        start = max(1, min(centre - width // 2, total_frames - width + 1))
+        picks.append((start, start + width - 1))
+        lo, hi = max(0, best - gap // 2), min(len(work), best + gap // 2)
+        work[lo:hi] = [0.0] * (hi - lo)
+    return picks
 
 
 def project(
@@ -322,6 +422,9 @@ class PoseVideoResult:
     written: tuple[Path, ...]
     fit_scale: float | None
     fit_error: float | None
+    # Fitted joint fractions per output frame (post-fit, before pixel
+    # scaling); None only when convert() was never run.
+    fractions: tuple[dict[str, tuple[float, float]], ...] | None = None
 
 
 def convert(
@@ -395,7 +498,11 @@ def convert(
             pose_motion.write_gif(pngs, gif_path, fps=fps, half_size=(size[0] // 2, size[1] // 2))
             written.append(gif_path)
     return PoseVideoResult(
-        frames=frames, written=tuple(written), fit_scale=scale, fit_error=fit_err
+        frames=frames,
+        written=tuple(written),
+        fit_scale=scale,
+        fit_error=fit_err,
+        fractions=tuple(fractions),
     )
 
 
