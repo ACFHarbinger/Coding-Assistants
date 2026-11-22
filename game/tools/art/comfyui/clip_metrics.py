@@ -22,6 +22,21 @@ foreground extent and edge energy inside a box per frame. It exists because
 the #99 pilot's real failure was a prop changing length; a growing prop drifts
 its extent series. It is a review trigger, not a gate: character motion,
 camera motion, and flat cel regions all move the same numbers.
+
+T102 additions for action beats:
+
+- ``--action`` scores drift against ``PROPOSED_ACTION_DRIFT_BAND`` (9-14)
+  instead of the near-still band 5-7, which whole-body beats trip by design.
+- ``--motion-track`` prints the start-pose-referenced progress proxy: travel
+  (start-to-peak changed-pixel fraction), loop (last frame vs first), and
+  hold (end stillness). It cannot say what moved — dagger or whole body —
+  and nothing in a 2D diff can say whether the motion "reads as an attack"
+  (no intent, no depth).
+- Hand/prop contact was tried and skipped: a connected-components check on
+  the fist+dagger box reads fully connected (cohesion 1.00) on every
+  measured-cut take, including the ones the owner read as floating or
+  clipping. Geometry cannot see contact; catching those cases needs the
+  first/last-frame route (pinned end pose), not a metric.
 """
 
 from __future__ import annotations
@@ -61,6 +76,15 @@ PROPOSED_DRIFT_BAND = (5.0, 7.0)  # mean LAB; outside → human look, not auto-f
 # At 2 fps all takes read inflated (1.8-4.1 LAB), so judge motion on the 12 fps
 # final pass only. Proposed, not owner-approved.
 PROPOSED_MOTION_FLOOR = 0.7
+# T102 proposed drift band for action beats (the body is supposed to leave the
+# source still), calibrated 2026-11-22 on the measured-cut takes at 12 fps
+# (agent bus T102): arm-only beats read 4.6-7.3 median drift, committed
+# whole-body action reads 11.6-12.7 (body 12.05, feint 11.64, lunge 12.69),
+# and the one chaotic take that invented a second figure read 15.10. Outside
+# the band in either direction earns a human look, not an auto-fail: under =
+# the body never moved on a beat that should; over = chaos/added figures.
+# Proposed, not owner-approved; n=4 action takes.
+PROPOSED_ACTION_DRIFT_BAND = (9.0, 14.0)
 
 EXTENT_BG_DELTA = 24  # grey levels from the border median that count as foreground
 
@@ -259,8 +283,112 @@ def probe_prop(frames: Sequence[Path], box: tuple[float, float, float, float]) -
     return PropProbe(box=box4, extent_series=tuple(extents), edge_series=tuple(edges))
 
 
-def evaluate_proposed(score: ClipScore) -> list[str]:
-    """Verdict lines against the thresholds.md §3 proposal (not owner-approved)."""
+@dataclass(frozen=True)
+class MotionTrack:
+    """Start-pose-referenced change track: an intent/progress proxy (T102).
+
+    Each sampled frame is compared to the first sampled frame (the start
+    pose); ``changed_fraction`` is the share of pixels at least
+    ``EXTENT_BG_DELTA`` grey levels away. It answers three review questions
+    without object detection: how much of the picture the motion committed
+    (travel), whether the end pose returns to the start (loop closure), and
+    whether the take settles at the end (hold). It cannot say what moved —
+    the dagger alone and the whole body both change pixels — and it cannot
+    say whether she "attacks": no intent, and no depth ("toward the viewer"
+    is not visible in a 2D clip). Values are sampling-dependent; compare
+    only numbers taken at the same fps and frame cap.
+    """
+
+    changed_series: tuple[float, ...]  # fraction of pixels changed vs the first frame
+
+    @property
+    def travel(self) -> float:
+        """Max changed fraction vs the start pose: start-to-peak displacement."""
+        return max(self.changed_series)
+
+    @property
+    def peak_index(self) -> int:
+        """Index of the frame most changed from the first (the committed pose)."""
+        return max(range(len(self.changed_series)), key=lambda i: self.changed_series[i])
+
+    @property
+    def peak_fraction(self) -> float:
+        """Where in the clip the peak happens, 0-1 (0.5 = mid-clip)."""
+        if len(self.changed_series) < 2:
+            return 0.0
+        return self.peak_index / (len(self.changed_series) - 1)
+
+    @property
+    def loop_gap(self) -> float:
+        """Changed fraction in the last frame: loop closure (0 = back at start)."""
+        return self.changed_series[-1]
+
+    @property
+    def closes_loop(self) -> bool:
+        """Heuristic: the take returns near the start pose and really moved."""
+        return self.travel >= 0.05 and self.loop_gap <= 0.4 * self.travel
+
+    @property
+    def hold_step(self) -> float:
+        """Mean frame-to-frame changed-fraction step over the final 20%.
+
+        Near zero means the take stops changing at the end (held end pose or
+        a settled loop); high means it is still travelling when it cuts.
+        """
+        count = max(2, len(self.changed_series) // 5)
+        tail = self.changed_series[-count:]
+        steps = [abs(b - a) for a, b in itertools.pairwise(tail)]
+        return sum(steps) / len(steps) if steps else 0.0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "changed_series": list(self.changed_series),
+            "travel": self.travel,
+            "loop_gap": self.loop_gap,
+            "closes_loop": self.closes_loop,
+            "hold_step": self.hold_step,
+            "peak_fraction": self.peak_fraction,
+        }
+
+
+def track_motion(frames: Sequence[Path]) -> MotionTrack:
+    """Changed-pixel fraction of each frame vs the first frame.
+
+    The first sampled frame is the start pose (I2V/FLF takes start on the
+    source still), so the series begins at exactly 0.0. GPU-free; values are
+    only comparable to other tracks taken at the same sampling.
+    """
+    from PIL import Image
+
+    if not frames:
+        raise ValueError("track_motion needs at least one frame")
+    reference: list[int] | None = None
+    size: tuple[int, int] = (0, 0)
+    changed: list[float] = []
+    for frame in frames:
+        with Image.open(frame) as image:
+            grey = image.convert("L")
+            size = grey.size
+            pixels = frame_metrics._pixels(grey)
+        if reference is None:
+            reference = pixels
+            changed.append(0.0)
+            continue
+        width, height = size
+        different = sum(
+            1 for i in range(width * height) if abs(pixels[i] - reference[i]) >= EXTENT_BG_DELTA
+        )
+        changed.append(different / (width * height))
+    return MotionTrack(changed_series=tuple(changed))
+
+
+def evaluate_proposed(score: ClipScore, *, action: bool = False) -> list[str]:
+    """Verdict lines against the thresholds.md §3 proposal (not owner-approved).
+
+    With ``action=True`` the drift line uses ``PROPOSED_ACTION_DRIFT_BAND``
+    (T102, whole-body beats) instead of the near-still band; every other
+    verdict is unchanged.
+    """
     lines: list[str] = []
     if score.flicker_median is not None:
         med_ok = score.flicker_median <= PROPOSED_FLICKER_MEDIAN
@@ -288,17 +416,14 @@ def evaluate_proposed(score: ClipScore) -> list[str]:
         f"proposed gate smear cells {score.smear_cells} "
         f"{'<=' if cells_ok else '>'} {PROPOSED_SMEAR_CELLS}  {'pass' if cells_ok else 'FAIL'}"
     )
-    low, high = PROPOSED_DRIFT_BAND
+    low, high = PROPOSED_ACTION_DRIFT_BAND if action else PROPOSED_DRIFT_BAND
+    label = "action drift" if action else "advisory drift"
     if score.drift_median < low:
-        lines.append(
-            f"advisory drift {score.drift_median:.2f} under band {low:g}-{high:g} — human look"
-        )
+        lines.append(f"{label} {score.drift_median:.2f} under band {low:g}-{high:g} — human look")
     elif score.drift_median > high:
-        lines.append(
-            f"advisory drift {score.drift_median:.2f} over band {low:g}-{high:g} — human look"
-        )
+        lines.append(f"{label} {score.drift_median:.2f} over band {low:g}-{high:g} — human look")
     else:
-        lines.append(f"advisory drift {score.drift_median:.2f} in band {low:g}-{high:g}")
+        lines.append(f"{label} {score.drift_median:.2f} in band {low:g}-{high:g}")
     return lines
 
 
@@ -308,6 +433,8 @@ def format_report(
     probes: Sequence[PropProbe] = (),
     *,
     proposed: bool = True,
+    action: bool = False,
+    track: MotionTrack | None = None,
 ) -> str:
     """The thresholds.md columns for one take, one block per probe."""
     flicker = (
@@ -330,7 +457,13 @@ def format_report(
         f"  recolour med={score.recolour_cells:.0f}  desat med={score.desat_cells:.0f}",
     ]
     if proposed:
-        lines.extend(f"  {line}" for line in evaluate_proposed(score))
+        lines.extend(f"  {line}" for line in evaluate_proposed(score, action=action))
+    if track is not None:
+        lines.append(
+            f"  progress travel={track.travel:.3f} loop={track.loop_gap:.3f} "
+            f"hold={track.hold_step:.4f} peak@{track.peak_fraction:.0%} "
+            f"changed-pixel fraction vs first frame; cannot read intent or depth"
+        )
     for probe in probes:
         lines.append(
             f"  probe {probe.box}: extent net={probe.extent_net:+.3f} "
@@ -338,6 +471,27 @@ def format_report(
             f"{'CHANGING — inspect' if probe.changing_extent else 'steady'}"
         )
     return "\n".join(lines)
+
+
+def score_take_tracked(
+    ogv: Path,
+    still: Path,
+    *,
+    fps: float = NET_FPS,
+    max_frames: int = NET_MAX_FRAMES,
+    probe_boxes: Sequence[tuple[float, float, float, float]] = (),
+) -> tuple[ClipScore, list[PropProbe], MotionTrack]:
+    """Sample ``ogv`` once; score it, probe boxes, and the centroid track."""
+    if not ogv.is_file():
+        raise FileNotFoundError(f"take not found: {ogv}")
+    if not still.is_file():
+        raise FileNotFoundError(f"source still not found: {still}")
+    with tempfile.TemporaryDirectory() as raw:
+        frames = clip_sheet.sample_ogv(ogv, Path(raw), fps=fps, max_frames=max_frames)
+        score = score_sampled(still, frames)
+        probes = [probe_prop(frames, box) for box in probe_boxes]
+        track = track_motion(frames)
+    return score, probes, track
 
 
 def score_take(
@@ -348,15 +502,10 @@ def score_take(
     max_frames: int = NET_MAX_FRAMES,
     probe_boxes: Sequence[tuple[float, float, float, float]] = (),
 ) -> tuple[ClipScore, list[PropProbe]]:
-    """Sample ``ogv`` with ffmpeg and score it against ``still``. GPU-free."""
-    if not ogv.is_file():
-        raise FileNotFoundError(f"take not found: {ogv}")
-    if not still.is_file():
-        raise FileNotFoundError(f"source still not found: {still}")
-    with tempfile.TemporaryDirectory() as raw:
-        frames = clip_sheet.sample_ogv(ogv, Path(raw), fps=fps, max_frames=max_frames)
-        score = score_sampled(still, frames)
-        probes = [probe_prop(frames, box) for box in probe_boxes]
+    """Score ``ogv`` against ``still``. GPU-free."""
+    score, probes, _ = score_take_tracked(
+        ogv, still, fps=fps, max_frames=max_frames, probe_boxes=probe_boxes
+    )
     return score, probes
 
 
@@ -400,6 +549,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="skip the proposed-gate verdict lines (values are not owner-approved)",
     )
+    parser.add_argument(
+        "--action",
+        action="store_true",
+        help="score a whole-body action beat: drift verdicts use the T102 action band",
+    )
+    parser.add_argument(
+        "--motion-track",
+        action="store_true",
+        help="also print the T102 centroid track (travel/loop/hold progress proxy)",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     fps = args.fps
@@ -411,13 +570,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     max_frames = NET_MAX_FRAMES if max_frames is None else max_frames
 
     try:
-        score, probes = score_take(
+        score, probes, track = score_take_tracked(
             args.ogv, args.still, fps=fps, max_frames=max_frames, probe_boxes=args.probe_box
         )
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"clip_metrics: {exc}", file=sys.stderr)
         return 2
-    print(format_report(str(args.ogv), score, probes, proposed=not args.no_proposed))
+    print(
+        format_report(
+            str(args.ogv),
+            score,
+            probes,
+            proposed=not args.no_proposed,
+            action=args.action,
+            track=track if args.motion_track else None,
+        )
+    )
     if args.json is not None:
         payload: dict[str, Any] = {
             "ogv": str(args.ogv),
@@ -427,6 +595,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "score": score.to_dict(),
             "probes": [probe.to_dict() for probe in probes],
         }
+        if args.motion_track:
+            payload["motion_track"] = track.to_dict()
         args.json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {args.json}")
     return 0

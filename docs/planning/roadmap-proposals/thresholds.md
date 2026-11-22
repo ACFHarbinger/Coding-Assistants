@@ -51,7 +51,6 @@ Measured on the `.ogv`, frames sampled at 2 fps for the overnight net (12 fps fo
 - **One clip is not a calibration set.** These numbers bound "known watchable" (VC16-2) and "known static" (the floor). The `#99` pilot must re-run this harness; if its watched-acceptable numbers disagree with §3, §3 changes before any gate binds.
 
 ## 5. #116 guard coverage (with Mistral, T80b)
-
 Question: does the deny-file guard cover clip prompt and clip tag/catalogue files when
 they appear? Findings (guard read-only; the four protected files are unchanged):
 
@@ -59,3 +58,82 @@ they appear? Findings (guard read-only; the four protected files are unchanged):
 2. **Match semantics are line-based, per the owner's spec**: invariant 2 fails any tracked text file whose *whole normalized line* equals a deny entry (a one-tag-per-line catalogue is covered; a tag embedded mid-line in JSON is not — same as today's stills sheets, where embedded tags are screened at call sites by `banned_tags.check()`, not by the guard). Clip runners must therefore screen embedded tag lists with `banned_tags.check()` exactly like the stills pipeline; that is a call site in the clip tool, not a guard change.
 3. **Nothing in the four protected files needs to change for clips.** If the owner ever wants embedded-tag scanning inside the guard, that is a spec change to the guard test itself — post it for approval; my recommendation is not to (call sites cover it; the line-based spec avoids false positives).
 4. Minor observation, no action: invariant 1 (only the module opens the deny file) scans `.py` only; a shell/config file naming the deny path would not trip it. Leave as-is unless the owner wants the extension set widened — that too is a protected-file edit.
+
+## 6. Action beats (T102 proposal, 2026-11-22)
+
+Measured on the ten measured-cut takes (`.ogv` at 12 fps final-pass sampling,
+`clip_metrics.py`; drift is median mean-LAB vs `measured_cut-locked.jpg`).
+The §3 band was calibrated on near-still takes; the whole-body beats trip it
+by design, so action beats get their own advisory band. **All values in this
+section are proposed, not owner-approved; the action sample is n=4.**
+
+### 6.1 Action-beat drift band: 9–14
+
+| take | beat kind | drift median | owner verdict |
+| --- | --- | --- | --- |
+| `v2_seed7_20step` | arm-only | 4.58 | reject (grip + knife clips through hand) |
+| `proplock_seed7_fast` | arm-only | 6.28 | reject (aimless, knife looks floating) |
+| `v2_seed23_fast` | arm-only | 6.31 | reject (solid grip, aimless arm) |
+| `v2_seed7_fast` | arm-only | 6.40 | reject (best of batch, still aimless) |
+| `tight_seed7_fast` | arm-only | 6.82 | reject (as proplock) |
+| `blade-ready_seed7_fast` (take 1) | arm-only | 7.28 | reject (awkward arm + grip) |
+| `feint_seed7_fast` | whole-body | 11.64 | reject (aimless, less dynamic) |
+| `body_seed7_fast` | whole-body | 12.05 | maybe (aimless but might iterate) |
+| `lunge_seed7_fast` | whole-body | 12.69 | pending owner task (reads as attack) |
+| `parry_seed7_fast` | whole-body | 15.10 | expected reject (invents a second figure, smeared 40) |
+
+Arm-only beats cluster at 4.6–7.3 (the §3 band holds for them); committed
+whole-body action sits at 11.6–12.7; the one chaotic take that invented a
+second figure reads 15.1. **Proposed: action beats use a 9–14 median drift
+band** (`PROPOSED_ACTION_DRIFT_BAND`, `clip_metrics --action`): under 9 on a
+beat that should move the body = the body never moved (the batch-1 failure);
+over 14 = usually chaos or added figures. Outside → human look, not auto-fail.
+
+Two neighbouring observations, no gate change proposed yet (no owner-accepted
+action take exists to recalibrate against): the accepted-quality arm-only
+takes keep smear cells ≤ 4, while every whole-body take flags 5–12 cells
+(skirt/hair edges in motion), and the 4-step fast branch on fast action trips
+the flicker p95 5.0 gate (`lunge` 5.59). If the owner accepts an action take
+that also fails those two, the smear-cell and flicker p95 gates need their
+own action-beat variants; until then they stay as-is and over-read.
+
+### 6.2 Progress proxy: travel / loop / hold
+
+`clip_metrics --motion-track` and the `clip_compare` rows report, per take:
+**travel** (peak changed-pixel fraction vs the first sampled frame =
+start-to-peak displacement), **loop** (last frame vs first = loop closure),
+and **hold** (mean changed-fraction step over the final 20% = end stillness),
+plus the peak position. Measured on the takes:
+
+| take | travel | loop | hold | peak at |
+| --- | --- | --- | --- | --- |
+| `lunge` | 0.347 | 0.097 | 0.024 | 69% |
+| `body` | 0.312 | 0.113 | 0.021 | 67% |
+| `feint` | 0.252 | 0.170 | 0.003 | 56% |
+| `parry` | 0.430 | 0.204 | 0.006 | 33% |
+| six arm-only takes | 0.13–0.18 | ≈ travel | ≤ 0.009 | 85–100% |
+
+Whole-body action reads travel ≥ 0.25 and (for `lunge`, which reviewers read
+as looping) a loop well under travel; the arm-only batch reads small travel
+with **loop ≈ travel and the peak at the last frame** — a slow wander away
+from the start pose that never comes back, which is exactly the "aimless"
+note the owner gave all six. Static floor: a q8-encoded static still scores
+0.0000 on all three, so codec noise does not produce signal.
+
+What it cannot say: which body part moved (dagger-only and whole-body motion
+change the same pixels); whether the motion "reads as an attack"; and any
+depth ("toward the viewer" is not visible in a 2D diff). Values are
+sampling-dependent — compare only numbers taken at the same fps and cap.
+
+### 6.3 Hand/prop contact check: tried, skipped
+
+A connected-components probe on the fist+dagger box (does the blade region
+stay attached to the fist) was implemented and run against the ground truth:
+component cohesion reads 1.00 (fully connected) on **every** take, including
+`proplock` (owner: "knife looks floating") and `20step` (owner: "knife
+literally clips through her hand"). Floating and clipping are appearance
+reads, not geometry — a floating knife still touches the hand in 2D pixels,
+and a clipping knife is also one connected blob. No cheap pixel signal
+separates them; catching those cases structurally is what the
+first/last-frame route (pinned end pose, T104/T105) is for. No contact
+metric ships.

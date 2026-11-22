@@ -180,6 +180,90 @@ class PropProbeTests(unittest.TestCase):
                 clip_metrics.probe_prop(frames, (0.0, 0.0, 1.2, 1.0))
 
 
+class ActionBandTests(unittest.TestCase):
+    def _score(self, drift: float) -> clip_metrics.ClipScore:
+        return clip_metrics.ClipScore(
+            frames=5,
+            flicker_median=1.0,
+            flicker_p95=2.0,
+            flicker_max=2.0,
+            smeared=False,
+            smear_cells=0,
+            drift_median=drift,
+            drift_p95=drift,
+            drift_max=drift,
+            recolour_cells=0.0,
+            desat_cells=0.0,
+            flicker_series=(1.0, 1.0, 1.0, 1.0),
+            drift_series=(drift, drift, drift, drift, drift),
+        )
+
+    def test_action_flag_switches_the_drift_band(self):
+        inside = clip_metrics.evaluate_proposed(self._score(12.0), action=True)
+        self.assertTrue(any("action drift 12.00 in band 9-14" in line for line in inside), inside)
+        over = clip_metrics.evaluate_proposed(self._score(15.5), action=True)
+        self.assertTrue(any("action drift 15.50 over band" in line for line in over), over)
+        under = clip_metrics.evaluate_proposed(self._score(6.0), action=True)
+        self.assertTrue(any("action drift 6.00 under band" in line for line in under), under)
+
+    def test_default_band_is_unchanged(self):
+        lines = clip_metrics.evaluate_proposed(self._score(6.0))
+        self.assertTrue(any("advisory drift 6.00 in band 5-7" in line for line in lines), lines)
+        self.assertFalse(any("action drift" in line for line in lines), lines)
+
+
+class MotionTrackTests(unittest.TestCase):
+    """Synthesized frames: a 60x60 bright square moving on a dark canvas."""
+
+    SIZE = (288, 384)
+    SQUARE = 60
+
+    def _frames(self, tmp: Path, xs: list[int]) -> list[Path]:
+        frames = []
+        for i, x in enumerate(xs):
+            image = Image.new("L", self.SIZE, 16)
+            for px in range(x, x + self.SQUARE):
+                for py in range(150, 150 + self.SQUARE):
+                    image.putpixel((px, py), 235)
+            path = tmp / f"t{i}.png"
+            image.save(path)
+            frames.append(path)
+        return frames
+
+    def test_out_and_back_closes_the_loop(self):
+        with tempfile.TemporaryDirectory() as raw:
+            # steps of 12 keep every displacement under the 60px box width, so
+            # the changed fraction grows monotonically instead of saturating
+            frames = self._frames(Path(raw), [20, 32, 44, 56, 68, 56, 44, 32, 20])
+            track = clip_metrics.track_motion(frames)
+        self.assertEqual(track.changed_series[0], 0.0)
+        # peak displacement 48 px: symmetric difference of two 60x60 boxes
+        # with a 12 px overlap = 2 * 60 * 48 changed pixels
+        expected_travel = 2 * self.SQUARE * 48 / (self.SIZE[0] * self.SIZE[1])
+        self.assertAlmostEqual(track.travel, expected_travel, places=4)
+        self.assertEqual(track.loop_gap, 0.0)
+        self.assertTrue(track.closes_loop)
+        self.assertAlmostEqual(track.peak_fraction, 4 / 8)
+
+    def test_one_way_does_not_close_the_loop(self):
+        with tempfile.TemporaryDirectory() as raw:
+            frames = self._frames(Path(raw), [20, 32, 44, 56, 68])
+            track = clip_metrics.track_motion(frames)
+        self.assertAlmostEqual(track.loop_gap, track.travel)
+        self.assertFalse(track.closes_loop)
+        self.assertEqual(track.peak_index, len(frames) - 1)
+
+    def test_settled_end_has_small_hold_step(self):
+        with tempfile.TemporaryDirectory() as raw:
+            frames = self._frames(Path(raw), [20, 70, 120, 170, 220, 220, 220, 220])
+            track = clip_metrics.track_motion(frames)
+        self.assertEqual(track.hold_step, 0.0)
+
+    def test_empty_frames_raise(self):
+        with self.assertRaises(ValueError):
+            clip_metrics.track_motion([])
+
+
 @unittest.skipUnless(VC16_OGV.is_file() and shutil.which("ffmpeg"), "needs VC16-2 and ffmpeg")
 class Vc16ReproductionTests(unittest.TestCase):
     """The published thresholds.md numbers must reproduce on the pilot clip.
@@ -258,6 +342,50 @@ class CliTests(unittest.TestCase):
                 code = clip_metrics.main([str(tmp / "none.ogv"), "--still", str(tmp / "none.jpg")])
         self.assertEqual(code, 2)
         self.assertIn("clip_metrics:", stderr.getvalue())
+
+    def test_motion_track_and_action_flags_print_their_lines(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 96)
+            ogv = tmp / "take.ogv"
+            encode = shutil.which("ffmpeg")
+            assert encode is not None
+            import subprocess
+
+            proc = subprocess.run(
+                [
+                    encode,
+                    "-y",
+                    "-v",
+                    "error",
+                    "-loop",
+                    "1",
+                    "-i",
+                    str(still),
+                    "-t",
+                    "2",
+                    "-r",
+                    "8",
+                    "-c:v",
+                    "libtheora",
+                    "-q:v",
+                    "6",
+                    str(ogv),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = clip_metrics.main(
+                    [str(ogv), "--still", str(still), "--motion-track", "--action"]
+                )
+            self.assertEqual(code, 0)
+            out = stdout.getvalue()
+            self.assertIn("progress travel=", out)
+            self.assertIn("action drift", out)
 
 
 if __name__ == "__main__":
