@@ -80,7 +80,7 @@ These are the practices that have worked best on this project so far. They are r
 **Reviewing and deciding**
 
 - **Reviewing each image full size, one at a time, works best**, with zoom crops of face, hands, torso, hips, and every point where two characters touch ([§16](#16-review-checklists-with-zoom-crops)). Thumbnails and contact sheets hid serious anatomy failures in the GB round, so they make a poor review surface; the existing contact-sheet tools remain in the repo ([§14](#14-scripts-for-framing-zoom-crops-and-provenance)).
-- **Reporting blocked generations, with the row and exact prompt, and not resubmitting them** has kept rounds honest and avoided pushing against hosted filters. If the wording changes, treating it as a new round with its own log keeps the record clear ([§11](#11-filters-blocks-and-the-local-fallback)).
+- **Reporting blocked generations with the row, exact prompt and returned diagnostic** keeps rounds honest. Record attempts separately and follow the provider's safeguards ([§11](#11-filters-blocks-and-the-local-fallback)).
 - **Showing the owner the template and slot table before a round runs** catches conflicts and unwanted additions early ([§6](#6-the-prompt-template-and-slot-table-workflow)).
 - **Leaving decisions to the owner** — which images are kept, what changes next, what is locked or committed — and checking a file's byte size and sha256 against the approved file before any lock.
 
@@ -358,7 +358,7 @@ Points from the current guide that change our practice:
 - **Masks are hints.** "Masking with GPT Image is entirely prompt-based"; the model "may not follow its exact shape". The mask must be the same format and size as the image and carry an alpha channel.
 - **Markup edits.** Sunburst and Flare accept a transparent PNG annotation layer (`markup`) the same size as the first image; you circle what should change and describe it in the prompt. Do not combine `markup` with `mask`.
 - **Moderation.** `moderation` is `auto` (default) or `low` ("less restrictive filtering"). It does not turn the usage policy off.
-- **Blocks.** A block returns `error.type = "image_generation_user_error"` and `error.code = "moderation_blocked"`, optionally with `moderation_details.moderation_stage` (`input`, `output`, or `unknown`) and coarse `categories`. The guide says not to retry these automatically without changing the request. This project goes further: do not retry the blocked prompt at all ([§11](#11-filters-blocks-and-the-local-fallback)). Log the stage and categories; an `output`-stage block means the prompt passed and the picture did not.
+- **Blocks.** A block can return `error.type = "image_generation_user_error"` and `error.code = "moderation_blocked"`, optionally with `moderation_details.moderation_stage` (`input`, `output`, or `unknown`) and coarse `categories`. Record exactly what was returned, including its request ID. An `output` stage locates the reported check; it does not identify which visual detail or prompt phrase caused the result.
 - **Safety identifier.** `safety_identifier` (a hashed, stable id) replaces the deprecated `user` parameter. Recommended for applications that serve end users; for the owner's own rounds it is optional.
 - **Limitations stated by the vendor.** Up to about two minutes latency on complex prompts; imprecise text placement; occasional failure to keep recurring characters consistent across generations; difficulty placing elements precisely in structured layouts.
 
@@ -692,11 +692,12 @@ Plan for that, rather than trying to defeat it.
 
 1. **Count it.** A round of 10 with 3 blocks is `attempted 10, passed 7, blocked 3`, with the exact blocked prompt, the row number, and any stage or category the API returned (OpenAI's `moderation_details`; the xAI SDK's `respect_moderation`).
 2. **Report it.** The per-image review lists blocked rows by id, alongside the passed ones.
-3. **Leave it unretried.** Resubmitting the same prompt, or the same prompt with a new seed, adds nothing to the record and pushes against the filter. OpenAI's guide also says not to retry moderation blocks automatically without changing the request.
-4. **Diagnose across the round, not per image.** If every block shares a phrase (GD: bare-breasted / cutout wording), that phrase is the finding.
-5. **Change the wording in a new round** if the owner wants to continue, as a garment, a drape, or a pose, keeping the character. The clothing guide §16.5 and the pose guide §10.4 are the worked examples. Log it as a new round whose single change is that wording.
-6. **If the whole direction blocks**, say so and move one step on the coverage scale, or move the round to ComfyUI.
-7. **Skip tricks.** Encoding the prompt, misspelling a word, or splitting it across turns circumvents the filter, which the vendors' terms prohibit; denial paragraphs tend to backfire. Stating the positive works better: *original character, clearly adult woman, adult face, adult proportions.*
+3. **Show the owner the exact template, each row and any reference inputs before a run.** Wait for the owner's confirmation of the prompts. Preserve the actual submitted prompt and identify reference images separately from generated outputs.
+4. **Separate evidence from hypotheses.** Compare the exact inputs, returned stage and categories, and any known model, seed and settings. If several blocked rows share wording, record the association; it does not prove that wording caused the block. A single block is not enough to isolate a cause.
+5. **Keep provider decisions visible.** Report the actual result and request ID; do not silently substitute a different service or use prompt tricks to evade a safeguard. Any later attempt should be separately logged, consistent with the provider's requirements, and confirmed with the owner before it runs.
+6. **Treat output as variable.** A previous pass does not establish that another attempt or a changed prompt will pass. An output-stage rejection does not reveal the generated image or its precise triggering detail.
+
+**Verdigris comparison, 2026-11-22.** Five pair-comparison requests with a character-design reference returned images. In the subsequent text-only solo v2 run, no reference image was submitted: one row returned an image, while three returned `moderation_blocked` at the output stage (one with categories `sexual` and `violence`, two with `sexual`). The remaining row was not attempted in that run after a prior output-stage block reported category `other`. The pair and solo prompts and requested compositions differed, and the tool did not expose a seed or precise model version. These results establish what was returned, not why a particular result was blocked.
 
 **A block log row**
 
@@ -1002,7 +1003,7 @@ The model proposes. A person disposes. An agent can prepare the round, run it wh
 This is the loop to run, in order. Skipping to "upscale the one I sort of like" is how a bad hand becomes a shipping hand.
 
 1. **Write the round before you generate.** One sentence for the change. The template and slot table, or the exact positive prompt. The frame. The model id or the workflow file. The reference hashes, in order. Show it to the owner.
-2. **Sanity check, then generate** (3–5 when the template is new or the edit is hard, then around 10). Blocks count, errors count. `passed + blocked + errors` equals `attempted`. Blocked rows are reported, not resubmitted.
+2. **Sanity check, then generate** (3–5 when the template is new or the edit is hard, then around 10). Blocks count, errors count. `passed + blocked + errors` equals `attempted`. Report blocked rows and any later attempts separately.
 3. **Save every file at full size** with a name that carries the round and row (`gd-04.png`), and hash it.
 4. **Review every image individually, full size, with zoom crops** ([§16](#16-review-checklists-with-zoom-crops)). No contact sheets. Write a note per image: identity, anatomy, attribute ownership, the one change, coverage, artefacts. List blocked rows by id.
 5. **A person picks.** They are picking identity, anatomy, the adult read, the silhouette, the one change, and whether the hands are even worth fixing. An agent lists observations and may rank; an agent does not pick the lock.
@@ -1016,7 +1017,7 @@ This is the loop to run, in order. Skipping to "upscale the one I sort of like" 
 flowchart LR
   P["Template, slot table, round log"] --> Q["Sanity check 3–5"]
   Q --> G["Round of at least 10"]
-  G --> S["Every file full size; pass, block, error counts; blocks not retried"]
+  G --> S["Every file full size; pass, block and error counts; record attempts"]
   S --> R["Per-image review with zoom crops"]
   R --> H["Human pick"]
   H --> K["Paint-over in Krita"]
@@ -1259,7 +1260,7 @@ A checklist of what has worked. `round_log.py` and `provenance.py` check a few o
 
 1. **Template and slot table reviewed by the owner before the round runs.**
 2. **Each image reviewed full size, individually, with zoom crops**, rather than on contact sheets.
-3. **Blocked generations reported and not resubmitted.** A wording change goes into a new round.
+3. **Blocked generations reported with their returned diagnostics.** Record each attempt separately and confirm any later prompts with the owner.
 4. **Decisions left to the owner.** Lock and commit after an explicit owner approval of those bytes, checked with `provenance.py verify --expect-sha256 --expect-bytes`; if the hash moved, the approval no longer covers the file.
 5. **Banned terms kept out of guides, prompts, and logs** — the repo's guard test checks tracked files ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)).
 6. **The project's own images as references** (crops of this project's generations, `pose_maps.py` skeletons, mannequins you posed), and characters described as original, clearly adult characters.

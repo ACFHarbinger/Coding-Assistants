@@ -64,6 +64,7 @@ merged.
 
 ## Lessons learned
 
+- Hosted image blocks report a stage and sometimes broad categories, not a precise triggering detail. Record the exact inputs, request ID and result; confirm prompts with the owner before a run and distinguish observations from hypotheses.
 - The video and assets roadmap was adopted 2026-11-21: a new six-cell video pilot comes before stills-into-the-build; in-engine import is for evaluation until an owner lock and a ROADMAP or GDD note; Claude's AGENTS.md §3 ComfyUI claim is closed.
 - Pre-reset GitHub issue numbers in docs need `docs/moon/ISSUE_RENUMBERING.md`. `docs/moon/ROADMAP.md` still has no `## 3` section (it jumps from §2 to §4). One ROADMAP cite (`user://settings.cfg` (#45)) was already doubtful in the old numbering and was left unmapped.
 - An existing draft clip can test playback before another generation experiment. Runtime manifest acceptance and export inclusion are separate: broad resource export settings need a package-content check.
