@@ -13,7 +13,7 @@ This file is `elite_2_brief.md` because she is the second documented stage elite
 - **Eyes:** Warm amber-brown behind the lenses. `TODO(owner): confirm eye colour off the draft; the glasses sit in front of them.`
 - **Glasses:** Narrow amber-copper frames. A constant signature, like the Prelate's ring or Thalassa's dogtags. Keep them on in every fight shot unless a later expression sheet says otherwise.
 - **Skin:** Fair with warm peach. Distinct from Thalassa's tan and from Charlotte's rose-flushed warm fair white.
-- **Marks:** Violet and amber reagent splatters on the chest and midriff, in the draft's star-burst pattern, once retinted off lime-green. No Conservatory rank tattoo and no "Master NYX" brand. She is not branded.
+- **Marks:** Violet and amber reagent splatters on the chest and midriff, in the draft's star-burst pattern, once retinted off lime-green. No Conservatory rank tattoo.
 
 ---
 
@@ -65,7 +65,7 @@ No phases. The coat, vials, and flasks stay. Presentation changes are one silhou
 | Brewing | The amber flask is the telegraph mass. It fills or brightens across Brew (1/2) and (2/2). The badge already publishes the Throw. | `TODO(owner): the exact glow, and whether a hip vial empties into the flask.` |
 | After Drink | A cobalt-violet flush or glow on the throat or the raised flask, not a wardrobe change and not a green glow. Draught is active. | `TODO(owner): how long that glow holds (proposal: for the two Draught turns).` |
 | Throwing | The amber flask goes forward; a wet-reagent arc. Not a fencing lunge. | `TODO(owner): a throw pose distinct from the idle pour.` |
-| `defeated` | Not decided. Art does not need a captured or distressed read. | `TODO(owner): whether a defeated presentation exists.` |
+| `defeated` | Not decided. | `TODO(owner): whether a defeated presentation exists.` |
 
 `TODO(owner): climax-adjacent or flustered rows, if Allure presentation on a human elite is wanted. High Allure is bark-only in [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0 until then.`
 
@@ -128,7 +128,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 
 - **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
 - **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → the Sabreur Pair → Scissor-Glaive Dancer → Cord-Bound Bailiff → Ember-Retort Still → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
-- **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair and without a brand from Nyxara. Do not write her as a double agent, or the Conservatory as a declared Sovereign front, or spend Scarlett's client mystery on her (`enemy_bible.md` §13; `lore_bible.md` §4.2, §11.0). The already-entangled halls make a discreet reagent channel possible; they do not make her Nyxara's pet.
+- **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair. The already-entangled halls make a discreet reagent channel possible.
 
 > **Proposal (not canon) — her place in the halls.**
 >
@@ -138,13 +138,13 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 > **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner).
 
 - **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal, not canon: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist who do not share a lab, a paper, or a boss fight. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
-- **Scarlett:** Poison is dishonourable in the salon; guns are fair play (`character_2_brief.md` §5; `lore_bible.md` §4.2). The duellists hate her for the poison, not for a pistol. Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate, and does not name Scarlett's client.
+- **Scarlett:** Poison is dishonourable in the salon; guns are fair play (`character_2_brief.md` §5; `lore_bible.md` §4.2). The duellists hate her for the poison, not for a pistol. Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate.
 
 ---
 
 ### 9.2 Voice
 
-Bearing: clinical, amused, unhurried, a little condescending. Lab and recipe metaphors. She never runs the fight as a Conservatory exam in Thalassa's sense, and she never preaches loyalty in Nyxara's.
+Bearing: clinical, amused, unhurried, a little condescending. Lab and recipe metaphors.
 
 Draft lines, changeable, not canon:
 
@@ -191,11 +191,10 @@ The session direction leaves exact HP and amounts open. The **[H]** cycle is rec
 
 ### 9.4 Foil and relationships
 
-- **Charlotte:** no personal history is on file. Optional method contrast, not a lock: Charlotte holds a line; Verity treats a body as a mixture and will not be rushed. Do not write a mentorship, and do not reuse Thalassa's grievance.
+- **Charlotte:** no personal history is on file. Optional method contrast, not a lock: Charlotte holds a line; Verity treats a body as a mixture and will not be rushed.
 - **Aster:** both are Conservatory scientists. That is not a collaboration. See §9.1.
 - **Vaelen:** reagent client only, in the lore proposal. Verity is not present in the Sovereign Sanctum fight, and is not a third Flesh-Smith.
-- **Nyxara:** no brand, no devotion, no dungeon-reward lore. Keep her off that bond.
-- **Thalassa:** colleagues in the same already-entangled halls, at most. Verity does not deliver the "I only ever saw one of them" warning and does not write the post-exam field note.
+- **Thalassa:** colleagues in the same already-entangled halls, at most.
 - **Rose-Halo Prelate:** both can appear as elites in the same stage, and both can appear after stage 1 (owner). Different lessons (compound Charge literacy versus brew-and-tick tempo). A run may take one, both, or neither, depending on the map decision in `run_structure.md` §3.
 - **Scarlett:** optional honour-and-poison bark, §9.1. Not a gate.
 
