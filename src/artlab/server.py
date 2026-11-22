@@ -95,6 +95,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         self._dispatch("PUT")
 
+    def do_PATCH(self) -> None:
+        self._dispatch("PATCH")
+
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self._cors()
@@ -151,7 +154,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 body = None
                 if method == "POST" and path.endswith("/image"):
                     raw = self._read_bytes()
-                elif method in {"POST", "PUT"}:
+                elif method in {"POST", "PUT", "PATCH"}:
                     body = self._read_json()
                 desk = desk_handle(method, path, query, body, raw, image_name)
                 if desk is None:
@@ -249,8 +252,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return False
-        return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree"}
-                or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/"))
+        return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
+                or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
                 or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:
@@ -386,7 +389,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         if _CORS_ORIGIN.fullmatch(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name, authorization")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, OPTIONS")
             self.send_header("Vary", "Origin")
 
     def _send(self, status: int, body: bytes | dict, content_type: str = "application/json; charset=utf-8") -> None:

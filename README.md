@@ -38,6 +38,46 @@ The selection is owner-only once accounts exist, is kept in memory and under
 `ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still override those paths.
 `repo_root()` itself is unchanged.
 
+## Owner tasks
+
+`$ROGUE_PLAY_DATA/desk/tasks.json` holds owner tasks and notifications. Writes
+take an exclusive lock and replace the file atomically, so the CLI and the API
+can share the store. The desk server does not need to be running for an agent
+to file a task.
+
+```bash
+# From the repository root (or any worktree). PYTHONPATH=control is required.
+PYTHONPATH=control python3 -m src.main task add \
+  --title "Review Verdigris combat batch" \
+  --description "Five combat stills for identity, hands and props." \
+  --where "Review / concepts / mob-1" \
+  --by codex \
+  --item art-lab:game/art/concepts/mob-1/a.png \
+  --item art-lab:game/art/concepts/mob-1/b.png
+
+PYTHONPATH=control python3 -m src.main task list --status pending
+PYTHONPATH=control python3 -m src.main task update <id> --status in_progress --note "started"
+just task-add title="Review Verdigris combat batch" --description "..." --where "Review / concepts / mob-1" --by codex --item art-lab:game/art/concepts/mob-1/a.png
+just tasks --status pending
+just task-update id="<id>" --status done --note "kept"
+```
+
+`--item` is `worktree:path` under `game/art/concepts`, `temp/renders/clips`, or
+`temp/renders/models` (short form: `art-lab:concepts:mob-1/a.png`). If `--link`
+is omitted, the CLI builds a Review deep link from the items. Links must be
+in-app hash routes (`#/review?...`); external URLs and `javascript:` are
+rejected. Title, description, where, and created_by are length-capped.
+
+`GET /tasks` lists tasks (optional `status`, `open=1`). `POST /tasks` creates
+one. `PATCH /tasks/<id>` updates `status` (`pending`, `in_progress`, `done`,
+`rejected`), an optional `note`, and `read`. `POST /tasks/read` marks open
+tasks read. Status moves: pending → in_progress / done / rejected; in_progress
+→ done / rejected / pending; done or rejected → pending (reopen).
+
+`GET /media/unreviewed` counts concept stills, clips and models that have no
+owner verdict yet, across the selected read worktrees. Listings also set
+`reviewed` on each file. Pack stills are not counted.
+
 ## Accounts and transport
 
 Bootstrap the first owner locally before using the API:
