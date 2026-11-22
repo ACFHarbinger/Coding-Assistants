@@ -24,6 +24,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,11 @@ PROVENANCE_PATH = GAME_DIR / "tools" / "art" / "comfyui" / "provenance.jsonl"
 REGISTER_PATH = GAME_DIR / "art" / "ai-register.csv"
 
 CLIP_KINDS = ("clip", "sprite_frames")
+
+# A clip's tier is a link to its source still (owner decision 27): a clip row must
+# not carry its own `tier`, and a locked clip's source-still register row must name
+# a tier (T0/T1/T2) as a word before the clip can become a manifest row.
+TIER_WORD = re.compile(r"\bT[012]\b")
 
 
 def res_to_game(path: str) -> str | None:
@@ -126,13 +132,27 @@ def check_entries(
 
         # Rule 3: ai-register.csv row (source still for clips/sprite_frames).
         if entry.get("kind") in CLIP_KINDS:
+            if "tier" in entry:
+                problems.append(
+                    f"{where}: clip/sprite_frames must link its source still's tier, not store one"
+                )
             register_file = str(entry.get("source", {}).get("still", ""))
         else:
             register_file = game_rel
         if not register_file:
             problems.append(f"{where}: clip/sprite_frames has no source.still")
-        elif not any(r.get("file") == register_file for r in register):
-            problems.append(f"{where}: no ai-register.csv row with file {register_file!r}")
+        else:
+            rows = [r for r in register if r.get("file") == register_file]
+            if not rows:
+                problems.append(f"{where}: no ai-register.csv row with file {register_file!r}")
+            elif entry.get("kind") in CLIP_KINDS and not any(
+                TIER_WORD.search(" ".join(str(v) for v in r.values())) for r in rows
+            ):
+                # a take with owner verdict `keep` still cannot be a locked manifest
+                # row unless the source still names a tier (owner decision 27)
+                problems.append(
+                    f"{where}: source still {register_file!r} register row names no tier (T0/T1/T2)"
+                )
     return problems
 
 

@@ -173,8 +173,11 @@ class AssetRowsCheckTests(unittest.TestCase):
         # register row for the .ogv but not for the source still -> fail
         self._reg(["art/clips/pilot.ogv"])
         self.assertTrue(any("measured_cut-locked" in p for p in self._run()))
-        # source still registered -> pass
+        # source still registered with a tier word (decision 27) -> pass
         self._reg(["art/clips/pilot.ogv", "art/concepts/cards/measured_cut-locked.jpg"])
+        lines = self.register.read_text(encoding="utf-8").splitlines()
+        lines[-1] += ",row says T1"
+        self.register.write_text("\n".join(lines) + "\n", encoding="utf-8")
         self.assertEqual(self._run(), [])
 
     def test_duplicate_id_and_missing_file_fail(self) -> None:
@@ -207,6 +210,32 @@ class AssetRowsCheckTests(unittest.TestCase):
             [{"id": "card.x", "path": "assets/cards/x.png", "kind": "card_art", "status": "draft"}]
         )
         self.assertTrue(any("not a res:// path" in p for p in self._run()))
+
+    def test_locked_clip_needs_tier_on_source_still_and_no_own_tier(self) -> None:
+        sha = self._write_asset("art/clips/pilot.ogv")
+        self._write_asset("art/concepts/cards/measured_cut-locked.jpg", b"jpg")
+        base = {
+            "id": "measured_cut_intro",
+            "path": "res://art/clips/pilot.ogv",
+            "kind": "clip",
+            "status": "locked",
+            "sha256": sha,
+            "provenance_id": "measured_cut_intro",
+            "source": {"still": "art/concepts/cards/measured_cut-locked.jpg"},
+        }
+        self._prov([{"asset_id": "measured_cut_intro", "outputs": ["art/clips/pilot.ogv"]}])
+        # register row without a tier word -> locked clip must fail (decision 27)
+        self._manifest([dict(base)])
+        self._reg(["art/concepts/cards/measured_cut-locked.jpg"])
+        self.assertTrue(any("names no tier" in p for p in self._run()))
+        # with a tier word in the row -> pass
+        lines = self.register.read_text(encoding="utf-8").splitlines()
+        lines[1] = lines[1].replace('"', "") + ",row notes say T1 here"
+        self.register.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        self.assertEqual(self._run(), [])
+        # a stored tier on the clip row itself -> fail (tier is a link, not a value)
+        self._manifest([dict(base, tier="T1")])
+        self.assertTrue(any("must link" in p for p in self._run()))
 
     def test_real_repo_manifest_passes(self) -> None:
         # the central manifest on main has only placeholder rows -> exempt, ok
