@@ -23,12 +23,17 @@
       "type": "object",
       "required": ["still"],
       "additionalProperties": false,
-      "description": "The locked still this clip comes from. No tier field: the clip inherits the still's tier.",
+      "description": "The locked still this clip comes from. No tier field: the clip inherits the still's tier. For the first_last_frame route, end_still is the approved end frame (thresholds.md: FLF end-frames reuse the stills report against it).",
       "properties": {
         "still": {
           "type": "string",
           "pattern": "^art/concepts/.+\\.(jpg|jpeg|png)$",
           "description": "Locked still, relative to game/. Must exist."
+        },
+        "end_still": {
+          "type": "string",
+          "pattern": "^art/concepts/.+\\.(jpg|jpeg|png)$",
+          "description": "Approved end still for first_last_frame takes, relative to game/. Must exist. Required when route is first_last_frame; ignored otherwise."
         }
       }
     },
@@ -61,6 +66,11 @@
     },
     "metrics": {
       "$ref": "#/$defs/metrics"
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional embedded tag list (e.g. inherited from the source still). Not screened by the guard test (line-based); the clip tool screens it at the call site with banned_tags.check(), exactly like the stills pipeline."
     },
     "notes": {
       "type": "string"
@@ -106,11 +116,15 @@
     "metrics": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Threshold columns. Values stay null or omitted until the owner approves #113 (Kimi T79). Flicker and smeared are intended as gates; drift, recolour and desaturate are advisory, per T79. Compared on the import_path artefact, not the generator output.",
+      "description": "Threshold columns keyed exactly as in docs/planning/roadmap-proposals/thresholds.md (T79, #113). Values stay null or omitted until the owner approves them. Flicker (median and p95), smeared, and smear cells are gates; drift, recolour, and desaturate are advisory, per T79. Compared on the import_path artefact, not the generator output.",
       "properties": {
-        "max_flicker": {
+        "max_flicker_median": {
           "type": ["number", "null"],
-          "description": "Gate, pending #113. Frame-to-frame flicker bound."
+          "description": "Gate, pending #113. Median frame-to-frame flicker bound (thresholds.md: median <= 2.5 proposed)."
+        },
+        "max_flicker_p95": {
+          "type": ["number", "null"],
+          "description": "Gate, pending #113. p95 frame-to-frame flicker bound (thresholds.md: p95 <= 5.0 proposed). The two-sided flicker gate needs both keys."
         },
         "smeared": {
           "type": ["boolean", "null"],

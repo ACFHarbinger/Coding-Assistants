@@ -9,9 +9,12 @@ Take names are ``<sheet-id>_<beat>_seed<N>.ogv``. ``import_path`` points at the
 Theora file the engine loads (see ``docs/planning/godot-video-support-check.md``).
 A clip's tier is a link to its source still, not a stored field.
 
-Metric threshold values stay unset until #113 (Kimi T79). Clip prompts use
-exactly the stills deny-file guard in ``config/banned_tags.txt`` (AGENTS.md §1);
-this module does not copy or restate that list.
+Metric threshold keys mirror ``docs/planning/roadmap-proposals/thresholds.md``
+(Kimi T79, #113); values stay unset until the owner approves them. Clip sheets
+use exactly the stills deny-file guard (AGENTS.md §1); this module does not
+copy or restate that list and never opens the deny file itself — an embedded
+tag list is screened through ``banned_tags.check()`` at the call site, like
+the crawl chain.
 """
 
 from __future__ import annotations
@@ -37,15 +40,22 @@ ROUTES = ("local_i2v", "hosted", "first_last_frame")
 FORMAT = "rp-clip-sheet@1"
 OUTPUT_SUFFIX = ".ogv"
 
-# Threshold keys reserved for #113. Values stay None until the owner approves them.
+sys.path.insert(0, str(REPO_ROOT))
+from pipeline.src.filter import banned_tags  # noqa: E402
+
+# Threshold keys reserved for #113, named exactly as in thresholds.md (T79).
+# Values stay None until the owner approves them.
 METRIC_FIELDS = (
-    "max_flicker",
+    "max_flicker_median",
+    "max_flicker_p95",
     "smeared",
     "max_smear_cells",
     "max_frame_drift",
     "max_recolour_cells",
     "max_desat_cells",
 )
+GATE_FIELDS = ("max_flicker_median", "max_flicker_p95", "smeared", "max_smear_cells")
+ADVISORY_FIELDS = ("max_frame_drift", "max_recolour_cells", "max_desat_cells")
 
 
 @dataclass(frozen=True)
@@ -205,6 +215,21 @@ def validate_against_schema(
                 errors.append(f"{path}: items are not unique")
 
 
+def screen_sheet_tags(sheet_id: str, tags: Iterable[object]) -> str | None:
+    """Deny-file screen for a sheet's embedded tag list, crawl-chain parity.
+
+    ``banned_tags.check`` matches whole tags only (case- and separator-folded).
+    On a hit the match is logged — line number only, never a keyword — and a
+    human-readable reason is returned; ``validate_sheet`` then rejects the
+    sheet, so no takes are planned from it.
+    """
+    hit_line = banned_tags.check(tags)
+    if hit_line is None:
+        return None
+    banned_tags.log_hit(source="clip-sheet", item=sheet_id, line=hit_line)
+    return f"deny-file hit at line {hit_line}: sheet {sheet_id!r} tag list is screened out"
+
+
 def validate_sheet(
     data: dict[str, Any],
     *,
@@ -229,6 +254,20 @@ def validate_sheet(
         errors.append(f"$.source.still: missing file game/{still}")
     if data["route"] not in ROUTES:
         errors.append(f"$.route: {data['route']!r} is not a known route")
+    tags = data.get("tags")
+    if tags:
+        reason = screen_sheet_tags(sheet_id, tags)
+        if reason is not None:
+            errors.append(f"$.tags: {reason}")
+    source = data["source"]
+    end_still = source.get("end_still")
+    if data["route"] == "first_last_frame" and not end_still:
+        errors.append("$.source.end_still: required when route is 'first_last_frame'")
+    elif end_still:
+        if not SOURCE_STILL_RE.fullmatch(end_still):
+            errors.append(f"$.source.end_still: {end_still!r} is not a concept still path")
+        elif check_source_exists and not (game_root / end_still).is_file():
+            errors.append(f"$.source.end_still: missing file game/{end_still}")
     return errors
 
 
@@ -287,10 +326,12 @@ def plan_all(
     seeds: Sequence[int] | None,
     sheets_dir: Path | None = None,
     game_dir: Path | None = None,
-) -> tuple[list[ClipJob], list[str]]:
+) -> tuple[list[ClipJob], list[str], dict[str, dict[str, Any]]]:
+    """Plan takes; also return each valid sheet's metric block for reporting."""
     directory = SHEETS_DIR if sheets_dir is None else sheets_dir
     jobs: list[ClipJob] = []
     errors: list[str] = []
+    metrics_by_sheet: dict[str, dict[str, Any]] = {}
     schema = load_schema()
     for sheet_id in sheet_ids:
         try:
@@ -305,8 +346,36 @@ def plan_all(
         if sheet_errors:
             errors.extend(f"{sheet_id}: {item}" for item in sheet_errors)
             continue
+        metrics_by_sheet[sheet_id] = data.get("metrics") or {}
         jobs.extend(plan_jobs(data, seeds=seeds))
-    return jobs, errors
+    return jobs, errors, metrics_by_sheet
+
+
+def format_gates(metrics: dict[str, Any]) -> str:
+    """One-line rendering of a sheet's metric thresholds for dry-run reports.
+
+    Gates first (flicker median/p95, smeared, smear cells), then the advisory
+    columns (drift, recolour, desat). Unset values print as ``-``; a sheet with
+    nothing bound prints as ``unset``. Keys mirror thresholds.md (T79).
+    """
+
+    def fmt(key: str) -> str:
+        value = metrics.get(key)
+        return "-" if value is None else str(value)
+
+    if all(metrics.get(key) is None for key in METRIC_FIELDS):
+        return "gates  unset (#113 values not bound; owner approves before the #99 pilot)"
+    gate = (
+        f"flicker med<={fmt('max_flicker_median')} p95<={fmt('max_flicker_p95')}"
+        f" smeared={'never' if metrics.get('smeared') is False else fmt('smeared')}"
+        f" smear_cells<={fmt('max_smear_cells')}"
+    )
+    advisory = (
+        f"drift<={fmt('max_frame_drift')}"
+        f" recolour<={fmt('max_recolour_cells')}"
+        f" desat<={fmt('max_desat_cells')}"
+    )
+    return f"gates  {gate}  | advisory {advisory}"
 
 
 def dry_run(
@@ -319,7 +388,9 @@ def dry_run(
 ) -> int:
     """Print the planned takes. Writes no files and starts no GPU work."""
     stream = sys.stdout if out is None else out
-    jobs, errors = plan_all(sheet_ids, seeds, sheets_dir=sheets_dir, game_dir=game_dir)
+    jobs, errors, metrics_by_sheet = plan_all(
+        sheet_ids, seeds, sheets_dir=sheets_dir, game_dir=game_dir
+    )
     if errors:
         for item in errors:
             print(f"regress: {item}", file=sys.stderr)
@@ -333,6 +404,7 @@ def dry_run(
             f"clip {sheet_id}  route={first.route}  source={first.source_still}",
             file=stream,
         )
+        print(f"  {format_gates(metrics_by_sheet.get(sheet_id) or {})}", file=stream)
         for job in sheet_jobs:
             print(describe_job(job), file=stream)
     print(f"{len(by_sheet)} sheet(s); {len(jobs)} take(s)", file=stream)
