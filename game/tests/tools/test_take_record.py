@@ -222,7 +222,10 @@ class TakeRecordTests(unittest.TestCase):
     def test_fun_control_record_valid_and_guide_checks_pass(self) -> None:
         record = self._fun_control_record()
         self.assertEqual(take_record.validate_record(record), [])
-        sheet = {"route": "fun_control", "source": {"still": "art/concepts/cards/measured_cut-locked.jpg"}}
+        sheet = {
+            "route": "fun_control",
+            "source": {"still": "art/concepts/cards/measured_cut-locked.jpg"},
+        }
         self.assertEqual(take_record.guide_failures(record, sheet), [])
 
     def test_fun_control_record_requires_guide_fields(self) -> None:
@@ -269,6 +272,14 @@ class TakeRecordTests(unittest.TestCase):
         self.assertEqual(take_record.validate_record(timed), [])
         negative = self._fun_control_record(gpu_wall_s=-1)
         self.assertTrue(take_record.validate_record(negative))
+
+    def test_owner_waives_keep_field_validates(self) -> None:
+        record = _record(owner_waives_keep={"date": "2026-11-22", "note": "sprint 23 waiver"})
+        self.assertEqual(take_record.validate_record(record), [])
+        bad = _record(owner_waives_keep={"date": "22-11-2026"})
+        self.assertTrue(take_record.validate_record(bad))
+        bad2 = _record(owner_waives_keep={"note": "no date"})
+        self.assertTrue(take_record.validate_record(bad2))
 
 
 if __name__ == "__main__":

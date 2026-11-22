@@ -203,9 +203,13 @@ def check_records(
         if not row.get("preview"):
             problems.append(f"{where}: motion_source {source_id!r} has no registered preview")
         elif log is not None and not preview_approved(row, log):
+            if record.get("owner_waives_keep"):
+                # T128: owner waived the preview-keep gate; waiver + date on the record
+                continue
             problems.append(
                 f"{where}: motion_source {source_id!r} preview {row.get('preview')!r} "
-                "is not owner-approved (latest verdict is not keep) — no take may use it yet (T117)"
+                "is not owner-approved (latest verdict is not keep) and the record has no "
+                "owner_waives_keep — no take may use it (T117/T128)"
             )
     return problems
 

@@ -136,8 +136,8 @@ def render(rows: list[dict[str, Any]], guides: list[dict[str, Any]] | None = Non
         "",
         "## Takes and owner verdicts",
         "",
-        "| take | prompt | route/branch | verdict | reason tags | owner note (verbatim) |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| take | prompt | route/branch | guide | verdict | reason tags | owner note (verbatim) |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in rows:
         rec = r["record"]
@@ -147,7 +147,14 @@ def render(rows: list[dict[str, Any]], guides: list[dict[str, Any]] | None = Non
         note = _cell(str(verdict.get("note", ""))) if verdict else ""
         prompt = str(rec.get("prompt_file", "")).split("/")[-1]
         route = f"{rec.get('route', '?')}/{rec.get('branch', '?')}"
-        lines.append(f"| `{r['stem']}` | {prompt} | {route} | {v} | {tags} | {note} |")
+        guide = rec.get("guide", {})
+        guide_id = guide.get("id") if isinstance(guide, dict) else None
+        if not guide_id:
+            guide_id = rec.get("motion_source", "-")
+        waiver = " (waived)" if rec.get("owner_waives_keep") else ""
+        lines.append(
+            f"| `{r['stem']}` | {prompt} | {route} | {guide_id}{waiver} | {v} | {tags} | {note} |"
+        )
     lines += [
         "",
         "## Guide previews (motion-source register + verdict log)",
@@ -170,6 +177,27 @@ def render(rows: list[dict[str, Any]], guides: list[dict[str, Any]] | None = Non
         )
     else:
         lines.append("_No registered guide previews._")
+    if guides:
+        lines += [
+            "",
+            "## Guide vs take (read a guide verdict and its takes together, T128)",
+            "",
+            "| guide | status | takes citing it (stem: verdict, tags) |",
+            "| --- | --- | --- |",
+        ]
+        for g in guides:
+            citing = []
+            for r in rows:
+                rec = r["record"]
+                gobj = rec.get("guide", {})
+                gid = gobj.get("id") if isinstance(gobj, dict) else None
+                if rec.get("motion_source") == g["id"] or gid == g["id"]:
+                    ov = r.get("verdict") if isinstance(r.get("verdict"), dict) else None
+                    v = str(ov.get("verdict", "—")) if ov else "unjudged"
+                    tg = ",".join(ov.get("reason_tags", [])) if ov else ""
+                    citing.append(f"`{r['stem']}`: {v} {tg}".strip())
+            lines.append(f"| `{g['id']}` | {g['status']} | {'; '.join(citing) or '—'} |")
+        lines.append("")
     lines += [
         "",
         "## Do / don't for prompts (derived from the notes above)",
