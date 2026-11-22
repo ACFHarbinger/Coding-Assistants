@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Review } from "../src/screens/Review";
+import { nextSharedTime, Review } from "../src/screens/Review";
 import { parseGlb } from "../src/components/GlbViewer";
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
@@ -60,6 +60,63 @@ describe("Review screen (clips and assets)", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("keep"));
     const post = spy.mock.calls.find(([u, i]) => String(u).includes("/media/verdict") && (i as RequestInit)?.method === "POST");
     expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ root: "clips", path: "take_seed7.ogv", verdict: "keep", note: "blade holds", watched_all: true });
+  });
+
+  it("steps two compared takes together and posts a verdict for the second take", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init as RequestInit | undefined)?.method || "GET";
+      if (url.endsWith("/media")) return json({ roots: [{ id: "clips", present: true }] });
+      if (url.includes("/media/list")) {
+        return json({
+          root: "clips", path: "", dirs: [], truncated: false,
+          files: [
+            { name: "take_seed7_fast.ogv", kind: "video", size: 1, mtime: 1, has_record: true },
+            { name: "take_seed7_20step.ogv", kind: "video", size: 1, mtime: 2, has_record: true },
+          ],
+        });
+      }
+      if (url.includes("/media/verdicts")) return json({ root: "clips", verdicts: {} });
+      if (url.includes("/media/info")) return json({ size: 1, record: { fps: 16, branch: "fast" } });
+      if (url.includes("/media/verdict") && method === "POST") return json({ ok: true });
+      if (url.includes("/media/seen")) return json({ ok: true });
+      return json({});
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    render(<Review initialLibrary="clips" />);
+    await waitFor(() => expect(screen.getByText("take_seed7_fast.ogv")).toBeTruthy());
+    fireEvent.click(screen.getByText("take_seed7_fast.ogv"));
+    await waitFor(() => expect(screen.getByLabelText("Compare with another clip")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Compare with another clip"), { target: { value: "clips::take_seed7_20step.ogv" } });
+    expect(screen.getAllByLabelText("Clip player")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Play both" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pause both" })).toBeTruthy();
+    const videos = screen.getAllByLabelText("Clip player") as HTMLVideoElement[];
+    for (const video of videos) {
+      Object.defineProperty(video, "duration", { configurable: true, value: 4 });
+      video.currentTime = 1;
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Step both forward" }));
+    expect(videos[0].currentTime).toBeCloseTo(nextSharedTime(1, 1, 16, 4));
+    expect(videos[1].currentTime).toBeCloseTo(nextSharedTime(1, 1, 16, 4));
+    fireEvent.change(screen.getByLabelText("Verdict note for take_seed7_20step.ogv"), { target: { value: "less awkward" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reject take_seed7_20step.ogv" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("reject"));
+    const post = spy.mock.calls.find(([u, i]) => String(u).includes("/media/verdict") && (i as RequestInit)?.method === "POST");
+    expect(JSON.parse(String((post![1] as RequestInit).body))).toMatchObject({
+      root: "clips",
+      path: "take_seed7_20step.ogv",
+      verdict: "reject",
+      note: "less awkward",
+    });
+  });
+});
+
+describe("shared clip time", () => {
+  it("moves both takes by one frame and stays inside the clip", () => {
+    expect(nextSharedTime(1, 1, 16, 4)).toBeCloseTo(1 + 1 / 16);
+    expect(nextSharedTime(0, -1, 16, 4)).toBe(0);
+    expect(nextSharedTime(3.9, 5, 16, 4)).toBe(4);
   });
 });
 

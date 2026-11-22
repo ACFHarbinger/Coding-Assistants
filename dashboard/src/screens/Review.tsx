@@ -143,6 +143,22 @@ function defaultLibraryForType(kind: TypeFilter, current: Library): Library {
   return current;
 }
 
+function pauseVideo(video: HTMLVideoElement) {
+  try {
+    video.pause();
+  } catch {
+    /* jsdom and other environments without a media backend */
+  }
+}
+
+/** Next time after a shared frame step. Both players use the same delta so they stay aligned. */
+export function nextSharedTime(current: number, deltaFrames: number, fps: number, duration: number): number {
+  const span = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const step = fps > 0 ? deltaFrames / fps : 0;
+  const next = (Number.isFinite(current) ? current : 0) + step;
+  return Math.max(0, Math.min(span, next));
+}
+
 /** One clip with frame stepping, slow motion and a loop switch. The owner's eye pass is the gate. */
 function ClipPlayer({
   url,
@@ -176,10 +192,12 @@ function ClipPlayer({
   }, [speed, url]);
 
   const frame = (delta: number) => {
-    const v = ref.current;
-    if (!v) return;
-    v.pause();
-    v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + delta / fps));
+    const self = ref.current;
+    const peers = sync && sync.current.length > 0 ? sync.current : self ? [self] : [];
+    for (const video of peers) {
+      pauseVideo(video);
+      video.currentTime = nextSharedTime(video.currentTime, delta, fps, video.duration);
+    }
   };
 
   return (
@@ -240,6 +258,8 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [info, setInfo] = useState<Info | null>(null);
   const [note, setNote] = useState("");
   const [watchedAll, setWatchedAll] = useState(false);
+  const [compareNote, setCompareNote] = useState("");
+  const [compareWatched, setCompareWatched] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [tick, setTick] = useState(0);
@@ -551,13 +571,53 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     }
   };
 
+  const submitCompare = async (verdict: Verdict["verdict"]) => {
+    if (!compareFile || compareFile.library === "packs") return;
+    const rel = itemRel(compareFile);
+    setError("");
+    try {
+      await postJson("/media/verdict", {
+        root: compareFile.library,
+        path: rel,
+        verdict,
+        note: compareNote,
+        watched_all: compareWatched,
+        worktree: compareFile.worktree,
+      });
+      setSaved(`Saved: ${verdict}`);
+      window.dispatchEvent(new Event(MEDIA_CHANGED));
+      setTick((t) => t + 1);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "could not save the verdict");
+    }
+  };
+
+  const fps = frameRate(info?.record ?? null);
+  const compareFile = compare ? filtered.find((item) => itemKey(item) === compare && item.kind === "video") : undefined;
   const syncPlay = () =>
     sync.current.forEach((v) => {
       v.currentTime = 0;
-      void v.play();
+      if (typeof v.play === "function") void v.play();
     });
-  const fps = frameRate(info?.record ?? null);
-  const compareFile = compare ? filtered.find((item) => itemKey(item) === compare && item.kind === "video") : undefined;
+  const pauseBoth = () => sync.current.forEach((v) => pauseVideo(v));
+  const stepBoth = (delta: number) => {
+    for (const video of sync.current) {
+      pauseVideo(video);
+      video.currentTime = nextSharedTime(video.currentTime, delta, fps, video.duration);
+    }
+  };
+
+  useEffect(() => {
+    if (!compareFile) {
+      setCompareNote("");
+      setCompareWatched(false);
+      return;
+    }
+    const rel = itemRel(compareFile);
+    const prior = verdicts[verdictKey(rel, compareFile.worktree)] || verdicts[rel];
+    setCompareNote(prior?.note || "");
+    setCompareWatched(Boolean(prior?.watched_all));
+  }, [compare, compareFile, verdicts]);
 
   const changeThumb = (px: number) => {
     const v = Math.round(clamp(px, THUMB_MIN, THUMB_MAX));
@@ -923,9 +983,20 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                   </select>
                 </label>
                 {compareFile && (
-                  <button type="button" className="quiet" onClick={syncPlay}>
-                    ▶ Play both from the start
-                  </button>
+                  <>
+                    <button type="button" className="quiet" onClick={syncPlay}>
+                      Play both
+                    </button>
+                    <button type="button" className="quiet" onClick={pauseBoth}>
+                      Pause both
+                    </button>
+                    <button type="button" className="quiet" onClick={() => stepBoth(-1)}>
+                      Step both back
+                    </button>
+                    <button type="button" className="quiet" onClick={() => stepBoth(1)}>
+                      Step both forward
+                    </button>
+                  </>
                 )}
                 <button type="button" className="quiet sm" onClick={() => setOpen("")}>
                   Close
@@ -1001,6 +1072,39 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                     ? ` — ${(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).note}`
                     : ""}
                 </p>
+              )}
+              {compareFile && compareFile.library !== "packs" && (
+                <>
+                  <h3>Verdict · {compareFile.name}</h3>
+                  <label className="muted" style={{ display: "inline-flex", gap: "0.3rem", alignItems: "center" }}>
+                    <input
+                      type="checkbox"
+                      aria-label={`I watched every frame of ${compareFile.name}`}
+                      checked={compareWatched}
+                      onChange={(e) => setCompareWatched(e.target.checked)}
+                    />{" "}
+                    I watched every frame of {compareFile.name}
+                  </label>
+                  <textarea
+                    aria-label={`Verdict note for ${compareFile.name}`}
+                    rows={3}
+                    placeholder="What you saw on this take"
+                    value={compareNote}
+                    onChange={(e) => setCompareNote(e.target.value)}
+                    style={{ width: "100%" }}
+                  />
+                  <div className="row compact">
+                    <button type="button" aria-label={`Keep ${compareFile.name}`} onClick={() => submitCompare("keep")}>
+                      Keep
+                    </button>
+                    <button type="button" className="quiet" aria-label={`Maybe ${compareFile.name}`} onClick={() => submitCompare("maybe")}>
+                      Maybe
+                    </button>
+                    <button type="button" className="quiet" aria-label={`Reject ${compareFile.name}`} onClick={() => submitCompare("reject")}>
+                      Reject
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}
