@@ -8,6 +8,7 @@
 
 - feat(art): clip sheet schema and GPU-free `regress.py --kind clip --dry-run` (#110, P0-2); docs(planning): export-package content audit (#112, P0-5) in `docs/planning/export-content-audit.md`
 
+- docs(planning): `docs/planning/roadmap-proposals/thresholds.md` (T79, `#113`) — clip-check gates measured, not guessed: on the VC16-2 pilot (drift vs source still med `6.65` p95 `6.78`, flicker med `2.15` p95 `3.60`, smeared never) and a static locked-still floor (`.ogv` encode drift `0.64`, flicker `0.00`); proposed advisory starts — flicker median ≤ `2.5` and p95 ≤ `5.0`, smeared flag must stay False, smear cells ≤ `4`, drift-vs-still an advisory band `5–7` not a gate (motion dominates; stills `--max-drift 6` does not transfer, T73), recolour/desat cells report-only; calibration protocol for the `#99` pilot included; `#116` guard findings — clip files are covered by both invariants from first commit (no protected-file change), embedded tags stay a `banned_tags.check()` call-site concern
 - docs(planning): romance/allure shortlist and the advisory character-artist pre-check for `#109` (T78) in `docs/planning/roadmap-proposals/shortlists.md` §3–§4. The register has no `tier` column; tier words are copied from the row. Sections 1–2 are Gemini's T77 text from `agent/gemini` `894d24b0`
 - docs: credit the adopted video and assets roadmap lead as Rogue Play, not cursor, so the name does not conflict with the owner's local Cursor agent
 
