@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on `agent/kimi` (T112), rebased onto `main` `226f6cda`.
+- Sprint 20 T112 (`agent/kimi`, pending owner merge): `pose_from_bvh.py` — BVH mocap to pose video, GPU-free. Blender headless dumps per-frame 3D joint positions; the tool maps to OpenPose-18, orthographic-projects, retarget-fits frame 0 to the lock (new shared `clips/motions/measured_cut-locked.joints.json`; both facings fitted, lower residual wins), resamples to the take's frame count, and renders via `pose_motion` (which gained shared `draw_skeleton`/`draw_silhouette`/`write_gif` cores). 15 tests incl. synthetic-BVH end-to-end through real Blender (skips where Blender is absent). Synthetic preview in art-lab `temp/renders/clips/motions/synthetic-wave/`. `pose_motion.py` remains the keyframe fallback; its two motions are marked owner-rejected in the motions README. Ready for Gemini's T111 CMU clip once the owner approves the download; the Fun Control weights download is already approved (T113 pins them).
 - Last updated: 2026-11-22, on top of `82937db8` (T108 loop closer).
 - T108 (no generation): after a real sweep, `clip_run.py` writes a compare sheet beside `summary.md` and files one owner task (`--by cursor`) listing that sweep's takes and the prompt `tests` lines. `--no-task` skips the task. `--list-open` prints takes with no owner verdict. `"control_video"` on a sweep cell, or `--control-video`, is planned and then refused until `clips/workflows/wan22_fun_control.api.json` exists; nothing is submitted. No sweep was run and no task was filed.
 - Last updated: 2026-11-22, on `agent/kimi` (T107), rebased onto `main` `82937db8`.
@@ -69,7 +71,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
-| T107: `game/tools/art/comfyui/pose_motion.py`, `game/tests/tools/test_pose_motion.py`, `game/tools/art/comfyui/clips/motions/` (json + README), `justfile`, `game/tools/art/comfyui/mypy.ini`, `pyrightconfig.json`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T107 merged |
+| T112: `game/tools/art/comfyui/pose_from_bvh.py`, `game/tests/tools/test_pose_from_bvh.py`, `game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json`, `clips/motions/README.md`, `pose_motion.py`, `justfile`, `mypy.ini`, `pyrightconfig.json`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T112 merged |
 | T98: `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json`, `measured-cut-simple.json`, `measured-cut-idle.json`, `sparring-kiss-eased.json`, `sparring-kiss-idle.json`, `dashboard/src/screens/Review.tsx`, `dashboard/test/media.test.tsx`, `docs/moon/CHANGELOG.md`, `STATUS.md` | grok | 2026-11-22 | T98 merged |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
 | T103 files: `game/tools/art/comfyui/{take_record.py,verdict_export.py,asset_rows_check.py}`, `clips/_take.schema.json` (end_still/end_still_provenance/reason_tags), `game/tests/tools/{test_take_record.py,test_verdict_export.py,test_asset_rows_check.py}`, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T103 merged |
