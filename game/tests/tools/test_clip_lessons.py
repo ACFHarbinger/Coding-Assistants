@@ -76,7 +76,7 @@ class ClipLessonsTests(unittest.TestCase):
         text = clip_lessons.render(rows)
         row_line = (
             "| `measured-cut_blade-ready_seed7_fast` | measured-cut.json | "
-            "local_i2v/fast | reject | aimless, awkward, floating-prop |"
+            "local_i2v/fast | - | reject | aimless, awkward, floating-prop |"
         )
         self.assertIn(row_line, text)
         self.assertIn("aimless \\| grip", text)  # pipe in the note is escaped
@@ -142,6 +142,45 @@ class ClipLessonsTests(unittest.TestCase):
         )
         self.assertIn(row, text)
         self.assertIn("strip_skeleton.png", text)
+
+    def test_render_guide_column_and_guide_vs_take(self) -> None:
+        fun = _record(
+            route="fun_control",
+            motion_source="cmu-02_07",
+            guide={
+                "id": "cmu-02_07-strike-easein",
+                "source_file": "temp/mocap/cmu/02_07.bvh",
+                "window": [1686, 2045],
+                "sha256": SHA,
+            },
+            owner_waives_keep={"date": "2026-11-22"},
+        )
+        take_record.write_record(
+            self.clips / "measured-cut_blade-ready_fun_seed7_fast.take.json", fun
+        )
+        self._log_rows(
+            {
+                "ts": 9,
+                "root": "clips",
+                "path": "measured-cut/measured-cut_blade-ready_fun_seed7_fast.ogv",
+                "verdict": "reject",
+                "note": "awkward",
+            }
+        )
+        rows = clip_lessons.collect_rows(self.clips.parent, self.log)
+        guides = [
+            {
+                "id": "cmu-02_07",
+                "kind": "strike",
+                "window": [1686, 2045],
+                "preview": "motions/cmu-02_07-strike/composite.png",
+                "status": "pending",
+            }
+        ]
+        text = clip_lessons.render(rows, guides)
+        self.assertIn("cmu-02_07-strike-easein (waived) | reject | awkward", text)
+        self.assertIn("## Guide vs take", text)
+        self.assertIn("measured-cut_blade-ready_fun_seed7_fast`: reject awkward", text)
 
 
 if __name__ == "__main__":

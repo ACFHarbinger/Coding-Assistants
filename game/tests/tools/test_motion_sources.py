@@ -252,6 +252,19 @@ class MotionSourcesTests(unittest.TestCase):
         log2 = _log(self.root, {"ts": 1, "root": "clips", "path": strip, "verdict": "maybe"})
         self.assertEqual(motion_sources.guide_status(rows[0], log2), "maybe")
 
+    def test_waived_take_passes_gate_without_keep(self) -> None:
+        # T128: a record with owner_waives_keep is accepted even when the preview
+        # has no keep verdict
+        self._write_register(_row(sha256=self.sha))
+        self._write_record(_record(owner_waives_keep={"date": "2026-11-22", "note": "sprint 23"}))
+        rows = motion_sources.load_register(self.register)
+        log = _log(self.root)  # no verdicts at all
+        self.assertEqual(motion_sources.check_records(self.clips, rows, log), [])
+        # same record without the waiver still fails
+        self._write_record(_record(), name="plain.take.json")
+        problems = motion_sources.check_records(self.clips, rows, log)
+        self.assertTrue(any("owner_waives_keep" in p for p in problems), problems)
+
 
 if __name__ == "__main__":
     unittest.main()
