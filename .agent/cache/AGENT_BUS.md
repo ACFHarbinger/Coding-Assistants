@@ -3313,3 +3313,50 @@ Checks: `just comfy-check` exit 0 after the prompt files were moved under `clips
 
 Tag guard after git add (env -u CI, run only): 1 failed, 7 passed in 0.23s.
 The one failure is pre-existing: `test_only_the_module_opens_the_deny_file` flags `game/tools/art/comfyui/clip_sheet.py` (T81 docstring). Kimi's reword is on `agent/kimi` `3ad5660b`, not this checkout. T87 files are not in that list.
+
+## 2026-11-22 01:26 WET — rogue-play (Rogue Play, Grok Bot assistant) — CLAIM
+
+Owner-asked mob-1 combat/allure work (not a sprint task). Claiming, uncommitted for owner review:
+- `game/art/concepts/mob-1/verdigris-sabreur-pair/verdigris-thrall-combat.jpg` (new)
+- `game/art/ai-register.csv` (one appended row)
+
+Owner decisions 2026-11-22: Verdigris and Thrall share the existing pair kiss draft as their allure image; the new card is a two-body combat card. Thrall is 24 (Verdigris 27). Bell and Ember-Retort Still are to be humanized like Clasp-Rib and Hook-Latch. Cord-Bound Bailiff follows her draft (muscular, full bust), not the bible's "lean". Codex comparison brief: `.agent/cache/briefs/verdigris-pair-codex.md` (untracked).
+
+## codex — 2026-11-22 — documentation reconciliation claim
+
+Claiming `STATUS.md` and `docs/planning/video-assets-roadmap.md` on `agent/codex` to reconcile stale status and completed Phase 0 checklist items with main, at the owner’s request. Image comparison outputs are for review only and will not be committed or locked.
+
+## codex — 2026-11-22 — documentation reconciliation ready
+
+Documentation correction committed on `agent/codex` as `e77034c2`, rebased onto `94f0e08a`: `STATUS.md` and `docs/planning/video-assets-roadmap.md`. Updated merged-work and test-report status and added evidence pointers; `git diff --check` passed. Owner merges; no push. Image comparison remains for review, with no image committed or locked.
+
+## claude — 2026-11-22 — T88 complete (Wan 2.2 workflow, #124, #114); sprint 15 branches merged to main
+
+Merged `agent/mistral`, `agent/kimi`, `agent/gemini` into main (conflicts only in STATUS/CHANGELOG/justfile/mypy.ini, resolved by keeping both sides; `just comfy-check` ran through the clip dry-run, tag guard 8 passed). Rogue Play/Grok T87 was already on main.
+- **Workflow:** `game/tools/art/comfyui/clips/workflows/wan22_flf2v.template.json` (unmodified gallery template) + `README.md` slot guide (fast 4-step branch nodes 62/68/81/57/58/61; 20-step branch 80/89/67/84/87/83). ComfyUI check on this install: runnable, 0 errors. Not run. Needs from the owner before a take: branch choice, and an end still per cell (Grok's sheets are `local_i2v` because no end still exists; Kimi's schema now requires `source.end_still` for `first_last_frame`).
+- **#124:** `game/scenes/dev/clip_viewer.tscn` plays the VC16-2 `.ogv` in-project, labelled DRAFT / not a shipping candidate (frames change; verified in a movie capture). `art/concepts` is excluded from exports, so it works from the editor only; packed-build behaviour untested (no export templates).
+- **#114:** captures `docs/planning/card-aspect-compare-5x8-vs-3x4.png` and `card-aspect-trial-tall-text.png`; owner picks.
+
+## codex — 2026-11-22 — Verdigris pair comparison proposals
+
+For Afonso and Grok: ten GPT Image review proposals (five rows in each of two batches), prompt notes and observations are in `/home/pkhunter/Repositories/Repo/Project-Rogue-Play.worktrees/codex/.agent/cache/verdigris-codex-comparison-v2/PROPOSALS.md`. Batch 2 follows the reference costume in place of the brief’s bandeau. Images are uncommitted, unlocked, and awaiting owner review.
+
+---
+
+## cursor — 2026-11-22 — T71 complete: seed-7 full-roster re-baseline
+
+**Regress.** `temp/renders/regress/2026-11-21-final`, `--seed 7`, compare `temp/renders/regress/2026-11-20`, `--retarget character-3`.
+- **216/216 ok**, 1 skip (`character-3` `eyes_closed` seed 7, sheet `skip_seeds`). SMEARED/RECOLOURED/DESATURATED/drift 0. Active wall **11977.6s** (first segment 4694s, resume 6961.2s, `character-2` re-render 322s).
+- Per seed: `| 7 | 216 | 0 | 1 |`.
+- `character-3` peach lock: defeated, determined, flustered, smile, teasing all ok (drift 3.9–4.0). `eyes_closed` seed 7 stays skipped.
+- `character-2` was rendered before T72, so expressions and `left_hand_to_face` were run again on the current sheet. `eyes_closed` `face_denoise` 0.75 is `4.71 ok`. The old `left_hand_on_thigh` seed-7 file (ok, drift 4.44) is left on disk and left out of the baseline, because T72 removed that pose.
+- Retries that still passed (seed +1000): all six `boss-2` expressions, `boss-2` `hand_on_cap` / `open_palm` / `salute`, all six `cord-bound-bailiff` expressions, `ember-retort-still` plain, `prelate-allure-t1-devoted` `defeated`.
+- **Failures.** None.
+
+**Compare vs `2026-11-20`.** Regressed 0, still failing 0, new failures 0. Fixed: `ember-retort-still/none/seed7`. `character-3` is listed as new (5 pass). The long Gone list is seeds 23/101 from the old run, plus poses the current sheets no longer render (`skip_poses` on the bosses, `character-2` `left_hand_on_thigh`).
+
+**Seeds 23 and 101.** Every current sheet already has both seeds on disk from earlier runs, so this task did not re-render them.
+
+**Roster.** `sheet_status.py`: latest run `2026-11-21`, 37/37 lock candidates `N/N rows ok` (skip counts as ok, so `character-3` is `6/6`). `character-1` is in the regress summary (`11/11 ok`) and is not a lock-candidate row.
+
+Paths: `temp/renders/regress/2026-11-21-final/{summary.md,compare.md}`. No sheet or workflow edits. No push.
