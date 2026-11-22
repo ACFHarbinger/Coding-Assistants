@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning): record the owner's 2026-11-22 `#109` (P0-1) picks in `docs/planning/roadmap-proposals/shortlists.md` §5 and the video-assets-roadmap decisions log: combat card `measured_cut-locked.jpg`, romance/allure `sparring-kiss.jpg`, first sprite try both `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg` (Nightshade register row is an owner/Kimi-Mistral follow-up)
+
 - docs: record the owner's Godot editor path (`~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`; glob, not a hard-coded filename; not on `PATH`) and pack-only export notes in AGENTS.md §6, `docs/DEVELOPMENT.md`, and `game/BUILD_CPP.md`
 
 - chore(export): exclude `art/concepts/` from both Godot export presets (#112); existing exclude entries were kept

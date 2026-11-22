@@ -41,6 +41,7 @@ Recorded from the owner's answers to the draft §5 questions, plus the follow-up
 22. **Export audit** is a Phase 0 ticket. `#108` (packaged-build smoke) becomes the automated gate once a Linux export exists.
 23. **Claude's ComfyUI file claim** in `AGENTS.md` §3 is closed as of 2026-11-21.
 24. **Assets phase scope** is the draft's old Phase 1, kept as written, then renumbered (now Phase 2). The `#105` scene is the card browser, per decision 17.
+25. **P0-1 / `#109` stills (2026-11-22):** the owner picked `game/art/concepts/cards/measured_cut-locked.jpg` for the combat-card-with-weapon cell, `game/art/concepts/romance/seraphine-sabine/sparring-kiss.jpg` for the romance/allure cell, and asked to try both `game/art/concepts/character-1/teasing-locked.jpg` and `game/art/concepts/elite-2/nightshade-draft.jpg` as the first sprite character. `nightshade-draft.jpg` is `owner_approved_draft` and has no `ai-register.csv` row; a register row, and a lock status as the owner decides, is an owner / Kimi-Mistral follow-up before it is used as a source. Recorded in `docs/planning/roadmap-proposals/shortlists.md` §5.
 
 ## 3. Phase table
 
@@ -103,6 +104,7 @@ Community practice, same source: the agent proposes the fix in plain language be
   - [ ] A shortlist of 2–3 **locked** stills is written the same way for the romance/allure cell type.
   - [ ] A shortlist of candidate characters for the first sprite (`#105`) and the later rig (`#103` / `#100`) is written, with a one-line reason each.
   - [ ] The owner has picked one still per cell type and one first-sprite character, recorded on the agent bus or in the issue.
+- **Picks (2026-11-22):** see decision 25 and `docs/planning/roadmap-proposals/shortlists.md` §5. Combat card: `measured_cut-locked.jpg`. Romance/allure: `sparring-kiss.jpg`. First sprite: try both `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg` (Nightshade register row is a follow-up).
 - **Out of scope:** generating new stills; pinning a video model; importing the sprite.
 
 ### P0-2. Clip sheet schema and dry-run

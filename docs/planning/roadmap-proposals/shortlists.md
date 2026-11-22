@@ -101,3 +101,23 @@ Reviewer does not lock this take.
 ```
 
 The four frame times are the A1 sample from `docs/planning/roadmap-proposals/grok.md`. If a frame breaks the lock the way a skipped boss pose did (a second weapon, a prop that leaves the hand, a gesture that is not the one named), write that and stop. Do not grade colour to hide it.
+
+---
+
+## 5. Owner picks (2026-11-22)
+
+Recorded from the owner's `#109` (P0-1) choices on 2026-11-22. The shortlists
+in §1–§4 are unchanged.
+
+- **Combat card with weapon:** `game/art/concepts/cards/measured_cut-locked.jpg`
+  (register row `51`, locked).
+- **Romance/allure:** `game/art/concepts/romance/seraphine-sabine/sparring-kiss.jpg`
+  (register row `67`; the row already says T1).
+- **First sprite character:** try **both**
+  `game/art/concepts/character-1/teasing-locked.jpg` (register row `54`, locked)
+  and `game/art/concepts/elite-2/nightshade-draft.jpg`.
+
+**Follow-up (owner / Kimi and Mistral):** `nightshade-draft.jpg` is
+`owner_approved_draft` and has no `ai-register.csv` row. It needs a register
+row, and a lock status as the owner decides, before it is used as a source.
+This section does not add that row or change its status.
