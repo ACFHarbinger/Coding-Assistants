@@ -131,7 +131,9 @@ def guide_failures(record: dict[str, Any], sheet: dict[str, Any]) -> list[str]:
             errors.append("$.motion_source: required when route is 'fun_control' (T113c)")
         workflow = str(record.get("workflow", ""))
         if "fun" not in Path(workflow).name.lower():
-            errors.append(f"$.workflow: {workflow!r} does not look like the Fun Control workflow file")
+            errors.append(
+                f"$.workflow: {workflow!r} does not look like the Fun Control workflow file"
+            )
         if sheet_route and sheet_route != FUN_CONTROL_ROUTE:
             errors.append(f"sheet route {sheet_route!r} != record route 'fun_control'")
     elif control:

@@ -5,16 +5,27 @@ The register is `clips/motion-sources.jsonl` beside the take records' clips tree
 one JSON row per motion source — `id`, `path` (repo-relative source data, e.g. an
 rp-motion@1 keyframe file or a downloaded BVH), `sha256` of that file, `license`,
 `license_url`, `source_url`, `approved_by`, and `status` (`approved`/`rejected`).
+Optional fields: `credit` (required credit line, kept here because the repo has no
+credits doc), `kind` (thrust/strike/parry/counter/...), `window_frames` ([start, end]
+in source fps), `preview` (clips-root-relative composite PNG of the guide preview).
 Rejected rows stay registered so a take can never cite them silently.
+
+`path` under `temp/` is gitignored runtime data (e.g. `temp/mocap/cmu/*.bvh`): its
+sha256 is verified only when the file exists on this machine; committed repo paths
+must always exist and match.
 
 Checks (GPU-free, CI-safe — with no take records present only the register itself
 is checked):
 
 1. register rows are well-formed: required fields, sha256 pattern, unique ids,
-   known status, and an in-repo `path` that exists with a matching sha256;
+   known status, optional fields well-typed, and path existence/sha as above;
 2. every take record (`*.take.json` under the clips root) that names a
-   `control_video` also names a `motion_source` whose register row exists and is
-   `approved`, and the record still validates against `rp-take-record@1`.
+   `control_video` also names a `motion_source` whose register row exists, is
+   `approved`, and has an **owner-approved preview**: the row's `preview` must
+   carry a latest `keep` verdict in the dashboard verdict log (T117);
+3. every guide preview manifest (`motions/*/guide.json` under the clips root)
+   traces to a register row: `source_sha256` matches a row's sha256 and the row's
+   `preview` points at that guide's composite (T117 cross-check of T116 outputs).
 
 Owner rule (sprint 20): hand-placed joint motions are rejected; guide motion must
 come from a registered source (T111 lists permissively licensed mocap origins).
@@ -36,6 +47,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 import take_record  # noqa: E402  (needs TOOLS on the path)
+import verdict_export  # noqa: E402  (verdict log reader, read-only)
 
 REPO_ROOT = TOOLS.parents[3]
 CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
@@ -90,18 +102,43 @@ def validate_register(rows: list[dict[str, Any]], repo_root: Path = REPO_ROOT) -
         rel = str(row.get("path", ""))
         if rel and not rel.startswith("http"):
             target = repo_root / rel
-            if not target.is_file():
+            runtime = rel.startswith("temp/")  # gitignored data: verify only when present
+            if not target.is_file() and not runtime:
                 problems.append(f"{where}: in-repo path does not exist: {rel}")
-            elif SHA256_RE.fullmatch(str(row.get("sha256", ""))) and sha256_file(target) != row.get(
-                "sha256"
+            elif (
+                target.is_file()
+                and SHA256_RE.fullmatch(str(row.get("sha256", "")))
+                and sha256_file(target) != row.get("sha256")
             ):
                 problems.append(f"{where}: sha256 mismatch for {rel}")
+        preview = row.get("preview")
+        if preview is not None and (not isinstance(preview, str) or not preview.endswith(".png")):
+            problems.append(f"{where}: preview must be a .png path relative to the clips root")
+        window = row.get("window_frames")
+        if window is not None and (
+            not isinstance(window, list)
+            or len(window) != 2
+            or not all(isinstance(f, int) for f in window)
+            or window[0] >= window[1]
+        ):
+            problems.append(f"{where}: window_frames must be [start, end] ints with start < end")
     return problems
+
+
+def preview_approved(row: dict[str, Any], log: Path) -> bool:
+    """The row's preview carries a latest `keep` verdict in the dashboard log (T117)."""
+    preview = str(row.get("preview", ""))
+    if not preview:
+        return False
+    latest = verdict_export.latest_per_path(verdict_export.load_verdicts(log))
+    row_verdict = latest.get(preview)
+    return row_verdict is not None and row_verdict.get("verdict") == "keep"
 
 
 def check_records(
     clips_root: Path = CLIPS_ROOT,
     rows: list[dict[str, Any]] | None = None,
+    log: Path | None = None,
 ) -> list[str]:
     """Take-record problems against the register (empty list = pass)."""
     if rows is None:
@@ -130,9 +167,53 @@ def check_records(
         row = by_id.get(source_id)
         if row is None:
             problems.append(f"{where}: motion_source {source_id!r} is not in motion-sources.jsonl")
-        elif row.get("status") != "approved":
+            continue
+        if row.get("status") != "approved":
             status = row.get("status")
             problems.append(f"{where}: motion_source {source_id!r} is {status!r}, not approved")
+            continue
+        if not row.get("preview"):
+            problems.append(f"{where}: motion_source {source_id!r} has no registered preview")
+        elif log is not None and not preview_approved(row, log):
+            problems.append(
+                f"{where}: motion_source {source_id!r} preview {row.get('preview')!r} "
+                "is not owner-approved (latest verdict is not keep) — no take may use it yet (T117)"
+            )
+    return problems
+
+
+def check_previews(
+    clips_root: Path = CLIPS_ROOT,
+    rows: list[dict[str, Any]] | None = None,
+) -> list[str]:
+    """T116 guide manifests must trace to a register row (empty list = pass)."""
+    if rows is None:
+        rows = load_register()
+    by_sha = {str(r.get("sha256")): r for r in rows}
+    problems: list[str] = []
+    if not clips_root.is_dir():
+        return problems
+    for guide_path in sorted(clips_root.rglob("motions/*/guide.json")):
+        where = str(guide_path)
+        try:
+            guide = json.loads(guide_path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            problems.append(f"{where}: invalid JSON: {exc}")
+            continue
+        sha = str(guide.get("source_sha256", ""))
+        row = by_sha.get(sha)
+        if row is None:
+            problems.append(f"{where}: source_sha256 matches no motion-sources.jsonl row")
+            continue
+        rel_dir = guide_path.parent.relative_to(clips_root).as_posix()
+        if row.get("preview") and row["preview"] != f"{rel_dir}/composite.png":
+            expected = f"{rel_dir}/composite.png"
+            problems.append(
+                f"{where}: register preview {row['preview']!r} != this guide's {expected!r}"
+            )
+        bvh = str(guide.get("source_bvh", ""))
+        if bvh and Path(bvh).name != Path(str(row.get("path", ""))).name:
+            problems.append(f"{where}: source_bvh {bvh!r} != register path {row.get('path')!r}")
     return problems
 
 
@@ -142,6 +223,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--register", type=Path, default=REGISTER_PATH)
     parser.add_argument("--clips-root", type=Path, default=CLIPS_ROOT)
+    parser.add_argument(
+        "--log", type=Path, default=None, help="verdicts.jsonl (default: dashboard data root)"
+    )
     parser.add_argument("--check", action="store_true", help="CI spelling; the tool never writes")
     args = parser.parse_args(argv)
     try:
@@ -149,7 +233,12 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"motion-sources: {exc}", file=sys.stderr)
         return 1
-    problems = validate_register(rows) + check_records(args.clips_root, rows)
+    log = args.log or verdict_export.default_log()
+    problems = (
+        validate_register(rows)
+        + check_records(args.clips_root, rows, log)
+        + check_previews(args.clips_root, rows)
+    )
     if problems:
         for problem in problems:
             print(f"motion-sources: {problem}", file=sys.stderr)

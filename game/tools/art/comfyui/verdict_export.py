@@ -113,17 +113,27 @@ def load_verdicts(log: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def latest_per_ogv(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """ogv path relative to the clips root -> newest verdict row (by ts, then log order)."""
+def latest_per_path(
+    rows: list[dict[str, Any]], suffix: str | None = None
+) -> dict[str, dict[str, Any]]:
+    """clips-relative path -> newest verdict row (by ts, then log order).
+
+    With ``suffix`` (e.g. ".ogv") only paths ending in it are indexed.
+    """
     latest: dict[str, dict[str, Any]] = {}
     for row in rows:
         rel = str(row.get("path", ""))
-        if not rel.endswith(".ogv"):
+        if suffix is not None and not rel.endswith(suffix):
             continue
         current = latest.get(rel)
         if current is None or int(row.get("ts", 0)) >= int(current.get("ts", 0)):
             latest[rel] = row
     return latest
+
+
+def latest_per_ogv(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """ogv path relative to the clips root -> newest verdict row (by ts, then log order)."""
+    return latest_per_path(rows, suffix=".ogv")
 
 
 def fold(log: Path, clips_root: Path, write: bool) -> list[str]:

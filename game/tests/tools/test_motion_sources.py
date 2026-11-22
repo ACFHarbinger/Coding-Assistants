@@ -56,9 +56,17 @@ def _row(**overrides: object) -> dict:
         "source_url": "https://huggingface.co/datasets/una-dinosauria/cmu-mocap",
         "approved_by": "owner 2026-11-23",
         "status": "approved",
+        "preview": "motions/cmu-01-take/composite.png",
     }
     row.update(overrides)
     return row
+
+
+def _log(root: Path, *rows: dict) -> Path:
+    log = root / "media" / "verdicts.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    return log
 
 
 class MotionSourcesTests(unittest.TestCase):
@@ -88,9 +96,18 @@ class MotionSourcesTests(unittest.TestCase):
     def test_register_valid_and_approved_source_passes(self) -> None:
         self._write_register(_row(sha256=self.sha))
         self._write_record(_record())
+        log = _log(
+            self.root,
+            {
+                "ts": 1,
+                "root": "clips",
+                "path": "motions/cmu-01-take/composite.png",
+                "verdict": "keep",
+            },
+        )
         rows = motion_sources.load_register(self.register)
         self.assertEqual(motion_sources.validate_register(rows, self.repo), [])
-        self.assertEqual(motion_sources.check_records(self.clips, rows), [])
+        self.assertEqual(motion_sources.check_records(self.clips, rows, log), [])
 
     def test_register_sha_mismatch_fails(self) -> None:
         self._write_register(_row(sha256=SHA))
@@ -112,14 +129,84 @@ class MotionSourcesTests(unittest.TestCase):
         self._write_register(_row(sha256=self.sha, status="rejected"))
         self._write_record(_record())
         rows = motion_sources.load_register(self.register)
-        problems = motion_sources.check_records(self.clips, rows)
+        problems = motion_sources.check_records(self.clips, rows, None)
         self.assertTrue(any("not approved" in p for p in problems))
+
+    def test_record_citing_unapproved_preview_fails(self) -> None:
+        self._write_register(_row(sha256=self.sha))
+        self._write_record(_record())
+        rows = motion_sources.load_register(self.register)
+        # no verdict on the preview at all
+        log = _log(self.root)
+        problems = motion_sources.check_records(self.clips, rows, log)
+        self.assertTrue(any("not owner-approved" in p for p in problems), problems)
+        # a reject verdict does not approve either
+        log = _log(
+            self.root,
+            {
+                "ts": 1,
+                "root": "clips",
+                "path": "motions/cmu-01-take/composite.png",
+                "verdict": "reject",
+            },
+        )
+        problems = motion_sources.check_records(self.clips, rows, log)
+        self.assertTrue(any("not owner-approved" in p for p in problems), problems)
+
+    def test_record_citing_source_without_preview_fails(self) -> None:
+        row = _row(sha256=self.sha)
+        del row["preview"]
+        self._write_register(row)
+        self._write_record(_record())
+        rows = motion_sources.load_register(self.register)
+        problems = motion_sources.check_records(self.clips, rows, None)
+        self.assertTrue(any("no registered preview" in p for p in problems), problems)
+
+    def test_temp_path_rows_skip_existence_but_check_sha_when_present(self) -> None:
+        bvh = self.repo / "temp" / "mocap" / "x.bvh"
+        bvh.parent.mkdir(parents=True)
+        bvh.write_bytes(b"BVH")
+        sha = hashlib.sha256(b"BVH").hexdigest()
+        self._write_register(_row(id="t1", path="temp/mocap/x.bvh", sha256=sha, preview=None))
+        self._write_register(_row(id="t1", path="temp/mocap/x.bvh", sha256=sha))
+        rows = motion_sources.load_register(self.register)
+        self.assertEqual(motion_sources.validate_register(rows, self.repo), [])
+        self._write_register(_row(id="t1", path="temp/mocap/x.bvh", sha256=SHA))
+        rows = motion_sources.load_register(self.register)
+        self.assertTrue(
+            any("sha256 mismatch" in p for p in motion_sources.validate_register(rows, self.repo))
+        )
+        # absent temp file: no existence complaint
+        bvh.unlink()
+        self.assertEqual(motion_sources.validate_register(rows, self.repo), [])
+
+    def test_check_previews_traces_guide_manifests(self) -> None:
+        self._write_register(_row(sha256=self.sha))
+        guide_dir = self.clips.parent / "motions" / "cmu-01-take"
+        guide_dir.mkdir(parents=True)
+        (guide_dir / "guide.json").write_text(
+            json.dumps(
+                {
+                    "source_bvh": "/data/mocap/cmu-01.bvh",
+                    "source_sha256": self.sha,
+                }
+            ),
+            encoding="utf-8",
+        )
+        rows = motion_sources.load_register(self.register)
+        self.assertEqual(motion_sources.check_previews(self.clips.parent, rows), [])
+        # unknown sha -> problem
+        (guide_dir / "guide.json").write_text(
+            json.dumps({"source_bvh": "/x/y.bvh", "source_sha256": "f" * 64}), encoding="utf-8"
+        )
+        problems = motion_sources.check_previews(self.clips.parent, rows)
+        self.assertTrue(any("matches no motion-sources.jsonl row" in p for p in problems), problems)
 
     def test_record_citing_unknown_source_fails(self) -> None:
         self._write_register(_row(sha256=self.sha))
         self._write_record(_record(motion_source="nope"))
         rows = motion_sources.load_register(self.register)
-        problems = motion_sources.check_records(self.clips, rows)
+        problems = motion_sources.check_records(self.clips, rows, None)
         self.assertTrue(any("not in motion-sources.jsonl" in p for p in problems))
 
     def test_record_without_control_video_needs_no_source(self) -> None:
@@ -134,13 +221,23 @@ class MotionSourcesTests(unittest.TestCase):
         rec.pop("motion_source")
         self._write_record(rec)
         rows = motion_sources.load_register(self.register)
-        self.assertEqual(motion_sources.check_records(self.clips, rows), [])
+        self.assertEqual(motion_sources.check_records(self.clips, rows, None), [])
 
     def test_real_repo_register_passes(self) -> None:
-        # the committed register (rejected hand-authored motions) validates on main's tree
+        # the committed register validates on the worktree tree: the two rejected
+        # hand-authored motions (in-repo paths) plus the 7 CMU rows (temp/ runtime
+        # paths, sha verified only when the files are present)
         rows = motion_sources.load_register(motion_sources.REGISTER_PATH)
         self.assertEqual(motion_sources.validate_register(rows, motion_sources.REPO_ROOT), [])
-        self.assertTrue(all(r["status"] == "rejected" for r in rows))
+        by_id = {r["id"]: r for r in rows}
+        self.assertEqual(by_id["upright-slash"]["status"], "rejected")
+        self.assertEqual(by_id["upright-thrust"]["status"], "rejected")
+        cmu = [r for r in rows if r["id"].startswith("cmu-")]
+        self.assertEqual(len(cmu), 7)
+        self.assertTrue(all(r["status"] == "approved" for r in cmu))
+        self.assertTrue(all("mocap.cs.cmu.edu" in r["credit"] for r in cmu))
+        with_preview = [r for r in cmu if r.get("preview")]
+        self.assertEqual(len(with_preview), 4)  # the four T116 candidates
 
 
 if __name__ == "__main__":
