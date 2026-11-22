@@ -7,7 +7,7 @@ export type Library = "packs" | "concepts" | "clips" | "models";
 type Kind = "video" | "image" | "model";
 type TypeFilter = "all" | Kind;
 
-type MediaFile = { name: string; kind: Kind; size: number; mtime: number; has_record: boolean; worktree?: string; reviewed?: boolean };
+type MediaFile = { name: string; kind: Kind; size: number; mtime: number; has_record: boolean; worktree?: string; reviewed?: boolean; seen?: boolean };
 type MediaListing = { root: string; path: string; dirs: string[]; files: MediaFile[]; truncated: boolean };
 type PackImage = { name: string; worktree?: string };
 type PackListing = { path: string; dirs: string[]; images: Array<string | PackImage>; truncated: boolean };
@@ -23,6 +23,7 @@ type GridItem = {
   size?: number;
   has_record?: boolean;
   reviewed?: boolean;
+  seen?: boolean;
   rel?: string;
 };
 
@@ -250,6 +251,8 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [linkedPaths, setLinkedPaths] = useState<string[]>([]);
   const [linkedWorktrees, setLinkedWorktrees] = useState<string[]>([]);
   const [unreviewed, setUnreviewed] = useState<{ total: number; by_root: Record<string, number> }>({ total: 0, by_root: {} });
+  const [seenKeys, setSeenKeys] = useState<Set<string>>(() => new Set());
+  const markingSeen = useRef<Set<string>>(new Set());
   const sync = useRef<HTMLVideoElement[]>([]);
   const viewerRef = useRef<HTMLDivElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -393,6 +396,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         size: file.size,
         has_record: file.has_record,
         reviewed: file.reviewed,
+        seen: file.seen,
         rel: dir ? `${dir}/${file.name}` : file.name,
       }));
     }
@@ -427,6 +431,12 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     return Boolean(verdicts[verdictKey(rel, item.worktree)] || verdicts[rel]);
   };
 
+  const seenKeyOf = (item: GridItem) => `${item.library}::${item.worktree || ""}::${itemRel(item)}`;
+
+  const isSeen = (item: GridItem) => Boolean(item.seen) || seenKeys.has(seenKeyOf(item));
+
+  const isNew = (item: GridItem) => item.library !== "packs" && !isReviewed(item) && !isSeen(item);
+
   const isLinkedItem = (item: GridItem) => {
     if (!linkedParsed.length) return false;
     const rel = itemRel(item);
@@ -438,16 +448,41 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     return items.filter((item) => {
       if (typeFilter !== "all" && item.kind !== typeFilter) return false;
       if (q && !item.name.toLowerCase().includes(q)) return false;
-      if (unreviewedOnly && (item.library === "packs" || isReviewed(item))) return false;
+      if (unreviewedOnly && (item.library === "packs" || isReviewed(item) || isSeen(item))) return false;
       if (linkedParsed.length && !isLinkedItem(item)) return false;
       return true;
     });
-  }, [items, typeFilter, query, unreviewedOnly, linkedParsed, verdicts, dir]);
+  }, [items, typeFilter, query, unreviewedOnly, linkedParsed, verdicts, dir, seenKeys]);
 
   const openItem = useMemo(
     () => filtered.find((item) => itemKey(item) === open) || items.find((item) => itemKey(item) === open) || null,
     [filtered, items, open]
   );
+
+  useEffect(() => {
+    if (!openItem || openItem.library === "packs") return;
+    if (isReviewed(openItem) || isSeen(openItem)) return;
+    const key = seenKeyOf(openItem);
+    if (markingSeen.current.has(key)) return;
+    markingSeen.current.add(key);
+    const rel = itemRel(openItem);
+    const root = openItem.library;
+    const tree = openItem.worktree || "";
+    setSeenKeys((current) => {
+      if (current.has(key)) return current;
+      const next = new Set(current);
+      next.add(key);
+      return next;
+    });
+    setUnreviewed((current) => {
+      const by_root = { ...current.by_root };
+      if ((by_root[root] || 0) > 0) by_root[root] = by_root[root] - 1;
+      return { total: Math.max(0, (current.total || 0) - 1), by_root };
+    });
+    void postJson("/media/seen", { root, path: rel, worktree: tree })
+      .then(() => window.dispatchEvent(new Event(MEDIA_CHANGED)))
+      .catch(() => undefined);
+  }, [openItem]);
   const openRel = openItem ? itemRel(openItem) : "";
   const openTree = openItem?.worktree;
   const index = openItem ? filtered.findIndex((item) => itemKey(item) === open) : -1;
@@ -1034,7 +1069,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
             const key = itemKey(item);
             const seed = extractSeed(item.name);
             const rel = itemRel(item);
-            const isUnreviewed = item.library !== "packs" && !isReviewed(item);
+            const isUnreviewed = isNew(item);
             const v = item.library !== "packs" ? verdicts[verdictKey(rel, item.worktree)] || verdicts[rel] : undefined;
             const url = previewUrl(item, tick);
             return (

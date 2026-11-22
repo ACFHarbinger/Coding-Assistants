@@ -967,3 +967,68 @@ code {
   gap: 0.5rem;
   margin: 0 0 0.3rem;
 }
+
+.task-last-note {
+  margin: 0.45rem 0;
+  padding: 0.45rem 0.65rem;
+  border-left: 3px solid var(--ok, #6dbf8a);
+  background: var(--ink-subtle, rgba(255, 255, 255, 0.04));
+}
+
+.task-bell-count {
+  min-width: 1.35rem;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--warn, #e0a23a);
+  color: #1a1410;
+  border-color: var(--warn, #e0a23a);
+  box-shadow: 0 0 0 2px var(--warn-soft, rgba(232, 168, 56, 0.4));
+}
+
+.task-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: -0.4rem 0 1.1rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--warn-soft, rgba(232, 168, 56, 0.18));
+  border: 1px solid var(--warn, #e0a23a);
+  border-radius: 8px;
+}
+
+.task-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.task-banner-item {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.task-toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+.task-toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--panel, #1a1410);
+  border: 1px solid var(--warn, #e0a23a);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+}

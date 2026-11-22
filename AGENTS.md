@@ -144,11 +144,21 @@ does not change file ownership or the protected-filter policy.
    ```
 
    `just task-add title="Review <subject> batch" --description "..." --where "Review / concepts / <folder>" --by <your-agent-name> --item art-lab:game/art/concepts/<folder>/<file-a>.png` does the same. Set `--by` to your agent name (`codex`, `rogue-play`, and so on). You can also pass `--link '#/review?worktree=art-lab&library=concepts&paths=<folder>/<file-a>.png,<folder>/<file-b>.png'`; if you omit `--link`, the CLI builds that Review deep link from the `--item` paths. `--item` also accepts the short form `art-lab:concepts:<folder>/<file>.png`.
-3. The owner sees the task in the desk header bell and on the Tasks screen, and
-   can jump straight to Review with those files filtered and highlighted.
-   Unreviewed concept stills, clips and models show a New badge until the owner
-   records a verdict. Pack stills under `game/build/art_samples` are view-only
-   and are not part of that unreviewed queue.
+
+   The task store is always `$ROGUE_PLAY_DATA/desk/tasks.json` (shared, not
+   per-worktree). The CLI lives in `control/src/desk/tasks.py`. If the
+   checkout you are in does not have that file yet (the worktree is behind
+   `main`), run the same command with `PYTHONPATH` pointing at the main
+   checkout's `control/` directory, for example
+   `PYTHONPATH=/path/to/Project-Rogue-Play/control python3 -m src.main task add ...`.
+   You can do that from any working directory. Do not skip filing a task
+   just because the local worktree is missing the module.
+3. The owner sees the task in the desk header bell, a banner under the header,
+   and on the Tasks screen, and can jump straight to Review with those files
+   filtered and highlighted. Unreviewed concept stills, clips and models show
+   a New badge until the owner opens the item (lightbox, clip player, or model
+   view) or records a verdict. Pack stills under `game/build/art_samples` are
+   view-only and are not part of that unreviewed queue.
 4. Check the queue with `PYTHONPATH=control python3 -m src.main task list` or
    `just tasks`. `--status pending` (or `in_progress`, `done`, `rejected`)
    narrows the list. If the owner rejects a task, the row includes their note

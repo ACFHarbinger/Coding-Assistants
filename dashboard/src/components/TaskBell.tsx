@@ -92,7 +92,7 @@ export function TaskBell() {
         <span aria-hidden="true">🔔</span>
         <span>Tasks</span>
         {badge > 0 && (
-          <span className="badge badge-warn" aria-hidden="true">
+          <span className="badge badge-warn task-bell-count" aria-hidden="true">
             {badge}
           </span>
         )}

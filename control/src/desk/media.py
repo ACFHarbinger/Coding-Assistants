@@ -2,8 +2,8 @@
 
 Three named roots, each one folder in the repo: ``clips`` (``temp/renders/clips``),
 ``concepts`` (``game/art/concepts``) and ``models`` (``temp/renders/models``). Nothing
-outside a root is reachable, nothing is written to a root, and the only write is the
-verdict log under the data dir. A verdict is the owner's call; the desk never makes one.
+outside a root is reachable, nothing is written to a root, and the only writes are the
+verdict log and the owner seen store under the data dir. A verdict is the owner's call; the desk never makes one.
 
 Environment overrides ``ROGUE_PLAY_MEDIA_CLIPS`` / ``_CONCEPTS`` / ``_MODELS`` point a
 root somewhere else (tests, a second checkout) and still win over the worktree
@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
-from src.desk import worktrees
+from src.desk import seen, worktrees
 
 _PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ ()-]{0,120}$")
 _KINDS = {
@@ -256,6 +256,23 @@ def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
 
+
+def mark_seen(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
+    """Record that the owner opened this media item. Idempotent. Packs are not a media root."""
+    if root_name not in _RELATIVE:
+        raise JobError("unknown media root", 404)
+    tree = worktree_id
+    if not tree and _env_root(root_name) is None:
+        trees = worktrees.read_paths()
+        if len(trees) == 1:
+            tree = trees[0][0]
+        elif len(trees) > 1:
+            raise JobError("worktree is required")
+    file_info(root_name, rel, tree)
+    rel = "/".join(p for p in rel.split("/") if p)
+    return seen.mark(root_name, rel, tree)
+
+
 _UNREVIEWED_CAP = 8000
 
 
@@ -272,11 +289,13 @@ def _verdict_index(root_name: str) -> dict[tuple[str, str], dict]:
 
 def _mark_reviewed(root_name: str, rel_dir: str, files: list[dict], worktree_id: str | None) -> list[dict]:
     latest = _verdict_index(root_name)
+    opened = seen.index()
     prefix = "/".join(p for p in (rel_dir or "").split("/") if p)
     for entry in files:
         rel = f"{prefix}/{entry['name']}" if prefix else entry["name"]
         tree = str(entry.get("worktree") or worktree_id or "")
         entry["reviewed"] = (tree, rel) in latest
+        entry["seen"] = (root_name, tree, rel) in opened
     return files
 
 
@@ -302,10 +321,10 @@ def _walk_media(root: Path):
 
 
 def unreviewed(worktree_id: str | None = None) -> dict:
-    """Count media files with no owner verdict across the selected read worktrees.
+    """Count media files the owner has not opened and has not given a verdict.
 
     Pack stills under art_samples are view-only and are excluded: they have no
-    verdict log, so they are not part of the unreviewed highlight.
+    verdict log and are not part of the unreviewed highlight.
     """
     if worktree_id:
         trees = [(worktree_id, None)]
@@ -320,6 +339,7 @@ def unreviewed(worktree_id: str | None = None) -> dict:
         rel = str(row.get("path") or "")
         tree = str(row.get("worktree") or "")
         latest[(root, tree, rel)] = row
+    opened = seen.index()
 
     by_root = {name: 0 for name in _RELATIVE}
     by_worktree: dict[str, int] = {}
@@ -339,7 +359,7 @@ def unreviewed(worktree_id: str | None = None) -> dict:
                     truncated = True
                     break
                 tree = ident or ""
-                if (root_name, tree, rel) in latest:
+                if (root_name, tree, rel) in latest or (root_name, tree, rel) in opened:
                     continue
                 by_root[root_name] += 1
                 key = tree or "default"
