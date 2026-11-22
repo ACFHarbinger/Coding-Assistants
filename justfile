@@ -214,9 +214,13 @@ comfy-check:
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_sheet_status.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_skin_lock.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_asset_rows_check.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_take_record.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_ogv_encode.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_asset_manifest.py"
     python3 game/tools/art/comfyui/run_batch.py --dry-run
     python3 game/tools/art/comfyui/sheet_status.py > /dev/null
     python3 game/tools/art/comfyui/asset_rows_check.py
+    python3 game/tools/art/comfyui/asset_manifest.py --check
     python3 game/tools/art/comfyui/regress.py --dry-run
     python3 game/tools/art/comfyui/regress.py --kind clip --dry-run
     python3 game/tools/art/comfyui/clip_run.py --sheet measured-cut --dry-run

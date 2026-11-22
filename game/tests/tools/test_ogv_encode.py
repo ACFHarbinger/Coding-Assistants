@@ -1,0 +1,56 @@
+"""ogv_encode.py: the pinned ffmpeg mp4-to-ogv step (T90). GPU-free; ffmpeg tests skip without it."""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
+sys.path.insert(0, str(TOOLS))
+
+import ogv_encode  # noqa: E402  (needs TOOLS on the path)
+
+HAS_FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
+
+
+class OgvEncodeTests(unittest.TestCase):
+    def test_argv_is_the_pinned_command(self) -> None:
+        argv = ogv_encode.ogv_argv(Path("in.mp4"), Path("out.ogv"))
+        self.assertEqual(argv[0], "ffmpeg")
+        self.assertEqual(argv[argv.index("-c:v") + 1], "libtheora")
+        self.assertEqual(argv[argv.index("-q:v") + 1], "8")
+        self.assertIn("-an", argv)
+        self.assertEqual(argv[-1], "out.ogv")
+        self.assertEqual(ogv_encode.DEFAULT_QUALITY, 8)
+
+    def test_quality_override(self) -> None:
+        argv = ogv_encode.ogv_argv(Path("a.mp4"), Path("b.ogv"), quality=5)
+        self.assertEqual(argv[argv.index("-q:v") + 1], "5")
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe not installed")
+    def test_convert_and_probe_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mp4 = tmp_path / "in.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "testsrc=duration=1:size=160x120:rate=8",
+                    "-pix_fmt", "yuv420p", str(mp4),
+                ],
+                check=True,
+            )
+            ogv = tmp_path / "out.ogv"
+            argv = ogv_encode.convert_mp4_to_ogv(mp4, ogv)
+            self.assertTrue(ogv.is_file())
+            self.assertIn("libtheora", argv)
+            probe = ogv_encode.probe_video(ogv)
+            self.assertEqual((probe.width, probe.height), (160, 120))
+            self.assertEqual(probe.frames, 8)
+            self.assertAlmostEqual(probe.fps, 8.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

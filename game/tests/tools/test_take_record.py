@@ -1,0 +1,118 @@
+"""take_record.py: the rp-take-record@1 schema for clip take records (T90)."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
+sys.path.insert(0, str(TOOLS))
+
+import take_record  # noqa: E402  (needs TOOLS on the path)
+
+SHA = "a" * 64
+
+
+def _record(**overrides: object) -> dict:
+    record: dict = {
+        "format": "rp-take-record@1",
+        "sheet_id": "measured-cut",
+        "beat": "blade-ready",
+        "seed": 7,
+        "route": "local_i2v",
+        "branch": "fast",
+        "workflow": "game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json",
+        "workflow_sha256": SHA,
+        "models": [{"key": "diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", "sha256": SHA}],
+        "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut.json",
+        "prompt_sha256": SHA,
+        "width": 480,
+        "height": 640,
+        "frames": 65,
+        "fps": 16,
+        "comfy_prompt_id": "ec7da562-7e21-4dac-a0d2-f4441e1efd3b",
+        "mp4_sha256": SHA,
+        "ogv_sha256": SHA,
+        "ffmpeg": ["ffmpeg", "-y", "-i", "in.mp4", "-c:v", "libtheora", "-q:v", "8", "-an", "out.ogv"],
+        "metrics": {"status": "skipped"},
+    }
+    record.update(overrides)
+    return record
+
+
+class TakeRecordTests(unittest.TestCase):
+    def test_valid_record_passes(self) -> None:
+        self.assertEqual(take_record.validate_record(_record()), [])
+
+    def test_missing_field_fails(self) -> None:
+        record = _record()
+        del record["ogv_sha256"]
+        self.assertTrue(any("ogv_sha256" in e for e in take_record.validate_record(record)))
+
+    def test_bad_sha_and_format_fail(self) -> None:
+        self.assertTrue(any("workflow_sha256" in e for e in take_record.validate_record(_record(workflow_sha256="xyz"))))
+        self.assertTrue(any("format" in e for e in take_record.validate_record(_record(format="rp-take-record@2"))))
+
+    def test_bad_branch_fails(self) -> None:
+        self.assertTrue(any("branch" in e for e in take_record.validate_record(_record(branch="slow"))))
+
+    def test_extra_key_fails(self) -> None:
+        self.assertTrue(any("unexpected property" in e for e in take_record.validate_record(_record(surprise=1))))
+
+    def test_write_refuses_overwrite_and_validates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.take.json"
+            take_record.write_record(path, _record())
+            loaded = take_record.load_record(path)
+            self.assertEqual(loaded["sheet_id"], "measured-cut")
+            with self.assertRaises(ValueError):
+                take_record.write_record(path, _record())  # no overwrite
+            with self.assertRaises(ValueError):
+                take_record.write_record(Path(tmp) / "bad.take.json", _record(seed="7"))  # invalid
+
+    def test_clip_run_take_record_matches_schema(self) -> None:
+        # clip_run.take_record's field list must validate against the schema
+        import clip_run
+
+        game = clip_run.GAME_DIR
+        plan = clip_run.PlannedTake(
+            sheet_id="measured-cut",
+            beat_id="blade-ready",
+            seed=7,
+            branch="fast",
+            still=game / "art/concepts/cards/measured_cut-locked.jpg",
+            prompt="a blade readies",
+            prompt_file=TOOLS / "clips/prompts/measured-cut.json",
+            width=480,
+            height=640,
+            duration_s=4.0,
+            fps=16,
+            length=65,
+            prefix="measured-cut_blade-ready_seed7_fast",
+            stem="measured-cut_blade-ready_seed7_fast",
+            turbo=True,
+            workflow_path=clip_run.WORKFLOW_PATH,
+            out_dir=clip_run.REPO_ROOT / "temp/renders/clips/measured-cut",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mp4 = tmp_path / "t.mp4"
+            ogv = tmp_path / "t.ogv"
+            mp4.write_bytes(b"mp4")
+            ogv.write_bytes(b"ogv")
+            record = clip_run.take_record(
+                plan,
+                {"nodes": []},
+                prompt_id="pid",
+                mp4=mp4,
+                ogv=ogv,
+                ffmpeg=["ffmpeg", "-i", "t.mp4", "t.ogv"],
+                metrics={"status": "skipped"},
+            )
+        self.assertEqual(take_record.validate_record(record), [])
+        self.assertEqual(record["format"], "rp-take-record@1")
+
+
+if __name__ == "__main__":
+    unittest.main()
