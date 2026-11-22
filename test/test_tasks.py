@@ -1,4 +1,4 @@
-"""Owner dashboard tasks: store, CLI, API validation, unreviewed counts."""
+"""Owner dashboard tasks: store, CLI, API validation, unreviewed and seen counts."""
 
 from __future__ import annotations
 
@@ -233,6 +233,78 @@ class UnreviewedTests(unittest.TestCase):
             body = json.load(response)
         self.assertEqual(body["total"], 4)
         self.assertEqual(body["by_root"]["concepts"], 1)
+
+
+class SeenTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        base = Path(self._tmp.name)
+        self.clips = base / "clips"
+        (self.clips / "cut").mkdir(parents=True)
+        (self.clips / "cut" / "take_seed7.ogv").write_bytes(b"clip")
+        (self.clips / "cut" / "take_seed8.ogv").write_bytes(b"clip2")
+        concepts = base / "concepts"
+        (concepts / "mob-1").mkdir(parents=True)
+        (concepts / "mob-1" / "new.png").write_bytes(b"img")
+        (base / "models").mkdir()
+        (base / "models" / "prop.glb").write_bytes(b"glb")
+        env = patch.dict(os.environ, {
+            "ROGUE_PLAY_DATA": str(base / "data"),
+            "ROGUE_PLAY_HOT": str(base / "hot"),
+            "ROGUE_PLAY_MEDIA_CLIPS": str(self.clips),
+            "ROGUE_PLAY_MEDIA_CONCEPTS": str(concepts),
+            "ROGUE_PLAY_MEDIA_MODELS": str(base / "models"),
+        })
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_seen_clears_unreviewed_without_a_verdict(self):
+        summary = media.unreviewed()
+        self.assertEqual(summary["total"], 4)
+        files = {row["name"]: row for row in media.list_dir("concepts", "mob-1")["files"]}
+        self.assertFalse(files["new.png"]["reviewed"])
+        self.assertFalse(files["new.png"]["seen"])
+        marked = media.mark_seen("concepts", "mob-1/new.png")
+        self.assertEqual(marked["path"], "mob-1/new.png")
+        self.assertEqual(marked["root"], "concepts")
+        store = Path(os.environ["ROGUE_PLAY_DATA"]) / "desk" / "seen.json"
+        self.assertTrue(store.is_file())
+        files = {row["name"]: row for row in media.list_dir("concepts", "mob-1")["files"]}
+        self.assertFalse(files["new.png"]["reviewed"])
+        self.assertTrue(files["new.png"]["seen"])
+        summary = media.unreviewed()
+        self.assertEqual(summary["total"], 3)
+        self.assertEqual(summary["by_root"]["concepts"], 0)
+        media.mark_seen("concepts", "mob-1/new.png")
+        self.assertEqual(media.unreviewed()["total"], 3)
+        with self.assertRaises(JobError):
+            media.mark_seen("concepts", "mob-1/missing.png")
+        with self.assertRaises(JobError):
+            media.mark_seen("packs", "still.png")
+
+    def test_seen_http(self):
+        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        server = serve("127.0.0.1", 0)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        host, port = server.server_address[:2]
+        payload = json.dumps({"root": "clips", "path": "cut/take_seed7.ogv"}).encode()
+        req = urllib.request.Request(
+            f"http://{host}:{port}/media/seen",
+            data=payload,
+            headers={**headers, "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as response:
+            body = json.load(response)
+        self.assertEqual(body["path"], "cut/take_seed7.ogv")
+        with urllib.request.urlopen(urllib.request.Request(f"http://{host}:{port}/media/unreviewed", headers=headers)) as response:
+            summary = json.load(response)
+        self.assertEqual(summary["total"], 3)
+        self.assertEqual(summary["by_root"]["clips"], 1)
+
+
 
 
 if __name__ == "__main__":

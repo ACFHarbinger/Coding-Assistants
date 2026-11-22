@@ -43,7 +43,9 @@ The selection is owner-only once accounts exist, is kept in memory and under
 `$ROGUE_PLAY_DATA/desk/tasks.json` holds owner tasks and notifications. Writes
 take an exclusive lock and replace the file atomically, so the CLI and the API
 can share the store. The desk server does not need to be running for an agent
-to file a task.
+to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
+worktree does not yet contain `control/src/desk/tasks.py`, run the CLI with
+`PYTHONPATH` pointed at the main checkout's `control/` directory.
 
 ```bash
 # From the repository root (or any worktree). PYTHONPATH=control is required.
@@ -74,9 +76,13 @@ one. `PATCH /tasks/<id>` updates `status` (`pending`, `in_progress`, `done`,
 tasks read. Status moves: pending → in_progress / done / rejected; in_progress
 → done / rejected / pending; done or rejected → pending (reopen).
 
-`GET /media/unreviewed` counts concept stills, clips and models that have no
-owner verdict yet, across the selected read worktrees. Listings also set
-`reviewed` on each file. Pack stills are not counted.
+`GET /media/unreviewed` counts concept stills, clips and models that the owner
+has not opened and has not given a verdict, across the selected read
+worktrees. `POST /media/seen` records that the owner opened an item
+(`$ROGUE_PLAY_DATA/desk/seen.json`, locked and replaced atomically, keyed by
+worktree id and relative path). Listings set `reviewed` (has a verdict) and
+`seen` (opened) on each file. Pack stills are not counted and are not recorded
+as seen.
 
 ## Accounts and transport
 
