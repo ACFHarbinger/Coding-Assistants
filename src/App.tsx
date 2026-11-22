@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson, MEDIA_CHANGED, WORKTREES_CHANGED } from "./api";
+import { TaskAlerts } from "./components/TaskAlerts";
 import { TaskBell } from "./components/TaskBell";
+import { useOpenTasks } from "./useOpenTasks";
 import { hashRoute, ROUTE_ALIASES, splitDeskHash } from "./deskHash";
 import { Blind } from "./screens/Blind";
 import { Curate } from "./screens/Curate";
@@ -119,6 +121,7 @@ export function App() {
   const [worktrees, setWorktrees] = useState<WorktreeState | null>(null);
   const [worktreeError, setWorktreeError] = useState("");
   const [unreviewedTotal, setUnreviewedTotal] = useState(0);
+  const inbox = useOpenTasks();
   const filterRef = useRef<HTMLInputElement | null>(null);
 
   const checkHealth = useCallback(() => {
@@ -279,6 +282,11 @@ export function App() {
                         {unreviewedTotal}
                       </span>
                     )}
+                    {link.id === "tasks" && (inbox.list?.pending || 0) > 0 && (
+                      <span className="badge badge-warn" aria-label={`${inbox.list?.pending} pending tasks`}>
+                        {inbox.list?.pending}
+                      </span>
+                    )}
                   </a>
                 ))}
               </div>
@@ -371,6 +379,7 @@ export function App() {
             </button>
           </div>
         </header>
+        <TaskAlerts list={inbox.list} arrivals={inbox.arrivals} onDismiss={inbox.dismissArrival} />
         {route === "" && <Overview />}
         {route === "review" && <Review />}
         {route === "tasks" && <Tasks />}

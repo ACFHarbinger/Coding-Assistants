@@ -7,6 +7,34 @@ function notifyTasksChanged() {
   window.dispatchEvent(new Event(TASKS_CHANGED));
 }
 
+const DRAFT_PREFIX = "rp.desk.taskNote.";
+
+function lastNote(task: Task): string {
+  for (let i = task.history.length - 1; i >= 0; i--) {
+    const note = task.history[i]?.note?.trim();
+    if (note) return note;
+  }
+  return "";
+}
+
+function readDraft(id: string): string {
+  try {
+    return window.localStorage?.getItem(DRAFT_PREFIX + id) || "";
+  } catch {
+    return "";
+  }
+}
+
+function writeDraft(id: string, text: string) {
+  try {
+    const key = DRAFT_PREFIX + id;
+    if (text) window.localStorage?.setItem(key, text);
+    else window.localStorage?.removeItem(key);
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
 export function Tasks() {
   const [list, setList] = useState<TaskList | null>(null);
   const [error, setError] = useState("");
@@ -24,6 +52,23 @@ export function Tasks() {
     window.addEventListener(TASKS_CHANGED, load);
     return () => window.removeEventListener(TASKS_CHANGED, load);
   }, [load]);
+
+  useEffect(() => {
+    if (!list) return;
+    setNotes((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const task of list.tasks) {
+        if (next[task.id]) continue;
+        const draft = readDraft(task.id);
+        if (draft) {
+          next[task.id] = draft;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [list]);
 
   const groups = useMemo(() => {
     const tasks = list?.tasks || [];
@@ -44,6 +89,7 @@ export function Tasks() {
         note: extra.note || notes[task.id] || "",
         ...(extra.read != null ? { read: extra.read } : {}),
       });
+      writeDraft(task.id, "");
       setNotes((current) => ({ ...current, [task.id]: "" }));
       notifyTasksChanged();
       load();
@@ -118,6 +164,11 @@ export function Tasks() {
                 {task.where ? ` · ${task.where}` : ""}
               </p>
               <p>{task.description}</p>
+              {lastNote(task) && (
+                <p className="task-last-note">
+                  <strong>Note</strong> — <span>{lastNote(task)}</span>
+                </p>
+              )}
               {task.items.length > 0 && (
                 <p className="muted">
                   {task.items
@@ -131,7 +182,11 @@ export function Tasks() {
                   aria-label={`Note for ${task.title}`}
                   rows={2}
                   value={notes[task.id] || ""}
-                  onChange={(event) => setNotes((current) => ({ ...current, [task.id]: event.target.value }))}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setNotes((current) => ({ ...current, [task.id]: value }));
+                    writeDraft(task.id, value);
+                  }}
                   placeholder="Optional note for a status change"
                   style={{ width: "100%" }}
                 />
@@ -169,7 +224,7 @@ export function Tasks() {
                 )}
               </div>
               {task.history.length > 0 && (
-                <details>
+                <details open={Boolean(lastNote(task))}>
                   <summary>History</summary>
                   <ul className="plain">
                     {task.history.map((event, index) => (

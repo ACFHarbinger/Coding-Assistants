@@ -44,12 +44,15 @@ pipeline jobs, workflows and the model ledger stay on the checkout that is
 serving the API. Godot loads only
 Theora `.ogv`; the browser build plays the generator's `.mp4` as well.
 
-Unreviewed concept stills, clips and models (no owner verdict for that worktree id
-and relative path) get a **New** badge and a highlight ring. Each type and library
-tab shows an unreviewed count, and the Review nav item does too. **Unreviewed only**
-hides items that already have a verdict. Pack stills under `game/build/art_samples`
-are view-only and are excluded from this queue: they have no verdict log, and
-opening one does not mark it reviewed.
+Unreviewed concept stills, clips and models (no owner verdict and not yet opened
+for that worktree id and relative path) get a **New** badge and a highlight
+ring. Opening an item in the lightbox, clip player, or model view records it as
+seen (`POST /media/seen`) and clears New immediately; a verdict also clears it.
+Each type and library tab shows an unreviewed count, and the Review nav item
+does too — those counts update live after a view. **Unreviewed only** hides
+items the owner has already opened or given a verdict. Pack stills under
+`game/build/art_samples` are view-only and are excluded from this queue: they
+have no verdict log, and opening one does not mark them seen or reviewed.
 
 Review deep links accept hash query params: `worktree` (comma-separated ids),
 `library` (`concepts`, `clips`, `models`, or `packs`), `type` (`all`, `image`,
@@ -59,10 +62,16 @@ with a library), and `unreviewed=1`. Example:
 
 ## Tasks
 
-The header bell lists open owner tasks (pending and in progress) with an
-unread/pending count and a **Go** button that jumps to the task's in-app hash
-link. The **Tasks** screen (Art Review) is the full queue, grouped as Pending,
-In progress, Done, and Rejected. The owner can start, finish, reject with a
-note, reopen, and mark notifications read. Agents add tasks with the CLI
-(`python3 -m src.main task add` or `just task-add`) even when the desk server
-is not running; see `control/README.md` and AGENTS.md §7.
+The header bell lists open owner tasks (pending and in progress) with a
+prominent unread/pending count badge and a **Go** button that jumps to the
+task's in-app hash link. When there are pending or unread tasks, a banner
+under the header repeats the count and offers **Go** / **Open Tasks**. The
+Tasks nav item also shows a pending count. A toast appears when a new task
+arrives while the desk is open. The **Tasks** screen (Art Review) is the full
+queue, grouped as Pending, In progress, Done, and Rejected. The owner can
+start, finish, reject with a note, reopen, and mark notifications read. A
+note typed on Done, Reject, Start, or Reopen is saved with the status change
+and shown on the task card (and in history). An in-progress note is kept in
+`localStorage` so switching dashboard tabs does not lose it. Agents add tasks
+with the CLI (`python3 -m src.main task add` or `just task-add`) even when the
+desk server is not running; see `control/README.md` and AGENTS.md §7.
