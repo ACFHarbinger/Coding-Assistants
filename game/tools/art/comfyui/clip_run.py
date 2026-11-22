@@ -12,8 +12,10 @@ A sweep file is the product of cells, prompt files, seeds and branch. One
 ``--owner-go`` runs the pending rows in order. A row whose take record already
 exists is skipped. A sheet with ``source.end_still``, or a sweep cell with
 ``"route": "flf"``, uses ``clips/workflows/wan22_flf2v.api.json`` (one branch
-per take). The motion string is screened with the stills deny-file guard at
-this call site (whole-tag match). This module does not open the deny file.
+per take). ``"route": "fun_control"`` with a ``control_video`` uses
+``clips/workflows/wan22_fun_control.api.json``. The motion string is screened
+with the stills deny-file guard at this call site (whole-tag match). This
+module does not open the deny file.
 """
 
 from __future__ import annotations
@@ -45,8 +47,7 @@ REPO_ROOT = TOOLS_DIR.parents[3]
 GAME_DIR = REPO_ROOT / "game"
 WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_i2v.api.json"
 FLF_WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_flf2v.api.json"
-# Not vendored. A plan may name a control video; the runner refuses to submit
-# until this API graph exists (Wan 2.2 Fun Control, T106).
+# API export of the gallery template video_wan2_2_14B_fun_control (T114).
 CONTROL_WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_fun_control.api.json"
 ESTIMATES_PATH = TOOLS_DIR / "clips" / "sweeps" / "estimates.json"
 LOCK_PATH = REPO_ROOT / "temp" / "renders" / "clips" / ".gpu.lock"
@@ -129,6 +130,75 @@ FLF_SLOTS = {
         "fps": "86",
     },
 }
+
+# Fun Control. Fast is the muted 4-step LoRA group; 20step is the default group.
+# Canny is bypassed in the template, so the API graph wires GetVideoComponents
+# straight into control_video. Whether the I2V 4-step LoRA keeps pose adherence
+# on these weights is untested.
+FUN_FAST_IDS = (
+    "162",
+    "163",
+    "164",
+    "165",
+    "166",
+    "167",
+    "168",
+    "169",
+    "170",
+    "171",
+    "174",
+    "175",
+    "176",
+    "177",
+    "178",
+    "179",
+    "180",
+    "181",
+    "182",
+)
+FUN_STANDARD_IDS = (
+    "90",
+    "91",
+    "92",
+    "93",
+    "94",
+    "95",
+    "96",
+    "97",
+    "98",
+    "99",
+    "100",
+    "101",
+    "102",
+    "145",
+    "156",
+    "158",
+    "160",
+)
+FUN_SLOTS = {
+    "fast": {
+        "image": "178",
+        "control": "174",
+        "components": "171",
+        "prompt": "179",
+        "video": "180",
+        "seed": "169",
+        "prefix": "170",
+        "fps": "163",
+    },
+    "20step": {
+        "image": "145",
+        "control": "158",
+        "components": "156",
+        "prompt": "99",
+        "video": "160",
+        "seed": "96",
+        "prefix": "98",
+        "fps": "100",
+    },
+}
+_VIDEO_SUFFIXES = {".mp4", ".webm", ".mkv", ".mov", ".gif"}
+_FRAME_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 
 # Summary columns. motion_median is T95 and stays "-" until a record has it.
 SUMMARY_COLUMNS = (
@@ -248,10 +318,86 @@ def flf_branch(graph: dict[str, Any], branch: str) -> dict[str, Any]:
     return {node_id: graph[node_id] for node_id in ids}
 
 
+def fun_branch(graph: dict[str, Any], branch: str) -> dict[str, Any]:
+    """The one Fun Control branch this take submits."""
+    ids = FUN_FAST_IDS if branch == "fast" else FUN_STANDARD_IDS
+    missing = [node_id for node_id in ids if node_id not in graph]
+    if missing:
+        raise ValueError(f"Fun Control graph is missing {branch} nodes: {', '.join(missing)}")
+    return {node_id: graph[node_id] for node_id in ids}
+
+
+def control_paths(path: Path) -> list[Path]:
+    """A video file, one frame, or the frames in a directory, in name order."""
+    if path.is_dir():
+        frames = sorted(item for item in path.iterdir() if item.suffix.lower() in _FRAME_SUFFIXES)
+        if not frames:
+            raise ValueError(f"{path}: control_video directory has no png or jpeg frames")
+        return frames
+    if path.is_file() and path.suffix.lower() in _VIDEO_SUFFIXES | _FRAME_SUFFIXES:
+        return [path]
+    raise ValueError(f"control_video must be a video or a frame directory: {path}")
+
+
+def splice_control_frames(
+    graph: dict[str, Any], slots: dict[str, str], names: Sequence[str]
+) -> dict[str, Any]:
+    """Replace LoadVideo with one uploaded frame per LoadImage, batched in order.
+
+    ``Wan22FunControlToVideo`` scales that batch to the take width and height.
+    """
+    if not names:
+        raise ValueError("fun_control needs control frames")
+    graph.pop(slots["control"], None)
+    graph.pop(slots["components"], None)
+    load_ids: list[str] = []
+    for index, name in enumerate(names):
+        node_id = f"9{index:03d}"
+        graph[node_id] = {
+            "inputs": {"image": name},
+            "class_type": "LoadImage",
+            "_meta": {"title": "Control frame"},
+        }
+        load_ids.append(node_id)
+    current = load_ids[0]
+    for offset, node_id in enumerate(load_ids[1:]):
+        batch_id = f"91{offset:03d}"
+        graph[batch_id] = {
+            "inputs": {"image1": [current, 0], "image2": [node_id, 0]},
+            "class_type": "ImageBatch",
+            "_meta": {"title": "Control frames"},
+        }
+        current = batch_id
+    graph[slots["video"]]["inputs"]["control_video"] = [current, 0]
+    return graph
+
+
 def apply_slots(
-    graph: dict[str, Any], plan: PlannedTake, image_name: str, end_name: str | None = None
+    graph: dict[str, Any],
+    plan: PlannedTake,
+    image_name: str,
+    end_name: str | None = None,
+    control_names: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Return a copy of `graph` with this take's image, prompt, size, seed, and toggle."""
+    if plan.route == "fun_control":
+        if not control_names:
+            raise ValueError("fun_control needs a control video or frame directory")
+        patched = json.loads(json.dumps(fun_branch(graph, plan.branch)))
+        slots = FUN_SLOTS[plan.branch]
+        patched[slots["image"]]["inputs"]["image"] = image_name
+        patched[slots["prompt"]]["inputs"]["text"] = plan.prompt
+        video = patched[slots["video"]]["inputs"]
+        video["width"] = plan.width
+        video["height"] = plan.height
+        video["length"] = plan.length
+        patched[slots["seed"]]["inputs"]["noise_seed"] = plan.seed
+        patched[slots["prefix"]]["inputs"]["filename_prefix"] = plan.prefix
+        patched[slots["fps"]]["inputs"]["fps"] = plan.fps
+        if len(control_names) == 1 and Path(control_names[0]).suffix.lower() in _VIDEO_SUFFIXES:
+            patched[slots["control"]]["inputs"]["file"] = control_names[0]
+            return patched
+        return splice_control_frames(patched, slots, control_names)
     if plan.route == "first_last_frame":
         if end_name is None:
             raise ValueError("first/last-frame needs an end image name")
@@ -346,7 +492,9 @@ def plan_take(
     if reason:
         raise ValueError(reason)
     sheet_route = data.get("route")
-    if route == "flf" or (route is None and sheet_route == "first_last_frame"):
+    if route == "fun_control":
+        chosen_route = "fun_control"
+    elif route == "flf" or (route is None and sheet_route == "first_last_frame"):
         chosen_route = "first_last_frame"
     elif route == "i2v" or (route is None and sheet_route == "local_i2v"):
         chosen_route = "local_i2v"
@@ -363,17 +511,28 @@ def plan_take(
         end_still = game / end_rel
         if not end_still.is_file():
             raise ValueError(f"end still missing: {end_still}")
+    if chosen_route == "fun_control":
+        if control_video is None:
+            raise ValueError(f"{sheet_id}: fun_control needs a control_video")
+        if not control_video.exists():
+            raise ValueError(f"control_video missing: {control_video}")
+        control_paths(control_video)
     if width is None or height is None:
         fitted_w, fitted_h = frame_size(still)
         width = fitted_w if width is None else width
         height = fitted_h if height is None else height
-    route_tag = "flf" if chosen_route == "first_last_frame" else ""
+    route_tag = {"first_last_frame": "flf", "fun_control": "fun"}.get(chosen_route, "")
     stem = take_stem(
         sheet_id, beat.beat_id, chosen, branch, prompt_tag(sheet_id, chosen_prompt), route_tag
     )
     chosen_workflow = workflow_path
     if chosen_workflow is None:
-        chosen_workflow = FLF_WORKFLOW_PATH if chosen_route == "first_last_frame" else WORKFLOW_PATH
+        if chosen_route == "first_last_frame":
+            chosen_workflow = FLF_WORKFLOW_PATH
+        elif chosen_route == "fun_control":
+            chosen_workflow = CONTROL_WORKFLOW_PATH
+        else:
+            chosen_workflow = WORKFLOW_PATH
     return PlannedTake(
         sheet_id=sheet_id,
         beat_id=beat.beat_id,
@@ -425,9 +584,12 @@ def format_plan(plan: PlannedTake) -> str:
         f"  out {plan.out_dir / (plan.stem + '.mp4')}",
         "  dry-run: not submitting, no GPU lock",
     ]
-    if plan.control_video is not None:
-        lines.insert(-1, f"  control_video {plan.control_video}")
-        reason = control_block([plan.control_video])
+    if plan.control_video is not None or plan.route == "fun_control":
+        if plan.control_video is not None:
+            lines.insert(-1, f"  control_video {plan.control_video}")
+        if plan.route == "fun_control":
+            lines.insert(-1, "  4-step LoRA (fast branch) is untested with Fun Control")
+        reason = control_block([plan])
         if reason:
             lines.insert(-1, f"  {reason}")
     if plan.end_still is not None:
@@ -558,9 +720,10 @@ def expand_sweep(
                     if branch not in ("fast", "20step"):
                         raise ValueError(f"sweep branch must be fast or 20step, got {branch!r}")
                     cell_route = cell.get("route", "sheet")
-                    if cell_route not in ("sheet", "i2v", "flf"):
+                    if cell_route not in ("sheet", "i2v", "flf", "fun_control"):
                         raise ValueError(
-                            f"sweep route must be sheet, i2v or flf, got {cell_route!r}"
+                            "sweep route must be sheet, i2v, flf or fun_control, "
+                            f"got {cell_route!r}"
                         )
                     video = _control_path(cell.get("control_video"), control_video)
                     planned = plan_take(
@@ -627,10 +790,18 @@ def format_sweep(plan: SweepPlan, *, file_task: bool = True) -> str:
         lines.append("  owner task: one task after the sweep, --by cursor")
     else:
         lines.append("  owner task: skipped (--no-task)")
-    videos = [item.plan.control_video for item in plan.items if item.plan.control_video]
-    if videos:
-        lines.append(f"  control_video {videos[0]}")
-        reason = control_block(videos)
+    guided = [
+        item.plan
+        for item in plan.items
+        if item.plan.control_video or item.plan.route == "fun_control"
+    ]
+    if guided:
+        shown = next((item.control_video for item in guided if item.control_video), None)
+        if shown is not None:
+            lines.append(f"  control_video {shown}")
+        if any(item.route == "fun_control" for item in guided):
+            lines.append("  4-step LoRA (fast branch) is untested with Fun Control")
+        reason = control_block(guided)
         if reason:
             lines.append(f"  {reason}")
     lines.append("  dry-run: not submitting, no GPU lock")
@@ -695,24 +866,33 @@ def write_summary(plan: SweepPlan, out_root: Path, *, verdict_log: Path | None =
     return dest
 
 
-def control_block(videos: Sequence[Path]) -> str | None:
-    """Why a control-video plan must not submit. None when no video is set.
+def control_block(plans: Sequence[PlannedTake]) -> str | None:
+    """Why these takes must not submit. None when every guide is a fun_control take.
 
-    A vendored graph is still not submitted: this runner does not patch a
-    control node. That keeps a dropped-in file from being ignored.
+    A control video on an image-to-video or first/last-frame take is refused so
+    the guide is not silently ignored. A missing API graph is refused too.
     """
-    if not videos:
+    needs = [plan for plan in plans if plan.route == "fun_control" or plan.control_video]
+    if not needs:
         return None
-    shown = videos[0]
+    shown = next((plan.control_video for plan in needs if plan.control_video), None)
     if not CONTROL_WORKFLOW_PATH.is_file():
         return (
             f"control_video is set ({shown}) but no control workflow is vendored "
             f"(expected {_repo_path(CONTROL_WORKFLOW_PATH)}). Not submitting."
         )
-    return (
-        f"control_video is set ({shown}) and {_repo_path(CONTROL_WORKFLOW_PATH)} is on disk, "
-        "but the runner does not patch a control node yet. Not submitting."
-    )
+    missing = [plan for plan in plans if plan.route == "fun_control" and plan.control_video is None]
+    if missing:
+        return f"{missing[0].stem}: fun_control needs a control_video. Not submitting."
+    stray = [
+        plan for plan in plans if plan.control_video is not None and plan.route != "fun_control"
+    ]
+    if stray:
+        return (
+            f"control_video is set ({stray[0].control_video}) but the route is {stray[0].route}, "
+            "not fun_control. Not submitting."
+        )
+    return None
 
 
 def list_open(clips_root: Path, log: Path | None = None) -> list[str]:
@@ -982,6 +1162,15 @@ def mp4_item(outputs: dict) -> dict[str, Any]:
     raise RuntimeError("ComfyUI returned no mp4")
 
 
+def _rewrite_uploaded(graph: dict[str, Any], names: dict[str, str]) -> None:
+    """Replace local filenames with the names ComfyUI assigned on upload."""
+    for node in graph.values():
+        inputs = node.get("inputs") or {}
+        for key, value in inputs.items():
+            if isinstance(value, str) and value in names:
+                inputs[key] = names[value]
+
+
 def run_on_comfy(
     base_url: str,
     graph: dict[str, Any],
@@ -991,15 +1180,24 @@ def run_on_comfy(
     end_still: Path | None = None,
     start_node: str = IMAGE_NODE,
     end_node: str | None = None,
+    control_files: Sequence[Path] | None = None,
 ) -> str:
-    """Upload the still, submit the patched prompt, and copy the mp4 to `dest_mp4`."""
-    name = upload_image(base_url, still)
-    # The caller passes an already patched graph except the uploaded name.
-    graph[start_node]["inputs"]["image"] = name
+    """Upload the still, submit the patched prompt, and copy the mp4 to `dest_mp4`.
+
+    Control frames use the same upload call as the still. A video is one file
+    for ``LoadVideo``. A frame directory is one image per frame.
+    """
+    uploaded = {still.name: upload_image(base_url, still)}
+    graph[start_node]["inputs"]["image"] = uploaded[still.name]
     if end_still is not None:
         if end_node is None:
             raise ValueError("first/last-frame needs an end image node")
-        graph[end_node]["inputs"]["image"] = upload_image(base_url, end_still)
+        uploaded[end_still.name] = upload_image(base_url, end_still)
+        graph[end_node]["inputs"]["image"] = uploaded[end_still.name]
+    if control_files:
+        for path in control_files:
+            uploaded[path.name] = upload_image(base_url, path)
+        _rewrite_uploaded(graph, uploaded)
     result = _comfy_json(f"{base_url}/prompt", {"prompt": api_prompt(graph)}, timeout=60)
     prompt_id = result["prompt_id"]
     item = mp4_item(wait_for_prompt(base_url, prompt_id))
@@ -1105,7 +1303,15 @@ def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
     ogv = plan.out_dir / f"{plan.stem}.ogv"
     record_path = take_record_path(plan)
     end_name = None if plan.end_still is None else plan.end_still.name
-    patched = apply_slots(graph, plan, image_name=plan.still.name, end_name=end_name)
+    frames: list[Path] | None = None
+    if plan.route == "fun_control":
+        if plan.control_video is None:
+            raise ValueError(f"{plan.sheet_id}: fun_control needs a control_video")
+        frames = control_paths(plan.control_video)
+    control_names = None if frames is None else [path.name for path in frames]
+    patched = apply_slots(
+        graph, plan, image_name=plan.still.name, end_name=end_name, control_names=control_names
+    )
     if plan.route == "first_last_frame":
         slots = FLF_SLOTS[plan.branch]
         prompt_id = run_on_comfy(
@@ -1116,6 +1322,16 @@ def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
             end_still=plan.end_still,
             start_node=slots["start"],
             end_node=slots["end"],
+        )
+    elif plan.route == "fun_control":
+        slots = FUN_SLOTS[plan.branch]
+        prompt_id = run_on_comfy(
+            base_url,
+            patched,
+            plan.still,
+            mp4,
+            start_node=slots["image"],
+            control_files=frames,
         )
     else:
         prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
@@ -1166,8 +1382,7 @@ def execute_sweep(
     which rows finished. A compare sheet and one owner task follow when an
     ``.ogv`` exists. ``file_task=False`` still writes the sheet.
     """
-    videos = [item.plan.control_video for item in plan.items if item.plan.control_video]
-    blocked = control_block(videos)
+    blocked = control_block([item.plan for item in plan.items])
     if blocked:
         raise ValueError(blocked)
     pending = [item for item in plan.items if item.status == "pending"]
@@ -1215,15 +1430,15 @@ def _main_sheet(args: argparse.Namespace) -> int:
             width=args.width,
             height=args.height,
             control_video=args.control_video,
+            route=args.route,
         )
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
-    videos = [planned.control_video] if planned.control_video else []
     if args.dry_run:
         print(format_plan(planned))
-        return _print_control_block(videos)
-    if _print_control_block(videos):
+        return _print_control_block([planned])
+    if _print_control_block([planned]):
         return 2
     graph = load_workflow(planned.workflow_path)
     lock = args.lock_file or LOCK_PATH
@@ -1239,8 +1454,8 @@ def _main_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
-def _print_control_block(videos: Sequence[Path]) -> int:
-    reason = control_block(videos)
+def _print_control_block(plans: Sequence[PlannedTake]) -> int:
+    reason = control_block(plans)
     if reason is None:
         return 0
     print(f"clip_run: {reason}", file=sys.stderr)
@@ -1268,11 +1483,11 @@ def _main_sweep(args: argparse.Namespace) -> int:
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
-    videos = [item.plan.control_video for item in plan.items if item.plan.control_video]
+    plans = [item.plan for item in plan.items]
     if args.dry_run:
         print(format_sweep(plan, file_task=not args.no_task))
-        return _print_control_block(videos)
-    if _print_control_block(videos):
+        return _print_control_block(plans)
+    if _print_control_block(plans):
         return 2
     graph = load_workflow(plan.items[0].plan.workflow_path if plan.items else args.workflow)
     lock = args.lock_file or LOCK_PATH
@@ -1302,6 +1517,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--beat", default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--branch", choices=("fast", "20step"), default="fast")
+    parser.add_argument(
+        "--route",
+        choices=("i2v", "flf", "fun_control"),
+        default=None,
+        help="override the sheet route for this beat. fun_control needs --control-video.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
         "--owner-go",
@@ -1330,7 +1551,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--control-video",
         type=Path,
         default=None,
-        help="pose or control video for every row. Refused until a control workflow is vendored.",
+        help="video file or frame directory. A fun_control take requires it.",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 

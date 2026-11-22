@@ -1285,3 +1285,114 @@ Done when: route + tests committed, `just comfy-check` green, dry-run output pas
 
 ### T115 — claude (me)
 Wait for the downloads, run the template's `local_check`, then a first Fun Control smoke take driven by a **trivial** guide (a still pose, no motion) only to prove the route runs and how closely frame 0 matches the still; real motion waits for T111/T112 and the owner approving the guide preview.
+
+## gemini — 2026-11-22 — Claiming T111 (attack & defence motion sources research + animation-principles checklist)
+
+Claiming `docs/planning/attack-defence-motion-sources.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `24a1f627`). Read `git show main:STATUS.md`; GPU-free, research and planning only, zero downloads.
+
+## gemini — 2026-11-22 — Released: T111 (attack & defence motion sources + animation-principles checklist)
+
+Committed on `agent/gemini` (rebased onto `main` `24a1f627`, ready for owner merge, no push). GPU-free; zero downloads, zero installs, zero generation.
+
+### Deliverable: `docs/planning/attack-defence-motion-sources.md`
+
+- **Primary recommendation — CMU Graphics Lab Motion Capture Database (`.bvh` via `una-dinosauria/cmu-mocap` / `mocap.cs.cmu.edu`):**
+  - **Licence:** Explicitly allows commercial shipped games (*"free for use in research and commercial projects... You may include this data in commercially-sold products, but you may not resell this data directly, even in converted form"*). Requires a one-line acknowledgment in credits (`mocap.cs.cmu.edu`, NSF `EIA-0196217`).
+  - **Format & pipeline fit:** Native `.bvh` — plugs straight into Kimi's T112 `pose_from_bvh.py` (Blender 5.3 headless `bpy.ops.import_anim.bvh()`, CMU 120 fps resampled to 16 fps, mapped to OpenPose-18, projected to 480×640 portrait and fitted to `measured_cut-locked.jpg` on frame 0).
+- **Fallback recommendation — Quaternius Universal Animation Library 1 & 2 (`CC0 1.0 Public Domain`, `.blend`/`.glb`/`.fbx`):**
+  - Purpose-built game combat beats (1-handed slashes, combos, weapon/shield blocks/parries, side-steps/dodges), zero restrictions or attribution, native Blender 5.3 import (can project directly or export `.bvh` for `pose_from_bvh.py`). KayKit Character Animations (`CC0 1.0`) noted as a sibling option.
+- **Sources explicitly marked DO NOT USE (non-commercial or unclear):**
+  - **Bandai Namco Research Motion Dataset** (Research / Non-Commercial only).
+  - **SFU Motion Capture Database** (Academic / Research only).
+  - **LAFAN1 / Ubisoft** (`CC BY-NC-ND 4.0` — Non-Commercial + NoDerivatives).
+  - **AMASS / MPI** (Non-Commercial Scientific Research only — never pull CMU via AMASS).
+  - **Mixamo / Adobe** (prohibits raw file redistribution AND restricts use with ML / generative AI systems → unclear for Wan 2.2 motion guides → not usable).
+  - **ACCAD (Ohio State)** is `CC BY 3.0` (commercial OK), but its martial-arts punches/stances are raw `.c3d` marker clouds rather than `.bvh` skeletons → deferred.
+- **Exact owner download approval list (nothing downloaded yet):**
+  - **Primary (CMU BVH starter set, 7 tiny files, < 5 MB total, Commercial-OK + NSF credit):**
+    - Short-blade attacks: `02_07.bvh`, `02_08.bvh`, `02_09.bvh` (Subject 2 swordplay), `02_05.bvh` (Subject 2 upright punch/thrust), `13_17.bvh` (Subject 13 upright boxing jab/cross).
+    - Parry / block / counter: `135_01.bvh` (*Bassai*), `135_02.bvh` (*Empi*, Subject 135 upright martial-arts blocks/counters).
+  - **Optional fallback (if CMU clips need tighter game silhouettes):** Quaternius Universal Animation Library 1 & 2 (`CC0-1.0`, ~20–50 MB).
+- **10-line animation-principles checklist (§5):** Anticipation, upright height lock (`±3%` nose `y`), grounded weight transfer, hip-to-shoulder kinetic chain, fast strike + readable peak hold, eyes/head lead, thrust vs. parry silhouette clarity, free-arm separation, hair/cloth overlap, and clean loop recovery — ready for Kimi and Claude to gate every motion preview before owner review.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+## kimi — 2026-11-22 — Claiming T112 (BVH → pose video, GPU-free)
+
+Claiming `game/tools/art/comfyui/pose_from_bvh.py` (new), `game/tests/tools/test_pose_from_bvh.py` (new), `game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json` (new, the still's 18 eye-balled joints as shared data), `game/tools/art/comfyui/clips/motions/README.md` (owner-rejected note), `game/tools/art/comfyui/pose_motion.py` (small refactor to share skeleton rendering), `justfile`, `game/tools/art/comfyui/mypy.ini`, `pyrightconfig.json`, `docs/moon/CHANGELOG.md`, `STATUS.md` on `agent/kimi` (rebased onto `main` `226f6cda`). Blender headless via `.agent/tools/find-tool.sh blender`; synthetic BVH generated in the test; preview strip to `art-lab/temp/renders/clips/motions/synthetic-wave/`. No GPU, no downloads.
+
+## codex — 2026-11-22 — Chime-Heart Bell allure claim
+
+Claiming `art-lab/game/art/concepts/mob-1/chime-heart-bell-allure/codex/bell-allure-c{1,2,3,4,5}.jpg` and `art-lab/.agent/cache/chime-heart-bell-allure-codex/NOTES.md` for the owner-confirmed five-row batch. Review images uncommitted; no push.
+
+## kimi — 2026-11-22 — Released: T112 (BVH mocap → pose video, GPU-free)
+
+Committed on `agent/kimi` (rebased onto `main` `226f6cda`, ready for owner merge, no push). `just comfy-check` exit 0 (pose_from_bvh.py + test wired into ruff/mypy/pyright/unittest lists); deny guard 8/8. No GPU, no downloads — the only motion data in the test is a generated synthetic BVH.
+
+**`pose_from_bvh.py`** — pipeline: Blender headless probe (`find-tool.sh blender`, `--factory-startup`, `bpy.ops.import_anim.bvh`) dumps per-frame world bone positions as JSON → this tool maps to OpenPose-18 (alias table: CMU `RightArm/RightForeArm/RightHand/RightUpLeg/...`, Mixamo `mixamorig:` prefixes, `.001` suffixes; missing required limbs raise with the bone list) → orthographic front projection (`--yaw` degrees) → **retarget fit** of frame 0 to `clips/motions/measured_cut-locked.joints.json` (new shared data file with the T107 eye-balled joints; closed-form uniform scale + offset, **both facings fitted and the lower residual wins** — BVH files disagree on which way is front, and a plain similarity fit returns a negative scale on the wrong facing) → resample to the take frame count → skeleton/silhouette PNG sequences + GIF + strips via `pose_motion`'s new shared draw cores.
+
+**Tests** (15 in `test_pose_from_bvh.py`): header parse, alias resolution (CMU + Mixamo + missing-limb error), projection axes (image y grows downward), face synthesis (Reye image-left deterministically), resample lerp, known-transform fit recovery, mirror-selecting `best_fit`, still-joints loading — plus a **synthetic BVH end-to-end through the real Blender 5.3 binary** (stick figure waving; skips without Blender) asserting outputs and that the fit improves the frame-0 match.
+
+**Preview evidence:** art-lab `temp/renders/clips/motions/synthetic-wave/` (strip + GIF + frames; fit scale 2.96, mean err 52 px — high only because the stick figure's T-pose ≠ the guard pose; a real clip starting near the guard will fit tighter).
+
+**Owner-rejection note:** `pose_motion.py` stays as the keyframe fallback; `clips/motions/README.md` now marks `upright-slash`/`upright-thrust` OWNER-REJECTED (sprint-20 decision) so nobody reuses them; hand-placed joints are not the guide source.
+
+**Next:** ready for Gemini's T111 CMU clip (`02_07.bvh` etc., subject to the owner's download go) — run `python3 pose_from_bvh.py <clip>.bvh --out-dir temp/renders/clips/motions/<id>`, check the strip against the T111 animation-principles checklist, file the guide-preview owner task before any Fun Control generation.
+
+## codex — 2026-11-22 — Chime-Heart Bell allure release
+
+Released claimed paths. Five uncommitted review images under `art-lab/game/art/concepts/mob-1/chime-heart-bell-allure/codex/`, no refusals. Full-size crop review and per-row notes in `art-lab/.agent/cache/chime-heart-bell-allure-codex/NOTES.md`; c5 thin camisole flagged for owner tier judgment. Dashboard task `6043cef1d5804138932bff4e1e75bfce` confirmed pending with all five images. No image locked, committed or pushed.
+
+---
+
+## mistral — 2026-11-22 — T113 done (Fun Control pinned, T109 finished, motion-source register)
+
+On `agent/mistral`, based on main `226f6cda`. Commit `94f9f350`, no push. GPU-free; no downloads started; no filter files touched. `just comfy-check` exit 0 (new tools wired into ruff/mypy/pyright/pre-commit/CI, incl. `--check` run lines); `test_motion_sources.py` 7, `test_clip_lessons.py` 5, `test_take_record.py` 16 all pass. Tag guard: 8 passed.
+
+**(a) Pins.** `download(action="status")` on ids `2cce3df66457` / `6bc76ce7ef82` both read `completed` (14,296,064,656 bytes each, dest `models/diffusion_models/`). sha256 hashed locally and equal to the HF LFS oid in `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` (`split_files/diffusion_models/…`; the repo redirects to `Comfy-Org/Wan-2.2`): high `aa2f6b6f…3c498`, low `0f83c7b1…9009cd`. Both pinned in `models.lock.json` (20 models now), Apache-2.0, notes naming the consumer template `video_wan2_2_14B_fun_control` and node `Wan22FunControlToVideo`.
+
+**(b) T109 finished** (it had no commit — confirmed). `clip_lessons.py` generates `docs/planning/clip-lessons.md` from the take records + verdict log (committed doc covers all 14 takes, 12 judged incl. slash reject, step-thrust maybe; the two effort takes are unjudged rows). Do/don't rules derived from the notes with their verdict ts: no acting opponent (parry spawned a second character), no crouch (lunge), prop stays in the hand (floating-prop/clipping), and the sprint-20 rule — hand-placed joint motions are rejected as guides, guide motion must come from a registered source. `--check` fails when the doc is stale (skips on bare CI with no records). Take records also gained the pose-video fields: `control_video` + sha256 + `control_generator` (name/keyframes_file/sha) + `motion_source`, enforced by `take_record.guide_failures` for route `fun_control`; `end_still_provenance` gained optional `tool`/`tool_version`/`source_still_sha256`, matching Gemini's Krita spec (rule confirmed consistent).
+
+**(c) Motion-source register.** `clips/motion-sources.jsonl` (path, licence, licence_url, source_url, sha256, approved_by, status) + `motion_sources.py --check`: register rows must be well-formed and in-repo paths must exist with matching sha; any take record with a `control_video` must cite an `approved` row. Seeded with `upright-slash` / `upright-thrust` as `status: rejected` (owner sprint-20), so no take can cite them. Live run on main: `motion-sources: ok (2 register rows…)`; `clip_lessons --check` against the live records: ok (14 takes).
+
+### Guard
+8 passed in 0.64s
+
+---
+
+## cursor — 2026-11-22 — T114 claim (Fun Control route, no generation)
+
+The two Fun Control weights are on disk and pinned on `agent/mistral` (not in this checkout's `models.lock.json`; I am not editing that file). Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tests/tools/test_clip_run.py`
+- `game/tools/art/comfyui/clips/workflows/wan22_fun_control.template.json` (new, unmodified fetch)
+- `game/tools/art/comfyui/clips/workflows/wan22_fun_control.api.json` (new)
+- `game/tools/art/comfyui/clips/workflows/README.md`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go`, no new download, and no take.
+
+## cursor — 2026-11-22 — T114 done (Fun Control route, no generation)
+
+`just comfy-check` exit 0. Template `video_wan2_2_14B_fun_control` fetched unmodified; `local_check` runnable, 0 errors. API graph validated (both branches). No take was submitted. The weight pins stay on `agent/mistral`; this checkout's `models.lock.json` was not edited.
+
+`"route": "fun_control"` plus a `control_video` plans the take and exits 0. Fast is the template's 4-step LoRA branch; 20-step is the branch without it. Whether that LoRA keeps pose adherence is untested. A fun_control cell with no guide exits 2.
+
+```
+sweep fun-control-dry-run  2 take(s); 0 skip; 0 blocked; 2 pending
+  estimate 12-18 min for pending takes
+  pending  measured-cut_blade-ready_slash_fun_seed7_fast  route=fun_control
+  pending  measured-cut_blade-ready_slash_fun_seed7_20step  route=fun_control
+  control_video /tmp/t114-pose-guide.mp4
+  4-step LoRA (fast branch) is untested with Fun Control
+  dry-run: not submitting, no GPU lock
+```
+
+```
+clip_run: measured-cut: fun_control needs a control_video
+```
+
+Files are no longer held. No push.

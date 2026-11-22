@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on top of `226f6cda` (T114 Fun Control route).
+- T114 (no generation): `clip_run.py` submits `clips/workflows/wan22_fun_control.api.json` when a sweep cell sets `"route": "fun_control"` or a beat is run with `--route fun_control`, and a `control_video` is set (video file, or a directory of frames). Fast submits the template's 4-step LoRA branch; 20-step submits the branch without it. That LoRA on Fun Control weights is untested. The template file is the unmodified gallery fetch; its local check was runnable. The pins for the two weight files are on `agent/mistral`, not in this checkout's `models.lock.json`. No Fun Control take was submitted.
 - Last updated: 2026-11-22, on top of `82937db8` (T108 loop closer).
 - T108 (no generation): after a real sweep, `clip_run.py` writes a compare sheet beside `summary.md` and files one owner task (`--by cursor`) listing that sweep's takes and the prompt `tests` lines. `--no-task` skips the task. `--list-open` prints takes with no owner verdict. `"control_video"` on a sweep cell, or `--control-video`, is planned and then refused until `clips/workflows/wan22_fun_control.api.json` exists; nothing is submitted. No sweep was run and no task was filed.
 - Last updated: 2026-11-22, on `agent/kimi` (T107), rebased onto `main` `82937db8`.

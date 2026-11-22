@@ -70,3 +70,40 @@ file follows the table: 62 and 80 are start, 68 and 89 are end.
 
 Length is `floor(duration * fps + 1)`, the same count the I2V graph computes.
 The stem gains `_flf` so it does not collide with an image-to-video take.
+
+## Fun Control runner
+
+`wan22_fun_control.template.json` is the unmodified gallery template
+`video_wan2_2_14B_fun_control`, fetched 2026-11-22. ComfyUI's `local_check` on
+this install was runnable, 0 errors (the two Fun Control weights are on disk).
+`wan22_fun_control.api.json` is the API export: notes dropped, positive text
+cleared, image and video names cleared, seeds set to 0. The template's Canny
+nodes are bypassed, so the API graph wires `GetVideoComponents` straight into
+`control_video`. `clip_run.py` submits one branch when a sweep cell sets
+`"route": "fun_control"` or a beat is run with `--route fun_control`. Both need
+a `control_video`: a video file, or a directory of png/jpeg frames uploaded
+with the same upload call as the still. The node scales those frames to the
+take size. A fun_control take with no guide is refused. A guide on an
+image-to-video or first/last-frame take is refused too, so it is not ignored.
+No Fun Control take has been generated.
+
+| Slot | Fast (4-step LoRA) | 20-step |
+| --- | --- | --- |
+| reference still | `178.image` | `145.image` |
+| control video | `174.file` | `158.file` |
+| positive prompt | `179.text` | `99.text` |
+| width, height, length | `180.width`, `180.height`, `180.length` | `160.width`, `160.height`, `160.length` |
+| seed | `169.noise_seed` | `96.noise_seed` |
+| filename prefix | `170.filename_prefix` | `98.filename_prefix` |
+| fps | `163.fps` | `100.fps` |
+| high / low UNET | `165`, `166` | `101`, `102` |
+| 4-step LoRA | `181` high, `182` low | not in this branch |
+
+A frame directory replaces the LoadVideo and GetVideoComponents nodes with one
+LoadImage per frame and an ImageBatch chain into `control_video`. The stem
+gains `_fun`.
+
+The fast branch is the template's 4-step LoRA group (the I2V LightX2V LoRAs on
+the Fun Control UNETs). Whether that LoRA keeps pose adherence on these weights
+is untested. The 20-step branch does not load it. Do not treat a fast take as
+evidence either way until one has been run.

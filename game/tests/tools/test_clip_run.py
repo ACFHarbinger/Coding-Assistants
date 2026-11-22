@@ -688,7 +688,7 @@ class LoopCloserTests(unittest.TestCase):
             self.assertEqual(plan.items[0].plan.control_video, video)
             text = clip_run.format_sweep(plan)
             self.assertIn(str(video), text)
-            self.assertIn("no control workflow is vendored", text)
+            self.assertIn("not fun_control", text)
             self.assertIn("no GPU lock", text)
             lock = root / ".gpu.lock"
             with self.assertRaises(ValueError) as caught:
@@ -697,11 +697,10 @@ class LoopCloserTests(unittest.TestCase):
                 )
             self.assertIn("Not submitting", str(caught.exception))
             self.assertFalse(lock.exists())
-            vendored = root / "wan22_fun_control.api.json"
-            vendored.write_text("{}", encoding="utf-8")
-            with mock.patch.object(clip_run, "CONTROL_WORKFLOW_PATH", vendored):
-                reason = clip_run.control_block([video])
-            self.assertIn("does not patch a control node", reason or "")
+            missing = root / "missing-fun-control.api.json"
+            with mock.patch.object(clip_run, "CONTROL_WORKFLOW_PATH", missing):
+                reason = clip_run.control_block([plan.items[0].plan])
+            self.assertIn("no control workflow is vendored", reason or "")
 
             live = root / "live.json"
             live.write_text(
@@ -851,6 +850,127 @@ class LoopCloserTests(unittest.TestCase):
                     file_task=False,
                 )
             task.assert_not_called()
+
+
+class FunControlTests(unittest.TestCase):
+    def test_fun_control_patches_a_video_and_names_the_take(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            video = root / "pose.mp4"
+            video.write_bytes(b"mp4")
+            planned = clip_run.plan_take(
+                "demo-clip",
+                None,
+                7,
+                "fast",
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                route="fun_control",
+                control_video=video,
+            )
+            self.assertEqual(planned.stem, "demo-clip_glance_fun_seed7_fast")
+            self.assertEqual(planned.route, "fun_control")
+            self.assertEqual(planned.workflow_path, clip_run.CONTROL_WORKFLOW_PATH)
+            graph = clip_run.load_workflow(clip_run.CONTROL_WORKFLOW_PATH)
+            patched = clip_run.apply_slots(graph, planned, "still.jpg", control_names=["pose.mp4"])
+            self.assertEqual(patched["178"]["inputs"]["image"], "still.jpg")
+            self.assertEqual(patched["174"]["inputs"]["file"], "pose.mp4")
+            self.assertEqual(patched["179"]["inputs"]["text"], planned.prompt)
+            self.assertEqual(patched["180"]["inputs"]["width"], planned.width)
+            self.assertEqual(patched["180"]["inputs"]["height"], planned.height)
+            self.assertEqual(patched["180"]["inputs"]["length"], 65)
+            self.assertEqual(patched["169"]["inputs"]["noise_seed"], 7)
+            self.assertEqual(patched["163"]["inputs"]["fps"], planned.fps)
+            self.assertIn("fun_seed7_fast", patched["170"]["inputs"]["filename_prefix"])
+            self.assertIn("181", patched)
+            self.assertNotIn("145", patched)
+            text = clip_run.format_plan(planned)
+            self.assertIn("untested", text)
+            self.assertIsNone(clip_run.control_block([planned]))
+
+    def test_a_frame_directory_replaces_load_video(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            frames = root / "frames"
+            frames.mkdir()
+            for name in ("b.png", "a.png", "c.png"):
+                (frames / name).write_bytes(b"png")
+            planned = clip_run.plan_take(
+                "demo-clip",
+                None,
+                23,
+                "20step",
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                route="fun_control",
+                control_video=frames,
+            )
+            self.assertEqual(planned.stem, "demo-clip_glance_fun_seed23_20step")
+            graph = clip_run.load_workflow(clip_run.CONTROL_WORKFLOW_PATH)
+            names = [path.name for path in clip_run.control_paths(frames)]
+            self.assertEqual(names, ["a.png", "b.png", "c.png"])
+            patched = clip_run.apply_slots(graph, planned, "still.jpg", control_names=names)
+            self.assertNotIn("158", patched)
+            self.assertNotIn("156", patched)
+            self.assertEqual(patched["9000"]["inputs"]["image"], "a.png")
+            self.assertEqual(patched["9002"]["inputs"]["image"], "c.png")
+            self.assertEqual(patched["160"]["inputs"]["control_video"], ["91001", 0])
+            self.assertEqual(patched["96"]["inputs"]["noise_seed"], 23)
+            self.assertNotIn("181", patched)
+
+    def test_fun_control_refuses_without_a_control_video(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            with self.assertRaises(ValueError) as missing:
+                clip_run.plan_take(
+                    "demo-clip",
+                    None,
+                    7,
+                    "fast",
+                    sheets_dir=sheets,
+                    prompts_dir=prompts,
+                    game_dir=game,
+                    out_root=root / "out",
+                    route="fun_control",
+                )
+            self.assertIn("control_video", str(missing.exception))
+            with self.assertRaises(ValueError) as absent:
+                clip_run.plan_take(
+                    "demo-clip",
+                    None,
+                    7,
+                    "fast",
+                    sheets_dir=sheets,
+                    prompts_dir=prompts,
+                    game_dir=game,
+                    out_root=root / "out",
+                    route="fun_control",
+                    control_video=root / "nope.mp4",
+                )
+            self.assertIn("missing", str(absent.exception))
+            empty = root / "empty"
+            empty.mkdir()
+            with self.assertRaises(ValueError) as no_frames:
+                clip_run.plan_take(
+                    "demo-clip",
+                    None,
+                    7,
+                    "fast",
+                    sheets_dir=sheets,
+                    prompts_dir=prompts,
+                    game_dir=game,
+                    out_root=root / "out",
+                    route="fun_control",
+                    control_video=empty,
+                )
+            self.assertIn("no png or jpeg", str(no_frames.exception))
 
 
 if __name__ == "__main__":
