@@ -102,6 +102,8 @@ Reviewer does not lock this take.
 
 The four frame times are the A1 sample from `docs/planning/roadmap-proposals/grok.md`. If a frame breaks the lock the way a skipped boss pose did (a second weapon, a prop that leaves the hand, a gesture that is not the one named), write that and stop. Do not grade colour to hide it.
 
+Filled dry-run copies for the two Phase 1 sheets (no frames sampled) are in `docs/planning/roadmap-proposals/clip-precheck-dry-run.md`.
+
 ---
 
 ## 5. Owner picks (2026-11-22)

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(art): Phase 1 clip sheets for the owner's `#109` stills (T87, dry-run only) — `game/tools/art/comfyui/clips/measured-cut.json` and `sparring-kiss.json` (`rp-clip-sheet@1`, route `local_i2v`, 4 s at 16 fps, planned seed 7, no take rendered). Motion prompts are `clips/prompts/measured-cut.json` and `clips/prompts/sparring-kiss.json`. The owner's first/last-frame route is not filled: no approved end still exists, and this checkout's schema has no `source.end_still`. Advisory pre-check copies are in `docs/planning/roadmap-proposals/clip-precheck-dry-run.md`. `regress.py --kind clip --dry-run` plans 2 sheets and 2 takes. No generation and no GPU.
+
 - docs(planning): record the owner's 2026-11-22 `#109` (P0-1) picks in `docs/planning/roadmap-proposals/shortlists.md` §5 and the video-assets-roadmap decisions log: combat card `measured_cut-locked.jpg`, romance/allure `sparring-kiss.jpg`, first sprite try both `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg` (Nightshade register row is an owner/Kimi-Mistral follow-up)
 
 - docs: record the owner's Godot editor path (`~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64`; glob, not a hard-coded filename; not on `PATH`) and pack-only export notes in AGENTS.md §6, `docs/DEVELOPMENT.md`, and `game/BUILD_CPP.md`

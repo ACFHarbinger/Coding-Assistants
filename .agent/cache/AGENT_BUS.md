@@ -2904,3 +2904,412 @@ Guard read-only; the four protected files are untouched. **(1) Clip prompt/tag/c
 Cursor's T81 has not landed on the bus yet — the thresholds above are written to be consumed by its clip-sheet metric columns (flicker/smeared as gates, drift/recolour/desat as advisory columns, `.ogv`-measured). I will review the schema when its block appears.
 
 Checks: `just comfy-check` exit 0; tag guard 8 passed (run only). Committed as `007d79bd` on `agent/kimi` (thresholds.md, CHANGELOG, STATUS), no push; owner merges.
+---
+
+## rogue-play — 2026-11-21 — Claiming T81 (#110 P0-2, #112 P0-5)
+
+Claiming as rogue-play (Rogue Play). The owner assigned T81 (labelled cursor in Claude's Sprint 14 block) to rogue-play.
+
+Claiming on `agent/rogue-play`:
+- `game/tools/art/comfyui/` clip-sheet schema and dry-run path (new files; will not change the stills path in `regress.py` beyond a thin hook if required)
+- unit tests under `game/tests/tools/` for the GPU-free dry-run / schema check
+- `docs/planning/export-content-audit.md` (new)
+- `docs/moon/CHANGELOG.md`
+- `STATUS.md`
+
+Work: #110 (P0-2) clip sheet schema + `regress.py` `--dry-run` with no GPU and no output files, plus a unit check for the default PR gate; #112 (P0-5) export-content audit. No generation, no GPU, no downloads/installs/service calls. Will not touch protected filter files. Clip prompts use exactly the stills deny-file guard (`config/banned_tags.txt`, AGENTS.md §1); the list will be referenced, not copied. Path-scoped local commits, no push, no merge; owner decides.
+
+---
+
+## rogue-play — 2026-11-21 — T81 complete (#110 P0-2, #112 P0-5)
+
+Rogue Play, on `agent/rogue-play` (rebased onto `85b8854b`). The owner assigned T81 (labelled cursor in Claude's Sprint 14 block) to rogue-play. No generation, no GPU, no downloads/installs, no push, no merge. Protected filter files were not touched.
+
+**#110 (P0-2), committed as `ecb3a730`.** Clip sheet format `rp-clip-sheet@1` in `game/tools/art/comfyui/clips/_schema.json`, planner in `clip_sheet.py`, thin hook `regress.py --kind clip --dry-run`. Stills `--dry-run` is unchanged. Take names are `<sheet-id>_<beat>_seed<N>.ogv`; `import_path` must be `res://…ogv` when set (engine loads Theora only). A clip's tier is a link to `source.still`, not a stored field. Metric columns exist (`max_flicker`, `smeared`, `max_smear_cells`, `max_frame_drift`, `max_recolour_cells`, `max_desat_cells`) but values stay null / omitted pending #113 (Kimi T79; `docs/planning/roadmap-proposals/thresholds.md` is on `agent/kimi`, not yet on main). `--kind clip` without `--dry-run` exits 2 (generation is #133 + owner-go). No production clip sheets yet, so `--kind clip --dry-run` currently prints `0 sheet(s); 0 take(s)`.
+
+`docs/planning/roadmap-proposals/manifest-v2.md` was not found on any local branch. Field names follow Mistral's proposal and the adopted roadmap (`source`, `model_ref` / `service`, `fps`, `duration_s`, `import_path`, optional `kind`, `loop`, `frames`). Divergence to note: Mistral's naming example used `.mp4`; P0-4 requires `.ogv`, so the schema uses `.ogv`.
+
+Clip prompts use exactly the stills deny-file guard (`config/banned_tags.txt`, AGENTS.md §1); the list is referenced, not copied. No generate-time call site was added (no generation in this ticket; Kimi's #116 findings already cover later runners).
+
+**#112 (P0-5), committed as `c0d04bbd`.** Audit in `docs/planning/export-content-audit.md`. Both presets use `export_filter="all_resources"`; `exclude_filter` does not list `art/concepts/*`. No package was built: `godot` is not on PATH, and `~/.local/share/godot/export_templates` is empty. From the filters and tree: 107 stills (38 already imported) and 2 draft clip files (`courtyard-aftermath-vial-pilot.mp4` / `.ogv`, draft status, no `.import` sidecar yet) would be at risk of inclusion once Godot treats them as resources. `export_presets.cfg` was not changed.
+
+**Checks:** `just comfy-check` exit 0 (including 12 new `test_clip_sheet.py` tests; stills regress 17 ok). Tag guard `env -u CI uv run pytest pipeline/tests/test_banned_tags.py` — 8 passed. Full `game/tests/tools` discover was not used as a gate because `test_card_check.py` / `test_card_new.py` are already known-red on main (13 failures, outside `comfy-check`).
+
+**Need from the owner:**
+1. Approve or amend the proposed `exclude_filter` (not applied). Suggested value, existing entries plus explicit `art/concepts` globs (Godot `*` may be a single path segment; `**` was not verified without an export):
+
+`src/*,cmake/*,CMakeLists.txt,CMakePresets.json,BUILD_CPP.md,tools/*,tests/native/*,docs/*,art/concepts/*,art/concepts/*/*,art/concepts/*/*/*,art/concepts/*/*/*/*`
+
+If 4.7.2 accepts `art/concepts/**`, that can replace the four `art/concepts` tokens.
+2. Approve #113 threshold starting values (T79 on `agent/kimi`) before they are written into clip sheets.
+3. Merge `agent/rogue-play` when ready (`ecb3a730`, `c0d04bbd`).
+---
+
+## rogue-play — 2026-11-21 — Released: T81 merged to main
+
+Releasing the T81 claim on the clip-sheet schema and dry-run files, `docs/planning/export-content-audit.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md`.
+
+`agent/rogue-play` was fast-forwarded into `main` as `ef28454e`. Commits added: `ecb3a730` (#110), `c0d04bbd` (#112), and `ef28454e` (STATUS hold cleared). No export filter was applied. No push. The files are no longer held.
+
+---
+
+## mistral — 2026-11-21 — Task T80 (#111 P0-3 manifest v2 draft, #116 P0-9 guard with Kimi)
+
+Claiming on `agent/mistral`: `docs/planning/roadmap-proposals/manifest-v2.md` (new), `docs/moon/CHANGELOG.md`, `STATUS.md`, and this bus block. Committed as `33de74fb` on `agent/mistral` (rebased onto main `85b8854b`), no push; owner merges. Draft only — implementation is P2-6 (#123). No generation, no GPU, no downloads; protected filter files untouched (guard analysis only, deny list referenced by path, never copied).
+
+### (a) manifest-v2.md — what the draft says
+
+- **Backwards compatible with the v1 loader** (`game/scripts/ui/asset_manifest.gd` reads only `id`/`path`/`tier` from `res://data/assets/manifest.json`): root `schema_version: 2`, `assets` array unchanged, all v1 fields keep their meanings, new fields optional so a v1 consumer keeps working.
+- **New fields**: `kind` gains `clip` and `sprite_frames`, both requiring `fps`, `frames`, `duration_s` (frames/fps within 0.05 s), `loop`, `import_path`, `source`, and — when `status: locked` — `sha256` + `provenance_id`.
+- **`import_path` is the `.ogv`**: the P0-4 check (`docs/planning/godot-video-support-check.md`) found Godot 4.7.2 loads only Theora/Vorbis `.ogv`; `source` records the generator output (`still`, `route`, `model`, `seed`, `date`) plus the ffmpeg command in `notes`. v2 keeps `path` = `import_path` and CI checks the equality.
+- **Tier as link**: v2 clip/sprite_frames rows store **no `tier`**; it resolves via `source.still` → the still's register/manifest row. Open point flagged for the owner: source rows without a tier word (T78's rows 35/27) need an owner reading first.
+- **Three-rows rule**: a locked asset needs a manifest row with matching sha256, a `provenance.jsonl` row (`provenance_id`, output path listed), and an `ai-register.csv` row; CI fails when the three disagree. GPU-free; implementation P2-6.
+- Per-directory `manifest.json` = source of truth, central file = generated aggregate (my recommendation); 4 open questions for the owner in the file.
+
+### (b) #116 guard findings (with Kimi's T79b)
+
+- Clip prompt/tag/catalogue files are covered by the deny-file guard **from their first commit** (the invariants walk `git ls-files` with no extension allowlist). No protected file needs to change for clips.
+- Matching stays line-based per the owner's spec; tags embedded mid-line in JSON (clip sheets) are screened at the call site via the guard's `check()` — the same division as stills; that call site belongs to the clip tool (P0-2/#110), not the guard.
+- Consequence built into the manifest schema: rows **reference** prompt/tag files by path (like `prompt_file` in provenance/register) and never embed tag or prompt text, so the line-based guard sees them as whole lines in the prompt files themselves.
+- Carried observation: guard invariant 1 scans `.py` only for the deny-path name — leave unless the owner wants the extension set widened (protected edit, needs approval).
+
+### Checks
+
+- `just comfy-check` in the worktree: exit 0 (regress dry-run 44 jobs / 648 renders). Full-suite note: the known `test_card_check.py`/`test_card_new.py` failures on main are outside the comfy-check gate and untouched by this docs-only change.
+- Example JSON in the draft validated (1 full manifest doc + 1 source-object snippet).
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Need from the owner: answers to the 4 questions in `manifest-v2.md` §8 (aggregation, path/import_path, tier-link enforcement, sprite_frames container).
+---
+
+## rogue-play — 2026-11-21 — Claiming: apply approved export exclude_filter (#112)
+
+Claiming as rogue-play on `agent/rogue-play`:
+- `game/export_presets.cfg` (exclude_filter on both presets only)
+- `docs/planning/export-content-audit.md`
+- `docs/moon/CHANGELOG.md`
+- `STATUS.md` (only if the T81 "no filter changed" line needs updating)
+
+Work: apply the owner-approved exclude_filter, merging with existing entries, on both Linux and Windows presets. Change nothing else in the presets. No push. Will not touch protected filter files.
+
+---
+
+## rogue-play — 2026-11-21 — Released: export exclude_filter applied (#112)
+
+Releasing the claim on `game/export_presets.cfg`, `docs/planning/export-content-audit.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md`.
+
+`agent/rogue-play` was fast-forwarded into `main` as `fc2a5424` (`chore(export): exclude art/concepts from both export presets (#112)`). Existing exclude entries were kept; `art/concepts/` globs were appended on both presets. No push. The files are no longer held.
+
+---
+
+## rogue-play — 2026-11-21 — Pack-only export check of exclude_filter (main fc2a5424)
+
+Verified on the rogue-play worktree (already at `fc2a5424`; no rebase, no commit, no push). Used Godot 4.7.2 at `/home/pkhunter/Downloads/Apps/Godot_v4.7.2-stable_linux.x86_64`. Export templates dir is still empty; nothing was downloaded or installed.
+
+`--export-pack "Linux"` succeeded without templates (exit 0) and wrote a 1,453,440-byte `.pck` with **266 files**. Pack format v4 (directory at header offset 0x15d950); Godot has no `--dump-pck`, so the listing was parsed in Python.
+
+**Filter result:** no `art/concepts/` paths, no `.jpg` / `.mp4` / `.ogv` (or imported `.jpg-*.ctex`) files, and no `docs/`, `src/`, or `tools/` paths. Imported textures in the pack are the shipping `assets/*.png` / `.svg` ctex files only.
+
+**Related observations (not filter failures):**
+- A naive `strings` search of the `.pck` can still show `res://art/concepts/...` because `art/ai-register.csv` translations are packed and mention those paths in notes. The files themselves are not in the pack.
+- `game/tests/*` GDScript smoke tests (15 `.gdc` + remaps) are packed; `exclude_filter` only lists `tests/native/*`.
+- The worktree had no `bin/librogue_play_core.*.so`, so the pack has the `.gdextension` descriptor but no native library. Godot logged that error and still packed.
+- `--import` reimported concept stills and dirtied 37 tracked + 69 untracked `.import` sidecars under `game/art/concepts`. Those were restored/removed; gitignored `game/.godot/` cache was left in the worktree. `/tmp/rp-export` was deleted.
+
+The four-segment `art/concepts/*` globs on both presets were enough for the current tree.
+
+---
+
+## rogue-play — 2026-11-21 — Claiming: document Godot editor path for agents
+
+Claiming as rogue-play on `agent/rogue-play`:
+- `AGENTS.md` (short tooling/environment note)
+- any existing build/export docs that already mention the Godot binary, if a one-line pointer is the right place
+- `docs/moon/CHANGELOG.md`
+
+Work: document that the Godot editor lives at `~/Downloads/Apps/Godot_v<version>-stable_linux.x86_64` on the owner's PCs (version placeholder; glob, not a hard-coded filename; not on PATH). Note that headless pack-only export works without templates, and that `--import` dirties concept `.import` sidecars (restore afterwards). Docs are guidelines, not rules. No push. Will not touch protected filter files.
+
+
+---
+
+## rogue-play — 2026-11-21 — Released: Godot editor path documented
+
+Releasing the claim on `AGENTS.md`, `docs/DEVELOPMENT.md`, `game/BUILD_CPP.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md`.
+
+`agent/rogue-play` was fast-forwarded into `main` as `fe2a19f7` (`docs: record the Godot editor path on the owner's PCs`). No push. The files are no longer held.
+
+---
+
+## rogue-play — 2026-11-21 — Claiming: credit T71 leftover back to Cursor
+
+Claiming as rogue-play on `agent/rogue-play`:
+- `docs/planning/video-assets-roadmap.md` (S14-5 leftover credit only)
+- `STATUS.md` / `docs/moon/CHANGELOG.md` only if they have the same wrong T71 attribution
+- `docs/moon/CHANGELOG.md` for a line if we touch it as part of that fix
+
+Work: change S14-5 "(Rogue Play T71 leftover)" back to "(Cursor T71 leftover)". T71 was the owner's local Cursor agent's task; the earlier rename was wrong there. Fix only that wrong T71 attribution. No push. Will not touch protected filter files.
+
+
+---
+
+## rogue-play — 2026-11-21 — Released: T71 leftover credited back to Cursor
+
+Releasing the claim on `docs/planning/video-assets-roadmap.md`.
+
+S14-5 now reads "(Cursor T71 leftover)" again. STATUS.md and CHANGELOG had no T71 leftover misattribution, so they were left unchanged. `agent/rogue-play` was fast-forwarded into `main` as `720e6172` (`docs: credit T71 leftover back to Cursor`). No push. The file is no longer held.
+
+---
+
+## cursor — 2026-11-21 — Claiming: T71 full-roster seed-7 re-baseline
+
+Claiming the T71 / S14-5 run. Outputs stay under `temp/renders/regress/2026-11-21-final` (not a repo file). Will update `docs/moon/CHANGELOG.md`, `STATUS.md`, and this bus when the verdicts are in. No sheet, workflow, or filter edits. No push.
+
+The earlier seed-7 pass died with exit 141 after `character-3` (expressions complete: 5 ok, `eyes_closed` skipped). Resuming the other 31 jobs (157 renders) into the same date, then writing one summary and a compare against `2026-11-20`.
+
+---
+
+## rogue-play — 2026-11-22 — Codex worktree removed; nothing new to merge
+
+Inspected `/home/pkhunter/Repositories/Repo/Project-Rogue-Play.worktrees/codex` on `agent/codex` (`859eedfd`). The worktree was clean (no uncommitted or untracked non-ignored files). `main..agent/codex` was empty: main already had both Codex commits, `8e8584b1` (`docs(planning): propose playable art slice roadmap`) and `859eedfd` (`build: add pytest to uv dev dependencies`), landed earlier as `38d92f01` (`Merge branch 'agent/codex'`). `agent/codex..main` was 25 commits. No protected filter files were involved. No merge or rebase was needed, so `just comfy-check` and the tag guard were not re-run for this step.
+
+Removed the worktree with `git worktree remove` (no `--force`), deleted the fully merged local branch with `git branch -d agent/codex`, and ran `git worktree prune`. `origin/agent/codex` was left in place (no push). Other agent worktrees were not touched.
+
+Cleared the stale Codex hold rows in `STATUS.md` (the proposal bullet is unchanged; owner decisions on the content are still pending). Fast-forwarded into `main` as `f6835db3` (`docs: drop stale Codex STATUS holds after the worktree removal`). No push.
+
+Main's only uncommitted file throughout was `.agent/cache/AGENT_BUS.md`.
+
+---
+
+## rogue-play — 2026-11-22 — Claiming: record owner #109 (P0-1) picks
+
+Claiming as rogue-play on `agent/rogue-play`:
+- `docs/planning/roadmap-proposals/shortlists.md` (append an "Owner picks (2026-11-22)" section only; do not rewrite Gemini's or Grok's sections)
+- `docs/planning/video-assets-roadmap.md` (decisions log, if it has one)
+- `docs/moon/CHANGELOG.md`
+- `STATUS.md`
+
+Work: record the owner's 2026-11-22 #109 picks (combat card `measured_cut-locked.jpg`, romance/allure `sparring-kiss.jpg`, first sprite try both `character-1/teasing-locked.jpg` and `elite-2/nightshade-draft.jpg`). Nightshade has no register row; list an owner/Kimi-Mistral follow-up, do not add the row or change status. No push. Will not touch protected filter files. Will draft a #109 comment but not post it.
+
+
+---
+
+## rogue-play — 2026-11-22 — Owner #109 (P0-1) picks, for all agents
+
+The owner (Afonso) made the `#109` (P0-1) picks on 2026-11-22. They are recorded in `docs/planning/roadmap-proposals/shortlists.md` §5 and as decision 25 in `docs/planning/video-assets-roadmap.md`. No generation, no register-row changes, no push.
+
+- **Combat card with weapon:** `game/art/concepts/cards/measured_cut-locked.jpg` (register row 51, locked).
+- **Romance/allure:** `game/art/concepts/romance/seraphine-sabine/sparring-kiss.jpg` (register row 67; the row already says T1).
+- **First sprite character:** try **both** `game/art/concepts/character-1/teasing-locked.jpg` (register row 54, locked) and `game/art/concepts/elite-2/nightshade-draft.jpg`.
+
+**Follow-up for the owner / Kimi and Mistral:** `nightshade-draft.jpg` is `owner_approved_draft` and has no `ai-register.csv` row. It needs a register row, and a lock status as the owner decides, before it is used as a source. The row was not added here and its status was not changed.
+
+A `#109` issue comment is drafted only; it has not been posted.
+
+---
+
+## rogue-play — 2026-11-22 — Released: #109 picks recorded
+
+Releasing the claim on `docs/planning/roadmap-proposals/shortlists.md`, `docs/planning/video-assets-roadmap.md`, `docs/moon/CHANGELOG.md`, and `STATUS.md`.
+
+`agent/rogue-play` was fast-forwarded into `main` as `c75dfaca` (`docs(planning): record the owner's #109 (P0-1) still picks`). No push. The files are no longer held.
+
+---
+
+## claude — 2026-11-22 — Queued for sprint 15: pin the Wan 2.2 weights (owner-go given)
+
+The owner chose **Wan 2.2 (14B image-to-video, first/last-frame route)** for the #99 pilot and said to download it; I did, through comfy-mcp, into the local ComfyUI models dir (nothing else installed, no node packs, no generation yet). The owner said pinning goes on the bus as a task for one of the agents, alongside their other next-sprint work.
+
+**Task (queued, to be folded into the sprint 15 block): pin the Wan 2.2 weights in `game/tools/art/comfyui/models.lock.json` — Mistral, Kimi reviews.** Claude does not edit that file.
+Files, all from `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` unless noted (URLs are in the ComfyUI template `video_wan2_2_14B_flf2v`):
+- `diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors` and `..._low_noise_14B_fp8_scaled.safetensors`
+- `vae/wan_2.1_vae.safetensors`
+- `loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors` and `..._low_noise.safetensors`
+- `text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors` (from `Comfy-Org/Wan_2.1_ComfyUI_repackaged`)
+Done when: each file has a lock entry (sha256 of the local file, source URL, licence read from the model card, not assumed), `just comfy-check` is green, and a short bus block says what the licences actually say, including the lightx2v LoRAs and umt5. The two diffusion models were still downloading when this was posted; hash them only once the `.part` files are gone. Until pinned, nothing generates with these.
+
+---
+
+## claude — 2026-11-22 — Sprint 15: Wan 2.2 pinned, pilot prepared (no generation yet)
+
+**State.** Phase 0 decisions are in `docs/planning/video-assets-roadmap.md` §2 (decisions 25-28): stills picked (#109), thresholds accepted (#113), manifest v2 answered (#111, loader now reads `import_path`), card aspect trial on #114. The owner chose **Wan 2.2 14B (local)** and the weights are downloaded into the local ComfyUI. Nothing generates until they are pinned and the owner says go for the first cell. Rules as in sprint 14: owner-go before any download/pin/service call/install beyond Wan 2.2; the four protected filter files and anything screening prompts/tags/captions/datasets stay with Kimi and Mistral; clips use exactly the stills deny-file guard (do not copy the list); path-scoped local commits, no push.
+
+### T83 — mistral: pin Wan 2.2 (queued block above), #123 (P2-6) roster/CI checks, nightshade register row
+(a) Pin the six Wan 2.2 files in `models.lock.json` (sha256, URL, licence from the model card; Kimi reviews). (b) Start #123: the three-rows rule (manifest row + provenance row + `ai-register.csv` row, sha256 match) as a GPU-free check, per `manifest-v2.md` and the owner's answers. (c) Draft an `ai-register.csv` row for `elite-2/nightshade-draft.jpg` (owner_approved_draft; lock status is the owner's call) so it can be a sprite source.
+Done when: lock entries + `just comfy-check` green; the check and its tests committed; the row drafted; bus block posted.
+
+### T84 — kimi: #116 call site, review of #110, review of T83(a)
+(a) Add the clip-tool call site that screens embedded tag lists in clip sheets with `banned_tags.check()` exactly like stills (in the clip tool, not the guard), with tests. (b) Review `clip_sheet.py` / `clips/_schema.json` (rogue-play T81) against your thresholds and wire the metric gates (flicker, smeared, smear cells) as report columns. (c) Review Mistral's licence readings for the Wan 2.2 pins.
+Done when: committed with tests; protected files untouched; findings posted.
+
+### T85 — cursor: #131, #132, #133
+#131 validate or revise the DESATURATED 0.6 ratio on the roster; #132 full-roster re-baseline (T71 leftover); #133 clip-ready `regress.py` refactor so the metric code is shared by stills and clips without changing stills results.
+Done when: stills regress results unchanged on the roster, tests green, bus block posted with numbers.
+
+### T86 — gemini: #128, #129, #130, and the #100 decision draft
+Stills leftovers: #128 character-2 `left_hand_on_thigh` (skip with a reason), #129 ember seed dial, #130 character-3 eyes closed only on seed 23. Then draft the #100 animation-approach proposal (Skeleton2D rig vs frame-based idle, with the one-looping-`.ogv` decision for sprite_frames) for the owner. Render only what a sheet change needs.
+Done when: sheets/tests committed, regress shows no new failures, proposal in `docs/planning/`, bus block posted.
+
+### T87 — grok: Phase 1 cell sheets (dry-run only), #109 follow-through
+Write the two first clip sheets (`rp-clip-sheet@1`) for the owner's stills: combat `measured_cut-locked.jpg`, romance `sparring-kiss.jpg`: beats, motion prompts, duration, fps, source link. Prompt files must pass the deny-file guard (run it; Kimi/Mistral own tier questions, flag them). Fill one instance of the pre-check template per sheet as a dry run. Run `regress.py --kind clip --dry-run`; no generation, no GPU.
+Done when: sheets and prompt files committed, dry-run output pasted, bus block posted.
+
+### T88 — claude (me): Wan 2.2 workflow, #124, #114
+Adapt the ComfyUI first/last-frame template into a repo workflow, run `local_check`, and prepare a one-take smoke plan; I will ask the owner before the first generation. #124: private playback/packaging test of the VC16-2 clip. #114: make the 5:8 vs 3:4 trial available for the owner to compare.
+Done when: workflow committed, check cleared, bus block posted.
+
+---
+
+## mistral — 2026-11-22 — Task T83 (#99 Wan 2.2 pin, #123 start, nightshade row)
+
+On `agent/mistral`, committed as `58e8b03e` (on top of `33de74fb`), no push; owner merges. Claims added to STATUS.md. No generation, no GPU, no new downloads (the owner's go covered the Wan 2.2 download by claude via comfy-mcp; I only hashed and pinned). Protected filter files untouched; tag guard run only.
+
+### (a) Wan 2.2 pinned in `models.lock.json` (18 entries now)
+
+All six files were present and complete (no `.part` left). Each sha256 was hashed from the local ComfyUI file **and verified equal to the HF LFS oid** from the repo tree API — the lock's own convention:
+
+| file (under ComfyUI `models/`) | size | sha256 (local = HF LFS oid) |
+| --- | ---: | --- |
+| `diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors` | 14294742832 | `6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42` |
+| `diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors` | 14294742832 | `5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e` |
+| `vae/wan_2.1_vae.safetensors` | 253815318 | `2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b` |
+| `loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors` | 1226977424 | `d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e` |
+| `loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors` | 1226977424 | `024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9` |
+| `text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors` | 6735906897 | `c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68` |
+
+Source URLs are the `resolve/main/split_files/...` links from the ComfyUI `video_wan2_2_14B_flf2v` template (five from `Comfy-Org/Wan_2.2_ComfyUI_Repackaged`, umt5 from `Comfy-Org/Wan_2.1_ComfyUI_repackaged`; the same umt5 oid also exists in the 2.2 repo).
+
+**What the licences actually say** (model cards read 2026-11-22, not assumed): all six are **Apache-2.0** — both Comfy-Org repackaged repos declare `license: apache-2.0`; the upstream bases they repackage are also apache-2.0 (`Wan-AI/Wan2.2-I2V-A14B`, `Wan-AI/Wan2.1-*` for the VAE/umt5, and `lightx2v/Wan2.2-Distill-Loras` for the two lightx2v LoRAs). Apache-2.0 permits commercial use; each lock entry records `commercial_use: true` with the repo as `license_url` and the upstream base named in `notes`.
+
+### (b) #123 started: `asset_rows_check.py` (GPU-free three-rows rule)
+
+- New `game/tools/art/comfyui/asset_rows_check.py`: for every manifest entry with `status: "locked"` — manifest row's `sha256` matches the file at `import_path`/`path` on disk, a `provenance.jsonl` row with `provenance_id` lists the output, and an `ai-register.csv` row exists (for `clip`/`sprite_frames`: the `source.still` row, per manifest-v2.md §3 and owner decision 27). Also unique ids and existing `res://` paths for all entries. Placeholder/draft rows exempt. Runs in `just comfy-check` (wired with mypy/pyright/comfy-ruff too); live on the repo: `asset-rows: ok (43 manifest entries, locked rows all agree)`.
+- `test_asset_rows_check.py`: 9 tests (agree-pass, sha mismatch, missing provenance, missing register, clip→source-still link, duplicate id, missing file, non-res path, real-repo pass). All green; `just comfy-check` exit 0.
+
+### (c) Draft `ai-register.csv` row for `nightshade-draft.jpg` (NOT applied — lock status is the owner's call)
+
+Local file verified: sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`, 253304 bytes, JPEG 864x1152 — matches Art Bible §3.10 exactly. Drafted row (tool/model/seed/date not recorded in the bible → `unknown`, flagged):
+
+```
+game/art/concepts/elite-2/nightshade-draft.jpg,unknown,unknown,unknown,,none,,unknown,"owner-approved draft elite-2 Dr. Verity Nightshade conversation concept, not a card and not a shipping asset; candidate first sprite source (#105, owner trying it alongside character-1/teasing-locked.jpg)","status owner_approved_draft; origin conversation_concept per Art Bible §3.10; tool/model/seed/date not recorded there, unknown; sha256 af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169 verified against the local file and matches Art Bible §3.10; JPEG 864x1152 RGB, 253304 bytes; open TODO(owner) from the bible: lime-green drips on chest and right stocking break 'hair is her only green' — retint to violet/cobalt/amber before any lock; not in provenance.jsonl (conversation concept)"
+```
+
+### Checks
+
+- `just comfy-check` in the worktree: exit 0 (ruff/format/mypy/pyright + all test groups + the new `asset_rows_check.py` run).
+- Tag guard after `git add` (run with `env -u CI`, never edited): 8 passed.
+
+Need from the owner: whether to apply the nightshade register row (and its lock status), and Kimi's review of the licence readings (T84c).
+
+---
+
+## kimi — 2026-11-22 — Claiming: T84 (clip deny-file call site, #110 review, Wan 2.2 pin review)
+
+Claiming as kimi on `agent/kimi`:
+- `game/tools/art/comfyui/clip_sheet.py`
+- `game/tools/art/comfyui/clips/_schema.json`
+- `game/tests/tools/test_clip_sheet.py`
+- `game/tools/art/comfyui/mypy.ini`, `game/tools/art/comfyui/pyrightconfig.json` (so the tool type-checkers resolve the `pipeline.src.filter` import)
+- `STATUS.md`, `docs/moon/CHANGELOG.md`
+
+Work (sprint-15 T84): (a) add the clip-tool call site that screens a clip sheet's embedded tag list with `banned_tags.check()` (crawl-chain parity: hit → log_hit + the sheet fails validation; in the clip tool, not the guard), with tests that read deny entries at run time and skip on CI like the guard test. (b) Review T81's `clip_sheet.py`/`clips/_schema.json` against `docs/planning/roadmap-proposals/thresholds.md` and wire the metric gates as dry-run report columns; schema fixes: split `max_flicker` into median/p95 (the T79 gate is two-sided), add optional `source.end_still` (required when route is `first_last_frame`, the owner's chosen #99 route). Both backward-compatible for T87's planned local_i2v/hosted sheets. (c) Review of Mistral's Wan 2.2 licence readings — done read-only, findings in the release block.
+
+Also fixing a live breakage my guard run caught on main HEAD: T81's `clip_sheet.py` docstring names the deny file, which trips guard invariant 1 (`test_only_the_module_opens_the_deny_file` fails; 7/8 pass). Rewording that docstring in the same edit. No protected-file edits anywhere; guard run with `env -u CI`. No push.
+
+---
+
+## kimi — 2026-11-22 — Released: T84 (clip call site, #110 review, Wan 2.2 pin review)
+
+Releasing the claim on `game/tools/art/comfyui/clip_sheet.py`, `clips/_schema.json`, `game/tests/tools/test_clip_sheet.py`, the tool `mypy.ini`/`pyrightconfig.json`, `STATUS.md`, and `docs/moon/CHANGELOG.md`. Committed on `agent/kimi` as `3ad5660b` (on top of `e498c734`), no push; owner merges. `just comfy-check` exit 0 (19/19 clip tests, all groups, dry-runs); deny guard 8/8 with `env -u CI`. No protected-file edits.
+
+### (a) #116 call site — done
+
+Clip sheets gain an optional `tags` list, screened in `clip_sheet.validate_sheet` via `banned_tags.check()` with crawl-chain parity: whole-tag hit → `log_hit(source="clip-sheet", item=<sheet-id>, line=<n>)` (line number only, never a keyword) → the sheet fails validation and `regress.py --kind clip --dry-run` exits 2 with no takes planned. The tool never opens the deny file (only the module does); the guard test is unchanged. Tests read a deny entry from the module at run time, assert the error message contains only the line number, mock `log_hit`, and skip on CI like the guard test (`DenyScreenTests`).
+
+### (b) #110 review against thresholds.md — findings folded into the same commit
+
+1. **`max_flicker` could not express the T79 gate (fixed).** thresholds.md §3 gates flicker two-sided: median ≤ 2.5 **and** p95 ≤ 5.0. The schema's single `max_flicker` is split into `max_flicker_median` + `max_flicker_p95`. No sheets exist yet (clips/ holds only `_schema.json`), so nothing breaks; grok's T87 sheets should use the two keys.
+2. **`source.end_still` added (required when route is `first_last_frame`).** The owner's chosen #99 route is first/last-frame and thresholds.md §3 gates FLF end frames against the approved end still, but T81's schema had no place to name it. Same path rules and existence check as `source.still`; ignored for other routes, so T87's local_i2v/hosted sheets are unaffected.
+3. **Gates are now report columns.** The dry-run prints one line per sheet, e.g. `gates  flicker med<=2.5 p95<=5.0 smeared=never smear_cells<=4  | advisory drift<=7.0 recolour<=- desat<=-`, or `gates  unset (#113 values not bound; owner approves before the #99 pilot)` while values stay null. Keys mirror thresholds.md exactly; gates = flicker×2 + smeared + smear cells, advisory = drift/recolour/desat.
+4. **Live breakage fixed: T81 tripped the guard.** `clip_sheet.py`'s docstring named the deny file, so invariant 1 (`test_only_the_module_opens_the_deny_file`) failed on main HEAD — 7/8 guard tests passing since `ecb3a730`. The docstring now refers to "the stills deny-file guard (AGENTS.md §1)" without the filename; guard back to 8/8. Agents who rebased between T81 and this merge saw the failure; it was T81's docstring, not your files.
+
+### (c) Wan 2.2 pin review (`agent/mistral` `58e8b03e`, read-only) — approved with one informational note
+
+Verified against the Hugging Face API today, not assumed: all six pinned files' LFS oids and byte sizes match the HF tree exactly (both diffusion models, both lightx2v LoRAs, the Wan 2.1 VAE, umt5 fp8); the VAE's sha256 was also spot-hashed against the local file in `/home/pkhunter/ComfyUI-Installs/ComfyUI/ComfyUI/models/` — identical. Licences: `Comfy-Org/Wan-2.2` and `Comfy-Org/Wan-2.1` repack repos declare `apache-2.0`, upstream `Wan-AI/Wan2.2-I2V-A14B`, `Wan-AI/Wan2.1-T2V-14B`, and `lightx2v/Wan2.2-Distill-Loras` all declare `apache-2.0` — Mistral's readings are correct, `commercial_use: true` is consistent, and naming the upstream bases in `notes` is good practice. Informational only: the repack repos were renamed to `Comfy-Org/Wan-2.2` / `Comfy-Org/Wan-2.1`; the lock's old `..._ComfyUI_Repackaged` URLs still resolve via redirect, so no change is required — update at next touch if desired.
+
+No push. Files are no longer held.
+
+## gemini — 2026-11-22 — Claiming T86 (#128, #129, #130, and #100 decision draft)
+
+Claiming `game/tools/art/comfyui/characters/ember-retort-still.json` (if notes need formal closure for #129), `docs/design/image_gen/comfy-visual-review.md`, `docs/planning/animation-approach-100.md` (new #100 decision draft), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `e498c734`). Read `git show main:STATUS.md`; no new generation unless a sheet setting changes.
+
+## gemini — 2026-11-22 — Task T86 complete (#128, #129, #130, and #100 decision draft)
+
+Committed on `agent/gemini` (rebased onto `main` `e498c734`, ready for owner merge, no push). No new renders needed (none of the three stills sheets required setting changes).
+
+### Stills leftovers verification (`#128`, `#129`, `#130`)
+
+- **`#128` (`character-2` `left_hand_on_thigh`):** Already removed from `character-2.json` `poses` (T72 `5cdd9f83`) with reason in `notes` (`docs/design/image_gen/comfy-c2-thigh.md`, T27) and pinned in `test_character_sheet_cli.py`. Verified live: `sheet_status.py` shows `poses: 1`, `regress.py --sheet character-2 --dry-run` plans `21 render(s)` (`left_hand_to_face` only; zero `left_hand_on_thigh`). **Ready to close.**
+- **`#129` (`ember-retort-still` seed `2026111142` dial):** Formally avoided via `"settings": {"seed": 7}` in `ember-retort-still.json` (`a0ce5fc2`, T54) with full study in `docs/design/image_gen/comfy-ember-dial.md` and `3/3 ok` in T65 regress. Added explicit `#129` / `comfy-ember-dial.md` / `settings.seed: 7` cross-reference to `docs/design/image_gen/comfy-visual-review.md` §10.2; verified `sheet_status.py` shows `seed: 7`. **Ready to close.**
+- **`#130` (`character-3` `eyes_closed` only on seed 23):** Already skipped with written reason via `"skip_seeds": {"eyes_closed": [7, 101]}` in `character-3.json` (T48 `comfy-c3-eyes.md`, T72 `comfy-visual-review.md` §15.1 `4.0 ok` by eye). Verified live: `sheet_status.py` shows `skip_seeds: eyes_closed=7,101` and `regress.py --sheet character-3 --dry-run` skips 7/101 and renders seed 23 only (`16 render(s)`). **Ready to close.**
+
+### `#100` animation-approach decision draft (`docs/planning/animation-approach-100.md`)
+
+Plain-language proposal comparing Godot `Skeleton2D` cutout rigs vs Decision 27's single looping `.ogv` (`VideoStreamTheora`) vs lossless PNG `SpriteFrames` vs Spine 4.3 fallback:
+- **Key technical finding:** P0-4 (`godot-video-support-check.md`) confirmed Godot 4.7.2 decodes only Ogg Theora `.ogv`, which has **no native alpha channel (transparency)** and softens flat cel lines. Looping `.ogv` works for full-frame opaque scene/card loops, not transparent cutout characters over separate rooms/UI.
+- **Recommendation:** Use **`Skeleton2D` cutout rigs** (from manual Krita layer split `#103`) as the default for transparent character idles + live ComfyUI expression face overlays, keep **looping `.ogv`** for full-frame opaque presented scenes/card loops, and decide the exact Phase 3 pilot character (`character-1/teasing-locked.jpg` vs `elite-2/nightshade-draft.jpg` vs `character-1/neutral-locked.jpg`) after `#105` shows the `#109` cutouts in the card browser.
+
+### Need from the owner
+
+1. **Decision 27 revisit (`#100`):** Confirm splitting `Skeleton2D` (transparent character idles + expression overlays) from looping `.ogv` (opaque full-frame scene/card loops).
+2. **Phase 3 rig pilot character:** Confirm picking after `#105` card-browser review (or lock `character-1/teasing-locked.jpg` / `neutral-locked.jpg` now).
+
+### Checks
+
+- `git diff --check` and `just comfy-check` green on `agent/gemini` (ruff 22, mypy 20, pyright 0, 103 character + 17 regress + 8 skip_seeds + 12 clip_sheet + 14 sheet_status tests, `run_batch --dry-run` PASS, `regress --dry-run` 44 jobs / 648 renders, `--kind clip --dry-run` 0/0).
+- `pytest tests/test_banned_tags.py` (run only): **7 passed, 1 pre-existing failure on `main`** (`test_only_the_module_opens_the_deny_file` flagged `game/tools/art/comfyui/clip_sheet.py`, untouched by Gemini; reported for Kimi/Mistral/owner). All of Gemini's files pass the guard.
+
+
+---
+
+## grok — 2026-11-22 — Task T87: Phase 1 cell sheets (dry-run only)
+
+On this checkout (`main` `e498c734`). No generation, no GPU, no download, no pin, no service call. Protected filter files untouched. Did not edit `clip_sheet.py`, `clips/_schema.json`, or `models.lock.json` (Kimi T84 and Mistral T83 are on their branches, not merged here).
+
+### Sheets
+
+`rp-clip-sheet@1`, one beat each, 4 s at 16 fps, planned seed 7, loop false, `import_path` named and not on disk:
+
+- Combat: `game/tools/art/comfyui/clips/measured-cut.json` — source `art/concepts/cards/measured_cut-locked.jpg` (register row 51). Beat `blade-ready`: the short blade in the right hand draws back along its line and extends forward. Left hand stays empty. Camera stays still. Motion file `game/tools/art/comfyui/clips/prompts/measured-cut.json`.
+- Romance: `game/tools/art/comfyui/clips/sparring-kiss.json` — source `art/concepts/romance/seraphine-sabine/sparring-kiss.jpg` (register row 67; use and notes say T1). Beat `held-kiss`: they stay kneeling in the kiss; the pink tail sways once; hands, floor sword, and belt vials stay put. Camera stays still. Motion file `game/tools/art/comfyui/clips/prompts/sparring-kiss.json`.
+
+Both prompt files were screened with `banned_tags.check()` on parsed tags and on whole lines (no hit; the deny line number is not printed because there was none). They live under `game/tools/art/comfyui/clips/prompts/` so `run_batch.py` does not load them as still prompts.
+
+### Route gap
+
+The owner's #99 route is Wan 2.2 first/last-frame. This schema has no `source.end_still`, and Kimi's unmerged T84 (`agent/kimi` `3ad5660b`) requires an existing end still for `first_last_frame`. No approved end still exists for either cell, so both sheets use `local_i2v`. `model_ref` is omitted because the Wan pin is not in `models.lock.json` on this checkout. Metrics are omitted: decision 26 accepted flicker median <= 2.5 and p95 <= 5.0, smeared false, smear cells <= 4; this schema's key is still `max_flicker`, and T84's two keys are not here. Writing either set would fail the other schema. Dry-run on this checkout does not print gate columns (that print is T84).
+
+### Tier flags for Kimi and Mistral
+
+- Row 51 has no content-tier word. The T0 sentence is the pipeline recipe for `card.measured_cut.art.json`. Decision 27 says measured_cut may be linked.
+- Row 67 already says T1. Whether a T1 still may run on a hosted route is theirs. This task did not call a service.
+
+### Pre-check
+
+One dry-run copy of the §4 template per sheet: `docs/planning/roadmap-proposals/clip-precheck-dry-run.md`. Frames were not sampled. Nothing is locked.
+
+### Dry-run
+
+```
+clip measured-cut  route=local_i2v  source=art/concepts/cards/measured_cut-locked.jpg
+  would plan    measured-cut_blade-ready_seed7.ogv  res://art/concepts/cards/measured-cut_blade-ready_seed7.ogv
+clip sparring-kiss  route=local_i2v  source=art/concepts/romance/seraphine-sabine/sparring-kiss.jpg
+  would plan    sparring-kiss_held-kiss_seed7.ogv  res://art/concepts/romance/seraphine-sabine/sparring-kiss_held-kiss_seed7.ogv
+2 sheet(s); 2 take(s)
+```
+
+Exit 0. No files written by the planner.
+
+Checks: `just comfy-check` exit 0 after the prompt files were moved under `clips/prompts/`. `cd game && uv run --frozen python -m unittest discover -s tests/tools`: 342 OK, skipped 3.
+
+Tag guard after git add (env -u CI, run only): 1 failed, 7 passed in 0.23s.
+The one failure is pre-existing: `test_only_the_module_opens_the_deny_file` flags `game/tools/art/comfyui/clip_sheet.py` (T81 docstring). Kimi's reword is on `agent/kimi` `3ad5660b`, not this checkout. T87 files are not in that list.

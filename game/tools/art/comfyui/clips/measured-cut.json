@@ -1,0 +1,21 @@
+{
+  "format": "rp-clip-sheet@1",
+  "id": "measured-cut",
+  "kind": "clip",
+  "source": {
+    "still": "art/concepts/cards/measured_cut-locked.jpg"
+  },
+  "route": "local_i2v",
+  "seeds": [7],
+  "beats": [
+    {
+      "id": "blade-ready",
+      "fps": 16,
+      "duration_s": 4,
+      "loop": false,
+      "frames": 64,
+      "import_path": "res://art/concepts/cards/measured-cut_blade-ready_seed7.ogv"
+    }
+  ],
+  "notes": "Dry-run plan only (T87). No take has been rendered and seed 7 is a planned seed, not a reported generator seed. One beat, one action, camera still, inside the 3–6s first-pilot length from the combat shortlist. The owner's #99 route is Wan 2.2 first/last-frame. This checkout (main e498c734) has no source.end_still. Kimi T84 on agent/kimi 3ad5660b requires an existing end still when route is first_last_frame. No approved end still exists for this cell, so this sheet stays on local_i2v and does not name a second file. Switch route only after the owner names an end still that is already on disk. model_ref is omitted: the Wan 2.2 pin is on agent/mistral 58e8b03e and is not in models.lock.json on this checkout. Metrics are omitted. Decision 26 accepted flicker median <= 2.5 and p95 <= 5.0, smeared false, and smear cells <= 4, with drift, recolour, and desat advisory. This schema still has a single max_flicker key, and T84's two flicker keys are not merged here. Writing either set would fail the other schema. Motion prompt file: game/tools/art/comfyui/clips/prompts/measured-cut.json. Register row 51 (sha256 4edc7273…). The row records no content-tier word. The T0 sentence on that row is the pipeline recipe for card.measured_cut.art.json, not this still's tier. Decision 27 says measured_cut may be linked. Kimi and Mistral own that tier reading. import_path is the planned Theora name; the file does not exist."
+}
