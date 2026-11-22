@@ -314,6 +314,7 @@ def synthesize_face(points: dict[str, tuple[float, float]]) -> None:
     points["Reye"], points["Leye"] = left, right
     points["Rear"] = (eye[0] + (left[0] - eye[0]) * 2.2, eye[1] + (left[1] - eye[1]) * 2.2)
     points["Lear"] = (eye[0] + (right[0] - eye[0]) * 2.2, eye[1] + (right[1] - eye[1]) * 2.2)
+    del points["head"]  # OpenPose-18 has no head key; the face keys carry it
 
 
 def resample(
@@ -370,6 +371,14 @@ def fit_similarity(
     scale = num / den
     offset = (dq_c[0] - scale * sp_c[0], dq_c[1] - scale * sp_c[1])
     return scale, offset
+
+
+def load_still_fractions(path: Path) -> dict[str, tuple[float, float]]:
+    """Still joints as picture fractions (size-independent)."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if raw.get("format") != "rp-still-joints@1":
+        raise ValueError(f"{path}: not an rp-still-joints@1 file")
+    return {name: (float(xy[0]), float(xy[1])) for name, xy in raw["joints"].items()}
 
 
 def load_still_joints(path: Path, size: tuple[int, int]) -> dict[str, tuple[float, float]]:
@@ -439,6 +448,7 @@ def convert(
     fps: float = DEFAULT_FPS,
     yaw: float = 0.0,
     fit: bool = True,
+    ease_in: int = 0,
     still_joints: Path = DEFAULT_STILL_JOINTS,
     kinds: Sequence[str] = ("skeleton", "silhouette"),
     gif: bool = True,
@@ -469,6 +479,19 @@ def convert(
                 mirror, scale, offset, fit_err = best_fit(points, target_px)
             points = _apply(points, mirror, scale or 1.0, offset)
         fractions.append({n: (p[0] / size[0], p[1] / size[1]) for n, p in points.items()})
+
+    if ease_in > 0:
+        still_frac = load_still_fractions(still_joints)
+        for i in range(min(ease_in, len(fractions))):
+            # frame 0 = pure still, last blend frame = pure mocap
+            u = i / (ease_in - 1) if ease_in > 1 else 1.0
+            fractions[i] = {
+                name: (
+                    still_frac[name][0] * (1 - u) + frac[0] * u,
+                    still_frac[name][1] * (1 - u) + frac[1] * u,
+                )
+                for name, frac in fractions[i].items()
+            }
 
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
@@ -534,6 +557,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--size", type=_size, default=DEFAULT_SIZE, help="WxH output size")
     parser.add_argument("--fps", type=float, default=DEFAULT_FPS, help="GIF timing fps")
     parser.add_argument("--yaw", type=float, default=0.0, help="rotate the figure (degrees)")
+    parser.add_argument(
+        "--ease-in",
+        type=int,
+        default=0,
+        metavar="N",
+        help="blend the first N output frames from the still joints into the mocap",
+    )
     parser.add_argument("--no-fit", action="store_true", help="skip the still retarget fit")
     parser.add_argument(
         "--still-joints",
@@ -574,6 +604,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             fps=args.fps,
             yaw=args.yaw,
             fit=not args.no_fit,
+            ease_in=args.ease_in,
             still_joints=args.still_joints,
             kinds=kinds,
             gif=not args.no_gif,

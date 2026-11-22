@@ -128,6 +128,62 @@ class WindowPickerTests(unittest.TestCase):
             pose_from_bvh.aggregate_speed(speeds, ["missing"])
 
 
+class BlendAndConstraintTests(unittest.TestCase):
+    def test_ease_in_blends_from_the_still(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=9)
+            result = pose_from_bvh.convert(
+                bvh,
+                tmp / "out",
+                blender=Path(BLENDER or ""),
+                frames=9,
+                size=(96, 128),
+                ease_in=3,
+            )
+            assert result.fractions is not None
+            still = pose_from_bvh.load_still_fractions(Path(pose_from_bvh.DEFAULT_STILL_JOINTS))
+            # frame 0 is the still itself; frame 1 is mid-blend; frame 2+ pure
+            for name in ("nose", "Rank"):
+                self.assertAlmostEqual(result.fractions[0][name][0], still[name][0])
+                self.assertAlmostEqual(result.fractions[0][name][1], still[name][1])
+            plain = pose_from_bvh.convert(
+                bvh, tmp / "out2", blender=Path(BLENDER or ""), frames=9, size=(96, 128)
+            )
+            assert plain.fractions is not None
+            self.assertNotEqual(result.fractions[1]["nose"], plain.fractions[1]["nose"])
+            self.assertNotEqual(result.fractions[0]["nose"], plain.fractions[0]["nose"])
+
+    def test_constraints_3d_flag_a_sinking_pelvis(self):
+        mapping = {"Rhip": "RightUpLeg", "Lhip": "LeftUpLeg"}
+        standing: dict[str, tuple[float, float, float]] = {
+            "RightUpLeg": (0.0, 0.0, 90.0),
+            "LeftUpLeg": (0.0, 0.0, 90.0),
+        }
+        mild: dict[str, tuple[float, float, float]] = {
+            "RightUpLeg": (0.0, 0.0, 85.5),
+            "LeftUpLeg": (0.0, 0.0, 85.5),
+        }
+        deep: dict[str, tuple[float, float, float]] = {
+            "RightUpLeg": (0.0, 0.0, 72.0),
+            "LeftUpLeg": (0.0, 0.0, 72.0),
+        }
+        self.assertEqual(pose_guide_preview.constraints_3d([standing, mild], mapping), [])
+        problems = pose_guide_preview.constraints_3d(
+            [standing, mild], mapping, pelvis_drop_max=0.03
+        )
+        self.assertTrue(any("sinks" in p for p in problems), problems)
+        problems = pose_guide_preview.constraints_3d([standing, deep], mapping)
+        self.assertTrue(any("sinks" in p for p in problems), problems)
+
+    def test_head_in_frame_flags_off_screen_nose(self):
+        ok = [{"nose": (0.5, 0.5)} for _ in range(4)]
+        self.assertEqual(pose_guide_preview.head_in_frame(ok), [])
+        bad = [dict(ok[0]), {"nose": (0.5, 1.04)}, dict(ok[0])]
+        problems = pose_guide_preview.head_in_frame(bad)
+        self.assertTrue(any("leaves the frame" in p for p in problems), problems)
+
+
 @unittest.skipUnless(BLENDER, "needs the Blender binary (find-tool.sh blender)")
 class ScanEndToEndTests(unittest.TestCase):
     def test_scan_finds_the_waves_fastest_frame(self):

@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on `agent/kimi` (T121), rebased onto `main` `d6c32349`.
+- Sprint 22 T121 (`agent/kimi`, pending owner merge): `pose_from_bvh.py --ease-in N` (still→mocap blend so frame 0 matches the lock without a snap); `pose_guide_preview.py` `--yaw`, `--window-s`, and a constrained auto-window picker (`constraints_3d` pelvis-sink ≤ 8% + `head_in_frame`; rejected trials logged to `guide.json`; fails loudly when nothing passes). Round-2 candidates in art-lab `temp/renders/clips/motions/`: `cmu-02_05-thrust-yaw45`, `cmu-02_07-strike-yaw30`, `cmu-02_07-strike-easein`, `cmu-02_08-strike` (upright, constraint-passing), `cmu-13-17-counter-trimmed` (retreat cut; time-stretch noted), `cmu-135_02-parry-short` (135_02 has no upright 3 s window — 8 tries sink 8.8–41%). Owner task `fe1190a6…` round 2 filed (7 composites incl. round-1 `cmu-02_07-strike`); nothing claimed good; the T117 gate still blocks Fun Control takes until a preview gets `keep`. 3 new tests (27 in the pose suites).
 - Last updated: 2026-11-22, on top of `a7ba11a6` (T119 guide sweep plan).
 - T119 (no generation): `clips/sweeps/measured-cut-fun-control.json` plans the four T116 guide previews (`cmu-02_07-strike`, `cmu-13-17-counter`, `cmu-02_05-thrust`, `cmu-135_01-parry`) at seed 7, fast and 20-step, route `fun_control`. A fun_control take record stores `guide` (id, source file, window, sha256) and the register id `cmu-<clip>`. The compare sheet pastes `strip_skeleton.png` above a take when that strip exists. Dry-run: 8 pending, estimate 48–72 min, exit 0, no GPU lock. No take was submitted and no owner task was filed. Gemini's T118 read prefers `cmu-02_07-strike` and treats `cmu-02_05-thrust` and `cmu-135_01-parry` as rejects; all four stay in the plan until the owner picks.
 - Last updated: 2026-11-22, on top of `226f6cda` (T114 Fun Control route).
@@ -79,7 +81,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
-| T116: `pose_from_bvh.py`, `pose_guide_preview.py` (new), `test_pose_from_bvh.py`, `test_pose_guide_preview.py` (new), `justfile`, `mypy.ini`, `pyrightconfig.json`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T116 merged |
+| T121: `pose_from_bvh.py`, `pose_guide_preview.py`, `test_pose_from_bvh.py`, `test_pose_guide_preview.py`, `docs/moon/CHANGELOG.md`, `STATUS.md` | kimi | 2026-11-22 | T121 merged |
 | T98: `game/tools/art/comfyui/clips/prompts/measured-cut-motion.json`, `measured-cut-simple.json`, `measured-cut-idle.json`, `sparring-kiss-eased.json`, `sparring-kiss-idle.json`, `dashboard/src/screens/Review.tsx`, `dashboard/test/media.test.tsx`, `docs/moon/CHANGELOG.md`, `STATUS.md` | grok | 2026-11-22 | T98 merged |
 | T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
 | T117 files: `game/tools/art/comfyui/clips/motion-sources.jsonl` (7 CMU rows), `game/tools/art/comfyui/{motion_sources.py,verdict_export.py}`, `game/tests/tools/test_motion_sources.py`, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T117 merged |

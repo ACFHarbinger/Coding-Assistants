@@ -100,6 +100,36 @@ def checklist_metrics(fractions: Sequence[dict[str, tuple[float, float]]]) -> di
     }
 
 
+def constraints_3d(
+    positions: Sequence[dict[str, tuple[float, float, float]]],
+    mapping: dict[str, str],
+    *,
+    pelvis_drop_max: float = 0.08,
+) -> list[str]:
+    """Pre-render window check: pelvis (hip midpoint) must not sink.
+
+    Heights are world-z, so this is view-independent; ``positions`` must
+    cover the same frames as the window being considered.
+    """
+    pelvis = [(pose[mapping["Rhip"]][2] + pose[mapping["Lhip"]][2]) / 2 for pose in positions]
+    z0 = pelvis[0]
+    if z0 <= 0:
+        return ["pelvis at or below ground level; window looks broken"]
+    drop = 1.0 - min(pelvis) / z0
+    if drop > pelvis_drop_max:
+        return [f"pelvis sinks {drop:.1%} (limit {pelvis_drop_max:.0%})"]
+    return []
+
+
+def head_in_frame(fractions: Sequence[dict[str, tuple[float, float]]]) -> list[str]:
+    """Post-fit check: the nose must stay inside the frame on every output frame."""
+    for i, frac in enumerate(fractions):
+        y = frac["nose"][1]
+        if not 0.02 <= y <= 0.98:
+            return [f"nose leaves the frame at output frame {i} (y={y:.3f})"]
+    return []
+
+
 def overlay_on_still(still: Path, joints: dict[str, tuple[float, float]], size: tuple[int, int]):
     """The still dimmed with the fitted skeleton drawn on top (review aid)."""
     from PIL import Image, ImageDraw, ImageEnhance
@@ -178,32 +208,80 @@ def build_candidate(
     size: tuple[int, int] = (480, 640),
     window: tuple[int, int] | None = None,
     window_s: float = WINDOW_S,
+    yaw: float = 0.0,
+    ease_in: int = 0,
+    constrain: bool = True,
+    pelvis_drop_max: float = 0.08,
+    max_trials: int = 8,
 ) -> dict[str, Any]:
-    """One candidate guide: window -> fit -> render -> composite -> metrics."""
+    """One candidate guide: window -> fit -> render -> composite -> metrics.
+
+    Auto windows are constraint-checked (pelvis sink, head leaving the
+    frame); rejected trials are logged to the manifest. Fails loudly when
+    no tried window passes.
+    """
     total, source_fps = pose_from_bvh.parse_bvh_header(bvh)
     bones = pose_from_bvh.blender_bone_names(bvh, blender)
     mapping = pose_from_bvh.resolve_joints(bones)
+    trials: list[str] = []
     if window is None:
         group = GROUPS.get(kind, GROUPS["strike"])
         bone_group = [mapping[j] for j in group]
         speeds = pose_from_bvh.blender_speed_scan(bvh, blender, list(mapping.values()))
-        window = pose_from_bvh.pick_window(
+        candidates = pose_from_bvh.pick_window(
             speeds,
             bone_group,
             fps=source_fps,
             total_frames=total,
             duration_s=window_s,
-            top=1,
-        )[0]
-    result = pose_from_bvh.convert(
-        bvh,
-        out_dir,
-        blender=blender,
-        frame_start=window[0],
-        frame_end=window[1],
-        frames=frames,
-        size=size,
-    )
+            top=max_trials,
+        )
+        result = None
+        for start, end in candidates:
+            if constrain:
+                problems = constraints_3d(
+                    pose_from_bvh.blender_positions(bvh, blender, start, end),
+                    mapping,
+                    pelvis_drop_max=pelvis_drop_max,
+                )
+                if problems:
+                    trials.append(f"f{start}-{end}: {', '.join(problems)}")
+                    continue
+            attempt = pose_from_bvh.convert(
+                bvh,
+                out_dir,
+                blender=blender,
+                frame_start=start,
+                frame_end=end,
+                frames=frames,
+                size=size,
+                yaw=yaw,
+                ease_in=ease_in,
+            )
+            problems = head_in_frame(attempt.fractions or ()) if constrain else []
+            if problems:
+                trials.append(f"f{start}-{end}: {', '.join(problems)}")
+                continue
+            window = (start, end)
+            result = attempt
+            break
+        if result is None or window is None:
+            raise RuntimeError(
+                f"no window passed the constraints after {len(candidates)} tries: "
+                + ("; ".join(trials) if trials else "no candidates")
+            )
+    else:
+        result = pose_from_bvh.convert(
+            bvh,
+            out_dir,
+            blender=blender,
+            frame_start=window[0],
+            frame_end=window[1],
+            frames=frames,
+            size=size,
+            yaw=yaw,
+            ease_in=ease_in,
+        )
     if result.fractions is None:
         raise RuntimeError("convert() returned no fractions")
     metrics = checklist_metrics(result.fractions)
@@ -225,6 +303,9 @@ def build_candidate(
         "size": list(size),
         "fit_scale": result.fit_scale,
         "fit_mean_error_px": result.fit_error,
+        "yaw": yaw,
+        "ease_in": ease_in,
+        "window_trials_rejected": trials,
         "checklist": metrics,
         "note": "advisory preview; not claimed good; owner approval required before any generation",
     }
@@ -255,6 +336,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--frames", type=int, default=65)
     parser.add_argument("--window-start", type=int, default=None, help="manual BVH window start")
     parser.add_argument("--window-end", type=int, default=None, help="manual BVH window end")
+    parser.add_argument("--yaw", type=float, default=0.0, help="rotate the figure (degrees)")
+    parser.add_argument(
+        "--ease-in",
+        type=int,
+        default=0,
+        metavar="N",
+        help="blend the first N frames from the still",
+    )
+    parser.add_argument(
+        "--no-constraints",
+        action="store_true",
+        help="skip the pelvis-sink / head-in-frame window checks",
+    )
+    parser.add_argument(
+        "--window-s",
+        type=float,
+        default=WINDOW_S,
+        help="auto window length in seconds of source motion (default 3.0)",
+    )
+    parser.add_argument(
+        "--pelvis-drop-max",
+        type=float,
+        default=0.08,
+        help="max pelvis sink fraction for a passing window (default 0.08)",
+    )
     parser.add_argument("--blender", type=Path, default=None)
     args = parser.parse_args(list(argv) if argv is not None else None)
 
@@ -280,6 +386,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             still=args.still,
             frames=args.frames,
             window=window,
+            yaw=args.yaw,
+            ease_in=args.ease_in,
+            constrain=not args.no_constraints,
+            pelvis_drop_max=args.pelvis_drop_max,
+            window_s=args.window_s,
         )
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
         print(f"pose_guide_preview: {exc}", file=sys.stderr)
