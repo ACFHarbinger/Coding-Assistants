@@ -45,6 +45,10 @@ Recorded from the owner's answers to the draft §5 questions, plus the follow-up
 26. **P0-6 / `#113` thresholds (2026-11-22):** the owner accepted Kimi's starting values in `docs/planning/roadmap-proposals/thresholds.md` (flicker median <= 2.5 and p95 <= 5.0, smeared flag false, smear cells <= 4 per frame; drift, recolour and desat advisory; all measured on the `.ogv`). They are recalibrated after the pilot.
 27. **P0-3 / `#111` manifest v2 (2026-11-22):** (1) per-directory `manifest.json` as source of truth, central file generated; (2) the loader switches to `import_path` with `path` as fallback now (`game/scripts/ui/asset_manifest.gd`); (3) a clip's source still must name a tier before any clip links to it, so `measured_cut` is fine and `afterglow` / `tempt` are out of the pilot; (4) `sprite_frames` is a single looping `.ogv` (revisit under `#100` if the rig needs frames).
 28. **P0-7 / `#114` card aspect (2026-11-22):** try both 5:8 and 3:4 in the real card UI. The card body text box must be taller in the trial, or it shows nothing (text is cut off at both widths).
+29. **Pilot route (2026-11-22):** Wan 2.2 14B, **local**, is the standard for the #99 pilot (no hosted service for now). Plain image-to-video comes first; first-and-last-frame is an optional later step if a cell needs quality or fidelity improvements (it then needs an approved end still). Fast 4-step branch first, the 20-step branch afterwards for keepers.
+30. **#100 (2026-11-22):** the owner agrees with the split in `docs/planning/animation-approach-100.md`: `Skeleton2D` cutout rigs for transparent character idles, looping `.ogv` for opaque full-frame scene/card loops. The rig pilot character is chosen after #105 shows the cutouts.
+31. **`nightshade-draft.jpg` (2026-11-22):** the owner agrees to an `ai-register.csv` row as an unlocked `owner_approved_draft`; Mistral applies it (content registry). It is not locked while the `TODO(owner)` retint is open.
+32. **Stills leftovers (2026-11-22):** #128, #129 and #130 are closed (verified by Gemini, T86).
 
 ## 3. Phase table
 
