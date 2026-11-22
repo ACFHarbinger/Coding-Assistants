@@ -74,9 +74,10 @@ class MediaTests(unittest.TestCase):
     def test_verdicts_latest_wins_and_validates(self):
         media.save_verdict("clips", "cut/take_seed7.ogv", "maybe", "blade grows", False)
         media.save_verdict("clips", "cut/take_seed7.ogv", "reject", " blade too long ", True)
-        latest = media.latest_verdicts("clips")["verdicts"]["cut/take_seed7.ogv"]
+        rows = media.latest_verdicts("clips")["verdicts"]
+        latest = next(row for row in rows if row["path"] == "cut/take_seed7.ogv")
         self.assertEqual((latest["verdict"], latest["note"], latest["watched_all"]), ("reject", "blade too long", True))
-        self.assertEqual(media.latest_verdicts("clips", "other")["verdicts"], {})
+        self.assertEqual(media.latest_verdicts("clips", "other")["verdicts"], [])
         with self.assertRaises(JobError):
             media.save_verdict("clips", "cut/take_seed7.ogv", "winner", "", False)
         with self.assertRaises(JobError):
@@ -113,7 +114,7 @@ class MediaTests(unittest.TestCase):
         with urllib.request.urlopen(req) as r:
             self.assertEqual(json.load(r)["verdict"], "keep")
         with urllib.request.urlopen(urllib.request.Request(f"{base}/media/verdicts?root=clips", headers=headers)) as r:
-            self.assertIn("cut/take_seed7.ogv", json.load(r)["verdicts"])
+            self.assertIn("cut/take_seed7.ogv", [row["path"] for row in json.load(r)["verdicts"]])
 
 
 if __name__ == "__main__":

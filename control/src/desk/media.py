@@ -6,7 +6,10 @@ outside a root is reachable, nothing is written to a root, and the only write is
 verdict log under the data dir. A verdict is the owner's call; the desk never makes one.
 
 Environment overrides ``ROGUE_PLAY_MEDIA_CLIPS`` / ``_CONCEPTS`` / ``_MODELS`` point a
-root somewhere else (tests, a second checkout).
+root somewhere else (tests, a second checkout) and still win over the worktree
+selector. When those are unset, listings merge the selected read worktrees and
+each item is tagged with its worktree id. Lookups take that id so the same
+relative path in two trees does not collide.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ import time
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
+from src.desk import worktrees
 
 _PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ ()-]{0,120}$")
 _KINDS = {
@@ -39,23 +43,43 @@ _RELATIVE = {
 }
 
 
-def roots() -> dict[str, Path]:
+def _env_root(name: str) -> Path | None:
+    raw = os.environ.get(f"ROGUE_PLAY_MEDIA_{name.upper()}", "").strip()
+    if not raw:
+        return None
+    return Path(raw).expanduser().resolve()
+
+
+def roots_for(worktree_path: Path) -> dict[str, Path]:
     out: dict[str, Path] = {}
     for name, parts in _RELATIVE.items():
-        raw = os.environ.get(f"ROGUE_PLAY_MEDIA_{name.upper()}", "").strip()
-        out[name] = (Path(raw).expanduser() if raw else repo_root().joinpath(*parts)).resolve()
+        override = _env_root(name)
+        out[name] = override if override is not None else worktree_path.joinpath(*parts).resolve()
     return out
 
 
-def _root(name: str) -> Path:
-    table = roots()
-    if name not in table:
+def roots() -> dict[str, Path]:
+    """Default roots on the running checkout (or env overrides). Used for /media presence."""
+    return roots_for(repo_root())
+
+
+def _tree_path(worktree_id: str | None) -> Path:
+    if worktree_id:
+        return worktrees.path_for(worktree_id)
+    return worktrees.write_path()
+
+
+def _root(name: str, worktree_id: str | None = None) -> Path:
+    if name not in _RELATIVE:
         raise JobError("unknown media root", 404)
-    return table[name]
+    override = _env_root(name)
+    if override is not None:
+        return override
+    return roots_for(_tree_path(worktree_id))[name]
 
 
-def _resolve(root_name: str, rel: str) -> Path:
-    root = _root(root_name)
+def _resolve(root_name: str, rel: str, worktree_id: str | None = None) -> Path:
+    root = _root(root_name, worktree_id)
     parts = [p for p in (rel or "").split("/") if p]
     for part in parts:
         if not _PART.fullmatch(part):
@@ -70,10 +94,11 @@ def list_roots() -> dict:
     return {"roots": [{"id": name, "present": path.is_dir()} for name, path in roots().items()]}
 
 
-def list_dir(root_name: str, rel: str) -> dict:
-    path = _resolve(root_name, rel)
+def _list_one(root_name: str, rel: str, worktree_id: str | None) -> dict:
+    path = _resolve(root_name, rel, worktree_id)
     if not path.exists() and not rel:
-        return {"root": root_name, "path": "", "dirs": [], "files": [], "truncated": False}
+        return {"root": root_name, "path": "", "dirs": [], "files": [], "truncated": False,
+                "worktree": worktree_id}
     if not path.is_dir():
         raise JobError("unknown folder", 404)
     dirs: list[str] = []
@@ -85,30 +110,73 @@ def list_dir(root_name: str, rel: str) -> dict:
             dirs.append(item.name)
         elif item.is_file() and item.suffix.lower() in _KINDS:
             stat = item.stat()
-            files.append({
+            entry = {
                 "name": item.name,
                 "kind": _KINDS[item.suffix.lower()][0],
                 "size": stat.st_size,
                 "mtime": int(stat.st_mtime),
                 "has_record": item.with_suffix(".take.json").is_file(),
-            })
+            }
+            if worktree_id:
+                entry["worktree"] = worktree_id
+            files.append(entry)
     base = "/".join(p for p in (rel or "").split("/") if p)
-    return {"root": root_name, "path": base, "dirs": dirs, "files": files[:_MAX], "truncated": len(files) > _MAX}
+    return {"root": root_name, "path": base, "dirs": dirs, "files": files[:_MAX],
+            "truncated": len(files) > _MAX, "worktree": worktree_id}
 
 
-def file_info(root_name: str, rel: str) -> tuple[Path, str]:
-    path = _resolve(root_name, rel)
+def list_dir(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
+    if root_name not in _RELATIVE:
+        raise JobError("unknown media root", 404)
+    # Env overrides collapse every worktree onto one folder; list it once.
+    if _env_root(root_name) is not None:
+        return _list_one(root_name, rel, worktree_id)
+    if worktree_id:
+        return _list_one(root_name, rel, worktree_id)
+    trees = worktrees.read_paths()
+    if len(trees) == 1:
+        return _list_one(root_name, rel, trees[0][0])
+    dirs: list[str] = []
+    files: list[dict] = []
+    truncated = False
+    seen_dirs: set[str] = set()
+    for ident, _path in trees:
+        try:
+            one = _list_one(root_name, rel, ident)
+        except JobError:
+            # A tree missing this folder is skipped when merging.
+            if rel:
+                continue
+            one = {"root": root_name, "path": "", "dirs": [], "files": [], "truncated": False,
+                   "worktree": ident}
+        for name in one["dirs"]:
+            if name not in seen_dirs:
+                seen_dirs.add(name)
+                dirs.append(name)
+        files.extend(one["files"])
+        truncated = truncated or bool(one["truncated"])
+    files = files[:_MAX]
+    truncated = truncated or len(files) > _MAX
+    base = "/".join(p for p in (rel or "").split("/") if p)
+    return {"root": root_name, "path": base, "dirs": dirs, "files": files,
+            "truncated": truncated, "worktree": None}
+
+
+def file_info(root_name: str, rel: str, worktree_id: str | None = None) -> tuple[Path, str]:
+    path = _resolve(root_name, rel, worktree_id)
     kind = _KINDS.get(path.suffix.lower())
     if kind is None or not path.is_file() or path.is_symlink():
         raise JobError("unknown media file", 404)
     return path, kind[1]
 
 
-def record(root_name: str, rel: str) -> dict:
+def record(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
     """The take record beside a clip, when there is one. Read as data, never executed."""
-    path, _ = file_info(root_name, rel)
+    path, _ = file_info(root_name, rel, worktree_id)
     sidecar = path.with_suffix(".take.json")
     out: dict = {"size": path.stat().st_size, "record": None}
+    if worktree_id:
+        out["worktree"] = worktree_id
     if sidecar.is_file() and sidecar.stat().st_size < 200_000:
         try:
             value = json.loads(sidecar.read_text(encoding="utf-8"))
@@ -139,27 +207,39 @@ def _read_log() -> list[dict]:
     return rows
 
 
-def latest_verdicts(root_name: str, rel_dir: str = "") -> dict:
-    """Newest verdict per file, for one root (optionally one folder)."""
-    _root(root_name)
+def latest_verdicts(root_name: str, rel_dir: str = "", worktree_id: str | None = None) -> dict:
+    """Newest verdict per file, for one root (optionally one folder and worktree)."""
+    if root_name not in _RELATIVE:
+        raise JobError("unknown media root", 404)
     prefix = "/".join(p for p in (rel_dir or "").split("/") if p)
-    latest: dict[str, dict] = {}
+    latest: dict[tuple[str, str], dict] = {}
     for row in _read_log():
         if row.get("root") != root_name:
             continue
         rel = str(row.get("path") or "")
-        if prefix and not rel.startswith(prefix + "/"):
+        if prefix and not (rel == prefix or rel.startswith(prefix + "/")):
             continue
-        latest[rel] = row
-    return {"root": root_name, "verdicts": latest}
+        tree = str(row.get("worktree") or "")
+        if worktree_id and tree and tree != worktree_id:
+            continue
+        latest[(tree, rel)] = row
+    return {"root": root_name, "worktree": worktree_id, "verdicts": list(latest.values())}
 
 
-def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all: bool) -> dict:
-    path, _ = file_info(root_name, rel)
+def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all: bool,
+                 worktree_id: str | None = None) -> dict:
     if verdict not in _VERDICTS:
         raise JobError("verdict must be keep, maybe or reject")
     if len(note) > 2000:
         raise JobError("note is too long")
+    tree = worktree_id
+    if not tree and _env_root(root_name) is None:
+        trees = worktrees.read_paths()
+        if len(trees) == 1:
+            tree = trees[0][0]
+        elif len(trees) > 1:
+            raise JobError("worktree is required")
+    path, _ = file_info(root_name, rel, tree)
     row = {
         "ts": int(time.time()),
         "root": root_name,
@@ -169,6 +249,8 @@ def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all:
         "watched_all": bool(watched_all),
         "note": note.strip(),
     }
+    if tree:
+        row["worktree"] = tree
     with _log().open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row

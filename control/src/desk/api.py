@@ -12,7 +12,7 @@ from src.desk.bible import bible
 from src.desk.browse import browse
 from src.desk.catalog import catalog
 from src.desk.gallery import image_file, list_dir
-from src.desk import media
+from src.desk import media, worktrees
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
@@ -58,6 +58,10 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
 
 
 def claims(method: str, path: str) -> bool:
+    if path == "/worktrees" and method == "GET":
+        return True
+    if path == "/worktree" and method == "PUT":
+        return True
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
     if path in {"/gallery", "/gallery/image"} and method == "GET":
@@ -103,22 +107,32 @@ def claims(method: str, path: str) -> bool:
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
     """Return (status, payload, content_type) or None."""
+    if method == "GET" and path == "/worktrees":
+        return 200, worktrees.state(), "application/json; charset=utf-8"
+    if method == "PUT" and path == "/worktree":
+        payload = body or {}
+        return 200, worktrees.set_state(payload.get("read"), payload.get("write")), "application/json; charset=utf-8"
     if method == "GET" and path == "/gallery":
-        return 200, list_dir((query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+        return 200, list_dir((query.get("dir") or [""])[0], (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
     if method == "GET" and path == "/media":
         return 200, media.list_roots(), "application/json; charset=utf-8"
     if method == "GET" and path == "/media/list":
-        return 200, media.list_dir((query.get("root") or [""])[0], (query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+        return 200, media.list_dir((query.get("root") or [""])[0], (query.get("dir") or [""])[0],
+                                   (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
     if method == "GET" and path == "/media/info":
-        return 200, media.record((query.get("root") or [""])[0], (query.get("path") or [""])[0]), "application/json; charset=utf-8"
+        return 200, media.record((query.get("root") or [""])[0], (query.get("path") or [""])[0],
+                                 (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
     if method == "GET" and path == "/media/verdicts":
-        return 200, media.latest_verdicts((query.get("root") or [""])[0], (query.get("dir") or [""])[0]), "application/json; charset=utf-8"
+        return 200, media.latest_verdicts((query.get("root") or [""])[0], (query.get("dir") or [""])[0],
+                                          (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
     if method == "POST" and path == "/media/verdict":
         payload = body or {}
+        tree = payload.get("worktree")
         return 200, media.save_verdict(str(payload.get("root") or ""), str(payload.get("path") or ""), str(payload.get("verdict") or ""),
-                                       str(payload.get("note") or ""), payload.get("watched_all") is True), "application/json; charset=utf-8"
+                                       str(payload.get("note") or ""), payload.get("watched_all") is True,
+                                       str(tree) if tree else None), "application/json; charset=utf-8"
     if method == "GET" and path == "/gallery/image":
-        data, ctype = image_file((query.get("path") or [""])[0])
+        data, ctype = image_file((query.get("path") or [""])[0], (query.get("worktree") or [""])[0] or None)
         return 200, data, ctype
     if method == "GET" and path == "/blind":
         return 200, list_packs(), "application/json; charset=utf-8"

@@ -18,7 +18,8 @@ import tempfile
 import threading
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from src.artlab.jobs import JobError
+from src.desk import worktrees
 
 _PACK = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
 _PAIR_FILE = re.compile(r"^pair_(\d{2,3})\.png$")
@@ -31,7 +32,9 @@ _LOCK = threading.Lock()
 
 def packs_root() -> Path:
     raw = os.environ.get("ROGUE_PLAY_PACKS", "").strip()
-    return (Path(raw).expanduser() if raw else repo_root() / "game" / "build" / "art_samples").resolve()
+    if raw:
+        return Path(raw).expanduser().resolve()
+    return (worktrees.write_path() / "game" / "build" / "art_samples").resolve()
 
 
 def _pack_dir(pack: str) -> Path:

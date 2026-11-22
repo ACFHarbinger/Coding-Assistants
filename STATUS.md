@@ -23,6 +23,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 - Agents work in their own worktrees on `agent/<name>` branches
   (`just worktree <name>`, see `scripts/agent-worktree.sh`). The owner
   merges into `main` and pushes.
+- Shared generation checkout: `just worktree art-lab` (branch `agent/art-lab`) is where Rogue Play and Codex generate images, clips and assets that feed the pipeline team. Path claims still go on the bus. The art desk running from another checkout can read several worktrees at once and write blind reviews into one of them (see `control/README.md` and `dashboard/README.md`).
 - The pre-reset issue-number retargets, the CHANGELOG line for the #99 pilot clip (`737801c4`), and the STATUS note for that work are on `main` as `fef2de75` and `2658994a`. ROADMAP §3 is still missing (not invented). The `user://settings.cfg` (#45) cite in ROADMAP week 3 was left unmapped; see the HTML comment there.
 - Adopted video and assets roadmap (owner decisions 2026-11-21): living doc `docs/planning/video-assets-roadmap.md` (lead: Rogue Play). The proposals draft is marked superseded. ROADMAP §1 and a sentence in §7 allow in-engine import for evaluation (shipping still needs an owner lock and a ROADMAP or GDD note). The AGENTS.md §3 ComfyUI file claim is closed (2026-11-21). Credits that named this assistant "cursor" were corrected to Rogue Play so the name does not conflict with the owner's local Cursor agent.
 - Local test tooling: `pytest` is included in the uv `dev` dependency group; local protected guard verified with 8 passing tests.

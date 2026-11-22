@@ -151,7 +151,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 body = None
                 if method == "POST" and path.endswith("/image"):
                     raw = self._read_bytes()
-                elif method == "POST":
+                elif method in {"POST", "PUT"}:
                     body = self._read_json()
                 desk = desk_handle(method, path, query, body, raw, image_name)
                 if desk is None:
@@ -193,7 +193,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         """Serve one clip, still or model from a media root, with Range so players can seek."""
         from src.desk import media
 
-        path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0])
+        tree = (query.get("worktree") or [""])[0] or None
+        path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
         size = path.stat().st_size
         start, end, status = 0, size - 1, 200
         spec = self.headers.get("Range", "")
@@ -248,7 +249,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return False
-        return (path in {"/filters", "/settings", "/sources", "/training", "/comfy"}
+        return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/"))
                 or path.endswith(("/promote", "/adult-confirm")))
 

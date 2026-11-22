@@ -1,17 +1,45 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 
 describe("App shell", () => {
   beforeEach(() => {
     window.location.hash = "#/";
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const method = init?.method || "GET";
       if (url.endsWith("/health")) {
         return new Response(JSON.stringify({ ok: true, service: "rogue-play-desk" }), {
           status: 200,
           headers: { "content-type": "application/json" },
         });
+      }
+      if (url.endsWith("/worktrees") && method === "GET") {
+        return new Response(
+          JSON.stringify({
+            worktrees: [
+              { id: "main", path: "/repo", branch: "main", detached: false, is_current: true },
+              { id: "art-lab", path: "/repo.worktrees/art-lab", branch: "agent/art-lab", detached: false, is_current: false },
+            ],
+            read: ["main"],
+            write: "main",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
+      if (url.endsWith("/worktree") && method === "PUT") {
+        const body = JSON.parse(String(init?.body || "{}"));
+        return new Response(
+          JSON.stringify({
+            worktrees: [
+              { id: "main", path: "/repo", branch: "main", detached: false, is_current: true },
+              { id: "art-lab", path: "/repo.worktrees/art-lab", branch: "agent/art-lab", detached: false, is_current: false },
+            ],
+            read: body.read,
+            write: body.write,
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
       }
       return new Response(
         JSON.stringify({
@@ -49,5 +77,25 @@ describe("App shell", () => {
     const obsidianBtn = screen.getByRole("button", { name: "Obsidian" });
     fireEvent.click(obsidianBtn);
     expect(document.documentElement.dataset.theme).toBe("obsidian");
+  });
+
+  it("lets the owner pick read worktrees and one write target", async () => {
+    render(<App />);
+    await waitFor(() => expect(screen.getByLabelText("Worktree to write to")).toBeTruthy());
+    expect(screen.getByText(/Reading main/)).toBeTruthy();
+    const artLab = screen.getByRole("checkbox", { name: /art-lab/ });
+    fireEvent.click(artLab);
+    await waitFor(() => expect(screen.getByText(/Reading main, art-lab/)).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Worktree to write to"), { target: { value: "art-lab" } });
+    await waitFor(() => expect(screen.getByText(/write art-lab/)).toBeTruthy());
+    const put = (globalThis.fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.find(
+      ([url, init]) => String(url).endsWith("/worktree") && (init as RequestInit | undefined)?.method === "PUT"
+    );
+    expect(put).toBeTruthy();
+    const bodies = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls
+      .filter(([url, init]) => String(url).endsWith("/worktree") && init?.method === "PUT")
+      .map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies).toContainEqual({ read: ["main", "art-lab"], write: "main" });
+    expect(bodies).toContainEqual({ read: ["main", "art-lab"], write: "art-lab" });
   });
 });
