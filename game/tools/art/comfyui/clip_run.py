@@ -24,6 +24,7 @@ import importlib
 import json
 import math
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -44,6 +45,9 @@ REPO_ROOT = TOOLS_DIR.parents[3]
 GAME_DIR = REPO_ROOT / "game"
 WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_i2v.api.json"
 FLF_WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_flf2v.api.json"
+# Not vendored. A plan may name a control video; the runner refuses to submit
+# until this API graph exists (Wan 2.2 Fun Control, T106).
+CONTROL_WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_fun_control.api.json"
 ESTIMATES_PATH = TOOLS_DIR / "clips" / "sweeps" / "estimates.json"
 LOCK_PATH = REPO_ROOT / "temp" / "renders" / "clips" / ".gpu.lock"
 OUT_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
@@ -170,6 +174,7 @@ class PlannedTake:
     out_dir: Path
     route: str
     end_still: Path | None
+    control_video: Path | None = None
 
 
 def length_frames(duration_s: float, fps: float) -> int:
@@ -315,6 +320,7 @@ def plan_take(
     height: int | None = None,
     prompt_file: Path | None = None,
     route: str | None = None,
+    control_video: Path | None = None,
 ) -> PlannedTake:
     """Resolve one sheet beat into the slots a run would patch. No GPU, no files written."""
     game = GAME_DIR if game_dir is None else game_dir
@@ -388,6 +394,7 @@ def plan_take(
         out_dir=(OUT_ROOT if out_root is None else out_root) / sheet_id,
         route=chosen_route,
         end_still=end_still,
+        control_video=control_video,
     )
 
 
@@ -418,6 +425,11 @@ def format_plan(plan: PlannedTake) -> str:
         f"  out {plan.out_dir / (plan.stem + '.mp4')}",
         "  dry-run: not submitting, no GPU lock",
     ]
+    if plan.control_video is not None:
+        lines.insert(-1, f"  control_video {plan.control_video}")
+        reason = control_block([plan.control_video])
+        if reason:
+            lines.insert(-1, f"  {reason}")
     if plan.end_still is not None:
         lines.insert(2, f"  end still {plan.end_still}")
     existing = existing_outputs(plan)
@@ -472,6 +484,18 @@ def load_estimates(
     return out, note
 
 
+def _control_path(cell_value: Any, override: Path | None) -> Path | None:
+    """CLI override wins. A cell path is repo-relative unless it is absolute."""
+    if override is not None:
+        return override
+    if cell_value is None:
+        return None
+    if not isinstance(cell_value, str) or not cell_value.strip():
+        raise ValueError("sweep control_video must be a path string")
+    path = Path(cell_value)
+    return path if path.is_absolute() else REPO_ROOT / path
+
+
 def _cell_list(cell: dict[str, Any], key: str) -> list[Any]:
     value = cell.get(key)
     if not isinstance(value, list) or not value:
@@ -497,6 +521,7 @@ def expand_sweep(
     workflow_path: Path | None = None,
     out_root: Path | None = None,
     estimates_path: Path | None = None,
+    control_video: Path | None = None,
 ) -> SweepPlan:
     """Cartesian product of each cell's prompts, seeds and branches. No GPU."""
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -537,6 +562,7 @@ def expand_sweep(
                         raise ValueError(
                             f"sweep route must be sheet, i2v or flf, got {cell_route!r}"
                         )
+                    video = _control_path(cell.get("control_video"), control_video)
                     planned = plan_take(
                         sheet,
                         beat,
@@ -549,6 +575,7 @@ def expand_sweep(
                         out_root=out_root,
                         prompt_file=prompt_path,
                         route=None if cell_route == "sheet" else cell_route,
+                        control_video=video,
                     )
                     items.append(SweepItem(planned, item_status(planned)))
     return SweepPlan(sweep_id, items, estimates, note)
@@ -566,7 +593,7 @@ def estimate_span(plan: SweepPlan) -> tuple[int, int]:
     return low, high
 
 
-def format_sweep(plan: SweepPlan) -> str:
+def format_sweep(plan: SweepPlan, *, file_task: bool = True) -> str:
     pending = sum(item.status == "pending" for item in plan.items)
     skipped = sum(item.status == "skip" for item in plan.items)
     blocked = sum(item.status == "blocked" for item in plan.items)
@@ -592,6 +619,20 @@ def format_sweep(plan: SweepPlan) -> str:
             f"  prompt={item.plan.prompt_file.name}"
         )
         lines.append(f"           {item.plan.width}x{item.plan.height}  {dest}")
+    out_root = plan.items[0].plan.out_dir.parent if plan.items else OUT_ROOT
+    compare = summary_path(out_root, plan.sweep_id).with_name("compare.png")
+    lines.append(f"  compare {compare}")
+    lines.append("  compare is written after a real sweep, when an .ogv exists")
+    if file_task:
+        lines.append("  owner task: one task after the sweep, --by cursor")
+    else:
+        lines.append("  owner task: skipped (--no-task)")
+    videos = [item.plan.control_video for item in plan.items if item.plan.control_video]
+    if videos:
+        lines.append(f"  control_video {videos[0]}")
+        reason = control_block(videos)
+        if reason:
+            lines.append(f"  {reason}")
     lines.append("  dry-run: not submitting, no GPU lock")
     return "\n".join(lines)
 
@@ -652,6 +693,151 @@ def write_summary(plan: SweepPlan, out_root: Path, *, verdict_log: Path | None =
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return dest
+
+
+def control_block(videos: Sequence[Path]) -> str | None:
+    """Why a control-video plan must not submit. None when no video is set.
+
+    A vendored graph is still not submitted: this runner does not patch a
+    control node. That keeps a dropped-in file from being ignored.
+    """
+    if not videos:
+        return None
+    shown = videos[0]
+    if not CONTROL_WORKFLOW_PATH.is_file():
+        return (
+            f"control_video is set ({shown}) but no control workflow is vendored "
+            f"(expected {_repo_path(CONTROL_WORKFLOW_PATH)}). Not submitting."
+        )
+    return (
+        f"control_video is set ({shown}) and {_repo_path(CONTROL_WORKFLOW_PATH)} is on disk, "
+        "but the runner does not patch a control node yet. Not submitting."
+    )
+
+
+def list_open(clips_root: Path, log: Path | None = None) -> list[str]:
+    """``.ogv`` paths under ``clips_root`` that have no row in the verdict log."""
+    judged = set(verdict_words(log))
+    if not clips_root.is_dir():
+        return []
+    open_takes: list[str] = []
+    for path in sorted(clips_root.rglob("*.ogv")):
+        rel = path.relative_to(clips_root).as_posix()
+        if rel not in judged:
+            open_takes.append(rel)
+    return open_takes
+
+
+def write_compare_sheets(plan: SweepPlan, out_root: Path) -> list[Path]:
+    """One contact sheet per source still, next to the sweep summary.
+
+    Takes with no ``.ogv`` are left out. An empty sweep writes nothing.
+    """
+    import clip_compare
+
+    grouped: dict[Path, list[PlannedTake]] = {}
+    for item in plan.items:
+        ogv = item.plan.out_dir / f"{item.plan.stem}.ogv"
+        if ogv.is_file():
+            grouped.setdefault(item.plan.still, []).append(item.plan)
+    if not grouped:
+        return []
+    folder = summary_path(out_root, plan.sweep_id).parent
+    folder.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    single = len(grouped) == 1
+    for still, takes in grouped.items():
+        name = "compare.png" if single else f"compare-{takes[0].sheet_id}.png"
+        dest = folder / name
+        clip_compare.compare(
+            [take.out_dir / f"{take.stem}.ogv" for take in takes],
+            still,
+            dest,
+            labels=[take.stem for take in takes],
+        )
+        written.append(dest)
+    return written
+
+
+def _prompt_tests(path: Path) -> str:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    text = data.get("tests") if isinstance(data, dict) else None
+    return text.strip() if isinstance(text, str) else ""
+
+
+def task_description(plan: SweepPlan, sheets: Sequence[Path]) -> str:
+    """The owner task body: the takes, the strip, and each prompt's tests line."""
+    lines = [f"Sweep {plan.sweep_id}."]
+    for sheet in sheets:
+        lines.append(f"Compare sheet: {sheet.name}")
+    lines.append("Takes:")
+    for item in plan.items:
+        ogv = item.plan.out_dir / f"{item.plan.stem}.ogv"
+        if ogv.is_file():
+            lines.append(f"- {item.plan.stem}")
+    seen: list[str] = []
+    for item in plan.items:
+        text = _prompt_tests(item.plan.prompt_file)
+        if text and text not in seen:
+            seen.append(text)
+            lines.append(f"tests: {text}")
+    return "\n".join(lines)
+
+
+def _task_item(path: Path, worktree: str) -> str:
+    rel = path.resolve().relative_to(REPO_ROOT.resolve())
+    return f"{worktree}:{rel.as_posix()}"
+
+
+def file_owner_task(
+    plan: SweepPlan,
+    sheets: Sequence[Path],
+    *,
+    worktree: str = "main",
+) -> str:
+    """One dashboard task for this sweep. ``--by cursor``. Returns the CLI stdout."""
+    items: list[str] = []
+    for sheet in sheets:
+        items.append(_task_item(sheet, worktree))
+    for item in plan.items:
+        ogv = item.plan.out_dir / f"{item.plan.stem}.ogv"
+        if ogv.is_file():
+            items.append(_task_item(ogv, worktree))
+    where = f"Review / clips / sweeps / {plan.sweep_id}"
+    command = [
+        sys.executable,
+        "-m",
+        "src.main",
+        "task",
+        "add",
+        "--title",
+        f"Review {plan.sweep_id} clip batch",
+        "--description",
+        task_description(plan, sheets),
+        "--where",
+        where,
+        "--by",
+        "cursor",
+    ]
+    for ref in items:
+        command.extend(["--item", ref])
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(REPO_ROOT / "control")
+    result = subprocess.run(
+        command,
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        raise RuntimeError(detail or "task add failed")
+    return result.stdout.strip()
 
 
 def pid_alive(pid: int) -> bool:
@@ -971,12 +1157,19 @@ def execute_sweep(
     base_url: str,
     lock_path: Path,
     out_root: Path,
+    file_task: bool = True,
+    worktree: str = "main",
 ) -> Path:
     """Run pending takes under one lock. Records already on disk are left alone.
 
     The summary is written even when a later take fails, so a resume can see
-    which rows finished.
+    which rows finished. A compare sheet and one owner task follow when an
+    ``.ogv`` exists. ``file_task=False`` still writes the sheet.
     """
+    videos = [item.plan.control_video for item in plan.items if item.plan.control_video]
+    blocked = control_block(videos)
+    if blocked:
+        raise ValueError(blocked)
     pending = [item for item in plan.items if item.status == "pending"]
     written: Path | None = None
     try:
@@ -995,6 +1188,9 @@ def execute_sweep(
                     )
     finally:
         written = write_summary(plan, out_root)
+    sheets = write_compare_sheets(plan, out_root)
+    if file_task and sheets:
+        print(file_owner_task(plan, sheets, worktree=worktree))
     return written
 
 
@@ -1018,13 +1214,17 @@ def _main_sheet(args: argparse.Namespace) -> int:
             out_root=args.out_root,
             width=args.width,
             height=args.height,
+            control_video=args.control_video,
         )
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
+    videos = [planned.control_video] if planned.control_video else []
     if args.dry_run:
         print(format_plan(planned))
-        return 0
+        return _print_control_block(videos)
+    if _print_control_block(videos):
+        return 2
     graph = load_workflow(planned.workflow_path)
     lock = args.lock_file or LOCK_PATH
     try:
@@ -1039,6 +1239,23 @@ def _main_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_control_block(videos: Sequence[Path]) -> int:
+    reason = control_block(videos)
+    if reason is None:
+        return 0
+    print(f"clip_run: {reason}", file=sys.stderr)
+    return 2
+
+
+def _main_list_open(args: argparse.Namespace) -> int:
+    root = OUT_ROOT if args.clips_root is None else args.clips_root
+    open_takes = list_open(root, args.verdict_log)
+    for rel in open_takes:
+        print(f"open {rel}")
+    print(f"{len(open_takes)} open")
+    return 0
+
+
 def _main_sweep(args: argparse.Namespace) -> int:
     out_root = OUT_ROOT if args.out_root is None else args.out_root
     try:
@@ -1046,13 +1263,17 @@ def _main_sweep(args: argparse.Namespace) -> int:
             args.sweep,
             workflow_path=args.workflow,
             out_root=out_root,
+            control_video=args.control_video,
         )
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
+    videos = [item.plan.control_video for item in plan.items if item.plan.control_video]
     if args.dry_run:
-        print(format_sweep(plan))
-        return 0
+        print(format_sweep(plan, file_task=not args.no_task))
+        return _print_control_block(videos)
+    if _print_control_block(videos):
+        return 2
     graph = load_workflow(plan.items[0].plan.workflow_path if plan.items else args.workflow)
     lock = args.lock_file or LOCK_PATH
     try:
@@ -1062,6 +1283,7 @@ def _main_sweep(args: argparse.Namespace) -> int:
             base_url=args.base_url.rstrip("/"),
             lock_path=lock,
             out_root=out_root,
+            file_task=not args.no_task,
         )
     except LockHeld as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
@@ -1092,8 +1314,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--lock-file", type=Path, default=None)
     parser.add_argument("--out-root", type=Path, default=None)
     parser.add_argument("--base-url", default=os.environ.get("COMFYUI_URL", DEFAULT_BASE))
+    parser.add_argument(
+        "--list-open",
+        action="store_true",
+        help="print takes under the clips root that have no owner verdict yet",
+    )
+    parser.add_argument("--clips-root", type=Path, default=None)
+    parser.add_argument("--verdict-log", type=Path, default=None)
+    parser.add_argument(
+        "--no-task",
+        action="store_true",
+        help="after a sweep, still write the compare sheet but do not file an owner task",
+    )
+    parser.add_argument(
+        "--control-video",
+        type=Path,
+        default=None,
+        help="pose or control video for every row. Refused until a control workflow is vendored.",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    if args.list_open:
+        if args.sheet or args.sweep:
+            print("clip_run: --list-open does not take --sheet or --sweep", file=sys.stderr)
+            return 2
+        return _main_list_open(args)
     if (args.sheet is None) == (args.sweep is None):
         print("clip_run: pass exactly one of --sheet or --sweep", file=sys.stderr)
         return 2

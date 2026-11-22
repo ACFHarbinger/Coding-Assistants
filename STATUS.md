@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on top of `82937db8` (T108 loop closer).
+- T108 (no generation): after a real sweep, `clip_run.py` writes a compare sheet beside `summary.md` and files one owner task (`--by cursor`) listing that sweep's takes and the prompt `tests` lines. `--no-task` skips the task. `--list-open` prints takes with no owner verdict. `"control_video"` on a sweep cell, or `--control-video`, is planned and then refused until `clips/workflows/wan22_fun_control.api.json` exists; nothing is submitted. No sweep was run and no task was filed.
 - Last updated: 2026-11-22, on top of `3b720cbe` (T104 first/last-frame runner).
 - T104 (no generation): `clip_run.py` submits `clips/workflows/wan22_flf2v.api.json` for a `first_last_frame` sheet or a sweep cell with `"route": "flf"`. One branch per take. Start images are nodes 62 (fast) and 80 (20-step); end images are 68 and 89. A missing `source.end_still` is refused before the GPU lock. The stem includes `_flf`. Sweep `summary.md` has a verdict column read from the dashboard log. The UI template is unchanged. No FLF take was submitted.
 - Last updated: 2026-11-22, on `agent/grok` (T98), based on main `8db2e2b6`.

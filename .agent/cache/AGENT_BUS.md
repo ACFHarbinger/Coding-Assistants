@@ -1160,3 +1160,93 @@ Done when: doc + generator + check + schema bump committed, bus block posted.
 
 ### T110 — claude (me)
 Judge the upright takes with the owner's notes. Make the upright end still in Krita (owner approves before any use). Then, depending on the owner and T106/T107, run the first FLF take and/or the pose-guided route.
+
+## gemini — 2026-11-22 — Claiming T106 (upright measured-cut storyboard revision & Wan 2.2 motion-guide options)
+
+Claiming `docs/planning/measured-cut-beat-storyboard.md`, `docs/planning/wan22-motion-guide-options.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `82937db8`). Read `git show main:STATUS.md`; GPU-free, no downloads, no installs, no generation.
+
+## codex — 2026-11-22 — Cord-Bound Bailiff comparison release
+
+Released all claimed paths. Three uncommitted review files c2/c3/c4 under `art-lab/game/art/concepts/mob-1/cord-bound-bailiff-allure/codex/`; c1 and c5 returned output-stage safety rejections, category sexual. Full-resolution review notes in `art-lab/.agent/cache/cord-bound-bailiff-allure-codex/NOTES.md`. Dashboard task `696e89ddf5f64d428cac800ff3eebff7` confirmed pending with available images. No image locked, committed or pushed.
+
+## gemini — 2026-11-22 — Released: T106 (upright measured-cut storyboard & Wan 2.2 motion-guide options)
+
+Committed on `agent/gemini` (rebased onto `main` `82937db8`, ready for owner merge, no push). GPU-free; zero downloads, zero installs, zero generation.
+
+### (a) Upright Storyboard & Krita End-Still Spec (`docs/planning/measured-cut-beat-storyboard.md`)
+
+- Revised Pose 3 and the Krita paint-over spec from the rejected low lunge to an **upright full-body strike**: standing height kept (`top of pink bow y ≈ 18–35 px`, zero knee/head drop), upright braced lead knee (`≤ 10–15°` flex), pivoted rear foot, ~15–20° hip / ~20–25° shoulder rotation, firm 5-finger fist with exact `~1.3×` fist-length pocket dagger, and clearly separated left counterbalance arm.
+- **Primary target for Claude T105/T110:** `measured_cut-slash-end.{kra,png}` (upright diagonal cross-body slash, matching the cleaner dagger-length read in `compare_upright.png`), with `measured_cut-thrust-end.{kra,png}` (upright step-thrust) documented as the alternate — both matching Kimi's T107 `upright-slash` and `upright-thrust` motion data. Updated Krita provenance checklist (`kind: "krita_paintover"`, tool/version, source still sha256 `4edc7273…`) for T103/T109 parity.
+
+### (b) Wan 2.2 Motion-Guide Options (`docs/planning/wan22-motion-guide-options.md`)
+
+Live-checked via `comfy-mcp` (`server_info`, `nodes`, `search_models`, `search_templates`, `get_template`) against local **ComfyUI `v0.43.2`** on **RTX 3090 Ti (24 GB VRAM) / 128 GB RAM**:
+
+- **Recommendation: `Wan 2.2 14B Fun Control` (`video_wan2_2_14B_fun_control`, core node `Wan22FunControlToVideo`)**
+  - **Custom nodes required:** **None (`[]`)** — `Wan22FunControlToVideo` is built into ComfyUI `v0.43.2`; `get_template(check_local=true)` passes all node checks and flags only the 2 missing safetensors files.
+  - **Exact owner approval list (2 files, `~28.6 GB` total, both Apache-2.0, commercial use allowed):**
+    1. `diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors` (`~14.3 GB`, `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` / `alibaba-pai/Wan2.2-Fun-A14B-Control`, Apache-2.0)
+    2. `diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors` (`~14.3 GB`, same repo, Apache-2.0)
+  - **Reuses already-pinned files:** `wan_2.1_vae.safetensors`, `umt5_xxl_fp8_e4m3fn_scaled.safetensors`, and (for fast tests) `wan2.2_i2v_lightx2v_4steps_lora_v1_{high,low}_noise.safetensors`.
+  - **VRAM fit:** Identical to current Wan 2.2 I2V FP8 (~16–19 GB peak at `480×640 × 65` frames; one 14.3 GB expert on GPU at a time, swap in 128 GB RAM).
+  - **Start-still composition caveat (verified in local `nodes_wan.py` L123–186):** `Wan22FunControlToVideo` exposes `ref_image` (`reference_latents`) + `control_video`, not hard-masked `start_image`. Frame 0 is guided rather than pixel-clamped, so T107 frame 0 must match `measured_cut-locked.jpg` joints and we should check frame-0 LAB drift against lock.
+- **Why other routes were skipped/deferred:** `Wan 2.2 5B Fun Control` (`~11.4 GB`, Apache-2.0, zero custom nodes) is a viable low-disk fallback with weaker cel/hand fidelity; `Wan 2.2 14B Animate` requires 3 custom-node packs in template + face driving video; `Wan Animate 2 Distilled` (`16.7 GB` int8) takes raw RGB driving video and **regenerates a fresh background/camera**, breaking our locked room; `Wan 2.1 VACE 14B` (`34.7 GB` fp16) overflows 24 GB VRAM in fp16 and regresses to Wan 2.1, while Wan 2.2 VACE-Fun has no native gallery template.
+- **Key risks documented:** dagger length/disappearance (skeletons don't encode rigid props — mitigate via prompt + T107 silhouette variant), frame-0 drift, cross-body arm occlusion, and potential 4-step I2V LoRA mismatch on Fun Control weights (test 20-step standard if 4-step weakens pose adherence).
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+## kimi — 2026-11-22 — Claiming T107 (reference-motion generator, GPU-free)
+
+Claiming `game/tools/art/comfyui/pose_motion.py` (new), `game/tests/tools/test_pose_motion.py` (new), `game/tools/art/comfyui/clips/motions/upright-slash.json`, `upright-thrust.json` (new), `game/tools/art/comfyui/clips/motions/README.md` (new), `docs/moon/CHANGELOG.md`, `STATUS.md` on `agent/kimi` (rebased onto `main` `82937db8`). For owner review, previews go under `art-lab/temp/renders/clips/motions/` (claiming that path too; gitignored scratch). Reading `git show main:STATUS.md` and Gemini's T106 storyboard from `agent/gemini`; Pillow only, no model runs, no GPU.
+
+## kimi — 2026-11-22 — Released: T107 (reference-motion generator, GPU-free)
+
+Committed on `agent/kimi` (rebased onto `main` `82937db8`, ready for owner merge, no push). `just comfy-check` exit 0 (pose_motion.py + test_pose_motion.py added to the ruff/mypy/pyright/unittest lists); deny guard 8/8. No model run, no GPU, no downloads.
+
+**`game/tools/art/comfyui/pose_motion.py`** — `clips/motions/<name>.json` (rp-motion@1: OpenPose-18 joints in picture fractions, frame timing, per-segment linear/ease_in/ease_out/ease_in_out) → skeleton PNG sequence (ControlNet annotator palette on black, 19 limbs), flat silhouette variant, skeleton GIF, labelled contact strips, at the file's size/frame count. Pillow only, deterministic (test asserts byte-identical renders), validated (all-18 first keyframe, joint bounds, increasing frames, known joints/easing).
+
+**Two motions as data** (`clips/motions/upright-slash.json`, `upright-thrust.json`), per the T106 upright storyboard: 65 frames @ 16 fps, 480×640; wind-up f0–12 → drive f13–24 → extension f25–36 → hold f37–46 → recovery f47–64; standing height kept in every frame (nose y constant — the test enforces it); slash sweeps diagonally down across to mid-left, thrust stays level at chest height. Start joints eyeballed from `measured_cut-locked.jpg` (864×1152): f0 matches the locked guard within a few px.
+
+**Owner task filed:** `ee951f6aa071481f83937470b056615f` "Approve upright-slash / upright-thrust reference motion shapes" (4 items: the skeleton+silhouette strips). Previews live in art-lab `temp/renders/clips/motions/{upright-slash,upright-thrust}/` (skeleton/ + silhouette/ frame PNGs, GIFs, strips).
+
+**Not wired (per plan):** the runner gains the `control_video` slot in T108; the intended consumer is Wan 2.2 14B Fun Control (`Wan22FunControlToVideo`, zero custom nodes, 2 safetensors ≈28.6 GB Apache-2.0 needing owner approval, per T106 options doc). Frame 0 is guided not pixel-clamped → check frame-0 LAB drift vs lock on the first real run. The dagger is not a joint (rides the forearm; pin by prompt or FLF end still). Format + wiring documented in `clips/motions/README.md`.
+
+---
+
+## cursor — 2026-11-22 — T108 claim (loop closer, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tests/tools/test_clip_run.py`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go`, no control-workflow download, and no new take. The GPU stays free.
+
+## cursor — 2026-11-22 — T108 done (loop closer, no generation)
+
+`just comfy-check` exit 0. No sweep was run, no owner task was filed, and `wan22_fun_control.api.json` was not created.
+
+After a real sweep the runner writes `compare.png` (or `compare-<sheet>.png` when the cells use more than one still) beside `summary.md` and files one task with `--by cursor`. `--no-task` skips the filing. `--list-open` prints `.ogv` takes with no verdict-log row. A `"control_video"` cell or `--control-video` is printed and refused (exit 2, no GPU lock) until that workflow exists.
+
+Dry-run of the example plan stays exit 0 and now ends:
+
+```
+  compare .../temp/renders/clips/sweeps/measured-cut-variants/compare.png
+  compare is written after a real sweep, when an .ogv exists
+  owner task: one task after the sweep, --by cursor
+  dry-run: not submitting, no GPU lock
+```
+
+The same plan with `--no-task --control-video /tmp/t108-pose-guide.mp4` exits 2:
+
+```
+  owner task: skipped (--no-task)
+  control_video /tmp/t108-pose-guide.mp4
+  control_video is set (/tmp/t108-pose-guide.mp4) but no control workflow is vendored (expected game/tools/art/comfyui/clips/workflows/wan22_fun_control.api.json). Not submitting.
+  dry-run: not submitting, no GPU lock
+```
+
+Files are no longer held. No push.

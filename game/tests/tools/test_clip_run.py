@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -616,6 +617,240 @@ class FirstLastFrameTests(unittest.TestCase):
             )
         self.assertIn("| verdict |", table)
         self.assertIn(f"| {stem} | pending | reject |", table)
+
+
+class LoopCloserTests(unittest.TestCase):
+    def test_list_open_skips_takes_that_already_have_a_verdict(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            folder = root / "measured-cut"
+            folder.mkdir()
+            (folder / "measured-cut_blade-ready_seed7_fast.ogv").write_bytes(b"ogv")
+            (folder / "measured-cut_blade-ready_seed23_fast.ogv").write_bytes(b"ogv")
+            log = root / "verdicts.jsonl"
+            log.write_text(
+                json.dumps(
+                    {
+                        "root": "clips",
+                        "path": "measured-cut/measured-cut_blade-ready_seed7_fast.ogv",
+                        "verdict": "reject",
+                        "ts": 1,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            open_takes = clip_run.list_open(root, log)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = clip_run.main(
+                    ["--list-open", "--clips-root", str(root), "--verdict-log", str(log)]
+                )
+        self.assertEqual(open_takes, ["measured-cut/measured-cut_blade-ready_seed23_fast.ogv"])
+        self.assertEqual(code, 0)
+        self.assertIn("open measured-cut/measured-cut_blade-ready_seed23_fast.ogv", buf.getvalue())
+        self.assertNotIn("seed7_fast", buf.getvalue())
+        self.assertIn("1 open", buf.getvalue())
+
+    def test_control_video_is_refused_until_a_workflow_is_vendored(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            video = root / "pose.mp4"
+            video.write_bytes(b"mp4")
+            sweep = root / "sweep.json"
+            sweep.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-clip-sweep@1",
+                        "id": "guided",
+                        "cells": [
+                            {
+                                "sheet": "demo-clip",
+                                "prompts": ["demo-clip"],
+                                "seeds": [7],
+                                "branch": ["fast"],
+                                "control_video": str(video),
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            plan = clip_run.expand_sweep(
+                sweep,
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
+            self.assertEqual(plan.items[0].plan.control_video, video)
+            text = clip_run.format_sweep(plan)
+            self.assertIn(str(video), text)
+            self.assertIn("no control workflow is vendored", text)
+            self.assertIn("no GPU lock", text)
+            lock = root / ".gpu.lock"
+            with self.assertRaises(ValueError) as caught:
+                clip_run.execute_sweep(
+                    plan, {}, base_url="http://127.0.0.1:9", lock_path=lock, out_root=root / "out"
+                )
+            self.assertIn("Not submitting", str(caught.exception))
+            self.assertFalse(lock.exists())
+            vendored = root / "wan22_fun_control.api.json"
+            vendored.write_text("{}", encoding="utf-8")
+            with mock.patch.object(clip_run, "CONTROL_WORKFLOW_PATH", vendored):
+                reason = clip_run.control_block([video])
+            self.assertIn("does not patch a control node", reason or "")
+
+            live = root / "live.json"
+            live.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-clip-sweep@1",
+                        "id": "guided-live",
+                        "cells": [
+                            {
+                                "sheet": "measured-cut",
+                                "prompts": ["measured-cut-slash"],
+                                "seeds": [7],
+                                "branch": ["fast"],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            err = io.StringIO()
+            with (
+                contextlib.redirect_stderr(err),
+                contextlib.redirect_stdout(io.StringIO()),
+                mock.patch.object(clip_run, "execute_sweep") as runner,
+            ):
+                code = clip_run.main(
+                    [
+                        "--sweep",
+                        str(live),
+                        "--dry-run",
+                        "--out-root",
+                        str(root / "out"),
+                        "--control-video",
+                        str(video),
+                    ]
+                )
+                go = clip_run.main(
+                    [
+                        "--sweep",
+                        str(live),
+                        "--owner-go",
+                        "--out-root",
+                        str(root / "out"),
+                        "--control-video",
+                        str(video),
+                    ]
+                )
+            self.assertEqual(code, 2)
+            self.assertEqual(go, 2)
+            self.assertIn("Not submitting", err.getvalue())
+            runner.assert_not_called()
+            self.assertFalse(lock.exists())
+
+    def test_sweep_writes_a_compare_sheet_and_files_one_task(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            for name in ("demo-clip.json", "demo-clip-tight.json"):
+                (prompts / name).write_text(
+                    json.dumps(
+                        {
+                            "motion": "The camera stays still.",
+                            "tests": "Whether the wrist travels.",
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+            out = root / "out"
+            expanded = clip_run.expand_sweep(
+                _sweep_file(root),
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=out,
+                estimates_path=_estimates(root),
+            )
+            take = next(
+                item.plan
+                for item in expanded.items
+                if item.plan.prompt_file.name == "demo-clip.json"
+            )
+            plan = clip_run.SweepPlan(
+                expanded.sweep_id,
+                [clip_run.SweepItem(take, "skip")],
+                expanded.estimates,
+                expanded.estimates_note,
+            )
+            take.out_dir.mkdir(parents=True)
+            (take.out_dir / f"{take.stem}.ogv").write_bytes(b"ogv")
+
+            def fake_compare(takes, still, dest, **_kwargs):
+                self.assertEqual(takes, [take.out_dir / f"{take.stem}.ogv"])
+                self.assertEqual(still, take.still)
+                dest.write_bytes(b"png")
+                return ["line"]
+
+            with mock.patch("clip_compare.compare", side_effect=fake_compare):
+                compare_paths = clip_run.write_compare_sheets(plan, out)
+            self.assertEqual([path.name for path in compare_paths], ["compare.png"])
+            self.assertIn(
+                "Whether the wrist travels.", clip_run.task_description(plan, compare_paths)
+            )
+
+            clip_root = clip_run.REPO_ROOT / "temp" / "renders" / "clips" / "_t108"
+            try:
+                clip_root.mkdir(parents=True, exist_ok=True)
+                compare = clip_root / "compare.png"
+                compare.write_bytes(b"png")
+                parked_take = clip_run.PlannedTake(**{**take.__dict__, "out_dir": clip_root})
+                (clip_root / f"{parked_take.stem}.ogv").write_bytes(b"ogv")
+                parked = clip_run.SweepPlan(
+                    "t108",
+                    [clip_run.SweepItem(parked_take, "done")],
+                    plan.estimates,
+                    plan.estimates_note,
+                )
+                calls: list[list[str]] = []
+
+                def fake_run(command, **_kwargs):
+                    calls.append(list(command))
+                    return subprocess.CompletedProcess(command, 0, stdout='{"id": "task-1"}\n')
+
+                with mock.patch.object(clip_run.subprocess, "run", side_effect=fake_run):
+                    self.assertIn("task-1", clip_run.file_owner_task(parked, [compare]))
+                command = calls[0]
+                self.assertEqual(command[command.index("--by") + 1], "cursor")
+                body = command[command.index("--description") + 1]
+                self.assertIn("Whether the wrist travels.", body)
+                self.assertTrue(
+                    any(part.startswith("main:temp/renders/clips/_t108/") for part in command)
+                )
+            finally:
+                for path in clip_root.glob("*"):
+                    path.unlink(missing_ok=True)
+                clip_root.rmdir()
+
+            with (
+                mock.patch("clip_compare.compare", side_effect=fake_compare),
+                mock.patch.object(clip_run, "file_owner_task") as task,
+            ):
+                clip_run.execute_sweep(
+                    plan,
+                    {},
+                    base_url="http://127.0.0.1:9",
+                    lock_path=root / ".gpu.lock",
+                    out_root=out,
+                    file_task=False,
+                )
+            task.assert_not_called()
 
 
 if __name__ == "__main__":
