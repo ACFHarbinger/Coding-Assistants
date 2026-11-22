@@ -102,11 +102,11 @@ def checklist_metrics(fractions: Sequence[dict[str, tuple[float, float]]]) -> di
 
 def overlay_on_still(still: Path, joints: dict[str, tuple[float, float]], size: tuple[int, int]):
     """The still dimmed with the fitted skeleton drawn on top (review aid)."""
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageEnhance
 
     with Image.open(still) as source:
         canvas = source.convert("RGB").resize(size, Image.Resampling.LANCZOS)
-    canvas = canvas.point(lambda v: v // 2)
+    canvas = ImageEnhance.Brightness(canvas).enhance(0.5)
     draw = ImageDraw.Draw(canvas)
     width, height = size
     pixels = {name: (x * width, y * height) for name, (x, y) in joints.items()}

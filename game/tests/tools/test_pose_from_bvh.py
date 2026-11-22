@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
-import math
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -17,104 +15,20 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(REPO_ROOT))
 
+import mocap_fixture  # noqa: E402
+
 import pose_from_bvh  # noqa: E402
 
 STILL_JOINTS = TOOLS / "clips" / "motions" / "measured_cut-locked.joints.json"
 
 
-def _find_blender() -> str | None:
-    tool = REPO_ROOT / ".agent" / "tools" / "find-tool.sh"
-    if tool.is_file():
-        proc = subprocess.run(
-            ["bash", str(tool), "blender"], capture_output=True, text=True, check=False
-        )
-        candidate = proc.stdout.strip()
-        if proc.returncode == 0 and candidate and Path(candidate).is_file():
-            return candidate
-    return None
-
-
-BLENDER = _find_blender()
-
-# A minimal humanoid stick figure in Y-up BVH space (heights ~ hip 90 units).
-# Frame 0 is a T-pose guard; the right arm waves via Z rotations.
-_SYNTHETIC_JOINTS = [
-    # (name, parent, offset xyz, n_channels)
-    ("Hips", None, (0, 90, 0), 6),
-    ("Spine", "Hips", (0, 12, 0), 3),
-    ("Neck", "Spine", (0, 18, 0), 3),
-    ("Head", "Neck", (0, 10, 0), 3),
-    ("LeftArm", "Spine", (14, 10, 0), 3),
-    ("LeftForeArm", "LeftArm", (22, 0, 0), 3),
-    ("LeftHand", "LeftForeArm", (20, 0, 0), 3),
-    ("RightArm", "Spine", (-14, 10, 0), 3),
-    ("RightForeArm", "RightArm", (-22, 0, 0), 3),
-    ("RightHand", "RightForeArm", (-20, 0, 0), 3),
-    ("LeftUpLeg", "Hips", (10, 0, 0), 3),
-    ("LeftLeg", "LeftUpLeg", (0, -42, 0), 3),
-    ("LeftFoot", "LeftLeg", (0, -42, 0), 3),
-    ("RightUpLeg", "Hips", (-10, 0, 0), 3),
-    ("RightLeg", "RightUpLeg", (0, -42, 0), 3),
-    ("RightFoot", "RightLeg", (0, -42, 0), 3),
-]
-
-
-def _write_synthetic_bvh(path: Path, frames: int = 10) -> Path:
-    """A stick-figure BVH: hips bob, right arm waves. Licence-clean test data."""
-    lines = ["HIERARCHY"]
-
-    def emit(name: str, parent: str | None, depth: int) -> None:
-        indent = "\t" * depth
-        offset = {j[0]: j[2] for j in _SYNTHETIC_JOINTS}[name]
-        channels = {j[0]: j[3] for j in _SYNTHETIC_JOINTS}[name]
-        keyword = "ROOT" if parent is None else "JOINT"
-        lines.append(f"{indent}{keyword} {name}")
-        lines.append(f"{indent}{{")
-        lines.append(f"{indent}\tOFFSET {offset[0]} {offset[1]} {offset[2]}")
-        if channels == 6:
-            lines.append(
-                f"{indent}\tCHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation"
-            )
-        else:
-            lines.append(f"{indent}\tCHANNELS 3 Zrotation Xrotation Yrotation")
-        children = [j[0] for j in _SYNTHETIC_JOINTS if j[1] == name]
-        if not children:
-            lines.append(f"{indent}\tEnd Site")
-            lines.append(f"{indent}\t{{")
-            lines.append(f"{indent}\t\tOFFSET 0 8 0")
-            lines.append(f"{indent}\t}}")
-        for child in children:
-            emit(child, name, depth + 1)
-        lines.append(f"{indent}}}")
-
-    emit("Hips", None, 0)
-    lines.append("MOTION")
-    lines.append(f"Frames: {frames}")
-    lines.append("Frame Time: 0.0833333")
-    order = [j[0] for j in _SYNTHETIC_JOINTS]
-    for i in range(frames):
-        hips_y = 90 + 2 * math.sin(i / (frames - 1) * math.pi)
-        row: list[str] = []
-        for name in order:
-            channels = {j[0]: j[3] for j in _SYNTHETIC_JOINTS}[name]
-            if channels == 6:
-                row.extend(["0.0", f"{hips_y:.4f}", "0.0"])
-            if name == "RightArm":
-                angle = 40 * math.sin(i / (frames - 1) * 2 * math.pi)
-                row.extend([f"{angle:.4f}", "0.0", "0.0"])
-            elif name == "RightForeArm":
-                row.extend(["15.0", "0.0", "0.0"])
-            else:
-                row.extend(["0.0", "0.0", "0.0"])
-        lines.append(" ".join(row))
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
+BLENDER = mocap_fixture.find_blender()
 
 
 class HeaderTests(unittest.TestCase):
     def test_parse_header(self):
         with tempfile.TemporaryDirectory() as raw:
-            bvh = _write_synthetic_bvh(Path(raw) / "m.bvh", frames=12)
+            bvh = mocap_fixture.write_synthetic_bvh(Path(raw) / "m.bvh", frames=12)
             count, fps = pose_from_bvh.parse_bvh_header(bvh)
         self.assertEqual(count, 12)
         self.assertAlmostEqual(fps, 12.0, delta=0.01)
@@ -173,7 +87,7 @@ class AliasTests(unittest.TestCase):
 
 class ProjectionTests(unittest.TestCase):
     def _mapping(self) -> dict[str, str]:
-        return pose_from_bvh.resolve_joints([j[0] for j in _SYNTHETIC_JOINTS])
+        return pose_from_bvh.resolve_joints([j[0] for j in mocap_fixture.SYNTHETIC_JOINTS])
 
     def test_yaw_zero_maps_x_and_z(self):
         joints = dict.fromkeys(self._mapping().values(), (1.0, 2.0, 3.0))
@@ -242,7 +156,7 @@ class BlenderEndToEndTests(unittest.TestCase):
     def test_synthetic_bvh_to_pose_video(self):
         with tempfile.TemporaryDirectory() as raw:
             tmp = Path(raw)
-            bvh = _write_synthetic_bvh(tmp / "wave.bvh", frames=10)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=10)
             out = tmp / "out"
             result = pose_from_bvh.convert(
                 bvh,
@@ -264,7 +178,7 @@ class BlenderEndToEndTests(unittest.TestCase):
     def test_fit_improves_frame0_match(self):
         with tempfile.TemporaryDirectory() as raw:
             tmp = Path(raw)
-            bvh = _write_synthetic_bvh(tmp / "wave.bvh", frames=6)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=6)
             out = tmp / "out"
             fitted = pose_from_bvh.convert(
                 bvh, out, blender=Path(BLENDER or ""), frames=5, size=(96, 128)
@@ -291,7 +205,7 @@ class CliTests(unittest.TestCase):
     def test_no_blender_is_exit_2(self):
         with tempfile.TemporaryDirectory() as raw:
             tmp = Path(raw)
-            bvh = _write_synthetic_bvh(tmp / "wave.bvh")
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh")
             old = shutil.copy(bvh, tmp / "copy.bvh")
             env_blender = pose_from_bvh._find_blender
             pose_from_bvh._find_blender = lambda: None

@@ -13,13 +13,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(REPO_ROOT))
 
-import test_pose_from_bvh as bvh_tests  # noqa: E402  (synthetic BVH helper)
+import mocap_fixture  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import pose_from_bvh  # noqa: E402
 import pose_guide_preview  # noqa: E402
 
-BLENDER = bvh_tests.BLENDER
+BLENDER = mocap_fixture.find_blender()
 STILL = REPO_ROOT / "game/art/concepts/cards/measured_cut-locked.jpg"
 
 
@@ -92,9 +92,8 @@ class OverlayTests(unittest.TestCase):
             Image.new("RGB", (96, 128), (200, 150, 100)).save(tiny)
             image = pose_guide_preview.overlay_on_still(tiny, _base_joints(), (96, 128))
         px = image.getpixel((48, 25))  # neck area: dimmed still under a bone
+        assert isinstance(px, tuple)
         self.assertLess(px[0], 200)
-        skeleton = {(48, 25)}
-        self.assertTrue(skeleton.issubset({(48, 25)}))
         self.assertEqual(image.size, (96, 128))
 
     def test_composite_is_three_panels_wide(self):
@@ -133,7 +132,7 @@ class WindowPickerTests(unittest.TestCase):
 class ScanEndToEndTests(unittest.TestCase):
     def test_scan_finds_the_waves_fastest_frame(self):
         with tempfile.TemporaryDirectory() as raw:
-            bvh = bvh_tests._write_synthetic_bvh(Path(raw) / "wave.bvh", frames=21)
+            bvh = mocap_fixture.write_synthetic_bvh(Path(raw) / "wave.bvh", frames=21)
             names = pose_from_bvh.blender_bone_names(bvh, Path(BLENDER or ""))
             mapping = pose_from_bvh.resolve_joints(names)
             speeds = pose_from_bvh.blender_speed_scan(bvh, Path(BLENDER or ""), [mapping["Rwr"]])
@@ -150,7 +149,7 @@ class ScanEndToEndTests(unittest.TestCase):
 
 class BuildCandidateTests(unittest.TestCase):
     def _run(self, tmp: Path) -> dict:
-        bvh = bvh_tests._write_synthetic_bvh(tmp / "wave.bvh", frames=21)
+        bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=21)
         return pose_guide_preview.build_candidate(
             bvh,
             tmp / "out",
