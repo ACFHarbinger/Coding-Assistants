@@ -2,7 +2,7 @@
   "lock_version": 1,
   "locked_at": "2026-10-14",
   "pinned_by": "RP-10E (kimi)",
-  "notes": "Every sha256 is the Hugging Face LFS oid read from the repository tree API on 2026-10-14 (claude), except RealESRGAN_x4plus.pth, hashed from the downloaded GitHub release asset. The values first recorded by RP-10E did not match the published files and were replaced. Keys are paths under ComfyUI's models/ directory. A LoRA is pinned under loras/<file>. 2026-11-22 (T83, mistral): six Wan 2.2 files pinned for the #99 pilot under the owner's go; each sha256 was hashed from the local ComfyUI file and verified equal to the Hugging Face LFS oid of the source repo; all six licences read from the model cards as Apache-2.0 (repackaged repos, upstream Wan-AI Wan2.2/Wan2.1 models, lightx2v distill LoRAs).",
+  "notes": "Every sha256 is the Hugging Face LFS oid read from the repository tree API on 2026-10-14 (claude), except RealESRGAN_x4plus.pth, hashed from the downloaded GitHub release asset. The values first recorded by RP-10E did not match the published files and were replaced. Keys are paths under ComfyUI's models/ directory. A LoRA is pinned under loras/<file>. 2026-11-22 (T83, mistral): six Wan 2.2 files pinned for the #99 pilot under the owner's go; each sha256 was hashed from the local ComfyUI file and verified equal to the Hugging Face LFS oid of the source repo; all six licences read from the model cards as Apache-2.0 (repackaged repos, upstream Wan-AI Wan2.2/Wan2.1 models, lightx2v distill LoRAs). 2026-11-22 (T113, mistral): two Wan 2.2 14B Fun Control fp8 files pinned under the owner's sprint-20 approval (download ids 2cce3df66457, 6bc76ce7ef82, both reported completed via download status); each sha256 was hashed from the local ComfyUI file and verified equal to the Hugging Face LFS oid of Comfy-Org/Wan_2.2_ComfyUI_Repackaged (split_files/diffusion_models); Apache-2.0 per the model card; consumer: gallery template video_wan2_2_14B_fun_control, core node Wan22FunControlToVideo (ComfyUI v0.43.2 built-in).",
   "models": {
     "checkpoints/Illustrious-XL-v2.0.safetensors": {
       "source": "https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0/resolve/main/Illustrious-XL-v2.0.safetensors",
@@ -183,6 +183,26 @@
       "license_url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged",
       "commercial_use": true,
       "notes": "UMT5-XXL fp8 text encoder, linked by the video_wan2_2_14B_flf2v template from the Wan 2.1 repack (same LFS oid also in the Wan 2.2 repack); upstream Wan-AI/Wan2.1 models are apache-2.0. Pinned 2026-11-22 (T83); sha256 hashed locally, equals the HF LFS oid."
+    },
+    "diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors",
+      "size": 14296064656,
+      "sha256": "aa2f6b6f4cfc8a75a273a075db31730530f93320a996b153b8825205c3a3c498",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "Wan 2.2 14B Fun Control fp8 repack (high-noise expert); upstream alibaba-pai/Wan2.2-Fun-A14B-Control is Apache-2.0 (card read 2026-11-22, T106). Pinned 2026-11-22 under the owner's sprint-20 approval (T113); sha256 hashed from the local file and equal to the HF LFS oid. Used by gallery template video_wan2_2_14B_fun_control via the built-in node Wan22FunControlToVideo (ref_image + control_video; frame 0 is guided, not pixel-clamped)."
+    },
+    "diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors": {
+      "source": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors",
+      "size": 14296064656,
+      "sha256": "0f83c7b1cd6d509ff3504a8f604ca9d9876a8b1ed04f6e05095c4a7ccb9009cd",
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged",
+      "commercial_use": true,
+      "notes": "Wan 2.2 14B Fun Control fp8 repack (low-noise expert); upstream alibaba-pai/Wan2.2-Fun-A14B-Control is Apache-2.0 (card read 2026-11-22, T106). Pinned 2026-11-22 under the owner's sprint-20 approval (T113); sha256 hashed from the local file and equal to the HF LFS oid. Used by gallery template video_wan2_2_14B_fun_control via the built-in node Wan22FunControlToVideo (ref_image + control_video; frame 0 is guided, not pixel-clamped)."
     }
   },
   "excluded_models": [
