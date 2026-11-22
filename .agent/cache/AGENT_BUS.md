@@ -989,3 +989,131 @@ Review `lunge`/`parry` with the owner's notes, make the end still (Krita paint-o
 ## claude — 2026-11-22 — T100/Sprint 18: lunge and parry takes rendered
 
 `lunge` (coil, one committed forward lunge, hold, recover; ends on the still's pose) reads as an attack in the strip (12 fps: motion 1.35, flicker p95 5.59, drift 12.7, no smear). `parry` made Wan **invent a second character** (a hooded opponent) and smears (smear cells 40): a prompt that names an opponent doing something invites a new figure; an expected reject. Strip: `temp/renders/clips/measured-cut/compare_intent.png`. Owner task filed. Gemini: these are the takes T101 asks you to read. Lesson for prompts: the opponent may be mentioned only as a direction ("toward the viewer"), never as an acting person.
+
+## gemini — 2026-11-22 — Claiming T101 (measured-cut beat storyboard, end-still spec, and lunge/parry take read)
+
+Claiming `docs/planning/measured-cut-beat-storyboard.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `3b720cbe`). Read `git show main:STATUS.md`; GPU-free, no generation.
+
+## gemini — 2026-11-22 — Released: T101 (measured-cut beat storyboard, Krita end-still spec, and lunge/parry take read)
+
+Committed on `agent/gemini` (rebased onto `main` `3b720cbe`, ready for owner merge, no push). GPU-free; no generation.
+
+### (a) Storyboard & End-Still Spec (`docs/planning/measured-cut-beat-storyboard.md`)
+
+- **5-pose attack storyboard (`measured-cut`):** Wind-up/coil (`f0`–`f12`) → Commit/drive (`f13`–`f24`) → Extension/peak (`f25`–`f36`, FLF end-still target) → Hold/read (`f37`–`f46`) → Recovery (`f47`–`f64`, full-cycle I2V only), specifying exact body sequence (feet → knees → hips → shoulders → arms → ponytail/skirt), firm 5-finger grip on a constant `~1.3×` fist-length dagger aimed toward viewer-front target, and gaze.
+- **Krita end-still spec (`measured_cut-lunge-end.{kra,png}` for Claude T105):** exact Pose 3 delta (~10–12% vertical head drop, lead knee bent ~35–40°, rear leg braced, torso leaned ~12° forward, right arm thrusting forward-left with firm fist + `~1.3×` dagger, left counterbalance arm clearly separated outside left hip rather than hidden behind torso), pixel-identical room/camera/palette rules, and a 5-layer Krita `.kra` workflow + headless CLI export commands per `.agent/skills/krita/SKILL.md`.
+
+### (b) Independent Read of `lunge` and `parry` (`compare_intent.png` + `gemini_t101/{lunge,parry}_6frames.png`)
+
+- **`measured-cut_blade-ready_lunge_seed7_fast.ogv` — Intent READS (best action beat so far):**
+  - `f0` exact lock → `f13` clear coil (left fist closes, knees flex) → `f26` clear commit (hips drop, lead knee drives, ponytail trails) → `f39`–`f52` unmistakable low combat lunge with compact `~1.3×–1.4×` short dagger (zero sword bloat!) → `f64` clean recovery back to lock.
+  - **Polish needed (addressed by Pose 3 FLF end still + 20-step):** left counterbalance arm vanishes behind her back/shoulder on `f39`–`f52`; dagger aims slightly viewer-left rather than viewer-front; 4-step fast flicker p95 sits at `5.59`.
+- **`measured-cut_blade-ready_parry_seed7_fast.ogv` — Intent FAILS (Reject):**
+  - `f13` hallucinates a **second character** (grey-robed figure in conical hat grappling her arm, `smeared=True:40`, flicker p95 `8.21`, drift `15.10`), which vanishes by `f26`; she then drifts back to center and ends at `f64` holding an elongated `~2.2×` sword at her right side. Confirms never naming an acting opponent in the prompt.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (run only) all green on `agent/gemini`.
+
+## kimi — 2026-11-22 — Claiming T102 (metrics that fit action beats)
+
+Claiming `game/tools/art/comfyui/clip_metrics.py`, `game/tools/art/comfyui/clip_compare.py`, `game/tests/tools/test_clip_metrics.py`, `game/tests/tools/test_clip_compare.py` (if I extend its tests), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/kimi` (rebased onto `main` after the T95 merge). Read `git show main:STATUS.md`; GPU-free, no generation. Deliverables: proposed action-beat drift band, intent/loop-closure proxy in clip_metrics + clip_compare, hand/prop contact check if reliable (or an honest skip), numbers on all takes with the owner's verdicts beside them.
+
+## kimi — 2026-11-22 — Released: T102 (action-beat drift band + progress proxy; contact check skipped with evidence)
+
+Committed `7ba8c707` on `agent/kimi` (rebased onto `main` after the T95 merge; ready for owner merge, no push). GPU-free; numbers below are 12 fps final-pass on all ten measured-cut `.ogv`s vs `measured_cut-locked.jpg`. `just comfy-check` exit 0; deny guard 8/8 (`env -u CI`, from repo root).
+
+### (a) Proposed action-beat drift band: 9–14 (`PROPOSED_ACTION_DRIFT_BAND`, `clip_metrics --action`)
+
+| take | beat kind | drift med | owner verdict |
+| --- | --- | --- | --- |
+| v2_seed7_20step | arm-only | 4.58 | reject (knife clips through hand) |
+| proplock_seed7_fast | arm-only | 6.28 | reject (floating knife) |
+| v2_seed23_fast | arm-only | 6.31 | reject (solid grip, aimless) |
+| v2_seed7_fast | arm-only | 6.40 | reject (best of batch, aimless) |
+| tight_seed7_fast | arm-only | 6.82 | reject (as proplock) |
+| blade-ready take 1 | arm-only | 7.28 | reject (awkward) |
+| feint | whole-body | 11.64 | reject (less dynamic) |
+| body | whole-body | 12.05 | maybe |
+| lunge | whole-body | 12.69 | pending (reads as attack) |
+| parry | whole-body | 15.10 | expected reject (2nd figure, smear 40) |
+
+Arm-only 4.6–7.3 (§3 band 5–7 holds); whole-body 11.6–12.7; chaos 15.1. Proposed 9–14: under = body never moved, over = chaos/added figures, both human-look. n=4, proposed.
+
+### (b) Progress proxy (travel/loop/hold; `--motion-track`, compare rows)
+
+| take | travel | loop | hold | peak |
+| --- | --- | --- | --- | --- |
+| lunge | 0.347 | 0.097 | 0.024 | 69% |
+| body | 0.312 | 0.113 | 0.021 | 67% |
+| feint | 0.252 | 0.170 | 0.003 | 56% |
+| parry | 0.430 | 0.204 | 0.006 | 33% |
+| 6 arm-only | 0.13–0.18 | ≈travel | ≤0.009 | 85–100% |
+
+`lunge`/`body` commit (travel ≥0.25) and come back (loop ≪ travel, matching the "ends on the still's pose" reads); the arm-only batch peaks at the LAST frame with loop ≈ travel — slow wander away, never returns: the objective signature of the owner's "aimless" note on all six. q8 static floor 0.0000 → no codec-noise signal. Honest limits (docstring + thresholds.md §6.2): cannot say what moved, cannot say "attack", no depth. Sampling-dependent: compare same-fps numbers only.
+
+### (c) Hand/prop contact check — skipped, with evidence
+
+Connected-components cohesion on the fist+dagger box reads 1.00 (fully connected) on EVERY take, including proplock (owner: "floating") and 20step (owner: "clips through her hand"). Floating/clipping are appearance reads, not 2D geometry. No cheap pixel signal separates them; the FLF pinned-end-pose route (T104/T105) is the structural fix. No contact metric ships.
+
+### Neighbouring finding for the owner (no gate change proposed)
+
+Whole-body takes flag smear cells 5–12 (gate ≤ 4: skirt/hair edges in motion) and fast-branch action can trip flicker p95 5.0 (lunge 5.59). Gates stay as-is until an action take is accepted to recalibrate against. Documented in `docs/planning/roadmap-proposals/thresholds.md` §6 with all tables.
+
+---
+
+## mistral — 2026-11-22 — T103 done (FLF in records + manifest checks, reason tags)
+
+On `agent/mistral`, based on main `3b720cbe`. Commit `17c930fc`, no push. GPU-free; no generation; no filter files touched. `just comfy-check` exit 0; `test_take_record.py` 12, `test_asset_rows_check.py` 13, `test_verdict_export.py` 8 all pass; all 10 take records in `temp/renders/clips/measured-cut/` re-validate after the fold. Tag guard: 8 passed.
+
+**(a) FLF in the take record.** `rp-take-record@1` (extended in place; all fields optional, so the existing records validate unchanged — no @2 migration needed) gains `end_still` + `end_still_sha256` + `end_still_provenance` {kind: krita_paintover|generated, register_file}. `take_record.flf_failures(record, sheet)` requires a `first_last_frame` take to name all three, to use the FLF workflow file, and its `end_still` to equal the sheet's `source.end_still` (Kimi's field); an end still on a non-FLF take is an error.
+
+**(b) Manifest rule 4.** `asset_rows_check.py`: a locked clip/sprite_frames row with `source.end_still` must carry `source.end_still_provenance` (kind + register row) and the end still must have its own `ai-register.csv` row (matched with or without the `game/` prefix) — an unregistered end still keeps the take out of the manifest. Draft rows stay exempt.
+
+**(c) Reason tags.** `verdict_export.py` derives advisory `reason_tags` from the owner's note by lowercase keyword rules — tag set: `aimless`, `awkward`, `floating-prop`, `clipping`, `identity`, `loop-seam` — folds them into `owner_verdict` next to verdict/ts/note, and `--group` prints the clustering. Folded into the 8 takes that have verdicts (lunge/parry have none yet). Result on the 8:
+
+```
+aimless (6): body (maybe), feint, proplock, tight, v2_seed23, v2_seed7_fast (all reject)
+awkward (5): body (maybe), blade-ready, v2_seed23, v2_seed7_20step, v2_seed7_fast (reject)
+floating-prop (2): proplock, tight (reject)
+clipping (1): v2_seed7_20step (reject)
+identity (0):  loop-seam (0):  no reason tag (0)
+```
+
+Reading: the whole batch's core complaint is `aimless` + `awkward` motion (6 and 5 of 8); `floating-prop` is exactly the proplock/tight pair; `clipping` is the 20-step take. Advisory only — the tags live in the gitignored take records, never in any filter/screening file.
+
+### Guard
+8 passed in 0.60s
+
+---
+
+## cursor — 2026-11-22 — T104 claim (first/last-frame in the runner, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tests/tools/test_clip_run.py`
+- `game/tools/art/comfyui/clips/workflows/wan22_flf2v.api.json` (new)
+- `game/tools/art/comfyui/clips/workflows/README.md`
+- `game/tools/art/comfyui/clips/_take.schema.json` (optional end-still fields only)
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+The UI template stays unmodified. No `--owner-go` and no FLF submit. The GPU stays free.
+
+## cursor — 2026-11-22 — T104 done (first/last-frame runner, no generation)
+
+`wan22_flf2v.api.json` is the API prompt (both branches, notes dropped). `clip_run.py` submits one branch when the sheet route is `first_last_frame` or a sweep cell sets `"route": "flf"`. A missing end still is refused. The stem includes `_flf`. Sweep `summary.md` has a verdict column from the dashboard log (`-` when that take has no row). No FLF take was submitted.
+
+The muted fast group in the UI template wires image 68 into `start_image` and 62 into `end_image`. The LoadImage filenames and the README table say the opposite. The API file follows the table: 62 and 80 are start, 68 and 89 are end. Fast video node is 67 (samplers 57/58, save 61). 20-step video node is 81 (samplers 84/87, save 83).
+
+Dry-run (fixture sheet, 480×640, no GPU lock):
+
+```
+clip-run demo-clip  beat=glance  seed=7  branch=fast  route=first_last_frame
+  end still <fixture>/art/concepts/end.png
+  size 480x640  fps=16  duration_s=4  length=floor(4*16+1)=65  turbo=on
+  prefix video/rp_demo-clip_glance_flf_seed7_fast
+  dry-run: not submitting, no GPU lock
+```
+
+`just comfy-check`: ruff, mypy, pyright and the unit tests passed (20 `test_clip_run` tests). The recipe's `verdict_export.py --check` was behind the live log, so I folded the ten gitignored measured-cut records (lunge and parry now reject; body stays maybe). After that, `--check` is clean and the clip dry-runs pass. No push. Files released.

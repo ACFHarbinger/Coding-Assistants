@@ -131,6 +131,14 @@
       },
       "description": "Fields reconstructed after the fact rather than recorded at render time (the scratch patcher was not committed); each string names one."
     },
+    "end_still": {
+      "type": "string",
+      "minLength": 1,
+      "description": "End still used by a first/last-frame take. Optional; absent on image-to-video records."
+    },
+    "end_still_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
     "owner_verdict": {
       "type": "object",
       "additionalProperties": false,

@@ -10,9 +10,10 @@ the GPU lock. A real run holds ``temp/renders/clips/.gpu.lock``, submits
 
 A sweep file is the product of cells, prompt files, seeds and branch. One
 ``--owner-go`` runs the pending rows in order. A row whose take record already
-exists is skipped. The motion string is screened with the stills deny-file
-guard at this call site (whole-tag match). This module does not open the deny
-file.
+exists is skipped. A sheet with ``source.end_still``, or a sweep cell with
+``"route": "flf"``, uses ``clips/workflows/wan22_flf2v.api.json`` (one branch
+per take). The motion string is screened with the stills deny-file guard at
+this call site (whole-tag match). This module does not open the deny file.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ import ogv_encode  # noqa: E402  (T90: the one pinned mp4-to-ogv step)
 REPO_ROOT = TOOLS_DIR.parents[3]
 GAME_DIR = REPO_ROOT / "game"
 WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_i2v.api.json"
+FLF_WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_flf2v.api.json"
 ESTIMATES_PATH = TOOLS_DIR / "clips" / "sweeps" / "estimates.json"
 LOCK_PATH = REPO_ROOT / "temp" / "renders" / "clips" / ".gpu.lock"
 OUT_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
@@ -61,6 +63,68 @@ PREFIX_NODE = "108"
 TURBO_NODE = "129:131"
 DURATION_NODE = "129:161"
 FPS_NODE = "129:162"
+
+# FLF API graph. Fast is the 4-step LoRA branch; 20step is the standard branch.
+# Image nodes follow the README (62/80 start, 68/89 end), not the muted group's
+# crossed wires in the UI template. See clips/workflows/README.md.
+FLF_FAST_IDS = (
+    "38",
+    "37",
+    "56",
+    "39",
+    "6",
+    "7",
+    "62",
+    "68",
+    "91",
+    "92",
+    "54",
+    "55",
+    "67",
+    "57",
+    "58",
+    "8",
+    "60",
+    "61",
+)
+FLF_STANDARD_IDS = (
+    "72",
+    "76",
+    "77",
+    "79",
+    "90",
+    "78",
+    "80",
+    "89",
+    "73",
+    "74",
+    "81",
+    "84",
+    "87",
+    "85",
+    "86",
+    "83",
+)
+FLF_SLOTS = {
+    "fast": {
+        "start": "62",
+        "end": "68",
+        "prompt": "6",
+        "video": "67",
+        "seed": "57",
+        "prefix": "61",
+        "fps": "60",
+    },
+    "20step": {
+        "start": "80",
+        "end": "89",
+        "prompt": "90",
+        "video": "81",
+        "seed": "84",
+        "prefix": "83",
+        "fps": "86",
+    },
+}
 
 # Summary columns. motion_median is T95 and stays "-" until a record has it.
 SUMMARY_COLUMNS = (
@@ -104,6 +168,8 @@ class PlannedTake:
     turbo: bool
     workflow_path: Path
     out_dir: Path
+    route: str
+    end_still: Path | None
 
 
 def length_frames(duration_s: float, fps: float) -> int:
@@ -126,10 +192,22 @@ def prompt_tag(sheet_id: str, prompt_file: Path) -> str:
     return stem
 
 
-def take_stem(sheet_id: str, beat_id: str, seed: int, branch: str, prompt: str = "") -> str:
+def take_stem(
+    sheet_id: str,
+    beat_id: str,
+    seed: int,
+    branch: str,
+    prompt: str = "",
+    route: str = "",
+) -> str:
+    parts = [sheet_id, beat_id]
     if prompt:
-        return f"{sheet_id}_{beat_id}_{prompt}_seed{seed}_{branch}"
-    return f"{sheet_id}_{beat_id}_seed{seed}_{branch}"
+        parts.append(prompt)
+    if route:
+        parts.append(route)
+    parts.append(f"seed{seed}")
+    parts.append(branch)
+    return "_".join(parts)
 
 
 def frame_size(path: Path, short: int = SHORT_SIDE) -> tuple[int, int]:
@@ -156,8 +234,34 @@ def load_workflow(path: Path | None = None) -> dict[str, Any]:
     return data
 
 
-def apply_slots(graph: dict[str, Any], plan: PlannedTake, image_name: str) -> dict[str, Any]:
+def flf_branch(graph: dict[str, Any], branch: str) -> dict[str, Any]:
+    """The one FLF branch this take submits. The other SaveVideo stays out of the prompt."""
+    ids = FLF_FAST_IDS if branch == "fast" else FLF_STANDARD_IDS
+    missing = [node_id for node_id in ids if node_id not in graph]
+    if missing:
+        raise ValueError(f"FLF graph is missing {branch} nodes: {', '.join(missing)}")
+    return {node_id: graph[node_id] for node_id in ids}
+
+
+def apply_slots(
+    graph: dict[str, Any], plan: PlannedTake, image_name: str, end_name: str | None = None
+) -> dict[str, Any]:
     """Return a copy of `graph` with this take's image, prompt, size, seed, and toggle."""
+    if plan.route == "first_last_frame":
+        if end_name is None:
+            raise ValueError("first/last-frame needs an end image name")
+        patched = json.loads(json.dumps(flf_branch(graph, plan.branch)))
+        slots = FLF_SLOTS[plan.branch]
+        patched[slots["start"]]["inputs"]["image"] = image_name
+        patched[slots["end"]]["inputs"]["image"] = end_name
+        patched[slots["prompt"]]["inputs"]["text"] = plan.prompt
+        patched[slots["video"]]["inputs"]["width"] = plan.width
+        patched[slots["video"]]["inputs"]["height"] = plan.height
+        patched[slots["video"]]["inputs"]["length"] = plan.length
+        patched[slots["seed"]]["inputs"]["noise_seed"] = plan.seed
+        patched[slots["prefix"]]["inputs"]["filename_prefix"] = plan.prefix
+        patched[slots["fps"]]["inputs"]["fps"] = plan.fps
+        return patched
     patched = json.loads(json.dumps(graph))
     patched[IMAGE_NODE]["inputs"]["image"] = image_name
     patched[PROMPT_NODE]["inputs"]["text"] = plan.prompt
@@ -210,6 +314,7 @@ def plan_take(
     width: int | None = None,
     height: int | None = None,
     prompt_file: Path | None = None,
+    route: str | None = None,
 ) -> PlannedTake:
     """Resolve one sheet beat into the slots a run would patch. No GPU, no files written."""
     game = GAME_DIR if game_dir is None else game_dir
@@ -234,14 +339,35 @@ def plan_take(
     reason = screen_motion(sheet_id, motion)
     if reason:
         raise ValueError(reason)
+    sheet_route = data.get("route")
+    if route == "flf" or (route is None and sheet_route == "first_last_frame"):
+        chosen_route = "first_last_frame"
+    elif route == "i2v" or (route is None and sheet_route == "local_i2v"):
+        chosen_route = "local_i2v"
+    else:
+        raise ValueError(f"{sheet_id}: route {sheet_route!r} is not a local runner route")
     still = game / data["source"]["still"]
     if not still.is_file():
         raise ValueError(f"source still missing: {still}")
+    end_rel = (data.get("source") or {}).get("end_still")
+    end_still: Path | None = None
+    if chosen_route == "first_last_frame":
+        if not isinstance(end_rel, str) or not end_rel.strip():
+            raise ValueError(f"{sheet_id}: first/last-frame needs source.end_still")
+        end_still = game / end_rel
+        if not end_still.is_file():
+            raise ValueError(f"end still missing: {end_still}")
     if width is None or height is None:
         fitted_w, fitted_h = frame_size(still)
         width = fitted_w if width is None else width
         height = fitted_h if height is None else height
-    stem = take_stem(sheet_id, beat.beat_id, chosen, branch, prompt_tag(sheet_id, chosen_prompt))
+    route_tag = "flf" if chosen_route == "first_last_frame" else ""
+    stem = take_stem(
+        sheet_id, beat.beat_id, chosen, branch, prompt_tag(sheet_id, chosen_prompt), route_tag
+    )
+    chosen_workflow = workflow_path
+    if chosen_workflow is None:
+        chosen_workflow = FLF_WORKFLOW_PATH if chosen_route == "first_last_frame" else WORKFLOW_PATH
     return PlannedTake(
         sheet_id=sheet_id,
         beat_id=beat.beat_id,
@@ -258,8 +384,10 @@ def plan_take(
         prefix=f"video/rp_{stem}",
         stem=stem,
         turbo=branch == "fast",
-        workflow_path=workflow_path or WORKFLOW_PATH,
+        workflow_path=chosen_workflow,
         out_dir=(OUT_ROOT if out_root is None else out_root) / sheet_id,
+        route=chosen_route,
+        end_still=end_still,
     )
 
 
@@ -278,7 +406,10 @@ def existing_outputs(plan: PlannedTake) -> list[Path]:
 def format_plan(plan: PlannedTake) -> str:
     turbo = "on" if plan.turbo else "off"
     lines = [
-        (f"clip-run {plan.sheet_id}  beat={plan.beat_id}  seed={plan.seed}  branch={plan.branch}"),
+        (
+            f"clip-run {plan.sheet_id}  beat={plan.beat_id}  seed={plan.seed}"
+            f"  branch={plan.branch}  route={plan.route}"
+        ),
         f"  still {plan.still}",
         f"  size {plan.width}x{plan.height}  fps={plan.fps:g}  duration_s={plan.duration_s:g}"
         f"  length=floor({plan.duration_s:g}*{plan.fps:g}+1)={plan.length}  turbo={turbo}",
@@ -287,6 +418,8 @@ def format_plan(plan: PlannedTake) -> str:
         f"  out {plan.out_dir / (plan.stem + '.mp4')}",
         "  dry-run: not submitting, no GPU lock",
     ]
+    if plan.end_still is not None:
+        lines.insert(2, f"  end still {plan.end_still}")
     existing = existing_outputs(plan)
     if existing:
         lines.append("  dest exists; a real run would refuse to overwrite")
@@ -399,6 +532,11 @@ def expand_sweep(
                 for branch in _cell_list(cell, "branch"):
                     if branch not in ("fast", "20step"):
                         raise ValueError(f"sweep branch must be fast or 20step, got {branch!r}")
+                    cell_route = cell.get("route", "sheet")
+                    if cell_route not in ("sheet", "i2v", "flf"):
+                        raise ValueError(
+                            f"sweep route must be sheet, i2v or flf, got {cell_route!r}"
+                        )
                     planned = plan_take(
                         sheet,
                         beat,
@@ -410,6 +548,7 @@ def expand_sweep(
                         workflow_path=workflow_path,
                         out_root=out_root,
                         prompt_file=prompt_path,
+                        route=None if cell_route == "sheet" else cell_route,
                     )
                     items.append(SweepItem(planned, item_status(planned)))
     return SweepPlan(sweep_id, items, estimates, note)
@@ -448,7 +587,10 @@ def format_sweep(plan: SweepPlan) -> str:
     ]
     for item in plan.items:
         dest = item.plan.out_dir / f"{item.plan.stem}.mp4"
-        lines.append(f"  {item.status:<8} {item.plan.stem}  prompt={item.plan.prompt_file.name}")
+        lines.append(
+            f"  {item.status:<8} {item.plan.stem}  route={item.plan.route}"
+            f"  prompt={item.plan.prompt_file.name}"
+        )
         lines.append(f"           {item.plan.width}x{item.plan.height}  {dest}")
     lines.append("  dry-run: not submitting, no GPU lock")
     return "\n".join(lines)
@@ -467,9 +609,26 @@ def _metric_cell(metrics: dict[str, Any], key: str) -> str:
     return str(value)
 
 
-def write_summary(plan: SweepPlan, out_root: Path) -> Path:
-    """One table. Motion stays '-' until a take record carries motion_median."""
-    header = ["take", "status", *[label for _key, label in SUMMARY_COLUMNS]]
+def verdict_words(log: Path | None = None) -> dict[str, str]:
+    """Owner verdict word per ``<sheet>/<stem>.ogv``, from the dashboard log.
+
+    A missing log yields an empty map. The summary prints ``-`` for those rows.
+    """
+    import verdict_export
+
+    path = verdict_export.default_log() if log is None else log
+    rows = verdict_export.latest_per_ogv(verdict_export.load_verdicts(path))
+    return {rel: str(row.get("verdict") or "-") for rel, row in rows.items()}
+
+
+def write_summary(plan: SweepPlan, out_root: Path, *, verdict_log: Path | None = None) -> Path:
+    """One table. Motion stays '-' until a take record carries motion_median.
+
+    The verdict column is the owner's word from the verdict log (keep, maybe,
+    reject), or '-' when that take has no log row.
+    """
+    words = verdict_words(verdict_log)
+    header = ["take", "status", "verdict", *[label for _key, label in SUMMARY_COLUMNS]]
     rows = [
         "| " + " | ".join(header) + " |",
         "| " + " | ".join("---" for _ in header) + " |",
@@ -485,7 +644,8 @@ def write_summary(plan: SweepPlan, out_root: Path) -> Path:
                 metrics = raw
             if status == "pending":
                 status = "done"
-        cells = [item.plan.stem, status]
+        rel = f"{item.plan.out_dir.name}/{item.plan.stem}.ogv"
+        cells = [item.plan.stem, status, words.get(rel, "-")]
         cells.extend(_metric_cell(metrics, key) for key, _label in SUMMARY_COLUMNS)
         rows.append("| " + " | ".join(cells) + " |")
     dest = summary_path(out_root, plan.sweep_id)
@@ -636,11 +796,24 @@ def mp4_item(outputs: dict) -> dict[str, Any]:
     raise RuntimeError("ComfyUI returned no mp4")
 
 
-def run_on_comfy(base_url: str, graph: dict[str, Any], still: Path, dest_mp4: Path) -> str:
+def run_on_comfy(
+    base_url: str,
+    graph: dict[str, Any],
+    still: Path,
+    dest_mp4: Path,
+    *,
+    end_still: Path | None = None,
+    start_node: str = IMAGE_NODE,
+    end_node: str | None = None,
+) -> str:
     """Upload the still, submit the patched prompt, and copy the mp4 to `dest_mp4`."""
     name = upload_image(base_url, still)
     # The caller passes an already patched graph except the uploaded name.
-    graph[IMAGE_NODE]["inputs"]["image"] = name
+    graph[start_node]["inputs"]["image"] = name
+    if end_still is not None:
+        if end_node is None:
+            raise ValueError("first/last-frame needs an end image node")
+        graph[end_node]["inputs"]["image"] = upload_image(base_url, end_still)
     result = _comfy_json(f"{base_url}/prompt", {"prompt": api_prompt(graph)}, timeout=60)
     prompt_id = result["prompt_id"]
     item = mp4_item(wait_for_prompt(base_url, prompt_id))
@@ -704,12 +877,12 @@ def take_record(
     metrics: dict[str, Any],
 ) -> dict[str, Any]:
     """One rendered take. Field list matches the T90 take-record brief (clips/_take.schema.json)."""
-    return {
+    record = {
         "format": "rp-take-record@1",
         "sheet_id": plan.sheet_id,
         "beat": plan.beat_id,
         "seed": plan.seed,
-        "route": "local_i2v",
+        "route": plan.route,
         "branch": plan.branch,
         "workflow": _repo_path(plan.workflow_path),
         "workflow_sha256": sha256_file(plan.workflow_path),
@@ -726,14 +899,31 @@ def take_record(
         "ffmpeg": ffmpeg,
         "metrics": metrics,
     }
+    if plan.end_still is not None:
+        record["end_still"] = _repo_path(plan.end_still)
+        record["end_still_sha256"] = sha256_file(plan.end_still)
+    return record
 
 
 def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
     mp4 = plan.out_dir / f"{plan.stem}.mp4"
     ogv = plan.out_dir / f"{plan.stem}.ogv"
     record_path = take_record_path(plan)
-    patched = apply_slots(graph, plan, image_name=plan.still.name)
-    prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
+    end_name = None if plan.end_still is None else plan.end_still.name
+    patched = apply_slots(graph, plan, image_name=plan.still.name, end_name=end_name)
+    if plan.route == "first_last_frame":
+        slots = FLF_SLOTS[plan.branch]
+        prompt_id = run_on_comfy(
+            base_url,
+            patched,
+            plan.still,
+            mp4,
+            end_still=plan.end_still,
+            start_node=slots["start"],
+            end_node=slots["end"],
+        )
+    else:
+        prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
     ffmpeg = convert_mp4_to_ogv(mp4, ogv)
     metrics = score_take_metrics(ogv, plan.still)
     record = take_record(
@@ -784,9 +974,12 @@ def execute_sweep(
         if pending:
             with gpu_lock(lock_path, pending[0].plan, sweep_id=plan.sweep_id):
                 for item in pending:
+                    take_graph = graph
+                    if item.plan.workflow_path.is_file():
+                        take_graph = load_workflow(item.plan.workflow_path)
                     execute(
                         item.plan,
-                        graph,
+                        take_graph,
                         base_url=base_url,
                         lock_path=lock_path,
                         already_locked=True,

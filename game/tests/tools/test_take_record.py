@@ -94,6 +94,8 @@ class TakeRecordTests(unittest.TestCase):
             turbo=True,
             workflow_path=clip_run.WORKFLOW_PATH,
             out_dir=clip_run.REPO_ROOT / "temp/renders/clips/measured-cut",
+            route="local_i2v",
+            end_still=None,
         )
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

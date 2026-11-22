@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on top of `3b720cbe` (T104 first/last-frame runner).
+- T104 (no generation): `clip_run.py` submits `clips/workflows/wan22_flf2v.api.json` for a `first_last_frame` sheet or a sweep cell with `"route": "flf"`. One branch per take. Start images are nodes 62 (fast) and 80 (20-step); end images are 68 and 89. A missing `source.end_still` is refused before the GPU lock. The stem includes `_flf`. Sweep `summary.md` has a verdict column read from the dashboard log. The UI template is unchanged. No FLF take was submitted.
 - Last updated: 2026-11-22, on `agent/grok` (T98), based on main `8db2e2b6`.
 - T98 (no generation): motion-first prompts in `game/tools/art/comfyui/clips/prompts/` — `measured-cut-motion.json` (eased draw-back, hold, return; dagger length fixed), `measured-cut-simple.json` (about one second), `measured-cut-idle.json` (breath loop fallback), `sparring-kiss-eased.json`, `sparring-kiss-idle.json`. They are not the live `<sheet-id>.json` prompts. Review (`dashboard/src/screens/Review.tsx`) compares two clips with shared play, pause, and frame-step, and a verdict form per take. Row 67 still says T1; hosted-route questions stay with Kimi and Mistral.
 - Last updated: 2026-11-22, on top of `b8769073` (T99 clip sweep planner).

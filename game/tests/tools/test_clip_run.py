@@ -18,6 +18,7 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(REPO_ROOT))
 
 import clip_run  # noqa: E402
+import take_record  # noqa: E402
 
 STILL_REL = "art/concepts/cards/measured_cut-locked.jpg"
 
@@ -404,6 +405,217 @@ class SweepTests(unittest.TestCase):
         self.assertIn("24-36 min", text)
         self.assertIn("no GPU lock", text)
         self.assertEqual(clip_run.LOCK_PATH.exists(), existed)
+
+
+def _flf_layout(root: Path) -> tuple[Path, Path, Path]:
+    sheets, prompts, game = _layout(root)
+    _solid(game / "art" / "concepts" / "end.png")
+    sheet = _sheet(
+        route="first_last_frame",
+        source={"still": "art/concepts/x.jpg", "end_still": "art/concepts/end.png"},
+    )
+    (sheets / "demo-clip.json").write_text(json.dumps(sheet), encoding="utf-8")
+    return sheets, prompts, game
+
+
+class FirstLastFrameTests(unittest.TestCase):
+    def test_missing_end_still_is_refused(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            sheet = _sheet(
+                route="first_last_frame",
+                source={"still": "art/concepts/x.jpg", "end_still": "art/concepts/missing.png"},
+            )
+            (sheets / "demo-clip.json").write_text(json.dumps(sheet), encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:
+                clip_run.plan_take(
+                    "demo-clip",
+                    None,
+                    7,
+                    "fast",
+                    sheets_dir=sheets,
+                    prompts_dir=prompts,
+                    game_dir=game,
+                )
+        self.assertIn("end_still", str(caught.exception))
+
+    def test_fast_branch_patches_start_end_and_drops_the_other_save(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _flf_layout(root)
+            planned = clip_run.plan_take(
+                "demo-clip",
+                None,
+                7,
+                "fast",
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                width=480,
+                height=640,
+            )
+            self.assertEqual(planned.route, "first_last_frame")
+            self.assertEqual(planned.stem, "demo-clip_glance_flf_seed7_fast")
+            self.assertTrue(str(planned.end_still).endswith("art/concepts/end.png"))
+            graph = clip_run.load_workflow(clip_run.FLF_WORKFLOW_PATH)
+            self.assertEqual(graph["67"]["inputs"]["start_image"], ["62", 0])
+            self.assertEqual(graph["67"]["inputs"]["end_image"], ["68", 0])
+            patched = clip_run.apply_slots(graph, planned, "start.png", "end.png")
+            self.assertNotIn("83", patched)
+            self.assertEqual(patched["62"]["inputs"]["image"], "start.png")
+            self.assertEqual(patched["68"]["inputs"]["image"], "end.png")
+            self.assertEqual(patched["6"]["inputs"]["text"], "The camera stays still.")
+            self.assertEqual(patched["67"]["inputs"]["width"], 480)
+            self.assertEqual(patched["67"]["inputs"]["height"], 640)
+            self.assertEqual(patched["67"]["inputs"]["length"], 65)
+            self.assertEqual(patched["57"]["inputs"]["noise_seed"], 7)
+            self.assertEqual(patched["57"]["inputs"]["steps"], 4)
+            self.assertIn("flf_seed7_fast", patched["61"]["inputs"]["filename_prefix"])
+            text = clip_run.format_plan(planned)
+            self.assertIn("route=first_last_frame", text)
+            self.assertIn("end still", text)
+            self.assertIn("no GPU lock", text)
+            mp4 = root / "t.mp4"
+            ogv = root / "t.ogv"
+            mp4.write_bytes(b"mp4")
+            ogv.write_bytes(b"ogv")
+            record = clip_run.take_record(
+                planned,
+                patched,
+                prompt_id="pid",
+                mp4=mp4,
+                ogv=ogv,
+                ffmpeg=["ffmpeg"],
+                metrics={"status": "scored"},
+            )
+            self.assertEqual(take_record.validate_record(record), [])
+            self.assertEqual(record["route"], "first_last_frame")
+            self.assertTrue(record["end_still"].endswith("art/concepts/end.png"))
+            self.assertEqual(len(record["end_still_sha256"]), 64)
+
+    def test_standard_branch_uses_the_twenty_step_nodes(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _flf_layout(root)
+            planned = clip_run.plan_take(
+                "demo-clip",
+                None,
+                23,
+                "20step",
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                width=480,
+                height=640,
+            )
+        patched = clip_run.apply_slots(
+            clip_run.load_workflow(clip_run.FLF_WORKFLOW_PATH), planned, "start.png", "end.png"
+        )
+        self.assertNotIn("61", patched)
+        self.assertEqual(patched["80"]["inputs"]["image"], "start.png")
+        self.assertEqual(patched["89"]["inputs"]["image"], "end.png")
+        self.assertEqual(patched["84"]["inputs"]["noise_seed"], 23)
+        self.assertEqual(patched["84"]["inputs"]["steps"], 20)
+        self.assertEqual(planned.stem, "demo-clip_glance_flf_seed23_20step")
+
+    def test_sweep_route_flf_names_the_take_and_refuses_without_an_end_still(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _flf_layout(root)
+            sweep = root / "sweep.json"
+            sweep.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-clip-sweep@1",
+                        "id": "flf-demo",
+                        "cells": [
+                            {
+                                "sheet": "demo-clip",
+                                "prompts": ["demo-clip"],
+                                "seeds": [7],
+                                "branch": ["fast"],
+                                "route": "flf",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            plan = clip_run.expand_sweep(
+                sweep,
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
+            self.assertEqual(plan.items[0].plan.route, "first_last_frame")
+            self.assertIn("_flf_", plan.items[0].plan.stem)
+            bare = _layout(root / "bare")
+            bare_sweep = root / "bare.json"
+            bare_sweep.write_text(sweep.read_text(encoding="utf-8"), encoding="utf-8")
+            with self.assertRaises(ValueError) as caught:
+                clip_run.expand_sweep(
+                    bare_sweep,
+                    sheets_dir=bare[0],
+                    prompts_dir=bare[1],
+                    game_dir=bare[2],
+                    out_root=root / "bare-out",
+                    estimates_path=_estimates(root),
+                )
+        self.assertIn("end_still", str(caught.exception))
+
+    def test_summary_includes_the_owner_verdict(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            sweep = root / "one.json"
+            sweep.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-clip-sweep@1",
+                        "id": "one",
+                        "cells": [
+                            {
+                                "sheet": "demo-clip",
+                                "prompts": ["demo-clip"],
+                                "seeds": [7],
+                                "branch": ["fast"],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            plan = clip_run.expand_sweep(
+                sweep,
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
+            stem = plan.items[0].plan.stem
+            log = root / "verdicts.jsonl"
+            log.write_text(
+                json.dumps(
+                    {
+                        "root": "clips",
+                        "path": f"demo-clip/{stem}.ogv",
+                        "verdict": "reject",
+                        "ts": 1,
+                        "note": "aimless",
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            table = clip_run.write_summary(plan, root / "out", verdict_log=log).read_text(
+                encoding="utf-8"
+            )
+        self.assertIn("| verdict |", table)
+        self.assertIn(f"| {stem} | pending | reject |", table)
 
 
 if __name__ == "__main__":

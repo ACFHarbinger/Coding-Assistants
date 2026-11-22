@@ -2,7 +2,7 @@
 
 `wan22_flf2v.template.json` is the unmodified ComfyUI gallery template
 `video_wan2_2_14B_flf2v` (UI format, fetched 2026-11-22). Nothing in it is edited.
-It is not run by any repo tool yet; no clip has been generated with it.
+The file itself is not what `clip_run.py` submits. No clip has been generated with it.
 
 Needs (all downloaded locally 2026-11-22, pinned in `models.lock.json` by T83):
 `wan2.2_i2v_{high,low}_noise_14B_fp8_scaled`, `wan_2.1_vae`, `umt5_xxl_fp8_e4m3fn_scaled`,
@@ -44,3 +44,29 @@ owner picked; first/last-frame stays optional.
 
 A real submit needs `--owner-go` and the GPU lock `temp/renders/clips/.gpu.lock`.
 `--dry-run` prints these slots and does not take the lock.
+
+## First/last-frame runner
+
+`wan22_flf2v.api.json` is the API prompt exported from the template above: node
+ids, `class_type` and `inputs` only, notes dropped, positive text cleared, image
+names cleared, seeds set to 0. Both branches are in the file. `clip_run.py`
+submits one of them when the sheet route is `first_last_frame` or a sweep cell
+sets `"route": "flf"`. A missing `source.end_still` is refused before any lock.
+
+The muted fast group in the UI template wires node 68 into `start_image` and
+node 62 into `end_image`. Those LoadImage widgets are named the other way
+(62 start file, 68 end file), which is also what the table above says. The API
+file follows the table: 62 and 80 are start, 68 and 89 are end.
+
+| Slot | Fast | 20-step |
+| --- | --- | --- |
+| start image | `62.image` | `80.image` |
+| end image | `68.image` | `89.image` |
+| positive prompt | `6.text` | `90.text` |
+| width, height, length | `67.width`, `67.height`, `67.length` | `81.width`, `81.height`, `81.length` |
+| seed | `57.noise_seed` | `84.noise_seed` |
+| filename prefix | `61.filename_prefix` | `83.filename_prefix` |
+| fps | `60.fps` | `86.fps` |
+
+Length is `floor(duration * fps + 1)`, the same count the I2V graph computes.
+The stem gains `_flf` so it does not collide with an image-to-video take.
