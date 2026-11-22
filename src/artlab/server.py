@@ -133,6 +133,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 self._send(200, {"ok": True, "service": "rogue-play-desk",
                                  "session": self._session()})
                 return
+            if method == "GET" and path == "/media/file":
+                self._media_file(query_map(parsed.query))
+                return
             if catalog_handle(self, method, path, query_map(parsed.query)):
                 return
             if settings_handle(self, method, path):
@@ -185,6 +188,54 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             self._send(exc.status, {"error": str(exc)})
         except Exception:  # noqa: BLE001 — never expose local paths or credentials
             self._send(500, {"error": "internal error"})
+
+    def _media_file(self, query: dict[str, list[str]]) -> None:
+        """Serve one clip, still or model from a media root, with Range so players can seek."""
+        from src.desk import media
+
+        path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0])
+        size = path.stat().st_size
+        start, end, status = 0, size - 1, 200
+        spec = self.headers.get("Range", "")
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", spec.strip()) if spec else None
+        if match and size:
+            lo, hi = match.groups()
+            if lo == "" and hi == "":
+                match = None
+            elif lo == "":
+                start, end = max(0, size - int(hi)), size - 1
+            else:
+                start = int(lo)
+                end = min(int(hi), size - 1) if hi else size - 1
+            if match:
+                if start > end or start >= size:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self._cors()
+                    self.end_headers()
+                    return
+                status = 206
+        length = end - start + 1 if size else 0
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self._cors()
+        self.end_headers()
+        with path.open("rb") as handle:
+            handle.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = handle.read(min(65536, remaining))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
 
     def _session(self) -> dict:
         return {"kind": getattr(self.server, "session_kind", "loopback"),
