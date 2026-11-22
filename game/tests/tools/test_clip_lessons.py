@@ -1,0 +1,126 @@
+"""clip_lessons.py: the generated lessons ledger and its --check (T109)."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
+sys.path.insert(0, str(TOOLS))
+
+import clip_lessons  # noqa: E402
+import take_record  # noqa: E402
+
+SHA = "d" * 64
+OG = "measured-cut/measured-cut_blade-ready_seed7_fast.ogv"
+
+
+def _record(**overrides: object) -> dict:
+    record: dict = {
+        "format": "rp-take-record@1",
+        "sheet_id": "measured-cut",
+        "beat": "blade-ready",
+        "seed": 7,
+        "route": "local_i2v",
+        "branch": "fast",
+        "workflow": "game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json",
+        "workflow_sha256": SHA,
+        "models": [],
+        "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut.json",
+        "prompt_sha256": SHA,
+        "width": 480,
+        "height": 640,
+        "frames": 65,
+        "fps": 16,
+        "mp4_sha256": SHA,
+        "ogv_sha256": SHA,
+        "ffmpeg": ["ffmpeg", "-i", "a.mp4", "b.ogv"],
+        "metrics": {"status": "skipped"},
+    }
+    record.update(overrides)
+    return record
+
+
+class ClipLessonsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        self.clips = root / "clips" / "measured-cut"
+        self.clips.mkdir(parents=True)
+        self.log = root / "media" / "verdicts.jsonl"
+        self.log.parent.mkdir(parents=True)
+        self.doc = root / "clip-lessons.md"
+        take_record.write_record(
+            self.clips / "measured-cut_blade-ready_seed7_fast.take.json", _record()
+        )
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _log_rows(self, *rows: dict) -> None:
+        self.log.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    def test_render_table_and_rules(self) -> None:
+        self._log_rows(
+            {
+                "ts": 9,
+                "root": "clips",
+                "path": OG,
+                "verdict": "reject",
+                "note": "awkward aimless | grip, knife floating",
+            }
+        )
+        rows = clip_lessons.collect_rows(self.clips.parent, self.log)
+        self.assertEqual(len(rows), 1)
+        text = clip_lessons.render(rows)
+        row_line = (
+            "| `measured-cut_blade-ready_seed7_fast` | measured-cut.json | "
+            "local_i2v/fast | reject | aimless, awkward, floating-prop |"
+        )
+        self.assertIn(row_line, text)
+        self.assertIn("aimless \\| grip", text)  # pipe in the note is escaped
+        self.assertIn("Hand-placed joint motions are rejected", text)
+        self.assertIn("aimless appears in 1 of 1 judged", text)
+
+    def test_unjudged_take_renders_dash(self) -> None:
+        rows = clip_lessons.collect_rows(self.clips.parent, self.log)
+        text = clip_lessons.render(rows)
+        self.assertIn("— (unjudged)", text)
+
+    def test_check_stale_fails_and_fresh_passes(self) -> None:
+        self._log_rows({"ts": 9, "root": "clips", "path": OG, "verdict": "keep", "note": ""})
+        rows = clip_lessons.collect_rows(self.clips.parent, self.log)
+        self.doc.write_text(clip_lessons.render(rows), encoding="utf-8")
+        argv = [
+            "--clips-root",
+            str(self.clips.parent),
+            "--log",
+            str(self.log),
+            "--doc",
+            str(self.doc),
+        ]
+        self.assertEqual(clip_lessons.main([*argv, "--check"]), 0)
+        self.doc.write_text("# old\n", encoding="utf-8")
+        self.assertEqual(clip_lessons.main([*argv, "--check"]), 1)
+
+    def test_check_skips_without_records(self) -> None:
+        empty = Path(self._tmp.name) / "empty"
+        empty.mkdir()
+        rc = clip_lessons.main(
+            ["--clips-root", str(empty), "--log", str(self.log), "--doc", str(self.doc), "--check"]
+        )
+        self.assertEqual(rc, 0)
+        self.assertFalse(self.doc.exists())
+
+    def test_write_mode_creates_doc(self) -> None:
+        self._log_rows({"ts": 9, "root": "clips", "path": OG, "verdict": "maybe", "note": "ok"})
+        rc = clip_lessons.main(
+            ["--clips-root", str(self.clips.parent), "--log", str(self.log), "--doc", str(self.doc)]
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("## Takes and owner verdicts", self.doc.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

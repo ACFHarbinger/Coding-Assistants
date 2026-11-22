@@ -11,6 +11,11 @@ First/last-frame takes (route `first_last_frame`, T103) additionally carry
 `end_still` + `end_still_sha256` + `end_still_provenance`; `flf_failures`
 cross-checks them against the clip sheet's `source.end_still`.
 
+Pose-guided takes (route `fun_control`, T109/T113) additionally carry
+`control_video` + `control_video_sha256` + `control_generator` + `motion_source`
+(a row in `clips/motion-sources.jsonl`); `guide_failures` cross-checks them
+against the sheet.
+
 Validation reuses the hand-rolled subset validator in `clip_sheet.py` (bare CI
 has no jsonschema package). GPU-free.
 
@@ -97,6 +102,40 @@ def flf_failures(record: dict[str, Any], sheet: dict[str, Any]) -> list[str]:
             errors.append(f"$.end_still {end_still!r} != sheet source.end_still {sheet_end!r}")
     elif end_still:
         errors.append(f"$.end_still set but route is {route!r}, not 'first_last_frame'")
+    return errors
+
+
+FUN_CONTROL_ROUTE = "fun_control"
+
+
+def guide_failures(record: dict[str, Any], sheet: dict[str, Any]) -> list[str]:
+    """Cross-checks for pose-guided (fun_control) takes (T109/T113c).
+
+    A `fun_control` take must name the control video (path + sha256), the
+    generator that produced it, and a motion_source register row; the workflow
+    must be the Fun Control graph and the sheet route must agree. A control
+    video on a non-fun_control take is an error.
+    """
+    errors: list[str] = []
+    route = str(record.get("route", ""))
+    control = record.get("control_video")
+    sheet_route = str(sheet.get("route", ""))
+    if route == FUN_CONTROL_ROUTE:
+        if not control:
+            errors.append("$.control_video: required when route is 'fun_control'")
+        if "control_video_sha256" not in record:
+            errors.append("$.control_video_sha256: required when route is 'fun_control'")
+        if "control_generator" not in record:
+            errors.append("$.control_generator: required when route is 'fun_control' (T109)")
+        if not record.get("motion_source"):
+            errors.append("$.motion_source: required when route is 'fun_control' (T113c)")
+        workflow = str(record.get("workflow", ""))
+        if "fun" not in Path(workflow).name.lower():
+            errors.append(f"$.workflow: {workflow!r} does not look like the Fun Control workflow file")
+        if sheet_route and sheet_route != FUN_CONTROL_ROUTE:
+            errors.append(f"sheet route {sheet_route!r} != record route 'fun_control'")
+    elif control:
+        errors.append(f"$.control_video set but route is {route!r}, not 'fun_control'")
     return errors
 
 

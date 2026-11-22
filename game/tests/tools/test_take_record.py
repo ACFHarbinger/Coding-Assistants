@@ -203,6 +203,56 @@ class TakeRecordTests(unittest.TestCase):
         bad = self._flf_record(end_still_provenance={"kind": "magic", "register_file": "x"})
         self.assertTrue(take_record.validate_record(bad))
 
+    def _fun_control_record(self, **overrides: object) -> dict:
+        record = _record(
+            route="fun_control",
+            workflow="game/tools/art/comfyui/clips/workflows/wan22_fun_control.api.json",
+            control_video="temp/renders/clips/motions/upright-slash/skeleton",
+            control_video_sha256=SHA,
+            control_generator={
+                "name": "pose_motion.py",
+                "keyframes_file": "game/tools/art/comfyui/clips/motions/upright-slash.json",
+                "keyframes_sha256": SHA,
+            },
+            motion_source="upright-slash",
+        )
+        record.update(overrides)
+        return record
+
+    def test_fun_control_record_valid_and_guide_checks_pass(self) -> None:
+        record = self._fun_control_record()
+        self.assertEqual(take_record.validate_record(record), [])
+        sheet = {"route": "fun_control", "source": {"still": "art/concepts/cards/measured_cut-locked.jpg"}}
+        self.assertEqual(take_record.guide_failures(record, sheet), [])
+
+    def test_fun_control_record_requires_guide_fields(self) -> None:
+        record = _record(route="fun_control")
+        errors = take_record.guide_failures(record, {"route": "fun_control", "source": {}})
+        self.assertTrue(any("control_video:" in e for e in errors))
+        self.assertTrue(any("control_video_sha256" in e for e in errors))
+        self.assertTrue(any("control_generator" in e for e in errors))
+        self.assertTrue(any("motion_source" in e for e in errors))
+        self.assertTrue(any("Fun Control workflow" in e for e in errors))
+
+    def test_control_video_on_non_fun_control_take_fails(self) -> None:
+        record = _record(control_video="temp/renders/clips/motions/x")
+        errors = take_record.guide_failures(record, {"route": "local_i2v", "source": {}})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("not 'fun_control'", errors[0])
+
+    def test_end_still_provenance_krita_spec_fields_validate(self) -> None:
+        record = self._flf_record(
+            end_still_provenance={
+                "kind": "krita_paintover",
+                "register_file": "game/art/concepts/cards/measured_cut-lunge-end.png",
+                "tool": "Krita",
+                "tool_version": "5.3.4.1",
+                "source_still_sha256": SHA,
+            }
+        )
+        self.assertEqual(take_record.validate_record(record), [])
+        self.assertEqual(take_record.flf_failures(record, self._sheet()), [])
+
 
 if __name__ == "__main__":
     unittest.main()
