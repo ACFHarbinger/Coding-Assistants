@@ -48,6 +48,7 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 | Files | Held by | Since | Until |
 | --- | --- | --- | --- |
+| T90 files: `game/tools/art/comfyui/{take_record.py,ogv_encode.py,asset_manifest.py,clip_run.py}`, `clips/_take.schema.json`, the three new test files, `game/art/ai-register.csv` (nightshade row), justfile/mypy/pyright/pre-commit/workflow wiring, `docs/moon/CHANGELOG.md`, and this task's status update | mistral | 2026-11-22 | T90 merged |
 
 Add a row when you take files for a task, and remove it when your work is
 merged.

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/game/tools/art/comfyui/clips/_take.schema.json",
+  "title": "rp-take-record@1",
+  "description": "One rendered clip take's record (<stem>.take.json next to the mp4/ogv; gitignored draft). Extends the provenance habit: workflow + prompt + model pins + output hashes + the exact ffmpeg command. Validated by game/tests/tools/test_take_record.py with the hand-rolled validator in clip_sheet.py (bare CI has no jsonschema package). T90 / #111, #123.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "sheet_id",
+    "beat",
+    "seed",
+    "route",
+    "branch",
+    "workflow",
+    "workflow_sha256",
+    "models",
+    "prompt_file",
+    "prompt_sha256",
+    "width",
+    "height",
+    "frames",
+    "fps",
+    "comfy_prompt_id",
+    "mp4_sha256",
+    "ogv_sha256",
+    "ffmpeg",
+    "metrics"
+  ],
+  "properties": {
+    "format": { "const": "rp-take-record@1" },
+    "sheet_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "beat": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "route": { "type": "string", "minLength": 1 },
+    "branch": { "type": "string", "enum": ["fast", "20step"] },
+    "workflow": { "type": "string", "minLength": 1 },
+    "workflow_sha256": { "$ref": "#/$defs/sha256" },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "sha256"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "sha256": { "$ref": "#/$defs/sha256" }
+        }
+      }
+    },
+    "prompt_file": { "type": "string", "minLength": 1 },
+    "prompt_sha256": { "$ref": "#/$defs/sha256" },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "frames": { "type": "integer", "minimum": 1 },
+    "fps": { "type": "number", "exclusiveMinimum": 0 },
+    "comfy_prompt_id": { "type": "string", "minLength": 1 },
+    "mp4_sha256": { "$ref": "#/$defs/sha256" },
+    "ogv_sha256": { "$ref": "#/$defs/sha256" },
+    "ffmpeg": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "metrics": { "type": "object" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

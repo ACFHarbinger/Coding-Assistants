@@ -21,7 +21,6 @@ import importlib
 import json
 import math
 import os
-import subprocess
 import sys
 import time
 import urllib.error
@@ -34,6 +33,10 @@ from pathlib import Path
 from typing import Any
 
 TOOLS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS_DIR))
+
+import ogv_encode  # noqa: E402  (T90: the one pinned mp4-to-ogv step)
+
 REPO_ROOT = TOOLS_DIR.parents[3]
 GAME_DIR = REPO_ROOT / "game"
 WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_i2v.api.json"
@@ -311,30 +314,12 @@ def gpu_lock(path: Path, plan: PlannedTake):
 
 
 def ogv_argv(mp4: Path, ogv: Path) -> list[str]:
-    """ffmpeg command for the engine file. Take 1 used libtheora -q:v 8 with no audio."""
-    return [
-        "ffmpeg",
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-i",
-        str(mp4),
-        "-c:v",
-        "libtheora",
-        "-q:v",
-        "8",
-        "-an",
-        str(ogv),
-    ]
+    """ffmpeg command for the engine file — delegated to ogv_encode (T90): libtheora -q:v 8 -an."""
+    return ogv_encode.ogv_argv(mp4, ogv)
 
 
 def convert_mp4_to_ogv(mp4: Path, ogv: Path) -> list[str]:
-    argv = ogv_argv(mp4, ogv)
-    subprocess.run(argv, check=True)
-    if not ogv.is_file():
-        raise RuntimeError(f"ffmpeg wrote no ogv at {ogv}")
-    return argv
+    return ogv_encode.convert_mp4_to_ogv(mp4, ogv)
 
 
 def sha256_file(path: Path) -> str:
@@ -478,8 +463,9 @@ def take_record(
     ffmpeg: list[str],
     metrics: dict[str, Any],
 ) -> dict[str, Any]:
-    """One rendered take. Field list matches the T90 take-record brief."""
+    """One rendered take. Field list matches the T90 take-record brief (clips/_take.schema.json)."""
     return {
+        "format": "rp-take-record@1",
         "sheet_id": plan.sheet_id,
         "beat": plan.beat_id,
         "seed": plan.seed,
