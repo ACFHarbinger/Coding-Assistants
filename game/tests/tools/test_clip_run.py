@@ -489,8 +489,10 @@ class FirstLastFrameTests(unittest.TestCase):
                 ogv=ogv,
                 ffmpeg=["ffmpeg"],
                 metrics={"status": "scored"},
+                gpu_wall_s=1.23456,
             )
             self.assertEqual(take_record.validate_record(record), [])
+            self.assertEqual(record["gpu_wall_s"], 1.235)
             self.assertEqual(record["route"], "first_last_frame")
             self.assertTrue(record["end_still"].endswith("art/concepts/end.png"))
             self.assertEqual(len(record["end_still_sha256"]), 64)
@@ -1026,6 +1028,127 @@ class FunControlTests(unittest.TestCase):
                 "cmu-135_01-parry",
             ],
         )
+
+    def test_unapproved_guide_waits_and_a_strip_keep_runs(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            sheets, prompts, game = _layout(root)
+            cells = []
+            for name in ("kept-guide", "wait-guide"):
+                frames = root / name / "skeleton"
+                frames.mkdir(parents=True)
+                (frames / "f0000.png").write_bytes(b"png")
+                cells.append(
+                    {
+                        "sheet": "demo-clip",
+                        "prompts": ["demo-clip"],
+                        "seeds": [7],
+                        "branch": ["fast", "20step"],
+                        "route": "fun_control",
+                        "control_video": str(frames),
+                    }
+                )
+            sweep = root / "sweep.json"
+            sweep.write_text(
+                json.dumps({"format": "rp-clip-sweep@1", "id": "guides", "cells": cells}),
+                encoding="utf-8",
+            )
+            plan = clip_run.expand_sweep(
+                sweep,
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
+            log = root / "verdicts.jsonl"
+            log.write_text(
+                json.dumps(
+                    {
+                        "root": "clips",
+                        "path": "motions/kept-guide/strip_skeleton.png",
+                        "verdict": "keep",
+                        "ts": 1,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            rows = [
+                {
+                    "id": "kept",
+                    "status": "approved",
+                    "preview": "motions/kept-guide/composite.png",
+                },
+                {
+                    "id": "wait",
+                    "status": "approved",
+                    "preview": "motions/wait-guide/composite.png",
+                },
+                {
+                    "id": "nope",
+                    "status": "rejected",
+                    "preview": "motions/kept-guide/composite.png",
+                },
+            ]
+            gated = clip_run.apply_guide_wait(plan, log=log, rows=rows)
+            by_guide: dict[str, set[str]] = {}
+            for item in gated.items:
+                by_guide.setdefault(clip_run.guide_tag(item.plan.control_video), set()).add(
+                    item.status
+                )
+            self.assertEqual(by_guide["kept-guide"], {"pending"})
+            self.assertEqual(by_guide["wait-guide"], {"waiting"})
+            text = clip_run.format_sweep(gated, file_task=False)
+            self.assertIn("waiting for owner keep", text)
+            self.assertIn("would run: kept-guide", text)
+            self.assertIn("2 pending; 2 waiting", text)
+            self.assertNotIn("would run: wait-guide", text)
+            fast = clip_run.narrow_sweep(gated, fast_only=True)
+            self.assertEqual([item.plan.branch for item in fast.items], ["fast", "fast"])
+            one = clip_run.narrow_sweep(gated, only_guide="kept-guide")
+            self.assertEqual(len(one.items), 2)
+            with self.assertRaises(ValueError):
+                clip_run.narrow_sweep(gated, only_guide="no-such-guide")
+
+    def test_cli_fast_only_dry_run_does_not_submit(self):
+        with tempfile.TemporaryDirectory() as raw:
+            log = Path(raw) / "empty.jsonl"
+            log.write_text("", encoding="utf-8")
+            sweep = clip_run.TOOLS_DIR / "clips" / "sweeps" / "measured-cut-variants.json"
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = clip_run.main(
+                    [
+                        "--sweep",
+                        str(sweep),
+                        "--fast-only",
+                        "--dry-run",
+                        "--no-task",
+                        "--verdict-log",
+                        str(log),
+                    ]
+                )
+            self.assertEqual(code, 0)
+            text = out.getvalue()
+            self.assertIn("seed7_fast", text)
+            self.assertNotIn("_20step", text)
+            self.assertIn("no GPU lock", text)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                missing = clip_run.main(
+                    [
+                        "--sweep",
+                        str(sweep),
+                        "--only-guide",
+                        "no-such-guide",
+                        "--dry-run",
+                        "--verdict-log",
+                        str(log),
+                    ]
+                )
+            self.assertEqual(missing, 2)
+            self.assertIn("no-such-guide", err.getvalue())
 
 
 if __name__ == "__main__":

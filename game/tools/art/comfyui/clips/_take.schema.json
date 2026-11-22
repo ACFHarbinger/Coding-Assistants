@@ -255,6 +255,11 @@
       "minLength": 1,
       "description": "id of the clips/motion-sources.jsonl row the guide traces to (T113c). Required for fun_control takes."
     },
+    "gpu_wall_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds this take held the GPU, from submit until the mp4 came back (T124). Absent on records written before the clock was added."
+    },
     "guide": {
       "type": "object",
       "additionalProperties": false,

@@ -215,6 +215,18 @@ tasks *flags:
 task-update id *flags:
     PYTHONPATH=control python3 -m src.main task update "{{id}}" {{flags}}
 
+# Dry-run one guide from the Fun Control plan. Pass --owner-go to submit after that dry run.
+clip-fun guide *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    sweep="game/tools/art/comfyui/clips/sweeps/measured-cut-fun-control.json"
+    python3 game/tools/art/comfyui/clip_run.py --sweep "$sweep" --only-guide "{{guide}}" --dry-run --no-task {{args}}
+    if [[ " {{args}} " == *" --owner-go "* ]]; then
+        python3 game/tools/art/comfyui/clip_run.py --sweep "$sweep" --only-guide "{{guide}}" {{args}}
+    else
+        echo "clip-fun: dry-run only. Pass --owner-go to submit."
+    fi
+
 # Lint, format-check and type-check (mypy, pyright) the ComfyUI sheet tools, then run their tests
 comfy-check:
     cd game/tools/art/comfyui && uv run ruff check --config ruff.toml character_sheet.py frame_metrics.py clip_metrics.py clip_compare.py pose_motion.py pose_from_bvh.py pose_guide_preview.py clip_run.py run_batch.py pose_maps.py sheet_status.py bg_pass.py contact_sheet.py sweep_batch.py regress.py clip_sheet.py asset_rows_check.py verdict_export.py motion_sources.py clip_lessons.py ../lora_training/train/__init__.py ../lora_training/train/metrics.py ../lora_training/train/run_record.py ../../../tests/tools/test_character_sheet.py ../../../tests/tools/test_frame_metrics.py clip_metrics.py ../../../tests/tools/test_clip_metrics.py ../../../tests/tools/test_clip_compare.py ../../../tests/tools/mocap_fixture.py ../../../tests/tools/test_pose_motion.py ../../../tests/tools/test_pose_from_bvh.py ../../../tests/tools/test_pose_guide_preview.py ../../../tests/tools/test_clip_run.py ../../../tests/tools/test_character_lock_workflow.py ../../../tests/tools/test_character_sheet_schema.py ../../../tests/tools/test_sweep_batch.py ../../../tests/tools/test_character_sheet_cli.py ../../../tests/tools/test_regress.py ../../../tests/tools/test_regress_skip_seeds.py ../../../tests/tools/test_clip_sheet.py ../../../tests/tools/test_sheet_status.py ../../../tests/tools/test_skin_lock.py ../../../tests/tools/test_verdict_export.py ../../../tests/tools/test_motion_sources.py ../../../tests/tools/test_clip_lessons.py

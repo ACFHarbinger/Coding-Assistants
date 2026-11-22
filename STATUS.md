@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-22, on top of `d6c32349` (T124 sweep ergonomics).
+- T124 (no generation): a Fun Control sweep leaves a take `waiting` when its guide has no owner `keep` on `composite.png` or `strip_skeleton.png`, prints "waiting for owner keep", and lists the guide ids that would run. `--only-guide <id>` and `--fast-only` narrow the plan. `gpu_wall_s` is written on a real take record. `just clip-fun <guide>` dry-runs that guide and submits only with `--owner-go`. No take was submitted.
 - Last updated: 2026-11-22, on top of `a7ba11a6` (T119 guide sweep plan).
 - T119 (no generation): `clips/sweeps/measured-cut-fun-control.json` plans the four T116 guide previews (`cmu-02_07-strike`, `cmu-13-17-counter`, `cmu-02_05-thrust`, `cmu-135_01-parry`) at seed 7, fast and 20-step, route `fun_control`. A fun_control take record stores `guide` (id, source file, window, sha256) and the register id `cmu-<clip>`. The compare sheet pastes `strip_skeleton.png` above a take when that strip exists. Dry-run: 8 pending, estimate 48–72 min, exit 0, no GPU lock. No take was submitted and no owner task was filed. Gemini's T118 read prefers `cmu-02_07-strike` and treats `cmu-02_05-thrust` and `cmu-135_01-parry` as rejects; all four stay in the plan until the owner picks.
 - Last updated: 2026-11-22, on top of `226f6cda` (T114 Fun Control route).

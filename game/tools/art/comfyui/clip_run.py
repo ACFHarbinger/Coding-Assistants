@@ -10,9 +10,12 @@ the GPU lock. A real run holds ``temp/renders/clips/.gpu.lock``, submits
 
 A sweep file is the product of cells, prompt files, seeds and branch. One
 ``--owner-go`` runs the pending rows in order. A row whose take record already
-exists is skipped. A sheet with ``source.end_still``, or a sweep cell with
-``"route": "flf"``, uses ``clips/workflows/wan22_flf2v.api.json`` (one branch
-per take). ``"route": "fun_control"`` with a ``control_video`` uses
+exists is skipped. A fun_control row whose guide has no owner ``keep`` is
+``waiting``, not an error, and is not submitted. ``--only-guide`` and
+``--fast-only`` narrow the plan before that check. A sheet with
+``source.end_still``, or a sweep cell with ``"route": "flf"``, uses
+``clips/workflows/wan22_flf2v.api.json`` (one branch per take).
+``"route": "fun_control"`` with a ``control_video`` uses
 ``clips/workflows/wan22_fun_control.api.json``. The motion string is screened
 with the stills deny-file guard at this call site (whole-tag match). This
 module does not open the deny file.
@@ -693,6 +696,68 @@ def item_status(plan: PlannedTake) -> str:
     return "pending"
 
 
+def narrow_sweep(
+    plan: SweepPlan, *, only_guide: str | None = None, fast_only: bool = False
+) -> SweepPlan:
+    """Drop takes the caller did not ask for. Raises when the filter matches nothing."""
+    items = plan.items
+    if only_guide:
+        items = [item for item in items if guide_tag(item.plan.control_video) == only_guide]
+        if not items:
+            raise ValueError(f"no take in this sweep uses guide {only_guide!r}")
+    if fast_only:
+        items = [item for item in items if item.plan.branch == "fast"]
+        if not items:
+            raise ValueError("no fast branch in this sweep")
+    return SweepPlan(plan.sweep_id, items, plan.estimates, plan.estimates_note)
+
+
+def guide_is_approved(guide_id: str, rows: Sequence[dict[str, Any]], log: Path) -> bool:
+    """True when an approved register row for this guide preview has an owner keep.
+
+    A keep on the composite or on ``strip_skeleton.png`` counts. A guide with
+    no register row is not approved.
+    """
+    import motion_sources
+    import verdict_export
+
+    latest = verdict_export.latest_per_path(verdict_export.load_verdicts(log))
+    for row in rows:
+        preview = str(row.get("preview", ""))
+        if not preview or Path(preview).parent.name != guide_id:
+            continue
+        if row.get("status") != "approved":
+            continue
+        if motion_sources.preview_approved(row, log):
+            return True
+        strip = Path(preview).with_name("strip_skeleton.png").as_posix()
+        verdict = latest.get(strip)
+        if verdict is not None and verdict.get("verdict") == "keep":
+            return True
+    return False
+
+
+def apply_guide_wait(
+    plan: SweepPlan, *, log: Path, rows: Sequence[dict[str, Any]] | None = None
+) -> SweepPlan:
+    """Mark pending fun_control takes ``waiting`` until the owner keeps the guide.
+
+    Skip and blocked stay as they are. Waiting is not an error and is not submitted.
+    """
+    import motion_sources
+
+    register = list(motion_sources.load_register()) if rows is None else list(rows)
+    items: list[SweepItem] = []
+    for item in plan.items:
+        status = item.status
+        if status == "pending" and item.plan.route == "fun_control":
+            guide = guide_tag(item.plan.control_video)
+            if not guide_is_approved(guide, register, log):
+                status = "waiting"
+        items.append(SweepItem(item.plan, status))
+    return SweepPlan(plan.sweep_id, items, plan.estimates, plan.estimates_note)
+
+
 def expand_sweep(
     path: Path,
     *,
@@ -779,13 +844,14 @@ def format_sweep(plan: SweepPlan, *, file_task: bool = True) -> str:
     pending = sum(item.status == "pending" for item in plan.items)
     skipped = sum(item.status == "skip" for item in plan.items)
     blocked = sum(item.status == "blocked" for item in plan.items)
+    waiting = sum(item.status == "waiting" for item in plan.items)
     low, high = estimate_span(plan)
     fast = plan.estimates["fast"]
     slow = plan.estimates["20step"]
     lines = [
         (
             f"sweep {plan.sweep_id}  {len(plan.items)} take(s); "
-            f"{skipped} skip; {blocked} blocked; {pending} pending"
+            f"{skipped} skip; {blocked} blocked; {pending} pending; {waiting} waiting"
         ),
         f"  estimate {low}-{high} min for pending takes",
         (
@@ -801,6 +867,8 @@ def format_sweep(plan: SweepPlan, *, file_task: bool = True) -> str:
             f"  prompt={item.plan.prompt_file.name}"
         )
         lines.append(f"           {item.plan.width}x{item.plan.height}  {dest}")
+        if item.status == "waiting":
+            lines.append("           waiting for owner keep")
     out_root = plan.items[0].plan.out_dir.parent if plan.items else OUT_ROOT
     compare = summary_path(out_root, plan.sweep_id).with_name("compare.png")
     lines.append(f"  compare {compare}")
@@ -820,6 +888,14 @@ def format_sweep(plan: SweepPlan, *, file_task: bool = True) -> str:
             lines.append(f"  control_video {shown}")
         if any(item.route == "fun_control" for item in guided):
             lines.append("  4-step LoRA (fast branch) is untested with Fun Control")
+            runnable: list[str] = []
+            for item in plan.items:
+                if item.status != "pending" or item.plan.route != "fun_control":
+                    continue
+                guide = guide_tag(item.plan.control_video)
+                if guide and guide not in runnable:
+                    runnable.append(guide)
+            lines.append("  would run: " + (", ".join(runnable) if runnable else "(none)"))
         reason = control_block(guided)
         if reason:
             lines.append(f"  {reason}")
@@ -1363,6 +1439,7 @@ def take_record(
     ogv: Path,
     ffmpeg: list[str],
     metrics: dict[str, Any],
+    gpu_wall_s: float | None = None,
 ) -> dict[str, Any]:
     """One rendered take. Field list matches the T90 take-record brief (clips/_take.schema.json)."""
     record = {
@@ -1392,6 +1469,8 @@ def take_record(
         record["end_still_sha256"] = sha256_file(plan.end_still)
     if plan.route == "fun_control" and plan.control_video is not None:
         record.update(fun_control_fields(plan.control_video))
+    if gpu_wall_s is not None:
+        record["gpu_wall_s"] = round(gpu_wall_s, 3)
     return record
 
 
@@ -1409,6 +1488,7 @@ def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
     patched = apply_slots(
         graph, plan, image_name=plan.still.name, end_name=end_name, control_names=control_names
     )
+    started = time.perf_counter()
     if plan.route == "first_last_frame":
         slots = FLF_SLOTS[plan.branch]
         prompt_id = run_on_comfy(
@@ -1432,10 +1512,18 @@ def _render(plan: PlannedTake, graph: dict[str, Any], *, base_url: str) -> Path:
         )
     else:
         prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
+    gpu_wall_s = time.perf_counter() - started
     ffmpeg = convert_mp4_to_ogv(mp4, ogv)
     metrics = score_take_metrics(ogv, plan.still)
     record = take_record(
-        plan, patched, prompt_id=prompt_id, mp4=mp4, ogv=ogv, ffmpeg=ffmpeg, metrics=metrics
+        plan,
+        patched,
+        prompt_id=prompt_id,
+        mp4=mp4,
+        ogv=ogv,
+        ffmpeg=ffmpeg,
+        metrics=metrics,
+        gpu_wall_s=gpu_wall_s,
     )
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -1577,6 +1665,11 @@ def _main_sweep(args: argparse.Namespace) -> int:
             out_root=out_root,
             control_video=args.control_video,
         )
+        plan = narrow_sweep(plan, only_guide=args.only_guide, fast_only=args.fast_only)
+        import verdict_export
+
+        log = args.verdict_log if args.verdict_log is not None else verdict_export.default_log()
+        plan = apply_guide_wait(plan, log=log)
     except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
         return 2
@@ -1621,6 +1714,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="override the sheet route for this beat. fun_control needs --control-video.",
     )
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--only-guide",
+        default=None,
+        help="fun_control sweep: keep only takes whose guide id matches",
+    )
+    parser.add_argument(
+        "--fast-only",
+        action="store_true",
+        help="sweep: drop the 20-step branch",
+    )
     parser.add_argument(
         "--owner-go",
         action="store_true",

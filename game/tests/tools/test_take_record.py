@@ -265,6 +265,10 @@ class TakeRecordTests(unittest.TestCase):
         self.assertEqual(take_record.validate_record(record), [])
         bad = self._fun_control_record(guide={"id": "x"})
         self.assertTrue(take_record.validate_record(bad))
+        timed = self._fun_control_record(gpu_wall_s=12.5)
+        self.assertEqual(take_record.validate_record(timed), [])
+        negative = self._fun_control_record(gpu_wall_s=-1)
+        self.assertTrue(take_record.validate_record(negative))
 
 
 if __name__ == "__main__":

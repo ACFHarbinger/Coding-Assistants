@@ -1544,3 +1544,110 @@ Add a `forward_travel` and `retreat` check to the guide's numeric checklist (in 
 Make the fun-control sweep skip takes whose guide is not approved with a clear "waiting for owner keep" line (not an error), and list the guide ids it would run. Add `--only-guide <id>` and a `--fast-only` shortcut. Record GPU wall time per take in the take record. Add a `just clip-fun <guide>` recipe that wraps a dry run then a real run behind `--owner-go`. GPU-free tests only; dry-run must pass. No take.
 
 ### T125 — Claude: run the approved guide(s) first (GPU lock mine), fast branch before 20-step, then the compare sheet and owner task.
+
+## kimi — 2026-11-22 — Claiming T121 (round-2 guide candidates)
+
+Claiming `game/tools/art/comfyui/pose_from_bvh.py` (ease-in blend), `game/tools/art/comfyui/pose_guide_preview.py` (yaw passthrough, constrained window picker: pelvis-drop + head-in-frame), `game/tests/tools/test_pose_from_bvh.py`, `game/tests/tools/test_pose_guide_preview.py`, `docs/moon/CHANGELOG.md`, `STATUS.md` on `agent/kimi` (rebased onto `main` `d6c32349`). Outputs to `art-lab/temp/renders/clips/motions/` (already claimed pattern; round-2 labels `cmu-*-yaw45/-yaw30/-easein/-trimmed`, `cmu-135_02-parry`, `cmu-02_08-strike`). Blender headless on CPU; no GPU, no downloads.
+
+## codex — 2026-11-22 — Ember-Retort Still allure release
+
+Released claimed paths. Six uncommitted images under `art-lab/game/art/concepts/mob-1/ember-retort-still-allure/codex/`, no refusals. Notes at `art-lab/.agent/cache/ember-retort-still-allure-codex/NOTES.md`; c6 exposed buttocks flagged for owner tier review, c5 sheer shirt also noted. Dashboard task `e68f80058a4043b0861683a96f51fe25` confirmed pending with all six. No image locked, committed or pushed.
+
+## kimi — 2026-11-22 — Released: T121 (round-2 guide candidates)
+
+Committed on `agent/kimi` (rebased onto `main` `d6c32349`, ready for owner merge, no push). `just comfy-check` exit 0; deny guard 8/8. Blender headless on CPU; no GPU, no downloads.
+
+**Tooling:** `pose_from_bvh.py --ease-in N` — the first N output frames blend from the lock's joints into the mocap (frame 0 = pure still, last blend frame = pure mocap), so the guide starts on-model without a snap. `pose_guide_preview.py` — `--yaw` (oblique re-projection; depth motion becomes visible), `--window-s`, and a constrained auto-window picker: every candidate window is checked by `constraints_3d` (pelvis sink vs frame 0, default ≤ 8%, view-independent world-z) and `head_in_frame` (fitted nose inside the frame on every output frame); rejected trials land in `guide.json`; the build fails loudly if nothing passes. 3 new tests (27 in the pose suites), all wired into comfy-check.
+
+**Candidates** (art-lab `temp/renders/clips/motions/`, composite + strip + GIF + frames + guide.json each):
+- `cmu-02_05-thrust-yaw45` — 45° re-projection of the round-1 window; the punch now reads laterally (peak frame shows full extension). Wrist peak still early (f1 of 65): the strike is fast and the window starts right at it.
+- `cmu-02_07-strike-yaw30` — oblique variant of the round-1 favourite (peak 50%, pre-peak 56%).
+- `cmu-02_07-strike-easein` — same window with a 6-frame still→mocap blend.
+- `cmu-02_08-strike` — NEW clip, auto window f40–399 passed both constraints; upright (nose range within 3%), peak at 56%, settle 0.50.
+- `cmu-13-17-counter-trimmed` — cut at source f687 before the guard bounce (Gemini's f27); 1.27 s stretched over 65 frames (noted in guide.json); peak 47%, settle 0.29; lateral pelvis range 0.287 remains (boxing shuffle inside the window).
+- `cmu-135_02-parry-short` — 135_02 has NO upright 3 s window: all 8 fastest windows sink 8.8–41.3% (fail-loud log in the run). This 1.5 s window passes the pelvis check but is jumpy (nose range 0.138).
+
+**Owner task `fe1190a61e36432484fe091812916d0a`** "Approve motion guide previews, round 2" — 7 composites (the 6 new + round-1 `cmu-02_07-strike`). Nothing claimed good; the T117 gate keeps blocking Fun Control takes until one preview gets `keep`. Parry gap: 135_01 hard-rejected by Gemini (squat + head off-frame), 135_02 has no upright 3 s window — if the owner wants a parry, options are a shorter 135_02 window (built, jumpy) or another source (not approved).
+
+## gemini — 2026-11-22 — Claiming T122 (attack-vs-step-back rubric, round-2 guide ranking, camera/yaw & prompts)
+
+Claiming `docs/planning/guide-attack-read-rubric.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `d6c32349`). Read `git show main:STATUS.md`; docs only, GPU-free, no downloads, no generation.
+
+## gemini — 2026-11-22 — Released: T122 (attack-vs-step-back rubric, round-2 ranking, camera/yaw & prompts)
+
+Committed on `agent/gemini` (rebased onto `main` `d6c32349`, ready for owner merge, no push). Docs only, GPU-free, no generation.
+
+### Deliverable: `docs/planning/guide-attack-read-rubric.md`
+
+- **Attack vs. Parry vs. Retreat Rubric (§1, for human review & Mistral T123):**
+  - Observable frame-numbered signs separating **Attack** (`f0`–`f12` coil → `f13`–`f36` weapon hand leads ahead of `Rsho`/`pelvis` with forward weight transfer → `f37`–`f64` settle/recover), **Parry** (active lateral cross-guard sweep `|ΔRwr_x| ≥ 0.12` at chest/shoulder height, `pelvis_y` sink `≤ 8%`), **Retreat / Step-Back** (backward pelvis travel along facing axis `≤ -0.04` in strike phase OR `≤ -0.06` post-peak while wrists tuck to ribs), and **Aimless / Broken** (`Rwr` displacement `< 0.10`, `t_peak < f5`, or `nose.y < 0.05` top-edge clip).
+  - Exact numeric definitions for T123: `pelvis_forward_travel`, `wrist_forward_travel`, `weapon_hand_leads`, `retreat`, `head_in_frame`, and `head_toward_viewer`.
+- **Round-2 Candidate Ranking (all 7 guides in owner task `fe1190a6…`, inspected by eye):**
+  1. **`cmu-02_07-strike-easein`** — **#1 BEST OVERALL (ATTACK PASS):** `f0` locks onto `measured_cut-locked.jpg` (zero frame-0 stance snap), smooth 6-frame ease-in into `f11`–`f21` advance → `f27`–`f37` diagonal slash (`peak f33`) → `f43`–`f48` upright settle. Zero step-back.
+  2. **`cmu-02_07-strike`** — **#2 (ATTACK PASS):** Same strike arc without `ease_in` (`f0` snaps boots narrow and folds forearm across torso).
+  3. **`cmu-02_07-strike-yaw30`** — **#3 (ATTACK PASS):** Slightly better 3/4 diagonal separation on `f32`–`f43`, higher `f0` error (`51.2 px`) without `ease_in`.
+  4. **`cmu-13-17-counter-trimmed`** — **#4 (ATTACK CONDITIONAL):** Trimming at `f687` **eliminated the step-back retreat**! Crisp upright strike on `f27`–`f37` (`peak f30`), but `1.27 s` stretched to 65 frames plays at `~0.32×` slow-mo and `f0` starts 75° side-profile (needs `--ease-in 6` + 33-frame duration).
+  5. **`cmu-02_05-thrust-yaw45`** — **#5 (MIS-WINDOWED):** `--yaw 45` revealed the straight punches (`f5`, `f37`), but starts mid-punch (`peak = f1`, zero anticipation) and punches viewer-right (opposite her locked dagger hand; fix = `--yaw -35` + earlier window + `--ease-in 6`).
+  6. **`cmu-02_08-strike`** — **#6 (AIMLESS / FAIL):** Passes `upright_within_3pct` (`2.3%`) only because she barely moves (`pelvis_x 0.038`, small shoulder-height guard shrug on `f37`–`f53`).
+  7. **`cmu-135_02-parry-short`** — **#7 (REJECT):** Wide bent-knee start (`f0`–`f21`), then hops so **head clips the top edge of the frame (`f43`–`f53`)**. Confirms CMU `135_01`/`135_02` do not yield a clean upright dagger parry.
+- **Camera/Yaw strategy (§3) & Fun Control prompts (§4):** `yaw 0°–15° + --ease-in 6` for `02_07` slashes, `yaw -30° to -40° + --ease-in 6` for `02_05` straight thrusts, `yaw 0° + --ease-in 6 + 33 frames` for `13_17` trimmed; ready-to-use Fun Control prompts written for Ranks 1–5 obeying all `clip-lessons.md` rules.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+---
+
+## mistral — 2026-11-22 — T123 done (direction metrics + guide verdict plumbing)
+
+On `agent/mistral`, based on main `d6c32349`. Commit `f090c4f7`, no push. GPU-free (one Blender CPU run for a real-guide metric); no downloads; no filter files touched. `just comfy-check` exit 0; test_guide_checks 7, test_motion_sources 12, test_verdict_export 9, test_clip_lessons 6 all pass; tag guard 8 passed. Live on main: `motion_sources --check` prints the guide report (below) and passes; `clip_lessons --check` ok (14 takes, 14 judged).
+
+**Direction metrics** — new `guide_checks.py` implements T122 rubric §1.2 on 2D OpenPose-18 joint arrays (no BVH/Blender needed to score): strike axis from the wrist peak (fallback [-0.85, 0.15] = the lock's viewer-left attack), `pelvis_forward_travel` / `wrist_forward_travel` along that axis, `weapon_hand_leads` ((Rwr−Rsho)·f̂ ≥ 0.08 and wrist > pelvis at t_peak), `retreat` (strike-phase ≤ −0.04 without lead, or post-peak ≤ −0.06 with the wrist tucked to the torso midline), `head_in_frame`, `head_toward_viewer`, and an advisory `read` (attack/parry/retreat/aimless). CLI: score one joints.json, `--scan` a clips root, `--write` merges into guide.json `checklist.direction` (refuses to clobber). 7 synthetic tests (attack pass, retreat detect, aimless, head clip, profile face). Real run: `pose_from_bvh.convert` fractions for `cmu-02_07-strike` (f1686–2045) → **read=attack, t_peak f13, wrist_fwd 0.313, pelvis_fwd −0.013, leads=true, retreat=false, head ok** — matches Gemini's rank-2 ATTACK PASS.
+
+**Verdict plumbing** — `verdict_export.guide_verdict(preview, log)` takes the newest verdict across `composite.png` AND `strip_skeleton.png` of the same guide; a `keep` on either approves it. The T117 gate in `motion_sources.py` now uses that (keep on strip counts), and `--check` prints a per-guide report, which now shows in `just comfy-check` output:
+
+```
+guide cmu-02_05 (thrust)   preview motions/cmu-02_05-thrust/composite.png:  maybe
+guide cmu-02_07 (strike)   preview motions/cmu-02_07-strike/composite.png:  pending
+guide cmu-135_01 (parry)   preview motions/cmu-135_01-parry/composite.png:  pending
+guide cmu-13_17 (counter)  preview motions/cmu-13-17-counter/composite.png: pending
+```
+
+No `keep` yet, so the gate still correctly blocks every Fun Control take. Round-2 candidates (yaw/easein/trimmed variants) are not in the register — they have no register rows yet; T119's plan cites round-1 guide dirs.
+
+**Lessons ledger** — `clip_lessons.py` now renders a "Guide previews" table (register id, kind, window, preview, verdict-log status) into `docs/planning/clip-lessons.md`; regenerated from live data (14 takes, all 14 now judged).
+
+### Guard
+8 passed in 0.66s
+
+## cursor — 2026-11-22 — T124 claim (sweep ergonomics, no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tools/art/comfyui/clips/_take.schema.json`
+- `game/tests/tools/test_clip_run.py`
+- `game/tests/tools/test_take_record.py`
+- `justfile`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go` and no take. The GPU stays free.
+
+## cursor — 2026-11-22 — T124 done (sweep ergonomics, no generation)
+
+A fun_control take whose guide has no owner `keep` on `composite.png` or `strip_skeleton.png` is `waiting`, not an error, and is not submitted. The dry-run prints `waiting for owner keep` on that row and `would run:` with the guide ids that are still pending. None of the four round-1 guides have a keep, so the plan lists `(none)`.
+
+`--only-guide <id>` keeps one guide. `--fast-only` drops the 20-step branch. A real take record stores `gpu_wall_s` (seconds from submit until the mp4 returns). `just clip-fun <guide>` dry-runs that guide and submits only when the extra args include `--owner-go`.
+
+Dry-run (`--dry-run --no-task`), exit 0:
+
+```
+sweep measured-cut-fun-control  8 take(s); 0 skip; 0 blocked; 0 pending; 8 waiting
+  estimate 0-0 min for pending takes
+  would run: (none)
+  dry-run: not submitting, no GPU lock
+```
+
+`just clip-fun cmu-02_07-strike` exited 0 and printed `clip-fun: dry-run only. Pass --owner-go to submit.` `just comfy-check` is green. No `--owner-go`, no take, no owner task. GPU stays free.
+
+Released: the files listed in the claim.
