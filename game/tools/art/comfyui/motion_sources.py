@@ -125,14 +125,42 @@ def validate_register(rows: list[dict[str, Any]], repo_root: Path = REPO_ROOT) -
     return problems
 
 
-def preview_approved(row: dict[str, Any], log: Path) -> bool:
-    """The row's preview carries a latest `keep` verdict in the dashboard log (T117)."""
+def guide_status(row: dict[str, Any], log: Path) -> str:
+    """approved / rejected / pending for a register row, from the verdict log (T117/T123).
+
+    A `keep` on the guide's composite.png or strip_skeleton.png approves the guide.
+    """
     preview = str(row.get("preview", ""))
     if not preview:
-        return False
-    latest = verdict_export.latest_per_path(verdict_export.load_verdicts(log))
-    row_verdict = latest.get(preview)
-    return row_verdict is not None and row_verdict.get("verdict") == "keep"
+        return "no-preview"
+    row_verdict = verdict_export.guide_verdict(preview, log)
+    if row_verdict is None:
+        return "pending"
+    verdict = str(row_verdict.get("verdict", ""))
+    if verdict == "keep":
+        return "approved"
+    if verdict in ("reject", "maybe"):
+        return verdict
+    return "pending"
+
+
+def preview_approved(row: dict[str, Any], log: Path) -> bool:
+    """The row's preview carries a latest `keep` verdict in the dashboard log (T117/T123)."""
+    return guide_status(row, log) == "approved"
+
+
+def guide_report(rows: list[dict[str, Any]], log: Path) -> list[str]:
+    """One report line per register row that has a preview (for comfy-check output)."""
+    lines = []
+    for row in rows:
+        preview = row.get("preview")
+        if not preview:
+            continue
+        status = guide_status(row, log)
+        row_id = row.get("id", "?")
+        kind = row.get("kind", "-")
+        lines.append(f"  guide {row_id} ({kind}) preview {preview}: {status}")
+    return lines
 
 
 def check_records(
@@ -239,6 +267,13 @@ def main(argv: list[str] | None = None) -> int:
         + check_records(args.clips_root, rows, log)
         + check_previews(args.clips_root, rows)
     )
+    report = guide_report(rows, log)
+    if report:
+        print(
+            "motion-sources: guide previews (keep on composite.png or strip_skeleton.png approves):"
+        )
+        for line in report:
+            print(line)
     if problems:
         for problem in problems:
             print(f"motion-sources: {problem}", file=sys.stderr)

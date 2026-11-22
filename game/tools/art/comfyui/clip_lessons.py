@@ -27,6 +27,7 @@ from typing import Any
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
+import motion_sources  # noqa: E402  (register rows for the guide section)
 import verdict_export  # noqa: E402  (reuses the verdict log reader; read-only here)
 
 REPO_ROOT = TOOLS.parents[3]
@@ -99,7 +100,25 @@ def collect_rows(clips_root: Path, log: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def render(rows: list[dict[str, Any]]) -> str:
+def guide_rows(log: Path) -> list[dict[str, Any]]:
+    """Register rows with a preview, each with its verdict-log status (T123)."""
+    rows = []
+    for row in motion_sources.load_register():
+        if not row.get("preview"):
+            continue
+        rows.append(
+            {
+                "id": row.get("id", "?"),
+                "kind": row.get("kind", "-"),
+                "window": row.get("window_frames"),
+                "preview": row.get("preview", ""),
+                "status": motion_sources.guide_status(row, log),
+            }
+        )
+    return rows
+
+
+def render(rows: list[dict[str, Any]], guides: list[dict[str, Any]] | None = None) -> str:
     judged = [r for r in rows if isinstance(r.get("verdict"), dict)]
     counts = dict.fromkeys(verdict_export.REASON_TAGS, 0)
     for r in judged:
@@ -131,6 +150,28 @@ def render(rows: list[dict[str, Any]]) -> str:
         lines.append(f"| `{r['stem']}` | {prompt} | {route} | {v} | {tags} | {note} |")
     lines += [
         "",
+        "## Guide previews (motion-source register + verdict log)",
+        "",
+    ]
+    if guides:
+        lines += [
+            "| guide | kind | window (source frames) | preview | status |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for g in guides:
+            window = "-".join(str(f) for f in g["window"]) if g.get("window") else "-"
+            lines.append(
+                f"| `{g['id']}` | {g['kind']} | {window} | `{g['preview']}` | {g['status']} |"
+            )
+        lines.append("")
+        lines.append(
+            "A guide is approved only by a `keep` on its `composite.png` or `strip_skeleton.png`; "
+            "`motion_sources.py --check` gates every fun_control take on that (T117/T123)."
+        )
+    else:
+        lines.append("_No registered guide previews._")
+    lines += [
+        "",
         "## Do / don't for prompts (derived from the notes above)",
         "",
     ]
@@ -157,9 +198,11 @@ def main(argv: list[str] | None = None) -> int:
     log = args.log or verdict_export.default_log()
     rows = collect_rows(args.clips_root, log)
     if not rows:
+        # bare CI has no temp records (and no dashboard log); nothing to be stale against
         print(f"clip-lessons: no take records under {args.clips_root}; nothing to check")
         return 0
-    text = render(rows)
+    guides = guide_rows(log)
+    text = render(rows, guides)
     if args.check:
         current = args.doc.read_text(encoding="utf-8") if args.doc.is_file() else ""
         if current != text:

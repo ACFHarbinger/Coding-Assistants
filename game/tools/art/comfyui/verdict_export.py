@@ -136,6 +136,28 @@ def latest_per_ogv(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return latest_per_path(rows, suffix=".ogv")
 
 
+# T123: a guide preview is approved by a `keep` on its composite.png OR its
+# strip_skeleton.png (same guide directory) — both are review surfaces of one guide.
+PREVIEW_STRIP = "strip_skeleton.png"
+
+
+def guide_preview_paths(preview: str) -> list[str]:
+    """All clips-relative paths whose verdict speaks for one guide preview."""
+    directory = preview.rsplit("/", 1)[0] if "/" in preview else "."
+    return [preview, f"{directory}/{PREVIEW_STRIP}"]
+
+
+def guide_verdict(preview: str, log: Path) -> dict[str, Any] | None:
+    """Newest verdict row across a guide's preview surfaces (composite + strip), or None."""
+    latest = latest_per_path(load_verdicts(log))
+    best: dict[str, Any] | None = None
+    for path in guide_preview_paths(preview):
+        row = latest.get(path)
+        if row is not None and (best is None or int(row.get("ts", 0)) >= int(best.get("ts", 0))):
+            best = row
+    return best
+
+
 def fold(log: Path, clips_root: Path, write: bool) -> list[str]:
     """Fold verdicts into take records. Returns change descriptions (empty = nothing to do)."""
     latest = latest_per_ogv(load_verdicts(log))
