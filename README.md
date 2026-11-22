@@ -21,5 +21,5 @@ slow motion, a loop switch, side-by-side compare and the take record beside them
 stills open full size; `.glb` models open in a dependency-free orbit viewer
 (geometry and base colour only). Your verdict (keep / maybe / reject, a note, and
 "I watched every frame") is appended to `media/verdicts.jsonl` in the data folder.
-The desk never writes to a media root and never decides for you. Godot loads only
+The desk never writes to a media root and never decides for you. The header worktree picker lists every `git worktree list` entry of this repo. Tick one or more trees to **read**; Media and Gallery merge their files, each tagged with its worktree id so the same relative path in two trees stays distinct. Choose exactly one **write** target (any allowlisted tree) for blind pair reviews and reveals, which are written into that tree's `game/build/art_samples`. Verdicts stay under `$ROGUE_PLAY_DATA` and are tagged with the item's worktree id. Environment overrides `ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still win. The running checkout is the default read set and write target. `repo_root()`, pipeline jobs, workflows and the model ledger stay on the checkout that is serving the API. Godot loads only
 Theora `.ogv`; the browser build plays the generator's `.mp4` as well.

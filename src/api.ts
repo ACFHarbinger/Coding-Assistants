@@ -1,5 +1,7 @@
 /** Loopback client. A request never leaves 127.0.0.1 or localhost. */
 
+export const WORKTREES_CHANGED = "rp-desk-worktrees";
+
 export const DEFAULT_CONTROL_URL = "http://127.0.0.1:8877";
 
 let resolvedBase = "";
@@ -65,6 +67,11 @@ export async function getJson<T>(path: string): Promise<T> {
 
 export async function postJson<T>(path: string, payload: unknown): Promise<T> {
   const response = await fetch(`${controlBase()}${path}`, options("POST", JSON.stringify(payload), "application/json"));
+  return (await read(response)) as T;
+}
+
+export async function putJson<T>(path: string, payload: unknown): Promise<T> {
+  const response = await fetch(`${controlBase()}${path}`, options("PUT", JSON.stringify(payload), "application/json"));
   return (await read(response)) as T;
 }
 

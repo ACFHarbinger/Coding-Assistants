@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { controlBase, getJson } from "../api";
+import { controlBase, getJson, WORKTREES_CHANGED } from "../api";
 
-type Listing = { path: string; dirs: string[]; images: string[]; truncated: boolean };
+type GalleryImage = { name: string; worktree?: string };
+type Listing = { path: string; dirs: string[]; images: Array<string | GalleryImage>; truncated: boolean };
+
+function asImages(images: Array<string | GalleryImage> | undefined): GalleryImage[] {
+  return (images || []).map((item) => (typeof item === "string" ? { name: item } : item));
+}
+
+function imageKey(image: GalleryImage): string {
+  return image.worktree ? `${image.worktree}::${image.name}` : image.name;
+}
+
 
 const THUMB_MIN = 60;
 const THUMB_MAX = 700;
@@ -24,9 +34,10 @@ function loadThumb(): number {
   }
 }
 
-function imageUrl(rel: string, version = 0): string {
+function imageUrl(rel: string, version = 0, worktree?: string): string {
   const bust = version ? `&v=${version}` : "";
-  return `${controlBase()}/gallery/image?path=${encodeURIComponent(rel)}${bust}`;
+  const tree = worktree ? `&worktree=${encodeURIComponent(worktree)}` : "";
+  return `${controlBase()}/gallery/image?path=${encodeURIComponent(rel)}${tree}${bust}`;
 }
 
 function extractSeed(name: string): string | null {
@@ -60,6 +71,12 @@ export function Gallery() {
       .finally(() => setLoading(false));
   }, [dir, reloadTick]);
 
+  useEffect(() => {
+    const onChange = () => setReloadTick((n) => n + 1);
+    window.addEventListener(WORKTREES_CHANGED, onChange);
+    return () => window.removeEventListener(WORKTREES_CHANGED, onChange);
+  }, []);
+
   const join = (name: string) => (dir ? `${dir}/${name}` : name);
   const up = () => {
     setOpen("");
@@ -68,12 +85,13 @@ export function Gallery() {
 
   const segments = useMemo(() => (dir ? dir.split("/").filter(Boolean) : []), [dir]);
 
+  const allImages = useMemo(() => asImages(listing?.images), [listing]);
+
   const filteredImages = useMemo(() => {
-    const raw = listing?.images || [];
     const q = query.trim().toLowerCase();
-    if (!q) return raw;
-    return raw.filter((name) => name.toLowerCase().includes(q));
-  }, [listing, query]);
+    if (!q) return allImages;
+    return allImages.filter((image) => image.name.toLowerCase().includes(q));
+  }, [allImages, query]);
 
   const changeThumb = (px: number) => {
     const v = Math.round(clamp(px, THUMB_MIN, THUMB_MAX));
@@ -112,12 +130,13 @@ export function Gallery() {
     };
   });
 
-  const index = open ? filteredImages.indexOf(open) : -1;
+  const openImage = useMemo(() => filteredImages.find((image) => imageKey(image) === open) || allImages.find((image) => imageKey(image) === open) || null, [filteredImages, allImages, open]);
+  const index = openImage ? filteredImages.findIndex((image) => imageKey(image) === open) : -1;
 
   const step = (delta: number) => {
     if (filteredImages.length === 0) return;
     const base = index >= 0 ? index : 0;
-    setOpen(filteredImages[(base + delta + filteredImages.length) % filteredImages.length]);
+    setOpen(imageKey(filteredImages[(base + delta + filteredImages.length) % filteredImages.length]));
   };
 
   useEffect(() => {
@@ -154,7 +173,7 @@ export function Gallery() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const allCount = listing?.images.length || 0;
+  const allCount = allImages.length;
 
   return (
     <div className="grid">
@@ -259,13 +278,14 @@ export function Gallery() {
         </p>
       </section>
 
-      {open && (
+      {openImage && (
         <section className="card grid-wide">
           <h2>
-            <span>{open}</span>
+            <span>{openImage ? openImage.name : open}</span>
             <span className="badge badge-accent">
               {index >= 0 ? `${index + 1} of ${filteredImages.length}` : open}
-              {extractSeed(open) ? ` · seed ${extractSeed(open)}` : ""}
+              {openImage && extractSeed(openImage.name) ? ` · seed ${extractSeed(openImage.name)}` : ""}
+              {openImage?.worktree ? ` · ${openImage.worktree}` : ""}
             </span>
           </h2>
           <div className="toolbar">
@@ -306,8 +326,8 @@ export function Gallery() {
             style={{ overflow: "auto", maxWidth: "100%", maxHeight: "80vh", textAlign: "center", background: "#090605", padding: "0.5rem", borderRadius: "6px" }}
           >
             <img
-              src={imageUrl(join(open), reloadTick)}
-              alt={open}
+              src={openImage ? imageUrl(join(openImage.name), reloadTick, openImage.worktree) : ""}
+              alt={openImage ? openImage.name : open}
               onLoad={(event) => setNatural(event.currentTarget.naturalWidth)}
               style={
                 zoom === null || !natural
@@ -372,18 +392,19 @@ export function Gallery() {
           className="thumb-grid"
           ref={gridRef}
           style={{ "--thumb-size": `${thumbPx}px` } as React.CSSProperties}>
-          {filteredImages.map((name) => {
-            const seed = extractSeed(name);
+          {filteredImages.map((image) => {
+            const seed = extractSeed(image.name);
+            const key = imageKey(image);
             return (
               <button
-                key={name}
+                key={key}
                 type="button"
                 className="quiet thumb-card"
-                aria-current={name === open ? "true" : undefined}
-                onClick={() => setOpen(name)}
+                aria-current={key === open ? "true" : undefined}
+                onClick={() => setOpen(key)}
               >
-                <img src={imageUrl(join(name), reloadTick)} alt={name} loading="lazy" />
-                <span className="thumb-caption">{name}</span>
+                <img src={imageUrl(join(image.name), reloadTick, image.worktree)} alt={image.name} loading="lazy" />
+                <span className="thumb-caption">{image.worktree ? `${image.name} · ${image.worktree}` : image.name}</span>
                 {seed && (
                   <span className="badge" style={{ marginTop: "0.25rem", fontSize: "0.68rem" }}>
                     seed {seed}

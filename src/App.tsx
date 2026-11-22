@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getJson } from "./api";
+import { getJson, putJson, WORKTREES_CHANGED } from "./api";
 import { Blind } from "./screens/Blind";
 import { Curate } from "./screens/Curate";
 import { Drafts } from "./screens/Drafts";
@@ -21,6 +21,26 @@ import { Search } from "./screens/Search";
 import { Dataset } from "./screens/Dataset";
 
 export type ThemeId = "velvet" | "obsidian" | "parchment";
+
+export interface WorktreeEntry {
+  id: string;
+  path: string;
+  branch: string | null;
+  detached: boolean;
+  is_current: boolean;
+}
+
+export interface WorktreeState {
+  worktrees: WorktreeEntry[];
+  read: string[];
+  write: string;
+}
+
+
+function worktreeLabel(entry: WorktreeEntry): string {
+  const extra = entry.is_current ? " (this desk)" : entry.detached ? " (detached)" : entry.branch ? ` (${entry.branch})` : "";
+  return `${entry.id}${extra}`;
+}
 
 export interface NavLinkItem {
   id: string;
@@ -78,6 +98,8 @@ export function App() {
   const [healthState, setHealthState] = useState<"checking" | "online" | "offline">("checking");
   const [filter, setFilter] = useState("");
   const [theme, setTheme] = useState<ThemeId>(initialTheme);
+  const [worktrees, setWorktrees] = useState<WorktreeState | null>(null);
+  const [worktreeError, setWorktreeError] = useState("");
   const filterRef = useRef<HTMLInputElement | null>(null);
 
   const checkHealth = useCallback(() => {
@@ -105,9 +127,34 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  const loadWorktrees = useCallback(() => {
+    getJson<WorktreeState>("/worktrees")
+      .then((body) => {
+        setWorktrees(body);
+        setWorktreeError("");
+      })
+      .catch((error: unknown) => {
+        setWorktreeError(error instanceof Error ? error.message : "could not load worktrees");
+      });
+  }, []);
+
   useEffect(() => {
     checkHealth();
-  }, [checkHealth]);
+    loadWorktrees();
+  }, [checkHealth, loadWorktrees]);
+
+  const applyWorktrees = async (next: { read: string[]; write: string }) => {
+    if (next.read.length === 0) return;
+    setWorktreeError("");
+    try {
+      const body = await putJson<WorktreeState>("/worktree", next);
+      setWorktrees(body);
+      window.dispatchEvent(new Event(WORKTREES_CHANGED));
+    } catch (error: unknown) {
+      setWorktreeError(error instanceof Error ? error.message : "could not update worktrees");
+      loadWorktrees();
+    }
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -224,7 +271,55 @@ export function App() {
               <span className={`status-dot ${healthState}`} />
               <span className="muted">{health}</span>
             </span>
-            <button type="button" className="quiet sm" onClick={checkHealth} title="Re-check loopback control server health">
+            {worktrees && worktrees.worktrees.length > 0 && (
+              <div className="worktree-picker">
+                <fieldset>
+                  <legend>Read</legend>
+                  <div className="worktree-reads" role="group" aria-label="Worktrees to read from">
+                    {worktrees.worktrees.map((entry) => {
+                      const checked = worktrees.read.includes(entry.id);
+                      return (
+                        <label key={entry.id} title={entry.path}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={checked && worktrees.read.length === 1}
+                            onChange={(event) => {
+                              const read = event.target.checked
+                                ? [...worktrees.read, entry.id]
+                                : worktrees.read.filter((id) => id !== entry.id);
+                              void applyWorktrees({ read, write: worktrees.write });
+                            }}
+                          />
+                          {worktreeLabel(entry)}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <label>
+                  Write
+                  <select
+                    aria-label="Worktree to write to"
+                    value={worktrees.write}
+                    onChange={(event) => {
+                      void applyWorktrees({ read: worktrees.read, write: event.target.value });
+                    }}
+                  >
+                    {worktrees.worktrees.map((entry) => (
+                      <option key={entry.id} value={entry.id} title={entry.path}>
+                        {worktreeLabel(entry)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span className="worktree-active" aria-live="polite">
+                  Reading {worktrees.read.join(", ") || "—"} · write {worktrees.write}
+                </span>
+              </div>
+            )}
+            {worktreeError && <span className="error">{worktreeError}</span>}
+            <button type="button" className="quiet sm" onClick={() => { checkHealth(); loadWorktrees(); }} title="Re-check loopback control server health">
               Check desk
             </button>
           </div>
