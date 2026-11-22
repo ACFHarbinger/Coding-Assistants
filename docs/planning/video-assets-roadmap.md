@@ -101,6 +101,8 @@ Community practice, same source: the agent proposes the fix in plain language be
 
 ## 6. Phase 0 tickets — decisions and audits
 
+**Evidence update, 2026-11-22:** The checklists below preserve the original acceptance criteria and have not all been reconciled with the issues. On main, the shortlists and owner picks are in `roadmap-proposals/shortlists.md` §5; the clip schema and GPU-free dry run exist, with two initial sheets; the manifest draft and loader change are in `roadmap-proposals/manifest-v2.md` and `game/scripts/ui/asset_manifest.gd`; the video-support check is in `godot-video-support-check.md`; the export audit and approved exclusions are in `export-content-audit.md` and `game/export_presets.cfg`; and the owner accepted the starting motion thresholds in decision 26. The card comparison was captured, but the owner has not yet selected an aspect ratio. A packaged export still needs verification. Consult the individual evidence and issue before treating any whole ticket as complete.
+
 ### P0-1. Shortlist locked stills and the first sprite character
 
 - **Reuse / new:** new
