@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.measured-cut.motion.parry",
+  "variant": "parry",
+  "tests": "Defence version with a clear incoming threat: does reacting to an opponent's attack (body twists away, dagger meets the attack, then a counter-step) read as defending?",
+  "motion": "Same woman and same room. Flat 2D anime cel shading with the same ink lines and the same warm flat colours. An opponent attacks her from the front, toward the viewer. She holds a small pocket dagger firmly in her right fist. She twists her hips and shoulders to the side to dodge, her back foot pivoting, and her right arm sweeps the dagger across in front of her to knock the attack aside. Then she steps forward with her front foot and returns to her wide stance, her eyes locked on the opponent. Her ponytail, jacket and skirt swing with the turn. The dagger stays the same small length, shorter than her hand. Her free left hand stays open for balance. The camera stays still.",
+  "sheet": "game/tools/art/comfyui/clips/measured-cut.json",
+  "beat": "blade-ready",
+  "source_still": "art/concepts/cards/measured_cut-locked.jpg",
+  "live_prompt": false
+}

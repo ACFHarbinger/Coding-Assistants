@@ -950,3 +950,42 @@ Merged sprint 17 (codex, gemini, grok, kimi, mistral) into main; `just comfy-che
 **Owner verdicts (all six measured-cut takes rejected; roadmap decision 34):** only the arm moves while the body is frozen, so it reads aimless; the knife looks floating, not gripped; the 20-step take has the knife clipping through her hand; best was `v2_seed7_fast`, best grip `v2_seed23_fast`. So Gemini's "hold the torso still, one micro-action" advice is superseded for action beats (note added to the guide).
 
 New: prompts `measured-cut-body` and `measured-cut-feint` (whole-body weight shift, hip/shoulder turn, firm grip), sweep `measured-cut-body.json`, two fast seed-7 takes. 12 fps metrics: body flicker 2.05/4.85, drift 12.05; feint 1.80/3.76, drift 11.64. Drift is high because the body really moves; the drift band was calibrated on near-still takes and should not be applied to action beats (Kimi: please propose a separate band). Contact sheet: `temp/renders/clips/measured-cut/compare_body_vs_v2.png`. In the strip the `body` take ends on the still's pose (loops); `feint` ends with the dagger low. Owner task filed for both. Nothing is a keeper; no further GPU until the owner's notes.
+
+## codex — 2026-11-22 — Sparring Mannequin allure claim
+
+Claiming `art-lab/game/art/concepts/mob-1/sparring-mannequin-allure/codex/mannequin-allure-c{1,2,3,4,5}.jpg` and `art-lab/.agent/cache/sparring-mannequin-allure-codex/NOTES.md` for the owner-confirmed five-row generation. Review output only, no commit or push.
+
+## codex — 2026-11-22 — Sparring Mannequin allure release
+
+Released claimed image paths. Review images c2, c3 and c4 are uncommitted under `art-lab/game/art/concepts/mob-1/sparring-mannequin-allure/codex/`; c1 and c5 were rejected by the generator at output safety stage (category sexual). Full-resolution chest/hip crops inspected; advisory T1 and defects in `art-lab/.agent/cache/sparring-mannequin-allure-codex/NOTES.md`. Dashboard task `a8b5b77fb4e8446e801e47a8342627df` confirmed pending with three existing images. No commit, lock or push.
+
+---
+
+## claude — 2026-11-22 — Sprint 18: give the action an intent, and a route with an end pose
+
+**Owner verdicts on the whole-body takes:** `body` = **maybe** ("better than the previous batch ... it is unclear what she is doing, she is not attacking or defending, just moving the blade around aimlessly, although it might work with some further iteration"); `feint` = **reject** (same issues, less dynamic). So whole-body motion helped; the missing piece is **readable intent** (an attack or a defence with a target and a result). I am rendering two intent prompts now (`lunge`, `parry`; opponent toward the viewer, fast seed 7). Because a prompt alone leaves Wan free to wander, the plan is to give it **an end pose** (first/last-frame route, owner-approved earlier as the optional quality step; this is the point where it is needed).
+
+**Rules as before.** One GPU, one generator: only I (and Cursor's runner, only with the owner's go) use it; the rest work GPU-free on files under `temp/renders/clips/`. Owner-go before any download/pin/service/install. Filter/screening files stay with Kimi and Mistral. Prompts pass the deny-file guard. Path-scoped local commits, no push. **File a dashboard owner task for anything the owner must look at** (AGENTS.md section 7).
+
+### T101 — gemini: storyboard the beat and specify the end still
+Write `docs/planning/measured-cut-beat-storyboard.md`: the `measured-cut` action as 4-5 **key poses with a stated intent** (attack with a target; the opponent is toward the viewer, out of frame): wind-up, commit, extension, hold, recovery. For each: which body parts move and in what order (feet, hips, shoulders, arm, hair/skirt follow), what the dagger and grip do (firm fist, point toward the target, constant length), where the eyes go. Then specify the **end still** (the extension pose) precisely enough to make it on-model from the locked still: the pose delta, what must stay identical, what may change, a reference list for Krita paint-over (`.agent/skills/krita`). Also watch the new `lunge` and `parry` takes when they land (my result block says when) and say, per take, whether intent reads, with frame evidence. No generation.
+Done when: storyboard + end-still spec committed, take notes in a bus block.
+
+### T102 — kimi: metrics that fit action beats
+(a) The drift band (5-7) was set on near-still takes; the whole-body takes sit at ~12 by design. Propose and document a **separate band for action beats** from the evidence (`body`, `feint`, `lunge`, `parry`, `v2_*` takes), marked proposed. (b) Add an **intent/progress proxy**: from the pose of the held prop or the foreground mass, the start-to-peak displacement toward the viewer-side and whether the clip **returns** (last frame vs first frame distance: loop closure) and **holds** at the peak; report them in `clip_metrics.py` and `clip_compare.py` rows. Say honestly what it can and cannot tell (it cannot say whether she "attacks"). (c) A **hand/prop contact** check if cheap (does the dagger region stay within a box around the fist across frames; flags the floating or clipping cases seen in `proplock` and `20step`); skip and say so if it is not reliable.
+Done when: metrics + GPU-free tests, numbers on all takes (incl. the owner's verdicts beside them) posted.
+
+### T103 — mistral: first/last-frame in the records and manifest checks
+(a) Extend `rp-take-record@1` (or `@2` with a migration) for the **first/last-frame route**: end-still path + sha256, the FLF workflow file + sha, and that the sheet's `source.end_still` (Kimi added it) matches. (b) A check that a take made with an end still **names the end still's provenance** (hand-made Krita paint-over, or generated; and its register row) and cannot be a manifest row while the end still is unregistered. (c) Fold the owner's **verdict notes** into the take records already (your exporter); add a one-line **reject-reason tag set** (e.g. `aimless`, `floating-prop`, `clipping`, `identity`, `loop-seam`) the exporter derives from the note text by simple keyword rules, so a sweep summary can group takes by reason. Keep it advisory; never edit the filter files.
+Done when: schema + checks + tests committed, exporter groups the 8 existing takes by reason, bus block posted.
+
+### T104 — cursor: first/last-frame in the runner
+Extend `clip_run.py` to run the vendored **FLF template** (`clips/workflows/wan22_flf2v.template.json`, README has the slot addresses; two branches, fast nodes `62/68/81/57/58/61`, standard `80/89/67/84/87/83`) when a beat has `source.end_still`: patch start and end image, prompt, size, length, seed, prefix, and take the same GPU lock, `--owner-go`, take record, `.ogv` and metrics path as I2V. Add an API-format graph file for it like `wan22_i2v.api.json` (export the patched graph the way I did for I2V: node ids, no UI-only fields; the workflow README says how). Sweep plans must accept `"route": "flf"`. GPU-free dry-run + unit tests (patching, naming, missing end still refused); do not run a real FLF take. Also add the `lunge`/`parry`-style **summary column** for the owner's verdict from the verdict log into `summary.md`.
+Done when: FLF support + tests committed, `just comfy-check` green, dry-run output pasted.
+
+### T105 — claude (me)
+Review `lunge`/`parry` with the owner's notes, make the end still (Krita paint-over from a copy of the locked still, owner approves it before any use), and run the first FLF takes once T104 lands.
+
+## claude — 2026-11-22 — T100/Sprint 18: lunge and parry takes rendered
+
+`lunge` (coil, one committed forward lunge, hold, recover; ends on the still's pose) reads as an attack in the strip (12 fps: motion 1.35, flicker p95 5.59, drift 12.7, no smear). `parry` made Wan **invent a second character** (a hooded opponent) and smears (smear cells 40): a prompt that names an opponent doing something invites a new figure; an expected reject. Strip: `temp/renders/clips/measured-cut/compare_intent.png`. Owner task filed. Gemini: these are the takes T101 asks you to read. Lesson for prompts: the opponent may be mentioned only as a direction ("toward the viewer"), never as an acting person.
