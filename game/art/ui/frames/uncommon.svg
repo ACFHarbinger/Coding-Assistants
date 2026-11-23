@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Card frame border: Uncommon (T157, ui.frame.card_uncommon).
+     5:8 aspect (250x400), 9-slice margins 28/36/28/36 (56/72/56/72 at 2x).
+     Plum cel border with mustard inner trim rail and gold diamond corner clasps. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="400" viewBox="0 0 250 400">
+  <!-- Main hollow border band (plum_base) -->
+  <path d="M 16 4 H 234 L 246 16 V 384 L 234 396 H 16 L 4 384 V 16 Z
+           M 18 18 V 382 H 232 V 18 Z"
+        fill="#5C2A5A" fill-rule="evenodd"/>
+  <!-- Upper-left cel highlight bevel (315deg light) -->
+  <path d="M 16 4 H 234 L 230 10 H 18 L 10 18 V 380 L 4 384 V 16 Z"
+        fill="#8F4B88"/>
+  <!-- Crisp upper-left specular rim on top-left rails -->
+  <path d="M 28 7 H 222" stroke="#D98CD2" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 7 36 V 364" stroke="#D98CD2" stroke-width="2" stroke-linecap="round"/>
+  <!-- Lower-right cel shadow bevel -->
+  <path d="M 246 16 V 384 L 234 396 H 16 L 20 390 H 232 L 240 382 V 20 Z"
+        fill="#16192E"/>
+  <!-- Inner mustard trim rail (stretches cleanly along all 4 sides) -->
+  <rect x="14" y="14" width="222" height="372" rx="2"
+        fill="none" stroke="#D69A3A" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Outer and inner ink outlines -->
+  <path d="M 16 4 H 234 L 246 16 V 384 L 234 396 H 16 L 4 384 V 16 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="16" y="16" width="218" height="368" rx="1"
+        fill="none" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Stepped gold corner clasps + diamond pips (strictly inside 28x36 9-slice boxes) -->
+  <!-- Top-Left -->
+  <path d="M 4 34 V 16 L 16 4 H 27 V 13 H 20 L 13 20 V 34 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="12,6 18,12 12,18 6,12" fill="#F2C56B" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Top-Right -->
+  <path d="M 223 4 H 234 L 246 16 V 34 H 237 V 20 L 230 13 H 223 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="238,6 244,12 238,18 232,12" fill="#F2C56B" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Bottom-Left -->
+  <path d="M 4 366 H 13 V 380 L 20 387 H 27 V 396 H 16 L 4 384 Z"
+        fill="#9A661C" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="12,382 18,388 12,394 6,388" fill="#D69A3A" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Bottom-Right -->
+  <path d="M 246 366 V 384 L 234 396 H 223 V 387 H 230 L 237 380 V 366 Z"
+        fill="#9A661C" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="238,382 244,388 238,394 232,388" fill="#D69A3A" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+</svg>
