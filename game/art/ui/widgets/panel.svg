@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI 9-slice widget: Panel Container (T168, ui.widget.panel).
+     256x256 viewBox; 9-slice margins 32/32/32/32 (64/64/64/64 at 2x).
+     Opaque dark-navy modal/inspector container with cel-beveled steel-navy frame,
+     fine mustard inner trim, and gold-riveted corner brackets. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Outer frame body (navy_base) -->
+  <path d="M 16 4 H 240 L 252 16 V 240 L 240 252 H 16 L 4 240 V 16 Z"
+        fill="#252A4A"/>
+  <!-- Upper-left cel highlight bevel (315deg light) -->
+  <path d="M 16 4 H 240 L 236 10 H 18 L 10 18 V 236 L 4 240 V 16 Z"
+        fill="#3E4878"/>
+  <!-- Lower-right cel shadow bevel -->
+  <path d="M 252 16 V 240 L 240 252 H 16 L 20 246 H 238 L 246 238 V 20 Z"
+        fill="#16192E"/>
+  <!-- Fine stretchable mustard trim inlay -->
+  <rect x="13" y="13" width="230" height="230" rx="3"
+        fill="none" stroke="#D69A3A" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Recessed opaque interior surface -->
+  <rect x="16" y="16" width="224" height="224" rx="2"
+        fill="#16192E" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Subtle inner top-left depth band inside panel -->
+  <path d="M 32 19 H 224" stroke="#252A4A" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 19 32 V 224" stroke="#252A4A" stroke-width="2" stroke-linecap="round"/>
+  <!-- Outer ink outline -->
+  <path d="M 16 4 H 240 L 252 16 V 240 L 240 252 H 16 L 4 240 V 16 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Gold-riveted corner brackets (strictly inside 32x32 9-slice corner boxes) -->
+  <!-- Top-Left -->
+  <path d="M 4 30 V 16 L 16 4 H 30 V 13 H 18 L 13 18 V 30 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="11" cy="11" r="2.2" fill="#FFF5E4" stroke="#1E1824" stroke-width="1.5"/>
+  <!-- Top-Right -->
+  <path d="M 226 4 H 240 L 252 16 V 30 H 243 V 18 L 238 13 H 226 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="245" cy="11" r="2.2" fill="#F2C56B" stroke="#1E1824" stroke-width="1.5"/>
+  <!-- Bottom-Left -->
+  <path d="M 4 226 H 13 V 238 L 18 243 H 30 V 252 H 16 L 4 240 Z"
+        fill="#9A661C" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="11" cy="245" r="2.2" fill="#F2C56B" stroke="#1E1824" stroke-width="1.5"/>
+  <!-- Bottom-Right -->
+  <path d="M 252 226 V 240 L 240 252 H 226 V 243 H 238 L 243 238 V 226 Z"
+        fill="#9A661C" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="245" cy="245" r="2.2" fill="#D69A3A" stroke="#1E1824" stroke-width="1.5"/>
+</svg>

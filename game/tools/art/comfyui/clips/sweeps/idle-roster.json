@@ -1,7 +1,7 @@
 {
   "format": "rp-clip-sweep@1",
   "id": "idle-roster",
-  "note": "T156 (gemini-2): idle prompts for 3 owner-locked T1 combat stills (strike, block, advance) styled after the owner-kept measured-cut-idle-alert. Dry-run only; generation waits for owner go.",
+  "note": "T156/T167 (gemini-2): idle prompts for 3 owner-locked T1 combat stills (strike, block, advance) refined for natural coupled arm breathing (docs/planning/idle-stiffness.md). Fast branch only (4-step LightX2V, cfg=1); 20-step rejected for stiff arm pumping. Dry-run only; generation waits for owner go.",
   "cells": [
     {
       "sheet": "strike",

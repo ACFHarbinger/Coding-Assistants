@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI 9-slice widget: Tooltip Frame (T168, ui.widget.tooltip).
+     192x96 viewBox; 9-slice margins 16/16/16/16 (32/32/32/32 at 2x).
+     Compact dark-plum cel callout with warm gold inner trim and crisp ink outline
+     for high legibility over dark and light surfaces. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="96" viewBox="0 0 192 96">
+  <!-- Outer plum border shell -->
+  <path d="M 10 3 H 182 L 189 10 V 86 L 182 93 H 10 L 3 86 V 10 Z"
+        fill="#5C2A5A"/>
+  <!-- Upper-left cel rim highlight -->
+  <path d="M 10 3 H 182 L 179 8 H 12 L 8 12 V 83 L 3 86 V 10 Z"
+        fill="#8F4B88"/>
+  <!-- Crisp upper-left ivory highlight on stretchable top rail -->
+  <path d="M 16 6 H 176" stroke="#D98CD2" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Lower-right cel shadow rim -->
+  <path d="M 189 10 V 86 L 182 93 H 10 L 13 88 H 180 L 184 84 V 13 Z"
+        fill="#16192E"/>
+  <!-- Dark high-contrast tooltip body with fine mustard accent border -->
+  <rect x="8" y="8" width="176" height="80" rx="2"
+        fill="#16192E" stroke="#D69A3A" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Outer ink outline -->
+  <path d="M 10 3 H 182 L 189 10 V 86 L 182 93 H 10 L 3 86 V 10 Z"
+        fill="none" stroke="#1E1824" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Subtle gold corner dots (strictly inside 16x16 corner boxes) -->
+  <circle cx="9.5" cy="9.5" r="1.8" fill="#FFF5E4" stroke="#1E1824" stroke-width="1.2"/>
+  <circle cx="182.5" cy="9.5" r="1.8" fill="#F2C56B" stroke="#1E1824" stroke-width="1.2"/>
+  <circle cx="9.5" cy="86.5" r="1.8" fill="#F2C56B" stroke="#1E1824" stroke-width="1.2"/>
+  <circle cx="182.5" cy="86.5" r="1.8" fill="#D69A3A" stroke="#1E1824" stroke-width="1.2"/>
+</svg>
