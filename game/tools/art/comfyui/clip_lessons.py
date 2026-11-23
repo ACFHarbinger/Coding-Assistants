@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Lessons ledger for clips: `docs/planning/clip-lessons.md` from the take records (T109).
 
-Reads every `*.take.json` under the clips root and the dashboard verdict log
-(read-only), and renders one markdown table — take, prompt variant, route/branch,
-verdict, reason tags, the owner's note verbatim — plus a short "do / don't for
-prompts" section whose rules are derived only from those notes (each rule cites
-the verdicts it comes from). Sprint-20 rule included: hand-placed joint motions
-are rejected as guides; guide motion must come from a registered source
+Reads every `*.take.json` under the clips root and every `*.rig.json` under the
+rigs root (`temp/renders/rigs`, T139) plus the dashboard verdict log (read-only),
+and renders markdown tables — takes (prompt variant, route/branch, guide, verdict,
+reason tags, the owner's note verbatim) and rig clips (keys, parts set, source
+still, verdict) — plus a short "do / don't for prompts" section whose rules are
+derived only from those notes (each rule cites the verdicts it comes from). Sprint-20
+rule included: hand-placed joint motions are rejected as guides; guide motion must come
+from a registered source
 (`clips/motion-sources.jsonl`, see motion_sources.py).
 
 GPU-free. Run from the repo root:
@@ -28,10 +30,12 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 import motion_sources  # noqa: E402  (register rows for the guide section)
+import rig_record  # noqa: E402  (rig-clip records, T139)
 import verdict_export  # noqa: E402  (reuses the verdict log reader; read-only here)
 
 REPO_ROOT = TOOLS.parents[3]
 CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
+RIGS_ROOT = REPO_ROOT / "temp" / "renders" / "rigs"
 DOC_PATH = REPO_ROOT / "docs" / "planning" / "clip-lessons.md"
 
 # Do/don't rules derived from the owner verdict notes. Each cites the verdict
@@ -72,6 +76,13 @@ RULES = [
         "fun-slash fast rejects ts 1795387531/1795387534; "
         "s075 preview reject ts 1795387553-1795387558",
     ),
+    (
+        "A full-body video-gen swing is rejected even on the 20-step branch — the body and "
+        "face distort (distortion in {distortion} of {judged} judged takes). Build the attack "
+        "as a 2D cut-out rig (sprite-rig-2d.md) and use Wan only for subtle motion on the "
+        "locked still.",
+        "fun-slash 20-step rejects ts 1795398547/1795398568; sprint-25 owner decision (T139)",
+    ),
 ]
 
 
@@ -108,6 +119,33 @@ def collect_rows(clips_root: Path, log: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def collect_rig_rows(rigs_root: Path, log: Path) -> list[dict[str, Any]]:
+    """One row per rig-clip record (T139): record fields + latest verdict (log root "rigs")."""
+    latest = verdict_export.latest_per_ogv(verdict_export.load_rig_verdicts(log))
+    rows: list[dict[str, Any]] = []
+    for record_path in rig_record.find_records(rigs_root):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        rel_dir = record_path.parent.relative_to(rigs_root).as_posix()
+        stem = record_path.name[: -len(rig_record.RECORD_SUFFIX)]
+        rel_ogv = f"{rel_dir}/{stem}.ogv" if rel_dir != "." else f"{stem}.ogv"
+        verdict = record.get("owner_verdict")
+        if not isinstance(verdict, dict):
+            row = latest.get(rel_ogv)
+            if row is not None:
+                note = str(row.get("note", ""))
+                verdict = {
+                    "verdict": str(row.get("verdict", "")),
+                    "ts": int(row.get("ts", 0)),
+                    "note": note,
+                    "reason_tags": verdict_export.derive_reason_tags(note),
+                }
+        rows.append({"stem": stem, "record": record, "verdict": verdict})
+    return rows
+
+
 def guide_rows(log: Path) -> list[dict[str, Any]]:
     """Register rows with a preview, each with its verdict-log status (T123)."""
     rows = []
@@ -126,7 +164,11 @@ def guide_rows(log: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def render(rows: list[dict[str, Any]], guides: list[dict[str, Any]] | None = None) -> str:
+def render(
+    rows: list[dict[str, Any]],
+    guides: list[dict[str, Any]] | None = None,
+    rig_rows: list[dict[str, Any]] | None = None,
+) -> str:
     judged = [r for r in rows if isinstance(r.get("verdict"), dict)]
     counts = dict.fromkeys(verdict_export.REASON_TAGS, 0)
     for r in judged:
@@ -206,6 +248,43 @@ def render(rows: list[dict[str, Any]], guides: list[dict[str, Any]] | None = Non
                     citing.append(f"`{r['stem']}`: {v} {tg}".strip())
             lines.append(f"| `{g['id']}` | {g['status']} | {'; '.join(citing) or '—'} |")
         lines.append("")
+    rig_rows = rig_rows or []
+    lines += [
+        "",
+        "## Rig clips (2D cut-out rig, T139)",
+        "",
+    ]
+    if rig_rows:
+        lines += [
+            "| rig clip | keys | parts set | source still | verdict | reason tags | "
+            "owner note (verbatim) |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for r in rig_rows:
+            rec = r["record"]
+            verdict = r.get("verdict") if isinstance(r.get("verdict"), dict) else None
+            v = str(verdict.get("verdict", "—")) if verdict else "— (unjudged)"
+            tags = ", ".join(verdict.get("reason_tags", [])) if verdict else ""
+            note = _cell(str(verdict.get("note", ""))) if verdict else ""
+            keys = str(rec.get("keys_file", "")).split("/")[-1]
+            parts = rec.get("parts", {})
+            parts_id = parts.get("id", "-") if isinstance(parts, dict) else "-"
+            still = rec.get("source_still", {})
+            still_name = (
+                str(still.get("path", "-")).split("/")[-1] if isinstance(still, dict) else "-"
+            )
+            lines.append(
+                f"| `{r['stem']}` | {keys} | {parts_id} | {still_name} | {v} | {tags} | {note} |"
+            )
+        lines.append("")
+        lines.append(
+            "Rig clips are traced by `rig_record.py --check` (part-set register "
+            "`rigs/rig-parts.jsonl`: source still + parts.json + keys sha256 + tool version) "
+            'and their owner verdicts fold from the dashboard log root "rigs" '
+            "(verdict_export.py)."
+        )
+    else:
+        lines.append("_No rig clips yet — the 2D rig path starts in sprint 25 (T136-T140)._")
     lines += [
         "",
         "## Do / don't for prompts (derived from the notes above)",
@@ -223,6 +302,7 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--clips-root", type=Path, default=CLIPS_ROOT)
+    parser.add_argument("--rigs-root", type=Path, default=RIGS_ROOT)
     parser.add_argument(
         "--log", type=Path, default=None, help="verdicts.jsonl (default: dashboard data root)"
     )
@@ -233,12 +313,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     log = args.log or verdict_export.default_log()
     rows = collect_rows(args.clips_root, log)
-    if not rows:
+    rig_rows = collect_rig_rows(args.rigs_root, log)
+    if not rows and not rig_rows:
         # bare CI has no temp records (and no dashboard log); nothing to be stale against
         print(f"clip-lessons: no take records under {args.clips_root}; nothing to check")
         return 0
     guides = guide_rows(log)
-    text = render(rows, guides)
+    text = render(rows, guides, rig_rows)
     if args.check:
         current = args.doc.read_text(encoding="utf-8") if args.doc.is_file() else ""
         if current != text:
@@ -248,11 +329,14 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"clip-lessons: ok ({len(rows)} takes, doc up to date)")
+        print(f"clip-lessons: ok ({len(rows)} takes, {len(rig_rows)} rig clips, doc up to date)")
         return 0
     args.doc.write_text(text, encoding="utf-8")
     judged = sum(1 for r in rows if isinstance(r.get("verdict"), dict))
-    print(f"clip-lessons: wrote {args.doc} ({len(rows)} takes, {judged} judged)")
+    print(
+        f"clip-lessons: wrote {args.doc} ({len(rows)} takes, {judged} judged, "
+        f"{len(rig_rows)} rig clips)"
+    )
     return 0
 
 

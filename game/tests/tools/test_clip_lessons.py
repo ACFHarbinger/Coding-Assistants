@@ -91,6 +91,48 @@ class ClipLessonsTests(unittest.TestCase):
         self.assertIn("texture-noise", text)
         self.assertIn("s075", text)
 
+    def test_rules_include_full_body_swing_distortion(self) -> None:
+        # T139: the ledger records that a full-body video-gen swing distorts even on
+        # the 20-step branch -> build the attack as a 2D rig
+        text = clip_lessons.render([])
+        self.assertIn("2D cut-out rig", text)
+        self.assertIn("20-step", text)
+        self.assertIn("ts 1795398547/1795398568", text)
+
+    def test_render_rig_section_empty_and_with_clip(self) -> None:
+        # T139: rig clips get their own ledger section; empty without records
+        text = clip_lessons.render([], [], [])
+        self.assertIn("## Rig clips (2D cut-out rig, T139)", text)
+        self.assertIn("_No rig clips yet", text)
+        rig = {
+            "stem": "attack-01",
+            "record": {
+                "keys_file": "game/tools/art/rigs/attack-01.keys.json",
+                "parts": {"id": "measured-cut-rig"},
+                "source_still": {"path": "game/art/concepts/cards/measured_cut-locked.jpg"},
+                "owner_verdict": {
+                    "verdict": "reject",
+                    "ts": 7,
+                    "note": "warped",
+                    "source": "media/verdicts.jsonl",
+                    "reason_tags": ["distortion"],
+                },
+            },
+            "verdict": {
+                "verdict": "reject",
+                "ts": 7,
+                "note": "warped",
+                "source": "media/verdicts.jsonl",
+                "reason_tags": ["distortion"],
+            },
+        }
+        text = clip_lessons.render([], [], [rig])
+        row = (
+            "| `attack-01` | attack-01.keys.json | measured-cut-rig | "
+            "measured_cut-locked.jpg | reject | distortion | warped |"
+        )
+        self.assertIn(row, text)
+
     def test_unjudged_take_renders_dash(self) -> None:
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)
         text = clip_lessons.render(rows)

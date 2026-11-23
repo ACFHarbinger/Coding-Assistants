@@ -138,6 +138,11 @@ class VerdictExportTests(unittest.TestCase):
             ),
             ["point-cloud", "texture-noise"],
         )
+        # T139: full-body swing distortion (20-step Fun Control reject)
+        self.assertEqual(
+            verdict_export.derive_reason_tags("her face and body are all fucked up, distorted"),
+            ["distortion"],
+        )
         self.assertEqual(verdict_export.derive_reason_tags(""), [])
         self.assertEqual(verdict_export.derive_reason_tags("a lovely take"), [])
 
