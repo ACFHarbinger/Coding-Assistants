@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """Render a 2D cut-out rig to a PNG sequence, a contact strip, and an ogv (T138).
 
+``--check-rest PARTS`` renders frame 0 with zero keys and diffs it against the
+still named by ``source`` (T142). Mean absolute RGB difference over 1.5 fails.
+Per-part ``feather`` (px) softens the alpha edge and ``pad`` (px) adds a
+transparent margin so rotation does not clamp the crop. A keys file
+``painter_order`` (or a key's ``order``) re-seats those parts, back to front,
+into the slots they already occupy, and holds until the next override.
+
 CPU only. Reads ``rp-rig-parts@1`` (part PNG, bbox, canvas pivot) and
 ``rp-rig-keys@1`` (sparse keyframes of rotation, offset and scale, plus an
 easing on the way out of each key). Parent chains hinge on the pivots:
@@ -31,7 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 COMFY_DIR = Path(__file__).resolve().parent / "comfyui"
 if str(COMFY_DIR) not in sys.path:
@@ -41,6 +48,7 @@ import ogv_encode  # noqa: E402
 
 PLATE = (32, 32, 36)
 STRIP_COUNT = 8
+REST_THRESHOLD = 1.5
 EASINGS = ("linear", "ease_in", "ease_out", "ease_in_out")
 
 # Measured-cut chain from the T137 keyframe spec. A parts.json ``parent``
@@ -93,6 +101,8 @@ class PartDef:
     bbox: tuple[int, int, int, int]
     pivot: tuple[float, float]
     parent: str | None
+    feather: float = 0.0
+    pad: int = 0
 
     @property
     def local_pivot(self) -> tuple[float, float]:
@@ -106,6 +116,7 @@ class RigParts:
     order: tuple[str, ...]
     parts: dict[str, PartDef]
     path: Path
+    source: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -135,6 +146,7 @@ class RigKeys:
     hide: dict[int, frozenset[str]]
     fx: dict[int, Path]
     path: Path
+    order_overrides: dict[int, tuple[str, ...]]
 
 
 def rotate_cw(x: float, y: float, degrees: float) -> tuple[float, float]:
@@ -236,7 +248,17 @@ def load_parts(path: Path) -> RigParts:
                 raise ValueError(f"{path}: {name} parent must be a part name or null")
         else:
             parent = DEFAULT_PARENTS.get(name)
-        parts[name] = PartDef(name, path.parent / file_name, box, hinge, parent)
+        feather = 0.0
+        if "feather" in part:
+            feather = _number(part["feather"], f"{name} feather")
+            if feather < 0:
+                raise ValueError(f"{path}: {name} feather must be >= 0")
+        pad = 0
+        if "pad" in part:
+            pad = _int(part["pad"], f"{name} pad")
+            if pad < 0:
+                raise ValueError(f"{path}: {name} pad must be >= 0")
+        parts[name] = PartDef(name, path.parent / file_name, box, hinge, parent, feather, pad)
     for defn in parts.values():
         if defn.parent is not None and defn.parent not in parts:
             raise ValueError(f"{path}: {defn.name} parent {defn.parent} is not a part")
@@ -263,7 +285,12 @@ def load_parts(path: Path) -> RigParts:
         background = path.parent / raw_bg
         if not background.is_file():
             raise FileNotFoundError(f"{path}: missing background {background}")
-    return RigParts((width, height), background, order, parts, path)
+    source = None
+    raw_source = data.get("source")
+    if isinstance(raw_source, str) and raw_source:
+        repo = Path(__file__).resolve().parents[3]
+        source = _resolve(raw_source, path.parent, Path.cwd(), repo)
+    return RigParts((width, height), background, order, parts, path, source)
 
 
 def _check_cycles(parts: dict[str, PartDef]) -> None:
@@ -308,6 +335,19 @@ def _frame_map(raw: object, label: str, frames: int) -> dict[int, object]:
     return out
 
 
+def _order_names(raw: object, label: str) -> tuple[str, ...]:
+    if not isinstance(raw, list) or not raw:
+        raise ValueError(f"{label} must be a list of part names")
+    names: list[str] = []
+    for name in raw:
+        if not isinstance(name, str) or not name:
+            raise ValueError(f"{label} must be a list of part names")
+        names.append(name)
+    if len(set(names)) != len(names):
+        raise ValueError(f"{label} repeats a part")
+    return tuple(names)
+
+
 def load_keys(path: Path) -> RigKeys:
     """Load ``rp-rig-keys@1``. The parts path is beside this file, or repo-relative."""
     data = _obj(json.loads(path.read_text(encoding="utf-8")), str(path))
@@ -327,6 +367,9 @@ def load_keys(path: Path) -> RigKeys:
         raise ValueError(f"{path}: parts must be the parts.json path")
     repo = Path(__file__).resolve().parents[3]
     parts_path = _resolve(parts_raw, path.parent, Path.cwd(), repo)
+    order_overrides: dict[int, tuple[str, ...]] = {}
+    for frame, names in _frame_map(data.get("painter_order"), "painter_order", frames).items():
+        order_overrides[frame] = _order_names(names, f"{path} painter_order[{frame}]")
     raw_keys = data.get("keyframes")
     if not isinstance(raw_keys, list) or not raw_keys:
         raise ValueError(f"{path}: keyframes must be a non-empty list")
@@ -354,6 +397,8 @@ def load_keys(path: Path) -> RigKeys:
         part_raw = key.get("parts", {})
         part_obj = _obj(part_raw, "keyframe parts")
         deltas = {name: _delta(pose, name) for name, pose in part_obj.items()}
+        if "order" in key:
+            order_overrides[frame] = _order_names(key["order"], f"{path} keyframe {frame} order")
         keys.append(Keyframe(frame, easing, root_dx, root_dy, deltas))
     hide: dict[int, frozenset[str]] = {}
     for frame, names in _frame_map(data.get("hide_parts"), "hide_parts", frames).items():
@@ -365,7 +410,7 @@ def load_keys(path: Path) -> RigKeys:
         if not isinstance(rel, str) or not rel:
             raise ValueError(f"{path}: fx_overlays[{frame}] must be a PNG path")
         fx[frame] = _resolve(rel, path.parent, Path.cwd(), repo)
-    return RigKeys(fps, frames, loop, parts_path, tuple(keys), hide, fx, path)
+    return RigKeys(fps, frames, loop, parts_path, tuple(keys), hide, fx, path, order_overrides)
 
 
 def expand_keys(keys: RigKeys, names: list[str]) -> list[ExpandedKey]:
@@ -461,17 +506,82 @@ def world_pivots(
     return cache
 
 
+def apply_order(base: tuple[str, ...], override: tuple[str, ...]) -> tuple[str, ...]:
+    """Re-seat the named parts, back to front, into the slots they already occupy."""
+    missing = [name for name in override if name not in base]
+    if missing:
+        raise ValueError(f"painter_order names unknown parts {missing}")
+    slots = sorted(base.index(name) for name in override)
+    ordered = list(base)
+    for slot, name in zip(slots, override, strict=True):
+        ordered[slot] = name
+    return tuple(ordered)
+
+
+def order_at(overrides: dict[int, tuple[str, ...]], index: int) -> tuple[str, ...] | None:
+    """The painter-order override in effect at ``index``. Later keys replace earlier ones."""
+    current = None
+    for frame in sorted(overrides):
+        if frame > index:
+            break
+        current = overrides[frame]
+    return current
+
+
+def _pad_image(
+    image: Image.Image, pad: int, pivot: tuple[float, float]
+) -> tuple[Image.Image, tuple[float, float]]:
+    """Transparent margin so a rotated crop is not clamped at the bbox edge."""
+    if pad <= 0:
+        return image, pivot
+    width, height = image.size
+    padded = Image.new("RGBA", (width + 2 * pad, height + 2 * pad), (0, 0, 0, 0))
+    padded.paste(image, (pad, pad))
+    return padded, (pivot[0] + pad, pivot[1] + pad)
+
+
+def _feather_image(image: Image.Image, radius: float) -> Image.Image:
+    """Soften the alpha edge. ``radius`` 0 leaves the mask untouched."""
+    if radius <= 0:
+        return image
+    alpha = image.getchannel("A").filter(ImageFilter.GaussianBlur(radius))
+    softened = image.copy()
+    softened.putalpha(alpha)
+    return softened
+
+
+def prepare_part(
+    image: Image.Image, part: PartDef
+) -> tuple[Image.Image, tuple[float, float], bool]:
+    """Pad, then feather. The bool is true when the result is a new image to close."""
+    padded, pivot = _pad_image(image, part.pad, part.local_pivot)
+    softened = _feather_image(padded, part.feather)
+    owned = softened is not image
+    if padded is not image and padded is not softened:
+        padded.close()
+    return softened, pivot, owned
+
+
 def _paste_part(
     canvas: Image.Image,
     image: Image.Image,
-    part: PartDef,
+    local_pivot: tuple[float, float],
     world: tuple[float, float],
     rot: float,
     scale: float,
 ) -> None:
+    left = world[0] - local_pivot[0]
+    top = world[1] - local_pivot[1]
+    aligned = abs(rot) < 1e-3 and abs(scale - 1.0) < 1e-3
+    if aligned and abs(left - round(left)) < 1e-3 and abs(top - round(top)) < 1e-3:
+        layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        layer.paste(image, (round(left), round(top)), image)
+        canvas.alpha_composite(layer)
+        layer.close()
+        return
     cos = math.cos(math.radians(rot)) / scale
     sin = math.sin(math.radians(rot)) / scale
-    local_x, local_y = part.local_pivot
+    local_x, local_y = local_pivot
     px, py = world
     data = (
         cos,
@@ -489,6 +599,7 @@ def _paste_part(
         fillcolor=(0, 0, 0, 0),
     )
     canvas.alpha_composite(warped)
+    warped.close()
 
 
 def render_frame(
@@ -500,17 +611,31 @@ def render_frame(
     hide: frozenset[str] = frozenset(),
     fx: Image.Image | None = None,
     background: Image.Image | None = None,
+    order: tuple[str, ...] | None = None,
+    prepared: dict[str, tuple[Image.Image, tuple[float, float]]] | None = None,
 ) -> Image.Image:
-    """One RGB frame. Hidden parts are skipped. The fx image is composited last."""
+    """One RGB frame. Hidden parts are skipped. The fx image is composited last.
+
+    An unrotated, unscaled part is pasted on whole pixels. Bicubic is only used
+    once a part actually turns, which is what streaked the rest pose.
+    """
     canvas = Image.new("RGBA", parts.size, (*PLATE, 255))
     if background is not None:
         canvas.alpha_composite(background)
     placed = world_pivots(parts, poses, root)
-    for name in parts.order:
+    names = apply_order(parts.order, order) if order else parts.order
+    for name in names:
         if name in hide:
             continue
         world, rot = placed[name]
-        _paste_part(canvas, images[name], parts.parts[name], world, rot, poses[name].scale)
+        owned = False
+        if prepared is not None and name in prepared:
+            image, pivot = prepared[name]
+        else:
+            image, pivot, owned = prepare_part(images[name], parts.parts[name])
+        _paste_part(canvas, image, pivot, world, rot, poses[name].scale)
+        if owned:
+            image.close()
     if fx is not None:
         canvas.alpha_composite(fx)
     return canvas.convert("RGB")
@@ -579,6 +704,13 @@ def render_rig(
             raise ValueError(f"hide_parts names unknown parts {unknown}")
     expanded = expand_keys(keys, list(parts.parts))
     images = {name: Image.open(part.file).convert("RGBA") for name, part in parts.parts.items()}
+    prepared: dict[str, tuple[Image.Image, tuple[float, float]]] = {}
+    owned_images: list[Image.Image] = []
+    for name, image in images.items():
+        baked, pivot, owned = prepare_part(image, parts.parts[name])
+        prepared[name] = (baked, pivot)
+        if owned:
+            owned_images.append(baked)
     background = None
     if parts.background is not None:
         background = Image.open(parts.background).convert("RGBA")
@@ -601,6 +733,8 @@ def render_rig(
                 hide=keys.hide.get(index, frozenset()),
                 fx=fx_cache.get(index),
                 background=background,
+                order=order_at(keys.order_overrides, index),
+                prepared=prepared,
             )
             path = frame_dir / f"frame_{index:04d}.png"
             frame.save(path)
@@ -611,6 +745,8 @@ def render_rig(
         if background is not None:
             background.close()
         for image in fx_cache.values():
+            image.close()
+        for image in owned_images:
             image.close()
     last = keys.frames - 1
     count = max(1, min(strip_count, keys.frames))
@@ -625,9 +761,154 @@ def render_rig(
     return outputs
 
 
+@dataclass(frozen=True)
+class Overlap:
+    a: str
+    b: str
+    pixels: int
+
+
+@dataclass(frozen=True)
+class RestReport:
+    mean_abs: float
+    max_abs: int
+    threshold: float
+    diff_path: Path
+    overlaps: tuple[Overlap, ...]
+    overlap_path: Path
+
+    @property
+    def ok(self) -> bool:
+        return self.mean_abs <= self.threshold
+
+
+def _channel_diff(frame: Image.Image, still: Image.Image) -> tuple[float, int, Image.Image]:
+    """Mean and max absolute RGB difference, plus a diff image amplified 16x."""
+    if frame.size != still.size:
+        raise ValueError(f"still is {still.size}, rig is {frame.size}")
+    left = frame.tobytes()
+    right = still.convert("RGB").tobytes()
+    total = 0
+    peak = 0
+    out = bytearray(len(left))
+    for index, (sample, reference) in enumerate(zip(left, right, strict=True)):
+        delta = abs(sample - reference)
+        total += delta
+        peak = max(peak, delta)
+        out[index] = min(255, delta * 16)
+    mean = total / len(left) if left else 0.0
+    return mean, peak, Image.frombytes("RGB", frame.size, bytes(out))
+
+
+def overlap_map(
+    parts: RigParts, images: dict[str, Image.Image]
+) -> tuple[list[Overlap], Image.Image]:
+    """Rest-pose pixels where two parts both have alpha, and a magenta map of them."""
+    masks: dict[str, Image.Image] = {}
+    for name, part in parts.parts.items():
+        mask = Image.new("L", parts.size, 0)
+        mask.paste(images[name].getchannel("A"), (part.bbox[0], part.bbox[1]))
+        masks[name] = mask
+    overlay = Image.new("RGB", parts.size, (0, 0, 0))
+    pairs: list[Overlap] = []
+    names = list(parts.order)
+    opaque = [0] + [255] * 255
+    for index, left_name in enumerate(names):
+        box_a = parts.parts[left_name].bbox
+        for right_name in names[index + 1 :]:
+            box_b = parts.parts[right_name].bbox
+            x0 = max(box_a[0], box_b[0], 0)
+            y0 = max(box_a[1], box_b[1], 0)
+            x1 = min(box_a[2], box_b[2], parts.size[0])
+            y1 = min(box_a[3], box_b[3], parts.size[1])
+            if x0 >= x1 or y0 >= y1:
+                continue
+            box = (x0, y0, x1, y1)
+            left = masks[left_name].crop(box).point(opaque)
+            right = masks[right_name].crop(box).point(opaque)
+            both = ImageChops.multiply(left, right)
+            count = both.histogram()[255]
+            if count:
+                overlay.paste((255, 0, 255), (x0, y0), both)
+                first, second = sorted((left_name, right_name))
+                pairs.append(Overlap(first, second, count))
+    pairs.sort(key=lambda item: (-item.pixels, item.a, item.b))
+    return pairs, overlay
+
+
+def check_rest(parts_path: Path, out_dir: Path, *, threshold: float = REST_THRESHOLD) -> RestReport:
+    """Render a zero-key frame 0 and compare it to ``parts.json`` ``source``.
+
+    Also writes the overlapping-alpha map. ``mean_abs`` is the average absolute
+    RGB difference, 0..255. The report fails when that average is over ``threshold``.
+    """
+    parts = load_parts(parts_path)
+    if parts.source is None:
+        raise ValueError(f"{parts_path}: needs a source still for --check-rest")
+    images = {name: Image.open(part.file).convert("RGBA") for name, part in parts.parts.items()}
+    prepared: dict[str, tuple[Image.Image, tuple[float, float]]] = {}
+    owned: list[Image.Image] = []
+    background = None
+    try:
+        for name, image in images.items():
+            baked, pivot, keep = prepare_part(image, parts.parts[name])
+            prepared[name] = (baked, pivot)
+            if keep:
+                owned.append(baked)
+        if parts.background is not None:
+            background = Image.open(parts.background).convert("RGBA")
+            if background.size != parts.size:
+                raise ValueError(
+                    f"background {parts.background} is {background.size}, rig is {parts.size}"
+                )
+        poses = {name: PartPose() for name in parts.parts}
+        frame = render_frame(
+            parts, images, poses, (0.0, 0.0), background=background, prepared=prepared
+        )
+        with Image.open(parts.source) as still:
+            mean, peak, diff = _channel_diff(frame, still)
+        pairs, overlay = overlap_map(parts, images)
+    finally:
+        for image in images.values():
+            image.close()
+        for image in owned:
+            image.close()
+        if background is not None:
+            background.close()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    diff_path = out_dir / "rest_diff.png"
+    overlap_path = out_dir / "overlaps.png"
+    diff.save(diff_path)
+    overlay.save(overlap_path)
+    return RestReport(mean, peak, threshold, diff_path, tuple(pairs), overlap_path)
+
+
+def _print_rest(report: RestReport) -> None:
+    print(
+        f"rest-diff mean_abs={report.mean_abs:.4f} max_abs={report.max_abs} "
+        f"threshold={report.threshold}"
+    )
+    print(f"rest-diff png {report.diff_path}")
+    if report.overlaps:
+        for pair in report.overlaps:
+            print(f"overlap {pair.a}+{pair.b} {pair.pixels} px")
+    else:
+        print("overlaps: none")
+    print(f"overlap map {report.overlap_path}")
+    print("rest-diff: ok" if report.ok else "rest-diff: FAIL")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("keys", type=Path, help="rp-rig-keys@1 JSON")
+    parser.add_argument("keys", nargs="?", type=Path, help="rp-rig-keys@1 JSON")
+    parser.add_argument(
+        "--check-rest",
+        type=Path,
+        default=None,
+        metavar="PARTS",
+        help="zero-key frame 0 against parts.json source; exit 1 over --threshold",
+    )
+    parser.add_argument("--threshold", type=float, default=REST_THRESHOLD)
     parser.add_argument(
         "--out",
         type=Path,
@@ -637,6 +918,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-ogv", action="store_true", help="skip the Theora encode")
     parser.add_argument("--strip-count", type=int, default=STRIP_COUNT)
     args = parser.parse_args(argv)
+    if args.check_rest is not None:
+        out = args.out
+        if out is None:
+            out = Path(__file__).resolve().parents[3] / "temp" / "renders" / "rigs" / "check-rest"
+        try:
+            report = check_rest(args.check_rest, out, threshold=args.threshold)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"rig-preview: {exc}", file=sys.stderr)
+            return 1
+        _print_rest(report)
+        return 0 if report.ok else 1
+    if args.keys is None:
+        parser.error("pass a keys file, or --check-rest PARTS")
     out = args.out
     if out is None:
         out = Path(__file__).resolve().parents[3] / "temp" / "renders" / "rigs" / args.keys.stem

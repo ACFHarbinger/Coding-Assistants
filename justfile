@@ -296,6 +296,7 @@ comfy-check:
     python3 game/tools/art/comfyui/motion_sources.py --check
     python3 game/tools/art/comfyui/clip_lessons.py --check
     python3 game/tools/art/comfyui/rig_record.py --check
+    python3 game/tools/art/rig_preview.py --check-rest game/tests/tools/fixtures/rig_rest/parts.json --out temp/renders/rigs/check-rest
     python3 game/tools/art/comfyui/regress.py --dry-run
     python3 game/tools/art/comfyui/regress.py --kind clip --dry-run
     python3 game/tools/art/comfyui/clip_run.py --sheet measured-cut --dry-run
