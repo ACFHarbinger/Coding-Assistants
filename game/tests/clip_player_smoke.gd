@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Headless smoke test for dev clip playback and loop-seam diff (T158, Roadmap P2-7).
+## Headless smoke test for dev clip playback, loop-seam diff, and --crossfade N preview (T158/T169).
 
 const ClipPlayerScript := preload("res://scripts/dev/clip_player.gd")
 const _SCENE_PATH := "res://scenes/dev/clip_player.tscn"
@@ -13,10 +13,28 @@ func _init() -> void:
 func _run() -> void:
 	var failures: Array[String] = []
 	root.size = Vector2i(1280, 720)
+	_assert_cli_arg_parsing(failures)
 	_assert_frame_diff_math(failures)
+	_assert_crossfade_math(failures)
 	_assert_missing_clip_fallback(failures)
-	await _assert_scene_and_optional_fixture(failures)
+	await _assert_scene_and_keeper_clip(failures)
 	_finish(failures)
+
+
+func _assert_cli_arg_parsing(failures: Array[String]) -> void:
+	var parsed_space := ClipPlayerScript.parse_cli_args(
+		PackedStringArray(["--crossfade", "6", "--clip", "clip.demo", "/tmp/demo.ogv"])
+	)
+	if int(parsed_space.get("crossfade", -1)) != 6:
+		failures.append("parse_cli_args --crossfade 6 failed: %s" % str(parsed_space))
+	if str(parsed_space.get("clip_id", "")) != "clip.demo":
+		failures.append("parse_cli_args --clip failed: %s" % str(parsed_space))
+	if str(parsed_space.get("fixture_path", "")) != "/tmp/demo.ogv":
+		failures.append("parse_cli_args positional path failed: %s" % str(parsed_space))
+
+	var parsed_eq := ClipPlayerScript.parse_cli_args(PackedStringArray(["--crossfade=4"]))
+	if int(parsed_eq.get("crossfade", -1)) != 4:
+		failures.append("parse_cli_args --crossfade=4 failed: %s" % str(parsed_eq))
 
 
 func _assert_frame_diff_math(failures: Array[String]) -> void:
@@ -53,6 +71,38 @@ func _assert_frame_diff_math(failures: Array[String]) -> void:
 		)
 
 
+func _assert_crossfade_math(failures: Array[String]) -> void:
+	# 6-frame synthetic clip ramping from RGB(0,0,0) to RGB(60,60,60): raw seam jump is 60/255.
+	var seq: Array[Image] = []
+	for step in range(6):
+		var frame := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		var level := step * 12
+		frame.fill(Color8(level, level, level))
+		seq.append(frame)
+
+	var report := ClipPlayerScript.evaluate_crossfade_seam(seq, 3)
+	if not bool(report.get("valid", false)):
+		failures.append("crossfade seam report was marked invalid")
+		return
+	var before: Dictionary = report["before"]
+	var after: Dictionary = report["after"]
+	var tail_step: Dictionary = report["max_tail_step"]
+	var before_mean := float(before.get("mean_abs", 0.0))
+	var after_mean := float(after.get("mean_abs", -1.0))
+	var step_mean := float(tail_step.get("mean_abs", 999.0))
+	if absf(before_mean - 60.0) > 0.05:
+		failures.append("crossfade before mean_abs expected 60.0, got %.2f" % before_mean)
+	if after_mean > 0.01:
+		failures.append("crossfade after mean_abs expected 0.0, got %.2f" % after_mean)
+	if step_mean >= before_mean:
+		failures.append(
+			(
+				"crossfade peak tail step %.2f did not improve over raw seam %.2f"
+				% [step_mean, before_mean]
+			)
+		)
+
+
 func _assert_missing_clip_fallback(failures: Array[String]) -> void:
 	var packed: PackedScene = load(_SCENE_PATH)
 	if packed == null:
@@ -73,7 +123,7 @@ func _assert_missing_clip_fallback(failures: Array[String]) -> void:
 	player.free()
 
 
-func _assert_scene_and_optional_fixture(failures: Array[String]) -> void:
+func _assert_scene_and_keeper_clip(failures: Array[String]) -> void:
 	var packed: PackedScene = load(_SCENE_PATH)
 	if packed == null:
 		failures.append("clip_player scene did not load for fixture test")
@@ -82,30 +132,40 @@ func _assert_scene_and_optional_fixture(failures: Array[String]) -> void:
 	player.auto_play = false
 	root.add_child(player)
 
-	# Verify update_seam_diff populates the UI texture and label cleanly.
-	var img_a := Image.create(8, 8, false, Image.FORMAT_RGB8)
-	img_a.fill(Color8(40, 40, 40))
-	var img_b := Image.create(8, 8, false, Image.FORMAT_RGB8)
-	img_b.fill(Color8(46, 40, 40))
-	var ui_diff: Dictionary = player.update_seam_diff(img_a, img_b)
-	if not bool(ui_diff.get("valid", false)):
-		failures.append("update_seam_diff did not produce a valid diff")
-	if player.get_seam_text().find("mean_abs=2.00") < 0:
-		failures.append("update_seam_diff label unexpected: '%s'" % player.get_seam_text())
-
-	# If the local keeper dev fixture exists on disk (gitignored on CI), verify real Theora playback.
-	var user_args := OS.get_cmdline_user_args()
-	var fixture_arg := (
-		user_args[0] if not user_args.is_empty() else ClipPlayerScript.DEFAULT_DEV_FIXTURE
+	# Verify apply_crossfade_preview populates both before/after UI previews and label.
+	var seq: Array[Image] = []
+	for step in range(5):
+		var frame := Image.create(8, 8, false, Image.FORMAT_RGB8)
+		var v := 40 + step * 15
+		frame.fill(Color8(v, 40, 40))
+		seq.append(frame)
+	var preview: Dictionary = player.apply_crossfade_preview(seq, 3)
+	if not bool(preview.get("valid", false)):
+		failures.append("apply_crossfade_preview returned invalid report")
+	var seam_text: String = player.get_seam_text()
+	if seam_text.find("before=20.00") < 0 or seam_text.find("after --crossfade 3: 0.00") < 0:
+		failures.append("crossfade seam label unexpected: '%s'" % seam_text)
+	var before_rect := player.get_node("Margin/Layout/MediaRow/SeamPanel/SeamDiff") as TextureRect
+	var after_rect := (
+		player.get_node("Margin/Layout/MediaRow/SeamPanel/CrossfadeDiff") as TextureRect
 	)
+	if before_rect.texture == null or after_rect.texture == null:
+		failures.append("before/after crossfade TextureRects were not populated")
+
+	# Verify live playback of the promoted manifest keeper .ogv (or CLI-supplied fixture).
+	var parsed := ClipPlayerScript.parse_cli_args(OS.get_cmdline_user_args())
+	var fixture_arg := str(parsed.get("fixture_path", ""))
+	if fixture_arg.is_empty():
+		fixture_arg = ClipPlayerScript.DEFAULT_DEV_FIXTURE
 	var resolved := ClipPlayerScript.resolve_clip_path(
 		ClipPlayerScript.DEFAULT_CLIP_ID, fixture_arg
 	)
 	var path := str(resolved.get("path", ""))
 	if not path.is_empty():
+		player.crossfade_frames = 6
 		var loaded: bool = player.load_clip(ClipPlayerScript.DEFAULT_CLIP_ID, fixture_arg)
 		if not loaded:
-			failures.append("dev fixture clip failed to load: %s" % path)
+			failures.append("keeper clip failed to load: %s" % path)
 		else:
 			await process_frame
 			await process_frame
@@ -118,28 +178,41 @@ func _assert_scene_and_optional_fixture(failures: Array[String]) -> void:
 			if frame_img == null or frame_img.is_empty():
 				failures.append("clip_player did not decode a video frame from %s" % path)
 			else:
-				var self_diff: Dictionary = player.update_seam_diff(frame_img, frame_img)
-				if (
-					not bool(self_diff.get("valid", false))
-					or int(self_diff.get("max_abs", -1)) != 0
-				):
-					failures.append("decoded frame self-diff failed: %s" % str(self_diff))
+				var shifted := Image.create(
+					frame_img.get_width(), frame_img.get_height(), false, Image.FORMAT_RGB8
+				)
+				shifted.fill(Color8(120, 100, 90))
+				var live_seq: Array[Image] = [frame_img, shifted, shifted, shifted]
+				var live_cf: Dictionary = player.apply_crossfade_preview(live_seq, 2)
+				if not bool(live_cf.get("valid", false)):
+					failures.append("crossfade preview failed on decoded keeper frame")
+				var before_val := float(live_cf["before"].get("mean_abs", 0.0))
+				var after_val := float(live_cf["after"].get("mean_abs", 999.0))
+				if after_val >= before_val:
+					failures.append(
+						(
+							"keeper crossfade did not reduce seam diff: %.2f -> %.2f"
+							% [before_val, after_val]
+						)
+					)
 				print(
 					(
-						"clip_player_smoke: decoded %dx%d from %s (%s)"
+						"clip_player_smoke: decoded %dx%d from %s (%s) crossfade %.2f -> %.2f"
 						% [
 							frame_img.get_width(),
 							frame_img.get_height(),
 							player.get_source_kind(),
 							path.get_file(),
+							before_val,
+							after_val,
 						]
 					)
 				)
 	else:
 		print(
 			(
-				"clip_player_smoke: dev fixture .ogv not present on disk (expected on CI); "
-				+ "math + UI checks passed"
+				"clip_player_smoke: keeper clip not present on disk; "
+				+ "math + crossfade + UI checks passed"
 			)
 		)
 

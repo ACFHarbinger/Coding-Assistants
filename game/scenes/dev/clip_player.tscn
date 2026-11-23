@@ -40,11 +40,31 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="Player" type="VideoStreamPlayer" parent="Margin/Layout/MediaRow"]
+[node name="PlayerBox" type="Control" parent="Margin/Layout/MediaRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+
+[node name="Player" type="VideoStreamPlayer" parent="Margin/Layout/MediaRow/PlayerBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 expand = true
+
+[node name="CrossfadeOverlay" type="TextureRect" parent="Margin/Layout/MediaRow/PlayerBox"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SeamPanel" type="VBoxContainer" parent="Margin/Layout/MediaRow"]
 custom_minimum_size = Vector2(360, 0)
@@ -54,9 +74,19 @@ theme_override_constants/separation = 6
 
 [node name="SeamHeader" type="Label" parent="Margin/Layout/MediaRow/SeamPanel"]
 layout_mode = 2
-text = "First / Last Frame Seam Diff (x8)"
+text = "Before Crossfade: First / Last Seam Diff (x8)"
 
 [node name="SeamDiff" type="TextureRect" parent="Margin/Layout/MediaRow/SeamPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CrossfadeHeader" type="Label" parent="Margin/Layout/MediaRow/SeamPanel"]
+layout_mode = 2
+text = "After Crossfade: Seam Diff (x8)"
+
+[node name="CrossfadeDiff" type="TextureRect" parent="Margin/Layout/MediaRow/SeamPanel"]
 layout_mode = 2
 size_flags_vertical = 3
 expand_mode = 1
