@@ -477,74 +477,86 @@
     {
       "id": "ui.icon.cost",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/cost.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153). Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "6e7ac632a271ecddf1045a645d66605d2307806ab5fe639af041f635b5888896",
+      "provenance_id": "ui.icon.cost"
     },
     {
       "id": "ui.icon.stance_flip",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/stance_flip.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153). Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "397b7b645f732120256a188562caa43ebb510a2a7aca3479965ce186d1d121b5",
+      "provenance_id": "ui.icon.stance_flip"
     },
     {
       "id": "ui.icon.face_composure",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/face_composure.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153). Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "58a323d0d66c4968aaa55afd2503d6372ba39cef24cd5ffdf62e305d52126740",
+      "provenance_id": "ui.icon.face_composure"
     },
     {
       "id": "ui.icon.face_abandon",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/face_abandon.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153). Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "6ae5f4e35fb7ef87d2e3dbac85b3ba9faaf863c96d8f4ed7db2f57aa31d423b4",
+      "provenance_id": "ui.icon.face_abandon"
     },
     {
       "id": "ui.icon.target_single",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/target_single.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153). Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "1c8b9d745becbe6ce0024bf6e9d2c263d043b96ad0a58d8bff91f05d2b960ad2",
+      "provenance_id": "ui.icon.target_single"
     },
     {
       "id": "ui.icon.target_all",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/target_all.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153). Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "7c5113fbc12ada097c0adb9184b7462eaadbc279fe1fc194296a76cc39f220ac",
+      "provenance_id": "ui.icon.target_all"
     },
     {
       "id": "clip.measured-cut.idle-alert",
@@ -575,86 +587,100 @@
     {
       "id": "ui.icon.damage",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/damage.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "31ee681b5e19ae670170551b34d67017684d6b9ca967c197ab0fee6163a02c25",
+      "provenance_id": "ui.icon.damage"
     },
     {
       "id": "ui.icon.block",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/block.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "ad305871ec75f62cdd6a330667be88d71cf1bea7a69c6cbe2ebf2723364cbb8f",
+      "provenance_id": "ui.icon.block"
     },
     {
       "id": "ui.icon.allure",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/allure.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "32ebed6d32f331560b03ad763161861c9d9df24ead46cd66dadaa864f3c61bc9",
+      "provenance_id": "ui.icon.allure"
     },
     {
       "id": "ui.icon.draw",
       "kind": "ui_icon",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/icons/draw.svg",
       "size": "128x128 viewBox, 8 px padding (see _template.svg)",
       "origin": "human",
       "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "efa6cd0b8aa2fa1bf4b60467f780ab4b819f8880b8c1d4822d1f432ef737665c",
+      "provenance_id": "ui.icon.draw"
     },
     {
       "id": "ui.frame.card_common",
       "kind": "ui_frame",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/frames/common.svg",
       "size": "250x400 viewBox (5:8 card ratio), 9-slice margins 28/36/28/36 at 1x (56/72/56/72 at 2x)",
       "origin": "human",
       "author": "gemini-2 (hand-authored cel SVG, T157; Inkscape CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep."
+      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "39bbe282c03a3154403f4eb18909b98bc60d8e8492107d978a5636a5560f2485",
+      "provenance_id": "ui.frame.card_common"
     },
     {
       "id": "ui.frame.card_uncommon",
       "kind": "ui_frame",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/frames/uncommon.svg",
       "size": "250x400 viewBox (5:8 card ratio), 9-slice margins 28/36/28/36 at 1x (56/72/56/72 at 2x)",
       "origin": "human",
       "author": "gemini-2 (hand-authored cel SVG, T157; Inkscape CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep."
+      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "7fe0995cba72308677684ae620b617f2946a5d3b3b88850753b6c5bbddda32fe",
+      "provenance_id": "ui.frame.card_uncommon"
     },
     {
       "id": "ui.frame.card_rare",
       "kind": "ui_frame",
-      "status": "draft",
+      "status": "locked",
       "tier": "T2",
       "path": "res://art/ui/frames/rare.svg",
       "size": "250x400 viewBox (5:8 card ratio), 9-slice margins 28/36/28/36 at 1x (56/72/56/72 at 2x)",
       "origin": "human",
       "author": "gemini-2 (hand-authored cel SVG, T157; Inkscape CLI PNG exports)",
       "created": "2026-11-23",
-      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep."
+      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep. Owner kept the sheet (sprint 30: icon sheet incl. v2 = keep; frames sheet = keep) -> locked by Mistral T184.",
+      "sha256": "4f64dd043b98d75cb714e4c362a9c0421675224f16eff7d1f3f288a4e1a9bcb4",
+      "provenance_id": "ui.frame.card_rare"
     }
   ]
 }
