@@ -585,11 +585,8 @@ def take_record_path(plan: PlannedTake) -> Path:
 
 
 def existing_outputs(plan: PlannedTake) -> list[Path]:
-    return [
-        path
-        for suffix in (".mp4", ".ogv", ".take.json")
-        if (path := plan.out_dir / f"{plan.stem}{suffix}").exists()
-    ]
+    names = [f"{plan.stem}{suffix}" for suffix in (".mp4", ".ogv", ".post.ogv", ".take.json")]
+    return [path for name in names if (path := plan.out_dir / name).exists()]
 
 
 def format_plan(plan: PlannedTake) -> str:
@@ -769,6 +766,7 @@ def expand_sweep(
     out_root: Path | None = None,
     estimates_path: Path | None = None,
     control_video: Path | None = None,
+    seeds: Sequence[int] | None = None,
 ) -> SweepPlan:
     """Cartesian product of each cell's prompts, seeds and branches. No GPU."""
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -798,7 +796,8 @@ def expand_sweep(
             if not isinstance(prompt_name, str) or not prompt_name:
                 raise ValueError("sweep prompt names must be strings")
             prompt_path = prompt_dir / f"{prompt_name}.json"
-            for seed in _cell_list(cell, "seeds"):
+            seed_values = list(seeds) if seeds is not None else _cell_list(cell, "seeds")
+            for seed in seed_values:
                 if isinstance(seed, bool) or not isinstance(seed, int):
                     raise ValueError("sweep seeds must be integers")
                 for branch in _cell_list(cell, "branch"):
@@ -1449,6 +1448,7 @@ def take_record(
     owner_waives_keep: bool = False,
     waiver_date: str | None = None,
     loop_crossfade: int = 0,
+    post: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """One rendered take. Field list matches the T90 take-record brief (clips/_take.schema.json)."""
     record = {
@@ -1487,6 +1487,8 @@ def take_record(
         }
     if loop_crossfade:
         record["loop_crossfade"] = loop_crossfade
+    if post is not None:
+        record["post"] = post
     return record
 
 
@@ -1497,6 +1499,7 @@ def _render(
     base_url: str,
     owner_waives_keep: bool = False,
     loop_crossfade: int = 0,
+    post: str | None = None,
 ) -> Path:
     mp4 = plan.out_dir / f"{plan.stem}.mp4"
     ogv = plan.out_dir / f"{plan.stem}.ogv"
@@ -1537,6 +1540,16 @@ def _render(
         prompt_id = run_on_comfy(base_url, patched, plan.still, mp4)
     gpu_wall_s = time.perf_counter() - started
     ffmpeg = convert_mp4_to_ogv(mp4, ogv, loop_crossfade=loop_crossfade)
+    post_record = None
+    if post:
+        post_path = ogv_encode.post_ogv_path(ogv)
+        post_argv = ogv_encode.convert_post(mp4, post_path, post)
+        post_record = {
+            "name": post,
+            "ogv": post_path.name,
+            "ogv_sha256": sha256_file(post_path),
+            "ffmpeg": post_argv,
+        }
     metrics = score_take_metrics(ogv, plan.still)
     record = take_record(
         plan,
@@ -1549,6 +1562,7 @@ def _render(
         gpu_wall_s=gpu_wall_s,
         owner_waives_keep=owner_waives_keep,
         loop_crossfade=loop_crossfade,
+        post=post_record,
     )
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -1564,6 +1578,7 @@ def execute(
     already_locked: bool = False,
     owner_waives_keep: bool = False,
     loop_crossfade: int = 0,
+    post: str | None = None,
 ) -> Path:
     """Submit one take. Caller has already required --owner-go.
 
@@ -1579,6 +1594,7 @@ def execute(
             base_url=base_url,
             owner_waives_keep=owner_waives_keep,
             loop_crossfade=loop_crossfade,
+            post=post,
         )
     with gpu_lock(lock_path, plan):
         return _render(
@@ -1587,6 +1603,7 @@ def execute(
             base_url=base_url,
             owner_waives_keep=owner_waives_keep,
             loop_crossfade=loop_crossfade,
+            post=post,
         )
 
 
@@ -1601,6 +1618,7 @@ def execute_sweep(
     worktree: str = "main",
     owner_waives_keep: bool = False,
     loop_crossfade: int = 0,
+    post: str | None = None,
 ) -> Path:
     """Run pending takes under one lock. Records already on disk are left alone.
 
@@ -1628,6 +1646,7 @@ def execute_sweep(
                         already_locked=True,
                         owner_waives_keep=owner_waives_keep,
                         loop_crossfade=loop_crossfade,
+                        post=post,
                     )
     finally:
         written = write_summary(plan, out_root)
@@ -1640,6 +1659,26 @@ def execute_sweep(
 def _print_loop(n: int) -> None:
     if n > 0:
         print(f"  loop crossfade: last {n} frames blend into frame 0")
+
+
+def _print_post(name: str | None) -> None:
+    if name:
+        print(f"  post: {name} writes <stem>.post.ogv; raw ogv kept")
+
+
+def parse_seed_list(text: str | None) -> list[int] | None:
+    """Comma-separated seeds. None leaves the sweep file's own list."""
+    if text is None:
+        return None
+    parts = [part.strip() for part in text.split(",") if part.strip()]
+    if not parts:
+        raise ValueError("--seed-list needs at least one seed")
+    seeds: list[int] = []
+    for part in parts:
+        if not part.isdigit():
+            raise ValueError(f"--seed-list values must be integers, got {part!r}")
+        seeds.append(int(part))
+    return seeds
 
 
 def _refuse_without_go() -> int:
@@ -1671,6 +1710,7 @@ def _main_sheet(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(format_plan(planned))
         _print_loop(args.loop_crossfade)
+        _print_post(ogv_encode.resolve_post(args.post))
         return _print_control_block([planned])
     if _print_control_block([planned]):
         return 2
@@ -1684,6 +1724,7 @@ def _main_sheet(args: argparse.Namespace) -> int:
             lock_path=lock,
             owner_waives_keep=args.owner_waives_keep,
             loop_crossfade=args.loop_crossfade,
+            post=ogv_encode.resolve_post(args.post),
         )
     except LockHeld as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
@@ -1720,6 +1761,7 @@ def _main_sweep(args: argparse.Namespace) -> int:
             workflow_path=args.workflow,
             out_root=out_root,
             control_video=args.control_video,
+            seeds=parse_seed_list(args.seed_list),
         )
         plan = narrow_sweep(plan, only_guide=args.only_guide, fast_only=args.fast_only)
         import verdict_export
@@ -1734,6 +1776,7 @@ def _main_sweep(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(format_sweep(plan, file_task=not args.no_task))
         _print_loop(args.loop_crossfade)
+        _print_post(ogv_encode.resolve_post(args.post))
         return _print_control_block(plans)
     if _print_control_block(plans):
         return 2
@@ -1749,6 +1792,7 @@ def _main_sweep(args: argparse.Namespace) -> int:
             file_task=not args.no_task,
             owner_waives_keep=args.owner_waives_keep,
             loop_crossfade=args.loop_crossfade,
+            post=ogv_encode.resolve_post(args.post),
         )
     except LockHeld as exc:
         print(f"clip_run: {exc}", file=sys.stderr)
@@ -1799,6 +1843,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=int,
         default=0,
         help="blend the last N frames of the mp4 into frame 0 before the ogv encode",
+    )
+    parser.add_argument(
+        "--post",
+        choices=("off", "denoise", "hqdn3d", "nlmeans"),
+        default="off",
+        help="CPU denoise written to <stem>.post.ogv; the raw ogv is kept. Default off.",
+    )
+    parser.add_argument(
+        "--seed-list",
+        default=None,
+        help="sweep only: comma-separated seeds that replace the plan's seeds",
     )
     parser.add_argument("--width", type=int, default=None)
     parser.add_argument("--height", type=int, default=None)

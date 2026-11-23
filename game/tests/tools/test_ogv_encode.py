@@ -95,6 +95,46 @@ class OgvEncodeTests(unittest.TestCase):
             probe = ogv_encode.probe_video(mp4)
             self.assertEqual(probe.frames, 8)
 
+    def test_denoise_argv_keeps_theora_and_names_the_filter(self) -> None:
+        self.assertIsNone(ogv_encode.resolve_post("off"))
+        self.assertEqual(ogv_encode.resolve_post("denoise"), "hqdn3d")
+        argv = ogv_encode.post_argv(Path("in.mp4"), Path("out.post.ogv"), "hqdn3d")
+        self.assertIn("hqdn3d=4:3:6:4.5", argv)
+        self.assertIn("libtheora", argv)
+        self.assertEqual(ogv_encode.post_ogv_path(Path("take.ogv")).name, "take.post.ogv")
+        nlmeans = ogv_encode.post_argv(Path("in.mp4"), Path("out.post.ogv"), "nlmeans")
+        self.assertTrue(any(item.startswith("nlmeans=") for item in nlmeans))
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg/ffprobe not installed")
+    def test_post_writes_a_second_ogv(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            mp4 = tmp_path / "in.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "testsrc=duration=0.5:size=64x64:rate=8",
+                    "-pix_fmt",
+                    "yuv420p",
+                    str(mp4),
+                ],
+                check=True,
+            )
+            raw = tmp_path / "take.ogv"
+            ogv_encode.convert_mp4_to_ogv(mp4, raw)
+            post = ogv_encode.post_ogv_path(raw)
+            ogv_encode.convert_post(mp4, post, "hqdn3d")
+            self.assertTrue(raw.is_file())
+            self.assertTrue(post.is_file())
+            self.assertNotEqual(raw.read_bytes(), post.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()

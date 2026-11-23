@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-23, on top of `a5163584` (T134 CPU post-pass and full-size crops).
+- T134 (no generation): `--post denoise` writes `<stem>.post.ogv` with ffmpeg hqdn3d (`nlmeans` is the other choice) and keeps the raw ogv; default off. The compare sheet adds full-size face, dagger-hand and skirt crops of three frames beside the downscaled strip. `--seed-list` replaces a sweep's seeds for that run. Dry-run of `measured-cut-variants` with seeds 5 and 11 and `--post denoise`: 8 pending, `post: hqdn3d writes <stem>.post.ogv; raw ogv kept`, exit 0, no GPU lock. No take was submitted.
 - Last updated: 2026-11-22, on top of `b85fcee4` (T129 Fun Control workflow finish).
 - T129 (no generation): `--owner-waives-keep` writes `owner_waives_keep` (date, note) on the take record; `gpu_wall_s` was already written. `clips/sweeps/measured-cut-fun-slash-20step.json` is seeds 7, 23 and 101, 20-step only, same guide and prompt as the fast fun-slash takes. Dry-run: 3 waiting, `would run: (none)`, exit 0. `just clip-fun-slash` stops after that dry run unless `--owner-go` is passed. `--loop-crossfade N` blends the last N mp4 frames into frame 0 before the Theora encode. `just ogv-import <file.ogv>` loads it in headless Godot 4.7.2; both existing fun-slash `.ogv` files reported `ok 480x640`. No scene was edited and no take was submitted.
 - Last updated: 2026-11-22, on `agent/kimi` (T127), rebased onto `main` `828c23f7`.

@@ -27,6 +27,13 @@ from PIL import Image
 
 DEFAULT_QUALITY = 8
 
+# `--post denoise` is hqdn3d. nlmeans is the heavier CPU filter.
+POST_FILTERS = {
+    "hqdn3d": "hqdn3d=4:3:6:4.5",
+    "nlmeans": "nlmeans=s=1.0:p=7:r=15",
+}
+POST_ALIASES = {"denoise": "hqdn3d"}
+
 
 @dataclass
 class VideoProbe:
@@ -58,6 +65,52 @@ def ogv_argv(mp4: Path, ogv: Path, quality: int = DEFAULT_QUALITY) -> list[str]:
 def convert_mp4_to_ogv(mp4: Path, ogv: Path, quality: int = DEFAULT_QUALITY) -> list[str]:
     """Encode `mp4` to `ogv`; returns the argv used. Raises when ffmpeg writes nothing."""
     argv = ogv_argv(mp4, ogv, quality)
+    subprocess.run(argv, check=True)
+    if not ogv.is_file():
+        raise RuntimeError(f"ffmpeg wrote no ogv at {ogv}")
+    return argv
+
+
+def resolve_post(name: str | None) -> str | None:
+    """``denoise`` means hqdn3d. ``off`` and empty mean no post file."""
+    if name is None or name == "off":
+        return None
+    key = POST_ALIASES.get(name, name)
+    if key not in POST_FILTERS:
+        raise ValueError(f"post must be off, denoise, hqdn3d or nlmeans, got {name!r}")
+    return key
+
+
+def post_ogv_path(ogv: Path) -> Path:
+    """The denoised sibling. The raw ``.ogv`` keeps its name."""
+    return ogv.with_name(f"{ogv.stem}.post.ogv")
+
+
+def post_argv(mp4: Path, ogv: Path, name: str, quality: int = DEFAULT_QUALITY) -> list[str]:
+    """Theora encode with a CPU denoise filter in front of the codec."""
+    filt = POST_FILTERS[name]
+    return [
+        "ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(mp4),
+        "-vf",
+        filt,
+        "-c:v",
+        "libtheora",
+        "-q:v",
+        str(quality),
+        "-an",
+        str(ogv),
+    ]
+
+
+def convert_post(mp4: Path, ogv: Path, name: str, quality: int = DEFAULT_QUALITY) -> list[str]:
+    """Write the denoised ``.ogv``. Does not replace the raw encode."""
+    argv = post_argv(mp4, ogv, name, quality)
     subprocess.run(argv, check=True)
     if not ogv.is_file():
         raise RuntimeError(f"ffmpeg wrote no ogv at {ogv}")

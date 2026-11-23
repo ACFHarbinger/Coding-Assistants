@@ -140,6 +140,42 @@ class BuildSheetTests(unittest.TestCase):
             assert isinstance(pixel, tuple)
             self.assertGreater(pixel[0], 180)
 
+    def test_detail_crops_stay_full_size(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            frame = Image.new("RGB", (100, 200), (10, 10, 10))
+            frame.putpixel((31, 5), (255, 0, 0))
+            frame.putpixel((40, 160), (0, 0, 255))
+            path = tmp / "frame.png"
+            frame.save(path)
+            crops = clip_compare.write_detail_crops([path], tmp / "crops", 0)
+            self.assertEqual(len(crops), 9)
+            face = next(tile for label, tile in crops if label == "f0 face")
+            with Image.open(face) as image:
+                self.assertEqual(image.size, (40, 52))
+                self.assertEqual(image.getpixel((1, 1)), (255, 0, 0))
+            out = tmp / "sheet.png"
+            clip_compare.build_sheet(
+                [("take", [path], "metrics")],
+                out,
+                thumb_height=40,
+                crops=[crops[:3]],
+            )
+            found = False
+            with Image.open(out) as sheet:
+                for y in range(sheet.height):
+                    for x in range(sheet.width):
+                        if sheet.getpixel((x, y)) == (255, 0, 0):
+                            found = True
+                            break
+                    if found:
+                        break
+            self.assertTrue(found)
+            bare = tmp / "bare.png"
+            clip_compare.build_sheet([("take", [path], "metrics")], bare, thumb_height=40)
+            with Image.open(bare) as plain, Image.open(out) as wide:
+                self.assertGreater(wide.size[0], plain.size[0])
+
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
 class CompareSmokeTests(unittest.TestCase):

@@ -24,6 +24,8 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
+from PIL import Image  # noqa: E402
+
 import clip_metrics  # noqa: E402
 import clip_sheet  # noqa: E402
 
@@ -73,6 +75,50 @@ def metric_line(
 
 STRIP_HEIGHT = 72
 
+# Picture fractions on a measured-cut frame: face high, dagger hand at the
+# lock's right wrist, skirt low. Crops stay at native pixels (T134).
+CROP_BOXES = (
+    ("face", (0.30, 0.02, 0.70, 0.28)),
+    ("hand", (0.12, 0.18, 0.48, 0.46)),
+    ("skirt", (0.28, 0.55, 0.78, 0.95)),
+)
+
+
+def crop_frame(image: Image.Image, box: tuple[float, float, float, float]) -> Image.Image:
+    """One full-resolution crop. ``box`` is (x0, y0, x1, y1) in picture fractions."""
+    width, height = image.size
+    x0, y0, x1, y1 = box
+    left = max(0, min(width - 1, round(x0 * width)))
+    top = max(0, min(height - 1, round(y0 * height)))
+    right = max(left + 1, min(width, round(x1 * width)))
+    bottom = max(top + 1, min(height, round(y1 * height)))
+    return image.crop((left, top, right, bottom))
+
+
+def detail_frames(frames: Sequence[Path]) -> list[Path]:
+    """First, middle and last frame. Texture crops use these three."""
+    if not frames:
+        raise ValueError("no frames to crop")
+    mid = frames[len(frames) // 2]
+    return [frames[0], mid, frames[-1]]
+
+
+def write_detail_crops(
+    frames: Sequence[Path], dest_dir: Path, index: int
+) -> list[tuple[str, Path]]:
+    """Save face/hand/skirt crops for three frames. Paths are native-size PNGs."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    saved: list[tuple[str, Path]] = []
+    for frame_index, frame_path in enumerate(detail_frames(list(frames))):
+        with Image.open(frame_path) as image:
+            rgb = image.convert("RGB")
+            for name, box in CROP_BOXES:
+                tile = crop_frame(rgb, box)
+                path = dest_dir / f"row{index}_f{frame_index}_{name}.png"
+                tile.save(path)
+                saved.append((f"f{frame_index} {name}", path))
+    return saved
+
 
 def build_sheet(
     rows: Sequence[tuple[str, Sequence[Path], str]],
@@ -80,11 +126,20 @@ def build_sheet(
     *,
     thumb_height: int = THUMB_HEIGHT,
     strips: Sequence[Path | None] | None = None,
+    crops: Sequence[Sequence[tuple[str, Path]] | None] | None = None,
 ) -> None:
-    """Compose the PNG: one row per take (optional guide strip, label, frames, metric line)."""
-    from PIL import Image, ImageDraw
+    """Compose the PNG: one row per take (optional guide strip, label, frames, metric line).
+
+    ``crops`` is, per take, full-resolution (face, hand, skirt) tiles for three
+    frames. They are pasted 1:1 beside the downscaled strip. Omit them and the
+    sheet stays the thumb strip only.
+    """
+    from PIL import ImageDraw
 
     bands = list(strips) if strips is not None else [None] * len(rows)
+    details = list(crops) if crops is not None else [None] * len(rows)
+    if len(details) != len(rows):
+        raise ValueError("crops must match rows one-to-one")
     if len(bands) != len(rows):
         raise ValueError("strips must match rows one-to-one")
     scaled: list[list[Image.Image]] = []
@@ -114,8 +169,33 @@ def build_sheet(
             )
         prepared.append(strip)
         extras.append(STRIP_HEIGHT + PAD)
-    row_body = thumb_height + 2 * TEXT_LINE + 2 * PAD
-    sheet_height = header + sum(row_body + extra for extra in extras) + PAD
+    loaded: list[list[tuple[str, Image.Image]]] = []
+    crop_widths: list[int] = []
+    crop_heights: list[int] = []
+    for row_crops in details:
+        tiles: list[tuple[str, Image.Image]] = []
+        if not row_crops:
+            loaded.append(tiles)
+            crop_widths.append(0)
+            crop_heights.append(0)
+            continue
+        width = 0
+        height = 0
+        for label, path in row_crops:
+            with Image.open(path) as image:
+                tile = image.convert("RGB")
+            tiles.append((label, tile))
+            width += tile.width + PAD
+            height = max(height, tile.height)
+        loaded.append(tiles)
+        crop_widths.append(width)
+        crop_heights.append(TEXT_LINE + height)
+    thumb_width = sheet_width
+    sheet_width = thumb_width + max(crop_widths)
+    thumb_body = thumb_height + 2 * TEXT_LINE + 2 * PAD
+    row_bodies = [max(thumb_body, crop_heights[index] + PAD) for index in range(len(rows))]
+    bodies = sum(body + extra for body, extra in zip(row_bodies, extras, strict=True))
+    sheet_height = header + bodies + PAD
     sheet = Image.new("RGB", (sheet_width, sheet_height), (24, 24, 28))
     draw = ImageDraw.Draw(sheet)
 
@@ -140,7 +220,12 @@ def build_sheet(
             left = PAD + col_index * (cell_width + PAD)
             sheet.paste(thumb, (left, cursor + TEXT_LINE))
         draw.text((PAD, cursor + TEXT_LINE + thumb_height + PAD), line, fill=(170, 220, 170))
-        top += row_body + extras[row_index]
+        tile_x = thumb_width
+        for tile_label, tile in loaded[row_index]:
+            draw.text((tile_x, cursor), tile_label, fill=(200, 200, 210))
+            sheet.paste(tile, (tile_x, cursor + TEXT_LINE))
+            tile_x += tile.width + PAD
+        top += row_bodies[row_index] + extras[row_index]
 
     out.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out)
@@ -172,6 +257,7 @@ def compare(
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         rows: list[tuple[str, list[Path], str]] = []
+        crop_rows: list[list[tuple[str, Path]]] = []
         for index, take in enumerate(takes):
             if not take.is_file():
                 raise FileNotFoundError(f"take not found: {take}")
@@ -187,8 +273,9 @@ def compare(
                 take, tmp / f"row{index}", fps=SHEET_FPS, max_frames=SHEET_MAX_FRAMES
             )
             rows.append((names[index], pick_row_frames(frames, cols), line))
+            crop_rows.append(write_detail_crops(frames, tmp / "crops", index))
             lines.append(line)
-        build_sheet(rows, out, thumb_height=thumb_height, strips=strips)
+        build_sheet(rows, out, thumb_height=thumb_height, strips=strips, crops=crop_rows)
     return lines
 
 

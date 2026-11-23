@@ -279,6 +279,16 @@ class TakeRecordTests(unittest.TestCase):
         self.assertEqual(take_record.validate_record(waived), [])
         bad_date = self._fun_control_record(owner_waives_keep={"date": "22-11-2026"})
         self.assertTrue(take_record.validate_record(bad_date))
+        posted = self._fun_control_record(
+            post={
+                "name": "hqdn3d",
+                "ogv": "take.post.ogv",
+                "ogv_sha256": SHA,
+                "ffmpeg": ["ffmpeg", "-vf", "hqdn3d=4:3:6:4.5"],
+            }
+        )
+        self.assertEqual(take_record.validate_record(posted), [])
+        self.assertTrue(take_record.validate_record(self._fun_control_record(post={"name": "blur"})))
 
     def test_owner_waives_keep_field_validates(self) -> None:
         record = _record(owner_waives_keep={"date": "2026-11-22", "note": "sprint 23 waiver"})

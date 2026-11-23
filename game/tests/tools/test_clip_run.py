@@ -295,14 +295,14 @@ class SweepTests(unittest.TestCase):
             (prompts / "demo-clip-tight.json").write_text(
                 json.dumps({"motion": "The camera stays still."}), encoding="utf-8"
             )
-            kwargs = {
-                "sheets_dir": sheets,
-                "prompts_dir": prompts,
-                "game_dir": game,
-                "out_root": root / "out",
-                "estimates_path": _estimates(root),
-            }
-            first = clip_run.expand_sweep(_sweep_file(root), **kwargs)
+            first = clip_run.expand_sweep(
+                _sweep_file(root),
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
             done = next(item for item in first.items if item.plan.stem.endswith("seed7_fast"))
             done.plan.out_dir.mkdir(parents=True)
             clip_run.take_record_path(done.plan).write_text("{}", encoding="utf-8")
@@ -312,7 +312,14 @@ class SweepTests(unittest.TestCase):
                 if item.plan.stem == "demo-clip_glance_tight_seed7_20step"
             )
             (blocked.plan.out_dir / f"{blocked.plan.stem}.mp4").write_bytes(b"mp4")
-            plan = clip_run.expand_sweep(_sweep_file(root), **kwargs)
+            plan = clip_run.expand_sweep(
+                _sweep_file(root),
+                sheets_dir=sheets,
+                prompts_dir=prompts,
+                game_dir=game,
+                out_root=root / "out",
+                estimates_path=_estimates(root),
+            )
             by_stem = {item.plan.stem: item.status for item in plan.items}
             self.assertEqual(by_stem["demo-clip_glance_seed7_fast"], "skip")
             self.assertEqual(by_stem["demo-clip_glance_tight_seed7_20step"], "blocked")
@@ -1179,6 +1186,37 @@ class FunControlTests(unittest.TestCase):
         self.assertEqual(shown, 0)
         self.assertIn("last 10 frames blend into frame 0", out.getvalue())
         self.assertIn("no GPU lock", out.getvalue())
+
+    def test_seed_list_replaces_the_plan_and_post_stays_a_dry_run(self):
+        sweep = clip_run.TOOLS_DIR / "clips" / "sweeps" / "measured-cut-variants.json"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = clip_run.main(
+                [
+                    "--sweep",
+                    str(sweep),
+                    "--seed-list",
+                    "5,11",
+                    "--post",
+                    "denoise",
+                    "--dry-run",
+                    "--no-task",
+                ]
+            )
+        self.assertEqual(code, 0)
+        text = out.getvalue()
+        self.assertIn("seed5_", text)
+        self.assertIn("seed11_", text)
+        self.assertNotIn("seed7_", text)
+        self.assertIn("post: hqdn3d writes <stem>.post.ogv; raw ogv kept", text)
+        self.assertIn("no GPU lock", text)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            bad = clip_run.main(
+                ["--sweep", str(sweep), "--seed-list", "7,nope", "--dry-run", "--no-task"]
+            )
+        self.assertEqual(bad, 2)
+        self.assertIn("nope", err.getvalue())
 
 
 if __name__ == "__main__":

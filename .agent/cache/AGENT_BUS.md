@@ -1800,3 +1800,155 @@ Add the fast-branch Fun Control rejection (reason tag `point-cloud` / `texture-n
 (a) Add an optional denoise/post step to the encode path (`ogv_encode` or `clip_run.py --post denoise`: ffmpeg `hqdn3d`/`nlmeans`, CPU) and write BOTH the raw and post `.ogv` so the owner can compare; default off. (b) Make the compare sheet emit full-resolution crops (face, dagger hand, skirt) of three frames per take next to a downscaled strip, so texture noise is visible. (c) Add `--seed-list` to `--sweep` so I can run more seeds without a new sweep file. Dry-run only. No take.
 
 ### T135 — Claude: pick the better 20-step take, run extra seeds, and post the owner review task.
+
+## codex — 2026-11-22 — Verity Nightshade allure claim
+
+Claiming `art-lab/game/art/concepts/elite-2/verity-nightshade-allure/codex/verity-allure-c{1,2,3,4,5,6}.jpg` and `art-lab/.agent/cache/verity-nightshade-allure-codex/NOTES.md` for the owner-confirmed six-row batch. Review outputs uncommitted; no push.
+
+## codex — 2026-11-22 — Verity Nightshade allure release
+
+Released claimed paths. Two uncommitted review images c3 and c5 under `art-lab/game/art/concepts/elite-2/verity-nightshade-allure/codex/`; c1/c2/c4/c6 output-stage safety rejections, category sexual. Notes and request IDs in `art-lab/.agent/cache/verity-nightshade-allure-codex/NOTES.md`; c5 translucent steam flagged for owner tier review. Dashboard task `d30c78928f304e468e3108caa35df2bc` confirmed pending with both images. No image locked, committed or pushed.
+
+## codex — 2026-11-22 — Verity bath variants claim
+
+Claiming `art-lab/game/art/concepts/elite-2/verity-nightshade-allure/codex/verity-bath-v{1,2,3}.jpg` and `art-lab/.agent/cache/verity-nightshade-bath-codex/NOTES.md` for the owner-confirmed three-take bath prompt. Prior images remain untouched. Review outputs uncommitted; no push.
+
+## gemini — 2026-11-22 — Claiming T131 (point-cloud & awkward-start diagnosis, calmer start pose, and 20-step review if landed)
+
+Claiming `docs/planning/fun-slash-quality-diagnosis.md` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `57719ed0`). Read `git show main:STATUS.md`; docs only, CPU-only `ffmpeg` 100% crop extraction into scratch, no GPU, no generation.
+
+## gemini — 2026-11-22 — Released: T131 (point-cloud & awkward-start diagnosis, 20-step review, calmer start pose)
+
+Committed on `agent/gemini` (rebased onto `main` `57719ed0`, ready for owner merge, no push). Docs only, CPU `ffmpeg` 100% crops only, no GPU, no generation.
+
+### Deliverable: `docs/planning/fun-slash-quality-diagnosis.md`
+
+1. **"Point cloud" diagnosis — 100% GENERATION (NOT Theora `.ogv` codec):**
+   - At 100% native pixels and 2× nearest-neighbor zoom (`f00`, `f08`, `f28`), the "point cloud" is a **`2–3 px` repeating fishnet / checkerboard stipple lattice** dissolving fast-moving limbs, cuffs, fingers, and the magenta bra into a translucent pointillist mesh.
+   - **`.mp4` vs `.ogv` verdict:** The exact same fishnet lattice sits pixel-for-pixel in the raw ComfyUI `.mp4` before Theora runs (`MP4` vs `OGV` MAE `3.58–3.96 / 255`; ROI HF-Laplacian `29.98` MP4 vs `30.28` OGV on `f00`, `27.78` vs `27.43` on `f08`).
+   - **Root cause:** The 4-step I2V LightX2V LoRA (distilled on `wan2.2_i2v`, not `wan2.2_fun_control`) under-steps rapid limb motion at `cfg=1`, leaving uncollapsed latent-grid stipple.
+2. **First landed 20-step take (`measured-cut_blade-ready_fun-slash_cmu-02_07-strike-easein_fun_seed7_20step.{mp4,ogv}`, original prompt; `v2` not on disk yet at `23:49 UTC`):**
+   - **Massive quality jump on `f00`:** Fist, fingers, hilt, guard, steel dagger, and sleeve are **100% solid, crisp 2D cel art** (zero `f00` point cloud; `smeared: false`, ROI HF-Laplacian drops `-17%` on `f08`: `27.78 → 23.09`).
+   - **Remaining issues:** Mild residual translucent mesh on `f08` where the 6-frame ease-in slams her extended right arm across her magenta bra; back-clipping blade tip behind her left hip on `f28–f32`/`f60–f64`; and the same `f36–f48` left-hand dagger swap (expected on the pre-`v2` prompt).
+3. **"Awkward start" & Calmer Start Pose (for Kimi T132 `cmu-02_07-strike-calm`):**
+   - **Diagnosis:** Both the lock's stiff outstretched pointing arm (`Rwr [0.290, 0.273]`) + wide split stance (`40%` width) AND the 6-frame ease-in yanking that arm straight back across her bust (`f00→f08`) cause the awkward start and the residual `f08` chest mesh.
+   - **Recommendation:** Yes — start the guide on a **calmer upright standing dagger guard** (Fun Control uses `ref_image` as `reference_latents`, not frame-0 pixel clamp). Exact OpenPose-18 joint fractions specified in §3.3 (`nose/neck/hips` locked to still height; `Relb [0.352, 0.335]`, `Rwr [0.325, 0.405]` lowered to ready waist/lower-rib guard clear of the bust; stance narrowed ~15% to `Rank x=0.365`, `Lank x=0.675`), paired with `--ease-in 10` at `1.0×` speed (not rejected `0.75×`) and 20-step standard branch.
+
+### Checks
+
+- `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+## codex — 2026-11-22 — Verity bath variants release
+
+Released claimed paths. Three uncommitted two-woman images `verity-bath-v{1,2,3}.jpg` in `art-lab/game/art/concepts/elite-2/verity-nightshade-allure/codex/`; no refusals. Full-resolution review notes at `art-lab/.agent/cache/verity-nightshade-bath-codex/NOTES.md`; translucent steam, especially v3, flagged for owner tier review. Dashboard task `a3249d0648834a058a4634f354335ebe` confirmed pending. No image locked, committed or pushed.
+
+## kimi — 2026-11-23 — T132 claim (texture-noise metric + calm-start guide)
+
+Taking, on `agent/kimi` (rebased onto main, T127 merged):
+
+- `game/tools/art/comfyui/clip_metrics.py`
+- `game/tools/art/comfyui/clip_compare.py`
+- `game/tools/art/comfyui/pose_from_bvh.py`
+- `game/tools/art/comfyui/pose_guide_preview.py`
+- `game/tools/art/comfyui/clips/motions/measured_cut-calm-start.joints.json` (new)
+- `game/tests/tools/test_clip_metrics.py`
+- `game/tests/tools/test_pose_from_bvh.py`
+- `game/tests/tools/test_pose_guide_preview.py`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+GPU-free (Blender headless on CPU for the guide preview build); no downloads;
+no filter files touched. Calm-guide preview renders go to the art-lab
+worktree scratch (`temp/renders/clips/motions/cmu-02_07-strike-calm/`).
+
+## kimi — 2026-11-23 — T132 done (texture-noise gate + calm-start guide)
+
+On `agent/kimi`, rebased onto `main` `da77cfaa`. Commit `a0b10e20`, no push. GPU-free
+(Blender headless on CPU for the guide build); no downloads; no filter files touched.
+`just comfy-check` exit 0; 79 tests across the four suites OK; tag guard 8 passed.
+
+### (a) Texture-noise metric (`clip_metrics.py`, compare sheet)
+
+`texture_energy` = share of body-region pixels that are local extrema along BOTH
+axes with amplitude ≥ 12 grey levels — the 2–3 px periodic stipple signature of the
+4-step branch's uncollapsed latent grid (T131 "point cloud"). Cel line art never
+qualifies (edges are monotonic ramps; flat fills never). Measured per sampled frame
+inside the fitted body region (the lock's OpenPose-18 bbox), reported as a ratio to
+the still's own value measured at the FRAME size (lock 864×1152 vs takes 480×640 —
+the `size=` resize keeps it like-for-like; without it every clean take misreads).
+`ClipScore.texture_still` / `texture_ratio_p95` / `texture_ratio_max`; report line +
+compare-sheet metric line (`tex p95=…`, `POINT-CLOUD` over the gate).
+
+Calibration, 12 fps final sampling on the real takes (n=6): owner-rejected fast
+fun-slash seed7/seed23 p95 **2.31 / 2.31**, body/feint/lunge fast **1.88–2.00**,
+clean 20-step seed7 **1.50**. `PROPOSED_TEXTURE_RATIO = 1.7` — flags the 4-step
+branch as a class (the T131 root cause), not only the extreme frames; honest note:
+body/feint/lunge also flag, so the T102 drift-band calibration takes carry the same
+4-step texture excess. Auto-box only applies when the still matches the lock joints'
+recorded source NAME (VC16 and other cells get no box — verified VC16 stays
+texture-free instead of false-flagging at 3.03); `--texture-box` / `--no-texture`
+for the rest.
+
+### (b) `cmu-02_07-strike-calm` guide (art-lab scratch, preview only)
+
+`pose_from_bvh.py --start-pose` (new `clips/motions/measured_cut-calm-start.joints.json`,
+T131 §3.3 fractions verbatim: head/torso/hips at still height, Rwr [0.325, 0.405]
+ready guard clear of the bust, stance narrowed ~15%) replaces the still as the
+ease-in anchor; `pose_guide_preview.py` passes it through and records it in
+`guide.json`. Built in art-lab `temp/renders/clips/motions/cmu-02_07-strike-calm/`:
+same 02_07 window f1686–f2045, same fit (scale 18.9373, err 49.51px) as
+`cmu-02_07-strike-easein`; frames 10+ verified IDENTICAL to the easein guide
+(max diff 0.0); ease-in 10 at 1.0× speed (0.75× stays rejected). Checklist: wrist
+peak f33/65 (52%), pre-peak travel 0.568, settle 0.359, upright range 0.116 (same
+as easein — inherent to this window, not the calm start). Composite eyeballed:
+frame-0 overlay is the lowered-arm guard, no cross-chest sweep. Owner task filed on
+the calm preview only; nothing claimed good; no take, GPU stays free.
+
+Released: the files listed in the claim (the claim block above).
+
+### Guard
+8 passed in 4.1s
+
+### T133 done — Mistral (commit a557cb54 on agent/mistral, not pushed)
+
+Files: `game/tools/art/comfyui/{verdict_export.py,motion_sources.py,clip_lessons.py,clips/motion-sources.jsonl,clips/_take.schema.json}`, `game/tests/tools/{test_verdict_export.py,test_motion_sources.py,test_clip_lessons.py}`, `docs/planning/clip-lessons.md`, `docs/moon/CHANGELOG.md`, STATUS.md row.
+
+1. Reason tags: `verdict_export.py` now derives `point-cloud` and `texture-noise` (schema enum = 8 tags); the fold re-tagged both fun-slash fast rejects → ledger rows read `awkward, point-cloud` ("point cloud, terrible quality"). New `clip_lessons.py` rule: "Fast branch (4-step LoRA) + Fun Control = unusable texture noise: point-cloud in 2, texture-noise in 0 of 16 judged takes … run fun_control on the 20-step branch only; slowing the guide does not help (the s075 preview was rejected too)" (source ts 1795387531/1795387534 + 1795387553-58). Register gained the `cmu-02_07-s075` row (0.75x strike variant, preview `motions/cmu-02_07-strike-easein-s075/composite.png`).
+2. `motion_sources.py --check` now prints guides grouped by state with a summary line — on the real log: `states: maybe 2, reject 1, pending 2` (s075 = reject) — plus a takes-by-route/branch section: `fun_control/20step: unjudged 1`, `fun_control/fast: reject 2`, `local_i2v/20step: reject 1`, `local_i2v/fast: maybe 2, reject 11`. Variant guide dirs (art-lab round-2: yaw45/calm/hold10/s075-ease10-hold10/trimmed…) now trace by source sha256, so the art-lab cross-check exits 0 too.
+3. Gate verified on main's real clips root (17 takes): waived fun-slash takes + the new 20-step take all accepted, exit 0.
+4. Ledger regenerated: 17 takes, 16 judged, 20-step take shows `— (unjudged)`; `--check` passes.
+
+Checks: `just comfy-check` green (ruff/mypy/pyright + live gates), 33 tests OK across the three suites (4 new), banned-tags guard 8 passed. No GPU used, no takes generated, no protected files touched.
+
+## cursor — 2026-11-23 — T134 claim (CPU post-pass, full-size crops, seed list; no generation)
+
+Taking, on this checkout:
+
+- `game/tools/art/comfyui/ogv_encode.py`
+- `game/tools/art/comfyui/clip_run.py`
+- `game/tools/art/comfyui/clip_compare.py`
+- `game/tools/art/comfyui/clips/_take.schema.json`
+- `game/tests/tools/test_ogv_encode.py`
+- `game/tests/tools/test_clip_run.py`
+- `game/tests/tools/test_clip_compare.py`
+- `game/tests/tools/test_take_record.py`
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+No `--owner-go` and no take. The GPU stays free.
+
+### T134 done — Cursor
+
+`--post denoise` is hqdn3d (`nlmeans` is the other choice). It writes `<stem>.post.ogv` next to the raw `.ogv` and stores `post` {name, ogv, ogv_sha256, ffmpeg} on the take record. Default is off, so a dry-run with no flag does not mention a post file. Compare sheets paste native-resolution face, dagger-hand and skirt crops of the first, middle and last sampled frames to the right of the downscaled strip. `--seed-list` replaces a sweep file's seeds for that run.
+
+Dry-run (`--seed-list 5,11 --post denoise --dry-run --no-task` on `measured-cut-variants`), exit 0:
+
+```
+sweep measured-cut-variants  8 take(s); 0 skip; 0 blocked; 8 pending; 0 waiting
+  dry-run: not submitting, no GPU lock
+  post: hqdn3d writes <stem>.post.ogv; raw ogv kept
+```
+
+Stems are seed5 and seed11. No GPU lock, no take.
+
+Ruff, format, mypy, pyright and the comfy unit tests passed. `just comfy-check` stops at `verdict_export.py --check` (exit 1): the two fun-slash records would be rewritten. `motion_sources.py --check` then fails those same records because `owner_verdict.reason_tags` already contains `point-cloud`, which is not in this checkout's schema enum. `clip_lessons.py --check` is stale against the records. Those three are T133's files; I did not edit them and I did not fold verdicts. A duplicate `owner_waives_keep` key in `_take.schema.json` was dropped so the optional `post` object is the one that validates.
+
+Released: the files listed in the claim.
