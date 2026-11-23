@@ -1,9 +1,10 @@
 extends Control
 
-## Dev clip playback scene for Roadmap P2-7 (T158, extended with --crossfade N in T169).
+## Dev clip playback scene for Roadmap P2-7 (T158, --crossfade N in T169, FX overlay in T179).
 ## Loads an .ogv clip by manifest ID (falling back to a local dev fixture path),
-## loops playback, previews a loop-seam crossfade (last N frames into first), and
-## displays the first-vs-last frame seam diff before and after crossfade.
+## loops playback, previews a loop-seam crossfade (last N frames into first),
+## displays first-vs-last frame seam diffs, and plays a key-triggered FX overlay stack
+## (e.g. T175 smear arcs + impact flash) over the looping idle clip.
 
 const Manifest := preload("res://scripts/ui/asset_manifest.gd")
 
@@ -11,6 +12,12 @@ const DEFAULT_CLIP_ID := "clip.measured-cut.idle-alert"
 const DEFAULT_DEV_FIXTURE := (
 	"temp/renders/clips/measured-cut/" + "measured-cut_blade-ready_idle-alert_seed7_fast.ogv"
 )
+const DEFAULT_FX_PATHS: Array[String] = [
+	"res://art/concepts/cards/measured_cut-rig/fx/fx_smear_01.png",
+	"res://art/concepts/cards/measured_cut-rig/fx/fx_smear_02.png",
+	"res://art/concepts/cards/measured_cut-rig/fx/fx_smear_03.png",
+	"res://art/concepts/cards/measured_cut-rig/fx/fx_impact_flash.png",
+]
 const DIFF_GAIN := 8
 const DEFAULT_FPS := 16.0
 
@@ -18,6 +25,9 @@ const DEFAULT_FPS := 16.0
 @export var dev_fixture_rel: String = DEFAULT_DEV_FIXTURE
 @export var auto_play: bool = true
 @export var crossfade_frames: int = 0
+@export var fx_paths: PackedStringArray = PackedStringArray(DEFAULT_FX_PATHS)
+@export var fx_trigger_key: Key = KEY_SPACE
+@export var fx_fps: float = DEFAULT_FPS
 
 var _loaded_path: String = ""
 var _source_kind: String = "missing"
@@ -31,10 +41,19 @@ var _loop_count: int = 0
 var _last_seam_diff: Dictionary = {}
 var _last_crossfade_report: Dictionary = {}
 
+var _fx_textures: Array[Texture2D] = []
+var _fx_names: PackedStringArray = PackedStringArray()
+var _fx_active: bool = false
+var _fx_elapsed: float = 0.0
+var _fx_index: int = -1
+var _fx_trigger_count: int = 0
+
 @onready var _player: VideoStreamPlayer = $Margin/Layout/MediaRow/PlayerBox/Player
 @onready var _crossfade_overlay: TextureRect = $Margin/Layout/MediaRow/PlayerBox/CrossfadeOverlay
+@onready var _fx_overlay: TextureRect = $Margin/Layout/MediaRow/PlayerBox/FxOverlay
 @onready var _status: Label = $Margin/Layout/Status
 @onready var _seam_label: Label = $Margin/Layout/SeamLabel
+@onready var _fx_label: Label = $Margin/Layout/FxLabel
 @onready var _seam_diff_rect: TextureRect = $Margin/Layout/MediaRow/SeamPanel/SeamDiff
 @onready var _crossfade_header: Label = $Margin/Layout/MediaRow/SeamPanel/CrossfadeHeader
 @onready var _crossfade_diff_rect: TextureRect = $Margin/Layout/MediaRow/SeamPanel/CrossfadeDiff
@@ -48,11 +67,23 @@ func _ready() -> void:
 		clip_id = str(parsed["clip_id"])
 	if not str(parsed.get("fixture_path", "")).is_empty():
 		dev_fixture_rel = str(parsed["fixture_path"])
+	var cli_fx: PackedStringArray = parsed.get("fx_paths", PackedStringArray())
+	if not cli_fx.is_empty():
+		fx_paths = cli_fx
+	load_fx_stack(fx_paths)
 	if auto_play:
 		load_clip(clip_id, dev_fixture_rel)
 
 
-func _process(_delta: float) -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if handle_key_event(event as InputEventKey):
+			get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _fx_active:
+		step_fx_overlay(delta)
 	if _player == null or not _player.is_playing():
 		return
 	var img := sample_current_frame()
@@ -113,7 +144,12 @@ func _update_live_crossfade_overlay(pos: float) -> void:
 
 
 static func parse_cli_args(args: PackedStringArray) -> Dictionary:
-	var out := {"crossfade": 0, "clip_id": "", "fixture_path": ""}
+	var out := {
+		"crossfade": 0,
+		"clip_id": "",
+		"fixture_path": "",
+		"fx_paths": PackedStringArray(),
+	}
 	var i := 0
 	while i < args.size():
 		var arg := args[i]
@@ -133,10 +169,129 @@ static func parse_cli_args(args: PackedStringArray) -> Dictionary:
 			out["clip_id"] = arg.trim_prefix("--clip=")
 			i += 1
 			continue
+		if arg == "--fx" and i + 1 < args.size():
+			out["fx_paths"] = _split_fx_arg(args[i + 1])
+			i += 2
+			continue
+		if arg.begins_with("--fx="):
+			out["fx_paths"] = _split_fx_arg(arg.trim_prefix("--fx="))
+			i += 1
+			continue
 		if not arg.begins_with("-") and str(out["fixture_path"]).is_empty():
 			out["fixture_path"] = arg
 		i += 1
 	return out
+
+
+static func _split_fx_arg(raw: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for part in raw.split(","):
+		var trimmed := part.strip_edges()
+		if not trimmed.is_empty():
+			out.append(trimmed)
+	return out
+
+
+static func _load_image_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if ResourceLoader.exists(path):
+		var res: Resource = load(path)
+		if res is Texture2D:
+			return res as Texture2D
+	var resolved := resolve_dev_fixture_path(path)
+	if not resolved.is_empty() and FileAccess.file_exists(resolved):
+		var abs_path := ProjectSettings.globalize_path(resolved)
+		var img := Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func load_fx_stack(paths: PackedStringArray = fx_paths) -> int:
+	fx_paths = paths
+	_fx_textures.clear()
+	_fx_names = PackedStringArray()
+	_fx_active = false
+	_fx_elapsed = 0.0
+	_fx_index = -1
+	if _fx_overlay != null:
+		_fx_overlay.texture = null
+		_fx_overlay.visible = false
+	for path in paths:
+		var tex := _load_image_texture(path)
+		if tex != null:
+			_fx_textures.append(tex)
+			_fx_names.append(path.get_file())
+	_update_fx_label()
+	return _fx_textures.size()
+
+
+func handle_key_event(event: InputEventKey) -> bool:
+	if event == null or not event.pressed or event.echo:
+		return false
+	if event.keycode == fx_trigger_key:
+		return trigger_fx_overlay()
+	return false
+
+
+func trigger_fx_overlay() -> bool:
+	if _fx_textures.is_empty():
+		load_fx_stack(fx_paths)
+	if _fx_textures.is_empty():
+		_update_fx_label()
+		return false
+	_fx_active = true
+	_fx_elapsed = 0.0
+	_fx_index = 0
+	_fx_trigger_count += 1
+	if _fx_overlay != null:
+		_fx_overlay.texture = _fx_textures[0]
+		_fx_overlay.visible = true
+	_update_fx_label()
+	return true
+
+
+func step_fx_overlay(delta: float) -> void:
+	if not _fx_active or _fx_textures.is_empty():
+		return
+	var rate := fx_fps if fx_fps > 0.0 else DEFAULT_FPS
+	_fx_elapsed += maxf(delta, 0.0)
+	var next_idx := int(floor(_fx_elapsed * rate))
+	if next_idx >= _fx_textures.size():
+		_fx_active = false
+		_fx_index = -1
+		if _fx_overlay != null:
+			_fx_overlay.texture = null
+			_fx_overlay.visible = false
+		_update_fx_label()
+		return
+	if next_idx != _fx_index:
+		_fx_index = next_idx
+		if _fx_overlay != null:
+			_fx_overlay.texture = _fx_textures[_fx_index]
+			_fx_overlay.visible = true
+		_update_fx_label()
+
+
+func _update_fx_label() -> void:
+	if _fx_label == null:
+		return
+	if _fx_textures.is_empty():
+		_fx_label.text = "FX overlay: no FX textures loaded"
+		return
+	var key_name := OS.get_keycode_string(fx_trigger_key)
+	if _fx_active and _fx_index >= 0 and _fx_index < _fx_names.size():
+		_fx_label.text = (
+			"FX overlay: playing frame %d/%d (%s)"
+			% [_fx_index + 1, _fx_textures.size(), _fx_names[_fx_index]]
+		)
+		return
+	var suffix := (" (triggered %d×)" % _fx_trigger_count) if _fx_trigger_count > 0 else ""
+	_fx_label.text = (
+		"FX overlay: ready (%d frames) — press %s to trigger%s"
+		% [_fx_textures.size(), key_name, suffix]
+	)
 
 
 static func resolve_dev_fixture_path(rel_path: String) -> String:
@@ -401,6 +556,16 @@ func is_playing() -> bool:
 
 func is_looping() -> bool:
 	return _player != null and _player.loop
+
+
+func get_fx_state() -> Dictionary:
+	return {
+		"active": _fx_active,
+		"frame_count": _fx_textures.size(),
+		"index": _fx_index,
+		"trigger_count": _fx_trigger_count,
+		"label": _fx_label.text if _fx_label != null else "",
+	}
 
 
 func get_loaded_path() -> String:
