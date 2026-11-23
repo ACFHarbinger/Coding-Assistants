@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning): Sprint 25 T137 — added `docs/planning/measured-cut-rig-attack.md` defining a 24 fps (`96`-frame / `4.00 s` loop-safe) 2D cut-out rig keyframe table for the `measured-cut` dagger attack mapped directly to Kimi's T136 `parts.json` (`rp-rig-parts@1`, 19 parts + pivots + `uncut` safe bounds): ready breath (`f00–f11`), anticipation coil + 4-frame hold (`f12–f27`), explosive strike on ones (`f28–f32`) with 3 drawn cel smear frames (`fx_smear_01..03`) + 1 white impact flash (`fx_impact_flash`), 7-frame hit-stop hold with 3-frame hair/blazer/skirt follow-through (`f33–f39`), controlled recovery (`f40–f70`), and exact `0°` loop close (`f72–f95`), plus an `rp-rig-keys@1` JSON example for Cursor T138 and 10-point checklist verification (docs only, GPU-free)
+
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
