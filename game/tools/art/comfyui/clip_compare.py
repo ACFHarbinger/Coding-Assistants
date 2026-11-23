@@ -61,6 +61,12 @@ def metric_line(
     if score.motion_median < clip_metrics.PROPOSED_MOTION_FLOOR:
         static = "  STATIC"
     smear = f" smeared={score.smeared}:{score.smear_cells}" if score.smeared else ""
+    texture = ""
+    if score.texture_ratio_p95 is not None:
+        flag = ""
+        if score.texture_ratio_p95 > clip_metrics.PROPOSED_TEXTURE_RATIO:
+            flag = " POINT-CLOUD"
+        texture = f" tex p95={score.texture_ratio_p95:.2f}{flag}"
     progress = ""
     if track is not None:
         progress = (
@@ -69,7 +75,7 @@ def metric_line(
     return (
         f"{name}  motion={score.motion_median:.2f}{static} "
         f"flicker med={score.flicker_median:.2f} p95={score.flicker_p95:.2f} "
-        f"drift={score.drift_median:.2f}{smear}{progress}"
+        f"drift={score.drift_median:.2f}{smear}{texture}{progress}"
     )
 
 

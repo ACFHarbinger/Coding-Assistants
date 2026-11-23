@@ -454,11 +454,18 @@ def convert(
     speed: float = 1.0,
     hold_last: int = 0,
     still_joints: Path = DEFAULT_STILL_JOINTS,
+    start_pose: Path | None = None,
     kinds: Sequence[str] = ("skeleton", "silhouette"),
     gif: bool = True,
     strip: bool = True,
 ) -> PoseVideoResult:
-    """Full pipeline: BVH -> fitted OpenPose fractions -> rendered outputs."""
+    """Full pipeline: BVH -> fitted OpenPose fractions -> rendered outputs.
+
+    ``start_pose`` (T132) is an optional rp-still-joints@1 file that replaces
+    the still as the ease-in anchor: the first ``ease_in`` frames blend from
+    that pose into the mocap instead of from the still joints. Unused when
+    ``ease_in`` is 0.
+    """
     if speed <= 0:
         raise ValueError(f"speed must be > 0, got {speed}")
     if hold_last < 0:
@@ -497,14 +504,21 @@ def convert(
         fractions.append({n: (p[0] / size[0], p[1] / size[1]) for n, p in points.items()})
 
     if ease_in > 0:
-        still_frac = load_still_fractions(still_joints)
+        # T132: an optional start pose replaces the still as the ease-in
+        # anchor — the calm-start guide blends from a relaxed guard instead
+        # of the lock's outstretched arm (T131 diagnosis).
+        anchor_path = start_pose if start_pose is not None else still_joints
+        anchor = load_still_fractions(anchor_path)
+        missing = sorted(set(fractions[0]) - set(anchor))
+        if missing:
+            raise ValueError(f"{anchor_path}: start pose misses joints {missing}")
         for i in range(min(ease_in, len(fractions))):
-            # frame 0 = pure still, last blend frame = pure mocap
+            # frame 0 = pure anchor pose, last blend frame = pure mocap
             u = i / (ease_in - 1) if ease_in > 1 else 1.0
             fractions[i] = {
                 name: (
-                    still_frac[name][0] * (1 - u) + frac[0] * u,
-                    still_frac[name][1] * (1 - u) + frac[1] * u,
+                    anchor[name][0] * (1 - u) + frac[0] * u,
+                    anchor[name][1] * (1 - u) + frac[1] * u,
                 )
                 for name, frac in fractions[i].items()
             }
@@ -606,6 +620,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="rp-still-joints@1 fit target (default: the measured_cut lock)",
     )
     parser.add_argument(
+        "--start-pose",
+        type=Path,
+        default=None,
+        help="rp-still-joints@1 ease-in anchor (default: the still joints)",
+    )
+    parser.add_argument(
         "--blender", type=Path, default=None, help="Blender binary (default: find-tool glob)"
     )
     parser.add_argument(
@@ -642,6 +662,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             speed=args.speed,
             hold_last=args.hold_last,
             still_joints=args.still_joints,
+            start_pose=args.start_pose,
             kinds=kinds,
             gif=not args.no_gif,
             strip=not args.no_strip,

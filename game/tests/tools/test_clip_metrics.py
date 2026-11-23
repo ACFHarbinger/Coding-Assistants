@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import shutil
 import sys
 import tempfile
@@ -16,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(REPO_ROOT))
 
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
 
 import clip_metrics  # noqa: E402
 
@@ -244,6 +245,117 @@ class PropProbeTests(unittest.TestCase):
             frames = self._frames(Path(raw), growing=False)
             with self.assertRaises(ValueError):
                 clip_metrics.probe_prop(frames, (0.0, 0.0, 1.2, 1.0))
+
+
+class TextureProbeTests(unittest.TestCase):
+    """T132 stipple probe: clean cel art vs the 2px "point cloud" lattice."""
+
+    def _cel(self, path: Path, stipple: bool, size: tuple[int, int] = (288, 384)) -> Path:
+        """Flat cel fills with outlines and sparse 1px detail (hair-strand
+        texture), optionally drowned in a 2px checkerboard stipple."""
+        image = Image.new("RGB", size, (242, 240, 248))
+        draw = ImageDraw.Draw(image)
+        for box in ((60, 40, 140, 200), (150, 60, 220, 190), (90, 210, 200, 330)):
+            draw.rectangle(box, outline=(24, 24, 34))
+        pixels = image.load()
+        assert pixels is not None
+        for y in range(1, size[1] - 1):
+            for x in range(1, size[0] - 1):
+                if (x * 7 + y * 13) % 43 == 0:
+                    pixels[x, y] = (24, 24, 34)
+                elif stipple and (x + y) % 2 == 0:
+                    pixels[x, y] = (202, 200, 208)  # 40 below the base fill
+        image.save(path)
+        return path
+
+    def test_stipple_energy_separates_cel_from_point_cloud(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            clean = self._cel(tmp / "clean.png", stipple=False)
+            noisy = self._cel(tmp / "noisy.png", stipple=True)
+            box = (0.0, 0.0, 1.0, 1.0)
+            clean_e = clip_metrics.texture_energy(clean, box)
+            noisy_e = clip_metrics.texture_energy(noisy, box)
+        self.assertLess(clean_e, 0.1)
+        self.assertGreater(noisy_e, 0.5)
+        self.assertGreater(noisy_e, 5 * clean_e)
+
+    def test_score_sampled_ratio_fails_point_cloud_frames(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = self._cel(tmp / "still.png", stipple=False)
+            frames = [self._cel(tmp / f"f{i}.png", stipple=True) for i in range(4)]
+            score = clip_metrics.score_sampled(still, frames, texture_box=(0.0, 0.0, 1.0, 1.0))
+        assert score.texture_ratio_p95 is not None
+        self.assertGreater(score.texture_ratio_p95, clip_metrics.PROPOSED_TEXTURE_RATIO)
+        verdicts = clip_metrics.evaluate_proposed(score)
+        self.assertTrue(any("texture ratio" in line and "FAIL" in line for line in verdicts))
+
+    def test_score_sampled_clean_frames_pass_the_texture_gate(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = self._cel(tmp / "still.png", stipple=False)
+            frames = [self._cel(tmp / f"f{i}.png", stipple=False) for i in range(4)]
+            score = clip_metrics.score_sampled(still, frames, texture_box=(0.0, 0.0, 1.0, 1.0))
+        assert score.texture_ratio_p95 is not None
+        self.assertAlmostEqual(score.texture_ratio_p95, 1.0, delta=0.1)
+        verdicts = clip_metrics.evaluate_proposed(score)
+        self.assertTrue(any("texture ratio" in line and "pass" in line for line in verdicts))
+
+    def test_score_sampled_without_texture_box_keeps_texture_none(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still = _solid(tmp / "still.png", (288, 384), 96)
+            frames = [_solid(tmp / f"f{i}.png", (288, 384), 96) for i in range(3)]
+            score = clip_metrics.score_sampled(still, frames)
+        self.assertIsNone(score.texture_still)
+        self.assertIsNone(score.texture_ratio_p95)
+        self.assertIsNone(score.texture_ratio_max)
+
+    def test_still_is_measured_at_frame_size(self):
+        # the lock still is 864x1152 while takes are 480x640; the size=
+        # plumbing must measure it exactly as the frame-sized downscale
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            big = self._cel(tmp / "big.png", stipple=False, size=(576, 768))
+            from PIL import Image
+
+            with Image.open(big) as source:
+                source.resize((288, 384), Image.Resampling.BILINEAR).save(tmp / "small.png")
+            box = (0.0, 0.0, 1.0, 1.0)
+            resized = clip_metrics.texture_energy(big, box, size=(288, 384))
+            direct = clip_metrics.texture_energy(tmp / "small.png", box)
+        self.assertAlmostEqual(resized, direct, places=12)
+
+    def test_auto_texture_box_only_for_the_recorded_still(self):
+        box = clip_metrics._auto_texture_box(Path("anywhere/measured_cut-locked.jpg"))
+        self.assertIsNotNone(box)
+        self.assertIsNone(clip_metrics._auto_texture_box(Path("courtyard-aftermath.jpg")))
+        original = clip_metrics.DEFAULT_TEXTURE_JOINTS
+        try:
+            clip_metrics.DEFAULT_TEXTURE_JOINTS = Path("/nonexistent/joints.json")
+            self.assertIsNone(clip_metrics._auto_texture_box(Path("measured_cut-locked.jpg")))
+        finally:
+            clip_metrics.DEFAULT_TEXTURE_JOINTS = original
+
+    def test_body_box_from_joints_pads_and_validates(self):
+        with tempfile.TemporaryDirectory() as raw:
+            joints = Path(raw) / "j.json"
+            joints.write_text(
+                json.dumps(
+                    {
+                        "format": "rp-still-joints@1",
+                        "joints": {"nose": [0.5, 0.5], "Rank": [0.4, 0.9]},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            box = clip_metrics.body_box_from_joints(joints, pad=0.06)
+            for got, want in zip(box, (0.34, 0.44, 0.56, 0.96), strict=True):
+                self.assertAlmostEqual(got, want)
+            joints.write_text('{"format": "other"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                clip_metrics.body_box_from_joints(joints)
 
 
 class ActionBandTests(unittest.TestCase):

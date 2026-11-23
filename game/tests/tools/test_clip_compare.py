@@ -95,6 +95,36 @@ class MetricLineTests(unittest.TestCase):
         self.assertIn("loop=", line)
         self.assertIn("hold=", line)
 
+    def _textured_score(self, ratio: float) -> clip_metrics.ClipScore:
+        return clip_metrics.ClipScore(
+            frames=4,
+            flicker_median=1.0,
+            flicker_p95=2.0,
+            flicker_max=2.0,
+            smeared=False,
+            smear_cells=0,
+            drift_median=6.0,
+            drift_p95=6.0,
+            drift_max=6.0,
+            recolour_cells=0.0,
+            desat_cells=0.0,
+            flicker_series=(1.0, 1.0, 1.0),
+            drift_series=(6.0, 6.0, 6.0, 6.0),
+            texture_still=0.01,
+            texture_ratio_p95=ratio,
+            texture_ratio_max=ratio + 0.2,
+        )
+
+    def test_texture_ratio_is_listed(self):
+        line = clip_compare.metric_line("take-t", self._textured_score(1.2))
+        self.assertIn("tex p95=1.20", line)
+        self.assertNotIn("POINT-CLOUD", line)
+
+    def test_texture_ratio_over_the_gate_is_flagged(self):
+        line = clip_compare.metric_line("take-t", self._textured_score(2.4))
+        self.assertIn("tex p95=2.40", line)
+        self.assertIn("POINT-CLOUD", line)
+
 
 class BuildSheetTests(unittest.TestCase):
     def test_geometry_and_output(self):
