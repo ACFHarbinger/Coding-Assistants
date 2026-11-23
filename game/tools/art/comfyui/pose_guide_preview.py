@@ -212,6 +212,7 @@ def build_candidate(
     ease_in: int = 0,
     speed: float = 1.0,
     hold_last: int = 0,
+    start_pose: Path | None = None,
     constrain: bool = True,
     pelvis_drop_max: float = 0.08,
     max_trials: int = 8,
@@ -220,7 +221,8 @@ def build_candidate(
 
     Auto windows are constraint-checked (pelvis sink, head leaving the
     frame); rejected trials are logged to the manifest. Fails loudly when
-    no tried window passes.
+    no tried window passes. ``start_pose`` (T132) swaps the ease-in anchor
+    from the still joints to another rp-still-joints@1 file (calm start).
     """
     total, source_fps = pose_from_bvh.parse_bvh_header(bvh)
     bones = pose_from_bvh.blender_bone_names(bvh, blender)
@@ -261,6 +263,7 @@ def build_candidate(
                 ease_in=ease_in,
                 speed=speed,
                 hold_last=hold_last,
+                start_pose=start_pose,
             )
             problems = head_in_frame(attempt.fractions or ()) if constrain else []
             if problems:
@@ -287,6 +290,7 @@ def build_candidate(
             ease_in=ease_in,
             speed=speed,
             hold_last=hold_last,
+            start_pose=start_pose,
         )
     if result.fractions is None:
         raise RuntimeError("convert() returned no fractions")
@@ -317,6 +321,7 @@ def build_candidate(
         "ease_in": ease_in,
         "speed": speed,
         "hold_last": hold_last,
+        "start_pose": str(start_pose) if start_pose is not None else None,
         "wrist_track": {
             "Rwr": [[round(x, 4), round(y, 4)] for x, y in (f["Rwr"] for f in result.fractions)],
             "Lwr": [[round(x, 4), round(y, 4)] for x, y in (f["Lwr"] for f in result.fractions)],
@@ -371,6 +376,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="repeat the final motion frame N times (held guard)",
     )
     parser.add_argument(
+        "--start-pose",
+        type=Path,
+        default=None,
+        help="rp-still-joints@1 ease-in anchor (default: the still joints)",
+    )
+    parser.add_argument(
         "--no-constraints",
         action="store_true",
         help="skip the pelvis-sink / head-in-frame window checks",
@@ -416,6 +427,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ease_in=args.ease_in,
             speed=args.speed,
             hold_last=args.hold_last,
+            start_pose=args.start_pose,
             constrain=not args.no_constraints,
             pelvis_drop_max=args.pelvis_drop_max,
             window_s=args.window_s,

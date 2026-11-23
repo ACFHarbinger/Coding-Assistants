@@ -217,6 +217,35 @@ class BlendAndConstraintTests(unittest.TestCase):
             self.assertNotEqual(result.fractions[1]["nose"], plain.fractions[1]["nose"])
             self.assertNotEqual(result.fractions[0]["nose"], plain.fractions[0]["nose"])
 
+    @unittest.skipUnless(BLENDER, "needs the Blender binary (find-tool.sh blender)")
+    def test_build_candidate_records_the_start_pose(self):
+        calm = (
+            Path(pose_from_bvh.DEFAULT_STILL_JOINTS).parent / "measured_cut-calm-start.joints.json"
+        )
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            Image.new("RGB", (96, 128), (90, 90, 120)).save(tmp / "still.png")
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=9)
+            built = pose_guide_preview.build_candidate(
+                bvh,
+                tmp / "out",
+                blender=Path(BLENDER or ""),
+                kind="strike",
+                label="calm-test",
+                still=tmp / "still.png",
+                frames=9,
+                size=(96, 128),
+                window=(1, 9),
+                ease_in=3,
+                start_pose=calm,
+            )
+        self.assertEqual(built["manifest"]["start_pose"], str(calm))
+        result = built["result"]
+        assert result.fractions is not None
+        anchor = pose_from_bvh.load_still_fractions(calm)
+        self.assertAlmostEqual(result.fractions[0]["Rwr"][0], anchor["Rwr"][0])
+        self.assertAlmostEqual(result.fractions[0]["Rwr"][1], anchor["Rwr"][1])
+
     def test_constraints_3d_flag_a_sinking_pelvis(self):
         mapping = {"Rhip": "RightUpLeg", "Lhip": "LeftUpLeg"}
         standing: dict[str, tuple[float, float, float]] = {

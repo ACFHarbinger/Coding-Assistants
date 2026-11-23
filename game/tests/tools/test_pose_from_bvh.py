@@ -20,6 +20,7 @@ import mocap_fixture  # noqa: E402
 import pose_from_bvh  # noqa: E402
 
 STILL_JOINTS = TOOLS / "clips" / "motions" / "measured_cut-locked.joints.json"
+CALM_JOINTS = TOOLS / "clips" / "motions" / "measured_cut-calm-start.joints.json"
 
 
 BLENDER = mocap_fixture.find_blender()
@@ -188,6 +189,54 @@ class BlenderEndToEndTests(unittest.TestCase):
             )
             self.assertIsNotNone(fitted.fit_error)
             self.assertIsNone(unfitted.fit_error)
+
+    def test_start_pose_swaps_the_ease_in_anchor(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=9)
+            result = pose_from_bvh.convert(
+                bvh,
+                tmp / "out",
+                blender=Path(BLENDER or ""),
+                frames=9,
+                size=(96, 128),
+                ease_in=3,
+                start_pose=CALM_JOINTS,
+            )
+            assert result.fractions is not None
+            calm = pose_from_bvh.load_still_fractions(CALM_JOINTS)
+            # frame 0 is the calm anchor itself; the mocap region is untouched
+            for name in ("nose", "Rwr", "Rank"):
+                self.assertAlmostEqual(result.fractions[0][name][0], calm[name][0])
+                self.assertAlmostEqual(result.fractions[0][name][1], calm[name][1])
+            plain = pose_from_bvh.convert(
+                bvh, tmp / "out2", blender=Path(BLENDER or ""), frames=9, size=(96, 128)
+            )
+            assert plain.fractions is not None
+            for name in ("nose", "Rwr"):
+                self.assertAlmostEqual(result.fractions[3][name][0], plain.fractions[3][name][0])
+                self.assertAlmostEqual(result.fractions[3][name][1], plain.fractions[3][name][1])
+
+    def test_start_pose_missing_joints_raises(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            bvh = mocap_fixture.write_synthetic_bvh(tmp / "wave.bvh", frames=6)
+            partial = tmp / "partial.json"
+            partial.write_text(
+                '{"format": "rp-still-joints@1", "joints": {"nose": [0.5, 0.5]}}',
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError) as ctx:
+                pose_from_bvh.convert(
+                    bvh,
+                    tmp / "out",
+                    blender=Path(BLENDER or ""),
+                    frames=5,
+                    size=(96, 128),
+                    ease_in=2,
+                    start_pose=partial,
+                )
+        self.assertIn("misses joints", str(ctx.exception))
 
 
 class CliTests(unittest.TestCase):

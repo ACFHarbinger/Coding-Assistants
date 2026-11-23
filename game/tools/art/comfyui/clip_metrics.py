@@ -37,6 +37,22 @@ T102 additions for action beats:
   measured-cut take, including the ones the owner read as floating or
   clipping. Geometry cannot see contact; catching those cases needs the
   first/last-frame route (pinned end pose), not a metric.
+
+T132 texture-noise probe (the "point cloud" verdict, T131 diagnosis):
+
+- ``texture_energy`` is the share of body-region pixels that are local
+  extrema along BOTH axes with amplitude >= ``TEXTURE_DELTA`` grey levels —
+  the signature of a 2-3 px periodic stipple lattice, which every pixel of
+  the 4-step branch's uncollapsed latent grid hits while cel line art is a
+  monotonic ramp (an extremum along one axis at most) and flat fills never
+  qualify. A pixel-level probe must compare like with like, so the still is
+  resized to the frame size before measuring (864x1152 still, 480x640 takes).
+- The energy is measured per sampled frame inside the fitted body region
+  (the still-joints bounding box) and reported as a ratio to the locked
+  still's own energy on the same region. Calibration on the measured-cut
+  takes (12 fps final sampling): rejected fast fun-slash 2.31, other 4-step
+  fast takes 1.88-2.00, clean 20-step 1.50 — gate at 1.7 flags the 4-step
+  branch as a class (the T131 root cause), not only the extreme frames.
 """
 
 from __future__ import annotations
@@ -86,7 +102,23 @@ PROPOSED_MOTION_FLOOR = 0.7
 # Proposed, not owner-approved; n=4 action takes.
 PROPOSED_ACTION_DRIFT_BAND = (9.0, 14.0)
 
+# T132 texture-noise gate (the T131 "point cloud" diagnosis): per-frame
+# body-region stipple fraction, as a ratio to the locked still's own
+# fraction on the same region at the frame size. Calibrated 2026-11-23 on
+# the measured-cut takes at the 12 fps final sampling (agent bus T132):
+# the owner-rejected 4-step fun-slash fast takes read 2.31 (seeds 7 and 23),
+# the other 4-step fast takes read 1.88-2.00 (body/feint/lunge — the same
+# 4-step texture excess per the T131 root cause), and the clean 20-step
+# take reads 1.50. The gate flags the 4-step branch as a class, not only
+# the extreme; n=6 takes. Proposed, not owner-approved.
+PROPOSED_TEXTURE_RATIO = 1.7
+
 EXTENT_BG_DELTA = 24  # grey levels from the border median that count as foreground
+TEXTURE_DELTA = 12  # extremum amplitude (grey levels) that marks a pixel as stippled
+
+# Default fitted body region: the measured-cut lock's OpenPose-18 joints.
+# Any rp-still-joints@1 file works via ``body_box_from_joints``.
+DEFAULT_TEXTURE_JOINTS = TOOLS_DIR / "clips" / "motions" / "measured_cut-locked.joints.json"
 
 
 def p95_floor(values: Sequence[float]) -> float:
@@ -124,6 +156,14 @@ class ClipScore:
     # and everything else (body/face). None when no box was given.
     smear_cells_blade: int | None = None
     smear_cells_body: int | None = None
+    # T132 texture noise: textured-pixel fraction of the locked still inside
+    # the fitted body region, and the per-frame ratio to it (p95 and max).
+    # None when no texture box was given. Near 1.0 = the take's line-art
+    # texture matches the still; far above = uncollapsed stipple ("point
+    # cloud" per the T131 diagnosis).
+    texture_still: float | None = None
+    texture_ratio_p95: float | None = None
+    texture_ratio_max: float | None = None
 
     @property
     def motion_median(self) -> float | None:
@@ -146,6 +186,9 @@ class ClipScore:
             "smear_cells": self.smear_cells,
             "smear_cells_blade": self.smear_cells_blade,
             "smear_cells_body": self.smear_cells_body,
+            "texture_still": self.texture_still,
+            "texture_ratio_p95": self.texture_ratio_p95,
+            "texture_ratio_max": self.texture_ratio_max,
             "drift_median": self.drift_median,
             "drift_p95": self.drift_p95,
             "drift_max": self.drift_max,
@@ -161,6 +204,7 @@ def score_sampled(
     frames: Sequence[Path],
     *,
     blade_box: tuple[float, float, float, float] | None = None,
+    texture_box: tuple[float, float, float, float] | None = None,
 ) -> ClipScore:
     """Score already-sampled frames against the source still.
 
@@ -170,7 +214,9 @@ def score_sampled(
     medians (p95 floor-rank for drift, as published). With ``blade_box``
     (left, top, right, bottom fractions), smear cells are also split into
     blade-region and body counts so a fast swing at the weapon hand does not
-    hide a smeared face.
+    hide a smeared face. With ``texture_box``, each frame's
+    ``texture_energy`` inside the box is measured and reported as a ratio to
+    the still's own energy on the same box (T132).
     """
     if not frames:
         raise ValueError("score_sampled needs at least one frame")
@@ -195,6 +241,17 @@ def score_sampled(
         drifts.append(frame_metrics.colour_drift(still, frame))
         recolours.append(len(frame_metrics.colour_patches(still, frame)))
         desats.append(len(frame_metrics.chroma_patches(still, frame)))
+    texture_still: float | None = None
+    texture_ratios: list[float] = []
+    if texture_box is not None:
+        from PIL import Image
+
+        with Image.open(frames[0]) as probe:
+            frame_size = probe.size
+        # the still keeps its own resolution; the probe compares like with like
+        texture_still = texture_energy(still, texture_box, size=frame_size)
+        floor = max(texture_still, 1e-9)  # a flat synthetic still has no stipple
+        texture_ratios = [texture_energy(frame, texture_box) / floor for frame in frames]
     return ClipScore(
         frames=len(frames),
         flicker_median=None if not flickers else float(statistics.median(flickers)),
@@ -211,6 +268,89 @@ def score_sampled(
         desat_cells=float(statistics.median(desats)),
         flicker_series=tuple(flickers),
         drift_series=tuple(drifts),
+        texture_still=texture_still,
+        texture_ratio_p95=p95_floor(texture_ratios) if texture_ratios else None,
+        texture_ratio_max=max(texture_ratios) if texture_ratios else None,
+    )
+
+
+def texture_energy(
+    path: Path,
+    box: tuple[float, float, float, float],
+    *,
+    size: tuple[int, int] | None = None,
+) -> float:
+    """Stipple-pixel fraction inside ``box`` (picture fractions).
+
+    A pixel counts as stippled when it is a local extremum along BOTH axes
+    with amplitude at least ``TEXTURE_DELTA`` grey levels: both horizontal
+    neighbours at least ``TEXTURE_DELTA`` above (or below) it, and both
+    vertical neighbours likewise. That is exactly what a 2-3 px periodic
+    stipple lattice does to every pixel, while cel line art is a monotonic
+    ramp across its edge — an extremum along one axis at most. Flat fills
+    qualify nowhere. The T131 "point cloud" is that lattice; this probe is
+    built to catch it and ignore line art.
+
+    ``size`` resizes the crop before measuring: the locked still is 864x1152
+    while takes are 480x640, and a pixel-level probe must compare like with
+    like (``score_sampled`` passes the first frame's size for the still).
+    GPU-free, pure PIL.
+    """
+    from PIL import Image
+
+    crop = _grey_crop(path, box)
+    if size is not None and crop.size != size:
+        crop = crop.resize(size, Image.Resampling.BILINEAR)
+    pixels = frame_metrics._pixels(crop)
+    width, height = crop.size
+    stippled = 0
+    for y in range(1, height - 1):
+        row = y * width
+        for x in range(1, width - 1):
+            value = pixels[row + x]
+            osc_x = (
+                pixels[row + x - 1] >= value + TEXTURE_DELTA
+                and pixels[row + x + 1] >= value + TEXTURE_DELTA
+            ) or (
+                pixels[row + x - 1] <= value - TEXTURE_DELTA
+                and pixels[row + x + 1] <= value - TEXTURE_DELTA
+            )
+            if not osc_x:
+                continue
+            osc_y = (
+                pixels[row - width + x] >= value + TEXTURE_DELTA
+                and pixels[row + width + x] >= value + TEXTURE_DELTA
+            ) or (
+                pixels[row - width + x] <= value - TEXTURE_DELTA
+                and pixels[row + width + x] <= value - TEXTURE_DELTA
+            )
+            if osc_y:
+                stippled += 1
+    return stippled / ((width - 2) * (height - 2))
+
+
+def body_box_from_joints(
+    joints_path: Path = DEFAULT_TEXTURE_JOINTS,
+    *,
+    pad: float = 0.06,
+) -> tuple[float, float, float, float]:
+    """Padded picture-fraction box around every joint in an rp-still-joints@1 file.
+
+    This is the "fitted body region" the texture probe measures: it tracks
+    the figure, so background motion and border noise stay outside the box.
+    """
+    raw = json.loads(joints_path.read_text(encoding="utf-8"))
+    if raw.get("format") != "rp-still-joints@1" or not isinstance(raw.get("joints"), dict):
+        raise ValueError(f"{joints_path}: not an rp-still-joints@1 file")
+    xs = [float(xy[0]) for xy in raw["joints"].values()]
+    ys = [float(xy[1]) for xy in raw["joints"].values()]
+    if not xs:
+        raise ValueError(f"{joints_path}: no joints")
+    return (
+        max(0.0, min(xs) - pad),
+        max(0.0, min(ys) - pad),
+        min(1.0, max(xs) + pad),
+        min(1.0, max(ys) + pad),
     )
 
 
@@ -493,6 +633,13 @@ def evaluate_proposed(score: ClipScore, *, action: bool = False) -> list[str]:
         f"proposed gate smear cells {score.smear_cells} "
         f"{'<=' if cells_ok else '>'} {PROPOSED_SMEAR_CELLS}  {'pass' if cells_ok else 'FAIL'}"
     )
+    if score.texture_ratio_p95 is not None:
+        tex_ok = score.texture_ratio_p95 <= PROPOSED_TEXTURE_RATIO
+        lines.append(
+            f"proposed gate texture ratio p95 {score.texture_ratio_p95:.2f} "
+            f"{'<=' if tex_ok else '>'} {PROPOSED_TEXTURE_RATIO:g}  "
+            f"{'pass' if tex_ok else 'FAIL — point-cloud stipple'}"
+        )
     low, high = PROPOSED_ACTION_DRIFT_BAND if action else PROPOSED_DRIFT_BAND
     label = "action drift" if action else "advisory drift"
     if score.drift_median < low:
@@ -535,6 +682,12 @@ def format_report(
     ]
     if score.smear_cells_blade is not None:
         lines.append(f"  smear cells blade={score.smear_cells_blade} body={score.smear_cells_body}")
+    if score.texture_ratio_p95 is not None:
+        lines.append(
+            f"  texture body-region: still={score.texture_still:.3f} "
+            f"ratio p95={score.texture_ratio_p95:.2f} max={score.texture_ratio_max:.2f} "
+            f"(gate {PROPOSED_TEXTURE_RATIO:g} proposed)"
+        )
     if proposed:
         lines.extend(f"  {line}" for line in evaluate_proposed(score, action=action))
     if track is not None:
@@ -560,18 +713,48 @@ def score_take_tracked(
     max_frames: int = NET_MAX_FRAMES,
     probe_boxes: Sequence[tuple[float, float, float, float]] = (),
     blade_box: tuple[float, float, float, float] | None = None,
+    texture_box: tuple[float, float, float, float] | None = None,
+    texture_auto: bool = True,
 ) -> tuple[ClipScore, list[PropProbe], MotionTrack]:
-    """Sample ``ogv`` once; score it, probe boxes, and the centroid track."""
+    """Sample ``ogv`` once; score it, probe boxes, and the centroid track.
+
+    With ``texture_auto`` (default) and no explicit ``texture_box``, the
+    texture probe's body region is derived only when ``still`` is the still
+    the fitted joints belong to (name match against the joints' recorded
+    source) — the box tracks that figure, so applying it to another cell's
+    still would measure the wrong region. Other stills need an explicit
+    ``--texture-box``.
+    """
     if not ogv.is_file():
         raise FileNotFoundError(f"take not found: {ogv}")
     if not still.is_file():
         raise FileNotFoundError(f"source still not found: {still}")
+    if texture_box is None and texture_auto:
+        texture_box = _auto_texture_box(still)
     with tempfile.TemporaryDirectory() as raw:
         frames = clip_sheet.sample_ogv(ogv, Path(raw), fps=fps, max_frames=max_frames)
-        score = score_sampled(still, frames, blade_box=blade_box)
+        score = score_sampled(still, frames, blade_box=blade_box, texture_box=texture_box)
         probes = [probe_prop(frames, box) for box in probe_boxes]
         track = track_motion(frames)
     return score, probes, track
+
+
+def _auto_texture_box(still: Path) -> tuple[float, float, float, float] | None:
+    """Fitted body box for the still the default joints belong to, else None.
+
+    The joints' recorded source is a repo-relative path; only the file name
+    is compared so any checkout's copy of the lock still matches. A still
+    with another name gets no box: the fitted region would cover whatever
+    happens to sit there in a different picture.
+    """
+    try:
+        raw = json.loads(DEFAULT_TEXTURE_JOINTS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    source = raw.get("source")
+    if not isinstance(source, str) or Path(source).name != still.name:
+        return None
+    return body_box_from_joints(DEFAULT_TEXTURE_JOINTS)
 
 
 def score_take(
@@ -581,10 +764,18 @@ def score_take(
     fps: float = NET_FPS,
     max_frames: int = NET_MAX_FRAMES,
     probe_boxes: Sequence[tuple[float, float, float, float]] = (),
+    texture_box: tuple[float, float, float, float] | None = None,
+    texture_auto: bool = True,
 ) -> tuple[ClipScore, list[PropProbe]]:
     """Score ``ogv`` against ``still``. GPU-free."""
     score, probes, _ = score_take_tracked(
-        ogv, still, fps=fps, max_frames=max_frames, probe_boxes=probe_boxes
+        ogv,
+        still,
+        fps=fps,
+        max_frames=max_frames,
+        probe_boxes=probe_boxes,
+        texture_box=texture_box,
+        texture_auto=texture_auto,
     )
     return score, probes
 
@@ -652,6 +843,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="L,T,R,B",
         help="blade region as picture fractions (overrides --guide)",
     )
+    parser.add_argument(
+        "--texture-box",
+        type=_box,
+        default=None,
+        metavar="L,T,R,B",
+        help="texture-probe body region as picture fractions (default: the still joints)",
+    )
+    parser.add_argument(
+        "--no-texture",
+        action="store_true",
+        help="skip the T132 texture-noise probe",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     fps = args.fps
@@ -680,6 +883,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_frames=max_frames,
             probe_boxes=args.probe_box,
             blade_box=blade_box,
+            texture_box=args.texture_box,
+            texture_auto=not args.no_texture,
         )
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"clip_metrics: {exc}", file=sys.stderr)
