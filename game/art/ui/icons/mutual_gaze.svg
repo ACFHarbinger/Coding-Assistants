@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- mutual_gaze: duel eye-contact keyword (spec 7.2, T182).
+     Two facing profile silhouettes with a crimson spark diamond between
+     them — the face-off read. Distinct from focus (T176, single eye-lens
+     with converging needles): here two head profiles face each other.
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes,
+     315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- left profile (facing right) -->
+  <path d="M 20 104 L 20 56 Q 20 30 44 28 Q 62 27 66 44 L 72 54 L 65 60 Q 68 66 63 70 Q 66 76 60 80 L 60 104 Z"
+        fill="#252A4A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- left profile rim light (upper-left) -->
+  <path d="M 27 52 Q 28 36 44 34" fill="none" stroke="#3E4878" stroke-width="4" stroke-linecap="round"/>
+  <!-- right profile (facing left) -->
+  <path d="M 108 104 L 108 56 Q 108 30 84 28 Q 66 27 62 44 L 56 54 L 63 60 Q 60 66 65 70 Q 62 76 68 80 L 68 104 Z"
+        fill="#5C2A5A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- right profile rim light (upper-left) -->
+  <path d="M 101 52 Q 100 36 84 34" fill="none" stroke="#8F4B88" stroke-width="4" stroke-linecap="round"/>
+  <!-- crimson spark diamond between the gazes -->
+  <polygon points="64,46 71,57 64,68 57,57" fill="#1E1824"/>
+  <polygon points="64,50 68,57 64,64 60,57" fill="#C9366E"/>
+  <circle cx="62" cy="54" r="1.6" fill="#FFF5E4"/>
+</svg>

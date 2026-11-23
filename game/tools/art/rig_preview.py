@@ -30,6 +30,8 @@ the fx frames as stray bright regions by design, and any real sweep moves
 figure pixels outside the rest figure mask, so even the fx-free
 ``attack.v2.json`` fails ~90/96 frames on small dark/bright strays (verified
 2026-11-23, see ``test_artefact_check_clean_and_detects_stray_dark_bright_and_off_canvas``).
+``--fx-only`` (T181) renders the background plate + fx overlays with no part
+posing, for still-plate FX timing previews.
 """
 
 from __future__ import annotations
@@ -925,6 +927,64 @@ def render_rig(
     return outputs
 
 
+def render_fx_only(
+    keys_path: Path,
+    out_dir: Path,
+    *,
+    ogv: bool = True,
+    strip_count: int = STRIP_COUNT,
+) -> list[Path]:
+    """Write plate + ``fx_overlays`` frames only (T181): no part posing.
+
+    Every frame is the parts background plate (or the flat plate colour when
+    the rig has no background) with that frame's fx overlay composited. This
+    is the retired rig's remaining job — a still-plate timing preview for
+    smear/impact overlay stacks (the T175 fx-over-idle route), reusing an
+    ``rp-rig-keys@1`` file's ``frames``/``fps``/``fx_overlays`` timing as-is.
+    """
+    keys = load_keys(keys_path)
+    parts = load_parts(keys.parts_path)
+    fx_cache = {frame: Image.open(path).convert("RGBA") for frame, path in keys.fx.items()}
+    background = None
+    frame_dir = out_dir / "frames"
+    frame_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    try:
+        if parts.background is not None:
+            background = Image.open(parts.background).convert("RGBA")
+            if background.size != parts.size:
+                raise ValueError(
+                    f"background {parts.background} is {background.size}, rig is {parts.size}"
+                )
+        for index in range(keys.frames):
+            canvas = Image.new("RGBA", parts.size, (*PLATE, 255))
+            if background is not None:
+                canvas.alpha_composite(background)
+            fx = fx_cache.get(index)
+            if fx is not None:
+                canvas.alpha_composite(fx)
+            path = frame_dir / f"frame_{index:04d}.png"
+            canvas.convert("RGB").save(path)
+            canvas.close()
+            written.append(path)
+    finally:
+        if background is not None:
+            background.close()
+        for image in fx_cache.values():
+            image.close()
+    last = keys.frames - 1
+    count = max(1, min(strip_count, keys.frames))
+    indices = sorted({round(i * last / (count - 1)) for i in range(count)} if count > 1 else {0})
+    strip = out_dir / "strip.png"
+    _strip(written, indices, strip)
+    outputs = [*written, strip]
+    if ogv:
+        ogv_path = out_dir / f"{keys_path.stem}.fx-only.ogv"
+        _write_ogv(frame_dir, ogv_path, keys.fps)
+        outputs.append(ogv_path)
+    return outputs
+
+
 @dataclass(frozen=True)
 class Overlap:
     a: str
@@ -1392,7 +1452,16 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="optional figure mask PNG for --check-artefacts",
     )
+    parser.add_argument(
+        "--fx-only",
+        action="store_true",
+        help="render background plate + fx_overlays only, no part posing (T181 fx testbed)",
+    )
     args = parser.parse_args(argv)
+    if args.fx_only and args.check_rest is not None:
+        parser.error("--fx-only renders no parts; drop --check-rest")
+    if args.fx_only and args.check_artefacts:
+        parser.error("--fx-only renders no parts; drop --check-artefacts")
     if args.check_rest is not None:
         out = args.out
         if out is None:
@@ -1410,13 +1479,21 @@ def main(argv: list[str] | None = None) -> int:
     if out is None:
         out = Path(__file__).resolve().parents[3] / "temp" / "renders" / "rigs" / args.keys.stem
     try:
-        written = render_rig(
-            args.keys,
-            out,
-            ogv=not args.no_ogv,
-            strip_count=args.strip_count,
-            debug_parts=args.debug_parts,
-        )
+        if args.fx_only:
+            written = render_fx_only(
+                args.keys,
+                out,
+                ogv=not args.no_ogv,
+                strip_count=args.strip_count,
+            )
+        else:
+            written = render_rig(
+                args.keys,
+                out,
+                ogv=not args.no_ogv,
+                strip_count=args.strip_count,
+                debug_parts=args.debug_parts,
+            )
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"rig-preview: {exc}", file=sys.stderr)
         return 1
