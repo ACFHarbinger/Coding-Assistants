@@ -31,12 +31,21 @@ class MediaTests(unittest.TestCase):
         (self.clips / "cut" / ".hidden.mp4").write_bytes(b"x")
         (base / "models").mkdir()
         (base / "models" / "prop.glb").write_bytes(b"glTF")
+        self.ui = base / "ui"
+        (self.ui / "icons").mkdir(parents=True)
+        (self.ui / "icons" / "cost.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        (self.ui / "icons" / "cost.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+        self.art_models = base / "art_models"
+        (self.art_models / "props").mkdir(parents=True)
+        (self.art_models / "props" / "lantern.glb").write_bytes(b"glTF")
         env = patch.dict(os.environ, {
             "ROGUE_PLAY_DATA": str(base / "data"),
             "ROGUE_PLAY_HOT": str(base / "hot"),
             "ROGUE_PLAY_MEDIA_CLIPS": str(self.clips),
             "ROGUE_PLAY_MEDIA_MODELS": str(base / "models"),
             "ROGUE_PLAY_MEDIA_CONCEPTS": str(base / "missing"),
+            "ROGUE_PLAY_MEDIA_UI": str(self.ui),
+            "ROGUE_PLAY_MEDIA_ART_MODELS": str(self.art_models),
         })
         env.start()
         self.addCleanup(env.stop)
@@ -50,6 +59,31 @@ class MediaTests(unittest.TestCase):
         self.assertTrue(files["take_seed7.ogv"]["has_record"])
         self.assertEqual(media.list_dir("models", "")["files"][0]["kind"], "model")
         self.assertEqual(media.list_dir("concepts", "")["files"], [])  # missing root is empty, not an error
+        ui_files = {f["name"]: f for f in media.list_dir("ui", "icons")["files"]}
+        self.assertEqual(sorted(ui_files), ["cost.png", "cost.svg"])
+        self.assertEqual(ui_files["cost.png"]["kind"], "image")
+        self.assertEqual(ui_files["cost.svg"]["kind"], "image")
+        art_model_files = media.list_dir("art_models", "props")["files"]
+        self.assertEqual([(f["name"], f["kind"]) for f in art_model_files], [("lantern.glb", "model")])
+        root_ids = {r["id"]: r["present"] for r in media.list_roots()["roots"]}
+        self.assertTrue(root_ids["ui"])
+        self.assertTrue(root_ids["art_models"])
+
+    def test_ui_and_art_models_file_info_and_verdict(self):
+        path, mime = media.file_info("ui", "icons/cost.svg")
+        self.assertEqual(path.name, "cost.svg")
+        self.assertEqual(mime, "image/svg+xml")
+        model_path, model_mime = media.file_info("art_models", "props/lantern.glb")
+        self.assertEqual(model_path.name, "lantern.glb")
+        self.assertEqual(model_mime, "model/gltf-binary")
+        saved = media.save_verdict("ui", "icons/cost.png", "keep", "crisp at 32px", True)
+        self.assertEqual((saved["root"], saved["verdict"]), ("ui", "keep"))
+        saved_model = media.save_verdict("art_models", "props/lantern.glb", "maybe", "check silhouette", False)
+        self.assertEqual((saved_model["root"], saved_model["verdict"]), ("art_models", "maybe"))
+        self.assertEqual(len(media.latest_verdicts("ui")["verdicts"]), 1)
+        self.assertEqual(len(media.latest_verdicts("art_models")["verdicts"]), 1)
+        with self.assertRaises(JobError):
+            media.file_info("ui", "../clips/cut/take_seed7.ogv")
 
     def test_sandbox(self):
         for bad in ("../x", "cut/../../x", "/etc", "cut/..", "a\\b"):

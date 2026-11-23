@@ -74,6 +74,26 @@ class TaskStoreTests(unittest.TestCase):
             tasks.validate_link("#/review?next=https://evil.example")
         self.assertEqual(tasks.validate_link("#/review?worktree=art-lab"), "#/review?worktree=art-lab")
         self.assertEqual(tasks.validate_link(""), "")
+        self.assertEqual(tasks.parse_item("main:game/art/ui/icons/contact_sheet.png"), {
+            "worktree": "main",
+            "root": "ui",
+            "path": "icons/contact_sheet.png",
+        })
+        self.assertEqual(tasks.parse_item("main:game/art/models/props/lantern.glb"), {
+            "worktree": "main",
+            "root": "art_models",
+            "path": "props/lantern.glb",
+        })
+        self.assertEqual(tasks.parse_item("main:ui:icons/cost.png"), {
+            "worktree": "main",
+            "root": "ui",
+            "path": "icons/cost.png",
+        })
+        self.assertEqual(tasks.parse_item("main:art_models:props/lantern.glb"), {
+            "worktree": "main",
+            "root": "art_models",
+            "path": "props/lantern.glb",
+        })
         with self.assertRaises(JobError):
             tasks.parse_item("art-lab:etc/passwd")
         with self.assertRaises(JobError):
@@ -203,6 +223,8 @@ class UnreviewedTests(unittest.TestCase):
             "ROGUE_PLAY_MEDIA_CLIPS": str(self.clips),
             "ROGUE_PLAY_MEDIA_CONCEPTS": str(concepts),
             "ROGUE_PLAY_MEDIA_MODELS": str(base / "models"),
+            "ROGUE_PLAY_MEDIA_UI": str(base / "ui-empty"),
+            "ROGUE_PLAY_MEDIA_ART_MODELS": str(base / "art-models-empty"),
         })
         env.start()
         self.addCleanup(env.stop)
@@ -255,6 +277,8 @@ class SeenTests(unittest.TestCase):
             "ROGUE_PLAY_MEDIA_CLIPS": str(self.clips),
             "ROGUE_PLAY_MEDIA_CONCEPTS": str(concepts),
             "ROGUE_PLAY_MEDIA_MODELS": str(base / "models"),
+            "ROGUE_PLAY_MEDIA_UI": str(base / "ui-empty"),
+            "ROGUE_PLAY_MEDIA_ART_MODELS": str(base / "art-models-empty"),
         })
         env.start()
         self.addCleanup(env.stop)
