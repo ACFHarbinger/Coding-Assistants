@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(art): Sprint 25 T139 — rig asset registration and review gate. New `game/tools/art/comfyui/rig_record.py` (`rp-rig-clip-record@1`, schema `rigs/_rig.schema.json`): every rendered 2D rig clip under `temp/renders/rigs/<stem>/` carries a `<stem>.rig.json` with source-still + parts.json + keys sha256 and the tool version, so a rig clip is traceable like a Wan take; part sets register in `rigs/rig-parts.jsonl` (`measured-cut-rig`, pending until T136 lands, locked-still sha256 pinned). `rig_record.py --check` gates register + records (wired into `just comfy-check` and CI). `verdict_export.py` also folds owner verdicts with log root `"rigs"` into rig records and derives a new advisory `distortion` reason tag (schema enums extended); `clip_lessons.py` renders a "Rig clips" ledger section and the new rule: full-body video-gen swing = rejected even on the 20-step branch (distortion; fun-slash 20-step ts 1795398547/1795398568) — big body motion goes to the 2D rig, Wan only for subtle motion. Ledger regenerated (20 takes, 20 judged, 0 rig clips). `.agent/workflows/sprite-rig-2d.md` + `clip-take.md` carry the verified recipe (render steps complete when T136/T138 merge). 10 new tests (63 across the five suites)
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD

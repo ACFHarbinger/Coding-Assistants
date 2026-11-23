@@ -32,10 +32,12 @@ from typing import Any
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
+import rig_record  # noqa: E402  (rig-clip records, T139)
 import take_record  # noqa: E402  (needs TOOLS on the path)
 
 REPO_ROOT = TOOLS.parents[3]
 CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
+RIGS_ROOT = REPO_ROOT / "temp" / "renders" / "rigs"
 VERDICT_SOURCE = "media/verdicts.jsonl"
 
 # Advisory reject-reason tag set (T103c), in report order. Derived from the owner's
@@ -49,6 +51,7 @@ REASON_TAGS = (
     "loop-seam",
     "point-cloud",
     "texture-noise",
+    "distortion",
 )
 REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
     "aimless": (
@@ -74,6 +77,9 @@ REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
     # T133: fast-branch Fun Control texture artefacts (owner: "point cloud", "terrible quality")
     "point-cloud": ("point cloud", "point-cloud", "pointillist", "stipple"),
     "texture-noise": ("noise", "dither", "fishnet", "checkerboard", "moire", "stipple lattice"),
+    # T139: full-body video-gen swing warps the body/face even on the 20-step branch
+    # (owner: "her face and body are all fucked up")
+    "distortion": ("fucked up", "distort", "deform", "warp", "mangle", "disfigur", "twisted"),
 }
 
 
@@ -111,7 +117,7 @@ def default_log() -> Path:
     return root / "media" / "verdicts.jsonl"
 
 
-def load_verdicts(log: Path) -> list[dict[str, Any]]:
+def load_verdicts(log: Path, root: str = "clips") -> list[dict[str, Any]]:
     if not log.is_file():
         return []
     rows = []
@@ -120,9 +126,14 @@ def load_verdicts(log: Path) -> list[dict[str, Any]]:
             row = json.loads(line)
         except ValueError:
             continue
-        if isinstance(row, dict) and row.get("root") == "clips":
+        if isinstance(row, dict) and row.get("root") == root:
             rows.append(row)
     return rows
+
+
+def load_rig_verdicts(log: Path) -> list[dict[str, Any]]:
+    """Dashboard verdict rows for rig clips (log root "rigs", T139)."""
+    return load_verdicts(log, root="rigs")
 
 
 def latest_per_path(
@@ -170,6 +181,43 @@ def guide_verdict(preview: str, log: Path) -> dict[str, Any] | None:
     return best
 
 
+def fold_rigs(log: Path, rigs_root: Path, write: bool) -> list[str]:
+    """Fold rig-clip verdicts (log root "rigs") into `<stem>.rig.json` records (T139).
+
+    Mirrors fold(): the newest row for `<dir>/<stem>.ogv` becomes owner_verdict,
+    re-validated against rp-rig-clip-record@1.
+    """
+    latest = latest_per_ogv(load_rig_verdicts(log))
+    changes: list[str] = []
+    for record_path in sorted(rigs_root.rglob(f"*{rig_record.RECORD_SUFFIX}")):
+        rel_dir = record_path.parent.relative_to(rigs_root).as_posix()
+        stem = record_path.name[: -len(rig_record.RECORD_SUFFIX)]
+        rel_ogv = f"{rel_dir}/{stem}.ogv" if rel_dir != "." else f"{stem}.ogv"
+        row = latest.get(rel_ogv)
+        if row is None:
+            continue
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        note = str(row.get("note", ""))
+        verdict = {
+            "verdict": str(row.get("verdict", "")),
+            "ts": int(row.get("ts", 0)),
+            "note": note,
+            "source": VERDICT_SOURCE,
+            "reason_tags": derive_reason_tags(note),
+        }
+        if record.get("owner_verdict") == verdict:
+            continue
+        record["owner_verdict"] = verdict
+        errors = rig_record.validate_record(record)
+        if errors:
+            changes.append(f"{record_path}: INVALID after fold ({'; '.join(errors)})")
+            continue
+        changes.append(f"{record_path}: owner_verdict={verdict['verdict']} (ts {verdict['ts']})")
+        if write:
+            record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return changes
+
+
 def fold(log: Path, clips_root: Path, write: bool) -> list[str]:
     """Fold verdicts into take records. Returns change descriptions (empty = nothing to do)."""
     latest = latest_per_ogv(load_verdicts(log))
@@ -211,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         "--log", type=Path, default=None, help="verdicts.jsonl (default: dashboard data root)"
     )
     parser.add_argument("--clips-root", type=Path, default=CLIPS_ROOT)
+    parser.add_argument("--rigs-root", type=Path, default=RIGS_ROOT)
     parser.add_argument(
         "--check", action="store_true", help="report only; exit 1 when records would change"
     )
@@ -231,6 +280,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     log = args.log or default_log()
     changes = fold(log, args.clips_root, write=not args.check)
+    changes += fold_rigs(log, args.rigs_root, write=not args.check)
     if not changes:
         print(f"verdict-export: ok (log {log}, nothing to fold)")
         return 0

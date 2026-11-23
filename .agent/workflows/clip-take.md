@@ -10,3 +10,4 @@ Standard route (owner decision 2026-11-22): local Wan 2.2 14B, plain I2V first, 
 6. Only after an owner `keep`: 20-step branch, then manifest row (`import_path`, tier-named source), register row.
 Optional first/last-frame: make an end still in Krita (`skills/krita`) from a **copy** of the locked still, change only the pose, owner approves the still before use.
 Failures seen: short prop grows (use length-locked / prop-lock wording); too-tight prompts make the take barely move (low flicker is not success).
+Sprint-25 verdict (see sprite-rig-2d.md): a full-body swing distorts her in Wan 2.2 on BOTH branches (fast = point-cloud texture noise, 20-step = body/face distortion; owner rejects ts 1795387531/1795387534 and 1795398547/1795398568). Do not ask Wan for large body motion — build the attack as a 2D cut-out rig (`sprite-rig-2d.md`, T136-T140) and use Wan only for subtle loops on the locked still.
