@@ -1,12 +1,13 @@
-"""Read-only browser for generated clips, stills and 3D assets, plus the owner's verdicts.
+"""Read-only browser for generated clips, stills, UI assets and 3D assets, plus the owner's verdicts.
 
-Three named roots, each one folder in the repo: ``clips`` (``temp/renders/clips``),
-``concepts`` (``game/art/concepts``) and ``models`` (``temp/renders/models``). Nothing
+Five named roots, each one folder in the repo: ``clips`` (``temp/renders/clips``),
+``concepts`` (``game/art/concepts``), ``ui`` (``game/art/ui``), ``models``
+(``temp/renders/models``) and ``art_models`` (``game/art/models``). Nothing
 outside a root is reachable, nothing is written to a root, and the only writes are the
 verdict log and the owner seen store under the data dir. A verdict is the owner's call; the desk never makes one.
 
-Environment overrides ``ROGUE_PLAY_MEDIA_CLIPS`` / ``_CONCEPTS`` / ``_MODELS`` point a
-root somewhere else (tests, a second checkout) and still win over the worktree
+Environment overrides ``ROGUE_PLAY_MEDIA_CLIPS`` / ``_CONCEPTS`` / ``_UI`` / ``_MODELS`` / ``_ART_MODELS``
+point a root somewhere else (tests, a second checkout) and still win over the worktree
 selector. When those are unset, listings merge the selected read worktrees and
 each item is tagged with its worktree id. Lookups take that id so the same
 relative path in two trees does not collide.
@@ -32,6 +33,7 @@ _KINDS = {
     ".jpg": ("image", "image/jpeg"),
     ".jpeg": ("image", "image/jpeg"),
     ".webp": ("image", "image/webp"),
+    ".svg": ("image", "image/svg+xml"),
     ".glb": ("model", "model/gltf-binary"),
 }
 _MAX = 500
@@ -39,7 +41,9 @@ _VERDICTS = {"keep", "maybe", "reject"}
 _RELATIVE = {
     "clips": ("temp", "renders", "clips"),
     "concepts": ("game", "art", "concepts"),
+    "ui": ("game", "art", "ui"),
     "models": ("temp", "renders", "models"),
+    "art_models": ("game", "art", "models"),
 }
 
 

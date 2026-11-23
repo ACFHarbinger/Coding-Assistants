@@ -1,0 +1,63 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/dev/clip_player.gd" id="1_player"]
+
+[node name="ClipPlayer" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_player")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Status" type="Label" parent="Margin/Layout"]
+layout_mode = 2
+text = "ClipPlayer: idle"
+
+[node name="SeamLabel" type="Label" parent="Margin/Layout"]
+layout_mode = 2
+text = "Loop seam diff: waiting for playback"
+
+[node name="MediaRow" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Player" type="VideoStreamPlayer" parent="Margin/Layout/MediaRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+expand = true
+
+[node name="SeamPanel" type="VBoxContainer" parent="Margin/Layout/MediaRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="SeamHeader" type="Label" parent="Margin/Layout/MediaRow/SeamPanel"]
+layout_mode = 2
+text = "First / Last Frame Seam Diff (x8)"
+
+[node name="SeamDiff" type="TextureRect" parent="Margin/Layout/MediaRow/SeamPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
