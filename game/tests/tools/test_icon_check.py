@@ -1,0 +1,135 @@
+"""icon_check.py: the ui.icon.* manifest registration gate (T151)."""
+
+import json
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
+sys.path.insert(0, str(TOOLS))
+
+import icon_check  # noqa: E402
+
+CLEAN_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">'
+    '<circle cx="64" cy="64" r="40" fill="#F4ECE0" stroke="#1E1824" stroke-width="4"/>'
+    "</svg>\n"
+)
+
+
+def _png(width: int, height: int) -> bytes:
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + struct.pack(">I", 13)
+        + b"IHDR"
+        + struct.pack(">II", width, height)
+        + b"\x08\x06\x00\x00\x00"
+        + b"\x00" * 16
+    )
+
+
+def _entry(short: str, **overrides: object) -> dict:
+    entry: dict = {
+        "id": f"ui.icon.{short}",
+        "kind": "ui_icon",
+        "status": "draft",
+        "tier": "T2",
+        "path": f"res://art/ui/icons/{short}.svg",
+        "origin": "human",
+        "author": "kimi (hand-authored SVG, Inkscape CLI export)",
+    }
+    entry.update(overrides)
+    return entry
+
+
+class IconCheckTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.game = self.root / "game"
+        icons = self.game / "art/ui/icons"
+        (icons / "exports").mkdir(parents=True)
+        self.manifest = self.game / "data/assets/manifest.json"
+        self.manifest.parent.mkdir(parents=True)
+        icon_check.GAME_DIR = self.game
+
+    def tearDown(self) -> None:
+        icon_check.GAME_DIR = icon_check.REPO_ROOT / "game"
+        self._tmp.cleanup()
+
+    def _write_manifest(self, *entries: dict) -> None:
+        self.manifest.write_text(
+            json.dumps({"schema_version": 1, "assets": list(entries)}), encoding="utf-8"
+        )
+
+    def _write_icon(
+        self, short: str, svg: str = CLEAN_SVG, png_size: tuple[int, int] = (128, 128)
+    ) -> None:
+        (self.game / "art/ui/icons" / f"{short}.svg").write_text(svg, encoding="utf-8")
+        (self.game / "art/ui/icons/exports" / f"{short}_128.png").write_bytes(_png(*png_size))
+
+    def test_clean_icon_passes(self) -> None:
+        self._write_icon("cost")
+        self._write_manifest(_entry("cost"))
+        problems, count = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+        self.assertEqual(count, 1)
+
+    def test_missing_files_fail(self) -> None:
+        self._write_manifest(_entry("cost"))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertTrue(any("SVG not found" in p for p in problems), problems)
+
+    def test_wrong_png_size_fails(self) -> None:
+        self._write_icon("cost", png_size=(64, 64))
+        self._write_manifest(_entry("cost"))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertTrue(any("64x64" in p for p in problems), problems)
+
+    def test_bad_row_fields_fail(self) -> None:
+        self._write_icon("cost")
+        self._write_manifest(
+            _entry("cost", kind="card_art", status="wip", tier="P2", path="res://x.svg")
+        )
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertTrue(any("kind" in p for p in problems), problems)
+        self.assertTrue(any("status" in p for p in problems), problems)
+        self.assertTrue(any("tier" in p for p in problems), problems)
+        self.assertTrue(any("path" in p for p in problems), problems)
+
+    def test_svg_hygiene(self) -> None:
+        cases = [
+            ("<svg><script>alert(1)</script></svg>", "script"),
+            ('<svg onload="x()"/>', "event-handler"),
+            ('<svg><a href="https://evil.example/x"/></svg>', "external href"),
+            ('<svg><rect fill="url(http://evil.example/f)"/></svg>', "external url"),
+            ("<svg><text>x</text></svg>", "text element"),
+            ("<svg><foreignObject/></svg>", "foreignObject"),
+        ]
+        for svg, label in cases:
+            problems = icon_check.svg_problems(svg)
+            self.assertTrue(problems, label)
+        self.assertEqual(icon_check.svg_problems(CLEAN_SVG), [])
+        # xmlns is a namespace declaration, not an external reference
+        self.assertEqual(icon_check.svg_problems('<svg xmlns="http://www.w3.org/2000/svg"/>'), [])
+
+    def test_no_icon_rows_is_ok(self) -> None:
+        self._write_manifest(
+            {"id": "card.sample.art", "path": "res://assets/placeholders/sample_card.svg"}
+        )
+        problems, count = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+        self.assertEqual(count, 0)
+
+    def test_real_manifest_has_no_icon_rows_yet(self) -> None:
+        # T149's icon files land on a shared tree with the manifest rows; until then
+        # the central manifest carries no ui.icon.* rows and the gate passes
+        problems, count = icon_check.check_manifest()
+        self.assertEqual(problems, [])
+        self.assertEqual(count, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

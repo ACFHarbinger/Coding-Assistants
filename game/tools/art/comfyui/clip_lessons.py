@@ -153,6 +153,69 @@ def collect_rig_rows(rigs_root: Path, log: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def animation_status_rows(
+    rows: list[dict[str, Any]], rig_rows: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """One summary row per animation approach (T150): idle / Fun Control / rig attack / other."""
+    buckets: dict[str, dict[str, Any]] = {}
+
+    def bucket(key: str, label: str, source: str) -> dict[str, Any]:
+        return buckets.setdefault(
+            key, {"label": label, "source": source, "clips": 0, "verdicts": [], "rig": False}
+        )
+
+    for r in rows:
+        rec = r["record"]
+        route = str(rec.get("route", ""))
+        prompt = str(rec.get("prompt_file", ""))
+        verdict = r.get("verdict") if isinstance(r.get("verdict"), dict) else None
+        if route == "fun_control":
+            b = bucket(
+                "fun_control",
+                "Fun Control swing (Wan 2.2 + mocap guide)",
+                "take records, route fun_control",
+            )
+        elif "idle" in prompt:
+            b = bucket("idle", "Idle loop (Wan 2.2 i2v)", "take records, idle prompts")
+        else:
+            b = bucket("other", "Other beats (Wan 2.2 i2v)", "take records")
+        b["clips"] += 1
+        if verdict:
+            b["verdicts"].append(verdict)
+    b = bucket("rig", "2D rig attack (cut-out rig, CPU)", "rig records under temp/renders/rigs")
+    b["rig"] = True
+    b["clips"] = len(rig_rows)
+    b["verdicts"] = [r["verdict"] for r in rig_rows if isinstance(r.get("verdict"), dict)]
+    out = []
+    for key in ("idle", "fun_control", "rig", "other"):
+        if key not in buckets:
+            continue
+        b = buckets[key]
+        verdicts = sorted(b["verdicts"], key=lambda v: int(v.get("ts", 0)))
+        counts: dict[str, int] = {}
+        for v in verdicts:
+            counts[str(v.get("verdict", "?"))] = counts.get(str(v.get("verdict", "?")), 0) + 1
+        last = verdicts[-1] if verdicts else None
+        state = (
+            {"keep": "approved", "maybe": "maybe", "reject": "rejected"}.get(
+                str(last.get("verdict", "")), "pending"
+            )
+            if last
+            else "pending"
+        )
+        out.append(
+            {
+                "label": b["label"],
+                "source": b["source"],
+                "clips": b["clips"],
+                "counts": counts,
+                "last": last,
+                "state": state,
+            }
+        )
+    return out
+
+
 def guide_rows(log: Path) -> list[dict[str, Any]]:
     """Register rows with a preview, each with its verdict-log status (T123)."""
     rows = []
@@ -256,6 +319,19 @@ def render(
             lines.append(f"| `{g['id']}` | {g['status']} | {'; '.join(citing) or '—'} |")
         lines.append("")
     rig_rows = rig_rows or []
+    status = animation_status_rows(rows, rig_rows)
+    lines += [
+        "",
+        "## Animation status (T150)",
+        "",
+        "| animation | clips | verdict counts | last verdict | state |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for s in status:
+        counts_txt = ", ".join(f"{k} {v}" for k, v in sorted(s["counts"].items())) or "—"
+        last = s["last"]
+        last_txt = f"{last.get('verdict', '?')} (ts {last.get('ts', '?')})" if last else "—"
+        lines.append(f"| {s['label']} | {s['clips']} | {counts_txt} | {last_txt} | {s['state']} |")
     lines += [
         "",
         "## Rig clips (2D cut-out rig, T139)",
