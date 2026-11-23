@@ -2,6 +2,7 @@ extends Control
 
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
+const IconsHelper := preload("res://scripts/ui/icons.gd")
 
 var _kind_filter := "all"
 var _cost_filter := -1
@@ -60,7 +61,7 @@ func focus_card(card_id: String) -> void:
 
 
 func inspector_target_text() -> String:
-	return $Root/Body/Inspector/TargetMode.text
+	return $Root/Body/Inspector/TargetRow/TargetMode.text
 
 
 func inspector_title_text() -> String:
@@ -72,7 +73,7 @@ func inspector_tier_text() -> String:
 
 
 func inspector_cost_text() -> String:
-	return $Root/Body/Inspector/Cost.text
+	return $Root/Body/Inspector/CostRow/Cost.text
 
 
 func inspector_effects_text() -> String:
@@ -80,11 +81,11 @@ func inspector_effects_text() -> String:
 
 
 func inspector_face_composure() -> String:
-	return $Root/Body/Inspector/FaceComposure.text
+	return $Root/Body/Inspector/FaceComposureRow/FaceComposure.text
 
 
 func inspector_face_abandon() -> String:
-	return $Root/Body/Inspector/FaceAbandon.text
+	return $Root/Body/Inspector/FaceAbandonRow/FaceAbandon.text
 
 
 func _back() -> void:
@@ -244,34 +245,51 @@ func _refresh_inspector() -> void:
 	var inspector: Control = $Root/Body/Inspector
 	if _selected_id.is_empty():
 		inspector.get_node("CardTitle").text = ""
-		inspector.get_node("FaceComposure").visible = false
-		inspector.get_node("FaceAbandon").visible = false
+		inspector.get_node("FaceComposureRow").visible = false
+		inspector.get_node("FaceAbandonRow").visible = false
 		return
 	var card: Dictionary = CardCatalogView.load_card(_selected_id)
 	var preview: Button = inspector.get_node("Preview")
 	if preview.has_method("bind"):
 		preview.bind(card, true)
 	inspector.get_node("CardTitle").text = tr("card." + _selected_id)
-	inspector.get_node("Cost").text = tr("ui.card_browser.cost") % int(card.get("cost", 0))
+	IconsHelper.apply_to(inspector.get_node("CostRow/Icon") as TextureRect, IconsHelper.COST)
+	inspector.get_node("CostRow/Cost").text = tr("ui.card_browser.cost") % int(card.get("cost", 0))
 	var mode: String = CardCatalogView.target_mode(card)
-	inspector.get_node("TargetMode").text = (
+	IconsHelper.apply_to(
+		inspector.get_node("TargetRow/Icon") as TextureRect, IconsHelper.target_icon_id(mode)
+	)
+	inspector.get_node("TargetRow/TargetMode").text = (
 		tr("ui.card_browser.target_mode") % tr("card.target." + mode)
 	)
 	inspector.get_node("Effects").text = _effect_text(card)
 	inspector.get_node("Condition").text = (
 		"%s %s" % [tr("ui.card_browser.condition"), CardCatalogView.condition_text(card)]
 	)
+	var flips: bool = CardCatalogView.flips_stance(card)
 	var flip_value := "ui.card_browser.stance_flip.none"
-	if CardCatalogView.flips_stance(card):
+	if flips:
 		flip_value = "ui.card_browser.stance_flip.yes"
-	inspector.get_node("StanceFlip").text = (
+	IconsHelper.apply_to(
+		inspector.get_node("StanceFlipRow/Icon") as TextureRect,
+		IconsHelper.STANCE_FLIP if flips else "",
+	)
+	inspector.get_node("StanceFlipRow/StanceFlip").text = (
 		"%s %s" % [tr("ui.card_browser.stance_flip"), tr(flip_value)]
 	)
-	var face_a: Label = inspector.get_node("FaceComposure")
-	var face_b: Label = inspector.get_node("FaceAbandon")
+	var face_a_row: Control = inspector.get_node("FaceComposureRow")
+	var face_b_row: Control = inspector.get_node("FaceAbandonRow")
+	var face_a: Label = inspector.get_node("FaceComposureRow/FaceComposure")
+	var face_b: Label = inspector.get_node("FaceAbandonRow/FaceAbandon")
 	if CardFace.has_faces(card):
-		face_a.visible = true
-		face_b.visible = true
+		face_a_row.visible = true
+		face_b_row.visible = true
+		IconsHelper.apply_to(
+			inspector.get_node("FaceComposureRow/Icon") as TextureRect, IconsHelper.FACE_COMPOSURE
+		)
+		IconsHelper.apply_to(
+			inspector.get_node("FaceAbandonRow/Icon") as TextureRect, IconsHelper.FACE_ABANDON
+		)
 		face_a.text = (
 			"%s %s"
 			% [
@@ -287,8 +305,8 @@ func _refresh_inspector() -> void:
 			]
 		)
 	else:
-		face_a.visible = false
-		face_b.visible = false
+		face_a_row.visible = false
+		face_b_row.visible = false
 		face_a.text = ""
 		face_b.text = ""
 	var tier := AssetManifest.get_tier("card." + _selected_id + ".art")

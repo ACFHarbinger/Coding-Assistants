@@ -50,6 +50,14 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
+[node name="CostIcon" type="TextureRect" parent="Layout/Top"]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Cost" type="Label" parent="Layout/Top"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.65098, 0.137255, 1)
@@ -64,6 +72,30 @@ theme_override_colors/font_color = Color(0.0705882, 0.0745098, 0.109804, 1)
 theme_override_font_sizes/font_size = 14
 text_overrun_behavior = 3
 clip_text = true
+
+[node name="TargetIcon" type="TextureRect" parent="Layout/Top"]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FlipIcon" type="TextureRect" parent="Layout/Top"]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FaceIcon" type="TextureRect" parent="Layout/Top"]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="FaceMark" type="Label" parent="Layout/Top"]
 visible = false

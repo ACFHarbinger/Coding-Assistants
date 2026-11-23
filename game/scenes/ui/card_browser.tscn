@@ -102,11 +102,37 @@ layout_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 
-[node name="Cost" type="Label" parent="Root/Body/Inspector"]
+[node name="CostRow" type="HBoxContainer" parent="Root/Body/Inspector"]
 layout_mode = 2
+theme_override_constants/separation = 6
 
-[node name="TargetMode" type="Label" parent="Root/Body/Inspector"]
+[node name="Icon" type="TextureRect" parent="Root/Body/Inspector/CostRow"]
+visible = false
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cost" type="Label" parent="Root/Body/Inspector/CostRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TargetRow" type="HBoxContainer" parent="Root/Body/Inspector"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="Root/Body/Inspector/TargetRow"]
+visible = false
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TargetMode" type="Label" parent="Root/Body/Inspector/TargetRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Effects" type="Label" parent="Root/Body/Inspector"]
 layout_mode = 2
@@ -116,18 +142,57 @@ autowrap_mode = 3
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="StanceFlip" type="Label" parent="Root/Body/Inspector"]
+[node name="StanceFlipRow" type="HBoxContainer" parent="Root/Body/Inspector"]
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="Root/Body/Inspector/StanceFlipRow"]
+visible = false
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StanceFlip" type="Label" parent="Root/Body/Inspector/StanceFlipRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
 
-[node name="FaceComposure" type="Label" parent="Root/Body/Inspector"]
+[node name="FaceComposureRow" type="HBoxContainer" parent="Root/Body/Inspector"]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="Root/Body/Inspector/FaceComposureRow"]
+visible = false
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FaceComposure" type="Label" parent="Root/Body/Inspector/FaceComposureRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
 
-[node name="FaceAbandon" type="Label" parent="Root/Body/Inspector"]
+[node name="FaceAbandonRow" type="HBoxContainer" parent="Root/Body/Inspector"]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="Root/Body/Inspector/FaceAbandonRow"]
+visible = false
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FaceAbandon" type="Label" parent="Root/Body/Inspector/FaceAbandonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
 
 [node name="Tier" type="Label" parent="Root/Body/Inspector"]
