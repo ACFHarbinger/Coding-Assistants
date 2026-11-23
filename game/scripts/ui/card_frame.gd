@@ -5,6 +5,7 @@ extends Button
 signal drag_released(global_pos)
 
 const IconsHelper := preload("res://scripts/ui/icons.gd")
+const CardFramesHelper := preload("res://scripts/ui/card_frames.gd")
 const DISABLED_MODULATE := Color(0.305882, 0.32549, 0.415686, 0.65)
 const ARMED_BORDER := Color(0.960784, 0.65098, 0.137255, 1)
 const IDLE_BORDER := Color(0.0705882, 0.0745098, 0.109804, 1)
@@ -19,6 +20,7 @@ var _stance := 0
 var _drag_origin := Vector2.ZERO
 var _dragging := false
 var _active_key := ""
+var _rarity := "common"
 var _cost_font := Color(0.960784, 0.65098, 0.137255, 1)
 var _cost_font_saved := false
 
@@ -71,12 +73,24 @@ func bind(card: Dictionary, playable: bool, stance: int = 0, energy: int = -1) -
 		$Layout/Body.text = tr("card." + card_id + ".text")
 		$Layout/OtherFace.text = ""
 	_bind_icons(data, two_faced)
+	_bind_rarity_frame(data)
 	_bind_art(card_id)
 	set_armed(_armed)
 
 
 func active_face_key() -> String:
 	return _active_key
+
+
+func card_rarity() -> String:
+	return _rarity
+
+
+func has_rarity_frame() -> bool:
+	if not has_node("RarityFrame"):
+		return false
+	var patch := get_node("RarityFrame") as NinePatchRect
+	return patch != null and patch.visible and patch.texture != null
 
 
 func face_mark_text() -> String:
@@ -173,6 +187,14 @@ func _bind_icons(data: Dictionary, two_faced: bool) -> void:
 	if top.has_node("FaceIcon"):
 		var face_id := IconsHelper.face_icon_id(_active_key) if two_faced else ""
 		IconsHelper.apply_to(top.get_node("FaceIcon") as TextureRect, face_id)
+
+
+func _bind_rarity_frame(data: Dictionary) -> void:
+	_rarity = CardFramesHelper.card_rarity(data)
+	if not has_node("RarityFrame"):
+		return
+	var frame_id := CardFramesHelper.frame_id_for_rarity(_rarity)
+	CardFramesHelper.apply_to(get_node("RarityFrame") as NinePatchRect, frame_id)
 
 
 func _bind_art(card_id: String) -> void:
