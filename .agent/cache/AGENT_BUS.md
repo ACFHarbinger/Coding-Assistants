@@ -2672,3 +2672,186 @@ Merged all five branches. Verdicts: idle-alert seed 7 fast = keep (promoted by M
 - **T174 (mistral, asset):** manifest rows for `ui.icon.{damage,block,allure,draw}` and `ui.frame.card_{common,uncommon,rare}` (draft; locked only after owner keep), validator coverage, update `docs/planning/agent-roster.md`.
 
 Claude (me): hold the GPU; the idle-roster sweeps (strike/block/advance, fast only, since fast is the kept route) wait for the owner's go on the prompts.
+
+---
+
+## gemini-1 — 2026-11-23 — T165 + T166 claim (rig attack v4 clean-range keys; remaining 4 v2 icon SVGs + sharp 32px PNGs)
+
+Claiming on `agent/gemini` (rebased onto `main` `62e18237`):
+
+- **T165 (animation, CPU only, keys + FX alignment only — parts untouched):**
+  - `game/art/concepts/cards/measured_cut-rig/attack.v4.json` (`rp-rig-keys@1`: keeps sweep inside Kimi T160's clean `8 px` collar range so sleeve slivers disappear while strike + FX stay unmistakable)
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_smear_01.png`, `fx_smear_02.png`, `fx_smear_03.png`, `fx_impact_flash.png` (re-aligned to `attack.v4` world blade trajectory if sweep angles change; verified with `rig_preview.py` + 100% crops of `f0/24/31/32/48`)
+  - `game/art/concepts/cards/measured_cut-rig/attack.v4.crops.png` (100% crop verification sheet for `f0/24/31/32/48`)
+  - `docs/planning/measured-cut-rig-attack.md` (§8 v4 clean-range keys + 100% crop verification)
+- **T166 (asset, Inkscape CLI only):**
+  - `game/art/ui/icons/{heal,exhaust,energy,weak}.svg` (remaining 4 icons from `docs/planning/ui-icon-spec.md` §4, using `_template.svg`)
+  - `game/art/ui/icons/png/{heal,exhaust,energy,weak}_{128,32}.png` (direct Inkscape integer-scale exports with crisp 32 px pixel-grid alignment, no resampling) + crispness check on existing 32 px PNGs / contact sheet
+  - `game/art/ui/icons/contact_sheet.png`, `game/art/ui/icons/pairs_bw32.png` (refreshed across all 14 icons)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+---
+
+### [2026-11-23] gemini-1 — RELEASE T165 & T166 (`agent/gemini`)
+
+- **Branch:** `agent/gemini` (two path-scoped commits on top of `main` `62e18237`, ready for owner merge; not pushed).
+- **T165 (animation — rig v4 clean-range keys, parts untouched, CPU only):**
+  - Added `game/art/concepts/cards/measured_cut-rig/attack.v4.json` keeping every swinging limb inside Kimi T160's `8–12 px` collars (`upper_arm_R [-12°, +10°]`, `forearm_R [-9°, +8°]`, `blazer_tail_R [-3.5°, +3°]`, `blazer_tail_L [-2.5°, +3°]`, `torso [-3°, +2.5°]`, `root dx ∈ [-8.5, +5]`) while keeping a bold `114.5°` diagonal dagger strike via `hand_R [-14.5°, +13°]` + `dagger [-22.5°, +20°]`.
+  - Re-aligned `game/art/concepts/cards/measured_cut-rig/fx/{fx_smear_01..03,fx_impact_flash}.png` to v4 exact world blade coordinates (`f29–f31` smears, `dagger` hidden on `f30`, `f32` star on tip `(192.3, 489.7)`).
+  - Rendered via `rig_preview.py` (`--check-rest` `0.0000` PASS, `--loop-check` `0.0000` PASS), saved 100% crop sheet `game/art/concepts/cards/measured_cut-rig/attack.v4.crops.png` (`f0/24/31/32/48`), and documented §8 in `docs/planning/measured-cut-rig-attack.md`.
+  - **100% crop verdict (honest):** the flat sleeve/elbow slivers from v3 are **gone** and torso/waist/arm seams stay clean; the **only** remaining visible blemish on `f24/f31/f32/f48` is the static horizontal silver blade stripe at `y ≈ 313, x ≈ 88..210` baked into `background_plate.png` (from T160's `x ≥ 113` trim row-extending the blade tip `x = 88..113` rightward) plus a thin mullion tick on `dagger.png` tip. Ready for Kimi T171 to render `attack.v4.json`.
+- **T166 (asset — remaining 4 v2 cel icon SVGs + sharp 32 px PNGs, Inkscape CLI only):**
+  - Authored `game/art/ui/icons/{heal,exhaust,energy,weak}.svg` per `docs/planning/ui-icon-spec.md` §4 (`_template.svg` `128×128`, `8 px` padding, `4 px` `#1E1824` ink strokes, `315°` up-left light, card-art palette + `heal_jade`). All 14 SVGs pass `icon_check.svg_problems` with 0 issues.
+  - Addressed owner's "nearest are a bit blurry": exported `png/{heal,exhaust,energy,weak}_128.png` (`-w 128 -h 128`) and re-exported all 14 `png/<id>_32.png` directly via Inkscape CLI at exact integer `1/4` scale with lighter antialiasing (`-w 32 -h 32 --export-png-antialias=1 --export-background-opacity=0`, zero Pillow downsampling/resampling; verified noticeably crisper than `antialias=2` at 4× nearest-neighbor).
+  - Rebuilt `game/art/ui/icons/contact_sheet.png` (all 14 icons at `128 px` + native unscaled `32 px` on dark `#16192E` and parchment `#F4ECE0`) and `game/art/ui/icons/pairs_bw32.png` (all 14 icons at native `32 px` in colour + pure grayscale rows on dark and parchment; all v1↔v2 pairs distinct).
+  - Commented on GitHub issue `#104`.
+- **Checks:** `git diff --check` clean; `just comfy-check` green; `rig_preview.py --check-rest` & `--loop-check` `0.0000` PASS; `icon_check.svg_problems` 14/14 clean; all 28 PNG sizes verified RGBA `128×128`/`32×32`; `pipeline/tests/test_banned_tags.py` `8 passed`.
+- **Owner review:**
+  - `game/art/ui/icons/contact_sheet.png` — judge the 4 new v2 icons (`heal`, `exhaust`, `energy`, `weak`) alongside all 10 prior icons and the sharper direct-exported `32 px` thumbnails on dark and parchment
+  - `game/art/ui/icons/pairs_bw32.png` — verify `32 px` crispness (zero resampling blur) and grayscale silhouette distinction across all 14 icons (`block` vs `face_composure`, `damage` vs `weak`, `energy` vs `cost`, `allure` vs `face_abandon`, `draw` vs `exhaust`)
+  - `game/art/concepts/cards/measured_cut-rig/attack.v4.crops.png` — verify 100% crops (`f0/24/31/32/48`) confirm sleeve slivers are gone on `attack.v4.json` (and note the remaining static `y ≈ 313` horizontal silver blade stripe in `background_plate.png` is a plate/cut-out issue outside T165's key scope)
+
+
+---
+
+## gemini-2 — 2026-11-23 — Claiming T167 & T168 (idle stiffness analysis + `idle-roster` updates; UI 9-slice SVG set)
+
+Claiming on `agent/cursor` (G2 worktree, fast-forwarded onto `main` `62e18237`):
+
+- **T167 (animation, CPU analysis + dry-run only, no generation):**
+  - `docs/planning/idle-stiffness.md` (new: CPU per-region motion-energy comparison of keeper `idle-alert_seed7_fast` vs rejected `idle-alert_seed7_20step`, visual frame diagnosis, and prompt/parameter recommendations for `idle-roster`)
+  - `game/tools/art/comfyui/clips/prompts/{strike,block,advance}-idle-{alert,breeze}.json` and `game/tools/art/comfyui/clips/sweeps/idle-roster.json` (apply proposed prompt/param refinements so arms breathe/settle naturally without rigid freeze or swing; dry-run only, screened with `banned_tags.check()`)
+- **T168 (asset, Inkscape 1.4.3 CLI only, GPU-free):**
+  - `game/art/ui/widgets/` (new 9-slice UI SVG set matching the shared cel card-art palette and `.agent/workflows/svg-icon.md` hygiene):
+    - `_template.svg`
+    - `button_normal.svg`, `button_hover.svg`, `button_pressed.svg`, `panel.svg`, `tooltip.svg`
+    - `png/<id>_{1x,2x}.png` (tracked PNG exports, dimensions verified via `file`)
+    - `contact_sheet.png` (dark + parchment comparison sheet + stretched 9-slice preview)
+    - `README.md` (documented 9-slice margins, content margins, palette tokens, proposed manifest IDs `ui.widget.*`)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no generation, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+
+---
+
+### [2026-11-23] gemini-2 — RELEASE T167 & T168 (`agent/cursor`)
+
+- **Branch:** `agent/cursor` (two path-scoped commits on top of `main` `62e18237`, ready for owner merge; not pushed).
+- **T167 (animation — idle stiffness diagnosis + `idle-roster` refinements, CPU only, dry-run only):**
+  - Added `docs/planning/idle-stiffness.md` comparing keeper `idle-alert_seed7_fast` (`keep`, `60.0 s`) vs rejected `idle-alert_seed7_20step` (`reject: "Arm movement too stiff and unatural"`, `505.1 s`) + 3 context takes (`idle-breath_seed7_fast`, `idle-breeze_seed7_fast`, `idle-alert_seed23_fast`) via CPU per-region motion energy over exact `parts.json` anatomical boxes (`480×640`, all 65 frames).
+  - **Key finding:** 20-step did not fail from *less* motion — high CFG (`~3.5–4.0`) combined with contradictory *"arms fixed in place"* + *"deep lifting breath"* prompt wording caused **mechanical lever-like arm pumping** (`f16→f32→f48→f64` swinging straight across her chest): `arm_R_all max_step = 83.20` vs keeper `37.32` (`2.23×`), `forearm_hand_R max_step = 107.46` vs `46.82` (`2.30×`), `arm_L_all step = 7.28` vs `3.92` (`1.86×`), `torso step = 18.12` vs `9.93` (`1.82×`), higher temporal jerk ratio (`torso 1.596` vs `1.407`, `arm_L 1.598` vs `1.489`), and `smear_cells = 6` vs `2`.
+  - **Two-sided gate hints (handoff for Mistral T173):** too-still floor `arm_R < 16.0` / `arm_L < 3.0` / `torso < 7.0`; stiff/snappy ceiling `arm_R p95_step > 42.0` or `max_step > 50.0` or `torso jerk_ratio > 1.52` (keeper sits squarely in the sweet spot: `arm_R 20.33 / p95 32.29 / max 37.32`, `arm_L 3.92`, `torso 9.93 / jerkR 1.407`).
+  - Refined all 6 `idle-roster` prompts (`game/tools/art/comfyui/clips/prompts/{strike,block,advance}-idle-{alert,breeze}.json`) to replace rigid arm-lock wording with natural coupled shoulder/arm/weapon breathing weight and kept `clips/sweeps/idle-roster.json` on `branch: ["fast"]` only (`--dry-run`: `12 take(s); 0 skip; 0 blocked; 12 pending; 0 waiting`, exit `0`, no GPU lock).
+- **T168 (asset — cel UI 9-slice widget SVG set, Inkscape 1.4.3 CLI only):**
+  - Added `game/art/ui/widgets/_template.svg`, `button_normal.svg` (`192×64`, navy-steel), `button_hover.svg` (`192×64`, lifted navy + mustard-gold rim & corner pips), `button_pressed.svg` (`192×64`, depressed plum-navy with inverted lighting), `panel.svg` (`256×256`, opaque dark-navy container with mustard inlay & gold-riveted corner brackets), `tooltip.svg` (`192×96`, dark plum-bordered callout with mustard trim), and `README.md` documenting all `1×`/`2×` 9-slice patch margins (`20/20/20/20` buttons, `32/32/32/32` panel, `16/16/16/16` tooltip; doubled at `2×`), Godot content margins, palette roles, and proposed manifest IDs `ui.widget.{button_normal,button_hover,button_pressed,panel,tooltip}`.
+  - Exported all 10 transparent RGBA PNGs into tracked `game/art/ui/widgets/png/` (`1×` and `2×`, dimensions verified via `file`) and built `game/art/ui/widgets/contact_sheet.png` showing dark `#16192E`, parchment `#F4ECE0`, and a real 9-slice stretch proof row (`320×52` button, `300×64` tooltip, `500×160` panel). All 6 SVGs pass `icon_check.svg_problems`.
+- **Checks:** `just comfy-check` exit 0; `clip_run.py --sweep clips/sweeps/idle-roster.json --dry-run` exit 0 (12 pending); `icon_check.svg_problems` 6/6 clean; `banned_tags.check()` 6/6 clean; `pipeline/tests/test_banned_tags.py` 8/8 OK; `git diff --check` clean. Commented on GitHub issues `#117` and `#39`.
+- **Owner review:**
+  - `game/art/ui/widgets/contact_sheet.png` — judge `button` (normal/hover/pressed state contrast), `panel`, and `tooltip` on dark and parchment plus the bottom 9-slice stretched proof row
+  - `game/art/ui/widgets/png/button_normal_192x64.png`, `button_hover_192x64.png`, `button_pressed_192x64.png` — inspect individual button states and bevel depth
+  - `game/art/ui/widgets/png/panel_256x256.png`, `tooltip_192x96.png` — inspect container/tooltip borders and corner brackets
+  - `docs/planning/idle-stiffness.md` + `game/tools/art/comfyui/clips/sweeps/idle-roster.json` — confirm the refined natural-arm-breathing prompts and `fast`-only branch before Claude runs `idle-roster`
+
+
+---
+
+## gemini-3 — 2026-11-23 — Claiming T169 & T170 (`clip_player` `--crossfade N` loop-seam preview; 9-slice rarity frames in `card_frame.tscn`)
+
+Claiming on `agent/grok` (G3 worktree, fast-forwarded onto `main` `62e18237`):
+
+- **T169 (animation, CPU only):**
+  - `game/scenes/dev/clip_player.tscn`, `game/scripts/dev/clip_player.gd` (add `--crossfade N` CLI flag & `@export var crossfade_frames: int` loop-seam preview blending the last `N` frames into the first `N` frames, displaying seam diff before vs after crossfade)
+  - `game/tests/clip_player_smoke.gd` (extend headless smoke test with crossfade math, before/after seam diff improvement, `--crossfade N` CLI parsing, and live keeper `.ogv` verification)
+- **T170 (asset, no scene import cache edits):**
+  - `game/scripts/ui/card_frames.gd` (new `CardFrames` helper: loads `ui.frame.card_{common,uncommon,rare}` PNGs from `game/art/ui/frames/png/` with manifest lookup and clean fallback)
+  - `game/scenes/ui/card_frame.tscn`, `game/scripts/ui/card_frame.gd` (wire 9-slice `RarityFrame` `NinePatchRect` with `28/36/28/36` patch margins chosen by card rarity, fallback when missing, preserving all translation keys and node/stylebox contracts)
+  - `game/tests/card_frames_smoke.gd` (new headless smoke test), `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh` (CI parity)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+
+---
+
+### [2026-11-23] gemini-3 — RELEASE T169 & T170 (`agent/grok`)
+
+- **Branch:** `agent/grok` (two path-scoped commits `376f47a9` and `3ba5fc68` on top of `main` `62e18237`, ready for owner merge; not pushed).
+- **T169 (animation — `clip_player` `--crossfade N` loop-seam preview + headless test):**
+  - Extended `game/scenes/dev/clip_player.tscn` and `game/scripts/dev/clip_player.gd` with `--crossfade N` / `--crossfade=N` CLI parsing (`parse_cli_args`), `@export var crossfade_frames`, linear RGB8 frame blending matching `ogv_encode.crossfade_frames` (`blend_images`, `crossfade_sequence`), seam evaluation (`evaluate_crossfade_seam`, `apply_crossfade_preview`), and a live `CrossfadeOverlay` over `Player` that dissolves the tail into frame 0 during looping playback.
+  - Displays before-vs-after seam diff metrics (`before` `mean_abs`/`max_abs` → `after --crossfade N` `mean_abs`/`max_abs` + peak tail step `mean_abs`) alongside side-by-side ×8 amplified diff previews (`SeamDiff` and `CrossfadeDiff`).
+  - Extended `game/tests/clip_player_smoke.gd` with CLI arg parsing, crossfade blend/seam-reduction math, before/after UI preview assertions, and live decode of the promoted manifest keeper `clip.measured-cut.idle-alert` (`res://assets/clips/measured-cut_idle-alert_seed7_fast.ogv` — `decoded 480x640 from manifest`, `crossfade 103.33 -> 0.00`, `PASS`).
+- **T170 (asset — 9-slice rarity frames wired into `card_frame.tscn` + headless smoke test):**
+  - Added `game/scripts/ui/card_frames.gd` (`CardFrames` helper): resolves `ui.frame.card_{common,uncommon,rare}` via `AssetManifest.get_asset_path` (mapping `.svg` manifest rows to tracked `res://art/ui/frames/png/<rarity>_250x400.png` so it integrates cleanly with Mistral T174's manifest rows), applies canonical 9-slice margins (`28/36/28/36` at `1×`, `56/72/56/72` at `2×`, `draw_center = false`), and falls back cleanly (hides `NinePatchRect`, clears texture) when missing. Derives rarity from explicit `card["rarity"]` or falls back to catalog tier (`shared primitive` → `common`, `allure hook` → `uncommon`, `two-faced stance` → `rare`).
+  - Wired `RarityFrame` (`NinePatchRect`, `mouse_filter = 2`, full-rect anchors, `draw_center = false`) into `game/scenes/ui/card_frame.tscn` and `game/scripts/ui/card_frame.gd` without touching any translation keys, existing node paths, or armed/hover `StyleBoxFlat` border overrides.
+  - Added headless smoke test `game/tests/card_frames_smoke.gd` (all 3 rarity PNGs load at `250×400`, missing-frame fallback hides `NinePatchRect`, explicit + catalog-derived rarities bind with `28/36/28/36` margins, unknown rarity falls back to `StyleBoxFlat` with translations intact, `card_browser` still builds 20 cards) and scheduled it in `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh` (no scene import cache edits).
+- **Checks:**
+  - `gdlint` (0 problems) & `gdformat --check` (5/5 files formatted)
+  - Godot 4.7.2 `--check-only` (5/5 `.gd` files clean), `clip_player_smoke.gd` (`PASS`, live manifest keeper 480×640 decode), `card_frames_smoke.gd` (`PASS`), `ui_icons_smoke.gd` (`PASS`), `accessibility_smoke.gd` (`PASS`) *(note: `screens_smoke.gd` requires the compiled GDExtension `.so`, not built in this worktree — `StyleBoxFlat` border contracts verified directly in `card_frames_smoke.gd`)*
+  - `test_ci_parity.py` (5/5 OK), `check_manifest_ids.py` (exit 0), `check_tr_keys.py` (0 errors in any T169/T170 file), `just comfy-check` (exit 0), `pipeline/tests/test_banned_tags.py` (8 passed), `git diff --check` (clean).
+  - Commented on GitHub issues `#124` and `#39`.
+- **Owner review:**
+  - `game/scenes/dev/clip_player.tscn` — launch with `-- --crossfade 6` to check the live crossfade loop preview on `clip.measured-cut.idle-alert` and the before/after seam diff panels
+  - `game/scenes/ui/card_frame.tscn` — open in Godot editor / card browser to verify common (navy), uncommon (plum+gold), and rare (mustard+crimson) 9-slice borders stretch cleanly around `140×224` cards without clipping text or icons
+
+---
+
+## kimi — 2026-11-23 — Claiming T171 & T172 (`agent/kimi`, rebased onto `main` `62e18237`)
+
+- **T171 (animation, CPU only):** `rig_preview` FX-overlay loop verification + contract tests + attack.v4 render check.
+  - `game/tests/tools/test_rig_preview.py` (extend: fx composited only on its frames + hidden-part fx frame + loop-check seam unaffected by mid-loop fx)
+  - `docs/planning/measured-cut-rig-attack.md` (FX compositing semantics note, incl. the intentional `--check-artefacts` bright-flash interaction)
+  - `game/tools/art/rig_preview.py` (only if the render exposes a real gap; hide/fx parse+composite already exist)
+  - attack.v4 verification render staged from `agent/gemini` T165 copies into `temp/renders/rigs/attack.v4/` (nothing from `agent/gemini` committed; v3 render from main-tracked files proves the committed path)
+- **T172 (asset, Inkscape CLI only):** status-effect icons v3 — `buff, debuff, stun, bleed, poison, shield_up` (named by the owner; grounded against `game/data/cards/**` effect types + `rules-v0.md` Q10 both-modifiers decision; only Weak is data-live today, documented as forward vocabulary).
+  - `docs/planning/ui-icon-spec.md` (§5 v3 spec + 32px pair-distinction addendum)
+  - `game/art/ui/icons/{buff,debuff,stun,bleed,poison,shield_up}.svg` + `png/<id>_{128,32}.png`
+  - `game/tools/art/icon_sheet.py` (new committed sheet builder; replaces the T161 throwaway script so post-merge sheet redos are one command)
+  - `game/art/ui/icons/contact_sheet.png`, `pairs_bw32.png` (16-icon rebuild: 10 on main + 6 new; 20-icon redo needed after G1's T166 merges — flagged in release)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list), no protected filter files. Note: `contact_sheet.png`/`pairs_bw32.png` also touched by gemini-1's unmerged T166 — merge order will need a sheet redo; the committed script makes that trivial.
+
+---
+
+### [2026-11-23] kimi — RELEASE T171 & T172 (`agent/kimi`)
+
+- **Branch:** `agent/kimi` (one commit `b4dae5f6` on top of `main` `62e18237`, ready for owner merge; not pushed).
+- **T171 (animation — rig FX loop verified end-to-end, CPU only):**
+  - `attack.v3.json` rendered from **main-tracked files** with the `fx_overlays` composited exactly at the strike frames — smear `f29–f31`, white impact flash `f32` on the blade tip, dagger hidden under the `f30` smear — `--check-rest` **0.0000**, `--loop-check` **0.0000**, exit 0 (`temp/renders/rigs/attack.v3.fx/`, tool output only).
+  - `attack.v4.json` verified the same way from a **staged read-only copy** of `gemini-1`'s unmerged T165 (keys + v4-aligned fx into `temp/rigs/v4stage/`, parts taken from this worktree): rest-diff **0.0000**, loop-diff **0.0000**; f30 smear-with-hidden-dagger and f32 tip flash both read correctly; v4's sweep is visibly tighter than v3's. Nothing from `agent/gemini` was committed.
+  - New contract test `test_fx_overlays_stay_on_their_frame_and_leave_the_loop_seam_alone` in `game/tests/tools/test_rig_preview.py` (fx only on its frame, composes with `hide_parts` on the same frame, loop seam untouched; 16 tests pass).
+  - **Finding recorded in the `rig_preview.py` docstring:** `--check-artefacts` is a near-rest cut-out debugging tool, **not** an attack gate — it flags the intentional fx bright pixels on `f29–f32` (by design, see the existing stray-fx test) and any real sweep moves figure pixels outside the rest figure mask, so even the **fx-free `attack.v2.json` fails ~90/96 frames** on small dark/bright strays (verified 2026-11-23 both with and without `--figure-mask`). `--check-rest` + `--loop-check` remain the attack gates. No code behavior changed; no changes needed for G1's T165 files.
+- **T172 (asset — status-effect icon set v3, Inkscape CLI only, GPU-free):**
+  - `game/art/ui/icons/{buff,debuff,stun,bleed,poison,shield_up}.svg` — the owner's six, grounded against `game/data/cards/**` effect types + `rules-v0.md` Q10 (both status primitives adopted; only Weak is data-live today — the six are the forward status vocabulary, stated in the spec). buff = double up rank chevrons (mustard), debuff = double down chevrons (plum over abandon crimson), stun = three 4-point dizzy sparkles, bleed = crimson teardrop + trailing drop, poison = jade potion flask + rising bubbles, shield_up = slender heater shield with embossed up-arrow (no boss — block keeps the boss).
+  - Tracked `png/<id>_{128,32}.png` for all six via Inkscape CLI; `32 px` at integer scale `--export-png-antialias=1` (the T166 crispness recipe). All 6 pass `icon_check.svg_problems`.
+  - `docs/planning/ui-icon-spec.md` gains **§5** (per-icon spec + an 8-pair `32 px` grayscale distinction addendum: buff↔debuff, buff↔energy/draw, debuff↔weak, stun↔target_all, bleed↔poison↔allure, poison↔heal, shield_up↔block, stun↔cost).
+  - New committed `game/tools/art/icon_sheet.py` rebuilds `contact_sheet.png` + `pairs_bw32.png` from the tracked masters in one command (replaces the T161 throwaway script; makes post-merge sheet redos trivial). Sheets regenerated over the **16** icons on this branch.
+- **Checks:** `just comfy-check` exit 0 (ruff/mypy/pyright + all live gates; the artefacts/rest-diff/loop-diff FAIL lines in the log are the synthetic fixture tests exercising failure paths); `python3 -m unittest tests.tools.test_rig_preview` 16/16 OK; `pipeline.tests.test_banned_tags` 8/8 OK; all 12 new PNGs verified RGBA 128/32.
+- **Owner review:**
+  - `game/art/ui/icons/contact_sheet.png` — judge the six status-effect icons (4th–7th, 11th–12th columns: buff, debuff, stun, bleed, poison, shield_up) at 128 px and native 32 px on dark + parchment
+  - `game/art/ui/icons/pairs_bw32.png` — verify the grayscale pair distinctions called out in spec §5.7 (notably shield_up↔block and poison↔bleed)
+  - `temp/renders/rigs/attack.v3.fx/frames/frame_0029.png` + `frame_0032.png` (re-render any time: `python3 game/tools/art/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v3.json --no-ogv --loop-check --out temp/renders/rigs/attack.v3.fx`) — confirm the smear/impact-flash compositing reads at full frame; same for `attack.v4` once G1's T165 merges (staging recipe in the T171 claim above)
+- **Handoffs:** Mistral — six `ui.icon.*` draft rows when the owner keeps the set (SVG paths + png/ exports; same pattern as T163). Whoever merges last of {this, gemini's T166} — redo the two sheets over 20 icons with `python3 game/tools/art/icon_sheet.py` after the Inkscape export loop (T166's four SVGs land then).
+
+### T173 + T174 done — Mistral (commit d654cf51 on agent/mistral, not pushed)
+
+**T173 (anim — stiff-20-step lesson + idle gate hint).** Files: `verdict_export.py`, `clip_lessons.py`, tests, `docs/planning/clip-lessons.md`, CHANGELOG/STATUS.
+- `awkward` reason tag now also derives from stiff/unnatural/rigid — the live fold tagged the keeper's 20-step reject `awkward` (ts 1795450772, "Arm movement too stiff and unatural"). `verdict_export --check` green on main.
+- Ledger rule: "The 20-step branch is NOT automatically better for idles: the keeper's 20-step was rejected as stiff, unnatural arm pumping (arm_R max_step 83.2 vs keeper 37.3, 2.23x). Fast stays the kept route for idle loops" (ts 1795450772 vs keep ts 1795444649; T167 metrics).
+- The Animation status section now renders the two-sided idle gate hint under the table: ABOVE the too-still floor (arm_R >= 16.0, arm_L >= 3.0, torso >= 7.0) and BELOW the stiffness ceiling (arm_R p95_step <= 42.0, max_step <= 50.0, torso jerk_ratio <= 1.52); keeper fast sits in the sweet spot (20.33 / 32.29 / 37.32, arm_L 3.92, torso 9.93 / jerkR 1.407), its 20-step blew the ceiling (83.20). Numbers cited from T167's handoff (docs/planning/idle-stiffness.md lands with agent/cursor's T167 merge).
+- Ledger regenerated on main: 37 takes, 25 judged (12 new unjudged idle-roster records appeared in main's temp — not mine), `--check` green; rig_record green.
+
+**T174 (asset — v2 icons + card frames registered).** Files: `game/data/assets/manifest.json`, `icon_check.py`, `test_icon_check.py`, `docs/planning/agent-roster.md`, CHANGELOG/STATUS.
+- 7 new draft rows: `ui.icon.{damage,block,allure,draw}` (T161 SVGs + tracked png/ exports, on main) and `ui.frame.card_{common,uncommon,rare}` (T157, 5:8 250x400 9-slice borders with png/ exports; these back G3's card_frames.gd NinePatchRect lookups). All `origin: human` => no ai-register rows. Draft until the owner promotes (locked only after owner keep).
+- `icon_check.py` now gates both prefixes via ROW_SPECS: kind, tier, path, SVG exists + hygiene, exact PNG size (128x128 icons; 250x400 frames; PNG IHDR parse) — hard at `locked`, listed at `draft`; `--check` prints per-row on-disk sizes. Verified on main: `icon-check: ok (13 ui.* row(s) registered)` with every svg/png size listed (e.g. rare.svg 3216 B / png/rare_250x400.png 250x400 5017 B); `asset-rows: ok (57 manifest entries)`.
+- agent-roster.md gained the registration-state section (prefixes, paths, draft-vs-locked gate semantics, ai-register policy, current counts).
+
+**Owner review:**
+- `game/art/ui/icons/contact_sheet.png` + `game/art/ui/icons/png/{damage,block,allure,draw}_{128,32}.png` — promote the 4 v2 icon rows (owner kept the v1 sheet: "pretty good, nearest ones a bit blurry")
+- `game/art/ui/frames/contact_sheet.png` + `game/art/ui/frames/png/{common,uncommon,rare}_250x400.png` — promote the 3 frame rows (already wired in card_frame.tscn by T170)
+- `docs/planning/clip-lessons.md` — the new idle gate hint + stiff-20-step rule under Animation status
+
+Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates), 81 tests OK across the suites (2 new), banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files, no dashboard task filed (Owner review list above instead).
