@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI 9-slice widget template (T168, gemini-2).
+     Canonical canvas for button/panel/tooltip assets under game/art/ui/widgets/.
+     Shared card-art cel palette (docs/planning/ui-icon-spec.md s1.3):
+     outer stroke 4px / inner 2.5px ink #1E1824 (round joins/caps),
+     light from up-left (315deg), flat cel shading only (no blurs/gradients).
+     All corner bevels and ornaments stay strictly inside the documented
+     9-slice corner boxes so Godot NinePatchRect / StyleBoxTexture stretches
+     rails cleanly without distortion.
+     No scripts, no external refs, no text or foreign-object elements. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="64" viewBox="0 0 192 64">
+  <defs>
+    <style>
+      .ink { fill: #1E1824; }
+      .plum_base { fill: #5C2A5A; }
+      .plum_light { fill: #8F4B88; }
+      .plum_hi { fill: #D98CD2; }
+      .mustard_base { fill: #D69A3A; }
+      .mustard_light { fill: #F2C56B; }
+      .mustard_shadow { fill: #9A661C; }
+      .navy_base { fill: #252A4A; }
+      .navy_light { fill: #3E4878; }
+      .navy_shadow { fill: #16192E; }
+      .abandon_crimson { fill: #C9366E; }
+      .abandon_shadow { fill: #851D48; }
+      .ivory_hi { fill: #FFF5E4; }
+    </style>
+  </defs>
+  <!-- guide layer: hidden in exports; shows outer safe edge and 20px 9-slice lines -->
+  <g id="guides" opacity="0.4" display="none">
+    <rect x="4" y="4" width="184" height="56" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="20" y1="0" x2="20" y2="64" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+    <line x1="172" y1="0" x2="172" y2="64" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+    <line x1="0" y1="20" x2="192" y2="20" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+    <line x1="0" y1="44" x2="192" y2="44" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+  </g>
+</svg>
