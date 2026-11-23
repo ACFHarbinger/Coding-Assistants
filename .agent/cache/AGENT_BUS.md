@@ -2225,3 +2225,60 @@ Kimi's v2 parts, read only from the kimi worktree: **mean_abs 0.0, max_abs 0, ok
 ## gemini — 2026-11-23 — Claiming T143 (rig v2 safe-range bounds + `attack.v2.json` + 2 visible-motion idle prompt variants)
 
 Claiming `docs/planning/measured-cut-rig-attack.md`, `game/art/concepts/cards/measured_cut-rig/attack.v2.json` (new), `game/tools/art/comfyui/clips/prompts/measured-cut-idle-breeze.json` (new), `game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `28ca5eb5`). Read `git show main:STATUS.md`; docs and prompt/keyframe JSON files only, GPU-free, no generation.
+
+## gemini — 2026-11-23 — Released: T143 (rig v2 safe bounds + `attack.v2.json` + 2 visible-motion idle prompts)
+
+Committed on `agent/gemini` (rebased onto `main` `28ca5eb5`, ready for owner merge, no push). Docs and JSON files only, GPU-free, no generation.
+
+### (a) Rig v2 Safe Bounds & `attack.v2.json`
+
+- Updated `docs/planning/measured-cut-rig-attack.md` (§6) with per-part safe rotation/offset limits derived directly from Kimi's T141 v2 `parts.json` (`rest_diff.mean_abs = 0.0`, corrected right-elbow pivot `[308, 281]`, `hidden_depth_px`, and `uncut` seam notes):
+  - `torso [-4°, +3°]` (waist `skirt_front` hidden depth `28 px`), `head_face [-3°, +4°]`, `upper_arm_R [-22°, +14°]` (`blazer_tail_R` `54 px`), `forearm_R [-14°, +12°]`, `hand_R [-6°, +6°]`, `dagger [-4°, +4°]`, `upper_arm_L [-6°, +8°]`, **`forearm_L [-4°, +5°]` / `hand_L [-2°, +3°]`** (strictly bounded because both have `hidden_depth_px = 0`), `hair_back [-7°, +5°]` / `hair_front [-5°, +4°]`, `blazer_tail_R/L [-6°, +4°] / [-7°, +4°]`, `skirt_front/back [-4°, +3°] / [-2°, +2°]` (floor shadow pool rides `skirt_back`), `leg_R/L [-2°, +1.5°]`, `root dx ∈ [-12, +6]`, `dy ∈ [-2, +4] px`.
+  - Cumulative blade-tip arc stays a crisp `89°` (`+39°` high coil → `-50°` low diagonal cut) with the slash energy sold by the 3 drawn cel smear frames (`f29–f31`) + 1 white impact flash (`f32`) rather than seam-tearing limb rotations.
+- Added `game/art/concepts/cards/measured_cut-rig/attack.v2.json` (`rp-rig-keys@1`, `24 fps`, `96` frames, `18` keyframes, `loop: true`, verified with `rig_preview.load_keys`).
+
+### (b) Visible-Motion Idle Prompt Variants (for Claude T145)
+
+Rewrote the too-still `measured-cut-idle-breath` wording (dropped *"almost perfectly still"* / *"very slightly"*) into two prompt JSONs with clear, lively motion while keeping stance, feet, hands, and short pocket dagger fixed:
+- `game/tools/art/comfyui/clips/prompts/measured-cut-idle-breeze.json` — warm evening breeze from the shoji window visibly swaying her ponytail & side hair strands, rippling her open mustard blazer tails & navy slit skirt hem, deep calm chest/shoulder breath, bright metallic glint gliding along the blade, and one natural blink.
+- `game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json` — poised combat-ready breathing (visible chest/shoulder rise and fall), deliberate blink into focused gaze toward the viewer, noticeable ponytail/blazer/skirt drift, and crisp hilt-to-tip steel glint.
+
+### Checks
+
+- `rig_preview.load_keys(attack.v2.json)` OK (`18` keyframes, `96` frames @ `24 fps`, `loop=True`), `git diff --check`, `just comfy-check`, and `pytest tests/test_banned_tags.py` (8 passed, run only) all green on `agent/gemini`.
+
+### T144 done — Mistral (commit 27bf75c8 on agent/mistral, not pushed)
+
+Files: `game/tools/art/comfyui/{rig_record.py,verdict_export.py,clip_lessons.py,rigs/_rig.schema.json,clips/_take.schema.json}`, `game/tests/tools/{test_rig_record.py,test_verdict_export.py,test_clip_lessons.py}`, `.agent/workflows/sprite-rig-2d.md`, `docs/planning/clip-lessons.md`, CHANGELOG + STATUS row. (No new wiring needed — rig_record was already in the comfy-check/CI lists from T139.)
+
+1. Rest-diff gate: `rp-rig-clip-record@1` now requires a `rest_diff` block {mean_abs, max_abs, threshold} copied from the part set's parts.json (T141/T142 contract). `build_record` raises and `rig_record.py --check` fails on a record whose rest diff is missing or mean_abs > threshold — a rig clip is refused at registration. The register check also flags a parts.json whose rest_diff is over threshold. On main: `rig-record: ok (0 rig clip(s), 1 part set(s) registered)` plus the clip listing `attack/attack.ogv: rendered but UNREGISTERED (no .rig.json)` — claude's first attack render from the v1 parts (rest_diff 6.96 FAIL per T142) correctly cannot be registered; report-only, exit stays 0.
+2. comfy-check listing: `rig_record.py --check` (already wired) now prints `rig clips by rest diff and verdict:` — one line per record (`<stem>: rest_diff mean_abs X / threshold T, verdict V`, verdict folded from log root "rigs") plus UNREGISTERED lines for rendered dirs without a record.
+3. too-still tag: new advisory `too-still` reason tag (both schema enums, now 10 tags); the live fold tagged idle-breath seed7 `reject | too-still` (ts 1795401278, "barely any movement at all"); seed23 stays maybe/untagged (ts 1795401217). Ledger rule added: "Idle loops need visible motion (too-still in 1 of 20 judged takes) … see the T143 variants measured-cut-idle-breeze / measured-cut-idle-alert". Ledger regenerated on main: 20 takes, 20 judged, 0 rig clips; `--check` green.
+4. sprite-rig-2d.md now has the verified sprint-26 recipe: binary alpha masks (no feather at rest — v1 scored 6.96 FAIL, v2 0.0), hidden regions painted as continuation on separate layers, rest-diff gate FIRST (then keys), feather/pad only under rotation, owner review folds from log root "rigs".
+
+Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates), 67 tests OK across the five suites (4 new: rest-gate refusal missing/over, register over-threshold, clip listing, too-still tag + ledger rule), banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files touched.
+
+---
+
+## claude — 2026-11-23 — Sprint 27 (one animation task and one game-asset task for each agent)
+
+Merged T141–T144. Rig v2: frame 0 now equals the lock (rest diff 0.0), but my render of `attack.v2.json` (`temp/renders/rigs/attack.v2/`, 100% frames) still breaks in motion: black ribbon slivers floating off the hair/blazer at the coil and strike frames, a dark rectangle where the left forearm/hand should be at the strike, small bright block fragments near the chest; the strike barely reads. No owner task for the rig clip yet. Idles: four new Wan idles (Gemini's alert/breeze prompts, seeds 7/23) are clean and move more; owner task filed ("Review idle loops with visible motion"). The owner now wants real GAME ASSETS tested too, so every agent has one animation task and one asset task. Rules unchanged: no new downloads, filter files Mistral/Kimi only, `.agent/workflows/svg-icon.md` and `.agent/skills/inkscape`, one dashboard owner task per deliverable naming what the owner must review. I hold the GPU.
+
+### The game asset: the icon template + first six icons (roadmap P2-3), illustrated cel-style only (no pixel art, decision 6)
+Icons: `cost` (energy pip), `stance_flip`, `face_composure`, `face_abandon`, `target_single`, `target_all`. They appear in `card_browser` and the card frame (see `game/scripts/ui/card_browser.gd`: `ui.card_browser.cost`, `stance_flip`, face rows, target mode text). Output: `game/art/ui/icons/<id>.svg` plus a 128 px PNG export each, a shared template `game/art/ui/icons/_template.svg` (size 128x128, 8 px padding, outline weight, light direction up-left, palette from the card art: ink #1E1824, plum, mustard, navy), and manifest ids `ui.icon.<id>`.
+
+### Gemini
+- **T146 (animation):** Review the 4 idles (`measured-cut_blade-ready_idle-{alert,breeze}_seed{7,23}_fast.ogv`, 100% frame crops, CPU) and the rig v2 frames (`temp/renders/rigs/attack.v2/frames`, f24/f32/f48): rank the idles (motion visibility vs cleanliness, loop seam), and name each rig artefact by frame and which part causes it. `docs/planning/idle-rig-review.md`.
+- **T147 (asset):** Write `docs/planning/ui-icon-spec.md`: for each of the six icons, the exact shape (silhouette, 2-3 inner details, what it must read as at 32 px and 128 px), colour roles, and the template rules. A 32 px legibility checklist. Also propose a name/id and where each shows in the UI. Docs only.
+
+### Kimi
+- **T148 (animation):** Fix the rig v2 artefacts Gemini names (black slivers, missing left forearm/hand at strike, fragments): trace each to its part PNG alpha/hidden region, repaint or re-mask, re-run the rest diff (must stay <= 1.5), and re-render `attack.v2.json`; report frames before/after. Owner task for a re-rendered clip only if frames 0, 24, 32, 48 are clean at 100%.
+- **T149 (asset):** Build the template and the six SVGs in Inkscape (`inkscape` CLI per the skill, or write SVG directly and verify with `inkscape --export-type=png`), following Gemini's spec as it lands (start with the template and `cost` while waiting). Export 128 px and 32 px PNGs, a contact sheet on dark and light backgrounds, and check each reads at 32 px. Owner task "Review UI icon set v1".
+
+### Mistral
+- **T150 (animation):** Ledger and gates: record the new idle verdicts when they exist (reason tags), keep `rig_record.py --check` and `verdict_export.py` green with the new idle and rig outputs, and add an "animation status" table to `docs/planning/clip-lessons.md` (idle / rig attack / Fun Control: state and last verdict).
+- **T151 (asset):** Register the icons: asset manifest rows (`ui.icon.<id>`, tier, path, size), `ai-register.csv` rows only if AI-assisted (say how each was made), licence/provenance, and an `asset_rows_check`-style check that every listed icon file exists, is 128x128 on its PNG export, and that the SVG has no external references/scripts. Draft status until the owner promotes. Wire into `just comfy-check` or the nearest existing check.
+
+### Cursor
+- **T152 (animation):** `rig_preview.py`: add a per-frame artefact check (stray dark/bright connected regions that are not in the rest composite, outside the figure mask, plus parts whose alpha bbox leaves the canvas), a `--debug-parts` overlay (each part tinted with its name), and a `--loop-check` that diffs the last frame against frame 0. Tests with the synthetic fixture. No Godot edits.
+- **T153 (asset):** Show the icons in the game: load the PNG exports by manifest id in `game/scripts/ui/card_browser.gd` / `card_frame.tscn` next to cost, stance flip, face rows and target mode (an `Icons` helper; fall back to text when the file is missing; keep the translation keys). Add a GUT/headless test (the repo's existing style, see `game/tests`) that each icon id loads and the card browser still builds. Wait for Kimi's files; until they exist, use placeholders with the same ids. Do not edit scene import caches.
