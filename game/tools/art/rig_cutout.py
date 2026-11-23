@@ -279,6 +279,64 @@ def continuation_fill(
     return out, depth
 
 
+def row_extension_fill(image: Any, figure: Any, base: Any) -> Any:
+    """Interior fill that keeps the room's horizontal structure.
+
+    For every interior run on a row, extend the nearest outside pixel inward
+    from both sides (crossfade in the middle): wall beams, shoji rails and
+    tatami lines continue straight through the figure, so a motion hole reads
+    as background instead of a smooth BFS smear (which pulled a ghost dagger
+    and sleeve into the plate, T160). Runs no outside pixel reaches fall back
+    to the relaxed ``base`` fill. Outside pixels are never modified.
+    """
+    from PIL import ImageFilter
+
+    width, height = image.size
+    src = image.load()
+    fig = figure.load()
+    out = image.copy()
+    dst = out.load()
+    bpx = base.load()
+    fade = 8
+    for y in range(height):
+        x = 0
+        while x < width:
+            if not fig[x, y]:
+                x += 1
+                continue
+            start = x
+            while x < width and fig[x, y]:
+                x += 1
+            end = x  # interior run [start, end)
+            left = src[start - 1, y] if start > 0 else None
+            right = src[end, y] if end < width else None
+            if left is None and right is None:
+                for xx in range(start, end):
+                    dst[xx, y] = bpx[xx, y]
+            elif left is None or right is None:
+                fill = left if left is not None else right
+                for xx in range(start, end):
+                    dst[xx, y] = fill
+            else:
+                mid_l = (start + end) // 2 - fade
+                mid_r = (start + end) // 2 + fade
+                for xx in range(start, end):
+                    if xx <= mid_l:
+                        dst[xx, y] = left
+                    elif xx >= mid_r:
+                        dst[xx, y] = right
+                    else:
+                        t = (xx - mid_l) / (mid_r - mid_l)
+                        dst[xx, y] = tuple(
+                            round(lc * (1.0 - t) + rc * t)
+                            for lc, rc in zip(left, right, strict=True)
+                        )
+    out = out.filter(ImageFilter.GaussianBlur(2.2))
+    outside = figure.point([255, 0] * 127 + [255, 0])
+    out.paste(image, (0, 0), outside)
+    return out
+
+
 def checker(size: tuple[int, int], cell: int = 16) -> Any:
     from PIL import Image
 
@@ -545,7 +603,7 @@ def cut_parts(
     kra_name: str | None = None,
     threshold: float = 1.5,
 ) -> dict[str, Any]:
-    from PIL import Image, ImageChops, ImageDraw
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
     spec = load_spec(spec_path)
     joints = load_joints(joints_path)
@@ -588,13 +646,15 @@ def cut_parts(
         )
 
     # background plate: opaque everywhere — the lock outside the silhouette,
-    # a smooth inpainted continuation inside. Every figure pixel is owned by a
-    # part at rest (the coverage gate), so the interior never shows at rest;
-    # in motion it fills the holes a lifted arm or skirt would otherwise leave
-    # as flat dark base (T148)
+    # a structure-preserving continuation inside (row extension of the nearest
+    # outside pixel, so holes a lifted arm or swung skirt leave read as the
+    # room behind the figure, not as a smear — T148 opaque plate, T160 fill).
+    # Every figure pixel is owned by a part at rest (the coverage gate), so
+    # the interior never shows at rest.
     outside = figure.point([255, 0] * 127 + [255, 0])
     full_domain = Image.new("L", size, 255)
-    plate_rgb, _plate_depth = continuation_fill(image, outside, full_domain)
+    plate_base, _plate_depth = continuation_fill(image, outside, full_domain)
+    plate_rgb = row_extension_fill(image, figure, plate_base)
     plate_rgba = Image.merge("RGBA", (*plate_rgb.split(), full_domain))
     plate_file = "background_plate.png"
     plate_rgba.save(out_dir / plate_file)
@@ -630,7 +690,18 @@ def cut_parts(
             hidden_depth = 0
         part_rgb = filled.copy()
         part_rgb.paste(image, (0, 0), visible)
-        part_alpha = ImageChops.lighter(visible, hidden)
+        # feather only the collar band: the hard BFS depth cap cuts mid-colour
+        # with a jagged frontier that read as torn paper when it swung into
+        # view (T160). The blur is clipped to the part's own domain so no
+        # semi-transparent fringe can bleed past the polygon edge onto pixels
+        # whose rest coverage is another part's lock pixels (the rest
+        # composite must stay pixel-exact); the visible silhouette edge stays
+        # binary for the same reason.
+        if hidden_px:
+            hidden_alpha = ImageChops.multiply(hidden.filter(ImageFilter.GaussianBlur(1.2)), domain)
+        else:
+            hidden_alpha = hidden
+        part_alpha = ImageChops.lighter(visible, hidden_alpha)
         part_rgba = Image.merge("RGBA", (*part_rgb.split(), part_alpha))
         visible_rgba = Image.merge("RGBA", (*image.split(), visible))
         hidden_rgba = Image.merge("RGBA", (*filled.split(), hidden))

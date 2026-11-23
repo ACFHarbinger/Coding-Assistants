@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- block: guard/block heater shield (spec 4.2, T161).
+     Broad curved heater silhouette with a domed top, metallic gold rim,
+     recessed steel-navy face with an upper-left sheen, central gold boss.
+     Deliberately wider and rounder than face_composure's sharp diamond. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- heater silhouette: mustard-gold rim with ink outline -->
+  <path d="M 22 34 Q 22 16 42 16 L 86 16 Q 106 16 106 34 L 106 60 Q 106 90 64 113 Q 22 90 22 60 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- upper-left rim highlight -->
+  <path d="M 30 34 Q 30 23 43 23 L 62 23" fill="none" stroke="#F2C56B" stroke-width="4" stroke-linecap="round"/>
+  <!-- lower-right rim shade -->
+  <path d="M 99 66 Q 96 88 66 106" fill="none" stroke="#9A661C" stroke-width="4" stroke-linecap="round"/>
+  <!-- recessed steel-navy face -->
+  <path d="M 31 38 Q 31 25 44 25 L 84 25 Q 97 25 97 38 L 97 59 Q 97 83 64 103 Q 31 83 31 59 Z"
+        fill="#252A4A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- diagonal navy sheen band -->
+  <path d="M 37 46 Q 37 32 50 32 L 66 32" fill="none" stroke="#3E4878" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 91 70 Q 88 84 70 96" fill="none" stroke="#16192E" stroke-width="6" stroke-linecap="round"/>
+  <!-- central domed boss -->
+  <circle cx="64" cy="60" r="13" fill="#1E1824"/>
+  <circle cx="64" cy="60" r="10.5" fill="#F2C56B" stroke="#1E1824" stroke-width="2.5"/>
+  <circle cx="60.5" cy="56.5" r="2.6" fill="#FFF5E4"/>
+</svg>

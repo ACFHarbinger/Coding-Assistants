@@ -19,7 +19,7 @@ Kimi (T149) authors `game/art/ui/icons/_template.svg` as the canonical blank sta
 | **Safe Padding** | `8 px` all sides | Active silhouette lives inside `x ∈ [8, 120]`, `y ∈ [8, 120]` (`112 × 112` safe box). No strokes, glow tips, or arrowheads may clip against the `0` or `128` edges. |
 | **Background** | Transparent (`--export-background-opacity=0`) | No opaque backing rectangle inside exported icons (only an optional hidden guide layer in `_template.svg` that is stripped/hidden on export). |
 | **SVG Dialect** | Plain SVG 1.1 / 2.0 (`.svg`) | **No** `<script>`, **no** external `href`/`xlink:href` URLs, **no** embedded raster `<image>` tags, **no** CSS `@import` or remote fonts. Convert any text or glyph shapes to `<path>` before commit. |
-| **Raster Exports** | `32×32` and `128×128` PNGs via Inkscape CLI | Exported to `game/art/ui/icons/exports/<id>_32.png` and `<id>_128.png` (or per T149/T151 manifest path) using `inkscape <in>.svg --export-type=png --export-filename=<out>.png --export-width=<N> --export-height=<N> --export-background-opacity=0` (see `.agent/skills/inkscape/SKILL.md`). |
+| **Raster Exports** | `32×32` and `128×128` PNGs via Inkscape CLI | Exported to `game/art/ui/icons/png/<id>_32.png` and `<id>_128.png` (tracked; `exports/` is gitignored — T161) using `inkscape <in>.svg --export-type=png --export-filename=<out>.png --export-width=<N> --export-height=<N> --export-background-opacity=0` (see `.agent/skills/inkscape/SKILL.md`). |
 | **Manifest IDs** | `ui.icon.<id>` | Matches asset manifest convention (`ui.icon.cost`, `ui.icon.stance_flip`, `ui.icon.face_composure`, `ui.icon.face_abandon`, `ui.icon.target_single`, `ui.icon.target_all`). |
 
 ### 1.2 Cel-Style Linework & Shading Rules

@@ -24,7 +24,7 @@ const ALL_IDS: Array[String] = [
 ]
 
 const _ICON_PREFIX := "ui.icon."
-const _EXPORT_DIR := "res://art/ui/icons/exports"
+const _EXPORT_DIR := "res://art/ui/icons/png"
 const _PLACEHOLDER_DIR := "res://assets/icons"
 
 static var _cache: Dictionary = {}
