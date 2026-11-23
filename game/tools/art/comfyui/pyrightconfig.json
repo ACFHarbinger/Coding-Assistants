@@ -17,6 +17,8 @@
     "guide_checks.py",
     "take_record.py",
     "ogv_encode.py",
+    "../rig_preview.py",
+    "../../../tests/tools/test_rig_preview.py",
     "asset_manifest.py",
     "../../../tests/tools/test_character_sheet.py",
     "../../../tests/tools/test_frame_metrics.py",
@@ -56,6 +58,7 @@
   ],
   "extraPaths": [
     ".",
+    "..",
     "../../../..",
     "../../../tests/tools"
   ],
