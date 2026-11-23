@@ -52,9 +52,12 @@
     "../../../tests/tools/test_skin_lock.py",
     "../lora_training/train/__init__.py",
     "../lora_training/train/metrics.py",
-    "../lora_training/train/run_record.py"
+    "../lora_training/train/run_record.py",
+    "../rig_cutout.py",
+    "../../../tests/tools/test_rig_cutout.py"
   ],
   "extraPaths": [
+    "..",
     ".",
     "../../../..",
     "../../../tests/tools"
