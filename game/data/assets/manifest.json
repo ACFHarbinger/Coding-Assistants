@@ -473,6 +473,104 @@
       "created": "2026-10-13",
       "tier": "T0",
       "notes": "Placeholder backdrop: Menu backdrop: hero spotlight stage-right, drifting petals."
+    },
+    {
+      "id": "ui.icon.cost",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/cost.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+    },
+    {
+      "id": "ui.icon.stance_flip",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/stance_flip.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+    },
+    {
+      "id": "ui.icon.face_composure",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/face_composure.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+    },
+    {
+      "id": "ui.icon.face_abandon",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/face_abandon.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+    },
+    {
+      "id": "ui.icon.target_single",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/target_single.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+    },
+    {
+      "id": "ui.icon.target_all",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/target_all.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T149; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Cel-style per decision 6; no AI assistance, so no ai-register.csv row. PNG exports at art/ui/icons/png/<id>_{128,32}.png once T161 lands (draft gate: SVG registered, 128px PNG required at promotion). Shows in card_browser/card_frame via icons.gd (T153)."
+    },
+    {
+      "id": "clip.measured-cut.idle-alert",
+      "kind": "clip",
+      "status": "locked",
+      "path": "res://assets/clips/measured-cut_idle-alert_seed7_fast.ogv",
+      "import_path": "res://assets/clips/measured-cut_idle-alert_seed7_fast.ogv",
+      "sha256": "d8ef6ac06c6db1417fe90ee37de55291e7974daea3010fe3bcecdc2c80d1bfff",
+      "provenance_id": "clip.measured-cut.idle-alert",
+      "width": 480,
+      "height": 640,
+      "fps": 16,
+      "frames": 65,
+      "duration_s": 4.0625,
+      "loop": true,
+      "source": {
+        "still": "game/art/concepts/cards/measured_cut-locked.jpg",
+        "route": "local-comfyui",
+        "model": "wan2.2_i2v high/low-noise fp8 + lightx2v 4-step LoRA (fast branch)",
+        "seed": 7,
+        "date": "2026-11-23"
+      },
+      "origin": "generated",
+      "author": "claude (clip_run.py, local Wan 2.2)",
+      "created": "2026-11-23",
+      "notes": "Keeper idle for measured-cut (T162 promotion). Owner keep ts 1795444649 (\"We finally have a winner!\"); 20-step branch run per clip-take workflow step 6 and rejected ts 1795450772 (\"Arm movement too stiff and unatural\"). Tier is a link to source.still's ai-register row (T0). ffmpeg: ffmpeg -y -hide_banner -loglevel error -i <mp4> -c:v libtheora -q:v 8 -an <ogv>. Take record: temp/renders/clips/measured-cut/measured-cut_blade-ready_idle-alert_seed7_fast.take.json."
     }
   ]
 }
