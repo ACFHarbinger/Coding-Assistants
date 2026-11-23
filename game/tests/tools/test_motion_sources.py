@@ -202,6 +202,99 @@ class MotionSourcesTests(unittest.TestCase):
         problems = motion_sources.check_previews(self.clips.parent, rows)
         self.assertTrue(any("matches no motion-sources.jsonl row" in p for p in problems), problems)
 
+    def test_check_previews_variant_dir_traces_to_source_row(self) -> None:
+        # T133: an unregistered variant guide dir (yaw/ease-in/speed variant) is
+        # fine as long as its source_sha256 matches a register row
+        self._write_register(_row(sha256=self.sha))
+        variant = self.clips.parent / "motions" / "cmu-01-take-yaw45"
+        variant.mkdir(parents=True)
+        (variant / "guide.json").write_text(
+            json.dumps({"source_bvh": "/data/mocap/cmu-01.bvh", "source_sha256": self.sha}),
+            encoding="utf-8",
+        )
+        rows = motion_sources.load_register(self.register)
+        self.assertEqual(motion_sources.check_previews(self.clips.parent, rows), [])
+
+    def test_guide_report_groups_by_state(self) -> None:
+        # T133: guides are listed grouped by state with a states: summary line
+        self._write_register(
+            _row(sha256=self.sha, preview="motions/a/composite.png"),
+            _row(
+                id="cmu-02",
+                sha256=self.sha,
+                preview="motions/b/composite.png",
+                path="game/tools/art/comfyui/clips/motions/cmu-02.bvh",
+            ),
+            _row(
+                id="cmu-03",
+                sha256=self.sha,
+                preview="motions/c/composite.png",
+                path="game/tools/art/comfyui/clips/motions/cmu-03.bvh",
+            ),
+            _row(
+                id="cmu-04",
+                sha256=self.sha,
+                preview="motions/d/composite.png",
+                path="game/tools/art/comfyui/clips/motions/cmu-04.bvh",
+            ),
+            _row(
+                id="cmu-05",
+                sha256=self.sha,
+                preview=None,
+                path="game/tools/art/comfyui/clips/motions/cmu-05.bvh",
+            ),
+        )
+        log = _log(
+            self.root,
+            {"ts": 1, "root": "clips", "path": "motions/a/composite.png", "verdict": "keep"},
+            {"ts": 2, "root": "clips", "path": "motions/b/composite.png", "verdict": "reject"},
+            {"ts": 3, "root": "clips", "path": "motions/c/composite.png", "verdict": "maybe"},
+        )
+        rows = motion_sources.load_register(self.register)
+        report = motion_sources.guide_report(rows, log)
+        self.assertEqual(report[0], "  states: approved 1, maybe 1, reject 1, pending 1")
+        self.assertTrue(any("guide cmu-01-take" in line and "approved" in line for line in report))
+        self.assertTrue(any("guide cmu-02" in line and "reject" in line for line in report))
+        self.assertTrue(any("guide cmu-03" in line and "maybe" in line for line in report))
+        self.assertTrue(any("guide cmu-04" in line and "pending" in line for line in report))
+        self.assertFalse(any("cmu-05" in line for line in report))  # no preview -> not listed
+
+    def test_take_summary_counts_verdicts_by_route_branch(self) -> None:
+        # T133: takes are summarised per route/branch with verdict counts
+        self._write_record(_record(), name="measured-cut_step-thrust_seed7_fast.take.json")
+        self._write_record(
+            _record(branch="20step", seed=23),
+            name="measured-cut_step-thrust_seed23_20step.take.json",
+        )
+        self._write_record(
+            _record(branch="20step", seed=99, route="local_i2v"),
+            name="measured-cut_step-thrust_seed99_20step.take.json",
+        )
+        log = _log(
+            self.root,
+            {
+                "ts": 1,
+                "root": "clips",
+                "path": "measured-cut_step-thrust_seed7_fast.ogv",
+                "verdict": "reject",
+            },
+            {
+                "ts": 2,
+                "root": "clips",
+                "path": "measured-cut_step-thrust_seed23_20step.ogv",
+                "verdict": "keep",
+            },
+        )
+        lines = motion_sources.take_summary(self.clips, log)
+        self.assertEqual(
+            lines,
+            [
+                "  takes fun_control/20step: keep 1",
+                "  takes fun_control/fast: reject 1",
+                "  takes local_i2v/20step: unjudged 1",
+            ],
+        )
+
     def test_record_citing_unknown_source_fails(self) -> None:
         self._write_register(_row(sha256=self.sha))
         self._write_record(_record(motion_source="nope"))
@@ -225,19 +318,24 @@ class MotionSourcesTests(unittest.TestCase):
 
     def test_real_repo_register_passes(self) -> None:
         # the committed register validates on the worktree tree: the two rejected
-        # hand-authored motions (in-repo paths) plus the 7 CMU rows (temp/ runtime
-        # paths, sha verified only when the files are present)
+        # hand-authored motions (in-repo paths) plus the 8 CMU rows (temp/ runtime
+        # paths, sha verified only when the files are present), five of which carry
+        # a guide preview (the four T116 candidates plus the s075 variant, T133)
         rows = motion_sources.load_register(motion_sources.REGISTER_PATH)
         self.assertEqual(motion_sources.validate_register(rows, motion_sources.REPO_ROOT), [])
         by_id = {r["id"]: r for r in rows}
         self.assertEqual(by_id["upright-slash"]["status"], "rejected")
         self.assertEqual(by_id["upright-thrust"]["status"], "rejected")
         cmu = [r for r in rows if r["id"].startswith("cmu-")]
-        self.assertEqual(len(cmu), 7)
+        self.assertEqual(len(cmu), 8)
         self.assertTrue(all(r["status"] == "approved" for r in cmu))
         self.assertTrue(all("mocap.cs.cmu.edu" in r["credit"] for r in cmu))
         with_preview = [r for r in cmu if r.get("preview")]
-        self.assertEqual(len(with_preview), 4)  # the four T116 candidates
+        self.assertEqual(len(with_preview), 5)
+        self.assertEqual(
+            by_id["cmu-02_07-s075"]["preview"],
+            "motions/cmu-02_07-strike-easein-s075/composite.png",
+        )
 
     def test_strip_skeleton_keep_also_approves(self) -> None:
         self._write_register(_row(sha256=self.sha))

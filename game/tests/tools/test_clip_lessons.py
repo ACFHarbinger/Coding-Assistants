@@ -83,6 +83,14 @@ class ClipLessonsTests(unittest.TestCase):
         self.assertIn("Hand-placed joint motions are rejected", text)
         self.assertIn("aimless appears in 1 of 1 judged", text)
 
+    def test_rules_include_fun_control_fast_branch_rejection(self) -> None:
+        # T133: the ledger carries the fast-branch Fun Control rule and the s075 reject
+        text = clip_lessons.render([])
+        self.assertIn("Fun Control", text)
+        self.assertIn("point-cloud", text)
+        self.assertIn("texture-noise", text)
+        self.assertIn("s075", text)
+
     def test_unjudged_take_renders_dash(self) -> None:
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)
         text = clip_lessons.render(rows)

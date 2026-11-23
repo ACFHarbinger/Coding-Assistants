@@ -131,6 +131,13 @@ class VerdictExportTests(unittest.TestCase):
             ["clipping"],
         )
         self.assertEqual(verdict_export.derive_reason_tags("worst, awkward grip"), ["awkward"])
+        # T133: fast-branch Fun Control rejects tag as point-cloud / texture-noise
+        self.assertEqual(
+            verdict_export.derive_reason_tags(
+                "point cloud all over the skin, terrible quality, moire noise"
+            ),
+            ["point-cloud", "texture-noise"],
+        )
         self.assertEqual(verdict_export.derive_reason_tags(""), [])
         self.assertEqual(verdict_export.derive_reason_tags("a lovely take"), [])
 
