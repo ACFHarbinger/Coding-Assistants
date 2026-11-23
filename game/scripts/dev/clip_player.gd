@@ -1,10 +1,10 @@
 extends Control
 
-## Dev clip playback scene for Roadmap P2-7 (T158, --crossfade N in T169, FX overlay in T179).
+## Dev clip playback scene for Roadmap P2-7 (T158, --crossfade N T169, FX overlay T179,
+## idle -> fx_attack -> idle sequence T189).
 ## Loads an .ogv clip by manifest ID (falling back to a local dev fixture path),
-## loops playback, previews a loop-seam crossfade (last N frames into first),
-## displays first-vs-last frame seam diffs, and plays a key-triggered FX overlay stack
-## (e.g. T175 smear arcs + impact flash) over the looping idle clip.
+## loops playback with a loop-seam crossfade preview, and plays a key-triggered or
+## sequenced FX attack overlay stack (idle -> fx_attack -> idle) over the looping idle clip.
 
 const Manifest := preload("res://scripts/ui/asset_manifest.gd")
 
@@ -20,6 +20,7 @@ const DEFAULT_FX_PATHS: Array[String] = [
 ]
 const DIFF_GAIN := 8
 const DEFAULT_FPS := 16.0
+const DEFAULT_SEQUENCE_CROSSFADE := 6
 
 @export var clip_id: String = DEFAULT_CLIP_ID
 @export var dev_fixture_rel: String = DEFAULT_DEV_FIXTURE
@@ -27,6 +28,7 @@ const DEFAULT_FPS := 16.0
 @export var crossfade_frames: int = 0
 @export var fx_paths: PackedStringArray = PackedStringArray(DEFAULT_FX_PATHS)
 @export var fx_trigger_key: Key = KEY_SPACE
+@export var sequence_trigger_key: Key = KEY_ENTER
 @export var fx_fps: float = DEFAULT_FPS
 
 var _loaded_path: String = ""
@@ -47,6 +49,14 @@ var _fx_active: bool = false
 var _fx_elapsed: float = 0.0
 var _fx_index: int = -1
 var _fx_trigger_count: int = 0
+
+var _seq_active: bool = false
+var _seq_phase: String = "idle"
+var _seq_elapsed: float = 0.0
+var _seq_pre_s: float = 0.25
+var _seq_post_s: float = 0.25
+var _seq_history: PackedStringArray = PackedStringArray()
+var _seq_completed: int = 0
 
 @onready var _player: VideoStreamPlayer = $Margin/Layout/MediaRow/PlayerBox/Player
 @onready var _crossfade_overlay: TextureRect = $Margin/Layout/MediaRow/PlayerBox/CrossfadeOverlay
@@ -70,9 +80,14 @@ func _ready() -> void:
 	var cli_fx: PackedStringArray = parsed.get("fx_paths", PackedStringArray())
 	if not cli_fx.is_empty():
 		fx_paths = cli_fx
+	var run_seq := bool(parsed.get("sequence", false))
+	if run_seq and crossfade_frames <= 0:
+		crossfade_frames = DEFAULT_SEQUENCE_CROSSFADE
 	load_fx_stack(fx_paths)
 	if auto_play:
 		load_clip(clip_id, dev_fixture_rel)
+	if run_seq:
+		start_attack_sequence(0.25, 0.25, crossfade_frames)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -82,7 +97,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _fx_active:
+	if _seq_active:
+		step_sequence(delta)
+	elif _fx_active:
 		step_fx_overlay(delta)
 	if _player == null or not _player.is_playing():
 		return
@@ -149,10 +166,15 @@ static func parse_cli_args(args: PackedStringArray) -> Dictionary:
 		"clip_id": "",
 		"fixture_path": "",
 		"fx_paths": PackedStringArray(),
+		"sequence": false,
 	}
 	var i := 0
 	while i < args.size():
 		var arg := args[i]
+		if arg == "--sequence":
+			out["sequence"] = true
+			i += 1
+			continue
 		if arg == "--crossfade" and i + 1 < args.size():
 			out["crossfade"] = maxi(0, int(args[i + 1]))
 			i += 2
@@ -232,6 +254,8 @@ func handle_key_event(event: InputEventKey) -> bool:
 		return false
 	if event.keycode == fx_trigger_key:
 		return trigger_fx_overlay()
+	if event.keycode == sequence_trigger_key:
+		return start_attack_sequence(0.25, 0.25, maxi(crossfade_frames, DEFAULT_SEQUENCE_CROSSFADE))
 	return false
 
 
@@ -274,11 +298,71 @@ func step_fx_overlay(delta: float) -> void:
 		_update_fx_label()
 
 
+func start_attack_sequence(
+	idle_pre_s: float = 0.25,
+	idle_post_s: float = 0.25,
+	crossfade_n: int = DEFAULT_SEQUENCE_CROSSFADE
+) -> bool:
+	if _fx_textures.is_empty():
+		load_fx_stack(fx_paths)
+	if _fx_textures.is_empty():
+		return false
+	if crossfade_n > 0:
+		crossfade_frames = crossfade_n
+	_seq_active = true
+	_seq_phase = "idle"
+	_seq_elapsed = 0.0
+	_seq_pre_s = maxf(idle_pre_s, 0.0)
+	_seq_post_s = maxf(idle_post_s, 0.0)
+	_seq_history = PackedStringArray(["idle"])
+	_fx_active = false
+	_fx_index = -1
+	if _fx_overlay != null:
+		_fx_overlay.texture = null
+		_fx_overlay.visible = false
+	_update_fx_label()
+	return true
+
+
+func step_sequence(delta: float) -> Dictionary:
+	if not _seq_active:
+		return get_sequence_state()
+	var dt := maxf(delta, 0.0)
+	if _seq_phase == "idle":
+		_seq_elapsed += dt
+		if _seq_elapsed >= _seq_pre_s:
+			_seq_phase = "fx_attack"
+			_seq_elapsed = 0.0
+			_seq_history.append("fx_attack")
+			trigger_fx_overlay()
+	elif _seq_phase == "fx_attack":
+		step_fx_overlay(dt)
+		if not _fx_active:
+			_seq_phase = "idle_return"
+			_seq_elapsed = 0.0
+			_seq_history.append("idle")
+	elif _seq_phase == "idle_return":
+		_seq_elapsed += dt
+		if _seq_elapsed >= _seq_post_s:
+			_seq_active = false
+			_seq_phase = "idle"
+			_seq_elapsed = 0.0
+			_seq_completed += 1
+	_update_fx_label()
+	return get_sequence_state()
+
+
 func _update_fx_label() -> void:
 	if _fx_label == null:
 		return
 	if _fx_textures.is_empty():
 		_fx_label.text = "FX overlay: no FX textures loaded"
+		return
+	if _seq_active:
+		_fx_label.text = (
+			"Sequence idle -> fx_attack -> idle: phase=%s (crossfade=%d, completed=%d)"
+			% [_seq_phase, crossfade_frames, _seq_completed]
+		)
 		return
 	var key_name := OS.get_keycode_string(fx_trigger_key)
 	if _fx_active and _fx_index >= 0 and _fx_index < _fx_names.size():
@@ -289,7 +373,7 @@ func _update_fx_label() -> void:
 		return
 	var suffix := (" (triggered %d×)" % _fx_trigger_count) if _fx_trigger_count > 0 else ""
 	_fx_label.text = (
-		"FX overlay: ready (%d frames) — press %s to trigger%s"
+		"FX overlay: ready (%d frames) — %s=FX, Enter=sequence%s"
 		% [_fx_textures.size(), key_name, suffix]
 	)
 
@@ -550,12 +634,17 @@ func apply_crossfade_preview(frames: Array[Image], n: int = crossfade_frames) ->
 	return report
 
 
-func is_playing() -> bool:
-	return _player != null and _player.is_playing()
-
-
-func is_looping() -> bool:
-	return _player != null and _player.loop
+func get_playback_state() -> Dictionary:
+	return {
+		"playing": _player != null and _player.is_playing(),
+		"looping": _player != null and _player.loop,
+		"path": _loaded_path,
+		"source": _source_kind,
+		"loop_count": _loop_count,
+		"crossfade_frames": crossfade_frames,
+		"status": _status.text if _status != null else "",
+		"seam_text": _seam_label.text if _seam_label != null else "",
+	}
 
 
 func get_fx_state() -> Dictionary:
@@ -568,33 +657,18 @@ func get_fx_state() -> Dictionary:
 	}
 
 
-func get_loaded_path() -> String:
-	return _loaded_path
-
-
-func get_source_kind() -> String:
-	return _source_kind
-
-
-func get_loop_count() -> int:
-	return _loop_count
-
-
-func get_crossfade_frames() -> int:
-	return crossfade_frames
-
-
-func get_last_seam_diff() -> Dictionary:
-	return _last_seam_diff
-
-
-func get_last_crossfade_report() -> Dictionary:
-	return _last_crossfade_report
-
-
-func get_status_text() -> String:
-	return _status.text if _status != null else ""
-
-
-func get_seam_text() -> String:
-	return _seam_label.text if _seam_label != null else ""
+func get_sequence_state() -> Dictionary:
+	var seam_before := -1.0
+	var seam_after := -1.0
+	if bool(_last_crossfade_report.get("valid", false)):
+		seam_before = float(_last_crossfade_report["before"].get("mean_abs", -1.0))
+		seam_after = float(_last_crossfade_report["after"].get("mean_abs", -1.0))
+	return {
+		"active": _seq_active,
+		"phase": _seq_phase,
+		"history": _seq_history,
+		"completed": _seq_completed,
+		"crossfade_frames": crossfade_frames,
+		"seam_before": seam_before,
+		"seam_after": seam_after,
+	}
