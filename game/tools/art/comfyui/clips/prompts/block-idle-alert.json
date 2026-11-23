@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.block.motion.idle-alert",
+  "variant": "idle-alert",
+  "tests": "T156 idle-roster variant 1 for block-locked.jpg: braced defensive breath, deliberate blink into steady focus, sweeping crimson hair motion, and cool blue specular glint across the kite shield with stance and shield locked.",
+  "motion": "Same woman and same starry night backdrop. Flat 2D anime cel shading with crisp dark ink lines and bold high-contrast cel colours. She holds her braced defensive guard with her boots planted and her faceted cobalt kite shield raised firmly in front of her right side, keeping her stance, arms, gloved hands and shield fixed in place without stepping or lowering the guard. Clear, rhythmic life animates the frame: she takes a deep, steady braced breath that lifts her chest and shoulders then settles smoothly on the exhale, her blue eyes blink deliberately once and narrow with vigilant resolve toward the viewer, her long crimson hair and bangs sway and stream visibly to the right, and a crisp cool-white metallic glint sweeps diagonally across the beveled blue shield face and rivets. Her pose, fingers and hexagonal shield geometry never distort or drift. The camera stays completely still.",
+  "sheet": "game/tools/art/comfyui/clips/block.json",
+  "beat": "shield-guard",
+  "source_still": "art/concepts/cards/block-locked.jpg",
+  "live_prompt": false
+}
