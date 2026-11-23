@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- energy_bank: energy-banking relic (rules-v0.md Q2, T192).
+     Navy glass capacitor jar storing a gold bolt; reads as a battery, not the
+     ui.icon.energy bolt (jar silhouette). 128x128, 8px padding, 4px/2.5px ink,
+     315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- mustard cap with upper-left cel highlight -->
+  <rect x="40" y="22" width="48" height="18" rx="6" fill="#D69A3A" stroke="#1E1824" stroke-width="4"/>
+  <rect x="44" y="26" width="26" height="6" rx="3" fill="#F2C56B"/>
+  <!-- navy glass jar body -->
+  <rect x="34" y="40" width="60" height="68" rx="14" fill="#252A4A" stroke="#1E1824" stroke-width="4"/>
+  <!-- lower-right hard cel shadow plane inside the jar -->
+  <polygon points="70,44 90,52 90,100 78,106 84,72" fill="#16192E"/>
+  <!-- stored gold bolt (compact, centred) -->
+  <polygon points="78,52 56,78 68,78 58,100 84,70 70,70"
+           fill="#D69A3A" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="74,58 62,74 70,74 66,84 76,72 70,72" fill="#F2C56B"/>
+  <!-- crisp ivory gleam bar on the jar's upper-left edge -->
+  <polyline points="44,52 44,76" fill="none" stroke="#FFF5E4" stroke-width="4" stroke-linecap="round"/>
+</svg>
