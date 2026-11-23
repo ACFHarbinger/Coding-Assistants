@@ -140,6 +140,41 @@ class ClipLessonsTests(unittest.TestCase):
         self.assertIn("idle-breeze", text)
         self.assertIn("ts 1795401217/1795401278", text)
 
+    def test_animation_status_table(self) -> None:
+        # T150: idle / Fun Control / rig attack rows with verdict counts and last verdict
+        idle = {
+            "stem": "measured-cut_blade-ready_idle-alert_seed7_fast",
+            "record": {
+                "route": "local_i2v",
+                "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json",
+            },
+            "verdict": {"verdict": "keep", "ts": 1795444649, "note": "winner", "reason_tags": []},
+        }
+        fun = {
+            "stem": "measured-cut_blade-ready_fun-slash_fun_seed7_20step",
+            "record": {
+                "route": "fun_control",
+                "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut-fun-slash.json",
+            },
+            "verdict": {
+                "verdict": "reject",
+                "ts": 1795398547,
+                "note": "terrible",
+                "reason_tags": ["distortion"],
+            },
+        }
+        text = clip_lessons.render([idle, fun], [], [])
+        self.assertIn("## Animation status (T150)", text)
+        self.assertIn(
+            "| Idle loop (Wan 2.2 i2v) | 1 | keep 1 | keep (ts 1795444649) | approved |", text
+        )
+        self.assertIn(
+            "| Fun Control swing (Wan 2.2 + mocap guide) | 1 | reject 1 | "
+            "reject (ts 1795398547) | rejected |",
+            text,
+        )
+        self.assertIn("| 2D rig attack (cut-out rig, CPU) | 0 | — | — | pending |", text)
+
     def test_unjudged_take_renders_dash(self) -> None:
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)
         text = clip_lessons.render(rows)
