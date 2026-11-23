@@ -41,6 +41,8 @@ describe("Review screen (clips and assets)", () => {
     expect(screen.getByText("prop.glb")).toBeTruthy();
     expect(screen.getByText("maybe")).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Clips (temp/renders/clips)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "UI assets (game/art/ui)" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "3D art models (game/art/models)" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /^Review/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Models" }));
     expect(screen.queryByText("take_seed7.ogv")).toBeNull();

@@ -3,7 +3,7 @@ import { controlBase, getJson, postJson, MEDIA_CHANGED, WORKTREES_CHANGED } from
 import { parseReviewHash } from "../deskHash";
 import { GlbViewer } from "../components/GlbViewer";
 
-export type Library = "packs" | "concepts" | "clips" | "models";
+export type Library = "packs" | "concepts" | "ui" | "clips" | "models" | "art_models";
 type Kind = "video" | "image" | "model";
 type TypeFilter = "all" | Kind;
 
@@ -38,7 +38,7 @@ function kindFromName(name: string): Kind {
 function parseLinkedPath(raw: string, fallback: Library = "concepts"): { library: Library; rel: string; name: string; dir: string } {
   let library: Library = fallback === "packs" ? "concepts" : fallback;
   let rel = raw.replace(/^\/+/, "");
-  for (const root of ["concepts", "clips", "models"] as const) {
+  for (const root of ["concepts", "ui", "clips", "models", "art_models"] as const) {
     if (rel === root || rel.startsWith(`${root}/`)) {
       library = root;
       rel = rel.slice(root.length).replace(/^\/+/, "");
@@ -52,11 +52,13 @@ function parseLinkedPath(raw: string, fallback: Library = "concepts"): { library
 const LIBRARY_LABEL: Record<Library, string> = {
   packs: "Packs (game/build/art_samples)",
   concepts: "Stills (game/art/concepts)",
+  ui: "UI assets (game/art/ui)",
   clips: "Clips (temp/renders/clips)",
   models: "3D models (temp/renders/models)",
+  art_models: "3D art models (game/art/models)",
 };
 
-const LIBRARIES: Library[] = ["packs", "concepts", "clips", "models"];
+const LIBRARIES: Library[] = ["packs", "concepts", "ui", "clips", "models", "art_models"];
 
 const TYPE_TABS: { id: TypeFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -138,8 +140,8 @@ function frameRate(record: Info["record"]): number {
 
 function defaultLibraryForType(kind: TypeFilter, current: Library): Library {
   if (kind === "video") return "clips";
-  if (kind === "model") return "models";
-  if (kind === "image" && (current === "clips" || current === "models")) return "packs";
+  if (kind === "model") return current === "art_models" ? "art_models" : "models";
+  if (kind === "image" && (current === "clips" || current === "models" || current === "art_models")) return "packs";
   return current;
 }
 
@@ -296,7 +298,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   useEffect(() => {
     const apply = () => {
       const parsed = parseReviewHash();
-      if (parsed.library && (["packs", "concepts", "clips", "models"] as const).includes(parsed.library as Library)) {
+      if (parsed.library && LIBRARIES.includes(parsed.library as Library)) {
         setLibrary(parsed.library as Library);
       }
       if (parsed.type) setTypeFilter(parsed.type);
@@ -725,10 +727,10 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
               tab.id === "all"
                 ? unreviewed.total
                 : tab.id === "image"
-                  ? unreviewed.by_root.concepts || 0
+                  ? (unreviewed.by_root.concepts || 0) + (unreviewed.by_root.ui || 0)
                   : tab.id === "video"
                     ? unreviewed.by_root.clips || 0
-                    : unreviewed.by_root.models || 0;
+                    : (unreviewed.by_root.models || 0) + (unreviewed.by_root.art_models || 0);
             return (
               <button
                 key={tab.id}
