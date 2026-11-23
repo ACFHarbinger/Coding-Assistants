@@ -26,7 +26,8 @@ one per rig part, ordered bottom to top) and writes:
 The rest composite must match the still almost exactly (mean abs diff
 <= ``threshold``, default 1.5/255): every silhouette pixel is owned by the
 topmost polygon covering it (a label map), the background plate is
-transparent inside the figure, and all masks are binary, so a gap-free
+transparent where no part reaches in motion (the interior is inpainted so
+holes read as background, never as flat base), and all masks are binary, so a gap-free
 spec reproduces the still with zero diff. The tool refuses to write a rig
 whose silhouette has uncovered pixels (it writes ``gap_map.png`` first)
 or whose rest diff is over the threshold.
@@ -100,12 +101,18 @@ def load_spec(path: Path) -> dict[str, Any]:
     for entry in raw["parts"]:
         if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
             raise ValueError(f"{path}: every part needs a name")
+        collar = entry.get("collar")
+        if collar is not None:
+            if isinstance(collar, bool) or not isinstance(collar, (int, float)) or collar < 0:
+                raise ValueError(f"{path}: {entry['name']} collar must be a non-negative number")
+            collar = int(collar)
         parts.append(
             {
                 "name": entry["name"],
                 "polygon": _check_poly(entry.get("polygon", []), f"part {entry['name']}"),
                 "pivot": entry.get("pivot"),
                 "pivot_joint": entry.get("pivot_joint"),
+                "collar": collar,
             }
         )
     silhouette_raw = raw.get("silhouette", [])
@@ -240,15 +247,15 @@ def nearest_fill(image: Any, known: Any, domain: Any) -> Any:
 
 def continuation_fill(
     image: Any, known: Any, domain: Any, passes: int = 64, radius: float = 1.4
-) -> tuple[Any, int]:
+) -> tuple[Any, bytearray]:
     """Paint a hidden region as a plain continuation of the part's own colours.
 
     Seeds every domain pixel from the nearest known (visible) pixel, then
     relaxes with repeated Gaussian blur while pinning the known pixels, so
     the fill stays smooth: no nearest-pixel streaks and no stretched edge
     bands. Pixels no seed can reach (a pocket sealed by covering parts)
-    fall back to the known region's mean colour. Returns (image, max BFS
-    depth in pixels).
+    fall back to the known region's mean colour. Returns (image, per-pixel
+    BFS depth as a bytearray, capped at 255).
     """
     from PIL import Image, ImageFilter, ImageStat
 
@@ -269,7 +276,7 @@ def continuation_fill(
         blurred = out.filter(ImageFilter.GaussianBlur(radius))
         blurred.paste(image, (0, 0), known)
         out = blurred
-    return out, max(depth)
+    return out, depth
 
 
 def checker(size: tuple[int, int], cell: int = 16) -> Any:
@@ -580,11 +587,15 @@ def cut_parts(
             "Extend the part polygons (see gap_map.png) and re-run."
         )
 
-    # background plate: the lock outside the silhouette; transparent inside
+    # background plate: opaque everywhere — the lock outside the silhouette,
+    # a smooth inpainted continuation inside. Every figure pixel is owned by a
+    # part at rest (the coverage gate), so the interior never shows at rest;
+    # in motion it fills the holes a lifted arm or skirt would otherwise leave
+    # as flat dark base (T148)
     outside = figure.point([255, 0] * 127 + [255, 0])
     full_domain = Image.new("L", size, 255)
     plate_rgb, _plate_depth = continuation_fill(image, outside, full_domain)
-    plate_rgba = Image.merge("RGBA", (*plate_rgb.split(), outside))
+    plate_rgba = Image.merge("RGBA", (*plate_rgb.split(), full_domain))
     plate_file = "background_plate.png"
     plate_rgba.save(out_dir / plate_file)
 
@@ -600,11 +611,27 @@ def cut_parts(
             continue
         visible = labeled.point([255 if v == index + 1 else 0 for v in range(256)])
         hidden = ImageChops.subtract(domain, visible)
+        filled, depth_map = continuation_fill(image, visible, domain)
+        collar = part.get("collar")
+        if collar is not None and _count(hidden):
+            # cap the hidden continuation to a thin collar behind the covering
+            # neighbour: deep fills are what swing out as dark ribbons when
+            # two parts counter-rotate (T148)
+            depth_img = Image.frombytes("L", size, bytes(depth_map))
+            cap_lut = [255 if v <= collar else 0 for v in range(256)]
+            hidden = ImageChops.multiply(hidden, depth_img.point(cap_lut))
         hidden_px = _count(hidden)
-        filled, hidden_depth = continuation_fill(image, visible, domain)
+        if hidden_px:
+            from PIL import ImageStat
+
+            depth_img = Image.frombytes("L", size, bytes(depth_map))
+            hidden_depth = ImageStat.Stat(depth_img, mask=hidden).extrema[0][1]
+        else:
+            hidden_depth = 0
         part_rgb = filled.copy()
         part_rgb.paste(image, (0, 0), visible)
-        part_rgba = Image.merge("RGBA", (*part_rgb.split(), domain))
+        part_alpha = ImageChops.lighter(visible, hidden)
+        part_rgba = Image.merge("RGBA", (*part_rgb.split(), part_alpha))
         visible_rgba = Image.merge("RGBA", (*image.split(), visible))
         hidden_rgba = Image.merge("RGBA", (*filled.split(), hidden))
         if hidden_px:
@@ -622,8 +649,10 @@ def cut_parts(
                 f"{name}: {hidden_px}px hidden under [{cover_names}] painted as a plain "
                 f"continuation (depth <= {hidden_depth}px)"
             )
-        box = domain.getbbox()
-        assert box is not None
+        box = part_alpha.getbbox()
+        if box is None:
+            uncut.append(f"{name}: no visible or painted pixels")
+            continue
         part_rgba.crop(box).save(parts_dir / f"{name}.png")
         pivot_px: list[int]
         pivot_joint = part.get("pivot_joint")
@@ -650,6 +679,7 @@ def cut_parts(
                 "bbox": [box[0], box[1], box[2], box[3]],
                 "pivot": pivot_px,
                 "pivot_joint": pivot_joint or None,
+                "collar": collar,
                 "hidden_px": hidden_px,
                 "hidden_depth_px": hidden_depth if hidden_px else 0,
             }

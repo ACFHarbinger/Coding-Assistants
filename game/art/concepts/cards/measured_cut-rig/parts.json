@@ -18,12 +18,12 @@
     "boot_L",
     "torso",
     "skirt_front",
+    "blazer_tail_R",
+    "blazer_tail_L",
     "upper_arm_R",
     "forearm_R",
     "upper_arm_L",
     "forearm_L",
-    "blazer_tail_R",
-    "blazer_tail_L",
     "hair_front",
     "head_face",
     "hand_R",
@@ -35,8 +35,8 @@
       "name": "skirt_back",
       "file": "parts/skirt_back.png",
       "bbox": [
-        221,
-        432,
+        227,
+        484,
         714,
         1146
       ],
@@ -45,8 +45,9 @@
         444
       ],
       "pivot_joint": null,
-      "hidden_px": 121512,
-      "hidden_depth_px": 255
+      "collar": 16,
+      "hidden_px": 16522,
+      "hidden_depth_px": 16
     },
     {
       "name": "hair_back",
@@ -54,7 +55,7 @@
       "bbox": [
         136,
         7,
-        474,
+        464,
         721
       ],
       "pivot": [
@@ -62,16 +63,17 @@
         52
       ],
       "pivot_joint": null,
-      "hidden_px": 38418,
-      "hidden_depth_px": 133
+      "collar": 16,
+      "hidden_px": 14528,
+      "hidden_depth_px": 16
     },
     {
       "name": "leg_R",
       "file": "parts/leg_R.png",
       "bbox": [
         268,
-        449,
-        411,
+        512,
+        353,
         1009
       ],
       "pivot": [
@@ -79,25 +81,27 @@
         445
       ],
       "pivot_joint": null,
-      "hidden_px": 37495,
-      "hidden_depth_px": 135
+      "collar": 12,
+      "hidden_px": 7722,
+      "hidden_depth_px": 12
     },
     {
       "name": "leg_L",
       "file": "parts/leg_L.png",
       "bbox": [
-        441,
-        449,
+        514,
+        528,
         691,
-        1009
+        998
       ],
       "pivot": [
         478,
         440
       ],
       "pivot_joint": null,
-      "hidden_px": 13299,
-      "hidden_depth_px": 183
+      "collar": 12,
+      "hidden_px": 3648,
+      "hidden_depth_px": 12
     },
     {
       "name": "boot_R",
@@ -113,8 +117,9 @@
         985
       ],
       "pivot_joint": null,
-      "hidden_px": 142,
-      "hidden_depth_px": 11
+      "collar": 10,
+      "hidden_px": 139,
+      "hidden_depth_px": 10
     },
     {
       "name": "boot_L",
@@ -130,6 +135,7 @@
         958
       ],
       "pivot_joint": null,
+      "collar": 10,
       "hidden_px": 0,
       "hidden_depth_px": 0
     },
@@ -137,18 +143,19 @@
       "name": "torso",
       "file": "parts/torso.png",
       "bbox": [
-        324,
-        259,
-        553,
-        612
+        371,
+        273,
+        507,
+        450
       ],
       "pivot": [
         425,
         245
       ],
       "pivot_joint": null,
-      "hidden_px": 33461,
-      "hidden_depth_px": 181
+      "collar": 18,
+      "hidden_px": 6571,
+      "hidden_depth_px": 18
     },
     {
       "name": "skirt_front",
@@ -164,83 +171,16 @@
         444
       ],
       "pivot_joint": null,
-      "hidden_px": 3027,
-      "hidden_depth_px": 28
-    },
-    {
-      "name": "upper_arm_R",
-      "file": "parts/upper_arm_R.png",
-      "bbox": [
-        238,
-        241,
-        390,
-        418
-      ],
-      "pivot": [
-        335,
-        240
-      ],
-      "pivot_joint": null,
-      "hidden_px": 16015,
-      "hidden_depth_px": 155
-    },
-    {
-      "name": "forearm_R",
-      "file": "parts/forearm_R.png",
-      "bbox": [
-        193,
-        275,
-        332,
-        421
-      ],
-      "pivot": [
-        308,
-        281
-      ],
-      "pivot_joint": null,
-      "hidden_px": 10255,
-      "hidden_depth_px": 167
-    },
-    {
-      "name": "upper_arm_L",
-      "file": "parts/upper_arm_L.png",
-      "bbox": [
-        506,
-        242,
-        683,
-        462
-      ],
-      "pivot": [
-        548,
-        235
-      ],
-      "pivot_joint": null,
-      "hidden_px": 12212,
-      "hidden_depth_px": 119
-    },
-    {
-      "name": "forearm_L",
-      "file": "parts/forearm_L.png",
-      "bbox": [
-        548,
-        392,
-        614,
-        546
-      ],
-      "pivot": [
-        565,
-        409
-      ],
-      "pivot_joint": null,
-      "hidden_px": 6874,
-      "hidden_depth_px": 0
+      "collar": 16,
+      "hidden_px": 2379,
+      "hidden_depth_px": 16
     },
     {
       "name": "blazer_tail_R",
       "file": "parts/blazer_tail_R.png",
       "bbox": [
         150,
-        236,
+        303,
         390,
         646
       ],
@@ -249,8 +189,9 @@
         240
       ],
       "pivot_joint": null,
-      "hidden_px": 11569,
-      "hidden_depth_px": 54
+      "collar": 16,
+      "hidden_px": 3816,
+      "hidden_depth_px": 16
     },
     {
       "name": "blazer_tail_L",
@@ -266,8 +207,81 @@
         235
       ],
       "pivot_joint": null,
-      "hidden_px": 3133,
-      "hidden_depth_px": 50
+      "collar": 16,
+      "hidden_px": 3358,
+      "hidden_depth_px": 16
+    },
+    {
+      "name": "upper_arm_R",
+      "file": "parts/upper_arm_R.png",
+      "bbox": [
+        261,
+        241,
+        389,
+        418
+      ],
+      "pivot": [
+        335,
+        240
+      ],
+      "pivot_joint": null,
+      "collar": 16,
+      "hidden_px": 4251,
+      "hidden_depth_px": 16
+    },
+    {
+      "name": "forearm_R",
+      "file": "parts/forearm_R.png",
+      "bbox": [
+        196,
+        276,
+        332,
+        421
+      ],
+      "pivot": [
+        308,
+        281
+      ],
+      "pivot_joint": null,
+      "collar": 16,
+      "hidden_px": 3324,
+      "hidden_depth_px": 16
+    },
+    {
+      "name": "upper_arm_L",
+      "file": "parts/upper_arm_L.png",
+      "bbox": [
+        513,
+        242,
+        683,
+        462
+      ],
+      "pivot": [
+        548,
+        235
+      ],
+      "pivot_joint": null,
+      "collar": 12,
+      "hidden_px": 776,
+      "hidden_depth_px": 12
+    },
+    {
+      "name": "forearm_L",
+      "file": "parts/forearm_L.png",
+      "bbox": [
+        548,
+        392,
+        613,
+        513
+      ],
+      "pivot": [
+        565,
+        409
+      ],
+      "pivot_joint": null,
+      "collar": 16,
+      "hidden_px": 832,
+      "hidden_depth_px": 16
     },
     {
       "name": "hair_front",
@@ -283,8 +297,9 @@
         52
       ],
       "pivot_joint": null,
-      "hidden_px": 2790,
-      "hidden_depth_px": 35
+      "collar": 12,
+      "hidden_px": 2620,
+      "hidden_depth_px": 12
     },
     {
       "name": "head_face",
@@ -300,6 +315,7 @@
         245
       ],
       "pivot_joint": null,
+      "collar": 10,
       "hidden_px": 0,
       "hidden_depth_px": 0
     },
@@ -307,7 +323,7 @@
       "name": "hand_R",
       "file": "parts/hand_R.png",
       "bbox": [
-        207,
+        210,
         275,
         277,
         358
@@ -317,8 +333,9 @@
         314
       ],
       "pivot_joint": null,
-      "hidden_px": 1318,
-      "hidden_depth_px": 30
+      "collar": 12,
+      "hidden_px": 900,
+      "hidden_depth_px": 12
     },
     {
       "name": "hand_L",
@@ -334,6 +351,7 @@
         484
       ],
       "pivot_joint": null,
+      "collar": 10,
       "hidden_px": 0,
       "hidden_depth_px": 0
     },
@@ -341,16 +359,17 @@
       "name": "dagger",
       "file": "parts/dagger.png",
       "bbox": [
-        118,
-        290,
-        239,
-        336
+        88,
+        289,
+        240,
+        337
       ],
       "pivot": [
         251,
         314
       ],
       "pivot_joint": null,
+      "collar": 8,
       "hidden_px": 0,
       "hidden_depth_px": 0
     }
@@ -372,20 +391,21 @@
     "a thin warm background sliver between the ponytail and the blazer tail rides inside hair_back",
     "long hair strands on the left and the window pockets between them ride inside hair_back",
     "the floor shadow pool under the skirt hem rides inside skirt_back (it moves with the skirt)",
-    "skirt_back: 121512px hidden under [skirt_front, leg_L] painted as a plain continuation (depth <= 255px)",
-    "hair_back: 38418px hidden under [blazer_tail_R, hair_front] painted as a plain continuation (depth <= 133px)",
-    "leg_R: 37495px hidden under [skirt_front, blazer_tail_R] painted as a plain continuation (depth <= 135px)",
-    "leg_L: 13299px hidden under [skirt_front, boot_L] painted as a plain continuation (depth <= 183px)",
-    "boot_R: 142px hidden under [skirt_front] painted as a plain continuation (depth <= 11px)",
-    "torso: 33461px hidden under [skirt_front, blazer_tail_R] painted as a plain continuation (depth <= 181px)",
-    "skirt_front: 3027px hidden under [blazer_tail_L, blazer_tail_R] painted as a plain continuation (depth <= 28px)",
-    "upper_arm_R: 16015px hidden under [blazer_tail_R, hair_front] painted as a plain continuation (depth <= 155px)",
-    "forearm_R: 10255px hidden under [hair_front, hand_R] painted as a plain continuation (depth <= 167px)",
-    "upper_arm_L: 12212px hidden under [blazer_tail_L, hair_front] painted as a plain continuation (depth <= 119px)",
-    "forearm_L: 6874px hidden under [blazer_tail_L, hand_L] painted as a plain continuation (depth <= 0px)",
-    "blazer_tail_R: 11569px hidden under [hair_front, head_face] painted as a plain continuation (depth <= 54px)",
-    "blazer_tail_L: 3133px hidden under [hand_L] painted as a plain continuation (depth <= 50px)",
-    "hair_front: 2790px hidden under [head_face, hand_R] painted as a plain continuation (depth <= 35px)",
-    "hand_R: 1318px hidden under [dagger] painted as a plain continuation (depth <= 30px)"
+    "the blade tip (to x~86 px) is figure-owned by the dagger via a silhouette annex so no ghost tip stays in the plate when the dagger rotates",
+    "skirt_back: 16522px hidden under [leg_L, leg_R] painted as a plain continuation (depth <= 16px)",
+    "hair_back: 14528px hidden under [hair_front, blazer_tail_R] painted as a plain continuation (depth <= 16px)",
+    "leg_R: 7722px hidden under [skirt_front, blazer_tail_R] painted as a plain continuation (depth <= 12px)",
+    "leg_L: 3648px hidden under [skirt_front, boot_L] painted as a plain continuation (depth <= 12px)",
+    "boot_R: 139px hidden under [skirt_front] painted as a plain continuation (depth <= 10px)",
+    "torso: 6571px hidden under [skirt_front, head_face] painted as a plain continuation (depth <= 18px)",
+    "skirt_front: 2379px hidden under [blazer_tail_L, blazer_tail_R] painted as a plain continuation (depth <= 16px)",
+    "blazer_tail_R: 3816px hidden under [hair_front, upper_arm_R] painted as a plain continuation (depth <= 16px)",
+    "blazer_tail_L: 3358px hidden under [upper_arm_L, forearm_L] painted as a plain continuation (depth <= 16px)",
+    "upper_arm_R: 4251px hidden under [hair_front, forearm_R] painted as a plain continuation (depth <= 16px)",
+    "forearm_R: 3324px hidden under [hair_front, hand_R] painted as a plain continuation (depth <= 16px)",
+    "upper_arm_L: 776px hidden under [forearm_L, hair_front] painted as a plain continuation (depth <= 12px)",
+    "forearm_L: 832px hidden under [hand_L] painted as a plain continuation (depth <= 16px)",
+    "hair_front: 2620px hidden under [head_face, hand_R] painted as a plain continuation (depth <= 12px)",
+    "hand_R: 900px hidden under [dagger] painted as a plain continuation (depth <= 12px)"
   ]
 }

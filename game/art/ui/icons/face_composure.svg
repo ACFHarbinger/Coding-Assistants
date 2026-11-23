@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- face_composure: calm diamond-shield crest (spec 2.3).
+     Upright symmetrical shield, lit left plane, gold chevron crown. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- lit left plane -->
+  <polygon points="64,12 22,36 22,68 64,116" fill="#3E4878"/>
+  <!-- right plane -->
+  <polygon points="64,12 106,36 106,68 64,116" fill="#252A4A"/>
+  <!-- lower-right cel shadow -->
+  <polygon points="64,116 106,68 64,68" fill="#16192E"/>
+  <!-- gold chevron crown band (upper third) -->
+  <polygon points="32,43 64,30 96,43 96,55 64,42 32,55" fill="#D69A3A"/>
+  <polygon points="32,43 64,30 96,43 96,47 64,34 32,47" fill="#F2C56B"/>
+  <polygon points="32,43 64,30 96,43 96,55 64,42 32,55" fill="none" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- centre ridge -->
+  <path d="M64 12 L64 116" fill="none" stroke="#1E1824" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- outer silhouette -->
+  <path d="M64 12 L106 36 L106 68 L64 116 L22 68 L22 36 Z" fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- ivory gleam on the upper-left bevel -->
+  <polygon points="30,34 35,31 44,37 39,40" fill="#FFF5E4"/>
+</svg>

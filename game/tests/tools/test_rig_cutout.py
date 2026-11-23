@@ -255,14 +255,18 @@ class CutPartsTests(unittest.TestCase):
             self.assertEqual(corner[3], 0)
             self.assertEqual(center[3], 255)
 
-            # background plate: lock pixels outside, transparent inside
+            # background plate: lock pixels outside, opaque everywhere; the
+            # figure interior is an inpainted background continuation so
+            # motion holes never read as flat base
             plate = Image.open(out_dir / "background_plate.png").convert("RGBA")
             outside = plate.getpixel((0, 0))
             inside = plate.getpixel((48, 40))
             assert isinstance(outside, tuple) and isinstance(inside, tuple)
             self.assertEqual(outside[:3], (0, 0, 200))
             self.assertEqual(outside[3], 255)
-            self.assertEqual(inside[3], 0)
+            self.assertEqual(inside[3], 255)
+            for channel, want in zip(inside[:3], (0, 0, 200), strict=True):
+                self.assertLessEqual(abs(channel - want), 20)
 
             # rest composite + amplified diff + contact sheet written
             self.assertTrue((out_dir / "rest_composite.png").is_file())
