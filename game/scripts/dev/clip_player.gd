@@ -1,8 +1,9 @@
 extends Control
 
-## Dev clip playback scene for Roadmap P2-7 (T158).
+## Dev clip playback scene for Roadmap P2-7 (T158, extended with --crossfade N in T169).
 ## Loads an .ogv clip by manifest ID (falling back to a local dev fixture path),
-## loops playback, and computes/displays the first-vs-last frame diff for the loop seam.
+## loops playback, previews a loop-seam crossfade (last N frames into first), and
+## displays the first-vs-last frame seam diff before and after crossfade.
 
 const Manifest := preload("res://scripts/ui/asset_manifest.gd")
 
@@ -11,26 +12,42 @@ const DEFAULT_DEV_FIXTURE := (
 	"temp/renders/clips/measured-cut/" + "measured-cut_blade-ready_idle-alert_seed7_fast.ogv"
 )
 const DIFF_GAIN := 8
+const DEFAULT_FPS := 16.0
 
 @export var clip_id: String = DEFAULT_CLIP_ID
 @export var dev_fixture_rel: String = DEFAULT_DEV_FIXTURE
 @export var auto_play: bool = true
+@export var crossfade_frames: int = 0
 
 var _loaded_path: String = ""
 var _source_kind: String = "missing"
 var _first_frame: Image = null
+var _first_texture: ImageTexture = null
 var _last_frame: Image = null
+var _tail_frames: Array[Image] = []
 var _last_pos: float = -1.0
+var _clip_duration: float = 0.0
 var _loop_count: int = 0
 var _last_seam_diff: Dictionary = {}
+var _last_crossfade_report: Dictionary = {}
 
-@onready var _player: VideoStreamPlayer = $Margin/Layout/MediaRow/Player
+@onready var _player: VideoStreamPlayer = $Margin/Layout/MediaRow/PlayerBox/Player
+@onready var _crossfade_overlay: TextureRect = $Margin/Layout/MediaRow/PlayerBox/CrossfadeOverlay
 @onready var _status: Label = $Margin/Layout/Status
 @onready var _seam_label: Label = $Margin/Layout/SeamLabel
 @onready var _seam_diff_rect: TextureRect = $Margin/Layout/MediaRow/SeamPanel/SeamDiff
+@onready var _crossfade_header: Label = $Margin/Layout/MediaRow/SeamPanel/CrossfadeHeader
+@onready var _crossfade_diff_rect: TextureRect = $Margin/Layout/MediaRow/SeamPanel/CrossfadeDiff
 
 
 func _ready() -> void:
+	var parsed := parse_cli_args(OS.get_cmdline_user_args())
+	if int(parsed.get("crossfade", 0)) > 0:
+		crossfade_frames = int(parsed["crossfade"])
+	if not str(parsed.get("clip_id", "")).is_empty():
+		clip_id = str(parsed["clip_id"])
+	if not str(parsed.get("fixture_path", "")).is_empty():
+		dev_fixture_rel = str(parsed["fixture_path"])
 	if auto_play:
 		load_clip(clip_id, dev_fixture_rel)
 
@@ -44,18 +61,82 @@ func _process(_delta: float) -> void:
 	var pos := _player.stream_position
 	if _first_frame == null:
 		_first_frame = img.duplicate()
+		_first_texture = ImageTexture.create_from_image(_first_frame)
 		_last_frame = img.duplicate()
+		_tail_frames = [img.duplicate()]
 		_last_pos = pos
 		_seam_label.text = (
 			"Loop seam diff: captured first frame (%dx%d), waiting for loop wrap..."
 			% [img.get_width(), img.get_height()]
 		)
 		return
+
 	if _last_pos >= 0.0 and pos + 0.05 < _last_pos and _last_frame != null:
+		_clip_duration = maxf(_clip_duration, _last_pos)
 		_loop_count += 1
-		update_seam_diff(_first_frame, _last_frame)
+		if crossfade_frames > 0 and _tail_frames.size() >= 1:
+			var seq: Array[Image] = [_first_frame]
+			seq.append_array(_tail_frames)
+			apply_crossfade_preview(seq, crossfade_frames)
+		else:
+			update_seam_diff(_first_frame, _last_frame)
+		_tail_frames.clear()
+
 	_last_frame = img.duplicate()
 	_last_pos = pos
+	_push_tail_frame(img)
+	_update_live_crossfade_overlay(pos)
+
+
+func _push_tail_frame(img: Image) -> void:
+	var cap := maxi(crossfade_frames + 2, 2)
+	_tail_frames.append(img.duplicate())
+	while _tail_frames.size() > cap:
+		_tail_frames.remove_at(0)
+
+
+func _update_live_crossfade_overlay(pos: float) -> void:
+	if _crossfade_overlay == null:
+		return
+	if crossfade_frames <= 0 or _clip_duration <= 0.0 or _first_texture == null:
+		_crossfade_overlay.visible = false
+		return
+	var window_s := float(crossfade_frames) / DEFAULT_FPS
+	var fade_start := maxf(0.0, _clip_duration - window_s)
+	if pos >= fade_start and window_s > 0.0:
+		var weight := clampf((pos - fade_start) / window_s, 0.0, 1.0)
+		_crossfade_overlay.texture = _first_texture
+		_crossfade_overlay.modulate = Color(1.0, 1.0, 1.0, weight)
+		_crossfade_overlay.visible = true
+	else:
+		_crossfade_overlay.visible = false
+
+
+static func parse_cli_args(args: PackedStringArray) -> Dictionary:
+	var out := {"crossfade": 0, "clip_id": "", "fixture_path": ""}
+	var i := 0
+	while i < args.size():
+		var arg := args[i]
+		if arg == "--crossfade" and i + 1 < args.size():
+			out["crossfade"] = maxi(0, int(args[i + 1]))
+			i += 2
+			continue
+		if arg.begins_with("--crossfade="):
+			out["crossfade"] = maxi(0, int(arg.trim_prefix("--crossfade=")))
+			i += 1
+			continue
+		if arg == "--clip" and i + 1 < args.size():
+			out["clip_id"] = args[i + 1]
+			i += 2
+			continue
+		if arg.begins_with("--clip="):
+			out["clip_id"] = arg.trim_prefix("--clip=")
+			i += 1
+			continue
+		if not arg.begins_with("-") and str(out["fixture_path"]).is_empty():
+			out["fixture_path"] = arg
+		i += 1
+	return out
 
 
 static func resolve_dev_fixture_path(rel_path: String) -> String:
@@ -84,12 +165,26 @@ func load_clip(asset_id: String = clip_id, fallback_rel: String = dev_fixture_re
 	clip_id = asset_id
 	dev_fixture_rel = fallback_rel
 	_first_frame = null
+	_first_texture = null
 	_last_frame = null
+	_tail_frames.clear()
 	_last_pos = -1.0
+	_clip_duration = 0.0
 	_loop_count = 0
 	_last_seam_diff = {}
+	_last_crossfade_report = {}
 	if _seam_diff_rect != null:
 		_seam_diff_rect.texture = null
+	if _crossfade_diff_rect != null:
+		_crossfade_diff_rect.texture = null
+	if _crossfade_overlay != null:
+		_crossfade_overlay.visible = false
+	if _crossfade_header != null:
+		_crossfade_header.text = (
+			"After Crossfade (--crossfade %d): Seam Diff (x8)" % crossfade_frames
+			if crossfade_frames > 0
+			else "After Crossfade: disabled (pass --crossfade N)"
+		)
 
 	var resolved := resolve_clip_path(asset_id, fallback_rel)
 	_loaded_path = str(resolved.get("path", ""))
@@ -97,7 +192,7 @@ func load_clip(asset_id: String = clip_id, fallback_rel: String = dev_fixture_re
 	if _loaded_path.is_empty():
 		_player.stop()
 		_player.stream = null
-		_status.text = ("Clip not found: %s (not in manifest and dev fixture absent)" % asset_id)
+		_status.text = "Clip not found: %s (not in manifest and dev fixture absent)" % asset_id
 		_seam_label.text = "Loop seam diff: unavailable"
 		return false
 
@@ -105,8 +200,10 @@ func load_clip(asset_id: String = clip_id, fallback_rel: String = dev_fixture_re
 	stream.file = _loaded_path
 	_player.stream = stream
 	_player.loop = true
+	var cf_note := (" crossfade=%d" % crossfade_frames) if crossfade_frames > 0 else ""
 	_status.text = (
-		"Playing %s [%s]: %s (loop=on)" % [asset_id, _source_kind, _loaded_path.get_file()]
+		"Playing %s [%s]: %s (loop=on%s)"
+		% [asset_id, _source_kind, _loaded_path.get_file(), cf_note]
 	)
 	_seam_label.text = "Loop seam diff: starting playback..."
 	_start_playback.call_deferred()
@@ -132,17 +229,56 @@ func sample_current_frame() -> Image:
 	return tex.get_image()
 
 
+static func _as_rgb8(src: Image, target_size: Vector2i) -> Image:
+	var copy: Image = src.duplicate()
+	if copy.get_size() != target_size:
+		copy.resize(target_size.x, target_size.y, Image.INTERPOLATE_BILINEAR)
+	if copy.get_format() != Image.FORMAT_RGB8:
+		copy.convert(Image.FORMAT_RGB8)
+	return copy
+
+
+static func blend_images(img_a: Image, img_b: Image, weight: float) -> Image:
+	if img_a == null or img_b == null or img_a.is_empty() or img_b.is_empty():
+		return null
+	var a := _as_rgb8(img_a, img_a.get_size())
+	var b := _as_rgb8(img_b, a.get_size())
+	var w := clampf(weight, 0.0, 1.0)
+	var inv := 1.0 - w
+	var data_a := a.get_data()
+	var data_b := b.get_data()
+	var count := data_a.size()
+	var out_bytes := PackedByteArray()
+	out_bytes.resize(count)
+	for i in range(count):
+		var mixed := int(roundf(float(data_a[i]) * inv + float(data_b[i]) * w))
+		out_bytes[i] = clampi(mixed, 0, 255)
+	return Image.create_from_data(
+		a.get_width(), a.get_height(), false, Image.FORMAT_RGB8, out_bytes
+	)
+
+
+static func crossfade_sequence(frames: Array[Image], n: int) -> Array[Image]:
+	var out: Array[Image] = []
+	for frame in frames:
+		out.append(frame.duplicate())
+	var length := out.size()
+	if length < 2 or n <= 0:
+		return out
+	var effective_n := mini(n, length - 1)
+	var opening := out[0]
+	for step in range(effective_n):
+		var toward := float(step + 1) / float(effective_n)
+		var idx := length - effective_n + step
+		out[idx] = blend_images(frames[idx], opening, toward)
+	return out
+
+
 static func compute_frame_diff(first_img: Image, last_img: Image) -> Dictionary:
 	if first_img == null or last_img == null or first_img.is_empty() or last_img.is_empty():
 		return {"valid": false, "mean_abs": 0.0, "max_abs": 0, "width": 0, "height": 0}
-	var a: Image = first_img.duplicate()
-	var b: Image = last_img.duplicate()
-	if a.get_size() != b.get_size():
-		b.resize(a.get_width(), a.get_height(), Image.INTERPOLATE_BILINEAR)
-	if a.get_format() != Image.FORMAT_RGB8:
-		a.convert(Image.FORMAT_RGB8)
-	if b.get_format() != Image.FORMAT_RGB8:
-		b.convert(Image.FORMAT_RGB8)
+	var a := _as_rgb8(first_img, first_img.get_size())
+	var b := _as_rgb8(last_img, a.get_size())
 
 	var width := a.get_width()
 	var height := a.get_height()
@@ -175,6 +311,32 @@ static func compute_frame_diff(first_img: Image, last_img: Image) -> Dictionary:
 	}
 
 
+static func evaluate_crossfade_seam(frames: Array[Image], n: int) -> Dictionary:
+	if frames.size() < 2:
+		return {"valid": false, "crossfade_frames": 0}
+	var effective_n := clampi(n, 0, frames.size() - 1)
+	var before := compute_frame_diff(frames[0], frames[frames.size() - 1])
+	var blended := crossfade_sequence(frames, effective_n)
+	var after := compute_frame_diff(blended[0], blended[blended.size() - 1])
+	var max_tail_step := after
+	if effective_n > 0:
+		var start_idx := maxi(0, blended.size() - effective_n - 1)
+		var worst_mean := -1.0
+		for idx in range(start_idx, blended.size() - 1):
+			var step_diff := compute_frame_diff(blended[idx], blended[idx + 1])
+			if float(step_diff.get("mean_abs", 0.0)) > worst_mean:
+				worst_mean = float(step_diff.get("mean_abs", 0.0))
+				max_tail_step = step_diff
+	return {
+		"valid": bool(before.get("valid", false)) and bool(after.get("valid", false)),
+		"crossfade_frames": effective_n,
+		"before": before,
+		"after": after,
+		"max_tail_step": max_tail_step,
+		"blended_frames": blended,
+	}
+
+
 func update_seam_diff(first_img: Image, last_img: Image) -> Dictionary:
 	var result := compute_frame_diff(first_img, last_img)
 	_last_seam_diff = result
@@ -199,6 +361,40 @@ func update_seam_diff(first_img: Image, last_img: Image) -> Dictionary:
 	return result
 
 
+func apply_crossfade_preview(frames: Array[Image], n: int = crossfade_frames) -> Dictionary:
+	crossfade_frames = maxi(0, n)
+	var report := evaluate_crossfade_seam(frames, crossfade_frames)
+	_last_crossfade_report = report
+	if not bool(report.get("valid", false)):
+		_seam_label.text = "Loop seam diff: invalid crossfade sequence"
+		return report
+	var before: Dictionary = report["before"]
+	var after: Dictionary = report["after"]
+	var tail_step: Dictionary = report["max_tail_step"]
+	_last_seam_diff = before
+	var eff_n := int(report.get("crossfade_frames", 0))
+	_seam_label.text = (
+		"Seam diff before=%.2f (max %d) -> after --crossfade %d: %.2f (max %d, peak step %.2f)"
+		% [
+			float(before.get("mean_abs", 0.0)),
+			int(before.get("max_abs", 0)),
+			eff_n,
+			float(after.get("mean_abs", 0.0)),
+			int(after.get("max_abs", 0)),
+			float(tail_step.get("mean_abs", 0.0)),
+		]
+	)
+	if _crossfade_header != null:
+		_crossfade_header.text = "After Crossfade (--crossfade %d): Seam Diff (x8)" % eff_n
+	var before_img: Image = before.get("diff_image", null)
+	if _seam_diff_rect != null and before_img != null:
+		_seam_diff_rect.texture = ImageTexture.create_from_image(before_img)
+	var after_img: Image = after.get("diff_image", null)
+	if _crossfade_diff_rect != null and after_img != null:
+		_crossfade_diff_rect.texture = ImageTexture.create_from_image(after_img)
+	return report
+
+
 func is_playing() -> bool:
 	return _player != null and _player.is_playing()
 
@@ -219,8 +415,16 @@ func get_loop_count() -> int:
 	return _loop_count
 
 
+func get_crossfade_frames() -> int:
+	return crossfade_frames
+
+
 func get_last_seam_diff() -> Dictionary:
 	return _last_seam_diff
+
+
+func get_last_crossfade_report() -> Dictionary:
+	return _last_crossfade_report
 
 
 func get_status_text() -> String:
