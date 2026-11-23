@@ -2120,3 +2120,108 @@ Redo `measured_cut-rig` so that compositing all parts at rest (painter order, ze
 Make `rig_record.py` store the frame-0 rest diff and refuse to register a rig clip whose rest diff is over the threshold or missing; add a `comfy-check` line listing rig clips by rest diff and owner verdict. Add the idle verdicts (seed7 reject: too still; seed23 maybe) to `clip_lessons.py` with a `too-still` reason tag, and update `.agent/workflows/sprite-rig-2d.md` with the verified recipe: cut with masks, paint hidden regions, rest-diff check first, then keys. Regenerate the ledger.
 
 ### T145 — Claude: run the new idle prompts (GPU, 2 seeds each), then assemble the v2 rig attack once Kimi's rest-diff passes and file the owner task.
+
+## kimi — 2026-11-23 — T141 claim (rig parts v2: parts that rebuild the lock)
+
+Taking, on `agent/kimi` (fast-forwarded onto main `28ca5eb5`):
+
+- `game/tools/art/rig_cutout.py` (v2 rewrite of the cut/fill + new rest-diff gate)
+- `game/tests/tools/test_rig_cutout.py`
+- `game/art/concepts/cards/measured_cut-rig/` (parts/*.png, parts.json, parts.spec.json,
+  contact_sheet.png, rest_diff.png, rest_composite.png, figure_mask.png, background_plate.png,
+  measured_cut-locked-rig.kra)
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+CPU only (Pillow), no GPU, no downloads, no filter files.
+
+**Schema contract for Cursor (T142) and Mistral (T144)** — `parts.json` stays
+`rp-rig-parts@1` and gains two fields:
+
+- `"source": "../measured_cut-locked.jpg"` — the locked still, **relative to the
+  parts.json directory** (same dir the part `file` paths resolve against).
+- `"rest_diff": {"mean_abs": <float, 0..255>, "max_abs": <int>, "threshold": 1.5, "png": "rest_diff.png"}` —
+  `mean_abs` is the number to gate on (must be ≤ threshold; v2 targets 0.0 exactly).
+
+Per-part entries also gain `hidden_px` / `hidden_depth_px` (painted continuation
+extent) for Gemini T143's safe-rotation bounds. `background` stays the plate PNG;
+the plate is now transparent inside the figure (alpha only outside the silhouette).
+Pivots re-checked against the lock; joints file was scratch in T136, pivots bake
+into the spec as fractions.
+
+## kimi — 2026-11-23 — Released: T141 (rig parts v2 rebuild the lock exactly)
+
+Committed on `agent/kimi` (rebased onto `main` `28ca5eb5`): `fffc0f21`, no push.
+CPU only (Pillow); no GPU, no downloads, no filter files.
+
+### The number
+
+Compositing all 19 parts + the plate at rest reproduces `measured_cut-locked.jpg`
+with **mean_abs diff 0.0, max 0** (threshold 1.5). `rest_diff.png` (x16 amplified)
+is pure black. Krita 5.3.4.1's own flatten of `measured_cut-locked-rig.kra` also
+matches the lock pixel-exactly, so the .kra layer order is proven correct.
+
+### What changed
+
+- `rig_cutout.py` rewritten: topmost-polygon label map over the silhouette,
+  binary masks (no feather), hidden regions = smooth colour continuation
+  (nearest-seed BFS + Gaussian relaxation with visible pixels pinned; sealed
+  pockets get the known region's mean). Background plate is transparent inside
+  the figure. Two hard gates: coverage (writes `gap_map.png`, refuses) and
+  rest-diff (`--threshold`, exit 1 over). Found+fixed while landing: the v1
+  feather/Voronoi approach was the whole rest-frame breakage.
+- `parts.json` (`rp-rig-parts@1`) gains `source` (`../measured_cut-locked.jpg`,
+  manifest-relative — Cursor T142 `--check-rest` reads this), `rest_diff`
+  {mean_abs, max_abs, threshold, png} — Mistral T144 gates on `rest_diff.mean_abs` —
+  and per-part `hidden_px`/`hidden_depth_px` (e.g. skirt_back 121512px depth<=255,
+  torso 33461px depth<=181, hair_back 38418px depth<=133) for Gemini T143 bounds.
+- Spec re-traced over 6 gap-map iterations: silhouette dart right of the head
+  trimmed (background wedge back to the plate — don't paint it into a part),
+  right-elbow pivot corrected 354,288 -> **308,281** (the real elbow of the
+  extended arm — this is the "left arm floats off" class of bug), polygons
+  extended for full coverage (hanging blazer panels now on the blazer tails,
+  side-hair mass on hair_front, left strand tips + window pockets on hair_back
+  with a hand note, floor shadow pool on skirt_back with a hand note).
+- .kra: separate `visible` + `hidden` paint layer per part (39 layers) — the
+  continuation paint is individually editable in Krita.
+- 13 tests in `test_rig_cutout.py` (sealed-pocket mean fill, pinned known
+  pixels, coverage gate + gap map, manifest rest_diff, two-layer kra, hidden
+  fill colour). `just comfy-check` exit 0; deny guard 8/8; `test_rig_preview` +
+  `test_rig_record` 19/19 against the new parts.json (schema-compatible).
+
+### For the sprint
+
+- T142 (cursor): parts.json contract above; `rest_diff.mean_abs == 0.0` here, so
+  `--check-rest` default threshold 1.5 has huge headroom. The remaining motion
+  seam risk is at part edges under rotation — per-part `feather`/`pad` will help.
+- T143 (gemini): `uncut` in parts.json now carries per-part hidden depths —
+  bound rotations so a part's hidden region never travels past its painted depth.
+- T144 (mistral): gate on `rest_diff.mean_abs` <= threshold; also note the elbow
+  pivot change invalidates nothing in `attack.json` (keys are rotations, pivots
+  are data).
+- Owner task "Review rig parts v2" filed on `rest_diff.png` + `contact_sheet.png`.
+
+## cursor — 2026-11-23 — T142 claim (frame-0 rest gate, feather/pad, overlap map)
+
+Taking, on `agent/cursor` (fast-forwarded onto main):
+
+- `game/tools/art/rig_preview.py`
+- `game/tests/tools/test_rig_preview.py`
+- `game/tests/tools/fixtures/rig_rest/` (synthetic still + two parts for `--check-rest`)
+- `justfile` (one `comfy-check` line)
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+`--check-rest` renders a zero-key frame 0 against `parts.json` `source`, writes a diff PNG, and exits non-zero when mean abs diff is over 1.5. Per-part `feather` and `pad`, and a per-frame painter-order override. Overlap map of rest-pose alpha. CPU only. No Godot edits, no GPU. The real measured-cut parts stay Kimi's; this claim does not edit them.
+
+## cursor — 2026-11-23 — T142 done (rest gate, feather/pad, overlap map)
+
+On `agent/cursor`, parent `28ca5eb5`. `just comfy-check` exit 0. No push, no GPU, no Godot edits, no owner task. The measured-cut parts were not edited.
+
+`--check-rest` renders a zero-key frame 0 against `parts.json` `source` (path beside the JSON, or repo-relative). It prints mean_abs and max_abs (RGB, 0..255), writes an x16 diff PNG, and exits 1 when mean_abs is over 1.5. An unrotated, unscaled part is pasted on whole pixels; bicubic runs only once a part turns, which is what streaked a correct rest pose. Per-part `feather` (px, default 0) blurs alpha only. Per-part `pad` (px, default 0) is a transparent margin, so a turn is not clamped at the crop edge and the rest pixels stay put. A keys `painter_order` map, or a keyframe `order` list, re-seats those parts back-to-front into the slots they already occupy and holds until the next override. `just comfy-check` runs the gate on `game/tests/tools/fixtures/rig_rest/` (mean 0.0).
+
+Current parts on this tree (T136 v1): **mean_abs 6.9574, max_abs 255, FAIL**. Largest rest-pose alpha overlaps: skirt_back+skirt_front 118621 px, leg_R+skirt_back 54144, leg_L+skirt_back 35943, leg_R+skirt_front 32693, hair_back+hair_front 30080, skirt_back+torso 25160, skirt_front+torso 24831. Map: `temp/renders/rigs/check-rest-measured-cut/overlaps.png` (not committed).
+
+Kimi's v2 parts, read only from the kimi worktree: **mean_abs 0.0, max_abs 0, ok**. The same kind of overlaps remain (hidden paint under the covering part); they do not move the rest pixels. A non-zero feather would change that rest score, so it stays 0 until a key actually turns a part.
+
+## gemini — 2026-11-23 — Claiming T143 (rig v2 safe-range bounds + `attack.v2.json` + 2 visible-motion idle prompt variants)
+
+Claiming `docs/planning/measured-cut-rig-attack.md`, `game/art/concepts/cards/measured_cut-rig/attack.v2.json` (new), `game/tools/art/comfyui/clips/prompts/measured-cut-idle-breeze.json` (new), `game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json` (new), `docs/moon/CHANGELOG.md`, and `STATUS.md` on `agent/gemini` (rebased onto `28ca5eb5`). Read `git show main:STATUS.md`; docs and prompt/keyframe JSON files only, GPU-free, no generation.
