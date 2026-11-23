@@ -3,6 +3,7 @@ extends Control
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
 const IconsHelper := preload("res://scripts/ui/icons.gd")
+const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
 
 var _kind_filter := "all"
 var _cost_filter := -1
@@ -16,6 +17,7 @@ var _return_action: Callable = func() -> void:
 
 func _ready() -> void:
 	GameI18n.install_csv()
+	WidgetThemeHelper.hydrate(theme)
 	_kind_group.allow_unpress = false
 	_cost_group.allow_unpress = false
 	$Root/Header/Back.text = tr("ui.back")
@@ -270,9 +272,12 @@ func _refresh_inspector() -> void:
 	var flip_value := "ui.card_browser.stance_flip.none"
 	if flips:
 		flip_value = "ui.card_browser.stance_flip.yes"
-	IconsHelper.apply_to(
-		inspector.get_node("StanceFlipRow/Icon") as TextureRect,
-		IconsHelper.STANCE_FLIP if flips else "",
+	(
+		IconsHelper
+		. apply_to(
+			inspector.get_node("StanceFlipRow/Icon") as TextureRect,
+			IconsHelper.STANCE_FLIP if flips else "",
+		)
 	)
 	inspector.get_node("StanceFlipRow/StanceFlip").text = (
 		"%s %s" % [tr("ui.card_browser.stance_flip"), tr(flip_value)]
