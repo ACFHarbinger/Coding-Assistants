@@ -202,6 +202,96 @@ class RigRenderTests(unittest.TestCase):
             code = rig_preview.main([str(path), "--no-ogv", "--out", str(Path(raw) / "out")])
             self.assertEqual(code, 1)
 
+    def test_feather_softens_only_the_edge_and_pad_stays_clear_at_rest(self) -> None:
+        block = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+        block.paste(Image.new("RGBA", (4, 4), (255, 0, 0, 255)), (2, 2))
+        softened = rig_preview._feather_image(block, 1)
+        edge = softened.getpixel((2, 2))
+        neighbour = softened.getpixel((1, 2))
+        self.assertIsInstance(edge, tuple)
+        self.assertIsInstance(neighbour, tuple)
+        assert isinstance(edge, tuple)
+        assert isinstance(neighbour, tuple)
+        self.assertLess(edge[3], 255)
+        self.assertGreater(neighbour[3], 0)
+        padded, pivot, owned = rig_preview.prepare_part(
+            block, rig_preview.PartDef("a", Path("a.png"), (2, 2, 6, 6), (2, 2), None, 0, 2)
+        )
+        self.assertTrue(owned)
+        self.assertEqual(padded.size, (12, 12))
+        self.assertEqual(pivot, (2.0, 2.0))
+        corner = padded.getpixel((0, 0))
+        self.assertIsInstance(corner, tuple)
+        assert isinstance(corner, tuple)
+        self.assertEqual(corner[3], 0)
+        padded.close()
+        softened.close()
+        block.close()
+
+    def test_order_override_puts_the_arm_behind_the_torso(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            _png(root / "torso.png", (4, 4), (200, 0, 0, 255))
+            _png(root / "arm.png", (4, 4), (0, 0, 200, 255))
+            payload = {
+                "format": "rp-rig-parts@1",
+                "size": [4, 4],
+                "source": "still.png",
+                "painter_order": ["torso", "arm"],
+                "parts": [
+                    {
+                        "name": "torso",
+                        "file": "torso.png",
+                        "bbox": [0, 0, 4, 4],
+                        "pivot": [0, 0],
+                        "parent": None,
+                    },
+                    {
+                        "name": "arm",
+                        "file": "arm.png",
+                        "bbox": [0, 0, 4, 4],
+                        "pivot": [0, 0],
+                        "parent": "torso",
+                    },
+                ],
+            }
+            Image.new("RGB", (4, 4), (0, 0, 200)).save(root / "still.png")
+            (root / "parts.json").write_text(json.dumps(payload), encoding="utf-8")
+            _keys(
+                root,
+                frames=2,
+                painter_order={"1": ["arm", "torso"]},
+                keyframes=[{"frame": 0, "easing": "linear", "parts": {}}],
+            )
+            written = rig_preview.render_rig(root / "keys.json", root / "out", ogv=False)
+            frames = sorted(path for path in written if path.parent.name == "frames")
+            with Image.open(frames[0]) as image:
+                self.assertEqual(image.getpixel((1, 1)), (0, 0, 200))
+            with Image.open(frames[1]) as image:
+                self.assertEqual(image.getpixel((1, 1)), (200, 0, 0))
+
+    def test_check_rest_passes_the_fixture_and_fails_a_mismatch(self) -> None:
+        fixture = Path(__file__).parent / "fixtures" / "rig_rest" / "parts.json"
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            code = rig_preview.main(["--check-rest", str(fixture), "--out", str(root / "ok")])
+            self.assertEqual(code, 0)
+            self.assertTrue((root / "ok" / "rest_diff.png").is_file())
+            self.assertTrue((root / "ok" / "overlaps.png").is_file())
+            report = rig_preview.check_rest(fixture, root / "report")
+            self.assertEqual(report.mean_abs, 0.0)
+            self.assertEqual(report.max_abs, 0)
+            self.assertEqual(report.overlaps, ())
+            bad = json.loads(fixture.read_text(encoding="utf-8"))
+            bad["parts"][0]["file"] = "right.png"
+            (root / "parts.json").write_text(json.dumps(bad), encoding="utf-8")
+            for name in ("still.png", "left.png", "right.png"):
+                (root / name).write_bytes((fixture.parent / name).read_bytes())
+            failed = rig_preview.main(
+                ["--check-rest", str(root / "parts.json"), "--out", str(root / "bad")]
+            )
+            self.assertEqual(failed, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
