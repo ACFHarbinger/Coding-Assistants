@@ -17,6 +17,14 @@ def _sha(data: bytes) -> str:
     return rig_record.hashlib.sha256(data).hexdigest()
 
 
+PARTS_JSON = json.dumps(
+    {
+        "format": "rp-rig-parts@1",
+        "rest_diff": {"mean_abs": 0.0, "max_abs": 0, "threshold": 1.5},
+    }
+)
+
+
 class RigRecordTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -30,7 +38,7 @@ class RigRecordTests(unittest.TestCase):
         self.still = self.repo / "game/art/concepts/cards/measured_cut-locked.jpg"
         self.still.write_bytes(b"JPEGDATA")
         self.parts = self.repo / "game/art/concepts/cards/measured_cut-rig/parts.json"
-        self.parts.write_text('{"format": "rp-rig-parts@1"}', encoding="utf-8")
+        self.parts.write_text(PARTS_JSON, encoding="utf-8")
         self.keys = self.repo / "game/tools/art/rigs/attack-01.keys.json"
         self.keys.write_text(
             json.dumps(
@@ -68,7 +76,7 @@ class RigRecordTests(unittest.TestCase):
             "source_still": "game/art/concepts/cards/measured_cut-locked.jpg",
             "source_still_sha256": _sha(b"JPEGDATA"),
             "status": "approved",
-            "sha256": _sha(b'{"format": "rp-rig-parts@1"}'),
+            "sha256": _sha(PARTS_JSON.encode()),
         }
         row.update(overrides)
         return row
@@ -80,12 +88,13 @@ class RigRecordTests(unittest.TestCase):
         rec = self.record
         self.assertEqual(rec["format"], "rp-rig-clip-record@1")
         self.assertEqual(rec["route"], "rig_2d")
-        self.assertEqual(rec["parts"]["sha256"], _sha(b'{"format": "rp-rig-parts@1"}'))
+        self.assertEqual(rec["parts"]["sha256"], _sha(PARTS_JSON.encode()))
         self.assertEqual(rec["source_still"]["sha256"], _sha(b"JPEGDATA"))
         self.assertEqual(rec["keys_sha256"], _sha(self.keys.read_bytes()))
         self.assertEqual(rec["outputs"]["ogv_sha256"], _sha(b"OGV"))
         self.assertEqual(rec["outputs"]["strip_sha256"], _sha(b"STRIP"))
         self.assertEqual(rec["tool"], {"name": "rig_preview.py", "version": "T138"})
+        self.assertEqual(rec["rest_diff"], {"mean_abs": 0.0, "max_abs": 0, "threshold": 1.5})
         self.assertEqual(
             (rec["width"], rec["height"], rec["frames"], rec["fps"]), (864, 1152, 96, 24)
         )
@@ -162,6 +171,103 @@ class RigRecordTests(unittest.TestCase):
         rows = rig_record.load_parts_register()
         self.assertEqual([r["id"] for r in rows], ["measured-cut-rig"])
         self.assertEqual(rows[0]["status"], "pending")
+
+    def test_rest_diff_gate_refuses_missing_or_over_threshold(self) -> None:
+        # T144: a record without rest_diff, or over threshold, is refused
+        rec = dict(self.record)
+        rec.pop("rest_diff")
+        problems = rig_record.record_problems(
+            rec,
+            self.out / "attack-01.rig.json",
+            self.rigs,
+            rig_record.load_parts_register(self.register),
+            self.repo,
+        )
+        self.assertTrue(any("rest_diff missing" in p for p in problems), problems)
+        rec2 = dict(self.record)
+        rec2["rest_diff"] = {"mean_abs": 6.96, "max_abs": 255, "threshold": 1.5}
+        problems = rig_record.record_problems(
+            rec2,
+            self.out / "attack-01.rig.json",
+            self.rigs,
+            rig_record.load_parts_register(self.register),
+            self.repo,
+        )
+        self.assertTrue(any("over threshold" in p for p in problems), problems)
+        # build_record refuses parts.json without rest_diff
+        self.parts.write_text('{"format": "rp-rig-parts@1"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            rig_record.build_record(
+                self.out,
+                self.keys,
+                self._row(),
+                "rig_preview.py",
+                "T138",
+                "measured-cut",
+                "attack",
+                repo_root=self.repo,
+            )
+        # and over threshold
+        self.parts.write_text(
+            json.dumps(
+                {
+                    "format": "rp-rig-parts@1",
+                    "rest_diff": {"mean_abs": 6.96, "max_abs": 255, "threshold": 1.5},
+                }
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValueError):
+            rig_record.build_record(
+                self.out,
+                self.keys,
+                self._row(),
+                "rig_preview.py",
+                "T138",
+                "measured-cut",
+                "attack",
+                repo_root=self.repo,
+            )
+
+    def test_register_flags_parts_over_threshold(self) -> None:
+        self.parts.write_text(
+            json.dumps(
+                {
+                    "format": "rp-rig-parts@1",
+                    "rest_diff": {"mean_abs": 6.96, "max_abs": 255, "threshold": 1.5},
+                }
+            ),
+            encoding="utf-8",
+        )
+        problems = rig_record.validate_parts_register(
+            [self._row(sha256=_sha(self.parts.read_bytes()))], self.repo
+        )
+        self.assertTrue(any("rest_diff" in p and "over" in p for p in problems), problems)
+
+    def test_clip_report_lists_rest_diff_and_verdict(self) -> None:
+        # T144: --check lists rig clips by rest diff + owner verdict, and
+        # rendered-but-unregistered dirs
+        log = self.root / "media" / "verdicts.jsonl"
+        log.parent.mkdir(parents=True)
+        log.write_text(
+            json.dumps(
+                {
+                    "ts": 9,
+                    "root": "rigs",
+                    "path": "attack-01/attack-01.ogv",
+                    "verdict": "keep",
+                    "note": "",
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        other = self.rigs / "idle-01"
+        other.mkdir()
+        (other / "idle-01.ogv").write_bytes(b"OGV")
+        lines = rig_record.clip_report(self.rigs, log=log)
+        self.assertIn("  attack-01: rest_diff mean_abs 0.0 / threshold 1.5, verdict keep", lines)
+        self.assertTrue(any("UNREGISTERED" in line and "idle-01" in line for line in lines), lines)
 
     def test_verdict_export_folds_rig_clips(self) -> None:
         # T139: dashboard rows with root "rigs" fold into the .rig.json owner_verdict

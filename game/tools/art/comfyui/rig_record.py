@@ -20,15 +20,22 @@ set lands on another branch first); an approved row's parts.json must exist and
 match its sha256 when present. sha256 of in-repo files is always verified when the
 file is present.
 
+T144 gate: every record must carry the part set's frame-0 `rest_diff`
+(parts.json contract, T141/T142) with mean_abs <= threshold — a rig clip whose
+rest diff is missing or over threshold is refused, at build time and at --check.
+--check also lists rig clips by rest diff and owner verdict, and rendered
+directories that have no record yet.
+
 GPU-free. Run from the repo root:
 
-    python3 game/tools/art/comfyui/rig_record.py --check    # gate; exit 1 on any problem
+    python3 game/tools/art/comfyui/rig_record.py --check    # gate + clip listing
     python3 game/tools/art/comfyui/rig_record.py <stem>.rig.json ...   # validate records
 """
 
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -47,9 +54,18 @@ SCHEMA_PATH = RIGS_DIR / "_rig.schema.json"
 
 RECORD_SUFFIX = ".rig.json"
 RIG_ROUTE = "rig_2d"
+# T144: frame-0 rest-diff gate (T141/T142 contract). A rig clip whose part set
+# does not reproduce the lock at rest (mean_abs over threshold) is refused.
+REST_THRESHOLD_DEFAULT = 1.5
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 PARTS_REQUIRED = ("id", "parts_path", "source_still", "source_still_sha256", "status")
 PARTS_STATUSES = ("pending", "approved", "rejected")
+
+
+def default_log() -> Path:
+    raw = os.environ.get("ROGUE_PLAY_DATA", "").strip()
+    root = Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data"
+    return root / "media" / "verdicts.jsonl"
 
 
 def sha256_file(path: Path) -> str:
@@ -129,11 +145,35 @@ def validate_parts_register(rows: list[dict[str, Any]], repo_root: Path = REPO_R
         if parts.is_file():
             if row.get("sha256") and sha256_file(parts) != str(row["sha256"]):
                 problems.append(f"{where}: sha256 does not match {parts}")
+            rest = _parts_rest_diff(parts)
+            if rest is not None and not rest_ok(rest):
+                problems.append(
+                    f"{where}: parts.json rest_diff mean_abs {rest.get('mean_abs')} over "
+                    f"threshold {rest.get('threshold')}"
+                )
         elif row.get("status") == "approved":
             problems.append(
                 f"{where}: approved row's parts_path {row.get('parts_path')!r} not found"
             )
     return problems
+
+
+def _parts_rest_diff(parts_file: Path) -> dict[str, Any] | None:
+    """The parts.json `rest_diff` block when present (T141/T142 contract), else None."""
+    try:
+        data = json.loads(parts_file.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    rest = data.get("rest_diff") if isinstance(data, dict) else None
+    return rest if isinstance(rest, dict) else None
+
+
+def rest_ok(rest_diff: dict[str, Any]) -> bool:
+    """True when the frame-0 rest diff is within its own threshold (T144)."""
+    try:
+        return float(rest_diff["mean_abs"]) <= float(rest_diff["threshold"])
+    except (KeyError, TypeError, ValueError):
+        return False
 
 
 def _resolve(repo_root: Path, rel: "str | Path") -> Path:
@@ -179,6 +219,25 @@ def record_problems(
         still_file = _resolve(repo_root, str(still.get("path", "")))
         if still_file.is_file() and sha256_file(still_file) != str(still.get("sha256", "")):
             problems.append(f"{where}: source_still.sha256 does not match {still_file}")
+    rest = record.get("rest_diff")
+    if not isinstance(rest, dict):
+        problems.append(f"{where}: rest_diff missing (T144: refused without a frame-0 rest diff)")
+    elif not rest_ok(rest):
+        problems.append(
+            f"{where}: rest_diff mean_abs {rest.get('mean_abs')} over threshold "
+            f"{rest.get('threshold')} (T144: refused)"
+        )
+    else:
+        parts_rest = (
+            _parts_rest_diff(_resolve(repo_root, str(row.get("parts_path", "")))) if row else None
+        )
+        if parts_rest is not None and float(rest.get("mean_abs", -1)) != float(
+            parts_rest.get("mean_abs", -2)
+        ):
+            problems.append(
+                f"{where}: rest_diff mean_abs {rest.get('mean_abs')} != parts.json "
+                f"{parts_rest.get('mean_abs')}"
+            )
     keys_file = _resolve(repo_root, str(record.get("keys_file", "")))
     if not keys_file.is_file():
         problems.append(f"{where}: keys_file {record.get('keys_file')!r} not found")
@@ -260,6 +319,15 @@ def build_record(
         except ValueError:
             return p.as_posix()
 
+    parts_data = json.loads(parts_file.read_text(encoding="utf-8"))
+    rest = parts_data.get("rest_diff") if isinstance(parts_data, dict) else None
+    if not isinstance(rest, dict):
+        raise ValueError(f"{parts_file}: no rest_diff block (T144: refused without one)")
+    if not rest_ok(rest):
+        raise ValueError(
+            f"{parts_file}: rest_diff mean_abs {rest.get('mean_abs')} over threshold "
+            f"{rest.get('threshold')} (T144: refused)"
+        )
     keys = json.loads(keys_file.read_text(encoding="utf-8"))
     frames = int(keys.get("frames", 0))
     width = int(keys.get("width", 0))
@@ -290,6 +358,12 @@ def build_record(
         },
         "keys_file": rel(keys_file),
         "keys_sha256": sha256_file(keys_file),
+        "rest_diff": {
+            "mean_abs": float(rest["mean_abs"]),
+            "max_abs": int(rest["max_abs"]),
+            "threshold": float(rest["threshold"]),
+            **({"png": str(rest["png"])} if rest.get("png") else {}),
+        },
         "tool": {"name": tool_name, "version": tool_version},
         "width": width,
         "height": height,
@@ -304,6 +378,50 @@ def build_record(
     return record
 
 
+def clip_report(rigs_root: Path, log: Path | None = None) -> list[str]:
+    """One line per rig clip: rest diff vs threshold + owner verdict (T144).
+
+    Rendered directories without a record are listed as unregistered (report-only:
+    the gate refuses to register them, it does not fail the run).
+    """
+    lines: list[str] = []
+    latest: dict[str, dict[str, Any]] = {}
+    if log is not None:
+        import verdict_export  # lazy: verdict_export imports this module
+
+        latest = verdict_export.latest_per_ogv(verdict_export.load_rig_verdicts(log))
+    registered: set[str] = set()
+    for record_path in find_records(rigs_root):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        rel_dir = record_path.parent.relative_to(rigs_root).as_posix()
+        stem = record_path.name[: -len(RECORD_SUFFIX)]
+        registered.add(rel_dir)
+        rest = record.get("rest_diff")
+        rest_txt = (
+            f"rest_diff mean_abs {rest.get('mean_abs')} / threshold {rest.get('threshold')}"
+            if isinstance(rest, dict)
+            else "rest_diff MISSING"
+        )
+        verdict = record.get("owner_verdict")
+        if not isinstance(verdict, dict):
+            rel_ogv = f"{rel_dir}/{stem}.ogv" if rel_dir != "." else f"{stem}.ogv"
+            row = latest.get(rel_ogv)
+            verdict = row if isinstance(row, dict) else {}
+        v = str(verdict.get("verdict", "unjudged")) if verdict else "unjudged"
+        lines.append(f"  {stem}: {rest_txt}, verdict {v}")
+    if rigs_root.is_dir():
+        for ogv in sorted(rigs_root.rglob("*.ogv")):
+            rel_dir = ogv.parent.relative_to(rigs_root).as_posix()
+            if rel_dir not in registered:
+                lines.append(
+                    f"  {rel_dir}/{ogv.name}: rendered but UNREGISTERED (no {RECORD_SUFFIX})"
+                )
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -311,6 +429,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rigs-root", type=Path, default=RIGS_ROOT)
     parser.add_argument("--register", type=Path, default=PARTS_REGISTER_PATH)
     parser.add_argument("--check", action="store_true", help="gate; exit 1 on any problem")
+    parser.add_argument(
+        "--log", type=Path, default=None, help="verdicts.jsonl (default: dashboard data root)"
+    )
     parser.add_argument("records", nargs="*", type=Path, help="validate these records only")
     args = parser.parse_args(argv)
     if args.records:
@@ -336,6 +457,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rows = load_parts_register(args.register)
     print(f"rig-record: ok ({count} rig clip(s), {len(rows)} part set(s) registered)")
+    report = clip_report(args.rigs_root, log=args.log or default_log())
+    if report:
+        print("rig-record: rig clips by rest diff and verdict:")
+        for line in report:
+            print(line)
     return 0
 
 

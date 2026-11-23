@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/game/tools/art/comfyui/rigs/_rig.schema.json",
   "title": "rp-rig-clip-record@1",
-  "description": "One rendered 2D cut-out rig clip's record (<stem>.rig.json next to frames/, strip.png and the .ogv under temp/renders/rigs/<stem>/; gitignored draft). Same provenance habit as rp-take-record@1 (T139): the part set (register row id in rigs/rig-parts.jsonl + parts.json path + sha256), the locked source still (path + sha256, must match the register row), the keyframe file (rp-rig-keys@1) + sha256, the tool that rendered it (name + version), resolution/frames/fps, output hashes, and the metrics block. owner_verdict is folded from the dashboard log (root \"rigs\") by verdict_export.py and carries advisory reason_tags. Validated by game/tests/tools/test_rig_record.py with the hand-rolled validator in clip_sheet.py (bare CI has no jsonschema package).",
+  "description": "One rendered 2D cut-out rig clip's record (<stem>.rig.json next to frames/, strip.png and the .ogv under temp/renders/rigs/<stem>/; gitignored draft). Same provenance habit as rp-take-record@1 (T139): the part set (register row id in rigs/rig-parts.jsonl + parts.json path + sha256), the locked source still (path + sha256, must match the register row), the keyframe file (rp-rig-keys@1) + sha256, the tool that rendered it (name + version), resolution/frames/fps, output hashes, the frame-0 rest diff of the part set, and the metrics block. owner_verdict is folded from the dashboard log (root \"rigs\") by verdict_export.py and carries advisory reason_tags. Validated by game/tests/tools/test_rig_record.py with the hand-rolled validator in clip_sheet.py (bare CI has no jsonschema package).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,7 +21,8 @@
     "frames",
     "fps",
     "outputs",
-    "metrics"
+    "metrics",
+    "rest_diff"
   ],
   "properties": {
     "format": {
@@ -45,7 +46,11 @@
     "parts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "path", "sha256"],
+      "required": [
+        "id",
+        "path",
+        "sha256"
+      ],
       "properties": {
         "id": {
           "type": "string",
@@ -63,7 +68,10 @@
     "source_still": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "sha256"],
+      "required": [
+        "path",
+        "sha256"
+      ],
       "properties": {
         "path": {
           "type": "string",
@@ -84,7 +92,10 @@
     "tool": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "version"],
+      "required": [
+        "name",
+        "version"
+      ],
       "properties": {
         "name": {
           "type": "string",
@@ -115,7 +126,11 @@
     "outputs": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["frames_dir", "strip", "strip_sha256"],
+      "required": [
+        "frames_dir",
+        "strip",
+        "strip_sha256"
+      ],
       "properties": {
         "frames_dir": {
           "type": "string",
@@ -142,6 +157,34 @@
     },
     "owner_verdict": {
       "$ref": "#/$defs/owner_verdict"
+    },
+    "rest_diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mean_abs",
+        "max_abs",
+        "threshold"
+      ],
+      "properties": {
+        "mean_abs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_abs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "png": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "Frame-0 rest diff of the part set (composite at rest vs the locked still; T141/T142 contract in parts.json). mean_abs must be <= threshold; a rig clip whose rest diff is missing or over threshold is refused (T144)."
     }
   },
   "$defs": {
@@ -152,10 +195,20 @@
     "owner_verdict": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["verdict", "ts", "note", "source", "reason_tags"],
+      "required": [
+        "verdict",
+        "ts",
+        "note",
+        "source",
+        "reason_tags"
+      ],
       "properties": {
         "verdict": {
-          "enum": ["keep", "maybe", "reject"]
+          "enum": [
+            "keep",
+            "maybe",
+            "reject"
+          ]
         },
         "ts": {
           "type": "integer"
@@ -179,7 +232,8 @@
               "loop-seam",
               "point-cloud",
               "texture-noise",
-              "distortion"
+              "distortion",
+              "too-still"
             ]
           }
         }
