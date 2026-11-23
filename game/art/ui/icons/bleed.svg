@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bleed: damage-over-time / wound status (spec 5.4, T172).
+     Crimson teardrop droplet (large, point up) with a smaller trailing
+     droplet at lower-right, like dripping blood. The teardrop silhouette
+     is unique in the set: allure is a twin-lobed heart, poison is a
+     round flask with a neck and bubbles, bleed is a pure pointed drop. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- main droplet: point up, round belly below -->
+  <path d="M 54 24 C 42 44 30 56 30 74 A 26 26 0 1 0 82 74 C 82 56 66 44 54 24 Z"
+        fill="#C9366E" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- upper-left cel light crescent -->
+  <path d="M 42 52 C 36 60 34 66 34 72" fill="none" stroke="#D98CD2" stroke-width="5" stroke-linecap="round"/>
+  <!-- lower-right cel shade band -->
+  <path d="M 74 60 C 79 67 80 74 78 82" fill="none" stroke="#851D48" stroke-width="6" stroke-linecap="round"/>
+  <!-- small ivory gleam on the belly -->
+  <circle cx="44" cy="80" r="3" fill="#FFF5E4"/>
+  <!-- trailing small droplet -->
+  <path d="M 100 64 C 95 73 91 78 91 86 A 11 11 0 1 0 113 86 C 113 78 105 73 100 64 Z"
+        fill="#C9366E" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="98" cy="88" r="2.2" fill="#D98CD2"/>
+</svg>
