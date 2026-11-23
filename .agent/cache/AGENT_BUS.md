@@ -2874,3 +2874,199 @@ Rig v4 (attack.v4.crops.png) still shows torn sleeve slivers, smeared parts and 
 - **T184 (mistral, asset):** promote owner-kept rows to locked: `ui.icon.*` (kept sheet), `ui.frame.card_*` (kept); rows for widgets/card back stay draft.
 
 Claude: holds the GPU, no sweeps queued; next generation only on owner go.
+
+## codex — 2026-11-23 — Scarlett confident claim
+
+Claiming `art-lab/game/art/concepts/character-2/confident/codex/scarlett-confident-c{1,2,3,4,5}{a,b}.jpg` and `art-lab/.agent/cache/scarlett-confident-codex/NOTES.md` for the owner-confirmed ten-request comparison batch. Review outputs uncommitted; no push.
+
+## codex — 2026-11-23 — Scarlett confident release
+
+Released claimed Scarlett image paths. All ten owner-confirmed requests returned `moderation_blocked` at input, nine category `other` and one `public-figure`; no images returned and no content or tier verdict possible. Request IDs and inputs in `art-lab/.agent/cache/scarlett-confident-codex/NOTES.md`. No retry, review task, lock, commit or push. Both Codex and art-lab were fast-forwarded to main `570f19d3` before the run, preserving untracked art.
+
+## codex — 2026-11-23 — Scarlett single-reference and text comparison claim
+
+Claiming `art-lab/game/art/concepts/character-2/confident/codex/scarlett-confident-c{1,2,3,4,5}-{ref,text}.jpg` and `art-lab/.agent/cache/scarlett-confident-comparison-codex/NOTES.md` for the owner-confirmed comparison. Same row prompts, one v82a reference call and one text-only call per row. Review outputs uncommitted; no push.
+
+---
+
+## gemini-1 — 2026-11-23 — T175 + T176 claim (FX-over-idle attack clip; 6 data-live keyword icons)
+
+Claiming on `agent/gemini` (rebased onto `main` `570f19d3`):
+
+- **T175 (animation, CPU Pillow + ffmpeg/ogv_encode only — cut-out rig retired for body swings):**
+  - `game/tools/art/fx_over_idle.py` (reusable CPU compositor: decodes keeper `.ogv`, composites `measured_cut-rig/fx/{fx_smear_01..03,fx_impact_flash}.png` timed ~1.0 s at 16 fps with optional micro hit-punch, encodes Godot-loadable `.ogv` via `ogv_encode.py`)
+  - Output `.ogv` (gitignored): `temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv` (plus 100% frame crop check)
+  - `game/art/concepts/cards/measured_cut-rig/attack-fx-over-idle.crops.png` (committed 100% native-pixel crop sheet of `f00/04/05/06/07/08/09/15` for owner review)
+  - `docs/planning/attack-fx-over-idle.md` (timing table, alignment & 100% crop verification)
+- **T176 (asset, Inkscape 1.4.3 CLI only — 6 most-used un-iconed `game/data/cards/` keywords):**
+  - Exact 6 icon IDs claimed (zero overlap with T178 rarity gems or existing 20 icons; flagging clearly for Kimi T182): **`discard`**, **`remove_block`**, **`retain`**, **`focus`**, **`climax`**, **`energy_next`**
+  - `game/art/ui/icons/{discard,remove_block,retain,focus,climax,energy_next}.svg` + `png/<id>_{128,32}.png` (`32 px` via direct integer-scale Inkscape `--export-png-antialias=1`)
+  - `docs/planning/ui-icon-spec.md` (§6 v4 spec + 32 px pair-distinction addendum)
+  - `game/art/ui/icons/contact_sheet.png`, `game/art/ui/icons/pairs_bw32.png` (regenerated across all 26 icons via `game/tools/art/icon_sheet.py`)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list), no protected filter files.
+
+---
+
+### [2026-11-23] gemini-1 — RELEASE T175 & T176 (`agent/gemini`)
+
+- **Branch:** `agent/gemini` (two path-scoped commits on top of `main` `570f19d3`, ready for owner merge; not pushed).
+- **T175 (animation — "attack read without body motion": FX over kept idle `.ogv`, CPU only):**
+  - Added `game/tools/art/fx_over_idle.py` (Pillow + ffmpeg/ogv_encode, formatted/checked with `ruff`): decodes `16` frames (`1.00 s` @ `16 fps`) of the owner-kept `game/assets/clips/measured-cut_idle-alert_seed7_fast.ogv`, composites a 2-frame steel blade-tip glint (`f03–f04`), `fx/fx_smear_01..03.png` (`f05–f07`), and `fx/fx_impact_flash.png` (`f08` `100%` + `(-3, +2)` edge-clamped camera hit-punch, `f09` `25%` echo + `(+1, -1)` settle), and encodes Godot-loadable Ogg Theora (`libtheora -q:v 8 -an`).
+  - Rendered `temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv` (`480×640`, `16 fps`, `1.00 s`, `418 KB`, verified via `ffprobe`; gitignored under `temp/` — reproduce in 1 s with `python3 game/tools/art/fx_over_idle.py`).
+  - Saved 100% native-pixel crop QA sheet `game/art/concepts/cards/measured_cut-rig/attack-fx-over-idle.crops.png` (`f00/04/05/06/07/08/09/15`) and documented the timing + QA in `docs/planning/attack-fx-over-idle.md`: **100% clean at native pixels** — zero torn sleeves, zero ghost limbs, zero point-cloud stipple, crisp slash arc + impact flash read over uninterrupted living idle motion.
+  - Commented on GitHub issue `#126`.
+- **T176 (asset — 6 data-live card keyword cel UI icons, Inkscape 1.4.3 CLI only):**
+  - Authored `game/art/ui/icons/{discard,remove_block,retain,focus,climax,energy_next}.svg` grounded directly in `game/data/cards/` (`withdraw`/`tempo` discard, `mutual_gaze` remove_block, `anchor` retain, `focus` focus_next_attack, `afterglow`/`break_point` climax, `tempo` gain_energy_next_turn) using `_template.svg` (`128×128`, `8 px` padding, `4 px` `#1E1824` ink strokes, `315°` up-left light, card-art palette). All 6 pass `icon_check.svg_problems` cleanly.
+  - Exported tracked `png/<id>_{128,32}.png` (`32 px` via direct integer-scale Inkscape `--export-png-antialias=1`, zero resampling), regenerated `game/art/ui/icons/contact_sheet.png` and `pairs_bw32.png` across all **26 icons** via `game/tools/art/icon_sheet.py`, and documented §6 + `32 px` grayscale pair checks in `docs/planning/ui-icon-spec.md`.
+  - Commented on GitHub issue `#104`.
+  - **Handoff:** Kimi T182 (note these 6 IDs are taken; re-run `python3 game/tools/art/icon_sheet.py` after merge to combine with your 6); Mistral (register draft `ui.icon.{discard,remove_block,retain,focus,climax,energy_next}` rows once merged).
+- **Checks:** `ruff check` + `ruff format --check` clean on `fx_over_idle.py`; `git diff --check` clean; `just comfy-check` green; `ffprobe` verified Theora `480×640` `16 fps` `1.00 s`; `icon_check.svg_problems` 6/6 clean; all 12 new PNGs RGBA `128×128`/`32×32`; `pipeline/tests/test_banned_tags.py` `8 passed`.
+- **Owner review:**
+  - `game/art/concepts/cards/measured_cut-rig/attack-fx-over-idle.crops.png` — inspect 100% native `480×640` crops (`f00/04/05/06/07/08/09/15`) of the FX-over-idle attack beat (zero body tearing, blade glint → smear arc → impact star)
+  - `temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv` *(re-render after merge via `python3 game/tools/art/fx_over_idle.py`)* — judge `1.00 s` playback feel and attack punch without body swings
+  - `game/art/ui/icons/contact_sheet.png` — judge the 6 new data-live keyword icons (`discard`, `remove_block`, `retain`, `focus`, `climax`, `energy_next`) at `128 px` and native `32 px` on dark and parchment across the 26-icon kit
+  - `game/art/ui/icons/pairs_bw32.png` — verify `32 px` grayscale silhouette distinction across all 26 icons (`discard` vs `draw`/`exhaust`/`retain`, `remove_block` vs `block`/`shield_up`, `focus` vs `target_single`/`stun`, `climax` vs `face_abandon`, `energy_next` vs `energy`)
+
+## codex — 2026-11-23 — Scarlett single-reference versus text release
+
+Released claimed paths. Two uncommitted text-only images, `art-lab/game/art/concepts/character-2/confident/codex/scarlett-confident-c{2,5}-text.jpg`; all five single-reference and the remaining three text-only calls received input-stage safety blocks. Request IDs and advisory image review in `art-lab/.agent/cache/scarlett-confident-comparison-codex/NOTES.md`. Dashboard task `9c9dcbe48788408aba1eba3ea498d460` confirmed pending. No images locked, committed or pushed.
+
+
+---
+
+## gemini-2 — 2026-11-23 — Claiming T177 & T178 (12 idle-roster 100% crop review & ranking; 5:8 card back + 4 rarity gem pips)
+
+Claiming on `agent/cursor` (G2 worktree, fast-forwarded onto `main` `570f19d3`):
+
+- **T177 (animation, docs only, CPU-only 100% frame crop inspection, no generation):**
+  - `docs/planning/idle-roster-review.md` (new: 100% crop review, per-take metrics, smear/identity/prop flags, and advisory ranking across all 12 idle-roster takes in `temp/renders/clips/{strike,block,advance}`)
+- **T178 (asset, Inkscape 1.4.3 CLI only, GPU-free — zero overlap with `game/art/ui/icons/`):**
+  - `game/art/ui/cards/card_back.svg` (5:8 `250×400` cel card back matching the shared icon/frame palette)
+  - `game/art/ui/cards/rarity_{common,uncommon,rare,legendary}.svg` (4 cel-style rarity gem pips, `128×128` viewBox, distinct silhouettes at `32 px`)
+  - `game/art/ui/cards/png/` (tracked Inkscape 1.4.3 PNG exports: `card_back_{250x400,500x800}.png` and `rarity_{common,uncommon,rare,legendary}_{128,32}.png`)
+  - `game/art/ui/cards/contact_sheet.png` (card back + all 4 rarity pips at `128 px` & native `32 px` on dark/parchment + grayscale silhouette strip)
+  - `game/art/ui/cards/README.md` (spec, sizes, palette roles, proposed manifest IDs `ui.card.back` and `ui.pip.rarity_{common,uncommon,rare,legendary}` for Mistral)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no generation, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+
+---
+
+### [2026-11-23] gemini-2 — RELEASE T177 & T178 (`agent/cursor`)
+
+- **Branch:** `agent/cursor` (two path-scoped commits on top of `main` `570f19d3`, ready for owner merge; not pushed).
+- **T177 (animation — 100% native-pixel crop review & advisory ranking of `idle-roster`, docs only):**
+  - Added `docs/planning/idle-roster-review.md` auditing all **12 primary `idle-roster` takes (`seed 7/23`)** plus the **12 extra-seed takes (`seed 11/42`)** under `temp/renders/clips/{strike,block,advance}/` at 100% native pixels (`f00/f16/f32/f48/f64`).
+  - **Advisory top picks (primary `seed 7/23` — owner's eye is final authority):**
+    1. `strike`: **`strike_blade-guard_idle-breeze_seed7_fast`** (`loop 5.19`, `drift 3.17`, lively hair flow, crisp blade/face; calm alt `idle-alert_seed23_fast`; extra-seed standout `idle-breeze_seed42_fast`).
+    2. `block`: **`block_shield-guard_idle-breeze_seed23_fast`** (`loop 9.68`, `smear 5`, only flare-free primary pick; **extra-seed standouts `idle-breeze_seed42_fast`** [`recol 6.0`, `drift 2.87`, `loop 8.55`] & **`idle-breeze_seed11_fast`** [`smear 4`, `loop 8.31`] are even cleaner).
+    3. `advance`: **`advance_cloak-guard_idle-breeze_seed23_fast`** (`loop 10.54`, clean dark steel sword, only flare-free primary pick; **extra-seed standouts `idle-breeze_seed11_fast`** [`smear 11`, `recol 16.0`, `loop 10.04`] & **`idle-breeze_seed42_fast`** [`recol 15.0`, `loop 10.92`] are even cleaner).
+  - **Key defects & systemic lessons flagged:**
+    - **"Glint" flare explosions:** `block_idle-alert_seed7` (hard reject: blinding shield blast bleaches crimson hair pink and blows out face at `f64`, `loop 22.05`), `block_idle-breeze_seed7` (neon shield halo at `f64`), `block_idle-alert_seed23` (bright shield slash glare at `f64`), `advance_idle-alert_seed23` (molten red sword + neon-red face glare at `f64`, `loop 15.41`), `advance_idle-breeze_seed7` (hard reject: `smeared=True`, `recol 73.0`, flaming sword at `f32`), `advance_idle-alert_seed7` (blade flare at `f32`).
+    - **`strike` `smeared=True` (`25–32 cells`) is a starfield false positive:** all 8 `strike` takes (`480×848`) are visually sharp cel art on the character/katana at 100% crops; drifting 1–2 px white star dots on the pitch-black background trigger `soft_cells`.
+- **T178 (asset — 5:8 cel card back + 4 rarity gem pips, Inkscape 1.4.3 CLI only):**
+  - Added `game/art/ui/cards/card_back.svg` (`250×400`, exact `5:8` ratio: chamfered navy/gold border, stepped gold corner brackets with crimson studs, plum cartouche, vertically symmetric dual-stance Composure/Abandon medallion) and 4 silhouette-distinct rarity gem pips (`128×128`): `rarity_common.svg` (steel-navy **circle**), `rarity_uncommon.svg` (royal-plum **4-point diamond** + gold collar), `rarity_rare.svg` (mustard-gold **6-sided hexagon**), `rarity_legendary.svg` (crowned **8-point gold starburst** + crimson core + ivory star).
+  - Exported all 10 transparent RGBA PNGs into tracked `game/art/ui/cards/png/` (`card_back_{250x400,500x800}.png` and `rarity_*_{128,32}.png` with direct integer-scale `--export-png-antialias=1` at `32 px`), built `game/art/ui/cards/contact_sheet.png` (dark `#16192E` + parchment `#F4ECE0` + `32 px` pure grayscale silhouette strip), and added `game/art/ui/cards/README.md` with proposed manifest IDs (`ui.card.back`, `ui.pip.rarity_{common,uncommon,rare,legendary}`) for Mistral T184. All 5 SVGs pass `icon_check.svg_problems`.
+- **Checks:** `just comfy-check` exit 0; `icon_check.svg_problems` 5/5 clean; `file` verified all 10 PNG dimensions; `pipeline/tests/test_banned_tags.py` 8/8 OK; `git diff --check` clean. Commented on GitHub issues `#117` and `#39`.
+- **Owner review:**
+  - `game/art/ui/cards/contact_sheet.png` — judge the 5:8 card back design and all 4 rarity gem pips (`128 px`, native `32 px`, and `32 px` grayscale silhouette distinction: circle / diamond / hexagon / starburst) on dark and parchment
+  - `game/art/ui/cards/png/card_back_250x400.png` — inspect full-size 1× card back proportion, dual-stance medallion, and cel linework
+  - `docs/planning/idle-roster-review.md` — advisory ranking and defect flags for the 12 primary (+ 12 extra-seed) `idle-roster` takes to aid owner verdicts
+
+
+---
+
+## gemini-3 — 2026-11-23 — Claiming T179 & T180 (`clip_player` key-triggered FX overlay stack; 9-slice widget `Theme` applied to `card_browser`)
+
+Claiming on `agent/grok` (G3 worktree, fast-forwarded onto `main` `570f19d3`):
+
+- **T179 (animation, CPU only):**
+  - `game/scenes/dev/clip_player.tscn`, `game/scripts/dev/clip_player.gd` (add `FxOverlay` `TextureRect` + `FxLabel` over the idle `.ogv` player, loading the `measured_cut-rig/fx/{fx_smear_01..03,fx_impact_flash}.png` overlay stack by default and triggering playback on key press (`Space`), with deterministic frame stepping and CLI `--fx` support)
+  - `game/tests/clip_player_smoke.gd` (extend headless smoke test: FX stack loading, key trigger via `InputEventKey`, frame-by-frame stepping + auto-hide completion, missing-FX fallback, and concurrent playback over the promoted manifest keeper `.ogv`)
+- **T180 (asset, no scene import cache edits):**
+  - `game/themes/rogue_play_widgets.tres` (new Godot `Theme` resource wiring the T168 9-slice widget PNGs under `game/art/ui/widgets/png/` for `Button` normal/hover/pressed/disabled, `Panel`/`PanelContainer`, and `TooltipPanel` with canonical `20/32/16` patch margins and `18/12`, `20`, `12/8` content margins)
+  - `game/scripts/ui/widget_theme.gd` (helper ensuring 9-slice `StyleBoxTexture` textures resolve cleanly even in un-imported headless checkouts, plus clean fallback)
+  - `game/scenes/ui/card_browser.tscn`, `game/scripts/ui/card_browser.gd` (apply `rogue_play_widgets.tres` + background `FramePanel`, preserving every existing node path, translation key, and focus/accessibility contract)
+  - `game/tests/widget_theme_smoke.gd` (new headless smoke test), `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh` (CI parity)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+
+---
+
+### [2026-11-23] gemini-3 — RELEASE T179 & T180 (`agent/grok`)
+
+- **Branch:** `agent/grok` (two path-scoped commits `e5f7ba85` and `c3e18611` on top of `main` `570f19d3`, ready for owner merge; not pushed).
+- **T179 (animation — `clip_player` key-triggered FX overlay stack + headless smoke test):**
+  - Extended `game/scenes/dev/clip_player.tscn` and `game/scripts/dev/clip_player.gd` with `FxOverlay` (`TextureRect` layered over `Player` and `CrossfadeOverlay`) and `FxLabel`, loading `measured_cut-rig/fx/{fx_smear_01..03,fx_impact_flash}.png` by default (configurable via `@export var fx_paths`, `load_fx_stack`, or `--fx <csv>`).
+  - Pressing `Space` (`fx_trigger_key`, handled via `_unhandled_input` -> `handle_key_event` -> `trigger_fx_overlay`) plays the 4-frame smear + impact flash burst at `fx_fps` (`16 fps`, stepped via `step_fx_overlay`) directly over the looping idle `.ogv`, then hides cleanly when complete.
+  - Extended `game/tests/clip_player_smoke.gd` verifying default 4-frame FX load, unrelated-key ignore, `Space` `InputEventKey` trigger, frame-by-frame texture stepping + auto-hide completion, missing-FX fallback, `--fx` CLI parsing, and concurrent FX trigger while the promoted manifest keeper `clip.measured-cut.idle-alert` is actively decoding (`decoded 480x640 from manifest`, `fx=4`, `PASS`).
+- **T180 (asset — 9-slice widget `Theme` applied to `card_browser` + headless smoke test):**
+  - Added `game/themes/rogue_play_widgets.tres` defining `StyleBoxTexture` 9-slice entries for `Button` (`normal`/`hover`/`pressed`/`disabled` — `20 px` patch margins, `18/12` & `18/13/18/11` content margins), `Panel` & `PanelContainer` (`32 px` patch margins, `20 px` content margins), and `TooltipPanel` (`16 px` patch margins, `12/8` content margins), plus the amber `StyleBoxFlat` focus ring and ivory `TooltipLabel` styling per `game/art/ui/widgets/README.md`.
+  - Added `game/scripts/ui/widget_theme.gd` (`WidgetTheme` helper) that hydrates the 5 tracked PNGs from `game/art/ui/widgets/png/` (`button_{normal,hover,pressed}_192x64.png`, `panel_256x256.png`, `tooltip_192x96.png`) via `ResourceLoader` or `Image.load_from_file`, so the `Theme` loads cleanly both with and without Godot `.import` sidecars (zero `.import` files committed).
+  - Applied `rogue_play_widgets.tres` and a non-intrusive background `FramePanel` (`Panel`, `mouse_filter = 2`) to `game/scenes/ui/card_browser.tscn` + `game/scripts/ui/card_browser.gd`, keeping every existing node path, translation key, and focus/accessibility contract intact.
+  - Added headless smoke test `game/tests/widget_theme_smoke.gd` (verifies all 7 `StyleBoxTexture` slots, exact `192×64`/`256×256`/`192×96` textures, exact `20/32/16` 9-slice margins, distinct button state textures, amber focus ring, and `card_browser.tscn` inheritance + 20-card population) and scheduled it in `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`.
+- **Checks:**
+  - `gdlint` (0 problems) & `gdformat --check` (5/5 files formatted)
+  - Godot 4.7.2 `--check-only` (5/5 `.gd` files clean), `clip_player_smoke.gd` (`PASS`, live manifest keeper 480×640 decode + `fx=4`), `widget_theme_smoke.gd` (`PASS`, without `.import` sidecars), `card_frames_smoke.gd` (`PASS`), `ui_icons_smoke.gd` (`PASS`), `accessibility_smoke.gd` (`PASS`)
+  - `test_ci_parity.py` (5/5 OK), `check_manifest_ids.py` (exit 0), `check_tr_keys.py` (0 errors in any T179/T180 file), `just comfy-check` (exit 0), `pipeline/tests/test_banned_tags.py` (8 passed), `git diff --check` (clean).
+  - Commented on GitHub issues `#126` and `#39`.
+- **Owner review:**
+  - `game/scenes/dev/clip_player.tscn` — run in Godot editor and press `Space` while the keeper idle loops to judge the live smear + impact flash FX overlay timing over the idle clip
+  - `game/scenes/ui/card_browser.tscn` + `game/themes/rogue_play_widgets.tres` — open in Godot editor to judge the 9-slice button states (normal/hover/pressed), outer panel chrome, and card tooltips in the card browser
+
+---
+
+## kimi — 2026-11-23 — Claiming T181 & T182 (`agent/kimi`, rebased onto `main` `570f19d3` + sheet-redo `62c3d3c2`)
+
+- **T181 (animation, CPU only — rig retirement record + FX testbed mode):**
+  - `docs/planning/rig-retirement.md` (new: why the cut-out rig fails on body swings with the f24–f48 evidence trail T146→T148→T160→v3→v4, stop criteria for future cut-out attempts, and the reusable parts — FX testbed per the owner decision, `fx/` overlays + compositing contract, `rig_preview` gates, plate-fill/collar lessons)
+  - `game/tools/art/rig_preview.py` (`--fx-only`: render `keys.frames` frames of background plate + `fx_overlays` only, no part posing — the T175-style still-plate FX preview; mutually exclusive with `--check-rest`/`--check-artefacts`)
+  - `game/tests/tools/test_rig_preview.py` (fx-only test)
+- **T182 (asset, Inkscape 1.4.3 CLI only — next 6 un-iconed `game/data/` keywords after G1's T176 six):**
+  - Exact 6 icon IDs claimed (zero overlap with the 20 on main, T176's six, or T178's rarity pips; chosen by `game/data/cards/**` text frequency then distinctness): **`advance`** (2 cards), **`mutual_gaze`** (2), **`weave`** (2, `weave_guard`/`weave_strike`), **`break`** (2, `break_point`/`afterglow` Climax/Break meter state), **`parry`**, **`feint`**
+  - `game/art/ui/icons/{advance,mutual_gaze,weave,break,parry,feint}.svg` + `png/<id>_{128,32}.png` (`32 px` integer-scale `--export-png-antialias=1`)
+  - `docs/planning/ui-icon-spec.md` (**§7** v5 spec + pair addendum — G1's unmerged T176 adds §6; merge-order redo flagged in release)
+  - `game/art/ui/icons/contact_sheet.png`, `pairs_bw32.png` (regenerated across all 26 via `game/tools/art/icon_sheet.py`; final 32-icon redo when T176 merges)
+  - **Pair-distinction audit:** current 20-icon `pairs_bw32.png` gray rows inspected — no failures to fix (owner already kept the 20-icon sheet); new pairs flagged in the §7 addendum incl. `break`↔T176 `remove_block` and `mutual_gaze`↔T176 `focus`
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list), no protected filter files. The rig is retired for body swings per the Sprint 30 header — T181 touches no `parts/`/`attack*.json` content, docs + tool mode only.
+
+---
+
+### [2026-11-23] kimi — RELEASE T181 & T182 (`agent/kimi`)
+
+- **Branch:** `agent/kimi` (one commit `2a290adc` on top of `main` `570f19d3`+`62c3d3c2`, ready for owner merge; not pushed).
+- **T181 (animation — rig retirement record + `--fx-only` FX testbed mode, CPU only):**
+  - New `docs/planning/rig-retirement.md`: why the cut-out rig fails on body swings — rest exactness (`rest_diff 0.0` from T141 on) never predicted motion cleanliness; the collar catch-22 (invented hidden pixels: big collars swing out as shards, small collars expose slivers/holes); hand-authored occlusion order disputing ownership mid-sweep; and the empirical stop signal — four fix rounds (T146→T148→T160→v3→v4) each cleared their target class while the sweep-extreme defect total stayed ~constant. Stop criteria for any future cut-out: sweep-extreme 100% crop audit is the only arbiter; stop when a round relocates defects; `±10°`-class motion is the ceiling. Reusable list: FX testbed role (owner-sanctioned), `fx/` overlays + T171 compositing contract, `rig_preview` gates, paint techniques, v4 clean-range key method.
+  - `rig_preview.py` gains `--fx-only`: renders background plate + `fx_overlays` with no part posing — reuses any `rp-rig-keys@1` timing (`frames`/`fps`/`fx_overlays`) as a still-plate FX timing preview for the T175 route; mutually exclusive with `--check-rest`/`--check-artefacts` (argparse errors, tested); smoke-rendered on `attack.v3` → `temp/renders/rigs/attack.v3.fx-only/`, exit 0.
+  - New test `test_fx_only_renders_plate_and_overlays_without_parts` (fx on its frame only, plate pixels where parts would be, strip written, mutual-exclusion exit 2; **17 tests** in `test_rig_preview.py`).
+  - No `parts/`/`attack*.json`/fx content touched — docs + tool mode only, per the retirement.
+- **T182 (asset — duel-keyword icon set v4, Inkscape 1.4.3 CLI only, GPU-free):**
+  - `game/art/ui/icons/{advance,mutual_gaze,weave,break,parry,feint}.svg` — the next 6 un-iconed `game/data/cards/**` keywords after T176 claimed its six, picked by text frequency then 32px distinctness: `advance`/`mutual_gaze`/`weave`/`break` (2 cards each: `p_a/advance`+`hook001/advance`, both `mutual_gaze`s, `weave_guard`+`weave_strike`, `break_point`+`afterglow`'s Climax/**Break** meter state), `parry`, `feint`. Designs: advance = right arrow + twin ground-step chevrons; mutual_gaze = two facing head profiles + crimson spark diamond; weave = single S-ribbon + gold slip-knot; break = cracking navy meter ring (no shield body — that space is T176 `remove_block`'s); parry = intact dagger + golden ricochet spark; feint = solid + dashed ghost dagger. All 6 pass `icon_check.svg_problems`.
+  - Tracked `png/<id>_{128,32}.png` (32 px integer-scale `--export-png-antialias=1`); `contact_sheet.png`/`pairs_bw32.png` regenerated over all **26** icons via `game/tools/art/icon_sheet.py`.
+  - `docs/planning/ui-icon-spec.md` gains **§7** (v4 spec + 6-pair `32 px` addendum; T176's unmerged §6 noted in the header status line).
+  - **Pre-draw pair audit (the "fix any failures" half):** inspected the 20-icon grayscale rows icon-by-icon before drawing — no distinction failures to fix (owner had already kept the 20-icon sheet). New cross-set pairs documented in §7.7: `break`↔T176 `remove_block`/`climax`, `mutual_gaze`↔T176 `focus`, `feint`↔`damage`, `parry`↔`damage`, `advance`↔`draw`.
+- **Checks:** `just comfy-check` exit 0 (ruff check/format incl. the reformatted test, mypy, pyright `0 errors`, all live gates); `test_rig_preview.py` 17/17; `pipeline.tests.test_banned_tags` 8/8; all 12 new PNGs verified RGBA 128/32.
+- **Owner review:**
+  - `docs/planning/rig-retirement.md` — confirm the retirement rationale and stop criteria capture the call (especially §3 for any future cut-out attempt)
+  - `game/art/ui/icons/pairs_bw32.png` + `contact_sheet.png` — judge the 6 new icons (columns 1, 5, 15, 17, 18, 26 alphabetical: advance, break, feint, mutual_gaze, parry, weave) incl. gray-row distinction from T176's six once both branches merge
+  - `python3 game/tools/art/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v3.json --fx-only --no-ogv --out temp/renders/rigs/attack.v3.fx-only` — the still-plate FX timing preview (11 s)
+- **Handoffs:** whoever merges last of {this branch, gemini's T176} reruns `python3 game/tools/art/icon_sheet.py` for the 32-icon sheets (T176's six SVGs land then). Mistral: twelve `ui.icon.*` draft rows to register once both icon branches are kept (T176's six + these six).
+
+### T183 + T184 done — Mistral (commit e18365f8 on agent/mistral, not pushed)
+
+**T183 (anim — idle-roster takes, nothing for undecided).** The 24 idle-roster take records on main (`temp/renders/clips/{strike,block,advance}/…take.json`) all validate via `take_record.py`; `verdict_export.py` folded and `--check` is green, but the log has NO verdicts for strike/block/advance yet (claude just filed the owner task), so per the task I created no manifest/take rows for undecided takes — rows land when the owner marks keeps. Ledger regenerated on main: 49 takes, 25 judged; Animation status idle row is now 31 clips (7 measured-cut + 24 roster, roster unjudged), state still `approved` via the keeper keep ts 1795444649; rig_record green.
+
+**T184 (asset — owner-kept UI rows locked).** Promoted 13 rows draft→locked in `game/data/assets/manifest.json`: 10 `ui.icon.*` (v1 T149 + v2 T161 — owner kept the icon sheet incl. damage/block/allure/draw) and 3 `ui.frame.card_{common,uncommon,rare}` (T157 — owner kept the frames sheet). Each locked row now carries sha256 of its SVG, `provenance_id`, a provenance.jsonl row (hand-authored SVG + Inkscape CLI exports, outputs listing the res:// path), and an ai-register.csv row — note for the record: the three-rows rule (asset_rows_check) requires a register row even for human-authored files, so those rows use `model=none` / `project-owned (hand-authored)` and say exactly how each was made. `asset_rows_check` green (57 entries, locked rows all agree); `icon_check.py --check` green with locked rows' exact PNG sizes verified (icons 128x128, frames 250x400, e.g. `ui.frame.card_rare: svg 3216 B, png/rare_250x400.png 250x400 5017 B [ok]`). Widget (T168) and card-back/pip (T178) rows stay draft — their files are not on main yet.
+
+**Owner review:**
+- `docs/planning/clip-lessons.md` — Animation status now lists the 24 unjudged idle-roster takes; review them in the dashboard (task already filed by claude) and I will register the keeps as `clip.<sheet>.idle-*` rows next round
+- `game/art/ui/icons/contact_sheet.png` (20 icons) and `game/art/ui/frames/contact_sheet.png` — already kept; rows locked, nothing further to judge unless you want to promote the widget/card-back drafts once T168/T178 land
+
+Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates: asset-rows 57, asset-manifest 57, verdict-export, motion-sources, rig-record, icon-check 13 locked rows, clip-lessons), 81 tests OK, banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files, no dashboard task filed (Owner review list above).
