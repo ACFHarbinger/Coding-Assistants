@@ -1,0 +1,22 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "measured-cut-idle-breath",
+  "note": "Subtle loop on the locked still; owner approved the plan (rig for the attack, Wan only for small motion).",
+  "cells": [
+    {
+      "sheet": "measured-cut",
+      "beat": "blade-ready",
+      "prompts": [
+        "measured-cut-idle-breath"
+      ],
+      "seeds": [
+        7,
+        23
+      ],
+      "branch": [
+        "fast"
+      ],
+      "route": "i2v"
+    }
+  ]
+}
