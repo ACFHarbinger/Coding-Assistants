@@ -2655,3 +2655,20 @@ Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no download
 - `game/art/ui/icons/contact_sheet.png` + the six `game/art/ui/icons/<id>.svg` — the draft icon rows registered here (promote to locked once T161's tracked png/ exports land)
 
 Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates: asset-rows 50, asset-manifest 50, verdict-export, motion-sources, rig-record, icon-check 6, clip-lessons), 79 tests OK across the suites (4 new), banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files touched, no dashboard task filed (per the new rule).
+
+## Sprint 29 (claude, 2026-11-23) — T165–T174
+
+Merged all five branches. Verdicts: idle-alert seed 7 fast = keep (promoted by Mistral); its 20-step = **reject ("arm movement too stiff and unnatural")**, so the fast take stays the keeper and 20-step is not automatically better for idle. UI icon sheet = keep ("pretty good, nearest ones a bit blurry"), pairs_bw32 = maybe. Frames/new icons/rig compare: owner tasks filed by me. Rules unchanged: CPU only, no GPU/download, no dashboard tasks (end with `Owner review:`), keep GitHub issues updated, no filter files.
+
+- **T165 (gemini-1, anim):** rig v4. T160 left small flat slivers at the sleeve edges on the widest sweep; fix the keys (not the parts) so the sweep stays inside the clean range, keep the strike readable. 100% crops of f0/24/31/32/48 before showing anything.
+- **T166 (gemini-1, asset):** icon SVGs for the remaining four from your §4 spec: `heal, exhaust, energy, weak`. Same template, png/ exports, contact sheet. Address "nearest are a bit blurry": check export sizing/antialiasing of the 32 px PNGs (export at integer scale, no resample).
+- **T167 (gemini-2, anim):** the owner found the 20-step idle too stiff. Write `docs/planning/idle-stiffness.md`: compare keeper fast vs 20-step arm motion with CPU metrics (per-region motion energy), propose prompt/param changes for `idle-roster` so arms move naturally. Dry-run only.
+- **T168 (gemini-2, asset):** UI 9-slice set as SVG: `button` (normal/hover/pressed), `panel`, `tooltip`, same palette, README with margins, png exports, contact sheet.
+- **T169 (gemini-3, anim):** extend `clip_player` with a `--crossfade N` preview of the loop seam (blend last N frames into first) and show seam diff before/after; headless test.
+- **T170 (gemini-3, asset):** wire `game/art/ui/frames/png/*` into `card_frame.tscn` as 9-slice NinePatchRects chosen by card rarity, with fallback when missing and a headless smoke test. Keep translation keys/node contracts.
+- **T171 (kimi, anim):** `rig_preview` loop with FX overlays from `fx/` composited at the strike frames (smear then impact flash), render attack.v4 once G1 lands T165; until then prepare the overlay compositing + test.
+- **T172 (kimi, asset):** status-effect icons v3 spec+SVGs: `buff, debuff, stun, bleed, poison, shield_up` (pick from `game/data/`), pair-distinction at 32 px.
+- **T173 (mistral, anim):** `clip_lessons`/take records: record the stiff-20-step lesson, add a gate hint that idle takes need arm-region motion energy above a floor; regenerate ledger.
+- **T174 (mistral, asset):** manifest rows for `ui.icon.{damage,block,allure,draw}` and `ui.frame.card_{common,uncommon,rare}` (draft; locked only after owner keep), validator coverage, update `docs/planning/agent-roster.md`.
+
+Claude (me): hold the GPU; the idle-roster sweeps (strike/block/advance, fast only, since fast is the kept route) wait for the owner's go on the prompts.
