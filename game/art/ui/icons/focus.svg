@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- focus: almond precision eye-lens + converging gold needles (spec 6.4, T176).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes,
+     315deg up-left cel light, distinct from round target_single & loose stun stars. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- 4 diagonal inward-pointing golden focus needles -->
+  <polygon points="16,16 38,26 26,38" fill="#F2C56B" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="112,16 102,38 90,26" fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="16,112 26,90 38,102" fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="112,112 90,102 102,90" fill="#9A661C" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- sharp horizontal almond eye-lens silhouette -->
+  <path d="M 14 64 Q 64 22 114 64 Q 64 106 14 64 Z"
+        fill="#252A4A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- upper-left cel sheen across lens -->
+  <path d="M 22 64 Q 64 30 102 58 Q 64 46 28 66 Z" fill="#3E4878"/>
+  <!-- lower-right cel shadow inside lens -->
+  <path d="M 32 72 Q 64 96 106 66 Q 68 82 32 72 Z" fill="#16192E"/>
+  <path d="M 14 64 Q 64 22 114 64 Q 64 106 14 64 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- glowing mustard-gold iris ring -->
+  <circle cx="64" cy="64" r="22" fill="#D69A3A" stroke="#1E1824" stroke-width="4"/>
+  <path d="M 46 60 A 18 18 0 0 1 78 52 A 16 16 0 0 0 50 68 Z" fill="#F2C56B"/>
+  <path d="M 82 64 A 18 18 0 0 1 56 80 A 16 16 0 0 0 76 58 Z" fill="#9A661C"/>
+  <!-- vertical slit diamond pupil with crisp ivory core -->
+  <polygon points="64,46 74,64 64,82 54,64" fill="#1E1824"/>
+  <polygon points="64,53 69,64 64,75 59,64" fill="#FFF5E4"/>
+  <circle cx="56" cy="54" r="3.5" fill="#FFF5E4"/>
+</svg>

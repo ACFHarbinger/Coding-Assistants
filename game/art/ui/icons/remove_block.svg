@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- remove_block: diagonally shattered shield + crimson break bolt (spec 6.2, T176).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes,
+     315deg up-left cel light, unmistakable opposite of intact block & shield_up. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- upper-left cracked shield half (shifted slightly up-left across >= 12px fracture) -->
+  <path d="M 20 26 Q 48 16 74 20 L 66 44 L 46 52 L 50 74 L 26 84 Q 16 62 20 26 Z"
+        fill="#252A4A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 24 28 Q 48 20 68 23 L 65 32 Q 46 29 28 36 L 26 76 L 22 76 Q 19 56 24 28 Z" fill="#D69A3A"/>
+  <path d="M 25 29 Q 46 22 65 24 L 63 29 Q 46 27 30 33 Z" fill="#F2C56B"/>
+  <path d="M 32 38 L 60 34 L 56 44 L 40 50 L 42 66 L 32 70 Z" fill="#3E4878"/>
+  <path d="M 20 26 Q 48 16 74 20 L 66 44 L 46 52 L 50 74 L 26 84 Q 16 62 20 26 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- lower-right cracked shield half (shifted down-right) -->
+  <path d="M 88 30 L 108 36 Q 112 78 68 114 Q 54 106 46 96 L 68 84 L 64 62 L 84 52 Z"
+        fill="#252A4A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 102 38 Q 106 74 68 108 Q 58 102 52 95 L 58 92 Q 64 98 68 100 Q 98 72 96 40 Z" fill="#9A661C"/>
+  <path d="M 70 86 L 94 74 L 84 96 L 66 104 Z" fill="#16192E"/>
+  <path d="M 88 30 L 108 36 Q 112 78 68 114 Q 54 106 46 96 L 68 84 L 64 62 L 84 52 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- jagged crimson/ivory shatter bolt tearing through the diagonal split -->
+  <polygon points="84,14 68,48 80,50 48,96 58,62 46,60 72,22"
+           fill="#C9366E" stroke="#1E1824" stroke-width="3.5" stroke-linejoin="round"/>
+  <polyline points="78,24 62,52 72,54 54,84" fill="none" stroke="#FFF5E4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

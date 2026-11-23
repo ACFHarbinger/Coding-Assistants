@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- energy_next: cel hourglass + mini gold lightning spark (spec 6.6, T176).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes,
+     315deg up-left cel light, unmistakable "energy next turn / tempo" read. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- hourglass glass bulbs -->
+  <path d="M 24 24 L 72 24 L 72 34 Q 72 54 54 64 Q 72 74 72 94 L 72 104 L 24 104 L 24 94 Q 24 74 42 64 Q 24 54 24 34 Z"
+        fill="#252A4A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- upper-left glass highlight -->
+  <path d="M 28 30 L 44 30 Q 34 46 44 58 Q 28 48 28 30 Z" fill="#3E4878"/>
+  <!-- glowing mustard sand in upper funnel & lower mound -->
+  <polygon points="32,36 64,36 48,58" fill="#F2C56B"/>
+  <polygon points="48,68 66,98 30,98" fill="#D69A3A"/>
+  <polygon points="48,68 48,98 30,98" fill="#F2C56B"/>
+  <line x1="48" y1="58" x2="48" y2="74" stroke="#FFF5E4" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- hourglass outer ink re-stroke -->
+  <path d="M 24 24 L 72 24 L 72 34 Q 72 54 54 64 Q 72 74 72 94 L 72 104 L 24 104 L 24 94 Q 24 74 42 64 Q 24 54 24 34 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- top & bottom gold hourglass caps -->
+  <rect x="16" y="14" width="64" height="12" rx="4" fill="#D69A3A" stroke="#1E1824" stroke-width="4"/>
+  <rect x="20" y="17" width="44" height="4" rx="2" fill="#F2C56B"/>
+  <rect x="16" y="102" width="64" height="12" rx="4" fill="#9A661C" stroke="#1E1824" stroke-width="4"/>
+  <rect x="20" y="105" width="38" height="4" rx="2" fill="#D69A3A"/>
+  <!-- bold mini gold lightning spark on right ("+1 energy next turn") -->
+  <polygon points="104,34 78,70 94,70 86,104 114,64 98,64"
+           fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="100,42 84,66 94,66" fill="#FFF5E4"/>
+  <polygon points="110,66 90,96 98,68" fill="#9A661C"/>
+  <polygon points="104,34 78,70 94,70 86,104 114,64 98,64"
+           fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+</svg>

@@ -492,3 +492,77 @@ In addition to all 8 checks in §3, verify these v3 silhouette & grayscale pairs
 6. **`poison` vs `heal`:** Flask with neck/bubbles vs plump equal-arm cross (shared jade accent, never the same silhouette).
 7. **`shield_up` vs `block`:** Slender shield with embossed up-arrow vs broader domed shield with round central boss.
 8. **`stun` vs `cost`:** Separated sparkle stars vs one faceted hexagonal gem.
+
+
+---
+
+## 6. Icon Set v4 — Data-Live Card Keyword Icons (Sprint 30 T176)
+
+Selected from the remaining un-iconed mechanics across all 30 live card JSONs in `game/data/cards/{p_a,p_b,hook001}/`: `discard` (2 cards: `withdraw.json`, `tempo.json`), `remove_block` (2 cards: `mutual_gaze.json`), `retain` (`anchor.json`), `focus` (`focus_next_attack`, `focus.json`), `climax` (`climax_fired` — 3 conditional effects in `afterglow.json` + `break_point.json`), and `energy_next` (`gain_energy_next_turn`, `tempo.json`). All 6 follow the §1 template (`128×128`, `8 px` padding, `4 px` `#1E1824` ink strokes, `315°` up-left light, card-art palette, plain SVG hygiene), with tracked `png/<id>_{128,32}.png` exports (`32 px` via direct integer-scale Inkscape `--export-png-antialias=1`) and sheets rebuilt across all **26 icons** via `game/tools/art/icon_sheet.py`.
+
+### 6.1 `discard` — Discard Card
+
+- **Manifest ID:** `ui.icon.discard`
+- **Proposed Name:** `Discard`
+- **File:** `game/art/ui/icons/discard.svg`
+- **Exact Silhouette:** A single upright navy card tilted `+8°` in the upper-right paired with a **bold sweeping crimson-plum curved eject arrow pointing down-left (`↙`)** across a clear `≥ 8 px` gap.
+- **Inner Details (3):** Recessed dark-navy card face (`#16192E`) inside a steel-blue frame (`#3E4878`), curved crimson arrow shaft (`#C9366E`) with upper-left lilac highlight (`#D98CD2`), and lower-right crimson shadow (`#851D48`) on the arrowhead.
+- **Readability Targets:** At `32 px` reads immediately as **"discard / eject card"** (inverse direction and colour of `draw`'s fanned ivory cards + upward gold arrow; intact card separates cleanly from `exhaust`'s jagged fracture + ash shards); at `128 px` shows crisp cel shading on both card and arrow.
+- **UI Locations:** `game/data/cards/p_a/withdraw.json`, `game/data/cards/p_b/tempo.json`, card effect badges & discard-pile HUD.
+
+### 6.2 `remove_block` — Shatter / Remove Block
+
+- **Manifest ID:** `ui.icon.remove_block`
+- **Proposed Name:** `Break Block`
+- **File:** `game/art/ui/icons/remove_block.svg`
+- **Exact Silhouette:** A **broad heater shield split diagonally into two separated halves (`≥ 12 px` jagged gap)** torn open by a **sharp crimson-and-ivory lightning crack** down the center.
+- **Inner Details (3):** Gold-rimmed steel-navy upper-left half (`#F2C56B`/`#D69A3A` rim, `#3E4878` bevel), shaded lower-right half (`#9A661C` rim, `#16192E` shade), and bright crimson shatter bolt (`#C9366E`) with an `ivory_hi` (`#FFF5E4`) center core.
+- **Readability Targets:** At `32 px` reads instantly as **"broken/removed shield"** (the split gap and diagonal bolt separate it 100% from intact `block` and `shield_up` even in grayscale); at `128 px` shows crisp cracked gold trim and glowing fracture flash.
+- **UI Locations:** `game/data/cards/p_a/mutual_gaze.json`, `game/data/cards/hook001/mutual_gaze.json`, card effect rows.
+
+### 6.3 `retain` — Retain / Hold Card
+
+- **Manifest ID:** `ui.icon.retain`
+- **Proposed Name:** `Retain`
+- **File:** `game/art/ui/icons/retain.svg`
+- **Exact Silhouette:** A **single upright parchment-bordered card** (`x∈[26, 102], y∈[42, 114]`) **clamped at top-center by a bold arched golden padlock** (`y∈[12, 78]`) with a dark ink keyhole.
+- **Inner Details (3):** Warm `ivory_hi` (`#FFF5E4`) card border framing a recessed `navy_base`/`navy_light` panel, thick arched `mustard_light` shackle, and 2-tone gold lock body (`#F2C56B`/`#D69A3A`/`#9A661C`) with crisp keyhole + ivory specular dot.
+- **Readability Targets:** At `32 px` reads immediately as **"locked / retained in hand"** — domed padlock silhouette crowning a rectangle never confuses with `draw`, `discard`, or `exhaust`; at `128 px` shows clean brass bevels and crisp keyhole cutout.
+- **UI Locations:** `game/data/cards/p_b/anchor.json` ("Retain while in Composure"), card keyword badges.
+
+### 6.4 `focus` — Focus Next Attack
+
+- **Manifest ID:** `ui.icon.focus`
+- **Proposed Name:** `Focus`
+- **File:** `game/art/ui/icons/focus.svg`
+- **Exact Silhouette:** A **sharp horizontal almond precision eye-lens** (`x∈[14, 114]`) framed by **4 diagonal inward-pointing golden focus needles** converging on a **glowing gold iris with vertical diamond slit pupil**.
+- **Inner Details (3):** Two-tone navy almond sclera (`#3E4878`/`#252A4A`/`#16192E`), cel-shaded mustard-gold iris ring (`#F2C56B`/`#D69A3A`/`#9A661C`), and vertical `ink` diamond pupil enclosing a bright `ivory_hi` core + catchlight dot.
+- **Readability Targets:** At `32 px` reads immediately as **"concentrated focus / locked sight"** — horizontal almond eye + 4 diagonal corner needles never collides with `target_single`'s circular ring + cardinal ticks or `stun`'s 3 loose stars; at `128 px` shows crisp lens sheen and glowing iris.
+- **UI Locations:** `game/data/cards/p_a/focus.json` ("Next attack this turn deals +3"), player buff/intent badges.
+
+### 6.5 `climax` — Climax / Break Burst
+
+- **Manifest ID:** `ui.icon.climax`
+- **Proposed Name:** `Climax`
+- **File:** `game/art/ui/icons/climax.svg`
+- **Exact Silhouette:** A **radiant symmetrical 8-point double-layered cel supernova burst** (`4` tall cardinal rays + `4` diagonal rays spanning `[10, 118]`) enclosing a nested 4-point gold star and bright ivory diamond center.
+- **Inner Details (3):** Crimson outer burst (`#C9366E`) with upper-left `plum_hi` (`#D98CD2`) facets and lower-right `abandon_shadow` (`#851D48`), nested gold 4-point inner star (`#F2C56B`/`#D69A3A`/`#9A661C`), and bright `ivory_hi` (`#FFF5E4`) center diamond.
+- **Readability Targets:** At `32 px` reads unmistakably as an **explosive Climax / Break peak** — symmetrical 8-ray starburst separates sharply from `face_abandon`'s asymmetrical curving flame, `allure`'s rounded heart, and `stun`'s 3 separated stars; at `128 px` shows bold layered cel rays.
+- **UI Locations:** `game/data/cards/p_a/afterglow.json` (`climax_fired`), `game/data/cards/p_a/break_point.json`, Allure meter threshold marker.
+
+### 6.6 `energy_next` — Next-Turn Energy / Tempo
+
+- **Manifest ID:** `ui.icon.energy_next`
+- **Proposed Name:** `Next-Turn Energy`
+- **File:** `game/art/ui/icons/energy_next.svg`
+- **Exact Silhouette:** A **vertical cel hourglass** (`x∈[16, 80]`) with flat horizontal gold caps and pinched glass waist paired side-by-side with a **compact bold gold lightning spark** (`x∈[78, 114]`) on the right.
+- **Inner Details (3):** Gold-capped navy glass bulbs (`#252A4A`/`#3E4878`), glowing mustard sand triangles connected by an `ivory_hi` falling stream, and a 2-tone cel mini-bolt (`#FFF5E4`/`#D69A3A`/`#9A661C`) clearly separated beside the right waist.
+- **Readability Targets:** At `32 px` reads cleanly as **"delayed / next-turn energy"** — hourglass + mini-bolt compound silhouette is completely distinct from solo `energy`'s centered lightning bolt and `stance_flip`'s empty circular arrows; at `128 px` shows crisp falling sand and glass rim sheen.
+- **UI Locations:** `game/data/cards/p_b/tempo.json` (`gain_energy_next_turn`), turn-transition energy preview.
+
+### 6.7 v4 `32 px` Pair-Distinction Addendum (extends §3 Checklist — verified on 26-icon `pairs_bw32.png`)
+
+1. **`discard` vs `draw` vs `exhaust` vs `retain`:** Angled dark card + crimson down-left eject arrow (`discard`) vs 2 fanned ivory/navy cards + gold up-arrow (`draw`) vs diagonally fractured card + rising ash shards (`exhaust`) vs upright card crowned by a gold padlock (`retain`).
+2. **`remove_block` vs `block` vs `shield_up`:** Diagonally split 2-piece shield + jagged bolt (`remove_block`) vs intact broad shield + round boss (`block`) vs intact slender shield + embossed up-arrow (`shield_up`).
+3. **`focus` vs `target_single` vs `stun`:** Horizontal almond eye + 4 diagonal corner needles (`focus`) vs circular ring + 4 cardinal ticks + round dot (`target_single`) vs 3 scattered concave sparkles (`stun`).
+4. **`climax` vs `face_abandon` vs `allure` & `energy_next` vs `energy`:** Symmetrical 8-ray supernova (`climax`) vs asymmetrical 3-tongue flame (`face_abandon`) vs smooth ribboned heart (`allure`); hourglass + mini-bolt (`energy_next`) vs centered large bolt (`energy`).
