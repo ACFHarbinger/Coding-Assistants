@@ -90,6 +90,27 @@ RULES = [
         "measured-cut-idle-breeze / measured-cut-idle-alert.",
         "idle-breath verdicts ts 1795401217/1795401278 (T144)",
     ),
+    (
+        "The 20-step branch is NOT automatically better for idles: the keeper's 20-step was "
+        "rejected as stiff, unnatural arm pumping (arm_R max_step 83.2 vs keeper 37.3, 2.23x). "
+        "Fast stays the kept route for idle loops.",
+        "idle-alert 20-step reject ts 1795450772 vs keep ts 1795444649; T167 metrics "
+        "(docs/planning/idle-stiffness.md) (T173)",
+    ),
+]
+
+# Two-sided gate hints for idle takes, from the T167 per-region motion-energy analysis
+# (handoff numbers; docs/planning/idle-stiffness.md). Floor flags too-still, ceiling
+# flags stiff/snappy. Keeper idle-alert_seed7_fast sits in the sweet spot.
+GATE_HINTS = [
+    (
+        "Idle gate hint (T167/T173): arm-region motion energy must sit ABOVE the too-still "
+        "floor — arm_R >= 16.0, arm_L >= 3.0, torso >= 7.0 — and BELOW the stiffness ceiling — "
+        "arm_R p95_step <= 42.0, max_step <= 50.0, torso jerk_ratio <= 1.52. Keeper "
+        "idle-alert_seed7_fast: arm_R 20.33 / p95 32.29 / max 37.32, arm_L 3.92, torso 9.93 / "
+        "jerkR 1.407 (sweet spot); its 20-step: arm_R max_step 83.20 (ceiling blown). "
+        "Metrics: docs/planning/idle-stiffness.md."
+    ),
 ]
 
 
@@ -336,6 +357,9 @@ def render(
         last = s["last"]
         last_txt = f"{last.get('verdict', '?')} (ts {last.get('ts', '?')})" if last else "—"
         lines.append(f"| {s['label']} | {s['clips']} | {counts_txt} | {last_txt} | {s['state']} |")
+    for hint in GATE_HINTS:
+        lines.append("")
+        lines.append(f"{hint}")
     lines += [
         "",
         "## Rig clips (2D cut-out rig, T139)",

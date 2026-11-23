@@ -148,6 +148,11 @@ class VerdictExportTests(unittest.TestCase):
             verdict_export.derive_reason_tags("barely any movement at all"),
             ["too-still"],
         )
+        # T173: stiff/unnatural arm movement tags as awkward (20-step idle reject)
+        self.assertEqual(
+            verdict_export.derive_reason_tags("Arm movement too stiff and unatural"),
+            ["awkward"],
+        )
         self.assertEqual(verdict_export.derive_reason_tags(""), [])
         self.assertEqual(verdict_export.derive_reason_tags("a lovely take"), [])
 

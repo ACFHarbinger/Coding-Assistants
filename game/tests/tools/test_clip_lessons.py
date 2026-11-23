@@ -191,6 +191,17 @@ class ClipLessonsTests(unittest.TestCase):
             text,
         )
 
+    def test_rules_and_gate_hint_include_stiff_20step_lesson(self) -> None:
+        # T173: the stiff-20-step lesson is in the rules and the idle gate hint
+        # (two-sided floor/ceiling) renders under the animation status table
+        text = clip_lessons.render([], [], [])
+        self.assertIn("ts 1795450772", text)
+        self.assertIn("83.2", text)
+        self.assertIn("arm_R >= 16.0", text)
+        self.assertIn("max_step <= 50.0", text)
+        self.assertIn("jerk_ratio <= 1.52", text)
+        self.assertIn("idle-stiffness.md", text)
+
     def test_unjudged_take_renders_dash(self) -> None:
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)
         text = clip_lessons.render(rows)

@@ -22,6 +22,10 @@ Agents **no longer file dashboard tasks** — a task filed from a branch worktre
 
 Keep the Project Rogue Play issues current. When your work moves an issue (e.g. #104 icon template, #117 local I2V, #101 asset epic, #39 UI art), add a `gh issue comment` with a two-line status and the files touched; close an issue only when its checklist is done AND the owner agreed. No personal details in comments.
 
+## Asset registration state (T163/T174)
+
+UI vector assets register as draft rows in `game/data/assets/manifest.json` and are gated by `icon_check.py --check` (in `just comfy-check`): `ui.icon.<id>` (SVG at `res://art/ui/icons/<id>.svg`, 128x128 PNG at `png/<id>_128.png`) and `ui.frame.card_<rarity>` (SVG at `res://art/ui/frames/<rarity>.svg`, 250x400 PNG at `png/<rarity>_250x400.png`). Draft = SVG registered; the exact-size PNG is hard-required only at `locked`, which happens only after an owner keep/promotion. Hand-authored SVGs are `origin: human` and get no ai-register.csv rows. Registered so far: 10 icons (v1 T149 + v2 T161) and 3 card frames (T157) — all draft pending owner promotion. See `.agent/workflows/svg-icon.md`.
+
 ## Standing rules (unchanged)
 
 No new downloads; Mistral/Kimi own the protected filter files; one generator at a time (Claude holds the GPU); no pushes — the owner merges. Work on your own `agent/<name>` branch in your own worktree, path-scoped commits, rebase onto `main` before reporting, `STATUS.md` row + one CHANGELOG bullet per task, release block on `.agent/cache/AGENT_BUS.md` in the main checkout (left uncommitted).
