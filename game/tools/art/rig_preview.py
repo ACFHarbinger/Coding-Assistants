@@ -22,6 +22,14 @@ Scale is local to that part and does not move its children.
 
 ``hide_parts`` and ``fx_overlays`` apply to that frame only. The raw ``.ogv``
 is the Theora file from ``ogv_encode``. No Godot scene is edited.
+
+``--check-rest`` and ``--loop-check`` are the gates for attack keys: both must
+print ``0.0000``. ``--check-artefacts`` is a near-rest cut-out debugging tool,
+not an attack gate (T171): it flags the bright smear/impact-flash pixels on
+the fx frames as stray bright regions by design, and any real sweep moves
+figure pixels outside the rest figure mask, so even the fx-free
+``attack.v2.json`` fails ~90/96 frames on small dark/bright strays (verified
+2026-11-23, see ``test_artefact_check_clean_and_detects_stray_dark_bright_and_off_canvas``).
 """
 
 from __future__ import annotations

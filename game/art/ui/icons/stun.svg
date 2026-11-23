@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- stun: skip-turn / dizzy status (spec 5.3, T172).
+     Three four-point impact sparkles in a loose triangle, the classic
+     "seeing stars" dizzy read. Nothing else in the set uses concave
+     star silhouettes (target_all uses round dots, stun uses sharp
+     sparkles), so the grayscale distinction is immediate. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- big sparkle upper-left -->
+  <path d="M 40 20 Q 45 37 62 42 Q 45 47 40 64 Q 35 47 18 42 Q 35 37 40 20 Z" fill="#1E1824"/>
+  <path d="M 40 26 Q 44 39 57 42 Q 44 45 40 58 Q 36 45 23 42 Q 36 39 40 26 Z" fill="#FFF5E4"/>
+  <circle cx="33" cy="36" r="2.2" fill="#F2C56B"/>
+  <!-- medium sparkle upper-right -->
+  <path d="M 92 38 Q 95.5 48.5 106 52 Q 95.5 55.5 92 66 Q 88.5 55.5 78 52 Q 88.5 48.5 92 38 Z" fill="#1E1824"/>
+  <path d="M 92 43 Q 94.5 50.5 101 52 Q 94.5 53.5 92 61 Q 89.5 53.5 83 52 Q 89.5 50.5 92 43 Z" fill="#F2C56B"/>
+  <!-- small sparkle bottom-center -->
+  <path d="M 62 76 Q 65 84.5 74 88 Q 65 91.5 62 100 Q 59 91.5 50 88 Q 59 84.5 62 76 Z" fill="#1E1824"/>
+  <path d="M 62 80.5 Q 64 86 69.5 88 Q 64 90 62 95.5 Q 60 90 54.5 88 Q 60 86 62 80.5 Z" fill="#FFF5E4"/>
+</svg>

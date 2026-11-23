@@ -184,6 +184,56 @@ class RigRenderTests(unittest.TestCase):
                 self.assertEqual(image.getpixel((44, 12)), rig_preview.PLATE)
             self.assertTrue((root / "out" / "strip.png").is_file())
 
+    def test_fx_overlays_stay_on_their_frame_and_leave_the_loop_seam_alone(self) -> None:
+        """T171: strike-frame FX contract on the measured-cut keys shape.
+
+        fx_overlays apply to their frame only (no leak to neighbours), compose
+        with hide_parts on the same frame (dagger hidden under the f30 smear),
+        and a mid-loop fx never touches the last-frame vs frame-0 loop seam.
+        """
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            _parts(root)
+            flash = Image.new("RGBA", (80, 40), (0, 0, 0, 0))
+            for y in range(2, 6):
+                for x in range(60, 64):
+                    flash.putpixel((x, y), (255, 255, 0, 255))
+            flash.save(root / "fx.png")
+            flash.close()
+            keys = _keys(
+                root,
+                frames=4,
+                hide_parts={"1": ["blade"]},
+                fx_overlays={"1": "fx.png"},
+                keyframes=[{"frame": 0, "easing": "linear", "parts": {}}],
+            )
+            written = rig_preview.render_rig(keys, root / "out", ogv=False)
+            frames = sorted(path for path in written if path.parent.name == "frames")
+            self.assertEqual(len(frames), 4)
+
+            def fx_pixels(path: Path) -> int:
+                with Image.open(path) as image:
+                    return sum(
+                        1
+                        for y in range(2, 6)
+                        for x in range(60, 64)
+                        if image.getpixel((x, y)) == (255, 255, 0)
+                    )
+
+            # Frame 1 carries the fx and hides the blade; neighbours keep the
+            # blade and gain no fx residue.
+            self.assertEqual(fx_pixels(frames[1]), 16)
+            for index in (0, 2, 3):
+                self.assertEqual(fx_pixels(frames[index]), 0)
+            with Image.open(frames[1]) as image:
+                self.assertEqual(image.getpixel((44, 12)), rig_preview.PLATE)
+            with Image.open(frames[0]) as image:
+                self.assertEqual(image.getpixel((44, 12)), (40, 180, 40))
+            # A single key holds the rest pose for the whole loop, so the
+            # last frame must still equal frame 0 exactly at the seam.
+            report = rig_preview.check_loop(frames, root / "loop")
+            self.assertTrue(report.ok)
+
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
     def test_ogv_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

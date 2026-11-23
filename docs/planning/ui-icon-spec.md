@@ -1,8 +1,8 @@
-# UI Icon Spec — Cel-Style Vector Kit, v1 (First 6) & v2 (Next 8) Icons (T147 / T155)
+# UI Icon Spec — Cel-Style Vector Kit, v1 (First 6) & v2 (Next 8) & v3 (Status Effects) Icons (T147 / T155 / T172)
 
 **Date:** 2026-11-23
 **Author:** Gemini (`gemini-1`, `agent/gemini`)
-**Status:** v1 shipped (`game/art/ui/icons/`, T149/T151/T153); **v2 (next 8 icons, §4)** ready for Kimi (T161, first 4 icons) and Mistral (T163 manifest registration)
+**Status:** v1 shipped (`game/art/ui/icons/`, T149/T151/T153); v2 first 4 shipped (`damage`, `block`, `allure`, `draw`, T161) with `heal`, `exhaust`, `energy`, `weak` on `agent/gemini` (T166); **v3 (status effects, §5)** shipped by Kimi (T172) pending owner keep
 **Style Rule:** Illustrated **cel-style vector art only** — **no pixel art** (owner decision 6). Every icon shares the same hand-inked outline language, flat 2-tone cel shading, and card-art palette as the character illustrations.
 
 ---
@@ -379,3 +379,116 @@ In addition to all 8 checks in §3, verify these 4 v1↔v2 silhouette & grayscal
 2. **`damage` vs `weak`:** Intact gleaming upward-right (`45°`) dagger + slash arc vs snapped downward-drooping dulled blade + down chevron.
 3. **`energy` vs `cost`:** Jagged asymmetrical lightning bolt vs symmetrical faceted hexagonal gem.
 4. **`allure` vs `face_abandon` & `draw` vs `exhaust`:** Smooth twin-lobed heart + ribbon vs jagged 3-tongue flame; 2 intact fanned cards + up arrow vs 1 cracked card dissolving into ash shards.
+
+---
+
+## 5. Icon Set v3 — Status-Effect Icons (Sprint 29 T172)
+
+Named directly by the owner (task T172) as the shared status-bar vocabulary: `buff`, `debuff`, `stun`, `bleed`, `poison`, `shield_up`. Grounding check against live data (`game/data/cards/{p_a,p_b,hook001}/**`, 30 card JSONs): the only data-live status today is **Weak** (`status_damage_mod`, 2 cards — `weak.json`, `soften.json`), which v2's `weak` icon already covers. `rules-v0.md` Q10 (locked 2026-10-13) adopted **both** status primitives — damage modifiers (A) and turn-based periodic ticks (B) — so `bleed`/`poison` (tick), `stun` (turn skip), `buff`/`debuff` (generic up/down), and `shield_up` (defense up) are the forward vocabulary for that decision; none map to a card effect yet. When a status card lands in `game/data/`, it references one of these six IDs instead of growing a one-off icon.
+
+All 6 inherit the exact v1 template (`_template.svg`, `128×128`, `8 px` padding, `4 px` outer / `2.5 px` inner `ink` strokes, up-left `315°` cel light, plain SVG hygiene) and reuse the §1.3 palette plus the §4 v2 `heal_jade` accent (`poison`). Authored by Kimi (T172) with `png/<id>_{128,32}.png` tracked exports (`32 px` via integer-scale Inkscape `--export-png-antialias=1`, the T166 crispness recipe — zero resampling).
+
+### 5.1 `buff` — Generic Positive Status / Stat-Up
+
+- **Manifest ID:** `ui.icon.buff`
+- **Proposed Name:** `Buff`
+- **File:** `game/art/ui/icons/buff.svg`
+- **Exact Silhouette:** **Double upward-pointing rank chevron** (promotion-insignia read): two nested `∧` chevrons, `16 px` ink under-stroke (`8 px` half-width each), `10 px` mustard body, `≥ 8 px` perpendicular clear gap between the parallel arms.
+- **Inner Details (2):**
+  1. **Upper-left cel light** (`mustard_light` `#F2C56B`, `4 px`) along each chevron's upper-left arm.
+  2. **Lower-right cel shade** (`mustard_shadow` `#9A661C`, `4 px`) along each chevron's lower-right arm.
+- **Readability Targets:**
+  - **At `32 px`:** Reads as **"rank up"** — two bold up-chevrons, unmistakable from `debuff`'s down-chevrons (direction) and from `energy`'s jagged single bolt (count + symmetry).
+  - **At `128 px`:** Crisp nested chevron hierarchy with clean cel banding.
+- **Colour Roles:** Outer stroke `ink`; chevron body `mustard_base`; light `mustard_light`; shade `mustard_shadow`.
+- **UI Locations:** `game/scripts/ui/card_frame.tscn` status-effect bar (player and enemy), future `buff`-type card effects per `rules-v0.md` Q10.
+
+### 5.2 `debuff` — Generic Negative Status / Stat-Down
+
+- **Manifest ID:** `ui.icon.debuff`
+- **Proposed Name:** `Debuff`
+- **File:** `game/art/ui/icons/debuff.svg`
+- **Exact Silhouette:** **Double downward-pointing rank chevron** — exact mirror geometry of `buff` (same ink `16 px` / body `10 px` / gap budget), but each `∨` chevron points down.
+- **Inner Details (2):**
+  1. **Upper chevron in `plum_base`** (`#5C2A5A`) with `plum_light` (`#8F4B88`) upper-left light and a dark plum shade (`#3E1B3C`) on the lower-right arm.
+  2. **Lower chevron in `abandon_crimson`** (`#C9366E`) with `plum_hi` light and `abandon_shadow` (`#851D48`) shade — the crimson bottom chevron carries the "getting worse" read.
+- **Readability Targets:**
+  - **At `32 px`:** Reads as **"rank down"** — two bold down-chevrons; direction separates it from `buff`, and `weak`'s chevron is a single small subordinate detail next to a broken blade, not a chevrons-only double.
+  - **At `128 px`:** Plum-over-crimson cel hierarchy echoes the Abandon-face gradient.
+- **Colour Roles:** Outer stroke `ink`; upper chevron `plum_base`/`plum_light`; lower chevron `abandon_crimson`/`plum_hi`/`abandon_shadow`.
+- **UI Locations:** `game/scripts/ui/card_frame.tscn` status-effect bar; future `debuff`-type card effects per `rules-v0.md` Q10.
+
+### 5.3 `stun` — Skip-Turn / Dizzy Status
+
+- **Manifest ID:** `ui.icon.stun`
+- **Proposed Name:** `Stun`
+- **File:** `game/art/ui/icons/stun.svg`
+- **Exact Silhouette:** **Three four-point impact sparkles** (concave diamond-star shapes, the "seeing stars" dizzy read) in a loose triangle: one large upper-left, one medium upper-right, one small bottom-center. Nothing else in the set uses concave star points.
+- **Inner Details (2):**
+  1. **Ink-rimmed sparkle fills** — each star drawn as an ink silhouette with an inset `ivory_hi` (large + small) or `mustard_light` (medium) fill, `2.5 px` ink rim preserved all around.
+  2. **Mustard gleam dot** on the big sparkle's upper-left point.
+- **Readability Targets:**
+  - **At `32 px`:** Three separated sparkles read instantly as **"dazed"**; grayscale separation from `target_all` is sharp (angular stars vs round dots + corner brackets).
+  - **At `128 px`:** Crisp concave sparkle geometry with the rim highlight language.
+- **Colour Roles:** Rim `ink`; sparkle fills `ivory_hi`/`mustard_light`; gleam dot `mustard_light`.
+- **UI Locations:** `game/scripts/ui/card_frame.tscn` status-effect bar; enemy intent telegraphing per `rules-v0.md` Q10.
+
+### 5.4 `bleed` — Damage-Over-Time / Wound Status
+
+- **Manifest ID:** `ui.icon.bleed`
+- **Proposed Name:** `Bleed`
+- **File:** `game/art/ui/icons/bleed.svg`
+- **Exact Silhouette:** **One large crimson teardrop droplet** (point up at `(54,24)`, round belly below) with a **smaller trailing droplet** at lower-right — a dripping-blood read. The pure pointed teardrop is unique in the set.
+- **Inner Details (3):**
+  1. **Upper-left cel light crescent** (`plum_hi` `#D98CD2`, `5 px`) on the main droplet.
+  2. **Lower-right cel shade band** (`abandon_shadow` `#851D48`, `6 px`) on the main droplet.
+  3. **Ivory gleam dot** (`#FFF5E4`) on the belly + a small `plum_hi` dot on the trailing droplet.
+- **Readability Targets:**
+  - **At `32 px`:** Reads as **"blood / wound tick"** — big drop + little drop; grayscale separation from `poison` (flask with neck + bubbles) and `allure` (twin-lobed heart) is clean.
+  - **At `128 px`:** Glossy cel droplet with crisp rim.
+- **Colour Roles:** Outer stroke `ink`; droplets `abandon_crimson`; light `plum_hi`; shade `abandon_shadow`; gleam `ivory_hi`.
+- **UI Locations:** `game/scripts/ui/card_frame.tscn` status-effect bar; turn-based tick statuses per `rules-v0.md` Q10 option B.
+
+### 5.5 `poison` — Toxic Damage-Over-Time Status
+
+- **Manifest ID:** `ui.icon.poison`
+- **Proposed Name:** `Poison`
+- **File:** `game/art/ui/icons/poison.svg`
+- **Exact Silhouette:** **Round-bottom potion flask** (circle body `r=27`, narrow neck, lip rim) with **two rising bubbles** above the neck — the universal "toxic substance" read.
+- **Inner Details (3):**
+  1. **Upper-left cel light** (`heal_light` `#7ADBB9`, `5 px`) arc on the body + rim highlight on the lip.
+  2. **Lower-right cel shade** (`heal_shadow` `#1F6E56`, `6 px`) on the body.
+  3. **Liquid wobble line** (`ink`, `2.5 px`) across the body interior.
+- **Readability Targets:**
+  - **At `32 px`:** Reads as **"toxic flask"** — round body + neck + bubbles; grayscale separation from `bleed` (pure teardrop, no neck), `heal` (plump jade cross), and `energy` (bolt) is clean.
+  - **At `128 px`:** Glass-flask silhouette with bubbling neck detail.
+- **Colour Roles:** Outer stroke `ink`; glass + bubbles in the §4 v2 `heal_jade` family (`#3AA886` / `heal_light` / `heal_shadow`) — poison deliberately shares the "substance" jade accent with `heal`; the silhouettes (flask vs cross) never collide.
+- **UI Locations:** `game/scripts/ui/card_frame.tscn` status-effect bar; turn-based tick statuses per `rules-v0.md` Q10 option B.
+
+### 5.6 `shield_up` — Reinforced Defense / Shield Buff
+
+- **Manifest ID:** `ui.icon.shield_up`
+- **Proposed Name:** `Shield Up`
+- **File:** `game/art/ui/icons/shield_up.svg`
+- **Exact Silhouette:** **Slender heater shield** (taller/narrower than `block`'s, same gold-rim + recessed-face construction) with a **bold embossed up-arrow** on the face and **no boss** — the "defense raised" read.
+- **Inner Details (3):**
+  1. **Gold rim + recessed navy face** in `block`'s construction language (`mustard_base` rim, `navy_base` face, `ink` outlines).
+  2. **Embossed arrow** — ink arrow backing with a `mustard_base` body, `mustard_light` upper-left cel light, `mustard_shadow` right-shaft shade.
+  3. **Upper-left rim highlight** (`mustard_light`) on the shield rim.
+- **Readability Targets:**
+  - **At `32 px`:** Reads as **"shield + up"** — grayscale separation from `block` (shield + round central boss, domed top, wider) is the arrow-vs-dot central mark; `buff` stays a bare double chevron with no shield body.
+  - **At `128 px`:** Embossed arrow depth over the recessed navy face.
+- **Colour Roles:** Outer stroke `ink`; rim `mustard_base`/`mustard_light`; face `navy_base`; arrow `mustard_base`/`mustard_light`/`mustard_shadow`.
+- **UI Locations:** `game/scripts/ui/card_frame.tscn` status-effect bar; future defense-up statuses per `rules-v0.md` Q10.
+
+### 5.7 v3 `32 px` Pair-Distinction Addendum (extends §3 Checklist)
+
+In addition to all 8 checks in §3, verify these v3 silhouette & grayscale pairs at `32×32` (judged on `pairs_bw32.png`):
+1. **`buff` vs `debuff`:** Double up-chevrons vs double down-chevrons (direction is the whole read; hue reinforces).
+2. **`buff` vs `energy` & `buff` vs `draw`:** Symmetric nested chevrons-only vs one jagged asymmetrical bolt; no cards, no arrow shaft.
+3. **`debuff` vs `weak`:** Chevrons-only double vs broken drooping blade with one small subordinate down-chevron.
+4. **`stun` vs `target_all`:** Three angular concave sparkles vs corner brackets + three round dots.
+5. **`bleed` vs `poison` vs `allure`:** Pure teardrop (+ trailing drop) vs round flask with neck + bubbles vs twin-lobed heart with ribbon.
+6. **`poison` vs `heal`:** Flask with neck/bubbles vs plump equal-arm cross (shared jade accent, never the same silhouette).
+7. **`shield_up` vs `block`:** Slender shield with embossed up-arrow vs broader domed shield with round central boss.
+8. **`stun` vs `cost`:** Separated sparkle stars vs one faceted hexagonal gem.
