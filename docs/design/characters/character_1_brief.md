@@ -23,7 +23,7 @@ These stay the same in every condition. Outfit, pose, and expression change; ide
 
 - **Facial Structure**: Anime facial geometry — defined cheekbones, a slender jawline, a longer nasal bridge, and full, softly glossed lips. Eyes are almond-shaped and sharp-cornered with thick dark upper lashes, not large rounded neotenous shapes.
 - **Eyes**: Grey-blue to violet-grey, typically half-lidded. A knowing, unblinking look is her default teasing gaze; reserved states soften or avert it without changing the eye shape or colour.
-- **Hair**: Dark navy to indigo-purple, short-to-shoulder, straight to softly waved, with bangs that frame the temples while leaving her eyebrows and eyes visible. Not waist-length, not crimson, and not bicolour crimson-and-sapphire.
+- **Hair**: Dark navy to indigo-purple. The cut is an unruly, choppy bob with messy bangs and longer layered rockstar-style strands falling down the back of her neck to her upper back. Not waist-length, not crimson, and not bicolour crimson-and-sapphire. How that back length is worn changes with her condition (see the guideline in §5); the cut itself does not.
 - **Skin**: Warm fair white with a healthy pink flush — not pale, and not bronze-tan. Cheeks, nose, and upper chest take a rose tint that deepens in flustered and climax-adjacent states.
 - **Signature Headwear**: A small military-style peaked cap in royal indigo blue, with a gold band and a blue bow. The cap is part of her silhouette in every state; do not drop it when she changes clothes.
 - **Jewelry Constants**: Antique gold hardware and blue sapphires. Gold earrings. Decorative sapphires may appear on clothing as sewn-on or set gems. They are **ornaments on fabric**, not piercings through skin. Do not depict piercing barbells, rings, or holes through the breasts.
@@ -50,7 +50,7 @@ Reserved or climax-adjacent states may shift lighting warmth (cooler and stiller
 
 To stay readable at the shipped standing-sprite resolution and against dark arena backgrounds, her outer silhouette is built from four distinct masses:
 
-1. **Crown & Cap Mass**: The peaked cap plus short-to-shoulder navy hair. The cap bow and crown must stay fully in frame; do not crop them. This replaces the earlier waist-length hair halo.
+1. **Crown & Cap Mass**: The peaked cap plus her choppy navy-indigo bob, with the long back strands either tucked inside the cap or falling to her upper back (see §5). The cap bow and crown must stay fully in frame; do not crop them. This replaces the earlier waist-length hair halo.
 2. **Cinched Core**: In teasing and climax-adjacent states, a narrow open midriff between the bust wrap and the mini-pants, with blue corset side panels framing the waist. In neutral and flustered states, a more closed torso (see §6.3) so the guarded outfit still reads as one solid upper mass.
 3. **Asymmetric Hip Drapes & Hanging Sleeves**: A large frilly blue half-skirt on her left side (viewer’s right) and a clearly smaller, shorter matching frill on her right side (viewer’s left), plus off-shoulder hanging jacket sleeves with gold piping. These give her an A-line lower flare without a floor-length cape.
 4. **Mixed Leg Baseline**: One sheer dark thigh-high (her right leg / viewer’s left) with crossing X straps and a hollow outlined gold heart, the other leg bare, both ending in black stiletto heels with blue ankle wraps. Plant both feet fully in frame on a flat ground plane for the `enemy_sprite` BiRefNet alpha-cutout pipeline.
@@ -61,7 +61,9 @@ Full-body framing is mandatory for reference shots: clear space above the cap an
 
 ## 5. State-Dependent Presentation [Tier: T1]
 
-Her expression, pose, and outfit shift with her condition. Identity (face, hair, cap, palette, proportions) does not. All variants stay at Tier T1: revealing and alluring, with opaque coverage over the bust and lower intimates.
+Her expression, pose, and outfit shift with her condition. Identity (face, hair cut, cap, palette, proportions) does not. All variants stay at Tier T1: revealing and alluring, with opaque coverage over the bust and lower intimates.
+
+**Guideline (hair reveal, 2026-11-23):** Her hair is an unruly, choppy navy-indigo bob with longer layered rockstar-style strands down the back. In `neutral`, `flustered`, and other guarded states she tucks those long back strands up inside her cap, so the silhouette reads shyer and more contained. In `confident`, `teasing`, and other alluring states the cap is tipped or loosened and the full length is revealed. This follows her personality arc. It is a presentation guideline, not a locked shot.
 
 | State ID | Pose & Expression Direction | Outfit Direction |
 | :--- | :--- | :--- |
