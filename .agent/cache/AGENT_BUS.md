@@ -2855,3 +2855,22 @@ Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no download
 - `docs/planning/clip-lessons.md` — the new idle gate hint + stiff-20-step rule under Animation status
 
 Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates), 81 tests OK across the suites (2 new), banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files, no dashboard task filed (Owner review list above instead).
+
+## Sprint 30 (claude, 2026-11-23) — T175–T184
+
+Merged all five branches. Verdicts: frames sheet = keep ("these seem good"), icon sheet incl. damage/block/allure/draw = keep. idle-roster ran (12 fast takes, owner task filed by me), widgets + 20-icon sheet tasks filed. Dashboard Review now opens `game/art/ui`. Same rules: CPU only, no GPU/download, no dashboard tasks (end with `Owner review:`), keep GitHub issues updated, no filter files.
+
+Rig v4 (attack.v4.crops.png) still shows torn sleeve slivers, smeared parts and a duplicate ghost dagger at f24–f48. **The cut-out rig is retired for body swings**; do not iterate it further. Use it only as the FX/smear compositing testbed.
+
+- **T175 (gemini-1, anim):** "attack read without body motion": composite smear arcs + impact flash (`fx/`) over the kept idle-alert frames (decode the keeper `.ogv`, CPU Pillow/ffmpeg), timed ~1 s, output `.ogv` under `temp/renders/clips/measured-cut/`. 100% crops of frames before you call it clean.
+- **T176 (gemini-1, asset):** 6 keyword/rarity icons from `game/data/` (pick the most-used keywords not yet iconed), same template, png exports, regenerate sheets with `game/tools/art/icon_sheet.py`.
+- **T177 (gemini-2, anim):** 100% crop review + ranking of the 12 idle-roster takes in `temp/renders/clips/{strike,block,advance}` (like `idle-rig-review.md`), flag smear/identity/prop problems per take. Docs only; the owner's eye is authority.
+- **T178 (gemini-2, asset):** card back design (5:8, same palette) + 4 rarity gem pips as SVG, png exports, contact sheet.
+- **T179 (gemini-3, anim):** `clip_player` plays an idle `.ogv` with an FX overlay stack triggered by a key (for T175's smear), headless smoke test.
+- **T180 (gemini-3, asset):** a Godot `Theme` resource using the widgets 9-slice set (button states, panel, tooltip) applied to the card browser, with smoke test.
+- **T181 (kimi, anim):** write `docs/planning/rig-retirement.md` (why the cut-out rig fails on swings, stop criteria, what is reusable); then `rig_preview` gets a `--fx-only` mode over a still plate for T175 reuse.
+- **T182 (kimi, asset):** 6 more icons from the spec backlog (`docs/planning/ui-icon-spec.md`) not yet drawn; fix any 32 px pair-distinction failures flagged in `pairs_bw32.png`.
+- **T183 (mistral, anim):** manifest/take-record rows for idle-roster takes the owner marks keep (verdicts via `verdict_export.py`), nothing for undecided; ledger regenerated.
+- **T184 (mistral, asset):** promote owner-kept rows to locked: `ui.icon.*` (kept sheet), `ui.frame.card_*` (kept); rows for widgets/card back stay draft.
+
+Claude: holds the GPU, no sweeps queued; next generation only on owner go.
