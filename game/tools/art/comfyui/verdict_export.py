@@ -40,7 +40,16 @@ VERDICT_SOURCE = "media/verdicts.jsonl"
 
 # Advisory reject-reason tag set (T103c), in report order. Derived from the owner's
 # note text by lowercase substring rules only; advisory, never touches filter files.
-REASON_TAGS = ("aimless", "awkward", "floating-prop", "clipping", "identity", "loop-seam")
+REASON_TAGS = (
+    "aimless",
+    "awkward",
+    "floating-prop",
+    "clipping",
+    "identity",
+    "loop-seam",
+    "point-cloud",
+    "texture-noise",
+)
 REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
     "aimless": (
         "aimless",
@@ -62,6 +71,9 @@ REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
         "face change",
     ),
     "loop-seam": ("loop", "seam", "snap back", "snaps back", "jumps back", "does not return"),
+    # T133: fast-branch Fun Control texture artefacts (owner: "point cloud", "terrible quality")
+    "point-cloud": ("point cloud", "point-cloud", "pointillist", "stipple"),
+    "texture-noise": ("noise", "dither", "fishnet", "checkerboard", "moire", "stipple lattice"),
 }
 
 

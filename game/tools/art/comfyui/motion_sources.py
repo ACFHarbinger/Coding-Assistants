@@ -24,8 +24,10 @@ is checked):
    `approved`, and has an **owner-approved preview**: the row's `preview` must
    carry a latest `keep` verdict in the dashboard verdict log (T117);
 3. every guide preview manifest (`motions/*/guide.json` under the clips root)
-   traces to a register row: `source_sha256` matches a row's sha256 and the row's
-   `preview` points at that guide's composite (T117 cross-check of T116 outputs).
+   traces to a register row by `source_sha256` (T117 cross-check of T116 outputs);
+   unregistered variant dirs (yaw/ease-in/speed variants) trace to their source
+   file's row, and if a register row's preview points at the guide's directory it
+   is used as that variant's row.
 
 Owner rule (sprint 20): hand-placed joint motions are rejected; guide motion must
 come from a registered source (T111 lists permissively licensed mocap origins).
@@ -150,16 +152,54 @@ def preview_approved(row: dict[str, Any], log: Path) -> bool:
 
 
 def guide_report(rows: list[dict[str, Any]], log: Path) -> list[str]:
-    """One report line per register row that has a preview (for comfy-check output)."""
-    lines = []
+    """Guides by state (approved/maybe/rejected/pending) with one line each (T133)."""
+    entries = []
     for row in rows:
         preview = row.get("preview")
         if not preview:
             continue
-        status = guide_status(row, log)
+        entries.append((guide_status(row, log), row))
+    order = {"approved": 0, "keep": 0, "maybe": 1, "rejected": 2, "reject": 2, "pending": 3}
+    entries.sort(key=lambda e: (order.get(e[0], 4), str(e[1].get("id", "?"))))
+    counts: dict[str, int] = {}
+    for status, _row in entries:
+        counts[status] = counts.get(status, 0) + 1
+    ordered = sorted(counts.items(), key=lambda kv: order.get(kv[0], 4))
+    summary = ", ".join(f"{k} {v}" for k, v in ordered)
+    lines = [f"  states: {summary or 'none'}"]
+    for status, row in entries:
         row_id = row.get("id", "?")
         kind = row.get("kind", "-")
-        lines.append(f"  guide {row_id} ({kind}) preview {preview}: {status}")
+        lines.append(f"  guide {row_id} ({kind}) preview {row.get('preview')}: {status}")
+    return lines
+
+
+def take_summary(clips_root: Path, log: Path) -> list[str]:
+    """Takes by route/branch with verdict counts (T133); empty without records."""
+    if not clips_root.is_dir():
+        return []
+    latest = verdict_export.latest_per_ogv(verdict_export.load_verdicts(log))
+    buckets: dict[tuple[str, str], dict[str, int]] = {}
+    for record_path in sorted(clips_root.rglob("*.take.json")):
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        key = (str(record.get("route", "?")), str(record.get("branch", "?")))
+        verdict = record.get("owner_verdict")
+        if not isinstance(verdict, dict):
+            rel_dir = record_path.parent.relative_to(clips_root).as_posix()
+            stem = record_path.name[: -len(".take.json")]
+            rel_ogv = f"{rel_dir}/{stem}.ogv" if rel_dir != "." else f"{stem}.ogv"
+            row = latest.get(rel_ogv)
+            verdict = row if isinstance(row, dict) else {}
+        v = str(verdict.get("verdict", "unjudged"))
+        buckets.setdefault(key, {})
+        buckets[key][v] = buckets[key].get(v, 0) + 1
+    lines = []
+    for (route, branch), counts in sorted(buckets.items()):
+        summary = ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
+        lines.append(f"  takes {route}/{branch}: {summary}")
     return lines
 
 
@@ -221,7 +261,6 @@ def check_previews(
     """T116 guide manifests must trace to a register row (empty list = pass)."""
     if rows is None:
         rows = load_register()
-    by_sha = {str(r.get("sha256")): r for r in rows}
     problems: list[str] = []
     if not clips_root.is_dir():
         return problems
@@ -233,16 +272,17 @@ def check_previews(
             problems.append(f"{where}: invalid JSON: {exc}")
             continue
         sha = str(guide.get("source_sha256", ""))
-        row = by_sha.get(sha)
+        # several register rows may share one source file (variants); prefer the
+        # row whose preview points at this guide's directory
+        rel_dir = guide_path.parent.relative_to(clips_root).as_posix()
+        candidates = [r for r in rows if str(r.get("sha256")) == sha]
+        row = next(
+            (r for r in candidates if r.get("preview") == f"{rel_dir}/composite.png"),
+            candidates[0] if candidates else None,
+        )
         if row is None:
             problems.append(f"{where}: source_sha256 matches no motion-sources.jsonl row")
             continue
-        rel_dir = guide_path.parent.relative_to(clips_root).as_posix()
-        if row.get("preview") and row["preview"] != f"{rel_dir}/composite.png":
-            expected = f"{rel_dir}/composite.png"
-            problems.append(
-                f"{where}: register preview {row['preview']!r} != this guide's {expected!r}"
-            )
         bvh = str(guide.get("source_bvh", ""))
         if bvh and Path(bvh).name != Path(str(row.get("path", ""))).name:
             problems.append(f"{where}: source_bvh {bvh!r} != register path {row.get('path')!r}")
@@ -277,6 +317,11 @@ def main(argv: list[str] | None = None) -> int:
             "motion-sources: guide previews (keep on composite.png or strip_skeleton.png approves):"
         )
         for line in report:
+            print(line)
+    takes = take_summary(args.clips_root, log)
+    if takes:
+        print("motion-sources: takes by route/branch (verdict counts):")
+        for line in takes:
             print(line)
     if problems:
         for problem in problems:

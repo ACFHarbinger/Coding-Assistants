@@ -64,6 +64,14 @@ RULES = [
         "`clips/motion-sources.jsonl` and `motion_sources.py`.",
         "motion strip verdicts ts 1795369472/1795369475; sprint-20 decision",
     ),
+    (
+        "Fast branch (4-step LoRA) + Fun Control = unusable texture noise: point-cloud in "
+        "{point_cloud}, texture-noise in {texture_noise} of {judged} judged takes (both fun-slash "
+        "fast takes). Run fun_control on the 20-step branch only; slowing the guide does not "
+        "help (the s075 preview was rejected too).",
+        "fun-slash fast rejects ts 1795387531/1795387534; "
+        "s075 preview reject ts 1795387553-1795387558",
+    ),
 ]
 
 

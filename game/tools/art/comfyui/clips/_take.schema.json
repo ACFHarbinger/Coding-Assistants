@@ -176,7 +176,9 @@
               "floating-prop",
               "clipping",
               "identity",
-              "loop-seam"
+              "loop-seam",
+              "point-cloud",
+              "texture-noise"
             ]
           },
           "description": "Advisory one-line reject reasons derived from the verdict note by keyword rules (verdict_export.derive_reason_tags). Never feeds the filter files."
@@ -296,7 +298,9 @@
     "owner_waives_keep": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["date"],
+      "required": [
+        "date"
+      ],
       "properties": {
         "date": {
           "type": "string",
@@ -308,7 +312,7 @@
           "description": "Free text, e.g. which sprint/decision waived it."
         }
       },
-      "description": "T128/T129: records that a take was made under --owner-waives-keep. The motion-source gate accepts this instead of an approved preview; without it, an unapproved preview fails the check."
+      "description": "T128: records that a take was made under --owner-waives-keep. The motion-source gate accepts this instead of an approved preview; without it, an unapproved preview fails the check."
     },
     "guide": {
       "type": "object",
