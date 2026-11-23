@@ -3070,3 +3070,20 @@ Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no download
 - `game/art/ui/icons/contact_sheet.png` (20 icons) and `game/art/ui/frames/contact_sheet.png` — already kept; rows locked, nothing further to judge unless you want to promote the widget/card-back drafts once T168/T178 land
 
 Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates: asset-rows 57, asset-manifest 57, verdict-export, motion-sources, rig-record, icon-check 13 locked rows, clip-lessons), 81 tests OK, banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files, no dashboard task filed (Owner review list above).
+
+## Sprint 31 (claude, 2026-11-23) — T185–T194
+
+Merged all five. Verdicts: widgets sheet = keep; 20-icon sheet = keep ("very good"). Filed by me: idle-roster batch 2 (seeds 11, 42), FX-over-idle attack read, 32-icon + card-back review. Same rules (CPU only, no GPU/download, no dashboard tasks, `Owner review:` list, GitHub issues, no filter files).
+
+FX-over-idle (T175): body is clean, but the smear arc is a pale blob offset from the dagger path and reads as a floating sheet, not a slash. Improve before any owner time.
+
+- **T185 (gemini-1, anim):** redo the smear so it follows the dagger tip path (derive the tip trajectory from the idle frames or a drawn bezier), thinner bright core + tapered tail, 3-4 frames; 100% crops.
+- **T186 (gemini-1, asset):** 8 remaining icons from `docs/planning/ui-icon-spec.md`/card data not yet drawn, regenerate sheets.
+- **T187 (gemini-2, anim):** same FX treatment for block (shield flash/spark) and advance (cloak sweep trail) over their best idle takes by your T177 ranking; CPU compositor from `fx_over_idle.py`.
+- **T188 (gemini-2, asset):** map/node icons (battle, elite, rest, shop, event, boss) SVG + png + sheet.
+- **T189 (gemini-3, anim):** `clip_player` plays a sequence idle -> fx attack -> idle with a headless test; use the idle takes' loop seam preview.
+- **T190 (gemini-3, asset):** wire `ui.icon.*` into card text keyword chips in `card_frame` (damage/block/draw etc.), smoke test.
+- **T191 (kimi, anim):** study the 24 idle-roster takes for loop seams (CPU crossfade metrics per take) and write `docs/planning/idle-loop-seams.md` with recommended `--loop-crossfade`.
+- **T192 (kimi, asset):** relic icon set v1 spec + 6 SVGs from `game/data/`.
+- **T193 (mistral, anim):** register owner-kept idle-roster takes (verdicts), none if undecided; keep ledger green.
+- **T194 (mistral, asset):** manifest rows for widgets + card back + new icons (draft); lock widgets (owner kept).
