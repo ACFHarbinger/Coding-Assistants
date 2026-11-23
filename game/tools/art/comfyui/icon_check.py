@@ -105,11 +105,6 @@ def check_icon_entry(entry: dict[str, Any]) -> list[str]:
         problems.append(f"{where}: SVG not found at res://{ICON_DIR}/{short}.svg")
         return problems
     problems.extend(f"{where}: SVG {p}" for p in svg_problems(svg.read_text(encoding="utf-8")))
-    png = GAME_DIR / ICON_DIR / "png" / f"{short}_{EXPORT_SIZE}.png"
-    if not png.is_file():
-        problems.append(
-            f"{where}: PNG export not found at res://{ICON_DIR}/png/{short}_{EXPORT_SIZE}.png"
-        )
     png: Path | None = None
     for export_dir in ("png", "exports"):  # png/ canonical since T161
         candidate = GAME_DIR / ICON_DIR / export_dir / f"{short}_{EXPORT_SIZE}.png"

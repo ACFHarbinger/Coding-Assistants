@@ -129,7 +129,7 @@ class IconCheckTests(unittest.TestCase):
 
     def test_png_dir_canonical_since_t161(self) -> None:
         png_dir = self.game / "art/ui/icons/png"
-        png_dir.mkdir()
+        png_dir.mkdir(exist_ok=True)
         (png_dir / "cost_128.png").write_bytes(_png(128, 128))
         (self.game / "art/ui/icons/cost.svg").write_text(CLEAN_SVG, encoding="utf-8")
         self._write_manifest(_entry("cost", status="locked"))
@@ -143,7 +143,7 @@ class IconCheckTests(unittest.TestCase):
         self.assertEqual(len(lines), 1)
         self.assertIn("ui.icon.cost [draft]", lines[0])
         self.assertIn("svg", lines[0])
-        self.assertIn("exports/cost_128.png 128x128", lines[0])
+        self.assertIn("png/cost_128.png 128x128", lines[0])
 
     def test_no_icon_rows_is_ok(self) -> None:
         self._write_manifest(
