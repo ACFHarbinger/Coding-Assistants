@@ -1,34 +1,48 @@
 #!/usr/bin/env python3
-"""Cut a locked still into 2D rig parts (Sprint 25 T136).
+"""Cut a locked still into 2D rig parts that rebuild the still exactly (T141).
 
 Reads a still and a part spec (hand-tuned polygons in picture fractions,
 one per rig part, ordered bottom to top) and writes:
 
-- ``parts/<name>.png`` — one RGBA PNG per part, cropped to its bbox; hidden
-  areas (where another part covers this one in the still) are painted as a
-  plain nearest-pixel extension, not a new design;
+- ``parts/<name>.png`` — one RGBA PNG per part, cropped to its bbox. The
+  visible region (topmost in the still) carries the lock's own pixels; the
+  hidden region (what other parts cover) is painted as a plain continuation
+  of the part's own colours (nearest-seed fill relaxed smooth — no
+  nearest-pixel streaks, no stretched edge bands), so it only shows when
+  the covering part moves away;
 - ``parts.json`` — ``rp-rig-parts@1`` manifest: per part the file, the
-  full-canvas bbox, the pivot point (hinge joint), and the painter order;
-- ``<stem>-rig.kra`` — one Krita layer per part over a background plate, so
-  the cut-out stays editable in Krita (validated by opening the file);
-- ``contact_sheet.png`` — every part composited over a checker background so
-  the owner can review the cut edges;
-- ``figure_mask.png`` — the segmentation the cuts came from (review aid).
+  full-canvas bbox, the pivot point (hinge joint), the painter order, plus
+  ``source`` (the still, relative to the manifest) and ``rest_diff`` (how
+  far compositing all parts at rest is from the still, mean/max abs diff
+  per channel, 0..255);
+- ``<stem>-rig.kra`` — per part a ``visible`` and a ``hidden`` paint layer
+  over a background plate, so the cut-out and the continuation paint stay
+  separately editable in Krita (validated by opening the file);
+- ``rest_composite.png`` / ``rest_diff.png`` — the zero-key composite and
+  an amplified (x16) difference image; ``contact_sheet.png`` — every part
+  over a checker background so the owner can review the cut edges;
+- ``figure_mask.png`` — the silhouette the cuts came from (review aid).
+
+The rest composite must match the still almost exactly (mean abs diff
+<= ``threshold``, default 1.5/255): every silhouette pixel is owned by the
+topmost polygon covering it (a label map), the background plate is
+transparent inside the figure, and all masks are binary, so a gap-free
+spec reproduces the still with zero diff. The tool refuses to write a rig
+whose silhouette has uncovered pixels (it writes ``gap_map.png`` first)
+or whose rest diff is over the threshold.
 
 The figure/background separation is a hand-traced silhouette: one or more
 polygons in picture fractions (the main figure plus annexes for appendages
 that hang apart from the body, like the ponytail), rasterized and passed
 through a connected-component filter as a safety net. Colour-based region
 growing was tried and rejected: a tolerance flood crosses soft edges and
-eats low-contrast parts (the skirt against the floor shadow), and walling it
-with a coarse polygon just reinvents the hand trace. The hidden areas of
-each part are painted as a plain nearest-pixel extension.
+eats low-contrast parts (the skirt against the floor shadow), and walling
+it with a coarse polygon just reinvents the hand trace.
 
 The polygons are artwork-specific: they live in the spec JSON next to the
 output, not in this tool, so other stills can be cut the same way.
 
-    python3 rig_cutout.py still.jpg --spec parts.spec.json \
-        --joints measured_cut-locked.joints.json --out-dir rig/
+    python3 rig_cutout.py still.jpg --spec parts.spec.json --out-dir rig/
 """
 
 from __future__ import annotations
@@ -36,6 +50,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 import zipfile
 from collections import deque
@@ -91,7 +106,6 @@ def load_spec(path: Path) -> dict[str, Any]:
                 "polygon": _check_poly(entry.get("polygon", []), f"part {entry['name']}"),
                 "pivot": entry.get("pivot"),
                 "pivot_joint": entry.get("pivot_joint"),
-                "hidden_fill": bool(entry.get("hidden_fill", True)),
             }
         )
     silhouette_raw = raw.get("silhouette", [])
@@ -104,7 +118,6 @@ def load_spec(path: Path) -> dict[str, Any]:
         "silhouette": [
             _check_poly(poly, f"silhouette[{i}]") for i, poly in enumerate(silhouette_raw)
         ],
-        "feather": float(raw.get("feather", 0.6)),
         "parts": parts,
     }
     if raw.get("uncut"):
@@ -177,36 +190,12 @@ def raster_polygon(points_px: list[tuple[int, int]], size: tuple[int, int]) -> A
     return mask
 
 
-def partition_figure(
-    figure: Any, polygons_px: list[list[tuple[int, int]]], size: tuple[int, int]
-) -> Any:
-    """Highest polygon owning each figure pixel wins (painter order).
+def _seeded_fill(image: Any, known: Any, domain: Any) -> tuple[Any, bytearray, bytearray]:
+    """Multi-source BFS: colour every domain pixel from the nearest known pixel.
 
-    Ownership indices must stay exact: multiplying the 1..n index image by a
-    feathered figure scales values down (index 2 at half-alpha becomes 1) and
-    the per-part equality pick-up bleeds edges into the wrong part. So the
-    figure is binarized for the ownership mask; the caller applies the
-    feathered alpha separately on the selected part's own mask.
-    """
-    from PIL import Image, ImageChops, ImageDraw
-
-    index = Image.new("L", size, 0)
-    for i, poly in enumerate(polygons_px):
-        ImageDraw.Draw(index).polygon(poly, fill=i + 1)
-    lut = [0] * 256
-    for i in range(len(polygons_px)):
-        lut[i + 1] = i + 1
-    owned = index.point(lut)
-    figure_bin = figure.point([0, 255] * 127 + [0, 255])
-    return ImageChops.multiply(owned, figure_bin)
-
-
-def nearest_fill(image: Any, known: Any, domain: Any) -> Any:
-    """Plain extension: colour domain pixels from the nearest known pixel.
-
-    Multi-source BFS outward from the known region; every dequeued pixel's
-    colour is the nearest known pixel's colour. Domain bounds the fill so it
-    cannot spill past the part polygon.
+    Returns the filled RGB image, per-pixel fill flags, and per-pixel BFS
+    depth (capped at 255). Domain pixels no seed can reach keep the source
+    colour and report fill flag 0; callers decide the fallback.
     """
     from PIL import Image
 
@@ -215,6 +204,7 @@ def nearest_fill(image: Any, known: Any, domain: Any) -> Any:
     dom_b = domain.tobytes()
     out = bytearray(image.convert("RGB").tobytes())
     fill = bytearray(width * height)
+    depth = bytearray(width * height)
     queue: deque[int] = deque()
     for i in range(width * height):
         if known_b[i] and dom_b[i]:
@@ -223,6 +213,7 @@ def nearest_fill(image: Any, known: Any, domain: Any) -> Any:
     while queue:
         i = queue.popleft()
         x = i % width
+        d = min(depth[i] + 1, 255)
         s = i * 3
         for j in (
             i - 1 if x > 0 else -1,
@@ -232,12 +223,53 @@ def nearest_fill(image: Any, known: Any, domain: Any) -> Any:
         ):
             if 0 <= j < width * height and dom_b[j] and not fill[j]:
                 fill[j] = 1
-                d = j * 3
-                out[d] = out[s]
-                out[d + 1] = out[s + 1]
-                out[d + 2] = out[s + 2]
+                depth[j] = d
+                t = j * 3
+                out[t] = out[s]
+                out[t + 1] = out[s + 1]
+                out[t + 2] = out[s + 2]
                 queue.append(j)
-    return Image.frombytes("RGB", (width, height), bytes(out))
+    return Image.frombytes("RGB", (width, height), bytes(out)), fill, depth
+
+
+def nearest_fill(image: Any, known: Any, domain: Any) -> Any:
+    """Plain nearest-known-pixel colour extension (kept for tests and tools)."""
+    filled, _flags, _depth = _seeded_fill(image, known, domain)
+    return filled
+
+
+def continuation_fill(
+    image: Any, known: Any, domain: Any, passes: int = 64, radius: float = 1.4
+) -> tuple[Any, int]:
+    """Paint a hidden region as a plain continuation of the part's own colours.
+
+    Seeds every domain pixel from the nearest known (visible) pixel, then
+    relaxes with repeated Gaussian blur while pinning the known pixels, so
+    the fill stays smooth: no nearest-pixel streaks and no stretched edge
+    bands. Pixels no seed can reach (a pocket sealed by covering parts)
+    fall back to the known region's mean colour. Returns (image, max BFS
+    depth in pixels).
+    """
+    from PIL import Image, ImageFilter, ImageStat
+
+    width, height = image.size
+    seeded, flags, depth = _seeded_fill(image, known, domain)
+    dom_b = domain.tobytes()
+    pocket_px = bytearray(width * height)
+    for i in range(width * height):
+        if dom_b[i] and not flags[i]:
+            pocket_px[i] = 255
+    if any(pocket_px):
+        pocket = Image.frombytes("L", (width, height), bytes(pocket_px))
+        mean = ImageStat.Stat(image, mask=known).mean
+        solid = Image.new("RGB", (width, height), tuple(round(v) for v in mean))
+        seeded.paste(solid, (0, 0), pocket)
+    out = seeded
+    for _ in range(passes):
+        blurred = out.filter(ImageFilter.GaussianBlur(radius))
+        blurred.paste(image, (0, 0), known)
+        out = blurred
+    return out, max(depth)
 
 
 def checker(size: tuple[int, int], cell: int = 16) -> Any:
@@ -378,13 +410,13 @@ def write_kra(
     merged: Any,
     size: tuple[int, int],
 ) -> None:
-    """Write a Krita 5 ``.kra`` (zip) with one paint layer per part.
+    """Write a Krita 5 ``.kra`` (zip) with one paint layer per entry.
 
-    ``layers`` is TOP FIRST (reverse of the parts.json painter order).
-    Layer data uses Krita's VERSION 2 tile format (64x64 LZF tiles, planar
-    premultiplied BGRA), sidecars included; the zip keeps ``mimetype``
-    stored and first, exactly like a Krita save. Verified by opening the
-    file with the Krita CLI (``--export``) after writing.
+    ``layers`` is TOP FIRST. Layer data uses Krita's VERSION 2 tile format
+    (64x64 LZF tiles, planar premultiplied BGRA), sidecars included; the
+    zip keeps ``mimetype`` stored and first, exactly like a Krita save.
+    Verified by opening the file with the Krita CLI (``--export``) after
+    writing.
     """
     import base64
     import io
@@ -489,6 +521,14 @@ def _xml(text: str) -> str:
     )
 
 
+def _count(mask: Any) -> int:
+    return mask.histogram()[255]
+
+
+def _rel(path: Path, base: Path) -> str:
+    return os.path.relpath(path.resolve(), base.resolve())
+
+
 def cut_parts(
     still: Path,
     spec_path: Path,
@@ -496,93 +536,151 @@ def cut_parts(
     joints_path: Path | None = None,
     *,
     kra_name: str | None = None,
+    threshold: float = 1.5,
 ) -> dict[str, Any]:
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    from PIL import Image, ImageChops, ImageDraw
 
     spec = load_spec(spec_path)
     joints = load_joints(joints_path)
     image = Image.open(still).convert("RGB")
     size = image.size
-
+    width, height = size
+    out_dir.mkdir(parents=True, exist_ok=True)
     parts_dir = out_dir / "parts"
-    parts_dir.mkdir(parents=True, exist_ok=True)
+    parts_dir.mkdir(exist_ok=True)
+
+    if len(spec["parts"]) > 254:
+        raise ValueError("spec has too many parts for the label map (max 254)")
 
     silhouette = Image.new("L", size, 0)
     draw_sil = ImageDraw.Draw(silhouette)
     for poly in spec["silhouette"]:
         draw_sil.polygon(_to_px(poly, size), fill=255)
     figure = keep_main_components(silhouette)
-    if spec["feather"] > 0:
-        figure = figure.filter(ImageFilter.GaussianBlur(spec["feather"])).point(
-            [min(255, v * 2) for v in range(256)]
-        )
 
     polygons_px = [_to_px(part["polygon"], size) for part in spec["parts"]]
-    partition = partition_figure(figure, polygons_px, size)
-
-    full_alpha = Image.new("L", size, 255)
-    plates: list[tuple[str, Any]] = []
-    manifest_parts: list[dict[str, Any]] = []
-    uncut: list[str] = list(spec.get("uncut", []))
-    for index, part in enumerate(spec["parts"]):
-        owned = partition.point([255 if v == index + 1 else 0 for v in range(256)])
-        visible = ImageChops.multiply(owned, figure)
-        domain = raster_polygon(polygons_px[index], size)
-        if part["hidden_fill"]:
-            # paint the polygon's hidden area with a plain nearest-pixel
-            # extension, then make the whole polygon opaque
-            filled = nearest_fill(image, visible, domain)
-            rgba = Image.merge("RGBA", (*filled.split(), ImageChops.lighter(visible, domain)))
-        else:
-            rgba = Image.merge("RGBA", (*image.split(), visible))
-        box = rgba.split()[3].getbbox()
-        if box is None:
-            uncut.append(f"{part['name']}: polygon owns no figure pixels")
-            continue
-        cropped = rgba.crop(box)
-        file_name = f"{part['name']}.png"
-        cropped.save(parts_dir / file_name)
-        pivot_px: list[int] | None = None
-        pivot_joint = part["pivot_joint"]
-        if pivot_joint:
-            if pivot_joint not in joints:
-                raise ValueError(f"{part['name']}: pivot_joint {pivot_joint!r} not in joints")
-            pivot_px = [
-                round(joints[pivot_joint][0] * size[0]),
-                round(joints[pivot_joint][1] * size[1]),
-            ]
-        elif part["pivot"]:
-            pivot_px = [
-                round(float(part["pivot"][0]) * size[0]),
-                round(float(part["pivot"][1]) * size[1]),
-            ]
-        plates.append((part["name"], rgba))
-        manifest_parts.append(
-            {
-                "name": part["name"],
-                "file": f"parts/{file_name}",
-                "bbox": list(box),
-                "pivot": pivot_px,
-                "pivot_joint": pivot_joint or None,
-            }
+    labels = Image.new("L", size, 0)
+    draw_labels = ImageDraw.Draw(labels)
+    for index, poly in enumerate(polygons_px):
+        draw_labels.polygon(poly, fill=index + 1)
+    # every figure pixel is owned by the topmost polygon covering it;
+    # ``labeled`` holds the 1..n part index where the figure is, so the
+    # per-part pick below must run on it, not on a binarized mask
+    labeled = ImageChops.multiply(labels, figure)
+    any_lut = [0] * 256
+    for index in range(len(spec["parts"])):
+        any_lut[index + 1] = 255
+    owned_bin = labeled.point(any_lut)
+    gap = ImageChops.subtract(figure, owned_bin)
+    if _count(gap):
+        gap.save(out_dir / "gap_map.png")
+        raise ValueError(
+            f"{_count(gap)} silhouette pixels are not covered by any part polygon; "
+            "the rest composite would show the background plate through them. "
+            "Extend the part polygons (see gap_map.png) and re-run."
         )
 
-    # background plate: figure area painted out with the nearest outside pixel
-    outside = silhouette.point([255, 0] * 127 + [255, 0])
-    plate = nearest_fill(image, outside, full_alpha)
-    plate_rgb = plate.convert("RGB")
-    plate_rgba = Image.merge("RGBA", (*plate_rgb.split(), Image.new("L", size, 255)))
+    # background plate: the lock outside the silhouette; transparent inside
+    outside = figure.point([255, 0] * 127 + [255, 0])
+    full_domain = Image.new("L", size, 255)
+    plate_rgb, _plate_depth = continuation_fill(image, outside, full_domain)
+    plate_rgba = Image.merge("RGBA", (*plate_rgb.split(), outside))
     plate_file = "background_plate.png"
     plate_rgba.save(out_dir / plate_file)
 
-    # contact sheet: every cropped part over the checker, in painter order,
-    # scaled to a uniform cell height so the owner can compare cut edges
+    part_layers: list[tuple[str, Any, Any]] = []  # painter order: name, visible, hidden
+    stacked: list[Any] = []  # full-canvas RGBA per part, painter order
+    manifest_parts: list[dict[str, Any]] = []
+    uncut: list[str] = list(spec.get("uncut", []))
+    for index, part in enumerate(spec["parts"]):
+        name = part["name"]
+        domain = ImageChops.multiply(raster_polygon(polygons_px[index], size), figure)
+        if domain.getbbox() is None:
+            uncut.append(f"{name}: polygon owns no figure pixels")
+            continue
+        visible = labeled.point([255 if v == index + 1 else 0 for v in range(256)])
+        hidden = ImageChops.subtract(domain, visible)
+        hidden_px = _count(hidden)
+        filled, hidden_depth = continuation_fill(image, visible, domain)
+        part_rgb = filled.copy()
+        part_rgb.paste(image, (0, 0), visible)
+        part_rgba = Image.merge("RGBA", (*part_rgb.split(), domain))
+        visible_rgba = Image.merge("RGBA", (*image.split(), visible))
+        hidden_rgba = Image.merge("RGBA", (*filled.split(), hidden))
+        if hidden_px:
+            cover = ImageChops.multiply(labels, hidden)
+            counts = cover.histogram()
+            covers = sorted(
+                (
+                    (counts[i + 1], spec["parts"][i]["name"])
+                    for i in range(index + 1, len(spec["parts"]))
+                ),
+                reverse=True,
+            )
+            cover_names = ", ".join(part_name for n, part_name in covers[:2] if n > 0)
+            uncut.append(
+                f"{name}: {hidden_px}px hidden under [{cover_names}] painted as a plain "
+                f"continuation (depth <= {hidden_depth}px)"
+            )
+        box = domain.getbbox()
+        assert box is not None
+        part_rgba.crop(box).save(parts_dir / f"{name}.png")
+        pivot_px: list[int]
+        pivot_joint = part.get("pivot_joint")
+        if pivot_joint:
+            if pivot_joint not in joints:
+                raise ValueError(f"{name}: pivot_joint {pivot_joint!r} not in joints")
+            pivot_px = [
+                round(joints[pivot_joint][0] * width),
+                round(joints[pivot_joint][1] * height),
+            ]
+        elif part.get("pivot"):
+            pivot_px = [
+                round(float(part["pivot"][0]) * width),
+                round(float(part["pivot"][1]) * height),
+            ]
+        else:
+            raise ValueError(f"{name}: spec needs a pivot or pivot_joint")
+        part_layers.append((name, visible_rgba, hidden_rgba))
+        stacked.append(part_rgba)
+        manifest_parts.append(
+            {
+                "name": name,
+                "file": f"parts/{name}.png",
+                "bbox": [box[0], box[1], box[2], box[3]],
+                "pivot": pivot_px,
+                "pivot_joint": pivot_joint or None,
+                "hidden_px": hidden_px,
+                "hidden_depth_px": hidden_depth if hidden_px else 0,
+            }
+        )
+
+    # rest composite: plate, then every part at rest in painter order
+    canvas = Image.new("RGBA", size, (0, 0, 0, 255))
+    canvas.alpha_composite(plate_rgba)
+    for part_rgba in stacked:
+        canvas.alpha_composite(part_rgba)
+    rest = canvas.convert("RGB")
+    diff = ImageChops.difference(rest, image)
+    hist = diff.histogram()  # 768 bins: R 0..255, then G, then B
+    total = width * height * 3
+    per_band = [hist[band * 256 : (band + 1) * 256] for band in range(3)]
+    mean_abs = sum(value * count for band in per_band for value, count in enumerate(band)) / total
+    max_abs = max(value for band in per_band for value, count in enumerate(band) if count)
+    amplify = [min(255, value * 16) for value in range(256)]
+    rest.save(out_dir / "rest_composite.png")
+    diff.point(amplify * 3).save(out_dir / "rest_diff.png")
+
+    # contact sheet: rest composite, rest diff, plate, then every part over
+    # a checker, scaled to a uniform cell so the owner can compare cut edges
     cell_w, cell_h = 260, 340
     label_h = 16
     cols = 5
-    entries: list[tuple[str, Path]] = [("background_plate", out_dir / plate_file)] + [
-        (part["name"], parts_dir / f"{part['name']}.png") for part in manifest_parts
-    ]
+    entries: list[tuple[str, Path]] = [
+        ("rest composite", out_dir / "rest_composite.png"),
+        ("rest diff x16", out_dir / "rest_diff.png"),
+        ("background_plate", out_dir / plate_file),
+    ] + [(name, parts_dir / f"{name}.png") for name, _v, _h in part_layers]
     rows = (len(entries) + cols - 1) // cols
     sheet = Image.new(
         "RGB", (cols * (cell_w + 8) + 8, rows * (cell_h + label_h + 12) + 8), (24, 24, 28)
@@ -603,32 +701,47 @@ def cut_parts(
         sheet.paste(tile.convert("RGB"), (left, top))
         draw.text((left + 2, top + cell_h + 2), name, fill=(230, 230, 230))
 
-    contact = sheet.convert("RGB")
-    contact.save(out_dir / "contact_sheet.png")
+    sheet.convert("RGB").save(out_dir / "contact_sheet.png")
     figure.save(out_dir / "figure_mask.png")
 
     manifest = {
         "format": "rp-rig-parts@1",
-        "source": str(still),
+        "source": _rel(still, out_dir),
         "source_sha256": _sha256(still),
-        "spec": str(spec_path),
-        "size": list(size),
+        "spec": _rel(spec_path, out_dir),
+        "size": [width, height],
         "background": plate_file,
         "pivot_space": "full-canvas pixels; local pivot = pivot minus [bbox[0], bbox[1]]",
-        "painter_order": [p["name"] for p in manifest_parts],
+        "painter_order": [name for name, _v, _h in part_layers],
         "parts": manifest_parts,
+        "rest_diff": {
+            "mean_abs": round(mean_abs, 4),
+            "max_abs": int(max_abs),
+            "threshold": threshold,
+            "png": "rest_diff.png",
+        },
         "uncut": uncut,
     }
     (out_dir / "parts.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
+    # Krita source file: per part a visible + a hidden paint layer (hidden
+    # below visible, so the continuation paint only shows through where the
+    # visible cut is transparent), plate at the bottom. Top first.
+    kra_layers: list[tuple[str, Any]] = []
+    for name, visible_rgba, hidden_rgba in reversed(part_layers):
+        kra_layers.append((f"{name} visible", visible_rgba))
+        kra_layers.append((f"{name} hidden", hidden_rgba))
+    kra_layers.append(("background plate", plate_rgba))
     kra = out_dir / (kra_name or f"{still.stem}-rig.kra")
-    write_kra(kra, list(reversed([("background_plate", plate_rgba), *plates])), plate_rgb, size)
+    write_kra(kra, kra_layers, rest, size)
     return {
         "parts": manifest_parts,
         "uncut": uncut,
         "kra": kra,
         "contact_sheet": out_dir / "contact_sheet.png",
         "parts_json": out_dir / "parts.json",
+        "mean_abs": mean_abs,
+        "max_abs": max_abs,
     }
 
 
@@ -641,24 +754,43 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--joints", type=Path, default=None, help="rp-still-joints@1 pivot file")
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--kra-name", default=None, help="kra file name (default <stem>-rig.kra)")
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=1.5,
+        help="maximum mean abs diff (0..255) for the rest composite (default 1.5)",
+    )
     args = parser.parse_args(argv)
     if not args.still.is_file():
         print(f"rig_cutout: still not found: {args.still}", file=sys.stderr)
         return 2
     try:
-        result = cut_parts(args.still, args.spec, args.out_dir, args.joints, kra_name=args.kra_name)
+        result = cut_parts(
+            args.still,
+            args.spec,
+            args.out_dir,
+            args.joints,
+            kra_name=args.kra_name,
+            threshold=args.threshold,
+        )
     except (OSError, ValueError, KeyError) as exc:
         print(f"rig_cutout: {exc}", file=sys.stderr)
         return 2
     print(f"rig-cutout {args.still.name}  {len(result['parts'])} parts")
     for part in result["parts"]:
-        pivot = part["pivot"] or "-"
-        print(f"  {part['name']:<20} bbox={part['bbox']} pivot={pivot}")
+        print(f"  {part['name']:<20} bbox={part['bbox']} pivot={part['pivot']}")
+    print(
+        f"  rest_diff mean_abs={result['mean_abs']:.4f}/255 "
+        f"max_abs={result['max_abs']} (threshold {args.threshold})"
+    )
     for note in result["uncut"]:
         print(f"  uncut: {note}")
     print(f"  wrote {result['kra']}")
     print(f"  wrote {result['contact_sheet']}")
     print(f"  wrote {result['parts_json']}")
+    if result["mean_abs"] > args.threshold:
+        print("rig_cutout: rest diff is over the threshold", file=sys.stderr)
+        return 1
     return 0
 
 

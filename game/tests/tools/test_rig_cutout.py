@@ -17,13 +17,13 @@ from PIL import Image  # noqa: E402
 
 
 def _fixture(tmp: Path) -> tuple[Path, Path, Path]:
-    """96x80: blue background, red disk (the figure), one joint near center."""
+    """96x80: blue background, red hexagon figure, one joint near center."""
     still = tmp / "still.png"
     image = Image.new("RGB", (96, 80), (0, 0, 200))
-    for y in range(80):
-        for x in range(96):
-            if (x - 48) ** 2 + (y - 40) ** 2 <= 30**2:
-                image.putpixel((x, y), (200, 30, 30))
+    hexagon = [(19, 8), (72, 8), (82, 40), (67, 72), (29, 72), (14, 40)]
+    from PIL import ImageDraw
+
+    ImageDraw.Draw(image).polygon(hexagon, fill=(200, 30, 30))
     image.save(still)
     joints = tmp / "joints.json"
     joints.write_text(
@@ -131,6 +131,26 @@ class FillTests(unittest.TestCase):
         out = rig_cutout.nearest_fill(image, known, Image.new("L", (40, 40), 255))
         self.assertEqual(out.getpixel((20, 20)), (200, 50, 50))
 
+    def test_sealed_pocket_gets_mean_colour(self):
+        image = Image.new("RGB", (30, 30), (10, 200, 10))
+        known = Image.new("L", (30, 30), 0)
+        from PIL import ImageDraw
+
+        ImageDraw.Draw(known).rectangle((2, 2, 27, 27), outline=255, width=1)
+        out, _depth = rig_cutout.continuation_fill(image, known, Image.new("L", (30, 30), 255))
+        self.assertEqual(out.getpixel((15, 15)), (10, 200, 10))
+
+    def test_continuation_fill_keeps_known_pixels(self):
+        image = Image.new("RGB", (40, 40), (200, 50, 50))
+        image.putpixel((0, 20), (1, 2, 3))
+        known = Image.new("L", (40, 40), 0)
+        for y in range(40):
+            known.putpixel((0, y), 255)
+        out, _depth = rig_cutout.continuation_fill(image, known, Image.new("L", (40, 40), 255))
+        self.assertEqual(out.getpixel((0, 20)), (1, 2, 3))
+        for channel, want in zip(out.getpixel((20, 20)), (200, 50, 50), strict=True):
+            self.assertLessEqual(abs(channel - want), 20)
+
     def test_lzf_roundtrip(self):
         pattern = bytes(range(256)) * 8 + bytes([7]) * 500 + bytes(range(64)) * 40
         packed = rig_cutout._lzf_compress(pattern)
@@ -192,42 +212,95 @@ class CutPartsTests(unittest.TestCase):
             out_dir = tmp / "rig"
             result = rig_cutout.cut_parts(still, spec, out_dir, joints)
             self.assertEqual([p["name"] for p in result["parts"]], ["lower", "upper"])
+            self.assertEqual(result["mean_abs"], 0.0)
+            self.assertEqual(result["max_abs"], 0)
 
             manifest = json.loads((out_dir / "parts.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["format"], "rp-rig-parts@1")
             self.assertEqual(manifest["painter_order"], ["lower", "upper"])
-            self.assertEqual(manifest["uncut"], ["fixture note"])
+            self.assertIn("fixture note", manifest["uncut"])
+            self.assertEqual(manifest["source"], "../still.png")
+            self.assertEqual(manifest["source_sha256"], rig_cutout._sha256(still))
+            rest_diff = manifest["rest_diff"]
+            self.assertEqual(rest_diff["mean_abs"], 0.0)
+            self.assertEqual(rest_diff["max_abs"], 0)
+            self.assertEqual(rest_diff["threshold"], 1.5)
+            self.assertEqual(rest_diff["png"], "rest_diff.png")
             lower, upper = manifest["parts"]
             self.assertEqual(lower["pivot"], [48, 40])
             self.assertEqual(upper["pivot"], [48, 20])  # neck joint * 96x80
             self.assertEqual(upper["pivot_joint"], "neck")
+            self.assertGreater(lower["hidden_px"], 0)
+            self.assertEqual(upper["hidden_px"], 0)  # topmost everywhere inside
+            self.assertGreater(lower["hidden_depth_px"], 0)
 
-            # the upper part must not contain transparent holes inside its
-            # polygon: hidden fill made the whole domain opaque
-            upper_img = Image.open(out_dir / "parts" / "upper.png")
-            alpha_hist = upper_img.split()[3].histogram()
-            self.assertEqual(alpha_hist[0], 0)  # no transparent pixels inside
+            # the hidden strip of the lower part (covered by the upper part)
+            # is painted as a red continuation, not left transparent and not
+            # smeared from the blue background
+            lower_img = Image.open(out_dir / "parts" / "lower.png").convert("RGBA")
+            box = lower["bbox"]
+            probe = lower_img.getpixel((48 - box[0], 44 - box[1]))
+            assert isinstance(probe, tuple)
+            self.assertEqual(probe[3], 255)
+            for channel, want in zip(probe[:3], (200, 30, 30), strict=True):
+                self.assertLessEqual(abs(channel - want), 12)
 
-            # background plate exists and is fully opaque
-            plate = Image.open(out_dir / "background_plate.png")
-            plate_hist = plate.split()[3].histogram()
-            self.assertEqual(plate_hist[0], 0)
-            self.assertGreater(plate_hist[255], 0)
+            # the upper part is clipped to the figure: its rectangle corners
+            # outside the hexagon are transparent, the figure opaque
+            upper_img = Image.open(out_dir / "parts" / "upper.png").convert("RGBA")
+            ubox = upper["bbox"]
+            corner = upper_img.getpixel((0, 0))
+            center = upper_img.getpixel((48 - ubox[0], 20 - ubox[1]))
+            assert isinstance(corner, tuple) and isinstance(center, tuple)
+            self.assertEqual(corner[3], 0)
+            self.assertEqual(center[3], 255)
 
-            # contact sheet + figure mask written
+            # background plate: lock pixels outside, transparent inside
+            plate = Image.open(out_dir / "background_plate.png").convert("RGBA")
+            outside = plate.getpixel((0, 0))
+            inside = plate.getpixel((48, 40))
+            assert isinstance(outside, tuple) and isinstance(inside, tuple)
+            self.assertEqual(outside[:3], (0, 0, 200))
+            self.assertEqual(outside[3], 255)
+            self.assertEqual(inside[3], 0)
+
+            # rest composite + amplified diff + contact sheet written
+            self.assertTrue((out_dir / "rest_composite.png").is_file())
+            self.assertTrue((out_dir / "rest_diff.png").is_file())
             self.assertTrue((out_dir / "contact_sheet.png").is_file())
             self.assertTrue((out_dir / "figure_mask.png").is_file())
 
-            # kra: mimetype first and stored, one layer element per part
+            # kra: mimetype first and stored, one visible + one hidden layer
+            # per part plus the plate
             with zipfile.ZipFile(result["kra"]) as zf:
                 infos = zf.infolist()
                 self.assertEqual(infos[0].filename, "mimetype")
                 self.assertEqual(infos[0].compress_type, zipfile.ZIP_STORED)
                 maindoc = zf.read("maindoc.xml").decode("utf-8")
-                self.assertEqual(maindoc.count('nodetype="paintlayer"'), 3)
+                self.assertEqual(maindoc.count('nodetype="paintlayer"'), 5)
+                self.assertIn('name="lower visible"', maindoc)
+                self.assertIn('name="lower hidden"', maindoc)
+                self.assertIn('name="upper visible"', maindoc)
                 layer_file = zf.read("rig/layers/l000")
                 self.assertTrue(layer_file.startswith(b"VERSION 2\nTILEWIDTH 64"))
                 self.assertIn(b"DATA 4\n", layer_file[:64])  # 2x2 tiles for 96x80
+
+    def test_uncovered_silhouette_raises_and_writes_gap_map(self):
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            still, spec, joints = _fixture(tmp)
+            data = json.loads(spec.read_text(encoding="utf-8"))
+            data["parts"][1]["polygon"] = [  # shrink "upper" off the hexagon top
+                [0.1, 0.2],
+                [0.3, 0.2],
+                [0.3, 0.6],
+                [0.1, 0.6],
+            ]
+            spec.write_text(json.dumps(data), encoding="utf-8")
+            out_dir = tmp / "rig"
+            with self.assertRaises(ValueError):
+                rig_cutout.cut_parts(still, spec, out_dir, joints)
+            self.assertTrue((out_dir / "gap_map.png").is_file())
 
 
 class CliTests(unittest.TestCase):
