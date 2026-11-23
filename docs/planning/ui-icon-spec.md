@@ -1,8 +1,8 @@
-# UI Icon Spec — Cel-Style Vector Kit & First 6 Icons (T147)
+# UI Icon Spec — Cel-Style Vector Kit, v1 (First 6) & v2 (Next 8) Icons (T147 / T155)
 
 **Date:** 2026-11-23
-**Author:** Gemini (`agent/gemini`)
-**Status:** Ready for Kimi (T149 SVG authoring + Inkscape export), Mistral (T151 validator/schema check), and Cursor (T153 `card_browser.gd` & `card_frame.tscn` wiring)
+**Author:** Gemini (`gemini-1`, `agent/gemini`)
+**Status:** v1 shipped (`game/art/ui/icons/`, T149/T151/T153); **v2 (next 8 icons, §4)** ready for Kimi (T161, first 4 icons) and Mistral (T163 manifest registration)
 **Style Rule:** Illustrated **cel-style vector art only** — **no pixel art** (owner decision 6). Every icon shares the same hand-inked outline language, flat 2-tone cel shading, and card-art palette as the character illustrations.
 
 ---
@@ -193,3 +193,189 @@ Every icon authored under `game/art/ui/icons/` (and exported to `32×32` and `12
    - `target_single` (round crosshair + 1 dot) vs `target_all` (wide corner brackets + 3 dots) must be 100% distinct without colour.
 7. **Consistent Up-Left Light (`315°`):** All 6 icons placed side-by-side at `128×128` show highlights on the upper-left and cel shadows on the lower-right.
 8. **Plain SVG Hygiene (Mistral T151 Validator):** Valid XML, explicit `viewBox="0 0 128 128"`, no `<script>`, no external URLs/refs, no `<text>` elements left un-converted to paths, transparent background on PNG exports.
+
+---
+
+## 4. Icon Set v2 — Next 8 Card UI Icons (Sprint 28 T155)
+
+Selected directly from live card mechanics across all 30 card JSONs in `game/data/cards/{p_a,p_b,hook001}/` (`damage`: 22 cards, `block`/`remove_block`: 12 cards, `allure`: 10 cards, `draw`: 7 cards, `energy`/`gain_energy_next_turn`: 3 cards, `heal`: 2 cards, `status_damage_mod` Weak: 2 cards, `exhaust`: 1 card). All 8 inherit the exact v1 template (`game/art/ui/icons/_template.svg`, `128×128`, `8 px` padding, `4 px` outer / `2.5 px` inner `ink` `#1E1824` strokes, up-left `315°` cel light, plain SVG hygiene, `32×32` & `128×128` transparent PNG exports).
+
+**Recommended build order for Kimi (T161 first 4):** `damage`, `block`, `allure`, `draw` (highest card frequency: 22, 10, 10, 7 cards), followed by `heal`, `exhaust`, `energy`, `weak`.
+
+### Additional Palette Accent (v2)
+
+| Token | Hex | Role |
+| --- | --- | --- |
+| `heal_jade` | `#3AA886` | Primary restorative fill on `heal` (cool jade-teal that harmonizes with navy/mustard without clashing with plum/crimson) |
+| `heal_light` | `#7ADBB9` | Upper-left cel highlight on `heal` |
+| `heal_shadow` | `#1F6E56` | Lower-right cel shadow on `heal` |
+
+---
+
+### 4.1 `damage` — Attack / Damage Strike
+
+- **Manifest ID:** `ui.icon.damage`
+- **Proposed Name:** `Damage`
+- **File:** `game/art/ui/icons/damage.svg`
+- **Exact Silhouette:** A bold **diagonal short-blade / dagger pointing up-right (`45°`)** (`length ~108 px`, centered in `[8, 120]`) with a wide diamond crossguard and pommel at lower-left, paired with a crisp **curved slash-arc accent** hugging the upper-left blade edge so it reads as an active strike rather than an inventory weapon.
+- **Inner Details (3):**
+  1. **Two-plane cel blade split** along the central fuller: upper-left cutting bevel in `ivory_hi` (`#FFF5E4`), lower-right bevel in `navy_light` (`#3E4878`) / `navy_base` (`#252A4A`).
+  2. **Mustard-gold crossguard & pommel** (`mustard_base` `#D69A3A` with `mustard_light` upper-left bevel and `mustard_shadow` underside).
+  3. **Sweeping crimson-plum strike glint** (`abandon_crimson` `#C9366E` outer / `ivory_hi` tip) curving cleanly `10 px` outside the blade tip.
+- **Readability Targets:**
+  - **At `32 px`:** Unmistakable diagonal sword/dagger strike; wide guard and bold blade stay crisp without thinning out.
+  - **At `128 px`:** Shows clean cel steel bevels, warm gold guard matching the blazer trim, and dynamic slash motion accent.
+- **Colour Roles:** Outer stroke `ink`; blade `ivory_hi` + `navy_light`/`navy_base`; guard/pommel `mustard_base`/`mustard_light`/`mustard_shadow`; slash arc `abandon_crimson`.
+- **UI Locations:**
+  - `game/data/cards/` (`damage` effect on 22 cards, e.g. `measured_cut.json`, `strike.json`, `lunge.json`, `tempt.json`).
+  - `game/scripts/ui/card_browser.gd` & `card_frame.tscn`: inline mechanic badge next to damage values in card effect rows and combat intent previews.
+
+---
+
+### 4.2 `block` — Guard / Block Shield
+
+- **Manifest ID:** `ui.icon.block`
+- **Proposed Name:** `Block`
+- **File:** `game/art/ui/icons/block.svg`
+- **Exact Silhouette:** A **broad, sturdy curved heater shield** (`width ~98 px`, `height ~102 px`) with a gently domed top arch, rounded shoulder corners, and a stout curved bottom point — intentionally **wider, curvier, and heavier** than `face_composure`'s tall, sharp-angled vertical diamond crest so the two never confuse at `32 px`.
+- **Inner Details (3):**
+  1. **Thick metallic rim border** (`mustard_base` `#D69A3A` with `mustard_light` upper-left highlight and `mustard_shadow` lower-right edge) framing the recessed inner face.
+  2. **Recessed steel-navy shield face** (`navy_base` `#252A4A` lit upper-left with `navy_light` `#3E4878` diagonal sheen band).
+  3. **Bold central domed boss / rivet stud** (`mustard_light` with `ivory_hi` specular dot and `2.5 px` `ink` ring) anchoring the center.
+- **Readability Targets:**
+  - **At `32 px`:** Instantly reads as a classic defensive **Block / Armor shield**; broad heater contour and central rivet distinguish it cleanly from `face_composure`'s sleek diamond chevron even in pure silhouette.
+  - **At `128 px`:** Crisp metallic cel rim, diagonal steel sheen, and solid gold center boss.
+- **Colour Roles:** Outer stroke `ink`; rim & boss `mustard_base`/`mustard_light`/`mustard_shadow`; inner face `navy_base`/`navy_light`/`navy_shadow`; glint `ivory_hi`.
+- **UI Locations:**
+  - `game/data/cards/` (`block` effect on 10 cards, e.g. `block.json`, `parry.json`, `weave_guard.json`, `anchor.json`; `remove_block` on 2 cards).
+  - `game/scripts/ui/card_browser.gd` & `card_frame.tscn`: inline mechanic badge beside Block amounts and combat shield meter.
+
+---
+
+### 4.3 `allure` — Allure Hook / Temptation Crest
+
+- **Manifest ID:** `ui.icon.allure`
+- **Proposed Name:** `Allure`
+- **File:** `game/art/ui/icons/allure.svg`
+- **Exact Silhouette:** A **stylized, symmetrical sculpted heart with two curled ribbon tails flaring out at the upper-right and lower-left** (`width ~102 px`, `height ~100 px`) — sleek, alluring, and clearly rounded/lobed (completely distinct from `face_abandon`'s jagged rising 3-tongue flame).
+- **Inner Details (3):**
+  1. **Two-tone cel heart body:** upper-left lobe lit in `abandon_crimson` (`#C9366E`) with a plump `plum_hi` (`#D98CD2`) + `ivory_hi` crescent highlight; lower-right curve shaded in `plum_base` (`#5C2A5A`) / `abandon_shadow` (`#851D48`).
+  2. **Golden filigree loop / ribbon band** (`mustard_light` `#F2C56B` with `2.5 px` `ink` contour) wrapping diagonally across the heart's waist to sell the "hook / pull" mechanic.
+  3. **Small 4-point gleam star** (`ivory_hi` `#FFF5E4`) tucked neatly beside the upper-left lobe inside the safe box.
+- **Readability Targets:**
+  - **At `32 px`:** Unmistakable **heart-and-ribbon Allure emblem**; smooth twin-lobed silhouette separates cleanly from `face_abandon`'s jagged flame in monochrome.
+  - **At `128 px`:** Plush cel-shaded crimson-plum heart with a crisp gold ribbon clasp and sparkling upper-left glint.
+- **Colour Roles:** Outer stroke `ink`; heart `abandon_crimson`/`plum_base`/`abandon_shadow`; upper highlight `plum_hi`/`ivory_hi`; ribbon clasp `mustard_base`/`mustard_light`.
+- **UI Locations:**
+  - `game/data/cards/` (`allure` effect on 10 cards, e.g. `tempt.json`, `tease.json`, `mutual_gaze.json`, `escalate.json`, `afterglow.json`).
+  - `game/scripts/ui/card_browser.gd`, `card_frame.tscn`, and combat Allure gauge UI.
+
+---
+
+### 4.4 `draw` — Draw Cards
+
+- **Manifest ID:** `ui.icon.draw`
+- **Proposed Name:** `Draw`
+- **File:** `game/art/ui/icons/draw.svg`
+- **Exact Silhouette:** A **clean fan of 2 overlapping rounded-rectangle playing cards** (`card size ~58×80 px`, back card tilted `-12°` left, front card upright/tilted `+8°` right) with a **bold upward-pointing triangle arrow** (`height ~30 px`) rising cleanly out of the upper-right corner (total span `~104×108 px`).
+- **Inner Details (3):**
+  1. **Back card** shaded in `navy_base` (`#252A4A`) / `navy_shadow` (`#16192E`) so the front card pops forward with high figure-ground contrast.
+  2. **Front card** filled in warm `ivory_hi` (`#FFF5E4`) with a crisp `mustard_base` (`#D69A3A`) inner border frame and lower-right cel shadow strip.
+  3. **Upward draw arrow** in `mustard_light` (`#F2C56B`) / `mustard_base` (`#D69A3A`) with `4 px` `ink` outline, clearly separated by `≥ 8 px` from the card edge.
+- **Readability Targets:**
+  - **At `32 px`:** Instantly reads as **"+Card / Draw"** — two crisp fanned rectangles plus a bright gold up-arrow.
+  - **At `128 px`:** Clean cel-inked deck stack with warm parchment front face, deep navy back card, and crisp gold pull arrow.
+- **Colour Roles:** Outer stroke `ink`; back card `navy_base`/`navy_shadow`; front card `ivory_hi` + `mustard_base` frame; arrow `mustard_light`/`mustard_base`.
+- **UI Locations:**
+  - `game/data/cards/` (`draw` effect on 7 cards, e.g. `draw.json`, `pivot.json`, `feint.json`, `afterglow.json`).
+  - `game/scripts/ui/card_browser.gd`, `card_frame.tscn`, and draw-pile HUD indicator.
+
+---
+
+### 4.5 `heal` — Restore / Heal Cross
+
+- **Manifest ID:** `ui.icon.heal`
+- **Proposed Name:** `Heal`
+- **File:** `game/art/ui/icons/heal.svg`
+- **Exact Silhouette:** A **plump, softly chamfered equilateral apothecary cross** (`width ~98 px`, `height ~98 px`, arm width `~36 px`) nested inside a subtle **4-corner golden halo ring / diamond frame** (`4` tiny corner notches, zero clutter) so it reads immediately as restorative healing.
+- **Inner Details (3):**
+  1. **Two-tone cel jade-teal cross body:** upper-left arms lit in `heal_light` (`#7ADBB9`) with a crisp `ivory_hi` (`#FFF5E4`) L-shaped rim gleam; main body in `heal_jade` (`#3AA886`); lower-right undersides shaded in `heal_shadow` (`#1F6E56`).
+  2. **Inner recessed gold diamond pin** (`mustard_light` `#F2C56B` with `2.5 px` `ink` stroke) centered at the cross intersection.
+  3. **Two tiny rising sparkle pips** (`ivory_hi`, `≥ 10 px` diameter with `ink` outline) in the upper-left and lower-right open quadrants of the cross.
+- **Readability Targets:**
+  - **At `32 px`:** Unmistakable bright **jade-green healing cross** — bold, symmetrical, zero ambiguity against every other icon in the kit.
+  - **At `128 px`:** Lush cel-shaded jade cross with clean chamfered corners, warm gold center jewel, and crisp healing sparkles.
+- **Colour Roles:** Outer stroke `ink`; cross `heal_jade`/`heal_light`/`heal_shadow`; center pin `mustard_light`; sparkles & gleam `ivory_hi`.
+- **UI Locations:**
+  - `game/data/cards/` (`heal` effect on `recover.json`, `afterglow.json`).
+  - `game/scripts/ui/card_browser.gd`, `card_frame.tscn`, and HP restoration combat popups.
+
+---
+
+### 4.6 `exhaust` — Exhaust / Burn Out
+
+- **Manifest ID:** `ui.icon.exhaust`
+- **Proposed Name:** `Exhaust`
+- **File:** `game/art/ui/icons/exhaust.svg`
+- **Exact Silhouette:** A **single upright card (`width ~68 px`, `height ~88 px`) diagonally cracked across its upper-right corner, with the detached top-right corner dissolving upward into 2 bold cel ash-ember shards** (`≥ 14 px` each, clearly separated by `≥ 8 px` daylight gaps).
+- **Inner Details (3):**
+  1. **Lower intact card body** in muted `navy_base` (`#252A4A`) / `navy_shadow` (`#16192E`) with a diagonal `plum_base` (`#5C2A5A`) shadow band.
+  2. **Glowing fracture seam** (`plum_hi` `#D98CD2` / `ivory_hi` `#FFF5E4` line along the jagged tear edge) signaling the card is being consumed/removed from the fight.
+  3. **Detached corner & 2 rising ash shards** transitioning from `plum_light` (`#8F4B88`) to `plum_hi` (`#D98CD2`) with `4 px` `ink` outlines.
+- **Readability Targets:**
+  - **At `32 px`:** Reads cleanly as a **breaking/dissolving card** ("removed from fight") — visibly broken silhouette with floating shards, impossible to confuse with `draw`'s intact fanned cards + arrow.
+  - **At `128 px`:** Crisp cel-inked fracture seam, moody plum-navy palette, and clean floating ash geometry.
+- **Colour Roles:** Outer stroke `ink`; card body `navy_base`/`navy_shadow`; fracture & shards `plum_base`/`plum_light`/`plum_hi`; edge glint `ivory_hi`.
+- **UI Locations:**
+  - `game/data/cards/` (`exhaust` keyword on `recover.json`, "Exhaust (remove from fight)").
+  - `game/scripts/ui/card_browser.gd`, `card_frame.tscn` keyword badge, and exhaust-pile HUD counter.
+
+---
+
+### 4.7 `energy` — Energy Gain Bolt
+
+- **Manifest ID:** `ui.icon.energy`
+- **Proposed Name:** `Energy`
+- **File:** `game/art/ui/icons/energy.svg`
+- **Exact Silhouette:** A **bold, sharp-angled cel lightning bolt** (`width ~74 px`, `height ~108 px`) slanting dynamically from upper-right to lower-left with a thick upper wedge, crisp central Z-kink, and tapered lower point — completely distinct in silhouette from `cost`'s symmetrical hexagonal crystal.
+- **Inner Details (3):**
+  1. **Upper-left bright cel band** in `ivory_hi` (`#FFF5E4`) → `mustard_light` (`#F2C56B`) tracing the bolt's top and left bevels.
+  2. **Main body & lower-right shadow plane** in `mustard_base` (`#D69A3A`) / `mustard_shadow` (`#9A661C`), giving solid 3D cel punch.
+  3. **Small secondary plum-gold spark tick** (`plum_hi` `#D98CD2` with `ink` outline) tucked beside the upper-left kink to emphasize *gained* kinetic energy.
+- **Readability Targets:**
+  - **At `32 px`:** Unmistakable **gold lightning bolt** ("gain energy"); jagged Z-silhouette separates 100% from `cost`'s static diamond gem in monochrome.
+  - **At `128 px`:** Crisp two-tone cel gold bevels, bright ivory top edge, and punchy ink contour.
+- **Colour Roles:** Outer stroke `ink`; bolt `mustard_base`/`mustard_light`/`mustard_shadow`; top glint `ivory_hi`; kinetic spark `plum_hi`.
+- **UI Locations:**
+  - `game/data/cards/` (`energy` and `gain_energy_next_turn` effects on 3 cards, e.g. `energy.json`, `tempo.json`).
+  - `game/scripts/ui/card_browser.gd`, `card_frame.tscn`, and turn-energy HUD orb.
+
+---
+
+### 4.8 `weak` — Weak Status Debuff
+
+- **Manifest ID:** `ui.icon.weak`
+- **Proposed Name:** `Weak`
+- **File:** `game/art/ui/icons/weak.svg`
+- **Exact Silhouette:** A **snapped/broken downward-pointing broadsword blade** (`length ~102 px`, pointing down-left, split cleanly across the middle by an `≥ 8 px` angled fracture gap with the lower half drooping downward) paired with a **small bold downward chevron (`v`)** at lower-right to reinforce "reduced attack damage".
+- **Inner Details (3):**
+  1. **Broken steel blade halves** shaded in dull `navy_base` (`#252A4A`) / `navy_shadow` (`#16192E`) with a thin muted `navy_light` (`#3E4878`) rim — visibly dulled compared to `damage`'s gleaming upright ivory blade.
+  2. **Jagged crimson fracture flash** (`abandon_crimson` `#C9366E` / `plum_hi` `#D98CD2`) wedged cleanly in the `≥ 8 px` break gap.
+  3. **Downward debuff chevron** (`plum_light` `#8F4B88` with `4 px` `ink` outline) tucked neatly in the lower-right safe corner.
+- **Readability Targets:**
+  - **At `32 px`:** Immediately reads as **"broken weapon / weakened attack"** — downward fractured blade + down chevron, unmistakable from `damage`'s intact upward-right gleaming strike.
+  - **At `128 px`:** Clean cel fracture edges, dulled steel tones, and crisp crimson break accent.
+- **Colour Roles:** Outer stroke `ink`; dulled blade `navy_base`/`navy_light`/`navy_shadow`; break flash `abandon_crimson`/`plum_hi`; down chevron `plum_light`/`plum_base`.
+- **UI Locations:**
+  - `game/data/cards/` (`status_damage_mod` negative modifier on 2 cards, e.g. `weak.json`, "Apply 1 Weak — deal 25% less").
+  - `game/scripts/ui/card_browser.gd`, `card_frame.tscn`, and enemy status-effect bar.
+
+---
+
+### 4.9 v2 `32 px` Pair-Distinction Addendum (extends §3 Checklist)
+
+In addition to all 8 checks in §3, verify these 4 v1↔v2 silhouette & grayscale pairs at `32×32`:
+1. **`block` vs `face_composure`:** Broad rounded heater shield with central boss vs tall sharp vertical diamond crest with top chevron.
+2. **`damage` vs `weak`:** Intact gleaming upward-right (`45°`) dagger + slash arc vs snapped downward-drooping dulled blade + down chevron.
+3. **`energy` vs `cost`:** Jagged asymmetrical lightning bolt vs symmetrical faceted hexagonal gem.
+4. **`allure` vs `face_abandon` & `draw` vs `exhaust`:** Smooth twin-lobed heart + ribbon vs jagged 3-tongue flame; 2 intact fanned cards + up arrow vs 1 cracked card dissolving into ash shards.

@@ -170,3 +170,40 @@ Cumulative blade-tip arc remains a crisp **`89°` total sweep** (`+39°` high co
 | **`f95`** | Loop Close (`→ f00`) | `ease_in_out` | `(0, 0)` | `0° / 0°` | `0 / 0 / 0 / 0` | `0 / 0 / 0` | `0,0 / 0,0 / 0,0` | `0, 0` | Exact `0° / (0, 0)` match to `f00`. |
 
 *(Note: `attack.v2.json` ships ready to run through `rig_preview.py` right now without missing-file errors; once the 4 RGBA FX PNGs from §3 are drawn, add the `fx_overlays` and `"hide_parts": {"30": ["dagger"]}` keys shown in §4.)*
+
+
+---
+
+## 7. v3 Readable Strike, Procedural Cel FX Overlays & Frame-by-Frame Audit (`attack.v3.json`, Sprint 28 T154)
+
+v2 stayed inside conservative rotation bounds (`upper_arm_R [-22°, +14°]`, `root dx ∈ [-12, +6]`) and shipped without FX overlays, so the pose barely changed on screen. **v3 (`game/art/concepts/cards/measured_cut-rig/attack.v3.json`)** widens the torso lean, hip lunge, and full shoulder→elbow→wrist→dagger sweep while respecting Kimi's T148 `12–18 px` collar limits, and wires **4 procedural cel-style RGBA FX overlays** (`864×1152`, 2× supersampled Pillow vector polygons — no generative smear) aligned to exact `rig_preview.py` world blade coordinates.
+
+### 7.1 v3 Motion Envelope & Procedural FX Overlays (`game/art/concepts/cards/measured_cut-rig/fx/`)
+
+- **Hip lunge (`root`):** `(+8, +4)` coil (`f24–f27`) → **`(-16, +6)`** strike (`f32`) (`24 px` horizontal transfer vs v2's `18 px`).
+- **Torso / Head:** `torso +4.5° → -5.5°` (within `18 px` collar), `head_face -4° → +5°` counter-rotation keeping eyes locked on the viewer.
+- **Right arm + dagger sweep:** `upper_arm_R +26° → -36°`, `forearm_R +20° → -21°`, `hand_R +10° → -10°`, `dagger +8° → -7.5°` — a **`148.5°` total diagonal blade sweep** (`+68.5°` raised coil at tip `(179, 84)` → `-80.0°` low slash at tip `(300, 529)`), up from `89°` in v2.
+- **Left arm counterbalance:** `upper_arm_L -8° → +11°`, `forearm_L -5° → +7.5°`, `hand_L -2.5° → +4°` (uses Kimi's T148 `16 px` collar and arms-over-tails `painter_order`).
+- **Secondary cloth/hair overlap (`f35` peak):** `hair_back +6.5° → -9.5°`, `blazer_tail_R +5.5° → -8°`, `blazer_tail_L +5° → -8.5°`, `skirt_front +3.5° → -5°`, `skirt_back +2° → -2.5°`.
+- **Wired `fx_overlays` + `hide_parts`:**
+  - `f29`: `fx/fx_smear_01.png` — upper-to-mid tapered ivory/steel/plum cel crescent (`#FFF8E8` / `#E0EAFF` / `#8F4B88` with `#1E1824` ink edge) tracing `f27.6 → f29.2`.
+  - `f30`: `fx/fx_smear_02.png` + `"hide_parts": {"30": ["dagger"]}` — full wide diagonal slash arc (`f28.3 → f30.4`) replacing the rigid dagger for 1 frame.
+  - `f31`: `fx/fx_smear_03.png` — decelerating lower wake (`f29.4 → f31.2`) as the crisp dagger reappears.
+  - `f32`: `fx/fx_impact_flash.png` — 1-frame cel 4-point gold/white impact star + 3 diamond sparks centered on the exact `f32` blade tip `(299.5, 529.4)`.
+
+### 7.2 `rig_preview.py` Render Verification & Honest Frame-by-Frame Audit (for Kimi T160)
+
+Rendered via `python3 game/tools/art/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v3.json --out temp/renders/rigs/attack.v3 --loop-check`:
+- **`--check-rest`:** `mean_abs = 0.0000`, `max_abs = 0` (`PASS`).
+- **`--loop-check`:** `mean_abs = 0.0000`, `max_abs = 0` (`PASS`, exact seamless 96-frame loop).
+- **Strike readability:** **Fixed.** The raised coil (`f24`), 3-frame cel smear sweep (`f29–f31`), and impact flash (`f32`) read immediately as a decisive diagonal dagger cut even at thumbnail size.
+- **What is still wrong in the render (100% crop audit — cut-out / plate defects for Kimi T160, NOT showable until fixed):**
+
+| Frame(s) | What Reads Well | Exact Remaining Defect (100% Native Crops) | Cause (`parts.json` / `background_plate.png`) |
+| --- | --- | --- | --- |
+| **`f00`, `f70–f95`** | Exact lock pose (`rest_diff 0.0`), smooth breath, seamless loop (`loop-diff 0.0`). | None visible at `f00` / `f95`; `f84–f90` micro-breath shows `≤ 13 px` edge pixels on `--check-artefacts`. | Clean. |
+| **`f24–f27` (coil peak)** | Unmistakable high-raised dagger coil (`+68.5°`), eyes locked on viewer, clean hair/skirt lift. | 1. **Ghost horizontal dagger + blurred arm stump** visible at rest position (`x ≈ 88..250, y ≈ 290..340`).<br>2. **Warm wood mullion bar baked onto `dagger.png` tip** (upper-left blade tip).<br>3. **Tan/mustard shards splitting the right blazer sleeve** at the elbow/armpit seam.<br>4. **Blurred brown wall wedge** peeking along viewer-right chest/armpit. | 1. `background_plate.png` interior inpainting smeared the horizontal dagger/sleeve instead of restoring the shoji window.<br>2. T148 dagger silhouette annex clipped a wood-frame pixel bar onto `dagger.png`.<br>3. `upper_arm_R` / `forearm_R` `16 px` collars detach from `blazer_tail_R`.<br>4. `torso` (`+4.5°`) pulls slightly past `blazer_tail_L`'s `16 px` collar, exposing blurred plate interior. |
+| **`f29` (`fx_smear_01`)** | Crisp upper-to-mid cel slash crescent aligns cleanly with the descending arm. | Same static horizontal **ghost dagger + blurred sleeve** in `background_plate.png` shows directly behind the smear; **jagged tan shard** (`forearm_R`/`upper_arm_R` collar) floats diagonally across the right elbow/blazer hem. | `background_plate.png` smeared arm/blade + `upper_arm_R`/`forearm_R` collar edge. |
+| **`f30` (`fx_smear_02`, `dagger` hidden)** | Wide diagonal cel slash arc sells explosive speed; `dagger` hides cleanly for 1 frame. | Ghost horizontal silver blade tip in `background_plate.png` pokes out of the upper-left smear edge; tan collar shard persists across the right elbow/waist; hairline white/tan crack at the waist knot (`torso` vs `skirt_front`). | `background_plate.png` ghost blade + `forearm_R`/`upper_arm_R` tan shard + `torso`/`skirt_front` waist seam. |
+| **`f31` (`fx_smear_03`) & `f32` (`fx_impact_flash`)** | Blade returns cleanly into the downward cut and the 4-point gold/white impact star hits the exact blade tip `(300, 529)`. | **Most distracting defect:** while her real right arm is down at `-80°`, the static blurred horizontal arm + ghost dagger in `background_plate.png` (`y ≈ 313`) sits directly above it like a **ghost second arm**; tan elbow shard still floats over her right waist; thin vertical seam gap opens along inner right thigh (`leg_R` vs `skirt_front`). | `background_plate.png` interior inpainting (arm/dagger region) + `upper_arm_R`/`forearm_R` tan shard + `leg_R`/`skirt_front` `12 px` collar. |
+| **`f35` (follow-through) & `f48` (recovery)** | Clean 3-frame hair/blazer/skirt follow-through (`f35`) and smooth controlled return (`f48`). | Same `background_plate.png` ghost arm/blade + right-elbow tan shard persists until the arm returns over rest (`f65–f70`); wood mullion bar visible on `dagger.png` tip at `f48`. | Same root causes as `f24` / `f32`; once Kimi T160 cleans `background_plate.png` (shoji window behind arm/dagger), trims the `upper_arm_R`/`forearm_R` tan collar shards, and scrubs the wood bar from `dagger.png`, `attack.v3.json` will re-render cleanly. |
