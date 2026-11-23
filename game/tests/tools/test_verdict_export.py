@@ -143,6 +143,11 @@ class VerdictExportTests(unittest.TestCase):
             verdict_export.derive_reason_tags("her face and body are all fucked up, distorted"),
             ["distortion"],
         )
+        # T144: too-still idle verdicts
+        self.assertEqual(
+            verdict_export.derive_reason_tags("barely any movement at all"),
+            ["too-still"],
+        )
         self.assertEqual(verdict_export.derive_reason_tags(""), [])
         self.assertEqual(verdict_export.derive_reason_tags("a lovely take"), [])
 

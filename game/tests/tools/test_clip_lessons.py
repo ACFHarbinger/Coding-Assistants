@@ -133,6 +133,13 @@ class ClipLessonsTests(unittest.TestCase):
         )
         self.assertIn(row, text)
 
+    def test_rules_include_idle_visible_motion(self) -> None:
+        # T144: idle loops need visible motion (too-still tag, idle-breath verdicts)
+        text = clip_lessons.render([])
+        self.assertIn("too-still", text)
+        self.assertIn("idle-breeze", text)
+        self.assertIn("ts 1795401217/1795401278", text)
+
     def test_unjudged_take_renders_dash(self) -> None:
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)
         text = clip_lessons.render(rows)

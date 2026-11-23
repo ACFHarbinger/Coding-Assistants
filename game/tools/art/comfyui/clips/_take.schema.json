@@ -179,7 +179,8 @@
               "loop-seam",
               "point-cloud",
               "texture-noise",
-              "distortion"
+              "distortion",
+              "too-still"
             ]
           },
           "description": "Advisory one-line reject reasons derived from the verdict note by keyword rules (verdict_export.derive_reason_tags). Never feeds the filter files."

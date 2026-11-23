@@ -32,6 +32,26 @@ Gate and review plumbing (all CPU, all wired into `just comfy-check`):
 Lesson recorded in the ledger (sprint 25): a full-body Wan 2.2 swing is rejected even on the
 20-step branch — body/face distortion (owner, fun-slash 20-step ts 1795398547/1795398568) — and
 the fast branch is texture noise (ts 1795387531/1795387534). So: big body motion = this 2D rig;
-Wan only for subtle loops on the locked still. Render recipe (parts cut-out -> keyframes ->
-`just rig-preview <keys.json>` -> owner review -> record) completes here once T136 (Kimi) and
-T138 (Cursor) are merged.
+Wan only for subtle loops on the locked still.
+
+## Verified render recipe (sprint 26, T141/T142/T144 — all steps proven on the measured-cut lock)
+
+1. **Cut with binary alpha masks along real shapes** — no feather, no Voronoi edge smear at rest
+   (T136 v1 feathered parts scored rest_diff mean_abs 6.96/255 = FAIL and streaked the rest frame;
+   T141 v2 binary masks + painted hidden regions score 0.0 exactly).
+2. **Paint hidden regions as plain continuation of the underlying part** (nearest-seed fill,
+   relaxed with visible pixels pinned), kept on separate Krita layers so it only shows when the
+   covering part moves away. Do not repaint the face. List what cannot be cut in `uncut`.
+3. **Rest-diff gate FIRST, before any keyframes**: composite all parts at rest in painter order
+   and compare with the locked still — `rig_preview.py --check-rest` (mean_abs over 1.5 exits 1;
+   target 0.0) and the `rest_diff` block in `parts.json`. Fix the parts until frame 0 reproduces
+   the lock; only then write keys. `rig_record.py` refuses to register any rig clip whose
+   part set is missing or over that threshold (T144), and `just comfy-check` lists every rig
+   clip by rest diff and owner verdict.
+4. **Then keys** (`rp-rig-keys@1`, within the safe per-part bounds in
+   `docs/planning/measured-cut-rig-attack.md` §6) — `just rig-preview <keys.json>` renders
+   frames/, strip.png, the .ogv, and the `<stem>.rig.json` record.
+   `feather`/`pad` are per-part options for use UNDER rotation only — a non-zero feather changes
+   the rest score, so it stays 0 at rest. `painter_order` overrides re-seat parts per frame.
+5. **Owner reviews** in the dashboard (verdicts fold from log root `"rigs"` into the record;
+   `clip_lessons.py` renders the Rig clips ledger section).

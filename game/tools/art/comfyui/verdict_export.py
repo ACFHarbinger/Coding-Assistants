@@ -52,6 +52,7 @@ REASON_TAGS = (
     "point-cloud",
     "texture-noise",
     "distortion",
+    "too-still",
 )
 REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
     "aimless": (
@@ -80,6 +81,16 @@ REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
     # T139: full-body video-gen swing warps the body/face even on the 20-step branch
     # (owner: "her face and body are all fucked up")
     "distortion": ("fucked up", "distort", "deform", "warp", "mangle", "disfigur", "twisted"),
+    # T144: idle loops that barely move (owner: "barely any movement at all")
+    "too-still": (
+        "barely any movement",
+        "barely move",
+        "too still",
+        "almost still",
+        "no movement",
+        "very slightly",
+        "static",
+    ),
 }
 
 

@@ -83,6 +83,13 @@ RULES = [
         "locked still.",
         "fun-slash 20-step rejects ts 1795398547/1795398568; sprint-25 owner decision (T139)",
     ),
+    (
+        "Idle loops need visible motion (too-still in {too_still} of {judged} judged takes): a "
+        "deeper chest breath, ponytail/hair sway, blazer-tail and skirt-hem ripple, a blade "
+        "glint, a blink — stance, hands and dagger stay fixed. See the T143 variants "
+        "measured-cut-idle-breeze / measured-cut-idle-alert.",
+        "idle-breath verdicts ts 1795401217/1795401278 (T144)",
+    ),
 ]
 
 
