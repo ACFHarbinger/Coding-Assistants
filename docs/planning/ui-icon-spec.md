@@ -1,8 +1,8 @@
-# UI Icon Spec — Cel-Style Vector Kit, v1 (First 6) & v2 (Next 8) & v3 (Status Effects) Icons (T147 / T155 / T172)
+# UI Icon Spec — Cel-Style Vector Kit, v1 (First 6) & v2 (Next 8) & v3 (Status Effects) & v4 (Duel Keywords) Icons (T147 / T155 / T172 / T182)
 
 **Date:** 2026-11-23
 **Author:** Gemini (`gemini-1`, `agent/gemini`)
-**Status:** v1 shipped (`game/art/ui/icons/`, T149/T151/T153); v2 first 4 shipped (`damage`, `block`, `allure`, `draw`, T161) with `heal`, `exhaust`, `energy`, `weak` on `agent/gemini` (T166); **v3 (status effects, §5)** shipped by Kimi (T172) pending owner keep
+**Status:** v1 shipped (`game/art/ui/icons/`, T149/T151/T153); v2 first 4 shipped (`damage`, `block`, `allure`, `draw`, T161) with `heal`, `exhaust`, `energy`, `weak` merged from T166; v3 (status effects, §5) shipped (T172); v4 (duel keywords, §7) shipped by Kimi (T182) pending owner keep. T176's §6 (`discard`, `remove_block`, `retain`, `focus`, `climax`, `energy_next`) is authored on `agent/gemini`, pending owner merge.
 **Style Rule:** Illustrated **cel-style vector art only** — **no pixel art** (owner decision 6). Every icon shares the same hand-inked outline language, flat 2-tone cel shading, and card-art palette as the character illustrations.
 
 ---
@@ -566,3 +566,80 @@ Selected from the remaining un-iconed mechanics across all 30 live card JSONs in
 2. **`remove_block` vs `block` vs `shield_up`:** Diagonally split 2-piece shield + jagged bolt (`remove_block`) vs intact broad shield + round boss (`block`) vs intact slender shield + embossed up-arrow (`shield_up`).
 3. **`focus` vs `target_single` vs `stun`:** Horizontal almond eye + 4 diagonal corner needles (`focus`) vs circular ring + 4 cardinal ticks + round dot (`target_single`) vs 3 scattered concave sparkles (`stun`).
 4. **`climax` vs `face_abandon` vs `allure` & `energy_next` vs `energy`:** Symmetrical 8-ray supernova (`climax`) vs asymmetrical 3-tongue flame (`face_abandon`) vs smooth ribboned heart (`allure`); hourglass + mini-bolt (`energy_next`) vs centered large bolt (`energy`).
+---
+
+## 7. Icon Set v4 — Duel-Keyword Icons (Sprint 30 T182)
+
+Selected by `game/data/cards/**` keyword frequency after T176 claimed the six most-used un-iconed effect keywords: **`advance`** (2 cards: `p_a/advance`, `hook001/advance`), **`mutual_gaze`** (2: `p_a/mutual_gaze`, `hook001/mutual_gaze`), **`weave`** (2: `p_b/weave_guard`, `p_b/weave_strike`), **`break`** (2: `p_b/break_point`, `p_a/afterglow` — the Climax/**Break** allure-meter state, counterpart to T176's `climax`), **`parry`** (`p_a/parry`), **`feint`** (`p_a/feint`). All 6 inherit the exact v1 template (`_template.svg`, `128×128`, `8 px` padding, `4 px` outer / `2.5 px` inner `ink` strokes, up-left `315°` cel light, plain SVG hygiene) with tracked `png/<id>_{128,32}.png` exports (`32 px` integer-scale `--export-png-antialias=1`). Authored by Kimi (T182).
+
+**Pair-distinction audit before drawing:** the current 20-icon `pairs_bw32.png` grayscale rows were inspected icon-by-icon — no pre-existing distinction failures (owner kept the 20-icon sheet). The new pairs below were then checked on the regenerated 26-icon sheet.
+
+### 7.1 `advance` — Step Forward / Engage
+
+- **Manifest ID:** `ui.icon.advance`
+- **File:** `game/art/ui/icons/advance.svg`
+- **Exact Silhouette:** **Bold right-pointing arrow** (`ink` backing + navy body) with **two small ground-step chevrons** at lower-left (the steps left behind) — the forward-engagement read.
+- **Inner Details (2):** upper-left shaft/head cel light (`navy_light`, `4 px`); lower-right shaft shade (`navy_shadow`, `4 px`).
+- **Readability Targets:** At `32 px` reads as **"move in"** — big arrow + step marks; distinct from `draw` (fanned cards + small up arrow), `energy` (jagged bolt), and `buff` (nested up chevrons, no shaft).
+- **Colour Roles:** `ink` outlines; body `navy_base`; light `navy_light`; shade `navy_shadow`.
+- **UI Locations:** `game/data/cards/` (`advance` ×2), intent telegraphing.
+
+### 7.2 `mutual_gaze` — Duel Eye Contact
+
+- **Manifest ID:** `ui.icon.mutual_gaze`
+- **File:** `game/art/ui/icons/mutual_gaze.svg`
+- **Exact Silhouette:** **Two facing head-profile silhouettes** (left in navy, right in plum, nose-to-nose at the safe-box centerline) with a small **crimson spark diamond** between the gazes — the face-off read.
+- **Inner Details (2):** upper-left rim light on each profile (`navy_light` / `plum_light`, `4 px`); ivory gleam dot on the spark.
+- **Readability Targets:** At `32 px` reads as **"eye contact / duel"** — two opposed profiles; distinct from T176 `focus` (single almond eye-lens with converging needles — no head silhouettes) and from `face_composure`/`face_abandon` (single emblems, not facing pairs).
+- **Colour Roles:** `ink` outlines; profiles `navy_base` / `plum_base`; spark `abandon_crimson` + `ivory_hi`.
+- **UI Locations:** `game/data/cards/` (`mutual_gaze` ×2), duel/allure-meter UI.
+
+### 7.3 `weave` — Flowing Slip / Evasive Guard
+
+- **Manifest ID:** `ui.icon.weave`
+- **File:** `game/art/ui/icons/weave.svg`
+- **Exact Silhouette:** **One continuous S-curve flow ribbon** (`ink` backing `18 px` + plum body `11 px`) sweeping bottom-left up through center to top-left, with a small **gold slip-knot diamond** at the crossing — the evasive flow read. No arrowheads, no cards.
+- **Inner Details (2):** upper-left cel light along the lower bend (`plum_light`, `4 px`); dark-plum shade along the upper bend (`4 px`).
+- **Readability Targets:** At `32 px` reads as **"slip around"** — smooth S with a knot; distinct from `stance_flip` (two separated circular cycle arrows), `draw` (rectangular cards), and `buff`/`debuff` (straight chevrons).
+- **Colour Roles:** `ink` outlines; ribbon `plum_base`; light `plum_light`; shade dark plum; knot `mustard_base` + `ivory_hi`.
+- **UI Locations:** `game/data/cards/` (`weave_guard`, `weave_strike`), evasive-intent telegraphing.
+
+### 7.4 `break` — Allure Meter Break
+
+- **Manifest ID:** `ui.icon.break`
+- **File:** `game/art/ui/icons/break.svg`
+- **Exact Silhouette:** **Meter ring** (navy, `~85%` arc with a wedge open at upper-right) **split by a jagged crimson crack**, with **two small flying shards** — the "the meter cracks" read for the Climax/Break allure-meter state.
+- **Inner Details (2):** upper-left rim light + lower-left shade on the ring (`navy_light` / `navy_shadow`, `4 px`); shard fills `plum_hi` and `mustard_base`.
+- **Readability Targets:** At `32 px` reads as **"ring cracking apart"**; distinct from T176 `remove_block` (a shattered *shield* body with a break bolt — shield outline present), T176 `climax` (radiant symmetric starburst, intact center), and `block`/`shield_up` (intact shields).
+- **Colour Roles:** `ink` outlines; ring `navy_base`; crack `abandon_crimson`; shards `plum_hi` / `mustard_base`.
+- **UI Locations:** `game/data/cards/` (`break_point`, `afterglow` — "Climax/Break fired"), allure-meter UI.
+
+### 7.5 `parry` — Deflect / Riposte
+
+- **Manifest ID:** `ui.icon.parry`
+- **File:** `game/art/ui/icons/parry.svg`
+- **Exact Silhouette:** **Intact upright dagger** (diagonal bottom-left to top-right, gold crossguard + grip) with a **bold golden ricochet spark** bouncing off the blade toward upper-right — the deflection read. The blade is whole; the spark is the point.
+- **Inner Details (2):** ivory cutting-edge light along the blade upper edge (`3.5 px`); two-tone spark (`mustard_light` stroke + `ivory_hi` arrowhead glint).
+- **Readability Targets:** At `32 px` reads as **"deflected"** — blade + zigzag bounce; distinct from `damage` (single clean diagonal strike + crimson arc, no bounce), T176 `remove_block` (broken shield), and `weak` (drooping broken blade).
+- **Colour Roles:** `ink` outlines; blade `navy_base` + `ivory_hi`; guard/grip `mustard_base`/`mustard_shadow`; spark `mustard_light`/`ivory_hi`.
+- **UI Locations:** `game/data/cards/` (`parry`), defensive-intent telegraphing.
+
+### 7.6 `feint` — Fake / Phantom Attack
+
+- **Manifest ID:** `ui.icon.feint`
+- **File:** `game/art/ui/icons/feint.svg`
+- **Exact Silhouette:** **One solid dagger** (front, diagonal) with a **second dashed ghost dagger** behind it (offset, thinner, plum dashes) — the "the real attack is elsewhere" read. Both blades are whole; the afterimage is the point.
+- **Inner Details (2):** ivory cutting-edge light on the solid blade (`3.5 px`); ghost dagger rendered as dashed strokes (`14 9` dash, no fill) at partial opacity.
+- **Readability Targets:** At `32 px` reads as **"double image / fake"** — solid + dashed echo; distinct from `damage` (single blade, no echo) and `weak` (broken drooping blade halves + chevron).
+- **Colour Roles:** `ink` outlines; solid blade `navy_base` + `ivory_hi`; guard/grip `mustard_base`; ghost `plum_light` dashes.
+- **UI Locations:** `game/data/cards/` (`feint`), fake-out intent telegraphing.
+
+### 7.7 v4 `32 px` Pair-Distinction Addendum (extends §3 Checklist)
+
+In addition to all 8 checks in §3, verify these v4 silhouette & grayscale pairs at `32×32` (judged on the regenerated 26-icon `pairs_bw32.png`):
+1. **`advance` vs `draw` / `energy` / `buff`:** Right arrow + ground-step chevrons vs fanned cards + small arrow vs jagged bolt vs nested chevrons.
+2. **`mutual_gaze` vs T176 `focus`:** Two facing head profiles + central spark vs single almond eye-lens + converging needles.
+3. **`weave` vs `stance_flip`:** One continuous S-ribbon with slip-knot vs two separated circular cycle arrows.
+4. **`break` vs T176 `remove_block` / `climax`:** Cracking meter ring (no shield body, no rays) vs shattered shield with break bolt vs radiant symmetric starburst.
+5. **`parry` vs `damage`:** Intact blade + golden ricochet bounce vs clean strike + crimson slash arc.
+6. **`feint` vs `damage` / `weak`:** Solid + dashed ghost blade vs single blade vs broken drooping halves.

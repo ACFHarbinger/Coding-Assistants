@@ -234,6 +234,48 @@ class RigRenderTests(unittest.TestCase):
             report = rig_preview.check_loop(frames, root / "loop")
             self.assertTrue(report.ok)
 
+    def test_fx_only_renders_plate_and_overlays_without_parts(self) -> None:
+        """T181: --fx-only is the retired rig's still-plate FX testbed mode."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            _parts(root)
+            _png(root / "bg.png", (80, 40), (90, 90, 90, 255))
+            parts = json.loads((root / "parts.json").read_text(encoding="utf-8"))
+            parts["background"] = "bg.png"
+            (root / "parts.json").write_text(json.dumps(parts), encoding="utf-8")
+            flash = Image.new("RGBA", (80, 40), (0, 0, 0, 0))
+            for y in range(2, 6):
+                for x in range(60, 64):
+                    flash.putpixel((x, y), (255, 255, 0, 255))
+            flash.save(root / "fx.png")
+            flash.close()
+            keys = _keys(
+                root,
+                frames=3,
+                fx_overlays={"1": "fx.png"},
+                keyframes=[{"frame": 0, "easing": "linear", "parts": {}}],
+            )
+            self.assertEqual(
+                rig_preview.main([str(keys), "--fx-only", "--no-ogv", "--out", str(root / "out")]),
+                0,
+            )
+            frames = sorted((root / "out" / "frames").glob("*.png"))
+            self.assertEqual(len(frames), 3)
+            with Image.open(frames[1]) as image:
+                self.assertEqual(image.getpixel((62, 3)), (255, 255, 0))
+                # Parts are not posed: the torso's rest pixel reads the plate.
+                self.assertEqual(image.getpixel((14, 14)), (90, 90, 90))
+            for index in (0, 2):
+                with Image.open(frames[index]) as image:
+                    self.assertEqual(image.getpixel((62, 3)), (90, 90, 90))
+                    self.assertEqual(image.getpixel((14, 14)), (90, 90, 90))
+            self.assertTrue((root / "out" / "strip.png").is_file())
+            with self.assertRaises(SystemExit) as raised:
+                rig_preview.main(
+                    [str(keys), "--fx-only", "--check-artefacts", "--out", str(root / "bad")]
+                )
+            self.assertEqual(raised.exception.code, 2)  # argparse mutual-exclusion error
+
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
     def test_ogv_roundtrip(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
