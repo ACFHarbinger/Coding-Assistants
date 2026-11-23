@@ -115,6 +115,36 @@ class IconCheckTests(unittest.TestCase):
         # xmlns is a namespace declaration, not an external reference
         self.assertEqual(icon_check.svg_problems('<svg xmlns="http://www.w3.org/2000/svg"/>'), [])
 
+    def test_draft_row_without_png_passes_but_locked_fails(self) -> None:
+        # T163: draft = SVG registered (PNG export gate is for locked rows,
+        # which the owner promotes once the exports are tracked)
+        self._write_manifest(_entry("cost"))  # svg written below
+        (self.game / "art/ui/icons/cost.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        problems, count = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+        self.assertEqual(count, 1)
+        self._write_manifest(_entry("cost", status="locked"))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertTrue(any("PNG export" in p for p in problems), problems)
+
+    def test_png_dir_canonical_since_t161(self) -> None:
+        png_dir = self.game / "art/ui/icons/png"
+        png_dir.mkdir()
+        (png_dir / "cost_128.png").write_bytes(_png(128, 128))
+        (self.game / "art/ui/icons/cost.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        self._write_manifest(_entry("cost", status="locked"))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+
+    def test_listing_reports_sizes(self) -> None:
+        self._write_icon("cost")
+        self._write_manifest(_entry("cost"))
+        lines = icon_check.icon_listing(self.manifest)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("ui.icon.cost [draft]", lines[0])
+        self.assertIn("svg", lines[0])
+        self.assertIn("exports/cost_128.png 128x128", lines[0])
+
     def test_no_icon_rows_is_ok(self) -> None:
         self._write_manifest(
             {"id": "card.sample.art", "path": "res://assets/placeholders/sample_card.svg"}
@@ -123,12 +153,13 @@ class IconCheckTests(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(count, 0)
 
-    def test_real_manifest_has_no_icon_rows_yet(self) -> None:
-        # T149's icon files land on a shared tree with the manifest rows; until then
-        # the central manifest carries no ui.icon.* rows and the gate passes
+    def test_real_manifest_icon_rows_pass(self) -> None:
+        # T163: the six T149 icon SVGs are on main with their draft rows; the gate
+        # checks them against the real tree (PNG exports pending T161, draft ok)
+        icon_check.GAME_DIR = icon_check.REPO_ROOT / "game"
         problems, count = icon_check.check_manifest()
         self.assertEqual(problems, [])
-        self.assertEqual(count, 0)
+        self.assertEqual(count, 6)
 
 
 if __name__ == "__main__":

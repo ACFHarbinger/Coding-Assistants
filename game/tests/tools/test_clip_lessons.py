@@ -174,6 +174,22 @@ class ClipLessonsTests(unittest.TestCase):
             text,
         )
         self.assertIn("| 2D rig attack (cut-out rig, CPU) | 0 | — | — | pending |", text)
+        # a category with any keep is approved even if the last verdict is a reject
+        # (keeper fast take vs rejected 20-step)
+        idle2 = {
+            "stem": "measured-cut_blade-ready_idle-alert_seed7_20step",
+            "record": {
+                "route": "local_i2v",
+                "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json",
+            },
+            "verdict": {"verdict": "reject", "ts": 1795450772, "note": "stiff", "reason_tags": []},
+        }
+        text = clip_lessons.render([idle, idle2, fun], [], [])
+        self.assertIn(
+            "| Idle loop (Wan 2.2 i2v) | 2 | keep 1, reject 1 | "
+            "reject (ts 1795450772) | approved |",
+            text,
+        )
 
     def test_unjudged_take_renders_dash(self) -> None:
         rows = clip_lessons.collect_rows(self.clips.parent, self.log)

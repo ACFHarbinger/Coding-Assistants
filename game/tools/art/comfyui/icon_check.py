@@ -5,18 +5,20 @@ For every entry in the central asset manifest whose id starts with `ui.icon.`:
 
 1. the row is well-formed: kind `ui_icon`, status `draft` or `locked`, a tier word
    (T0/T1/T2), and `path` == `res://art/ui/icons/<id>.svg`;
-2. the SVG file exists under `game/`, and its PNG export
-   `res://art/ui/icons/exports/<id>_128.png` exists and is exactly 128x128
-   (PNG IHDR, no imaging library needed);
-3. the SVG is hygienic: no `<script>`, no event-handler attributes (`on*=`),
-   no external references (`href`/`xlink:href`/`url(...)` pointing at http(s),
-   `<image>` with an external href, `<foreignObject>`, `<text>` — the icons must
-   render as pure shapes).
+2. the SVG file exists under `game/` and is hygienic: no `<script>`, no
+   event-handler attributes (`on*=`), no external references
+   (`href`/`xlink:href`/`url(...)` pointing at http(s), `<image>` with an external
+   href, `<foreignObject>`, `<text>` — the icons must render as pure shapes);
+3. the PNG export exists and is exactly 128x128 (PNG IHDR, no imaging library
+   needed) at `res://art/ui/icons/png/<id>_128.png` (canonical since T161) or
+   `res://art/ui/icons/exports/<id>_128.png` (T151 layout, accepted until the
+   move lands). The PNG gate is hard for `locked` rows; for `draft` rows a
+   missing export is reported but does not fail (draft = SVG registered, owner
+   promotes when the exports are tracked).
 
-Draft rows are checked exactly like locked ones: a registered icon whose files are
-not on this tree is a problem (the manifest's own asset_rows_check requires the
-res:// path to exist too), so rows land together with the icon files. With no
-`ui.icon.*` rows yet this prints `ok (0 ...)` and exits 0.
+The manifest's own asset_rows_check requires the row's res:// path to exist, so
+rows land together with the SVG files. With no `ui.icon.*` rows this prints
+`ok (0 ...)` and exits 0.
 
 GPU-free. Run from the repo root:
 
@@ -96,11 +98,19 @@ def check_icon_entry(entry: dict[str, Any]) -> list[str]:
         problems.append(f"{where}: SVG not found at res://{ICON_DIR}/{short}.svg")
         return problems
     problems.extend(f"{where}: SVG {p}" for p in svg_problems(svg.read_text(encoding="utf-8")))
-    png = GAME_DIR / ICON_DIR / "exports" / f"{short}_{EXPORT_SIZE}.png"
-    if not png.is_file():
-        problems.append(
-            f"{where}: PNG export not found at res://{ICON_DIR}/exports/{short}_{EXPORT_SIZE}.png"
-        )
+    png: Path | None = None
+    for export_dir in ("png", "exports"):  # png/ canonical since T161
+        candidate = GAME_DIR / ICON_DIR / export_dir / f"{short}_{EXPORT_SIZE}.png"
+        if candidate.is_file():
+            png = candidate
+            break
+    if png is None:
+        # hard failure only for locked rows; draft rows are listed as export-pending
+        if str(entry.get("status", "")) == "locked":
+            problems.append(
+                f"{where}: no {EXPORT_SIZE}px PNG export at res://{ICON_DIR}/png/ or "
+                f"exports/ ({short}_{EXPORT_SIZE}.png)"
+            )
     else:
         size = png_size(png)
         if size is None:
@@ -110,6 +120,29 @@ def check_icon_entry(entry: dict[str, Any]) -> list[str]:
                 f"{where}: {png.name} is {size[0]}x{size[1]}, expected {EXPORT_SIZE}x{EXPORT_SIZE}"
             )
     return problems
+
+
+def icon_listing(manifest_path: Path = MANIFEST_PATH) -> list[str]:
+    """One line per ui.icon.* row with on-disk sizes (T163: confirm exists/size)."""
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    lines: list[str] = []
+    for entry in data.get("assets", []):
+        asset_id = str(entry.get("id", ""))
+        if not asset_id.startswith(ICON_PREFIX):
+            continue
+        short = asset_id.removeprefix(ICON_PREFIX)
+        svg = GAME_DIR / ICON_DIR / f"{short}.svg"
+        svg_txt = f"{svg.stat().st_size} B" if svg.is_file() else "MISSING"
+        png_txt = "no 128px export (draft ok)"
+        for export_dir in ("png", "exports"):
+            png = GAME_DIR / ICON_DIR / export_dir / f"{short}_{EXPORT_SIZE}.png"
+            if png.is_file():
+                size = png_size(png)
+                dims = f"{size[0]}x{size[1]}" if size else "not-a-png"
+                png_txt = f"{png.parent.name}/{png.name} {dims} {png.stat().st_size} B"
+                break
+        lines.append(f"  {asset_id} [{entry.get('status', '?')}]: svg {svg_txt}, {png_txt}")
+    return lines
 
 
 def check_manifest(manifest_path: Path = MANIFEST_PATH) -> tuple[list[str], int]:
@@ -136,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"icon-check: {len(problems)} problem(s)", file=sys.stderr)
         return 1
     print(f"icon-check: ok ({count} ui.icon row(s) registered)")
+    for line in icon_listing(args.manifest):
+        print(line)
     return 0
 
 

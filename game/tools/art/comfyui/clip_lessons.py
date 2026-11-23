@@ -196,13 +196,17 @@ def animation_status_rows(
         for v in verdicts:
             counts[str(v.get("verdict", "?"))] = counts.get(str(v.get("verdict", "?")), 0) + 1
         last = verdicts[-1] if verdicts else None
-        state = (
-            {"keep": "approved", "maybe": "maybe", "reject": "rejected"}.get(
+        # state: a category with any owner keep is approved (the keeper may be an
+        # earlier fast take while a later 20-step was rejected); otherwise the
+        # last verdict decides
+        if any(str(v.get("verdict")) == "keep" for v in verdicts):
+            state = "approved"
+        elif last:
+            state = {"keep": "approved", "maybe": "maybe", "reject": "rejected"}.get(
                 str(last.get("verdict", "")), "pending"
             )
-            if last
-            else "pending"
-        )
+        else:
+            state = "pending"
         out.append(
             {
                 "label": b["label"],
