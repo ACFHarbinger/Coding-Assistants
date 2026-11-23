@@ -6,7 +6,7 @@ For every entry in the central asset manifest whose id starts with `ui.icon.`:
 1. the row is well-formed: kind `ui_icon`, status `draft` or `locked`, a tier word
    (T0/T1/T2), and `path` == `res://art/ui/icons/<id>.svg`;
 2. the SVG file exists under `game/`, and its PNG export
-   `res://art/ui/icons/exports/<id>_128.png` exists and is exactly 128x128
+   `res://art/ui/icons/png/<id>_128.png` exists and is exactly 128x128
    (PNG IHDR, no imaging library needed);
 3. the SVG is hygienic: no `<script>`, no event-handler attributes (`on*=`),
    no external references (`href`/`xlink:href`/`url(...)` pointing at http(s),
@@ -96,10 +96,10 @@ def check_icon_entry(entry: dict[str, Any]) -> list[str]:
         problems.append(f"{where}: SVG not found at res://{ICON_DIR}/{short}.svg")
         return problems
     problems.extend(f"{where}: SVG {p}" for p in svg_problems(svg.read_text(encoding="utf-8")))
-    png = GAME_DIR / ICON_DIR / "exports" / f"{short}_{EXPORT_SIZE}.png"
+    png = GAME_DIR / ICON_DIR / "png" / f"{short}_{EXPORT_SIZE}.png"
     if not png.is_file():
         problems.append(
-            f"{where}: PNG export not found at res://{ICON_DIR}/exports/{short}_{EXPORT_SIZE}.png"
+            f"{where}: PNG export not found at res://{ICON_DIR}/png/{short}_{EXPORT_SIZE}.png"
         )
     else:
         size = png_size(png)

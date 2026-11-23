@@ -50,7 +50,7 @@ class IconCheckTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         self.game = self.root / "game"
         icons = self.game / "art/ui/icons"
-        (icons / "exports").mkdir(parents=True)
+        (icons / "png").mkdir(parents=True)
         self.manifest = self.game / "data/assets/manifest.json"
         self.manifest.parent.mkdir(parents=True)
         icon_check.GAME_DIR = self.game
@@ -68,7 +68,7 @@ class IconCheckTests(unittest.TestCase):
         self, short: str, svg: str = CLEAN_SVG, png_size: tuple[int, int] = (128, 128)
     ) -> None:
         (self.game / "art/ui/icons" / f"{short}.svg").write_text(svg, encoding="utf-8")
-        (self.game / "art/ui/icons/exports" / f"{short}_128.png").write_bytes(_png(*png_size))
+        (self.game / "art/ui/icons/png" / f"{short}_128.png").write_bytes(_png(*png_size))
 
     def test_clean_icon_passes(self) -> None:
         self._write_icon("cost")
