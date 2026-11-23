@@ -571,6 +571,90 @@
       "author": "claude (clip_run.py, local Wan 2.2)",
       "created": "2026-11-23",
       "notes": "Keeper idle for measured-cut (T162 promotion). Owner keep ts 1795444649 (\"We finally have a winner!\"); 20-step branch run per clip-take workflow step 6 and rejected ts 1795450772 (\"Arm movement too stiff and unatural\"). Tier is a link to source.still's ai-register row (T0). ffmpeg: ffmpeg -y -hide_banner -loglevel error -i <mp4> -c:v libtheora -q:v 8 -an <ogv>. Take record: temp/renders/clips/measured-cut/measured-cut_blade-ready_idle-alert_seed7_fast.take.json."
+    },
+    {
+      "id": "ui.icon.damage",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/damage.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+    },
+    {
+      "id": "ui.icon.block",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/block.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+    },
+    {
+      "id": "ui.icon.allure",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/allure.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+    },
+    {
+      "id": "ui.icon.draw",
+      "kind": "ui_icon",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/icons/draw.svg",
+      "size": "128x128 viewBox, 8 px padding (see _template.svg)",
+      "origin": "human",
+      "author": "kimi (hand-authored cel SVG, T161 v2 set; Inkscape 1.4.3 CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "v2 icon per ui-icon-spec.md \u00a74 (T155). Hand-authored, no AI -> no ai-register row. PNG exports tracked at art/ui/icons/png/<id>_{128,32}.png. Owner keep on the icon sheet ts (sprint 29: 'pretty good'); locked only after owner promotes the set."
+    },
+    {
+      "id": "ui.frame.card_common",
+      "kind": "ui_frame",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/frames/common.svg",
+      "size": "250x400 viewBox (5:8 card ratio), 9-slice margins 28/36/28/36 at 1x (56/72/56/72 at 2x)",
+      "origin": "human",
+      "author": "gemini-2 (hand-authored cel SVG, T157; Inkscape CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep."
+    },
+    {
+      "id": "ui.frame.card_uncommon",
+      "kind": "ui_frame",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/frames/uncommon.svg",
+      "size": "250x400 viewBox (5:8 card ratio), 9-slice margins 28/36/28/36 at 1x (56/72/56/72 at 2x)",
+      "origin": "human",
+      "author": "gemini-2 (hand-authored cel SVG, T157; Inkscape CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep."
+    },
+    {
+      "id": "ui.frame.card_rare",
+      "kind": "ui_frame",
+      "status": "draft",
+      "tier": "T2",
+      "path": "res://art/ui/frames/rare.svg",
+      "size": "250x400 viewBox (5:8 card ratio), 9-slice margins 28/36/28/36 at 1x (56/72/56/72 at 2x)",
+      "origin": "human",
+      "author": "gemini-2 (hand-authored cel SVG, T157; Inkscape CLI PNG exports)",
+      "created": "2026-11-23",
+      "notes": "Card-frame border; png exports at art/ui/frames/png/<rarity>_{250x400,500x800}.png; loaded by card_frames.gd as NinePatchRect via this manifest id (T170). Hand-authored, no AI -> no ai-register row. Locked only after owner keep."
     }
   ]
 }

@@ -145,6 +145,35 @@ class IconCheckTests(unittest.TestCase):
         self.assertIn("svg", lines[0])
         self.assertIn("png/cost_128.png 128x128", lines[0])
 
+    def test_frame_row_checks_250x400_png(self) -> None:
+        # T174: ui.frame.card_* rows — svg at art/ui/frames/<name>.svg,
+        # png export png/<name>_250x400.png must be 250x400 at locked
+        frames = self.game / "art/ui/frames"
+        (frames / "png").mkdir(parents=True)
+        (frames / "common.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        entry = {
+            "id": "ui.frame.card_common",
+            "kind": "ui_frame",
+            "status": "locked",
+            "tier": "T2",
+            "path": "res://art/ui/frames/common.svg",
+        }
+        # wrong size fails
+        (frames / "png/common_250x400.png").write_bytes(_png(500, 800))
+        self._write_manifest(entry)
+        problems, count = icon_check.check_manifest(self.manifest)
+        self.assertEqual(count, 1)
+        self.assertTrue(any("500x800" in p for p in problems), problems)
+        # right size passes
+        (frames / "png/common_250x400.png").write_bytes(_png(250, 400))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+        # draft without png passes
+        (frames / "png/common_250x400.png").unlink()
+        self._write_manifest(dict(entry, status="draft"))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+
     def test_no_icon_rows_is_ok(self) -> None:
         self._write_manifest(
             {"id": "card.sample.art", "path": "res://assets/placeholders/sample_card.svg"}
@@ -159,7 +188,7 @@ class IconCheckTests(unittest.TestCase):
         icon_check.GAME_DIR = icon_check.REPO_ROOT / "game"
         problems, count = icon_check.check_manifest()
         self.assertEqual(problems, [])
-        self.assertEqual(count, 6)
+        self.assertEqual(count, 13)  # 10 icons + 3 frames after T174
 
 
 if __name__ == "__main__":

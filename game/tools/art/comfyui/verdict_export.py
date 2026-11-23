@@ -63,7 +63,8 @@ REASON_KEYWORDS: dict[str, tuple[str, ...]] = {
         "lack of dynamic",
         "not dynamic",
     ),
-    "awkward": ("awkward",),
+    # T173: the rejected 20-step idle read as stiff/unnatural arm pumping
+    "awkward": ("awkward", "stiff", "unnatural", "rigid"),
     "floating-prop": ("floating", "not being grab", "not grabbed", "detached"),
     "clipping": ("clips through", "clipping", "clip through", "pass through"),
     "identity": (
