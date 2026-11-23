@@ -69,11 +69,17 @@ _ALLOWED_ROUTES = {
     "queue",
 }
 
+_MEDIA_ROOTS = {"concepts", "clips", "models", "ui", "art_models"}
+
 _ROOT_PREFIXES = (
     ("game/art/concepts/", "concepts"),
+    ("game/art/ui/", "ui"),
+    ("game/art/models/", "art_models"),
     ("temp/renders/clips/", "clips"),
     ("temp/renders/models/", "models"),
     ("concepts/", "concepts"),
+    ("ui/", "ui"),
+    ("art_models/", "art_models"),
     ("clips/", "clips"),
     ("models/", "models"),
 )
@@ -178,7 +184,7 @@ def parse_item(raw: str) -> dict:
         raise JobError("invalid item path")
     # Short form: art-lab:concepts:mob-1/a.png
     short = rest.split(":", 1)
-    if short[0] in {"concepts", "clips", "models"} and len(short) == 2 and short[1]:
+    if short[0] in _MEDIA_ROOTS and len(short) == 2 and short[1]:
         root, rel = short[0], short[1].lstrip("/")
     else:
         root = None
@@ -190,7 +196,8 @@ def parse_item(raw: str) -> dict:
                 break
         if root is None:
             raise JobError(
-                "item path must be under game/art/concepts, temp/renders/clips, or temp/renders/models"
+                "item path must be under game/art/concepts, game/art/ui, game/art/models, "
+                "temp/renders/clips, or temp/renders/models"
             )
     rel = "/".join(p for p in rel.split("/") if p)
     if not rel or len(rel) > _PATH or not _PATH_RE.fullmatch(rel):
@@ -217,8 +224,8 @@ def _items(raw: object) -> list[dict]:
             raise JobError("invalid worktree id in item")
         rel = "/".join(p for p in str(entry.get("path") or "").split("/") if p)
         root = str(entry.get("root") or "").strip()
-        if root not in {"concepts", "clips", "models", ""}:
-            raise JobError("item root must be concepts, clips or models")
+        if root not in (_MEDIA_ROOTS | {""}):
+            raise JobError("item root must be concepts, ui, art_models, clips or models")
         if not rel or len(rel) > _PATH or ".." in rel.split("/") or not _PATH_RE.fullmatch(rel):
             raise JobError("invalid item path")
         item = {"worktree": tree, "path": rel}

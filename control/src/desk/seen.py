@@ -17,7 +17,7 @@ from typing import Iterator
 
 from src.artlab.jobs import data_root
 
-_ROOTS = {"concepts", "clips", "models"}
+_ROOTS = {"concepts", "clips", "models", "ui", "art_models"}
 
 
 def _now() -> str:
