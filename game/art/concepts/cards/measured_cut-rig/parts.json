@@ -1,0 +1,332 @@
+{
+  "format": "rp-rig-parts@1",
+  "source": "game/art/concepts/cards/measured_cut-locked.jpg",
+  "source_sha256": "4edc7273c2f033a76d8393b75cd39c1589f217f9ad3a95a3d534b62de091cf34",
+  "spec": "game/art/concepts/cards/measured_cut-rig/parts.spec.json",
+  "size": [
+    864,
+    1152
+  ],
+  "background": "background_plate.png",
+  "pivot_space": "full-canvas pixels; local pivot = pivot minus [bbox[0], bbox[1]]",
+  "painter_order": [
+    "skirt_back",
+    "hair_back",
+    "leg_R",
+    "leg_L",
+    "boot_R",
+    "boot_L",
+    "torso",
+    "skirt_front",
+    "upper_arm_R",
+    "forearm_R",
+    "upper_arm_L",
+    "forearm_L",
+    "blazer_tail_R",
+    "blazer_tail_L",
+    "hair_front",
+    "head_face",
+    "hand_R",
+    "hand_L",
+    "dagger"
+  ],
+  "parts": [
+    {
+      "name": "skirt_back",
+      "file": "parts/skirt_back.png",
+      "bbox": [
+        138,
+        432,
+        718,
+        1032
+      ],
+      "pivot": [
+        425,
+        444
+      ],
+      "pivot_joint": null
+    },
+    {
+      "name": "hair_back",
+      "file": "parts/hair_back.png",
+      "bbox": [
+        151,
+        0,
+        476,
+        514
+      ],
+      "pivot": [
+        372,
+        52
+      ],
+      "pivot_joint": null
+    },
+    {
+      "name": "leg_R",
+      "file": "parts/leg_R.png",
+      "bbox": [
+        266,
+        449,
+        411,
+        1009
+      ],
+      "pivot": [
+        350,
+        445
+      ],
+      "pivot_joint": "Rhip"
+    },
+    {
+      "name": "leg_L",
+      "file": "parts/leg_L.png",
+      "bbox": [
+        441,
+        449,
+        677,
+        1009
+      ],
+      "pivot": [
+        478,
+        440
+      ],
+      "pivot_joint": "Lhip"
+    },
+    {
+      "name": "boot_R",
+      "file": "parts/boot_R.png",
+      "bbox": [
+        225,
+        962,
+        342,
+        1152
+      ],
+      "pivot": [
+        288,
+        985
+      ],
+      "pivot_joint": "Rank"
+    },
+    {
+      "name": "boot_L",
+      "file": "parts/boot_L.png",
+      "bbox": [
+        570,
+        939,
+        718,
+        1124
+      ],
+      "pivot": [
+        632,
+        958
+      ],
+      "pivot_joint": "Lank"
+    },
+    {
+      "name": "torso",
+      "file": "parts/torso.png",
+      "bbox": [
+        324,
+        230,
+        554,
+        612
+      ],
+      "pivot": [
+        425,
+        245
+      ],
+      "pivot_joint": "neck"
+    },
+    {
+      "name": "skirt_front",
+      "file": "parts/skirt_front.png",
+      "bbox": [
+        311,
+        432,
+        550,
+        997
+      ],
+      "pivot": [
+        425,
+        444
+      ],
+      "pivot_joint": null
+    },
+    {
+      "name": "upper_arm_R",
+      "file": "parts/upper_arm_R.png",
+      "bbox": [
+        238,
+        205,
+        390,
+        421
+      ],
+      "pivot": [
+        335,
+        240
+      ],
+      "pivot_joint": "Rsho"
+    },
+    {
+      "name": "forearm_R",
+      "file": "parts/forearm_R.png",
+      "bbox": [
+        200,
+        271,
+        334,
+        421
+      ],
+      "pivot": [
+        354,
+        288
+      ],
+      "pivot_joint": "Relb"
+    },
+    {
+      "name": "upper_arm_L",
+      "file": "parts/upper_arm_L.png",
+      "bbox": [
+        505,
+        248,
+        606,
+        445
+      ],
+      "pivot": [
+        548,
+        235
+      ],
+      "pivot_joint": "Lsho"
+    },
+    {
+      "name": "forearm_L",
+      "file": "parts/forearm_L.png",
+      "bbox": [
+        540,
+        392,
+        614,
+        548
+      ],
+      "pivot": [
+        565,
+        409
+      ],
+      "pivot_joint": "Lelb"
+    },
+    {
+      "name": "blazer_tail_R",
+      "file": "parts/blazer_tail_R.png",
+      "bbox": [
+        255,
+        236,
+        390,
+        560
+      ],
+      "pivot": [
+        335,
+        240
+      ],
+      "pivot_joint": "Rsho"
+    },
+    {
+      "name": "blazer_tail_L",
+      "file": "parts/blazer_tail_L.png",
+      "bbox": [
+        475,
+        236,
+        584,
+        548
+      ],
+      "pivot": [
+        548,
+        235
+      ],
+      "pivot_joint": "Lsho"
+    },
+    {
+      "name": "hair_front",
+      "file": "parts/hair_front.png",
+      "bbox": [
+        246,
+        17,
+        519,
+        514
+      ],
+      "pivot": [
+        393,
+        52
+      ],
+      "pivot_joint": null
+    },
+    {
+      "name": "head_face",
+      "file": "parts/head_face.png",
+      "bbox": [
+        354,
+        104,
+        482,
+        283
+      ],
+      "pivot": [
+        425,
+        245
+      ],
+      "pivot_joint": "neck"
+    },
+    {
+      "name": "hand_R",
+      "file": "parts/hand_R.png",
+      "bbox": [
+        207,
+        271,
+        277,
+        358
+      ],
+      "pivot": [
+        251,
+        314
+      ],
+      "pivot_joint": "Rwr"
+    },
+    {
+      "name": "hand_L",
+      "file": "parts/hand_L.png",
+      "bbox": [
+        562,
+        484,
+        619,
+        565
+      ],
+      "pivot": [
+        598,
+        484
+      ],
+      "pivot_joint": "Lwr"
+    },
+    {
+      "name": "dagger",
+      "file": "parts/dagger.png",
+      "bbox": [
+        112,
+        290,
+        239,
+        335
+      ],
+      "pivot": [
+        251,
+        314
+      ],
+      "pivot_joint": "Rwr"
+    }
+  ],
+  "uncut": [
+    "blazer yoke over the shoulders rides the torso layer; sleeve tops can gap on big torso leans",
+    "choker and the neck band under the jaw ride the head layer",
+    "front bangs pixels inside the head polygon rotate with the head",
+    "frilly pink left-wrist bracelet crosses the forearm/hand boundary; kept on forearm_L",
+    "fingers wrap the dagger grip; the covered grip is plain nearest-fill under the fist",
+    "shirt knot at the waist crosses the torso/skirt boundary; kept on the torso",
+    "the hair strand edges over the blazer are antialiased; the cut follows the strand middle",
+    "the bow is behind the bangs; where the head polygon overlaps it, the bangs win",
+    "a thin warm background sliver between the ponytail and the blazer tail rides inside hair_back",
+    "the background plate fills the figure area by nearest-pixel smear; broad flat bands are visible up close"
+  ]
+}
