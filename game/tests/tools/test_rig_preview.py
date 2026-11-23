@@ -292,6 +292,136 @@ class RigRenderTests(unittest.TestCase):
             )
             self.assertEqual(failed, 1)
 
+    def test_artefact_check_clean_and_detects_stray_dark_bright_and_off_canvas(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            _parts(root)
+            # Clean synthetic render: all parts inside canvas, no stray dark/bright regions.
+            clean_keys = _keys(
+                root,
+                frames=3,
+                loop=True,
+                keyframes=[
+                    {"frame": 0, "easing": "linear", "root": {"dx": 0, "dy": 0}, "parts": {}},
+                    {"frame": 1, "easing": "linear", "parts": {"torso": {"rot": 5}}},
+                    {"frame": 2, "easing": "linear", "parts": {"torso": {"rot": 0}}},
+                ],
+            )
+            clean_report = rig_preview.check_artefacts(clean_keys)
+            self.assertTrue(clean_report.ok)
+            self.assertEqual(clean_report.failing_frames, ())
+            self.assertEqual(
+                rig_preview.main(
+                    [str(clean_keys), "--no-ogv", "--check-artefacts", "--out", str(root / "clean")]
+                ),
+                0,
+            )
+
+            # Stray dark and bright blobs outside the figure mask via an fx overlay.
+            fx = Image.new("RGBA", (80, 40), (0, 0, 0, 0))
+            for y in range(2, 6):
+                for x in range(60, 64):
+                    fx.putpixel((x, y), (0, 0, 0, 255))
+            for y in range(25, 29):
+                for x in range(60, 64):
+                    fx.putpixel((x, y), (255, 255, 255, 255))
+            fx.save(root / "stray_fx.png")
+            fx.close()
+            stray_keys = _keys(
+                root,
+                frames=2,
+                loop=False,
+                fx_overlays={"1": "stray_fx.png"},
+                keyframes=[{"frame": 0, "easing": "linear", "parts": {}}],
+            )
+            stray_report = rig_preview.check_artefacts(stray_keys)
+            self.assertFalse(stray_report.ok)
+            self.assertTrue(stray_report.frames[0].ok)
+            kinds = {region.kind for region in stray_report.frames[1].stray_regions}
+            self.assertEqual(kinds, {"dark", "bright"})
+            self.assertEqual(
+                rig_preview.main(
+                    [str(stray_keys), "--no-ogv", "--check-artefacts", "--out", str(root / "stray")]
+                ),
+                1,
+            )
+
+            # Part pushed off-canvas on frame 1.
+            off_keys = _keys(
+                root,
+                frames=2,
+                loop=False,
+                keyframes=[
+                    {"frame": 0, "easing": "linear", "root": {"dx": 0, "dy": 0}, "parts": {}},
+                    {"frame": 1, "easing": "linear", "root": {"dx": -15, "dy": 0}, "parts": {}},
+                ],
+            )
+            off_report = rig_preview.check_artefacts(off_keys)
+            self.assertFalse(off_report.ok)
+            self.assertIn("torso", off_report.frames[1].off_canvas)
+
+    def test_debug_parts_writes_tinted_labelled_frames_and_strip(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            _parts(root)
+            keys_path = _keys(
+                root,
+                frames=2,
+                loop=False,
+                keyframes=[{"frame": 0, "easing": "linear", "parts": {}}],
+            )
+            code = rig_preview.main(
+                [str(keys_path), "--no-ogv", "--debug-parts", "--out", str(root / "dbg")]
+            )
+            self.assertEqual(code, 0)
+            debug_frame = root / "dbg" / "debug_frames" / "frame_0000.png"
+            normal_frame = root / "dbg" / "frames" / "frame_0000.png"
+            self.assertTrue(debug_frame.is_file())
+            self.assertTrue((root / "dbg" / "debug_strip.png").is_file())
+            with Image.open(debug_frame) as dbg, Image.open(normal_frame) as norm:
+                self.assertEqual(dbg.size, norm.size)
+                # Tinted torso pixel differs from untinted torso color.
+                self.assertNotEqual(dbg.getpixel((12, 12)), norm.getpixel((12, 12)))
+
+    def test_loop_check_passes_matching_ends_and_fails_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            _parts(root)
+            ok_keys = _keys(
+                root,
+                frames=3,
+                loop=False,
+                keyframes=[
+                    {"frame": 0, "easing": "linear", "parts": {"torso": {"rot": 0}}},
+                    {"frame": 1, "easing": "linear", "parts": {"torso": {"rot": 10}}},
+                    {"frame": 2, "easing": "linear", "parts": {"torso": {"rot": 0}}},
+                ],
+            )
+            self.assertEqual(
+                rig_preview.main(
+                    [str(ok_keys), "--no-ogv", "--loop-check", "--out", str(root / "loop_ok")]
+                ),
+                0,
+            )
+            self.assertTrue((root / "loop_ok" / "loop_diff.png").is_file())
+
+            bad_keys = _keys(
+                root,
+                frames=2,
+                loop=False,
+                keyframes=[
+                    {"frame": 0, "easing": "linear", "root": {"dx": 0, "dy": 0}, "parts": {}},
+                    {"frame": 1, "easing": "linear", "root": {"dx": 10, "dy": 0}, "parts": {}},
+                ],
+            )
+            self.assertEqual(
+                rig_preview.main(
+                    [str(bad_keys), "--no-ogv", "--loop-check", "--out", str(root / "loop_bad")]
+                ),
+                1,
+            )
+            self.assertTrue((root / "loop_bad" / "loop_diff.png").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

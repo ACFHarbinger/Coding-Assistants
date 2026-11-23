@@ -27,6 +27,7 @@ is the Theora file from ``ogv_encode``. No Godot scene is edited.
 from __future__ import annotations
 
 import argparse
+import colorsys
 import itertools
 import json
 import math
@@ -34,6 +35,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -49,6 +51,10 @@ import ogv_encode  # noqa: E402
 PLATE = (32, 32, 36)
 STRIP_COUNT = 8
 REST_THRESHOLD = 1.5
+ARTEFACT_DIFF_THRESHOLD = 24
+ARTEFACT_DARK_LUMA = 35
+ARTEFACT_BRIGHT_LUMA = 220
+ARTEFACT_MIN_PIXELS = 4
 EASINGS = ("linear", "ease_in", "ease_out", "ease_in_out")
 
 # Measured-cut chain from the T137 keyframe spec. A parts.json ``parent``
@@ -692,8 +698,133 @@ def _write_ogv(frame_dir: Path, ogv: Path, fps: float) -> None:
         ogv_encode.convert_mp4_to_ogv(mp4, ogv)
 
 
+def _part_tint_colors(order: tuple[str, ...]) -> dict[str, tuple[int, int, int]]:
+    """Deterministic distinct RGB tints for ``--debug-parts``."""
+    count = max(1, len(order))
+    colors: dict[str, tuple[int, int, int]] = {}
+    for index, name in enumerate(order):
+        r, g, b = colorsys.hsv_to_rgb(index / count, 0.85, 0.95)
+        colors[name] = (round(r * 255), round(g * 255), round(b * 255))
+    return colors
+
+
+def _tint_part(
+    image: Image.Image, tint: tuple[int, int, int], strength: float = 0.55
+) -> Image.Image:
+    """Blend a part's RGB toward ``tint`` while preserving its alpha channel."""
+    rgb = image.convert("RGB")
+    solid = Image.new("RGB", image.size, tint)
+    blended = Image.blend(rgb, solid, strength)
+    blended.putalpha(image.getchannel("A"))
+    rgb.close()
+    solid.close()
+    return blended
+
+
+def _transformed_bbox(
+    image: Image.Image,
+    local_pivot: tuple[float, float],
+    world: tuple[float, float],
+    rot: float,
+    scale: float,
+) -> tuple[float, float, float, float] | None:
+    """Canvas-space axis-aligned bounds of a part's non-transparent alpha bbox."""
+    box = image.getbbox()
+    if box is None:
+        return None
+    x0, y0, x1, y1 = box
+    lx, ly = local_pivot
+    xs: list[float] = []
+    ys: list[float] = []
+    for cx, cy in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+        rx, ry = rotate_cw((cx - lx) * scale, (cy - ly) * scale, rot)
+        xs.append(world[0] + rx)
+        ys.append(world[1] + ry)
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _part_leaves_canvas(
+    image: Image.Image,
+    local_pivot: tuple[float, float],
+    world: tuple[float, float],
+    rot: float,
+    scale: float,
+    canvas_size: tuple[int, int],
+) -> bool:
+    bounds = _transformed_bbox(image, local_pivot, world, rot, scale)
+    if bounds is None:
+        return False
+    min_x, min_y, max_x, max_y = bounds
+    width, height = canvas_size
+    return min_x < -0.5 or min_y < -0.5 or max_x > width + 0.5 or max_y > height + 0.5
+
+
+def render_debug_frame(
+    parts: RigParts,
+    images: dict[str, Image.Image],
+    poses: dict[str, PartPose],
+    root: tuple[float, float],
+    *,
+    hide: frozenset[str] = frozenset(),
+    background: Image.Image | None = None,
+    order: tuple[str, ...] | None = None,
+    prepared: dict[str, tuple[Image.Image, tuple[float, float]]] | None = None,
+) -> Image.Image:
+    """Render one RGB debug frame with every part tinted and labelled with its name."""
+    canvas = Image.new("RGBA", parts.size, (*PLATE, 255))
+    if background is not None:
+        canvas.alpha_composite(background)
+    placed = world_pivots(parts, poses, root)
+    names = apply_order(parts.order, order) if order else parts.order
+    tints = _part_tint_colors(parts.order)
+    labels: list[tuple[str, tuple[int, int], tuple[int, int, int]]] = []
+    for name in names:
+        if name in hide:
+            continue
+        world, rot = placed[name]
+        owned = False
+        if prepared is not None and name in prepared:
+            image, pivot = prepared[name]
+        else:
+            image, pivot, owned = prepare_part(images[name], parts.parts[name])
+        tint = tints[name]
+        tinted = _tint_part(image, tint)
+        _paste_part(canvas, tinted, pivot, world, rot, poses[name].scale)
+        bounds = _transformed_bbox(image, pivot, world, rot, poses[name].scale)
+        if bounds is not None:
+            cx = round((bounds[0] + bounds[2]) * 0.5)
+            cy = round((bounds[1] + bounds[3]) * 0.5)
+            clamped = (
+                max(2, min(parts.size[0] - 4, cx)),
+                max(2, min(parts.size[1] - 12, cy)),
+            )
+            labels.append((name, clamped, tint))
+        tinted.close()
+        if owned:
+            image.close()
+    rgb = canvas.convert("RGB")
+    canvas.close()
+    draw = ImageDraw.Draw(rgb)
+    for name, (lx, ly), tint in labels:
+        text_box = draw.textbbox((lx, ly), name)
+        pad_box = (
+            max(0, text_box[0] - 2),
+            max(0, text_box[1] - 1),
+            min(parts.size[0] - 1, text_box[2] + 2),
+            min(parts.size[1] - 1, text_box[3] + 1),
+        )
+        draw.rectangle(pad_box, fill=(16, 16, 20), outline=tint)
+        draw.text((lx, ly), name, fill=(245, 245, 245))
+    return rgb
+
+
 def render_rig(
-    keys_path: Path, out_dir: Path, *, ogv: bool = True, strip_count: int = STRIP_COUNT
+    keys_path: Path,
+    out_dir: Path,
+    *,
+    ogv: bool = True,
+    strip_count: int = STRIP_COUNT,
+    debug_parts: bool = False,
 ) -> list[Path]:
     """Write ``frames/frame_NNNN.png``, ``strip.png``, and ``<stem>.ogv``."""
     keys = load_keys(keys_path)
@@ -721,24 +852,45 @@ def render_rig(
     fx_cache = {frame: Image.open(path).convert("RGBA") for frame, path in keys.fx.items()}
     frame_dir = out_dir / "frames"
     frame_dir.mkdir(parents=True, exist_ok=True)
+    debug_dir = out_dir / "debug_frames"
+    if debug_parts:
+        debug_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
+    debug_written: list[Path] = []
     try:
         for index in range(keys.frames):
             root, poses = pose_at(expanded, keys.frames, keys.loop, index)
+            hide = keys.hide.get(index, frozenset())
+            frame_order = order_at(keys.order_overrides, index)
             frame = render_frame(
                 parts,
                 images,
                 poses,
                 root,
-                hide=keys.hide.get(index, frozenset()),
+                hide=hide,
                 fx=fx_cache.get(index),
                 background=background,
-                order=order_at(keys.order_overrides, index),
+                order=frame_order,
                 prepared=prepared,
             )
             path = frame_dir / f"frame_{index:04d}.png"
             frame.save(path)
             written.append(path)
+            if debug_parts:
+                debug_frame = render_debug_frame(
+                    parts,
+                    images,
+                    poses,
+                    root,
+                    hide=hide,
+                    background=background,
+                    order=frame_order,
+                    prepared=prepared,
+                )
+                debug_path = debug_dir / f"frame_{index:04d}.png"
+                debug_frame.save(debug_path)
+                debug_frame.close()
+                debug_written.append(debug_path)
     finally:
         for image in images.values():
             image.close()
@@ -754,6 +906,10 @@ def render_rig(
     strip = out_dir / "strip.png"
     _strip(written, indices, strip)
     outputs = [*written, strip]
+    if debug_parts and debug_written:
+        debug_strip = out_dir / "debug_strip.png"
+        _strip(debug_written, indices, debug_strip)
+        outputs.extend([*debug_written, debug_strip])
     if ogv:
         ogv_path = out_dir / f"{keys_path.stem}.ogv"
         _write_ogv(frame_dir, ogv_path, keys.fps)
@@ -883,6 +1039,296 @@ def check_rest(parts_path: Path, out_dir: Path, *, threshold: float = REST_THRES
     return RestReport(mean, peak, threshold, diff_path, tuple(pairs), overlap_path)
 
 
+@dataclass(frozen=True)
+class StrayRegion:
+    kind: str
+    pixels: int
+    bbox: tuple[int, int, int, int]
+
+
+@dataclass(frozen=True)
+class FrameArtefacts:
+    frame: int
+    stray_regions: tuple[StrayRegion, ...]
+    off_canvas: tuple[str, ...]
+
+    @property
+    def ok(self) -> bool:
+        return not self.stray_regions and not self.off_canvas
+
+
+@dataclass(frozen=True)
+class ArtefactReport:
+    frames: tuple[FrameArtefacts, ...]
+
+    @property
+    def ok(self) -> bool:
+        return all(item.ok for item in self.frames)
+
+    @property
+    def failing_frames(self) -> tuple[FrameArtefacts, ...]:
+        return tuple(item for item in self.frames if not item.ok)
+
+
+@dataclass(frozen=True)
+class LoopReport:
+    mean_abs: float
+    max_abs: int
+    threshold: float
+    diff_path: Path
+    frame_count: int
+
+    @property
+    def ok(self) -> bool:
+        return self.mean_abs <= self.threshold
+
+
+def _rest_figure_mask(
+    parts: RigParts, images: dict[str, Image.Image], *, mask_path: Path | None = None
+) -> Image.Image:
+    """Binary-ish figure mask: explicit file, sibling ``figure_mask.png``, or rest part alpha."""
+    candidate = mask_path
+    if candidate is None:
+        sibling = parts.path.parent / "figure_mask.png"
+        if sibling.is_file():
+            candidate = sibling
+    if candidate is not None:
+        with Image.open(candidate) as opened:
+            mask = opened.convert("L")
+        if mask.size != parts.size:
+            mask.close()
+            raise ValueError(f"figure mask {candidate} is {mask.size}, rig is {parts.size}")
+        return mask
+    mask = Image.new("L", parts.size, 0)
+    for name, part in parts.parts.items():
+        layer = Image.new("L", parts.size, 0)
+        layer.paste(images[name].getchannel("A"), (part.bbox[0], part.bbox[1]))
+        merged = ImageChops.lighter(mask, layer)
+        mask.close()
+        layer.close()
+        mask = merged
+    return mask
+
+
+def _connected_regions(
+    flags: bytearray, width: int, height: int, kind: str, min_pixels: int
+) -> list[StrayRegion]:
+    """8-connected components on a flat 0/1 flag buffer."""
+    regions: list[StrayRegion] = []
+    for start_y in range(height):
+        row_offset = start_y * width
+        for start_x in range(width):
+            start_idx = row_offset + start_x
+            if not flags[start_idx]:
+                continue
+            flags[start_idx] = 0
+            queue: deque[tuple[int, int]] = deque([(start_x, start_y)])
+            count = 0
+            min_x = max_x = start_x
+            min_y = max_y = start_y
+            while queue:
+                x, y = queue.popleft()
+                count += 1
+                min_x = min(min_x, x)
+                max_x = max(max_x, x)
+                min_y = min(min_y, y)
+                max_y = max(max_y, y)
+                for dy in (-1, 0, 1):
+                    ny = y + dy
+                    if ny < 0 or ny >= height:
+                        continue
+                    nrow = ny * width
+                    for dx in (-1, 0, 1):
+                        if dx == 0 and dy == 0:
+                            continue
+                        nx = x + dx
+                        if nx < 0 or nx >= width:
+                            continue
+                        nidx = nrow + nx
+                        if flags[nidx]:
+                            flags[nidx] = 0
+                            queue.append((nx, ny))
+            if count >= min_pixels:
+                regions.append(StrayRegion(kind, count, (min_x, min_y, max_x + 1, max_y + 1)))
+    regions.sort(key=lambda item: (-item.pixels, item.bbox))
+    return regions
+
+
+def check_frame_artefacts(
+    frame: Image.Image,
+    rest_composite: Image.Image,
+    figure_mask: Image.Image,
+    *,
+    diff_threshold: int = ARTEFACT_DIFF_THRESHOLD,
+    dark_luma: int = ARTEFACT_DARK_LUMA,
+    bright_luma: int = ARTEFACT_BRIGHT_LUMA,
+    min_pixels: int = ARTEFACT_MIN_PIXELS,
+) -> tuple[StrayRegion, ...]:
+    """Find stray dark or bright connected regions outside ``figure_mask`` not in rest."""
+    if frame.size != rest_composite.size or frame.size != figure_mask.size:
+        raise ValueError(
+            f"artefact check size mismatch: frame={frame.size} "
+            f"rest={rest_composite.size} mask={figure_mask.size}"
+        )
+    width, height = frame.size
+    frame_rgb = frame.convert("RGB").tobytes()
+    rest_rgb = rest_composite.convert("RGB").tobytes()
+    mask_bytes = figure_mask.convert("L").tobytes()
+    dark_flags = bytearray(width * height)
+    bright_flags = bytearray(width * height)
+    for idx, mask_val in enumerate(mask_bytes):
+        if mask_val:
+            continue
+        base = idx * 3
+        rf, gf, bf = frame_rgb[base], frame_rgb[base + 1], frame_rgb[base + 2]
+        rr, gr, br = rest_rgb[base], rest_rgb[base + 1], rest_rgb[base + 2]
+        if max(abs(rf - rr), abs(gf - gr), abs(bf - br)) < diff_threshold:
+            continue
+        luma = (299 * rf + 587 * gf + 114 * bf) // 1000
+        if luma <= dark_luma:
+            dark_flags[idx] = 1
+        elif luma >= bright_luma:
+            bright_flags[idx] = 1
+    found = [
+        *_connected_regions(dark_flags, width, height, "dark", min_pixels),
+        *_connected_regions(bright_flags, width, height, "bright", min_pixels),
+    ]
+    found.sort(key=lambda item: (-item.pixels, item.kind, item.bbox))
+    return tuple(found)
+
+
+def check_artefacts(
+    keys_path: Path,
+    *,
+    figure_mask: Path | None = None,
+    diff_threshold: int = ARTEFACT_DIFF_THRESHOLD,
+    dark_luma: int = ARTEFACT_DARK_LUMA,
+    bright_luma: int = ARTEFACT_BRIGHT_LUMA,
+    min_pixels: int = ARTEFACT_MIN_PIXELS,
+) -> ArtefactReport:
+    """Check frames for stray dark/bright regions outside the figure mask and off-canvas parts."""
+    keys = load_keys(keys_path)
+    parts = load_parts(keys.parts_path)
+    expanded = expand_keys(keys, list(parts.parts))
+    images = {name: Image.open(part.file).convert("RGBA") for name, part in parts.parts.items()}
+    prepared: dict[str, tuple[Image.Image, tuple[float, float]]] = {}
+    owned_images: list[Image.Image] = []
+    background = None
+    fx_cache: dict[int, Image.Image] = {}
+    mask: Image.Image | None = None
+    rest_composite: Image.Image | None = None
+    results: list[FrameArtefacts] = []
+    try:
+        for name, image in images.items():
+            baked, pivot, owned = prepare_part(image, parts.parts[name])
+            prepared[name] = (baked, pivot)
+            if owned:
+                owned_images.append(baked)
+        if parts.background is not None:
+            background = Image.open(parts.background).convert("RGBA")
+            if background.size != parts.size:
+                raise ValueError(
+                    f"background {parts.background} is {background.size}, rig is {parts.size}"
+                )
+        fx_cache = {frame: Image.open(path).convert("RGBA") for frame, path in keys.fx.items()}
+        rest_poses = {name: PartPose() for name in parts.parts}
+        rest_composite = render_frame(
+            parts, images, rest_poses, (0.0, 0.0), background=background, prepared=prepared
+        )
+        mask = _rest_figure_mask(parts, images, mask_path=figure_mask)
+        for index in range(keys.frames):
+            root, poses = pose_at(expanded, keys.frames, keys.loop, index)
+            hide = keys.hide.get(index, frozenset())
+            placed = world_pivots(parts, poses, root)
+            off_canvas = tuple(
+                name
+                for name in parts.order
+                if name not in hide
+                and _part_leaves_canvas(
+                    prepared[name][0],
+                    prepared[name][1],
+                    placed[name][0],
+                    placed[name][1],
+                    poses[name].scale,
+                    parts.size,
+                )
+            )
+            frame = render_frame(
+                parts,
+                images,
+                poses,
+                root,
+                hide=hide,
+                fx=fx_cache.get(index),
+                background=background,
+                order=order_at(keys.order_overrides, index),
+                prepared=prepared,
+            )
+            stray = check_frame_artefacts(
+                frame,
+                rest_composite,
+                mask,
+                diff_threshold=diff_threshold,
+                dark_luma=dark_luma,
+                bright_luma=bright_luma,
+                min_pixels=min_pixels,
+            )
+            frame.close()
+            results.append(FrameArtefacts(index, stray, off_canvas))
+    finally:
+        for image in images.values():
+            image.close()
+        for image in owned_images:
+            image.close()
+        if background is not None:
+            background.close()
+        for image in fx_cache.values():
+            image.close()
+        if mask is not None:
+            mask.close()
+        if rest_composite is not None:
+            rest_composite.close()
+    return ArtefactReport(tuple(results))
+
+
+def check_loop(
+    frame_paths: list[Path], out_dir: Path, *, threshold: float = REST_THRESHOLD
+) -> LoopReport:
+    """Diff the last rendered frame against frame 0 and write ``loop_diff.png``."""
+    if not frame_paths:
+        raise ValueError("no frames to loop-check")
+    with Image.open(frame_paths[0]) as first, Image.open(frame_paths[-1]) as last:
+        mean, peak, diff = _channel_diff(last.convert("RGB"), first.convert("RGB"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    diff_path = out_dir / "loop_diff.png"
+    diff.save(diff_path)
+    diff.close()
+    return LoopReport(mean, peak, threshold, diff_path, len(frame_paths))
+
+
+def _print_artefacts(report: ArtefactReport) -> None:
+    failing = report.failing_frames
+    print(f"artefacts: checked {len(report.frames)} frame(s); {len(failing)} failing")
+    for item in failing:
+        bits: list[str] = []
+        if item.off_canvas:
+            bits.append(f"off_canvas={','.join(item.off_canvas)}")
+        if item.stray_regions:
+            desc = ", ".join(f"{r.kind}:{r.pixels}px@{r.bbox}" for r in item.stray_regions)
+            bits.append(f"stray=[{desc}]")
+        print(f"  f{item.frame:04d} {' '.join(bits)}")
+    print("artefacts: ok" if report.ok else "artefacts: FAIL")
+
+
+def _print_loop(report: LoopReport) -> None:
+    print(
+        f"loop-diff mean_abs={report.mean_abs:.4f} max_abs={report.max_abs} "
+        f"threshold={report.threshold} frames={report.frame_count}"
+    )
+    print(f"loop-diff png {report.diff_path}")
+    print("loop-diff: ok" if report.ok else "loop-diff: FAIL")
+
+
 def _print_rest(report: RestReport) -> None:
     print(
         f"rest-diff mean_abs={report.mean_abs:.4f} max_abs={report.max_abs} "
@@ -917,6 +1363,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--no-ogv", action="store_true", help="skip the Theora encode")
     parser.add_argument("--strip-count", type=int, default=STRIP_COUNT)
+    parser.add_argument(
+        "--debug-parts",
+        action="store_true",
+        help="write tinted, labelled per-part debug frames and debug_strip.png",
+    )
+    parser.add_argument(
+        "--loop-check",
+        action="store_true",
+        help="diff the last rendered frame against frame 0; exit 1 over --threshold",
+    )
+    parser.add_argument(
+        "--check-artefacts",
+        action="store_true",
+        help="check frames for stray dark/bright regions outside figure mask and off-canvas parts",
+    )
+    parser.add_argument(
+        "--figure-mask",
+        type=Path,
+        default=None,
+        help="optional figure mask PNG for --check-artefacts",
+    )
     args = parser.parse_args(argv)
     if args.check_rest is not None:
         out = args.out
@@ -935,13 +1402,39 @@ def main(argv: list[str] | None = None) -> int:
     if out is None:
         out = Path(__file__).resolve().parents[3] / "temp" / "renders" / "rigs" / args.keys.stem
     try:
-        written = render_rig(args.keys, out, ogv=not args.no_ogv, strip_count=args.strip_count)
+        written = render_rig(
+            args.keys,
+            out,
+            ogv=not args.no_ogv,
+            strip_count=args.strip_count,
+            debug_parts=args.debug_parts,
+        )
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"rig-preview: {exc}", file=sys.stderr)
         return 1
     for path in written:
         print(path)
-    return 0
+    exit_code = 0
+    if args.check_artefacts:
+        try:
+            artefacts = check_artefacts(args.keys, figure_mask=args.figure_mask)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"rig-preview: {exc}", file=sys.stderr)
+            return 1
+        _print_artefacts(artefacts)
+        if not artefacts.ok:
+            exit_code = 1
+    if args.loop_check:
+        frame_paths = sorted(p for p in written if p.parent.name == "frames")
+        try:
+            loop_report = check_loop(frame_paths, out, threshold=args.threshold)
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"rig-preview: {exc}", file=sys.stderr)
+            return 1
+        _print_loop(loop_report)
+        if not loop_report.ok:
+            exit_code = 1
+    return exit_code
 
 
 if __name__ == "__main__":
