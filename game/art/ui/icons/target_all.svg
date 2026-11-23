@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- target_all: all-targets burst (spec 2.6).
+     Three crimson pips in a shallow chevron inside gold corner brackets,
+     tied by a sweeping plum arc. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- sweeping plum arc behind the pips -->
+  <path d="M30 92 Q64 110 98 92" fill="none" stroke="#1E1824" stroke-width="11" stroke-linecap="round"/>
+  <path d="M30 92 Q64 110 98 92" fill="none" stroke="#8F4B88" stroke-width="7" stroke-linecap="round"/>
+  <path d="M36 90 Q64 104 92 90" fill="none" stroke="#D98CD2" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- corner brackets (gold, ink-edged) -->
+  <path d="M18 48 L18 24 L42 24 M86 24 L110 24 L110 48 M18 80 L18 104 L42 104 M86 104 L110 104 L110 80" fill="none" stroke="#1E1824" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 48 L18 24 L42 24 M86 24 L110 24 L110 48 M18 80 L18 104 L42 104 M86 104 L110 104 L110 80" fill="none" stroke="#D69A3A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 44 L22 28 L38 28 M90 28 L106 28 L106 44" fill="none" stroke="#F2C56B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- three crimson target pips -->
+  <circle cx="36" cy="66" r="14.5" fill="#1E1824"/>
+  <circle cx="64" cy="50" r="14.5" fill="#1E1824"/>
+  <circle cx="92" cy="66" r="14.5" fill="#1E1824"/>
+  <circle cx="36" cy="66" r="11" fill="#C9366E"/>
+  <circle cx="64" cy="50" r="11" fill="#C9366E"/>
+  <circle cx="92" cy="66" r="11" fill="#C9366E"/>
+  <circle cx="32.5" cy="62.5" r="2.4" fill="#FFF5E4"/>
+  <circle cx="60.5" cy="46.5" r="2.4" fill="#FFF5E4"/>
+  <circle cx="88.5" cy="62.5" r="2.4" fill="#FFF5E4"/>
+</svg>

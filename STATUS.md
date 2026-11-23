@@ -8,6 +8,9 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-23, on `agent/kimi` (T149), rebased onto `main` `33aa7f74`.
+- Sprint 27 T149 (`agent/kimi`, pending owner merge): cel-style UI icon set v1 in `game/art/ui/icons/` per the T147 spec — `_template.svg` plus six plain hand-authored SVGs (`cost`, `stance_flip`, `face_composure`, `face_abandon`, `target_single`, `target_all`), Inkscape 1.4.3 CLI exports `exports/<id>_{128,32}.png`, `contact_sheet.png` (dark + light, 128 + 32), `pairs_bw32.png` silhouette distinction strip. 4px/2.5px ink strokes, 315° cel light, card-art palette; all six pass the 32px legibility checklist. Owner task "Review UI icon set v1" filed on the contact sheet. Handoff: T151 registers the `ui.icon.<id>` rows + validator; T153 wires the PNGs into the card browser/frame.
+
 - Last updated: 2026-11-23, on `agent/kimi` (T148), rebased onto `main` `33aa7f74`.
 - Sprint 27 T148 (`agent/kimi`, pending owner merge): rig v2 motion artefacts fixed and `attack.v2` re-rendered clean at 100% for frames 0/24/32/48 (`attack.v2.compare.png` before/after). Fixes: blade-tip silhouette annex + extended dagger polygon (ghost dagger gone); per-part `collar` in `rig_cutout.py` caps hidden-fill alpha to 8–18px behind the cover (part PNG alpha is now `visible ∪ capped-hidden` — a bug had left it at the full domain); painter order arms-over-blazer-tails (sleeves move with the arm); background plate opaque everywhere with inpainted interior (motion holes read as background, rest composite unchanged). `rest_diff` stays 0.0/0; Krita flatten pixel-exact; `parts.json` gains per-part `collar`, hidden depths ≤ 18px. Owner task "Review rig attack v2 re-render" filed on the compare sheet; nothing claimed good.
 
