@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Map Node Icon: Shop / Merchant Pouch (T188, ui.map.shop).
+     128x128 viewBox, 8px safe padding, 4px outer / 2.5px inner ink #1E1824.
+     Silhouette: plump drawstring coin pouch with flared neck and gold coin badge. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Flared pouch collar -->
+  <path d="M 42 16 L 56 26 L 64 14 L 72 26 L 86 16 L 78 40 H 50 Z"
+        fill="#8F4B88" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Plump rounded pouch belly (plum_base + cel shading) -->
+  <path d="M 48 40 H 80 C 100 50 110 72 106 94 C 102 110 86 116 64 116 C 42 116 26 110 22 94 C 18 72 28 50 48 40 Z"
+        fill="#5C2A5A"/>
+  <!-- Upper-left lit belly crescent -->
+  <path d="M 48 40 H 64 V 116 C 42 116 26 110 22 94 C 18 72 28 50 48 40 Z" fill="#8F4B88" opacity="0.55"/>
+  <!-- Lower-right shadow crescent -->
+  <path d="M 88 50 C 104 62 110 78 106 94 C 102 110 86 116 64 116 C 84 110 94 96 94 78 C 94 66 92 58 88 50 Z" fill="#16192E" opacity="0.55"/>
+  <!-- Outer pouch ink outline -->
+  <path d="M 48 40 H 80 C 100 50 110 72 106 94 C 102 110 86 116 64 116 C 42 116 26 110 22 94 C 18 72 28 50 48 40 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Mustard drawstring tie band -->
+  <rect x="42" y="36" width="44" height="12" rx="5" fill="#F2C56B" stroke="#1E1824" stroke-width="3.5"/>
+  <!-- Prominent gold coin emblem centered on pouch -->
+  <circle cx="64" cy="80" r="22" fill="#D69A3A" stroke="#1E1824" stroke-width="3.5"/>
+  <path d="M 48 94 A 22 22 0 0 1 78 64 A 18 18 0 0 0 48 94 Z" fill="#F2C56B"/>
+  <polygon points="64,66 74,80 64,94 54,80" fill="#FFF5E4" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

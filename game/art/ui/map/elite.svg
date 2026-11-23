@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Map Node Icon: Elite (T188, ui.map.elite).
+     128x128 viewBox, 8px safe padding, 4px outer / 2.5px inner ink #1E1824.
+     Silhouette: fierce horned war-mask / oni-crest with glowing crimson eyes and gold brow spikes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Twin sweeping curved gold horns rising left and right -->
+  <path d="M 32 54 C 14 44 12 22 24 12 C 26 28 36 34 46 38 Z"
+        fill="#F2C56B" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 96 54 C 114 44 116 22 104 12 C 102 28 92 34 82 38 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Angular armored helm/mask silhouette (plum_base + cel shade split) -->
+  <path d="M 32 42 L 64 26 L 96 42 L 102 74 L 84 106 L 64 116 L 44 106 L 26 74 Z"
+        fill="#5C2A5A"/>
+  <!-- Left lit plane (plum_light) & right shadow plane (navy_shadow) -->
+  <path d="M 32 42 L 64 26 V 116 L 44 106 L 26 74 Z" fill="#8F4B88"/>
+  <path d="M 96 42 L 102 74 L 84 106 L 64 116 V 26 Z" fill="#5C2A5A"/>
+  <path d="M 96 42 L 102 74 L 84 106 L 74 111 L 88 74 L 86 44 Z" fill="#16192E" opacity="0.55"/>
+  <!-- Outer mask ink outline -->
+  <path d="M 32 42 L 64 26 L 96 42 L 102 74 L 84 106 L 64 116 L 44 106 L 26 74 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Gold brow V-crest -->
+  <polygon points="64,34 84,50 64,58 44,50" fill="#F2C56B" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Glowing crimson slanting eyes -->
+  <polygon points="36,62 56,68 50,78 38,74" fill="#C9366E" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="92,62 72,68 78,78 90,74" fill="#C9366E" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="44" cy="69" r="2.5" fill="#FFF5E4"/>
+  <circle cx="84" cy="69" r="2.5" fill="#FFF5E4"/>
+  <!-- Sharp jaw grille / fangs -->
+  <polygon points="48,90 56,102 64,92 72,102 80,90" fill="#FFF5E4" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+</svg>

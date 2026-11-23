@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Map Node Icon: Boss / Sovereign Crown (T188, ui.map.boss).
+     128x128 viewBox, 8px safe padding, 4px outer / 2.5px inner ink #1E1824.
+     Silhouette: grand wide 5-point sovereign crimson-and-gold crown over a royal seal band. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Crimson velvet inner crown cap -->
+  <path d="M 26 86 L 20 44 L 46 62 L 64 24 L 82 62 L 108 44 L 102 86 Z"
+        fill="#851D48" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Grand 5-spike mustard-gold crown silhouette -->
+  <path d="M 16 96
+           L 12 40
+           L 36 62
+           L 44 26
+           L 64 52
+           L 84 26
+           L 92 62
+           L 116 40
+           L 112 96 Z"
+        fill="#D69A3A"/>
+  <!-- Upper-left gold cel highlight on left spikes -->
+  <path d="M 16 96 L 12 40 L 36 62 L 44 26 L 64 52 V 96 Z" fill="#F2C56B"/>
+  <!-- Lower-right gold shadow on right flank -->
+  <path d="M 92 62 L 116 40 L 112 96 H 82 Z" fill="#9A661C"/>
+  <!-- Re-ink crown outline -->
+  <path d="M 16 96
+           L 12 40
+           L 36 62
+           L 44 26
+           L 64 52
+           L 84 26
+           L 92 62
+           L 116 40
+           L 112 96 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Tall sovereign central crimson spire jewel -->
+  <polygon points="64,12 76,34 64,54 52,34" fill="#C9366E" stroke="#1E1824" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="61" cy="30" r="3.5" fill="#FFF5E4"/>
+  <!-- Royal base headband with crimson/ivory gems -->
+  <rect x="16" y="92" width="96" height="20" rx="5" fill="#252A4A" stroke="#1E1824" stroke-width="4"/>
+  <rect x="20" y="95" width="88" height="6" rx="2" fill="#3E4878"/>
+  <polygon points="64,95 72,102 64,109 56,102" fill="#C9366E" stroke="#1E1824" stroke-width="2"/>
+  <circle cx="36" cy="102" r="4" fill="#F2C56B" stroke="#1E1824" stroke-width="2"/>
+  <circle cx="92" cy="102" r="4" fill="#F2C56B" stroke="#1E1824" stroke-width="2"/>
+</svg>

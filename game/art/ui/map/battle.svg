@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Map Node Icon: Battle (T188, ui.map.battle).
+     128x128 viewBox, 8px safe padding, 4px outer / 2.5px inner ink #1E1824.
+     Silhouette: X-crossed cel duel swords with gold crossguards and crimson clash spark. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Sword 1 (bottom-left to top-right, drawn behind) -->
+  <g stroke="#1E1824" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Blade 1 -->
+    <polygon points="36,84 106,18 112,24 44,92" fill="#3E4878" stroke-width="4"/>
+    <polygon points="36,84 106,18 109,21 40,88" fill="#FFF5E4" stroke="none" opacity="0.72"/>
+    <polygon points="36,84 106,18 112,24 44,92" fill="none" stroke-width="4"/>
+    <!-- Hilt 1 -->
+    <line x1="20" y1="108" x2="36" y2="92" stroke="#5C2A5A" stroke-width="10"/>
+    <line x1="20" y1="108" x2="36" y2="92" stroke="#1E1824" stroke-width="4"/>
+    <polygon points="24,76 52,104 45,111 17,83" fill="#D69A3A" stroke-width="4"/>
+    <circle cx="18" cy="110" r="7" fill="#F2C56B" stroke-width="3.5"/>
+  </g>
+  <!-- Sword 2 (bottom-right to top-left, drawn in front) -->
+  <g stroke="#1E1824" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Blade 2 -->
+    <polygon points="92,84 22,18 16,24 84,92" fill="#3E4878" stroke-width="4"/>
+    <polygon points="92,84 22,18 19,21 88,88" fill="#FFF5E4" stroke="none" opacity="0.8"/>
+    <polygon points="92,84 22,18 16,24 84,92" fill="none" stroke-width="4"/>
+    <!-- Hilt 2 -->
+    <line x1="108" y1="108" x2="92" y2="92" stroke="#5C2A5A" stroke-width="10"/>
+    <line x1="108" y1="108" x2="92" y2="92" stroke="#1E1824" stroke-width="4"/>
+    <polygon points="104,76 76,104 83,111 111,83" fill="#F2C56B" stroke-width="4"/>
+    <circle cx="110" cy="110" r="7" fill="#D69A3A" stroke-width="3.5"/>
+  </g>
+  <!-- Center crimson/ivory clash diamond -->
+  <polygon points="64,46 74,56 64,66 54,56" fill="#C9366E" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="62" cy="54" r="2.5" fill="#FFF5E4"/>
+</svg>
