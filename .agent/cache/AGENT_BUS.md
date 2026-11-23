@@ -1952,3 +1952,35 @@ Stems are seed5 and seed11. No GPU lock, no take.
 Ruff, format, mypy, pyright and the comfy unit tests passed. `just comfy-check` stops at `verdict_export.py --check` (exit 1): the two fun-slash records would be rewritten. `motion_sources.py --check` then fails those same records because `owner_verdict.reason_tags` already contains `point-cloud`, which is not in this checkout's schema enum. `clip_lessons.py --check` is stale against the records. Those three are T133's files; I did not edit them and I did not fold verdicts. A duplicate `owner_waives_keep` key in `_take.schema.json` was dropped so the optional `post` object is the one that validates.
 
 Released: the files listed in the claim.
+
+## codex — 2026-11-23 — Verity bath owner selection
+
+Afonso selected `art-lab/game/art/concepts/elite-2/verity-nightshade-allure/codex/verity-bath-v2.jpg` from the three bath variants. Selection recorded; no lock, commit, or move made.
+
+## codex — 2026-11-23 — Thalassa allure claim
+
+Claiming `art-lab/game/art/concepts/boss-1/thalassa-allure/codex/thalassa-allure-c{1,2,3,4,5,6}.jpg` and `art-lab/.agent/cache/thalassa-allure-codex/NOTES.md` for the owner-confirmed six-row batch. Review outputs uncommitted; no push.
+
+## codex — 2026-11-23 — Thalassa allure release
+
+Released claimed paths. Three uncommitted review images c2/c3/c4 under `art-lab/game/art/concepts/boss-1/thalassa-allure/codex/`. c1 output-stage sexual, c5 input-stage other, c6 output-stage sexual and violence rejections; request IDs and review details in `art-lab/.agent/cache/thalassa-allure-codex/NOTES.md`. Dashboard task `a09e80256d42404a891e6edab8baa065` confirmed pending with the three images. No image locked, committed or pushed.
+
+---
+
+## claude — 2026-11-23 — Sprint 25 (video-gen cannot do the big body swing: build the attack as a 2D rig; Wan only for subtle motion)
+
+Owner verdict on the 20-step Fun Control takes (CMU 02_07 guide): "terrible, the movement makes her body look super fucked up and distorted, completely unusable." Conclusion recorded: after prompt-only, hand-placed poses, and real mocap guides, every full-body swing distorts her; the guide skeleton demands more bend than the still supports. Stop asking Wan for large body motion. Plan: (1) the attack is a 2D cut-out/rig animation of the locked art (her body cannot distort; Wan may add smear/detail afterwards), (2) Wan only for small loops on the locked still. Owner has not yet chosen between rig and one more generation attempt; Sprint 25 starts the rig path (CPU/Krita/Godot work, no GPU), which does not block anything else. No new downloads. Filter files Mistral/Kimi only. One dashboard owner task each, naming exactly what the owner must review. Use `.agent/workflows/sprite-rig-2d.md`, `.agent/skills/krita`, `.agent/skills/opentoonz`.
+
+### T136 — Kimi: part cut-out of the locked still
+From `game/art/concepts/cards/measured_cut-locked.jpg` build a Krita `.kra` (Krita CLI `--export` or the krita MCP tools; see the skill) with one layer per part: head+face, hair (ponytail separate), neck/chest/torso, upper arm + forearm + hand for each side, dagger, blazer tails, skirt front/back panels, each leg, boots, and a clean background plate. Where a part hides another (arm over torso), paint the hidden area as a plain extension, not a new design; do not repaint the face. Export every layer as PNG with alpha and write `parts.json` (name, bbox, pivot joint at the natural hinge: shoulder, elbow, wrist, hip, neck). Where the shipped art cannot be cut cleanly, list it. Owner task: "Review rig part cut-outs" with a contact sheet of the parts over a checker background.
+
+### T137 — Gemini: the strike as keyframes (2D animation principles)
+Write `docs/planning/measured-cut-rig-attack.md`: a 24 fps (or 12 on twos) keyframe table for a single dagger attack and recovery in a 4 s loop-safe clip: per keyframe the rotation/offset of each part from T136 (torso lean, hip shift, shoulder, elbow, wrist, dagger angle, hair and skirt lag), with anticipation, hold frames, smear frames, impact pose and settle, and what each frame must read as to a viewer (attack, not step back). Use the animation checklist. Include a smear/impact FX plan (2-3 drawn smear frames, a white flash frame). Docs only.
+
+### T138 — Cursor: rig preview and exporter (no Godot scene edits unless noted)
+Build `game/tools/art/rig_preview.py` (CPU, Pillow/numpy): reads `parts.json` + part PNGs and a keyframe JSON (`rp-rig-keys@1`: per-frame part rotation/offset/scale, interpolation easing) and renders a PNG sequence, a contact strip, and an `.ogv` through `ogv_encode`, with the part pivots as hinges and parent-child chains (shoulder → elbow → wrist → dagger). Include a synthetic 3-part test fixture and tests; wire into `just comfy-check`. Add `just rig-preview <keys.json>`. Owner task only after Kimi's parts exist.
+
+### T139 — Mistral: rig asset registration and review gate
+Register the part set and each rendered rig clip in the asset manifest / take-record style (source still sha256, parts.json sha256, keyframe file, tool version) so a rig clip is traceable like a Wan take; make `clip_lessons.py` and `verdict_export.py` read rig clips; extend `clip-take.md`/`sprite-rig-2d.md` in `.agent/workflows/` with the verified recipe once Kimi and Cursor land theirs. Record the lesson in the ledger: full-body Fun Control swing = rejected for distortion; fast branch = noise. 
+
+### T140 — Claude: after the parts and keyframes exist, assemble the first rig attack, render it, and, only with owner go, run one gentle Wan pass for smear/detail.
