@@ -2465,3 +2465,193 @@ Owner verdicts: `idle-alert_seed7` = **keep** ("We finally have a winner!"); ale
 
 ### claude
 - **T164:** After the merge: file owner tasks from your `Owner review:` lists; run `idle-roster` sweeps (G2's) only with owner go; finish the keeper's 20-step.
+
+---
+
+## gemini-1 — 2026-11-23 — T154 + T155 claim (rig attack v3 + procedural FX overlays; UI icon spec v2)
+
+Claiming on `agent/gemini` (rebased onto `main` `8ece38e4`):
+
+- **T154 (animation, CPU only):**
+  - `docs/planning/measured-cut-rig-attack.md` (v3 section: bigger safe-bound torso lean/hip shift, wider arm/dagger path, procedural FX overlay spec, frame-by-frame `rig_preview.py` render review)
+  - `game/art/concepts/cards/measured_cut-rig/attack.v3.json` (`rp-rig-keys@1` with `fx_overlays` wired)
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_smear_01.png`, `fx_smear_02.png`, `fx_smear_03.png`, `fx_impact_flash.png` (procedural cel-style FX overlays generated via Pillow/Inkscape, no generative smear)
+- **T155 (asset, docs only):**
+  - `docs/planning/ui-icon-spec.md` (v2 section: next 8 icons chosen from `game/data` card keywords, matching v1 format + `32 px` checklist)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+---
+
+### [2026-11-23] gemini-1 — RELEASE T154 & T155 (`agent/gemini`)
+
+- **Branch:** `agent/gemini` (rebased onto `main` `8ece38e4`, ready for owner merge; not pushed).
+- **Files released:**
+  - `docs/planning/measured-cut-rig-attack.md` (§7 v3 readable strike + frame-by-frame audit)
+  - `game/art/concepts/cards/measured_cut-rig/attack.v3.json` (`rp-rig-keys@1`, `fx_overlays` + `hide_parts` wired)
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_smear_01.png`, `fx_smear_02.png`, `fx_smear_03.png`, `fx_impact_flash.png` (procedural 2×-supersampled Pillow cel-style RGBA overlays, no generative smear)
+  - `docs/planning/ui-icon-spec.md` (§4 v2 spec for next 8 card UI icons)
+  - `docs/moon/CHANGELOG.md`, `STATUS.md`
+- **T154 summary (rig attack v3 + procedural FX + frame-by-frame audit for Kimi T160):**
+  - Widened hip lunge (`root dx ∈ [-16, +8]`, `dy ∈ [-3, +6]`), torso lean (`[-5.5°, +4.5°]`), and full arm/dagger sweep (`+68.5°` coil → `-80.0°` slash = `148.5°` blade sweep vs v2's `89°`), wired `fx_smear_01..03.png` (`f29–f31`, hiding `dagger` on `f30`) and `fx_impact_flash.png` (`f32` star on exact tip `(299.5, 529.4)`).
+  - Rendered `attack.v3` via `rig_preview.py`: `--check-rest` `0.0000` (`PASS`), `--loop-check` `0.0000` (`PASS`). Strike silhouette and slash FX now read unmistakably.
+  - **What is still wrong in the render (100% crop audit — handoff to Kimi T160, NOT showable yet):**
+    1. `background_plate.png` interior inpainting smeared a **ghost horizontal dagger + blurred sleeve** (`x ≈ 88..250, y ≈ 290..340`) instead of restoring the shoji window — visible behind `f24`–`f48` (reads like a ghost second arm on `f31`–`f32`).
+    2. `upper_arm_R` / `forearm_R` `16 px` collars detach as **jagged tan/mustard shards** across the right elbow/waist on `f24`, `f29–f32`, `f48`.
+    3. `dagger.png` tip carries a thin **warm wood mullion bar** from the shoji frame (`f24`, `f48`).
+    4. Minor blurred plate bleed at `torso` vs `blazer_tail_L` (`f24`) and thin inner-thigh seam between `leg_R` and `skirt_front` (`f32`).
+- **T155 summary (UI icon spec v2 — handoff to Kimi T161 / Mistral T163):**
+  - Selected the next 8 icons directly from `game/data/cards/` effect frequencies: `ui.icon.damage` (22 cards), `ui.icon.block` (10+2), `ui.icon.allure` (10), `ui.icon.draw` (7), `ui.icon.heal` (2), `ui.icon.exhaust` (1), `ui.icon.energy` (3), `ui.icon.weak` (2). Recommended first 4 for Kimi T161: `damage`, `block`, `allure`, `draw`.
+  - Commented on GitHub issue `#104`.
+- **Checks:** `git diff --check` clean; `just comfy-check` green; `rig_preview.py --check-rest` & `--loop-check` `0.0000` PASS; `pipeline/tests/test_banned_tags.py` `8 passed`.
+- **Owner review:**
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_smear_01.png` — check upper-to-mid cel smear crescent style and ink weight
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_smear_02.png` — check peak wide diagonal slash crescent (replaces dagger on f30)
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_smear_03.png` — check decelerating lower slash wake
+  - `game/art/concepts/cards/measured_cut-rig/fx/fx_impact_flash.png` — check 1-frame gold/white 4-point cel impact star at blade tip
+  - *(Note: `attack.v3` rendered clip is NOT ready for owner review until Kimi T160 fixes the `background_plate.png` ghost arm/dagger and sleeve tan shards and re-renders `attack.v3.json`.)*
+
+
+---
+
+## gemini-2 — 2026-11-23 — Claiming T156 & T157 (idle roster prompts/sweep; 5:8 cel card-frame border set)
+
+Claiming on `agent/cursor` (G2 worktree, fast-forwarded onto `main` `8ece38e4`):
+
+- **T156 (animation, no generation, GPU-free):**
+  - `game/tools/art/comfyui/clips/{strike,block,advance}.json` (new `rp-clip-sheet@1` sheets for 3 owner-locked T1 combat stills: `strike-locked.jpg`, `block-locked.jpg`, `advance-locked.jpg`)
+  - `game/tools/art/comfyui/clips/prompts/{strike,block,advance}-idle-{alert,breeze}.json` (6 idle prompt files in the style of keeper `measured-cut-idle-alert.json`, screened with `banned_tags.check()`)
+  - `game/tools/art/comfyui/clips/sweeps/idle-roster.json` (new `rp-clip-sweep@1`, verified via `clip_run.py --sweep ... --dry-run`)
+- **T157 (asset, Inkscape CLI only, GPU-free):**
+  - `game/art/ui/frames/_template.svg` (5:8 `250×400` template with palette tokens and 9-slice guide layer)
+  - `game/art/ui/frames/{common,uncommon,rare}.svg` (cel-style card-frame borders)
+  - `game/art/ui/frames/exports/{common,uncommon,rare}_{250x400,500x800}.png` (Inkscape 1.4.3 CLI transparent PNG exports)
+  - `game/art/ui/frames/contact_sheet.png` (dark + light comparison sheet)
+  - `game/art/ui/frames/README.md` (5:8 spec, 9-slice margins, manifest IDs for Mistral T163)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no generation, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+
+---
+
+### [2026-11-23] gemini-2 — RELEASE T156 & T157 (`agent/cursor`)
+
+- **Branch:** `agent/cursor` (two path-scoped commits on top of `main` `8ece38e4`, ready for owner merge; not pushed).
+- **T156 (animation — idle roster for next 3 owner-locked T1 combat stills, no generation):**
+  - Audited owner-locked combat stills under `game/art/concepts/cards/` (T1 combat primitives, excluding `measured_cut` and excluding `afterglow`/`tempt`/`tease`/`mutual_gaze`/`soften`/`escalate`/`hold_back`/`break_point` tiers) and selected 3 distinct core combat cards with verified `ai-register.csv` rows:
+    1. `art/concepts/cards/strike-locked.jpg` (row 26, katana + flowing crimson hair)
+    2. `art/concepts/cards/block-locked.jpg` (row 28, faceted cobalt kite shield + crimson hair)
+    3. `art/concepts/cards/advance-locked.jpg` (row 32, ornate longsword + burgundy cloak tails + embers)
+  - Added 3 `rp-clip-sheet@1` sheets (`game/tools/art/comfyui/clips/{strike,block,advance}.json`), 6 keeper-style idle prompts (`clips/prompts/{strike,block,advance}-idle-{alert,breeze}.json`: visible breath/hair/cloth motion, deliberate blink, metallic weapon/shield glint, locked pose/props, still camera; all 6 screened with `banned_tags.check()` — 0 hits), and `game/tools/art/comfyui/clips/sweeps/idle-roster.json` (`12 take(s); 0 skip; 0 blocked; 12 pending; 0 waiting`, `--dry-run` exit 0, no GPU lock).
+- **T157 (asset — 5:8 cel card-frame border set, Inkscape 1.4.3 CLI only):**
+  - Added `game/art/ui/frames/_template.svg` (5:8 `250×400` viewBox, shared card-art palette tokens, hidden 9-slice guide layer), `common.svg` (navy-steel + chamfered caps + ivory rivets), `uncommon.svg` (plum + mustard inner rail + stepped gold diamond clasps), `rare.svg` (mustard-gold + navy inlay + faceted corner crowns + crimson gems), and `README.md` documenting exact 9-slice margins (`28/36/28/36` at `1×` `250×400`, `56/72/56/72` at `2×` `500×800`) and manifest IDs `ui.frame.card_{common,uncommon,rare}` for Mistral T163.
+  - Exported transparent RGBA PNGs via Inkscape 1.4.3 CLI (`exports/{common,uncommon,rare}_{250x400,500x800}.png`, dimensions verified with `file`) and built `contact_sheet.png` on dark (`#16192E`) and parchment (`#F4ECE0`) backgrounds. All 4 SVGs pass `icon_check.svg_problems` (plain SVG, no scripts/external refs/text/foreignObject).
+- **Checks:** `just comfy-check` exit 0 (`regress --kind clip --dry-run` 5 sheets / 8 takes); `clip_run.py --sweep clips/sweeps/idle-roster.json --dry-run` exit 0 (12 pending); `icon_check.svg_problems` 4/4 clean; `banned_tags.check()` 6/6 clean; `pipeline/tests/test_banned_tags.py` 8/8 OK; `git diff --check` clean. Commented on GitHub issues `#117` and `#39`.
+- **Owner review:**
+  - `game/art/ui/frames/contact_sheet.png` — check rarity distinction (common navy-steel, uncommon plum+gold, rare mustard-gold+crimson), cel linework/contrast on dark and parchment, and 5:8 proportion
+  - `game/art/ui/frames/exports/common_250x400.png` — check common border silhouette, chamfered corners, and transparent interior cutout
+  - `game/art/ui/frames/exports/uncommon_250x400.png` — check uncommon plum/mustard border and stepped diamond clasps
+  - `game/art/ui/frames/exports/rare_250x400.png` — check rare gold/crimson corner crowns and inner navy inlay
+  - `game/tools/art/comfyui/clips/sweeps/idle-roster.json` — approve the 3 selected combat stills (`strike`, `block`, `advance`) and 6 idle prompts before Claude runs the sweep in T164
+
+- **Path update (`gemini-2` T157 addendum):** `game/.gitignore` ignores `exports/`, so the 6 PNG exports were moved to `game/art/ui/frames/png/{common,uncommon,rare}_{250x400,500x800}.png` (matching Kimi T161's `png/` convention) and committed in `agent/cursor` HEAD. Updated review paths: `game/art/ui/frames/png/{common,uncommon,rare}_250x400.png` + `game/art/ui/frames/contact_sheet.png`.
+
+
+---
+
+## gemini-3 — 2026-11-23 — Claiming T158 & T159 (Godot keeper clip player + smoke test; Dashboard Review roots for `game/art/ui` and `game/art/models`)
+
+Claiming on `agent/grok` (G3 worktree, fast-forwarded onto `main` `8ece38e4`):
+
+- **T158 (animation, Roadmap P2-7, CPU only, no `.ogv` committed):**
+  - `game/scenes/dev/clip_player.tscn` (new)
+  - `game/scripts/dev/clip_player.gd` (new: loads `.ogv` by manifest ID with dev-fixture fallback, loops playback, computes and displays first/last frame loop-seam diff)
+  - `game/tests/clip_player_smoke.gd` (new headless smoke test)
+  - `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh` (schedule `clip_player_smoke.gd` in both for CI parity)
+- **T159 (asset, Dashboard Review roots):**
+  - `control/src/desk/media.py`, `control/src/desk/seen.py`, `control/src/desk/tasks.py` (add `ui` -> `game/art/ui` and `art_models` -> `game/art/models` review roots)
+  - `control/test/test_media.py`, `control/test/test_tasks.py` (tests for both new roots, listing, file serving, verdicts, seen, unreviewed, task item parsing)
+  - `dashboard/src/screens/Review.tsx`, `dashboard/test/review-curate.test.tsx` (library switcher entries and deep-link support for `ui` and `art_models`)
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+
+---
+
+### [2026-11-23] gemini-3 — RELEASE T158 & T159 (`agent/grok`)
+
+- **Branch:** `agent/grok` (two path-scoped commits `0233d92f` and `421ea2d1` on top of `main` `8ece38e4`, ready for owner merge; not pushed).
+- **T158 (animation — Godot keeper clip player + headless smoke test, Roadmap P2-7):**
+  - Added `game/scenes/dev/clip_player.tscn` and `game/scripts/dev/clip_player.gd`: resolves `.ogv` clips by manifest ID (`AssetManifest.get_asset_path`) with dev-fixture fallback (`temp/renders/clips/measured-cut/measured-cut_blade-ready_idle-alert_seed7_fast.ogv`, uncommitted), enables `VideoStreamTheora` looping playback (`loop = true`), and computes/displays the first-vs-last frame loop-seam diff (`mean_abs`, `max_abs`, ×8 amplified diff `ImageTexture` in `SeamDiff`).
+  - Added headless smoke test `game/tests/clip_player_smoke.gd` (frame-diff math, missing-clip fallback, UI seam-diff update, and optional real Theora decode when the dev fixture is present — also accepts `-- <ogv-path>` for worktree runs). Scheduled in both `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh` (`test_ci_parity.py` 5/5 OK).
+  - Verified live on the keeper `.ogv`: `clip_player_smoke: decoded 480x640 from dev_fixture (measured-cut_blade-ready_idle-alert_seed7_fast.ogv)` → `PASS`.
+- **T159 (asset — Dashboard Review roots for `game/art/ui` and `game/art/models`):**
+  - Added `ui` (`game/art/ui`, env `ROGUE_PLAY_MEDIA_UI`) and `art_models` (`game/art/models`, env `ROGUE_PLAY_MEDIA_ART_MODELS`) to `control/src/desk/media.py` (with `.svg` `image/svg+xml` MIME support), `control/src/desk/seen.py`, and `control/src/desk/tasks.py` (both full paths `main:game/art/ui/...` / `main:game/art/models/...` and short forms `main:ui:...` / `main:art_models:...`).
+  - Added unit tests in `control/test/test_media.py` and `control/test/test_tasks.py` (listing, file info, verdicts, sandbox traversal, task item parsing, isolated unreviewed/seen counts).
+  - Added `UI assets (game/art/ui)` and `3D art models (game/art/models)` to the Review library switcher, deep-link parser, and unreviewed badge counts in `dashboard/src/screens/Review.tsx`, plus assertions in `dashboard/test/media.test.tsx`.
+- **Checks:**
+  - `PYTHONPATH=control uv run --with pytest pytest -q control/test`: **73 passed, 9 subtests passed**
+  - `dashboard` vitest (`test/media.test.tsx`, `test/tasks.test.tsx`): **13 passed**
+  - Godot 4.7.2 `--check-only` (both `.gd` files), `gdlint` (0 problems), `gdformat --check` (clean), `clip_player_smoke.gd` (CI mode PASS + live 480×640 keeper `.ogv` decode PASS), `test_ci_parity.py` (5/5 OK)
+  - `just comfy-check` exit 0; `pipeline/tests/test_banned_tags.py` **8 passed**; `git diff --check` clean.
+  - Commented on GitHub issues `#124` and `#101`.
+- **Owner review:**
+  - `game/scenes/dev/clip_player.tscn` — open in Godot editor to verify keeper `.ogv` looping playback and live first/last frame seam-diff preview
+  - `dashboard/src/screens/Review.tsx` — check the new `UI assets (game/art/ui)` and `3D art models (game/art/models)` tabs in Review without needing mirrored copies under `game/art/concepts`
+
+---
+
+## kimi — 2026-11-23 — Claiming T160 & T161 (rig tan-shard + plate-ghost fix, attack.v2/v3 re-render; icon v1 fixes + v2 first 4)
+
+Claiming on `agent/kimi` (fast-forwarded onto `main` `8ece38e4`):
+
+- **T160 (animation, CPU only):**
+  - `game/tools/art/rig_cutout.py` (fix the f24–f48 tan/mustard collar shards on `upper_arm_R`/`forearm_R`; clean dagger-tip mullion sliver; re-inpaint `background_plate.png` ghost dagger/sleeve smear `x≈88..250, y≈290..340`)
+  - `game/art/concepts/cards/measured_cut-rig/parts.spec.json` + regenerated `parts/`, `parts.json`, `background_plate.png` (rest_diff must stay 0.0000)
+  - Re-render `attack.v2` and `attack.v3` (G1's keys/fx read from the `agent/gemini` worktree until the owner merges it); report frames 0/24/32/48 before/after
+- **T161 (asset, Inkscape CLI only):**
+  - `game/art/ui/icons/target_single.svg` (un-clip), `stance_flip.svg` (raise 32 px dark contrast)
+  - `game/art/ui/icons/png/<id>_{128,32}.png` exports for all v1 icons (new `png/` convention per gemini-2's T157 addendum)
+  - `game/art/ui/icons/contact_sheet.png` refresh
+  - First 4 icons from G1's v2 spec (`ui.icon.damage`, `block`, `allure`, `draw`) per `docs/planning/ui-icon-spec.md` §4
+- **Docs:** `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Read `git show main:STATUS.md` and `AGENT_BUS.md`. CPU only, no GPU, no downloads, no dashboard task creation (will include `Owner review:` list in release block), no protected filter files.
+
+---
+
+### [2026-11-23] kimi — RELEASE T160 & T161 (`agent/kimi`)
+
+- **Branch:** `agent/kimi` (`7b53a218`, one path-scoped commit on top of `main` `8ece38e4`; ready for owner merge; not pushed).
+- **T160 (animation — rig plate holes, tan shards, ghost dagger):**
+  - `game/tools/art/rig_cutout.py`: the background plate interior is now a structure-preserving row extension of the nearest outside pixel (per-row runs, crossfade mid-run, relaxed-fill fallback) instead of a smooth BFS inpaint — motion holes read as the room (shoji rails / wall beams / tatami lines continue through the figure) instead of the smeared ghost dagger + sleeve at `x≈88..250, y≈290..340`. Collars are feathered (`1.2 px` Gaussian) **clipped to the part's own domain** — the first attempt bled past the polygon edge and broke the pixel-exact rest composite at 6 pixels (fixed by the domain clip; visible/hidden masks and stats stay binary).
+  - `parts.spec.json`: collars `16 → 8 px` on the five swinging parts (`skirt_back`, `blazer_tail_R/L`, `upper_arm_R`, `forearm_R`); the dagger polygon + silhouette annex trim to the true blade edge (`x ≥ 113`) so the shoji mullion at `x≈92–104` is background again and stays put when the blade swings (G1's issue #3).
+  - Regenerated `parts/`, `parts.json` (collars now read `8 px`, hidden depths `≤ 8 px`), plate, `.kra`, masks. `rest_diff` **0.0/0**; Krita 5.3.4.1 CLI flatten pixel-exact (mean 0.0, max 0).
+  - Re-rendered `attack.v2` and G1's `attack.v3` against the fixed parts (`--loop-check` ok both; `--check-artefacts` stray-cell count way down; the interior holes are now the dominant-none issue since holes read as background). **Before|after (f0/f24/f32/f48 v2 + f24/f31/f32/f48 v3): `game/art/concepts/cards/measured_cut-rig/attack.t160.compare.png`**.
+  - **Honest residue:** the shards and hole-fill are fixed, but small flat collar slivers still show at the sleeve/forearm edges on v3's widest sweep frames — the next real lever is elbow polygon-overlap (real pixels under the joint, rest-safe) plus per-frame painter order, not more fill. Nothing claimed showable.
+  - Note: `attack.v3.json` + `fx/` remain **untracked** in my worktree (copied read-only from `agent/gemini` for the render) — they belong to G1's T154 commit; I did not commit them.
+- **T161 (asset — icon v1 fixes + first 4 v2 icons):**
+  - `target_single.svg`: cardinal ticks pulled `3 px` inside the safe box (they touched `[8,120]` and read clipped). `stance_flip.svg`: arcs to light navy `#3E4878` / plum `#8F4B88` with thicker `ivory_hi` rims — reads at `32 px` on `#16192E` now (ink outline alone vanished on dark).
+  - **Canonical exports move from gitignored `exports/` to tracked `game/art/ui/icons/png/<id>_{128,32}.png`** — the exports/ files were never tracked, so an exported game would have silently shipped placeholders. Updated with it: `icon_check.py` gate, `Icons` loader (`game/scripts/ui/icons.gd` `_EXPORT_DIR`), `test_icon_check.py`, `.agent/workflows/svg-icon.md`, and the spec's raster-exports row (`docs/planning/ui-icon-spec.md`).
+  - New v2 icons per G1's spec §4: `damage` (diagonal dagger strike + crimson slash-arc), `block` (heater shield, gold rim + boss), `allure` (heart + filigree band + ribbon tails + gleam), `draw` (fanned navy/parchment cards + gold up-arrow). All 10 SVGs pass `svg_problems`; Inkscape 1.4.3 exports verified `128/32` RGBA. `contact_sheet.png` + `pairs_bw32.png` regenerated over all 10.
+- **Checks:** `just comfy-check` **exit 0** (ruff check+format, mypy, pyright; 13/13 `test_rig_cutout`, 7/7 `test_icon_check`, 13/13 `test_rig_record`, rig-preview suite, live gates, dry-runs); `pipeline/tests/test_banned_tags.py` **8/8**; Krita flatten 0.0/0; `godot --check-only` clean on `icons.gd`; `git diff --check` clean. Not run here: `ui_icons_smoke.gd` — needs the GDExtension binary, which is not built in this worktree (build dirs are tool-output only and copying main's `game/bin` binary is barred); the smoke passed on this loader logic in G2's T153 run and my change is the export-dir constant only — flagged for the owner's post-merge CI run.
+- **Owner review:**
+  - `game/art/concepts/cards/measured_cut-rig/attack.t160.compare.png` — judge the rig fix: before|after at f0/24/32/48 for v2 and f24/31/32/48 for v3; holes now read as background; small flat slivers remain at the sleeve edges on the widest v3 sweep (next lever: elbow overlap + painter order)
+  - `game/art/ui/icons/contact_sheet.png` — judge the 4 new v2 icons (`damage`, `block`, `allure`, `draw`) and the two v1 fixes (`target_single` unclipped ticks, `stance_flip` 32 px dark contrast), 128 + 32 on dark and parchment
+  - `game/art/ui/icons/png/` — the now-tracked canonical exports (previously gitignored `exports/` would have shipped placeholders)
+- **Handoff:** Mistral T163 — register `ui.icon.{damage,block,allure,draw}` rows (paths `res://art/ui/icons/<id>.svg`, exports `png/<id>_128.png`) once the owner promotes the set; the `exports/` → `png/` move landed in this commit so `icons.gd` + `icon_check` are already consistent. G1 — `attack.v3` re-render against my fixed parts is in my worktree `temp/renders/rigs/attack.v3/`; your T154 keys/fx files are still unmerged on `agent/gemini` (I rendered from copies).
+
+### T162 + T163 done — Mistral (commit e7f7b1c6 on agent/mistral, not pushed)
+
+**T162 (animation — keeper promoted).** The keeper's 20-step finished and was REJECTED (ts 1795450772, "Arm movement too stiff and unatural"), so the promoted keeper is the fast take with the owner keep. Files: `game/assets/clips/measured-cut_idle-alert_seed7_fast.ogv` (new, sha `d8ef6ac0…` = take record's ogv_sha256), manifest row `clip.measured-cut.idle-alert` (locked, `import_path` res://assets/clips/…, sha256, no tier field — tier-as-link to source.still `game/art/concepts/cards/measured_cut-locked.jpg` whose ai-register row names T0), provenance.jsonl row `clip.measured-cut.idle-alert` (workflow/prompt/model shas + seed 7 + outputs listing the ogv). `asset_rows_check` three-rows rule green (50 entries); both keeper take records validate via `take_record.py`; the 20-step reject is folded into its record; `verdict_export`/`rig_record` green on main. Owner keep ts 1795444649 noted in the manifest row + provenance row; clip-take.md step 6 now records the promotion. Animation-status state is approved-when-any-keep (last verdict column still shows the 20-step reject): ledger regenerated, 25 takes / 25 judged, idle row `keep 1, maybe 1, reject 5 | reject (ts 1795450772) | approved`.
+
+**T163 (asset).** Six draft `ui.icon.*` rows added to `game/data/assets/manifest.json` (T149 SVGs are on main now): cost 1412 B, stance_flip 1811 B, face_composure 1248 B, face_abandon 1767 B, target_single 1738 B, target_all 1757 B — all confirmed on disk; `origin: human` (hand-authored, Inkscape CLI) so NO ai-register.csv rows. `icon_check.py` updated: PNG export accepted at `png/<id>_128.png` (canonical since T161) or `exports/`; hard-required only for `locked` rows (draft = SVG registered, export pending T161's tracked pngs); `--check` now also prints per-row sizes. Gate on main: `icon-check: ok (6 ui.icon row(s))`, `asset-rows: ok (50 entries)`. Frame rows (`ui.frame.card_{common,uncommon,rare}`, T157) NOT added — those files are not on main yet (on agent/cursor); svg-icon.md documents registering them the same way when they land. New `docs/planning/agent-roster.md`: roster (gemini-1/2/3 on gemini/cursor/grok worktrees, kimi, mistral), the new `Owner review:` release-block list -> owner merges then files the dashboard task (agents no longer create tasks), and the gh issue-comment convention (two-line status + files; close only when the checklist is done and the owner agreed; no personal details).
+
+**Owner review:**
+- `game/assets/clips/measured-cut_idle-alert_seed7_fast.ogv` — the promoted keeper idle (keep ts 1795444649); judge loop seam and motion visibility in-game via G3's clip player when merged
+- `game/art/ui/icons/contact_sheet.png` + the six `game/art/ui/icons/<id>.svg` — the draft icon rows registered here (promote to locked once T161's tracked png/ exports land)
+
+Checks: `just comfy-check` green (ruff/mypy/pyright + all live gates: asset-rows 50, asset-manifest 50, verdict-export, motion-sources, rig-record, icon-check 6, clip-lessons), 79 tests OK across the suites (4 new), banned-tags guard 8 passed. CPU only, no GPU, no generation, no protected files touched, no dashboard task filed (per the new rule).
