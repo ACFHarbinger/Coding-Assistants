@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- weak: snapped downward-drooping dulled blade + crimson break + down chevron (spec 4.8, T166).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px/2.5px ink #1E1824 strokes,
+     315deg up-left cel light, bright steel bevel rim so 32px pops on dark #16192E. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- upper hilt + broken blade stub pointing down-left from upper-right -->
+  <g transform="rotate(140 80 34)">
+    <!-- pommel -->
+    <circle cx="48" cy="34" r="6.5" fill="#8F4B88" stroke="#1E1824" stroke-width="4"/>
+    <!-- crossguard -->
+    <polygon points="60,20 70,34 60,48 50,34" fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="60,24 67,34 60,34 53,34" fill="#F2C56B"/>
+    <!-- upper broken blade half -->
+    <polygon points="68,25 96,25 91,34 98,43 68,43" fill="#3E4878" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="70,27 93,27 89,34 70,34" fill="#7D8CC2"/>
+    <polygon points="70,34 89,34 95,41 70,41" fill="#252A4A"/>
+  </g>
+  <!-- lower snapped blade half drooping steeper downward across wide >= 14px fracture gap -->
+  <g transform="rotate(118 42 86)">
+    <polygon points="18,77 56,77 72,86 56,95 22,95 28,86" fill="#3E4878" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="22,79 55,79 68,86 28,86" fill="#7D8CC2"/>
+    <polygon points="28,86 68,86 55,93 24,93" fill="#252A4A"/>
+  </g>
+  <!-- jagged crimson fracture flash wedged cleanly in the break gap -->
+  <polygon points="44,44 62,52 78,46 68,62 78,72 56,64 42,70 52,56"
+           fill="#C9366E" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="52,52 66,56 58,64" fill="#FFF5E4"/>
+  <!-- bold downward debuff chevron in lower-right safe corner -->
+  <polygon points="78,74 96,92 114,74 114,94 96,112 78,94"
+           fill="#8F4B88" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="82,78 96,92 96,104 82,90" fill="#D98CD2"/>
+  <polygon points="96,92 110,78 110,90 96,104" fill="#5C2A5A"/>
+  <polygon points="78,74 96,92 114,74 114,94 96,112 78,94"
+           fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+</svg>
