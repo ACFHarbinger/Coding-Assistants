@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.strike.motion.idle-breeze",
+  "variant": "idle-breeze",
+  "tests": "T156 idle-roster variant 2 for strike-locked.jpg: stronger sweeping crimson hair ripple, calm steady breath, natural blink, subtle head poise shift, and crisp katana glint with stance and blade locked.",
+  "motion": "Same woman and same starry night backdrop. Flat 2D anime cel shading with crisp dark ink lines and bold high-contrast cel colours. She remains planted in her alert combat stance holding the katana steady over her left shoulder, keeping her feet, arms, gloved hands and blade fixed without stepping or slashing. A steady night breeze sweeps across the frame: her long layered crimson hair and front bangs ripple and stream visibly to the right with lively cel motion, she draws a smooth deep breath that gently rises and lowers her shoulders, her head tilts a fraction as her blue eyes blink naturally once while staying locked on the viewer, and a sharp silver-crimson glint glides along the length of the katana blade. Her pose, fingers and sword shape stay crisp and undistorted. The camera stays completely still.",
+  "sheet": "game/tools/art/comfyui/clips/strike.json",
+  "beat": "blade-guard",
+  "source_still": "art/concepts/cards/strike-locked.jpg",
+  "live_prompt": false
+}

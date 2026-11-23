@@ -1,0 +1,21 @@
+{
+  "format": "rp-clip-sheet@1",
+  "id": "block",
+  "kind": "clip",
+  "source": {
+    "still": "art/concepts/cards/block-locked.jpg"
+  },
+  "route": "local_i2v",
+  "seeds": [7, 23],
+  "beats": [
+    {
+      "id": "shield-guard",
+      "fps": 16,
+      "duration_s": 4,
+      "loop": false,
+      "frames": 64,
+      "import_path": "res://art/concepts/cards/block_shield-guard_seed7.ogv"
+    }
+  ],
+  "notes": "T156 idle-roster clip sheet (dry-run only, no generation). Source still: art/concepts/cards/block-locked.jpg (ai-register.csv row 28, owner-locked 2026-11-06, combat primitive, tier T1). Idle prompts: block-idle-alert.json and block-idle-breeze.json, styled after the owner-kept measured-cut-idle-alert.json."
+}

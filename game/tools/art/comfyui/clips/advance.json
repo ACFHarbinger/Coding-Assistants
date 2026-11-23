@@ -1,0 +1,21 @@
+{
+  "format": "rp-clip-sheet@1",
+  "id": "advance",
+  "kind": "clip",
+  "source": {
+    "still": "art/concepts/cards/advance-locked.jpg"
+  },
+  "route": "local_i2v",
+  "seeds": [7, 23],
+  "beats": [
+    {
+      "id": "cloak-guard",
+      "fps": 16,
+      "duration_s": 4,
+      "loop": false,
+      "frames": 64,
+      "import_path": "res://art/concepts/cards/advance_cloak-guard_seed7.ogv"
+    }
+  ],
+  "notes": "T156 idle-roster clip sheet (dry-run only, no generation). Source still: art/concepts/cards/advance-locked.jpg (ai-register.csv row 32, owner-locked 2026-11-07, combat primitive, tier T1). Idle prompts: advance-idle-alert.json and advance-idle-breeze.json, styled after the owner-kept measured-cut-idle-alert.json."
+}

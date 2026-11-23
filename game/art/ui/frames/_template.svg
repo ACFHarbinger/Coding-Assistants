@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Card-frame border template (T157, gemini-2).
+     Canonical blank canvas for every card border under game/art/ui/frames/.
+     Aspect ratio: 5:8 (250x400 viewBox, matching card_frame.tscn 140x224).
+     9-slice margins at 1x (250x400): left=28, top=36, right=28, bottom=36.
+     9-slice margins at 2x (500x800): left=56, top=72, right=56, bottom=72.
+     All corner ornaments stay strictly inside the 9-slice corner boxes so
+     horizontal and vertical rails stretch cleanly in Godot NinePatchRect /
+     StyleBoxTexture. Interior window (x in [16,234], y in [16,384]) is
+     transparent. Outer stroke 4px / inner 2.5px ink #1E1824 (round joins/caps),
+     light from up-left (315deg), flat cel shading only (no blurs/gradients).
+     No scripts, no external refs, no text or foreign-object elements. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="400" viewBox="0 0 250 400">
+  <defs>
+    <style>
+      .ink { fill: #1E1824; }
+      .plum_base { fill: #5C2A5A; }
+      .plum_light { fill: #8F4B88; }
+      .plum_hi { fill: #D98CD2; }
+      .mustard_base { fill: #D69A3A; }
+      .mustard_light { fill: #F2C56B; }
+      .mustard_shadow { fill: #9A661C; }
+      .navy_base { fill: #252A4A; }
+      .navy_light { fill: #3E4878; }
+      .navy_shadow { fill: #16192E; }
+      .abandon_crimson { fill: #C9366E; }
+      .abandon_shadow { fill: #851D48; }
+      .ivory_hi { fill: #FFF5E4; }
+    </style>
+  </defs>
+  <!-- guide layer: hidden in exports; shows outer safe edge, cutout, and 9-slice lines -->
+  <g id="guides" opacity="0.4" display="none">
+    <rect x="4" y="4" width="242" height="392" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 3"/>
+    <rect x="16" y="16" width="218" height="368" fill="none" stroke="#44AAFF" stroke-width="1" stroke-dasharray="4 3"/>
+    <line x1="28" y1="0" x2="28" y2="400" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+    <line x1="222" y1="0" x2="222" y2="400" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+    <line x1="0" y1="36" x2="250" y2="36" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+    <line x1="0" y1="364" x2="250" y2="364" stroke="#FF6644" stroke-width="0.75" stroke-dasharray="3 3"/>
+  </g>
+</svg>

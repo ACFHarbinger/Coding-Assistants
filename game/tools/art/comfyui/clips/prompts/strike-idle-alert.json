@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.strike.motion.idle-alert",
+  "variant": "idle-alert",
+  "tests": "T156 idle-roster variant 1 for strike-locked.jpg: poised combat breath, deliberate blink into sharp focus over her shoulder, flowing crimson hair wave, and bright katana edge glint with stance, arms, hands, and blade locked.",
+  "motion": "Same woman and same starry night backdrop. Flat 2D anime cel shading with crisp dark ink lines and bold high-contrast cel colours. She holds her poised over-the-shoulder combat stance with her boots planted wide and her katana gripped firmly over her left shoulder, keeping her stance, arms, hands, leather straps and katana fixed in place without stepping or swinging. Clear, rhythmic life animates the frame: she takes a deep, visible combat breath that lifts her shoulders and ribcage then settles smoothly on the exhale, her bright blue eyes blink deliberately once and narrow slightly with fierce focus toward the viewer, her long crimson hair and bangs wave and billow smoothly to the right, a crisp bright metallic glint sweeps from guard to tip along the dark katana edge, and a few tiny background star motes drift softly. Her pose, hands and katana length never distort or drift. The camera stays completely still.",
+  "sheet": "game/tools/art/comfyui/clips/strike.json",
+  "beat": "blade-guard",
+  "source_still": "art/concepts/cards/strike-locked.jpg",
+  "live_prompt": false
+}

@@ -1,0 +1,10 @@
+{
+  "asset_id": "clip.block.motion.idle-breeze",
+  "variant": "idle-breeze",
+  "tests": "T156 idle-roster variant 2 for block-locked.jpg: lively wind-swept crimson hair, calm guarded breath, natural blink, subtle chin poise, and twin edge glints along the shield rim with pose and shield fixed.",
+  "motion": "Same woman and same starry night backdrop. Flat 2D anime cel shading with crisp dark ink lines and bold high-contrast cel colours. She stays firmly braced behind her raised cobalt kite shield with both feet planted and her left hand poised at her side, keeping her stance, arms, hands and shield fixed in place. A steady night current animates her silhouette: her long crimson hair and bangs wave and billow smoothly to the right, she takes a visible calm breath that rises and settles across her shoulders, her blue eyes blink once naturally while holding a steady gaze, a crisp pale-blue glint glides along the upper beveled rim of the shield, and faint background star specks twinkle softly. Her pose, hands and shield proportions stay clean and undistorted. The camera stays completely still.",
+  "sheet": "game/tools/art/comfyui/clips/block.json",
+  "beat": "shield-guard",
+  "source_still": "art/concepts/cards/block-locked.jpg",
+  "live_prompt": false
+}

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Card frame border: Rare (T157, ui.frame.card_rare).
+     5:8 aspect (250x400), 9-slice margins 28/36/28/36 (56/72/56/72 at 2x).
+     Mustard-gold cel border with faceted corner crowns, crimson corner gems,
+     and double-beveled inner navy/ink rail. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="400" viewBox="0 0 250 400">
+  <!-- Main hollow border band (mustard_base) -->
+  <path d="M 18 4 H 232 L 246 18 V 382 L 232 396 H 18 L 4 382 V 18 Z
+           M 18 18 V 382 H 232 V 18 Z"
+        fill="#D69A3A" fill-rule="evenodd"/>
+  <!-- Upper-left cel highlight bevel (315deg light) -->
+  <path d="M 18 4 H 232 L 228 10 H 20 L 10 20 V 378 L 4 382 V 18 Z"
+        fill="#F2C56B"/>
+  <!-- Crisp ivory specular edge along top and left stretchable rails -->
+  <path d="M 30 7 H 220" stroke="#FFF5E4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 7 38 V 362" stroke="#FFF5E4" stroke-width="2" stroke-linecap="round"/>
+  <!-- Lower-right cel shadow bevel -->
+  <path d="M 246 18 V 382 L 232 396 H 18 L 22 390 H 230 L 240 380 V 22 Z"
+        fill="#9A661C"/>
+  <!-- Inner deep-navy accent inlay + ink separator -->
+  <rect x="13" y="13" width="224" height="374" rx="2"
+        fill="none" stroke="#252A4A" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Outer and inner ink outlines -->
+  <path d="M 18 4 H 232 L 246 18 V 382 L 232 396 H 18 L 4 382 V 18 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="16" y="16" width="218" height="368" rx="1"
+        fill="none" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Faceted gold corner crowns with inset crimson gems (strictly inside 28x36 9-slice boxes) -->
+  <!-- Top-Left Crown -->
+  <path d="M 4 35 V 12 L 12 4 H 27 V 14 L 22 19 L 14 22 V 35 Z"
+        fill="#F2C56B" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="13,6 20,13 13,20 6,13" fill="#C9366E" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="11.5" cy="11.5" r="1.8" fill="#FFF5E4"/>
+  <!-- Top-Right Crown -->
+  <path d="M 223 4 H 238 L 246 12 V 35 H 236 V 22 L 228 19 L 223 14 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="237,6 244,13 237,20 230,13" fill="#C9366E" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="235.5" cy="11.5" r="1.8" fill="#FFF5E4"/>
+  <!-- Bottom-Left Crown -->
+  <path d="M 4 365 H 14 V 378 L 22 381 L 27 386 V 396 H 12 L 4 388 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="13,380 20,387 13,394 6,387" fill="#C9366E" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="11.5" cy="385.5" r="1.8" fill="#FFF5E4"/>
+  <!-- Bottom-Right Crown -->
+  <path d="M 246 365 V 388 L 238 396 H 223 V 386 L 228 381 L 236 378 V 365 Z"
+        fill="#9A661C" stroke="#1E1824" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="237,380 244,387 237,394 230,387" fill="#851D48" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="235.5" cy="385.5" r="1.8" fill="#FFF5E4"/>
+</svg>

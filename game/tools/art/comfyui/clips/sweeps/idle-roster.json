@@ -1,0 +1,55 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "idle-roster",
+  "note": "T156 (gemini-2): idle prompts for 3 owner-locked T1 combat stills (strike, block, advance) styled after the owner-kept measured-cut-idle-alert. Dry-run only; generation waits for owner go.",
+  "cells": [
+    {
+      "sheet": "strike",
+      "beat": "blade-guard",
+      "prompts": [
+        "strike-idle-alert",
+        "strike-idle-breeze"
+      ],
+      "seeds": [
+        7,
+        23
+      ],
+      "branch": [
+        "fast"
+      ],
+      "route": "i2v"
+    },
+    {
+      "sheet": "block",
+      "beat": "shield-guard",
+      "prompts": [
+        "block-idle-alert",
+        "block-idle-breeze"
+      ],
+      "seeds": [
+        7,
+        23
+      ],
+      "branch": [
+        "fast"
+      ],
+      "route": "i2v"
+    },
+    {
+      "sheet": "advance",
+      "beat": "cloak-guard",
+      "prompts": [
+        "advance-idle-alert",
+        "advance-idle-breeze"
+      ],
+      "seeds": [
+        7,
+        23
+      ],
+      "branch": [
+        "fast"
+      ],
+      "route": "i2v"
+    }
+  ]
+}
