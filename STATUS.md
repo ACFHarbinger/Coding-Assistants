@@ -247,3 +247,5 @@ merged.
   (`docs/design/guides/ai_game_development_guide.md` §4).
 
 - Codex saved Scarlett hand pass 1 under game/art/concepts/romance/charlotte-scarlett/codex/hand-correction. Review pending. The localized warp also bends the sleeve edge near the fingertips.
+
+- Scarlett hand pass 2 isolates the fingers before repositioning them and restores the exposed sleeve on a separate layer. Owner review pending.
