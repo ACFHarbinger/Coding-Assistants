@@ -20,6 +20,7 @@ from typing import Any, Iterator
 from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, data_root
+from src.desk import notes
 
 STATUSES = ("pending", "in_progress", "done", "rejected")
 OPEN_STATUSES = ("pending", "in_progress")
@@ -275,6 +276,7 @@ def create(
     link: str = "",
     created_by: str = "",
     items: object = None,
+    markdown: object = None,
 ) -> dict:
     title = _clip(title, _TITLE, "title", required=True)
     description = _clip(description, _DESCRIPTION, "description", required=True)
@@ -283,11 +285,18 @@ def create(
     if not _BY_RE.fullmatch(created_by):
         raise JobError("created_by must start with a letter or digit")
     item_rows = _items(items)
-    link = validate_link(link) if link else link_from_items(item_rows)
+    doc = notes.make_doc(markdown) if markdown not in (None, "") else None
+    ident = uuid.uuid4().hex
+    if link:
+        link = validate_link(link)
+    elif doc is not None and not item_rows:
+        link = f"#/tasks?open={ident}"
+    else:
+        link = link_from_items(item_rows)
     if link:
         link = validate_link(link)
     task = {
-        "id": uuid.uuid4().hex,
+        "id": ident,
         "title": title,
         "description": description,
         "where": where,
@@ -299,6 +308,9 @@ def create(
         "items": item_rows,
         "read_at": None,
     }
+    if doc is not None:
+        task["doc"] = doc
+        task["answers"] = {"values": {}, "saved_at": None, "submitted_at": None}
     with _locked() as path:
         tasks = _load(path)
         tasks.append(task)
@@ -377,6 +389,41 @@ def update(task_id: str, *, status: str | None = None, note: str = "", read: boo
         return row
 
 
+def save_answers(task_id: str, answers: object, *, submit: bool = False) -> dict:
+    """Store (and optionally submit) the owner's answers to a note task."""
+    ident = (task_id or "").strip()
+    with _locked() as path:
+        tasks = _load(path)
+        for index, row in enumerate(tasks):
+            if row.get("id") != ident:
+                continue
+            doc = row.get("doc")
+            if not isinstance(doc, dict):
+                raise JobError("this task has no note to answer")
+            values = notes.clean_answers(list(doc.get("questions") or []), answers, submit=submit)
+            stamp = _now()
+            row = dict(row)
+            previous = row.get("answers") or {}
+            row["answers"] = {
+                "values": values,
+                "saved_at": stamp,
+                "submitted_at": stamp if submit else previous.get("submitted_at"),
+            }
+            if submit:
+                history = list(row.get("history") or [])
+                if row.get("status") in OPEN_STATUSES:
+                    history.append(_history("done", "Answered in the dashboard."))
+                    row["status"] = "done"
+                else:
+                    history.append(_history(str(row.get("status") or "done"), "Answers updated."))
+                row["history"] = history
+                row["read_at"] = row.get("read_at") or stamp
+            tasks[index] = row
+            _save(path, tasks)
+            return row
+    raise JobError("unknown task", 404)
+
+
 def mark_all_read() -> dict:
     with _locked() as path:
         tasks = _load(path)
@@ -413,6 +460,14 @@ def add_cli_parsers(sub: argparse._SubParsersAction) -> None:
         default=[],
         help="Related file: worktree:path (repeatable). Example: art-lab:game/art/concepts/mob-1/a.png",
     )
+    add.add_argument(
+        "--markdown-file",
+        default="",
+        help="Attach a markdown note; ```ask blocks become the owner's answer board",
+    )
+    ans = task_sub.add_parser("answers", help="Print the owner's answers to a note task")
+    ans.add_argument("id")
+    ans.add_argument("--json", action="store_true", dest="as_json")
     listed = task_sub.add_parser("list", help="List tasks, newest first")
     listed.add_argument("--status", default="", help="pending, in_progress, done, rejected (comma-separated)")
     listed.add_argument("--open", action="store_true", help="Only pending and in-progress tasks")
@@ -426,7 +481,18 @@ def add_cli_parsers(sub: argparse._SubParsersAction) -> None:
 
 def run_cli(args: argparse.Namespace) -> int:
     command = args.task_command
+    if command == "answers":
+        row = get_task(args.id)
+        if not isinstance(row.get("doc"), dict):
+            raise JobError("this task has no note")
+        if args.as_json:
+            return _print({"answers": row.get("answers"), "questions": row["doc"]["questions"]})
+        done = (row.get("answers") or {}).get("submitted_at")
+        print(f"submitted: {done or 'not yet'}")
+        print(notes.summary(row))
+        return 0
     if command == "add":
+        markdown = Path(args.markdown_file).read_text(encoding="utf-8") if args.markdown_file else None
         return _print(
             create(
                 args.title,
@@ -435,6 +501,7 @@ def run_cli(args: argparse.Namespace) -> int:
                 link=args.link,
                 created_by=args.created_by,
                 items=args.item,
+                markdown=markdown,
             )
         )
     if command == "list":
