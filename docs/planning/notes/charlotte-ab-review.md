@@ -2,7 +2,15 @@
 
 Status: advisory scores and samples for the owner. Nothing here is a keeper. Write-up: `generation/lora/dataset/charlotte-ab/RESULTS.md`.
 
-Open in Inspect (root `clips`): the contact sheet `charlotte-eval/contact_seed11.png` (rows = 7 probes, columns = base | A full set | B curated, seed 11) and the single images `charlotte-eval/<arm>__<probe>__<seed>.png` (arms `base`, `a`, `b`; probes `p1-recall`, `p2-unseen-outfit`, `p3-unseen-background`, `p4-closeup`, `p5-new-pose`, `p6-bleed-control`, `p7-multi-character`; seeds 11, 22, 33). Suggested pairs: `a__p1-recall__11` vs `b__p1-recall__11`, and `base__p6-bleed-control__11` vs `a__p6-bleed-control__11`.
+**Where the images are:** Review and Inspect root `concepts`, folder `charlotte-adapter-spike/` (main checkout, 66 files, about 91 MB, not committed to git). Rate each one with the verdict and the 0-4 score.
+
+- Start with the three contact sheets, one per seed (rows = the 7 probes, columns = base | A full set | B curated): `contact-seed11.png`, `contact-seed22.png`, `contact-seed33.png`.
+- Then compare pairs in Inspect (open each link in the dashboard; they use worktree `main`):
+  - Arm A vs arm B, probe 1 (recall): `#/inspect?a=concepts:charlotte-adapter-spike/a__p1-recall__11.png&b=concepts:charlotte-adapter-spike/b__p1-recall__11.png&worktree=main`
+  - Arm A vs arm B, probe 4 (close-up): `#/inspect?a=concepts:charlotte-adapter-spike/a__p4-closeup__11.png&b=concepts:charlotte-adapter-spike/b__p4-closeup__11.png&worktree=main`
+  - Bleed control, base vs arm A (probe 6, no trigger): `#/inspect?a=concepts:charlotte-adapter-spike/base__p6-bleed-control__11.png&b=concepts:charlotte-adapter-spike/a__p6-bleed-control__11.png&worktree=main`
+  - Bleed control, base vs arm B: `#/inspect?a=concepts:charlotte-adapter-spike/base__p6-bleed-control__11.png&b=concepts:charlotte-adapter-spike/b__p6-bleed-control__11.png&worktree=main`
+- Single images are named `<arm>__<probe>__<seed>.png`: arms `base`, `a`, `b`; probes `p1-recall`, `p2-unseen-outfit`, `p3-unseen-background`, `p4-closeup`, `p5-new-pose`, `p6-bleed-control`, `p7-multi-character`; seeds 11, 22, 33.
 
 Summary: both adapters pull every probe far toward the dataset look (DINOv2 +0.15 to +0.25 over base); A (full set) and B (curated) are within noise. Both bleed: the no-trigger probe still draws the same dark-blue-haired look.
 
