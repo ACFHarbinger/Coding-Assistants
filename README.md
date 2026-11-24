@@ -48,7 +48,7 @@ Project-Rogue-Play/
 │   ├── src/cpp/rules_core/  # Deterministic C++20 rules core
 │   ├── scenes/              # Godot scene files (.tscn)
 │   ├── scripts/             # GDScript client scripts (.gd)
-│   ├── tests/               # Native ctests and GDScript smoke tests
+│   ├── test/                # Native ctests, GDScript smoke tests, and tool tests
 │   ├── i18n/                # Godot translation CSV files
 │   ├── CMakeLists.txt       # CMake build for GDExtension & native tests
 │   └── BUILD_CPP.md         # Instructions for compiling rules_core

@@ -193,8 +193,8 @@ The repository contains offline Python testing tools for card validation, transl
 # Run all Python tool tests
 python3 -m unittest discover -s game/test/tools
 
-# Validate card JSON schemas
-python3 game/tools/ci/validate_cards.py
+# Validate one draft card file (wraps rp_validate_cards + i18n/manifest checks)
+python3 game/tools/ci/card_check.py /path/to/draft_card.json
 
 # Validate telemetry JSONL logs
 python3 game/tools/telemetry/check_telemetry.py /path/to/telemetry.jsonl

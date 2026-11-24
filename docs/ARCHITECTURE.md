@@ -42,7 +42,7 @@
 - `scenes/` — Godot scene files (`.tscn`), including the main scene (`res://scenes/main.tscn`), menu screens, and battle scenes (`res://scenes/battle/grey_box_fight.tscn`).
 - `scripts/` — GDScript presentation and UI logic handling player input, animation sequencing, visual effects, and scene management. Presentation logic only; all rules decisions originate in `RulesCore`.
 - `scripts/telemetry/` — Local, offline JSONL telemetry logging (`TelemetryLog`, Schema Version 1), capturing session events without personal data or network beacons.
-- `tests/` — Test suites, including native CTest unit tests (`tests/native/`) and headless GDScript smoke tests (`tests/rules_core_smoke.gd`, `tests/run_smoke.gd`, etc.).
+- `test/` — Test suites, including native CTest unit tests (`test/native/`), headless GDScript smoke tests (`test/rules_core_smoke.gd`, `test/run_smoke.gd`, etc.), and Python tool tests (`test/tools/`).
 - `i18n/` — Translation files (`strings.csv`). All player-facing strings are resolved through Godot's localization system via keys (e.g. `tr("ui.title")`), strictly avoiding hardcoded text.
 
 ### 2. High-Throughput Simulation Harness (`game/src/cpp/rp_sim/`)

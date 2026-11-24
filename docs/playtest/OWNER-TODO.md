@@ -1,6 +1,6 @@
 # Owner Action & Acceptance To-Do List
 
-> **Source of Truth Reference**: Refreshed from [`game/docs/ci/RP-26F-AUDIT.md`](../../game/docs/ci/RP-26F-AUDIT.md), verified against repository commits up to `4fb7293`, GitHub Issues, and Project 34 governance board.
+> **Source of Truth Reference**: Refreshed from `game/docs/ci/RP-26F-AUDIT.md` (removed 2026-11-14 in `a6c87e63`), verified against repository commits up to `4fb7293`, GitHub Issues, and Project 34 governance board.
 > **Last Updated**: 2026-11-06 (Round RP-27)
 > **Auditor**: Gemini Code Assist
 

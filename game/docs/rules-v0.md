@@ -6,7 +6,7 @@ Status: APPROVED — owner answers recorded 2026-10-12 (section 7). Implement fr
 
 **Context & Scope Authority:**
 This document defines the baseline game rules, effect grammar, and mechanic definitions for Project Rogue Play.
-All contents are derived strictly from [`docs/moon/ROADMAP.md`](../../docs/moon/ROADMAP.md) v1.3 (§1, §2, §3, §4) and the kept skeleton documented in [`KEEP-WIPE-001.md`](decisions/KEEP-WIPE-001.md).
+All contents are derived strictly from [`docs/moon/ROADMAP.md`](../../docs/moon/ROADMAP.md) v1.3 (§1, §2, §3, §4) and the kept skeleton documented in `KEEP-WIPE-001.md` (removed 2026-11-14 in `a6c87e63`).
 Any mechanic, number, or rule not established in the roadmap is marked for owner decision and collected in [Section 6: Open questions for the owner](#6-open-questions-for-the-owner) under GitHub issue #25.
 
 ---
