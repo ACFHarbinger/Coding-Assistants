@@ -36,6 +36,7 @@ help: helper::_print_header
     @echo "  just native-test             Run the native rules core tests (ctest)"
     @echo "  just extension               Build the rogue_play_core GDExtension"
     @echo "  just smoke                   Build the extension and run the headless Godot smoke test"
+    @echo "  just smoke-all               Build the debug extension, run ALL game/tests/*_smoke.gd headless"
     @echo ""
     @echo -e "\033[1mLint / Format\033[0m"
     @echo "  just lint-check              gdlint, gdformat --check and godot --check-only over game/"
@@ -48,6 +49,7 @@ help: helper::_print_header
     @echo "  just ci-local                Replay godot-game.yml on a clean tree (see game/docs/ci/LOCAL-RUN-G1.md)"
     @echo "  just sanitizers              ASan/UBSan rules_core and rp_sim cells (manual; not default CI)"
     @echo "  just export-linux            Linux x86_64 playtest export (see game/docs/playtest/README.md)"
+    @echo "  just playtest-pack           Headless pack-only Linux playtest export, no templates needed (#149)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
     @echo "  just clean                   Remove game/build and game/bin"
     @echo ""
@@ -128,6 +130,10 @@ extension: helper::_print_header
 smoke: helper::_print_header
     just test::smoke
 
+# Run ALL headless Godot smoke tests (game/tests/*_smoke.gd)
+smoke-all: helper::_print_header
+    just test::smoke-all
+
 # Run the pipeline/ package tests and config check
 pipeline-test: helper::_print_header
     just test::pipeline
@@ -155,6 +161,23 @@ ci-local:
 # ASan/UBSan build and the pinned 1,000-game P-A and P-B cells (manual; not default CI)
 sanitizers:
     ./game/tools/ci/sanitizer_run.sh
+
+# Headless pack-only Linux playtest export — no export templates needed (#149).
+# Builds the template_release extension, imports, exports a .pck, then restores
+# the .import sidecars that --import dirties (see AGENTS.md §6). Full binary
+# export with templates stays `just export-linux`. Recipe doc:
+# game/docs/playtest/owner-launch-recipe.md
+playtest-pack out="game/build/export/rogue-play-linux.pck":
+    just build::extension-release
+    mkdir -p game/.godot "$(dirname "{{out}}")"
+    printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
+    $GODOT --headless --path game --import
+    $GODOT --headless --path game --export-pack "Linux" "{{absolute_path(out)}}"
+    -git checkout -- game/art/concepts
+    -git clean -fdq game/art/concepts
+    @echo "Pack: {{out}}"
+    @echo "Play: $GODOT --path game --main-pack {{absolute_path(out)}}"
+    @echo "Headless check: $GODOT --headless --path game --main-pack {{absolute_path(out)}} --script res://scripts/playtest_smoke.gd"
 
 # Linux x86_64 playtest export (templates required; release imports a prebuilt godot-cpp)
 export-linux:

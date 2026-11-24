@@ -35,3 +35,28 @@ stitch-harness:
     @echo -e "{{cyan}}Running stitch harness (tools/stitch_harness/)...{{reset}}"
     PYTHONPATH=tools/stitch_harness/src python3 -m unittest discover -s tools/stitch_harness/tests -v
     PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness ci
+
+# Run ALL headless Godot smoke tests (game/tests/*_smoke.gd), not just rules_core.
+# Builds the template_debug editor library first when it is missing. Per-test
+# logs land in game/build/smoke-logs/ (gitignored). Exit code = number of fails.
+smoke-all:
+    #!/usr/bin/env bash
+    set -u
+    echo "Running all headless Godot smoke tests ({{godot}})..."
+    if [ ! -f game/bin/librogue_play_core.linux.template_debug.x86_64.so ]; then
+    just build::extension-debug
+    fi
+    mkdir -p game/.godot game/build/smoke-logs
+    printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
+    fail=0
+    pass=0
+    for f in game/tests/*_smoke.gd; do
+    n="$(basename "$f" .gd)"
+    if {{godot}} --path game --headless --script "res://tests/$n.gd" > "game/build/smoke-logs/$n.log" 2>&1; then
+    pass=$((pass+1)); echo "PASS $n"
+    else
+    fail=$((fail+1)); echo "FAIL $n (log: game/build/smoke-logs/$n.log)"
+    fi
+    done
+    echo "smoke-all: $pass passed, $fail failed"
+    test "$fail" -eq 0

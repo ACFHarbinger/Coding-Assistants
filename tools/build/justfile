@@ -31,3 +31,22 @@ extension: configure
     mkdir -p game/bin
     cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.so
     cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.so
+
+# Build the editor (template_debug) GDExtension library into game/bin/.
+# Mirrors the linux-debug preset cache variables but uses the default generator,
+# so it works without ninja. Set GODOT_CPP_SRC to a local godot-cpp checkout
+# (e.g. the main checkout's game/build/_deps/godot-cpp-src) to configure
+# offline; when empty, FetchContent clones godot-cpp from GitHub (owner go).
+extension-debug:
+    @echo -e "{{cyan}}Building rogue_play_core (template_debug, editor library)...{{reset}}"
+    @if [ -z "${GODOT_CPP_SRC:-}" ]; then echo "GODOT_CPP_SRC unset: FetchContent will clone godot-cpp from GitHub (owner go required). Set GODOT_CPP_SRC=/path/to/godot-cpp to stay offline." >&2; fi
+    cmake -S game -B game/build/linux-debug -DCMAKE_BUILD_TYPE=RelWithDebInfo -DRP_GODOT_TARGET=template_debug "-DFETCHCONTENT_SOURCE_DIR_GODOT-CPP=${GODOT_CPP_SRC:-}"
+    cmake --build game/build/linux-debug --target rogue_play_core -j {{jobs}}
+
+# Build the shipping (template_release) GDExtension library into game/bin/.
+# Same offline rule: GODOT_CPP_SRC set = offline configure.
+extension-release:
+    @echo -e "{{cyan}}Building rogue_play_core (template_release, export library)...{{reset}}"
+    @if [ -z "${GODOT_CPP_SRC:-}" ]; then echo "GODOT_CPP_SRC unset: FetchContent will clone godot-cpp from GitHub (owner go required). Set GODOT_CPP_SRC=/path/to/godot-cpp to stay offline." >&2; fi
+    cmake -S game -B game/build/linux-release -DCMAKE_BUILD_TYPE=Release -DRP_GODOT_TARGET=template_release "-DFETCHCONTENT_SOURCE_DIR_GODOT-CPP=${GODOT_CPP_SRC:-}"
+    cmake --build game/build/linux-release --target rogue_play_core -j {{jobs}}
