@@ -157,6 +157,15 @@ ADVANCE_CLOAK_WARP_KEYS: dict[int, tuple[float, float, float]] = {
 }
 
 
+def scale_key(
+    key: tuple[float, float, float], scale: float = 1.0
+) -> tuple[float, float, float]:
+    """Scale a (rot_deg, dx, dy) warp keyframe; ``scale == 1.0`` returns it unchanged."""
+    if scale == 1.0:
+        return key
+    return (key[0] * scale, key[1] * scale, key[2] * scale)
+
+
 def load_joints(joints_path: Path, frame_size: tuple[int, int]) -> dict[str, tuple[float, float]]:
     """Read an ``rp-still-joints@1`` JSON file and scale picture fractions to ``frame_size``."""
     data = json.loads(joints_path.read_text(encoding="utf-8"))
@@ -490,6 +499,7 @@ def _make_block_fx(
     size: tuple[int, int],
     *,
     warp_pivot_480: tuple[float, float] | None = None,
+    swing_scale: float = 1.0,
 ) -> tuple[dict[int, Image.Image], dict[int, tuple[int, int]]]:
     """Build 4x-supersampled cel shield barrier flash & parry sparks for ``block``."""
     w, h = size
@@ -498,7 +508,7 @@ def _make_block_fx(
     def xf(frame_idx: int, x: float, y: float) -> tuple[float, float]:
         if warp_pivot_480 is None:
             return (x, y)
-        rot, dx, dy = BLOCK_WARP_KEYS.get(frame_idx, (0.0, 0.0, 0.0))
+        rot, dx, dy = scale_key(BLOCK_WARP_KEYS.get(frame_idx, (0.0, 0.0, 0.0)), swing_scale)
         return _rotate_pt((x, y), warp_pivot_480, rot, dx, dy)
 
     def pt(frame_idx: int, x: float, y: float) -> tuple[float, float]:
@@ -641,6 +651,7 @@ def _make_advance_fx(
     size: tuple[int, int],
     *,
     sword_pivot_480: tuple[float, float] | None = None,
+    swing_scale: float = 1.0,
 ) -> tuple[dict[int, Image.Image], dict[int, tuple[int, int]]]:
     """Build 4x-supersampled cel cloak-sweep Bezier trails & ember sparks for ``advance``."""
     w, h = size
@@ -652,7 +663,9 @@ def _make_advance_fx(
     def sword_pt(frame_idx: int, x: float, y: float) -> tuple[float, float]:
         if sword_pivot_480 is None:
             return pt(x, y)
-        rot, dx, dy = ADVANCE_SWORD_WARP_KEYS.get(frame_idx, (0.0, 0.0, 0.0))
+        rot, dx, dy = scale_key(
+            ADVANCE_SWORD_WARP_KEYS.get(frame_idx, (0.0, 0.0, 0.0)), swing_scale
+        )
         tx, ty = _rotate_pt((x, y), sword_pivot_480, rot, dx, dy)
         return (tx * sx, ty * sy)
 
@@ -795,6 +808,7 @@ def compose_roster_fx(
     warp: bool = False,
     joints_path: Path | None = None,
     crops_out: Path | None = None,
+    swing_scale: float = 1.0,
 ) -> Path:
     """Decode idle frames, optionally warp shield/cloak/arm, composite cel FX, encode OGV."""
     out_ogv.parent.mkdir(parents=True, exist_ok=True)
@@ -819,7 +833,9 @@ def compose_roster_fx(
             if warp and joints is not None:
                 p = _block_pivot(joints, frame_size)
                 piv_480 = (p[0] * (480.0 / frame_size[0]), p[1] * (640.0 / frame_size[1]))
-            fx_layers, shake = _make_block_fx(frame_size, warp_pivot_480=piv_480)
+            fx_layers, shake = _make_block_fx(
+                frame_size, warp_pivot_480=piv_480, swing_scale=swing_scale
+            )
             crop_box = (0, 100, 360, 480)
             sel = [0, 4, 5, 6, 7, 8, 10, last] if warp else [0, 3, 4, 5, 6, 7, 8, last]
             labels = {
@@ -838,7 +854,9 @@ def compose_roster_fx(
             if warp and joints is not None:
                 sp = joints["Relb"]
                 s_piv_480 = (sp[0] * (480.0 / frame_size[0]), sp[1] * (640.0 / frame_size[1]))
-            fx_layers, shake = _make_advance_fx(frame_size, sword_pivot_480=s_piv_480)
+            fx_layers, shake = _make_advance_fx(
+                frame_size, sword_pivot_480=s_piv_480, swing_scale=swing_scale
+            )
             crop_box = (0, 220, 480, 620)
             sel = [0, 4, 5, 6, 7, 8, 10, last] if warp else [0, 3, 4, 5, 6, 7, 8, last]
             labels = {
@@ -861,11 +879,17 @@ def compose_roster_fx(
                 frame = base_im.convert("RGBA")
             if warp and joints is not None:
                 if kind == "block":
-                    rot, dx_w, dy_w = BLOCK_WARP_KEYS.get(idx, (0.0, 0.0, 0.0))
+                    rot, dx_w, dy_w = scale_key(
+                        BLOCK_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), swing_scale
+                    )
                     frame = warp_block_frame(frame, joints, rot, dx_w, dy_w)
                 else:
-                    s_key = ADVANCE_SWORD_WARP_KEYS.get(idx, (0.0, 0.0, 0.0))
-                    c_key = ADVANCE_CLOAK_WARP_KEYS.get(idx, (0.0, 0.0, 0.0))
+                    s_key = scale_key(
+                        ADVANCE_SWORD_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), swing_scale
+                    )
+                    c_key = scale_key(
+                        ADVANCE_CLOAK_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), swing_scale
+                    )
                     frame = warp_advance_frame(frame, joints, s_key, c_key)
             dx, dy = shake.get(idx, (0, 0))
             if dx or dy:
@@ -930,6 +954,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Apply T197 localized shield-raise / cloak-sweep + sword-arm warp synced to FX",
     )
+    parser.add_argument(
+        "--swing-scale",
+        type=float,
+        default=1.0,
+        help="Multiply the --warp rot/dx/dy keyframes for block and advance (default 1.0)",
+    )
     parser.add_argument("--block-idle", type=Path, default=DEFAULT_BLOCK_IDLE)
     parser.add_argument("--advance-idle", type=Path, default=DEFAULT_ADVANCE_IDLE)
     parser.add_argument("--block-joints", type=Path, default=DEFAULT_BLOCK_JOINTS)
@@ -963,6 +993,7 @@ def main(argv: list[str] | None = None) -> int:
             warp=args.warp,
             joints_path=args.block_joints,
             crops_out=block_crops,
+            swing_scale=args.swing_scale,
         )
         print(f"fx-over-idle-roster: wrote {out_b}")
     if args.only in ("advance", "all"):
@@ -975,6 +1006,7 @@ def main(argv: list[str] | None = None) -> int:
             warp=args.warp,
             joints_path=args.advance_joints,
             crops_out=advance_crops,
+            swing_scale=args.swing_scale,
         )
         print(f"fx-over-idle-roster: wrote {out_a}")
     return 0

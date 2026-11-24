@@ -69,3 +69,42 @@ python3 game/tools/art/fx_over_idle_roster.py
 ## 4. T197 Localized Shield-Raise & Cloak/Sword Warp Variant (`--warp`)
 
 For the moving-limb/prop variant applying `gemini-1` T195's localized C¹ cosine-feathered inverse warp to `block` (shield raise + brace) and `advance` (billowing cloak lift + sword surge), see [`docs/planning/roster-arm-warp.md`](roster-arm-warp.md), the per-character OpenPose-18 lock joint files (`game/tools/art/comfyui/clips/motions/{block,advance}-locked.joints.json`), and the committed 100% native crop sheets (`game/art/concepts/cards/{block,advance}-warp-over-idle.crops.png`). Reproduce both warped `.ogv` clips with `python3 game/tools/art/fx_over_idle_roster.py --warp`.
+
+---
+
+## 5. `--swing-scale` (bigger warp under the effects)
+
+Owner feedback on the measured-cut equivalent: the hand moves far less than the slash effects indicate. `--warp --swing-scale S` multiplies every `rot_deg`, `dx`, `dy` key of the block shield and the advance sword and cloak by `S` (default `1.0`, old output unchanged). The FX tracking (barrier ring, glints, streak, tip flash) uses the same scaled keys. Feather radii, pins and the 0.25 / 0.35 pivot factors are not rescaled, so the fold-free budget of `roster-arm-warp.md` section 2 is exceeded at `2.0` on purpose.
+
+```bash
+python3 game/tools/art/fx_over_idle_roster.py --warp --swing-scale 2.0 --only block \
+  --block-idle temp/renders/clips/block/block_shield-guard_idle-breeze_seed42_fast.loop.ogv \
+  --block-out temp/renders/clips/block/block_warp2_idle-breeze_seed42_x2.ogv \
+  --block-crops game/art/concepts/cards/block-warp2-over-idle.crops.png
+python3 game/tools/art/fx_over_idle_roster.py --warp --swing-scale 2.0 --only advance \
+  --advance-idle temp/renders/clips/advance/advance_cloak-guard_idle-breeze_seed11_fast.loop.ogv \
+  --advance-out temp/renders/clips/advance/advance_warp2_idle-breeze_seed11_x2.ogv \
+  --advance-crops game/art/concepts/cards/advance-warp2-over-idle.crops.png
+```
+
+Measured peak travel in px at `480x640` (shift of a ramp image through the real warp, weights included; peak over the 16 frames):
+
+| Point | `1.0` | `2.0` |
+| --- | :---: | :---: |
+| block shield boss `(108,258)` | 17.0 (f05) | 32.4 (f05) |
+| block shield top `(122,140)` | 13.0 (f05) | 28.1 (f05) |
+| block shield bottom `(48,455)` (feather edge) | 16.3 | 21.3 |
+| advance wrist `Rwr` | 7.3 (f06) | 13.9 (f06) |
+| advance crossguard | 8.2 (f06) | 16.8 (f06) |
+| advance blade, lower part `(40,500)` | 14.0 (f06) | 20.6 |
+| advance cloak mid `(400,400)` | 23.3 (f06) | 46.7 (f06) |
+| advance cloak upper `(340,300)` | 15.6 (f06) | 31.2 (f06) |
+
+Analytic rigid-point travel (weight 1, rest to peak-to-peak between frames) for the blade tip is about 20 px peak at `1.0` and 39 px at `2.0` (up to 65 px peak-to-peak).
+
+Honest flaws seen in the 100% crops (`block-warp2-over-idle.crops.png`, `advance-warp2-over-idle.crops.png`); the owner's eye decides whether the motion is now enough or the artifacts are acceptable:
+
+- block: at f05-f07 the shield lifts about 30 px and its right edge sits tight against the bust; the lower shield tip and the starfield around it show a dark smeared band (feather stretch), and stars near the shield edge streak. The shield is rigid but its bottom rim looks slightly softened. Face, bust and torso are unchanged (pins hold; tested), but the shield overlaps the front thigh more than at `1.0`.
+- advance: the lower blade tip and its left edge show horizontal smear lines on f04-f06 (strongest at f04, left border, below the blade). The orange diamond beams and the lava floor behind the cloak and sword wave visibly in the feather zones (wavy diagonal bands, more than at `1.0`). No hole or tear seen, but the right cloak edge is pinned, so the cloak stretches rather than moves there.
+- Both: the `.loop.ogv` base idles move on their own, so f00 and f15 are not identical to the stills; the 100 px or so of travel for the cloak hem near the right border is clamped by the pin and is lower than the analytic number.
+- Not judged as good: only an eye check on the animated clips can say whether 2.0 reads as the hand following the effects.
