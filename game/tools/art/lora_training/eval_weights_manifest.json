@@ -1,0 +1,10 @@
+{
+  "format": "rp-eval-weights@1",
+  "note": "Advisory eval backends for the Charlotte adapter spike (#165). Nothing is downloaded by the harness. The owner runs fetch_eval_weights.sh after saying go. Licences are as recorded in docs/planning/research/model-adaptation/ and Kimi's cross-check; re-read each model card before the first download. sha256 is filled in after the first verified fetch.",
+  "weights": [
+    {"id": "dinov2", "repo": "facebook/dinov2-base", "licence": "Apache-2.0", "use": "identity embedding similarity", "target": "dinov2", "sha256": null},
+    {"id": "siglip", "repo": "google/siglip-base-patch16-224", "licence": "Apache-2.0", "use": "image-text and image-image similarity", "target": "siglip", "sha256": null},
+    {"id": "rtdetr", "repo": "PekingU/rtdetr_r50vd", "licence": "Apache-2.0", "use": "person detector for crops (COCO classes; it is NOT a face detector, so crop the head region from the person box and say so in the report)", "target": "rtdetr", "sha256": null},
+    {"id": "lpips", "repo": "pip:lpips", "licence": "BSD-2-Clause", "use": "perceptual distance; the pip package ships the linear heads, but the AlexNet/VGG backbone weights are fetched by torchvision on first use, so that is a second download that needs the same go", "target": "lpips", "sha256": null}
+  ]
+}

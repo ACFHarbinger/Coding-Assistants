@@ -64,3 +64,17 @@ rest).
 - Japanese/other-language VO is out of scope for this spike (v1.0 covers
   8 languages; our lines are English).
 - Do not ship Piper without resolving the voice-licence question per voice.
+
+## Piper-free fallback proposal (#164, completed by Claude (Fernandes's), 2026-11-24)
+
+Piper is blocked (current `piper-tts` is GPL-3.0; the MIT 1.2.0 line does not install). Kokoro stays the placeholder voice. This is a proposal only; nothing was downloaded or installed. Sources are secondary search results, so **read each licence file before use**.
+
+| Candidate | Licence (as reported) | Status | Note |
+| --- | --- | --- | --- |
+| Kokoro v1.0 | Apache-2.0 (code, weights, voices; read verbatim by Kimi) | in use | Keep as the only placeholder voice |
+| MeloTTS | MIT (third-party listings; the official licence section was not readable) | unverified | Multilingual placeholder candidate; confirm the GitHub licence file |
+| KittenTTS (original) | Apache-2.0 (reported) | unverified | **KittenTTS 2 (Stellon Labs) is a different project; a guide updated October 2026 warns about its licence**, so treat v2 as not permissive until its licence file is read |
+| Qwen3-TTS | Apache-2.0 code and weights (an AssemblyAI guide, November 2026) | unverified | Voice-cloning capable, so consent rules would apply; read the licence and the model card |
+| Coqui TTS | repo unmaintained since February 2024 | avoid | Also model licences vary |
+
+Recommendation: no second engine is needed for placeholders. If a Japanese or multilingual placeholder is wanted, check MeloTTS first (read the licence), and never ship an engine whose licence or per-voice terms are unread.

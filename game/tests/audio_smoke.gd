@@ -107,6 +107,7 @@ func _finish(failures: Array[String]) -> void:
 	if failures.is_empty():
 		print("audio smoke OK (%d sounds on %d buses)" % [KIT.size(), AudioServer.bus_count])
 		quit(0)
+		return
 	for failure in failures:
 		printerr("audio smoke FAIL: %s" % failure)
 	quit(1)
