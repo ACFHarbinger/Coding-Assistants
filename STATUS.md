@@ -8,6 +8,9 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-24, on `agent/mistral` (Week 1 issues #148 build + #137 gates review), rebased onto `main` `f3120368`.
+- Week 1 issue #148 (`agent/mistral`, pending owner merge; build artifacts gitignored): built `game/bin/librogue_play_core.linux.template_debug.x86_64.so` fully offline (godot-cpp pinned commit `507ed9d8` taken from the main checkout's `game/build/_deps/godot-cpp-src` via local clone; configured with `-DFETCHCONTENT_SOURCE_DIR_GODOT-CPP=` — note: CMake 4.2.3 wants the dashed name, the underscore form in `BUILD_CPP.md` is reported "not used" and triggers a network clone). All 28 `game/tests/*_smoke.gd` headless runs exit 0 incl. `rules_core_smoke: PASS` (the 12 previously blocked tests now run); `--import` `.import` side effects reverted before commit.
+- Week 1 issue #137 gates review (`agent/mistral`, pending owner merge; review-only, no harness edits): `docs/planning/stitch-harness-gates-review.md` — harness verified green (unittests + `stitch_harness ci` exit 0, oracle/zero/naive separations correct, human-score precedence right); 9 numbered proposals, incl. [must] `periodic_ghost` FP on block-quantized clean frames (clean `compression_noise` scores 0.898 ≥ 0.45) and [should] `seam_step` blind over the figure (full-height seam on `moving_foreground` scores 0.0), [should] ghost threshold margin 0.03 on clean plates, [should] score all six cases' clean anchors in `ci.py`.
 - Research roadmap review (Codex, 2026-11-24): day three exercises Inspect through saved ratings, stitcher comparisons use held-out clips and explicit artifact vetoes, and judge fitting depends on independent source coverage.
 
 - Last updated: 2026-11-24, on `agent/gemini` (`gemini-1` · `Gemini-A (Fernandes's)`), rebased onto `main` `865a64d6`.
