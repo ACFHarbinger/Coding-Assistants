@@ -1,0 +1,1036 @@
+{
+	"schema": "rp-annex-wings@1",
+	"schema_version": 1,
+	"currencies": {
+		"points": "Annex Scrip",
+		"wins": "Exam Seals"
+	},
+	"wings": [
+		{
+			"id": "command",
+			"name": "Command Table",
+			"category": "core",
+			"unlock_prereq": "",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:command:l1",
+					"cost_points": 0,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.command_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"charlotte"
+					],
+					"services_added": [
+						"run_launch",
+						"ascension_dial"
+					],
+					"scene_venues": [
+						"command_table"
+					],
+					"profile_unlock_key": "room:command:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:command:l2",
+					"cost_points": 120,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.command_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"stage_intel_pinboard"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:command:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:command:l3",
+					"cost_points": 300,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.command_l3",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"squad_2_briefing",
+						"relay_presets"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:command:l3"
+				}
+			]
+		},
+		{
+			"id": "parlour",
+			"name": "Parlour and Quarters",
+			"category": "core",
+			"unlock_prereq": "",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:parlour:l1",
+					"cost_points": 0,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.parlour_l1",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"scene_gallery",
+						"relationship_log"
+					],
+					"scene_venues": [
+						"parlour"
+					],
+					"profile_unlock_key": "room:parlour:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:parlour:l2",
+					"cost_points": 150,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.parlour_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"preferred_decor_slots",
+						"gift_shelf"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:parlour:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:parlour:l3",
+					"cost_points": 400,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.parlour_l3",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"private_suites",
+						"polycule_group_table"
+					],
+					"scene_venues": [
+						"private_suite",
+						"group_table"
+					],
+					"profile_unlock_key": "room:parlour:l3"
+				}
+			]
+		},
+		{
+			"id": "fixer",
+			"name": "Fixer Alcove",
+			"category": "core",
+			"unlock_prereq": "",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:fixer:l1",
+					"cost_points": 0,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.fixer_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"scarlett"
+					],
+					"services_added": [
+						"scrip_exchange",
+						"loadout_rack"
+					],
+					"scene_venues": [
+						"fixer_alcove"
+					],
+					"profile_unlock_key": "room:fixer:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:fixer:l2",
+					"cost_points": 140,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.fixer_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"contraband_relics",
+						"bond_outfits_rack"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:fixer:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:fixer:l3",
+					"cost_points": 380,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.fixer_l3",
+					"bg_tier": "T0",
+					"residents_added": [
+						"bailiff"
+					],
+					"services_added": [
+						"starter_relic_slot"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:fixer:l3"
+				}
+			]
+		},
+		{
+			"id": "infirmary",
+			"name": "Infirmary and Bathhouse",
+			"category": "core",
+			"unlock_prereq": "",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:infirmary:l1",
+					"cost_points": 100,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.infirmary_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"sabine"
+					],
+					"services_added": [
+						"recovery_ledger",
+						"potion_slot_1"
+					],
+					"scene_venues": [
+						"infirmary"
+					],
+					"profile_unlock_key": "room:infirmary:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:infirmary:l2",
+					"cost_points": 220,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.infirmary_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"potion_slot_2",
+						"rest_heal_upgrade"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:infirmary:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:infirmary:l3",
+					"cost_points": 420,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.bathhouse_l3",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"bathhouse_annex",
+						"aftercare_station"
+					],
+					"scene_venues": [
+						"bathhouse"
+					],
+					"profile_unlock_key": "room:infirmary:l3"
+				}
+			]
+		},
+		{
+			"id": "archive",
+			"name": "The Archive",
+			"category": "core",
+			"unlock_prereq": "",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:archive:l1",
+					"cost_points": 100,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.archive_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"seraphine"
+					],
+					"services_added": [
+						"field_note_codex",
+						"enemy_intent_index"
+					],
+					"scene_venues": [
+						"archive"
+					],
+					"profile_unlock_key": "room:archive:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:archive:l2",
+					"cost_points": 200,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.archive_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"card_pool_curations",
+						"pair_card_library"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:archive:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:archive:l3",
+					"cost_points": 360,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.archive_l3",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"storylet_dm_archive",
+						"card_reward_choice_bonus"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:archive:l3"
+				}
+			]
+		},
+		{
+			"id": "apothecary",
+			"name": "The Apothecary",
+			"category": "recruited",
+			"unlock_prereq": "boss_cleared:verity",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:apothecary:l1",
+					"cost_points": 160,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.apothecary_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"verity"
+					],
+					"services_added": [
+						"base_potion_pool"
+					],
+					"scene_venues": [
+						"apothecary"
+					],
+					"profile_unlock_key": "room:apothecary:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:apothecary:l2",
+					"cost_points": 280,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.apothecary_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"expanded_potion_pool",
+						"allure_delta_vial"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:apothecary:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:apothecary:l3",
+					"cost_points": 450,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.apothecary_l3",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"starter_common_potion",
+						"scented_hub_gifts"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:apothecary:l3"
+				}
+			]
+		},
+		{
+			"id": "workshop",
+			"name": "The Workshop",
+			"category": "recruited",
+			"unlock_prereq": "boss_cleared:aster",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:workshop:l1",
+					"cost_points": 180,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.workshop_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"aster"
+					],
+					"services_added": [
+						"energy_bank_relic_pool"
+					],
+					"scene_venues": [
+						"workshop"
+					],
+					"profile_unlock_key": "room:workshop:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:workshop:l2",
+					"cost_points": 320,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.workshop_l2",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"horizontal_relic_tuning",
+						"sparring_fixtures"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:workshop:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:workshop:l3",
+					"cost_points": 480,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.workshop_l3",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"overclock_reroll_once",
+						"turn_1_energy_rig"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:workshop:l3"
+				}
+			]
+		},
+		{
+			"id": "sparring",
+			"name": "The Sparring Hall",
+			"category": "recruited",
+			"unlock_prereq": "boss_cleared:circlet_guard",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:sparring:l1",
+					"cost_points": 180,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.sparring_l1",
+					"bg_tier": "T0",
+					"residents_added": [
+						"louise"
+					],
+					"services_added": [
+						"practice_fights"
+					],
+					"scene_venues": [
+						"sparring_hall"
+					],
+					"profile_unlock_key": "room:sparring:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:sparring:l2",
+					"cost_points": 320,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.sparring_l2",
+					"bg_tier": "T0",
+					"residents_added": [
+						"maelis",
+						"kestra"
+					],
+					"services_added": [
+						"train_card_preview",
+						"duo_challenge_trials"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:sparring:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:sparring:l3",
+					"cost_points": 500,
+					"cost_wins": 2,
+					"bg_manifest_id": "annex.bg.sparring_l3",
+					"bg_tier": "T0",
+					"residents_added": [
+						"victoria"
+					],
+					"services_added": [
+						"ascension_exam_board"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:sparring:l3"
+				}
+			]
+		},
+		{
+			"id": "wing_barracks",
+			"name": "Barracks Wing",
+			"category": "roster",
+			"unlock_prereq": "room:command:l2",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:wing_barracks:l1",
+					"cost_points": 250,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_barracks",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_military_1"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_barracks:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:wing_barracks:l2",
+					"cost_points": 350,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_barracks",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_military_2"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_barracks:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:wing_barracks:l3",
+					"cost_points": 450,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_barracks",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_military_3"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_barracks:l3"
+				}
+			]
+		},
+		{
+			"id": "wing_salon",
+			"name": "Salon Wing",
+			"category": "roster",
+			"unlock_prereq": "room:fixer:l2",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:wing_salon:l1",
+					"cost_points": 250,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_salon",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_courtesan_1"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_salon:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:wing_salon:l2",
+					"cost_points": 350,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_salon",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_courtesan_2"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_salon:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:wing_salon:l3",
+					"cost_points": 450,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_salon",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_courtesan_3"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_salon:l3"
+				}
+			]
+		},
+		{
+			"id": "wing_sanctum",
+			"name": "Sanctum Wing",
+			"category": "roster",
+			"unlock_prereq": "room:archive:l2",
+			"levels": [
+				{
+					"level": 1,
+					"room_id": "room:wing_sanctum:l1",
+					"cost_points": 250,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_sanctum",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_occult_1"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_sanctum:l1"
+				},
+				{
+					"level": 2,
+					"room_id": "room:wing_sanctum:l2",
+					"cost_points": 350,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_sanctum",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_occult_2"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_sanctum:l2"
+				},
+				{
+					"level": 3,
+					"room_id": "room:wing_sanctum:l3",
+					"cost_points": 450,
+					"cost_wins": 0,
+					"bg_manifest_id": "annex.bg.wing_sanctum",
+					"bg_tier": "T0",
+					"residents_added": [],
+					"services_added": [
+						"roster_batch_occult_3"
+					],
+					"scene_venues": [],
+					"profile_unlock_key": "room:wing_sanctum:l3"
+				}
+			]
+		}
+	],
+	"residents": [
+		{
+			"id": "charlotte",
+			"name": "Charlotte",
+			"adult_coded": true,
+			"age_note": "28",
+			"wing_id": "command",
+			"unlock_key": "char:charlotte",
+			"portrait_manifest_id": "annex.portrait.charlotte_hub",
+			"idle_manifest_id": "annex.idle.charlotte_parlour",
+			"outfit_manifest_id": "annex.outfit.charlotte_lounge",
+			"outfit_unlock_key": "outfit:charlotte:lounge",
+			"outfit_cost_points": 120,
+			"tier": "T1"
+		},
+		{
+			"id": "scarlett",
+			"name": "Scarlett",
+			"adult_coded": true,
+			"age_note": "adult (unstated)",
+			"wing_id": "fixer",
+			"unlock_key": "char:scarlett",
+			"portrait_manifest_id": "annex.portrait.scarlett_hub",
+			"idle_manifest_id": "annex.idle.scarlett_parlour",
+			"outfit_manifest_id": "annex.outfit.scarlett_silk",
+			"outfit_unlock_key": "outfit:scarlett:silk",
+			"outfit_cost_points": 120,
+			"tier": "T1"
+		},
+		{
+			"id": "sabine",
+			"name": "Sabine",
+			"adult_coded": true,
+			"age_note": "24",
+			"wing_id": "infirmary",
+			"unlock_key": "char:sabine",
+			"portrait_manifest_id": "annex.portrait.sabine_hub",
+			"idle_manifest_id": "annex.idle.sabine_infirmary",
+			"outfit_manifest_id": "annex.outfit.sabine_offduty",
+			"outfit_unlock_key": "outfit:sabine:offduty",
+			"outfit_cost_points": 120,
+			"tier": "T1"
+		},
+		{
+			"id": "seraphine",
+			"name": "Seraphine",
+			"adult_coded": true,
+			"age_note": "25",
+			"wing_id": "archive",
+			"unlock_key": "char:seraphine",
+			"portrait_manifest_id": "annex.portrait.seraphine_hub",
+			"idle_manifest_id": "annex.idle.seraphine_archive",
+			"outfit_manifest_id": "annex.outfit.seraphine_scholar",
+			"outfit_unlock_key": "outfit:seraphine:scholar",
+			"outfit_cost_points": 120,
+			"tier": "T1"
+		},
+		{
+			"id": "verity",
+			"name": "Dr. Verity Nightshade",
+			"adult_coded": true,
+			"age_note": "40",
+			"wing_id": "apothecary",
+			"unlock_key": "resident:verity",
+			"portrait_manifest_id": "annex.portrait.verity_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "annex.outfit.verity_coat",
+			"outfit_unlock_key": "outfit:verity:coat",
+			"outfit_cost_points": 120,
+			"tier": "T1"
+		},
+		{
+			"id": "aster",
+			"name": "Aster Kensington, PhD",
+			"adult_coded": true,
+			"age_note": "adult (unstated)",
+			"wing_id": "workshop",
+			"unlock_key": "resident:aster",
+			"portrait_manifest_id": "annex.portrait.aster_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "annex.outfit.aster_apron",
+			"outfit_unlock_key": "outfit:aster:apron",
+			"outfit_cost_points": 120,
+			"tier": "T1"
+		},
+		{
+			"id": "louise",
+			"name": "Louise Chevallier",
+			"adult_coded": true,
+			"age_note": "33",
+			"wing_id": "sparring",
+			"unlock_key": "resident:circlet_guard",
+			"portrait_manifest_id": "annex.portrait.louise_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "",
+			"outfit_unlock_key": "",
+			"outfit_cost_points": 0,
+			"tier": "T1"
+		},
+		{
+			"id": "maelis",
+			"name": "Maelis",
+			"adult_coded": true,
+			"age_note": "25",
+			"wing_id": "sparring",
+			"unlock_key": "resident:circlet_guard",
+			"portrait_manifest_id": "annex.portrait.maelis_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "",
+			"outfit_unlock_key": "",
+			"outfit_cost_points": 0,
+			"tier": "T1"
+		},
+		{
+			"id": "kestra",
+			"name": "Kestra",
+			"adult_coded": true,
+			"age_note": "23",
+			"wing_id": "sparring",
+			"unlock_key": "resident:circlet_guard",
+			"portrait_manifest_id": "annex.portrait.kestra_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "",
+			"outfit_unlock_key": "",
+			"outfit_cost_points": 0,
+			"tier": "T1"
+		},
+		{
+			"id": "victoria",
+			"name": "Lady Victoria",
+			"adult_coded": true,
+			"age_note": "22",
+			"wing_id": "sparring",
+			"unlock_key": "resident:circlet_guard",
+			"portrait_manifest_id": "annex.portrait.victoria_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "",
+			"outfit_unlock_key": "",
+			"outfit_cost_points": 0,
+			"tier": "T1"
+		},
+		{
+			"id": "bailiff",
+			"name": "Cord-Bound Bailiff",
+			"adult_coded": true,
+			"age_note": "31",
+			"wing_id": "fixer",
+			"unlock_key": "resident:bailiff",
+			"portrait_manifest_id": "annex.portrait.bailiff_hub",
+			"idle_manifest_id": "",
+			"outfit_manifest_id": "",
+			"outfit_unlock_key": "",
+			"outfit_cost_points": 0,
+			"tier": "T1"
+		}
+	],
+	"comfort_tiers": [
+		{
+			"id": "T1",
+			"min_comfort": 35,
+			"profile_unlock_key": "comfort:t1"
+		},
+		{
+			"id": "T2",
+			"min_comfort": 85,
+			"profile_unlock_key": "comfort:t2"
+		},
+		{
+			"id": "T3",
+			"min_comfort": 140,
+			"profile_unlock_key": "comfort:t3"
+		}
+	],
+	"decor_props": [
+		{
+			"id": "decor:charlotte_desk",
+			"name": "Tactical Map and Brass Lamp",
+			"manifest_id": "annex.prop.charlotte_desk",
+			"tier": "T0",
+			"cost_points": 80,
+			"comfort": 15,
+			"preferred_residents": [
+				"charlotte",
+				"sabine"
+			]
+		},
+		{
+			"id": "decor:scarlett_chaise",
+			"name": "Velvet Chaise and Wax Stand",
+			"manifest_id": "annex.prop.scarlett_chaise",
+			"tier": "T0",
+			"cost_points": 100,
+			"comfort": 20,
+			"preferred_residents": [
+				"scarlett",
+				"charlotte"
+			]
+		},
+		{
+			"id": "decor:sabine_cabinet",
+			"name": "Vial Rack and Suture Cushion",
+			"manifest_id": "annex.prop.sabine_cabinet",
+			"tier": "T0",
+			"cost_points": 90,
+			"comfort": 15,
+			"preferred_residents": [
+				"sabine",
+				"scarlett"
+			]
+		},
+		{
+			"id": "decor:seraphine_shelf",
+			"name": "Annotated Ledger and Quill Desk",
+			"manifest_id": "annex.prop.seraphine_shelf",
+			"tier": "T0",
+			"cost_points": 90,
+			"comfort": 15,
+			"preferred_residents": [
+				"seraphine",
+				"sabine"
+			]
+		},
+		{
+			"id": "decor:hearth_table",
+			"name": "Shared Polycule Hearth Table",
+			"manifest_id": "annex.prop.hearth_table",
+			"tier": "T0",
+			"cost_points": 160,
+			"comfort": 25,
+			"preferred_residents": [
+				"charlotte",
+				"scarlett",
+				"sabine",
+				"seraphine"
+			]
+		},
+		{
+			"id": "decor:bath_screen",
+			"name": "Cedar Bathhouse Steam Screen",
+			"manifest_id": "annex.prop.bath_screen",
+			"tier": "T0",
+			"cost_points": 140,
+			"comfort": 20,
+			"preferred_residents": [
+				"sabine",
+				"charlotte"
+			]
+		},
+		{
+			"id": "decor:aster_drones",
+			"name": "Painted Drone and Calibration Rig",
+			"manifest_id": "annex.prop.aster_drones",
+			"tier": "T0",
+			"cost_points": 110,
+			"comfort": 15,
+			"preferred_residents": [
+				"aster"
+			]
+		},
+		{
+			"id": "decor:verity_tea",
+			"name": "Alchemist Tea and Scent Tray",
+			"manifest_id": "annex.prop.verity_tea",
+			"tier": "T0",
+			"cost_points": 100,
+			"comfort": 15,
+			"preferred_residents": [
+				"verity"
+			]
+		},
+		{
+			"id": "decor:guard_rack",
+			"name": "Guard Banner and Practice Rack",
+			"manifest_id": "annex.prop.guard_rack",
+			"tier": "T0",
+			"cost_points": 130,
+			"comfort": 20,
+			"preferred_residents": [
+				"louise",
+				"maelis",
+				"kestra",
+				"victoria"
+			]
+		}
+	],
+	"scene_slots": [
+		{
+			"id": "scene:charlotte_scarlett:t2_touch",
+			"venue": "parlour",
+			"t1_manifest_id": "annex.scene.c_s_t2_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "",
+			"t2_tier": "",
+			"t2_depot": "",
+			"required_unlocks": [
+				"room:parlour:l1"
+			]
+		},
+		{
+			"id": "scene:charlotte_scarlett:t3_guilt",
+			"venue": "parlour",
+			"t1_manifest_id": "annex.scene.c_s_t3_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "",
+			"t2_tier": "",
+			"t2_depot": "",
+			"required_unlocks": [
+				"room:parlour:l1"
+			]
+		},
+		{
+			"id": "scene:charlotte_scarlett:t4_duet",
+			"venue": "private_suite",
+			"t1_manifest_id": "annex.scene.c_s_t4_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.c_s_t4_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:parlour:l1",
+				"quest:thalassa_duo"
+			]
+		},
+		{
+			"id": "scene:charlotte_scarlett:aftercare",
+			"venue": "bathhouse",
+			"t1_manifest_id": "annex.scene.c_s_aftercare_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.c_s_aftercare_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:infirmary:l3"
+			]
+		},
+		{
+			"id": "scene:charlotte_sabine:t4_book",
+			"venue": "infirmary",
+			"t1_manifest_id": "annex.scene.c_sab_t4_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.c_sab_t4_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:infirmary:l1",
+				"quest:field_notes"
+			]
+		},
+		{
+			"id": "scene:scarlett_sabine:t4_hand",
+			"venue": "fixer_alcove",
+			"t1_manifest_id": "annex.scene.s_sab_t4_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.s_sab_t4_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:infirmary:l1",
+				"quest:sterile_field"
+			]
+		},
+		{
+			"id": "scene:sabine_seraphine:t4_margin",
+			"venue": "archive",
+			"t1_manifest_id": "annex.scene.sab_ser_t4_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.sab_ser_t4_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:archive:l1",
+				"quest:marginalia"
+			]
+		},
+		{
+			"id": "scene:triad_c_s_sab:consent",
+			"venue": "group_table",
+			"t1_manifest_id": "annex.scene.triad_cssab_talk_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "",
+			"t2_tier": "",
+			"t2_depot": "",
+			"required_unlocks": [
+				"room:parlour:l3",
+				"decor:hearth_table"
+			]
+		},
+		{
+			"id": "scene:triad_c_s_sab:night",
+			"venue": "private_suite",
+			"t1_manifest_id": "annex.scene.triad_cssab_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.triad_cssab_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:parlour:l3",
+				"decor:hearth_table"
+			]
+		},
+		{
+			"id": "scene:triad_c_s_sab:aftercare",
+			"venue": "private_suite",
+			"t1_manifest_id": "annex.scene.triad_cssab_after_t1",
+			"t1_tier": "T1",
+			"t2_manifest_id": "annex.scene.triad_cssab_after_t2",
+			"t2_tier": "T2",
+			"t2_depot": "dlc_t2",
+			"required_unlocks": [
+				"room:parlour:l3",
+				"decor:hearth_table"
+			]
+		}
+	],
+	"placeholder": true,
+	"notes": "Issue #179 draft (target path: game/data/hub/annex_wings.json). Staged under docs/planning/drafts/ so game/tools/validate_hub.cpp (which scans every *.json inside game/data/hub/) and hub_tests stay green until Mistral adds rp-annex-wings@1 validation and moves it into game/data/hub/annex_wings.json atomically. Owns all canonical room_id values (room:<wing>:l1..l3) including the 8 L3 ids referenced by game/data/hub/capped_power.json and comfort tiers T1/T2/T3. Integer-only JSON; every id/manifest_id/unlock_key obeys validate_hub.cpp content_id ([A-Za-z0-9_.:]); every T2 DLC scene slot carries a mandatory T1 fallback. All currency costs and comfort thresholds are [H] placeholders. Thalassa guest/resident alcove and Stage 4 boss hooks are intentionally omitted until the owner submits those pending review tasks."
+}
