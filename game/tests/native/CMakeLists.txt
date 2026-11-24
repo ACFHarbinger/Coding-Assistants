@@ -38,6 +38,10 @@ target_compile_definitions(rp_validate_assets_tests PRIVATE
 add_dependencies(rp_validate_assets_tests rp_validate_assets)
 add_test(NAME rp_validate_assets_tests COMMAND rp_validate_assets_tests)
 
+add_executable(profile_tests profile_test.cpp)
+target_link_libraries(profile_tests PRIVATE rules_core rp_warnings)
+add_test(NAME profile_tests COMMAND profile_tests)
+
 add_executable(run_tests run_test.cpp)
 target_link_libraries(run_tests PRIVATE rules_core rp_warnings)
 target_compile_definitions(run_tests PRIVATE
