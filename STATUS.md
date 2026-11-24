@@ -295,3 +295,5 @@ merged.
 - Scarlett hand pass 6 redraws the four fingers and outer palm contour on a separate layer over pass 5. Owner review pending.
 
 - Scarlett hand pass 7 clears the extra skin below the thumb and repairs the blurred little-finger-side wrist contour. Owner review pending.
+
+- Scarlett hand pass 8 shortens the palm-to-forearm transition. Crop and scene previews await owner review.
