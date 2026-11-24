@@ -49,6 +49,46 @@ def caption_for(row: dict[str, str]) -> str:
     return ", ".join(p for p in parts if p)
 
 
+OTHER_TRIGGER = "scarlett_rp"
+OTHER_TAGS = ("long hair", "wavy hair", "blonde hair")  # the second character's constant look, tagged so the
+# Charlotte trigger does not absorb it; Charlotte's own constant features stay untagged on purpose.
+
+
+def caption_v2(row: dict[str, str]) -> str:
+    """v2 captions (owner review 2026-11-24: wrong-hair bleed from multi-character images captioned 1girl).
+
+    Solo rows: trigger + 1girl + solo. Multi-character rows (every one is Charlotte with Scarlett in the
+    manifest): 2girls, both triggers, and the second character's look tagged explicitly."""
+    kind = row.get("kind", "").strip() or "solo"
+    if kind == "multiple":
+        return ", ".join(["2girls", TRIGGER, OTHER_TRIGGER, *OTHER_TAGS])
+    return ", ".join([TRIGGER, "1girl", "solo"])
+
+
+CAPTION_FNS = {"v1": caption_for, "v2": caption_v2}
+
+
+def stage(arm_dir: Path, out: Path) -> int:
+    """Symlink each training image next to its caption (kohya layout) under ``out``; returns the count."""
+    import os
+
+    out.mkdir(parents=True, exist_ok=True)
+    rows = json.loads((arm_dir / "training_rows.json").read_text(encoding="utf-8"))
+    n = 0
+    for r in rows:
+        src = Path(r["file"])
+        cap = arm_dir / "captions" / (src.stem + ".txt")
+        if not cap.is_file():
+            continue
+        dst = out / src.name
+        if dst.is_symlink() or dst.exists():
+            dst.unlink()
+        os.symlink(src, dst)
+        (out / cap.name).write_text(cap.read_text(encoding="utf-8"), encoding="utf-8")
+        n += 1
+    return n
+
+
 def build_arms(rows: list[dict[str, str]]) -> tuple[list[dict], list[dict]]:
     arm_a = [dict(r) for r in rows]
     arm_b = [dict(r) for r in rows if not r.get("owner_status", "").startswith(REJECTED)]
@@ -69,7 +109,7 @@ def reserve_held_out(rows: list[dict[str, str]]) -> set[str]:
     return held
 
 
-def dry_run(arm: list[dict], held: set[str], dataset: Path, out: Path) -> dict:
+def dry_run(arm: list[dict], held: set[str], dataset: Path, out: Path, captions: str = "v1") -> dict:
     out.mkdir(parents=True, exist_ok=True)
     (out / "captions").mkdir(exist_ok=True)
     from PIL import Image
@@ -97,7 +137,7 @@ def dry_run(arm: list[dict], held: set[str], dataset: Path, out: Path) -> dict:
             "resolution": dims,
         }
         (out / "captions" / (Path(name).stem + ".txt")).write_text(
-            caption_for(row) + "\n", encoding="utf-8"
+            CAPTION_FNS[captions](row) + "\n", encoding="utf-8"
         )
         (held_rows if name in held else training).append(entry)
     report = {
@@ -134,14 +174,16 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path("pipeline/data/generation/lora/dataset/charlotte-ab"),
     )
+    parser.add_argument("--captions", choices=sorted(CAPTION_FNS), default="v1", help="caption style")
+    parser.add_argument("--stage", type=Path, help="also symlink images + captions under STAGE/arm_{a,b}/images")
     args = parser.parse_args(argv)
 
     rows = load_manifest(args.dataset)
     arm_a, arm_b = build_arms(rows)
     held = reserve_held_out(arm_a)
     print(f"manifest rows: {len(rows)}; arm A {len(arm_a)}, arm B {len(arm_b)}; held-out {len(held)}")
-    report_a = dry_run(arm_a, held, args.dataset, args.out / "arm_a")
-    report_b = dry_run(arm_b, held, args.dataset, args.out / "arm_b")
+    report_a = dry_run(arm_a, held, args.dataset, args.out / "arm_a", args.captions)
+    report_b = dry_run(arm_b, held, args.dataset, args.out / "arm_b", args.captions)
     for arm, report in (("A", report_a), ("B", report_b)):
         status = "OK" if not report["problems"] else f"{len(report['problems'])} PROBLEMS"
         print(
@@ -150,6 +192,9 @@ def main(argv: list[str] | None = None) -> int:
         for problem in report["problems"][:5]:
             print(f"  ! {problem}")
     ok = not report_a["problems"] and not report_b["problems"]
+    if args.stage and ok:
+        for arm in ("a", "b"):
+            print(f"staged arm {arm}: {stage(args.out / f'arm_{arm}', args.stage / f'arm_{arm}' / 'images')} images")
     print("dry run: PASS" if ok else "dry run: FAIL")
     return 0 if ok else 1
 
