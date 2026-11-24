@@ -6,7 +6,7 @@ Implements the Issue #143 final-roadmap amendment:
 - Save owner preferences (``A``, ``B``, ``tie``) and 0-4 ratings per side.
 - Track ``torn_face`` and ``duplicated_body`` as separate explicit vetoes.
 - Emit ``rp-stitch-ratings@1``-compatible JSONL alongside session summary so
-  ratings feed directly into ``tools/stitch_harness`` and the learned judge.
+  ratings feed directly into ``harness/`` and the learned judge.
 """
 
 from __future__ import annotations

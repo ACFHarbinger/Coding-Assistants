@@ -17,6 +17,7 @@ mod art 'tools/art/justfile'
 mod build 'tools/build/justfile'
 mod ci 'tools/ci/justfile'
 mod docs 'tools/docs/justfile'
+mod harness 'harness/justfile'
 mod helper 'tools/helper/justfile'
 mod infra 'tools/infra/justfile'
 mod reducer 'tools/reducer/justfile'
@@ -297,9 +298,9 @@ board-stale *flags:
 board-mirror *flags:
     PYTHONPATH=control python3 -m src.board mirror {{flags}}
 
-# Run clean-room Stitcher v0 benchmark against tools/stitch_harness (#143)
+# Run clean-room Stitcher v0 benchmark against harness/ (#143)
 stitch-v0 *flags:
-    PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch benchmark {{flags}}
+    PYTHONPATH=harness/src:. python3 -m pipeline.src.stitch benchmark {{flags}}
 
 # Dry-run one guide from the Fun Control plan. Pass --owner-go to submit after that dry run.
 clip-fun guide *args:

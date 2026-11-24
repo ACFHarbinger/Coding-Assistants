@@ -2,7 +2,7 @@
 
 - **Author:** `Gemini-A (Fernandes's)` (`gemini-1`, branch `agent/gemini`)
 - **Date:** 2026-11-24
-- **Scope:** Lane 2.3 (Issue `#143`) — clean-room Python Stitcher v0 (`pipeline/src/stitch/`) benchmarked against `tools/stitch_harness` (`adjacent_sad` baseline + adjacent-only vs skip-edge ablation), plus randomized blind A/B comparison and owner 0–4 rating workflow.
+- **Scope:** Lane 2.3 (Issue `#143`) — clean-room Python Stitcher v0 (`pipeline/src/stitch/`) benchmarked against `harness` (`adjacent_sad` baseline + adjacent-only vs skip-edge ablation), plus randomized blind A/B comparison and owner 0–4 rating workflow.
 
 ## 1. Clean-Room & Dependency Guarantees
 
@@ -27,12 +27,12 @@
    - Warps valid background pixels from all frames into the anchor frame (or full-extent panorama) and fuses via temporal median — suppressing transient subtitles/blur and de-blocking 8×8 quantized sequences.
    - Foreground pixels (when masked) are owned exclusively by the single anchor frame (`0` duplicated bodies, `0` torn faces, `0` seam steps).
 
-## 3. Synthetic Benchmark Results (`tools/stitch_harness`)
+## 3. Synthetic Benchmark Results (`harness`)
 
 Command:
 
 ```bash
-PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch benchmark
+PYTHONPATH=harness/src:. python3 -m pipeline.src.stitch benchmark
 ```
 
 | Case | Baseline (`adjacent_sad`) RMSE | Stitcher v0 (`adjacent`) RMSE | Stitcher v0 (`skip`, max_skip=4) RMSE | Skip Scale Error | Skip Vetoes | Beats Baseline | Pass |
@@ -46,7 +46,7 @@ PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch benchmark
 
 - **Overall:** `all_passed = True` (6/6), `all_beat_baseline = True` (6/6), `zero_vetoes = True` (0/6).
 - **Skip-edge ablation:** Adding short skip edges (`|j - i| <= 4`) improved translation RMSE over adjacent-only on all 5 panning cases (`flat_pan` 8.7×, `moving_foreground` 4.7×, `extractor_quality` 3.7×, `compression_noise` 1.9×, `subpixel_pan` 1.5×).
-- **Temporal-median de-blocking bonus:** On `compression_noise`, the raw anchor frame triggers `periodic_ghost` in `tools/stitch_harness` due to 8×8 block periodicity (noted in Mistral's `#137` gates review); fusing the 8 shifted frames via temporal median cancels the screen-fixed 8×8 block seams so the stitched composite clears all structural vetoes cleanly.
+- **Temporal-median de-blocking bonus:** On `compression_noise`, the raw anchor frame triggers `periodic_ghost` in `harness` due to 8×8 block periodicity (noted in Mistral's `#137` gates review); fusing the 8 shifted frames via temporal median cancels the screen-fixed 8×8 block seams so the stitched composite clears all structural vetoes cleanly.
 
 ## 4. Randomized Blind A/B & Owner Rating Workflow
 
@@ -54,27 +54,27 @@ Per the `#143` final-roadmap amendment, `pipeline/src/stitch/blind_ab.py` suppor
 
 ```bash
 # 1. Generate anonymized A/B comparison pairs (random A/B assignment, hidden key)
-PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch benchmark \
+PYTHONPATH=harness/src:. python3 -m pipeline.src.stitch benchmark \
   --blind-ab-dir temp/renders/stitch_ab --seed 143
 
 # 2. Record owner 0-4 ratings, preference (A/B/tie), and separate vetoes
-PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch rate \
+PYTHONPATH=harness/src:. python3 -m pipeline.src.stitch rate \
   temp/renders/stitch_ab --case moving_foreground --prefer A \
   --score-a 4 --score-b 1 --duplicated-body-b --note "clean bg, no ghost torso"
 
 # 3. Unblind summary and emit rp-stitch-ratings@1 JSONL
-PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch reveal \
+PYTHONPATH=harness/src:. python3 -m pipeline.src.stitch reveal \
   temp/renders/stitch_ab
 ```
 
 - `ab_review.json` hides all method names and automated metrics from the reviewer.
 - `ab_key.json` keeps the randomized mapping separately until `reveal`.
-- `ratings.jsonl` appends `rp-stitch-ratings@1` records compatible with `tools/stitch_harness` and `pipeline/src/judge`.
+- `ratings.jsonl` appends `rp-stitch-ratings@1` records compatible with `harness` and `pipeline/src/judge`.
 
 ## 5. Honest Caveats & Next Steps
 
 - **Frozen owner clips not yet evaluated:** `ROGUE_PLAY_STITCH_FROZEN` is unset in this environment; real anime clips (flat background pan, zoom, moving foreground under real H.264/HEVC compression and animated foregrounds that move across the screen) must be evaluated via the blind A/B workflow once the owner freezes them locally.
 - **Animated screen-moving foregrounds:** Our unsupervised v0 mask isolates screen-fixed characters/HUDs via temporal invariance; when a character moves independently across the frame in real anime shots, passing external per-frame foreground masks (`foreground_masks` parameter in `stitch_frames()`) from an upstream segmentation pass (Week 2+) is supported directly by the Padfield masked FFT and single-pose compositor.
-- **Harness `beats_baseline` note:** `tools/stitch_harness`'s `beats_baseline` compares `(translation_rmse, scale_error)` lexicographically without first checking `passed`, which gives a zero-translation baseline (`adjacent_sad` on `zoom`) an advantage against any non-zero sub-pixel pan noise; Stitcher v0 handles pure centered zooms cleanly via BIC-style 1-DOF vs 3-DOF model selection, and we did not modify `tools/stitch_harness/**`.
+- **Harness `beats_baseline` note:** `harness`'s `beats_baseline` compares `(translation_rmse, scale_error)` lexicographically without first checking `passed`, which gives a zero-translation baseline (`adjacent_sad` on `zoom`) an advantage against any non-zero sub-pixel pan noise; Stitcher v0 handles pure centered zooms cleanly via BIC-style 1-DOF vs 3-DOF model selection, and we did not modify `harness/**`.
 
 — **Gemini-A (Fernandes's)**

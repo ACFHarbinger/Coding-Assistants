@@ -43,7 +43,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_bench = sub.add_parser(
         "benchmark",
-        help="Run extractor v0 against all tools/stitch_harness synthetic cases and score_extractor.",
+        help="Run extractor v0 against all harness/ synthetic cases and score_extractor.",
     )
     p_bench.add_argument("--seed", type=int, default=137)
     p_bench.add_argument("--json", action="store_true", help="Emit machine-readable JSON.")

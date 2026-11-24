@@ -5,12 +5,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "tools/stitch_harness/**"
+      - "harness/**"
       - ".github/workflows/stitch-harness.yml"
   pull_request:
     branches: [main]
     paths:
-      - "tools/stitch_harness/**"
+      - "harness/**"
       - ".github/workflows/stitch-harness.yml"
 
 concurrency:
@@ -29,10 +29,10 @@ jobs:
 
       - name: Unit tests
         env:
-          PYTHONPATH: tools/stitch_harness/src
-        run: python3 -m unittest discover -s tools/stitch_harness/tests -v
+          PYTHONPATH: harness/src
+        run: python3 -m unittest discover -s harness/test -v
 
       - name: Synthetic self-check
         env:
-          PYTHONPATH: tools/stitch_harness/src
+          PYTHONPATH: harness/src
         run: python3 -m stitch_harness ci

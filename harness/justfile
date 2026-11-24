@@ -1,0 +1,16 @@
+# harness/justfile
+# GPU-free synthetic stitch/extractor benchmark harness (#137). Standard library only.
+
+set shell := ["bash", "-c"]
+set working-directory := '..'
+
+# Run the harness unit tests
+test:
+    PYTHONPATH=harness/src python3 -m unittest discover -s harness/test -v
+
+# Run the synthetic CI self-check
+ci:
+    PYTHONPATH=harness/src python3 -m stitch_harness ci
+
+# Run both unit tests and synthetic CI self-check
+check: test ci

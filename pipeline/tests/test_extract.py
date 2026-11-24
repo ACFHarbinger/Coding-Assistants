@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HARNESS_SRC = REPO_ROOT / "tools" / "stitch_harness" / "src"
+HARNESS_SRC = REPO_ROOT / "harness" / "src"
 if str(HARNESS_SRC) not in sys.path:
     sys.path.insert(0, str(HARNESS_SRC))
 
@@ -38,7 +38,7 @@ from pipeline.src.extract.ffmpeg_decode import decide_cadence_from_signals  # no
 
 
 # ---------------------------------------------------------------------------
-# 1. tools/stitch_harness synthetic benchmark (all 6 cases)
+# 1. harness/ synthetic benchmark (all 6 cases)
 # ---------------------------------------------------------------------------
 
 

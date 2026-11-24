@@ -50,8 +50,8 @@ $ROGUE_PLAY_STITCH_FROZEN/
 CI leaves the variable unset. `frozen-status` then reports the set unavailable, and the synthetic suite still runs.
 
 ```bash
-PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness frozen-status
-PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness frozen-status --root "$ROGUE_PLAY_STITCH_FROZEN"
+PYTHONPATH=harness/src python3 -m stitch_harness frozen-status
+PYTHONPATH=harness/src python3 -m stitch_harness frozen-status --root "$ROGUE_PLAY_STITCH_FROZEN"
 ```
 
 ## Known-bad placeholder
@@ -72,7 +72,7 @@ The case id is the `case_id` field, or a path segment such as `stitch/flat_pan/c
 Scores: 4 keepable, 3 acceptable, 2 uncertain, 1 poor, 0 incoherent. The human gate passes at 3 and 4. A tie does not beat the other side of a pair.
 
 ```bash
-PYTHONPATH=tools/stitch_harness/src \
+PYTHONPATH=harness/src \
   python3 -m stitch_harness import-ratings --file examples/verdicts.sample.jsonl
 ```
 
@@ -107,15 +107,15 @@ just stitch-harness
 The same two steps the CI job runs:
 
 ```bash
-PYTHONPATH=tools/stitch_harness/src python3 -m unittest discover -s tools/stitch_harness/tests -v
-PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness ci
+PYTHONPATH=harness/src python3 -m unittest discover -s harness/test -v
+PYTHONPATH=harness/src python3 -m stitch_harness ci
 ```
 
 Write the suite, then score a report:
 
 ```bash
-PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness generate --out /tmp/synth
-PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness score \
+PYTHONPATH=harness/src python3 -m stitch_harness generate --out /tmp/synth
+PYTHONPATH=harness/src python3 -m stitch_harness score \
   --case flat_pan --report /tmp/stitch-report.json --panorama /tmp/panorama.png \
   --ratings /path/to/verdicts.jsonl
 ```
@@ -125,8 +125,9 @@ PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness score \
 ## Layout
 
 ```
-tools/stitch_harness/
+harness/
   README.md
+  justfile                # module recipes (just harness::check)
   pyproject.toml          # no third-party dependencies
   examples/               # sample rating files and a frozen-manifest example
   frozen/README.md        # the owner-machine hook, in words
@@ -140,7 +141,7 @@ tools/stitch_harness/
     reference.py          # oracle, zero, adjacent SAD, naive hold extractor
     ci.py                 # self-check
     cli.py
-  tests/test_harness.py
+  test/test_harness.py
 ```
 
 The GitHub Actions job is `.github/workflows/stitch-harness.yml`. It installs nothing and does not touch `game/` or `dashboard/`.

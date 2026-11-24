@@ -17,7 +17,7 @@ Clean-room stdlib + system ``ffmpeg``/``ffprobe`` pipeline:
 - ``runner``: Non-destructive episode/folder extraction writing
   ``frames.jsonl``, ``extractor_report.json`` (``rp-extractor-report@1``),
   and §7.1 catalog rows (``media_type="frame"``, ``parent_video_id``,
-  ``t_start``, ``t_end``), plus ``tools/stitch_harness`` benchmark runner.
+  ``t_start``, ``t_end``), plus ``harness/`` benchmark runner.
 """
 
 from __future__ import annotations

@@ -20,7 +20,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_bench = sub.add_parser("benchmark", help="Run Stitcher v0 vs adjacent_sad on tools/stitch_harness")
+    p_bench = sub.add_parser("benchmark", help="Run Stitcher v0 vs adjacent_sad on harness/")
     p_bench.add_argument("--case", action="append", dest="cases", default=None, help="Restrict to specific case id(s)")
     p_bench.add_argument("--blind-ab-dir", type=Path, default=None, help="Emit randomized blind A/B review bundle")
     p_bench.add_argument("--seed", type=int, default=143, help="Random seed for blind A/B ordering")
