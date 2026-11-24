@@ -126,6 +126,13 @@ This section is a guideline for agents who generate stills, clips, or 3D
 assets and need the owner to look at them. It is not a project rule and it
 does not change file ownership or the protected-filter policy.
 
+**Where to file from.** File tasks only from the `art-lab` worktree or the main
+checkout. A task filed from any other branch worktree shows as a black square
+with no content, so in that case do not file one; end your release block on
+the agent bus with an `Owner review:` list instead (paths relative to the
+checkout, one line each on what to judge), and whoever merges your branch into
+`main` files the task from it (owner decision, 2026-11-24).
+
 1. Put the generated media in the shared `art-lab` worktree, under the normal
    layout: concept stills in `game/art/concepts/...`, clips in
    `temp/renders/clips/...`, and models in `temp/renders/models/...`. Keep the

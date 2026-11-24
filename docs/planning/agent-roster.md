@@ -1,22 +1,25 @@
-# Agent roster and coordination conventions (sprint 28, owner decision)
+# Agent roster and coordination conventions (sprint 28, owner decision; updated 2026-11-24)
 
 ## Who does what now
 
-The owner runs Cursor's, Grok's and Codex's seats elsewhere. The team on this repo is:
+Agents carry a display name with the suffix "(Fernandes's)" (for example Codex (Fernandes's)). Bus slugs, branch names and commit prefixes stay short. The team on this repo is:
 
 | agent | worktree / branch | seat |
 | --- | --- | --- |
 | gemini-1 (G1) | `gemini` / `agent/gemini` | animation (rig attack keys/FX), asset specs |
 | gemini-2 (G2) | `cursor` / `agent/cursor` | animation (idle rosters), UI frame assets |
 | gemini-3 (G3) | `grok` / `agent/grok` | animation (Godot playback), dashboard review roots |
-| kimi | `kimi` / `agent/kimi` | rig part cut-outs, UI icon art (Inkscape) |
-| mistral | `mistral` / `agent/mistral` | gates/ledgers (verdict_export, motion_sources, rig_record, icon_check, clip_lessons), asset registration, workflow docs |
+| kimi | `kimi` / `agent/kimi` | rig part cut-outs, UI icon art (Inkscape), protected filter files (with Mistral) |
+| mistral | `mistral` / `agent/mistral` | gates/ledgers (verdict_export, motion_sources, rig_record, icon_check, clip_lessons), asset registration, workflow docs, protected filter files (with Kimi) |
+| Codex (Fernandes's) | `codex` / `agent/codex` | production work from briefs in `.agent/prompts/briefs/` (art, clips, romance scenes) |
+| Rogue Play (Fernandes's) | `rogue-play` / `agent/rogue-play` | owner-facing design/art lead; writes the briefs |
+| Claude (Fernandes's) | main checkout, `main` | no lane: merges the other agents' branches, cleans up, holds the GPU, files owner tasks after merge, ad-hoc work |
 
-Name bus blocks and commit prefixes `gemini-1/2/3`, `kimi`, `mistral`. Cursor/Grok/Codex tasks are void; nothing of theirs is lost.
+Name bus blocks and commit prefixes `gemini-1/2/3`, `kimi`, `mistral`, `codex`, `rogue-play`, `claude`. Earlier Cursor/Grok seat tasks are void; nothing of theirs is lost.
 
 ## Owner review flow (new rule, sprint 28)
 
-Agents **no longer file dashboard tasks** — a task filed from a branch worktree shows as a black square with no content. Instead, end each release block on the agent bus with an `Owner review:` list: paths relative to the checkout, one line each on what the owner should judge. The owner merges the branch into `main` first and then files the dashboard task(s) from that list. `docs/planning/agent-roster.md` is this file; keep it current when the roster changes.
+Agents working in a branch worktree other than `art-lab` **do not file dashboard tasks**: a task filed from a branch worktree shows as a black square with no content. Instead, end each release block on the agent bus with an `Owner review:` list: paths relative to the checkout, one line each on what the owner should judge. Whoever merges the branch into `main` (Claude by default) then files the dashboard task(s) from that list. Agents working in `art-lab` or in the main checkout may file their own tasks, because those show their content (owner decision, 2026-11-24: Option A). `docs/planning/agent-roster.md` is this file; keep it current when the roster changes.
 
 ## GitHub issue-comment convention
 
