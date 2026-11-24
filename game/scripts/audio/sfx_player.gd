@@ -1,0 +1,55 @@
+## SfxPlayer: small SFX playback helper over the Rogue Play bus layout (#151).
+##
+## Usage:
+##   var sfx := SfxPlayer.new()
+##   add_child(sfx)
+##   sfx.play("card_play")      # routes to the SFX bus
+##   sfx.play_ui("click")       # routes to the UI bus
+##
+## Streams are cached per name; a missing file logs an error and returns
+## false so a scene never crashes on a sound. One-shot players free
+## themselves when finished.
+
+class_name SfxPlayer
+extends Node
+
+const SFX_DIR := "res://assets/audio/sfx/"
+const BUS_SFX := "SFX"
+const BUS_UI := "UI"
+const BUS_MUSIC := "Music"
+
+static var _cache: Dictionary = {}
+
+
+func play(name: String) -> bool:
+	return _play(name, BUS_SFX)
+
+
+func play_ui(name: String) -> bool:
+	return _play(name, BUS_UI)
+
+
+func play_music(name: String) -> bool:
+	return _play(name, BUS_MUSIC)
+
+
+func _play(name: String, bus: String) -> bool:
+	var stream: AudioStream = _cache.get(name)
+	if stream == null:
+		var path := SFX_DIR + name + ".wav"
+		if not ResourceLoader.exists(path):
+			push_error("SfxPlayer: missing sound %s" % path)
+			return false
+		stream = load(path)
+		_cache[name] = stream
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.bus = bus
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()
+	return true
+
+
+static func has(name: String) -> bool:
+	return ResourceLoader.exists(SFX_DIR + name + ".wav")

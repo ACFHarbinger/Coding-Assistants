@@ -566,5 +566,68 @@ class CliTests(unittest.TestCase):
             self.assertIn("action drift", out)
 
 
+class FlatFillHfTests(unittest.TestCase):
+    """M2 recalibration (Q12 row 2): flat-fill high-frequency energy."""
+
+    def _flat(self, size=(64, 64), value=180):
+        from PIL import Image
+
+        return Image.new("L", size, value)
+
+    def test_flat_image_has_zero_energy(self):
+        self.assertEqual(clip_metrics.flat_fill_hf(self._flat()), 0.0)
+
+    def test_salt_noise_on_flat_fill_raises_energy(self):
+        # coarse pollution (compression salt, banding specks): a 3x3 median
+        # passes a 2 px stipple lattice, which is texture_energy's job instead
+
+        ref = self._flat()
+        img = self._flat()
+        px = img.load()
+        for y in range(2, 62):
+            for x in range(2, 62):
+                if (x * 7 + y * 13) % 11 == 0:
+                    px[x, y] = 120
+        energy = clip_metrics.flat_fill_hf(img, ref)
+        self.assertGreater(energy, 5.0)
+
+    def test_line_art_not_counted_as_flat_fill(self):
+
+        img = self._flat()
+        px = img.load()
+        for y in range(60):
+            for x in range(60):
+                if abs(y - x) < 2:
+                    px[x, y] = 20
+        self.assertLess(clip_metrics.flat_fill_hf(img), 0.5)
+
+    def test_temporal_hf_variance(self):
+        import tempfile
+
+
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for i, dirty in enumerate((False, False, True, False)):
+                img = self._flat()
+                if dirty:
+                    px = img.load()
+                    for y in range(2, 62):
+                        for x in range(2, 62):
+                            if (x * 5 + y * 11) % 31 == 0:
+                                px[x, y] = 120
+                path = Path(tmp) / f"f{i:03d}.png"
+                img.save(path)
+                paths.append(path)
+            ref = self._flat()
+            ref_path = Path(tmp) / "ref.png"
+            ref.save(ref_path)
+            report = clip_metrics.temporal_hf(
+                paths, (0.0, 0.0, 1.0, 1.0), reference=ref_path
+            )
+        self.assertEqual(len(report["series"]), 4)
+        self.assertGreater(report["series"][2], report["series"][0])
+        self.assertGreater(report["variance"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()
