@@ -245,3 +245,5 @@ merged.
 - Several agents in one checkout treat each other's uncommitted work as
   breakage; one worktree per agent avoids it
   (`docs/design/guides/ai_game_development_guide.md` §4).
+
+- Codex saved Scarlett hand pass 1 under game/art/concepts/romance/charlotte-scarlett/codex/hand-correction. Review pending. The localized warp also bends the sleeve edge near the fingertips.
