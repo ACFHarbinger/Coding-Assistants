@@ -26,3 +26,14 @@ Mechanics-only spike, not a keeper adapter. Base: Illustrious-XL-v2.0. Both arms
 1. Owner rates a few pairs (note task) before any further GPU time.
 2. If bleed matters, retrain with `CACHE_TE=1` (text encoder untouched), lower rank, or fewer epochs, and add regularisation images; compare the p6 score.
 3. Do not call either arm a keeper; pose-lock risk from the official lock stills remains.
+
+## Owner review (2026-11-24, task 34ec67ee…)
+- Identity: arm A 3/4, arm B 3/4. "On some images B is best and on others A is best, it is pose-dependent, but they are similar in most comparisons." Full set versus curated set: no clear winner.
+- Bleed on the no-trigger probe: a problem, retrain to reduce it.
+- Next step chosen: **collect more varied stills first.**
+- Owner note: the outfit is captured in most images, but the person drawn is sometimes a blonde or a redhead instead of blue-haired Charlotte; possible bleed from other characters in the training images.
+
+## Likely cause of the wrong-hair results (Claude, from the manifest; not yet tested)
+159 of the 256 manifest rows (62%) have `kind = multiple`, mostly Charlotte together with Scarlett. Their starter captions are only `charlotte_rp, 1girl, multiple`: they claim one girl while two are in the image, and the second person's hair colour is never tagged. The trigger word is therefore learned next to blonde and red-haired figures, which fits the owner's observation. Only 97 rows are solo. This is a hypothesis from the data, not a measurement.
+
+Fix options, cheapest first (proposals): (1) retrain on the 97 solo rows plus properly captioned multi-character rows (`2girls`, separate tags for each person, a second trigger for Scarlett, so the trigger stops meaning "any woman in this scene"); (2) crop or mask the other person out of the multi-character rows; (3) add the new varied solo stills the owner is collecting. Combine with `CACHE_TE=1` or lower rank for the generic bleed. Re-score with the same grid so the bleed number is comparable.
