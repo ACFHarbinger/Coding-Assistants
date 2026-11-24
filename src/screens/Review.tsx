@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { controlBase, getJson, postJson, MEDIA_CHANGED, WORKTREES_CHANGED } from "../api";
 import { parseReviewHash } from "../deskHash";
 import { GlbViewer } from "../components/GlbViewer";
+import { MetaPanel } from "../components/MetaPanel";
 
-export type Library = "packs" | "concepts" | "ui" | "clips" | "models" | "art_models";
+export type Library = "packs" | "concepts" | "ui" | "clips" | "models" | "art_models" | "outfits";
 type Kind = "video" | "image" | "model";
 type TypeFilter = "all" | Kind;
 
@@ -14,6 +15,11 @@ type PackListing = { path: string; dirs: string[]; images: Array<string | PackIm
 type Verdict = { verdict: "keep" | "maybe" | "reject"; note: string; watched_all: boolean; ts: number; score?: number | null };
 type Info = { size: number; record: Record<string, unknown> | null };
 type Roots = { roots: { id: string; present: boolean }[] };
+type MetaBadge = { name: string; path: string; worktree?: string; tier: string; tier_source: string; school_flag: boolean; warnings: string[]; manual_fields: string[] };
+
+/** The outfits root lives outside the repo and is the same for every worktree. */
+const SHARED_ROOTS: Library[] = ["outfits"];
+const badgeKey = (rel: string, worktree?: string) => `${worktree || ""}::${rel}`;
 
 type GridItem = {
   library: Library;
@@ -38,7 +44,7 @@ function kindFromName(name: string): Kind {
 function parseLinkedPath(raw: string, fallback: Library = "concepts"): { library: Library; rel: string; name: string; dir: string } {
   let library: Library = fallback === "packs" ? "concepts" : fallback;
   let rel = raw.replace(/^\/+/, "");
-  for (const root of ["concepts", "ui", "clips", "models", "art_models"] as const) {
+  for (const root of ["concepts", "ui", "clips", "models", "art_models", "outfits"] as const) {
     if (rel === root || rel.startsWith(`${root}/`)) {
       library = root;
       rel = rel.slice(root.length).replace(/^\/+/, "");
@@ -56,9 +62,10 @@ const LIBRARY_LABEL: Record<Library, string> = {
   clips: "Clips (temp/renders/clips)",
   models: "3D models (temp/renders/models)",
   art_models: "3D art models (game/art/models)",
+  outfits: "Outfit batches (outfit-mining, outside the repo)",
 };
 
-const LIBRARIES: Library[] = ["packs", "concepts", "ui", "clips", "models", "art_models"];
+const LIBRARIES: Library[] = ["packs", "concepts", "ui", "clips", "models", "art_models", "outfits"];
 
 const TYPE_TABS: { id: TypeFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -275,6 +282,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [linkedWorktrees, setLinkedWorktrees] = useState<string[]>([]);
   const [unreviewed, setUnreviewed] = useState<{ total: number; by_root: Record<string, number> }>({ total: 0, by_root: {} });
   const [seenKeys, setSeenKeys] = useState<Set<string>>(() => new Set());
+  const [metaBadges, setMetaBadges] = useState<Record<string, MetaBadge>>({});
   const markingSeen = useRef<Set<string>>(new Set());
   const sync = useRef<HTMLVideoElement[]>([]);
   const viewerRef = useRef<HTMLDivElement | null>(null);
@@ -306,6 +314,11 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
       setUnreviewedOnly(parsed.unreviewedOnly);
       setLinkedWorktrees(parsed.worktrees);
       setLinkedPaths(parsed.paths);
+      if (parsed.dir !== null && !parsed.paths.length) {
+        setDir(parsed.dir);
+        setOpen("");
+        setCompare("");
+      }
       if (parsed.paths.length) {
         const rows = parsed.paths.map((path) => parseLinkedPath(path, (parsed.library as Library) || "concepts"));
         const libs = new Set(rows.map((row) => row.library));
@@ -315,7 +328,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         setOpen("");
         setCompare("");
       }
-      if (parsed.paths.length || parsed.worktrees.length || parsed.library || parsed.type || parsed.unreviewedOnly) {
+      if (parsed.paths.length || parsed.worktrees.length || parsed.library || parsed.type || parsed.unreviewedOnly || parsed.dir !== null) {
         setTick((n) => n + 1);
       }
     };
@@ -346,7 +359,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
       return;
     }
     setPackListing(null);
-    const trees = linkedWorktrees;
+    const trees = SHARED_ROOTS.includes(library) ? [] : linkedWorktrees;
     const listUrls = trees.length
       ? trees.map((tree) => `/media/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}&worktree=${encodeURIComponent(tree)}`)
       : [`/media/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`];
@@ -387,6 +400,20 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         setVerdicts(merged);
       })
       .catch(() => setVerdicts({}));
+    const badgeUrls = trees.length
+      ? trees.map((tree) => `/media/meta/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}&worktree=${encodeURIComponent(tree)}`)
+      : [`/media/meta/list?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`];
+    Promise.all(badgeUrls.map((url) => getJson<{ files?: MetaBadge[] }>(url).catch(() => ({ files: [] as MetaBadge[] }))))
+      .then((rows) => {
+        const merged: Record<string, MetaBadge> = {};
+        for (const row of rows) {
+          for (const badge of Array.isArray(row?.files) ? row.files : []) {
+            if (badge && badge.path) merged[badgeKey(badge.path, badge.worktree)] = badge;
+          }
+        }
+        setMetaBadges(merged);
+      })
+      .catch(() => setMetaBadges({}));
   }, [library, dir, tick, linkedWorktrees]);
 
   const join = useCallback((name: string) => (dir ? `${dir}/${name}` : name), [dir]);
@@ -425,8 +452,8 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     }
     if (linkedParsed.length) {
       const have = new Set(rows.map((row) => `${row.library}::${row.worktree || ""}::${row.rel || row.name}`));
-      const trees = linkedWorktrees.length ? linkedWorktrees : [undefined];
       for (const item of linkedParsed) {
+        const trees = linkedWorktrees.length && !SHARED_ROOTS.includes(item.library) ? linkedWorktrees : [undefined];
         for (const tree of trees) {
           const key = `${item.library}::${tree || ""}::${item.rel}`;
           if (have.has(key)) continue;
@@ -455,6 +482,31 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   };
 
   const seenKeyOf = (item: GridItem) => `${item.library}::${item.worktree || ""}::${itemRel(item)}`;
+
+  const badgeOf = (item: GridItem): MetaBadge | undefined =>
+    item.library === "packs" ? undefined : metaBadges[badgeKey(itemRel(item), item.worktree)] || metaBadges[badgeKey(itemRel(item))];
+
+  const metaMarks = (badge: MetaBadge | undefined) =>
+    badge ? (
+      <>
+        {badge.tier === "T2" && (
+          <span className="badge badge-error" title={badge.tier_source === "manual" ? "T2 (your tier)" : "T2 (automatic tier)"}>
+            ⚠ T2
+          </span>
+        )}
+        {badge.tier && badge.tier !== "T2" && <span className="badge">{badge.tier}</span>}
+        {badge.school_flag && (
+          <span className="badge badge-warn" title="School-uniform flag (a warning, not a veto)">
+            ⚠ school flag
+          </span>
+        )}
+        {badge.manual_fields.length > 0 && (
+          <span className="badge badge-accent" title={`Your values: ${badge.manual_fields.join(", ")}`}>
+            tagged
+          </span>
+        )}
+      </>
+    ) : null;
 
   const isSeen = (item: GridItem) => Boolean(item.seen) || seenKeys.has(seenKeyOf(item));
 
@@ -730,7 +782,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
               tab.id === "all"
                 ? unreviewed.total
                 : tab.id === "image"
-                  ? (unreviewed.by_root.concepts || 0) + (unreviewed.by_root.ui || 0)
+                  ? (unreviewed.by_root.concepts || 0) + (unreviewed.by_root.ui || 0) + (unreviewed.by_root.outfits || 0)
                   : tab.id === "video"
                     ? unreviewed.by_root.clips || 0
                     : (unreviewed.by_root.models || 0) + (unreviewed.by_root.art_models || 0);
@@ -909,6 +961,11 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
               {` · ${openItem.kind}`}
             </span>
           </h2>
+          {badgeOf(openItem) && (
+            <div className="row compact" aria-label="Warnings" style={{ marginTop: 0 }}>
+              {metaMarks(badgeOf(openItem))}
+            </div>
+          )}
 
           {openItem.kind === "image" && (
             <>
@@ -1096,6 +1153,15 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                     : ""}
                 </p>
               )}
+              {openItem.kind === "image" && (
+                <MetaPanel
+                  key={itemKey(openItem)}
+                  root={openItem.library}
+                  path={openRel}
+                  worktree={SHARED_ROOTS.includes(openItem.library) ? undefined : openTree}
+                  onSaved={() => setTick((t) => t + 1)}
+                />
+              )}
               {compareFile && compareFile.library !== "packs" && (
                 <>
                   <h3>Verdict · {compareFile.name}</h3>
@@ -1246,6 +1312,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                     New
                   </span>
                 )}
+                {badgeOf(item) && <span className="thumb-marks">{metaMarks(badgeOf(item))}</span>}
                 {seed && (
                   <span className="badge" style={{ marginTop: "0.25rem", fontSize: "0.68rem" }}>
                     seed {seed}
