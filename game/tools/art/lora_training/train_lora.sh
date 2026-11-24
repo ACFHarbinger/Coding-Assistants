@@ -60,7 +60,13 @@ LOCK_PIN="$HERE/sd_scripts.lock.json"
 # Models configuration: read from pipeline/configs/models.yaml
 MODELS_YAML="$REPO_ROOT/pipeline/configs/models.yaml"
 # Models live in the owner's Comfy Desktop install. Override with COMFYUI_MODELS.
-COMFYUI_MODELS="${COMFYUI_MODELS:-$HOME/ComfyUI-Installs/Hyperion/ComfyUI/models}"
+# 2026-11-24 fix (#145): the Hyperion path never existed; the live store is the
+# plain ComfyUI-Installs/ComfyUI tree. The script now validates the resolved
+# directory and points at the override when it is wrong.
+COMFYUI_MODELS="${COMFYUI_MODELS:-$HOME/ComfyUI-Installs/ComfyUI/ComfyUI/models}"
+if [[ ! -d "$COMFYUI_MODELS" && -d "$HOME/ComfyUI-Installs/Hyperion/ComfyUI/models" ]]; then
+    COMFYUI_MODELS="$HOME/ComfyUI-Installs/Hyperion/ComfyUI/models"
+fi
 
 MANIFEST="${MANIFEST:-$DATASET_DIR/dataset_manifest.json}"
 RESOLUTION="${RESOLUTION:-1024}"
@@ -115,6 +121,7 @@ print(checkpoint_key)
 CHECKPOINT="$COMFYUI_MODELS/$CHECKPOINT_KEY"
 if [[ ! -f "$CHECKPOINT" ]]; then
     echo "train_lora: checkpoint not found: $CHECKPOINT" >&2
+    echo "train_lora: COMFYUI_MODELS=$COMFYUI_MODELS; set COMFYUI_MODELS to your ComfyUI models dir." >&2
     exit 2
 fi
 
@@ -130,13 +137,22 @@ echo "  Effective batch: $effective_batch"
 echo "  Learning rate: $LEARNING_RATE"
 echo "  Checkpoint: $CHECKPOINT_KEY (from pipeline/configs/models.yaml primary)"
 
-# Build the accelerate launch command
-# Note: accelerate launch --multi_gpu --num_processes N never falls back to 1
-# Accelerate comes from the pinned venv; its first positional is the trainer
-# script itself (passing the Python executable there breaks the launch).
-ACCELERATE_CMD=("$ACCELERATE" "launch" "--multi_gpu" "--num_processes" "$GPUS")
+# Build the accelerate launch command.
+# 2026-11-24 fix (#145): --multi_gpu only makes sense with >= 2 processes; a
+# --gpus 1 run now launches single-process (multi_gpu + num_processes 1 would
+# still spawn the distributed path and pay the NCCL tax for nothing).
+ACCELERATE_CMD=("$ACCELERATE" "launch")
+if [[ "$GPUS" -ge 2 ]]; then
+    ACCELERATE_CMD+=("--multi_gpu" "--num_processes" "$GPUS")
+fi
 
 # Build the full training command
+# 2026-11-24 fix (#145): the text-encoder output cache trades caption
+# shuffling/dropout for speed. CACHE_TE=0 opts out (kept for small datasets
+# where caption augmentation matters more than cache time); the TOML below
+# enables shuffle_caption + caption_dropout only in that mode.
+CACHE_TE="${CACHE_TE:-1}"
+
 TRAIN_CMD=(
     "$TRAINER"
     "--pretrained_model_name_or_path=$CHECKPOINT"
@@ -147,8 +163,6 @@ TRAIN_CMD=(
     "--gradient_checkpointing"
     "--cache_latents"
     "--cache_latents_to_disk"
-    "--cache_text_encoder_outputs"
-    "--cache_text_encoder_outputs_to_disk"
     "--network_train_unet_only"
     "--optimizer_type=AdamW8bit"
     "--network_module=networks.lora"
@@ -157,19 +171,36 @@ TRAIN_CMD=(
     "--network_alpha=16"
     "--learning_rate=$LEARNING_RATE"
     "--lr_scheduler=cosine"
+    "--lr_warmup_steps=${LR_WARMUP_STEPS:-100}"
+    "--min_snr_gamma=${MIN_SNR_GAMMA:-5}"
+    "--save_every_n_epochs=${SAVE_EVERY_N_EPOCHS:-2}"
     "--max_train_epochs=$MAX_TRAIN_EPOCHS"
     "--seed=42"
 )
+if [[ "$CACHE_TE" == "1" ]]; then
+    TRAIN_CMD+=("--cache_text_encoder_outputs" "--cache_text_encoder_outputs_to_disk")
+else
+    echo "train_lora: CACHE_TE=0 — text-encoder outputs NOT cached; captions will be shuffled/dropped."
+fi
 
 # Create dataset config
 mkdir -p "$OUTPUT_DIR"
 DATASET_CONFIG="$OUTPUT_DIR/dataset_config.toml"
+# 2026-11-24 fixes (#145): enable_bucket + bucket_no_upscale stop kohya from
+# centre-cropping 3:4 portrait stills (864x1152) to square — they bucket down
+# instead. flip_aug stays off: the characters carry strict left/right
+# asymmetry (Charlotte's gloves/skirt/thigh-high per character_1_brief).
+CAPTION_AUG=$([[ "$CACHE_TE" == "1" ]] && echo "false" || echo "true")
 cat > "$DATASET_CONFIG" <<EOF
 [general]
 caption_extension = ".txt"
-# Text-encoder outputs are cached, so captions cannot be shuffled or dropped
-# (sdxl_train_network.py asserts this at startup).
-shuffle_caption = false
+enable_bucket = true
+bucket_no_upscale = true
+# Text-encoder outputs are cached by default, so captions cannot be shuffled
+# or dropped (sdxl_train_network.py asserts this at startup). CACHE_TE=0 opts
+# out of the cache and turns caption augmentation on.
+shuffle_caption = $CAPTION_AUG
+caption_dropout_rate = $( [[ "$CACHE_TE" == "1" ]] && echo "0.0" || echo "${CAPTION_DROPOUT_RATE:-0.05}" )
 
 [[datasets]]
 resolution = [$RESOLUTION, $RESOLUTION]
@@ -178,6 +209,7 @@ batch_size = $PER_RANK_BATCH
 [[datasets.subsets]]
 image_dir = "$DATASET_DIR"
 num_repeats = $NUM_REPEATS
+flip_aug = false
 EOF
 
 # Add dataset_config to the command
@@ -197,8 +229,11 @@ if $DRY_RUN; then
     echo "  Process count: $GPUS"
     echo "  Effective batch: $effective_batch"
     echo "  Learning rate: $LEARNING_RATE"
+    echo "  Text-encoder cache: $CACHE_TE"
     echo ""
-    echo "train_lora: [DRY-RUN] 2-GPU launch will NOT fall back to 1 GPU."
+    if [[ "$GPUS" -ge 2 ]]; then
+        echo "train_lora: [DRY-RUN] multi-GPU launch will NOT fall back to 1 GPU."
+    fi
     exit 0
 fi
 

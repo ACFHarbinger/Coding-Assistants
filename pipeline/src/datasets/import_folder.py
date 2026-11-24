@@ -60,7 +60,13 @@ class DatasetImportError(ValueError):
 
 
 class DatasetGateError(DatasetImportError):
-    """``check_dataset.py`` refused the snapshot; training must not start."""
+    """The pre-training dataset gate refused the snapshot; training must not start.
+
+    The gate is an injected callable (or a subprocess) supplied by the caller;
+    the historical ``check_dataset.py`` was removed in 2026-11 (#145) —
+    :func:`run_dataset_gate` (the banned-tag rule) is the built-in gate, and
+    this class keeps its role for the export path.
+    """
 
 
 @dataclass(frozen=True)
@@ -79,7 +85,7 @@ class SnapshotResult:
     manifest_path: Path
     images: int
     manifest: tuple[dict, ...]      # dataset_manifest.json rows (§7.3 schema)
-    gate_summary: str               # the check_dataset pass line
+    gate_summary: str               # the pre-training gate pass line
     warnings: tuple[str, ...]
 
 
@@ -555,7 +561,7 @@ def export_snapshot(
         manifest_path=manifest_path,
         images=len(rows),
         manifest=tuple(manifest_rows),
-        gate_summary=(f"check_dataset: PASS ({len(rows)} images, captions and "
+        gate_summary=(f"dataset gate: PASS ({len(rows)} images, captions and "
                       "licence rows screened)"),
         warnings=tuple(warnings),
     )

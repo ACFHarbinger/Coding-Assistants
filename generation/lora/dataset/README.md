@@ -54,7 +54,8 @@ step without launching the trainer:
 4. checkpoint found (with `COMFYUI_MODELS=$HOME/ComfyUI-Installs/ComfyUI/ComfyUI/models`;
    the script's default Hyperion path does not exist on this machine — the
    override is required for any run here) — PASS
-5. `check_dataset.py --dataset generation/lora/dataset` — PASS
+5. dataset gate — `import_folder.run_dataset_gate` (the banned-tag rule over
+   every row's final tags; the old `check_dataset.py` was removed in 2026-11, #145) — PASS
 
 ## Real run (requires claude's go)
 
