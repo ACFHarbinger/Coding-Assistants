@@ -227,7 +227,7 @@ has been run — dataset sourcing is an owner decision.
 ### Trainer and pin
 
 The trainer is kohya-ss `sd-scripts`, cloned at `vendor/sd-scripts` and pinned
-by commit in `game/tools/art/lora_training/sd_scripts.lock.json` (read from
+by commit in `pipeline/src/train/lora/sd_scripts.lock.json` (read from
 the repository with `git rev-parse HEAD`, currently
 `690ea7f96c23182352ec63def76d431c6120bd2f`). `vendor/sd-scripts` is untracked;
 the owner may commit it as a submodule like `vendor/ComfyUI`. Its uv venv lives
@@ -251,11 +251,11 @@ next to it: a JSON array with one row per image —
 ```
 
 confirmation, not a default. Datasets and training outputs are gitignored
-(`game/tools/art/lora_training/dataset/`, `.../output/`).
+(`pipeline/src/train/lora/dataset/`, `.../output/`).
 
 ### Training
 
-`bash game/tools/art/lora_training/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
+`bash pipeline/src/train/lora/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
 refuses to start when the gate fails, then trains with the locked checkpoint
 and settings chosen
 for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents

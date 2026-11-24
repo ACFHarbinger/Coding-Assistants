@@ -18,7 +18,7 @@ kohya captions are written into the arm tree (the source drive is read-only
 input; images stay where they are and are referenced by absolute path).
 **No training, no GPU, no copies of the images.**
 
-    python3 game/tools/art/lora_training/charlotte_ab.py \
+    python3 pipeline/src/train/lora/charlotte_ab.py \
         --dataset "/run/media/.../Rogue-Play-Datasets/Character-1" \
         --out generation/lora/dataset/charlotte-ab
 """

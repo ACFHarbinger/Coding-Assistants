@@ -16,7 +16,7 @@ _PLANS = (
 
 def _command(module: str, algorithm: str) -> str:
     if algorithm == "lora":
-        return "bash game/tools/art/lora_training/train_lora.sh"
+        return "bash pipeline/src/train/lora/train_lora.sh"
     return (
         "python3 vendor/sd-scripts/sdxl_train_network.py "
         f"--network_module {module} --network_dim 32 --network_alpha 16 --network_train_unet_only"

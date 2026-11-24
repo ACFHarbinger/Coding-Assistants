@@ -9,7 +9,7 @@
 #   accumulation, effective batch and learning rate without starting
 # - A 2-GPU launch never falls back to 1
 #
-# Usage: bash game/tools/art/lora_training/train_lora.sh [OPTIONS] [DATASET_DIR] [OUTPUT_DIR]
+# Usage: bash pipeline/src/train/lora/train_lora.sh [OPTIONS] [DATASET_DIR] [OUTPUT_DIR]
 #
 # Options:
 #   --gpus N           Number of GPUs for DDP (default: 2 for MVP)

@@ -1,6 +1,6 @@
 # Charlotte A/B dataset prep (issue #146, CPU dry run — 2026-11-24)
 
-**Author:** Kimi (Fernandes's) · **Prep tool:** `game/tools/art/lora_training/charlotte_ab.py`
+**Author:** Kimi (Fernandes's) · **Prep tool:** `pipeline/src/train/lora/charlotte_ab.py`
 **Source:** the owner's Character-1 manifest at
 `/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/manifest.csv`
 (256 rows; the source drive must be mounted at train time — images are referenced, not copied).
@@ -44,7 +44,7 @@ real; the A/B arms answer the dataset question, not production readiness):
    cannot cross) and confirm the A/B go.
 2. Two 1-GPU parallel sweeps (`CUDA_VISIBLE_DEVICES=0/1`), NOT DDP — per the
    Topic-4 cross-check and `docs/planning/roadmap-proposals/research-phase-roadmap.md`.
-3. `bash game/tools/art/lora_training/train_lora.sh --gpus 1 <arm_dir>/images <out>`
+3. `bash pipeline/src/train/lora/train_lora.sh --gpus 1 <arm_dir>/images <out>`
    with `COMFYUI_MODELS=$HOME/ComfyUI-Installs/ComfyUI/ComfyUI/models`
    (#145 fixed the default; `CACHE_TE=0` enables caption augmentation for
    these small arms — recommended here).
