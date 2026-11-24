@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Map node icon template (T188, gemini-2).
+     Canonical canvas for every map/node icon under game/art/ui/map/.
+     Rules: 128x128 viewBox, 8px safe padding ([8,120] x [8,120]),
+     outer stroke 4px / inner 2.5px ink #1E1824 (round joins/caps),
+     light from up-left (315deg): upper-left highlight, lower-right hard cel
+     shadow, no blurs/gradients. Shared card-art palette tokens below.
+     No scripts, no external refs, no text or foreign-object elements. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <style>
+      .ink { fill: #1E1824; }
+      .plum_base { fill: #5C2A5A; }
+      .plum_light { fill: #8F4B88; }
+      .plum_hi { fill: #D98CD2; }
+      .mustard_base { fill: #D69A3A; }
+      .mustard_light { fill: #F2C56B; }
+      .mustard_shadow { fill: #9A661C; }
+      .navy_base { fill: #252A4A; }
+      .navy_light { fill: #3E4878; }
+      .navy_shadow { fill: #16192E; }
+      .abandon_crimson { fill: #C9366E; }
+      .abandon_shadow { fill: #851D48; }
+      .ivory_hi { fill: #FFF5E4; }
+    </style>
+  </defs>
+  <g id="guides" opacity="0.35" display="none">
+    <rect x="8" y="8" width="112" height="112" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="4 3"/>
+    <circle cx="64" cy="64" r="48" fill="none" stroke="#888888" stroke-width="0.75" stroke-dasharray="3 3"/>
+  </g>
+</svg>
