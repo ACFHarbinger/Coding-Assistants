@@ -174,6 +174,38 @@ function QuestionCard({
   );
 }
 
+function renderAnswer(question: NoteQuestion, value: AnswerValue | undefined): string {
+  if (!isAnswered(question, value)) return "(no answer)";
+  if (isChoice(value)) return value.choice === OTHER_CHOICE ? `other: ${value.other}` : value.choice;
+  if (isMulti(value)) {
+    const parts = [...value.choices, ...(value.other.trim() ? [`other: ${value.other}`] : [])];
+    return parts.join("; ");
+  }
+  return String(value);
+}
+
+/** Plain-text summary of the questions and the current answers. */
+export function answersText(questions: NoteQuestion[], values: Values): string {
+  return questions.map((q) => `[${q.id}] ${q.prompt}\n  -> ${renderAnswer(q, values[q.id])}`).join("\n");
+}
+
+function legacyCopy(text: string): boolean {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try {
+    return typeof document.execCommand === "function" && document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(area);
+  }
+}
+
 /** Markdown note with an answer board. Answers autosave; Submit finishes the task. */
 export function NoteReader({ task, onSubmitted }: { task: Task; onSubmitted: () => void }) {
   const doc = task.doc;
@@ -187,6 +219,22 @@ export function NoteReader({ task, onSubmitted }: { task: Task; onSubmitted: () 
   const dirty = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const submitted = Boolean(task.answers?.submitted_at) && !editing;
+  const [copied, setCopied] = useState("");
+  const copyTimer = useRef<number | undefined>(undefined);
+
+  const copyAnswers = async () => {
+    const text = answersText(questions, values);
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = legacyCopy(text);
+    }
+    setCopied(ok ? "Copied" : "Could not copy");
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(""), 2000);
+  };
 
   const save = useCallback(
     async (next: Values, submit: boolean) => {
@@ -206,7 +254,13 @@ export function NoteReader({ task, onSubmitted }: { task: Task; onSubmitted: () 
     [task.id, onSubmitted],
   );
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
 
   const change = (id: string, next: AnswerValue | undefined) => {
     const copy = { ...valuesRef.current };
@@ -249,6 +303,14 @@ export function NoteReader({ task, onSubmitted }: { task: Task; onSubmitted: () 
           </span>
           {missing.length > 0 && <span className="muted">{missing.length} required left</span>}
           {status && <span className="muted">{status}</span>}
+          <button type="button" className="quiet" onClick={() => void copyAnswers()}>
+            Copy answers
+          </button>
+          {copied && (
+            <span className="muted" role="status">
+              {copied}
+            </span>
+          )}
           {submitted ? (
             <button type="button" className="quiet" onClick={() => setEditing(true)}>
               Edit answers

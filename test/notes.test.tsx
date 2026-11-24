@@ -138,4 +138,29 @@ describe("NoteReader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit answers" }));
     expect((screen.getByLabelText("Warp") as HTMLInputElement).matches(":disabled")).toBe(false);
   });
+
+  it("copies a plain-text summary of the answers", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const partial: Task = {
+      ...note,
+      answers: { values: { route: { choice: "Warp", other: "" }, chars: { choices: ["block"], other: "cloak" } }, saved_at: null, submitted_at: null },
+    };
+    render(<NoteReader task={partial} onSubmitted={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy answers" }));
+    await waitFor(() => expect(screen.getByText("Copied")).toBeTruthy());
+    expect(writeText).toHaveBeenCalledWith(
+      "[route] Which route?\n  -> Warp\n[chars] Which characters?\n  -> block; other: cloak\n[why] Why?\n  -> (no answer)",
+    );
+  });
+
+  it("falls back to execCommand when the clipboard API fails", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("no")) }, configurable: true });
+    const exec = vi.fn().mockReturnValue(true);
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+    render(<NoteReader task={note} onSubmitted={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy answers" }));
+    await waitFor(() => expect(screen.getByText("Copied")).toBeTruthy());
+    expect(exec).toHaveBeenCalledWith("copy");
+  });
 });
