@@ -1,4 +1,4 @@
-"""icon_check.py: the ui.* manifest registration gate (T151/T174/T194)."""
+"""icon_check.py: the ui.* manifest registration gate (T151/T174/T194/T204)."""
 
 import json
 import struct
@@ -252,6 +252,39 @@ class IconCheckTests(unittest.TestCase):
         problems, _ = icon_check.check_manifest(self.manifest)
         self.assertEqual(problems, [])
 
+    def test_map_and_relic_rows_check_128_png(self) -> None:
+        # T204: ui.map.* (art/ui/map) and ui.relic.* (art/ui/relics) rows are
+        # 128x128 like the icons; locked requires the png export, draft does not
+        for prefix, kind, art_dir, short in (
+            ("ui.map.", "ui_map", "art/ui/map", "battle"),
+            ("ui.relic.", "ui_relic", "art/ui/relics", "vigor_heart"),
+        ):
+            folder = self.game / art_dir
+            (folder / "png").mkdir(parents=True)
+            (folder / f"{short}.svg").write_text(CLEAN_SVG, encoding="utf-8")
+            entry = {
+                "id": f"{prefix}{short}",
+                "kind": kind,
+                "status": "locked",
+                "tier": "T2",
+                "path": f"res://{art_dir}/{short}.svg",
+            }
+            # wrong size fails
+            (folder / "png" / f"{short}_128.png").write_bytes(_png(64, 64))
+            self._write_manifest(entry)
+            problems, count = icon_check.check_manifest(self.manifest)
+            self.assertEqual(count, 1)
+            self.assertTrue(any("64x64" in p for p in problems), problems)
+            # right size passes
+            (folder / "png" / f"{short}_128.png").write_bytes(_png(128, 128))
+            problems, _ = icon_check.check_manifest(self.manifest)
+            self.assertEqual(problems, [])
+            # draft without png passes
+            (folder / "png" / f"{short}_128.png").unlink()
+            self._write_manifest(dict(entry, status="draft"))
+            problems, _ = icon_check.check_manifest(self.manifest)
+            self.assertEqual(problems, [])
+
     def test_no_icon_rows_is_ok(self) -> None:
         self._write_manifest(
             {"id": "card.sample.art", "path": "res://assets/placeholders/sample_card.svg"}
@@ -266,9 +299,9 @@ class IconCheckTests(unittest.TestCase):
         icon_check.GAME_DIR = icon_check.REPO_ROOT / "game"
         problems, count = icon_check.check_manifest()
         self.assertEqual(problems, [])
-        # 10 icons + 3 frames (T184) + 22 new icons, 5 widgets, 1 card back +
-        # 4 rarity pips (T194) = 45 ui.* rows
-        self.assertEqual(count, 45)
+        # 10 icons + 3 frames (T184) + 22 icons, 5 widgets, 1 card back +
+        # 4 rarity pips (T194) + 8 icons, 6 map, 6 relics (T204) = 65 ui.* rows
+        self.assertEqual(count, 65)
 
 
 if __name__ == "__main__":

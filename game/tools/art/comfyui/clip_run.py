@@ -1003,6 +1003,19 @@ def list_open(clips_root: Path, log: Path | None = None) -> list[str]:
     return open_takes
 
 
+def group_open(clips_root: Path, log: Path | None = None) -> dict[str, list[str]]:
+    """Unjudged takes from `list_open` grouped by sheet dir (T203 backlog summary).
+
+    ``strike/x.ogv`` -> group ``strike``; a top-level take lands in ``.``.
+    Groups are sorted; takes keep the sorted order inside each group.
+    """
+    groups: dict[str, list[str]] = {}
+    for rel in list_open(clips_root, log):
+        group = rel.split("/", 1)[0] if "/" in rel else "."
+        groups.setdefault(group, []).append(rel)
+    return dict(sorted(groups.items()))
+
+
 def write_compare_sheets(plan: SweepPlan, out_root: Path) -> list[Path]:
     """One contact sheet per source still, next to the sweep summary.
 
@@ -1753,6 +1766,19 @@ def _main_list_open(args: argparse.Namespace) -> int:
     return 0
 
 
+def _main_list_unjudged(args: argparse.Namespace) -> int:
+    # T203: grouped unjudged-backlog summary for the owner (clips list --unjudged)
+    root = OUT_ROOT if args.clips_root is None else args.clips_root
+    groups = group_open(root, args.verdict_log)
+    total = sum(len(takes) for takes in groups.values())
+    print(f"unjudged: {total} take(s) in {len(groups)} group(s)")
+    for group, takes in groups.items():
+        print(f"  {group}/ ({len(takes)})")
+        for rel in takes:
+            print(f"    {rel}")
+    return 0
+
+
 def _main_sweep(args: argparse.Namespace) -> int:
     out_root = OUT_ROOT if args.out_root is None else args.out_root
     try:
@@ -1866,6 +1892,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="print takes under the clips root that have no owner verdict yet",
     )
+    parser.add_argument(
+        "--unjudged",
+        action="store_true",
+        help="like --list-open, but print the unjudged backlog grouped by sheet (T203)",
+    )
     parser.add_argument("--clips-root", type=Path, default=None)
     parser.add_argument("--verdict-log", type=Path, default=None)
     parser.add_argument(
@@ -1881,11 +1912,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
-    if args.list_open:
+    if args.list_open or args.unjudged:
         if args.sheet or args.sweep:
-            print("clip_run: --list-open does not take --sheet or --sweep", file=sys.stderr)
+            print("clip_run: --list-open/--unjudged takes no --sheet/--sweep", file=sys.stderr)
             return 2
-        return _main_list_open(args)
+        handler = _main_list_unjudged if args.unjudged else _main_list_open
+        return handler(args)
     if args.loop_crossfade < 0 or (args.sheet is None) == (args.sweep is None):
         if args.loop_crossfade < 0:
             print("clip_run: --loop-crossfade must be 0 or more", file=sys.stderr)

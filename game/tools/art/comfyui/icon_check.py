@@ -16,8 +16,11 @@ For every entry in the central asset manifest whose id starts with a known ui pr
    widgets `res://art/ui/widgets/png/<id>_<W>x<H>.png` at their 1x 9-slice size
    (T168/T194), card back `res://art/ui/cards/png/card_back_250x400.png`,
    rarity pips `res://art/ui/cards/png/rarity_<name>_128.png` (T178/T194).
-   SVG files are `<id>.svg` for icons/frames/widgets, `card_<id>.svg` for
-   `ui.card.*` and `rarity_<name>.svg` for `ui.pip.rarity_*` (T178 file names).
+   map nodes `res://art/ui/map/png/<id>_128.png` and relics
+   `res://art/ui/relics/png/<id>_128.png` (T188/T192, both 128x128 like the
+   icons; SVG files are `<id>.svg`). SVG files are `<id>.svg` for
+   icons/frames/widgets/map/relics, `card_<id>.svg` for `ui.card.*` and
+   `rarity_<name>.svg` for `ui.pip.rarity_*` (T178 file names).
    The PNG gate is hard for `locked` rows; for `draft` rows a missing export is
    reported but does not fail (draft = SVG registered, owner promotes when the
    exports are tracked).
@@ -48,10 +51,14 @@ FRAME_PREFIX = "ui.frame.card_"
 WIDGET_PREFIX = "ui.widget."
 CARD_PREFIX = "ui.card."
 PIP_PREFIX = "ui.pip.rarity_"
+MAP_PREFIX = "ui.map."
+RELIC_PREFIX = "ui.relic."
 ICON_DIR = "art/ui/icons"
 FRAME_DIR = "art/ui/frames"
 WIDGET_DIR = "art/ui/widgets"
 CARDS_DIR = "art/ui/cards"
+MAP_DIR = "art/ui/map"
+RELIC_DIR = "art/ui/relics"
 EXPORT_SIZE = 128
 FRAME_EXPORT = "250x400"
 FRAME_SIZE = (250, 400)
@@ -114,6 +121,22 @@ ROW_SPECS: dict[str, dict[str, Any]] = {
         "dir": CARDS_DIR,
         "svg_name": lambda short: f"rarity_{short}.svg",
         "png_name": lambda short: f"rarity_{short}_{EXPORT_SIZE}.png",
+        "png_size": (EXPORT_SIZE, EXPORT_SIZE),
+        "png_dirs": ("png",),
+    },
+    MAP_PREFIX: {
+        "kind": "ui_map",
+        "dir": MAP_DIR,
+        "svg_name": lambda short: f"{short}.svg",
+        "png_name": lambda short: f"{short}_{EXPORT_SIZE}.png",
+        "png_size": (EXPORT_SIZE, EXPORT_SIZE),
+        "png_dirs": ("png",),
+    },
+    RELIC_PREFIX: {
+        "kind": "ui_relic",
+        "dir": RELIC_DIR,
+        "svg_name": lambda short: f"{short}.svg",
+        "png_name": lambda short: f"{short}_{EXPORT_SIZE}.png",
         "png_size": (EXPORT_SIZE, EXPORT_SIZE),
         "png_dirs": ("png",),
     },
