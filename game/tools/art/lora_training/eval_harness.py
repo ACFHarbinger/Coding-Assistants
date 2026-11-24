@@ -111,6 +111,26 @@ def parse_name(path: Path) -> tuple[str, str, int]:
     return arm, probe, int(seed)
 
 
+def dinov2_embedder(weights: Path):
+    """Returns embed(paths) -> L2-normalised CLS embeddings (numpy), CPU only."""
+    import torch
+    from transformers import AutoImageProcessor, AutoModel
+
+    proc = AutoImageProcessor.from_pretrained(str(weights / "dinov2"))
+    model = AutoModel.from_pretrained(str(weights / "dinov2")).eval()
+
+    def embed(paths: list[str]) -> np.ndarray:
+        out = []
+        for path in paths:
+            inputs = proc(images=Image.open(path).convert("RGB"), return_tensors="pt")
+            with torch.no_grad():
+                v = model(**inputs).last_hidden_state[:, 0, :][0].numpy()
+            out.append(v / np.linalg.norm(v))
+        return np.stack(out)
+
+    return embed
+
+
 def score(generated: Path, heldout: list[dict], weights: Path | None = None) -> dict:
     refs = [(r["file"], hsv_hist(r["file"])) for r in heldout if Path(r["file"]).exists()]
     rows = []
@@ -125,6 +145,15 @@ def score(generated: Path, heldout: list[dict], weights: Path | None = None) -> 
         rows.append({"file": str(img), "arm": arm, "probe": probe, "seed": seed,
                      "hsv_best": None if best[0] is None else round(best[0], 4),
                      "nearest_heldout": best[1]})
+    backends = optional_backends(weights)
+    if backends.get("dinov2") is None and weights is not None and rows and refs:
+        embed = dinov2_embedder(weights)
+        ref_e = embed([rf for rf, _ in refs])
+        gen_e = embed([r["file"] for r in rows])
+        sims = gen_e @ ref_e.T
+        for r, row_sims in zip(rows, sims):
+            r["dinov2_best"] = round(float(row_sims.max()), 4)
+            r["dinov2_mean"] = round(float(row_sims.mean()), 4)
     by: dict[str, dict] = {}
     for r in rows:
         if r["hsv_best"] is not None:
@@ -132,9 +161,15 @@ def score(generated: Path, heldout: list[dict], weights: Path | None = None) -> 
             by[f"{r['arm']}/{r['probe']}"]["n"] += 1
             by[f"{r['arm']}/{r['probe']}"]["sum"] += r["hsv_best"]
     summary = {k: round(v["sum"] / v["n"], 4) for k, v in sorted(by.items())}
+    dino: dict[str, list[float]] = {}
+    for r in rows:
+        if "dinov2_best" in r:
+            dino.setdefault(f"{r['arm']}/{r['probe']}", []).append(r["dinov2_best"])
+    dino_summary = {k: round(sum(v) / len(v), 4) for k, v in sorted(dino.items())}
     return {"format": "rp-charlotte-eval-report@1", "advisory": True,
-            "backends": optional_backends(weights), "heldout_refs": len(refs),
+            "backends": backends, "heldout_refs": len(refs),
             "rows": rows, "mean_hsv_best_by_arm_probe": summary,
+            "mean_dinov2_best_by_arm_probe": dino_summary,
             "inspect_pairs": [{"a": r["file"], "b": r["nearest_heldout"], "label": f"{r['arm']} {r['probe']} s{r['seed']}"}
                               for r in rows if r["nearest_heldout"]],
             "note": "baseline HSV histogram only unless backends are ready; rate samples 0-4 in Inspect"}

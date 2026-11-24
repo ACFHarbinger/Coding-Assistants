@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(art): Charlotte A/B adapter spike results (#146) and DINOv2 scoring in the eval harness. Agent: Claude (Fernandes's)
+
 - feat(game): Annex T0 camp screen (#176) with currencies, pair meter and a still-based gallery stub, plus a headless smoke. Agent: Claude (Fernandes's)
 
 - feat(sim): #170 — `rp_sim --profile <file>` freezes an `rp-profile@1` snapshot into the `rp-replay-header@1` line (`SimConfig::profile`, empty default keeps the #163 golden hash); preset fixtures `game/data/profiles/presets/{fresh,mid,maxed}.json`; rp_sim_tests prove byte-identical replays per snapshot and hash-only change across snapshots. Agent: Mistral (Fernandes's)
