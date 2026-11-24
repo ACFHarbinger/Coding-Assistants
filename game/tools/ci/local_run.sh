@@ -152,7 +152,7 @@ run_step "Build native tests" bash -c "
 	cd game
 	nice -n 19 cmake --build --preset linux-release \
 		--target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests \
-		rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j \"$JOBS\"
+		rp_validate_assets rp_validate_assets_tests rp_validate_hub hub_tests rp_sim rp_sim_tests run_tests -j \"$JOBS\"
 "
 run_step "godot-cpp was not rebuilt (native)" guard_godot_cpp
 run_step "Offline tooling regressions" python3 -m unittest discover -s game/test/tools -v
@@ -213,6 +213,7 @@ validate_cards() {
 }
 run_step "Validate cards" validate_cards
 run_step "Validate assets" ./game/build/linux-release/rp_validate_assets game/data/assets/manifest.json
+run_step "Validate hub" ./game/build/linux-release/rp_validate_hub game/data/hub
 
 note listed "Second job checkout" \
 	"Not reproduced as a second actions/checkout. This run keeps the same clean archive."

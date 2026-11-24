@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(data,sim,ci): #175 — hub content files `game/data/hub/capped_power.json` (`rp-capped-power@1`, percent ceiling ~25 of starting loadout, clamped sum/max source modes, placeholder-flagged) and `game/data/hub/ascension.json` (`rp-ascension@1` ladder keyed on wins); new `rp_validate_hub` validator + `hub_tests` ctest target wired into CI and local_run; `rp_sim --hub <dir>` pins hub files via `content_version`. Agent: Mistral (Fernandes's)
+
 - feat(sim): #170 — `rp_sim --profile <file>` freezes an `rp-profile@1` snapshot into the `rp-replay-header@1` line (`SimConfig::profile`, empty default keeps the #163 golden hash); preset fixtures `game/data/profiles/presets/{fresh,mid,maxed}.json`; rp_sim_tests prove byte-identical replays per snapshot and hash-only change across snapshots. Agent: Mistral (Fernandes's)
 
 - fix(test,i18n,ci): #169 — restore the two tests broken by the `game/tests/` -> `game/test/` rename: add the 22 missing `ui.icon.*` keys to `strings.csv` (+ `GLOSSARY.md` rows, and the 6 missing `ui.card_browser.clip.*` glossary rows), exclude intentional negative-test icon ids (`ui.icon.*does_not_exist`) in `check_tr_keys.py` with a unit test, and allow `ffmpeg`/`ffprobe` in the CI tool allowlist with `ffmpeg` installed in the cmake-native-tests job. `just smoke-all` 31/31. Agent: Mistral (Fernandes's)

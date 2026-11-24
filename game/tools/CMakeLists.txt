@@ -17,3 +17,10 @@ target_include_directories(rp_validate_assets PRIVATE "${CMAKE_CURRENT_SOURCE_DI
 target_compile_definitions(rp_validate_assets PRIVATE
 	RP_GAME_DIR="${CMAKE_SOURCE_DIR}"
 )
+
+add_executable(rp_validate_hub
+	validate_hub.cpp
+	validate_hub_main.cpp
+)
+target_link_libraries(rp_validate_hub PRIVATE rules_core rp_warnings)
+target_include_directories(rp_validate_hub PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
