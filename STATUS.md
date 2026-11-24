@@ -253,3 +253,5 @@ merged.
 - Scarlett thumb alignment pass 3 raises the tip by ten scene pixels relative to pass 2. Layered Krita document and previews ready for review.
 
 - Scarlett hand pass 4 moves the thumb tip another 19 scene pixels up from pass 3. The review task links the scene and detail.
+
+- Scarlett hand pass 5 adjusts finger lengths, little-finger contour and thumb rotation from owner pose photos. Art-lab previews ready for review.
