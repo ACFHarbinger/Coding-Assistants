@@ -41,7 +41,7 @@ ffmpeg -v error -i IN -af atrim=start=S:end=E,afade=t=in:d=0.05,afade=t=out:st=E
 
 ## Synthesize without samples (no network)
 
-The project's SFX kit is procedural: `python3 game/tools/audio/gen_sfx.py`
+The project's SFX kit is procedural: `python3 pipeline/src/assets/audio/gen_sfx.py`
 (stdlib `wave` + oscillators). For one-off noises ffmpeg's generators work:
 
 ```bash

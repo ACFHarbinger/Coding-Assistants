@@ -7,7 +7,7 @@ no downloads, no installs, no samples. Each sound is a small jsfxr-style
 recipe: oscillators with pitch envelopes, noise bursts, and exponential
 decays. Rerun to regenerate; output is deterministic.
 
-    python3 game/tools/audio/gen_sfx.py
+    python3 pipeline/src/assets/audio/gen_sfx.py
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import wave
 from pathlib import Path
 
 SR = 22050
-OUT = Path(__file__).resolve().parents[2] / "assets" / "audio" / "sfx"
+OUT = Path(__file__).resolve().parents[4] / "game" / "assets" / "audio" / "sfx"
 
 
 def env_exp(t: float, decay: float) -> float:
@@ -130,7 +130,7 @@ RECIPES = {
 def main() -> int:
     for name, (seconds, fn) in RECIPES.items():
         path = save(name, render(seconds, fn))
-        print(f"{name}: {path.relative_to(Path(__file__).resolve().parents[3])} ({seconds:.2f}s)")
+        print(f"{name}: {path.relative_to(Path(__file__).resolve().parents[4])} ({seconds:.2f}s)")
     return 0
 
 
