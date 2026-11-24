@@ -1,5 +1,6 @@
 extends Control
 
+const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
 
 var _tab_group := ButtonGroup.new()
@@ -8,6 +9,7 @@ var _return_action: Callable = func() -> void:
 
 
 func _ready() -> void:
+	WidgetThemeHelper.hydrate(theme)
 	GameI18n.install_csv()
 	$Root/Header/Back.text = tr("ui.back")
 	$Root/Header/Back.pressed.connect(_back)

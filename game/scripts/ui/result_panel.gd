@@ -2,8 +2,13 @@ extends Control
 
 ## Win/loss modal. Outcome string comes from the bridge snapshot.
 
+const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
 const COLOR_WIN := Color(0.313725, 0.784314, 0.470588, 1)
 const COLOR_LOSS := Color(0.878431, 0.32549, 0.32549, 1)
+
+
+func _ready() -> void:
+	WidgetThemeHelper.hydrate(theme)
 
 
 func bind(state: Dictionary) -> void:

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/settings_screen.gd" id="1_settings"]
-[ext_resource type="Theme" path="res://themes/rogue_play.tres" id="2_theme"]
+[ext_resource type="Theme" path="res://themes/rogue_play_widgets.tres" id="2_theme"]
 
 [node name="Settings" type="Control"]
 layout_mode = 3

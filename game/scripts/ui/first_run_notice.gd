@@ -2,10 +2,13 @@ extends Control
 
 ## Age gate. Confirming stores the 18+ choice. Declining does not.
 
+const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
+
 signal menu_released
 
 
 func _ready() -> void:
+	WidgetThemeHelper.hydrate(theme)
 	GameI18n.install_csv()
 	$Root/Title.text = tr("ui.first_run.title")
 	$Root/Age.text = tr("ui.first_run.age")
