@@ -1,6 +1,7 @@
 extends Control
 
 const CARD_SCENE := preload("res://scenes/ui/card_frame.tscn")
+const CardClipsHelper := preload("res://scripts/ui/card_clips.gd")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
 const IconsHelper := preload("res://scripts/ui/icons.gd")
 const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
@@ -9,6 +10,11 @@ var _kind_filter := "all"
 var _cost_filter := -1
 var _selected_id := ""
 var _cards: Array[Dictionary] = []
+var _clip_ids: PackedStringArray = PackedStringArray()
+var _clip_index := 0
+var _active_clip_id := ""
+var _clip_paused := false
+var _clip_play_token := 0
 var _kind_group := ButtonGroup.new()
 var _cost_group := ButtonGroup.new()
 var _return_action: Callable = func() -> void:
@@ -23,6 +29,7 @@ func _ready() -> void:
 	$Root/Header/Back.text = tr("ui.back")
 	$Root/Header/Back.pressed.connect(_back)
 	$Root/Header/Title.text = tr("ui.card_browser.title")
+	_bind_clip_controls()
 	_bind_filters()
 	_cards = CardCatalogView.load_all()
 	if not _cards.is_empty():
@@ -90,6 +97,49 @@ func inspector_face_abandon() -> String:
 	return $Root/Body/Inspector/FaceAbandonRow/FaceAbandon.text
 
 
+func active_clip_id() -> String:
+	return _active_clip_id
+
+
+func active_clip_variants() -> PackedStringArray:
+	return _clip_ids
+
+
+func clip_panel_visible() -> bool:
+	return has_node("Root/Body/ClipPanel") and ($Root/Body/ClipPanel as Control).visible
+
+
+func get_clip_player() -> VideoStreamPlayer:
+	if not has_node("Root/Body/ClipPanel/ClipBox/Stage/Player"):
+		return null
+	return $Root/Body/ClipPanel/ClipBox/Stage/Player as VideoStreamPlayer
+
+
+func is_clip_playing() -> bool:
+	var player := get_clip_player()
+	return player != null and player.is_playing() and not player.paused
+
+
+func toggle_clip_playback() -> bool:
+	var player := get_clip_player()
+	if player == null or player.stream == null:
+		return false
+	_clip_paused = not _clip_paused
+	player.paused = _clip_paused
+	if not _clip_paused and not player.is_playing():
+		player.play()
+	_update_clip_buttons()
+	return not _clip_paused
+
+
+func cycle_clip_variant() -> String:
+	if _clip_ids.size() <= 1:
+		return _active_clip_id
+	_clip_index = (_clip_index + 1) % _clip_ids.size()
+	_load_active_clip()
+	return _active_clip_id
+
+
 func _back() -> void:
 	_return_action.call()
 
@@ -102,7 +152,25 @@ func _wire_focus() -> void:
 	for node in $Root/Body/Scroll/Grid.get_children():
 		FocusOrder.collect(node as Control, chain)
 	FocusOrder.collect($Root/Body/Inspector/Preview as Control, chain)
+	if clip_panel_visible():
+		var play_btn := $Root/Body/ClipPanel/ClipBox/Controls/PlayToggle as Control
+		var next_btn := $Root/Body/ClipPanel/ClipBox/Controls/VariantNext as Control
+		FocusOrder.collect(play_btn, chain)
+		if next_btn.visible:
+			FocusOrder.collect(next_btn, chain)
 	FocusOrder.link(chain)
+
+
+func _bind_clip_controls() -> void:
+	if not has_node("Root/Body/ClipPanel"):
+		return
+	$Root/Body/ClipPanel/ClipBox/ClipTitle.text = tr("ui.card_browser.clip.title")
+	($Root/Body/ClipPanel/ClipBox/Controls/PlayToggle as Button).pressed.connect(
+		toggle_clip_playback
+	)
+	($Root/Body/ClipPanel/ClipBox/Controls/VariantNext as Button).pressed.connect(
+		cycle_clip_variant
+	)
 
 
 func _bind_filters() -> void:
@@ -249,6 +317,7 @@ func _refresh_inspector() -> void:
 		inspector.get_node("CardTitle").text = ""
 		inspector.get_node("FaceComposureRow").visible = false
 		inspector.get_node("FaceAbandonRow").visible = false
+		_refresh_clip_preview("")
 		return
 	var card: Dictionary = CardCatalogView.load_card(_selected_id)
 	var preview: Button = inspector.get_node("Preview")
@@ -327,6 +396,91 @@ func _refresh_inspector() -> void:
 		tr("ui.card_browser.deck.full")
 		% CardCatalogView.deck_count(SessionSettings.deck_path(), _selected_id)
 	)
+	_refresh_clip_preview(_selected_id)
+
+
+func _refresh_clip_preview(card_id: String) -> void:
+	if not has_node("Root/Body/ClipPanel"):
+		return
+	var panel: Control = $Root/Body/ClipPanel
+	_clip_ids = CardClipsHelper.locked_clip_ids_for_card(card_id)
+	_clip_index = 0
+	_clip_paused = false
+	if _clip_ids.is_empty():
+		_clip_play_token += 1
+		_active_clip_id = ""
+		var player := get_clip_player()
+		if player != null:
+			player.stop()
+			player.paused = false
+			player.stream = null
+		panel.visible = false
+		_wire_focus()
+		return
+	panel.visible = true
+	_load_active_clip()
+	_wire_focus()
+
+
+func _load_active_clip() -> void:
+	if _clip_ids.is_empty():
+		return
+	_clip_index = clampi(_clip_index, 0, _clip_ids.size() - 1)
+	var clip_id := _clip_ids[_clip_index]
+	var stream := AssetManifest.load_video_stream(clip_id, true)
+	var player := get_clip_player()
+	if stream == null or player == null:
+		_active_clip_id = ""
+		($Root/Body/ClipPanel as Control).visible = false
+		return
+	_active_clip_id = clip_id
+	_clip_paused = false
+	_clip_play_token += 1
+	var token := _clip_play_token
+	var stage := $Root/Body/ClipPanel/ClipBox/Stage as AspectRatioContainer
+	stage.ratio = CardClipsHelper.clip_aspect_ratio(clip_id)
+	player.stop()
+	player.paused = false
+	player.stream = stream
+	player.loop = true
+	$Root/Body/ClipPanel/ClipBox/ClipTitle.text = tr("ui.card_browser.clip.title")
+	$Root/Body/ClipPanel/ClipBox/ClipId.text = tr("ui.card_browser.clip.id") % clip_id
+	var meta := AssetManifest.get_asset_meta(clip_id)
+	$Root/Body/ClipPanel/ClipBox/ClipMeta.text = (
+		tr("ui.card_browser.clip.meta")
+		% [
+			int(meta.get("width", 480)),
+			int(meta.get("height", 640)),
+			int(meta.get("frames", 0)),
+			int(meta.get("fps", 16)),
+		]
+	)
+	_update_clip_buttons()
+	_start_clip_playback.call_deferred(token)
+
+
+func _update_clip_buttons() -> void:
+	if not has_node("Root/Body/ClipPanel"):
+		return
+	var play_btn := $Root/Body/ClipPanel/ClipBox/Controls/PlayToggle as Button
+	play_btn.text = tr("ui.card_browser.clip.play") if _clip_paused else tr("ui.card_browser.clip.pause")
+	var next_btn := $Root/Body/ClipPanel/ClipBox/Controls/VariantNext as Button
+	next_btn.visible = _clip_ids.size() > 1
+	if next_btn.visible:
+		next_btn.text = tr("ui.card_browser.clip.variant") % CardClipsHelper.variant_label(_active_clip_id)
+
+
+func _start_clip_playback(token: int) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	if token != _clip_play_token:
+		return
+	var player := get_clip_player()
+	if player != null and player.stream != null and not _clip_paused:
+		player.play()
 
 
 func _effect_text(card: Dictionary) -> String:
