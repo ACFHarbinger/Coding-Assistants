@@ -50,6 +50,7 @@ _ALLOWED_ROUTES = {
     "stats",
     "economy",
     "review",
+    "inspect",
     "blind",
     "jobs",
     "curate",
