@@ -184,7 +184,7 @@ class Rig:
         n = self._bone_n(pose, gx, gy)
         g_sho, g_torso = self._gate(pose, gx, gy)
         ru = _fall(n["U"], FALLOFF) * g_sho * g_torso
-        rf = _fall(n["F"], FALLOFF) * g_torso
+        rf = _fall(n["F"], FALLOFF)  # forearm/blade may cross the torso freely
         rb = 1.0 - np.maximum(ru, rf)
         wu, wf, wb = ru**3, rf**3, rb**3
         tot = wu + wf + wb + 1e-9
@@ -201,7 +201,7 @@ class Rig:
                 core = 1.0 - _smooth((nmin - 0.45) / 0.35)  # inner part is always arm
                 a = a * np.maximum(core, self.matte)
             g_sho, g_torso = self._gate(self.rest, gx, gy)
-            a = a * np.maximum(g_sho * g_torso, 0.0)
+            a = a * np.maximum(1.0 - (1.0 - g_sho * g_torso) * _fall(n['U'], 2.0), 0.0)
             self._rest_alpha = a.astype(np.float32)
         return self._rest_alpha
 
@@ -213,7 +213,7 @@ class Rig:
             nmin = np.minimum(n["U"], n["F"])
             v = _fall(nmin, EDGE_V)
             g_sho, g_torso = self._gate(self.rest, self.gx, self.gy)
-            v = v * g_sho * g_torso
+            v = v * np.maximum(1.0 - (1.0 - g_sho * g_torso) * _fall(n['U'], 2.0), 0.0)
             if self.matte is not None:
                 core = 1.0 - _smooth((nmin - 0.45) / 0.35)
                 pad = np.pad(self.matte, 2, mode="edge")
@@ -415,9 +415,15 @@ def encode(frames_dir: Path, out: Path, fps: float) -> None:
     )  # fmt: skip
 
 
+def parse_radii(spec: str | None) -> dict:
+    return {k: float(v) for k, v in (kv.split('=') for kv in spec.split(','))} if spec else {}
+
+
 def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: bool = False,
-        fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False, matte: bool = True) -> dict:  # fmt: skip
+        fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False, matte: bool = True, radii: dict | None = None) -> dict:  # fmt: skip
     track = load_track(track_path)
+    if radii:
+        track["radii"] = {**track.get("radii", {}), **radii}
     fps = float(track.get("fps", 16))
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
@@ -456,10 +462,12 @@ def main() -> int:
     ap.add_argument("--fx-scale", type=float, default=0.5)
     ap.add_argument("--fx-dir", type=Path, default=DEFAULT_FX_DIR)
     ap.add_argument("--debug-bones", action="store_true")
+    ap.add_argument("--radii", help="pixel capsule radii override, e.g. upper=20,fore=15,blade=24")
     ap.add_argument("--no-matte", action="store_true", help="skip the colour matte on the arm layer")
     a = ap.parse_args()
     r = run(a.clip, a.track, a.joints, a.out, fx=a.fx, fx_scale=a.fx_scale, fx_dir=a.fx_dir,
-            debug=a.debug_bones, matte=not a.no_matte)  # fmt: skip
+            debug=a.debug_bones, matte=not a.no_matte,
+            radii=parse_radii(a.radii))  # fmt: skip
     print(f"wrote {r['out']} ({r['frames']} frames)")
     return 0
 
