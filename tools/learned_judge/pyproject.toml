@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rogue-play-learned-judge"
+version = "0.1.0"
+description = "GPU-free Stage 0-1 advisory learned judge: label audit, grouped CV, ordinal model, conformal abstention, hard-negative & shortcut probes."
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
