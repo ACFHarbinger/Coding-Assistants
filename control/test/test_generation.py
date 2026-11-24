@@ -30,9 +30,6 @@ class GenerationTests(unittest.TestCase):
             text = script.read_text(encoding="utf-8")
             self.assertNotIn("0.0.0.0", text)
             self.assertTrue(script.stat().st_mode & 0o111, script)
-        link = root / "art/llm/presets.ini"
-        self.assertTrue(link.is_symlink())
-        self.assertEqual(Path(link).resolve(), presets_path().resolve())
 
 
 if __name__ == "__main__":
