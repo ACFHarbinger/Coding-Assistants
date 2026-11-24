@@ -155,5 +155,56 @@ class ArmSkinTests(unittest.TestCase):
         self.assertAlmostEqual(xs.max() - xs.min(), 20, delta=2)
 
 
+class BendRigTests(unittest.TestCase):
+    """skin3: forearm-only bend over a frozen plate."""
+
+    def setUp(self):
+        self.idle = np.asarray(idle_frame(0), dtype=np.float32)
+        self.rig = asw.BendRig(track([REST]))
+        self.plate = asw.build_plate(self.idle, self.rig, patch=5)
+
+    def test_tip_lands_on_track_tip_and_upper_arm_is_untouched(self):
+        pose = rotated(35.0)
+        out = asw.render_bend(self.plate, self.idle, self.rig, pose)
+        self.assertFalse(np.isnan(out).any())
+        gx, gy = centroid_green(out)
+        self.assertLess(math.hypot(gx - pose["tip"][0], gy - pose["tip"][1]), 2.5)
+        # the upper arm (shoulder side of the bend ramp) is not moved at all
+        sx, sy = REST["sho"]
+        patch = (slice(sy - 3, sy + 12), slice(sx - 12, sx + 3))
+        self.assertLess(float(np.abs(out[patch] - self.idle[patch]).mean()), 1.0)
+
+    def test_old_tip_and_footprint_hold_no_arm_colour(self):
+        pose = rotated(70.0)
+        out = asw.render_bend(self.plate, self.idle, self.rig, pose)
+        tx, ty = REST["tip"]
+        self.assertLess(float(out[ty, tx, 1]), 200.0)
+        foot = self.rig.vacate_mask(self.idle) & self.rig.core_mask(self.idle)  # the stub is refilled with sleeve
+        free = foot & (asw._seg_dist(self.rig.gx, self.rig.gy, np.array(pose["elb"], float),
+                                     np.array(pose["tip"], float))[0] > 16.0)  # fmt: skip
+        self.assertGreater(int(free.sum()), 100)
+        # vacated pixels are plate pixels, never translucent arm: identical to the plate there
+        self.assertLess(float(np.abs(out - self.plate)[free].mean()), 0.5)
+
+    def test_plate_hole_is_filled_from_non_arm_pixels(self):
+        vac = self.rig.vacate_mask(self.idle) & self.rig.core_mask(self.idle)
+        blue = self.plate[vac][:, 2]
+        # idle background is grey noise ~100..112; arm colours (red / blue / green) must be gone
+        self.assertLess(float(np.abs(self.plate[vac] - 106.0).max()), 30.0)
+        self.assertGreater(float(blue.min()), 80.0)
+
+    def test_scale_track_pulls_toward_rest(self):
+        t = track([rotated(40.0)])
+        half = asw.scale_track(t, 0.5)
+        self.assertEqual(half["frames"][0]["sho"], t["frames"][0]["sho"])
+        d_full = math.dist(t["frames"][0]["tip"], REST["tip"])
+        d_half = math.dist(half["frames"][0]["tip"], REST["tip"])
+        self.assertAlmostEqual(d_half, 0.5 * d_full, delta=0.01)
+
+    def test_rest_pose_passes_idle_through(self):
+        out = asw.render_bend(self.plate, self.idle, self.rig, REST)
+        self.assertEqual(float(np.abs(out - self.idle).max()), 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

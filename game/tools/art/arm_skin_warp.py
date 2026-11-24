@@ -19,7 +19,7 @@ Method (docs/planning/arm-skin-warp.md):
   * Optional slash VFX (PNG overlays) scaled about their centroid and anchored on the track's
     tip path.
 
-Usage:
+Usage (skin3: add --bend --mask-poly M.json --gain 0.65 --write-track T3.json):
   arm_skin_warp.py LOOP.ogv --track T.json --joints J.json --out OUT.ogv
                    [--fx] [--fx-scale 0.5] [--debug-bones]
 
@@ -398,6 +398,295 @@ def render_frame(idle: np.ndarray, rig: Rig, pose: dict, bg: np.ndarray | None =
     return bg * (1 - a) + arm * a
 
 
+# ---------------------------------------------------------------- skin3: bend rig over a frozen plate
+# docs/planning/arm-skin-warp.md "skin3". The upper arm and shoulder are NOT moved; the forearm
+# (sleeve stub, cuff, hand, blade) is bent about the elbow with a smooth axial weight ramp, the
+# hand/blade rotates about the wrist on top of that. The vacated footprint is filled by exemplar
+# inpainting (real pixels copied from outside the arm, hard edges, no blur) and ONE plate is used
+# for every frame, so the idle's own shimmer cannot leak an arm-shaped residue.
+BEND_RAMP = (-20.0, 8.0)  # axial px from the elbow (along elb->wr) where the bend weight goes 0 -> 1
+WRIST_RAMP = (-4.0, 4.0)  # axial px from the wrist over which the hand/blade rotation goes 0 -> 1
+SLEEVE_R = 22.0  # half-width of the sleeve-stub region that bends with the forearm
+VACATE_PX = 2  # footprint growth (outline and anti-alias fringe)
+MASK_FORMAT = "rp-arm-mask@1"
+
+
+def scale_track(track: dict, gain: float) -> dict:
+    """Return a copy of ``track`` with every pose pulled toward the rest pose by ``gain`` (1 = as is)."""
+    out = json.loads(json.dumps(track))
+    for pose in out["frames"]:
+        for j in JOINTS:
+            r = np.array(track["rest"][j], float)
+            pose[j] = [float(v) for v in r + gain * (np.array(pose[j], float) - r)]
+    return out
+
+
+def load_mask_poly(path: Path | None) -> list[tuple[float, float]] | None:
+    if path is None:
+        return None
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    if d.get("format") != MASK_FORMAT:
+        raise ValueError(f"{path}: format must be {MASK_FORMAT}")
+    return [tuple(map(float, p)) for p in d["poly"]]
+
+
+def _ang(v):
+    return math.atan2(v[1], v[0])
+
+
+def _rot(th, x, y):
+    c, s = np.cos(th), np.sin(th)
+    return c * x - s * y, s * x + c * y
+
+
+class BendRig(Rig):
+    """Rest-space masks and the bend/hinge inverse map; the capsule geometry of ``Rig`` is reused."""
+
+    def __init__(self, track: dict, poly=None, ramp=BEND_RAMP, sleeve_r: float = SLEEVE_R):
+        super().__init__(track, None)
+        self.ramp = ramp
+        self.sleeve_r = sleeve_r
+        self.poly = poly
+        self._mask = None
+        self._vac = None
+        self._img0 = None
+
+    # ---- axial coordinates / weights
+    def _u(self, e, wr, gx, gy):
+        d = wr - e
+        d = d / (np.hypot(*d) + 1e-9)
+        return (gx - e[0]) * d[0] + (gy - e[1]) * d[1]
+
+    def _w(self, u, ramp):
+        return _smooth((u - ramp[0]) / (ramp[1] - ramp[0]))
+
+    def w_rest(self):
+        return self._w(self._u(self.rest["elb"], self.rest["wr"], self.gx, self.gy), self.ramp)
+
+    # ---- masks (rest space, hard)
+    def _blade_strip(self, img: np.ndarray | None) -> np.ndarray:
+        """Tapering strip wr->tip (wide at the guard), minus warm pixels (window wood and sky are
+        warm, steel is grey/navy), closed by one pixel so a warm reflection does not punch a hole."""
+        a, b = self.rest["wr"], self.rest["tip"]
+        b = b + (b - a) / (np.hypot(*(b - a)) + 1e-6) * 6.0
+        d, _px, _py = _seg_dist(self.gx, self.gy, a, b)
+        ab = b - a
+        t = np.clip(((self.gx - a[0]) * ab[0] + (self.gy - a[1]) * ab[1]) / (ab @ ab), 0.0, 1.0)
+        strip = d <= 11.5 * (1.0 - t) + 5.0 * t
+        if img is not None:
+            warm = (img[..., 0] - img[..., 2]) > 25.0
+            keep = strip & ~warm
+            closed = self._dilate(keep.astype(np.float32), 1) > 0.5
+            closed = ~(self._dilate((~closed).astype(np.float32), 1) > 0.5)
+            strip = strip & (keep | closed)
+        return strip
+
+    def arm_mask(self, img: np.ndarray | None = None) -> np.ndarray:
+        if self._mask is not None:
+            return self._mask
+        e, wr = self.rest["elb"], self.rest["wr"]
+        m = self._blade_strip(img)
+        if self.poly:
+            pm = Image.new("L", (self.w, self.h), 0)
+            ImageDraw.Draw(pm).polygon([tuple(p) for p in self.poly], fill=255)
+            m = m | (np.asarray(pm) > 127)
+        else:
+            m = m | (_seg_dist(self.gx, self.gy, e, wr)[0] <= self.r_fore * 1.15)
+        # sleeve stub: capsule about the elbow axis, limited to the bend ramp, colour keyed on the sleeve
+        d = (wr - e) / (np.hypot(*(wr - e)) + 1e-9)
+        a = e + d * self.ramp[0]
+        b = e + d * 6.0
+        stub = _seg_dist(self.gx, self.gy, a, b)[0] <= self.sleeve_r
+        if img is not None:
+            nv = np.array([-d[1], d[0]])
+            pal = [img[int(np.clip((e + d * t + nv * o)[1], 0, self.h - 1)),
+                       int(np.clip((e + d * t + nv * o)[0], 0, self.w - 1))]
+                   for t in (-10.0, -4.0, 2.0, 6.0) for o in (-6.0, 0.0, 6.0)]  # fmt: skip
+            dmin = np.full((self.h, self.w), 1e9, np.float32)
+            for c in np.array(pal, np.float32):
+                dmin = np.minimum(dmin, np.sqrt(((img - c) ** 2).sum(-1)))
+            stub &= dmin < 34.0
+        self._mask = m | stub
+        return self._mask
+
+    def core_mask(self, img: np.ndarray | None = None) -> np.ndarray:
+        """Hand polygon (or forearm capsule) plus blade strip: what always moves rigidly with the forearm."""
+        m = self._blade_strip(None)
+        if self.poly:
+            pm = Image.new("L", (self.w, self.h), 0)
+            ImageDraw.Draw(pm).polygon([tuple(p) for p in self.poly], fill=255)
+            return m | (np.asarray(pm) > 127)
+        return m | (_seg_dist(self.gx, self.gy, self.rest["elb"], self.rest["wr"])[0] <= self.r_fore * 1.15)
+
+    def vacate_mask(self, img: np.ndarray | None = None) -> np.ndarray:
+        """Rest pixels that must be replaced by fill: arm mask grown VACATE_PX where the bend weight is not ~0."""
+        if self._vac is None:
+            # the vacated footprint ignores the colour key: a warm-looking blade pixel (reflected wood) must
+            # still be replaced, or the old blade point stays behind as a grey speck
+            full = self.arm_mask(img) | self._blade_strip(None)
+            grown = self._dilate(full.astype(np.float32), VACATE_PX) > 0.5
+            self._vac = grown & (self.w_rest() > 0.12)
+        return self._vac
+
+    # ---- inverse map: destination pixel -> rest source pixel
+    def bend_coords(self, pose):
+        r = self.rest
+        e0, w0, t0 = r["elb"], r["wr"], r["tip"]
+        e1, w1, t1 = (np.array(pose[j], float) for j in ("elb", "wr", "tip"))
+        th_f = _ang(w1 - e1) - _ang(w0 - e0)
+        s_f = float(np.clip(np.hypot(*(w1 - e1)) / np.hypot(*(w0 - e0)), 0.6, 1.6))
+        d1 = (w1 - e1) / (np.hypot(*(w1 - e1)) + 1e-9)
+        delta = _ang(t1 - w1) - _ang(t0 - w0) - th_f
+        delta = (delta + math.pi) % (2 * math.pi) - math.pi
+        s_h = float(np.clip(np.hypot(*(t1 - w1)) / (s_f * np.hypot(*(t0 - w0))), 0.6, 1.6))
+        gx, gy = self.gx, self.gy
+        # wrist hinge: undo the hand rotation about the posed wrist (weight from the destination axial coordinate)
+        v = (gx - w1[0]) * d1[0] + (gy - w1[1]) * d1[1]
+        w2 = self._w(v, WRIST_RAMP)
+        px, py = _rot(-w2 * delta, gx - w1[0], gy - w1[1])
+        k = s_h ** (-w2)
+        px, py = w1[0] + px * k, w1[1] + py * k
+        # elbow bend: weight from the axial coordinate along the posed forearm
+        u = (px - e1[0]) * d1[0] + (py - e1[1]) * d1[1]
+        w = self._w(u, self.ramp)
+        qx, qy = _rot(-w * th_f, px - e0[0] - w * (e1[0] - e0[0]), py - e0[1] - w * (e1[1] - e0[1]))
+        k = s_f ** (-w)
+        sx, sy = e0[0] + qx * k, e0[1] + qy * k
+        return sx.astype(np.float32), sy.astype(np.float32)
+
+
+# exemplar inpainting (Criminisi priority, numpy only)
+def exemplar_inpaint(img: np.ndarray, hole: np.ndarray, forbid: np.ndarray, patch: int = 9,
+                     reach: int = 64) -> np.ndarray:  # fmt: skip
+    """Fill ``hole`` by copying whole patches from pixels that are neither hole nor ``forbid``.
+    Isophote-priority order keeps window bars and hair strands running through the hole."""
+    h, w = hole.shape
+    r = patch // 2
+    out = img.astype(np.float32).copy()
+    known = ~hole
+    conf = known.astype(np.float32)
+    src_ok = ~(hole | forbid)
+    pad = np.pad(out, ((r, r), (r, r), (0, 0)), mode="edge")
+    okp = np.pad(src_ok, r, mode="constant", constant_values=False)
+    # candidate centres: every patch cell is a valid source pixel
+    win = np.lib.stride_tricks.sliding_window_view(okp, (patch, patch)).reshape(h, w, -1).all(-1)
+    gray = lambda a: a @ np.array([0.299, 0.587, 0.114], np.float32)  # noqa: E731
+    hole = hole.copy()
+    while hole.any():
+        k = known.astype(np.float32)
+        kp = np.pad(k, 1)
+        front = hole & (
+            (kp[:-2, 1:-1] + kp[2:, 1:-1] + kp[1:-1, :-2] + kp[1:-1, 2:]) > 0
+        )
+        ys, xs = np.nonzero(front)
+        g = gray(out)
+        gp = np.pad(g, 1, mode="edge")
+        kk = np.pad(k, 1)
+        gx = np.where((kk[1:-1, 2:] * kk[1:-1, :-2]) > 0, (gp[1:-1, 2:] - gp[1:-1, :-2]) / 2, 0.0)
+        gy = np.where((kk[2:, 1:-1] * kk[:-2, 1:-1]) > 0, (gp[2:, 1:-1] - gp[:-2, 1:-1]) / 2, 0.0)
+        # normal of the fill front from the blurred known mask
+        km = Rig._blur3(Rig._blur3(k))
+        kmp = np.pad(km, 1, mode="edge")
+        nx = (kmp[1:-1, 2:] - kmp[1:-1, :-2]) / 2
+        ny = (kmp[2:, 1:-1] - kmp[:-2, 1:-1]) / 2
+        nn = np.hypot(nx, ny) + 1e-6
+        data = np.abs(-gy * nx / nn + gx * ny / nn) / 255.0 + 1e-3
+        cp = np.pad(conf, r, mode="constant")
+        csum = np.lib.stride_tricks.sliding_window_view(cp, (patch, patch)).sum((-1, -2)) / (patch * patch)
+        prio = csum[ys, xs] * data[ys, xs]
+        i = int(np.argmax(prio))
+        cy, cx = int(ys[i]), int(xs[i])
+        tp = pad[cy : cy + patch, cx : cx + patch]
+        tk = np.pad(known, r, constant_values=True)[cy : cy + patch, cx : cx + patch]
+        y0, y1 = max(0, cy - reach), min(h, cy + reach + 1)
+        x0, x1 = max(0, cx - reach), min(w, cx + reach + 1)
+        cyx = np.argwhere(win[y0:y1, x0:x1]) + (y0, x0)
+        if len(cyx) == 0:
+            raise RuntimeError("exemplar_inpaint: no source patch inside the search window")
+        idx_y = cyx[:, 0][:, None, None] + np.arange(patch)[None, :, None]
+        idx_x = cyx[:, 1][:, None, None] + np.arange(patch)[None, None, :]
+        cand = pad[idx_y, idx_x]  # N, p, p, 3 (padded coords == patch origin)
+        d2 = (((cand - tp[None]) ** 2).sum(-1) * tk[None]).sum((1, 2))
+        j = int(np.argmin(d2))
+        best = cand[j]
+        sel = ~tk
+        newp = tp.copy()
+        newp[sel] = best[sel]
+        pad[cy : cy + patch, cx : cx + patch] = newp
+        yy, xx = np.nonzero(sel)
+        gyy, gxx = yy + cy - r, xx + cx - r
+        ok = (gyy >= 0) & (gyy < h) & (gxx >= 0) & (gxx < w)
+        gyy, gxx = gyy[ok], gxx[ok]
+        out[gyy, gxx] = best[yy[ok], xx[ok]]
+        conf[gyy, gxx] = csum[cy, cx]
+        known[gyy, gxx] = True
+        hole[gyy, gxx] = False
+    return out
+
+
+def column_fill(img: np.ndarray, hole: np.ndarray, bad: np.ndarray) -> np.ndarray:
+    """Fill each hole pixel with the nearest usable pixel in its own column (above or below)."""
+    out = img.copy()
+    usable = ~(hole | bad)
+    h, w = hole.shape
+    for x in np.nonzero(hole.any(0))[0]:
+        ys = np.nonzero(usable[:, x])[0]
+        if len(ys) == 0:
+            continue
+        for y in np.nonzero(hole[:, x])[0]:
+            out[y, x] = img[ys[np.argmin(np.abs(ys - y))], x]
+    return out
+
+
+def build_plate(img: np.ndarray, rig: BendRig, patch: int = 7) -> np.ndarray:
+    """``img`` with the vacated footprint replaced by exemplar fill, in two passes.
+
+    Pass 1 refills the vacated sleeve stub from any non-arm pixel (jacket texture continues).
+    Pass 2 refills the hand, cuff and blade footprint with sleeve-coloured pixels forbidden as
+    sources: behind the hand is hair and shoji, never the jacket (the first version copied
+    sleeve chunks into the hole and read as a second sleeve)."""
+    mask = rig.arm_mask(img)
+    vac = rig.vacate_mask(img)
+    forbid = Rig._dilate(mask.astype(np.float32), 4) > 0.5
+    core = rig.core_mask(img)  # hand, cuff, guard, blade (not the sleeve stub)
+    core_v = vac & (Rig._dilate(core.astype(np.float32), VACATE_PX) > 0.5)
+    stub_v = vac & ~core_v
+    out = img.astype(np.float32).copy()
+    if stub_v.any():
+        out = exemplar_inpaint(out, stub_v, forbid | core_v, patch=patch)
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    sleeve_like = (r > 195) & (b < 92) & (g < 175) & ((r - b) > 110)
+    # the far half of the blade lies over a narrow lit shoji strip beside a wood bar: copy the nearest
+    # known pixel of the same column (a wide exemplar search copied the bar across the strip, a brown smudge)
+    wr, tip = rig.rest["wr"], rig.rest["tip"]
+    far = np.hypot(rig.gx - wr[0], rig.gy - wr[1]) > 0.55 * float(np.hypot(*(tip - wr)))
+    tip_v = core_v & far
+    if tip_v.any():
+        out = column_fill(out, tip_v, forbid | sleeve_like)
+    out = exemplar_inpaint(out, core_v & ~tip_v, forbid | sleeve_like, patch=patch)
+    a = np.maximum(Rig._blur3(vac.astype(np.float32)), vac.astype(np.float32))[..., None]
+    return img * (1 - a) + out * a
+
+
+def render_bend(plate: np.ndarray, idle: np.ndarray, rig: BendRig, pose: dict) -> np.ndarray:
+    """One frame: plate + the rest arm bent to ``pose``. ``idle`` supplies the arm pixels."""
+    if all(np.allclose(pose[j], rig.rest[j], atol=0.05) for j in JOINTS):
+        return idle.copy()
+    sx, sy = rig.bend_coords(pose)
+    arm = bilinear(idle, sx, sy)
+    mask = Rig._blur3(rig.arm_mask().astype(np.float32))
+    a = np.clip(bilinear(mask, sx, sy) * 1.3 - 0.15, 0.0, 1.0)
+    # the ramp slab is unbounded sideways and its inverse map folds: a far-away pixel can land on an arm
+    # source pixel (a stray copy of the dagger). Keep the arm layer within reach of the posed chain.
+    e1, w1, t1 = (np.array(pose[j], float) for j in ("elb", "wr", "tip"))
+    d1 = (w1 - e1) / (np.hypot(*(w1 - e1)) + 1e-9)
+    near = np.full(a.shape, 1e9, np.float32)
+    for p0, p1 in ((e1 + d1 * rig.ramp[0], e1), (e1, w1), (w1, t1)):
+        near = np.minimum(near, _seg_dist(rig.gx, rig.gy, p0, p1)[0])
+    a = (a * (1.0 - _smooth((near - 28.0) / 6.0)))[..., None]
+    return plate * (1 - a) + arm * a
+
+
 # ---------------------------------------------------------------- fx
 def load_fx(fx_dir: Path, size: tuple[int, int]) -> dict[int, Image.Image]:
     out = {}
@@ -481,8 +770,13 @@ def parse_radii(spec: str | None) -> dict:
 
 
 def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: bool = False,
-        fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False, matte: bool = True, radii: dict | None = None) -> dict:  # fmt: skip
+        fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False, matte: bool = True, radii: dict | None = None,
+        bend: bool = False, mask_poly: Path | None = None, gain: float = 1.0, write_track: Path | None = None) -> dict:  # fmt: skip
     track = load_track(track_path)
+    if gain != 1.0:
+        track = scale_track(track, gain)
+        if write_track is not None:
+            Path(write_track).write_text(json.dumps(track, indent=1) + "\n", encoding="utf-8")
     if radii:
         track["radii"] = {**track.get("radii", {}), **radii}
     fps = float(track.get("fps", 16))
@@ -492,14 +786,23 @@ def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: boo
         first = Image.open(srcs[0]).convert("RGB")
         if list(first.size) != list(track["size"]):
             raise ValueError(f"clip size {first.size} != track size {track['size']}")
-        rig = Rig(track, torso_from_joints(joints, first.size))
-        if matte:
-            rig.set_matte(np.asarray(first, dtype=np.float32))
         n = min(len(srcs), len(track["frames"]))
         ovs = load_fx(fx_dir, first.size) if fx else {}
+        if bend:
+            rig = BendRig(track, load_mask_poly(mask_poly))
+            idle0 = np.asarray(first, dtype=np.float32)
+            plate = build_plate(idle0, rig)
+        else:
+            rig = Rig(track, torso_from_joints(joints, first.size))
+            if matte:
+                rig.set_matte(np.asarray(first, dtype=np.float32))
         for i in range(n):
-            idle = np.asarray(Image.open(srcs[i]).convert("RGB"), dtype=np.float32)
-            res = render_frame(idle, rig, track["frames"][i])
+            if bend:  # one frozen source frame: the idle's own motion never reaches the arm or the fill
+                idle = idle0
+                res = render_bend(plate, idle0, rig, track["frames"][i])
+            else:
+                idle = np.asarray(Image.open(srcs[i]).convert("RGB"), dtype=np.float32)
+                res = render_frame(idle, rig, track["frames"][i])
             img = Image.fromarray(np.clip(np.rint(res), 0, 255).astype(np.uint8))
             if i in ovs:
                 tip = np.array(track["frames"][i]["tip"]) - rig.rest["tip"]
@@ -508,7 +811,7 @@ def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: boo
             if debug and i == 0:
                 dbg_idle = idle
         encode(tmp, out, fps)
-        if debug:
+        if debug and not bend:
             debug_strip(dbg_idle, rig, track, out.with_suffix(".bones.png"))
     return {"frames": n, "out": str(out)}
 
@@ -525,10 +828,15 @@ def main() -> int:
     ap.add_argument("--debug-bones", action="store_true")
     ap.add_argument("--radii", help="pixel capsule radii override, e.g. upper=20,fore=15,blade=24")
     ap.add_argument("--no-matte", action="store_true", help="skip the colour matte on the arm layer")
+    ap.add_argument("--bend", action="store_true", help="skin3: bend rig (forearm only) over one frozen plate")
+    ap.add_argument("--mask-poly", type=Path, help="rp-arm-mask@1 hand outline (bend mode)")
+    ap.add_argument("--gain", type=float, default=1.0, help="scale the track's motion about the rest pose")
+    ap.add_argument("--write-track", type=Path, help="write the gain-scaled track here (for the metrics)")
     a = ap.parse_args()
     r = run(a.clip, a.track, a.joints, a.out, fx=a.fx, fx_scale=a.fx_scale, fx_dir=a.fx_dir,
             debug=a.debug_bones, matte=not a.no_matte,
-            radii=parse_radii(a.radii))  # fmt: skip
+            radii=parse_radii(a.radii), bend=a.bend, mask_poly=a.mask_poly, gain=a.gain,
+            write_track=a.write_track)  # fmt: skip
     print(f"wrote {r['out']} ({r['frames']} frames)")
     return 0
 
