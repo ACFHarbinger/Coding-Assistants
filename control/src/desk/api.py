@@ -76,7 +76,7 @@ def claims(method: str, path: str) -> bool:
         return True
     if re.fullmatch(r"/tasks/[a-f0-9]{32}/answers", path) and method == "PUT":
         return True
-    if path in {"/media/verdict", "/media/seen"} and method == "POST":
+    if path in {"/media/verdict", "/media/seen", "/media/seen/dir"} and method == "POST":
         return True
     if path in {"/media/meta", "/media/meta/list", "/media/meta/suggest"} and method == "GET":
         return True
@@ -151,6 +151,11 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         tree = payload.get("worktree")
         return 200, media.mark_seen(str(payload.get("root") or ""), str(payload.get("path") or ""),
                                     str(tree) if tree else None), "application/json; charset=utf-8"
+    if method == "POST" and path == "/media/seen/dir":
+        payload = body or {}
+        tree = payload.get("worktree")
+        return 200, media.mark_dir_seen(str(payload.get("root") or ""), str(payload.get("dir") or ""),
+                                        str(tree) if tree else None, payload.get("recursive") is not False), "application/json; charset=utf-8"
     if method == "GET" and path == "/media/meta":
         return 200, meta.get((query.get("root") or [""])[0], (query.get("path") or [""])[0],
                              (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"

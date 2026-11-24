@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(dashboard,control): right-click "Mark all as read" on Review folders with a bulk `POST /media/seen/dir`. Agent: Claude (Fernandes's)
+
 - feat(art): Charlotte dataset v2 captions (`--captions v2`, `--stage`) with multi-character rows recaptioned (#180). Agent: Claude (Fernandes's)
 
 - feat(sim,data,ci): #181 — rp_sim applies hub content with `--hub` (clamped percent ceiling on player HP, wins-keyed ascension enemy_stat_pct on enemy HP), new `--balance-report` CLI over the profile presets (`rp-balance-report@1`, placeholder-flagged); `annex_wings.json` moved into `game/data/hub/` and validated by `rp_validate_hub` (`rp-annex-wings@1` + room-id cross-check vs capped_power.json); `rp_validate_hub` now also runs in the playtest-export workflow and export_linux.sh. Agent: Mistral (Fernandes's)

@@ -22,6 +22,7 @@ function routes(extra: Record<string, unknown> = {}) {
     }
     if (url.includes("/media/verdicts")) return json({ root: "clips", verdicts: { "take_seed7.ogv": { verdict: "maybe", note: "blade", watched_all: false, ts: 1 } } });
     if (url.includes("/media/info")) return json({ size: 1_200_000, record: { seed: 7, branch: "fast", fps: 16 } });
+    if (url.includes("/media/seen/dir") && method === "POST") return json({ root: "clips", dir: "cut", folders: 2, files: 5, marked: 4 });
     if (url.includes("/media/verdict") && method === "POST") return json({ ok: true, ...extra });
     return json({});
   });
@@ -47,6 +48,32 @@ describe("Review screen (clips and assets)", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Models" }));
     expect(screen.queryByText("take_seed7.ogv")).toBeNull();
     expect(screen.getByText("prop.glb")).toBeTruthy();
+  });
+
+  it("marks a whole folder as read from the right-click menu", async () => {
+    const spy = routes();
+    render(<Review initialLibrary="clips" />);
+    await waitFor(() => expect(screen.getByText("cut/")).toBeTruthy());
+    fireEvent.contextMenu(screen.getByText("cut/"));
+    const all = await screen.findByRole("menuitem", { name: /Mark all as read/ });
+    fireEvent.click(all);
+    await waitFor(() => expect(screen.getByText(/Marked 4 new of 5 files as read in 2 folders/)).toBeTruthy());
+    const call = spy.mock.calls.find(([url]) => String(url).includes("/media/seen/dir"));
+    expect(call).toBeTruthy();
+    const body = JSON.parse(String((call![1] as RequestInit).body));
+    expect(body).toMatchObject({ root: "clips", dir: "cut", recursive: true });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("offers the same menu for the folder being viewed and can limit it to that folder", async () => {
+    const spy = routes();
+    render(<Review initialLibrary="clips" />);
+    await waitFor(() => expect(screen.getByText("take_seed7.ogv")).toBeTruthy());
+    fireEvent.contextMenu(screen.getByText("take_seed7.ogv"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /only this folder/ }));
+    await waitFor(() => expect(spy.mock.calls.some(([url]) => String(url).includes("/media/seen/dir"))).toBe(true));
+    const call = spy.mock.calls.find(([url]) => String(url).includes("/media/seen/dir"));
+    expect(JSON.parse(String((call![1] as RequestInit).body))).toMatchObject({ dir: "", recursive: false });
   });
 
   it("opens a clip, shows its take record and posts the owner's verdict", async () => {

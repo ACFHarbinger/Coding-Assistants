@@ -272,6 +272,8 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [compareWatched, setCompareWatched] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
+  const [notice, setNotice] = useState("");
+  const [menu, setMenu] = useState<{ x: number; y: number; dirRel: string; label: string } | null>(null);
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -605,6 +607,51 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     setDir(dir.split("/").slice(0, -1).join("/"));
   };
 
+  const openFolderMenu = (event: React.MouseEvent, dirRel: string, label: string) => {
+    if (library === "packs") return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMenu({ x: Math.min(event.clientX, window.innerWidth - 280), y: Math.min(event.clientY, window.innerHeight - 110), dirRel, label });
+  };
+
+  const markFolderRead = async (dirRel: string, recursive: boolean) => {
+    setMenu(null);
+    setError("");
+    setNotice("");
+    try {
+      const out = await postJson<{ files: number; marked: number; folders: number }>("/media/seen/dir", {
+        root: library,
+        dir: dirRel,
+        recursive,
+        worktree: linkedWorktrees.length === 1 ? linkedWorktrees[0] : undefined,
+      });
+      setNotice(`Marked ${out.marked} new of ${out.files} files as read${recursive ? ` in ${out.folders} folder${out.folders === 1 ? "" : "s"}` : ""}`);
+      window.dispatchEvent(new Event(MEDIA_CHANGED));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "could not mark the folder as read");
+    }
+  };
+
+  useEffect(() => {
+    setNotice("");
+  }, [dir, library]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
   const segments = useMemo(() => (dir ? dir.split("/").filter(Boolean) : []), [dir]);
 
   const submit = async (verdict: Verdict["verdict"]) => {
@@ -859,6 +906,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
             type="button"
             className="quiet"
             aria-current={segments.length === 0 ? "true" : undefined}
+            onContextMenu={(event) => openFolderMenu(event, "", "/root")}
             onClick={() => {
               setOpen("");
               setCompare("");
@@ -877,6 +925,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                   type="button"
                   className="quiet"
                   aria-current={isLast ? "true" : undefined}
+                  onContextMenu={(event) => openFolderMenu(event, pathToHere, seg)}
                   onClick={() => {
                     setOpen("");
                     setCompare("");
@@ -925,6 +974,8 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                   key={name}
                   type="button"
                   className="quiet sm"
+                  title="Right-click for Mark all as read"
+                  onContextMenu={(event) => openFolderMenu(event, join(name), `${name}/`)}
                   onClick={() => {
                     setOpen("");
                     setCompare("");
@@ -940,6 +991,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
 
         <p className={error ? "error" : "ok"} role={error ? "alert" : undefined}>
           {error ||
+            notice ||
             (library === "packs"
               ? packListing
                 ? `${folderCount} folders, ${allCount} images${truncated ? " (list truncated)" : ""}`
@@ -1257,7 +1309,19 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
           </p>
         )}
 
-        <div className="thumb-grid" ref={gridRef} style={{ "--thumb-size": `${thumbPx}px`, marginTop: "0.75rem" } as React.CSSProperties}>
+        {menu && (
+          <div className="ctx-menu" role="menu" style={{ left: menu.x, top: menu.y }} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.preventDefault()}>
+            <div className="ctx-title">{menu.label}</div>
+            <button type="button" role="menuitem" onClick={() => void markFolderRead(menu.dirRel, true)}>
+              Mark all as read (with subfolders)
+            </button>
+            <button type="button" role="menuitem" onClick={() => void markFolderRead(menu.dirRel, false)}>
+              Mark only this folder as read
+            </button>
+          </div>
+        )}
+
+        <div className="thumb-grid" ref={gridRef} onContextMenu={(event) => openFolderMenu(event, dir, dir ? `${dir}/` : "/root")} style={{ "--thumb-size": `${thumbPx}px`, marginTop: "0.75rem" } as React.CSSProperties}>
           {filtered.map((item) => {
             const key = itemKey(item);
             const seed = extractSeed(item.name);
