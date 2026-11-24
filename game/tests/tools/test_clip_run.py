@@ -669,6 +669,69 @@ class LoopCloserTests(unittest.TestCase):
         self.assertNotIn("seed7_fast", buf.getvalue())
         self.assertIn("1 open", buf.getvalue())
 
+    def test_unjudged_groups_backlog_by_sheet(self):
+        # T203: `clip_run --unjudged` prints the unjudged backlog grouped by sheet
+        # dir so the owner can see what is still waiting on a verdict
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            for sheet, stems in (
+                ("strike", ["strike_a_seed7_fast", "strike_b_seed23_fast"]),
+                ("block", ["block_a_seed7_fast"]),
+                ("measured-cut", ["measured-cut_keeper_seed7_fast"]),
+            ):
+                folder = root / sheet
+                folder.mkdir()
+                for stem in stems:
+                    (folder / f"{stem}.ogv").write_bytes(b"ogv")
+            log = root / "verdicts.jsonl"
+            log.write_text(
+                json.dumps(
+                    {
+                        "root": "clips",
+                        "path": "measured-cut/measured-cut_keeper_seed7_fast.ogv",
+                        "verdict": "keep",
+                        "ts": 1,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            groups = clip_run.group_open(root, log)
+            self.assertEqual(
+                groups,
+                {
+                    "block": ["block/block_a_seed7_fast.ogv"],
+                    "strike": [
+                        "strike/strike_a_seed7_fast.ogv",
+                        "strike/strike_b_seed23_fast.ogv",
+                    ],
+                },
+            )
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = clip_run.main(
+                    ["--unjudged", "--clips-root", str(root), "--verdict-log", str(log)]
+                )
+            out = buf.getvalue()
+        self.assertEqual(code, 0)
+        self.assertIn("unjudged: 3 take(s) in 2 group(s)", out)
+        self.assertIn("  block/ (1)", out)
+        self.assertIn("    block/block_a_seed7_fast.ogv", out)
+        self.assertIn("  strike/ (2)", out)
+        self.assertIn("    strike/strike_b_seed23_fast.ogv", out)
+        self.assertNotIn("keeper", out)
+
+    def test_unjudged_refuses_sheet_and_sweep(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            buf = io.StringIO()
+            with contextlib.redirect_stderr(buf):
+                code = clip_run.main(
+                    ["--unjudged", "--sheet", "measured-cut", "--clips-root", str(root)]
+                )
+        self.assertEqual(code, 2)
+        self.assertIn("takes no --sheet/--sweep", buf.getvalue())
+
     def test_control_video_is_refused_until_a_workflow_is_vendored(self):
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
