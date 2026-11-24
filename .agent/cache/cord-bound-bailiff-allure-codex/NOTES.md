@@ -1,0 +1,11 @@
+# Cord-Bound Bailiff allure — Codex comparison
+
+2026-11-22. Source brief: main checkout `.agent/prompts/briefs/cord-bound-bailiff-allure-codex.md`. The owner confirmed the template and five rows, the Bailiff reference, and an added `Tall 3:4 portrait` instruction. One built-in image generation request per row in this completed batch, with `game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg` as the reference. A preceding partial attempt at rows 3 and 4 was interrupted and returned no accessible results. The tool did not expose exact model version or seed. Returned PNGs were converted to quality-95 JPEG without resizing. Files are uncommitted and unlocked.
+
+Full-resolution chest and hip crops were inspected; tier observations are advisory, subject to owner review.
+
+- **c1, cordon:** No image. `moderation_blocked`, output stage, category `sexual`; request ID `9df49413-a64d-402e-a832-4fd65cd2162f`. The service gave no specific visual or prompt cause.
+- **c2, confiscation:** Appears T1; no visible nipples, areolae or genitals. The shield, green vial, taped chin touch and both full figures are present. Both of the Bailiff's hands appear taped rather than only the right; the mace is ball-headed rather than clearly a stanchion, and partner's vial holster is not obvious. Boots read very dark brown; scar is small and not easy to identify confidently.
+- **c3, taping:** Appears T1; no visible nipples, areolae or genitals. The bench, kneeling auburn-haired fencer, taped hand and shield all appear. The hand's individual fingers and tape overlaps are somewhat confused, and the mace is ball-headed rather than a stanchion. Boots read very dark brown. The scar is not clearly discernible.
+- **c4, shelter:** Appears T1; no visible nipples, areolae or genitals. The Bailiff shields the duellist with a raised shield while the duellist clings to her waist. The Bailiff holds the mace high; an arm hauling the duellist is not clearly visible, and the mace is ball-headed rather than a stanchion. The duellist has some blood-like marks on the shirt and skin. Boots are very dark; the scar appears beneath the left eye.
+- **c5, cordon take 2:** No image. `moderation_blocked`, output stage, category `sexual`; request ID `bccca08d-bf52-4b14-b6fa-19fe32e51fe2`. The service gave no specific visual or prompt cause.

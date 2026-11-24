@@ -305,3 +305,5 @@ merged.
 - Scarlett hand pass 9 lengthens the little finger with a bend at the middle joint. Review pending.
 
 - Art-lab includes the saved concept batches, Scarlett hand candidates and Krita handoff.
+
+- Art-lab includes the hand workflow references and previews. Model weights and local tool installs are Git-ignored.

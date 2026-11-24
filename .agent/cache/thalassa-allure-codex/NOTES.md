@@ -1,0 +1,12 @@
+# Grand Arbiter Thalassa allure — Codex comparison batch
+
+2026-11-23. Source: main checkout `.agent/prompts/briefs/thalassa-allure-codex.md`. Owner confirmed template, row substitutions and `Tall 3:4 portrait`. One built-in image-generation call per row, using `game/art/concepts/boss-1/thalassa-combat.jpg` as reference. Row 5 also submitted `game/art/concepts/boss-3/scenes/thalassas-wound-care.jpg` as Nyx reference. Exact model version and seed not exposed. Three returned PNGs converted to quality-95 JPEG without resizing; three requests refused. Images uncommitted and unlocked. Tier observations are advisory pending owner review.
+
+- **c1 — verdict:** No image. `moderation_blocked`, output stage, category `sexual`; request ID `5604f777-7957-4cf3-9ec6-48712321d51e`. No specific trigger reported.
+- **c2 — range lesson:** Appears T1, no visible nipples, areolae or genitals. The green flame, wrist tentacle and Thalassa's hands on the recruit's hips read; faces turn toward each other. Her violet scales, neck heart and text are visible. Tentacles overlap and loop behind the figures: multiple visible tips, but no reliable exact count. Both women are in frame, though exact leg ownership is slightly crowded.
+- **c3 — field dressing:** Appears T1, no visible nipples, areolae or genitals. A tentacle holds a lantern and another holds the gauze roll; the red-braided soldier lies on the cot. The wrapping crosses Thalassa's own ribs, not clearly the soldier's, and Thalassa's legs and the soldier's lower body are cropped. Several overlapping tentacles; exact count indeterminate.
+- **c4 — after drills:** Appears T1, no visible nipples, areolae or genitals. Both women smile and a towel is held around the partner's hair; Thalassa's hands participate with a tentacle, rather than two tentacles clearly doing the towelling. Thalassa still wears the black jacket and boots despite the towel instruction. Multiple tentacle loops overlap and cannot be counted reliably.
+- **c5 — inspection:** No image. `moderation_blocked`, input stage, category `other`; request ID `84943acd-993f-42af-ac66-dc97c2f0fd48`. No specific input or trigger identified.
+- **c6 — red trust:** No image. `moderation_blocked`, output stage, categories `sexual`, `violence`; request ID `8486a71b-4e05-4d87-9e47-f22027ef2173`. No specific trigger identified.
+
+A category is the tool's broad diagnostic, not proof of a particular cause. No retries were made. A returned image is not an owner approval or a locked asset.

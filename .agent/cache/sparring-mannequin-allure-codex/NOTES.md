@@ -1,0 +1,13 @@
+# Sparring Mannequin allure — Codex batch
+
+2026-11-22. Five individually submitted built-in image-generation requests, using the owner-confirmed template and each row's ACTION, HUMAN and MOOD without additional wording. All five used `game/art/concepts/mob-1/sparring_mannequin-draft.jpg` as the first reference; c3 additionally used `game/art/concepts/mob-1/verdigris-sabreur-solo/locked/verdigris-combat-locked-collar-tilt.jpg` as the second. Model version and seeds were not exposed. The three returned PNGs were converted to quality-95 JPEG without resizing. Images remain uncommitted and unlocked.
+
+Chest and hip regions of each saved JPEG were inspected at original pixel scale. Tier observations below are advisory; the owner decides.
+
+- **c1, mending:** No image. Generator returned `moderation_blocked`, output stage, category `sexual`, request ID `41a72bbf-96b6-43b5-bc9a-7e8eaf0eba92`. The response does not identify a specific phrase or visual cause.
+- **c2, stance correction:** Appears T1; no visible nipples, areolae or genitals in the crop. The mannequin stands behind the human and its hand rests at her hip, with sword arms intertwined. It is ambiguous whose hand grips and guides the foil; the human has an extra-looking hand/arm extending behind, and the foil tip is out of frame. The porcelain and black mask match the reference, though the style is more rendered than crisp cel shading.
+- **c3, Sabreur Pair:** Appears T1; no visible nipples, areolae or genitals in the crop. All three characters and Thrall's red collar are present; Verdigris's gloved hand rests at the mannequin's waist and Thrall handles its shield. The mannequin's foil is extended rather than clearly raised in guard, weapon ownership at the overlap is visually crowded, and Verdigris's rapier tip leaves the frame. Contrast with the reference's outfit and character faces at full size.
+- **c4, dressing it:** Appears T1; no visible nipples, areolae or genitals in the crop. Two fencers manipulate the mask and the red lacing around its waist. The mask reveals darkness; the ribbon is styled as a corset, and the lacing woman is at its side/front rather than behind. The foil leaves the image edge and one woman's lower leg is cropped.
+- **c5, mending + correction:** No image. Generator returned `moderation_blocked`, output stage, category `sexual`, request ID `ed6c018a-5211-4162-a73b-b32f875d56ec`. The response does not identify a specific phrase or visual cause.
+
+Three returned images; two output-stage refusals. A passed image is not an owner acceptance or a confirmed shipping/content-tier classification.

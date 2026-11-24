@@ -1,0 +1,34 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "compare-original.png"
+    }
+  },
+  "2": {
+    "class_type": "MeshGraphormer-DepthMapPreprocessor",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "resolution": 512,
+      "mask_bbox_padding": 30,
+      "mask_type": "based_on_depth",
+      "mask_expand": 5,
+      "rand_seed": 88,
+      "detect_thr": 0.6,
+      "presence_thr": 0.6
+    }
+  },
+  "3": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "filename_prefix": "mesh-original"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# Charlotte hair-only comparison — batch 3
+
+2026-11-24. Owner confirmed six fresh comparison edits of d7a, d7b, d8a, d8b, d9a and d9b, after the prior f-pass was completed. Each built-in image-generation request used the exact Round 3 prompt from the brief and three references in order: its matching dataset `d` source, `r2/charlotte-confident-r2c-d2a.jpg`, and `ref/hair/user-hair-ref-nape-crop.png`. Six returned; no blocks. Exact model version and seed were not exposed. PNGs converted to quality-95 JPEG without resizing. Outputs are fresh art-lab review drafts, not edits of the earlier f-pass; no source or target was overwritten. Tier and match assessments are advisory, pending owner review.
+
+- **d7a:** Short front; some wisps reach the fur collar, but collar obscures any distinct fall behind the shoulder. Gold earrings retained. Outfit and cap largely match; image is reframed and the front shoe reaches the bottom edge. Appears T1.
+- **d7b:** Short front, with a few flipped tips behind the head over the collar; a hanging upper-back fall is not clearly visible. Earrings retained. Similar pose and coat, but the forward shoe is clipped by the bottom edge and rendering became more clean/cel-like. Appears T1.
+- **d8a:** Short bob, with a small shaggy tapered tail around the nape, but it barely reaches the shoulder and is not clearly an upper-back fall. Earrings retained; outfit, pose and spotlit stage broadly retained. Appears T1.
+- **d8b:** Short bob with wispy tips at nape; no distinct upper-back fall. Earrings and outfit details retained, but facial expression is flatter and front heel reaches the image edge. Appears T1.
+- **d9a:** Short sides and a few longer thin strands behind the neck, partly merging with the dark high collar; closest visible nape suggestion in this batch, though not a clear upper-back fall. Earrings and throne pose retained; the lower leg is cropped at the bottom as in the source. Appears T1.
+- **d9b:** Short sides with a small nape tuft visible against the throne, but no clearly separate fall to the upper back. Earrings and throne pose retained; lower leg is cropped at the bottom as in the source. Appears T1.
+
+No result is an unequivocal match for the locked target's longer back strands. All use more polished, simplified linework than the source to varying degrees, so inspect facial and fabric drift before selecting any. No image is locked or committed.

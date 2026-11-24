@@ -36,3 +36,11 @@ game/tools/art/lora_training/output/
 
 # Banned-tag rule local log (spec: log path is gitignored)
 config/banned_tags.log
+
+# Local hand workflow models and installed tools
+/.agent/cache/hand-workflows/models/
+/.agent/cache/hand-workflows/python/
+/.agent/cache/hand-workflows/vendor/
+/.agent/cache/hand-workflows/runtime/models/
+/.agent/cache/hand-workflows/runtime/custom_nodes/
+/.agent/cache/hand-workflows/runtime/user/
