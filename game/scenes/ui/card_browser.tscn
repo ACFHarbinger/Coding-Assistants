@@ -217,3 +217,51 @@ layout_mode = 2
 
 [node name="DeckFull" type="Label" parent="Root/Body/Inspector"]
 layout_mode = 2
+
+[node name="ClipPanel" type="PanelContainer" parent="Root/Body"]
+visible = false
+custom_minimum_size = Vector2(248, 0)
+layout_mode = 2
+
+[node name="ClipBox" type="VBoxContainer" parent="Root/Body/ClipPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ClipTitle" type="Label" parent="Root/Body/ClipPanel/ClipBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Stage" type="AspectRatioContainer" parent="Root/Body/ClipPanel/ClipBox"]
+custom_minimum_size = Vector2(224, 300)
+layout_mode = 2
+size_flags_vertical = 3
+ratio = 0.75
+
+[node name="Player" type="VideoStreamPlayer" parent="Root/Body/ClipPanel/ClipBox/Stage"]
+layout_mode = 2
+expand = true
+loop = true
+
+[node name="ClipId" type="Label" parent="Root/Body/ClipPanel/ClipBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="ClipMeta" type="Label" parent="Root/Body/ClipPanel/ClipBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="Controls" type="HBoxContainer" parent="Root/Body/ClipPanel/ClipBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayToggle" type="Button" parent="Root/Body/ClipPanel/ClipBox/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VariantNext" type="Button" parent="Root/Body/ClipPanel/ClipBox/Controls"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3

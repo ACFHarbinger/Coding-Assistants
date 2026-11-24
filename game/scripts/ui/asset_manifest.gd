@@ -7,6 +7,9 @@ const MANIFEST_PATH := "res://data/assets/manifest.json"
 
 static var _entries: Dictionary = {}
 static var _tiers: Dictionary = {}
+static var _statuses: Dictionary = {}
+static var _kinds: Dictionary = {}
+static var _meta: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _loaded: bool = false
 
@@ -19,6 +22,53 @@ static func get_asset_path(asset_id: String) -> String:
 static func get_tier(asset_id: String) -> String:
 	_ensure_manifest()
 	return str(_tiers.get(asset_id, ""))
+
+
+static func get_status(asset_id: String) -> String:
+	_ensure_manifest()
+	return str(_statuses.get(asset_id, ""))
+
+
+static func get_kind(asset_id: String) -> String:
+	_ensure_manifest()
+	return str(_kinds.get(asset_id, ""))
+
+
+static func get_asset_meta(asset_id: String) -> Dictionary:
+	_ensure_manifest()
+	var meta_val: Variant = _meta.get(asset_id, {})
+	if typeof(meta_val) == TYPE_DICTIONARY:
+		return (meta_val as Dictionary).duplicate()
+	return {}
+
+
+static func list_ids_by_kind(kind: String, required_status: String = "") -> PackedStringArray:
+	_ensure_manifest()
+	var ids: Array[String] = []
+	for id_val: Variant in _kinds.keys():
+		var id := str(id_val)
+		if str(_kinds.get(id, "")) != kind:
+			continue
+		if not required_status.is_empty() and str(_statuses.get(id, "")) != required_status:
+			continue
+		ids.append(id)
+	ids.sort()
+	return PackedStringArray(ids)
+
+
+static func load_video_stream(asset_id: String, require_locked: bool = false) -> VideoStreamTheora:
+	_ensure_manifest()
+	if not _entries.has(asset_id):
+		return null
+	if require_locked and str(_statuses.get(asset_id, "")) != "locked":
+		return null
+	var path := str(_entries[asset_id])
+	if path.is_empty() or not FileAccess.file_exists(path):
+		printerr("Warning: Manifest clip path '%s' does not exist for '%s'" % [path, asset_id])
+		return null
+	var stream := VideoStreamTheora.new()
+	stream.file = path
+	return stream
 
 
 static func load_texture(asset_id: String) -> Texture2D:
@@ -77,3 +127,18 @@ static func _ensure_manifest() -> void:
 					_tiers[id] = tier_val
 				else:
 					_tiers.erase(id)
+				var status_val: Variant = entry_val.get("status", "")
+				if typeof(status_val) == TYPE_STRING and not status_val.is_empty():
+					_statuses[id] = status_val
+				else:
+					_statuses.erase(id)
+				var kind_val: Variant = entry_val.get("kind", "")
+				if typeof(kind_val) == TYPE_STRING and not kind_val.is_empty():
+					_kinds[id] = kind_val
+				else:
+					_kinds.erase(id)
+				var meta := {}
+				for field in ["width", "height", "fps", "frames", "duration_s", "loop", "sha256", "provenance_id"]:
+					if entry_val.has(field):
+						meta[field] = entry_val[field]
+				_meta[id] = meta

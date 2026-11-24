@@ -50,6 +50,12 @@ ui.card_browser.face.abandon,Abandon:
 ui.card_browser.manifest,"Manifest ID: %s"
 ui.card_browser.deck.start,"Starting deck: %d"
 ui.card_browser.deck.full,"Full deck: %d"
+ui.card_browser.clip.title,Idle Clip
+ui.card_browser.clip.pause,Pause
+ui.card_browser.clip.play,Play
+ui.card_browser.clip.variant,"Take: %s"
+ui.card_browser.clip.meta,"%dx%d · %df @ %dfps · loop"
+ui.card_browser.clip.id,"Clip: %s"
 ui.settings.title,Settings
 ui.settings.display,Display
 ui.settings.audio,Audio
