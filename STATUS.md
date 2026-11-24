@@ -255,3 +255,5 @@ merged.
 - Scarlett hand pass 4 moves the thumb tip another 19 scene pixels up from pass 3. The review task links the scene and detail.
 
 - Scarlett hand pass 5 adjusts finger lengths, little-finger contour and thumb rotation from owner pose photos. Art-lab previews ready for review.
+
+- Scarlett hand pass 6 redraws the four fingers and outer palm contour on a separate layer over pass 5. Owner review pending.
