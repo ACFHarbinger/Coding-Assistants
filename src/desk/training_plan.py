@@ -9,7 +9,7 @@ from src.desk.scope import load_lock, models_root
 
 
 def _training_dir():
-    return repo_root() / "game" / "tools" / "art" / "lora_training"
+    return repo_root() / "pipeline" / "src" / "train" / "lora"
 
 
 def training_plan() -> dict:
@@ -32,7 +32,7 @@ def training_plan() -> dict:
         "trainer_present": trainer.is_file(),
         "dataset_dir": str(dataset),
         "dataset_present": dataset.is_dir(),
-        "command": "bash game/tools/art/lora_training/train_lora.sh",
+        "command": "bash pipeline/src/train/lora/train_lora.sh",
         "notes": [
             "train_lora.sh trains the U-Net only and leaves captions unshuffled.",
             "The wrapper is sized for one 24 GB card. The dashboard does not launch it.",
