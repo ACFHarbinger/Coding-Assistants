@@ -51,9 +51,10 @@ DEFAULT_FX_DIR = Path("game/art/concepts/cards/measured_cut-rig/fx")
 FX_TIMELINE = {5: "fx_smear_01.png", 6: "fx_smear_02.png", 7: "fx_smear_03.png", 8: "fx_impact_flash.png"}
 JOINTS = ("sho", "elb", "wr", "tip")
 # capsule radii as fractions of frame width (overridable by track["radii"] in pixels)
-DEFAULT_RADII_FRAC = {"upper": 0.050, "fore": 0.042, "blade": 0.030}
+DEFAULT_RADII_FRAC = {"upper": 0.042, "fore": 0.032, "blade": 0.020}
 FALLOFF = 2.0  # weight reaches 0 at FALLOFF x capsule radius
-EDGE = 1.25  # arm-layer alpha reaches 0 at EDGE x capsule radius
+EDGE = 1.15  # arm-layer alpha reaches 0 at EDGE x capsule radius
+EDGE_V = 1.5  # vacated (filled) region reaches 0 at EDGE_V x capsule radius
 
 
 # ---------------------------------------------------------------- track / joints io
@@ -142,6 +143,8 @@ class Rig:
         self.torso = torso
         self.gy, self.gx = np.mgrid[0:h, 0:w].astype(np.float32)
         self._rest_alpha = None
+        self._rest_vac = None
+        self.matte = None
 
     # capsule list: (a, b, radius, bone) for a pose
     def capsules(self, pose):
@@ -194,10 +197,56 @@ class Rig:
             n = self._bone_n(self.rest, gx, gy)
             nmin = np.minimum(n["U"], n["F"])
             a = _fall(nmin, EDGE)
+            if self.matte is not None:
+                core = 1.0 - _smooth((nmin - 0.45) / 0.35)  # inner part is always arm
+                a = a * np.maximum(core, self.matte)
             g_sho, g_torso = self._gate(self.rest, gx, gy)
             a = a * np.maximum(g_sho * g_torso, 0.0)
             self._rest_alpha = a.astype(np.float32)
         return self._rest_alpha
+
+    def rest_vacate(self):
+        """Region replaced by mirrored fill: a wider capsule than the arm layer, limited to
+        dilated matte pixels so unrelated hair/background inside the capsule stays put."""
+        if self._rest_vac is None:
+            n = self._bone_n(self.rest, self.gx, self.gy)
+            nmin = np.minimum(n["U"], n["F"])
+            v = _fall(nmin, EDGE_V)
+            g_sho, g_torso = self._gate(self.rest, self.gx, self.gy)
+            v = v * g_sho * g_torso
+            if self.matte is not None:
+                core = 1.0 - _smooth((nmin - 0.45) / 0.35)
+                pad = np.pad(self.matte, 2, mode="edge")
+                dil = np.max([pad[dy : dy + self.h, dx : dx + self.w] for dy in range(5) for dx in range(5)], axis=0)
+                v = v * np.maximum(core, dil)
+            self._rest_vac = v.astype(np.float32)
+        return self._rest_vac
+
+    def set_matte(self, img: np.ndarray, tol: float = 22.0, soft: float = 38.0) -> None:
+        """Colour matte from the rest frame: pixels whose colour is far from every colour
+        sampled along the arm axes (skin, sleeve, cuff, steel, grip) drop out of the arm layer,
+        so the window grid or hair beside the arm is not dragged along with it."""
+        pts = []
+        for a, b, r, _bone in self.capsules(self.rest):
+            for t in np.linspace(0.0, 1.0, 14):
+                c = a + (b - a) * t
+                nv = np.array([-(b - a)[1], (b - a)[0]])
+                nv = nv / (np.hypot(*nv) + 1e-6)
+                for off in (-0.5, 0.0, 0.5):
+                    q = c + nv * off * r
+                    x, y = int(np.clip(q[0], 0, self.w - 1)), int(np.clip(q[1], 0, self.h - 1))
+                    pts.append(img[y, x])
+        pal = np.array(pts, np.float32)
+        dmin = np.full((self.h, self.w), 1e9, np.float32)
+        for c in pal:
+            dmin = np.minimum(dmin, np.sqrt(((img - c) ** 2).sum(-1)))
+        m = 1.0 - _smooth((dmin - tol) / soft)
+        # 3x3 box blur so the matte edge is soft
+        pad = np.pad(m, 1, mode="edge")
+        m = sum(pad[dy : dy + self.h, dx : dx + self.w] for dy in range(3) for dx in range(3)) / 9.0
+        self.matte = m.astype(np.float32)
+        self._rest_alpha = None
+        self._rest_vac = None
 
     def bone_mats(self, pose):
         p = {j: np.array(pose[j], float) for j in JOINTS}
@@ -234,11 +283,11 @@ def bilinear(arr, sx, sy):
 def mirror_fill(img: np.ndarray, rig: Rig, rounds: int = 4) -> np.ndarray:
     """Idle frame with the rest-arm region replaced by mirrored same-frame neighbours.
 
-    Each vacated pixel is reflected across the nearest capsule edge (radius EDGE x r); a
+    Each vacated pixel is reflected across the nearest capsule edge (radius EDGE_V x r); a
     reflection that still lands in the arm region is reflected again (up to ``rounds``).
     Only pixels of ``img`` are used, never invented content.
     """
-    alpha = rig.rest_alpha()
+    alpha = rig.rest_vacate()
     sel = alpha > 1e-3
     ys, xs = np.nonzero(sel)
     px = xs.astype(np.float32)
@@ -256,7 +305,7 @@ def mirror_fill(img: np.ndarray, rig: Rig, rounds: int = 4) -> np.ndarray:
             # on the axis: reflect along the segment normal
             nx = np.where(ln > 1e-3, ex / np.maximum(ln, 1e-3), -(b[1] - a[1]) / (np.hypot(*(b - a)) + 1e-6))
             ny = np.where(ln > 1e-3, ey / np.maximum(ln, 1e-3), (b[0] - a[0]) / (np.hypot(*(b - a)) + 1e-6))
-            big_r = EDGE * r + 1.5
+            big_r = EDGE_V * r + 1.5
             better = nrm < best_n
             qx = np.where(better, cx + nx * (2 * big_r - d), qx)
             qy = np.where(better, cy + ny * (2 * big_r - d), qy)
@@ -367,7 +416,7 @@ def encode(frames_dir: Path, out: Path, fps: float) -> None:
 
 
 def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: bool = False,
-        fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False) -> dict:  # fmt: skip
+        fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False, matte: bool = True) -> dict:  # fmt: skip
     track = load_track(track_path)
     fps = float(track.get("fps", 16))
     with tempfile.TemporaryDirectory() as raw:
@@ -377,6 +426,8 @@ def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: boo
         if list(first.size) != list(track["size"]):
             raise ValueError(f"clip size {first.size} != track size {track['size']}")
         rig = Rig(track, torso_from_joints(joints, first.size))
+        if matte:
+            rig.set_matte(np.asarray(first, dtype=np.float32))
         n = min(len(srcs), len(track["frames"]))
         ovs = load_fx(fx_dir, first.size) if fx else {}
         for i in range(n):
@@ -405,9 +456,10 @@ def main() -> int:
     ap.add_argument("--fx-scale", type=float, default=0.5)
     ap.add_argument("--fx-dir", type=Path, default=DEFAULT_FX_DIR)
     ap.add_argument("--debug-bones", action="store_true")
+    ap.add_argument("--no-matte", action="store_true", help="skip the colour matte on the arm layer")
     a = ap.parse_args()
     r = run(a.clip, a.track, a.joints, a.out, fx=a.fx, fx_scale=a.fx_scale, fx_dir=a.fx_dir,
-            debug=a.debug_bones)  # fmt: skip
+            debug=a.debug_bones, matte=not a.no_matte)  # fmt: skip
     print(f"wrote {r['out']} ({r['frames']} frames)")
     return 0
 
