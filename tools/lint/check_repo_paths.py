@@ -5,7 +5,7 @@ Scans live docs, justfiles, CI workflows, scripts, pre-commit config, skills,
 and project configs for:
   1. Dead relative Markdown links (``dead-link``).
   2. Missing ``docs/mkdocs.yml`` nav targets (``mkdocs-nav``).
-  3. Re-introduced stale/retired paths after modularization S1-S8 & #168 (``stale-path``).
+  3. Re-introduced stale/retired paths after modularization S1-S9 & #168 (``stale-path``).
   4. Missing explicit repo-relative file paths in workflows, justfiles,
      pre-commit, CI scripts, and skills, plus missing ``res://test/`` targets
      (``missing-path``).
@@ -97,6 +97,19 @@ STALE_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"(?<!pipeline/data)(?:^|[\s`'\"(=/:])"
             r"generation/(?:llm|lora|eval|models-ledger\.csv|README\.md)"
+        ),
+    ),
+    (
+        "non-ComfyUI art tools moved to pipeline/src/assets/ and pipeline/test/assets/ (S9, #186)",
+        re.compile(
+            r"(?:^|[\s`'\"(=/:])"
+            r"(?:game/tools/art/(?:arm_skin_warp|arm_track_check|assets_status|blender|"
+            r"fx_over_idle|fx_over_idle_roster|icon_sheet|idle_loops|loop_seam|"
+            r"opentoonz|rig_cutout|rig_preview|roster_montage)\b|"
+            r"game/test/tools/(?:test_(?:arm_skin_warp|arm_track|assets_status|"
+            r"fx_over_idle|fx_over_idle_roster|idle_loops|loop_seam|rig_cutout|"
+            r"rig_preview|roster_montage)|_synthetic_clips)\.py|"
+            r"game/test/tools/fixtures/rig_rest\b)"
         ),
     ),
 )
