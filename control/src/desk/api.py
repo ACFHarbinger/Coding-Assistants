@@ -12,7 +12,7 @@ from src.desk.bible import bible
 from src.desk.browse import browse
 from src.desk.catalog import catalog
 from src.desk.gallery import image_file, list_dir
-from src.desk import media, tasks, worktrees
+from src.desk import media, meta, tasks, worktrees
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
@@ -77,6 +77,10 @@ def claims(method: str, path: str) -> bool:
     if re.fullmatch(r"/tasks/[a-f0-9]{32}/answers", path) and method == "PUT":
         return True
     if path in {"/media/verdict", "/media/seen"} and method == "POST":
+        return True
+    if path in {"/media/meta", "/media/meta/list", "/media/meta/suggest"} and method == "GET":
+        return True
+    if path in {"/media/meta", "/media/meta/sync"} and method == "POST":
         return True
     if path == "/blind" and method == "GET":
         return True
@@ -147,6 +151,21 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         tree = payload.get("worktree")
         return 200, media.mark_seen(str(payload.get("root") or ""), str(payload.get("path") or ""),
                                     str(tree) if tree else None), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/meta":
+        return 200, meta.get((query.get("root") or [""])[0], (query.get("path") or [""])[0],
+                             (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/meta/list":
+        return 200, meta.badges((query.get("root") or [""])[0], (query.get("dir") or [""])[0],
+                                (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
+    if method == "GET" and path == "/media/meta/suggest":
+        return 200, meta.suggestions(), "application/json; charset=utf-8"
+    if method == "POST" and path == "/media/meta":
+        payload = body or {}
+        tree = payload.get("worktree")
+        return 200, meta.save(str(payload.get("root") or ""), str(payload.get("path") or ""),
+                              str(tree) if tree else None, payload.get("overrides")), "application/json; charset=utf-8"
+    if method == "POST" and path == "/media/meta/sync":
+        return 200, meta.sync_curated(), "application/json; charset=utf-8"
     if method == "GET" and path == "/tasks":
         status = (query.get("status") or [""])[0] or None
         open_only = (query.get("open") or [""])[0] in {"1", "true", "yes"}
