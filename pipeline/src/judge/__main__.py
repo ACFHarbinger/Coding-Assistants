@@ -1,4 +1,4 @@
-"""Module entry point for ``python3 -m learned_judge``."""
+"""Module entry point for ``python3 -m pipeline.src.judge``."""
 
 from __future__ import annotations
 

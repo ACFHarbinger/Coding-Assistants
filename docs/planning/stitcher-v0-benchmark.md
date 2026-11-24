@@ -69,7 +69,7 @@ PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch reveal \
 
 - `ab_review.json` hides all method names and automated metrics from the reviewer.
 - `ab_key.json` keeps the randomized mapping separately until `reveal`.
-- `ratings.jsonl` appends `rp-stitch-ratings@1` records compatible with `tools/stitch_harness` and `tools/learned_judge`.
+- `ratings.jsonl` appends `rp-stitch-ratings@1` records compatible with `tools/stitch_harness` and `pipeline/src/judge`.
 
 ## 5. Honest Caveats & Next Steps
 

@@ -1,4 +1,4 @@
-"""CLI for ``python3 -m learned_judge {audit,benchmark,report}``."""
+"""CLI for ``python3 -m pipeline.src.judge {audit,benchmark,report}``."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="learned_judge", description="Stage 0-1 advisory learned judge")
+    parser = argparse.ArgumentParser(prog="pipeline.src.judge", description="Stage 0-1 advisory learned judge")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_audit = sub.add_parser("audit", help="Read-only Stage 0 label coverage & readiness audit")

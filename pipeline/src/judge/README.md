@@ -13,8 +13,8 @@ and shortcut probes.
 ## Usage
 
 ```bash
-PYTHONPATH=tools/learned_judge/src python3 -m learned_judge audit
-PYTHONPATH=tools/learned_judge/src python3 -m learned_judge benchmark
-PYTHONPATH=tools/learned_judge/src python3 -m learned_judge report --out docs/planning/learned-judge-stage0-1-report.md
-PYTHONPATH=tools/learned_judge/src python3 -m unittest discover -s tools/learned_judge/tests -p 'test_*.py'
+python3 -m pipeline.src.judge audit
+python3 -m pipeline.src.judge benchmark
+python3 -m pipeline.src.judge report --out docs/planning/learned-judge-stage0-1-report.md
+python3 -m unittest pipeline/tests/test_learned_judge.py -v
 ```

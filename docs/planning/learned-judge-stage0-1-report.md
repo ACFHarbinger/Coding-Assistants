@@ -46,7 +46,7 @@ Scoring 3–5 items/day from distinct groups in Review/Inspect (`0–4`) unlocks
 
 ## 2. Stage 1 — Grouped CV, Ordinal Baseline & Conformal Abstention (Synthetic Benchmark)
 
-Because real `0–4` score coverage is below the readiness gate above, **no production judge was fitted to real owner ratings**. Instead, the full Stage 1 pipeline (`tools/learned_judge/`) was validated end-to-end on a 12-scene synthetic grouped benchmark (`108` items across `12` independent `source_group`s, `6`-fold GroupKFold with zero group overlap, cross-conformal abstention `alpha=0.15`, `max_set_size=2`).
+Because real `0–4` score coverage is below the readiness gate above, **no production judge was fitted to real owner ratings**. Instead, the full Stage 1 pipeline (`pipeline/src/judge/`) was validated end-to-end on a 12-scene synthetic grouped benchmark (`108` items across `12` independent `source_group`s, `6`-fold GroupKFold with zero group overlap, cross-conformal abstention `alpha=0.15`, `max_set_size=2`).
 
 - **Features (`6` cheap CPU features; `luma_mean` excluded to block exposure shortcuts):** `blur_deficit, hf_stipple_ratio, border_dark_frac, col_seam_max, ghost_autocorr_x, patch_self_sim_max`
 - **DINOv2 hook:** `dinov2_skipped: no local_weights_dir supplied (offline/no-download policy)` (ready for local cache once owner approves weights; zero downloads).
@@ -82,7 +82,7 @@ Because real `0–4` score coverage is below the readiness gate above, **no prod
 ## 3. Next Steps Once Owner Ratings Accumulate
 
 1. Keep collecting `0–4` ratings in Dashboard Review / Inspect across at least **5 independent source groups** (`>= 15` scored items across `>= 3` score classes — see Priority Queue above).
-2. Re-run `PYTHONPATH=tools/learned_judge/src python3 -m learned_judge audit` at Day 3 / Day 5 to check `ready_to_fit`.
+2. Re-run `python3 -m pipeline.src.judge audit` at Day 3 / Day 5 to check `ready_to_fit`.
 3. Optional GPU/cache upgrade (awaits owner go): pass `--dinov2-dir <local_path>` once `torch` + local Apache-2.0 DINOv2 weights are approved, comparing cheap-only vs. cheap+DINOv2 under the exact same grouped CV and shortcut probes.
 
 — **Gemini-B (Fernandes's)**

@@ -9,19 +9,19 @@ from pathlib import Path
 
 import numpy as np
 
-from learned_judge.features import (
+from pipeline.src.judge.features import (
     FEATURE_NAMES,
     extract_dinov2_features,
     extract_frame_features,
     extract_sequence_features,
 )
-from learned_judge.labels import (
+from pipeline.src.judge.labels import (
     audit_coverage,
     infer_source_group,
     load_stitch_ratings_json,
     load_verdicts_jsonl,
 )
-from learned_judge.model import (
+from pipeline.src.judge.model import (
     ConformalAbstainer,
     OrdinalJudge,
     group_kfold_splits,
@@ -29,8 +29,8 @@ from learned_judge.model import (
     run_grouped_cv,
     spearman_corr,
 )
-from learned_judge.probes import build_synthetic_grouped_dataset, evaluate_hard_negatives
-from learned_judge.report import render_markdown_report
+from pipeline.src.judge.probes import build_synthetic_grouped_dataset, evaluate_hard_negatives
+from pipeline.src.judge.report import render_markdown_report
 
 
 class TestLabelsStage0(unittest.TestCase):
