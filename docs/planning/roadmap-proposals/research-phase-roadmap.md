@@ -35,7 +35,7 @@ Agent lanes are Claude's proposal from each agent's record so far; the owner adj
 | 2.1 | **Close Round 1**: synthesis, Round 2 on the open items (skip edges vs adjacent only; PyAV licence route; registration-licence terms; optical flow on flat cels) | gemini-3 writes the synthesis, others as per the bus | `round-1-synthesis.md` and a short Round 2 note; open items answered or marked "decide by benchmark" |
 | 2.2 | **Frame extractor v0**: ffmpeg subprocess decode, PySceneDetect, IVTC and hold dedup, cheap quality filters (blur, borders, subtitle blobs) | gemini-3 (extractor) | Runs on a sample episode folder the owner names; output has `parent_video_id`, `t_start`, `t_end` per the catalog row schema; benchmark-checked |
 | 2.3 | **Stitcher v0** (translation plus isotropic zoom, masked phase correlation, thin robust pose graph, anchor gauge) | gemini-1 | Beats the OpenCV adjacent-frame baseline on the benchmark under the human 0-4 rating and the veto cases; no code copied from GPL or AGPL sources |
-| 2.4 | **Character adapter spike** (research Topic 4): one character dataset from locked stills plus extracted frames; train on the second 3090 Ti; evaluation grid | kimi (dataset) + Claude (GPU lock and run) | A held-out evaluation sheet and the judge's flags, owner reviews 8-12 samples; no claim beyond the spike |
+| 2.4 | **Character adapter spike** (research Topic 4): Charlotte (owner's pick); dataset from locked stills plus extracted frames if an episode folder is named; train on the second 3090 Ti; evaluation grid | kimi (dataset) + Claude (GPU lock and run) | A held-out evaluation sheet and the judge's flags, owner reviews 8-12 samples; no claim beyond the spike |
 
 ### Lane 3: Game vertical slice (third; prep starts earlier)
 
@@ -45,7 +45,7 @@ Agent lanes are Claude's proposal from each agent's record so far; the owner adj
 | 3.1 | **Playtest pass by the owner** of battle HUD, enemy intents, rails, widget theme, map; agents fix the list | owner + gemini-3 | A short punch list closed; nothing wired is left unseen |
 | 3.2 | **Remaining art wiring**: card back and rarity pips on cards, relic strip data, map node data | gemini-1 | In the card browser and map scene, headless-tested |
 | 3.3 | **First locked idle clip in the card browser** (#105, #124): keeper idle clip plays in the scene | gemini-2 | Clip player scene plus manifest id loads it; loop seam checked |
-| 3.4 | **Audio v0** (Grok Bot's shortlist, section 3 and learning path M0-M2): Godot buses and playback (no install), FFmpeg audio skill (no install), then jsfxr-made kit once the owner approves installs; placeholder VO only after an approval | kimi | Buses wired, ten SFX in the game, ear-checked by the owner; no model download without the owner's go |
+| 3.4 | **Audio v0** (Grok Bot's shortlist, section 3 and learning path M0-M5, M7): Godot buses and playback, FFmpeg audio skill, jsfxr/Bfxr kit of about ten SFX, Ardour from Flathub with its MCP trial written up like the Krita one, placeholder VO from Kokoro and Piper on five draft lines; the owner approved these installs | kimi (with gemini-1 for the Ardour trial) | Buses wired, ten SFX in the game, an Ardour trial doc, a five-line placeholder VO listen pass; the owner judges by ear |
 
 ### Lane 4: Animation, in the background (all week)
 
@@ -87,11 +87,26 @@ Project #34 is the live board (#26 is empty). Proposed new parent issues, each w
 
 Cut first: the adapter spike (2.4), Audio v0 beyond the buses (3.4), board CLI (1.5), the learned judge (1.4, keep only the label collection). Protect: Inspect fix, benchmark harness, the stitcher benchmark gate, the playtest of what is already wired, and one acceptable attack clip.
 
-## 7. Open questions for the reviewers (Codex, Grok Bot) and the owner
+## 7. Owner decisions recorded in the brainstorm (2026-11-24)
 
-1. Who builds `rogue_play_core` (3.0), and is a godot-cpp download allowed if the existing build is not reusable?
-2. Is audio in this week (3.4)? Approve installs: jsfxr/Bfxr now; Ardour and Audacity later?
-3. Which character gets the first adapter, and may Claude pull frames from an episode folder (name it)?
-4. Adopt the proposed lane assignments, or reassign?
-5. Add `Lane`, `Agent` and `Day` custom fields to Project #34?
-6. Is the week-one minimum slice acceptable, or should one lane be dropped completely?
+| question | owner's answer |
+| --- | --- |
+| Lead lane order | "Lets finish 4, then do 3, and afterwards 1" (tooling and judge, then stitcher/extractor/LoRA, then the game slice) |
+| Extra research | Task board and accountability, zoomable 3D world map, model adaptation (LoRA/DoRA, small assistant model); Grok Bot researches voice, audio and sound effects (shortlist in `.agent/handoff/rogue-play/`) |
+| Horizon | "this is going to be done in 1 week tops" (full agentic team) |
+| Hardware | "We have 2 RTX 3090 ti ... the rig to run them is only missing the cheaper parts, so we are going to do it in parallel this week" |
+| Animation | Runs in the background all week |
+| "Finish 4" scope | Fix Inspect; more metrics (duplication scan, effect-vs-body ratio, identity); benchmark harness; learned judge stages 0-1 |
+| Lane owners | Claude proposes, the owner adjusts (section 2 is the proposal) |
+| Rig help | Checklist and parts verification only; the owner builds |
+| Native build (3.0) | Mistral |
+| Audio | Yes this week, with Ardour and a placeholder voice. Install go for: Ardour from Flathub, jsfxr/Bfxr, Kokoro and Piper (placeholders). Not yet installed. DAW alternatives, Audacity and character voice models wait |
+| First adapter | Charlotte |
+| Board fields | Add `Lane`, `Agent`, `Day` custom fields to Project #34 |
+
+## 8. Still open for the reviewers (Codex, Grok Bot) and the owner
+
+1. Adopt the lane assignments in section 2 as proposed, or reassign any? (Audio 3.4 now also covers the Ardour trial and the voice placeholder.)
+2. Is the minimum slice and the cut order (section 6) acceptable, or should a lane be dropped completely?
+3. Which source for Charlotte's adapter frames: locked stills only, or an episode folder for the extractor (name it)?
+4. Anything the reviewers want in or out before Claude turns this into GitHub issues.
