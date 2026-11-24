@@ -1,0 +1,26 @@
+{
+ "warp_tip": {
+  "path_px": 111.8,
+  "extent_px": [
+   14.4,
+   53.7
+  ],
+  "max_from_rest_px": 34.3
+ },
+ "blender_tip": {
+  "path_px": 768.1,
+  "extent_px": [
+   226.6,
+   196.6
+  ],
+  "max_from_rest_px": 225.0
+ },
+ "blender_wrist": {
+  "path_px": 293.6,
+  "extent_px": [
+   95.9,
+   75.8
+  ],
+  "max_from_rest_px": 95.5
+ }
+}
