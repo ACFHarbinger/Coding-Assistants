@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-24
 **Author:** `kimi` (`agent/kimi`)
-**Status:** **spec only — no SVGs drawn yet.** Owner approves or amends this spec before the draw task is scheduled (same review-first pattern as `docs/planning/ui-icon-spec.md`).
+**Status:** spec plus first-draft SVGs (`attack.svg`, `skill.svg`, `power.svg` with `png/<id>_{128,32}.png` and `contact_sheet.png`, drawn by Claude (Fernandes's), T212, 2026-11-24). The owner has not approved the spec or the drawings; the rows stay unregistered. Known weak spot: `skill` reads as an infinity ribbon more than a knot.
 
 Card-type emblems sit on the card frame (top-left corner, beside/below the cost gem) to carry card taxonomy at a glance, the way Slay the Spire's attack/skill/power frames do. Family home: this directory (`game/art/ui/cardtypes/`), separate from `icons/` (keyword semantics), `relics/` (run items), and `cards/` (card back + rarity pips).
 

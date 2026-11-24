@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- skill: card-type emblem, closed symmetrical figure-eight knot drawn as a thick ribbon (spec 3.2, T212). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- ink outline of the ribbon -->
+  <path d="M 64 64 C 64 28, 114 28, 114 64 C 114 100, 64 100, 64 64 C 64 28, 14 28, 14 64 C 14 100, 64 100, 64 64 Z"
+        fill="none" stroke="#1E1824" stroke-width="24" stroke-linejoin="round"/>
+  <!-- ribbon body -->
+  <path d="M 64 64 C 64 28, 114 28, 114 64 C 114 100, 64 100, 64 64 C 64 28, 14 28, 14 64 C 14 100, 64 100, 64 64 Z"
+        fill="none" stroke="#8F4B88" stroke-width="16" stroke-linejoin="round"/>
+  <!-- lower-right shadow band -->
+  <path d="M 114 64 C 114 100, 64 100, 64 64" fill="none" stroke="#5C2A5A" stroke-width="7" stroke-linecap="round" transform="translate(0 4)"/>
+  <path d="M 64 64 C 64 100, 14 100, 14 64" fill="none" stroke="#5C2A5A" stroke-width="7" stroke-linecap="round" transform="translate(0 4)"/>
+  <!-- upper-left highlight -->
+  <path d="M 18 58 C 22 40, 46 36, 58 52" fill="none" stroke="#D98CD2" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 70 52 C 82 36, 106 40, 110 58" fill="none" stroke="#D98CD2" stroke-width="4" stroke-linecap="round"/>
+  <!-- crossing gleam -->
+  <circle cx="64" cy="64" r="6" fill="#16192E" stroke="#1E1824" stroke-width="2"/>
+  <circle cx="62" cy="62" r="3" fill="#FFF5E4"/>
+</svg>
