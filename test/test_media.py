@@ -46,6 +46,7 @@ class MediaTests(unittest.TestCase):
             "ROGUE_PLAY_MEDIA_CONCEPTS": str(base / "missing"),
             "ROGUE_PLAY_MEDIA_UI": str(self.ui),
             "ROGUE_PLAY_MEDIA_ART_MODELS": str(self.art_models),
+            "ROGUE_PLAY_MEDIA_OUTFITS": str(base / "outfits"),
         })
         env.start()
         self.addCleanup(env.stop)

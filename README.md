@@ -84,6 +84,47 @@ worktree id and relative path). Listings set `reviewed` (has a verdict) and
 `seen` (opened) on each file. Pack stills are not counted and are not recorded
 as seen.
 
+### Outfit batches root and Review metadata
+
+`outfits` is an extra, read-only media root outside the repo: the outfit-mining
+full pass at `~/.rp-staging/outfit-mining/fullpass` (override with
+`ROGUE_PLAY_MEDIA_OUTFITS`). Only its `curated/` and `batches/` folders are
+reachable. It is the same for every worktree, so its listings, verdicts, seen
+records and metadata carry no worktree id.
+
+Owner metadata per Review item lives in `$ROGUE_PLAY_DATA/media/meta.jsonl`
+(append-only, beside `verdicts.jsonl`, tagged with the worktree like verdicts;
+the newest row per item wins). Fields: `characters`, `series`, `concepts`,
+`tags`, `labels`, `tier` (T0/T1/T2) and `note`. A saved field is a manual
+override and always wins; leaving it out of the next save resets it to
+automatic. Automatic values come from the curated index
+(`curated/index.json`) and the batch manifests (`batches/*/batch.json`).
+
+- `GET /media/meta?root=&path=[&worktree=]`: `auto`, `manual`, `effective`, and
+  read-only `info` (caption, warnings, school flag, allowed target tiers).
+- `POST /media/meta` `{root, path, worktree?, overrides}`: saves the full
+  override set. When the image maps to a curated record, it also exports every
+  override to `curated/overrides.json` (keyed by curated id) and runs
+  `ROGUE_PLAY_OUTFIT_SCRIPTS/curated_sync.py` (default
+  `~/.rp-staging/outfit-mining/scripts`), so `curated_query.py --character …`
+  sees the owner's values first.
+- `GET /media/meta/list?root=&dir=`: per-image tier (and whether it is manual),
+  school-uniform flag, warnings and manual fields, for grid badges.
+- `GET /media/meta/suggest`: autocomplete values. `POST /media/meta/sync`
+  re-exports and re-syncs.
+
+CLI (no server needed):
+
+```bash
+PYTHONPATH=control python3 -m src.main meta show --root outfits --path batches/batch-01/<file>.jpg
+PYTHONPATH=control python3 -m src.main meta sync
+PYTHONPATH=control python3 -m src.main meta batch-task --dir batches/batch-02 --by rogue-play
+```
+
+`meta batch-task` files an owner task whose Go link is
+`#/review?library=outfits&dir=<folder>`, with the T2 and school-flag counts in
+the description. Task items also accept `<tree>:outfits:<path>`.
+
 ## Accounts and transport
 
 Bootstrap the first owner locally before using the API:

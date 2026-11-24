@@ -13,7 +13,7 @@ from src.desk.networks import network_plans
 from src.desk.stats import current_report
 from src.metrics.report import weekly_report
 from src.pipeline.store import JobStore
-from src.desk import tasks
+from src.desk import meta, tasks
 from src.workflows.check import check_workflows
 
 
@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("report", help="Print the weekly telemetry and ledger report")
     sub.add_parser("workflows", help="Check pinned ComfyUI workflows against the model lock")
     tasks.add_cli_parsers(sub)
+    meta.add_cli_parsers(sub)
     args = parser.parse_args(argv)
     if args.command == "serve":
         serve_main(["--host", args.host, "--port", str(args.port),
@@ -55,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "task":
         return tasks.run_cli(args)
+    if args.command == "meta":
+        return meta.run_cli(args)
     report = check_workflows()
     print(json.dumps(report, indent=2))
     return 0 if report["ok"] else 1

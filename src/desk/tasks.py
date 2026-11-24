@@ -71,7 +71,7 @@ _ALLOWED_ROUTES = {
     "queue",
 }
 
-_MEDIA_ROOTS = {"concepts", "clips", "models", "ui", "art_models"}
+_MEDIA_ROOTS = {"concepts", "clips", "models", "ui", "art_models", "outfits"}
 
 _ROOT_PREFIXES = (
     ("game/art/concepts/", "concepts"),
@@ -84,6 +84,7 @@ _ROOT_PREFIXES = (
     ("art_models/", "art_models"),
     ("clips/", "clips"),
     ("models/", "models"),
+    ("outfits/", "outfits"),
 )
 
 
@@ -199,7 +200,7 @@ def parse_item(raw: str) -> dict:
         if root is None:
             raise JobError(
                 "item path must be under game/art/concepts, game/art/ui, game/art/models, "
-                "temp/renders/clips, or temp/renders/models"
+                "temp/renders/clips, temp/renders/models, or outfits/"
             )
     rel = "/".join(p for p in rel.split("/") if p)
     if not rel or len(rel) > _PATH or not _PATH_RE.fullmatch(rel):
@@ -227,7 +228,7 @@ def _items(raw: object) -> list[dict]:
         rel = "/".join(p for p in str(entry.get("path") or "").split("/") if p)
         root = str(entry.get("root") or "").strip()
         if root not in (_MEDIA_ROOTS | {""}):
-            raise JobError("item root must be concepts, ui, art_models, clips or models")
+            raise JobError("item root must be concepts, ui, art_models, clips, models or outfits")
         if not rel or len(rel) > _PATH or ".." in rel.split("/") or not _PATH_RE.fullmatch(rel):
             raise JobError("invalid item path")
         item = {"worktree": tree, "path": rel}
@@ -248,7 +249,8 @@ def link_from_items(items: list[dict]) -> str:
             trees.append(tree)
     roots = {item.get("root") or "" for item in items}
     roots.discard("")
-    parts = [f"worktree={','.join(trees)}"]
+    # The outfits root sits outside the repo and is the same for every worktree.
+    parts = [] if roots == {"outfits"} else [f"worktree={','.join(trees)}"]
     if len(roots) == 1:
         root = next(iter(roots))
         parts.append(f"library={root}")
