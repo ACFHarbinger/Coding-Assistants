@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- draw_orb: card-draw relic (rules-v0.md Q1 draw pile, T202 round 2).
+     Navy crystal orb holding a white card silhouette; distinct from
+     ui.icon.draw (fanned cards) by the orb silhouette. 128x128, 8px padding,
+     4px/2.5px ink, 315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- crystal orb body -->
+  <circle cx="64" cy="68" r="44" fill="#252A4A" stroke="#1E1824" stroke-width="4"/>
+  <!-- lower-right hard cel shadow band inside the orb -->
+  <path d="M96,44 A44,44 0 0 1 66,112 C88,104 104,88 104,66 C104,58 101,50 96,44 Z" fill="#16192E"/>
+  <!-- stored card silhouette -->
+  <rect x="50" y="46" width="28" height="40" rx="3" fill="#FFF5E4" stroke="#1E1824" stroke-width="3"/>
+  <line x1="55" y1="56" x2="73" y2="56" stroke="#1E1824" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="55" y1="64" x2="73" y2="64" stroke="#1E1824" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="55" y1="72" x2="67" y2="72" stroke="#1E1824" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- upper-left cel highlight -->
+  <path d="M36,48 A32,32 0 0 1 72,30" fill="none" stroke="#3E4878" stroke-width="6" stroke-linecap="round"/>
+  <!-- crisp ivory gleam -->
+  <polyline points="34,60 40,48" fill="none" stroke="#FFF5E4" stroke-width="4" stroke-linecap="round"/>
+</svg>

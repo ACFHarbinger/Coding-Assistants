@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- hex_ward: status/weak warding relic (rules-v0.md Q10 status primitive,
+     T202 round 2). Hanging navy ward tag with a crimson broken-hex glyph and
+     mustard string. 128x128, 8px padding, 4px/2.5px ink, 315deg up-left
+     cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- hanging string -->
+  <path d="M64,14 C58,20 58,26 64,30 C70,26 70,20 64,14 Z" fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <line x1="64" y1="30" x2="64" y2="38" stroke="#D69A3A" stroke-width="4" stroke-linecap="round"/>
+  <!-- ward tag body -->
+  <path d="M44,38 L84,38 L84,96 L64,112 L44,96 Z" fill="#252A4A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- lower-right hard cel shadow on the tag -->
+  <polygon points="74,42 80,46 80,94 70,104 72,66" fill="#16192E"/>
+  <!-- crimson broken-hex ward glyph -->
+  <polygon points="64,50 78,58 78,74 64,82 50,74 50,58" fill="none" stroke="#C9366E" stroke-width="4" stroke-linejoin="round"/>
+  <line x1="58" y1="52" x2="70" y2="80" stroke="#C9366E" stroke-width="4" stroke-linecap="round"/>
+  <!-- upper-left cel highlight -->
+  <polyline points="50,46 50,70" fill="none" stroke="#3E4878" stroke-width="5" stroke-linecap="round"/>
+  <!-- crisp ivory gleam -->
+  <polyline points="46,52 46,62" fill="none" stroke="#FFF5E4" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
