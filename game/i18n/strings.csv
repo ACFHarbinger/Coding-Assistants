@@ -17,6 +17,7 @@ ui.menu.quit,Quit
 ui.menu.return_menu,Return to Menu
 ui.menu.prototype_pa,P-A Allure
 ui.menu.prototype_pb,P-B Stance
+ui.menu.annex,The Annex
 ui.card_browser.title,Card Browser
 ui.card_browser.count,"%d cards"
 ui.card_browser.filter.all,All Cards

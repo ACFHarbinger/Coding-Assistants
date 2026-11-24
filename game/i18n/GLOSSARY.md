@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (116), `card.` (89), `battle.` (79). Total keys: 284.
+Prefixes present: `ui.` (130), `card.` (89), `battle.` (79). Total keys: 298.
 
 ## ui.
 
@@ -30,6 +30,7 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.menu.return_menu | Return to Menu | |
 | ui.menu.prototype_pa | P-A Allure | |
 | ui.menu.prototype_pb | P-B Stance | |
+| ui.menu.annex | The Annex | |
 | ui.card_browser.title | Card Browser | |
 | ui.card_browser.count | %d cards | |
 | ui.card_browser.filter.all | All Cards | |
@@ -129,6 +130,19 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.icon.charge | Charge | |
 | ui.icon.target_single | Single target | |
 | ui.icon.target_all | All targets | |
+| ui.annex.title | The Annex (camp) | |
+| ui.annex.scrip | Annex Scrip: %d | |
+| ui.annex.seals | Exam Seals: %d | |
+| ui.annex.meter | Charlotte and Scarlett: bond | |
+| ui.annex.meter_hint | Fight together to reach level %d. | |
+| ui.annex.meter_full | Bond complete for now. | |
+| ui.annex.gallery | Scenes | |
+| ui.annex.slot_locked | Locked: bond level %d | |
+| ui.annex.slot_fallback | Still pending (T1 slot) | |
+| ui.annex.slot.field_notes | Field notes | |
+| ui.annex.slot.marginalia | Marginalia | |
+| ui.annex.slot.rest_hours | Rest hours | |
+| ui.annex.slot.duet | Duet | |
 
 ## card.
 
