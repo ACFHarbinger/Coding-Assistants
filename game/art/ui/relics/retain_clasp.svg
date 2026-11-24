@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- retain_clasp: retain relic (rules-v0.md Q3 retain ability, T202 round 2).
+     Gold clasp band pinning the top of a navy card; distinct from
+     ui.icon.retain (held card with pin glyph) by the clamp silhouette.
+     128x128, 8px padding, 4px/2.5px ink, 315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- pinned card -->
+  <rect x="36" y="26" width="56" height="78" rx="6" fill="#252A4A" stroke="#1E1824" stroke-width="4"/>
+  <!-- lower-right hard cel shadow on the card -->
+  <polygon points="78,30 88,38 88,100 78,104" fill="#16192E"/>
+  <!-- card face lines -->
+  <line x1="46" y1="72" x2="82" y2="72" stroke="#3E4878" stroke-width="3" stroke-linecap="round"/>
+  <line x1="46" y1="82" x2="74" y2="82" stroke="#3E4878" stroke-width="3" stroke-linecap="round"/>
+  <!-- gold clasp band across the card top -->
+  <rect x="28" y="36" width="72" height="20" rx="8" fill="#D69A3A" stroke="#1E1824" stroke-width="4"/>
+  <rect x="34" y="40" width="34" height="7" rx="3.5" fill="#F2C56B"/>
+  <!-- clasp rivets -->
+  <circle cx="42" cy="46" r="3.5" fill="#1E1824"/>
+  <circle cx="86" cy="46" r="3.5" fill="#1E1824"/>
+  <!-- clasp tail hanging at the right -->
+  <polygon points="92,56 104,56 100,84 88,80" fill="#9A661C" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+  <!-- crisp ivory gleam on the clasp -->
+  <polyline points="38,42 52,40" fill="none" stroke="#FFF5E4" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

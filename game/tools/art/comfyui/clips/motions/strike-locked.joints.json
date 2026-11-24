@@ -1,0 +1,83 @@
+{
+  "format": "rp-still-joints@1",
+  "source": "game/art/concepts/cards/strike-locked.jpg",
+  "source_size": [
+    720,
+    1280
+  ],
+  "note": "OpenPose-18 joints eyeballed by kimi (T201) from the locked still, as picture fractions of the source, and cross-checked against strike_blade-guard_idle-breeze_seed7_fast.ogv frame 0 (480x848). Image-left = her right (katana arm, raised behind her). Used by clip_arm_energy.py (T201) for arm-region motion-energy boxes. Approximate: measured by eye, not pose-estimator output.",
+  "joints": {
+    "nose": [
+      0.412,
+      0.252
+    ],
+    "neck": [
+      0.458,
+      0.277
+    ],
+    "Rsho": [
+      0.310,
+      0.370
+    ],
+    "Relb": [
+      0.130,
+      0.295
+    ],
+    "Rwr": [
+      0.238,
+      0.246
+    ],
+    "Lsho": [
+      0.597,
+      0.301
+    ],
+    "Lelb": [
+      0.708,
+      0.383
+    ],
+    "Lwr": [
+      0.868,
+      0.500
+    ],
+    "Rhip": [
+      0.326,
+      0.512
+    ],
+    "Rknee": [
+      0.188,
+      0.742
+    ],
+    "Rank": [
+      0.139,
+      0.938
+    ],
+    "Lhip": [
+      0.556,
+      0.508
+    ],
+    "Lknee": [
+      0.688,
+      0.672
+    ],
+    "Lank": [
+      0.833,
+      0.922
+    ],
+    "Leye": [
+      0.458,
+      0.234
+    ],
+    "Reye": [
+      0.396,
+      0.236
+    ],
+    "Lear": [
+      0.521,
+      0.242
+    ],
+    "Rear": [
+      0.362,
+      0.238
+    ]
+  }
+}
