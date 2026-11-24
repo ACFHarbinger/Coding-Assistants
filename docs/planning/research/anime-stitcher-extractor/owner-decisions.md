@@ -27,3 +27,11 @@ Owner (chat): "We can still use pyiqa for research though." Recorded as: pyiqa /
 - The licence's "noncommercial purpose" wording is the owner's call to apply to a commercial studio's research. This note is not legal advice; if there is doubt, the owner can ask for a legal read.
 - Installing pyiqa and downloading its weights still needs an explicit owner go at the moment we do it (no install has happened).
 - Individual metric weights inside pyiqa carry their own licences; check each one before use.
+
+### Follow-up (2026-11-24): owner's reading vs the licence text
+
+Owner (chat): pyiqa "allows research use for for-profit entities, as long as the use is not for a commercial related endeavor (e.g., training an internal model that generates no revenue is allowed)."
+
+Claude read the PolyForm Noncommercial 1.0.0 text (raw GitHub file, HTTP 200; quotes limited to short phrases): "Any noncommercial purpose is a permitted purpose."; Personal Uses: "Personal use for research, experiment, and testing for the benefit of public knowledge," "without any anticipated commercial application"; Noncommercial Organizations: charitable, educational, public research organizations and similar, "regardless of the source of funding". The listed organizations do not include for-profit companies.
+
+What the text supports: research with no anticipated commercial application is a permitted purpose. What it does not clearly support: a company using it to evaluate or tune pipelines for a product it will sell (the stitcher exists to produce training frames for the game's art). That reading is not legal advice. Safe uses under either reading: studying how metrics behave on public or sample images, writing the metric-selection write-up. Uses to avoid until the owner has a legal read or a written permission from the authors: running pyiqa as part of the stitcher benchmark gate, or tuning anything shipped against its scores. Alternative that avoids the question: reimplement the few metrics we keep (most are short formulas or sit in permissively licensed libraries such as scikit-image, OpenCV, DISTS (MIT), LPIPS (BSD-2), FLIP (BSD-3)).
