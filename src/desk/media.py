@@ -11,6 +11,11 @@ point a root somewhere else (tests, a second checkout) and still win over the wo
 selector. When those are unset, listings merge the selected read worktrees and
 each item is tagged with its worktree id. Lookups take that id so the same
 relative path in two trees does not collide.
+
+One extra root lives outside the repo: ``outfits``, the outfit-mining full pass
+(``~/.rp-staging/outfit-mining/fullpass``, or ``ROGUE_PLAY_MEDIA_OUTFITS``). It is the
+same for every worktree, so its items carry no worktree id, and only its allowlisted
+top-level folders (``curated`` and ``batches``) are reachable.
 """
 
 from __future__ import annotations
@@ -45,6 +50,28 @@ _RELATIVE = {
     "models": ("temp", "renders", "models"),
     "art_models": ("game", "art", "models"),
 }
+# Out-of-repo roots: id -> (default path, allowlisted top-level folders).
+_EXTERNAL = {
+    "outfits": (("~", ".rp-staging", "outfit-mining", "fullpass"), ("curated", "batches")),
+}
+ROOT_IDS = (*_RELATIVE, *_EXTERNAL)
+
+
+def is_external(name: str) -> bool:
+    return name in _EXTERNAL
+
+
+def _external_root(name: str) -> Path:
+    override = _env_root(name)
+    if override is not None:
+        return override
+    parts = _EXTERNAL[name][0]
+    return Path(*parts).expanduser().resolve()
+
+
+def _fixed(name: str) -> bool:
+    """True when a root is one folder for every worktree (external, or an env override)."""
+    return is_external(name) or _env_root(name) is not None
 
 
 def _env_root(name: str) -> Path | None:
@@ -64,7 +91,10 @@ def roots_for(worktree_path: Path) -> dict[str, Path]:
 
 def roots() -> dict[str, Path]:
     """Default roots on the running checkout (or env overrides). Used for /media presence."""
-    return roots_for(repo_root())
+    out = roots_for(repo_root())
+    for name in _EXTERNAL:
+        out[name] = _external_root(name)
+    return out
 
 
 def _tree_path(worktree_id: str | None) -> Path:
@@ -74,6 +104,8 @@ def _tree_path(worktree_id: str | None) -> Path:
 
 
 def _root(name: str, worktree_id: str | None = None) -> Path:
+    if is_external(name):
+        return _external_root(name)
     if name not in _RELATIVE:
         raise JobError("unknown media root", 404)
     override = _env_root(name)
@@ -88,6 +120,8 @@ def _resolve(root_name: str, rel: str, worktree_id: str | None = None) -> Path:
     for part in parts:
         if not _PART.fullmatch(part):
             raise JobError("invalid media path")
+    if is_external(root_name) and parts and parts[0] not in _EXTERNAL[root_name][1]:
+        raise JobError("invalid media path")
     path = root.joinpath(*parts).resolve()
     if path != root and root not in path.parents:
         raise JobError("invalid media path")
@@ -99,6 +133,8 @@ def list_roots() -> dict:
 
 
 def _list_one(root_name: str, rel: str, worktree_id: str | None) -> dict:
+    if is_external(root_name):
+        worktree_id = None
     path = _resolve(root_name, rel, worktree_id)
     if not path.exists() and not rel:
         return {"root": root_name, "path": "", "dirs": [], "files": [], "truncated": False,
@@ -111,8 +147,12 @@ def _list_one(root_name: str, rel: str, worktree_id: str | None) -> dict:
         if item.name.startswith(".") or item.is_symlink() or not _PART.fullmatch(item.name):
             continue
         if item.is_dir():
+            if is_external(root_name) and not rel and item.name not in _EXTERNAL[root_name][1]:
+                continue
             dirs.append(item.name)
         elif item.is_file() and item.suffix.lower() in _KINDS:
+            if is_external(root_name) and not rel:
+                continue
             stat = item.stat()
             entry = {
                 "name": item.name,
@@ -131,11 +171,11 @@ def _list_one(root_name: str, rel: str, worktree_id: str | None) -> dict:
 
 
 def list_dir(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
-    if root_name not in _RELATIVE:
+    if root_name not in ROOT_IDS:
         raise JobError("unknown media root", 404)
-    # Env overrides collapse every worktree onto one folder; list it once.
-    if _env_root(root_name) is not None:
-        return _list_one(root_name, rel, worktree_id)
+    # Env overrides and external roots are one folder for every worktree; list it once.
+    if _fixed(root_name):
+        return _list_one(root_name, rel, None if is_external(root_name) else worktree_id)
     if worktree_id:
         return _list_one(root_name, rel, worktree_id)
     trees = worktrees.read_paths()
@@ -168,6 +208,8 @@ def list_dir(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
 
 
 def file_info(root_name: str, rel: str, worktree_id: str | None = None) -> tuple[Path, str]:
+    if root_name not in ROOT_IDS:
+        raise JobError("unknown media root", 404)
     path = _resolve(root_name, rel, worktree_id)
     kind = _KINDS.get(path.suffix.lower())
     if kind is None or not path.is_file() or path.is_symlink():
@@ -214,7 +256,7 @@ def _read_log() -> list[dict]:
 
 def latest_verdicts(root_name: str, rel_dir: str = "", worktree_id: str | None = None) -> dict:
     """Newest verdict per file, for one root (optionally one folder and worktree)."""
-    if root_name not in _RELATIVE:
+    if root_name not in ROOT_IDS:
         raise JobError("unknown media root", 404)
     prefix = "/".join(p for p in (rel_dir or "").split("/") if p)
     latest: dict[tuple[str, str], dict] = {}
@@ -239,13 +281,7 @@ def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all:
         raise JobError("score must be an integer from 0 to 4")
     if len(note) > 2000:
         raise JobError("note is too long")
-    tree = worktree_id
-    if not tree and _env_root(root_name) is None:
-        trees = worktrees.read_paths()
-        if len(trees) == 1:
-            tree = trees[0][0]
-        elif len(trees) > 1:
-            raise JobError("worktree is required")
+    tree = pick_tree(root_name, worktree_id)
     path, _ = file_info(root_name, rel, tree)
     row = {
         "ts": int(time.time()),
@@ -265,10 +301,12 @@ def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all:
     return row
 
 
-def mark_seen(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
-    """Record that the owner opened this media item. Idempotent. Packs are not a media root."""
-    if root_name not in _RELATIVE:
+def pick_tree(root_name: str, worktree_id: str | None) -> str | None:
+    """The worktree id a write is tagged with. External roots carry none."""
+    if root_name not in ROOT_IDS:
         raise JobError("unknown media root", 404)
+    if is_external(root_name):
+        return None
     tree = worktree_id
     if not tree and _env_root(root_name) is None:
         trees = worktrees.read_paths()
@@ -276,6 +314,12 @@ def mark_seen(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
             tree = trees[0][0]
         elif len(trees) > 1:
             raise JobError("worktree is required")
+    return tree
+
+
+def mark_seen(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
+    """Record that the owner opened this media item. Idempotent. Packs are not a media root."""
+    tree = pick_tree(root_name, worktree_id)
     file_info(root_name, rel, tree)
     rel = "/".join(p for p in rel.split("/") if p)
     return seen.mark(root_name, rel, tree)
@@ -307,11 +351,14 @@ def _mark_reviewed(root_name: str, rel_dir: str, files: list[dict], worktree_id:
     return files
 
 
-def _walk_media(root: Path):
-    """Yield relative posix paths of media files under root, skipping hidden or unsafe names."""
+def _walk_media(root: Path, only: tuple[str, ...] | None = None):
+    """Yield relative posix paths of media files under root, skipping hidden or unsafe names.
+
+    ``only`` limits the walk to those top-level folders (external roots).
+    """
     if not root.is_dir():
         return
-    stack = [root]
+    stack = [root / name for name in only] if only is not None else [root]
     while stack:
         current = stack.pop()
         try:
@@ -349,33 +396,34 @@ def unreviewed(worktree_id: str | None = None) -> dict:
         latest[(root, tree, rel)] = row
     opened = seen.index()
 
-    by_root = {name: 0 for name in _RELATIVE}
+    by_root = {name: 0 for name in ROOT_IDS}
     by_worktree: dict[str, int] = {}
     scanned = 0
     truncated = False
-    for ident, _ in trees:
-        for root_name in _RELATIVE:
-            try:
-                root = _root(root_name, ident)
-            except JobError:
-                continue
-            if not root.is_dir():
-                continue
-            for rel in _walk_media(root):
-                scanned += 1
-                if scanned > _UNREVIEWED_CAP:
-                    truncated = True
-                    break
-                tree = ident or ""
-                if (root_name, tree, rel) in latest or (root_name, tree, rel) in opened:
-                    continue
-                by_root[root_name] += 1
-                key = tree or "default"
-                by_worktree[key] = by_worktree.get(key, 0) + 1
-            if truncated:
-                break
+    # External roots are counted once, with no worktree id, after the repo roots.
+    plan = [(ident, name) for ident, _ in trees for name in _RELATIVE]
+    plan += [(None, name) for name in _EXTERNAL]
+    for ident, root_name in plan:
         if truncated:
             break
+        try:
+            root = _root(root_name, ident)
+        except JobError:
+            continue
+        if not root.is_dir():
+            continue
+        only = _EXTERNAL[root_name][1] if is_external(root_name) else None
+        for rel in _walk_media(root, only):
+            scanned += 1
+            if scanned > _UNREVIEWED_CAP:
+                truncated = True
+                break
+            tree = ident or ""
+            if (root_name, tree, rel) in latest or (root_name, tree, rel) in opened:
+                continue
+            by_root[root_name] += 1
+            key = tree or "default"
+            by_worktree[key] = by_worktree.get(key, 0) + 1
     return {
         "total": sum(by_root.values()),
         "by_root": by_root,
