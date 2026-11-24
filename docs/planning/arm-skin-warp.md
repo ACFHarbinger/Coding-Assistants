@@ -94,3 +94,52 @@ radius is needed):
 General limits: masks are static in rest coordinates while the idle itself drifts; the matte
 is a colour key, so dark hair beside a dark grip or blade is ambiguous; mirror fill duplicates
 nearby pixels symmetrically, never new content.
+
+## Ghost arm (skin2): cause and fix
+
+Owner verdict on skin1 (measured-cut): first and last frames good, the middle "very off", and an
+arm-shaped electro-magnetic blur stays where the arm was, so she seems to have two arms.
+
+Causes found (all in the soft-alpha design, measured on the frames, not guessed):
+1. The vacate mask was a wide soft capsule (1.0 to 1.5 r cosine ramp x dilated matte), so inside the
+   ramp the output kept `1 - v` of the ORIGINAL arm pixels: a translucent arm-shaped residue.
+2. The arm layer alpha was also soft (capsule edge x matte) and gated by the arm-bone weights; where
+   the weights handed back to the body near the shoulder the half-faded fill leaked through as an
+   orange hexagon haze over the sleeve.
+3. The colour matte used ONE palette for the whole arm. Steel reflects the orange shoji and the sleeve
+   is orange, so the blade capsule dragged shoji and hair along (orange block at the dagger point,
+   dark hair slab under the hand).
+4. The track's rest dagger tip sat ~7 px below and ~9 px short of the drawn point, so the real point
+   stayed outside the vacated area and was left behind as a second blade tip (f9..f11).
+
+Fixes (arm_skin_warp.py):
+- Hard masks. `_hard_arm`: binary (upper capsule 1.15 r OR forearm capsule 1.0 r, AND colour matte)
+  plus a geometric tapering blade strip with no colour key (`_blade_mask`, 0.8 r_blade half-width at
+  the guard, 60 % at the tip, 4 px past the track tip). Arm alpha = that mask with a 1 px feather and
+  no dilation (no background fringe travels with the arm); vacate = the same mask grown 3 px, 1 px
+  feather, so no old arm pixel (outline, anti-alias fringe) survives.
+- Arm composite gate is steep, `smoothstep((wu+wf - 0.30)/0.40)`, so a pixel the bones no longer
+  cover shows pure fill. Near the pinned shoulder (source within 4 px of the pixel) the arm layer
+  stays opaque and the vacate fades out (`shoulder_zone`, vacate off below shoulder gate 0.5): there
+  displacement is ~0 and a half-faded fill would only add haze.
+- Matte palettes are per segment (upper, forearm, blade; blade samples only the axis and skips the
+  tapering tip). Mirror fill reflects across the capsule at 1.3 r (`REFLECT`).
+- The track's rest tip for measured-cut is now (66, 183) (read off a 5x crop), see arm-track.md.
+
+Numeric check (measured-cut, 16 frames; mean abs diff between the output and the same-frame
+vacated-layer-only render `mirror_fill(idle)` over the old arm footprint, vacate > 0.5, excluding
+pixels within 1.25 r of the posed capsules, i.e. only pixels where no arm should be):
+old code on the new track f3..f13: 0.5 to 2.8 (peak 2.75 at f5, 2.44 at f2);
+new code f1..f14: 0.00 to 0.54 (f3 0.16, f5 0.53, f8 0.43, f9 0.54, f13 0.54), f14 0.00.
+The end of the swing (f13, f14, arm returning) is covered by the same check; f15 is the untouched
+idle (re-encode loss only, mean diff 1.6 against the decoded idle). Regression tests:
+`test_no_translucent_arm_residue_in_old_footprint` (synthetic, < 1.0) and
+`test_vacate_covers_arm_alpha_and_is_hard`.
+
+Remaining flaws (looked at 100% crops f3..f13): the fill under the old forearm is mirrored hair and
+shoji with a straight seam where the two reflections meet along the axis (hard diagonal hair edge,
+f7..f10); a faint dotted light line follows the edge of the moved dark hair patch under the hand
+(f8..f10); a bright orange blob of mirrored wood at the old dagger point at f5; the hair patch under
+the hand travels with the arm (it passes the matte, dark like the glove). Strike (katana, rest axis
+~20 px off the drawn blade) is NOT fixed: the old katana stays visible next to the swung one and a
+black slab still crosses the hair f08..f10, so its track needs a hand-measured rest axis first.

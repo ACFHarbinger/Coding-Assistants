@@ -51,3 +51,12 @@ Stick figure over idle frame 0 (measured-cut, strike) or the lock still (advance
 - Orthographic: foreshortening only shrinks 2D lengths; no perspective scaling of the hand.
 - advance and block rest geometry for the held item is eyeballed from the lock stills (no idle clip checked for those two).
 - Tip speed of the fast slash is near 110 px/frame for measured-cut and block; the validator cap is 120.
+
+## measured-cut revision (skin2)
+Owner found the skin1 swing "very off". The old keys folded the whole arm across the torso (tip travel
+about 240 px, forearm sweep about 85 deg, shoulder a = -52 deg, f4 -> f5 snap from a raised blade to
+down). New MOTION (shoulder a +8/-16/-20 deg, elbow +20/-12/-12 deg (the hinge cannot straighten past
+its 12 deg rest bend), wrist +12/-28/-32 deg, pitch/yaw a few degrees, ease-in key `pre` at f2): the
+forearm-and-wrist-led swing has tip travel 105 px (peak), forearm sweep about 55 deg, max tip speed 67
+px/frame (was 109), upper arm stays 29 px long, shoulder moves < 3 px, f0 and f15 equal rest. The rest
+tip is now (66,183), the drawn dagger point. Other characters are untouched.

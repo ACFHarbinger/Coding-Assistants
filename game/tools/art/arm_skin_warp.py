@@ -54,7 +54,14 @@ JOINTS = ("sho", "elb", "wr", "tip")
 DEFAULT_RADII_FRAC = {"upper": 0.042, "fore": 0.032, "blade": 0.020}
 FALLOFF = 2.0  # weight reaches 0 at FALLOFF x capsule radius
 EDGE = 1.15  # arm-layer alpha reaches 0 at EDGE x capsule radius
-EDGE_V = 1.5  # vacated (filled) region reaches 0 at EDGE_V x capsule radius
+EDGE_V = 1.5  # outer limit of the vacated (filled) region, x capsule radius
+REFLECT = 1.3  # fill pixels are reflected across the capsule at REFLECT x radius
+EDGE_HARD = 1.15  # hard arm mask: capsule limit (x radius) before the colour matte is applied
+EDGE_FORE = 1.0  # forearm capsule limit of the hard mask (hair under the hand is dark like the glove)
+BLADE_HALF = 0.80  # blade half-width at the guard as a fraction of the blade radius (tapers to 60 % at the tip)
+MATTE_KEEP = 0.5  # matte level above which a pixel counts as arm (hard mask, no soft alpha)
+NEAR_PX = 4.0  # source within this many px of the pixel itself counts as 'not moved'
+W_LO, W_HI = 0.30, 0.70  # arm-bone weight range over which the composited arm alpha rises 0 -> 1
 
 
 # ---------------------------------------------------------------- track / joints io
@@ -144,6 +151,7 @@ class Rig:
         self.gy, self.gx = np.mgrid[0:h, 0:w].astype(np.float32)
         self._rest_alpha = None
         self._rest_vac = None
+        self._zone = None
         self.matte = None
 
     # capsule list: (a, b, radius, bone) for a pose
@@ -190,35 +198,78 @@ class Rig:
         tot = wu + wf + wb + 1e-9
         return wu / tot, wf / tot, wb / tot
 
+    def _shoulder_fade(self, n_u, gx, gy):
+        g_sho, g_torso = self._gate(self.rest, gx, gy)
+        return np.maximum(1.0 - (1.0 - g_sho * g_torso) * _fall(n_u, 2.0), 0.0)
+
+    def shoulder_zone(self):
+        """1 where the vacate fill is faded out because the shoulder pins the arm, else 0."""
+        if self._zone is None:
+            n = self._bone_n(self.rest, self.gx, self.gy)
+            fade = self._shoulder_fade(n["U"], self.gx, self.gy)
+            self._zone = (1.0 - _smooth((fade - 0.5) / 0.4)).astype(np.float32)
+        return self._zone
+
+    def _blade_mask(self):
+        """Geometric blade mask: a tapering strip (no colour matte): steel reflects the orange shoji, so a
+        colour key on the blade also keys the window and hair beside it (orange block, docs)."""
+        a, b = self.rest["wr"], self.rest["tip"]
+        b = b + (b - a) / (np.hypot(*(b - a)) + 1e-6) * 4.0  # the drawn point reaches a little past the track tip
+        d, px, py = _seg_dist(self.gx, self.gy, a, b)
+        ab = b - a
+        t = np.clip(((self.gx - a[0]) * ab[0] + (self.gy - a[1]) * ab[1]) / (ab @ ab), 0.0, 1.0)
+        hw = BLADE_HALF * self.r_blade * (1.0 - 0.4 * t) + 1.5
+        return d <= hw
+
+    def _hard_arm(self):
+        """Binary rest-arm mask (capsule limit AND colour matte), no soft edge: a pixel is arm
+        or it is not. Soft alpha here was the cause of the arm-shaped ghost (docs)."""
+        n = self._bone_n(self.rest, self.gx, self.gy)
+        nmin = np.minimum(n["U"], n["F"])
+        d_up = _seg_dist(self.gx, self.gy, self.rest["sho"], self.rest["elb"])[0] / self.r_up
+        d_fo = _seg_dist(self.gx, self.gy, self.rest["elb"], self.rest["wr"])[0] / self.r_fore
+        inside = (d_up <= EDGE_HARD) | (d_fo <= EDGE_FORE)
+        if self.matte is not None:
+            inside &= (nmin <= 0.45) | (self.matte > MATTE_KEEP)
+        inside |= self._blade_mask()
+        return inside, nmin, n
+
+    @staticmethod
+    def _dilate(m, k):
+        pad = np.pad(m, k, mode="edge")
+        h, w = m.shape
+        out = m.copy()
+        for dy in range(2 * k + 1):
+            for dx in range(2 * k + 1):
+                out = np.maximum(out, pad[dy : dy + h, dx : dx + w])
+        return out
+
+    @staticmethod
+    def _blur3(a):
+        h, w = a.shape
+        pad = np.pad(a, 1, mode="edge")
+        return sum(pad[dy : dy + h, dx : dx + w] for dy in range(3) for dx in range(3)) / 9.0
+
     def rest_alpha(self):
-        """Arm-layer alpha in rest coordinates: capsule union, soft edge, faded at shoulder."""
+        """Arm-layer alpha in rest coordinates: HARD arm mask (+1 px fringe, 1 px feather),
+        faded only across the shoulder gate where the arm barely moves."""
         if self._rest_alpha is None:
-            gx, gy = self.gx, self.gy
-            n = self._bone_n(self.rest, gx, gy)
-            nmin = np.minimum(n["U"], n["F"])
-            a = _fall(nmin, EDGE)
-            if self.matte is not None:
-                core = 1.0 - _smooth((nmin - 0.45) / 0.35)  # inner part is always arm
-                a = a * np.maximum(core, self.matte)
-            g_sho, g_torso = self._gate(self.rest, gx, gy)
-            a = a * np.maximum(1.0 - (1.0 - g_sho * g_torso) * _fall(n['U'], 2.0), 0.0)
-            self._rest_alpha = a.astype(np.float32)
+            inside, _nmin, n = self._hard_arm()
+            a = self._blur3(inside.astype(np.float32))
+            self._rest_alpha = (a * self._shoulder_fade(n["U"], self.gx, self.gy)).astype(np.float32)
         return self._rest_alpha
 
     def rest_vacate(self):
-        """Region replaced by mirrored fill: a wider capsule than the arm layer, limited to
-        dilated matte pixels so unrelated hair/background inside the capsule stays put."""
+        """Region replaced by fill: the hard arm mask grown ~2 px (outline and anti-alias
+        fringe), 1 px feather. Always covers rest_alpha so no arm pixel is left behind."""
         if self._rest_vac is None:
-            n = self._bone_n(self.rest, self.gx, self.gy)
-            nmin = np.minimum(n["U"], n["F"])
-            v = _fall(nmin, EDGE_V)
-            g_sho, g_torso = self._gate(self.rest, self.gx, self.gy)
-            v = v * np.maximum(1.0 - (1.0 - g_sho * g_torso) * _fall(n['U'], 2.0), 0.0)
-            if self.matte is not None:
-                core = 1.0 - _smooth((nmin - 0.45) / 0.35)
-                pad = np.pad(self.matte, 2, mode="edge")
-                dil = np.max([pad[dy : dy + self.h, dx : dx + self.w] for dy in range(5) for dx in range(5)], axis=0)
-                v = v * np.maximum(core, dil)
+            inside, nmin, n = self._hard_arm()
+            m = self._dilate(inside.astype(np.float32), 3) * (nmin <= EDGE_V)
+            v = self._blur3(m)
+            fade = self._shoulder_fade(n["U"], self.gx, self.gy)
+            # Not vacated at all while the shoulder gate is below 0.5: there the arm layer lies on
+            # the unmoved idle pixels (displacement ~0), so a half-faded fill would only leak haze.
+            v = np.maximum(v, self.rest_alpha()) * _smooth((fade - 0.5) / 0.4)
             self._rest_vac = v.astype(np.float32)
         return self._rest_vac
 
@@ -226,21 +277,26 @@ class Rig:
         """Colour matte from the rest frame: pixels whose colour is far from every colour
         sampled along the arm axes (skin, sleeve, cuff, steel, grip) drop out of the arm layer,
         so the window grid or hair beside the arm is not dragged along with it."""
-        pts = []
+        # one palette PER SEGMENT (upper arm, forearm, blade): the sleeve colours must not let the
+        # shoji/wood behind the blade through the blade's matte (orange block at the dagger end)
+        mattes, dists = [], []
         for a, b, r, _bone in self.capsules(self.rest):
-            for t in np.linspace(0.0, 1.0, 14):
+            pts = []
+            for t in np.linspace(0.0, 0.8 if r <= self.r_blade else 1.0, 14):  # blade: skip the tapering tip
                 c = a + (b - a) * t
                 nv = np.array([-(b - a)[1], (b - a)[0]])
                 nv = nv / (np.hypot(*nv) + 1e-6)
-                for off in (-0.5, 0.0, 0.5):
+                for off in ((-0.5, 0.0, 0.5) if r > self.r_blade else (-0.25, 0.0, 0.25)):
                     q = c + nv * off * r
                     x, y = int(np.clip(q[0], 0, self.w - 1)), int(np.clip(q[1], 0, self.h - 1))
                     pts.append(img[y, x])
-        pal = np.array(pts, np.float32)
-        dmin = np.full((self.h, self.w), 1e9, np.float32)
-        for c in pal:
-            dmin = np.minimum(dmin, np.sqrt(((img - c) ** 2).sum(-1)))
-        m = 1.0 - _smooth((dmin - tol) / soft)
+            dmin = np.full((self.h, self.w), 1e9, np.float32)
+            for c in np.array(pts, np.float32):
+                dmin = np.minimum(dmin, np.sqrt(((img - c) ** 2).sum(-1)))
+            mattes.append(1.0 - _smooth((dmin - tol) / soft))
+            dists.append(_seg_dist(self.gx, self.gy, a, b)[0] / r)
+        which = np.argmin(np.stack(dists), axis=0)
+        m = np.choose(which, mattes)
         # 3x3 box blur so the matte edge is soft
         pad = np.pad(m, 1, mode="edge")
         m = sum(pad[dy : dy + self.h, dx : dx + self.w] for dy in range(3) for dx in range(3)) / 9.0
@@ -305,7 +361,7 @@ def mirror_fill(img: np.ndarray, rig: Rig, rounds: int = 4) -> np.ndarray:
             # on the axis: reflect along the segment normal
             nx = np.where(ln > 1e-3, ex / np.maximum(ln, 1e-3), -(b[1] - a[1]) / (np.hypot(*(b - a)) + 1e-6))
             ny = np.where(ln > 1e-3, ey / np.maximum(ln, 1e-3), (b[0] - a[0]) / (np.hypot(*(b - a)) + 1e-6))
-            big_r = EDGE_V * r + 1.5
+            big_r = REFLECT * r + 1.5
             better = nrm < best_n
             qx = np.where(better, cx + nx * (2 * big_r - d), qx)
             qy = np.where(better, cy + ny * (2 * big_r - d), qy)
@@ -333,7 +389,12 @@ def render_frame(idle: np.ndarray, rig: Rig, pose: dict, bg: np.ndarray | None =
     arm = bilinear(idle, sx, sy)
     # alpha follows the arm: rest alpha at the source point, gated by the arm bones' weight so
     # pixels the weights hand back to the body never re-show the old arm
-    a = (bilinear(rig.rest_alpha(), sx, sy) * np.clip(wu + wf, 0.0, 1.0))[..., None]
+    gate = _smooth((wu + wf - W_LO) / (W_HI - W_LO))
+    # where the source is (almost) the pixel itself (near the pinned shoulder) the arm layer is the
+    # idle: keep it opaque there, otherwise the fill under it leaks through as a haze patch
+    near = 1.0 - _smooth(np.hypot(sx - rig.gx, sy - rig.gy) / NEAR_PX)
+    gate = np.maximum(gate, near * rig.shoulder_zone())
+    a = (bilinear(rig.rest_alpha(), sx, sy) * gate)[..., None]
     return bg * (1 - a) + arm * a
 
 

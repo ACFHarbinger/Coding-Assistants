@@ -56,6 +56,9 @@ def _measured_cut():
     vx, vy = wr[0] - elb[0], wr[1] - elb[1]
     m = math.hypot(vx, vy)
     tip = (wr[0] + vx / m * 0.132 * w, wr[1] + vy / m * 0.132 * w)
+    # skin2: the derived tip sits ~7 px below and 9 px short of the real dagger point in the idle (read off a
+    # 5x crop: point at about (66,182)); with the capsule on the wrong spot the matte dragged shoji along.
+    tip = (66.0, 183.0)
     return dict(size=(w, h), sho=(190.0, 128.0), elb=elb, wr=wr, tip=tip, torso_x=(190.0 + j["Lsho"][0] * w) / 2)
 
 
@@ -87,8 +90,12 @@ def characters():
 ORDER = ("a", "p", "c", "e", "w", "t", "lx")
 MOTION = {
     # dagger forearm points left/toward camera. Wind-up raises + cocks back, slash sweeps down & across.
-    "measured-cut": dict(W=(24, -16, -24, 32, 24, -3.5, 2.5), S=(-38, 14, 30, -18, -28, 4.5, -3.0),
-                         F=(-52, 20, 38, -6, -38, 5.5, -4.0)),
+    # skin2 revision: the art points the 29 px upper arm at the camera, so the swing is forearm-and-
+    # wrist-led (shoulder in-plane turn + elbow hinge + wrist flick; the elbow cannot straighten past 0 deg), the shoulder only turns a few
+    # degrees, pitch/yaw are small (little foreshortening), the tip travels ~125 px (was ~240 px, which
+    # folded the whole arm across the torso). `pre` adds an ease-in key at f2 (slow anticipation).
+    "measured-cut": dict(W=(8, -3, -5, 20, 12, -1.5, 1.2), S=(-16, 3, 7, -12, -28, 2.0, -1.5),
+                         F=(-20, 4, 9, -12, -32, 2.5, -2.0), pre=0.22),
     # katana raised behind her head, cut comes down-forward (clockwise on screen)
     "strike": dict(W=(-16, -10, -14, 18, -14, -3.0, 2.0), S=(36, 8, 14, -30, 24, 4.0, -3.0),
                    F=(46, 10, 18, -34, 32, 5.0, -4.0)),
@@ -107,11 +114,14 @@ def lerp(a, b, t):
 
 def keys_for(m):
     z = (0.0,) * len(ORDER)
-    g = m.get("gain", 1.0)
+    g, pre = m.get("gain", 1.0), m.get("pre", 0.0)
     m = {k: tuple(x * g for x in m[k]) for k in ("W", "S", "F")} | {"fs": m.get("fs", 7)}
     s = m["fs"]  # impact frame; long blades (advance sword, 290 px) get a slower slash
-    return {0: z, 4: m["W"], 5: lerp(m["W"], m["S"], 0.30), s: m["S"], s + 2: m["F"],
+    keys = {0: z, 4: m["W"], 5: lerp(m["W"], m["S"], 0.30), s: m["S"], s + 2: m["F"],
             12: lerp(m["F"], z, 0.60), 14: lerp(m["F"], z, 0.92), 15: z}
+    if pre:
+        keys[2] = tuple(x * pre for x in m["W"])  # ease-in: slow start, fast middle, ease-out
+    return keys
 
 
 def pchip(xs, ys, x):

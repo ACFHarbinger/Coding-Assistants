@@ -36,7 +36,7 @@ def idle_frame(i: int) -> Image.Image:
 
 def track(frames: list[dict]) -> dict:
     return {"format": asw.TRACK_FORMAT, "character": "synthetic", "fps": 16, "size": [W, H],
-            "rest": REST, "frames": frames}  # fmt: skip
+            "rest": REST, "frames": frames, "radii": {"blade": 8.0}}  # fmt: skip
 
 
 def rotated(deg: float) -> dict:
@@ -96,6 +96,28 @@ class ArmSkinTests(unittest.TestCase):
         # the old tip position must be background now (green dot gone from it)
         tx, ty = REST["tip"]
         self.assertLess(float(out[ty, tx, 1]), 200.0)
+
+    def test_no_translucent_arm_residue_in_old_footprint(self):
+        """Ghost regression (docs/planning/arm-skin-warp.md): once the arm is far away, the old
+        footprint equals the vacated-layer-only render (soft alpha used to leave an arm-shaped haze)."""
+        pose = rotated(70.0)
+        rig = rig_for([pose])
+        idle = np.asarray(idle_frame(0), dtype=np.float32)
+        bg = asw.mirror_fill(idle, rig)
+        out = asw.render_frame(idle, rig, pose, bg)
+        foot = rig.rest_vacate() > 0.5
+        n = rig._bone_n(pose, rig.gx, rig.gy)
+        free = foot & (np.minimum(n["U"], n["F"]) > 1.25)
+        self.assertGreater(int(free.sum()), 200)
+        self.assertLess(float(np.abs(out - bg)[free].mean()), 1.0)
+
+    def test_vacate_covers_arm_alpha_and_is_hard(self):
+        rig = rig_for([REST])
+        va = rig.rest_vacate()
+        shoulder_free = va > 0.99
+        # nearly all pixels are fully in or fully out (a 1 px feather only)
+        edge = ((va > 0.02) & (va < 0.98)).sum()
+        self.assertLess(edge / max(int(shoulder_free.sum()), 1), 0.6)
 
     def test_cli_frame_count_matches_input(self):
         with tempfile.TemporaryDirectory() as raw:
