@@ -313,6 +313,10 @@ run_step "Build stamp headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/build_stamp_smoke.gd
 run_step "UI icons headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/ui_icons_smoke.gd
+run_step "HUD icons headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/hud_icons_smoke.gd
+run_step "Intent glyphs headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/intent_glyphs_smoke.gd
 run_step "Clip player headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/clip_player_smoke.gd
 run_step "Card frames headless smoke" \
