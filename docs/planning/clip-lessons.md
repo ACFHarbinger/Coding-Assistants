@@ -107,6 +107,8 @@ _No rig clips yet — the 2D rig path starts in sprint 25 (T136-T140)._
 | clip | verdict | reason tags | owner note (verbatim) |
 | --- | --- | --- | --- |
 | `measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv` | reject |  | Her hand doesnt move with the swing animation |
+| `measured-cut/measured-cut_attack-skin2_idle-alert_seed7.ogv` | reject | awkward | Exact same issue of the ghost arm and unnatural arm movement (looks like her elbow dislocates)  as before. |
+| `measured-cut/measured-cut_attack-skin_idle-alert_seed7.ogv` | reject |  | The first and last frames are good, but the intermediate movement still looks very off, and it leaves a sort of electro-magnetic field looking blur (with the same shape as her arm) where her arm was at the start and where it will end at in the end, making it look like she has 2 arms, 1 made of skin and 1 made of energy |
 | `measured-cut/measured-cut_attack-warp2_idle-alert_seed7_x2.ogv` | maybe |  | Same issue of the small hand movement compared to the VFX |
 | `measured-cut/measured-cut_attack-warp3_idle-alert_seed7.ogv` | reject | floating-prop | Ok, the hand movement is better in this, but the hand moves without the arm, so for a moment it appears her hand has been cut off and is floating in the air |
 | `measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv` | maybe |  | This is better, but her hand still moves far less than the slash visual effects indicate. |
