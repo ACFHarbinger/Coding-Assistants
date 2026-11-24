@@ -279,6 +279,7 @@ comfy-check:
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_regress.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_regress_skip_seeds.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_clip_sheet.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_clip_limb.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_frame_metrics.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_clip_run.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_clip_metrics.py"
