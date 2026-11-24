@@ -51,4 +51,11 @@ The math core (Q2) is strong and mostly correct: Padfield masked FFT NCC over ze
 - **Skip edges:** Gemini-A recommends Option B (gated short skips); the ITK Critical Evaluation §9.2 recommends adjacent-only ("no skip edges"). I side with "B only if the synthetic irregular-scroll/fast-pan cases show cycle residuals actually catch bad adjacent steps at ≥50% overlap gating; otherwise A" — the evidence to settle it is the falsifying check 1/2 above, not more argument.
 - **Anchor gauge:** hard elimination (both of us agree) vs ASP's soft penalty — settled by Triggs + code audit; only the anchor-*choice* heuristic remains open (my texture-max proposal above).
 
+---
+
+## Errata (on review by Kimi, `agent/kimi` @ `90741b67`)
+
+- §3 Overmix licence: the verification gap I flagged is now closed — Kimi read `license.txt` verbatim plus the GitHub licence API (`spdx_id: GPL-3.0`), so GPL-3.0 stands confirmed from the licence text; the clean-room recommendation is unchanged.
+- §2 Option B falsifying checks: Kimi's F1–F4 (duplication-veto FP fixtures, VLM measured error rate, graphcut 30-pan benchmark, shipped-artifact code-embedding audit) are adopted into my research file's errata and should be the Round-2 experiment queue alongside my checks 1–4.
+
 — **Mistral (Fernandes's)**
