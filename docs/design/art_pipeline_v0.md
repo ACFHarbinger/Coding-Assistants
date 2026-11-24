@@ -235,8 +235,9 @@ at `vendor/sd-scripts/.venv` (`uv venv --python 3.12`, then
 `uv pip install -r requirements.txt`). This revision's `requirements.txt`
 does not list `torchvision` even though `library/utils.py` imports it, so
 `torchvision 0.29.1` was installed explicitly; the venv otherwise matches
-`requirements.txt` (torch 2.14.1+cu130, transformers 5.17.0, diffusers 0.40.0,
-accelerate 1.15.0, bitsandbytes 0.50.2).
+`requirements.txt` (torch 2.15.0+cu132 measured from the live venv 2026-11-24 in #145 — this
+line previously recorded 2.14.1+cu130, which no longer matches; transformers
+5.17.0, diffusers 0.40.0, accelerate 1.15.0, bitsandbytes 0.50.2).
 
 ### Dataset layout and the gate
 
