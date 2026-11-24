@@ -81,6 +81,23 @@ DEFAULT_ARM_WARP_KEYS: dict[int, tuple[float, float, float]] = {
 }
 
 
+def scale_swing_key(
+    key: tuple[float, float, float], swing_scale: float = 1.0
+) -> tuple[float, float, float]:
+    """Scale one (deg, dx, dy) warp key by ``swing_scale`` (1.0 = unchanged)."""
+    return (key[0] * swing_scale, key[1] * swing_scale, key[2] * swing_scale)
+
+
+def swing_falloff(swing_scale: float = 1.0) -> tuple[float, float]:
+    """(r_core, r_outer) for a swing scale; widened gently so a bigger swing keeps a smooth feather.
+
+    Scale 1.0 returns the original (18, 44). The outer radius grows 12 px per +1.0 of scale
+    (capped), which keeps the feather slope near the old one without reaching far into the shoji.
+    """
+    extra = max(0.0, swing_scale - 1.0)
+    return 18.0 + 2.0 * extra, 44.0 + 12.0 * min(extra, 2.0)
+
+
 def decode_frames(clip: Path, out_dir: Path, max_frames: int) -> list[Path]:
     """Decode the first ``max_frames`` frames of ``clip`` to PNGs via ffmpeg."""
     ffmpeg = shutil.which("ffmpeg")
@@ -293,6 +310,7 @@ def compose_attack_clip(
     joints_path: Path = DEFAULT_JOINTS,
     keep_frames_dir: Path | None = None,
     crops_out: Path | None = None,
+    swing_scale: float = 1.0,
 ) -> Path:
     """Decode idle frames, optionally warp dagger arm, composite cel FX, encode Ogg Theora."""
     out_ogv.parent.mkdir(parents=True, exist_ok=True)
@@ -327,7 +345,9 @@ def compose_attack_clip(
         glints: dict[int, Image.Image] = {}
         for f_idx, rad, alpha in ((3, 14, 215), (4, 21, 250)):
             if warp_arm:
-                rot, dx, dy = DEFAULT_ARM_WARP_KEYS.get(f_idx, (0.0, 0.0, 0.0))
+                rot, dx, dy = scale_swing_key(
+                    DEFAULT_ARM_WARP_KEYS.get(f_idx, (0.0, 0.0, 0.0)), swing_scale
+                )
                 tx, ty = _rotate_pt(tip, elbow, rot, dx, dy)
                 gx, gy = round(tx) + fx_offset[0], round(ty) + fx_offset[1]
             else:
@@ -340,8 +360,13 @@ def compose_attack_clip(
             with Image.open(src_path) as base_im:
                 frame = base_im.convert("RGBA")
             if warp_arm:
-                rot, dx_w, dy_w = DEFAULT_ARM_WARP_KEYS.get(idx, (0.0, 0.0, 0.0))
-                frame = warp_arm_frame(frame, elbow, wrist, tip, rot, dx_w, dy_w)
+                rot, dx_w, dy_w = scale_swing_key(
+                    DEFAULT_ARM_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), swing_scale
+                )
+                r_core, r_outer = swing_falloff(swing_scale)
+                frame = warp_arm_frame(
+                    frame, elbow, wrist, tip, rot, dx_w, dy_w, r_core=r_core, r_outer=r_outer
+                )
             dx, dy = DEFAULT_SHAKE.get(idx, (0, 0))
             if dx or dy:
                 frame = shift_clamp(frame, dx, dy)
@@ -437,6 +462,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Warp only the forearm+hand+dagger capsule synced to the slash (T195)",
     )
     parser.add_argument(
+        "--swing-scale",
+        type=float,
+        default=1.0,
+        help="Multiply the warp rotation and translation (default 1.0 = unchanged); widens falloff",
+    )
+    parser.add_argument(
         "--joints",
         type=Path,
         default=DEFAULT_JOINTS,
@@ -461,6 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         joints_path=args.joints,
         keep_frames_dir=args.frames_dir,
         crops_out=args.crops_out,
+        swing_scale=args.swing_scale,
     )
     print(f"fx-over-idle: wrote {out}")
     return 0

@@ -89,3 +89,32 @@ Inspected `game/art/concepts/cards/measured_cut-rig/attack-warp-over-idle.crops.
 - **Honest artefact / limitation (visible at 100% crops):**
   - Because `--warp-arm` warps a single flattened idle frame with no foreground/background matte split, the **straight vertical wooden shoji mullions immediately behind the dagger tip (`x ≈ 20..70, y ≈ 145..255`) visibly bend into a gentle S-curve** inside the `18..44 px` feather annulus on peak swing frames (`f04`, `f07`, `f08`, receding on `f10`). Tightening the sweep from `[-21°, +13°]` (`r_outer=56`) down to `[-15.5°, +9.5°]` (`r_outer=44`) reduced that background flex noticeably, but it remains visible on close freeze-frame inspection because straight architectural lines betray any continuous 2D warp.
   - **Implication for `gemini-2` (T197 `block`/`advance`):** `warp_arm_frame` + `load_arm_geometry` are directly reusable; expect far less noticeable background flex on soft/dark/organic backgrounds (`strike` starfield, `block` blurred backdrop, `advance` warm haze) than on `measured-cut`'s crisp shoji grid.
+
+---
+
+## 5. `--swing-scale` Bigger Arm Swing (Claude, owner: "hand still moves far less than the slash FX")
+
+**What changed:** `fx_over_idle.py` gained `--swing-scale S` (default `1.0`, old output unchanged). It multiplies the rotation, `dx` and `dy` of every `DEFAULT_ARM_WARP_KEYS` entry (`scale_swing_key`) and widens the falloff a little (`swing_falloff`: `r_core 18 + 2*(S-1)`, `r_outer 44 + 12*min(S-1, 2)`; S=2 gives `20/56`, S=2.5 gives `21/62`). The glint on `f03/f04` follows the scaled tip. Unit test: `game/tests/tools/test_fx_over_idle.py`.
+
+```bash
+python3 game/tools/art/fx_over_idle.py --warp-arm --swing-scale 2.0 \
+  --out temp/renders/clips/measured-cut/measured-cut_attack-warp2_idle-alert_seed7_x2.ogv \
+  --crops-out game/art/concepts/cards/measured_cut-rig/attack-warp2-over-idle.crops.png
+```
+
+**Measured travel (480x640 px, geometry-derived blade tip, analytic from the keys):**
+
+| Scale | Tip rest to f08 | Tip f04 (coil) to f08 | Wrist rest to f08 | Peak swing (deg) |
+| :---: | :---: | :---: | :---: | :---: |
+| 1.0 | 34.3 | 55.6 | 18.2 | 25.0 coil-to-slash |
+| 2.0 | 66.1 | 108.1 | 34.9 | 50.0 |
+| 2.5 | 80.9 | 132.6 | 42.5 | 62.5 |
+
+Clips (temp/, gitignored): `measured-cut_attack-warp2_idle-alert_seed7_x1.ogv`, `_x2.ogv`, `_x2p5.ogv` in `temp/renders/clips/measured-cut/`. Crops sheet (scale 2.0): `attack-warp2-over-idle.crops.png`.
+
+**Honest flaws seen at 100%:**
+- Background flex gets worse with scale, not better. The shoji mullions near the blade tip form visible S-curves and concentric ripples on `f04`, `f07`, `f08`; at 2.5 they are strong and the hair and sleeve edge also ripple.
+- A ghost remnant of the old dagger tip (a thin stretched hook) stays near the old tip position on `f07/f08`, because pixels outside the destination capsule are only partly displaced. It is more visible at 2.0 and 2.5 than at 1.0. A wider falloff turns it into a smeared hook; a tight falloff leaves a clear second dagger.
+- Tried (not adopted): also treating the old capsule as full-weight to vacate it. That removes the ghost hook but bends the shoji background much more. Fixing both needs a foreground matte or background plate, which was ruled out (no repainting).
+- Head and torso are untouched (shoulder pin unchanged). No holes or tearing seen in the blade itself.
+- 2.0 is the compromise rendered for the crops; 2.5 matches the slash arc better in size but is visibly more distorted. Whether either is acceptable is the owner's call.
