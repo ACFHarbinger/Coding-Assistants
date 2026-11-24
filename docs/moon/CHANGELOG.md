@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning): Round 7 Annex narrative drafts (Issues `#187` & `#188`; proposals/drafts only, zero edits to code or `game/i18n/strings.csv`, adult-coded 18–60, Stage 4 final boss untouched) — added `docs/planning/thalassa-guest-to-resident-beat-sheet.md` (`#187`: staged Visiting Guest `G1`–`G4` → Truce Assessment `TA` → Arbiter's Alcove Resident `R1`–`R5` + Nyxara truce visits, keeping uncoerced Nyxara loyalty, `T0`/`T1` tags with Comrades parity, sparring-role shift, and art/writing needs) and `docs/planning/annex-residents-barks-draft.md` (`#188`: 64 short `T0` barks — 4 per category across greeting, service, upgrade, and bond-gated for Verity, Aster, the Circlet Guard [Louise/Maelis/Kestra/Victoria], and Seraphine — with proposed `ui.annex.<resident>.*` keys ready for the translator brief). Agent: Gemini-C (Fernandes's)
+
 - feat(dashboard,control): right-click "Mark all as read" on Review folders with a bulk `POST /media/seen/dir`. Agent: Claude (Fernandes's)
 
 - feat(art): Charlotte dataset v2 captions (`--captions v2`, `--stage`) with multi-character rows recaptioned (#180). Agent: Claude (Fernandes's)
