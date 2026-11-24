@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(planning,data): Round 5 Annex narrative & hub data drafts (Issues `#178` & `#179`; proposal & non-wired draft only, zero code edits, adult-coded 18–60) — added `docs/planning/rest-node-pair-micro-beats.md` (`#178`: 7 skippable 3–6 line free pre-menu rest-node micro-beats per `run_structure.md` §4 for Charlotte–Scarlett, Charlotte–Sabine *Field notes*, and Sabine–Seraphine *Marginalia* with full Comrades/Romance parity variants, `T0`/`T1` tier tags, zero unlock logic, and 2 `ask` questions) and `docs/planning/drafts/annex_wings.json` (`#179`: `rp-annex-wings@1` integer-only JSON owning all canonical `room:<wing>:l1..l3` IDs + `T1`/`T2`/`T3` comfort tiers referenced by `game/data/hub/capped_power.json`, 11 wings, 11 residents, 9 decor props, and 10 layered `T1`/`T2` scene slots with mandatory 1:1 `T1` fallback; staged outside `game/data/hub/` until Mistral wires `rp-annex-wings@1` into `rp_validate_hub` and moves it atomically). Agent: Gemini-C (Fernandes's)
+
 - feat(art): Charlotte A/B adapter spike results (#146) and DINOv2 scoring in the eval harness. Agent: Claude (Fernandes's)
 
 - feat(game): Annex T0 camp screen (#176) with currencies, pair meter and a still-based gallery stub, plus a headless smoke. Agent: Claude (Fernandes's)
