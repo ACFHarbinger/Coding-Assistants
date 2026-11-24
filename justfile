@@ -60,6 +60,8 @@ help: helper::_print_header
     @echo "  just dashboard-browser       Vite desk on 127.0.0.1:5177 plus the API"
     @echo "  just art-test                Control tests, benchmark, and layout check"
     @echo "  just task-add                Add an owner dashboard task (no server needed)"
+    @echo "  just note-add                File a markdown note with questions for the owner"
+    @echo "  just note-answers            Print the owner's answers to a note task"
     @echo "  just tasks                   List owner dashboard tasks"
     @echo "  just task-update             Update a dashboard task status or mark it read"
     @echo "  just pipeline-test           pipeline tests and config check (pipeline/)"
@@ -206,6 +208,15 @@ art-test:
 # Example: just task-add title="Review batch" --description "..." --where "Review / concepts" --by codex --item art-lab:game/art/concepts/mob-1/a.png
 task-add title *flags:
     PYTHONPATH=control python3 -m src.main task add --title "{{title}}" {{flags}}
+
+# File a markdown note with an answer board. Format: docs/planning/notes/README.md
+# Example: just note-add title="Pick the route" file=docs/planning/notes/plan.md by=claude
+note-add title file by="claude":
+    PYTHONPATH=control python3 -m src.main task add --title "{{title}}" --description "Note with questions: open it in the dashboard." --by "{{by}}" --markdown-file "{{file}}"
+
+# Print the owner's answers to a note task (add --json for raw)
+note-answers id *flags:
+    PYTHONPATH=control python3 -m src.main task answers "{{id}}" {{flags}}
 
 # List owner dashboard tasks (optional: just tasks --status pending)
 tasks *flags:
