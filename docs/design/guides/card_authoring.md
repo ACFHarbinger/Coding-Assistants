@@ -272,7 +272,7 @@ Verify that the addition preserves all repo invariants:
 just native-test
 
 # 2. Python tool test suites (card strings, manifests, glossary)
-python3 -m unittest discover -s game/tests/tools -v
+python3 -m unittest discover -s game/test/tools -v
 
 # 3. Headless Godot smoke test
 just smoke

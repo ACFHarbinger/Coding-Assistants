@@ -252,4 +252,6 @@ Open follow-ups: the loadout (17) and the energy-banking artifact or relic list 
 
 Accepted by the owner as the prototype default on 2026-10-14; it can change later. A P-A run is three fights in order (E1 Sparring Partner, E2 Street Duelist, E3 Twin Blades) from one run seed. Each fight's seed is derived from that run seed and the fight index through SplitMix64, so one seed replays the whole run.
 
+> **Replay contract (fix 11, resolved by #163 and #167, applied on the owner's blanket approval 2026-11-24).** The seed alone replays only this fixed prototype run. Once cards test `relationship >= n`, a replay is the canonical `rp-replay-header@1` record: `seed` + `rules_version` + `content_version` + `snapshot_hash` + the frozen `rp-profile@1` persistent profile (pair meters, meta unlocks, `points`, `wins`), implemented in `game/src/cpp/rules_core/profile.hpp`. See [`docs/design/game_design_document.md`](../../docs/design/game_design_document.md) §2.
+
 Between fights: player HP carries over; block, energy, Allure, stance and piles reset; the deck is the same 24 cards; there are no rewards and no healing. A loss ends the run. Winning the third fight wins the run.

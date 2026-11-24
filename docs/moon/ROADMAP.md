@@ -31,6 +31,10 @@ D1, D3 and D5 are accepted; D2 was replaced at your request; D4's DLC split is s
 - **D7. One full stage in the demo; three bosses developed.** Three bosses are built so the three-stage loop can be tested in experiments; failures are dropped and kept only as placeholders. Bosses may own special mechanics. Enemies mix human and non-human themes, and every visual form factor is drafted before one is kept. Canon: [`docs/design/bibles/enemy_bible.md`](../design/bibles/enemy_bible.md).
 - **D9. A 36-character roster.** (Record: `game/docs/decisions/ROSTER-36-001.md`.) 8 full-arc core characters in two squads of about 4 with deep interactions, plus 28 templated characters that offer new ways to play shared abilities and cards, with a few unique pieces and a much smaller design scope. Cards are shared to hold the card count down. Every character needs a locked concept image. No Early Access; all 36 ship at launch; a public demo is "perhaps". Pair relationship meters stay; the deep pair content is the 6 pairs inside each squad, the rest share bonds by tag or archetype [S]. **Open:** whether the demo is public, which characters are core, squad composition, and how a squad of 4 plays in a fight.
 
+## 3. Content tiers and -by-design rules (moved)
+
+Archival stub, added 2026-11-24 (doc-gap fix 2, proposed, applied on the owner's blanket approval) so the pointers in D4, §4 and the closed items O1, O11 and O14 resolve. The tiers T0/T1/T2 and their rules now live in [`docs/design/game_design_document.md`](../design/game_design_document.md) §4; Steam distribution (T1 base, T2 as a separate DLC depot, off-Steam uncensored backup, owner decision 2026-11-24) is in [`docs/planning/steam-adult-dlc-research.md`](../planning/steam-adult-dlc-research.md).
+
 ## 4. Month one, week by week
 
 Week 1 starts on Monday 12 October 2026. Every gate is checked on the Sunday of its week.

@@ -28,16 +28,16 @@ The QA strategy is organized around four complementary verification layers:
 
 ## 2. Testing Layers
 
-### 2.1 Native C++ Unit Tests (`game/tests/native/`)
+### 2.1 Native C++ Unit Tests (`game/test/native/`)
 - Pure state transitions: `rules_core::step(state, action)`.
 - Verifies deterministic output, seeded PRNG stream independence (SplitMix64), card energy and status resolution.
 - Asserts zero heap allocations during the simulation step.
 - Executed via `ctest --test-dir game/build --output-on-failure`.
 
-### 2.2 Headless Engine Smoke Tests (`game/tests/`)
+### 2.2 Headless Engine Smoke Tests (`game/test/`)
 - Validates GDExtension class registration (`RulesCore`).
 - Confirms scene instantiation and UI string localization resolution (`game/i18n/strings.csv`).
-- Executed via `godot --path game --headless --script res://tests/rules_core_smoke.gd`.
+- Executed via `godot --path game --headless --script res://test/rules_core_smoke.gd`.
 
 ### 2.3 Automated Simulation & Experiment Suites (`rp_sim`)
 - **Throughput Target:** ≥ 1,000 games/min on a single CPU core.

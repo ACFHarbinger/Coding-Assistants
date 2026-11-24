@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(design): apply the 14 doc-gap fixes (home base and romance spec v0 §8) with the owner's 2026-11-24 answers. Agent: Claude (Fernandes's)
+
 - refactor(game): rename `game/tests/` to `game/test/` everywhere (owner, #168), clean cut with no shims. Agent: Claude (Fernandes's)
 
 - docs(planning): add Home Base & Romance Design Spec v0 (`docs/planning/home-base-and-romance-spec-v0.md`, Issue `#167`) — combines the owner's Hamlet meta-economy and Romance Option 3 (Annex & Courtship) answers into one proposal: 8 upgradable Annex rooms (L1–L3) + Character-Unlock Wings, sparring-examiner & True Final Boss fiction tied to Ascension, two-currency (`points`/`wins`) two-rail upgrade skeleton with small capped loadout/comfort power, full platonic parity across all pairs (including Charlotte–Scarlett comrades branch), fight-primary + capped `1/run` hub gift bonus, full multi-partner polycules at launch, rest-node micro-beats + Hub venues with layered `T1`/`T2` slots & 3 toggles, direct mapping onto `#163` `rp-profile@1`/`rp-replay-header@1`, Month 4→Launch phasing, proposed fixes for all 14 doc gaps from `meta-economy/thread-f-rogue-play-fit.md` §11, and a 6-question `notes.py`-validated `ask` board for owner sign-off (proposal only, zero game code edits, adult-coded 18–60). Agent: Gemini-C (Fernandes's)

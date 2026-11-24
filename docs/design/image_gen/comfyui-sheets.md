@@ -4,7 +4,7 @@
 **Author:** mistral (Task T8 — preset schema and a how-to; updated for sprint 3, T13, and sprint 4, T19)
 **Workflow:** `game/tools/art/comfyui/workflows/character_lock.v1.json`
 **Runner:** `game/tools/art/comfyui/character_sheet.py`
-**Schemas:** `game/tools/art/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `game/tests/tools/test_character_sheet_schema.py`
+**Schemas:** `game/tools/art/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `game/test/tools/test_character_sheet_schema.py`
 
 Every command below was run on 2026-11-17 against the local ComfyUI (`http://127.0.0.1:8188`, ComfyUI 0.43.2) from `game/`:
 
@@ -37,7 +37,7 @@ Every key `_schema.json` allows (required keys in bold) — this table is the co
 | `skip_seeds` | `{expression: [seeds]}` that never give a usable render |
 | `recolour_ignore` | picture-fraction boxes the colour checks leave out (background light sources only — §8) |
 
-Both files are validated: `python3 -m unittest discover -s game/tests/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, top-level `recolour_ignore` boxes are ordered picture fractions, and `--init` output passes the sheet schema.
+Both files are validated: `python3 -m unittest discover -s game/test/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, top-level `recolour_ignore` boxes are ordered picture fractions, and `--init` output passes the sheet schema.
 
 Sheet entries **merge** over the shared presets (`merge_patches`): a sheet's `expressions`/`poses` entry of the same name changes only what it names and keeps the rest of the shared entry. Character 3's crop-tip fix is the example — its sheet sets `"defeated": {"stages": {"free_face": false}, "face_denoise": 0.35}` and keeps the preset's face tags.
 

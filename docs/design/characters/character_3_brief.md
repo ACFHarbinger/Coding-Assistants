@@ -211,6 +211,8 @@ See §13.
 
 §9.2 is the arc. The pair gates are below. Each pair has a relationship meter that fills while they fight together, on the same shape as Charlotte and Scarlett: the full fighting benefit needs the meter full and the side-quest done. Romance is a separate yes after that gate.
 
+> **Where pair scenes play (fix 7, owner decision 2026-11-24).** In 10.1–10.3, any "at the next rest" beat is a **free pre-menu micro-beat** of 3–6 lines at a rest node (it never costs the Heal / Smith / Train pick; [`run_structure.md`](../run_structure.md) §4). Full threshold and date scenes play in the Annex hub (Parlour and venues, [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §5.1). Every unlock is identical for Comrades and for romance (platonic parity, owner decision 2026-11-24).
+
 ### 10.1 With Charlotte — "Field notes"
 
 From Cursor's proposal, under the name Sabine. Owner, 2026-11-12, after the shared pass.

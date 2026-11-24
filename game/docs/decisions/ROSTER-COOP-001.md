@@ -1,5 +1,7 @@
 # ROSTER-COOP-001 — second character from the start, and co-op on the roadmap
 
+> **Superseded on roster count by [`docs/moon/ROADMAP.md`](../../../docs/moon/ROADMAP.md) D9 (36 characters at launch: 8 core + 28 templated; record `ROSTER-36-001.md`). Co-op staging stays active.** The "First paid release" and "1.0" rows below are historical. Slice = 2 characters and Demo = 2–3 characters are unchanged. *(Doc-gap fix 9, proposed, applied on the owner's blanket approval 2026-11-24.)*
+
 **Status: ACCEPTED with changes (owner answers, 2026-11-10).** Counts are ranges, character 2 uses different mechanics, local co-op is targeted for the demo, online co-op is a stretch goal. The range tops and the co-op staging details are still my estimates [S].
 
 ## Why
@@ -24,6 +26,8 @@ The floor is the commitment. The top is reached only if the measured hours per c
 2. **Month 4: prototype.** Hook (e) is tested with two characters on one machine (hot-seat), in `rp_sim` first. This shows whether the rules work before any networking.
 3. **Vertical slice to demo: local 2-player**, targeted for the demo. The owner wants it if achievable; a bad month-4 result is the trigger to re-scope.
 4. **First paid release or 1.0: online co-op** is a stretch goal (owner, 2026-11-10) and a separate decision, because it needs netcode, lockstep or rollback on the deterministic core, and its own QA. The deterministic, seeded core helps here, but it does not make this cheap.
+
+**Solo runs and pair meters (fix 12, proposed, applied on the owner's blanket approval 2026-11-24).** Single-player runs default to a **2-character party or relay controlled by the player**, so pair meters, combos and side-quests work identically in solo play and local co-op. An optional 1-character solo challenge run fills zero pair meters. See [`docs/design/characters/character_2_brief.md`](../../../docs/design/characters/character_2_brief.md) §2.3.
 
 ## What the code assumes today
 
