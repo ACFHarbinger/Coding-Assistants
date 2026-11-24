@@ -1,6 +1,6 @@
 # Round 1 review summary: anime stitcher and frame extractor (Claude, 2026-11-24)
 
-Status: review notes, advisory. Nothing here is a rule. Scope: the five Round 1 research files plus Mistral's critique of Gemini-A. Each file was fact-checked by a separate reviewer who opened the cited sources (per-file tables in `review-<agent>.md`). 169 claims were checked: 100 verified, 42 partly verified, 1 contradicted, 16 unsupported, 11 unreachable or not checked (counts are approximate because some rows bundle several sub-claims). Small errors were fixed in the researchers' files and every edit is listed with old and new text in the review files.
+Status: review notes, advisory. Nothing here is a rule. Scope: the five Round 1 research files plus Mistral's critique of Gemini-A. Each file was fact-checked by a separate reviewer who opened the cited sources (per-file tables in `review-<agent>.md`). 169 claims were checked: 100 verified, 42 partly verified, 1 contradicted, 16 unsupported, 10 unreachable or not checked (counts are approximate because some rows bundle several sub-claims). Small errors were fixed in the researchers' files and every edit is listed with old and new text in the review files.
 
 ## What is not done yet
 
