@@ -15,6 +15,7 @@ import { Presets } from "./screens/Presets";
 import { Provenance } from "./screens/Provenance";
 import { Report } from "./screens/Report";
 import { JobQueue } from "./screens/JobQueue";
+import { Inspect } from "./screens/Inspect";
 import { Review } from "./screens/Review";
 import { Tasks } from "./screens/Tasks";
 import { Stats } from "./screens/Stats";
@@ -59,6 +60,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "stats", label: "Stats", group: "Command & Telemetry", summary: "Combat telemetry, Allure bands, card plays, and JSONL ingest" },
   { id: "economy", label: "Economy", group: "Command & Telemetry", summary: "Local monetization ledger and SKU breakdown" },
   { id: "review", label: "Review", group: "Art Review", summary: "Stills, clips and 3D assets in one grid: packs, concepts, frame-step playback, orbit viewer, and verdicts" },
+  { id: "inspect", label: "Inspect", group: "Art Review", summary: "Compare two images: swipe, blink, difference heatmap, edges, pixel readout, and advisory metrics" },
   { id: "tasks", label: "Tasks", group: "Art Review", summary: "Owner task queue: pending, in progress, done, and rejected" },
   { id: "blind", label: "Blind pairs", group: "Art Review", summary: "Human-only A/B pair comparison and sealed reveal" },
   { id: "jobs", label: "Job Queue", group: "Art Review", summary: "Job queue, PNG attach, crop/rotate, and keep/reject decisions" },
@@ -382,6 +384,7 @@ export function App() {
         <TaskAlerts list={inbox.list} arrivals={inbox.arrivals} onDismiss={inbox.dismissArrival} />
         {route === "" && <Overview />}
         {route === "review" && <Review />}
+        {route === "inspect" && <Inspect />}
         {route === "tasks" && <Tasks />}
         {route === "jobs" && <JobQueue />}
         {route === "blind" && <Blind />}
