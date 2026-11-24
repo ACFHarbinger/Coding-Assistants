@@ -46,7 +46,7 @@ jobs:
           python-version: "3.11"
 
       - name: Path linter unit tests
-        run: python3 -m unittest discover -s tools/ci/test -v
+        run: python3 -m unittest discover -s tools/lint/test -v
 
       - name: Scan live repo for broken paths and dead links
-        run: python3 tools/ci/check_repo_paths.py
+        run: python3 tools/lint/check_repo_paths.py

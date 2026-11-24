@@ -23,6 +23,6 @@ pre-commit:
 
 # Offline stdlib-only repo path-reference and dead-link linter (#177)
 path-lint:
-    @echo -e "{{cyan}}Running repo path-reference linter (tools/ci/check_repo_paths.py)...{{reset}}"
-    python3 -m unittest discover -s tools/ci/test -v
-    python3 tools/ci/check_repo_paths.py
+    @echo -e "{{cyan}}Running repo path-reference linter (tools/lint/check_repo_paths.py)...{{reset}}"
+    python3 -m unittest discover -s tools/lint/test -v
+    python3 tools/lint/check_repo_paths.py

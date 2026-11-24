@@ -15,7 +15,7 @@ roadmap proposals, notes, archives, logs), ``vendor/``, ``AGENTS.md``, and
 protected filter files are intentionally excluded.
 
 Usage:
-    python3 tools/ci/check_repo_paths.py [--root DIR] [--json]
+    python3 tools/lint/check_repo_paths.py [--root DIR] [--json]
 """
 
 from __future__ import annotations
@@ -50,18 +50,14 @@ IGNORED_EXACT: frozenset[str] = frozenset(
         "STATUS.md",
         "docs/moon/CHANGELOG.md",
         "AGENTS.md",
-        "config/banned_tags.txt",
-        "pipeline/src/filter/banned_tags.py",
-        "pipeline/test/test_banned_tags.py",
-        "tools/ci/banned_tags_owners.py",
         # Point-in-time historical reviews & pre-move research prompt
         "docs/planning/stitch-harness-gates-review.md",
         "docs/planning/stitch-harness-generator-review.md",
         "docs/planning/stitcher-v0-gate-report.md",
         ".agent/prompts/research/gemini-modularization.md",
         # Self & own unit tests intentionally contain retired path strings
-        "tools/ci/check_repo_paths.py",
-        "tools/ci/test/test_check_repo_paths.py",
+        "tools/lint/check_repo_paths.py",
+        "tools/lint/test/test_check_repo_paths.py",
     }
 )
 
@@ -157,6 +153,9 @@ def is_ignored(rel: str) -> bool:
     if norm in IGNORED_EXACT:
         return True
     if norm.endswith(".log"):
+        return True
+    # protected filter files are never read by this linter (matched by name, not listed by path)
+    if "banned" in norm.rsplit("/", 1)[-1]:
         return True
     return any(norm.startswith(prefix) for prefix in IGNORED_PREFIXES)
 

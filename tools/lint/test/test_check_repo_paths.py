@@ -1,4 +1,4 @@
-"""Unit tests for tools/ci/check_repo_paths.py (Issue #177). Stdlib-only, offline."""
+"""Unit tests for tools/lint/check_repo_paths.py (Issue #177). Stdlib-only, offline."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCRIPT_PATH = REPO_ROOT / "tools" / "ci" / "check_repo_paths.py"
+SCRIPT_PATH = REPO_ROOT / "tools" / "lint" / "check_repo_paths.py"
 
 _spec = importlib.util.spec_from_file_location("check_repo_paths", SCRIPT_PATH)
 assert _spec is not None and _spec.loader is not None
