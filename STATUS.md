@@ -262,3 +262,17 @@ merged.
 - Several agents in one checkout treat each other's uncommitted work as
   breakage; one worktree per agent avoids it
   (`docs/design/guides/ai_game_development_guide.md` §4).
+
+- Codex saved Scarlett hand pass 1 under game/art/concepts/romance/charlotte-scarlett/codex/hand-correction. Review pending. The localized warp also bends the sleeve edge near the fingertips.
+
+- Scarlett hand pass 2 isolates the fingers before repositioning them and restores the exposed sleeve on a separate layer. Owner review pending.
+
+- Scarlett thumb alignment pass 3 raises the tip by ten scene pixels relative to pass 2. Layered Krita document and previews ready for review.
+
+- Scarlett hand pass 4 moves the thumb tip another 19 scene pixels up from pass 3. The review task links the scene and detail.
+
+- Scarlett hand pass 5 adjusts finger lengths, little-finger contour and thumb rotation from owner pose photos. Art-lab previews ready for review.
+
+- Scarlett hand pass 6 redraws the four fingers and outer palm contour on a separate layer over pass 5. Owner review pending.
+
+- Scarlett hand pass 7 clears the extra skin below the thumb and repairs the blurred little-finger-side wrist contour. Owner review pending.
