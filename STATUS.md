@@ -249,3 +249,5 @@ merged.
 - Codex saved Scarlett hand pass 1 under game/art/concepts/romance/charlotte-scarlett/codex/hand-correction. Review pending. The localized warp also bends the sleeve edge near the fingertips.
 
 - Scarlett hand pass 2 isolates the fingers before repositioning them and restores the exposed sleeve on a separate layer. Owner review pending.
+
+- Scarlett thumb alignment pass 3 raises the tip by ten scene pixels relative to pass 2. Layered Krita document and previews ready for review.
