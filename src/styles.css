@@ -1101,3 +1101,52 @@ code {
 .inspect-scores, .inspect-verdicts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .inspect-rating textarea { width: 100%; box-sizing: border-box; }
 .inspect-keys { font-size: 0.8rem; }
+
+/* Review metadata panel (owner overrides over automatic tags) */
+.meta-panel {
+  margin-top: 1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+}
+
+.meta-panel h3 {
+  margin-top: 0;
+}
+
+.meta-field {
+  margin: 0.55rem 0;
+}
+
+.meta-field-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.meta-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.meta-info p {
+  flex-basis: 100%;
+}
+
+.thumb-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-top: 0.25rem;
+}
+
+.thumb-marks .badge {
+  font-size: 0.68rem;
+}

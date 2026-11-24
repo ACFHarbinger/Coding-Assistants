@@ -59,6 +59,22 @@ Review deep links accept hash query params: `worktree` (comma-separated ids),
 `video`, `model`), `paths` (comma-separated relative paths, optionally prefixed
 with a library), and `unreviewed=1`. Example:
 `#/review?worktree=art-lab&library=concepts&paths=mob-1/a.png,mob-1/b.png`.
+`dir` opens one folder inside the library, for example
+`#/review?library=outfits&dir=batches/batch-01`.
+
+The **Outfit batches** library shows the outfit-mining full pass outside the repo
+(`curated/` and `batches/` only). Thumbnails and the viewer carry a red **⚠ T2**
+badge, a **⚠ school flag** badge (a warning, never a veto) and **tagged** when you
+have saved metadata. Nothing is hidden for being T2.
+
+Opening a still shows a **Metadata** panel under the verdict buttons: characters,
+series / franchise, outfit concepts, tags and labels (chips; Enter adds what you
+typed, comma-separated values add several, with autocomplete from existing values), tier and a note. Fields are
+prefilled from the curated index or batch manifest and marked **auto**; anything
+you change is marked **yours**, saved as an override that always wins, and can be
+put back with **Reset**. A half-written edit is kept in local storage (like task
+note drafts), so it survives a tab switch until you save or discard it. Saving
+outfit metadata syncs it into the curated index.
 
 ## Tasks
 

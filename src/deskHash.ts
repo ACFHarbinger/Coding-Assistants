@@ -8,6 +8,8 @@ export type ReviewHash = {
   library: string | null;
   type: ReviewType | null;
   paths: string[];
+  /** Folder to open inside the library (for example batches/batch-01). Null when absent. */
+  dir: string | null;
   unreviewedOnly: boolean;
 };
 
@@ -54,12 +56,22 @@ export function parseReviewHash(hash?: string): ReviewHash {
     .map((value) => value.trim())
     .filter(Boolean);
   const unreviewed = (params.get("unreviewed") || "").toLowerCase();
+  const dirRaw = params.get("dir");
+  const dir =
+    dirRaw === null
+      ? null
+      : dirRaw
+          .split("/")
+          .map((part) => part.trim())
+          .filter((part) => part && part !== "." && part !== "..")
+          .join("/");
   return {
     route,
     worktrees,
     library: params.get("library"),
     type,
     paths,
+    dir,
     unreviewedOnly: unreviewed === "1" || unreviewed === "true" || unreviewed === "yes",
   };
 }
