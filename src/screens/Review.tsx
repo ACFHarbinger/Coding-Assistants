@@ -11,7 +11,7 @@ type MediaFile = { name: string; kind: Kind; size: number; mtime: number; has_re
 type MediaListing = { root: string; path: string; dirs: string[]; files: MediaFile[]; truncated: boolean };
 type PackImage = { name: string; worktree?: string };
 type PackListing = { path: string; dirs: string[]; images: Array<string | PackImage>; truncated: boolean };
-type Verdict = { verdict: "keep" | "maybe" | "reject"; note: string; watched_all: boolean; ts: number };
+type Verdict = { verdict: "keep" | "maybe" | "reject"; note: string; watched_all: boolean; ts: number; score?: number | null };
 type Info = { size: number; record: Record<string, unknown> | null };
 type Roots = { roots: { id: string; present: boolean }[] };
 
@@ -260,6 +260,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [info, setInfo] = useState<Info | null>(null);
   const [note, setNote] = useState("");
   const [watchedAll, setWatchedAll] = useState(false);
+  const [score, setScore] = useState<number | null>(null);
   const [compareNote, setCompareNote] = useState("");
   const [compareWatched, setCompareWatched] = useState(false);
   const [error, setError] = useState("");
@@ -514,6 +515,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     setInfo(null);
     setSaved("");
     setWatchedAll(false);
+    setScore(null);
     setZoom(null);
     setNatural(0);
     const prior = openRel && isMedia ? verdicts[verdictKey(openRel, openTree)] || verdicts[openRel] : undefined;
@@ -564,6 +566,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         note,
         watched_all: watchedAll,
         worktree: openTree,
+        ...(score !== null ? { score } : {}),
       });
       setSaved(`Saved: ${verdict}`);
       window.dispatchEvent(new Event(MEDIA_CHANGED));
@@ -1050,6 +1053,21 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                 onChange={(e) => setNote(e.target.value)}
                 style={{ width: "100%" }}
               />
+              <div className="row compact" role="group" aria-label="Coherence score">
+                <span className="muted">Score (optional, 0 unusable to 4 excellent)</span>
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={score === n ? undefined : "quiet"}
+                    aria-label={`Score ${n}`}
+                    aria-pressed={score === n}
+                    onClick={() => setScore(score === n ? null : n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
               <div className="row compact">
                 <button type="button" onClick={() => submit("keep")}>
                   Keep
@@ -1070,6 +1088,9 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
                 <p className="muted">
                   Last verdict: {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).verdict}
                   {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).watched_all ? ", watched every frame" : ""}
+                  {typeof (verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).score === "number"
+                    ? `, score ${(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).score}/4`
+                    : ""}
                   {(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).note
                     ? ` — ${(verdicts[verdictKey(openRel, openTree)] || verdicts[openRel]).note}`
                     : ""}
