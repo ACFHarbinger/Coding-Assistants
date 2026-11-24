@@ -67,7 +67,7 @@ Rendered as **4 transparent `864×1152` RGBA PNG overlay frames** composited abo
 
 ## 4. `rp-rig-keys@1` Data Mapping (for Cursor T138 `rig_preview.py`)
 
-Each row in §2 maps directly to a deterministic JSON keyframe file for `game/tools/art/rig_preview.py`:
+Each row in §2 maps directly to a deterministic JSON keyframe file for `pipeline/src/assets/sprites/rig_preview.py`:
 
 ```json
 {
@@ -193,7 +193,7 @@ v2 stayed inside conservative rotation bounds (`upper_arm_R [-22°, +14°]`, `ro
 
 ### 7.2 `rig_preview.py` Render Verification & Honest Frame-by-Frame Audit (for Kimi T160)
 
-Rendered via `python3 game/tools/art/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v3.json --out temp/renders/rigs/attack.v3 --loop-check`:
+Rendered via `python3 pipeline/src/assets/sprites/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v3.json --out temp/renders/rigs/attack.v3 --loop-check`:
 - **`--check-rest`:** `mean_abs = 0.0000`, `max_abs = 0` (`PASS`).
 - **`--loop-check`:** `mean_abs = 0.0000`, `max_abs = 0` (`PASS`, exact seamless 96-frame loop).
 - **Strike readability:** **Fixed.** The raised coil (`f24`), 3-frame cel smear sweep (`f29–f31`), and impact flash (`f32`) read immediately as a decisive diagonal dagger cut even at thumbnail size.
@@ -231,7 +231,7 @@ Kimi's T160 cut-out fix shrunk the five swinging collars (`skirt_back`, `blazer_
 
 ### 8.2 100% Native Crop Verification (`attack.v4.crops.png` — `f00`, `f24`, `f31`, `f32`, `f48`)
 
-Rendered via `python3 game/tools/art/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v4.json --out temp/renders/rigs/attack.v4 --loop-check`:
+Rendered via `python3 pipeline/src/assets/sprites/rig_preview.py game/art/concepts/cards/measured_cut-rig/attack.v4.json --out temp/renders/rigs/attack.v4 --loop-check`:
 - **`--check-rest`:** `0.0000` (`PASS`); **`--loop-check`:** `0.0000` (`PASS`, exact 96-frame seamless loop).
 - **100% crop sheet saved at:** `game/art/concepts/cards/measured_cut-rig/attack.v4.crops.png` (`f00`, `f24`, `f31`, `f32`, `f48`, `560×520` upper-body native crops).
 - **Frame-by-frame findings at 100% pixels:**

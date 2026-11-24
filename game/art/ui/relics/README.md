@@ -88,6 +88,6 @@ for id in aegis_plate allure_charm climax_surge draw_orb duelist_medal energy_ba
     --export-width=32 --export-height=32 --export-background-opacity=0 --export-png-antialias=1
 done
 # Review sheets (T192: icon_sheet.py gained --dir; default stays icons)
-python3 game/tools/art/icon_sheet.py --dir relics
+python3 pipeline/src/assets/icons/icon_sheet.py --dir relics
 ```
 

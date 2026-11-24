@@ -3,7 +3,7 @@
 **Date:** 2026-11-23
 **Author:** `kimi` (`agent/kimi`)
 **Scope:** CPU study of the **24 idle-roster takes** under `temp/renders/clips/{strike,block,advance}/` (12 primary `seed 7/23` + 12 extra-seed `seed 11/42`, all `65 frames @ 16 fps`) recommending a `--loop-crossfade N` per take for `clip_player`.
-**Tool:** `game/tools/art/loop_seam.py` (new, T191); pure synthetic-frame tests in `game/test/tools/test_loop_seam.py` (13 tests).
+**Tool:** `pipeline/src/assets/animation/loop_seam.py` (new, T191); pure synthetic-frame tests in `pipeline/test/assets/test_loop_seam.py` (13 tests).
 
 > **Authority note:** advisory metrics only. The owner's eye stays final authority, and this study covers **loop seams only** — it does not re-judge the T177 crop flags (flare / recolour / identity), see §4.
 
@@ -23,7 +23,7 @@ The tool decodes each `.ogv` with `ffmpeg` and mirrors the `clip_player` `--cros
 **Recommendation rule:** the smallest candidate `N ∈ {2,4,6,8,10,12,16}` whose `max_tail_step ≤ max(1.5 × baseline, 0.5)` and whose `tail_exposure ≤ 4 × baseline`. No qualifying `N` prints `REJECT`. Reproduce with:
 
 ```bash
-python3 game/tools/art/loop_seam.py --roster temp/renders/clips \
+python3 pipeline/src/assets/animation/loop_seam.py --roster temp/renders/clips \
     --json temp/renders/clips/idle-loop-seams.json --md temp/renders/clips/idle-loop-seams.md
 ```
 

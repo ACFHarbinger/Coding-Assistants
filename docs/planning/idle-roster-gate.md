@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-24. **Status:** advisory metrics only; the owner's eye is the authority. CPU only, no generation.
 
-Sources: `game/tools/art/loop_seam.py` (seam + recommended crossfade) and `game/tools/art/comfyui/clip_arm_energy.py` (arm-region motion energy from each lock's joints). Loop files `*.loop.ogv` are written beside each take by `game/tools/art/idle_loops.py` (T211).
+Sources: `pipeline/src/assets/animation/loop_seam.py` (seam + recommended crossfade) and `game/tools/art/comfyui/clip_arm_energy.py` (arm-region motion energy from each lock's joints). Loop files `*.loop.ogv` are written beside each take by `pipeline/src/assets/animation/idle_loops.py` (T211).
 
 ## Calibration caveat
 
@@ -45,4 +45,4 @@ The kept measured-cut idle (idle-alert seed 7, fast) scores arm_R step median 13
 - Block takes carry the most arm motion (shield arm), advance the most even (lowest jerk).
 - Smear, recolour and identity flags are in `docs/planning/idle-roster-review.md` (T177, gemini-2); this report does not repeat them.
 
-Reproduce: `python3 game/tools/art/comfyui/clip_arm_energy.py temp/renders/clips --subject <strike|block|advance> --joints game/tools/art/comfyui/clips/motions/<subject>-locked.joints.json --json out.json` and `python3 game/tools/art/loop_seam.py --roster temp/renders/clips`.
+Reproduce: `python3 game/tools/art/comfyui/clip_arm_energy.py temp/renders/clips --subject <strike|block|advance> --joints game/tools/art/comfyui/clips/motions/<subject>-locked.joints.json --json out.json` and `python3 pipeline/src/assets/animation/loop_seam.py --roster temp/renders/clips`.

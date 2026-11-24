@@ -21,10 +21,10 @@ All 4 FX overlays (`game/art/concepts/cards/measured_cut-rig/fx/{fx_smear_01,fx_
 
 ---
 
-## 2. Reusable CPU Pipeline & Timing (`game/tools/art/fx_over_idle.py`)
+## 2. Reusable CPU Pipeline & Timing (`pipeline/src/assets/effects/fx_over_idle.py`)
 
 ```bash
-python3 game/tools/art/fx_over_idle.py \
+python3 pipeline/src/assets/effects/fx_over_idle.py \
   --idle game/assets/clips/measured-cut_idle-alert_seed7_fast.ogv \
   --fx-dir game/art/concepts/cards/measured_cut-rig/fx \
   --out temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv \
@@ -58,7 +58,7 @@ Inspected `game/art/concepts/cards/measured_cut-rig/attack-fx-over-idle.crops.pn
 
 ## 4. T195 Localized Dagger-Arm Warp Over Idle (`--warp-arm`)
 
-Owner rejected the static-hand FX-over-idle clip (`"her hand doesn't move with the swing animation"`). In **T195**, `game/tools/art/fx_over_idle.py` gained `--warp-arm` (NumPy + Pillow CPU inverse bilinear remap) to warp **only the forearm + hand + dagger capsule** derived from `measured_cut-locked.joints.json` (`Rsho`, `Relb`, `Rwr`), synchronized to the 4-frame Bezier slash while leaving the rest of the body 100% untouched from `measured-cut_idle-alert_seed7_fast.ogv`.
+Owner rejected the static-hand FX-over-idle clip (`"her hand doesn't move with the swing animation"`). In **T195**, `pipeline/src/assets/effects/fx_over_idle.py` gained `--warp-arm` (NumPy + Pillow CPU inverse bilinear remap) to warp **only the forearm + hand + dagger capsule** derived from `measured_cut-locked.joints.json` (`Rsho`, `Relb`, `Rwr`), synchronized to the 4-frame Bezier slash while leaving the rest of the body 100% untouched from `measured-cut_idle-alert_seed7_fast.ogv`.
 
 ### 4.1 Joint-Derived Capsule Mask & Eased Motion (`fx_over_idle.py --warp-arm`)
 
@@ -74,7 +74,7 @@ Owner rejected the static-hand FX-over-idle clip (`"her hand doesn't move with t
   - `f09–f15`: eased recovery `-12.5° → -8.0° → -4.5° → -2.0° → -0.5° → 0.0°`.
 - **Command:**
   ```bash
-  python3 game/tools/art/fx_over_idle.py --warp-arm \
+  python3 pipeline/src/assets/effects/fx_over_idle.py --warp-arm \
     --crops-out game/art/concepts/cards/measured_cut-rig/attack-warp-over-idle.crops.png
   ```
   Outputs `temp/renders/clips/measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv` (`480×640`, `16 fps`, `1.00 s` Theora, `439 KB`).
@@ -94,10 +94,10 @@ Inspected `game/art/concepts/cards/measured_cut-rig/attack-warp-over-idle.crops.
 
 ## 5. `--swing-scale` Bigger Arm Swing (Claude, owner: "hand still moves far less than the slash FX")
 
-**What changed:** `fx_over_idle.py` gained `--swing-scale S` (default `1.0`, old output unchanged). It multiplies the rotation, `dx` and `dy` of every `DEFAULT_ARM_WARP_KEYS` entry (`scale_swing_key`) and widens the falloff a little (`swing_falloff`: `r_core 18 + 2*(S-1)`, `r_outer 44 + 12*min(S-1, 2)`; S=2 gives `20/56`, S=2.5 gives `21/62`). The glint on `f03/f04` follows the scaled tip. Unit test: `game/test/tools/test_fx_over_idle.py`.
+**What changed:** `fx_over_idle.py` gained `--swing-scale S` (default `1.0`, old output unchanged). It multiplies the rotation, `dx` and `dy` of every `DEFAULT_ARM_WARP_KEYS` entry (`scale_swing_key`) and widens the falloff a little (`swing_falloff`: `r_core 18 + 2*(S-1)`, `r_outer 44 + 12*min(S-1, 2)`; S=2 gives `20/56`, S=2.5 gives `21/62`). The glint on `f03/f04` follows the scaled tip. Unit test: `pipeline/test/assets/test_fx_over_idle.py`.
 
 ```bash
-python3 game/tools/art/fx_over_idle.py --warp-arm --swing-scale 2.0 \
+python3 pipeline/src/assets/effects/fx_over_idle.py --warp-arm --swing-scale 2.0 \
   --out temp/renders/clips/measured-cut/measured-cut_attack-warp2_idle-alert_seed7_x2.ogv \
   --crops-out game/art/concepts/cards/measured_cut-rig/attack-warp2-over-idle.crops.png
 ```
@@ -131,11 +131,11 @@ New options in `fx_over_idle.py` (defaults leave old output unchanged): `--fx-sc
 - Strike: rig eyeballed on the 480x848 idle (lock joints are ~35 px off the real glove, so they are not used for the mask); katana segment gated by pixel brightness so its dark halo is not pasted over the hair; slash crescents are procedural (`draw_strike_fx`) about the elbow. The first strike try (33 deg) dragged the blade across her face; the final keys are 13 deg + a 15/22 px shift.
 
 ```bash
-python3 game/tools/art/fx_over_idle.py --warp-arm --warp-mode trail --vacate 1 --trail 2 \
+python3 pipeline/src/assets/effects/fx_over_idle.py --warp-arm --warp-mode trail --vacate 1 --trail 2 \
   --swing-scale 2.0 --fx-scale 0.5 --fx-frames 2 \
   --out temp/renders/clips/measured-cut/measured-cut_attack-warp3_idle-alert_seed7.ogv \
   --crops-out game/art/concepts/cards/measured_cut-rig/attack-warp3-over-idle.crops.png
-python3 game/tools/art/fx_over_idle.py --character strike --warp-arm --warp-mode trail --vacate 1 --trail 3 \
+python3 pipeline/src/assets/effects/fx_over_idle.py --character strike --warp-arm --warp-mode trail --vacate 1 --trail 3 \
   --fx-scale 1.0 --fx-frames 2 --idle temp/renders/clips/strike/strike_blade-guard_idle-alert_seed7_fast.loop.ogv \
   --out temp/renders/clips/strike/strike_attack-warp3_idle-alert_seed7.ogv \
   --crops-out game/art/concepts/cards/strike-warp3-over-idle.crops.png
