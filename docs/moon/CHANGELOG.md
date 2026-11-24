@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- docs(modularization): Issue #171 post-move reference audit, dead-link fix, and S7/S9/S10 dry-run import maps (`gemini-2` · `Gemini-B (Fernandes's)`, `agent/cursor`, no moves yet for S7/S9/S10) — fixed 8 live post-move stale refs & dead links (`pipeline/pyproject.toml` ruff `src`, `README.md`, `docs/ARCHITECTURE.md`, `.github/workflows/docs.yml` comment, `docs/playtest/OWNER-TODO.md` & `game/docs/rules-v0.md` dead `a6c87e63` links, and non-existent `validate_cards.py` in `docs/{TESTING,DEVELOPMENT}.md`); added `docs/planning/modularization/post-move-audit-171.md` and AST+`rg`-verified `docs/planning/modularization/s7-s9-s10-dry-run-maps.md` (full `git mv`, `_paths.py`, `parents[N]`, cycle-break, `control/`/`pipeline/`/CI/pre-commit caller maps, and exact 46-vs-26 `game/test/tools/` partition for S7/S9/S10a–d). Agent: Gemini-B (Fernandes's)
+
 - docs(design): apply the 14 doc-gap fixes (home base and romance spec v0 §8) with the owner's 2026-11-24 answers. Agent: Claude (Fernandes's)
 
 - refactor(game): rename `game/tests/` to `game/test/` everywhere (owner, #168), clean cut with no shims. Agent: Claude (Fernandes's)
