@@ -638,7 +638,38 @@ def column_fill(img: np.ndarray, hole: np.ndarray, bad: np.ndarray) -> np.ndarra
     return out
 
 
-def build_plate(img: np.ndarray, rig: BendRig, patch: int = 7) -> np.ndarray:
+def harmonic_fill(img: np.ndarray, hole: np.ndarray, iters: int = 400) -> np.ndarray:
+    """Laplace (diffusion) fill of ``hole`` from its boundary values: no texture, but exactly continuous."""
+    out = img.astype(np.float32).copy()
+    ys, xs = np.nonzero(hole)
+    if ys.size == 0:
+        return out
+    y0, y1, x0, x1 = max(ys.min() - 2, 0), ys.max() + 3, max(xs.min() - 2, 0), xs.max() + 3
+    sub, h = out[y0:y1, x0:x1], hole[y0:y1, x0:x1]
+    sub[h] = sub[~h].mean(axis=0) if (~h).any() else 0.0
+    for _ in range(iters):
+        avg = (np.roll(sub, 1, 0) + np.roll(sub, -1, 0) + np.roll(sub, 1, 1) + np.roll(sub, -1, 1)) / 4.0
+        sub[h] = avg[h]
+    return out
+
+
+def boundary_depth(hole: np.ndarray, width: int) -> np.ndarray:
+    """Per-pixel distance (in px, capped at ``width``) from the hole boundary, 0 outside the hole."""
+    depth = np.zeros(hole.shape, np.float32)
+    cur = hole.copy()
+    for d in range(1, width + 1):
+        er = cur.copy()
+        er[1:] &= cur[:-1]
+        er[:-1] &= cur[1:]
+        er[:, 1:] &= cur[:, :-1]
+        er[:, :-1] &= cur[:, 1:]
+        depth[cur & ~er] = d
+        cur = er
+    depth[cur] = width
+    return depth
+
+
+def build_plate(img: np.ndarray, rig: BendRig, patch: int = 7, edge: int = 0) -> np.ndarray:
     """``img`` with the vacated footprint replaced by exemplar fill, in two passes.
 
     Pass 1 refills the vacated sleeve stub from any non-arm pixel (jacket texture continues).
@@ -664,6 +695,14 @@ def build_plate(img: np.ndarray, rig: BendRig, patch: int = 7) -> np.ndarray:
     if tip_v.any():
         out = column_fill(out, tip_v, forbid | sleeve_like)
     out = exemplar_inpaint(out, core_v & ~tip_v, forbid | sleeve_like, patch=patch)
+    if edge > 0:
+        # skin5: the exemplar patches left a stair-stepped seam at the hole edge. Blend toward a diffusion fill
+        # (exactly continuous with the surround) within ``edge`` px of the boundary, texture kept in the middle.
+        hole = (core_v & ~tip_v) | stub_v  # the thin far blade strip would smear horizontally, keep its column fill
+        harm = harmonic_fill(img.astype(np.float32), hole)
+        w = np.clip(1.0 - boundary_depth(hole, edge) / float(edge), 0.0, 1.0)
+        w = _smooth(w)[..., None]
+        out = np.where(hole[..., None], out * (1 - w) + harm * w, out)
     a = np.maximum(Rig._blur3(vac.astype(np.float32)), vac.astype(np.float32))[..., None]
     return img * (1 - a) + out * a
 
@@ -771,7 +810,8 @@ def parse_radii(spec: str | None) -> dict:
 
 def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: bool = False,
         fx_scale: float = 0.5, fx_dir: Path = DEFAULT_FX_DIR, debug: bool = False, matte: bool = True, radii: dict | None = None,
-        bend: bool = False, mask_poly: Path | None = None, gain: float = 1.0, write_track: Path | None = None) -> dict:  # fmt: skip
+        bend: bool = False, mask_poly: Path | None = None, gain: float = 1.0, write_track: Path | None = None,
+        plate_edge: int = 0) -> dict:  # fmt: skip
     track = load_track(track_path)
     if gain != 1.0:
         track = scale_track(track, gain)
@@ -791,7 +831,7 @@ def run(clip: Path, track_path: Path, joints: Path | None, out: Path, *, fx: boo
         if bend:
             rig = BendRig(track, load_mask_poly(mask_poly))
             idle0 = np.asarray(first, dtype=np.float32)
-            plate = build_plate(idle0, rig)
+            plate = build_plate(idle0, rig, edge=plate_edge)
         else:
             rig = Rig(track, torso_from_joints(joints, first.size))
             if matte:
@@ -831,12 +871,13 @@ def main() -> int:
     ap.add_argument("--bend", action="store_true", help="skin3: bend rig (forearm only) over one frozen plate")
     ap.add_argument("--mask-poly", type=Path, help="rp-arm-mask@1 hand outline (bend mode)")
     ap.add_argument("--gain", type=float, default=1.0, help="scale the track's motion about the rest pose")
+    ap.add_argument("--plate-edge", type=int, default=0, help="skin5: blend the fill toward a diffusion fill within N px of the hole edge")
     ap.add_argument("--write-track", type=Path, help="write the gain-scaled track here (for the metrics)")
     a = ap.parse_args()
     r = run(a.clip, a.track, a.joints, a.out, fx=a.fx, fx_scale=a.fx_scale, fx_dir=a.fx_dir,
             debug=a.debug_bones, matte=not a.no_matte,
             radii=parse_radii(a.radii), bend=a.bend, mask_poly=a.mask_poly, gain=a.gain,
-            write_track=a.write_track)  # fmt: skip
+            write_track=a.write_track, plate_edge=a.plate_edge)  # fmt: skip
     print(f"wrote {r['out']} ({r['frames']} frames)")
     return 0
 
