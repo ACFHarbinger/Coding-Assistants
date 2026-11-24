@@ -585,6 +585,58 @@
       "notes": "Keeper idle for measured-cut (T162 promotion). Owner keep ts 1795444649 (\"We finally have a winner!\"); 20-step branch run per clip-take workflow step 6 and rejected ts 1795450772 (\"Arm movement too stiff and unatural\"). Tier is a link to source.still's ai-register row (T0). ffmpeg: ffmpeg -y -hide_banner -loglevel error -i <mp4> -c:v libtheora -q:v 8 -an <ogv>. Take record: temp/renders/clips/measured-cut/measured-cut_blade-ready_idle-alert_seed7_fast.take.json."
     },
     {
+      "id": "clip.strike.idle-alert",
+      "kind": "clip",
+      "status": "locked",
+      "path": "res://assets/clips/strike_idle-alert_seed5_fast.ogv",
+      "import_path": "res://assets/clips/strike_idle-alert_seed5_fast.ogv",
+      "sha256": "81955c9b4c711a85832897103153d122394f5a27e752d5d7dbd9f71f31aca411",
+      "provenance_id": "clip.strike.idle-alert",
+      "width": 480,
+      "height": 848,
+      "fps": 16,
+      "frames": 65,
+      "duration_s": 4.0625,
+      "loop": true,
+      "source": {
+        "still": "game/art/concepts/cards/strike-locked.jpg",
+        "route": "local-comfyui",
+        "model": "wan2.2_i2v high/low-noise fp8 + lightx2v 4-step LoRA (fast branch)",
+        "seed": 5,
+        "date": "2026-11-24"
+      },
+      "origin": "generated",
+      "author": "claude (clip_run.py, local Wan 2.2; loop crossfade via idle_loops.py)",
+      "created": "2026-11-24",
+      "notes": "Strike idle-alert seed 5 fast. Owner keep is on the roster montages (roster-strike-montage.ogv ts 1795489750 'much better than the measured cut ones'; roster-strike-more-montage.ogv ts 1795495681 'I love S5 in particular!'), not on this take; the note says S5 without naming a prompt, so both seed-5 takes were promoted. Shipped file is the loop-crossfaded .loop.ogv (loop_seam wrap seam 1.38 (baseline 2.10); plain take wrap seam was 8.72). Tier is a link to source.still's ai-register row (strike-locked.jpg, Grok Imagine conversation concept, provenance unknown). Take record: temp/renders/clips/strike/strike_blade-guard_idle-alert_seed5_fast.take.json."
+    },
+    {
+      "id": "clip.strike.idle-breeze",
+      "kind": "clip",
+      "status": "locked",
+      "path": "res://assets/clips/strike_idle-breeze_seed5_fast.ogv",
+      "import_path": "res://assets/clips/strike_idle-breeze_seed5_fast.ogv",
+      "sha256": "87ce2a38ff4d0e219b7bb36842d67b1847e142917662354b1bb3bc9c5b1003e4",
+      "provenance_id": "clip.strike.idle-breeze",
+      "width": 480,
+      "height": 848,
+      "fps": 16,
+      "frames": 65,
+      "duration_s": 4.0625,
+      "loop": true,
+      "source": {
+        "still": "game/art/concepts/cards/strike-locked.jpg",
+        "route": "local-comfyui",
+        "model": "wan2.2_i2v high/low-noise fp8 + lightx2v 4-step LoRA (fast branch)",
+        "seed": 5,
+        "date": "2026-11-24"
+      },
+      "origin": "generated",
+      "author": "claude (clip_run.py, local Wan 2.2; loop crossfade via idle_loops.py)",
+      "created": "2026-11-24",
+      "notes": "Strike idle-breeze seed 5 fast. Owner keep is on the roster montages (roster-strike-montage.ogv ts 1795489750 'much better than the measured cut ones'; roster-strike-more-montage.ogv ts 1795495681 'I love S5 in particular!'), not on this take; the note says S5 without naming a prompt, so both seed-5 takes were promoted. Second seed-5 favourite; both seed-5 idles are kept side by side (the owner note does not say which prompt). Shipped file is the loop-crossfaded .loop.ogv (loop_seam wrap seam 1.37 (baseline 1.91); plain take wrap seam was 7.35). Tier is a link to source.still's ai-register row (strike-locked.jpg, Grok Imagine conversation concept, provenance unknown). Take record: temp/renders/clips/strike/strike_blade-guard_idle-breeze_seed5_fast.take.json."
+    },
+    {
       "id": "ui.icon.damage",
       "kind": "ui_icon",
       "status": "locked",

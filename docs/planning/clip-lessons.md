@@ -108,8 +108,10 @@ _No rig clips yet — the 2D rig path starts in sprint 25 (T136-T140)._
 | --- | --- | --- | --- |
 | `measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv` | reject |  | Her hand doesnt move with the swing animation |
 | `measured-cut/measured-cut_attack-warp2_idle-alert_seed7_x2.ogv` | maybe |  | Same issue of the small hand movement compared to the VFX |
+| `measured-cut/measured-cut_attack-warp3_idle-alert_seed7.ogv` | reject | floating-prop | Ok, the hand movement is better in this, but the hand moves without the arm, so for a moment it appears her hand has been cut off and is floating in the air |
 | `measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv` | maybe |  | This is better, but her hand still moves far less than the slash visual effects indicate. |
 | `roster-strike-montage.ogv` | keep |  | These are actually much better than the measured cut ones, good work! |
+| `roster-strike-more-montage.ogv` | keep |  | These are all very good, but I love S5 in particular! |
 
 ## Do / don't for prompts (derived from the notes above)
 
