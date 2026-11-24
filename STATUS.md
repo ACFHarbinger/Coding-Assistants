@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Research roadmap review (Codex, 2026-11-24): day three exercises Inspect through saved ratings, stitcher comparisons use held-out clips and explicit artifact vetoes, and judge fitting depends on independent source coverage.
+
 - Last updated: 2026-11-24, on `agent/gemini` (`gemini-1` · `Gemini-A (Fernandes's)`), rebased onto `main` `865a64d6`.
 - Extra Research — Topic 1 (`task-board`: task board and accountability), pending cross-check by Mistral & owner merge: added `docs/planning/research/task-board/round-1-research-gemini-a.md` (`≤25 KB`, research-only, zero downloads/installs/code edits) aligned with Owner Rulings in `kanban-accountability-design.md` §12 and `research-phase-roadmap.md` Lane 1.5 — covers Project #34 limits & GraphQL rate-limit math (flagging `gh 2.105.0` `item-edit` 1-field-per-call limit → aliased GraphQL batching + local field-ID cache), stdlib `control/src/board/` + `just board-*` CLI with local `flock` + server comment-timestamp claiming, one-way idempotent `desk/tasks.json → Project #34` mirror, peer-reviewed ADHD/HCI accountability evidence (separating RCTs/meta-analyses from small VR/EEG studies & non-diagnostic RSD), `ntfy` Android Instant Delivery + 3 authenticated action buttons + dual Apache-2.0/GPL-2.0 licence, self-host switch triggers (`Plane`/`Vikunja`), and a tight Week-1 MVP vs Week-2+ split.
 - Last updated: 2026-11-24, on `agent/cursor` (`gemini-2 · Gemini-B (Fernandes's)`, Extra Research — Topic 3 `world-map`), rebased onto `main` `6b2d3c25`.

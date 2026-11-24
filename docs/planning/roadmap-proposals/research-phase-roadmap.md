@@ -24,8 +24,8 @@ Agent lanes are Claude's proposal from each agent's record so far; the owner adj
 | --- | --- | --- | --- |
 | 1.1 | **Fix the Inspect view.** Swipe, Blink, Difference and Edges did not work for the owner. Use the WebKitGTK harness found on this machine (Python `gi`, offscreen) to click every mode on a pair that differs and read console errors. | gemini-3 (dashboard) with Claude's harness script | Every mode shows the right thing on a differing pair, verified by screenshots; a regression test for each mode |
 | 1.2 | **More metrics, our own code:** M3 duplicated-limb scan, M6 identity plus second-figure check, M7 effect-versus-body travel ratio; recalibrate M1 (motion band) and M2 (stipple) | kimi | Each has a doc, unit tests, a mutation test on a kept clip, and honest false-positive notes; advisory only |
-| 1.3 | **Benchmark harness**: synthetic cases (subpixel pans, zoom, flat backgrounds, moving characters, compression noise), mutation set, ratings through Inspect with the 0-4 score | mistral (gates) + gemini-2 (generator) | Harness runs in CI GPU-free; the owner can rate a pair of outputs in Inspect; old-stitcher failures (duplicated torso, torn face) are reproduced as known-bad cases |
-| 1.4 | **Learned judge, stages 0-1**: collect labels in the dashboard, baseline on cheap metrics plus frozen DINOv2 features, ordinal model, conformal abstention; advisory only | gemini-2 | A report with grouped cross-validation, a hard-negative set, and shortcut probes; it only flags and ranks |
+| 1.3 | **Benchmark harness**: synthetic cases (subpixel pans, zoom, flat backgrounds, moving characters, compression noise), mutation set, ratings through Inspect with the 0-4 score | mistral (gates) + gemini-2 (generator) | Freeze evaluation clips before tuning, including a flat-background pan, a zoom and a moving foreground subject. Harness runs in CI GPU-free; the owner can rate a pair of outputs in Inspect; old-stitcher failures (duplicated torso, torn face) are reproduced as known-bad cases |
+| 1.4 | **Learned judge, stages 0-1**: collect labels in the dashboard, baseline on cheap metrics plus frozen DINOv2 features, ordinal model, conformal abstention; advisory only | gemini-2 | Collect ratings from day one and group all variants of a source clip together across evaluation splits. At day three check independent source counts and rating coverage. Fit and report only if enough groups support held-out evaluation. Otherwise deliver labels and benchmark results. When feasible, produce a report with grouped cross-validation, a hard-negative set, and shortcut probes; it only flags and ranks |
 | 1.5 | **Task board** (research Topic 1): board fields (Lane, Agent, Day), `just board-*` CLI over `gh` | gemini-1 (after the Topic 1 research) | Board CLI lists and updates items on Project #34; dashboard tasks mirror to it |
 
 ### Lane 2: Stitcher, extractor, LoRA (second; starts when the benchmark exists)
@@ -34,14 +34,14 @@ Agent lanes are Claude's proposal from each agent's record so far; the owner adj
 | --- | --- | --- | --- |
 | 2.1 | **Close Round 1**: synthesis, Round 2 on the open items (skip edges vs adjacent only; PyAV licence route; registration-licence terms; optical flow on flat cels) | gemini-3 writes the synthesis, others as per the bus | `round-1-synthesis.md` and a short Round 2 note; open items answered or marked "decide by benchmark" |
 | 2.2 | **Frame extractor v0**: ffmpeg subprocess decode, PySceneDetect, IVTC and hold dedup, cheap quality filters (blur, borders, subtitle blobs) | gemini-3 (extractor) | Runs on a sample episode folder the owner names; output has `parent_video_id`, `t_start`, `t_end` per the catalog row schema; benchmark-checked |
-| 2.3 | **Stitcher v0** (translation plus isotropic zoom, masked phase correlation, thin robust pose graph, anchor gauge) | gemini-1 | Beats the OpenCV adjacent-frame baseline on the benchmark under the human 0-4 rating and the veto cases; no code copied from GPL or AGPL sources |
+| 2.3 | **Stitcher v0** (translation plus isotropic zoom, masked phase correlation, thin robust pose graph, anchor gauge) | gemini-1 | Compare both stitchers on the same frozen clips, randomize display order and save owner preferences and 0-4 ratings. Record torn faces and duplicated bodies as separate vetoes. Beat the baseline with no veto failures; no code copied from GPL or AGPL sources |
 | 2.4 | **Character adapter spike** (research Topic 4): Charlotte (owner's pick); dataset from locked stills plus extracted frames if an episode folder is named; train on the second 3090 Ti; evaluation grid | kimi (dataset) + Claude (GPU lock and run) | A held-out evaluation sheet and the judge's flags, owner reviews 8-12 samples; no claim beyond the spike |
 
 ### Lane 3: Game vertical slice (third; prep starts earlier)
 
 | # | Deliverable | Agent | Done when |
 | --- | --- | --- | --- |
-| 3.0 | **Build `rogue_play_core`** so the 12 blocked Godot tests can run (needs the godot-cpp library; check the existing build in `game/build` first; any download needs the owner's go) | mistral or codex (owner's call) | All 21 smoke tests pass or fail for real reasons |
+| 3.0 | **Build `rogue_play_core`** so the 12 blocked Godot tests can run (needs the godot-cpp library; check the existing build in `game/build` first; any download needs the owner's go) | mistral | All 21 smoke tests pass or fail for real reasons |
 | 3.1 | **Playtest pass by the owner** of battle HUD, enemy intents, rails, widget theme, map; agents fix the list | owner + gemini-3 | A short punch list closed; nothing wired is left unseen |
 | 3.2 | **Remaining art wiring**: card back and rarity pips on cards, relic strip data, map node data | gemini-1 | In the card browser and map scene, headless-tested |
 | 3.3 | **First locked idle clip in the card browser** (#105, #124): keeper idle clip plays in the scene | gemini-2 | Clip player scene plus manifest id loads it; loop seam checked |
@@ -63,11 +63,11 @@ Claude reads the final roadmap, creates the GitHub issues on Project #34 (fields
 
 | Day | Lane 1 | Lane 2 | Lane 3 | Lane 4 | Owner decisions (max 3-5/day) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 1.1 Inspect fix; 1.3 harness design; 1.2 M3 start | Close Round 1 (2.1); Topic 1/3/4 research lands | 3.0 extension build starts; 3.4 buses and FFmpeg skill | skin4 | Approve this roadmap; confirm lane owners; audio installs yes/no |
+| 1 | 1.1 Inspect fix; 1.3 harness design and label collection; 1.2 M3 start | Close Round 1 (2.1); Topic 1/3/4 research lands | 3.0 extension build starts; 3.4 buses and FFmpeg skill | skin4 | Approve this roadmap; confirm remaining lane owners |
 | 2 | 1.3 harness first cases; 1.2 M3 done | 2.2 extractor skeleton | 3.0 done; 3.1 owner playtest | skin4 review | Playtest punch list |
-| 3 | 1.4 labels + baseline; 1.5 board CLI | 2.2 on a sample episode | 3.2 wiring | skin5 | Re-plan checkpoint; rate 5-10 benchmark pairs |
+| 3 | 1.4 labels + baseline; 1.5 board CLI | 2.2 on a sample episode | 3.2 wiring | skin5 | Review three varied pairs in Inspect, including a keeper paired with a torn face or duplicated torso. Show the defect in the relevant views and reopen the saved rating. Re-plan using those results; add pairs only to resolve an open decision |
 | 4 | 1.2 M6, M7 | 2.3 stitcher v0 against the benchmark | 3.3 idle clip in browser | strike/advance tracks | Rate pairs |
-| 5 | 1.4 judge report | 2.4 dataset + adapter training starts | 3.4 jsfxr kit | review | Pick adapter character |
+| 5 | 1.4 judge report if day-three coverage supports it, otherwise ratings and benchmark results | 2.4 dataset + adapter training starts | 3.4 jsfxr kit | review | Verify Charlotte training inputs and reserve held-out examples before training |
 | 6 | polish, docs | 2.4 evaluation | playtest 2 | review | Adapter samples |
 | 7 | week report | week report | week report | week report | Next-week roadmap |
 
@@ -85,7 +85,7 @@ Project #34 is the live board (#26 is empty). Proposed new parent issues, each w
 
 ## 6. Cut order if time runs out
 
-Cut first: the adapter spike (2.4), Audio v0 beyond the buses (3.4), board CLI (1.5), the learned judge (1.4, keep only the label collection). Protect: Inspect fix, benchmark harness, the stitcher benchmark gate, the playtest of what is already wired, and one acceptable attack clip.
+Cut first: the adapter spike (2.4), Audio v0 beyond the buses (3.4), board CLI (1.5), the learned judge (1.4, keep only the label collection). Retain label collection from day one. Defer the board CLI and judge fitting before cutting the first in-game playtest. Protect: Inspect fix, benchmark harness, the stitcher benchmark gate, the playtest of what is already wired, and one acceptable attack clip.
 
 ## 7. Owner decisions recorded in the brainstorm (2026-11-24)
 
@@ -120,7 +120,7 @@ Files: `docs/planning/research/{task-board,world-map,model-adaptation}/` (resear
 
 1. Adopt the lane assignments in section 2 as proposed, or reassign any? (Audio 3.4 now also covers the Ardour trial and the voice placeholder.)
 2. Is the minimum slice and the cut order (section 6) acceptable, or should a lane be dropped completely?
-3. Which source for Charlotte's adapter frames: locked stills only, or an episode folder for the extractor (name it)?
+3. The 55-file Charlotte reference mirror is available. Identify training files and reserve held-out examples by source before the spike. Record the curated dataset path under D2.
 4. Anything the reviewers want in or out before Claude turns this into GitHub issues.
 5. **D1 (closed):** adopt the researcher's Status set except Backlog stays (section 7b).
 6. **D2 (closed):** the owner is building a Charlotte dataset directory with Grok Bot and Codex; the spike (Lane 2.4) waits for its path.
