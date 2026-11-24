@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI Sound-Free Feedback: Progress Bar Background 9-Slice (T198, ui.feedback.progress_bg).
+     256x40 viewBox (1x); 9-slice margins L/T/R/B = 20/10/20/10 (40/20/40/20 at 2x).
+     Heavy chamfered navy-steel frame with gold corner brackets strictly inside 20px end caps. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="40" viewBox="0 0 256 40">
+  <!-- Main outer chamfered frame -->
+  <path d="M 12 4 H 244 L 252 12 V 28 L 244 36 H 12 L 4 28 V 12 Z"
+        fill="#252A4A"/>
+  <!-- Top-left cel highlight rail -->
+  <path d="M 12 4 H 244 L 241 9 H 14 L 9 14 V 26 L 4 28 V 12 Z"
+        fill="#3E4878"/>
+  <!-- Lower-right cel shadow rail -->
+  <path d="M 252 12 V 28 L 244 36 H 12 L 15 31 H 242 L 247 26 V 14 Z"
+        fill="#16192E"/>
+  <!-- Gold decorative end-cap brackets (strictly inside x<20 and x>236) -->
+  <path d="M 12 4 H 19 V 36 H 12 L 4 28 V 12 Z" fill="#D69A3A"/>
+  <path d="M 12 4 H 19 V 16 H 4 V 12 Z" fill="#F2C56B"/>
+  <path d="M 237 4 H 244 L 252 12 V 28 L 244 36 H 237 Z" fill="#D69A3A"/>
+  <path d="M 237 4 H 244 L 252 12 V 16 H 237 Z" fill="#F2C56B"/>
+  <!-- Deep recessed bar trough -->
+  <rect x="14" y="10" width="228" height="20" rx="3"
+        fill="#16192E" stroke="#1E1824" stroke-width="2.5"/>
+  <!-- Crisp top ivory highlight on steel rail -->
+  <path d="M 22 7 H 234" stroke="#FFF5E4" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+  <!-- Inner trough bottom catchlight -->
+  <path d="M 20 28.5 H 236" stroke="#3E4878" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+  <!-- Outer ink silhouette -->
+  <path d="M 12 4 H 244 L 252 12 V 28 L 244 36 H 12 L 4 28 V 12 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- End rivets inside 20px caps -->
+  <circle cx="9.5" cy="20" r="2.2" fill="#FFF5E4" stroke="#1E1824" stroke-width="1.4"/>
+  <circle cx="246.5" cy="20" r="2.2" fill="#FFF5E4" stroke="#1E1824" stroke-width="1.4"/>
+</svg>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI Sound-Free Feedback: Slider Active Fill 9-Slice (T198, ui.feedback.slider_fill).
+     192x32 viewBox (1x); 9-slice margins L/T/R/B = 16/8/16/8 (32/16/32/16 at 2x).
+     Layered crimson/gold cel active fill sized to align cleanly inside slider_track trough. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="32" viewBox="0 0 192 32">
+  <!-- Active fill body seated inside slider_track (y=9..23) -->
+  <rect x="11" y="9" width="170" height="14" rx="3.5"
+        fill="#C9366E" stroke="#1E1824" stroke-width="2.5"/>
+  <!-- Bright mustard-gold upper cel band -->
+  <rect x="13" y="10.5" width="166" height="6" rx="2" fill="#F2C56B"/>
+  <!-- Crisp ivory top specular rail -->
+  <path d="M 16 12.2 H 176" stroke="#FFF5E4" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Deep plum lower cel shadow strip -->
+  <rect x="13" y="18.5" width="166" height="3" rx="1" fill="#5C2A5A"/>
+  <!-- Re-stroke clean ink border -->
+  <rect x="11" y="9" width="170" height="14" rx="3.5"
+        fill="none" stroke="#1E1824" stroke-width="2.5"/>
+</svg>
