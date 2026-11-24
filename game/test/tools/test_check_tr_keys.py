@@ -124,6 +124,24 @@ class CheckTrKeysTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn(f"{gd_path}:1: missing ui.back", err)
 
+    def test_negative_icon_id_is_ignored(self):
+        # The *_icons_smoke.gd tests probe the missing-icon fallback with
+        # ids that intentionally do not exist; they are asset ids, not keys.
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path, gd_dir, _gd_path = write_case(
+                tmp,
+                'var a := "ui.icon.does_not_exist"\n'
+                'var b := "ui.icon.missing_does_not_exist"\n'
+                'tr("ui.title")\n',
+                [("ui.title", "Rogue Play")],
+            )
+            code, out, err = self.run_main(
+                ["--csv", str(csv_path), "--root", str(gd_dir)]
+            )
+            self.assertEqual(code, 0)
+            self.assertEqual(out.strip(), "1 static keys")
+            self.assertEqual(err, "")
+
     def test_real_scripts_and_tests_exit_zero(self):
         code, out, err = self.run_main([])
         self.assertEqual(code, 0)

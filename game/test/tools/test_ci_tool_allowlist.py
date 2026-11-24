@@ -1,7 +1,8 @@
 """Offline tooling tests may only execute tools the cmake-native-tests job provides.
 
-`.github/workflows/godot-game.yml` installs cmake, ninja-build, g++, and git,
-then runs `python3 -m unittest discover -s game/test/tools`. `just` and `uv`
+`.github/workflows/godot-game.yml` installs cmake, ninja-build, g++, git,
+and ffmpeg, then runs `python3 -m unittest discover -s game/test/tools`.
+`just` and `uv`
 are not installed. `ninja` is installed for the build steps; a test file still
 does not invoke it (the settled glob fixture lives in game/tools/ci).
 """
@@ -25,6 +26,8 @@ ALLOW = {
     "gcc": "The g++ package provides gcc.",
     "cc": "The g++ package provides the `cc` alternative.",
     "git": "Install build tools runs `apt-get install git`.",
+    "ffmpeg": "Install build tools runs `apt-get install ffmpeg`; the clip tools tests need it (they skip without it).",
+    "ffprobe": "The ffmpeg package provides ffprobe; test_clip_metrics.py and test_clip_compare.py probe clips with it.",
 }
 
 # Named in RP-29A. Each stays off ALLOW on purpose.

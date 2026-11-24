@@ -24,6 +24,10 @@ DEFAULT_ROOTS = (
 _CALLS = ("tr", "translate")
 # A trailing dot is a concatenation prefix ("card.effect."), not a key.
 _HELD_KEY = re.compile(r"^(ui|card|battle)\.[A-Za-z0-9_.]*[A-Za-z0-9_]$")
+# The *_icons_smoke.gd tests probe the missing-icon fallback with ids that
+# intentionally do not exist. Those are icon asset ids, not translation keys,
+# so they never belong in strings.csv.
+_NEGATIVE_ICON_ID = re.compile(r"^ui\.icon\.[A-Za-z0-9_.]*does_not_exist$")
 
 
 def read_csv_keys(path: Path) -> tuple[set[str] | None, list[str]]:
@@ -248,6 +252,8 @@ def run(csv_path: Path, roots: list[Path]) -> int:
                 literals, file_errors = scan_file(path)
                 errors.extend(file_errors)
                 for line_no, key in literals:
+                    if _NEGATIVE_ICON_ID.fullmatch(key) is not None:
+                        continue
                     seen.add(key)
                     if key not in keys:
                         errors.append(f"{path}:{line_no}: missing {key}")
