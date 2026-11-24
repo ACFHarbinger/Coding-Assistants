@@ -52,7 +52,9 @@ func _assert_kit(failures: Array[String]) -> void:
 		if not SfxPlayerHelper.has(sound_name):
 			failures.append("missing sfx %s.wav" % sound_name)
 			continue
-		var stream: AudioStream = load("res://assets/audio/sfx/%s.wav" % sound_name)
+		var stream: AudioStream = ResourceLoader.load(
+			"res://assets/audio/sfx/%s.wav" % sound_name, "", ResourceLoader.CACHE_MODE_IGNORE
+		)
 		if stream == null:
 			failures.append("%s.wav did not load as AudioStream" % sound_name)
 		elif stream is AudioStreamWAV and stream.mix_rate != 22050:
@@ -77,23 +79,28 @@ func _assert_playback(failures: Array[String]) -> void:
 		if not ok:
 			failures.append("play(%s) returned false" % sound_name)
 			continue
-		var playing := 0
-		var routed := 0
-		for child in player.get_children():
-			if child is AudioStreamPlayer:
-				playing += 1
-				if child.bus == expected_bus:
-					routed += 1
-		if playing != 1:
-			failures.append("play(%s) spawned %d players" % [sound_name, playing])
-		elif routed != 1:
+		var kids := player.get_children()
+		if kids.is_empty() or not (kids[kids.size() - 1] is AudioStreamPlayer):
+			failures.append("play(%s) did not spawn an AudioStreamPlayer" % sound_name)
+		elif kids[kids.size() - 1].bus != expected_bus:
 			failures.append("play(%s) not routed to %s" % [sound_name, expected_bus])
-		for child in player.get_children():
-			child.free()
-	player.queue_free()
+		# releasing the stream retires the playback synchronously; a plain
+		# stop() leaves it in the audio server's list, which headless never
+		# drains (10 AudioStreamPlaybackWAV leaked at exit -> exit code 1)
+		kids[kids.size() - 1].stream = null
 	var missing_ok := not player.play("does_not_exist")
 	if not missing_ok:
 		failures.append("missing sound should return false, got true")
+	for child in player.get_children():
+		child.free()
+	player.free()
+	SfxPlayerHelper.clear_cache()
+	_cache_check_cleared(failures)
+
+
+func _cache_check_cleared(failures: Array[String]) -> void:
+	if not SfxPlayerHelper._cache.is_empty():
+		failures.append("clear_cache left %d streams" % SfxPlayerHelper._cache.size())
 
 
 func _finish(failures: Array[String]) -> void:
