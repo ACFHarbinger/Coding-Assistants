@@ -1,5 +1,6 @@
 #include "rp_sim/sim.hpp"
 
+#include "rules_core/profile.hpp"
 #include "rules_core/rng.hpp"
 
 #include <algorithm>
@@ -1062,6 +1063,10 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 		err << "rp_sim: run has no encounters\n";
 		return 1;
 	}
+	// Replay header first (#163): seed, rules version, content version and the
+	// frozen (empty) meta snapshot hash pin this replay's inputs.
+	out << make_replay_header_line(cfg.seed, kVersion, cfg.content_version, default_profile());
+
 	if (cfg.search == SimSearch::Beam) {
 		return run_beam(cfg, out, err);
 	}

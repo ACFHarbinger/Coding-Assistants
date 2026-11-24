@@ -72,6 +72,9 @@ struct SimConfig {
 	bool is_run = false;
 	RunSession run_session;
 	std::ostream *decisions_stream = nullptr;
+	/// 16-hex FNV-1a over the exact content files loaded (cards, deck, encounter/run).
+	/// Written into the replay header so a replay pins its content version (#163).
+	std::string content_version;
 	HookModel hook_model = HookModel::Off;
 	/// Recorded on hook JSONL rows. Empty when `hook_model` is `Off`.
 	std::string hook_model_label;

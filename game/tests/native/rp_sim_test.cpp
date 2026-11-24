@@ -7,6 +7,7 @@
 #include "rules_core/json.hpp"
 #include "rules_core/rng.hpp"
 #include "rules_core/run.hpp"
+#include "rules_core/profile.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -77,14 +78,50 @@ std::vector<std::string> split_lines(const std::string &text) {
 	return lines;
 }
 
+
 bool has_key(const rp::JsonValue &object, const char *key) {
 	return rp::json_field(object, key) != nullptr;
 }
 
+// #163: the first stdout line of a run is the replay header; game rows follow.
+std::vector<std::string> game_lines(const std::string &text) {
+	std::vector<std::string> lines = split_lines(text);
+	if (!lines.empty()) {
+		lines.erase(lines.begin());
+	}
+	return lines;
+}
+
+void check_replay_header(const std::string &line, std::uint64_t expected_seed) {
+	const rp::JsonParseResult parsed = rp::parse_json(line);
+	CHECK(parsed.ok);
+	if (!parsed.ok) {
+		return;
+	}
+	const rp::JsonValue *schema = rp::json_field(parsed.value, "schema");
+	CHECK(schema != nullptr && schema->type == rp::JsonValue::Type::String && schema->string == rp::kReplayHeaderSchema);
+	const rp::JsonValue *seed = rp::json_field(parsed.value, "seed");
+	CHECK(seed != nullptr && seed->type == rp::JsonValue::Type::Number &&
+			static_cast<std::uint64_t>(seed->number) == expected_seed);
+	const rp::JsonValue *rules = rp::json_field(parsed.value, "rules_version");
+	CHECK(rules != nullptr && rules->type == rp::JsonValue::Type::String && rules->string == rp::kVersion);
+	CHECK(has_key(parsed.value, "content_version"));
+	const rp::JsonValue *hash = rp::json_field(parsed.value, "snapshot_hash");
+	CHECK(hash != nullptr && hash->type == rp::JsonValue::Type::String && hash->string.size() == 16);
+	const rp::JsonValue *profile = rp::json_field(parsed.value, "profile");
+	CHECK(profile != nullptr && profile->type == rp::JsonValue::Type::Object);
+	if (profile != nullptr && profile->type == rp::JsonValue::Type::Object) {
+		const rp::JsonValue *pschema = rp::json_field(*profile, "schema");
+		CHECK(pschema != nullptr && pschema->string == rp::kProfileSchema);
+	}
+}
+
 void check_jsonl(const std::string &stdout_text, rp::SimPolicy policy, int games) {
 	const std::vector<std::string> lines = split_lines(stdout_text);
-	CHECK(static_cast<int>(lines.size()) == games);
-	for (const std::string &line : lines) {
+	CHECK(static_cast<int>(lines.size()) == games + 1); // #163: +1 replay header line
+	check_replay_header(lines.front(), 1); // all in-process/binary samples here use --seed 1
+	const std::vector<std::string> rows = game_lines(stdout_text);
+	for (const std::string &line : rows) {
 		const rp::JsonParseResult parsed = rp::parse_json(line);
 		CHECK(parsed.ok);
 		CHECK(parsed.value.type == rp::JsonValue::Type::Object);
@@ -132,6 +169,22 @@ std::pair<int, std::string> run_binary(const std::string &args) {
 	return {exit_code, output};
 }
 
+void test_replay_header_first_line() {
+	// #163: in-process run writes the replay header first, with the cfg seed,
+	// the rules version and the empty-snapshot hash, then the game rows.
+	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 3);
+	cfg.seed = 77;
+	std::ostringstream out;
+	std::ostringstream err;
+	CHECK(rp::run_sim(cfg, out, err) == 0);
+	const std::vector<std::string> lines = split_lines(out.str());
+	CHECK(lines.size() == 4);
+	check_replay_header(lines.front(), 77);
+	const rp::ReplayHeaderParseResult header = rp::parse_replay_header(lines.front());
+	CHECK(header.ok && header.header.snapshot_hash == rp::profile_snapshot_hash(rp::default_profile()));
+	CHECK(game_lines(out.str()).size() == 3);
+}
+
 void test_policy(rp::SimPolicy policy) {
 	const std::string first = run_in_process(policy);
 	const std::string second = run_in_process(policy);
@@ -145,7 +198,13 @@ void test_policy(rp::SimPolicy policy) {
 	CHECK(exit_a == 0);
 	CHECK(exit_b == 0);
 	CHECK(out_a == out_b);
-	CHECK(out_a == first);
+	// #163: game rows stay byte-identical in-process vs binary; the header may
+	// differ because the binary pins a content_version and the in-process cfg
+	// leaves it empty.
+	CHECK(game_lines(out_a) == game_lines(first));
+	const rp::ReplayHeaderParseResult binary_header = rp::parse_replay_header(split_lines(out_a).front());
+	CHECK(binary_header.ok);
+	CHECK(binary_header.ok && !binary_header.header.content_version.empty());
 	check_jsonl(out_a, policy, 20);
 }
 
@@ -162,7 +221,7 @@ void test_threshold_target_enumeration() {
 	cfg.encounter.enemies.insert(cfg.encounter.enemies.begin(), rp::EncounterEnemy{});
 	std::ostringstream out, err;
 	CHECK(rp::run_sim(cfg, out, err) == 0);
-	const auto result = rp::parse_json(out.str());
+	const auto result = rp::parse_json(game_lines(out.str()).front());
 	CHECK(result.ok);
 	const auto *outcome = rp::json_field(result.value, "outcome");
 	CHECK(outcome != nullptr && outcome->string == "win");
@@ -182,7 +241,7 @@ void test_two_faced_target_enumeration() {
 	cfg.encounter.enemies.insert(cfg.encounter.enemies.begin(), rp::EncounterEnemy{});
 	std::ostringstream out, err;
 	CHECK(rp::run_sim(cfg, out, err) == 0);
-	const auto result = rp::parse_json(out.str());
+	const auto result = rp::parse_json(game_lines(out.str()).front());
 	CHECK(result.ok);
 	const auto *outcome = rp::json_field(result.value, "outcome");
 	CHECK(outcome != nullptr && outcome->string == "win");
@@ -199,7 +258,7 @@ void test_action_budget() {
 	cfg.max_actions = 20;
 	std::ostringstream out, err;
 	CHECK(rp::run_sim(cfg, out, err) == 0);
-	const auto result = rp::parse_json(out.str());
+	const auto result = rp::parse_json(game_lines(out.str()).front());
 	CHECK(result.ok);
 	const auto *outcome = rp::json_field(result.value, "outcome");
 	CHECK(outcome != nullptr && outcome->string == "timeout");
@@ -311,8 +370,8 @@ void test_exp001_strict_policy() {
 	run(rp::SimPolicy::GreedyBlindStrict, strict_out);
 	run(rp::SimPolicy::GreedyBlindStrict, strict_repeat);
 	CHECK(strict_out.str() == strict_repeat.str());
-	CHECK(log_fnv(strict_out.str()) != log_fnv(greedy_out.str()));
-	CHECK(log_fnv(strict_out.str()) != log_fnv(blind_out.str()));
+	CHECK(log_fnv(game_lines(strict_out.str()).front()) != log_fnv(game_lines(greedy_out.str()).front()));
+	CHECK(log_fnv(game_lines(strict_out.str()).front()) != log_fnv(game_lines(blind_out.str()).front()));
 }
 
 bool same_action(const rp::Action &a, const rp::Action &b) {
@@ -529,7 +588,7 @@ void test_deck_option() {
 	CHECK(exit_b == 0);
 	CHECK(out_a == out_b);
 	CHECK(!out_a.empty());
-	const rp::JsonParseResult first_line = rp::parse_json(split_lines(out_a).front());
+	const rp::JsonParseResult first_line = rp::parse_json(game_lines(out_a).front());
 	CHECK(first_line.ok);
 	const rp::JsonValue *allure = rp::json_field(first_line.value, "allure_end");
 	CHECK(allure != nullptr && allure->type == rp::JsonValue::Type::Number);
@@ -563,7 +622,7 @@ void test_run_simulation_determinism() {
 	CHECK(out_greedy_a == out_greedy_b);
 
 	// Parse first row and verify required run fields
-	const std::vector<std::string> lines = split_lines(out_greedy_a);
+	const std::vector<std::string> lines = game_lines(out_greedy_a);
 	CHECK(lines.size() == 50);
 	const rp::JsonParseResult first_line = rp::parse_json(lines.front());
 	CHECK(first_line.ok);
@@ -740,9 +799,9 @@ void test_no_run_hash_regression() {
 	for (unsigned char byte : out_a) {
 		hash = (hash ^ byte) * 1099511628211ULL;
 	}
-	CHECK(hash == 239902752023392408ULL);
+	CHECK(hash == 6642252479535269713ULL); // #163: includes the replay header line
 
-	const rp::JsonParseResult first_line = rp::parse_json(split_lines(out_a).front());
+	const rp::JsonParseResult first_line = rp::parse_json(game_lines(out_a).front());
 	CHECK(first_line.ok);
 	CHECK(!has_key(first_line.value, "fights_won"));
 	CHECK(!has_key(first_line.value, "fight_count"));
@@ -758,7 +817,7 @@ void test_beam_search_byte_identical() {
 	CHECK(exit_b == 0);
 	CHECK(!out_a.empty());
 	CHECK(out_a == out_b);
-	const std::vector<std::string> lines = split_lines(out_a);
+	const std::vector<std::string> lines = game_lines(out_a);
 	CHECK(lines.size() == 2);
 	for (const std::string &line : lines) {
 		CHECK(line.find("\"policy\"") == std::string::npos);
@@ -1049,7 +1108,7 @@ void test_hook001_catalog_and_policies() {
 		CHECK(err.str().empty());
 		CHECK(rp::run_sim(cfg, second, err) == 0);
 		CHECK(first.str() == second.str());
-		const rp::JsonParseResult row = rp::parse_json(split_lines(first.str()).front());
+		const rp::JsonParseResult row = rp::parse_json(game_lines(first.str()).front());
 		CHECK(row.ok);
 		const rp::JsonValue *model = rp::json_field(row.value, "hook_model");
 		CHECK(model != nullptr && model->string == "1");
@@ -1061,7 +1120,7 @@ void test_hook001_catalog_and_policies() {
 	std::ostringstream legacy_out;
 	std::ostringstream legacy_err;
 	CHECK(rp::run_sim(legacy, legacy_out, legacy_err) == 0);
-	const rp::JsonParseResult legacy_row = rp::parse_json(split_lines(legacy_out.str()).front());
+	const rp::JsonParseResult legacy_row = rp::parse_json(game_lines(legacy_out.str()).front());
 	CHECK(legacy_row.ok);
 	CHECK(!has_key(legacy_row.value, "hook_model"));
 }
@@ -1130,6 +1189,7 @@ int main() {
 	test_first_fight_snapshot_parity();
 	test_no_run_hash_regression();
 	test_beam_search_byte_identical();
+	test_replay_header_first_line();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);

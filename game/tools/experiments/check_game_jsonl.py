@@ -171,6 +171,26 @@ def check_row(path, line_no, row):
         _check_hook_fields(path, line_no, row)
 
 
+def check_header(path, line_no, row):
+    """First line may be the #163 replay header; validate it, then skip."""
+    if row.get("schema") != "rp-replay-header@1":
+        return False
+    for name in ("seed", "rules_version", "content_version", "snapshot_hash", "profile"):
+        if name not in row:
+            _fail(path, line_no, f"replay header missing {name}")
+    if not _is_int(row["seed"]):
+        _fail(path, line_no, "header seed is not an integer")
+    if not isinstance(row["rules_version"], str) or not isinstance(row["content_version"], str):
+        _fail(path, line_no, "header versions are not strings")
+    if not isinstance(row["snapshot_hash"], str) or len(row["snapshot_hash"]) != 16 or any(
+        ch not in HEX for ch in row["snapshot_hash"]
+    ):
+        _fail(path, line_no, "snapshot_hash is not 16 lowercase hex characters")
+    if not isinstance(row["profile"], dict) or row["profile"].get("schema") != "rp-profile@1":
+        _fail(path, line_no, "header profile is not an rp-profile@1 object")
+    return True
+
+
 def check_path(path):
     try:
         text = Path(path).read_text(encoding="utf-8")
@@ -185,6 +205,8 @@ def check_path(path):
             row = json.loads(line)
         except json.JSONDecodeError:
             _fail(path, line_no, "malformed JSON")
+        if line_no == 1 and check_header(path, line_no, row):
+            continue  # #163 replay header line
         check_row(path, line_no, row)
     if not saw:
         _fail(path, 1, "empty")

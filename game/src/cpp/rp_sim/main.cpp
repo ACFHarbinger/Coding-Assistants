@@ -3,10 +3,14 @@
 #include "rp_sim/sim.hpp"
 
 #include "rules_core/catalog.hpp"
+#include "rules_core/profile.hpp"
 #include "rules_core/encounter.hpp"
 #include "rules_core/run.hpp"
 
+#include <algorithm>
+#include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <charconv>
 #include <string_view>
 #include <filesystem>
@@ -354,6 +358,45 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 		cfg.encounter = encounter.encounter;
+	}
+
+	// #163: content version = FNV-1a over the exact bytes of every input file
+	// (cards file or directory, deck, encounter/run, hook params), so the replay
+	// header pins the content a replay ran against.
+	{
+		std::string content_material;
+		std::function<void(const std::filesystem::path &)> hash_path = [&](const std::filesystem::path &path) {
+			std::error_code ec;
+			if (std::filesystem::is_directory(path, ec)) {
+				std::vector<std::filesystem::path> files;
+				for (const auto &entry : std::filesystem::recursive_directory_iterator(path, ec)) {
+					if (entry.is_regular_file()) {
+						files.push_back(entry.path());
+					}
+				}
+				std::sort(files.begin(), files.end());
+				for (const auto &file : files) {
+					hash_path(file);
+				}
+				return;
+			}
+			std::string bytes = read_text(path, error);
+			content_material += path.filename().string();
+			content_material.push_back('\0');
+			content_material += bytes;
+		};
+		hash_path(cards_path);
+		if (have_deck) {
+			hash_path(deck_path);
+		}
+		hash_path(have_run ? run_path : encounter_path);
+		if (!hook_params_path.empty()) {
+			hash_path(hook_params_path);
+		}
+		char content_hex[17];
+		std::snprintf(content_hex, sizeof(content_hex), "%016llx",
+				static_cast<unsigned long long>(rp::fnv1a64(content_material)));
+		cfg.content_version = content_hex;
 	}
 
 	return rp::run_sim(cfg, std::cout, std::cerr);
