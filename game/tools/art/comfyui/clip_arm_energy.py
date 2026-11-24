@@ -135,6 +135,7 @@ class RegionEnergy:
     f0max: float
     std: float
     jerkR: float
+    smoothness: float  # M1 recalibration (Q12 row 1): 1/(1+cv) of the step series
 
     def to_dict(self) -> dict[str, float]:
         return {
@@ -144,6 +145,7 @@ class RegionEnergy:
             "f0max": round(self.f0max, 3),
             "std": round(self.std, 3),
             "jerkR": round(self.jerkR, 3),
+            "smoothness": round(self.smoothness, 3),
         }
 
 
@@ -164,6 +166,8 @@ def region_energy(frames: Sequence[Image.Image], box: RegionBox) -> RegionEnergy
     intensities = [float(sum(ImageStat.Stat(crop).mean) / 3.0) for crop in crops]
     mean_step = statistics.fmean(steps) if steps else 0.0
     jerk = statistics.fmean(abs(steps[i + 1] - steps[i]) for i in range(len(steps) - 1))
+    step_std = statistics.pstdev(steps) if len(steps) > 1 else 0.0
+    cv = (step_std / mean_step) if mean_step > 0.0 else 0.0
     return RegionEnergy(
         median_step=statistics.median(steps) if steps else 0.0,
         p95_step=percentile(steps, 95.0),
@@ -171,6 +175,7 @@ def region_energy(frames: Sequence[Image.Image], box: RegionBox) -> RegionEnergy
         f0max=max(f0_steps) if f0_steps else 0.0,
         std=statistics.pstdev(intensities) if len(intensities) > 1 else 0.0,
         jerkR=(jerk / mean_step) if mean_step > 0.0 else 0.0,
+        smoothness=1.0 / (1.0 + cv),
     )
 
 

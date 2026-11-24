@@ -71,6 +71,8 @@ from typing import Any
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
+from PIL import Image  # noqa: E402
+
 import clip_sheet  # noqa: E402
 import frame_metrics  # noqa: E402
 
@@ -296,8 +298,6 @@ def texture_energy(
     like (``score_sampled`` passes the first frame's size for the still).
     GPU-free, pure PIL.
     """
-    from PIL import Image
-
     crop = _grey_crop(path, box)
     if size is not None and crop.size != size:
         crop = crop.resize(size, Image.Resampling.BILINEAR)
@@ -327,6 +327,90 @@ def texture_energy(
             if osc_y:
                 stippled += 1
     return stippled / ((width - 2) * (height - 2))
+
+
+def flat_fill_hf(crop: Image.Image, reference: Image.Image | None = None, tol: int = 4) -> float:
+    """High-frequency energy inside FLAT-FILL pixels (M2 recalibration, Q12 row 2).
+
+    The flat-fill mask comes from the REFERENCE (the locked still or a clean
+    frame): pixels whose 3x3 neighbourhood range is below ``tol`` — cel
+    colour fills, skies, walls. The energy is the mean |frame pixel - 3x3
+    median| over that mask: where the reference says "this should be flat",
+    any residual (compression noise, uncollapsed-latent stipple, the T131
+    point cloud) is pure artefact — real line art never lands on the mask.
+    When ``reference`` is None the crop itself defines the mask (single-image
+    mode). Complement to ``texture_energy``: the stipple probe catches
+    lattice extrema anywhere, this one catches whatever pollutes smooth fills
+    relative to what the art should look like.
+    """
+    import frame_metrics as fm
+
+    ref = reference if reference is not None else crop
+    ref_pixels = fm._pixels(ref)
+    pixels = fm._pixels(crop)
+    width, height = crop.size
+    flat = bytearray(width * height)
+    n_flat = 0
+    for y in range(1, height - 1):
+        row = y * width
+        for x in range(1, width - 1):
+            i = row + x
+            lo = hi = ref_pixels[i]
+            for dy in (-width, 0, width):
+                for dx in (-1, 0, 1):
+                    v = ref_pixels[i + dy + dx]
+                    if v < lo:
+                        lo = v
+                    elif v > hi:
+                        hi = v
+            if hi - lo < tol:
+                flat[i] = 1
+                n_flat += 1
+    if n_flat == 0:
+        return 0.0
+    total = 0.0
+    for y in range(1, height - 1):
+        row = y * width
+        for x in range(1, width - 1):
+            i = row + x
+            if not flat[i]:
+                continue
+            neighbourhood = [pixels[i + dy + dx] for dy in (-width, 0, width) for dx in (-1, 0, 1)]
+            neighbourhood.sort()
+            total += abs(pixels[i] - neighbourhood[4])
+    return total / n_flat
+
+
+def temporal_hf(
+    paths: Sequence[Path],
+    box: tuple[float, float, float, float],
+    *,
+    reference: Path | None = None,
+    size: tuple[int, int] | None = None,
+) -> dict[str, Any]:
+    """Per-frame flat-fill HF energy series for decoded frames + its variance.
+
+    The variance over time is the M2 signal: a clean clip holds steady, a
+    stipple burst (the T131 point cloud) spikes the flat-fill energy on the
+    frames it touches. ``reference`` (the locked still) defines the flat-fill
+    mask; when None each frame defines its own. ``paths`` are decoded PNG
+    frame files; ``box`` is in picture fractions like ``texture_energy``.
+    """
+    series = []
+    ref_crop = _grey_crop(Path(reference), box) if reference is not None else None
+    if ref_crop is not None and size is not None and ref_crop.size != size:
+        ref_crop = ref_crop.resize(size, Image.Resampling.BILINEAR)
+    for path in paths:
+        crop = _grey_crop(Path(path), box)
+        if size is not None and crop.size != size:
+            crop = crop.resize(size, Image.Resampling.BILINEAR)
+        series.append(round(flat_fill_hf(crop, ref_crop), 3))
+    return {
+        "series": series,
+        "mean": round(statistics.fmean(series), 3) if series else 0.0,
+        "max": max(series) if series else 0.0,
+        "variance": round(statistics.pvariance(series), 4) if len(series) > 1 else 0.0,
+    }
 
 
 def body_box_from_joints(
