@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c13cwo67tapfc"
-path="res://.godot/imported/left.png-0475f96249fcd0be5f64b4c4bc4ec954.ctex"
+path="res://.godot/imported/left.png-0e48bbbb6946f7618b1224c01d738438.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/tools/fixtures/rig_rest/left.png"
-dest_files=["res://.godot/imported/left.png-0475f96249fcd0be5f64b4c4bc4ec954.ctex"]
+source_file="res://test/tools/fixtures/rig_rest/left.png"
+dest_files=["res://.godot/imported/left.png-0e48bbbb6946f7618b1224c01d738438.ctex"]
 
 [params]
 

@@ -44,7 +44,7 @@ Current paths: `Layout/Row/Hp`, `Layout/Row/Block`, `Layout/Row/Energy`, `Layout
 5. Allure label (`Layout/Allure`): icon `HudIcons.ALLURE`, band icon `HudIcons.band_icon_id(band)`.
 6. Optional new row for piles (deck, discard, draw, energy_next) only if `state` carries counts;
    check `game/scripts/battle` snapshot keys first, do not invent them.
-7. Test: extend an existing HUD smoke (find with `grep -l hud_strip game/tests`) to assert the icon
+7. Test: extend an existing HUD smoke (find with `grep -l hud_strip game/test`) to assert the icon
    rect is visible and the text still contains the number.
 
 ## 2. enemy_card (`scenes/ui/enemy_card.tscn`, `scripts/ui/enemy_card.gd`)
@@ -94,6 +94,6 @@ Label), `Layout/Climax` (Label).
 
 ## Checks after wiring
 
-- `GODOT --path game --headless --script res://tests/hud_icons_smoke.gd` and `intent_glyphs_smoke.gd`
-- the existing smoke tests for hud_strip, enemy_card and rails (`grep -l "hud_strip\|enemy_card\|stance_rail\|allure_rail" game/tests`)
+- `GODOT --path game --headless --script res://test/hud_icons_smoke.gd` and `intent_glyphs_smoke.gd`
+- the existing smoke tests for hud_strip, enemy_card and rails (`grep -l "hud_strip\|enemy_card\|stance_rail\|allure_rail" game/test`)
 - Remove the matching rows from `docs/planning/ui-screens-inventory.md` as each is wired.

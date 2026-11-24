@@ -3,7 +3,7 @@
 **Date:** 2026-11-23
 **Author:** `kimi` (`agent/kimi`)
 **Scope:** CPU study of the **24 idle-roster takes** under `temp/renders/clips/{strike,block,advance}/` (12 primary `seed 7/23` + 12 extra-seed `seed 11/42`, all `65 frames @ 16 fps`) recommending a `--loop-crossfade N` per take for `clip_player`.
-**Tool:** `game/tools/art/loop_seam.py` (new, T191); pure synthetic-frame tests in `game/tests/tools/test_loop_seam.py` (13 tests).
+**Tool:** `game/tools/art/loop_seam.py` (new, T191); pure synthetic-frame tests in `game/test/tools/test_loop_seam.py` (13 tests).
 
 > **Authority note:** advisory metrics only. The owner's eye stays final authority, and this study covers **loop seams only** — it does not re-judge the T177 crop flags (flare / recolour / identity), see §4.
 

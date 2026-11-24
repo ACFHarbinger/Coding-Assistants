@@ -1,6 +1,6 @@
 # Metric M6 — Identity + Second-Figure Check (Q12 row 6, issue #136)
 
-**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_identity.py` (+ `clip_identity_mutation.py`, `game/tests/tools/test_clip_identity.py`)
+**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_identity.py` (+ `clip_identity_mutation.py`, `game/test/tools/test_clip_identity.py`)
 
 **Advisory only.** Flags; never gates. The owner reviews every frame before a keeper.
 

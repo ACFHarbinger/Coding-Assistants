@@ -25,5 +25,5 @@
 
 All are placeholders the owner judges by ear; replace per sound by dropping a
 new WAV over the file (keep the name) or add a recipe to the generator.
-22050 Hz mono 16-bit; `game/tests/audio_smoke.gd` plays all ten through the
+22050 Hz mono 16-bit; `game/test/audio_smoke.gd` plays all ten through the
 buses headless.

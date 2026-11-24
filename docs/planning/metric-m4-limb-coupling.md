@@ -1,7 +1,7 @@
 # Metric M4: hand-forearm coupling (limb rigidity)
 
 **Date:** 2026-11-24. **Author:** Claude. **Status:** built, advisory only (not a gate). Our own code, numpy and Pillow only (no OpenCV, scipy or third-party metric packages are installed or used).
-**Design source:** `docs/planning/research/anime-stitcher-extractor/round-2-research-claude-q12.md` (C1, section 4.2, M4). **Code:** `game/tools/art/comfyui/clip_limb.py`, mutation harness `clip_limb_mutation.py`, tests `game/tests/tools/test_clip_limb.py`.
+**Design source:** `docs/planning/research/anime-stitcher-extractor/round-2-research-claude-q12.md` (C1, section 4.2, M4). **Code:** `game/tools/art/comfyui/clip_limb.py`, mutation harness `clip_limb_mutation.py`, tests `game/test/tools/test_clip_limb.py`.
 
 ## What it is for
 The owner rejected `measured-cut_attack-warp3_idle-alert_seed7.ogv`: "the hand moves without the arm, so for a moment it appears her hand has been cut off and is floating in the air", and earlier "elbow dislocated" and "arm too stiff". M4 asks only one question: do the hand points behave as part of the same limb as the forearm?

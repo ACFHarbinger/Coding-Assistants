@@ -1,6 +1,6 @@
 # Metric M7 — Effect-vs-Body Travel Ratio (Q12 row 7, issue #136)
 
-**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_effect_travel.py` (+ `game/tests/tools/test_clip_effect_travel.py`)
+**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_effect_travel.py` (+ `game/test/tools/test_clip_effect_travel.py`)
 
 **Advisory only.** Flags; never gates. The owner reviews every attack clip before a keeper.
 

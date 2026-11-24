@@ -127,7 +127,7 @@ func _assert_new_process(failures: Array[String]) -> void:
 				"--path",
 				ProjectSettings.globalize_path("res://"),
 				"--script",
-				"res://tests/telemetry_opt_in_smoke.gd",
+				"res://test/telemetry_opt_in_smoke.gd",
 				"--",
 				"load-only",
 			],

@@ -2,7 +2,7 @@
 
 Date: 2026-11-06. Source reviewed: `1397793` (RP-27G landed), issues #65 #59.
 Agent: mistral. Scope: `control/**`, the Tauri shell, `game/i18n/strings.csv`,
-`game/tests/tools/**`, `control/test/**`. No `dashboard/` files touched.
+`game/test/tools/**`, `control/test/**`. No `dashboard/` files touched.
 
 ## Part 1 — `control/` and the Tauri shell vs AGENTS.md
 
@@ -61,19 +61,19 @@ Changes:
 - `game/i18n/strings.csv` and `game/i18n/GLOSSARY.md`: removed the 17 keys
   (240 → 223 keys; `check_glossary.py`, `check_tr_keys.py` (136 static keys),
   `check_card_strings.py` all pass).
-- `game/tests/tools/test_audit_string_keys.py`: new
+- `game/test/tools/test_audit_string_keys.py`: new
   `test_every_csv_key_is_referenced_or_catalog_dynamic` (every CSV key is
   either statically referenced or required by the card catalog — the guard
   that keeps the unreferenced count at exactly the dynamic families) and
   `test_rp27h_orphans_were_removed`.
-- `game/tests/tools/test_check_card_strings.py`: new target-family
+- `game/test/tools/test_check_card_strings.py`: new target-family
   regressions `test_missing_target_key_exits_nonzero` and
   `test_missing_target_defaults_to_self` (card id, face, and effect families
   already had regressions from RP-26I).
 - `control/test/test_jobs.py`: new loopback/credential egress regression.
 
 Verification: 128 offline tooling tests run (`python3 -m unittest` over
-`game/tests/tools`); the only failure is the pre-existing
+`game/test/tools`); the only failure is the pre-existing
 `test_ci_parity.py::test_every_headless_smoke_is_scheduled_in_both`
 (`build_stamp_smoke.gd`, `first_run_notice_smoke.gd` not yet scheduled in both
 runners — grok's RP-27A/27C follow-up, reproducible on `1397793` without this

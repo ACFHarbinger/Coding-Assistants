@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/game/tools/art/comfyui/clips/_schema.json",
   "title": "rp-clip-sheet@1",
-  "description": "One clip sheet in this directory (files named <id>.json; files starting with _ are shared, not sheets). Validated by game/tests/tools/test_clip_sheet.py. Planning only: a later generate step is owner-go and is not implemented here (#133). Naming is <sheet-id>_<beat>_seed<N>.ogv. import_path points at the Theora file the engine loads (docs/planning/godot-video-support-check.md). A clip's tier is a link to its source still, not a second stored value. Metric threshold values stay unset until #113 (Kimi T79). Clip prompts use exactly the stills deny-file guard in config/banned_tags.txt (AGENTS.md §1); this schema does not copy or restate that list.",
+  "description": "One clip sheet in this directory (files named <id>.json; files starting with _ are shared, not sheets). Validated by game/test/tools/test_clip_sheet.py. Planning only: a later generate step is owner-go and is not implemented here (#133). Naming is <sheet-id>_<beat>_seed<N>.ogv. import_path points at the Theora file the engine loads (docs/planning/godot-video-support-check.md). A clip's tier is a link to its source still, not a second stored value. Metric threshold values stay unset until #113 (Kimi T79). Clip prompts use exactly the stills deny-file guard in config/banned_tags.txt (AGENTS.md §1); this schema does not copy or restate that list.",
   "type": "object",
   "required": ["format", "id", "source", "route", "seeds", "beats"],
   "additionalProperties": false,

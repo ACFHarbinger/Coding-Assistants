@@ -55,12 +55,12 @@ green = forearm/blade) next to the weight map (R upper, G forearm+blade, B body)
 
 ## Tests
 
-`game/tests/tools/test_arm_skin_warp.py` (synthetic idle with a drawn arm, synthetic track):
+`game/test/tools/test_arm_skin_warp.py` (synthetic idle with a drawn arm, synthetic track):
 rest pose gives mean abs diff < 1.0 (run with a sub-pixel nudge so the real path executes);
 35 degree forearm rotation puts the tip dot within 2 px of the expected point; shoulder
 patch unchanged; old tip location no longer shows the arm; no NaN; CLI path on a 16-frame
 ffmpeg-made Theora clip returns 16 frames and writes the bones PNG; FX anchor and scale
-within 2 px. Run: `cd game/tests/tools && python3 -m unittest discover -s . -p 'test_arm_skin_warp.py'`.
+within 2 px. Run: `cd game/test/tools && python3 -m unittest discover -s . -p 'test_arm_skin_warp.py'`.
 
 ## Renders and honest flaws
 

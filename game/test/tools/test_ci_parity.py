@@ -45,7 +45,7 @@ class CiParityTest(unittest.TestCase):
         self.assertEqual(parity.extract_commands(""), set())
 
     def test_every_headless_smoke_is_scheduled_in_both(self):
-        smokes = {"res://tests/" + path.name for path in (ROOT / "game/tests").glob("*_smoke.gd")}
+        smokes = {"res://test/" + path.name for path in (ROOT / "game/test").glob("*_smoke.gd")}
         for path in (parity.LOCAL_RUN_PATH, parity.GODOT_GAME_YML_PATH):
             self.assertFalse(smokes - parity.extract_commands_from_file(path))
 

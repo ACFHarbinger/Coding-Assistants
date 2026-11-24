@@ -281,7 +281,7 @@ Emitted once at the termination of the entire run (after the final fight conclud
 The telemetry schema and logger are continuously verified in the project test pipeline:
 
 1. **Headless Integration Test**:
-   [`game/tests/telemetry_smoke.gd`](../game/tests/telemetry_smoke.gd) runs headlessly on Godot 4.7.2:
+   [`game/test/telemetry_smoke.gd`](../game/test/telemetry_smoke.gd) runs headlessly on Godot 4.7.2:
    - Sets `TelemetryLog.smoke_on = true`.
    - Executes a multi-fight run through `grey_box_fight.tscn`.
    - Asserts non-destructive file creation when replaying seed 1.

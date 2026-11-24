@@ -54,7 +54,7 @@ The editor writes that file. CI writes the one-line file itself. The editor
 binary loads the `linux.debug` entry, so smoke runs need the debug library.
 
 ```bash
-godot --path game --headless --script res://tests/rules_core_smoke.gd
+godot --path game --headless --script res://test/rules_core_smoke.gd
 ```
 
 Player-facing copy is `game/i18n/strings.csv`. A Linux playtest export is

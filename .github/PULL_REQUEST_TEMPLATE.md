@@ -9,7 +9,7 @@
 - [ ] Godot client / scenes / UI (`game/scenes/`, `game/scripts/`)
 - [ ] C++ rules core / simulation (`game/src/cpp/rules_core/`, `rp_sim`)
 - [ ] GDExtension bridge (`game/src/cpp/`)
-- [ ] Native tests / CI (`game/tests/`, `.github/workflows/godot-game.yml`)
+- [ ] Native tests / CI (`game/test/`, `.github/workflows/godot-game.yml`)
 - [ ] Documentation / tooling / website (`docs/`)
 
 ## Type of Change
@@ -24,7 +24,7 @@
 ## Verification
 
 - [ ] Native tests pass (`ctest --test-dir game/build --output-on-failure`).
-- [ ] Headless Godot smoke tests pass (`godot --path game --headless --script res://tests/rules_core_smoke.gd`).
+- [ ] Headless Godot smoke tests pass (`godot --path game --headless --script res://test/rules_core_smoke.gd`).
 - [ ] GDScript lint and syntax checks pass (`gdlint game/`, `gdformat --check game/`).
 - [ ] Zero heap allocations introduced in simulation `step()` hot path.
 - [ ] Replay determinism verified if touching combat rules or PRNG streams.

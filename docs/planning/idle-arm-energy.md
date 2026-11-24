@@ -3,7 +3,7 @@
 **Date:** 2026-11-24
 **Author:** `kimi` (`agent/kimi`)
 **Scope:** CPU arm/torso-region motion energy for the **24 idle-roster takes** under `temp/renders/clips/{strike,block,advance}/`, feeding the two-sided idle-gate hints recorded by T173 (`clip_lessons.py` floor/ceiling).
-**Tool:** `game/tools/art/comfyui/clip_arm_energy.py` (new, T201); pure synthetic-frame tests in `game/tests/tools/test_clip_arm_energy.py` (9 tests).
+**Tool:** `game/tools/art/comfyui/clip_arm_energy.py` (new, T201); pure synthetic-frame tests in `game/test/tools/test_clip_arm_energy.py` (9 tests).
 
 > **Advisory only.** Boxes come from eyeballed lock joints (see §2); absolute values are **not** comparable across subjects. Relative ranking within a subject is the deliverable, plus one quantitative cross-check of T177's flags (§4).
 

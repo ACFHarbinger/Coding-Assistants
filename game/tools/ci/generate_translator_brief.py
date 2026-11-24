@@ -226,7 +226,7 @@ def scan_key_usages(root: Path, keys: list[str]) -> dict[str, list[str]]:
                     usages[k].add(rel)
 
     # 2. Scripts and test files (.gd)
-    for folder in ("scripts", "tests"):
+    for folder in ("scripts", "test"):
         dir_path = root / "game" / folder
         if dir_path.exists():
             for p in sorted(dir_path.rglob("*.gd")):

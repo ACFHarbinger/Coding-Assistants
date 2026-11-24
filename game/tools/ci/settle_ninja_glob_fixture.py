@@ -1,6 +1,6 @@
 """Settle a tiny CONFIGURE_DEPENDS Ninja tree for the sanitizer baseline test.
 
-Offline tests under game/tests/tools do not invoke ninja. The cmake-native-tests
+Offline tests under game/test/tools do not invoke ninja. The cmake-native-tests
 job installs ninja-build for its build steps, and this helper is what uses it:
 dry-run cannot restat the glob, so the fixture has to be a real Ninja build.
 

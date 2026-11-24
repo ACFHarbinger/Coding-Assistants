@@ -8,12 +8,12 @@ The **Project Rogue Play** testing strategy is tiered across native C++ unit tes
 
 | Layer | Location | Framework / Tool | Command / Recipe |
 | --- | --- | --- | --- |
-| **Native C++ Unit Tests** | `game/tests/native/` | CTest / Standalone runners | `just native-test`<br>`ctest --test-dir game/build --output-on-failure` |
-| **Headless Engine Smoke** | `game/tests/` | Godot 4.7.2 Headless | `just smoke`<br>`godot --path game --headless --script res://tests/rules_core_smoke.gd` |
+| **Native C++ Unit Tests** | `game/test/native/` | CTest / Standalone runners | `just native-test`<br>`ctest --test-dir game/build --output-on-failure` |
+| **Headless Engine Smoke** | `game/test/` | Godot 4.7.2 Headless | `just smoke`<br>`godot --path game --headless --script res://test/rules_core_smoke.gd` |
 | **GDScript Syntax Check** | `game/**/*.gd` | Godot 4.7.2 Headless | `godot --headless --path game --check-only -s res://<script>` |
 | **GDScript Lint & Format** | `game/` | `gdtoolkit` (4.5.0) | `just lint-check`<br>`gdlint $(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')` |
 | **Simulation Harness** | `game/src/cpp/rp_sim/` | Standalone C++20 CLI (`rp_sim`) | `./game/build/rp_sim --seed 1 --games 10000 --policy greedy ...` |
-| **Python Tool Suites** | `game/tests/tools/` | Python `unittest` (stdlib) | `python3 -m unittest discover -s game/tests/tools` |
+| **Python Tool Suites** | `game/test/tools/` | Python `unittest` (stdlib) | `python3 -m unittest discover -s game/test/tools` |
 | **Card Schema Validation** | `game/data/cards/` | `game/tools/ci/validate_cards.py` | `python3 game/tools/ci/validate_cards.py` |
 | **Local Full PR Gate** | Workspace | `justfile` pipeline | `just check` (lint -> native-test -> smoke) |
 | **Local CI Replay** | Workspace | `./game/tools/ci/local_run.sh` | `just ci-local` (replays `godot-game.yml`) |
@@ -24,7 +24,7 @@ The **Project Rogue Play** testing strategy is tiered across native C++ unit tes
 
 ## What Goes Where
 
-### 1. Native C++ Unit Tests (`game/tests/native/`)
+### 1. Native C++ Unit Tests (`game/test/native/`)
 
 The pure C++ rules library (`rules_core`) has no engine dependency, no UI, and no wall-clock time. Native tests verify:
 - **Pure State Transitions**: Ensuring `step(state, action)` produces exact, deterministic results and appends to the internal replay log.
@@ -41,7 +41,7 @@ cmake --build game/build --target rules_core_tests -j 2 && ./game/build/rules_co
 cmake --build game/build --target rp_sim_tests -j 2 && ./game/build/rp_sim_tests
 ```
 
-### 2. Headless Godot Smoke Tests (`game/tests/`)
+### 2. Headless Godot Smoke Tests (`game/test/`)
 
 Engine smoke tests validate presentation and binding integrity using the headless Godot 4.7.2 binary:
 - `rules_core_smoke.gd`: Verifies GDExtension type registration and bridge instantiation (`RulesCore`).
@@ -59,7 +59,7 @@ just smoke
 # Running a specific smoke test:
 mkdir -p game/.godot
 printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
-godot --path game --headless --script res://tests/run_smoke.gd
+godot --path game --headless --script res://test/run_smoke.gd
 ```
 
 ### 3. High-Throughput Simulation Harness (`rp_sim`)
@@ -84,7 +84,7 @@ Example commands:
     --decisions /tmp/pb_decisions.jsonl
 ```
 
-### 4. Python Tooling & Validation Suites (`game/tests/tools/`)
+### 4. Python Tooling & Validation Suites (`game/test/tools/`)
 
 Python test suites provide automated gating for data integrity and offline pipelines:
 - `test_check_glossary.py`: Asserts that `game/i18n/strings.csv` keys match `GLOSSARY.md`.
@@ -96,7 +96,7 @@ Python test suites provide automated gating for data integrity and offline pipel
 
 Run all tool tests:
 ```bash
-python3 -m unittest discover -s game/tests/tools
+python3 -m unittest discover -s game/test/tools
 ```
 
 ### 5. Art Desk & Control Service Tests (`control/test/`, `control/benchmark/`)

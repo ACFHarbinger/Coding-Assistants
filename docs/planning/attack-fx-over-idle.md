@@ -94,7 +94,7 @@ Inspected `game/art/concepts/cards/measured_cut-rig/attack-warp-over-idle.crops.
 
 ## 5. `--swing-scale` Bigger Arm Swing (Claude, owner: "hand still moves far less than the slash FX")
 
-**What changed:** `fx_over_idle.py` gained `--swing-scale S` (default `1.0`, old output unchanged). It multiplies the rotation, `dx` and `dy` of every `DEFAULT_ARM_WARP_KEYS` entry (`scale_swing_key`) and widens the falloff a little (`swing_falloff`: `r_core 18 + 2*(S-1)`, `r_outer 44 + 12*min(S-1, 2)`; S=2 gives `20/56`, S=2.5 gives `21/62`). The glint on `f03/f04` follows the scaled tip. Unit test: `game/tests/tools/test_fx_over_idle.py`.
+**What changed:** `fx_over_idle.py` gained `--swing-scale S` (default `1.0`, old output unchanged). It multiplies the rotation, `dx` and `dy` of every `DEFAULT_ARM_WARP_KEYS` entry (`scale_swing_key`) and widens the falloff a little (`swing_falloff`: `r_core 18 + 2*(S-1)`, `r_outer 44 + 12*min(S-1, 2)`; S=2 gives `20/56`, S=2.5 gives `21/62`). The glint on `f03/f04` follows the scaled tip. Unit test: `game/test/tools/test_fx_over_idle.py`.
 
 ```bash
 python3 game/tools/art/fx_over_idle.py --warp-arm --swing-scale 2.0 \

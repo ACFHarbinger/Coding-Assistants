@@ -19,7 +19,7 @@ GAME = Path(__file__).resolve().parents[2]
 DEFAULT_CSV = GAME / "i18n" / "strings.csv"
 DEFAULT_ROOTS = (
     GAME / "scripts",
-    GAME / "tests",
+    GAME / "test",
 )
 _CALLS = ("tr", "translate")
 # A trailing dot is a concatenation prefix ("card.effect."), not a key.
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help=(
             "Directory of .gd files to scan. Repeatable. "
-            "Default: game/scripts and game/tests."
+            "Default: game/scripts and game/test."
         ),
     )
     args = parser.parse_args(argv)

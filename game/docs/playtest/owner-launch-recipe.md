@@ -64,7 +64,7 @@ opt-in smoke covered separately. Sessions and punch list go through
 
 ## Smoke coverage behind the recipe
 
-`just smoke-all` runs every `game/tests/*_smoke.gd` headless against the
+`just smoke-all` runs every `game/test/*_smoke.gd` headless against the
 `template_debug` library (builds it first via `just build::extension-debug` if
 missing; per-test logs in `game/build/smoke-logs/`). Latest local run on
 `agent/mistral`: **30/31 PASS** — `audio_smoke` prints OK but exits 1 because

@@ -11,7 +11,7 @@ python3 game/tools/art/comfyui/clip_ghost.py CLIP.ogv \
   [--json out.json] [--debug-strip out.png]
 ```
 
-Tests: `cd game/tests/tools && python3 -m unittest discover -s . -p 'test_clip_ghost.py'`
+Tests: `cd game/test/tools && python3 -m unittest discover -s . -p 'test_clip_ghost.py'`
 (9 synthetic tests, also in the `comfy-check` recipe).
 
 ## 1. Method as built

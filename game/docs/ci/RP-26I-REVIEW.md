@@ -78,7 +78,7 @@ that it does not build. These limits do not establish a two-machine result.
 
 At `4beca80`, using the existing native extension:
 
-- `python3 -m unittest discover -s game/tests/tools -q`: **121 tests, OK**.
+- `python3 -m unittest discover -s game/test/tools -q`: **121 tests, OK**.
   This includes all eight bundle cases, four replay-check cases, five parity
   cases and three audit cases. Expected negative-fixture diagnostics do not
   indicate a suite failure.

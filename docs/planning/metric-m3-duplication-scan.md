@@ -1,6 +1,6 @@
 # Metric M3 — Non-Periodic Duplication Scan (Q12 row 3, issue #136)
 
-**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_duplication.py` (+ `clip_duplication_mutation.py`, `game/tests/tools/test_clip_duplication.py`)
+**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_duplication.py` (+ `clip_duplication_mutation.py`, `game/test/tools/test_clip_duplication.py`)
 
 **Advisory only.** M3 flags; it never gates. The owner reviews every frame before a keeper.
 

@@ -155,7 +155,7 @@ run_step "Build native tests" bash -c "
 		rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j \"$JOBS\"
 "
 run_step "godot-cpp was not rebuilt (native)" guard_godot_cpp
-run_step "Offline tooling regressions" python3 -m unittest discover -s game/tests/tools -v
+run_step "Offline tooling regressions" python3 -m unittest discover -s game/test/tools -v
 
 live_tree_i18n_and_manifest() {
 	python3 game/tools/i18n/check_tr_keys.py || return 1
@@ -281,66 +281,66 @@ run_step "rules_core headless smoke" bash -c "
 	set -euo pipefail
 	mkdir -p game/.godot
 	printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
-	\"$GODOT\" --path game --headless --script res://tests/rules_core_smoke.gd
+	\"$GODOT\" --path game --headless --script res://test/rules_core_smoke.gd
 "
 run_step "Grey-box fight headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/grey_box_fight_smoke.gd
+	"$GODOT" --path game --headless --script res://test/grey_box_fight_smoke.gd
 run_step "Fight outcome headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/fight_outcome_smoke.gd
+	"$GODOT" --path game --headless --script res://test/fight_outcome_smoke.gd
 run_step "Combat feedback headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/combat_feedback_smoke.gd
+	"$GODOT" --path game --headless --script res://test/combat_feedback_smoke.gd
 run_step "Pile log headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/pile_log_smoke.gd
+	"$GODOT" --path game --headless --script res://test/pile_log_smoke.gd
 run_step "Fight input headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/fight_input_smoke.gd
+	"$GODOT" --path game --headless --script res://test/fight_input_smoke.gd
 run_step "Accessibility headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/accessibility_smoke.gd
+	"$GODOT" --path game --headless --script res://test/accessibility_smoke.gd
 run_step "Screens headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/screens_smoke.gd
+	"$GODOT" --path game --headless --script res://test/screens_smoke.gd
 run_step "Run headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/run_smoke.gd
+	"$GODOT" --path game --headless --script res://test/run_smoke.gd
 run_step "P-B run headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/p_b_run_smoke.gd
+	"$GODOT" --path game --headless --script res://test/p_b_run_smoke.gd
 run_step "Telemetry headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/telemetry_smoke.gd
+	"$GODOT" --path game --headless --script res://test/telemetry_smoke.gd
 run_step "Telemetry opt-in headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/telemetry_opt_in_smoke.gd
+	"$GODOT" --path game --headless --script res://test/telemetry_opt_in_smoke.gd
 run_step "Packed catalog headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/packed_catalog_smoke.gd
+	"$GODOT" --path game --headless --script res://test/packed_catalog_smoke.gd
 run_step "First-run notice headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/first_run_notice_smoke.gd
+	"$GODOT" --path game --headless --script res://test/first_run_notice_smoke.gd
 run_step "Build stamp headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/build_stamp_smoke.gd
+	"$GODOT" --path game --headless --script res://test/build_stamp_smoke.gd
 run_step "UI icons headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/ui_icons_smoke.gd
+	"$GODOT" --path game --headless --script res://test/ui_icons_smoke.gd
 run_step "HUD icons headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/hud_icons_smoke.gd
+	"$GODOT" --path game --headless --script res://test/hud_icons_smoke.gd
 run_step "Intent glyphs headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/intent_glyphs_smoke.gd
+	"$GODOT" --path game --headless --script res://test/intent_glyphs_smoke.gd
 run_step "HUD strip icons headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/hud_strip_icons_smoke.gd
+	"$GODOT" --path game --headless --script res://test/hud_strip_icons_smoke.gd
 run_step "Enemy card glyphs headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/enemy_card_glyphs_smoke.gd
+	"$GODOT" --path game --headless --script res://test/enemy_card_glyphs_smoke.gd
 run_step "Rails icons headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/rails_icons_smoke.gd
+	"$GODOT" --path game --headless --script res://test/rails_icons_smoke.gd
 run_step "Clip player headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/clip_player_smoke.gd
+	"$GODOT" --path game --headless --script res://test/clip_player_smoke.gd
 run_step "Card frames headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/card_frames_smoke.gd
+	"$GODOT" --path game --headless --script res://test/card_frames_smoke.gd
 run_step "Widget theme headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/widget_theme_smoke.gd
-"$GODOT" --path game --headless --script res://tests/audio_smoke.gd
+	"$GODOT" --path game --headless --script res://test/widget_theme_smoke.gd
+"$GODOT" --path game --headless --script res://test/audio_smoke.gd
 run_step "Keyword chips headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/keyword_chips_smoke.gd
+	"$GODOT" --path game --headless --script res://test/keyword_chips_smoke.gd
 run_step "Map and relics headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/map_and_relics_smoke.gd
+	"$GODOT" --path game --headless --script res://test/map_and_relics_smoke.gd
 run_step "Map route lines headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/map_route_lines_smoke.gd
+	"$GODOT" --path game --headless --script res://test/map_route_lines_smoke.gd
 run_step "Art wiring #39 headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/art_wiring_39_smoke.gd
+	"$GODOT" --path game --headless --script res://test/art_wiring_39_smoke.gd
 run_step "Screens widget theme headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/screens_widget_theme_smoke.gd
+	"$GODOT" --path game --headless --script res://test/screens_widget_theme_smoke.gd
 run_step "Card browser clip headless smoke" \
-	"$GODOT" --path game --headless --script res://tests/card_browser_clip_smoke.gd
+	"$GODOT" --path game --headless --script res://test/card_browser_clip_smoke.gd
 run_step "Check telemetry JSONL" \
 	python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl

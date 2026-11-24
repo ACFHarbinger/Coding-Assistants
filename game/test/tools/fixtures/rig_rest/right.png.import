@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://p0k065lsqwj5"
-path="res://.godot/imported/still.png-80a2e395c45bc5f7b45a660b444254ad.ctex"
+uid="uid://e4ald50hieox"
+path="res://.godot/imported/right.png-54d709d70ffa4ce7a5456fa337ba238d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/tools/fixtures/rig_rest/still.png"
-dest_files=["res://.godot/imported/still.png-80a2e395c45bc5f7b45a660b444254ad.ctex"]
+source_file="res://test/tools/fixtures/rig_rest/right.png"
+dest_files=["res://.godot/imported/right.png-54d709d70ffa4ce7a5456fa337ba238d.ctex"]
 
 [params]
 

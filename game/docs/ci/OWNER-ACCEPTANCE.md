@@ -7,7 +7,7 @@ The headless rows already pass. Do not re-prove them. Check only the manual list
 
 ### P-A fight, dealt hand to a visible result (#14)
 
-`game/tests/fight_outcome_smoke.gd`
+`game/test/fight_outcome_smoke.gd`
 
 - `start_fight` loads the P-A run through `RulesCore` and steps `start_turn`, so the hand is the dealt hand. Hand + draw + discard is 24. The first card title is its `card.<id>` line from `game/i18n/strings.csv`.
 - Enabled cards, then End turn, run until the snapshot `outcome` is `win`. The result panel is visible, the label is `battle.outcome.win`, End turn is disabled, and a later play or end turn does not change the outcome.
@@ -15,13 +15,13 @@ The headless rows already pass. Do not re-prove them. Check only the manual list
 - Restart uses seed + 1, `outcome` is `ongoing`, and energy, player HP, and the first enemy's HP match an independent `load_encounter` + `start_turn`. The result panel hides.
 - At that fight start, snapshot `allure_band` equals `allure_band` from a second `RulesCore` that loads `res://data/runs/p_a_run.json` with the same seed and steps `start_turn`. `Root/Readout` and the Allure rail readout (`Root/AllureRail/Layout/Readout`) both contain that band's name (`battle.allure.band.composure`, `battle.allure.band.neutral`, or `battle.allure.band.abandon`). The rail is visible.
 
-`game/tests/grey_box_fight_smoke.gd` checks one `play_card` and one end turn against an independent `RulesCore.step` (energy and first enemy HP). A drag or armed click on an enemy at 0 HP does not submit a play.
+`game/test/grey_box_fight_smoke.gd` checks one `play_card` and one end turn against an independent `RulesCore.step` (energy and first enemy HP). A drag or armed click on an enemy at 0 HP does not submit a play.
 
-`game/tests/run_smoke.gd` drives the three-fight P-A run to a run win, then a loss. That run is #19, not the #14 single-fight gate.
+`game/test/run_smoke.gd` drives the three-fight P-A run to a run win, then a loss. That run is #19, not the #14 single-fight gate.
 
 ### Browser filters and in-session settings (#40)
 
-`game/tests/screens_smoke.gd`. Not duplicated elsewhere in this pass.
+`game/test/screens_smoke.gd`. Not duplicated elsewhere in this pass.
 
 - Filters: All shows 20 ids, Shared shows 12 (includes `advance`), Allure shows 8 (includes `tempt`; does not include `strike` or `advance`), cost 0 keeps a 0-cost card. Each chip's caption includes the count and the active mark.
 - Inspector on `advance`: title `card.advance`, cost line includes energy, primary and secondary effect lines, tier line, preview texture `card.advance.art`.
@@ -45,7 +45,7 @@ Stance prototype (#15, #20). From the main menu, `ui.menu.prototype_pb` sets pro
 
 ### Already covered headlessly
 
-`game/tests/p_b_run_smoke.gd`
+`game/test/p_b_run_smoke.gd`
 
 - `_assert_two_faced_card`: `weave_strike` has composure and abandon faces. The frame art texture is not null. Binding at stance 0 sets the active face key to `composure`, shows the inactive face without hover, and sets the mark to `battle.stance.mark.composure`. Binding at stance 1 sets the key to `abandon` and changes the mark to `battle.stance.mark.abandon`.
 - A P-B fight hides `Root/AllureRail` and shows `Root/StanceRail`.

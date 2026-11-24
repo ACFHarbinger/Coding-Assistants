@@ -52,12 +52,12 @@ As documented below, all three criteria have been fully achieved, verified with 
   - `cee0dab` / `13c702e` (#12): card validator and deck definitions.
   - `d0da7e7` (#14): 3-fight run progression and multi-fight state management.
 - **Verification**:
-  - Headless smoke test [`game/tests/run_smoke.gd`](../game/tests/run_smoke.gd) executes a complete 3-fight run to victory.
-  - Telemetry smoke test [`game/tests/telemetry_smoke.gd`](../game/tests/telemetry_smoke.gd) executes a complete 3-fight run headlessly.
+  - Headless smoke test [`game/test/run_smoke.gd`](../game/test/run_smoke.gd) executes a complete 3-fight run to victory.
+  - Telemetry smoke test [`game/test/telemetry_smoke.gd`](../game/test/telemetry_smoke.gd) executes a complete 3-fight run headlessly.
 
 ### Prototype B (P-B Duelist Stance Deck)
 
-RP-25A additionally verified `game/tests/p_b_run_smoke.gd` in clean-archive
+RP-25A additionally verified `game/test/p_b_run_smoke.gd` in clean-archive
 CI at `91bf9ef` on Godot 4.7.2: all three fights complete through the Godot
 client, a stance flip is observed, and both card faces are visible without hover.
 See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
@@ -111,7 +111,7 @@ See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
 
 ### Headless Smoke & CI Verification
 
-- **Smoke Suite**: [`game/tests/telemetry_smoke.gd`](../game/tests/telemetry_smoke.gd) runs headlessly on Godot 4.7.2:
+- **Smoke Suite**: [`game/test/telemetry_smoke.gd`](../game/test/telemetry_smoke.gd) runs headlessly on Godot 4.7.2:
   - Executes a multi-fight run.
   - Verifies that replaying a seed produces a distinct file and does not overwrite prior runs.
   - Asserts emission of all mandatory event types.
@@ -159,7 +159,7 @@ See [RP-25A review](../game/docs/ci/RP-25A-REVIEW.md) for full local validation.
 
 | Requirement | Implementation Artifacts | Verification Tools & Tests | Evidence & Commits | Status |
 | --- | --- | --- | --- | --- |
-| **P-A 3-Fight Run** | `game/data/cards/p_a/`<br>`game/data/runs/p_a_run.json`<br>`game/scripts/battle/grey_box_fight.gd` | `game/tests/run_smoke.gd`<br>`game/tests/telemetry_smoke.gd` | Commits `f232ad5`, `cee0dab`, `d0da7e7`, `2373007` | **PASS** |
-| **P-B 3-Fight Run** | `game/data/cards/p_b/`<br>`game/data/decks/p_b_full.json`<br>`game/data/runs/p_b_run.json`<br>`game/src/cpp/rules_core/` | `game/tools/bench/run_p_b_bench.py`<br>`game/tests/native/rp_sim_test.cpp` | Commits `e0eb242`, `13d1831`, `0384e2f`, `game/docs/ci/G2-P-B.md` | **PASS** |
-| **Telemetry Parsing** | `game/scripts/telemetry/telemetry_log.gd`<br>`docs/telemetry.md` | `game/tools/telemetry/check_telemetry.py`<br>`game/tests/telemetry_smoke.gd` | Commit `2373007`, local run & CI automation | **PASS** |
+| **P-A 3-Fight Run** | `game/data/cards/p_a/`<br>`game/data/runs/p_a_run.json`<br>`game/scripts/battle/grey_box_fight.gd` | `game/test/run_smoke.gd`<br>`game/test/telemetry_smoke.gd` | Commits `f232ad5`, `cee0dab`, `d0da7e7`, `2373007` | **PASS** |
+| **P-B 3-Fight Run** | `game/data/cards/p_b/`<br>`game/data/decks/p_b_full.json`<br>`game/data/runs/p_b_run.json`<br>`game/src/cpp/rules_core/` | `game/tools/bench/run_p_b_bench.py`<br>`game/test/native/rp_sim_test.cpp` | Commits `e0eb242`, `13d1831`, `0384e2f`, `game/docs/ci/G2-P-B.md` | **PASS** |
+| **Telemetry Parsing** | `game/scripts/telemetry/telemetry_log.gd`<br>`docs/telemetry.md` | `game/tools/telemetry/check_telemetry.py`<br>`game/test/telemetry_smoke.gd` | Commit `2373007`, local run & CI automation | **PASS** |
 | **EXP-001 Result** | `game/src/cpp/rp_sim/sim.cpp`<br>`game/tools/experiments/run_exp001.sh` | `test_exp001_strict_fixed_neutral`<br>`game/tools/experiments/analyze_exp001.py` | Commits `cbac0c7`, `12a4bc7`, `game/docs/experiments/EXP-001.md` | **PASS** |

@@ -80,7 +80,7 @@ Godot requires an extension list configuration before loading GDExtensions headl
 ```bash
 mkdir -p game/.godot
 printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
-godot --path game --headless --script res://tests/rules_core_smoke.gd
+godot --path game --headless --script res://test/rules_core_smoke.gd
 ```
 
 #### 4. Run the High-Throughput Simulation Harness (`rp_sim`)
@@ -171,7 +171,7 @@ Cards in Project Rogue Play are data-driven JSON files parsed by `rules_core` an
 5. **Pass Required Smokes & Test Suites**:
    ```bash
    just native-test                                  # Native CTest suite (pure rules_core parsing)
-   python3 -m unittest discover -s game/tests/tools # Offline string, manifest, and schema tests
+   python3 -m unittest discover -s game/test/tools # Offline string, manifest, and schema tests
    just smoke                                        # Headless Godot engine smoke
    ```
 
@@ -191,7 +191,7 @@ The repository contains offline Python testing tools for card validation, transl
 
 ```bash
 # Run all Python tool tests
-python3 -m unittest discover -s game/tests/tools
+python3 -m unittest discover -s game/test/tools
 
 # Validate card JSON schemas
 python3 game/tools/ci/validate_cards.py
@@ -278,12 +278,12 @@ mkdocs serve --config-file docs/mkdocs.yml  # Local server at http://localhost:8
 | Full PR gate | `just check` | Lint -> native build -> ctest -> extension -> smoke | All game code |
 | Replay CI workflow | `just ci-local` | `./game/tools/ci/local_run.sh` | Clean git archive |
 | Build C++ tests | `just native-build` | `cmake --build game/build --target rules_core_tests -j 2` | `game/src/cpp/` |
-| Run CTest suite | `just native-test` | `ctest --test-dir game/build --output-on-failure` | `game/tests/native/` |
+| Run CTest suite | `just native-test` | `ctest --test-dir game/build --output-on-failure` | `game/test/native/` |
 | Build GDExtension | `just extension` | `cmake --build game/build --target rogue_play_core -j 2` | `game/bin/` |
-| Run Godot smoke | `just smoke` | `godot --path game --headless --script res://tests/rules_core_smoke.gd` | Headless engine |
+| Run Godot smoke | `just smoke` | `godot --path game --headless --script res://test/rules_core_smoke.gd` | Headless engine |
 | Lint & check GDScript | `just lint-check` | `gdlint` + `gdformat --check` + `godot --check-only` | `game/**/*.gd` |
 | Format GDScript | `just format` | `gdformat` | `game/**/*.gd` |
-| Run Python tool tests | `python3 -m unittest discover -s game/tests/tools` | Standard library test runner | `game/tests/tools/` |
+| Run Python tool tests | `python3 -m unittest discover -s game/test/tools` | Standard library test runner | `game/test/tools/` |
 | Clean build outputs | `just clean` | Remove `game/build` and `game/bin` | Local tree |
 | Build MkDocs site | `just build-docs` | `mkdocs build --strict --config-file docs/mkdocs.yml` | `docs/` |
 | Run React docs site | `npm run site:dev` | `npm run dev --workspace docs/website` | `docs/website/` |

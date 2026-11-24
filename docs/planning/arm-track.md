@@ -13,7 +13,7 @@ CUDA_VISIBLE_DEVICES= blender -b --python game/tools/art/blender/arm_track.py --
   --out-dir game/tools/art/comfyui/clips/motions/arm-tracks
 python3 game/tools/art/arm_track_check.py game/tools/art/comfyui/clips/motions/arm-tracks/*.json \
   --strip game/art/concepts/cards/arm-track-strips/<character>.png     # one track per --strip run
-cd game/tests/tools && python3 -m unittest discover -s . -p 'test_arm_track.py'
+cd game/test/tools && python3 -m unittest discover -s . -p 'test_arm_track.py'
 ```
 
 - Armature of three connected bones (upper arm, forearm, held item). Lengths are constant in 3D and equal the rest 2D lengths; the hand cannot detach.

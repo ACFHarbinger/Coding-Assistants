@@ -14,7 +14,7 @@ from check_tr_keys import extract_literals
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SCENES_DIR = PROJECT_ROOT / "game/scenes"
 SCRIPTS_DIR = PROJECT_ROOT / "game/scripts"
-TESTS_DIR = PROJECT_ROOT / "game/tests"
+TESTS_DIR = PROJECT_ROOT / "game/test"
 STRINGS_CSV = PROJECT_ROOT / "game/i18n/strings.csv"
 
 # Unlike the original 'tr(' search, the identifier boundary excludes str().

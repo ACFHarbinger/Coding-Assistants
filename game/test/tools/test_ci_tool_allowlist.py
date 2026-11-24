@@ -1,7 +1,7 @@
 """Offline tooling tests may only execute tools the cmake-native-tests job provides.
 
 `.github/workflows/godot-game.yml` installs cmake, ninja-build, g++, and git,
-then runs `python3 -m unittest discover -s game/tests/tools`. `just` and `uv`
+then runs `python3 -m unittest discover -s game/test/tools`. `just` and `uv`
 are not installed. `ninja` is installed for the build steps; a test file still
 does not invoke it (the settled glob fixture lives in game/tools/ci).
 """
@@ -11,11 +11,11 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-TOOLS = ROOT / "game" / "tests" / "tools"
+TOOLS = ROOT / "game" / "test" / "tools"
 
 # Bare command name -> why the cmake-native-tests runner has it.
 ALLOW = {
-    "python3": "The offline step is `python3 -m unittest discover -s game/tests/tools`.",
+    "python3": "The offline step is `python3 -m unittest discover -s game/test/tools`.",
     "python": "`sys.executable` is that same runner Python.",
     "bash": "The job uses `shell: bash` and tests drive repository shell scripts.",
     "sh": "Repository scripts use a POSIX sh shebang, which ubuntu-latest provides.",

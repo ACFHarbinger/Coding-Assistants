@@ -23,12 +23,12 @@ def extract_commands(content: str) -> set[str]:
         lines.append(stripped)
     source = "\n".join(lines)
     commands = set(re.findall(r"\bpython3\s+(game/[\w/.-]+\.py)\b", source))
-    commands.update(re.findall(r"res://tests/[\w.-]+\.gd", source))
+    commands.update(re.findall(r"res://test/[\w.-]+\.gd", source))
     commands.update(re.findall(r"\b(game/tools/[\w/.-]+\.sh)\b", source))
     commands.update(re.findall(r"\./game/build/(?:[A-Za-z0-9._-]+/)?(rp_validate_\w+)\b", source))
     for name, pattern in {
         "ctest": r"\bctest\s+--(?:test-dir|preset)\b",
-        "unittest_tools": r"python3\s+-m\s+unittest\s+discover\s+-s\s+game/tests/tools\b",
+        "unittest_tools": r"python3\s+-m\s+unittest\s+discover\s+-s\s+game/test/tools\b",
         "gdlint": r"\bgdlint\s+\$GD_FILES\b",
         "gdformat": r"\bgdformat\s+--check\b",
         "godot:check-only": r"--check-only\s+-s\b",

@@ -255,7 +255,7 @@ run_step "Build native tests" bash -c "
 		rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j \"$JOBS\"
 "
 run_step "godot-cpp was not rebuilt" guard_godot_cpp
-run_step "Offline tooling regressions" python3 -m unittest discover -s game/tests/tools -v
+run_step "Offline tooling regressions" python3 -m unittest discover -s game/test/tools -v
 run_step "Live tree i18n and manifest checks" live_tree_i18n_and_manifest
 run_step "ctest" bash -c 'cd game && ctest --preset linux-release --output-on-failure'
 run_step "2-game policy prefix cmp (not a verdict)" \

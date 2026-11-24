@@ -22,7 +22,7 @@ smoke:
     @echo -e "{{cyan}}Running rules_core headless smoke ({{godot}})...{{reset}}"
     mkdir -p game/.godot
     printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
-    {{godot}} --path game --headless --script res://tests/rules_core_smoke.gd
+    {{godot}} --path game --headless --script res://test/rules_core_smoke.gd
 
 # Run the pipeline/ tests and config check. The package is `pipeline.src`, run from the repo root (needs PyYAML).
 pipeline:
@@ -36,7 +36,7 @@ stitch-harness:
     PYTHONPATH=harness/src python3 -m unittest discover -s harness/test -v
     PYTHONPATH=harness/src python3 -m stitch_harness ci
 
-# Run ALL headless Godot smoke tests (game/tests/*_smoke.gd), not just rules_core.
+# Run ALL headless Godot smoke tests (game/test/*_smoke.gd), not just rules_core.
 # Builds the template_debug editor library first when it is missing. Per-test
 # logs land in game/build/smoke-logs/ (gitignored). Exit code = number of fails.
 smoke-all:
@@ -50,9 +50,9 @@ smoke-all:
     printf 'res://rogue_play_core.gdextension\n' > game/.godot/extension_list.cfg
     fail=0
     pass=0
-    for f in game/tests/*_smoke.gd; do
+    for f in game/test/*_smoke.gd; do
     n="$(basename "$f" .gd)"
-    if {{godot}} --path game --headless --script "res://tests/$n.gd" > "game/build/smoke-logs/$n.log" 2>&1; then
+    if {{godot}} --path game --headless --script "res://test/$n.gd" > "game/build/smoke-logs/$n.log" 2>&1; then
     pass=$((pass+1)); echo "PASS $n"
     else
     fail=$((fail+1)); echo "FAIL $n (log: game/build/smoke-logs/$n.log)"

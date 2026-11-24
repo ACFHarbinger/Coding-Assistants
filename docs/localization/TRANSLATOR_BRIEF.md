@@ -65,17 +65,17 @@ The table below enumerates all keys currently defined in the game, their English
 
 | Key | English Text | Where Used | Placeholders | Length Budget | Glossary Term |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `ui.title` | Rogue Play | game/scripts/main.gd; game/scripts/playtest_smoke.gd; game/tests/rules_core_smoke.gd | `-` | Header (≤30 chars) | - |
+| `ui.title` | Rogue Play | game/scripts/main.gd; game/scripts/playtest_smoke.gd; game/test/rules_core_smoke.gd | `-` | Header (≤30 chars) | - |
 | `ui.version` | Version: %s | game/scripts/main.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `ui.tier.m` | M-Rated Prototype | game/scripts/main.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
-| `ui.first_run.title` | Adult content notice | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Header (≤30 chars) | Content Tiers (T0 / T1 / T2) |
-| `ui.first_run.age` | You must be 18 or older to play. This notice cannot be skipped. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | - |
-| `ui.first_run.tier` | This base build is T0/T1. T2 is not in this build. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
-| `ui.first_run.telemetry` | Telemetry is local and stays off until the Settings toggle is on. | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Telemetry |
-| `ui.first_run.confirm` | I am 18 or older | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd; game/tests/screens_widget_theme_smoke.gd | `-` | Button (≤20 chars) | - |
-| `ui.first_run.decline` | I am under 18 | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
-| `ui.first_run.settings` | Open Settings | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
-| `ui.first_run.continue` | Continue | game/scripts/ui/first_run_notice.gd; game/tests/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
+| `ui.first_run.title` | Adult content notice | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Header (≤30 chars) | Content Tiers (T0 / T1 / T2) |
+| `ui.first_run.age` | You must be 18 or older to play. This notice cannot be skipped. | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | - |
+| `ui.first_run.tier` | This base build is T0/T1. T2 is not in this build. | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
+| `ui.first_run.telemetry` | Telemetry is local and stays off until the Settings toggle is on. | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Body text (flow wrap) | Telemetry |
+| `ui.first_run.confirm` | I am 18 or older | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd; game/test/screens_widget_theme_smoke.gd | `-` | Button (≤20 chars) | - |
+| `ui.first_run.decline` | I am under 18 | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
+| `ui.first_run.settings` | Open Settings | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
+| `ui.first_run.continue` | Continue | game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd | `-` | Button (≤20 chars) | - |
 | `ui.back` | Back | game/scripts/ui/card_browser.gd; game/scripts/ui/settings_screen.gd | `-` | Button (≤20 chars) | - |
 | `ui.menu.card_browser` | Card Browser | game/scripts/main.gd | `-` | Button (≤20 chars) | - |
 | `ui.menu.settings` | Settings | game/scripts/battle/grey_box_fight.gd; game/scripts/main.gd | `-` | Button (≤20 chars) | - |
@@ -85,34 +85,34 @@ The table below enumerates all keys currently defined in the game, their English
 | `ui.menu.prototype_pb` | P-B Stance | game/scripts/main.gd | `-` | Button (≤20 chars) | Stance |
 | `ui.card_browser.title` | Card Browser | game/scripts/ui/card_browser.gd | `-` | Header (≤30 chars) | - |
 | `ui.card_browser.count` | %d cards | game/scripts/ui/card_browser.gd | `%d` | Format template (strict specifiers) | - |
-| `ui.card_browser.filter.all` | All Cards | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
-| `ui.card_browser.filter.shared` | Shared Primitives | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
-| `ui.card_browser.filter.allure` | Allure Hook Cards | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | Allure |
+| `ui.card_browser.filter.all` | All Cards | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
+| `ui.card_browser.filter.shared` | Shared Primitives | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
+| `ui.card_browser.filter.allure` | Allure Hook Cards | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | Allure |
 | `ui.card_browser.filter.stance` | Stance Cards | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | Stance |
-| `ui.card_browser.filter.cost_all` | Cost: All | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
-| `ui.card_browser.filter.cost_0` | 0 | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
+| `ui.card_browser.filter.cost_all` | Cost: All | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
+| `ui.card_browser.filter.cost_0` | 0 | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | - |
 | `ui.card_browser.filter.cost_1` | 1 | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | - |
 | `ui.card_browser.filter.cost_2` | 2 | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | - |
-| `ui.card_browser.filter.n` | %s (%d) | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s, %d` | Format template (strict specifiers) | - |
-| `ui.card_browser.filter.on` | ● %s | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s` | Format template (strict specifiers) | - |
+| `ui.card_browser.filter.n` | %s (%d) | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `%s, %d` | Format template (strict specifiers) | - |
+| `ui.card_browser.filter.on` | ● %s | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `%s` | Format template (strict specifiers) | - |
 | `ui.card_browser.target_mode` | Target: %s | game/scripts/ui/card_browser.gd | `%s` | Standard UI label (≤30 chars) | - |
-| `ui.card_browser.tier` | Content Tier: %s | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | Content Tiers (T0 / T1 / T2) |
+| `ui.card_browser.tier` | Content Tier: %s | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.card_browser.tier.t0` | T0 (Clean Base) | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
-| `ui.card_browser.tier.t1` | T1 (Suggestive) | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
+| `ui.card_browser.tier.t1` | T1 (Suggestive) | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.card_browser.tier.t2` | T2 (Explicit) | game/scripts/ui/card_browser.gd | `-` | Chip / Badge (≤15 chars) | Content Tiers (T0 / T1 / T2) |
 | `ui.format.separator` |  ·  | game/scripts/ui/card_catalog_view.gd | `-` | Format template (strict specifiers) | - |
 | `ui.format.effect_line` | %s %s | game/scripts/ui/card_catalog_view.gd | `%s, %s` | Format template (strict specifiers) | - |
 | `ui.format.version` | %s · %s | game/scripts/build_stamp.gd; game/scripts/main.gd | `%s, %s` | Format template (strict specifiers) | - |
-| `ui.card_browser.cost` | Cost: %d Energy | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd; game/tests/ui_icons_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
-| `ui.card_browser.effect.primary` | Primary Effect: %s | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
-| `ui.card_browser.effect.secondary` | Secondary Effect: %s | game/scripts/ui/card_browser.gd; game/tests/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
-| `ui.card_browser.condition` | Condition: | game/scripts/ui/card_browser.gd; game/scripts/ui/card_catalog_view.gd; game/tests/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `ui.card_browser.condition.none` | None | game/scripts/ui/card_catalog_view.gd; game/tests/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `ui.card_browser.cost` | Cost: %d Energy | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd; game/test/ui_icons_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
+| `ui.card_browser.effect.primary` | Primary Effect: %s | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
+| `ui.card_browser.effect.secondary` | Secondary Effect: %s | game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
+| `ui.card_browser.condition` | Condition: | game/scripts/ui/card_browser.gd; game/scripts/ui/card_catalog_view.gd; game/test/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `ui.card_browser.condition.none` | None | game/scripts/ui/card_catalog_view.gd; game/test/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
 | `ui.card_browser.stance_flip` | Stance Flip: | game/scripts/ui/card_browser.gd | `-` | Standard UI label (≤30 chars) | Stance |
 | `ui.card_browser.stance_flip.none` | None (Shared primitive) | game/scripts/ui/card_browser.gd | `-` | Standard UI label (≤30 chars) | Stance |
 | `ui.card_browser.stance_flip.yes` | Flips stance | game/scripts/ui/card_browser.gd | `-` | Standard UI label (≤30 chars) | Stance |
-| `ui.card_browser.face.composure` | Composure: | game/scripts/ui/card_browser.gd; game/tests/p_b_run_smoke.gd | `-` | Standard UI label (≤30 chars) | Stance |
-| `ui.card_browser.face.abandon` | Abandon: | game/scripts/ui/card_browser.gd; game/tests/p_b_run_smoke.gd | `-` | Standard UI label (≤30 chars) | Stance |
+| `ui.card_browser.face.composure` | Composure: | game/scripts/ui/card_browser.gd; game/test/p_b_run_smoke.gd | `-` | Standard UI label (≤30 chars) | Stance |
+| `ui.card_browser.face.abandon` | Abandon: | game/scripts/ui/card_browser.gd; game/test/p_b_run_smoke.gd | `-` | Standard UI label (≤30 chars) | Stance |
 | `ui.card_browser.manifest` | Manifest ID: %s | game/scripts/ui/card_browser.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `ui.card_browser.deck.start` | Starting deck: %d | game/scripts/ui/card_browser.gd | `%d` | Standard UI label (≤30 chars) | - |
 | `ui.card_browser.deck.full` | Full deck: %d | game/scripts/ui/card_browser.gd | `%d` | Standard UI label (≤30 chars) | - |
@@ -123,43 +123,43 @@ The table below enumerates all keys currently defined in the game, their English
 | `ui.card_browser.clip.meta` | %dx%d · %df @ %dfps · loop | game/scripts/ui/card_browser.gd | `%d, %d, %d, %d` | Standard UI label (≤30 chars) | - |
 | `ui.card_browser.clip.id` | Clip: %s | game/scripts/ui/card_browser.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `ui.settings.title` | Settings | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.display` | Display | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.audio` | Audio | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.display` | Display | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.audio` | Audio | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.gameplay` | Gameplay | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.resolution` | Resolution | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.resolution.1280` | 1280 x 720 | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.resolution.1920` | 1920 x 1080 (16:9 Native) | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.resolution` | Resolution | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.resolution.1280` | 1280 x 720 | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.resolution.1920` | 1920 x 1080 (16:9 Native) | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.fullscreen` | Window Mode | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.scale` | UI Scaling | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.scale.100` | 100% (Default) | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.scale.125` | 125% | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.scale.150` | 150% | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.scale` | UI Scaling | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.scale.100` | 100% (Default) | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.scale.125` | 125% | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.scale.150` | 150% | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.language` | Language | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.content_tier` | Content Tiers | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | Content Tiers (T0 / T1 / T2) |
-| `ui.settings.percent` | %d%% | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `%d` | Format template (strict specifiers) | - |
-| `ui.settings.tab.on` | ● %s | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd | `%s` | Format template (strict specifiers) | - |
-| `ui.settings.tier.base` | Base game: T0, T1 and T2 content. | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
-| `ui.settings.tier.explicit` | Explicit (T2) content ships in the base game. There is no separate DLC. | game/scripts/ui/settings_screen.gd; game/tests/screens_smoke.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
-| `ui.settings.telemetry` | Telemetry folder | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Setting label (≤25 chars) | Telemetry |
+| `ui.settings.percent` | %d%% | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `%d` | Format template (strict specifiers) | - |
+| `ui.settings.tab.on` | ● %s | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd | `%s` | Format template (strict specifiers) | - |
+| `ui.settings.tier.base` | Base game: T0, T1 and T2 content. | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd; game/test/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
+| `ui.settings.tier.explicit` | Explicit (T2) content ships in the base game. There is no separate DLC. | game/scripts/ui/settings_screen.gd; game/test/screens_smoke.gd; game/test/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
+| `ui.settings.telemetry` | Telemetry folder | game/scripts/ui/settings_screen.gd; game/test/telemetry_opt_in_smoke.gd | `-` | Setting label (≤25 chars) | Telemetry |
 | `ui.settings.telemetry.path` | %s | game/scripts/ui/settings_screen.gd | `%s` | Setting label (≤25 chars) | Telemetry |
 | `ui.settings.telemetry.open` | Open telemetry folder | game/scripts/ui/settings_screen.gd | `-` | Button (≤20 chars) | Telemetry |
-| `ui.settings.telemetry.toggle` | Record local telemetry | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Setting label (≤25 chars) | Telemetry |
-| `ui.settings.telemetry.notice` | Local JSONL telemetry stays on this machine and is off until you opt in. | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Telemetry |
-| `ui.settings.tier.adults` | This build carries the T0/T1 content tags. | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
-| `ui.settings.log.path` | Engine log: %s | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `%s` | Setting label (≤25 chars) | - |
-| `ui.settings.telemetry.latest` | Telemetry: %s | game/scripts/ui/settings_screen.gd; game/tests/telemetry_opt_in_smoke.gd | `%s` | Setting label (≤25 chars) | Telemetry |
-| `ui.settings.build.stamp` | Build %s · Godot %s · %s · %s · %s | game/scripts/build_stamp.gd; game/tests/build_stamp_smoke.gd | `%s, %s, %s, %s, %s` | Setting label (≤25 chars) | - |
-| `ui.settings.build.unknown` | unknown | game/scripts/build_stamp.gd; game/tests/build_stamp_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.telemetry.toggle` | Record local telemetry | game/scripts/ui/settings_screen.gd; game/test/telemetry_opt_in_smoke.gd | `-` | Setting label (≤25 chars) | Telemetry |
+| `ui.settings.telemetry.notice` | Local JSONL telemetry stays on this machine and is off until you opt in. | game/scripts/ui/settings_screen.gd; game/test/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Telemetry |
+| `ui.settings.tier.adults` | This build carries the T0/T1 content tags. | game/scripts/ui/settings_screen.gd; game/test/telemetry_opt_in_smoke.gd | `-` | Body text (flow wrap) | Content Tiers (T0 / T1 / T2) |
+| `ui.settings.log.path` | Engine log: %s | game/scripts/ui/settings_screen.gd; game/test/telemetry_opt_in_smoke.gd | `%s` | Setting label (≤25 chars) | - |
+| `ui.settings.telemetry.latest` | Telemetry: %s | game/scripts/ui/settings_screen.gd; game/test/telemetry_opt_in_smoke.gd | `%s` | Setting label (≤25 chars) | Telemetry |
+| `ui.settings.build.stamp` | Build %s · Godot %s · %s · %s · %s | game/scripts/build_stamp.gd; game/test/build_stamp_smoke.gd | `%s, %s, %s, %s, %s` | Setting label (≤25 chars) | - |
+| `ui.settings.build.unknown` | unknown | game/scripts/build_stamp.gd; game/test/build_stamp_smoke.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.defaults` | Restore Defaults | game/scripts/ui/settings_screen.gd | `-` | Button (≤20 chars) | - |
 | `ui.settings.master` | Master Volume | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.bgm` | BGM / Music | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.sfx` | SFX / Combat Cues | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.reduced_motion` | Reduced motion | game/scripts/ui/settings_screen.gd; game/tests/accessibility_smoke.gd; game/tests/combat_feedback_smoke.gd | `-` | Setting label (≤25 chars) | - |
-| `ui.settings.confirm_end_turn` | Confirm end turn | game/scripts/ui/settings_screen.gd; game/tests/pile_log_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.reduced_motion` | Reduced motion | game/scripts/ui/settings_screen.gd; game/test/accessibility_smoke.gd; game/test/combat_feedback_smoke.gd | `-` | Setting label (≤25 chars) | - |
+| `ui.settings.confirm_end_turn` | Confirm end turn | game/scripts/ui/settings_screen.gd; game/test/pile_log_smoke.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.window.windowed` | Windowed | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.settings.window.fullscreen` | Exclusive Fullscreen | game/scripts/ui/settings_screen.gd | `-` | Setting label (≤25 chars) | - |
 | `ui.apply` | Apply | game/scripts/ui/settings_screen.gd | `-` | Button (≤20 chars) | - |
-| `card.target.single_enemy` | Single Enemy | game/scripts/ui/card_browser.gd; game/src/cpp/rules_core/catalog.hpp; game/tests/screens_smoke.gd; game/tests/ui_icons_smoke.gd | `-` | Target Label (≤20 chars) | Rules Core (Card Effect / Target) |
+| `card.target.single_enemy` | Single Enemy | game/scripts/ui/card_browser.gd; game/src/cpp/rules_core/catalog.hpp; game/test/screens_smoke.gd; game/test/ui_icons_smoke.gd | `-` | Target Label (≤20 chars) | Rules Core (Card Effect / Target) |
 | `card.target.self` | Self | game/scripts/ui/card_browser.gd; game/src/cpp/rules_core/catalog.hpp | `-` | Target Label (≤20 chars) | Rules Core (Card Effect / Target) |
 | `card.target.all_enemies` | All Enemies | game/scripts/ui/card_browser.gd; game/src/cpp/rules_core/catalog.hpp | `-` | Target Label (≤20 chars) | Rules Core (Card Effect / Target) |
 | `card.effect.damage` | Damage | game/scripts/ui/card_browser.gd; game/src/cpp/rules_core/catalog.hpp | `-` | Effect Label (≤20 chars) | Rules Core (Card Effect / Target) |
@@ -178,41 +178,41 @@ The table below enumerates all keys currently defined in the game, their English
 | `card.format.cost_default` | 0 | game/scenes/ui/card_frame.tscn | `-` | Card Name (≤18 chars) | - |
 | `battle.open_fight` | Grey-box fight | game/scripts/main.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.turn` | Turn %d | game/scripts/battle/grey_box_fight.gd | `%d` | Standard UI label (≤30 chars) | Rules Core (Turn Lifecycle) |
-| `battle.encounter.name` | Sparring Partner | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd; game/tests/fight_outcome_smoke.gd; game/tests/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.encounter.e2` | Street Duelist | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd; game/tests/fight_outcome_smoke.gd; game/tests/run_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.encounter.e3` | Twin Blades | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd; game/tests/fight_outcome_smoke.gd; game/tests/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.fight_index` | Fight %d / %d | game/scripts/battle/grey_box_fight.gd; game/tests/p_b_run_smoke.gd; game/tests/run_smoke.gd | `%d, %d` | Standard UI label (≤30 chars) | Rules Core (Turn Lifecycle) |
+| `battle.encounter.name` | Sparring Partner | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd; game/test/fight_outcome_smoke.gd; game/test/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.encounter.e2` | Street Duelist | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd; game/test/fight_outcome_smoke.gd; game/test/run_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.encounter.e3` | Twin Blades | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd; game/test/fight_outcome_smoke.gd; game/test/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.fight_index` | Fight %d / %d | game/scripts/battle/grey_box_fight.gd; game/test/p_b_run_smoke.gd; game/test/run_smoke.gd | `%d, %d` | Standard UI label (≤30 chars) | Rules Core (Turn Lifecycle) |
 | `battle.next_fight` | Next fight | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.outcome.run_win` | Run complete | game/scripts/ui/result_panel.gd; game/tests/p_b_run_smoke.gd; game/tests/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.energy` | Energy | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/hud_strip.gd; game/tests/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.hp` | HP | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/enemy_card.gd; game/scripts/ui/hud_strip.gd; game/tests/hud_strip_icons_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.outcome.run_win` | Run complete | game/scripts/ui/result_panel.gd; game/test/p_b_run_smoke.gd; game/test/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.energy` | Energy | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/hud_strip.gd; game/test/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.hp` | HP | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/enemy_card.gd; game/scripts/ui/hud_strip.gd; game/test/hud_strip_icons_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.block` | Block | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/enemy_card.gd; game/scripts/ui/hud_strip.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.feedback.damage` | -%d | game/scripts/battle/combat_feedback.gd; game/tests/combat_feedback_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
-| `battle.feedback.block_gain` | +%d | game/scripts/battle/combat_feedback.gd; game/tests/combat_feedback_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
+| `battle.feedback.damage` | -%d | game/scripts/battle/combat_feedback.gd; game/test/combat_feedback_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
+| `battle.feedback.block_gain` | +%d | game/scripts/battle/combat_feedback.gd; game/test/combat_feedback_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
 | `battle.feedback.block_loss` | -%d | game/scripts/battle/combat_feedback.gd | `%d` | Standard UI label (≤30 chars) | - |
-| `battle.allure` | Allure | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/hud_strip.gd; game/tests/accessibility_smoke.gd; game/tests/fight_outcome_smoke.gd; game/tests/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.allure` | Allure | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/hud_strip.gd; game/test/accessibility_smoke.gd; game/test/fight_outcome_smoke.gd; game/test/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
 | `battle.format.game_state` | %s %d · %s %d · %s %d · %s %d %s · %s %s | game/scripts/battle/grey_box_fight.gd | `%s, %d, %s, %d, %s, %d, %s, %d, %s, %s, %s` | Format template (strict specifiers) | Rules Core (Turn Lifecycle) |
 | `battle.format.pile_counts` | %s %d · %s %d | game/scripts/battle/grey_box_fight.gd | `%s, %d, %s, %d` | Format template (strict specifiers) | Rules Core (Turn Lifecycle) |
-| `battle.allure.band.composure` | Composure | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/tests/accessibility_smoke.gd; game/tests/fight_outcome_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.allure.band.neutral` | Neutral | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/tests/fight_outcome_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.allure.band.abandon` | Abandon | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/tests/fight_outcome_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.allure.band.mark.composure` | I ◆ | game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/tests/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.allure.band.composure` | Composure | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/test/accessibility_smoke.gd; game/test/fight_outcome_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.allure.band.neutral` | Neutral | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/test/fight_outcome_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.allure.band.abandon` | Abandon | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/test/fight_outcome_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.allure.band.mark.composure` | I ◆ | game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/test/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
 | `battle.allure.band.mark.neutral` | II ● | game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.allure.band.mark.abandon` | III ▲ | game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/tests/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.tick.filled` | ■ | game/scripts/ui/allure_rail.gd; game/tests/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.tick.empty` | □ | game/scripts/ui/allure_rail.gd; game/tests/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.tick.active` | ● %s | game/scripts/ui/stance_rail.gd; game/tests/accessibility_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
+| `battle.allure.band.mark.abandon` | III ▲ | game/scripts/ui/allure_rail.gd; game/scripts/ui/hud_strip.gd; game/test/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | Allure |
+| `battle.tick.filled` | ■ | game/scripts/ui/allure_rail.gd; game/test/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.tick.empty` | □ | game/scripts/ui/allure_rail.gd; game/test/accessibility_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.tick.active` | ● %s | game/scripts/ui/stance_rail.gd; game/test/accessibility_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `battle.climax` | Climax | game/scripts/ui/allure_rail.gd; game/scripts/ui/card_catalog_view.gd; game/scripts/ui/hud_strip.gd | `-` | Standard UI label (≤30 chars) | Allure |
-| `battle.outcome.win` | Victory | game/scripts/ui/result_panel.gd; game/tests/fight_outcome_smoke.gd; game/tests/p_b_run_smoke.gd; game/tests/run_smoke.gd; game/tests/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.outcome.loss` | Defeat | game/scripts/ui/result_panel.gd; game/tests/fight_outcome_smoke.gd; game/tests/p_b_run_smoke.gd; game/tests/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.outcome.win` | Victory | game/scripts/ui/result_panel.gd; game/test/fight_outcome_smoke.gd; game/test/p_b_run_smoke.gd; game/test/run_smoke.gd; game/test/screens_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.outcome.loss` | Defeat | game/scripts/ui/result_panel.gd; game/test/fight_outcome_smoke.gd; game/test/p_b_run_smoke.gd; game/test/run_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.restart` | Restart | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.result.turns` | Turns elapsed: %d | game/scripts/ui/result_panel.gd | `%d` | Standard UI label (≤30 chars) | Rules Core (Turn Lifecycle) |
 | `battle.result.allure` | Final Allure: %d | game/scripts/ui/result_panel.gd | `%d` | Standard UI label (≤30 chars) | Allure |
-| `battle.stance` | Stance | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/card_face.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/tests/accessibility_smoke.gd; game/tests/hud_strip_icons_smoke.gd; game/tests/p_b_run_smoke.gd; game/tests/rails_icons_smoke.gd | `-` | Standard UI label (≤30 chars) | Stance |
-| `battle.stance.composure` | Composure | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/tests/accessibility_smoke.gd; game/tests/hud_strip_icons_smoke.gd; game/tests/p_b_run_smoke.gd; game/tests/rails_icons_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
-| `battle.stance.abandon` | Abandon | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/tests/p_b_run_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
-| `battle.stance.mark.composure` | ◆ | game/scripts/ui/card_face.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/tests/accessibility_smoke.gd; game/tests/p_b_run_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
-| `battle.stance.mark.abandon` | ▲ | game/scripts/ui/card_face.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/tests/accessibility_smoke.gd; game/tests/p_b_run_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
+| `battle.stance` | Stance | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/card_face.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/test/accessibility_smoke.gd; game/test/hud_strip_icons_smoke.gd; game/test/p_b_run_smoke.gd; game/test/rails_icons_smoke.gd | `-` | Standard UI label (≤30 chars) | Stance |
+| `battle.stance.composure` | Composure | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/test/accessibility_smoke.gd; game/test/hud_strip_icons_smoke.gd; game/test/p_b_run_smoke.gd; game/test/rails_icons_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
+| `battle.stance.abandon` | Abandon | game/scripts/battle/grey_box_fight.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/test/p_b_run_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
+| `battle.stance.mark.composure` | ◆ | game/scripts/ui/card_face.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/test/accessibility_smoke.gd; game/test/p_b_run_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
+| `battle.stance.mark.abandon` | ▲ | game/scripts/ui/card_face.gd; game/scripts/ui/hud_strip.gd; game/scripts/ui/stance_rail.gd; game/test/accessibility_smoke.gd; game/test/p_b_run_smoke.gd | `-` | Chip / Badge (≤15 chars) | Stance |
 | `battle.stance.passive.composure` | Block +%d | game/scripts/ui/stance_rail.gd | `%d` | Chip / Badge (≤15 chars) | Stance |
 | `battle.stance.passive.abandon` | Damage +%d | game/scripts/ui/stance_rail.gd | `%d` | Chip / Badge (≤15 chars) | Stance |
 | `battle.end_turn` | End turn | game/scripts/battle/grey_box_fight.gd | `-` | Button (≤20 chars) | Rules Core (Turn Lifecycle) |
@@ -223,15 +223,15 @@ The table below enumerates all keys currently defined in the game, their English
 | `battle.pile.draw` | Draw | game/scripts/ui/pile_viewer.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.pile.discard` | Discard | game/scripts/ui/pile_viewer.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.pile.exhaust` | Exhaust | game/scripts/ui/pile_viewer.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.pile.empty` | Empty | game/scripts/ui/pile_viewer.gd; game/tests/pile_log_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.pile.empty` | Empty | game/scripts/ui/pile_viewer.gd; game/test/pile_log_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.pile.unknown` | Card | game/scripts/ui/combat_log.gd; game/scripts/ui/pile_viewer.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.pile.close` | Close | game/scripts/ui/pile_viewer.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.log.title` | Combat log | game/scripts/ui/combat_log.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.log.turn_started` | Turn %d started | game/scripts/ui/combat_log.gd; game/tests/pile_log_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
+| `battle.log.turn_started` | Turn %d started | game/scripts/ui/combat_log.gd; game/test/pile_log_smoke.gd | `%d` | Standard UI label (≤30 chars) | - |
 | `battle.log.drawn` | Drew %s | game/scripts/ui/combat_log.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `battle.log.played` | Played %s | game/scripts/ui/combat_log.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `battle.log.discarded` | Discarded %s | game/scripts/ui/combat_log.gd | `%s` | Standard UI label (≤30 chars) | - |
-| `battle.log.exhausted` | Exhausted %s | game/scripts/ui/combat_log.gd; game/tests/pile_log_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
+| `battle.log.exhausted` | Exhausted %s | game/scripts/ui/combat_log.gd; game/test/pile_log_smoke.gd | `%s` | Standard UI label (≤30 chars) | - |
 | `battle.log.ended` | Turn ended | game/scripts/ui/combat_log.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.log.climax` | Climax | game/scripts/ui/combat_log.gd | `-` | Standard UI label (≤30 chars) | Allure |
 | `battle.log.healed` | Healed %d | game/scripts/ui/combat_log.gd | `%d` | Standard UI label (≤30 chars) | - |
@@ -242,27 +242,27 @@ The table below enumerates all keys currently defined in the game, their English
 | `battle.actor.you` | You | game/scripts/ui/combat_log.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.actor.enemy` | Enemy %d | game/scripts/ui/combat_log.gd | `%d` | Standard UI label (≤30 chars) | - |
 | `battle.hand` | Hand | game/scripts/battle/grey_box_fight.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.card.unplayable` | 🔒 | game/scripts/ui/card_frame.gd; game/tests/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.card.unplayable` | 🔒 | game/scripts/ui/card_frame.gd; game/test/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.enemies` | Enemies | game/scripts/battle/grey_box_fight.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.enemy` | Enemy | game/scripts/ui/enemy_card.gd; game/tests/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.target.living` | [TARGET] | game/scripts/ui/enemy_card.gd; game/tests/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
-| `battle.target.invalid` | × | game/scripts/ui/enemy_card.gd; game/tests/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.enemy` | Enemy | game/scripts/ui/enemy_card.gd; game/test/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.target.living` | [TARGET] | game/scripts/ui/enemy_card.gd; game/test/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
+| `battle.target.invalid` | × | game/scripts/ui/enemy_card.gd; game/test/grey_box_fight_smoke.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.draw_pile` | Draw | game/scripts/battle/grey_box_fight.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.discard_pile` | Discard | game/scripts/battle/grey_box_fight.gd | `-` | Standard UI label (≤30 chars) | - |
 | `battle.intent.none` | Intent none | game/scripts/ui/enemy_card.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
-| `battle.intent.attack` | Intent attack | game/scripts/ui/enemy_card.gd; game/tests/enemy_card_glyphs_smoke.gd; game/tests/grey_box_fight_smoke.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
-| `battle.intent.block` | Intent block | game/scripts/ui/enemy_card.gd; game/tests/enemy_card_glyphs_smoke.gd; game/tests/grey_box_fight_smoke.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
+| `battle.intent.attack` | Intent attack | game/scripts/ui/enemy_card.gd; game/test/enemy_card_glyphs_smoke.gd; game/test/grey_box_fight_smoke.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
+| `battle.intent.block` | Intent block | game/scripts/ui/enemy_card.gd; game/test/enemy_card_glyphs_smoke.gd; game/test/grey_box_fight_smoke.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
 | `battle.intent.weak` | Intent weak | game/scripts/ui/enemy_card.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
 | `battle.intent.charge` | Intent charge | game/scripts/ui/enemy_card.gd | `-` | Chip / Badge (≤15 chars) | Enemy Intent |
 | `battle.error` | Rules core unavailable | game/scripts/battle/grey_box_fight.gd | `-` | Standard UI label (≤30 chars) | - |
-| `card.strike` | Strike | game/data/cards/p_a/strike.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/tests/card_frames_smoke.gd; game/tests/pile_log_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.strike` | Strike | game/data/cards/p_a/strike.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/test/card_frames_smoke.gd; game/test/pile_log_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.block` | Block | game/data/cards/p_a/block.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.draw` | Draw | game/data/cards/p_a/draw.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.energy` | Energy | game/data/cards/p_a/energy.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.weak` | Weak | game/data/cards/p_a/weak.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.feint` | Feint | game/data/cards/p_a/feint.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.parry` | Parry | game/data/cards/p_a/parry.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
-| `card.advance` | Advance | game/data/cards/hook001/advance.json; game/data/cards/p_a/advance.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/tests/screens_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
+| `card.advance` | Advance | game/data/cards/hook001/advance.json; game/data/cards/p_a/advance.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd; game/test/screens_smoke.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.withdraw` | Withdraw | game/data/cards/p_a/withdraw.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.focus` | Focus | game/data/cards/p_a/focus.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |
 | `card.pressure` | Pressure | game/data/cards/p_a/pressure.json; game/scripts/ui/card_browser.gd; game/scripts/ui/card_frame.gd | `-` | Card Name (≤18 chars) | Shared Primitives |

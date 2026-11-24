@@ -282,7 +282,7 @@ func _assert_new_process(failures: Array[String]) -> void:
 				"--path",
 				ProjectSettings.globalize_path("res://"),
 				"--script",
-				"res://tests/first_run_notice_smoke.gd",
+				"res://test/first_run_notice_smoke.gd",
 				"--",
 				"load-only",
 			],

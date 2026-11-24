@@ -23,7 +23,7 @@ Logs: `RP_CI_BARE_LOG` (default `/tmp/rp-ci-bare.log`).
 - Configure, build of the nine native test/sim targets, and the godot-cpp
   stamp guard all exit 0.
 - Step `Offline tooling regressions` (`python3 -m unittest discover -s
-  game/tests/tools -v`) fails: `Ran 150 tests ... FAILED (errors=2)` with exactly
+  game/test/tools -v`) fails: `Ran 150 tests ... FAILED (errors=2)` with exactly
   the remote failure — `FileNotFoundError: [Errno 2] No such file or directory:
   'just'` from `test_card_check.CardCheckTest.test_just_recipe`
   (`test_card_check.py:171`, argv `["just", "card-check", ...]`) and

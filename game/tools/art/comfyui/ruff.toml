@@ -1,5 +1,5 @@
 # Lint and format settings for the ComfyUI tools and their tests (game/tools/art/comfyui,
-# game/tests/tools). Scoped here so the rest of the repo keeps its own settings.
+# game/test/tools). Scoped here so the rest of the repo keeps its own settings.
 line-length = 100
 target-version = "py311"
 

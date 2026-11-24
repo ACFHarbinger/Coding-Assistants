@@ -84,7 +84,7 @@ cp -f game/build/librogue_play_core.so game/bin/librogue_play_core.linux.x86_64.
 
 ```bash
 # Headless GDScript smoke test
-godot --path game --headless --script res://tests/rules_core_smoke.gd
+godot --path game --headless --script res://test/rules_core_smoke.gd
 
 # Launch Godot project in editor or standalone
 godot --path game

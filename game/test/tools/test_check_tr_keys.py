@@ -132,5 +132,5 @@ class CheckTrKeysTests(unittest.TestCase):
         self.assertEqual(check.DEFAULT_CSV, GAME / "i18n" / "strings.csv")
         self.assertEqual(
             check.DEFAULT_ROOTS,
-            (GAME / "scripts", GAME / "tests"),
+            (GAME / "scripts", GAME / "test"),
         )
