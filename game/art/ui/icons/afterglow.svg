@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- afterglow: warm gold-ivory crescent moon cradling a crimson ember star (spec 8.7, T186).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes,
+     315deg up-left cel light, calm lingering glow distinct from climax starburst. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- plush warm gold crescent moon -->
+  <path d="M 74 16 A 48 48 0 1 0 110 86 A 36 36 0 1 1 74 16 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- upper-left ivory/gold rim highlight -->
+  <path d="M 64 20 A 44 44 0 0 0 24 72 A 42 42 0 0 1 56 30 Z" fill="#FFF5E4"/>
+  <path d="M 68 20 A 44 44 0 0 0 36 92 A 38 38 0 0 1 60 28 Z" fill="#F2C56B" opacity="0.75"/>
+  <!-- lower-right ochre shadow -->
+  <path d="M 54 106 A 44 44 0 0 0 104 88 A 40 40 0 0 1 64 98 Z" fill="#9A661C"/>
+  <path d="M 74 16 A 48 48 0 1 0 110 86 A 36 36 0 1 1 74 16 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- lingering crimson-lilac 4-point ember star nestled inside the crescent curve -->
+  <polygon points="88,30 96,46 112,54 96,62 88,78 80,62 64,54 80,46"
+           fill="#C9366E" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="88,40 93,50 102,54 93,58 88,68 83,58 74,54 83,50" fill="#D98CD2"/>
+  <circle cx="88" cy="54" r="5" fill="#FFF5E4"/>
+</svg>

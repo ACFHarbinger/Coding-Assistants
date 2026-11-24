@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- allure_down: cooled heart + downward steel-navy chevron (spec 8.1, T186, hold_back.json).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes,
+     315deg up-left cel light, unmistakable inverse of allure. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- cooled plum/crimson heart shifted slightly upper-left -->
+  <path d="M 54 96 C 24 76 14 54 14 38 C 14 22 26 14 38 14 C 46 14 51 19 54 25 C 57 19 62 14 70 14 C 82 14 94 22 94 38 C 94 54 84 76 54 96 Z"
+        fill="#5C2A5A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- muted upper-left cel highlight -->
+  <path d="M 22 38 C 22 26 30 20 38 20 C 44 20 48 24 50 28 C 36 28 28 38 28 54 C 24 48 22 43 22 38 Z" fill="#8F4B88"/>
+  <circle cx="34" cy="32" r="4" fill="#D98CD2"/>
+  <!-- lower-right deep navy shadow -->
+  <path d="M 88 38 C 88 52 78 72 54 90 C 66 74 74 56 76 34 C 82 32 88 34 88 38 Z" fill="#252A4A"/>
+  <path d="M 54 96 C 24 76 14 54 14 38 C 14 22 26 14 38 14 C 46 14 51 19 54 25 C 57 19 62 14 70 14 C 82 14 94 22 94 38 C 94 54 84 76 54 96 Z"
+        fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- bold downward cooling chevron badge at lower-right (high contrast on dark UI) -->
+  <polygon points="68,68 92,92 116,68 116,88 92,114 68,88"
+           fill="#5E6FA8" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="72,72 92,92 92,106 72,86" fill="#B8C8F2"/>
+  <polygon points="92,92 112,72 112,86 92,106" fill="#3E4878"/>
+  <polygon points="68,68 92,92 116,68 116,88 92,114 68,88"
+           fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+</svg>

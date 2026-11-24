@@ -31,16 +31,15 @@ DEFAULT_OUT = Path("temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-
 
 # 16 frames @ 16 fps = 1.00 s attack beat:
 #   f00..f04: poised idle anticipation (f03..f04 subtle steel glint on blade)
-#   f05..f07: 3-frame cel smear crescent sweep (fx_smear_01..03)
-#   f08:      impact flash + subtle (-3, +2) camera punch
-#   f09:      recoil settle (+1, -1) + soft 25% flash echo
+#   f05..f07: 3-frame razor-thin Bezier slash crescent (fx_smear_01..03)
+#   f08:      tangent-aligned impact slash-cross + subtle (-3, +2) camera punch
+#   f09:      clean recoil settle (+1, -1) with zero ghost echo
 #   f10..f15: clean living idle follow-through
 DEFAULT_TIMELINE: dict[int, tuple[str, float]] = {
     5: ("fx_smear_01.png", 1.0),
     6: ("fx_smear_02.png", 1.0),
     7: ("fx_smear_03.png", 1.0),
     8: ("fx_impact_flash.png", 1.0),
-    9: ("fx_impact_flash.png", 0.25),
 }
 
 DEFAULT_SHAKE: dict[int, tuple[int, int]] = {
@@ -171,12 +170,12 @@ def compose_attack_clip(
                 else:
                     fx_cache[filename] = resized
 
-        # Blade anticipation glint position scaled from 864x1152 dagger tip (~120, 312)
-        gx = round(120 * frame_size[0] / 864) + fx_offset[0]
-        gy = round(312 * frame_size[1] / 1152) + fx_offset[1]
+        # Blade anticipation glint position scaled from measured idle dagger tip (130, 320)
+        gx = round(130 * frame_size[0] / 864) + fx_offset[0]
+        gy = round(320 * frame_size[1] / 1152) + fx_offset[1]
         glints = {
-            3: draw_blade_glint(frame_size, cx=gx, cy=gy, radius=16, alpha=210),
-            4: draw_blade_glint(frame_size, cx=gx - 6, cy=gy, radius=24, alpha=245),
+            3: draw_blade_glint(frame_size, cx=gx, cy=gy, radius=14, alpha=215),
+            4: draw_blade_glint(frame_size, cx=gx - 2, cy=gy, radius=21, alpha=250),
         }
 
         rendered: list[Path] = []

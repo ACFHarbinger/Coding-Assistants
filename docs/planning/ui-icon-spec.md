@@ -643,3 +643,57 @@ In addition to all 8 checks in §3, verify these v4 silhouette & grayscale pairs
 4. **`break` vs T176 `remove_block` / `climax`:** Cracking meter ring (no shield body, no rays) vs shattered shield with break bolt vs radiant symmetric starburst.
 5. **`parry` vs `damage`:** Intact blade + golden ricochet bounce vs clean strike + crimson slash arc.
 6. **`feint` vs `damage` / `weak`:** Solid + dashed ghost blade vs single blade vs broken drooping halves.
+
+
+---
+
+## 8. Icon Set v6 — Remaining 8 Card-Data Icons (Sprint 31 T186 — 40-Icon Kit Complete)
+
+Completes card-keyword coverage across all 30 live card JSONs in `game/data/cards/{p_a,p_b,hook001}/`: `allure_down` (`hold_back.json`, `-1 Allure`), `escalate` (`escalate.json`), `pressure` (`pressure.json`), `lunge` (`lunge.json`), `pivot` (`pivot.json`), `tempo` (`tempo.json`), `afterglow` (`afterglow.json`), and `cross` (`cross.json`). All 8 follow the §1 template (`128×128`, `8 px` padding, `4 px` `#1E1824` ink strokes, `315°` up-left light, shared card-art palette, plain SVG hygiene), with tracked `png/<id>_{128,32}.png` exports (`32 px` via direct integer-scale Inkscape `--export-png-antialias=1`) and `contact_sheet.png` + `pairs_bw32.png` rebuilt across all **40 icons** via `game/tools/art/icon_sheet.py`.
+
+### 8.1 `allure_down` — Hold Back / Reduce Allure
+
+- **Manifest ID:** `ui.icon.allure_down` | **File:** `game/art/ui/icons/allure_down.svg`
+- **Silhouette & Details:** Muted plum-navy heart shifted upper-left, cooled by a high-contrast pale-steel downward chevron (`v`, `#B8C8F2`/`#5E6FA8`) anchored at lower-right (`hold_back.json`, `-1 Allure`). Distinct from `allure` (crimson heart + diagonal gold ribbon) and `debuff` (bare double down-chevrons).
+
+### 8.2 `escalate` — Escalate / Rising Intensity
+
+- **Manifest ID:** `ui.icon.escalate` | **File:** `game/art/ui/icons/escalate.svg`
+- **Silhouette & Details:** Three ascending stepped bars (plum → crimson → mustard gold) crowned by a bold diagonal up-right ivory/gold surge arrow (`↗`). Distinct from `buff` (floating double up-chevrons) and `energy` (single lightning bolt).
+
+### 8.3 `pressure` — Crushing AoE Pressure
+
+- **Manifest ID:** `ui.icon.pressure` | **File:** `game/art/ui/icons/pressure.svg`
+- **Silhouette & Details:** Heavy descending steel-navy weight block + gold bar compressing twin radiating crimson/gold shockwave arcs along the floor (`pressure.json`, AoE damage). Distinct from `debuff` (thin chevrons) and `target_all` (3 pips in brackets).
+
+### 8.4 `lunge` — Piercing Forward Lunge
+
+- **Manifest ID:** `ui.icon.lunge` | **File:** `game/art/ui/icons/lunge.svg`
+- **Silhouette & Details:** Sharp horizontal steel-and-ivory spearhead with gold collar thrusting right, trailed by twin horizontal crimson/gold speed needles (`lunge.json`). Distinct from `damage` (diagonal `45°` dagger + curved slash) and `advance` (block arrow + step chevrons).
+
+### 8.5 `pivot` — Angular Footwork Pivot
+
+- **Manifest ID:** `ui.icon.pivot` | **File:** `game/art/ui/icons/pivot.svg`
+- **Silhouette & Details:** Solid faceted gold circular pivot hub dead-center flanked by two sharp 90° angular L-turn arrows (upper navy→ivory right, lower plum→crimson left; `pivot.json`). Distinct from `stance_flip` (smooth curved circle arrows + tiny diamond spark).
+
+### 8.6 `tempo` — Metronome Cadence / Tempo
+
+- **Manifest ID:** `ui.icon.tempo` | **File:** `game/art/ui/icons/tempo.svg`
+- **Silhouette & Details:** Classic trapezoidal navy-and-gold cel metronome with recessed beat scale, angled ivory-gold pendulum needle + sliding weight, and flanking crimson/gold beat pips (`tempo.json`). Distinct from `energy_next` (pinched hourglass + mini-bolt).
+
+### 8.7 `afterglow` — Lingering Afterglow Crescent
+
+- **Manifest ID:** `ui.icon.afterglow` | **File:** `game/art/ui/icons/afterglow.svg`
+- **Silhouette & Details:** Lush warm gold-and-ivory waning crescent moon cradling a soft crimson-lilac 4-point lingering ember star (`afterglow.json`). Distinct from `climax` (explosive 8-point symmetrical starburst) and `stun` (3 loose small stars).
+
+### 8.8 `cross` — Crossed Twin Blades
+
+- **Manifest ID:** `ui.icon.cross` | **File:** `game/art/ui/icons/cross.svg`
+- **Silhouette & Details:** Symmetrical `×` of two crossed steel-and-gold daggers (`-135°` and `-45°`) meeting at a crisp gold/ivory clash spark dead-center (`cross.json`). Distinct from single-blade `damage`, `parry`, `feint`, and broken `weak`.
+
+### 8.9 v6 `32 px` Pair-Distinction Addendum (verified on 40-icon `pairs_bw32.png`)
+
+1. **`allure_down` vs `allure`:** Muted heart + bold lower-right down-chevron vs bright heart + diagonal ribbon tails.
+2. **`escalate` vs `buff` & `pressure` vs `debuff`:** Three grounded stair bars + diagonal arrow vs floating chevrons; heavy solid weight block + floor waves vs thin chevrons.
+3. **`lunge` vs `damage` vs `advance` vs `cross`:** Horizontal spearhead + speed lines (`lunge`) vs single diagonal `45°` dagger + arc (`damage`) vs step-chevrons + arrow (`advance`) vs symmetrical crossed twin blades `×` (`cross`).
+4. **`pivot` vs `stance_flip`, `tempo` vs `energy_next`, `afterglow` vs `climax`:** Square 90° L-arrows + big round hub vs curved circular arrows; trapezoidal metronome + needle vs pinched hourglass + bolt; crescent moon + nestled star vs symmetrical 8-ray supernova.
