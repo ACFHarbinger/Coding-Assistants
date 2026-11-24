@@ -1,11 +1,26 @@
 # UI art wiring plan (battle HUD, enemy intent, rails)
 
-**Status: NOTHING HAS BEEN WIRED.** No scene or existing script was changed. Only new,
-tested helpers exist: `game/scripts/ui/hud_icons.gd` (`HudIcons`) and
-`game/scripts/ui/intent_glyphs.gd` (`IntentGlyphs`), with smoke tests
-`game/tests/hud_icons_smoke.gd` and `game/tests/intent_glyphs_smoke.gd`. The steps below
-apply only after the owner approves wiring. Every step keeps the existing text, so a missing
-PNG leaves today's behaviour.
+**Status: sections 1 to 3 WIRED (owner approved); section 4 is the allure rail, also wired in the
+same pass.** Every step keeps the existing text, so a missing PNG leaves the old behaviour.
+
+Wired, with tests (`hud_strip_icons_smoke.gd`, `enemy_card_glyphs_smoke.gd`, `rails_icons_smoke.gd`,
+registered in CI and `local_run.sh`):
+
+- `hud_strip`: `HpIcon`, `BlockIcon`, `EnergyIcon`, `StanceIcon` (TextureRect siblings placed
+  before each label in `Layout/Row`, created once). With the icon the label shows only the number
+  (`31/40`, `7`, `3`); without it the old `tr()` prefix returns. Stance keeps mark and name.
+  Not done: Allure line icons (the label sits in a VBox, an icon would need a new HBox and change
+  the `Layout/Allure` path; the allure rail carries the band icon instead) and the pile row.
+- `enemy_card`: new `Layout/IntentRow` holds one `HudIcons.make_chip` per action via
+  `IntentGlyphs.glyphs_for_row`. The `Intent` label is hidden only when every chip has an icon and
+  a known intent. Bug check: the native bridge normalises cycle steps to arrays with int intents,
+  so snapshots were fine, but encounter JSON uses a single object per step with string intents and
+  `bind()` would have failed on such a row (Dictionary assigned to an Array, string intent read as
+  0). Fixed minimally: a Dictionary step is wrapped in an array and string intent names map to codes.
+- `stance_rail`: `StanceIcon` (face composure/abandon) anchored at the left edge of
+  `Layout/Stance`. `allure_rail`: `BandIcon` (face by band) at the left edge of `Layout/Readout`.
+  Icons are children of the labels, so node paths, text, ticks and marks are unchanged. The tick
+  glyphs and `ALLURE_DOWN` ideas below are not done.
 
 Icon ids all resolve through `Icons.load_icon` (PNG at `art/ui/icons/png/<short>_128.png`).
 `hp`, `deck`, `face_neutral` have PNGs but no manifest entry; the loader finds them by path.

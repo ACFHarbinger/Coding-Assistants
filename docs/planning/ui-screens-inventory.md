@@ -11,12 +11,12 @@
 | scene | script | uses the new assets? | what it still lacks |
 | --- | --- | --- | --- |
 | `battle/grey_box_fight.tscn` | `battle/grey_box_fight.gd`, `ui/hand_fan.gd` | base theme only; no icon helper in `hand_fan.gd` | player HP/energy readout icons, draw/discard pile icons, end-turn button on the widget theme, card back for the draw pile |
-| `ui/hud_strip.tscn` | `hud_strip.gd` (49 lines, no icon calls) | no | `hp`, `energy`, `energy_next` icons exist and are unused here: the most visible gap |
-| `ui/enemy_card.tscn` | `enemy_card.gd` (reads `intent`, `intent_amount`, `intent_times`) | no icon helper | intent glyphs (attack, block, buff, debuff) with amount badge; `damage`, `block`, `multi_hit` icons exist but are not wired |
+| `ui/hud_strip.tscn` | `hud_strip.gd` (49 lines, no icon calls) **yes**: hp, block, energy, stance icons | pile icons (`deck`, `discard`, `draw`, `energy_next`) need snapshot counts |
+| `ui/enemy_card.tscn` | `enemy_card.gd` (reads `intent`, `intent_amount`, `intent_times`) **yes**: intent glyph chips | none obvious |
 | `ui/card_frame.tscn` | `card_frame.gd`, `keyword_chips.gd` | **yes**: rarity 9-slice frames and keyword chips | card-type emblem (attack/skill/power), rarity pip, card back in hand/pile |
 | `ui/card_browser.tscn` | `card_browser.gd` | **yes**: widget theme and icons | none obvious |
-| `ui/allure_rail.tscn` | `allure_rail.gd` (labels only) | no | `allure`/`allure_down` icons and a meter frame |
-| `ui/stance_rail.tscn` | `stance_rail.gd` (labels only) | no | `stance_flip` and face icons (`face_abandon`, `face_composure`, `face_neutral`) beside the stance label |
+| `ui/allure_rail.tscn` | `allure_rail.gd` (labels only) **yes**: band face icon | `allure`/`allure_down` icons and a meter frame |
+| `ui/stance_rail.tscn` | `stance_rail.gd` (labels only) **yes**: stance face icon | `stance_flip` on change |
 | `ui/relic_strip.tscn` | `relic_strip.gd` | **yes**: relic icons, widget theme | only 6 relic icons; no relic data live yet |
 | `map/map_node.tscn` | `map/map_node.gd` | **yes**: map node icons | route lines, node states (visited/locked) |
 | `ui/result_panel.tscn` | `result_panel.gd` (no icon calls) | no | victory/defeat banner art, reward icons; panel widget not applied |
