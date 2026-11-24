@@ -46,3 +46,16 @@ Owner (chat): the licence in question is adapted from CC BY-NC-SA 4.0 (legalcode
 - So the answer depends on which licence governs which metric: PolyForm (repo code) vs S-Lab (undefined term) vs CC BY-NC-SA-derived (the owner's reading). Both PolyForm and CC turn on purpose, and tuning the stitcher that produces the game's art is the grey area under either.
 
 Recorded stance (guideline, owner decides): research on metric behaviour is fine under every reading; running a metric inside the stitcher's benchmark gate or tuning shipped output against it should be checked per metric (read the licence of that metric's weights/code) before use. A per-metric licence table is the right deliverable; Round 2 Q10 follow-up should produce it for the metrics we actually want.
+
+### Third follow-up (2026-11-24): the licence history confirms the owner's point
+
+Owner (chat): the CC BY-NC-SA licence "is in the Git history". Claude read the repository history through the GitHub API and the files at specific commits:
+
+- `24d8b00e` (2021-12-06, "Create LICENSE"): the file says the work "is licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License" (full CC text; NonCommercial = "not primarily intended for or directed towards commercial advantage or monetary compensation"; no research-use clause).
+- `ccac8043` (2026-04-09), message "chore: change CC license to PolyForm Noncommercial License 1.0.0": the licence changed to PolyForm Noncommercial 1.0.0.
+- PyPI upload dates: every release through 0.1.15.post2 (2026-03-18) predates that commit, so by date those releases were published under CC BY-NC-SA 4.0 (inferred from dates; package contents were not inspected). Only 0.1.16 (2026-07-08) is shown with the PolyForm licence in its metadata.
+- `LICENSE-S-Lab` (S-Lab License 1.0, a separate BSD-style non-commercial file added 2023) covers "applicable components"; for commercial use it says to contact the contributors.
+
+Consequences, as a reading and not legal advice: the earlier Q10 review called pyiqa "not usable" because it only read the current licence. That was incomplete. An older release (0.1.15.post2 or earlier) falls under CC BY-NC-SA 4.0, whose NonCommercial test is purpose-based (see the second follow-up), which supports the owner's reading for internal research that is not primarily directed at commercial advantage or money. Points to check before relying on it: (1) which release we would pin, and that the weights and any S-Lab or CLIP-licensed components are separate licences with their own terms; (2) CC BY-NC-SA 4.0 adds attribution and ShareAlike; (3) whether the CC grant continues for copies obtained under it after the maintainer changed the licence (CC states that its licences are irrevocable as long as the licensee complies; confirm with a legal read if it matters); (4) the same purpose-based grey area remains for tuning shipped output against the scores, so keep pyiqa out of any shipped path.
+
+The Q10 research file's licence verdict for pyiqa should be read as: current releases PolyForm Noncommercial (purpose limited), releases through 0.1.15.post2 CC BY-NC-SA 4.0. The summary table in `claude-review-summary.md` ("Not for a shipped game: pyiqa") is still correct for shipping, and wrong to read as "cannot be used for research".

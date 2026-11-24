@@ -38,7 +38,7 @@ Only Round 1 Phase 2 (research) exists for Topic 2, plus one Phase 3 critique (M
 | --- | --- |
 | Usable | OpenCV, SciPy, scikit-image, PySceneDetect, VIVTC, Wobbly (ISC), zimg (WTFPL), LPIPS (BSD-2), DISTS, BiRefNet, ToonOut, SAM 2.1, MANIQA, Qwen2-VL-7B, wd-eva02 tagger, Florence-2 |
 | External tool or clean-room only (GPL) | Overmix (GPL-3.0, confirmed from the GitHub licence API), RVM, dandere2x, FFmpeg `pullup`/`mpdecimate`, TIVTC |
-| Not for a shipped game | pyiqa (PolyForm Noncommercial), RMBG-1.4/2.0, MatAnyone, SuperPoint, Q-Align (non-commercial) |
+| Not for a shipped game (research use is a separate question, see `owner-decisions.md`) | pyiqa (PolyForm Noncommercial now; releases through 0.1.15.post2 were CC BY-NC-SA 4.0), RMBG-1.4/2.0, MatAnyone, SuperPoint, Q-Align (non-commercial) |
 | Needs registration or legal read | EfficientLoFTR, MatchAnything (registration licence, weights licence unstated), RoMa v2 (DINOv3 custom licence), SAM3 (custom licence), JoyCaption (Llama 3.1 text unread), Waifu Scorer V3 (conflicting tags, no licence file), IS-Net (weights licence unstated) |
 | Contested | PyAV wheel: user report says GPL, maintainer says LGPL plus commercial exceptions, issue closed without resolution. Both Gemini-C and Mistral flagged it; all agree the safe route is to call the `ffmpeg` binary as a subprocess. |
 | Image-Toolkit itself | AGPL-3.0 or paid dual licence, same copyright holder as Rogue Play, so port only by clean rewrite. |
