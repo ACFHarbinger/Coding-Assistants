@@ -1,4 +1,4 @@
-"""End-to-end episode/folder extractor and ``tools/stitch_harness`` benchmark runner."""
+"""End-to-end episode/folder extractor and ``harness/`` benchmark runner."""
 
 from __future__ import annotations
 
@@ -408,14 +408,14 @@ def extract_folder(
 
 
 def _import_stitch_harness() -> tuple[Any, Any, Any]:
-    """Import ``stitch_harness`` (adding repo ``tools/stitch_harness/src`` if needed)."""
+    """Import ``stitch_harness`` (adding repo ``harness/src`` if needed)."""
     try:
         from stitch_harness import cases, gates, generator
 
         return cases, gates, generator
     except ImportError:
         repo_root = Path(__file__).resolve().parents[3]
-        harness_src = repo_root / "tools" / "stitch_harness" / "src"
+        harness_src = repo_root / "harness" / "src"
         if harness_src.is_dir() and str(harness_src) not in sys.path:
             sys.path.insert(0, str(harness_src))
         from stitch_harness import cases, gates, generator

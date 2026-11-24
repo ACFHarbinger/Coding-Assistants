@@ -7,8 +7,8 @@
   SFX bus, `play_ui(name)` on the UI bus; streams are cached, missing files
   log an error and return false (never crashes a scene).
 - The ten WAVs below are procedural (jsfxr-style synth recipes in
-  `game/tools/audio/gen_sfx.py`, stdlib only — no samples, deterministic).
-  Regenerate with `python3 game/tools/audio/gen_sfx.py`.
+  `pipeline/src/assets/audio/gen_sfx.py`, stdlib only — no samples, deterministic).
+  Regenerate with `python3 pipeline/src/assets/audio/gen_sfx.py`.
 
 | File | Bus | Recipe |
 | --- | --- | --- |

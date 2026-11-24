@@ -1,4 +1,4 @@
-"""Stitcher v0 pipeline runner and ``tools/stitch_harness`` benchmark integration (#143)."""
+"""Stitcher v0 pipeline runner and ``harness/`` benchmark integration (#143)."""
 
 from __future__ import annotations
 
@@ -152,7 +152,7 @@ def run_benchmark(
     blind_ab_dir: Path | None = None,
     ab_seed: int = 143,
 ) -> dict[str, Any]:
-    """Run Stitcher v0 (skip + adjacent ablation) vs ``adjacent_sad`` across ``tools/stitch_harness``."""
+    """Run Stitcher v0 (skip + adjacent ablation) vs ``adjacent_sad`` across ``harness/``."""
     from stitch_harness.frozen import load_frozen
     from stitch_harness.gates import beats_baseline, score_stitch
     from stitch_harness.generator import CASE_IDS, generate

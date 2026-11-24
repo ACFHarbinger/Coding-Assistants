@@ -5,14 +5,14 @@ on:
         branches: [main]
         paths:
             - "docs/**"
-            - "scripts/**"
+            - "docs/website/scripts/**"
             - ".github/workflows/docs.yml"
             - "*.md"
     pull_request:
         branches: [main]
         paths:
             - "docs/**"
-            - "scripts/**"
+            - "docs/website/scripts/**"
             - ".github/workflows/docs.yml"
             - "*.md"
     workflow_dispatch:

@@ -1,6 +1,6 @@
 """Unit tests for clean-room Stitcher v0 (#143).
 
-Runs CPU-only with stdlib + NumPy + Pillow against ``tools/stitch_harness``.
+Runs CPU-only with stdlib + NumPy + Pillow against ``harness/``.
 Zero GPU use, zero downloads, zero GPL/AGPL dependencies.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_HARNESS_SRC = _REPO_ROOT / "tools" / "stitch_harness" / "src"
+_HARNESS_SRC = _REPO_ROOT / "harness" / "src"
 if str(_HARNESS_SRC) not in sys.path:
     sys.path.insert(0, str(_HARNESS_SRC))
 

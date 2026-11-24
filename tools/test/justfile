@@ -32,9 +32,9 @@ pipeline:
 
 # GPU-free synthetic stitch/extractor harness (issue #137). Standard library only.
 stitch-harness:
-    @echo -e "{{cyan}}Running stitch harness (tools/stitch_harness/)...{{reset}}"
-    PYTHONPATH=tools/stitch_harness/src python3 -m unittest discover -s tools/stitch_harness/tests -v
-    PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness ci
+    @echo -e "{{cyan}}Running stitch harness (harness/)...{{reset}}"
+    PYTHONPATH=harness/src python3 -m unittest discover -s harness/test -v
+    PYTHONPATH=harness/src python3 -m stitch_harness ci
 
 # Run ALL headless Godot smoke tests (game/tests/*_smoke.gd), not just rules_core.
 # Builds the template_debug editor library first when it is missing. Per-test

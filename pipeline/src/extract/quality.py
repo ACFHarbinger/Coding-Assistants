@@ -2,7 +2,7 @@
 
 Notes:
 - ``QUALITY_FLAGS = ("blur", "border", "subtitle")`` is the exact vocabulary
-  enforced by ``tools/stitch_harness/src/stitch_harness/cases.py``.
+  enforced by ``harness/src/stitch_harness/cases.py``.
 - Auxiliary diagnostics such as ``fade`` (solid black/white frames) are stored
   in ``aux_flags`` so ``ExtractorReport.flags`` never emits unknown flag names.
 - Blur detection uses an **edge-gated Laplacian** (mean |Laplacian| over strong
