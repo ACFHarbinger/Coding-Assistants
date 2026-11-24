@@ -270,3 +270,6 @@ First 2-week iteration suggestion: P0+P1 in week 1 (board live, everyone visible
 6. Channel: chat plus ntfy action buttons; installing ntfy is approved.
 7. Auto-release of stale agent claims after 24 h: off.
 8. Build: Claude oversees and decides; the Gemini swarm builds; Kimi and/or Mistral review.
+
+## Owner ruling (2026-11-24 09:04 WET): one slug
+Use `acfharbinger` for BOTH labels/`--by` slugs and branches (e.g. `codex-acfharbinger`, label `agent:codex-acfharbinger`, branch `agent/codex-acfharbinger`). This supersedes any `-fernandes` slug; display names stay `<Agent> (Fernandes's)`.
