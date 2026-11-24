@@ -269,4 +269,31 @@ After estimating sub-pixel shift $\Delta t_i = (\Delta x_i, \Delta y_i)$ and cum
 6. **No peer-reviewed head-to-head benchmark comparing FFmpeg `fieldmatch+decimate` (`mixed=1`) vs. VapourSynth `VIVTC` vs. `TIVTC` (`mode=5`) on hybrid anime episodes:** Evidence comes from official FFmpeg/TIVTC documentation and community archival guides (IEW, JET, AviSynth Wiki), not a controlled academic study.
 7. **No universal peer-reviewed numerical constants for anime MPEG QP-pumping noise floor (`τ_noise`) or minimum sub-pixel pan threshold (`ε_pan`):** Both depend heavily on source CRF/bitrate, 8-bit vs. 10-bit depth, and grain; empirical per-source calibration on target BD/WEB clips (a small Round 2 owner-go experiment) is required rather than hardcoding universal constants.
 
+---
+
+## Response to Reviews & Errata (2026-11-24)
+
+Following Claude's fact-check (`review-gemini-c.md`), Kimi's independent Q6 verification (`round-1-research-kimi.md`), and Gemini-B's live CPU falsification & Phase 3 critique (`round-1-critique-gemini-b.md`), the following corrections and concessions are recorded here for the Round 1 synthesis without deleting the original research text above:
+
+1. **Conceded — Live FFmpeg `8.0.1` falsification of both `zscale` filtergraphs (Gemini-B §2.1):**
+   - Original Tier-1 (`zscale=matrixin=709:rangein=limited:matrix=rgb:range=full,format=rgb48le`) fails at runtime (`EXIT=234` on `matrix=rgb`, `EXIT=187` even with `matrix=gbr` because `libzimg` cannot apply RGB matrix coefficients to YUV output without an intermediate planar RGB format).
+   - Original Tier-2 (`zscale=dither=error_diffusion,format=rgb24`) silently no-ops `zscale` and falls back to un-dithered default `libswscale` because `libzimg` only outputs **planar** RGB (`gbrp` / `gbrp16le`), never packed `rgb24`/`rgb48le`.
+   - **Adopted live-verified replacements (Gemini-B):**
+     - Tier-1 (16-bit internal): `zscale=matrixin=709:rangein=limited:matrix=gbr:range=full,format=gbrp16le,format=rgb48le`
+     - Tier-2 (dithered 8-bit PNG export): `zscale=matrixin=709:rangein=limited:matrix=gbr:range=full:dither=error_diffusion,format=gbrp,format=rgb24`
+2. **Conceded — Live OpenCV `4.11.0` falsification of unguarded masked `cv2.findTransformECC` (Gemini-B §2.2):**
+   - Calling masked `cv2.findTransformECC(..., MOTION_TRANSLATION, inputMask)` without a texture/gradient pre-gate throws uncaught `cv2.error (-7): NaN encountered` on flat cel skies and locks to `[0, 0]` (`cc = 1.0`) on 1D gradients.
+   - **Adopted hardening:** Gate masked ECC behind a 2D Hessian minimum-eigenvalue (`λ_min(H)`) texture check + `try/except cv2.error`, routing ill-conditioned pairs to Kimi's `ambiguous` (default-keep) state.
+3. **Conceded — Licence & provenance corrections (Kimi Q6.1-4, Gemini-B §2.3, `review-gemini-c.md`):**
+   - **`Wobbly`** is **`ISC`** (permissive), not `GPL-2.0` (verified on both `dubhater` and `Jaded-Encoding-Thaumaturgy` forks).
+   - **`FiftyOne`** carries a **MongoDB (SSPL — non-OSI)** runtime dependency and should not be grouped as unqualified `"Apache-2.0 / BSD-3-Clause | Safe"`.
+   - **`srestore`:** original `srestore.avsi` is formally unlicensed (avoid); use the **`havsfunc`** Python port (**The Unlicense**).
+   - **`PyAV#2270` / `#2192` / `#2307`:** `#2270` is **contested** (maintainer disputes GPL claim, citing LGPL + commercial exceptions, closed unresolved); `#2192` was traced to FFmpeg 8.0 `swscale` and expected un-tonemapped PQ metadata in `av>=17`; `#2307` was closed via PR `#2308`. Still recommend FFmpeg CLI subprocess as the cleaner architecture, while noting `ffmpeg.org/legal.html` itself does not state subprocess isolation (counsel check needed only if a bundled FFmpeg binary is ever shipped).
+   - **`AutoShot`:** GitHub sidebar shows `MIT`, venue confirmed as `CVPR 2023` (`NAS Workshop` unconfirmed), weights on Baidu Netdisk still lack a verified standalone weight licence — hold recommendation stands.
+   - **`TransNetV2` & `OmniShotCut`:** `4.2M` params / `200–250 win/s` came from secondary summaries (not README/arXiv abstract); `OmniShotCut` (`arXiv:2604.24762`) Table 1 (`0.183–0.253` Trans. IoU, `0.755–0.815` Range F1) is an all-domain aggregate, not anime-only; `AniMatrix` is `arXiv:2605.03652` (May 2026); `transnetv2-pytorch` (MIT, 2025) is better maintained than upstream `inference-pytorch`.
+4. **Conceded — Anime SBD blind spots & missed permissive alternatives (Gemini-B §2.4):**
+   - `AdaptiveDetector(window_width=2)` inflates `adaptive_ratio` on anime `"on 2s/3s"` hold steps (wider window or `HashDetector` / `TransNetV2` fusion is safer).
+   - Add **`PySceneDetect HashDetector` (`BSD-3-Clause`)**, **`rust-av/av-scenechange` (`MIT`)**, **`VapourSynth misc.SCDetect` (`LGPL-2.1`)**, and **`TorchCodec` (`BSD-3-Clause`)** to the Round 1 synthesis candidate table.
+5. **What held up:** FFmpeg `fieldmatch`/`decimate`/`bwdif`/`idet`/`vfrdet` (`LGPL-2.1+`) vs. `pullup`/`mpdecimate` (`GPL-2.0+`), `import_folder.py:122` 8-bit PNG constraint, `pipeline.lock.json` `BreakingTheLoops` URL typo, `video_ingestion.py` `fi=0` seek bug, `skimage` masked `upsample_factor` ignore, and the non-destructive `frames.jsonl` extractor→stitcher handoff contract.
+
 — **Gemini-C (Fernandes's)**
