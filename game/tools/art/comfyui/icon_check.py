@@ -1,17 +1,10 @@
 #!/usr/bin/env python3
-"""UI asset registration gate: `ui.icon.<id>` and `ui.frame.card_<name>` rows (T151/T174).
+"""UI asset registration gate: ui.* rows in the asset manifest (T151/T174/T194).
 
 For every entry in the central asset manifest whose id starts with a known ui prefix:
 
 1. the row is well-formed: kind `ui_icon`, status `draft` or `locked`, a tier word
    (T0/T1/T2), and `path` == `res://art/ui/icons/<id>.svg`;
-2. the SVG file exists under `game/`, and its PNG export
-   `res://art/ui/icons/png/<id>_128.png` exists and is exactly 128x128
-   (PNG IHDR, no imaging library needed);
-3. the SVG is hygienic: no `<script>`, no event-handler attributes (`on*=`),
-   no external references (`href`/`xlink:href`/`url(...)` pointing at http(s),
-   `<image>` with an external href, `<foreignObject>`, `<text>` — the icons must
-   render as pure shapes).
 2. the SVG file exists under `game/` and is hygienic: no `<script>`, no
    event-handler attributes (`on*=`), no external references
    (`href`/`xlink:href`/`url(...)` pointing at http(s), `<image>` with an external
@@ -19,7 +12,12 @@ For every entry in the central asset manifest whose id starts with a known ui pr
 3. the PNG export exists and has the exact expected size (PNG IHDR, no imaging
    library needed): icons `res://art/ui/icons/png/<id>_128.png` 128x128 (canonical
    since T161; `exports/` accepted until the move lands), frames
-   `res://art/ui/frames/png/<name>_250x400.png` 250x400 (5:8 card ratio, T157).
+   `res://art/ui/frames/png/<name>_250x400.png` 250x400 (5:8 card ratio, T157),
+   widgets `res://art/ui/widgets/png/<id>_<W>x<H>.png` at their 1x 9-slice size
+   (T168/T194), card back `res://art/ui/cards/png/card_back_250x400.png`,
+   rarity pips `res://art/ui/cards/png/rarity_<name>_128.png` (T178/T194).
+   SVG files are `<id>.svg` for icons/frames/widgets, `card_<id>.svg` for
+   `ui.card.*` and `rarity_<name>.svg` for `ui.pip.rarity_*` (T178 file names).
    The PNG gate is hard for `locked` rows; for `draft` rows a missing export is
    reported but does not fail (draft = SVG registered, owner promotes when the
    exports are tracked).
@@ -39,7 +37,7 @@ import re
 import struct
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 GAME_DIR = REPO_ROOT / "game"
@@ -47,20 +45,42 @@ MANIFEST_PATH = GAME_DIR / "data" / "assets" / "manifest.json"
 
 ICON_PREFIX = "ui.icon."
 FRAME_PREFIX = "ui.frame.card_"
+WIDGET_PREFIX = "ui.widget."
+CARD_PREFIX = "ui.card."
+PIP_PREFIX = "ui.pip.rarity_"
 ICON_DIR = "art/ui/icons"
 FRAME_DIR = "art/ui/frames"
+WIDGET_DIR = "art/ui/widgets"
+CARDS_DIR = "art/ui/cards"
 EXPORT_SIZE = 128
 FRAME_EXPORT = "250x400"
 FRAME_SIZE = (250, 400)
 TIER_WORD = re.compile(r"\bT[012]\b")
 ALLOWED_STATUSES = ("draft", "locked")
 
-# Row specs per manifest prefix: kind, art dir, SVG name, PNG export locations and
-# the exact PNG dimensions (T174: frames are 5:8 250x400 at 1x, png/ canonical).
+# 9-slice widget 1x sizes (T168 README): buttons 192x64, panel 256x256, tooltip 192x96.
+WIDGET_SIZES: dict[str, tuple[int, int]] = {
+    "button_normal": (192, 64),
+    "button_hover": (192, 64),
+    "button_pressed": (192, 64),
+    "panel": (256, 256),
+    "tooltip": (192, 96),
+}
+
+
+def _widget_png(short: str) -> str:
+    w, h = WIDGET_SIZES[short]  # KeyError -> reported as unknown widget id
+    return f"{short}_{w}x{h}.png"
+
+
+# Row specs per manifest prefix: kind, art dir, PNG export name and exact PNG size
+# (callables take the id suffix). T174: frames are 5:8 250x400 at 1x; T194: widgets
+# carry their 1x 9-slice size, card back is 250x400, rarity pips are 128x128.
 ROW_SPECS: dict[str, dict[str, Any]] = {
     ICON_PREFIX: {
         "kind": "ui_icon",
         "dir": ICON_DIR,
+        "svg_name": lambda short: f"{short}.svg",
         "png_name": lambda short: f"{short}_{EXPORT_SIZE}.png",
         "png_size": (EXPORT_SIZE, EXPORT_SIZE),
         "png_dirs": ("png", "exports"),
@@ -68,8 +88,33 @@ ROW_SPECS: dict[str, dict[str, Any]] = {
     FRAME_PREFIX: {
         "kind": "ui_frame",
         "dir": FRAME_DIR,
+        "svg_name": lambda short: f"{short}.svg",
         "png_name": lambda short: f"{short}_{FRAME_EXPORT}.png",
         "png_size": FRAME_SIZE,
+        "png_dirs": ("png",),
+    },
+    WIDGET_PREFIX: {
+        "kind": "ui_widget",
+        "dir": WIDGET_DIR,
+        "svg_name": lambda short: f"{short}.svg",
+        "png_name": _widget_png,
+        "png_size": lambda short: WIDGET_SIZES[short],
+        "png_dirs": ("png",),
+    },
+    CARD_PREFIX: {
+        "kind": "ui_card",
+        "dir": CARDS_DIR,
+        "svg_name": lambda short: f"card_{short}.svg",
+        "png_name": lambda short: f"card_{short}_250x400.png",
+        "png_size": FRAME_SIZE,
+        "png_dirs": ("png",),
+    },
+    PIP_PREFIX: {
+        "kind": "ui_pip",
+        "dir": CARDS_DIR,
+        "svg_name": lambda short: f"rarity_{short}.svg",
+        "png_name": lambda short: f"rarity_{short}_{EXPORT_SIZE}.png",
+        "png_size": (EXPORT_SIZE, EXPORT_SIZE),
         "png_dirs": ("png",),
     },
 }
@@ -116,7 +161,7 @@ def _spec_for(asset_id: str) -> tuple[str, dict[str, Any]] | None:
 
 
 def check_icon_entry(entry: dict[str, Any]) -> list[str]:
-    """All problems for one `ui.icon.*` / `ui.frame.card_*` manifest row (empty = pass)."""
+    """All problems for one ui.* manifest row (empty = pass)."""
     asset_id = str(entry.get("id", ""))
     found = _spec_for(asset_id)
     if found is None:
@@ -132,17 +177,25 @@ def check_icon_entry(entry: dict[str, Any]) -> list[str]:
         problems.append(f"{where}: status must be one of {ALLOWED_STATUSES} (draft until promoted)")
     if not TIER_WORD.search(str(entry.get("tier", ""))):
         problems.append(f"{where}: tier must name T0/T1/T2")
+    svg_name = str(spec["svg_name"](short))
     path = str(entry.get("path", ""))
-    expected_path = f"res://{art_dir}/{short}.svg"
+    expected_path = f"res://{art_dir}/{svg_name}"
     if path != expected_path:
         problems.append(f"{where}: path must be {expected_path!r}")
-    svg = GAME_DIR / art_dir / f"{short}.svg"
+    svg = GAME_DIR / art_dir / svg_name
     if not svg.is_file():
-        problems.append(f"{where}: SVG not found at res://{art_dir}/{short}.svg")
+        problems.append(f"{where}: SVG not found at res://{art_dir}/{svg_name}")
         return problems
     problems.extend(f"{where}: SVG {p}" for p in svg_problems(svg.read_text(encoding="utf-8")))
-    png_name = spec["png_name"](short)
-    png_size_expected = spec["png_size"]
+    try:
+        png_name = str(spec["png_name"](short))
+        raw_size: Any = spec["png_size"]
+        png_size_expected = cast(
+            "tuple[int, int]", raw_size(short) if callable(raw_size) else raw_size
+        )
+    except KeyError:
+        problems.append(f"{where}: unknown id suffix {short!r} for prefix {prefix!r}")
+        return problems
     png: Path | None = None
     for export_dir in spec["png_dirs"]:
         candidate = GAME_DIR / art_dir / export_dir / png_name
@@ -178,10 +231,15 @@ def icon_listing(manifest_path: Path = MANIFEST_PATH) -> list[str]:
         prefix, spec = found
         short = asset_id.removeprefix(prefix)
         art_dir = str(spec["dir"])
-        svg = GAME_DIR / art_dir / f"{short}.svg"
+        svg = GAME_DIR / art_dir / str(spec["svg_name"](short))
         svg_txt = f"{svg.stat().st_size} B" if svg.is_file() else "MISSING"
-        png_name = spec["png_name"](short)
-        want = spec["png_size"]
+        try:
+            png_name = str(spec["png_name"](short))
+            raw_want: Any = spec["png_size"]
+            want = cast("tuple[int, int]", raw_want(short) if callable(raw_want) else raw_want)
+        except KeyError:
+            lines.append(f"  {asset_id} [{entry.get('status', '?')}]: unknown id suffix")
+            continue
         png_txt = "no export (draft ok)"
         for export_dir in spec["png_dirs"]:
             png = GAME_DIR / art_dir / export_dir / png_name

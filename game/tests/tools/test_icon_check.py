@@ -1,4 +1,4 @@
-"""icon_check.py: the ui.icon.* manifest registration gate (T151)."""
+"""icon_check.py: the ui.* manifest registration gate (T151/T174/T194)."""
 
 import json
 import struct
@@ -174,6 +174,84 @@ class IconCheckTests(unittest.TestCase):
         problems, _ = icon_check.check_manifest(self.manifest)
         self.assertEqual(problems, [])
 
+    def test_widget_row_checks_1x_slice_png(self) -> None:
+        # T194: ui.widget.* rows — svg at art/ui/widgets/<id>.svg, png export
+        # png/<id>_<W>x<H>.png at the 1x 9-slice size (T168: buttons 192x64)
+        widgets = self.game / "art/ui/widgets"
+        (widgets / "png").mkdir(parents=True)
+        (widgets / "button_normal.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        entry = {
+            "id": "ui.widget.button_normal",
+            "kind": "ui_widget",
+            "status": "locked",
+            "tier": "T2",
+            "path": "res://art/ui/widgets/button_normal.svg",
+        }
+        # 2x export size is not the 1x gate: 384x128 must fail
+        (widgets / "png/button_normal_192x64.png").write_bytes(_png(384, 128))
+        self._write_manifest(entry)
+        problems, count = icon_check.check_manifest(self.manifest)
+        self.assertEqual(count, 1)
+        self.assertTrue(any("384x128" in p for p in problems), problems)
+        # right 1x size passes
+        (widgets / "png/button_normal_192x64.png").write_bytes(_png(192, 64))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+        # draft without png passes
+        (widgets / "png/button_normal_192x64.png").unlink()
+        self._write_manifest(dict(entry, status="draft"))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+
+    def test_unknown_widget_id_fails(self) -> None:
+        # T194: only the five T168 widget ids have a defined 1x size
+        widgets = self.game / "art/ui/widgets"
+        widgets.mkdir(parents=True)
+        (widgets / "slider.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        entry = {
+            "id": "ui.widget.slider",
+            "kind": "ui_widget",
+            "status": "draft",
+            "tier": "T2",
+            "path": "res://art/ui/widgets/slider.svg",
+        }
+        self._write_manifest(entry)
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertTrue(any("unknown id suffix" in p for p in problems), problems)
+
+    def test_card_back_and_rarity_pip_rows(self) -> None:
+        # T194: ui.card.back (250x400 like the frames) and ui.pip.rarity_*
+        # (128x128 like the icons) live under art/ui/cards/
+        cards = self.game / "art/ui/cards"
+        (cards / "png").mkdir(parents=True)
+        (cards / "card_back.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        (cards / "rarity_common.svg").write_text(CLEAN_SVG, encoding="utf-8")
+        back = {
+            "id": "ui.card.back",
+            "kind": "ui_card",
+            "status": "locked",
+            "tier": "T2",
+            "path": "res://art/ui/cards/card_back.svg",
+        }
+        pip = {
+            "id": "ui.pip.rarity_common",
+            "kind": "ui_pip",
+            "status": "locked",
+            "tier": "T2",
+            "path": "res://art/ui/cards/rarity_common.svg",
+        }
+        (cards / "png/card_back_250x400.png").write_bytes(_png(250, 800))
+        (cards / "png/rarity_common_128.png").write_bytes(_png(64, 64))
+        self._write_manifest(back, pip)
+        problems, count = icon_check.check_manifest(self.manifest)
+        self.assertEqual(count, 2)
+        self.assertTrue(any("card_back_250x400.png is 250x800" in p for p in problems), problems)
+        self.assertTrue(any("rarity_common_128.png is 64x64" in p for p in problems), problems)
+        (cards / "png/card_back_250x400.png").write_bytes(_png(250, 400))
+        (cards / "png/rarity_common_128.png").write_bytes(_png(128, 128))
+        problems, _ = icon_check.check_manifest(self.manifest)
+        self.assertEqual(problems, [])
+
     def test_no_icon_rows_is_ok(self) -> None:
         self._write_manifest(
             {"id": "card.sample.art", "path": "res://assets/placeholders/sample_card.svg"}
@@ -188,7 +266,9 @@ class IconCheckTests(unittest.TestCase):
         icon_check.GAME_DIR = icon_check.REPO_ROOT / "game"
         problems, count = icon_check.check_manifest()
         self.assertEqual(problems, [])
-        self.assertEqual(count, 13)  # 10 icons + 3 frames after T174
+        # 10 icons + 3 frames (T184) + 22 new icons, 5 widgets, 1 card back +
+        # 4 rarity pips (T194) = 45 ui.* rows
+        self.assertEqual(count, 45)
 
 
 if __name__ == "__main__":

@@ -22,9 +22,17 @@ Agents **no longer file dashboard tasks** — a task filed from a branch worktre
 
 Keep the Project Rogue Play issues current. When your work moves an issue (e.g. #104 icon template, #117 local I2V, #101 asset epic, #39 UI art), add a `gh issue comment` with a two-line status and the files touched; close an issue only when its checklist is done AND the owner agreed. No personal details in comments.
 
-## Asset registration state (T163/T174)
+## Asset registration state (T163/T174/T194)
 
-UI vector assets register as draft rows in `game/data/assets/manifest.json` and are gated by `icon_check.py --check` (in `just comfy-check`): `ui.icon.<id>` (SVG at `res://art/ui/icons/<id>.svg`, 128x128 PNG at `png/<id>_128.png`) and `ui.frame.card_<rarity>` (SVG at `res://art/ui/frames/<rarity>.svg`, 250x400 PNG at `png/<rarity>_250x400.png`). Draft = SVG registered; the exact-size PNG is hard-required only at `locked`, which happens only after an owner keep/promotion. Hand-authored SVGs are `origin: human` and get no ai-register.csv rows. Registered so far: 10 icons (v1 T149 + v2 T161) and 3 card frames (T157) — all draft pending owner promotion. See `.agent/workflows/svg-icon.md`.
+UI vector assets register as rows in `game/data/assets/manifest.json` and are gated by `icon_check.py --check` (in `just comfy-check`). Prefixes and layouts:
+
+- `ui.icon.<id>` — SVG at `res://art/ui/icons/<id>.svg`, PNG at `png/<id>_128.png` (128x128);
+- `ui.frame.card_<rarity>` — SVG at `res://art/ui/frames/<rarity>.svg`, PNG at `png/<rarity>_250x400.png` (250x400, 5:8);
+- `ui.widget.<id>` (T194) — SVG at `res://art/ui/widgets/<id>.svg`, PNG at `png/<id>_<W>x<H>.png` at the 1x 9-slice size (buttons 192x64, panel 256x256, tooltip 192x96 per `widgets/README.md`; unknown widget ids fail the gate);
+- `ui.card.<id>` (T194) — SVG at `res://art/ui/cards/card_<id>.svg`, PNG at `png/card_<id>_250x400.png`;
+- `ui.pip.rarity_<name>` (T194) — SVG at `res://art/ui/cards/rarity_<name>.svg`, PNG at `png/rarity_<name>_128.png`.
+
+Draft = SVG registered; the exact-size PNG is hard-required only at `locked`, which happens only after an owner keep/promotion. Locked rows additionally satisfy the three-rows rule (`asset_rows_check.py`): `sha256` of the SVG + `provenance_id`, a `provenance.jsonl` row listing the file in `outputs`, and an `ai-register.csv` row whose `file` matches — for hand-authored SVGs (`origin: human`) that register row carries `model: none`; draft rows need no register row. Registered so far: 32 icons (10 locked T184: v1 T149 + v2 T161; 22 draft T194: T166/T172/T176/T182), 3 card frames (locked T184, T157), 5 widgets (locked T194, T168 — owner kept the widgets sheet in sprint 31), 1 card back + 4 rarity pips (draft T194, T178). See `.agent/workflows/svg-icon.md`.
 
 ## Standing rules (unchanged)
 
