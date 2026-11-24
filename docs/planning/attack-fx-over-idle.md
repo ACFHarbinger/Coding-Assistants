@@ -52,3 +52,40 @@ Inspected `game/art/concepts/cards/measured_cut-rig/attack-fx-over-idle.crops.pn
 - **Anatomy & props (`f00–f15`):** Face, hands, dagger, blazer, skirt, and hair remain 100% owner-kept cel quality with zero tearing or stipple.
 - **Slash trajectory:** `f04` glint and `f05` launch sit directly on her real blade tip `(72, 178)`; `f05 → f06 → f07 → f08` form one continuous, razor-sharp, needle-tapered diagonal slash with a blazing white core (no pale floating sheet); `f09` settles cleanly with zero ghost smudge.
 - **Output `.ogv` probe:** `codec_name=theora`, `480×640`, `16/1 fps`, `duration=1.000000 s` (`temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv`).
+
+
+---
+
+## 4. T195 Localized Dagger-Arm Warp Over Idle (`--warp-arm`)
+
+Owner rejected the static-hand FX-over-idle clip (`"her hand doesn't move with the swing animation"`). In **T195**, `game/tools/art/fx_over_idle.py` gained `--warp-arm` (NumPy + Pillow CPU inverse bilinear remap) to warp **only the forearm + hand + dagger capsule** derived from `measured_cut-locked.joints.json` (`Rsho`, `Relb`, `Rwr`), synchronized to the 4-frame Bezier slash while leaving the rest of the body 100% untouched from `measured-cut_idle-alert_seed7_fast.ogv`.
+
+### 4.1 Joint-Derived Capsule Mask & Eased Motion (`fx_over_idle.py --warp-arm`)
+
+- **Joint mask (`load_arm_geometry`):** reads `Rsho`, `Relb`, `Rwr` fractions from `game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json`, derives `(elbow_pivot, wrist, blade_tip)` in frame pixels (`480×640`), and evaluates a two-segment capsule `(elbow → wrist → blade_tip)` with:
+  - **Rigid core (`r_core = 18 px`, `w = 1.0`):** encloses the hand, wrist, and full steel dagger so the blade moves rigidly with zero bending, zero holes, and zero duplicate ghost dagger.
+  - **Smooth C¹ cosine feather (`r_core..r_outer = 18..44 px`):** ramps `w` smoothly from `1.0 → 0.0`.
+  - **Shoulder pin (`x ∈ [elbow_x - 10, elbow_x + 14]`):** forces `w = 0.0` rightward of the shoulder so the bust, torso, face, skirt, and left arm remain pixel-identical to the idle take.
+- **Eased arm-warp curve (`DEFAULT_ARM_WARP_KEYS`):**
+  - `f00–f02`: `0.0°`, `(0, 0)` (exact untouched idle).
+  - `f03–f04`: `+5.5° → +9.5°`, `dx +1.5 → +2.5`, `dy -3.0 → -5.5 px` (arm & dagger visibly coil up; blade glint tracks the coiled tip).
+  - `f05`: `+1.0°`, `(-0.5, -0.5)` (`fx_smear_01` snap launch).
+  - `f06–f08`: `-10.0° → -14.0° → -15.5°`, `dx -2.5 → -4.0`, `dy +6.0 → +9.5 px` (`25.0°` + `15 px` total coil-to-slash swing synced to `fx_smear_02`, `fx_smear_03`, and `fx_impact_flash`).
+  - `f09–f15`: eased recovery `-12.5° → -8.0° → -4.5° → -2.0° → -0.5° → 0.0°`.
+- **Command:**
+  ```bash
+  python3 game/tools/art/fx_over_idle.py --warp-arm \
+    --crops-out game/art/concepts/cards/measured_cut-rig/attack-warp-over-idle.crops.png
+  ```
+  Outputs `temp/renders/clips/measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv` (`480×640`, `16 fps`, `1.00 s` Theora, `439 KB`).
+
+### 4.2 Honest 100% Native Crop Audit (`attack-warp-over-idle.crops.png`, No Claims)
+
+Inspected `game/art/concepts/cards/measured_cut-rig/attack-warp-over-idle.crops.png` (`f00`, `f04`, `f05`, `f06`, `f07`, `f08`, `f10`, `f15` at 100% native `480×640` pixels):
+- **What is clean:**
+  - The hand, cuff, forearm, and steel dagger **visibly coil up on `f04` and slash downward across `f06–f08`** synchronized with the razor-thin Bezier slash and impact star.
+  - **Zero holes, zero torn sleeve slivers, zero duplicate ghost dagger, and zero blade bending** (unlike the retired cut-out rig).
+  - Face, torso, bust, skirt, and left arm remain **100% untouched** across all 16 frames.
+- **Honest artefact / limitation (visible at 100% crops):**
+  - Because `--warp-arm` warps a single flattened idle frame with no foreground/background matte split, the **straight vertical wooden shoji mullions immediately behind the dagger tip (`x ≈ 20..70, y ≈ 145..255`) visibly bend into a gentle S-curve** inside the `18..44 px` feather annulus on peak swing frames (`f04`, `f07`, `f08`, receding on `f10`). Tightening the sweep from `[-21°, +13°]` (`r_outer=56`) down to `[-15.5°, +9.5°]` (`r_outer=44`) reduced that background flex noticeably, but it remains visible on close freeze-frame inspection because straight architectural lines betray any continuous 2D warp.
+  - **Implication for `gemini-2` (T197 `block`/`advance`):** `warp_arm_frame` + `load_arm_geometry` are directly reusable; expect far less noticeable background flex on soft/dark/organic backgrounds (`strike` starfield, `block` blurred backdrop, `advance` warm haze) than on `measured-cut`'s crisp shoji grid.
