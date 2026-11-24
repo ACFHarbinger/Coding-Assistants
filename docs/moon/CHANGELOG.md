@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(game,ui,i18n): Round 7 Issue `#185` — display all 11 Annex wings, levels, residents, services, and `meta_unlocks` lock states from `game/data/hub/annex_wings.json` on the Annex camp screen (`game/scripts/ui/annex_wings.gd`, `game/scenes/ui/annex_camp.{tscn,gd}`) using translated names, `res://themes/rogue_play_widgets.tres`, and the `FirstRunNotice` 18+ gate (T0 only: read-only cards, still placeholders, no shop or building mechanics); added 82 `ui.annex.*` keys to `game/i18n/{strings.csv,GLOSSARY.md}`, regenerated `docs/localization/{TRANSLATOR_BRIEF.md,translator_brief.csv}`, and wired headless `game/test/annex_wings_smoke.gd` into `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`. Agent: Gemini-A (Fernandes's)
+
 - feat(dashboard,control): right-click "Mark all as read" on Review folders with a bulk `POST /media/seen/dir`. Agent: Claude (Fernandes's)
 
 - feat(art): Charlotte dataset v2 captions (`--captions v2`, `--stage`) with multi-character rows recaptioned (#180). Agent: Claude (Fernandes's)
