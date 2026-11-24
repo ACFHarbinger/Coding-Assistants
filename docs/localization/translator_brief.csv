@@ -10,13 +10,14 @@ ui.first_run.confirm,I am 18 or older,game/scripts/ui/first_run_notice.gd; game/
 ui.first_run.decline,I am under 18,game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd,-,Button (≤20 chars),-
 ui.first_run.settings,Open Settings,game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd,-,Button (≤20 chars),-
 ui.first_run.continue,Continue,game/scripts/ui/first_run_notice.gd; game/test/first_run_notice_smoke.gd,-,Button (≤20 chars),-
-ui.back,Back,game/scripts/ui/card_browser.gd; game/scripts/ui/settings_screen.gd,-,Button (≤20 chars),-
+ui.back,Back,game/scripts/ui/annex_camp.gd; game/scripts/ui/card_browser.gd; game/scripts/ui/settings_screen.gd; game/test/annex_camp_smoke.gd,-,Button (≤20 chars),-
 ui.menu.card_browser,Card Browser,game/scripts/main.gd,-,Button (≤20 chars),-
 ui.menu.settings,Settings,game/scripts/battle/grey_box_fight.gd; game/scripts/main.gd,-,Button (≤20 chars),-
 ui.menu.quit,Quit,game/scripts/main.gd,-,Button (≤20 chars),-
 ui.menu.return_menu,Return to Menu,game/scripts/battle/grey_box_fight.gd; game/scripts/ui/result_panel.gd,-,Button (≤20 chars),-
 ui.menu.prototype_pa,P-A Allure,game/scripts/main.gd,-,Button (≤20 chars),Allure
 ui.menu.prototype_pb,P-B Stance,game/scripts/main.gd,-,Button (≤20 chars),Stance
+ui.menu.annex,The Annex,game/scripts/main.gd; game/test/profile_persistence_smoke.gd,-,Button (≤20 chars),-
 ui.card_browser.title,Card Browser,game/scripts/ui/card_browser.gd,-,Header (≤30 chars),-
 ui.card_browser.count,%d cards,game/scripts/ui/card_browser.gd,%d,Format template (strict specifiers),-
 ui.card_browser.filter.all,All Cards,game/scripts/ui/card_browser.gd; game/test/screens_smoke.gd,-,Chip / Badge (≤15 chars),-

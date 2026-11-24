@@ -62,3 +62,8 @@ layout_mode = 2
 [node name="Gallery" type="GridContainer" parent="Root"]
 layout_mode = 2
 columns = 2
+
+[node name="Back" type="Button" parent="Root"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+size_flags_horizontal = 0

@@ -1,14 +1,17 @@
 extends Control
 
-## T0 Annex camp screen (issue #176, slice-sized hub piece).
-## Reads a frozen rp-profile@1 snapshot and shows the two persistent currencies, the
-## Charlotte-Scarlett pair meter with its locked hint, and a still-based scene gallery stub.
-## T0 only: no explicit assets, no shop, no base building. Numbers below are placeholders.
+## T0 Annex camp screen (issues #176, #182; slice-sized hub piece).
+## Reads the persisted `rp-profile@1` under `user://` (safe default when missing
+## or invalid) and shows the two persistent currencies, the Charlotte-Scarlett
+## pair meter with its locked hint, a still-based gallery stub, and a Back button.
+## T0 only: no explicit assets, no shop, no base building. Numbers are placeholders.
 
+const FocusOrder := preload("res://scripts/ui/focus_order.gd")
+const ProfileStore := preload("res://scripts/ui/profile_store.gd")
 const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
 
-const PROFILE_SCHEMA := "rp-profile@1"
-const DEFAULT_PROFILE := "res://data/profiles/presets/mid.json"
+const PROFILE_SCHEMA := ProfileStore.PROFILE_SCHEMA
+const DEFAULT_PROFILE_PATH := ProfileStore.DEFAULT_PATH
 const PAIR_KEY := "charlotte_scarlett"
 ## Placeholder meter thresholds (the spec names four thresholds, values not decided).
 const PAIR_THRESHOLDS: Array[int] = [1, 2, 3, 4]
@@ -21,23 +24,18 @@ const GALLERY_SLOTS: Array[Dictionary] = [
 	{"id": "duet", "unlock_at": 4},
 ]
 
+var profile_path: String = DEFAULT_PROFILE_PATH
 var _profile: Dictionary = {}
+var _return_action: Callable = func() -> void:
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 static func parse_profile(text: String) -> Dictionary:
-	var json := JSON.new()
-	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		return {}
-	var dict := json.data as Dictionary
-	if str(dict.get("schema", "")) != PROFILE_SCHEMA:
-		return {}
-	return dict
+	return ProfileStore.parse_profile(text)
 
 
 static func load_profile(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	return parse_profile(FileAccess.get_file_as_string(path))
+	return ProfileStore.load_profile_strict(path)
 
 
 static func pair_level(profile: Dictionary) -> int:
@@ -61,7 +59,30 @@ static func slot_unlocked(slot: Dictionary, level: int) -> bool:
 func _ready() -> void:
 	WidgetThemeHelper.hydrate(theme)
 	GameI18n.install_csv()
-	show_profile(load_profile(DEFAULT_PROFILE))
+	if has_node("Root/Back"):
+		$Root/Back.text = tr("ui.back")
+		$Root/Back.pressed.connect(_back)
+	reload_profile()
+	if has_node("Root/Back"):
+		($Root/Back as Control).grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("rp_back"):
+		_back()
+		get_viewport().set_input_as_handled()
+
+
+func set_return_action(action: Callable) -> void:
+	_return_action = action
+
+
+func reload_profile() -> void:
+	show_profile(ProfileStore.load_profile(profile_path))
+
+
+func current_profile() -> Dictionary:
+	return _profile
 
 
 func show_profile(profile: Dictionary) -> void:
@@ -83,6 +104,7 @@ func show_profile(profile: Dictionary) -> void:
 		$Root/MeterHint.text = tr("ui.annex.meter_hint") % nxt
 	$Root/GalleryLabel.text = tr("ui.annex.gallery")
 	_rebuild_gallery(level)
+	_wire_focus()
 
 
 func _rebuild_gallery(level: int) -> void:
@@ -104,6 +126,20 @@ func _rebuild_gallery(level: int) -> void:
 		button.set_meta("tier", "T1")
 		button.set_meta("unlocked", unlocked)
 		grid.add_child(button)
+
+
+func _wire_focus() -> void:
+	var chain: Array[Control] = []
+	if has_node("Root/Back"):
+		FocusOrder.collect($Root/Back as Control, chain)
+	for child in $Root/Gallery.get_children():
+		if child is Control:
+			FocusOrder.collect(child as Control, chain)
+	FocusOrder.link(chain)
+
+
+func _back() -> void:
+	_return_action.call()
 
 
 func gallery_state() -> Dictionary:
