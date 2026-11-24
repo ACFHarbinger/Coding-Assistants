@@ -217,3 +217,7 @@ M5 flagged a false positive on the way: at gain 0.65 the arm-distinctive palette
 brown shoji bar fill at the old tip, which was a real smudge (fixed), so there the metric was right.
 Verdict: closer than skin/skin2 by eye and by both metrics, ghost and dislocation not visible to me, but not
 declared a success: the owner's eye is the authority and the fill patch edge (f8-f13) is a known weakness.
+
+## skin4: eased track (Claude, 2026-11-24)
+
+Same renderer as skin3 (`--bend`, mask poly, gain 1.0 on an already gain-0.62 track). Only change: a 3-tap [0.25, 0.5, 0.25] smoothing of the elbow, wrist and tip joints over frames 3-8 (`arm-tracks/measured-cut-skin4.arm-track.json`) to soften the f4 to f5 snap. The stair-stepped fill edge (f8-f13) and the frozen body are NOT addressed. M4 ok (ratio max 1.49, residual 1.75 px), M5 ok (score 0.029). Both are advisory and passed skin3 too, which the owner rejected, so this is not a claim of success: the owner's eye decides. Clip: `temp/renders/clips/measured-cut/measured-cut_attack-skin4_idle-alert_seed7.ogv` (not committed).
