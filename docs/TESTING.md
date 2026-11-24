@@ -14,7 +14,7 @@ The **Project Rogue Play** testing strategy is tiered across native C++ unit tes
 | **GDScript Lint & Format** | `game/` | `gdtoolkit` (4.5.0) | `just lint-check`<br>`gdlint $(find game -name '*.gd' -not -path 'game/.godot/*' -not -path 'game/build/*')` |
 | **Simulation Harness** | `game/src/cpp/rp_sim/` | Standalone C++20 CLI (`rp_sim`) | `./game/build/rp_sim --seed 1 --games 10000 --policy greedy ...` |
 | **Python Tool Suites** | `game/test/tools/` | Python `unittest` (stdlib) | `python3 -m unittest discover -s game/test/tools` |
-| **Card Schema Validation** | `game/data/cards/` | `game/tools/ci/validate_cards.py` | `python3 game/tools/ci/validate_cards.py` |
+| **Card Schema Validation** | `game/data/cards/` | `game/tools/ci/card_check.py` / `rp_validate_cards` | `just card-check <path>`<br>`python3 game/tools/ci/card_check.py <path>` |
 | **Local Full PR Gate** | Workspace | `justfile` pipeline | `just check` (lint -> native-test -> smoke) |
 | **Local CI Replay** | Workspace | `./game/tools/ci/local_run.sh` | `just ci-local` (replays `godot-game.yml`) |
 | **Art Desk & Control Tests** | `control/test/`, `control/benchmark/` | Python `unittest` | `just art-test` |

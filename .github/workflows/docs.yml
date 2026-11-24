@@ -61,7 +61,7 @@ jobs:
 
             # docs/website is a Vite + React 19 + TypeScript SPA: every
             # docs/**/*.md (plus the curated repo-wide guides in
-            # scripts/generate-nav.mjs's EXTRA_SECTIONS) is bundled at build time
+            # docs/website/scripts/generate-nav.mjs's EXTRA_SECTIONS) is bundled at build time
             # via import.meta.glob — no separate runtime content mirror needed.
             # SITE_BASE matches the GitHub Pages project-site subpath so built
             # asset URLs (and the 404.html deep-link redirect) resolve correctly.
