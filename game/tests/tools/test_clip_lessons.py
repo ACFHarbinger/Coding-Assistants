@@ -345,7 +345,7 @@ class ClipLessonsTests(unittest.TestCase):
         text = clip_lessons.render(take_rows, None, None, other)
         self.assertIn("| `roster-strike-montage.ogv` | keep |", text)
         self.assertIn("attack-warp_idle-alert_seed7.ogv` | maybe |", text)
-        self.assertIn("Roster strike idle montage is kept", text)
+        self.assertIn("The strike idle roster (plain Wan i2v idle takes", text)
         self.assertIn("_None: every judged clip", clip_lessons.render(take_rows, None, None, []))
 
 
