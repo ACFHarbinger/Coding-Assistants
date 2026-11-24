@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- multi_hit: triple parallel diagonal slash arcs (spec 9.2, T196, times:2 multi-strike intent).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes, 315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- top-left slash streak -->
+  <path d="M 14 54 Q 44 26 78 14 Q 48 38 22 68 Z" fill="#FFF5E4" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 18 58 Q 46 34 72 20 Q 48 42 22 66 Z" fill="#C9366E"/>
+  <!-- bold center primary slash streak -->
+  <path d="M 18 92 Q 60 54 108 26 Q 68 68 28 106 Z" fill="#FFF5E4" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 24 96 Q 64 62 100 34 Q 68 72 30 104 Z" fill="#F2C56B"/>
+  <path d="M 32 98 Q 68 68 96 42 Q 70 76 34 102 Z" fill="#C9366E"/>
+  <!-- lower-right trailing slash streak -->
+  <path d="M 52 112 Q 84 84 114 62 Q 90 94 64 116 Z" fill="#FFF5E4" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 56 112 Q 86 88 108 68 Q 88 94 64 114 Z" fill="#C9366E"/>
+  <!-- crisp impact spark at upper-right leading tip -->
+  <polygon points="104,14 108,24 118,28 108,32 104,42 100,32 90,28 100,24" fill="#FFF5E4" stroke="#1E1824" stroke-width="3" stroke-linejoin="round"/>
+</svg>
