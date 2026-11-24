@@ -317,6 +317,8 @@ run_step "HUD icons headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/hud_icons_smoke.gd
 run_step "Intent glyphs headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/intent_glyphs_smoke.gd
+run_step "HUD strip icons headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/hud_strip_icons_smoke.gd
 run_step "Clip player headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/clip_player_smoke.gd
 run_step "Card frames headless smoke" \
