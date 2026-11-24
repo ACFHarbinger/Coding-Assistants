@@ -322,3 +322,4 @@ Append further mid-handoff tasks here as they appear, so the next Rogue Play can
 - 2026-11-24 08:43 WET: merged agent/rogue-play (ComfyUI v0.43.2 pin 7d0b752) into main locally as bc65c80e, NOT pushed (owner approved local merge only).
 - Codex brief: .agent/prompts/briefs/codex-local-generation-lessons.md (done).
 - Audio tools and connectors shortlist DONE: audio-tools-connectors-shortlist.md (starter stack FFmpeg, Godot native audio, jsfxr, Ardour 9.5+ MCP, Audacity 4 for learning, Kokoro/Piper TTS; learning path M0-M8). Awaiting owner decisions listed in it before any install.
+- 2026-11-24 ~09:00 WET: kanban decisions settled; see plans/kanban-accountability-design.md section 12. Next: Claude/Gemini build (ntfy install approved); accountability routines to be created on the new account.

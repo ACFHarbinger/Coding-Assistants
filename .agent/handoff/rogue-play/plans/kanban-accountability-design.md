@@ -260,3 +260,13 @@ First 2-week iteration suggestion: P0+P1 in week 1 (board live, everyone visible
 - Toli et al. 2016, Br J Clin Psychol, doi:10.1111/bjc.12086; implementation intentions in children meta-analysis (PMC13655945); CSU thesis on II and ADHD symptoms (scholarworks.calstate.edu)
 - Body doubling: arXiv 2509.12153 (VR, human vs AI double); ASSETS 2025 EEG study doi:10.1145/3663547.3759743
 - Self-scheduled breaks and vigilance (PubMed 39250235); break accommodations for ADHD (Assessment & Evaluation in HE, 2025, doi:10.1080/02602938.2025.2547053)
+
+## 12. Owner rulings (2026-11-24 ~09:00 WET)
+1. Platform: GitHub Projects (v2).
+2. Visibility: private.
+3. Names: keep Gemini 1/2/3 display names; branches will include the GitHub nickname ACFHarbinger (e.g. `agent/codex-acfharbinger`) so they are easily identified.
+4. Sprints: 1 week; keep `Sprint N` and `T###` numbering.
+5. Nudges: normal intensity. Quiet hours are set per day and changeable; default 02:00–10:00 Lisbon.
+6. Channel: chat plus ntfy action buttons; installing ntfy is approved.
+7. Auto-release of stale agent claims after 24 h: off.
+8. Build: Claude oversees and decides; the Gemini swarm builds; Kimi and/or Mistral review.
