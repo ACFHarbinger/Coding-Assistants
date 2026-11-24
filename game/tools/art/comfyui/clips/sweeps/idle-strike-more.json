@@ -1,0 +1,25 @@
+{
+  "format": "rp-clip-sweep@1",
+  "id": "idle-strike-more",
+  "note": "More seeds for the strike idle prompts (owner asked for extra idle seeds on the best strike prompts, 2026-11-24). Fast branch only.",
+  "cells": [
+    {
+      "sheet": "strike",
+      "beat": "blade-guard",
+      "prompts": [
+        "strike-idle-alert",
+        "strike-idle-breeze"
+      ],
+      "seeds": [
+        3,
+        5,
+        13,
+        17
+      ],
+      "branch": [
+        "fast"
+      ],
+      "route": "i2v"
+    }
+  ]
+}
