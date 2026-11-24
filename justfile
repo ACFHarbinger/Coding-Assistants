@@ -65,6 +65,7 @@ help: helper::_print_header
     @echo "  just tasks                   List owner dashboard tasks"
     @echo "  just task-update             Update a dashboard task status or mark it read"
     @echo "  just pipeline-test           pipeline tests and config check (pipeline/)"
+    @echo "  just stitch-harness          GPU-free synthetic stitch/extractor harness"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
@@ -121,6 +122,10 @@ smoke: helper::_print_header
 # Run the pipeline/ package tests and config check
 pipeline-test: helper::_print_header
     just test::pipeline
+
+# GPU-free synthetic stitch/extractor harness (issue #137)
+stitch-harness: helper::_print_header
+    just test::stitch-harness
 
 # Run gdlint, gdformat --check and godot --check-only over game/
 lint-check: helper::_print_header
