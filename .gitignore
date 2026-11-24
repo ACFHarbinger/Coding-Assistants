@@ -24,8 +24,8 @@ __pycache__/
 
 # LoRA training data and outputs (RP-12E): datasets are owner-sourced and
 # never committed; the manifest in each dataset records source and licence.
-game/tools/art/lora_training/dataset/
-game/tools/art/lora_training/output/
+pipeline/src/train/lora/dataset/
+pipeline/src/train/lora/output/
 *.npz
 *.safetensors
 

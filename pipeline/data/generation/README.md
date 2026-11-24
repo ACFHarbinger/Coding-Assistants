@@ -1,4 +1,4 @@
-# generation/
+# pipeline/data/generation/
 
 Local ComfyUI and abliterated llama.cpp setup for Rogue Play art. Weights stay
 in the ComfyUI model store and the Hugging Face cache. This directory does not

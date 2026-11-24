@@ -37,7 +37,7 @@ class TrainConfigError(ValueError):
 CloudSettings = dict[str, bool]
 
 # train_lora.sh (RP-14E) relative to the repository root.
-SCRIPT_RELATIVE = Path("game") / "tools" / "art" / "lora_training" / "train_lora.sh"
+SCRIPT_RELATIVE = Path("pipeline") / "src" / "train" / "lora" / "train_lora.sh"
 
 # Settings the wrapper fixes; a run record asking for a different value is
 # rejected instead of silently training with the wrapper's defaults.

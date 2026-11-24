@@ -467,6 +467,6 @@ def build_ledger_candidate(
         "notes": notes,
         "target_ledger_note": (
             "Human action required after inspecting grid/blind review; "
-            "eval never modifies generation/models-ledger.csv or models.lock.json."
+            "eval never modifies pipeline/data/generation/models-ledger.csv or models.lock.json."
         ),
     }

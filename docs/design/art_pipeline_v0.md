@@ -122,12 +122,11 @@ answers `/system_stats`, and the `run_batch.py` command for the job's asset id.
 The desk does not start ComfyUI and does not run the batch. Generation stays
 the owner's run.
 
-Local llama.cpp presets live in `generation/llm/presets.ini`. They draft
+Local llama.cpp presets live in `pipeline/data/generation/llm/presets.ini`. They draft
 captions and prompts. The desk lists them and does not ask a model to approve
 an image. The 27B preset needs both GPUs and stays down while ComfyUI is
 running. The 9B preset is the caption assistant on the card ComfyUI is not
-using. ComfyUI itself is started with `bash generation/comfyui/serve.sh`. See
-`generation/README.md`.
+using. See `pipeline/data/generation/README.md`.
 
 ## VRAM notes (one RTX 3090, 24 GB)
 
@@ -227,7 +226,7 @@ has been run — dataset sourcing is an owner decision.
 ### Trainer and pin
 
 The trainer is kohya-ss `sd-scripts`, cloned at `vendor/sd-scripts` and pinned
-by commit in `game/tools/art/lora_training/sd_scripts.lock.json` (read from
+by commit in `pipeline/src/train/lora/sd_scripts.lock.json` (read from
 the repository with `git rev-parse HEAD`, currently
 `690ea7f96c23182352ec63def76d431c6120bd2f`). `vendor/sd-scripts` is untracked;
 the owner may commit it as a submodule like `vendor/ComfyUI`. Its uv venv lives
@@ -251,11 +250,11 @@ next to it: a JSON array with one row per image —
 ```
 
 confirmation, not a default. Datasets and training outputs are gitignored
-(`game/tools/art/lora_training/dataset/`, `.../output/`).
+(`pipeline/src/train/lora/dataset/`, `.../output/`).
 
 ### Training
 
-`bash game/tools/art/lora_training/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
+`bash pipeline/src/train/lora/train_lora.sh [DATASET_DIR] [OUTPUT_DIR]`
 refuses to start when the gate fails, then trains with the locked checkpoint
 and settings chosen
 for one 12 GB RTX 4080 Laptop GPU: batch 1, gradient checkpointing, latents

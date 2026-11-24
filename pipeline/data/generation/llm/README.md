@@ -16,8 +16,8 @@ filter; a human keep or reject is the only approval.
 | `qwen3.5-122b-a10b-big` | four | — | Cannot load on this two-GPU rig. |
 
 ```bash
-bash generation/llm/serve-agent.sh
-bash generation/llm/serve-caption.sh
+bash pipeline/data/generation/llm/serve-agent.sh
+bash pipeline/data/generation/llm/serve-caption.sh
 ```
 
 Send `"chat_template_kwargs": {"enable_thinking": false}` when a tool loop

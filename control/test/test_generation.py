@@ -1,4 +1,4 @@
-"""The generation/ setup stays tied to the loopback binds."""
+"""The pipeline/data/generation/ setup stays tied to the loopback binds."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ class GenerationTests(unittest.TestCase):
                 "qwen3.5-122b-a10b-big",
             ],
         )
-        self.assertEqual(presets_path(), root / "generation" / "llm" / "presets.ini")
+        self.assertEqual(presets_path(), root / "pipeline" / "data" / "generation" / "llm" / "presets.ini")
         for script in (
-            root / "generation/llm/serve-agent.sh",
-            root / "generation/llm/serve-caption.sh",
+            root / "pipeline/data/generation/llm/serve-agent.sh",
+            root / "pipeline/data/generation/llm/serve-caption.sh",
         ):
             text = script.read_text(encoding="utf-8")
             self.assertNotIn("0.0.0.0", text)

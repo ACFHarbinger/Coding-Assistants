@@ -12,7 +12,7 @@
 
 | Field | Value | Source |
 | --- | --- | --- |
-| sd-scripts commit | _From `game/tools/art/lora_training/sd_scripts.lock.json`_ | lock file |
+| sd-scripts commit | _From `pipeline/src/train/lora/sd_scripts.lock.json`_ | lock file |
 | Checkpoint | _From `pipeline/configs/models.yaml` primary_ | models.yaml |
 | Number of GPUs | _2 (MVP default)_ | --gpus N |
 | Accelerate command | _Full command from train_lora.sh --dry-run_ | script |

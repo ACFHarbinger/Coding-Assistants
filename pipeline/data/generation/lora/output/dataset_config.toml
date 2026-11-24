@@ -9,5 +9,5 @@ resolution = [1024, 1024]
 batch_size = 1
 
 [[datasets.subsets]]
-image_dir = "~/Repositories/Repo/Project-Rogue-Play/generation/lora/dataset"
+image_dir = "~/Repositories/Repo/Project-Rogue-Play/pipeline/data/generation/lora/dataset"
 num_repeats = 10

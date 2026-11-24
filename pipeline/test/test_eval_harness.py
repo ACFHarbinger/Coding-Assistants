@@ -9,9 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "game/tools/art/lora_training"))
-import eval_harness as eh  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
+from pipeline.src.train.lora import eval_harness as eh  # noqa: E402
 
 
 class EvalHarnessTest(unittest.TestCase):
@@ -49,12 +48,12 @@ class EvalHarnessTest(unittest.TestCase):
             self.assertEqual(list(Path(d).iterdir()), [])
 
     def test_fetch_script_refuses_without_go(self) -> None:
-        r = subprocess.run(["bash", str(ROOT / "game/tools/art/lora_training/fetch_eval_weights.sh")],
+        r = subprocess.run(["bash", str(ROOT / "pipeline/src/train/lora/fetch_eval_weights.sh")],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
 
     def test_manifest_lists_licences(self) -> None:
-        m = json.loads((ROOT / "game/tools/art/lora_training/eval_weights_manifest.json").read_text())
+        m = json.loads((ROOT / "pipeline/src/train/lora/eval_weights_manifest.json").read_text())
         self.assertTrue(all(w["licence"] for w in m["weights"]))
 
 

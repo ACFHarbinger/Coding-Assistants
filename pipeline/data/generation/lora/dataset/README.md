@@ -22,7 +22,7 @@ starts only on claude's go (RP-32 task table).
 
 ## 12 GB recipe status (kimi-6 from Phase A)
 
-`game/tools/art/lora_training/train_lora.sh` **is already the 12 GB recipe**:
+`pipeline/src/train/lora/train_lora.sh` **is already the 12 GB recipe**:
 batch 1, gradient checkpointing, latents + text-encoder outputs cached to disk,
 U-Net only, AdamW8bit, bf16, network dim 32 / alpha 16. Verified on this
 machine (2026-11-08, dry-run only):
@@ -61,8 +61,8 @@ step without launching the trainer:
 
 ```bash
 COMFYUI_MODELS=$HOME/ComfyUI-Installs/ComfyUI/ComfyUI/models \
-  bash game/tools/art/lora_training/train_lora.sh \
-  "$PWD/generation/lora/dataset" "$PWD/generation/lora/output"
+  bash pipeline/src/train/lora/train_lora.sh \
+  "$PWD/pipeline/data/generation/lora/dataset" "$PWD/pipeline/data/generation/lora/output"
 ```
 
 (add `--noise_offset=0.03` to the trainer flags inside the script at go time)

@@ -12,7 +12,7 @@ RE, ST, LO, AG, RV = "05 / REPAIR", "06 / STUDIO", "07 / LORA", "08 / AGENTS", "
 
 
 def train_defaults():
-    sh = (GAME / "tools/art/lora_training/train_lora.sh").read_text()
+    sh = (GAME.parent / "pipeline/src/train/lora/train_lora.sh").read_text()
     env = dict(re.findall(r'^(RESOLUTION|NUM_REPEATS|MAX_TRAIN_EPOCHS)="\$\{\w+:-(\d+)\}"', sh, re.M))
     flags = dict(re.findall(r"--(network_dim|network_alpha|learning_rate|optimizer_type|lr_scheduler)=(\S+)", sh))
     return {**{k: int(v) for k, v in env.items()}, **{k: v.strip('"\\') for k, v in flags.items()}}
@@ -266,7 +266,7 @@ def build(D):
     acard(s, 4.75, 3.75, 4.0, 2.8, "Training manifest", "Written only after the owner confirms the kept set", accent=AMBER, bs=12.5)
     acard(s, 8.9, 3.75, 3.85, 2.8, "Never", "Writes into game/\nStarts ComfyUI\nLets a model approve", accent=ROSE, bs=12.5)
 
-    s = D.slide(AG, "Local LLMs draft words, not decisions", "Presets in generation/llm/presets.ini", notes=(
+    s = D.slide(AG, "Local LLMs draft words, not decisions", "Presets in pipeline/data/generation/llm/presets.ini", notes=(
         "From the pipeline doc: local llama.cpp presets draft captions and prompts; the desk lists them and does not ask a "
         "model to approve an image. The 27B preset needs both GPUs and stays down while ComfyUI is running; the 9B preset is "
         "the caption assistant on the card ComfyUI is not using."), refs=("AP",))
