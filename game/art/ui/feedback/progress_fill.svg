@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI Sound-Free Feedback: Progress Bar Fill 9-Slice (T198, ui.feedback.progress_fill).
+     256x40 viewBox (1x); 9-slice margins L/T/R/B = 20/10/20/10 (40/20/40/20 at 2x).
+     Bright cel cobalt-azure active fill with crisp top ivory specular and right leading-edge gleam. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="40" viewBox="0 0 256 40">
+  <!-- Fill body seated inside progress_bg trough (x=14..242, y=10..30) -->
+  <rect x="14" y="10" width="228" height="20" rx="3"
+        fill="#3E72D6" stroke="#1E1824" stroke-width="2.5"/>
+  <!-- Upper cel sky-cobalt highlight band -->
+  <rect x="16" y="11.5" width="224" height="7.5" rx="1.5" fill="#6EC6FF"/>
+  <!-- Crisp ivory top specular line (flat along stretchable span) -->
+  <path d="M 20 13.8 H 236" stroke="#FFF5E4" stroke-width="2" stroke-linecap="round"/>
+  <!-- Deep cobalt lower shadow band -->
+  <rect x="16" y="24" width="224" height="4.5" rx="1" fill="#2B53A8"/>
+  <!-- Leading-edge bright gleam inside right 20px cap -->
+  <path d="M 237 12.5 V 27.5" stroke="#FFF5E4" stroke-width="3" stroke-linecap="round"/>
+  <!-- Re-stroke clean ink border -->
+  <rect x="14" y="10" width="228" height="20" rx="3"
+        fill="none" stroke="#1E1824" stroke-width="2.5"/>
+</svg>

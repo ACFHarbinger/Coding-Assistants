@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI Sound-Free Feedback: Interactive Hover Pointer (T198, ui.feedback.cursor_pointer).
+     64x64 viewBox (1x); hotspot (8, 4) at 1x, (4, 2) at 32x32.
+     Distinct active/clickable pointer: mustard-gold cel lance-arrow with twin interactive
+     click-arc waves and crimson gem center so hover state reads unmistakably without audio. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Interactive radiating click-focus ticks near tip (non-color active silhouette cue) -->
+  <path d="M 18 5 L 24 9 M 24 2 L 26 7 M 5 18 L 10 23"
+        stroke="#FFF5E4" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 18 5 L 24 9 M 24 2 L 26 7 M 5 18 L 10 23"
+        stroke="#1E1824" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M 18 5 L 24 9 M 24 2 L 26 7 M 5 18 L 10 23"
+        stroke="#F2C56B" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Ivory contrast halo around main body -->
+  <path d="M 8 4 L 54 24 L 36 33 L 52 49 L 43 58 L 27 42 L 20 57 Z"
+        fill="#FFF5E4" stroke="#FFF5E4" stroke-width="6.5" stroke-linejoin="round"/>
+  <!-- Gold cel body -->
+  <path d="M 8 4 L 54 24 L 36 33 L 52 49 L 43 58 L 27 42 L 20 57 Z"
+        fill="#D69A3A" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Upper-left bright gold/ivory facet -->
+  <polygon points="11,8 48,24 31,32 22,50" fill="#F2C56B"/>
+  <polygon points="11,8 48,24 31,32" fill="#FFF5E4"/>
+  <!-- Lower-right ochre facet -->
+  <polygon points="27,42 36,33 50,49 43,55" fill="#9A661C"/>
+  <!-- Active crimson focus diamond inset -->
+  <polygon points="25,24 32,27 29,34 22,31" fill="#C9366E" stroke="#1E1824" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="25,25.5 29,27.5 27,30 24,28.5" fill="#FFF5E4"/>
+  <!-- Clean outer ink -->
+  <path d="M 8 4 L 54 24 L 36 33 L 52 49 L 43 58 L 27 42 L 20 57 Z"
+        fill="none" stroke="#1E1824" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>

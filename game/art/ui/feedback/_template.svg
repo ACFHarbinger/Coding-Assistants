@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI Sound-Free Feedback Template (T198, game/art/ui/feedback/).
+     Shared cel card-art palette (docs/planning/ui-icon-spec.md s1.3):
+       Ink: #1E1824 | Navy: #16192E / #252A4A / #3E4878 | Ivory: #FFF5E4 | Silver: #CBD3E6
+       Gold: #9A661C / #D69A3A / #F2C56B | Plum: #5C2A5A / #8F4B88 / #D98CD2
+       Crimson: #C9366E / #E95D8F | Cobalt: #2B53A8 / #3E72D6 / #6EC6FF
+     Hygiene: plain vector shapes only; no scripts, event handlers, external refs, text or foreign-object elements, blurs, or gradients. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect x="6" y="6" width="52" height="52" rx="6" fill="#252A4A" stroke="#1E1824" stroke-width="4"/>
+</svg>
