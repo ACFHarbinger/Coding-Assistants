@@ -108,3 +108,43 @@ Honest flaws seen in the 100% crops (`block-warp2-over-idle.crops.png`, `advance
 - advance: the lower blade tip and its left edge show horizontal smear lines on f04-f06 (strongest at f04, left border, below the blade). The orange diamond beams and the lava floor behind the cloak and sword wave visibly in the feather zones (wavy diagonal bands, more than at `1.0`). No hole or tear seen, but the right cloak edge is pinned, so the cloak stretches rather than moves there.
 - Both: the `.loop.ogv` base idles move on their own, so f00 and f15 are not identical to the stills; the 100 px or so of travel for the cloak hem near the right border is clamped by the pin and is lower than the analytic number.
 - Not judged as good: only an eye check on the animated clips can say whether 2.0 reads as the hand following the effects.
+
+---
+
+## 6. advance: hand moves more, effects shorter (`--fx-scale`, `--tight-warp`)
+
+Owner decision: keep the arm/hand warp over the idle, make the hand move more and the slash effects shorter and smaller, so the effects stop promising more motion than the body delivers. Flags (all default to the old behaviour; `advance` only):
+
+- `--fx-scale S` shortens the cloak-sweep ribbons (t span) and thins them, shrinks the glint/tip stars and shortens ember/wake needles. `1.0` is byte-identical to before.
+- `--tight-warp` narrows the sword feather (`14..40` instead of `14..44` px) and the cloak feather (`6..26` instead of `8..44` px); multiplies the warp weight by a background guard (bright saturated orange beams/lava are softened out of the weight, Gaussian `5 px`, so they are dragged less; the blade core within `8..14` px of its axis stays fully rigid so it does not kink where it crosses a beam; the cloak gets only 55% of the guard so its edge is not scalloped); releases the right frame pin from `22..4` to `12..3` px so the cloak edge can move. No background is repainted.
+- `--cloak-scale S` scales only the cloak and left hand (default: same as `--swing-scale`), so the body can swing at `2.0` without a `47 px` cloak lift.
+- `--trail A` (needs `--tight-warp`) mixes the previous frame's pose in at up to opacity `A`, only where the pose changed. A short temporal trail instead of stretching; at `0.25` it is barely visible (mean change `1.4` grey levels at f06), so treat it as optional. At `0.3` with the first tight settings it doubled the blade, which is why it is small.
+
+```bash
+python3 game/tools/art/fx_over_idle_roster.py --warp --only advance \
+  --advance-idle temp/renders/clips/advance/advance_cloak-guard_idle-breeze_seed11_fast.loop.ogv \
+  --advance-out temp/renders/clips/advance/advance_warp3_idle-breeze_seed11.ogv \
+  --advance-crops game/art/concepts/cards/advance-warp3-over-idle.crops.png \
+  --swing-scale 2.0 --cloak-scale 1.2 --fx-scale 0.6 --tight-warp --trail 0.25
+```
+
+Peak travel in px at `480x640` (ramp image through the real warp):
+
+| Point | `1.0` | `2.0` old | `2.0` + cloak `1.2` + tight |
+| --- | :---: | :---: | :---: |
+| wrist `Rwr` | 7.3 | 13.9 | 13.9 |
+| crossguard | 8.2 | 16.8 | 16.8 |
+| blade `(40,500)` | 14.0 | 20.6 | 20.6 |
+| cloak mid `(400,400)` | 23.3 | 46.7 | 28.3 |
+| cloak upper `(340,300)` | 15.6 | 31.2 | 7.2 (guard: orange beam behind) |
+| cloak edge `(470,450)` | 8.5 | 13.5 | 29.0 (pin released) |
+
+Effects at `0.6`: ribbons are 60% as long and thin, so the longest streak is about 190 px against the old 330 px; the wrist travels about 14 px and the blade 17 to 21 px, so the effect is still bigger than the hand, only less so.
+
+Flaws in the 100% crops (`game/art/concepts/cards/advance-warp3-over-idle.crops.png`); the owner's eye decides:
+
+- Fixed or reduced against section 5: the horizontal smear lines at the left border and below the blade tip are gone except a short bright streak at the very tip on f04 to f05 (the tip sits at `x = 6`; I tried a left pin and it kinked the blade, so removed it). The big wavy diagonal bands behind the sword are much weaker. The cloak edge moves.
+- Still there: where the orange beam passes behind the upper-right cloak, the cloak edge is slightly wavy (about 3 to 5 px) and the beam edge is softly nibbled at f05 to f07. The guard trades hard holes (seen with a stronger guard) against this softness. The beam behind the blade is still dragged a few px in the feather band.
+- The blade is a rigid copy, not redrawn; at f05 to f06 its lower third looks a little soft (bilinear remap of a moved sprite).
+- The trailing hand/cloak upper region moves less than before because of the guard (7 px at the upper point).
+- Not judged as good: only an eye check on the animated clip can say whether the hand now carries the shorter effects.

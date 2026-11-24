@@ -92,5 +92,77 @@ class SwingScaleTests(unittest.TestCase):
         self.assertTrue(np.array_equal(np.asarray(img.crop(box)), np.asarray(out.crop(box))))
 
 
+def _alpha_px(layer: Image.Image) -> int:
+    return int((np.asarray(layer)[..., 3] > 0).sum())
+
+
+class FxScaleAndTightWarpTests(unittest.TestCase):
+    def test_fx_scale_default_is_unchanged_and_smaller_shrinks(self) -> None:
+        base, _ = r._make_advance_fx(SIZE)
+        same, _ = r._make_advance_fx(SIZE, fx_scale=1.0)
+        small, _ = r._make_advance_fx(SIZE, fx_scale=0.6)
+        for f in base:
+            self.assertTrue(np.array_equal(np.asarray(base[f]), np.asarray(same[f])))
+        for f in (4, 5, 6, 7):
+            self.assertLess(_alpha_px(small[f]), 0.8 * _alpha_px(base[f]), f"frame {f}")
+
+    def test_cli_passes_advance_options(self) -> None:
+        from unittest import mock
+
+        seen: dict[str, dict] = {}
+
+        def fake(kind, *a, **kw):  # noqa: ANN001
+            seen[kind] = kw
+            return Path("x.ogv")
+
+        with mock.patch.object(r, "compose_roster_fx", fake):
+            r.main(["--warp", "--only", "advance"])
+            self.assertEqual(
+                (seen["advance"]["fx_scale"], seen["advance"]["tight_warp"]), (1.0, False)
+            )
+            r.main(["--warp", "--only", "advance", "--fx-scale", "0.6", "--tight-warp",
+                    "--trail", "0.25", "--cloak-scale", "1.2"])
+            kw = seen["advance"]
+            self.assertEqual((kw["fx_scale"], kw["tight_warp"], kw["trail"]), (0.6, True, 0.25))
+            self.assertEqual(kw["cloak_scale"], 1.2)
+
+    def test_default_warp_unchanged_by_tight_flag_off(self) -> None:
+        img, j = _noise(), _joints("advance")
+        s, c = r.ADVANCE_SWORD_WARP_KEYS[6], r.ADVANCE_CLOAK_WARP_KEYS[6]
+        a = r.warp_advance_frame(img, j, s, c)
+        b = r.warp_advance_frame(img, j, s, c, tight=False)
+        self.assertTrue(np.array_equal(np.asarray(a), np.asarray(b)))
+
+    def test_tight_warp_keeps_body_pinned_and_narrows_support(self) -> None:
+        img, j = _noise(), _joints("advance")
+        s = r.scale_key(r.ADVANCE_SWORD_WARP_KEYS[6], 2.0)
+        c = r.scale_key(r.ADVANCE_CLOAK_WARP_KEYS[6], 1.2)
+        loose = np.asarray(r.warp_advance_frame(img, j, s, c)).astype(int)
+        tight = np.asarray(r.warp_advance_frame(img, j, s, c, tight=True)).astype(int)
+        src = np.asarray(img).astype(int)
+        body = (slice(130, 600), slice(190, 270))  # torso/legs column, between both pins
+        self.assertTrue(np.array_equal(src[body], tight[body]))
+        moved_loose = (np.abs(loose - src).sum(axis=2) > 0).sum()
+        moved_tight = (np.abs(tight - src).sum(axis=2) > 0).sum()
+        self.assertLess(moved_tight, moved_loose)
+
+    def test_background_guard_zero_on_orange_one_on_dark(self) -> None:
+        arr = np.zeros((64, 64, 4), np.float32)
+        arr[..., 3] = 255
+        arr[:, 32:, :3] = (230, 110, 30)  # bright orange beam
+        g = r._background_guard(arr)
+        self.assertLess(float(g[32, 50]), 0.05)
+        self.assertGreater(float(g[32, 4]), 0.95)
+
+    def test_trail_only_touches_moved_pixels(self) -> None:
+        a = Image.new("RGBA", (32, 32), (10, 10, 10, 255))
+        g = a.copy()
+        g.paste((200, 50, 50, 255), (20, 20, 28, 28))
+        out = np.asarray(r.blend_trail(a, g, 0.5))
+        self.assertTrue(np.array_equal(out[:8, :8], np.asarray(a)[:8, :8]))
+        self.assertGreater(int(out[24, 24, 0]), 10)
+        self.assertLess(int(out[24, 24, 0]), 200)
+
+
 if __name__ == "__main__":
     unittest.main()

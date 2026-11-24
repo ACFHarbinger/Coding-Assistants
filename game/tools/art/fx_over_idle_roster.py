@@ -306,11 +306,29 @@ def warp_block_frame(
     return Image.fromarray(_bilinear_sample(arr, src_x, src_y), mode=image.mode)
 
 
+def _background_guard(arr: np.ndarray, blur_px: float = 5.0) -> np.ndarray:
+    """1 on cloak/sword/dark pixels, ramping to 0 on bright saturated orange (beams, lava, embers).
+
+    The orange mask is dilated and Gaussian-softened so the warp weight reaches zero before the
+    beam edge instead of dragging it. Skin (lower saturation) is not matched.
+    """
+    from PIL import ImageFilter  # PIL only: no scipy dependency
+
+    r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
+    orange = (r > 130) & (r > 1.7 * g) & (b < 0.45 * r)
+    mask = Image.fromarray((orange * 255).astype(np.uint8), "L")
+    mask = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(blur_px))
+    soft = np.asarray(mask, dtype=np.float32) / 255.0
+    return np.clip(1.0 - soft * 1.0, 0.0, 1.0).astype(np.float32)
+
+
 def warp_advance_frame(
     image: Image.Image,
     joints: dict[str, tuple[float, float]],
     sword_key: tuple[float, float, float],
     cloak_key: tuple[float, float, float],
+    *,
+    tight: bool = False,
 ) -> Image.Image:
     """Localized dual-region inverse warp for ``advance`` (T197): sword arm + billowing cloak.
 
@@ -318,6 +336,10 @@ def warp_advance_frame(
     pinned right of ``x = 152`` and above ``y = 216`` so bust/waist/legs stay untouched.
     Region B (viewer-right): trailing left hand + billowing burgundy cloak drape,
     pinned left of ``x = 304`` and above ``y = 224`` so torso/legs/upper diamond stay untouched.
+
+    ``tight=True`` (``--tight-warp``): narrower sword/cloak feathers, a background guard that
+    fades the displacement out where the source is bright orange beam/lava (so those are not
+    dragged into bands), and a right pin that lets the cloak edge move a little.
     """
     s_rot, s_dx, s_dy = sword_key
     c_rot, c_dx, c_dy = cloak_key
@@ -333,6 +355,10 @@ def warp_advance_frame(
 
     src_x = gx.copy()
     src_y = gy.copy()
+    guard = _background_guard(arr) if tight else None
+    s_core, s_outer = (14.0, 40.0) if tight else (14.0, 44.0)
+    c_core, c_outer = (6.0, 26.0) if tight else (8.0, 44.0)
+    c_pin = (12.0, 3.0) if tight else (22.0, 4.0)
 
     if has_sword:
         s_piv = joints["Relb"]
@@ -343,10 +369,14 @@ def warp_advance_frame(
         tip_dst = _rotate_pt(tip, s_piv, s_rot, s_dx * sx_f, s_dy * sy_f)
         d_fore = _segment_dist(gx, gy, s_piv_dst, rwr_dst)
         d_blade = _segment_dist(gx, gy, rwr_dst, tip_dst)
-        w_s = _cosine_falloff(np.minimum(d_fore, d_blade), 14.0 * sx_f, 44.0 * sx_f)
+        w_s = _cosine_falloff(np.minimum(d_fore, d_blade), s_core * sx_f, s_outer * sx_f)
         # Pin waist/hip/thigh rightward and bust upward.
         w_s *= _cosine_falloff(gx, 138.0 * sx_f, 158.0 * sx_f)
         w_s *= _cosine_falloff(-gy, -234.0 * sy_f, -214.0 * sy_f)
+        if guard is not None:
+            # Keep the blade rigid where it crosses a beam: guard only acts in the feather.
+            core = _cosine_falloff(np.minimum(d_fore, d_blade), 8.0 * sx_f, 14.0 * sx_f)
+            w_s *= guard + (1.0 - guard) * core
 
         theta_s = -np.deg2rad(s_rot) * w_s
         ct_s, st_s = np.cos(theta_s), np.sin(theta_s)
@@ -367,12 +397,16 @@ def warp_advance_frame(
         d_cloak = _convex_poly_dist(gx, gy, cloak_dst)
         d_hand = _segment_dist(gx, gy, c_piv_dst, lwr_dst)
         w_c = _cosine_falloff(
-            np.minimum(d_cloak, np.maximum(0.0, d_hand - 10.0 * sx_f)), 8.0 * sx_f, 44.0 * sx_f
+            np.minimum(d_cloak, np.maximum(0.0, d_hand - 10.0 * sx_f)),
+            c_core * sx_f,
+            c_outer * sx_f,
         )
         # Pin torso/legs/boots leftward, upper shoulder/diamond upward, and right frame edge.
         w_c *= _cosine_falloff(-gx, -314.0 * sx_f, -294.0 * sx_f)
         w_c *= _cosine_falloff(-gy, -242.0 * sy_f, -220.0 * sy_f)
-        w_c *= _cosine_falloff(gx, (480.0 - 22.0) * sx_f, (480.0 - 4.0) * sx_f)
+        w_c *= _cosine_falloff(gx, (480.0 - c_pin[0]) * sx_f, (480.0 - c_pin[1]) * sx_f)
+        if guard is not None:
+            w_c *= 1.0 - 0.55 * (1.0 - guard)  # softer than the blade: avoids a scalloped edge
 
         theta_c = -np.deg2rad(c_rot) * w_c
         ct_c, st_c = np.cos(theta_c), np.sin(theta_c)
@@ -652,6 +686,7 @@ def _make_advance_fx(
     *,
     sword_pivot_480: tuple[float, float] | None = None,
     swing_scale: float = 1.0,
+    fx_scale: float = 1.0,
 ) -> tuple[dict[int, Image.Image], dict[int, tuple[int, int]]]:
     """Build 4x-supersampled cel cloak-sweep Bezier trails & ember sparks for ``advance``."""
     w, h = size
@@ -669,6 +704,17 @@ def _make_advance_fx(
         tx, ty = _rotate_pt((x, y), sword_pivot_480, rot, dx, dy)
         return (tx * sx, ty * sy)
 
+    fs = fx_scale
+
+    def ribbon(d, arc, t0, t1, steps, outer, core, col, alpha):  # noqa: ANN001
+        """Sweep ribbon whose length (t span) and widths shrink with ``fx_scale``."""
+        t1 = t0 + (t1 - t0) * fs
+        w_o = max(1.2, outer * fs) if fs != 1.0 else outer
+        w_c = max(0.6, core * fs) if fs != 1.0 else core
+        _draw_sweep_ribbon(
+            d, _bezier_samples(*arc, t0, t1, steps=steps), sx, w_o, w_c, col, alpha=alpha
+        )
+
     upper_arc = (pt(472, 336), pt(342, 412), pt(186, 444), pt(12, 396))
     lower_arc = (pt(456, 496), pt(312, 558), pt(158, 554), pt(14, 494))
 
@@ -678,10 +724,9 @@ def _make_advance_fx(
     hi = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
     gx, gy = sword_pt(3, *ADVANCE_CROSSGUARD)
-    _draw_star(
-        d, gx, gy, 15 * sx, 8 * sx, 2.2 * sx, -18, (*MUSTARD_LIGHT, 235), outline=(*INK, 200)
+    _draw_star(d, gx, gy, 15 * sx * fs, 8 * sx * fs, 2.2 * sx, -18, (*MUSTARD_LIGHT, 235), outline=(*INK, 200)
     )
-    _draw_star(d, gx, gy, 9 * sx, 4.5 * sx, 1.4 * sx, -18, (*WHITE, 250))
+    _draw_star(d, gx, gy, 9 * sx * fs, 4.5 * sx * fs, 1.4 * sx, -18, (*WHITE, 250))
     wisp = _bezier_samples(*upper_arc, 0.0, 0.28, steps=20)
     _draw_sweep_ribbon(d, wisp, sx, 3.2, 1.1, CRIMSON, alpha=210)
     layers[3] = hi.resize(size, Image.Resampling.LANCZOS)
@@ -690,53 +735,36 @@ def _make_advance_fx(
     hi = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
     gx, gy = sword_pt(4, *ADVANCE_CROSSGUARD)
-    _draw_star(d, gx, gy, 21 * sx, 11 * sx, 2.8 * sx, -18, (*IVORY, 245), outline=(*INK, 220))
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*upper_arc, 0.04, 0.44, steps=24), sx, 4.4, 1.6, CRIMSON, alpha=230
-    )
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*lower_arc, 0.0, 0.36, steps=24), sx, 3.6, 1.2, PLUM_LIGHT, alpha=215
-    )
+    _draw_star(d, gx, gy, 21 * sx * fs, 11 * sx * fs, 2.8 * sx, -18, (*IVORY, 245), outline=(*INK, 220))
+    ribbon(d, upper_arc, 0.04, 0.44, 24, 4.4, 1.6, CRIMSON, 230)
+    ribbon(d, lower_arc, 0.0, 0.36, 24, 3.6, 1.2, PLUM_LIGHT, 215)
     layers[4] = hi.resize(size, Image.Resampling.LANCZOS)
 
     # f05: sweep launch — razor-thin crimson/gold Bezier cloak trails whip forward
     hi = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*upper_arc, 0.14, 0.78, steps=36), sx, 6.2, 2.3, CRIMSON, alpha=248
-    )
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*lower_arc, 0.10, 0.72, steps=36), sx, 5.2, 1.9, CRIMSON, alpha=240
-    )
+    ribbon(d, upper_arc, 0.14, 0.78, 36, 6.2, 2.3, CRIMSON, 248)
+    ribbon(d, lower_arc, 0.10, 0.72, 36, 5.2, 1.9, CRIMSON, 240)
     u_sub = (pt(448, 366), pt(332, 434), pt(186, 462), pt(26, 418))
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*u_sub, 0.18, 0.72, steps=24), sx, 2.4, 0.9, MUSTARD_BASE, alpha=220
-    )
+    ribbon(d, u_sub, 0.18, 0.72, 24, 2.4, 0.9, MUSTARD_BASE, 220)
     layers[5] = hi.resize(size, Image.Resampling.LANCZOS)
 
     # f06: peak forward rush + (-3, 0) camera punch + tracked blade edge streak + ember sparks
     hi = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*upper_arc, 0.30, 0.98, steps=36), sx, 7.2, 2.8, CRIMSON, alpha=255
-    )
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*lower_arc, 0.26, 0.96, steps=36), sx, 6.0, 2.2, CRIMSON, alpha=250
-    )
+    ribbon(d, upper_arc, 0.30, 0.98, 36, 7.2, 2.8, CRIMSON, 255)
+    ribbon(d, lower_arc, 0.26, 0.96, 36, 6.0, 2.2, CRIMSON, 250)
     blade_arc = (
         sword_pt(6, 130, 326),
         sword_pt(6, 94, 412),
         sword_pt(6, 54, 492),
         sword_pt(6, 10, 568),
     )
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*blade_arc, 0.12, 0.96, steps=28), sx, 3.4, 1.4, MUSTARD_BASE, alpha=240
-    )
+    ribbon(d, blade_arc, 0.12, 0.96, 28, 3.4, 1.4, MUSTARD_BASE, 240)
     bx, by = sword_pt(6, 30, 530)
-    _draw_star(
-        d, bx, by, 30 * sx, 14 * sx, 3.4 * sx, -64, (*MUSTARD_LIGHT, 250), outline=(*INK, 220)
+    _draw_star(d, bx, by, 30 * sx * fs, 14 * sx * fs, 3.4 * sx, -64, (*MUSTARD_LIGHT, 250), outline=(*INK, 220)
     )
-    _draw_star(d, bx, by, 18 * sx, 7 * sx, 2.0 * sx, -64, (*WHITE, 255))
+    _draw_star(d, bx, by, 18 * sx * fs, 7 * sx * fs, 2.0 * sx, -64, (*WHITE, 255))
     embers = [
         ((355, 396), (275, 416), 2.0, MUSTARD_LIGHT),
         ((240, 428), (156, 430), 2.2, WHITE),
@@ -746,18 +774,15 @@ def _make_advance_fx(
         ((410, 476), (340, 502), 1.8, MUSTARD_LIGHT),
     ]
     for (x0, y0), (x1, y1), hw, col in embers:
-        _draw_spark_needle(d, *pt(x0, y0), *pt(x1, y1), hw * sx, (*col, 245), (*INK, 200))
+        _draw_spark_needle(
+            d, *pt(x0, y0), *pt(x0 + (x1 - x0) * fs, y0 + (y1 - y0) * fs), hw * sx, (*col, 245), (*INK, 200))
     layers[6] = hi.resize(size, Image.Resampling.LANCZOS)
 
     # f07: decelerating needle-thin wake exiting viewer-left + trailing sparks
     hi = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*upper_arc, 0.58, 1.0, steps=24), sx, 3.6, 1.3, CRIMSON, alpha=215
-    )
-    _draw_sweep_ribbon(
-        d, _bezier_samples(*lower_arc, 0.56, 1.0, steps=24), sx, 3.0, 1.1, PLUM_LIGHT, alpha=205
-    )
+    ribbon(d, upper_arc, 0.58, 1.0, 24, 3.6, 1.3, CRIMSON, 215)
+    ribbon(d, lower_arc, 0.56, 1.0, 24, 3.0, 1.1, PLUM_LIGHT, 205)
     wake = [
         ((176, 428), (104, 418), 1.5, MUSTARD_LIGHT),
         ((118, 528), (52, 508), 1.5, WHITE),
@@ -765,11 +790,31 @@ def _make_advance_fx(
         ((210, 542), (144, 536), 1.4, MUSTARD_LIGHT),
     ]
     for (x0, y0), (x1, y1), hw, col in wake:
-        _draw_spark_needle(d, *pt(x0, y0), *pt(x1, y1), hw * sx, (*col, 220), (*INK, 175))
+        _draw_spark_needle(
+            d, *pt(x0, y0), *pt(x0 + (x1 - x0) * fs, y0 + (y1 - y0) * fs), hw * sx, (*col, 220), (*INK, 175))
     layers[7] = hi.resize(size, Image.Resampling.LANCZOS)
 
     shake = {6: (-3, 0), 7: (1, 0)}
     return layers, shake
+
+
+def blend_trail(frame: Image.Image, ghost: Image.Image, amount: float) -> Image.Image:
+    """Short temporal trail: mix the previous frame's pose in, only where the pose moved.
+
+    ``amount`` (0..1) is the peak ghost opacity; the mask is the softened per-pixel difference,
+    so static pixels (and the pinned body) stay bit-identical and nothing is stretched.
+    """
+    from PIL import ImageFilter
+
+    a = np.asarray(frame, dtype=np.float32)
+    g = np.asarray(ghost, dtype=np.float32)
+    diff = np.abs(a[..., :3] - g[..., :3]).max(axis=2)
+    m = Image.fromarray(np.clip(diff * 6.0, 0, 255).astype(np.uint8), "L")
+    m = m.filter(ImageFilter.GaussianBlur(1.0))
+    mk = (np.asarray(m, dtype=np.float32) / 255.0 * amount)[..., None]
+    out = a * (1.0 - mk) + g * mk
+    out[..., 3] = a[..., 3]
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), mode=frame.mode)
 
 
 def build_roster_crops(
@@ -809,6 +854,10 @@ def compose_roster_fx(
     joints_path: Path | None = None,
     crops_out: Path | None = None,
     swing_scale: float = 1.0,
+    fx_scale: float = 1.0,
+    tight_warp: bool = False,
+    trail: float = 0.0,
+    cloak_scale: float | None = None,
 ) -> Path:
     """Decode idle frames, optionally warp shield/cloak/arm, composite cel FX, encode OGV."""
     out_ogv.parent.mkdir(parents=True, exist_ok=True)
@@ -828,6 +877,7 @@ def compose_roster_fx(
             joints = load_joints(jp, frame_size)
 
         last = frames_count - 1
+        c_scale = swing_scale if cloak_scale is None else cloak_scale
         if kind == "block":
             piv_480: tuple[float, float] | None = None
             if warp and joints is not None:
@@ -855,7 +905,10 @@ def compose_roster_fx(
                 sp = joints["Relb"]
                 s_piv_480 = (sp[0] * (480.0 / frame_size[0]), sp[1] * (640.0 / frame_size[1]))
             fx_layers, shake = _make_advance_fx(
-                frame_size, sword_pivot_480=s_piv_480, swing_scale=swing_scale
+                frame_size,
+                sword_pivot_480=s_piv_480,
+                swing_scale=swing_scale,
+                fx_scale=fx_scale,
             )
             crop_box = (0, 220, 480, 620)
             sel = [0, 4, 5, 6, 7, 8, 10, last] if warp else [0, 3, 4, 5, 6, 7, 8, last]
@@ -888,9 +941,19 @@ def compose_roster_fx(
                         ADVANCE_SWORD_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), swing_scale
                     )
                     c_key = scale_key(
-                        ADVANCE_CLOAK_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), swing_scale
+                        ADVANCE_CLOAK_WARP_KEYS.get(idx, (0.0, 0.0, 0.0)), c_scale
                     )
-                    frame = warp_advance_frame(frame, joints, s_key, c_key)
+                    base_frame = frame
+                    frame = warp_advance_frame(frame, joints, s_key, c_key, tight=tight_warp)
+                    if trail > 0.0 and idx >= 1 and tight_warp:
+                        prev_s = scale_key(
+                            ADVANCE_SWORD_WARP_KEYS.get(idx - 1, (0.0, 0.0, 0.0)), swing_scale
+                        )
+                        prev_c = scale_key(
+                            ADVANCE_CLOAK_WARP_KEYS.get(idx - 1, (0.0, 0.0, 0.0)), c_scale
+                        )
+                        ghost = warp_advance_frame(base_frame, joints, prev_s, prev_c, tight=True)
+                        frame = blend_trail(frame, ghost, trail)
             dx, dy = shake.get(idx, (0, 0))
             if dx or dy:
                 frame = fx_over_idle.shift_clamp(frame, dx, dy)
@@ -960,6 +1023,29 @@ def main(argv: list[str] | None = None) -> int:
         default=1.0,
         help="Multiply the --warp rot/dx/dy keyframes for block and advance (default 1.0)",
     )
+    parser.add_argument(
+        "--fx-scale",
+        type=float,
+        default=1.0,
+        help="Shrink/shorten the advance effects (ribbon length+width, stars, embers); 1.0 = as is",
+    )
+    parser.add_argument(
+        "--cloak-scale",
+        type=float,
+        default=None,
+        help="advance: swing scale for the cloak/left hand only (default: same as --swing-scale)",
+    )
+    parser.add_argument(
+        "--tight-warp",
+        action="store_true",
+        help="advance: narrower feathers, orange-background guard, freer right cloak edge",
+    )
+    parser.add_argument(
+        "--trail",
+        type=float,
+        default=0.0,
+        help="advance with --tight-warp: peak opacity (0..1) of a one-frame-back pose trail",
+    )
     parser.add_argument("--block-idle", type=Path, default=DEFAULT_BLOCK_IDLE)
     parser.add_argument("--advance-idle", type=Path, default=DEFAULT_ADVANCE_IDLE)
     parser.add_argument("--block-joints", type=Path, default=DEFAULT_BLOCK_JOINTS)
@@ -1007,6 +1093,10 @@ def main(argv: list[str] | None = None) -> int:
             joints_path=args.advance_joints,
             crops_out=advance_crops,
             swing_scale=args.swing_scale,
+            fx_scale=args.fx_scale,
+            tight_warp=args.tight_warp,
+            trail=args.trail,
+            cloak_scale=args.cloak_scale,
         )
         print(f"fx-over-idle-roster: wrote {out_a}")
     return 0
