@@ -321,6 +321,8 @@ run_step "HUD strip icons headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/hud_strip_icons_smoke.gd
 run_step "Enemy card glyphs headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/enemy_card_glyphs_smoke.gd
+run_step "Rails icons headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/rails_icons_smoke.gd
 run_step "Clip player headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/clip_player_smoke.gd
 run_step "Card frames headless smoke" \

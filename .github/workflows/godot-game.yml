@@ -222,6 +222,9 @@ jobs:
       - name: Enemy card glyphs headless smoke
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://tests/enemy_card_glyphs_smoke.gd
 
+      - name: Rails icons headless smoke
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://tests/rails_icons_smoke.gd
+
       - name: Clip player headless smoke
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://tests/clip_player_smoke.gd
 
