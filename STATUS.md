@@ -303,3 +303,5 @@ merged.
 - Scarlett hand pass 8 shortens the palm-to-forearm transition. Crop and scene previews await owner review.
 
 - Scarlett hand pass 9 lengthens the little finger with a bend at the middle joint. Review pending.
+
+- Art-lab includes the saved concept batches, Scarlett hand candidates and Krita handoff.
