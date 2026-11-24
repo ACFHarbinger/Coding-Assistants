@@ -2,6 +2,7 @@
 
 #include "rules_core/catalog.hpp"
 #include "rules_core/encounter.hpp"
+#include "rules_core/profile.hpp"
 #include "rules_core/rules_state.hpp"
 #include "rules_core/run.hpp"
 
@@ -75,6 +76,10 @@ struct SimConfig {
 	/// 16-hex FNV-1a over the exact content files loaded (cards, deck, encounter/run).
 	/// Written into the replay header so a replay pins its content version (#163).
 	std::string content_version;
+	/// Frozen meta snapshot written into the replay header (#163, loaded from
+	/// --profile in #170). Defaults to the empty profile; the sim does not
+	/// read it yet, it only freezes it, so replays stay deterministic.
+	ProfileState profile = default_profile();
 	HookModel hook_model = HookModel::Off;
 	/// Recorded on hook JSONL rows. Empty when `hook_model` is `Off`.
 	std::string hook_model_label;

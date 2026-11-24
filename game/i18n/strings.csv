@@ -93,6 +93,28 @@ ui.settings.confirm_end_turn,Confirm end turn
 ui.settings.window.windowed,Windowed
 ui.settings.window.fullscreen,Exclusive Fullscreen
 ui.apply,Apply
+ui.icon.hp,HP
+ui.icon.energy,Energy
+ui.icon.energy_next,Next energy
+ui.icon.deck,Deck
+ui.icon.discard,Discard
+ui.icon.draw,Draw
+ui.icon.block,Block
+ui.icon.stance_flip,Stance flip
+ui.icon.face_composure,Composure
+ui.icon.face_neutral,Neutral
+ui.icon.face_abandon,Abandon
+ui.icon.allure,Allure
+ui.icon.allure_down,Allure down
+ui.icon.cost,Cost
+ui.icon.damage,Damage
+ui.icon.multi_hit,Multi-hit
+ui.icon.debuff,Debuff
+ui.icon.buff,Buff
+ui.icon.attack_block,Attack + Block
+ui.icon.charge,Charge
+ui.icon.target_single,Single target
+ui.icon.target_all,All targets
 card.target.single_enemy,Single Enemy
 card.target.self,Self
 card.target.all_enemies,All Enemies

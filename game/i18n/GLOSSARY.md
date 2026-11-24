@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (86), `card.` (105), `battle.` (49). Total keys: 240.
+Prefixes present: `ui.` (116), `card.` (89), `battle.` (79). Total keys: 284.
 
 ## ui.
 
@@ -60,6 +60,12 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.card_browser.manifest | Manifest ID: %s | |
 | ui.card_browser.deck.start | Starting deck: %d | |
 | ui.card_browser.deck.full | Full deck: %d | |
+| ui.card_browser.clip.title | Idle Clip | |
+| ui.card_browser.clip.pause | Pause | |
+| ui.card_browser.clip.play | Play | |
+| ui.card_browser.clip.variant | Take: %s | |
+| ui.card_browser.clip.meta | %dx%d · %df @ %dfps · loop | |
+| ui.card_browser.clip.id | Clip: %s | |
 | ui.settings.title | Settings | |
 | ui.settings.display | Display | |
 | ui.settings.audio | Audio | |
@@ -101,6 +107,28 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.format.separator |  ·  | |
 | ui.format.effect_line | %s %s | |
 | ui.format.version | %s · %s | |
+| ui.icon.hp | HP | |
+| ui.icon.energy | Energy | |
+| ui.icon.energy_next | Next energy | |
+| ui.icon.deck | Deck | |
+| ui.icon.discard | Discard | |
+| ui.icon.draw | Draw | |
+| ui.icon.block | Block | |
+| ui.icon.stance_flip | Stance flip | |
+| ui.icon.face_composure | Composure | |
+| ui.icon.face_neutral | Neutral | |
+| ui.icon.face_abandon | Abandon | |
+| ui.icon.allure | Allure | |
+| ui.icon.allure_down | Allure down | |
+| ui.icon.cost | Cost | |
+| ui.icon.damage | Damage | |
+| ui.icon.multi_hit | Multi-hit | |
+| ui.icon.debuff | Debuff | |
+| ui.icon.buff | Buff | |
+| ui.icon.attack_block | Attack + Block | |
+| ui.icon.charge | Charge | |
+| ui.icon.target_single | Single target | |
+| ui.icon.target_all | All targets | |
 
 ## card.
 

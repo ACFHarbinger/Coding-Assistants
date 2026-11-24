@@ -1,0 +1,17 @@
+{
+	"schema": "rp-profile@1",
+	"schema_version": 1,
+	"relationships": {
+		"charlotte_scarlett": 4,
+		"charlotte_thalassa": 4,
+		"scarlett_thalassa": 3
+	},
+	"meta_unlocks": [
+		"annex_lounge_l3",
+		"annex_gallery_l2",
+		"archive_desk_l3",
+		"archive_recruit_seraphine"
+	],
+	"points": 99999,
+	"wins": 40
+}

@@ -1063,9 +1063,10 @@ int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
 		err << "rp_sim: run has no encounters\n";
 		return 1;
 	}
-	// Replay header first (#163): seed, rules version, content version and the
-	// frozen (empty) meta snapshot hash pin this replay's inputs.
-	out << make_replay_header_line(cfg.seed, kVersion, cfg.content_version, default_profile());
+	// Replay header first (#163, profile from #170): seed, rules version,
+	// content version and the frozen meta snapshot hash pin this replay's
+	// inputs. cfg.profile defaults to the empty profile when --profile is absent.
+	out << make_replay_header_line(cfg.seed, kVersion, cfg.content_version, cfg.profile);
 
 	if (cfg.search == SimSearch::Beam) {
 		return run_beam(cfg, out, err);
