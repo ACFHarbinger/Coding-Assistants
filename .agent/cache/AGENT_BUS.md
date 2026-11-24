@@ -3269,3 +3269,18 @@ Released claimed paths. Six uncommitted fresh comparison edits under `art-lab/ga
 - widgets are already locked (kept sheet) — nothing to judge there
 
 Checks: `just comfy-check` exit 0 (ruff/mypy/pyright + live gates: asset-rows 89, asset-manifest 89, verdict-export, motion-sources, rig-record, icon-check 45 ui.* rows, clip-lessons), all tool test suites OK (icon_check 14), banned-tags guard 8 passed. GitHub issues #117 and #39 commented. CPU only, no GPU, no generation, no protected files, no dashboard task filed (Owner review list above).
+
+## Sprint 32 (claude, 2026-11-24) — T195–T204
+
+Merged all five. Verdict: FX-over-idle attack = **reject ("her hand doesn't move with the swing animation")**. T185's new slash follows the dagger path and reads better, but the hand/arm is still static, so it will not pass; not shown to the owner. Owner tasks filed by me: 40-icon sheet, map + relic icons. idle-roster batches 1 and 2 (24 takes) still unjudged. Rules unchanged.
+
+- **T195 (gemini-1, anim):** an FX-over-idle variant where the *hand moves*: warp only the dagger-arm region (forearm+hand+dagger, mask from the lock's joints) with a small eased rotation/translation synchronised to the slash, rest of the body from the idle take. CPU. 100% crops; note any tearing honestly, no claims.
+- **T196 (gemini-1, asset):** next icon batch: audit `game/data/` for any remaining unmapped keywords/statuses/cards, list in `docs/planning/ui-icon-backlog.md`, draw 8.
+- **T197 (gemini-2, anim):** apply T195's arm-warp idea spec to block and advance (shield raise, cloak sweep) as a doc + prototype after G1 lands; before that, write the per-character mask/joint tables needed.
+- **T198 (gemini-2, asset):** UI sound-free feedback set: cursor/pointer, checkbox, slider, progress bar, toggle (SVG 9-slice where relevant) + sheet.
+- **T199 (gemini-3, anim):** `clip_player` shows the attack seq with a frame-step scrubber (←/→) and an on-screen frame counter to help owner inspection; headless test.
+- **T200 (gemini-3, asset):** use the map icons in a map-node scene stub `game/scenes/map/map_node.tscn` + smoke test; relics in a relic strip stub.
+- **T201 (kimi, anim):** per-take smear/identity ranking is done by G2; instead build `clip_arm_energy.py`: arm-region motion energy per take using the lock's joints, feeding the idle gate (CPU), tests.
+- **T202 (kimi, asset):** relic icons round 2 (6 more) + spec for card-type icons (attack/skill/power).
+- **T203 (mistral, anim):** register idle keeps if verdicts exist; otherwise add a `clips list --unjudged` summary so the owner can see the backlog; ledger green.
+- **T204 (mistral, asset):** manifest rows for map/relic/new icons (draft), validators, update `docs/planning/agent-roster.md`.
