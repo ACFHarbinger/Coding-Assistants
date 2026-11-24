@@ -67,7 +67,7 @@ Anything else Afonso asks, on `main`, under the same rules.
 - **Never push.** The owner merges and pushes.
 - **Path-scoped commits only**, of files you created or edited for these jobs. One commit per job.
 - **Leave other agents' uncommitted files alone** in every worktree and in the main checkout. Right now the main checkout has `.agent/cache/AGENT_BUS.md` modified (the bus, left uncommitted by design) and several untracked briefs in `.agent/prompts/briefs/` (Codex handles committing briefs). Don't commit or delete them.
-- **Protected filter files are off-limits**: `config/banned_tags.txt`, `pipeline/src/filter/banned_tags.py`, `pipeline/tests/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, and anything else that screens prompts, tags, captions or datasets. Never create, edit, move or delete them, and never quote or restate the deny list. Kimi and Mistral own them.
+- **Protected filter files are off-limits**: `config/banned_tags.txt`, `pipeline/src/filter/banned_tags.py`, `pipeline/test/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, and anything else that screens prompts, tags, captions or datasets. Never create, edit, move or delete them, and never quote or restate the deny list. Kimi and Mistral own them.
 - **Owner go is required before** any download, install, service call (beyond web search and page reading), generation or purchase.
 - **Docs hold guidelines, not rules.** New rules come only from the owner, in AGENTS.md. Don't attribute a decision to Afonso that he didn't make.
 - **No minor-related themes** anywhere. All characters are clearly adult women. No personal details about collaborators in docs or comments.

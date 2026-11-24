@@ -297,7 +297,7 @@ Briefs live under `.agent/prompts/briefs/`. Some older allure briefs are already
 
 ## Do not touch
 
-- `config/banned_tags.txt`, `pipeline/src/filter/banned_tags.py`, `pipeline/tests/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, and any other prompt/tag/caption/dataset screening files (Kimi / Mistral).
+- `config/banned_tags.txt`, `pipeline/src/filter/banned_tags.py`, `pipeline/test/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, and any other prompt/tag/caption/dataset screening files (Kimi / Mistral).
 - Other agents' dirty files, including the main-checkout bus and untracked briefs listed above.
 - The live ComfyUI on GPU 0 / port 8188 and the Image-Toolkit process using that GPU.
 - T2 images as inputs, including `sparring-kiss.jpg` until a T1 replacement is locked, and examples 23 and 31.

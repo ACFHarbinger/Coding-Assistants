@@ -27,7 +27,7 @@ smoke:
 # Run the pipeline/ tests and config check. The package is `pipeline.src`, run from the repo root (needs PyYAML).
 pipeline:
     @echo -e "{{cyan}}Running pipeline tests (pipeline/)...{{reset}}"
-    python3 -m unittest discover -s pipeline/tests
+    python3 -m unittest discover -s pipeline/test
     python3 -m pipeline.src check-config
 
 # GPU-free synthetic stitch/extractor harness (issue #137). Standard library only.

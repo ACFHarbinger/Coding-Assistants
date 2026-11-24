@@ -13,7 +13,7 @@ guidance, not rules.
 - `config/banned_tags.txt`: the deny list. It is the only place the banned
   terms are written down. Don't copy, quote or restate them anywhere else.
 - `pipeline/src/filter/banned_tags.py`
-- `pipeline/tests/test_banned_tags.py`
+- `pipeline/test/test_banned_tags.py`
 - `tools/ci/banned_tags_owners.py`
 
 **Who may change them:** Kimi, Mistral and Rogue Play, each only with the
@@ -33,7 +33,7 @@ commit-msg hook `tools/ci/banned_tags_owners.py` checks both;
 `.github/CODEOWNERS` covers the same files. Install the hooks with
 `pre-commit install` (it installs the pre-commit and commit-msg hooks).
 
-**Guard test:** `pipeline/tests/test_banned_tags.py` runs locally and in the
+**Guard test:** `pipeline/test/test_banned_tags.py` runs locally and in the
 local pre-commit hook only. It skips itself on CI and cloud runners; don't add
 it to any CI workflow.
 

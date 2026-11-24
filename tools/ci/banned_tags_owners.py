@@ -38,7 +38,7 @@ from pipeline.src.filter import banned_tags  # noqa: E402
 PROTECTED = (
     Path(banned_tags.DENY_FILE).resolve().relative_to(REPO_ROOT).as_posix(),
     "pipeline/src/filter/banned_tags.py",
-    "pipeline/tests/test_banned_tags.py",
+    "pipeline/test/test_banned_tags.py",
     "tools/ci/banned_tags_owners.py",
 )
 ALLOWED_AUTHOR = re.compile(r"kimi|mistral|rogue[-_ ]play|afonso|acfharbinger", re.IGNORECASE)

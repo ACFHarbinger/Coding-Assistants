@@ -57,7 +57,7 @@ repos:
       - id: banned-tags-guard
         name: Banned-tag guard test (local only)
         language: system
-        entry: python3 -m unittest pipeline.tests.test_banned_tags
+        entry: python3 -m unittest pipeline.test.test_banned_tags
         pass_filenames: false
         always_run: true
         stages: [pre-commit]

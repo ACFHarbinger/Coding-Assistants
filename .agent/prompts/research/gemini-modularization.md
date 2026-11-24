@@ -75,7 +75,7 @@ For each approved step, in order:
 - **Never touch, and never move, the protected filter files or anything that screens prompts, tags, captions or datasets.** Exclude these from every move:
   - `config/banned_tags.txt`
   - the whole `pipeline/src/filter/` (`banned_tags.py`, `enrich_job.py`)
-  - `pipeline/tests/test_banned_tags.py`
+  - `pipeline/test/test_banned_tags.py`
   - `tools/ci/banned_tags_owners.py` (and the pre-commit and CODEOWNERS entries that point at it)
   - any caption, tag or dataset screening code you find
 

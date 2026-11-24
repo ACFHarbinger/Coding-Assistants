@@ -128,7 +128,7 @@ Rogue Play (Fernandes's) will create the chat check-in routines on its new accou
 - **Owner go is required before** anything that downloads, installs, calls a service or pushes. That includes creating the GitHub Project and running the setup script against the real API the first time (dry-run first, then ask, listing exactly what it creates). Exceptions:
   - **ntfy is pre-approved** to install.
   - **`gh auth refresh -s project` must be run by Afonso himself.** Agents never handle tokens.
-- **Never touch `config/banned_tags.txt` or the filter files** (`pipeline/src/filter/banned_tags.py`, `pipeline/tests/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`) or any screening code. Kimi and Mistral own them. Never quote the deny list.
+- **Never touch `config/banned_tags.txt` or the filter files** (`pipeline/src/filter/banned_tags.py`, `pipeline/test/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`) or any screening code. Kimi and Mistral own them. Never quote the deny list.
 - **Privacy:** the project is private. No personal details about collaborators in issues, comments or notifications. Keep ntfy messages short and neutral, since they show on a lock screen.
 - Per the roster: one `STATUS.md` row and one CHANGELOG bullet per task, and a release block on the bus ending with `Owner review:` (paths plus what to judge).
 

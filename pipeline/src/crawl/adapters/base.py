@@ -5,7 +5,7 @@ Adapters translate one listing page of a booru API into normalised
 and matched by exact whole-tag equality everywhere downstream (§10.2).
 
 The transport is injectable: production uses :class:`UrllibTransport`, tests
-use recorded fixtures under ``pipeline/tests/fixtures/crawl/`` and never open
+use recorded fixtures under ``pipeline/test/fixtures/crawl/`` and never open
 a socket. Error messages must never carry credential query parameters — use
 :func:`safe_url` when mentioning a URL.
 """

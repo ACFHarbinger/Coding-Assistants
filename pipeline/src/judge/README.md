@@ -16,5 +16,5 @@ and shortcut probes.
 python3 -m pipeline.src.judge audit
 python3 -m pipeline.src.judge benchmark
 python3 -m pipeline.src.judge report --out docs/planning/learned-judge-stage0-1-report.md
-python3 -m unittest pipeline/tests/test_learned_judge.py -v
+python3 -m unittest pipeline.test.test_learned_judge -v
 ```

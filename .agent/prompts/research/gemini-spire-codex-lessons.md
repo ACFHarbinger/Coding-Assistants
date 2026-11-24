@@ -63,7 +63,7 @@ Short paraphrases only. Don't paste blocks of their code or data.
 - **Never push. No merges.** Only the owner merges and pushes.
 - Work only in your worktree, on `agent/gemini`. **Claim your files on the bus first**, in the main checkout's `.agent/cache/AGENT_BUS.md`, after reading `git show main:STATUS.md`. Make path-scoped commits only (`git add <exact paths>`, never `-A` or `.`).
 - **Leave other agents' dirty or uncommitted files alone.** Don't stop, revert or interfere with their work. Write disagreements on the bus.
-- **Never touch the protected filter files**: `config/banned_tags.txt`, `pipeline/src/filter/` (including `banned_tags.py`), `pipeline/tests/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, or anything that screens prompts, tags, captions or datasets. Kimi and Mistral own them. Never quote the deny list.
+- **Never touch the protected filter files**: `config/banned_tags.txt`, `pipeline/src/filter/` (including `banned_tags.py`), `pipeline/test/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, or anything that screens prompts, tags, captions or datasets. Kimi and Mistral own them. Never quote the deny list.
 - **Owner go is required before** any download, install, generation, purchase or service call. Web search and page reading are fine.
 - **Docs hold guidelines, not rules.** Don't attribute decisions to the owner.
 - **No minor-related themes** in anything you write.

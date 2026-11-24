@@ -93,7 +93,7 @@ Use the path given in the bus post if it differs. Run, from the main checkout:
 
 - **Never push.** Only the owner merges and pushes. You work in the main checkout on `main`, as the roster gives you. Make path-scoped commits only, of files you created or edited.
 - **Leave other agents' dirty or uncommitted files alone.** Don't stop, revert or interfere with another agent's work. If you disagree, say so on the bus.
-- **Protected filter files are off-limits:** `config/banned_tags.txt`, `pipeline/src/filter/` (including `banned_tags.py`), `pipeline/tests/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, and anything that screens prompts, tags, captions or datasets. Kimi and Mistral own them. Never quote the deny list.
+- **Protected filter files are off-limits:** `config/banned_tags.txt`, `pipeline/src/filter/` (including `banned_tags.py`), `pipeline/test/test_banned_tags.py`, `tools/ci/banned_tags_owners.py`, and anything that screens prompts, tags, captions or datasets. Kimi and Mistral own them. Never quote the deny list.
 - **Owner go is required before** any download, install, generation, purchase or service call beyond web search and page reading. Buying or installing the reference games is not approved. Research them from public sources.
 - **Docs hold guidelines, not rules.** Every option is a proposal. Don't attribute a decision to Afonso that he didn't make.
 - **No minor-related themes** anywhere in the research. Don't put personal details about anyone in the docs.

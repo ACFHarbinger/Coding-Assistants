@@ -7,5 +7,5 @@
 # once those GitHub accounts exist; until then the owner reviews.
 /config/banned_tags.txt  @ACFHarbinger
 /pipeline/src/filter/banned_tags.py  @ACFHarbinger
-/pipeline/tests/test_banned_tags.py  @ACFHarbinger
+/pipeline/test/test_banned_tags.py  @ACFHarbinger
 /tools/ci/banned_tags_owners.py  @ACFHarbinger
