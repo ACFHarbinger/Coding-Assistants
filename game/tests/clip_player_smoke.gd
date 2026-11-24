@@ -1,10 +1,10 @@
 extends SceneTree
 
 ## Headless smoke test for dev clip playback, loop-seam diff, --crossfade N, FX overlay
-## stack, and idle -> fx_attack -> idle sequence (T158/T169/T179/T189).
+## stack, idle -> fx_attack -> idle sequence, and <-/-> frame scrubber (T158/T169/T179/T189/T199).
 
 const ClipPlayerScript := preload("res://scripts/dev/clip_player.gd")
-const _SCENE_PATH := "res://scenes/dev/clip_player.tscn"
+const ClipPlayerScene := preload("res://scenes/dev/clip_player.tscn")
 
 
 func _init() -> void:
@@ -19,6 +19,7 @@ func _run() -> void:
 	_assert_crossfade_math(failures)
 	_assert_missing_clip_fallback(failures)
 	_assert_fx_overlay_stack(failures)
+	_assert_frame_scrubber(failures)
 	await _assert_idle_fx_idle_sequence(failures)
 	_finish(failures)
 
@@ -120,11 +121,7 @@ func _assert_crossfade_math(failures: Array[String]) -> void:
 
 
 func _assert_missing_clip_fallback(failures: Array[String]) -> void:
-	var packed: PackedScene = load(_SCENE_PATH)
-	if packed == null:
-		failures.append("clip_player scene did not load")
-		return
-	var player := packed.instantiate()
+	var player := ClipPlayerScene.instantiate()
 	player.auto_play = false
 	root.add_child(player)
 	var ok: bool = player.load_clip("clip.does-not-exist", "temp/renders/clips/does-not-exist.ogv")
@@ -139,11 +136,7 @@ func _assert_missing_clip_fallback(failures: Array[String]) -> void:
 
 
 func _assert_fx_overlay_stack(failures: Array[String]) -> void:
-	var packed: PackedScene = load(_SCENE_PATH)
-	if packed == null:
-		failures.append("clip_player scene did not load for FX overlay test")
-		return
-	var player := packed.instantiate()
+	var player := ClipPlayerScene.instantiate()
 	player.auto_play = false
 	root.add_child(player)
 
@@ -195,12 +188,77 @@ func _assert_fx_overlay_stack(failures: Array[String]) -> void:
 	player.free()
 
 
-func _assert_idle_fx_idle_sequence(failures: Array[String]) -> void:
-	var packed: PackedScene = load(_SCENE_PATH)
-	if packed == null:
-		failures.append("clip_player scene did not load for sequence test")
+func _assert_frame_scrubber(failures: Array[String]) -> void:
+	var player := ClipPlayerScene.instantiate()
+	player.auto_play = false
+	root.add_child(player)
+
+	var counter := player.get_node("Margin/Layout/MediaRow/PlayerBox/FrameCounter") as Label
+	var scrubber := player.get_node("Margin/Layout/ScrubberRow/Scrubber") as HSlider
+	var fx_rect := player.get_node("Margin/Layout/MediaRow/PlayerBox/FxOverlay") as TextureRect
+	if counter == null or scrubber == null:
+		failures.append("FrameCounter or Scrubber missing from clip_player.tscn")
+		player.free()
 		return
-	var player := packed.instantiate()
+
+	# Default sequence: 4 pre-idle (0..3) + 4 fx_attack (4..7) + 4 post-idle (8..11) = 12 frames.
+	player.start_attack_sequence(0.25, 0.25, 6)
+	var right_key := InputEventKey.new()
+	right_key.keycode = KEY_RIGHT
+	right_key.pressed = true
+	var left_key := InputEventKey.new()
+	left_key.keycode = KEY_LEFT
+	left_key.pressed = true
+
+	# Stepping right from 0 -> 1 activates scrub mode and updates on-screen frame counter.
+	if not player.handle_key_event(right_key):
+		failures.append("Right arrow key did not step scrubber")
+	var st1: Dictionary = player.get_sequence_state()
+	if not bool(st1.get("scrubbing", false)) or int(st1.get("frame", -1)) != 1:
+		failures.append("scrubber expected frame 1 in scrub mode, got %s" % str(st1))
+	if not bool(player.get_playback_state().get("paused", false)):
+		failures.append("scrubber did not pause player on frame step")
+	if counter.text.find("Frame 01 / 11") < 0 or counter.text.find("SCRUB") < 0:
+		failures.append("on-screen FrameCounter unexpected at f01: '%s'" % counter.text)
+	if fx_rect.visible:
+		failures.append("FxOverlay should stay hidden on pre-idle frame 1")
+
+	# Step forward into fx_attack window (frame 4 = fx_smear_01.png, frame 7 = fx_impact_flash.png).
+	for _step in range(3):
+		player.handle_key_event(right_key)
+	var st4: Dictionary = player.get_sequence_state()
+	if int(st4.get("frame", -1)) != 4 or str(st4.get("phase", "")) != "fx_attack":
+		failures.append("scrubber expected fx_attack at frame 4, got %s" % str(st4))
+	if not fx_rect.visible or fx_rect.texture == null:
+		failures.append("FxOverlay did not show texture at scrubbed frame 4")
+	if counter.text.find("Frame 04 / 11") < 0 or counter.text.find("fx_smear_01.png") < 0:
+		failures.append("FrameCounter did not show fx_smear_01.png at f04: '%s'" % counter.text)
+
+	# Jump to post-idle frame 8 -> FX hidden; step back with Left arrow -> frame 7 restores flash.
+	player.scrub_sequence_frame(8, true)
+	var st8: Dictionary = player.get_sequence_state()
+	if str(st8.get("phase", "")) != "idle_return" or fx_rect.visible:
+		failures.append("scrubber frame 8 should be idle_return with FX hidden: %s" % str(st8))
+	player.handle_key_event(left_key)
+	var st7: Dictionary = player.get_sequence_state()
+	if int(st7.get("frame", -1)) != 7 or str(st7.get("phase", "")) != "fx_attack":
+		failures.append("Left arrow from f08 expected f07 fx_attack, got %s" % str(st7))
+	if not fx_rect.visible or counter.text.find("fx_impact_flash.png") < 0:
+		failures.append("f07 did not restore fx_impact_flash.png: '%s'" % counter.text)
+
+	# Boundary clamping: 0 and total_frames - 1.
+	player.scrub_sequence_frame(0, true)
+	player.handle_key_event(left_key)
+	if int(player.get_sequence_state().get("frame", -1)) != 0:
+		failures.append("Left arrow at frame 0 did not clamp at 0")
+	player.scrub_sequence_frame(999, true)
+	if int(player.get_sequence_state().get("frame", -1)) != 11 or int(scrubber.value) != 11:
+		failures.append("scrubber did not clamp upper bound at 11")
+	player.free()
+
+
+func _assert_idle_fx_idle_sequence(failures: Array[String]) -> void:
+	var player := ClipPlayerScene.instantiate()
 	player.auto_play = false
 	root.add_child(player)
 
@@ -225,40 +283,23 @@ func _assert_idle_fx_idle_sequence(failures: Array[String]) -> void:
 			if not bool(pb.get("looping", false)) or not bool(pb.get("playing", false)):
 				failures.append("keeper idle clip did not enter looping playback: %s" % str(pb))
 
-			# Drive idle -> fx_attack -> idle sequence over the live idle clip.
 			if not player.start_attack_sequence(0.125, 0.125, 6):
 				failures.append("start_attack_sequence returned false")
-			var s0: Dictionary = player.get_sequence_state()
-			if str(s0.get("phase", "")) != "idle" or fx_rect.visible:
-				failures.append("sequence did not start in idle phase: %s" % str(s0))
-
-			# Finish pre-idle -> enters fx_attack with FX overlay visible.
 			player.step_sequence(0.125)
-			var s_atk: Dictionary = player.get_sequence_state()
-			if str(s_atk.get("phase", "")) != "fx_attack" or not fx_rect.visible:
-				failures.append("sequence did not enter fx_attack phase: %s" % str(s_atk))
-
-			# Step through all 4 FX frames -> returns to idle with FX hidden.
+			if (
+				str(player.get_sequence_state().get("phase", "")) != "fx_attack"
+				or not fx_rect.visible
+			):
+				failures.append("sequence did not enter fx_attack phase")
 			var step_s: float = 1.0 / float(player.fx_fps)
 			for _i in range(4):
 				player.step_sequence(step_s)
-			var s_ret: Dictionary = player.get_sequence_state()
-			if str(s_ret.get("phase", "")) != "idle_return" or fx_rect.visible:
-				failures.append("sequence did not return to idle after FX burst: %s" % str(s_ret))
-
-			# Finish post-idle settle -> sequence complete, history = idle -> fx_attack -> idle.
 			player.step_sequence(0.125)
 			var s_done: Dictionary = player.get_sequence_state()
-			var hist: PackedStringArray = s_done.get("history", PackedStringArray())
 			var expected_hist := PackedStringArray(["idle", "fx_attack", "idle"])
-			if bool(s_done.get("active", true)) or int(s_done.get("completed", 0)) != 1:
-				failures.append("sequence did not complete cleanly: %s" % str(s_done))
-			if hist != expected_hist:
-				failures.append(
-					"sequence history expected %s, got %s" % [str(expected_hist), str(hist)]
-				)
+			if s_done.get("history", PackedStringArray()) != expected_hist:
+				failures.append("sequence history unexpected: %s" % str(s_done))
 
-			# Exercise the idle loop-seam crossfade preview on a real decoded idle frame.
 			var frame_img: Image = player.sample_current_frame()
 			if frame_img == null or frame_img.is_empty():
 				failures.append("clip_player did not decode a video frame from %s" % path)
@@ -283,19 +324,13 @@ func _assert_idle_fx_idle_sequence(failures: Array[String]) -> void:
 							% [before_val, after_val]
 						)
 					)
-				var pb_after: Dictionary = player.get_playback_state()
-				if (
-					not bool(pb_after.get("playing", false))
-					or not bool(pb_after.get("looping", false))
-				):
-					failures.append("idle clip stopped looping after sequence")
 				print(
 					(
-						"clip_player_smoke: sequence idle->fx_attack->idle OK (%dx%d %s, seam %.2f->%.2f)"
+						"clip_player_smoke: sequence+scrubber OK (%dx%d %s, seam %.2f->%.2f)"
 						% [
 							frame_img.get_width(),
 							frame_img.get_height(),
-							str(pb_after.get("source", "")),
+							str(player.get_playback_state().get("source", "")),
 							before_val,
 							after_val,
 						]

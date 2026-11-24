@@ -1,10 +1,10 @@
 extends Control
 
 ## Dev clip playback scene for Roadmap P2-7 (T158, --crossfade N T169, FX overlay T179,
-## idle -> fx_attack -> idle sequence T189).
+## idle -> fx_attack -> idle sequence T189, frame-step scrubber <-/-> + counter T199).
 ## Loads an .ogv clip by manifest ID (falling back to a local dev fixture path),
-## loops playback with a loop-seam crossfade preview, and plays a key-triggered or
-## sequenced FX attack overlay stack (idle -> fx_attack -> idle) over the looping idle clip.
+## loops playback with a loop-seam crossfade preview, plays a key-triggered or
+## sequenced FX attack overlay stack, and supports <-/-> frame-step scrubbing.
 
 const Manifest := preload("res://scripts/ui/asset_manifest.gd")
 
@@ -58,18 +58,33 @@ var _seq_post_s: float = 0.25
 var _seq_history: PackedStringArray = PackedStringArray()
 var _seq_completed: int = 0
 
+var _scrub_active: bool = false
+var _scrub_frame: int = 0
+var _updating_slider: bool = false
+
 @onready var _player: VideoStreamPlayer = $Margin/Layout/MediaRow/PlayerBox/Player
 @onready var _crossfade_overlay: TextureRect = $Margin/Layout/MediaRow/PlayerBox/CrossfadeOverlay
 @onready var _fx_overlay: TextureRect = $Margin/Layout/MediaRow/PlayerBox/FxOverlay
+@onready var _frame_counter: Label = $Margin/Layout/MediaRow/PlayerBox/FrameCounter
 @onready var _status: Label = $Margin/Layout/Status
 @onready var _seam_label: Label = $Margin/Layout/SeamLabel
 @onready var _fx_label: Label = $Margin/Layout/FxLabel
+@onready var _prev_btn: Button = $Margin/Layout/ScrubberRow/PrevBtn
+@onready var _scrubber: HSlider = $Margin/Layout/ScrubberRow/Scrubber
+@onready var _next_btn: Button = $Margin/Layout/ScrubberRow/NextBtn
 @onready var _seam_diff_rect: TextureRect = $Margin/Layout/MediaRow/SeamPanel/SeamDiff
 @onready var _crossfade_header: Label = $Margin/Layout/MediaRow/SeamPanel/CrossfadeHeader
 @onready var _crossfade_diff_rect: TextureRect = $Margin/Layout/MediaRow/SeamPanel/CrossfadeDiff
 
 
 func _ready() -> void:
+	if _prev_btn != null:
+		_prev_btn.pressed.connect(func() -> void: scrub_sequence_frame(-1))
+	if _next_btn != null:
+		_next_btn.pressed.connect(func() -> void: scrub_sequence_frame(1))
+	if _scrubber != null:
+		_scrubber.value_changed.connect(_on_scrubber_changed)
+
 	var parsed := parse_cli_args(OS.get_cmdline_user_args())
 	if int(parsed.get("crossfade", 0)) > 0:
 		crossfade_frames = int(parsed["crossfade"])
@@ -88,6 +103,7 @@ func _ready() -> void:
 		load_clip(clip_id, dev_fixture_rel)
 	if run_seq:
 		start_attack_sequence(0.25, 0.25, crossfade_frames)
+	_sync_scrubber_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -97,16 +113,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _seq_active:
-		step_sequence(delta)
-	elif _fx_active:
-		step_fx_overlay(delta)
+	if not _scrub_active:
+		if _seq_active:
+			step_sequence(delta)
+		elif _fx_active:
+			step_fx_overlay(delta)
 	if _player == null or not _player.is_playing():
 		return
 	var img := sample_current_frame()
 	if img == null or img.is_empty():
 		return
 	var pos := _player.stream_position
+	if not _scrub_active:
+		_sync_scrubber_ui()
 	if _first_frame == null:
 		_first_frame = img.duplicate()
 		_first_texture = ImageTexture.create_from_image(_first_frame)
@@ -127,13 +146,19 @@ func _process(delta: float) -> void:
 			seq.append_array(_tail_frames)
 			apply_crossfade_preview(seq, crossfade_frames)
 		else:
-			update_seam_diff(_first_frame, _last_frame)
+			_update_seam_diff(_first_frame, _last_frame)
 		_tail_frames.clear()
 
 	_last_frame = img.duplicate()
 	_last_pos = pos
 	_push_tail_frame(img)
 	_update_live_crossfade_overlay(pos)
+
+
+func _on_scrubber_changed(value: float) -> void:
+	if _updating_slider:
+		return
+	scrub_sequence_frame(int(round(value)), true)
 
 
 func _push_tail_frame(img: Image) -> void:
@@ -221,7 +246,7 @@ static func _load_image_texture(path: String) -> Texture2D:
 		var res: Resource = load(path)
 		if res is Texture2D:
 			return res as Texture2D
-	var resolved := resolve_dev_fixture_path(path)
+	var resolved := _resolve_dev_fixture_path(path)
 	if not resolved.is_empty() and FileAccess.file_exists(resolved):
 		var abs_path := ProjectSettings.globalize_path(resolved)
 		var img := Image.load_from_file(abs_path)
@@ -246,15 +271,24 @@ func load_fx_stack(paths: PackedStringArray = fx_paths) -> int:
 			_fx_textures.append(tex)
 			_fx_names.append(path.get_file())
 	_update_fx_label()
+	_sync_scrubber_ui()
 	return _fx_textures.size()
 
 
 func handle_key_event(event: InputEventKey) -> bool:
 	if event == null or not event.pressed or event.echo:
 		return false
+	if event.keycode == KEY_LEFT:
+		scrub_sequence_frame(-1)
+		return true
+	if event.keycode == KEY_RIGHT:
+		scrub_sequence_frame(1)
+		return true
 	if event.keycode == fx_trigger_key:
+		_exit_scrub_mode()
 		return trigger_fx_overlay()
 	if event.keycode == sequence_trigger_key:
+		_exit_scrub_mode()
 		return start_attack_sequence(0.25, 0.25, maxi(crossfade_frames, DEFAULT_SEQUENCE_CROSSFADE))
 	return false
 
@@ -273,6 +307,7 @@ func trigger_fx_overlay() -> bool:
 		_fx_overlay.texture = _fx_textures[0]
 		_fx_overlay.visible = true
 	_update_fx_label()
+	_sync_scrubber_ui()
 	return true
 
 
@@ -289,6 +324,7 @@ func step_fx_overlay(delta: float) -> void:
 			_fx_overlay.texture = null
 			_fx_overlay.visible = false
 		_update_fx_label()
+		_sync_scrubber_ui()
 		return
 	if next_idx != _fx_index:
 		_fx_index = next_idx
@@ -296,6 +332,7 @@ func step_fx_overlay(delta: float) -> void:
 			_fx_overlay.texture = _fx_textures[_fx_index]
 			_fx_overlay.visible = true
 		_update_fx_label()
+		_sync_scrubber_ui()
 
 
 func start_attack_sequence(
@@ -309,18 +346,21 @@ func start_attack_sequence(
 		return false
 	if crossfade_n > 0:
 		crossfade_frames = crossfade_n
+	_exit_scrub_mode()
 	_seq_active = true
 	_seq_phase = "idle"
 	_seq_elapsed = 0.0
 	_seq_pre_s = maxf(idle_pre_s, 0.0)
 	_seq_post_s = maxf(idle_post_s, 0.0)
 	_seq_history = PackedStringArray(["idle"])
+	_scrub_frame = 0
 	_fx_active = false
 	_fx_index = -1
 	if _fx_overlay != null:
 		_fx_overlay.texture = null
 		_fx_overlay.visible = false
 	_update_fx_label()
+	_sync_scrubber_ui()
 	return true
 
 
@@ -348,8 +388,115 @@ func step_sequence(delta: float) -> Dictionary:
 			_seq_phase = "idle"
 			_seq_elapsed = 0.0
 			_seq_completed += 1
+	_scrub_frame = _live_sequence_frame()
 	_update_fx_label()
+	_sync_scrubber_ui()
 	return get_sequence_state()
+
+
+func scrub_sequence_frame(delta_or_index: int, absolute: bool = false) -> Dictionary:
+	if _fx_textures.is_empty():
+		load_fx_stack(fx_paths)
+	var total := _sequence_total_frames()
+	var max_idx := maxi(0, total - 1)
+	if not _scrub_active:
+		_scrub_frame = _live_sequence_frame()
+		_scrub_active = true
+	var target := delta_or_index if absolute else (_scrub_frame + delta_or_index)
+	_scrub_frame = clampi(target, 0, max_idx)
+	_seq_active = false
+
+	var pre_n := _sequence_pre_frames()
+	var fx_n := _fx_textures.size()
+	if _scrub_frame < pre_n:
+		_seq_phase = "idle"
+		_fx_active = false
+		_fx_index = -1
+		if _fx_overlay != null:
+			_fx_overlay.texture = null
+			_fx_overlay.visible = false
+	elif _scrub_frame < pre_n + fx_n:
+		var idx := _scrub_frame - pre_n
+		_seq_phase = "fx_attack"
+		_fx_active = true
+		_fx_index = idx
+		if _fx_overlay != null:
+			_fx_overlay.texture = _fx_textures[idx]
+			_fx_overlay.visible = true
+	else:
+		_seq_phase = "idle_return"
+		_fx_active = false
+		_fx_index = -1
+		if _fx_overlay != null:
+			_fx_overlay.texture = null
+			_fx_overlay.visible = false
+
+	if _player != null:
+		_player.paused = true
+		if _player.stream != null:
+			var rate := fx_fps if fx_fps > 0.0 else DEFAULT_FPS
+			_player.stream_position = float(_scrub_frame) / rate
+
+	_update_fx_label()
+	_sync_scrubber_ui()
+	return get_sequence_state()
+
+
+func _exit_scrub_mode() -> void:
+	_scrub_active = false
+	if _player != null:
+		_player.paused = false
+
+
+func _sequence_pre_frames() -> int:
+	var rate := fx_fps if fx_fps > 0.0 else DEFAULT_FPS
+	return maxi(1, int(round(_seq_pre_s * rate)))
+
+
+func _sequence_post_frames() -> int:
+	var rate := fx_fps if fx_fps > 0.0 else DEFAULT_FPS
+	return maxi(1, int(round(_seq_post_s * rate)))
+
+
+func _sequence_total_frames() -> int:
+	return _sequence_pre_frames() + _fx_textures.size() + _sequence_post_frames()
+
+
+func _live_sequence_frame() -> int:
+	var rate := fx_fps if fx_fps > 0.0 else DEFAULT_FPS
+	var pre_n := _sequence_pre_frames()
+	var fx_n := _fx_textures.size()
+	var total := _sequence_total_frames()
+	if _seq_phase == "fx_attack" and _fx_index >= 0:
+		return clampi(pre_n + _fx_index, 0, maxi(0, total - 1))
+	if _seq_phase == "idle_return":
+		var post_offset := int(floor(_seq_elapsed * rate))
+		return clampi(pre_n + fx_n + post_offset, 0, maxi(0, total - 1))
+	if _seq_active:
+		return clampi(int(floor(_seq_elapsed * rate)), 0, maxi(0, pre_n - 1))
+	return clampi(_scrub_frame, 0, maxi(0, total - 1))
+
+
+func _sync_scrubber_ui() -> void:
+	var total := _sequence_total_frames()
+	var max_idx := maxi(0, total - 1)
+	var cur := clampi(_scrub_frame if _scrub_active else _live_sequence_frame(), 0, max_idx)
+	var rate := fx_fps if fx_fps > 0.0 else DEFAULT_FPS
+	var sec := float(cur) / rate
+	var detail := _seq_phase
+	if _seq_phase == "fx_attack" and _fx_index >= 0 and _fx_index < _fx_names.size():
+		detail = "fx_attack: %s" % _fx_names[_fx_index]
+	var mode_tag := "SCRUB" if _scrub_active else "LIVE"
+	if _frame_counter != null:
+		_frame_counter.text = (
+			"Frame %02d / %02d [%s] (%.2fs · %s)" % [cur, max_idx, detail, sec, mode_tag]
+		)
+	if _scrubber != null:
+		_updating_slider = true
+		_scrubber.max_value = float(max_idx)
+		_scrubber.tick_count = total
+		_scrubber.value = float(cur)
+		_updating_slider = false
 
 
 func _update_fx_label() -> void:
@@ -357,6 +504,13 @@ func _update_fx_label() -> void:
 		return
 	if _fx_textures.is_empty():
 		_fx_label.text = "FX overlay: no FX textures loaded"
+		return
+	if _scrub_active:
+		var total := _sequence_total_frames()
+		_fx_label.text = (
+			"Scrubber paused: frame %02d/%02d (%s) — Left/Right step, Space/Enter resume"
+			% [_scrub_frame, maxi(0, total - 1), _seq_phase]
+		)
 		return
 	if _seq_active:
 		_fx_label.text = (
@@ -373,12 +527,12 @@ func _update_fx_label() -> void:
 		return
 	var suffix := (" (triggered %d×)" % _fx_trigger_count) if _fx_trigger_count > 0 else ""
 	_fx_label.text = (
-		"FX overlay: ready (%d frames) — %s=FX, Enter=sequence%s"
+		"FX overlay: ready (%d frames) — %s=FX, Enter=sequence, Left/Right=step%s"
 		% [_fx_textures.size(), key_name, suffix]
 	)
 
 
-static func resolve_dev_fixture_path(rel_path: String) -> String:
+static func _resolve_dev_fixture_path(rel_path: String) -> String:
 	if rel_path.is_empty():
 		return ""
 	if rel_path.begins_with("res://") or rel_path.is_absolute_path():
@@ -394,7 +548,7 @@ static func resolve_clip_path(
 		var manifest_path := Manifest.get_asset_path(asset_id)
 		if not manifest_path.is_empty() and FileAccess.file_exists(manifest_path):
 			return {"path": manifest_path, "source": "manifest"}
-	var dev_path := resolve_dev_fixture_path(fallback_rel)
+	var dev_path := _resolve_dev_fixture_path(fallback_rel)
 	if not dev_path.is_empty() and FileAccess.file_exists(dev_path):
 		return {"path": dev_path, "source": "dev_fixture"}
 	return {"path": "", "source": "missing"}
@@ -576,7 +730,7 @@ static func evaluate_crossfade_seam(frames: Array[Image], n: int) -> Dictionary:
 	}
 
 
-func update_seam_diff(first_img: Image, last_img: Image) -> Dictionary:
+func _update_seam_diff(first_img: Image, last_img: Image) -> Dictionary:
 	var result := compute_frame_diff(first_img, last_img)
 	_last_seam_diff = result
 	if not bool(result.get("valid", false)):
@@ -637,6 +791,7 @@ func apply_crossfade_preview(frames: Array[Image], n: int = crossfade_frames) ->
 func get_playback_state() -> Dictionary:
 	return {
 		"playing": _player != null and _player.is_playing(),
+		"paused": _player != null and _player.paused,
 		"looping": _player != null and _player.loop,
 		"path": _loaded_path,
 		"source": _source_kind,
@@ -671,4 +826,8 @@ func get_sequence_state() -> Dictionary:
 		"crossfade_frames": crossfade_frames,
 		"seam_before": seam_before,
 		"seam_after": seam_after,
+		"scrubbing": _scrub_active,
+		"frame": _scrub_frame,
+		"total_frames": _sequence_total_frames(),
+		"counter_text": _frame_counter.text if _frame_counter != null else "",
 	}

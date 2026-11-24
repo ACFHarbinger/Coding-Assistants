@@ -1,6 +1,22 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/dev/clip_player.gd" id="1_player"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_counter_bg"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.0862745, 0.0980392, 0.180392, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.839216, 0.603922, 0.227451, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="ClipPlayer" type="Control"]
 layout_mode = 3
@@ -38,6 +54,27 @@ text = "Loop seam diff: waiting for playback"
 [node name="FxLabel" type="Label" parent="Margin/Layout"]
 layout_mode = 2
 text = "FX overlay: waiting for load"
+
+[node name="ScrubberRow" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PrevBtn" type="Button" parent="Margin/Layout/ScrubberRow"]
+layout_mode = 2
+text = "< Step"
+
+[node name="Scrubber" type="HSlider" parent="Margin/Layout/ScrubberRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 11.0
+step = 1.0
+tick_count = 12
+ticks_on_borders = true
+
+[node name="NextBtn" type="Button" parent="Margin/Layout/ScrubberRow"]
+layout_mode = 2
+text = "Step >"
 
 [node name="MediaRow" type="HBoxContainer" parent="Margin/Layout"]
 layout_mode = 2
@@ -81,6 +118,18 @@ grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+
+[node name="FrameCounter" type="Label" parent="Margin/Layout/MediaRow/PlayerBox"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 410.0
+offset_bottom = 38.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.964706, 0.956863, 0.933333, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_counter_bg")
+text = "Frame 00 / 11 [idle]"
 
 [node name="SeamPanel" type="VBoxContainer" parent="Margin/Layout/MediaRow"]
 custom_minimum_size = Vector2(360, 0)
