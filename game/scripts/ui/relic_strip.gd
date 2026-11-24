@@ -4,6 +4,7 @@ extends PanelContainer
 ## Populates relic slots from game/art/ui/relics/png/ via RelicIcons with clean text fallback.
 
 const RelicIconsHelper := preload("res://scripts/ui/relic_icons.gd")
+const RelicCatalogHelper := preload("res://scripts/ui/relic_catalog.gd")
 const WidgetThemeHelper := preload("res://scripts/ui/widget_theme.gd")
 
 var _relic_ids: PackedStringArray = PackedStringArray()
@@ -29,21 +30,29 @@ func set_relics(relics: Array) -> int:
 		var entry: Variant = relics[i]
 		var relic_id := ""
 		var title := ""
+		var summary := ""
 		if typeof(entry) == TYPE_DICTIONARY:
 			var dict := entry as Dictionary
 			relic_id = str(dict.get("id", "")).strip_edges().to_lower()
 			title = str(dict.get("name", ""))
+			summary = str(dict.get("summary", ""))
 		else:
 			relic_id = str(entry).strip_edges().to_lower()
 		if relic_id.is_empty():
 			continue
 		var short_id := relic_id.trim_prefix(RelicIconsHelper.RELIC_PREFIX)
+		if title.is_empty() or summary.is_empty():
+			var meta := RelicCatalogHelper.get_relic(short_id)
+			if title.is_empty():
+				title = str(meta.get("name", ""))
+			if summary.is_empty():
+				summary = str(meta.get("summary", ""))
 		if title.is_empty():
 			title = short_id.replace("_", " ").capitalize()
 
 		var slot := HBoxContainer.new()
 		slot.name = "Relic_%d_%s" % [i, short_id]
-		slot.tooltip_text = title
+		slot.tooltip_text = title if summary.is_empty() else "%s — %s" % [title, summary]
 		slot.add_theme_constant_override("separation", 4)
 
 		var icon_rect := TextureRect.new()
@@ -70,6 +79,14 @@ func set_relics(relics: Array) -> int:
 
 	visible = not _relic_ids.is_empty()
 	return _relic_ids.size()
+
+
+func load_run_relics(run_id: String, catalog_path: String = RelicCatalogHelper.DEFAULT_PATH) -> int:
+	return set_relics(RelicCatalogHelper.starting_relics(run_id, catalog_path))
+
+
+func load_all_catalog_relics(catalog_path: String = RelicCatalogHelper.DEFAULT_PATH) -> int:
+	return set_relics(RelicCatalogHelper.all_relics(catalog_path))
 
 
 func relic_count() -> int:

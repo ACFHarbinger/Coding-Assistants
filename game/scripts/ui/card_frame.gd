@@ -22,6 +22,7 @@ var _drag_origin := Vector2.ZERO
 var _dragging := false
 var _active_key := ""
 var _rarity := "common"
+var _face_down := false
 var _keyword_chip_ids: PackedStringArray = PackedStringArray()
 var _cost_font := Color(0.960784, 0.65098, 0.137255, 1)
 var _cost_font_saved := false
@@ -77,7 +78,9 @@ func bind(card: Dictionary, playable: bool, stance: int = 0, energy: int = -1) -
 	_bind_icons(data, two_faced)
 	_bind_keyword_chips(data)
 	_bind_rarity_frame(data)
+	_bind_rarity_pip()
 	_bind_art(card_id)
+	_apply_face_down()
 	set_armed(_armed)
 
 
@@ -98,6 +101,29 @@ func has_rarity_frame() -> bool:
 		return false
 	var patch := get_node("RarityFrame") as NinePatchRect
 	return patch != null and patch.visible and patch.texture != null
+
+
+func has_rarity_pip() -> bool:
+	if not has_node("Layout/Top/RarityPip"):
+		return false
+	var pip := get_node("Layout/Top/RarityPip") as TextureRect
+	return pip != null and pip.visible and pip.texture != null
+
+
+func set_face_down(face_down: bool) -> void:
+	_face_down = face_down
+	_apply_face_down()
+
+
+func is_face_down() -> bool:
+	return _face_down
+
+
+func has_card_back() -> bool:
+	if not has_node("CardBack"):
+		return false
+	var back := get_node("CardBack") as TextureRect
+	return back != null and back.visible and back.texture != null
 
 
 func face_mark_text() -> String:
@@ -210,6 +236,31 @@ func _bind_rarity_frame(data: Dictionary) -> void:
 		return
 	var frame_id := CardFramesHelper.frame_id_for_rarity(_rarity)
 	CardFramesHelper.apply_to(get_node("RarityFrame") as NinePatchRect, frame_id)
+
+
+func _bind_rarity_pip() -> void:
+	if not has_node("Layout/Top/RarityPip"):
+		return
+	CardFramesHelper.apply_rarity_pip(get_node("Layout/Top/RarityPip") as TextureRect, _rarity)
+
+
+func _apply_face_down() -> void:
+	var back := get_node_or_null("CardBack") as TextureRect
+	if not _face_down:
+		if back != null:
+			back.visible = false
+		if has_node("Layout"):
+			($Layout as Control).visible = true
+		if has_node("RarityFrame"):
+			var patch := get_node("RarityFrame") as NinePatchRect
+			patch.visible = patch.texture != null
+		return
+	var loaded := CardFramesHelper.apply_card_back(back)
+	if loaded:
+		if has_node("Layout"):
+			($Layout as Control).visible = false
+		if has_node("RarityFrame"):
+			(get_node("RarityFrame") as NinePatchRect).visible = false
 
 
 func _bind_art(card_id: String) -> void:

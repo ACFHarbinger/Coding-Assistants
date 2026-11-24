@@ -4,6 +4,8 @@ extends Control
 
 signal closed
 
+const CardFramesHelper := preload("res://scripts/ui/card_frames.gd")
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -73,9 +75,22 @@ func _add_column(host: HBoxContainer, node_name: String, caption: String) -> voi
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	host.add_child(column)
+	var heading_row := HBoxContainer.new()
+	heading_row.name = "Header"
+	heading_row.add_theme_constant_override("separation", 8)
+	column.add_child(heading_row)
+	if node_name == "Draw":
+		var back := TextureRect.new()
+		back.name = "CardBackPreview"
+		back.custom_minimum_size = Vector2(24, 38)
+		back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		CardFramesHelper.apply_card_back(back)
+		heading_row.add_child(back)
 	var heading := Label.new()
 	heading.text = caption
-	column.add_child(heading)
+	heading_row.add_child(heading)
 	var scroll := ScrollContainer.new()
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
