@@ -12,6 +12,10 @@ from stitch_harness.cli import main as harness_main
 from stitch_harness.ci import run_self_check
 from stitch_harness.frozen import SCHEMA_FROZEN, load_frozen
 from stitch_harness.gates import (
+    DUPLICATION_NCC_MIN,
+    GHOST_CORR_MIN,
+    SEAM_LEVEL_MIN,
+    TORN_SHIFT_MIN_PX,
     beats_baseline,
     duplication_score,
     ghost_correlation,
@@ -121,10 +125,10 @@ class GateTests(unittest.TestCase):
         case = generate("moving_foreground")
         image = case.frames[0].image
         assert case.torso_box is not None and case.face_box is not None
-        self.assertLess(duplication_score(image, case.torso_box), 0.90, "clean duplication")
-        self.assertLess(torn_shift_px(image, case.face_box), 2.0, "clean tear")
-        self.assertLess(seam_step_score(image), 18.0, "clean seam")
-        self.assertLess(ghost_correlation(image), 0.45, "clean ghost")
+        self.assertLess(duplication_score(image, case.torso_box), DUPLICATION_NCC_MIN, "clean duplication")
+        self.assertLess(torn_shift_px(image, case.face_box), TORN_SHIFT_MIN_PX, "clean tear")
+        self.assertLess(seam_step_score(image), SEAM_LEVEL_MIN, "clean seam")
+        self.assertLess(ghost_correlation(image), GHOST_CORR_MIN, "clean ghost")
 
     def test_mutations_fire_their_vetoes(self) -> None:
         case = generate("moving_foreground")
@@ -135,11 +139,48 @@ class GateTests(unittest.TestCase):
         flat = generate("flat_pan").frames[0].image
         stepped = seam_step(flat)
         ghosted = periodic_ghost(clean)
-        self.assertGreaterEqual(duplication_score(duplicated, case.torso_box), 0.90)
-        self.assertGreaterEqual(torn_shift_px(torn, case.face_box), 2.0)
-        self.assertLess(seam_step_score(flat), 18.0)
-        self.assertGreaterEqual(seam_step_score(stepped), 18.0)
-        self.assertGreaterEqual(ghost_correlation(ghosted), 0.45)
+        self.assertGreaterEqual(duplication_score(duplicated, case.torso_box), DUPLICATION_NCC_MIN)
+        self.assertGreaterEqual(torn_shift_px(torn, case.face_box), TORN_SHIFT_MIN_PX)
+        self.assertLess(seam_step_score(flat), SEAM_LEVEL_MIN)
+        self.assertGreaterEqual(seam_step_score(stepped), SEAM_LEVEL_MIN)
+        self.assertGreaterEqual(ghost_correlation(ghosted), GHOST_CORR_MIN)
+
+    def test_block_quantized_frame_does_not_trip_ghost_veto(self) -> None:
+        # #162 regression: a raw block-quantized frame has a periodic edge
+        # profile at multiples of the block size. Without the exclusion the
+        # ghost veto false-fires (measured 0.898); with it the same pixels pass.
+        case = generate("compression_noise")
+        raw = case.frames[0].image
+        self.assertGreaterEqual(ghost_correlation(raw), GHOST_CORR_MIN, "quantization periodicity would false-fire")
+        self.assertLess(
+            ghost_correlation(raw, exclude_block=8),
+            GHOST_CORR_MIN,
+            "block-multiple lags must be excluded for quantized content",
+        )
+        scored = score_stitch(case, oracle_stitch(case), raw)
+        self.assertNotIn("periodic_ghost", scored.failed_vetoes)
+        self.assertTrue(scored.passed, scored.to_dict())
+
+    def test_seam_veto_fires_on_wide_panorama_like_images(self) -> None:
+        # #162 regression: the old per-pixel stability detector missed seams on
+        # textured, wider-than-frame panoramas. Tile a textured frame into a
+        # 2x-wide stand-in and check the windowed detector both ways.
+        from stitch_harness.image import blank, from_buffer, put
+
+        case = generate("subpixel_pan")
+        frame = case.frames[0].image
+        wide = blank(frame.width * 2, frame.height, (0, 0, 0))
+        buf = bytearray(wide.rgb)
+        for y in range(frame.height):
+            for x in range(frame.width):
+                put(buf, wide.width, x, y, frame.get(x, y))
+                put(buf, wide.width, x + frame.width, y, frame.get(x, y))
+        wide = from_buffer(wide.width, wide.height, buf)
+        self.assertLess(seam_step_score(wide), SEAM_LEVEL_MIN, "clean wide image")
+        self.assertGreaterEqual(seam_step_score(seam_step(wide)), SEAM_LEVEL_MIN, "cut wide image")
+        # A narrow full-height pole must stay under the bar on its own.
+        flat = generate("flat_pan").frames[0].image
+        self.assertLess(seam_step_score(flat), SEAM_LEVEL_MIN, "pole is not a seam")
 
     def test_perfect_poses_still_fail_a_duplicated_torso(self) -> None:
         case = generate("moving_foreground")

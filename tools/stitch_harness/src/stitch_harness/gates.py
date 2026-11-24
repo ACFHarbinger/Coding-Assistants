@@ -27,13 +27,24 @@ from .cases import (
 )
 from .image import Image
 
-# Provisional. Mistral reviews these before anyone treats them as a keeper bar.
+# Provisional. Mistral calibrated these on 2026-11-24 (#162) against clean and
+# mutated frames *and* stitcher panoramas: clean values are 0.0 for the seam
+# detector and <= 0.421 for the ghost detector, mutated values are >= 42 and
+# >= 0.582 respectively, so the bars below sit mid-gap.
 TRANSLATION_RMSE_MAX_PX = 0.75
 SCALE_ABS_ERROR_MAX = 0.02
 DUPLICATION_NCC_MIN = 0.90
 TORN_SHIFT_MIN_PX = 2.0
 SEAM_LEVEL_MIN = 18.0
-GHOST_CORR_MIN = 0.45
+# Seam detector: per-row median of (right window mean - left window mean) with
+# windows of SEAM_WIN columns separated by a SEAM_GAP-column guard band; a cut
+# fires when >= SEAM_ROW_FRAC of the rows agree on a step of SEAM_LEVEL_MIN+.
+# Wide windows keep narrow full-height structures (a pole) under the bar while
+# a real level cut scores ~48.
+SEAM_WIN = 32
+SEAM_GAP = 4
+SEAM_ROW_FRAC = 0.8
+GHOST_CORR_MIN = 0.55
 GHOST_SHIFT_MIN = 20
 GHOST_SHIFT_MAX = 36
 LABEL_ACCURACY_MIN = 1.0
@@ -157,32 +168,38 @@ def torn_shift_px(image: Image, face: Box) -> float:
 
 
 def seam_step_score(image: Image) -> float:
-    """Mean size of a one-sided level change that runs down the frame.
+    """Median per-row level step across a candidate vertical cut.
 
-    A row counts only when the old level is still the same 16 px to the left
-    and the new level is still the same 16 px to the right. A thin pole fails
-    that, and a shape that only covers part of the frame fails the row fraction.
-    A cut that lifts one half of the frame passes both.
+    For each cut column, every row contributes the difference between the mean
+    luma of a SEAM_WIN-column window to the right and one to the left, with a
+    SEAM_GAP-column guard band around the cut. A cut fires when at least
+    SEAM_ROW_FRAC of the rows agree on a step of at least SEAM_LEVEL_MIN; the
+    score is the median step of the agreeing rows. Window means (instead of
+    per-pixel stability) keep textured plates working, and the wide windows keep
+    narrow full-height structures such as a pole under the bar, while a real
+    one-sided level cut scores about the full delta (~48 for the mutation).
+    Works on frames and on wider stitcher panoramas alike.
     """
-    reach = 16
-    if image.width < reach * 2 + 1:
+    win = SEAM_WIN
+    gap = SEAM_GAP
+    height = image.height
+    if image.width < 2 * (win + gap) + 1:
         return 0.0
     best = 0.0
-    height = image.height
-    for x in range(reach, image.width - reach):
-        support = 0
-        magnitude = 0.0
+    for cut in range(win + gap, image.width - win - gap):
+        steps: list[float] = []
         for y in range(height):
-            old_level = image.luma_at(x - 1, y)
-            new_level = image.luma_at(x, y)
-            old_holds = abs(image.luma_at(x - reach, y) - old_level) <= 12
-            new_holds = abs(image.luma_at(x + reach - 1, y) - new_level) <= 12
-            step = new_level - old_level
-            if old_holds and new_holds and abs(step) >= SEAM_LEVEL_MIN:
-                support += 1
-                magnitude += abs(step)
-        if support / height >= 0.85:
-            best = max(best, magnitude / support)
+            left = sum(image.luma_at(x, y) for x in range(cut - win - gap, cut - gap)) / win
+            right = sum(image.luma_at(x, y) for x in range(cut + gap, cut + gap + win)) / win
+            steps.append(right - left)
+        strong = [s for s in steps if abs(s) >= SEAM_LEVEL_MIN]
+        if len(strong) < SEAM_ROW_FRAC * height:
+            continue
+        sign = 1.0 if sum(strong) > 0 else -1.0
+        agree = sum(1 for s in steps if sign * s >= SEAM_LEVEL_MIN)
+        if agree >= SEAM_ROW_FRAC * height:
+            strong.sort()
+            best = max(best, abs(strong[len(strong) // 2]))
     return best
 
 
@@ -213,19 +230,37 @@ def _profile_corr(profile: list[float], shift: int) -> float | None:
     return cov / math.sqrt(var_x * var_y)
 
 
-def ghost_correlation(image: Image) -> float:
+def ghost_correlation(image: Image, *, exclude_block: int = 0) -> float:
     """Peak autocorrelation of the column-edge profile over a short lag window.
 
     A periodic ghost repeats every vertical edge one lag later. A single pole
     or a figure does not, as long as the lag is outside the figure's own width.
+
+    ``exclude_block`` (#162): a block-quantized image (codec stand-in) has a
+    periodic edge profile at every multiple of the block size, which is not a
+    ghost. When the caller knows the quantization block size, lags that are
+    multiples of it are skipped.
     """
     profile = _column_edge_profile(image)
     best = 0.0
     for shift in range(GHOST_SHIFT_MIN, GHOST_SHIFT_MAX + 1):
+        if exclude_block > 0 and shift % exclude_block == 0:
+            continue
         score = _profile_corr(profile, shift)
         if score is not None and score > best:
             best = score
     return best
+
+
+def _quantize_block(case: SyntheticCase) -> int:
+    """Block size of a ``block_quantize_<n>`` degradation marker, else 0."""
+    for marker in case.degraded:
+        if marker.startswith("block_quantize_"):
+            try:
+                return int(marker.rsplit("_", 1)[1])
+            except ValueError:
+                return 0
+    return 0
 
 
 def _veto(name: str, fired: bool, value: float, threshold: float, detail: str, *, advisory: bool) -> Gate:
@@ -341,21 +376,25 @@ def score_stitch(
                 seam_fired,
                 seam,
                 SEAM_LEVEL_MIN,
-                "one-sided level change with a stable level on both sides",
+                "median per-row level step across a vertical cut (windowed means)",
                 advisory=advisory,
             )
         )
         if seam_fired:
             failed.append("seam_step")
-        ghost = ghost_correlation(panorama)
+        exclude_block = _quantize_block(case)
+        ghost = ghost_correlation(panorama, exclude_block=exclude_block)
         ghost_fired = ghost >= GHOST_CORR_MIN
+        ghost_detail = "autocorrelation of the column-edge profile over lags 20..36"
+        if exclude_block:
+            ghost_detail += f", block-multiple lags (multiples of {exclude_block}) excluded"
         gates.append(
             _veto(
                 "periodic_ghost",
                 ghost_fired,
                 ghost,
                 GHOST_CORR_MIN,
-                "autocorrelation of the column-edge profile over lags 20..36",
+                ghost_detail,
                 advisory=advisory,
             )
         )

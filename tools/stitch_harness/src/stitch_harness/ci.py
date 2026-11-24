@@ -33,12 +33,17 @@ def run_self_check() -> list[str]:
                 break
 
     by_id = {case.case_id: case for case in first}
-    for case_id in ("flat_pan", "zoom", "moving_foreground", "subpixel_pan"):
+    for case_id in CASE_IDS:
         case = by_id[case_id]
+        # Clean-anchor self-check (#162): the oracle with the raw anchor frame
+        # must pass with zero vetoes on every case, including block-quantized
+        # ones (the ghost veto excludes block-multiple lags there).
         oracle = score_stitch(case, oracle_stitch(case), case.frames[0].image)
         if not oracle.passed:
             failed = [gate.name for gate in oracle.gates if not gate.passed]
             errors.append(f"{case_id}: oracle did not pass ({', '.join(failed)})")
+        elif oracle.failed_vetoes:
+            errors.append(f"{case_id}: clean anchor tripped vetoes {oracle.failed_vetoes}")
         zero = score_stitch(case, zero_stitch(case))
         if zero.passed:
             errors.append(f"{case_id}: identity poses passed the geometric gates")

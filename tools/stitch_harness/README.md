@@ -86,6 +86,8 @@ Stitch report schema `rp-stitch-report@1`: one pose `{tx, ty, scale}` per frame,
 - `scale_error` passes at or below 0.02.
 - `duplication`, `torn_region`, `seam_step`, `periodic_ghost` are structural vetoes on an optional panorama. They need the anchor frame (or a mutated composite). A duplicated torso fails with perfect poses.
 
+Calibrated 2026-11-24 (#162) on clean and mutated frames *and* stitcher panoramas: `seam_step` is a windowed per-row median level step (fires at >= 18, clean scores 0.0, cuts score 42+ on every case); `periodic_ghost` uses `GHOST_CORR_MIN = 0.55` and skips lags that are multiples of the quantization block on `block_quantize_<n>` cases, so a raw codec-quantized frame no longer false-fires. `ci` now scores every case's clean anchor through the vetoes as a self-check.
+
 Extractor report schema `rp-extractor-report@1`: `parent_video_id`, and per frame `index`, `t_start`, `t_end`, `label` (`hold`, `pan_static`, `pose_change`, `ambiguous`), `hold_id`, `flags` (`blur`, `border`, `subtitle`).
 
 - Labels must match on the synthetic set.
