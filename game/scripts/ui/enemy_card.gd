@@ -11,6 +11,9 @@ const DEFAULT_ENEMY_IDS: Array[String] = [
 	"elite_rival_adept",
 ]
 
+const HudIcons := preload("res://scripts/ui/hud_icons.gd")
+const IntentGlyphs := preload("res://scripts/ui/intent_glyphs.gd")
+
 const TARGET_LIVING := Color(0.964706, 0.956863, 0.933333, 1)
 const TARGET_INVALID := Color(0.878431, 0.32549, 0.32549, 1)
 const FOCUS_RING := Color(0.960784, 0.65098, 0.137255, 1)
@@ -39,12 +42,37 @@ func bind(index: int, row: Dictionary, explicit_id: String = "") -> void:
 	var cycle: Array = row.get("intent_cycle", [])
 	var step_index := int(row.get("intent_index", 0))
 	if step_index >= 0 and step_index < cycle.size():
-		actions = cycle[step_index]
+		# The snapshot always carries arrays, but encounter JSON uses a single object per step.
+		var step: Variant = cycle[step_index]
+		if typeof(step) == TYPE_DICTIONARY:
+			actions = [step]
+		elif typeof(step) == TYPE_ARRAY:
+			actions = step
 	var labels := PackedStringArray()
 	for action: Dictionary in actions:
 		labels.append(_intent_label(action))
 	$Layout/Intent.text = " + ".join(labels)
+	_bind_intent_glyphs(row)
 	_bind_art(index, row, explicit_id)
+
+
+## Icon chips (glyph + amount) under the text intent. The text label stays visible unless every
+## chip got its icon and every action is a known intent.
+func _bind_intent_glyphs(row: Dictionary) -> void:
+	var box := get_node_or_null("Layout/IntentRow") as HBoxContainer
+	if box == null:
+		return
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	var all_icons := true
+	for glyph in IntentGlyphs.glyphs_for_row(row):
+		var chip := HudIcons.make_chip(str(glyph["icon_id"]), str(glyph["amount_text"]))
+		chip.name = "IntentChip"
+		box.add_child(chip)
+		if not bool(chip.get_meta("has_icon", false)) or not bool(glyph["known"]):
+			all_icons = false
+	$Layout/Intent.visible = not all_icons
 
 
 func set_target_mark(mark: String) -> void:
@@ -137,7 +165,8 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _intent_label(action: Dictionary) -> String:
-	var intent := int(action.get("intent", 0))
+	var raw: Variant = action.get("intent", 0)
+	var intent := int(raw) if typeof(raw) != TYPE_STRING else _intent_code(str(raw))
 	var intent_key := "battle.intent.none"
 	if intent == 1:
 		intent_key = "battle.intent.attack"
@@ -151,3 +180,17 @@ func _intent_label(action: Dictionary) -> String:
 	if int(action.get("times", 1)) > 1:
 		label += " ×%d" % int(action["times"])
 	return label
+
+
+## Encounter JSON names intents ("attack"); the snapshot uses codes.
+func _intent_code(name: String) -> int:
+	match name.strip_edges().to_lower():
+		"attack", "damage":
+			return 1
+		"block", "defend":
+			return 2
+		"weak", "debuff":
+			return 3
+		"charge":
+			return 4
+	return 0
