@@ -19,8 +19,9 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "comfyui"))
 
 import loop_seam  # noqa: E402
-import ogv_encode  # noqa: E402
 from PIL import Image  # noqa: E402
+
+import ogv_encode  # noqa: E402
 
 
 def make_loop(ogv: Path, n: int, fps: float = 16.0) -> Path:
@@ -28,7 +29,16 @@ def make_loop(ogv: Path, n: int, fps: float = 16.0) -> Path:
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         subprocess.run(
-            ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(ogv), str(tmp / "f%04d.png")],
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(ogv),
+                str(tmp / "f%04d.png"),
+            ],
             check=True,
         )
         paths = sorted(tmp.glob("f*.png"))
@@ -37,9 +47,21 @@ def make_loop(ogv: Path, n: int, fps: float = 16.0) -> Path:
             img.save(p)
         subprocess.run(
             [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                "-framerate", f"{fps:g}", "-i", str(tmp / "f%04d.png"),
-                "-c:v", "libtheora", "-q:v", str(ogv_encode.DEFAULT_QUALITY), "-an", str(out),
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-framerate",
+                f"{fps:g}",
+                "-i",
+                str(tmp / "f%04d.png"),
+                "-c:v",
+                "libtheora",
+                "-q:v",
+                str(ogv_encode.DEFAULT_QUALITY),
+                "-an",
+                str(out),
             ],
             check=True,
         )
