@@ -1067,3 +1067,10 @@ code {
   padding: 0;
 }
 .note-option span { flex: 1 1 auto; min-width: 0; }
+/* Notes: neutralise the global label rule, keep fieldsets from overflowing */
+.note-q { min-width: 0; }
+.note-option { margin: 0; color: var(--text); font-size: 0.95rem; font-weight: 400; }
+.note-scale-n { gap: 5px; align-items: center; }
+.note-options.note-row { flex-wrap: wrap; }
+.note-q legend { max-width: 100%; }
+.note-q textarea { display: block; margin-top: 6px; }
