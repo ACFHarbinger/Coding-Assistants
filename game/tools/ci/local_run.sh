@@ -309,6 +309,8 @@ run_step "Packed catalog headless smoke" \
 	"$GODOT" --path game --headless --script res://test/packed_catalog_smoke.gd
 run_step "First-run notice headless smoke" \
 	"$GODOT" --path game --headless --script res://test/first_run_notice_smoke.gd
+run_step "Annex camp screen headless smoke" \
+	"$GODOT" --path game --headless --script res://test/annex_camp_smoke.gd
 run_step "Build stamp headless smoke" \
 	"$GODOT" --path game --headless --script res://test/build_stamp_smoke.gd
 run_step "UI icons headless smoke" \
