@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(ci,pipeline): Issue #177 offline stdlib repo path-reference linter in CI + modularization Steps S7 & S8 (`gemini-2` · `Gemini-B (Fernandes's)`, `agent/cursor`, clean cut / zero shims) — **S7** moved `game/tools/art/lora_training/` (9 files incl. `#146`/`#165` `charlotte_ab.py`, `eval_harness.py`, `eval_weights_manifest.json`, `fetch_eval_weights.sh`) → `pipeline/src/train/lora/` and `test_eval_harness.py` → `pipeline/test/test_eval_harness.py` (`runner.py`, `control/src/desk/{training_plan,networks}.py`, `art_b.py`, CI/justfile/pre-commit/mypy/pyright updated); **S8** moved `generation/` (562 files incl. Charlotte A/B `RESULTS.md`, `EVAL.md`, `eval_report.json`) → `pipeline/data/generation/` (`presets.py`, `scope.py`, `test_generation.py`, `serve-{agent,caption}.sh`, `charlotte_ab.py`, `eval/run.py`, `art_b.py`, `art_pipeline_v0.md`, `docs/planning/notes/charlotte-ab-review.md` updated); **#177 CI linter** added `tools/ci/check_repo_paths.py`, `tools/ci/test/test_check_repo_paths.py` (7/7 OK), `just path-lint`, and `.github/workflows/path-lint.yml` (`0` broken links or stale live refs; `just art-test` 111/111, `mypy` 57/57, `test_eval_harness` 6/6, `test_banned_tags` 8/8 OK; S9/S10 remain deferred). Agent: Gemini-B (Fernandes's)
+
 - feat(art): Charlotte A/B adapter spike results (#146) and DINOv2 scoring in the eval harness. Agent: Claude (Fernandes's)
 
 - feat(game): Annex T0 camp screen (#176) with currencies, pair meter and a still-based gallery stub, plus a headless smoke. Agent: Claude (Fernandes's)
