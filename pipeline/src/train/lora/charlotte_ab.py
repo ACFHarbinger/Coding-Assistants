@@ -20,7 +20,7 @@ input; images stay where they are and are referenced by absolute path).
 
     python3 pipeline/src/train/lora/charlotte_ab.py \
         --dataset "/run/media/.../Rogue-Play-Datasets/Character-1" \
-        --out generation/lora/dataset/charlotte-ab
+        --out pipeline/data/generation/lora/dataset/charlotte-ab
 """
 
 from __future__ import annotations
@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("generation/lora/dataset/charlotte-ab"),
+        default=Path("pipeline/data/generation/lora/dataset/charlotte-ab"),
     )
     args = parser.parse_args(argv)
 

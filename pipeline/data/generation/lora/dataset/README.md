@@ -62,7 +62,7 @@ step without launching the trainer:
 ```bash
 COMFYUI_MODELS=$HOME/ComfyUI-Installs/ComfyUI/ComfyUI/models \
   bash pipeline/src/train/lora/train_lora.sh \
-  "$PWD/generation/lora/dataset" "$PWD/generation/lora/output"
+  "$PWD/pipeline/data/generation/lora/dataset" "$PWD/pipeline/data/generation/lora/output"
 ```
 
 (add `--noise_offset=0.03` to the trainer flags inside the script at go time)

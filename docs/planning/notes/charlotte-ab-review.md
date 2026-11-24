@@ -1,6 +1,6 @@
 # Charlotte adapter spike: review the A/B samples (mechanics-only)
 
-Status: advisory scores and samples for the owner. Nothing here is a keeper. Write-up: `generation/lora/dataset/charlotte-ab/RESULTS.md`.
+Status: advisory scores and samples for the owner. Nothing here is a keeper. Write-up: `pipeline/data/generation/lora/dataset/charlotte-ab/RESULTS.md`.
 
 **Where the images are:** Review and Inspect root `concepts`, folder `charlotte-adapter-spike/` (main checkout, 66 files, about 91 MB, not committed to git). Rate each one with the verdict and the 0-4 score.
 

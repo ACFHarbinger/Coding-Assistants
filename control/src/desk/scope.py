@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
 
-_LEDGER = repo_root() / "generation" / "models-ledger.csv"
+_LEDGER = repo_root() / "pipeline" / "data" / "generation" / "models-ledger.csv"
 
 
 def models_root() -> Path:
