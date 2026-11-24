@@ -232,9 +232,11 @@ def latest_verdicts(root_name: str, rel_dir: str = "", worktree_id: str | None =
 
 
 def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all: bool,
-                 worktree_id: str | None = None) -> dict:
+                 worktree_id: str | None = None, score: int | None = None) -> dict:
     if verdict not in _VERDICTS:
         raise JobError("verdict must be keep, maybe or reject")
+    if score is not None and (type(score) is not int or not 0 <= score <= 4):
+        raise JobError("score must be an integer from 0 to 4")
     if len(note) > 2000:
         raise JobError("note is too long")
     tree = worktree_id
@@ -254,6 +256,8 @@ def save_verdict(root_name: str, rel: str, verdict: str, note: str, watched_all:
         "watched_all": bool(watched_all),
         "note": note.strip(),
     }
+    if score is not None:
+        row["score"] = score
     if tree:
         row["worktree"] = tree
     with _log().open("a", encoding="utf-8") as handle:

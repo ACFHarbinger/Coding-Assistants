@@ -138,7 +138,7 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         tree = payload.get("worktree")
         return 200, media.save_verdict(str(payload.get("root") or ""), str(payload.get("path") or ""), str(payload.get("verdict") or ""),
                                        str(payload.get("note") or ""), payload.get("watched_all") is True,
-                                       str(tree) if tree else None), "application/json; charset=utf-8"
+                                       str(tree) if tree else None, payload.get("score")), "application/json; charset=utf-8"
     if method == "GET" and path == "/media/unreviewed":
         tree = (query.get("worktree") or [""])[0] or None
         return 200, media.unreviewed(tree), "application/json; charset=utf-8"
