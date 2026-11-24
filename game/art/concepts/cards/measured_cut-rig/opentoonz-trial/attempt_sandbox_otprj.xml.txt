@@ -1,0 +1,5 @@
+<project version="1.19">
+<folders>
+<audio>+extras</audio><drawings>+drawings</drawings><extras>+extras</extras><inputs>+inputs</inputs><outputs>+outputs</outputs><scenes>+scenes</scenes><scripts>+scripts</scripts><sandbox>+sandbox</sandbox>
+</folders>
+</project>

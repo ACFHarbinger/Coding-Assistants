@@ -1,0 +1,15 @@
+<tnz framecount="4" version="71.1">
+<generator>OpenToonz 1.8.0</generator>
+<properties>
+<cameras><camera><cameraSize>7.2 9.6</cameraSize><cameraRes>864 1152</cameraRes><cameraXPrevalence>1</cameraXPrevalence><interestRect>0 0 -1 -1</interestRect></camera></cameras>
+<outputs><output name="main"><range>0 -1</range><step>1</step><shrink>1</shrink><applyShrinkToViewer>0</applyShrinkToViewer><fps>12</fps><path>"+outputs/out..png"</path><bpp>32</bpp><multimedia>0</multimedia><threadsIndex>2</threadsIndex><maxTileSizeIndex>0</maxTileSizeIndex><subcameraPrev>0</subcameraPrev><stereoscopic>0 0.05</stereoscopic><resquality>0</resquality><fieldprevalence>0</fieldprevalence><gamma>1</gamma><timestretch>25 25</timestretch></output></outputs>
+</properties>
+<levelSet><levels>
+<level name='bg' id='1'><info dpiType="s" dpix="120" dpiy="120" subsampling="1" type="s"/><path>"+extras/bg.jpg"</path></level>
+<level name='smear' id='2'><info dpiType="s" dpix="120" dpiy="120" subsampling="1" type="s"/><path>"+extras/smear..png"</path></level>
+</levels></levelSet>
+<xsheet><columns>
+<levelColumn><status>0</status><cells><cell>0 4 1 0 0</cell></cells></levelColumn>
+<levelColumn><status>0</status><cells><cell>0 4 2 1 1</cell></cells></levelColumn>
+</columns></xsheet>
+</tnz>
