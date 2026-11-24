@@ -98,9 +98,10 @@ RULES = [
         "(docs/planning/idle-stiffness.md) (T173)",
     ),
     (
-        "Roster strike idle montage is kept and the owner prefers it to the measured-cut i2v "
-        'takes ("much better than the measured cut ones"): ship idle/strike roster beats as '
-        "montages of the rig/overlay clips, not as more i2v takes.",
+        "The strike idle roster (plain Wan i2v idle takes, shown side by side in a review montage) "
+        'was kept and the owner rates it above the measured-cut idle takes ("much better than the '
+        'measured cut ones"). The montage is only a review view, not a different way of making '
+        "clips; the per-take keeps still come from the owner (strike-keeps question).",
         "roster-strike-montage keep ts 1795489750 (see non-take clips table)",
     ),
     (
