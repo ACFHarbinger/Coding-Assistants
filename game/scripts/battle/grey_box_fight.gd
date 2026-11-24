@@ -12,6 +12,10 @@ const BROWSER_SCENE := preload("res://scenes/ui/card_browser.tscn")
 const SETTINGS_SCENE := preload("res://scenes/ui/settings.tscn")
 const TelemetryLog := preload("res://scripts/telemetry/telemetry_log.gd")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
+const ProfileStore := preload("res://scripts/ui/profile_store.gd")
+
+## Hub content applied to every run start (#184). Placeholder numbers only.
+const HUB_DIR := "res://data/hub"
 
 var _rules: Object
 var _state: Dictionary = {}
@@ -103,6 +107,16 @@ func start_fight(fight_seed: int) -> void:
 	if not bool(_rules.call("load_catalog_dir", cards_dir, deck_path)):
 		$Root/Readout.text = tr("battle.error")
 		return
+	# #184: attach the profile saved under user://profile.json (safe default when
+	# missing/invalid) plus the hub content, so the run start applies the capped
+	# power ceiling and the wins-keyed ascension entry.
+	var profile := ProfileStore.load_profile()
+	var applied: Variant = _rules.call("apply_profile", ProfileStore.serialize_profile(profile), HUB_DIR)
+	if typeof(applied) != TYPE_DICTIONARY or not bool(applied.get("ok", false)):
+		push_warning("grey_box_fight: apply_profile failed; retrying with the empty default profile")
+		applied = _rules.call("apply_profile", ProfileStore.serialize_profile(ProfileStore.default_profile()), HUB_DIR)
+		if typeof(applied) != TYPE_DICTIONARY or not bool(applied.get("ok", false)):
+			push_warning("grey_box_fight: hub content unavailable; running without profile effects")
 	var loaded: Variant = _rules.call("load_run", run_path, fight_seed)
 	if typeof(loaded) != TYPE_DICTIONARY:
 		$Root/Readout.text = tr("battle.error")
@@ -112,6 +126,9 @@ func start_fight(fight_seed: int) -> void:
 		$Root/Readout.text = tr("battle.error")
 		return
 	_state = snapshot
+	# Debug line only (#184): the replay header pins seed, content version and
+	# the frozen profile snapshot hash for this run.
+	print("replay_header: ", str(_state.get("replay_header", "")))
 	TelemetryLog.begin_run(fight_seed, deck_path, str(_rules.call("version")), run_path, _state)
 	_commit(_rules.call("step", _state, {"kind": "start_turn"}), {"kind": "start_turn"})
 
@@ -187,6 +204,10 @@ func _commit(result: Variant, action: Dictionary = {}) -> bool:
 		return false
 	var before := _state
 	_state = nxt
+	# #184: the replay header is run metadata, not step output — keep it on the
+	# live snapshot across commits.
+	if str(before.get("replay_header", "")) != "":
+		_state["replay_header"] = before["replay_header"]
 	TelemetryLog.observe(before, _state, action)
 	_refresh()
 	if has_node("Feedback"):

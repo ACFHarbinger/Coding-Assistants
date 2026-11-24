@@ -1,6 +1,8 @@
 #pragma once
 
 #include "rules_core/encounter.hpp"
+#include "rules_core/hub.hpp"
+#include "rules_core/profile.hpp"
 #include "rules_core/rules_state.hpp"
 #include "rules_core/run.hpp"
 
@@ -68,9 +70,27 @@ public:
 	/// Evaluate a hypothetical action without changing the live run.
 	Dictionary preview_step(const Dictionary &state, const Dictionary &action);
 
+	/// Attaches a frozen `rp-profile@1` snapshot plus the hub content directory
+	/// (#184). Parses both, stores them, and returns
+	/// `{ok, ceiling_pct, raw_power_pct, power_bonus_pct, ascension_id,
+	///   ascension_wins, difficulty_step, enemy_stat_pct, snapshot_hash,
+	///   profile_json}` — the capped starting-loadout bonus, the wins-keyed
+	/// ascension entry and the snapshot hash for the replay header. On failure
+	/// returns `{ok: false, error}` and changes nothing. All numbers are
+	/// placeholders from the hub files.
+	Dictionary apply_profile(const String &profile_json, const String &hub_dir);
+
+	/// The `rp-replay-header@1` line (no trailing newline) for `seed`, pinning
+	/// the loaded content version, the attached profile snapshot hash and the
+	/// canonical profile JSON. Uses the empty profile when none was attached.
+	String replay_header(int64_t seed) const;
+
 private:
 	Dictionary evaluate_step(const Dictionary &state, const Dictionary &action, bool commit);
 	Dictionary attach_run_fields(Dictionary snapshot) const;
+	void apply_hub_to_encounter(rp::EncounterDef &encounter) const;
+	void append_content(const std::string &name, const std::string &bytes) const;
+	std::string content_version_hex() const;
 
 	rp::CardCatalog catalog_;
 	bool catalog_loaded_ = false;
@@ -78,6 +98,16 @@ private:
 	rp::RunSession run_;
 	rp::RulesState fight_;
 	bool fight_loaded_ = false;
+	/// #184: attached profile + hub content; empty/off by default so smokes
+	/// that never call apply_profile behave exactly as before.
+	bool has_profile_ = false;
+	rp::ProfileState profile_;
+	bool has_hub_ = false;
+	rp::CappedPowerConfig capped_power_;
+	rp::AscensionConfig ascension_;
+	/// Bytes of every content file read so far (cards, deck, hub, run,
+	/// encounters); hashed into the replay header's content_version.
+	mutable std::string content_material_;
 };
 
 } // namespace godot

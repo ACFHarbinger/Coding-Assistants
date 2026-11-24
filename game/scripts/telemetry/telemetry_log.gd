@@ -71,6 +71,9 @@ static func begin_run(
 			"deck_id": _deck_id,
 			"rules_build": rules_build,
 			"started_at": _started_at(),
+			# #184: rp-replay-header@1 JSON from the run-start snapshot (empty
+			# when the extension did not attach a profile).
+			"replay_header": str(snapshot.get("replay_header", "")),
 		}
 	)
 	_emit_fight_start(snapshot)

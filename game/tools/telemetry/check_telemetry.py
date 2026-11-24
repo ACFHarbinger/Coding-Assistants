@@ -6,7 +6,8 @@ import sys
 
 COMMON = ("schema_version", "event", "run_id", "seq", "fight_index", "turn")
 FIELDS = {
-    "run_start": ("run_seed", "deck_id", "rules_build", "started_at"),
+    # replay_header: rp-replay-header@1 JSON from the run-start snapshot (#184).
+    "run_start": ("run_seed", "deck_id", "rules_build", "started_at", "replay_header"),
     "fight_start": ("encounter_id", "fight_seed"),
     "card_played": ("card_id", "target_index", "energy_before", "energy_after"),
     "meter_changed": ("allure_before", "allure_after", "band"),
@@ -38,6 +39,7 @@ STR_FIELDS = {
     "deck_id",
     "rules_build",
     "started_at",
+    "replay_header",
     "encounter_id",
     "card_id",
     "outcome",
@@ -103,6 +105,12 @@ def main() -> int:
 
 
 def _type_ok(name: str, value: object) -> bool:
+    if name == "replay_header":
+        # #184: empty when no profile was attached; otherwise the
+        # rp-replay-header@1 JSON line from the run-start snapshot.
+        return isinstance(value, str) and (
+            value == "" or value.startswith('{"schema":"rp-replay-header@1"')
+        )
     if name == "fight_seed":
         return (isinstance(value, str) and value.isascii() and value.isdecimal()
                 and len(value) <= 20 and int(value) <= 18446744073709551615)

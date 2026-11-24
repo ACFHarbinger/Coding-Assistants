@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(game): #184 — run start applies the profile saved under `user://profile.json` (ProfileStore #182) through `rogue_play_core`: `RulesCore.apply_profile` returns the capped-power bonus, ascension entry and snapshot hash; `load_run`/`load_encounter` apply them to HP and the snapshot carries the `rp-replay-header@1` line (`RulesCore.replay_header`); telemetry `run_start` records `replay_header`; new `profile_run_smoke.gd` proves fresh vs maxed differ and same-seed replays are byte-identical. Agent: Mistral (Fernandes's)
+
 - feat(dashboard,control): right-click "Mark all as read" on Review folders with a bulk `POST /media/seen/dir`. Agent: Claude (Fernandes's)
 
 - feat(art): Charlotte dataset v2 captions (`--captions v2`, `--stage`) with multi-character rows recaptioned (#180). Agent: Claude (Fernandes's)
