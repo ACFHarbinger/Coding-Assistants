@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- withdraw: tactical step-back disengagement arrow + twin backstep chevrons (spec 9.8, T196, withdraw.json).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes, 315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- vertical guard barrier line on right (disengaging away from front) -->
+  <rect x="100" y="20" width="14" height="88" rx="5" fill="#D69A3A" stroke="#1E1824" stroke-width="4"/>
+  <rect x="103" y="24" width="5" height="80" rx="2" fill="#F2C56B"/>
+  <!-- bold curving/retracting left-pointing retreat arrow -->
+  <polygon points="14,64 56,28 56,48 92,48 92,80 56,80 56,100"
+           fill="#3E4878" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- upper-left cel highlight -->
+  <polygon points="22,64 52,38 52,54 86,54 86,62 22,64" fill="#7D8CC2"/>
+  <!-- lower-right deep navy shadow -->
+  <polygon points="22,64 86,64 86,76 52,76 52,92" fill="#252A4A"/>
+  <polygon points="14,64 56,28 56,48 92,48 92,80 56,80 56,100"
+           fill="none" stroke="#1E1824" stroke-width="4" stroke-linejoin="round"/>
+  <!-- trailing plum motion tick lines on shaft -->
+  <line x1="66" y1="30" x2="88" y2="30" stroke="#1E1824" stroke-width="9" stroke-linecap="round"/>
+  <line x1="66" y1="30" x2="88" y2="30" stroke="#D98CD2" stroke-width="4" stroke-linecap="round"/>
+  <line x1="66" y1="98" x2="88" y2="98" stroke="#1E1824" stroke-width="9" stroke-linecap="round"/>
+  <line x1="66" y1="98" x2="88" y2="98" stroke="#8F4B88" stroke-width="4" stroke-linecap="round"/>
+</svg>

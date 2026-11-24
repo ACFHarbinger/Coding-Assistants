@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- deck: neat 3-card stacked deck pile with gold band (spec 9.6, T196, decks/*.json).
+     128x128 viewBox, 8px safe padding ([8,120]), 4px ink #1E1824 strokes, 315deg up-left cel light. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- bottom deck card -->
+  <rect x="36" y="34" width="68" height="82" rx="8" fill="#16192E" stroke="#1E1824" stroke-width="4"/>
+  <!-- middle deck card -->
+  <rect x="28" y="24" width="68" height="82" rx="8" fill="#5C2A5A" stroke="#1E1824" stroke-width="4"/>
+  <!-- top deck card -->
+  <rect x="20" y="14" width="68" height="82" rx="8" fill="#252A4A" stroke="#1E1824" stroke-width="4"/>
+  <rect x="28" y="22" width="52" height="66" rx="4" fill="#3E4878" stroke="#1E1824" stroke-width="2.5"/>
+  <!-- upper-left cel sheen -->
+  <path d="M 30 24 L 74 24 L 74 34 L 38 34 L 38 82 L 30 82 Z" fill="#7D8CC2"/>
+  <!-- ornate gold card-back diamond seal dead-center -->
+  <polygon points="54,36 68,55 54,74 40,55" fill="#D69A3A" stroke="#1E1824" stroke-width="3.5" stroke-linejoin="round"/>
+  <polygon points="54,40 64,55 54,55 44,55" fill="#F2C56B"/>
+  <circle cx="54" cy="55" r="4" fill="#FFF5E4"/>
+  <rect x="20" y="14" width="68" height="82" rx="8" fill="none" stroke="#1E1824" stroke-width="4"/>
+</svg>

@@ -697,3 +697,48 @@ Completes card-keyword coverage across all 30 live card JSONs in `game/data/card
 2. **`escalate` vs `buff` & `pressure` vs `debuff`:** Three grounded stair bars + diagonal arrow vs floating chevrons; heavy solid weight block + floor waves vs thin chevrons.
 3. **`lunge` vs `damage` vs `advance` vs `cross`:** Horizontal spearhead + speed lines (`lunge`) vs single diagonal `45°` dagger + arc (`damage`) vs step-chevrons + arrow (`advance`) vs symmetrical crossed twin blades `×` (`cross`).
 4. **`pivot` vs `stance_flip`, `tempo` vs `energy_next`, `afterglow` vs `climax`:** Square 90° L-arrows + big round hub vs curved circular arrows; trapezoidal metronome + needle vs pinched hourglass + bolt; crescent moon + nestled star vs symmetrical 8-ray supernova.
+
+
+---
+
+## 9. Icon Set v7 — Encounter Intents, Combat HUD & Named Card Icons (Sprint 32 T196 — 48-Icon Kit)
+
+Grounded in the full `game/data/` audit (`docs/planning/ui-icon-backlog.md`): `charge` (`elite_rival_adept`, `chime_heart_bell`), `multi_hit` (`e3_twin_blades`, `scissor_glaive_dancer` `times: 2`), `attack_block` (`elite_rival_adept`, `ember_retort_still` compound intent), `face_neutral` (`decks/*.json` `allure_neutral_max` band), `hp` (`player_hp` / enemy `hp` across all 10 encounters), `deck` (`decks/*.json` deck stack), `anchor` (`cards/p_b/anchor.json`), and `withdraw` (`cards/p_a/withdraw.json`). All 8 follow §1 (`128×128`, `8 px` padding, `4 px` `#1E1824` ink strokes, `315°` up-left light, shared card-art palette, plain SVG hygiene), with tracked `png/<id>_{128,32}.png` exports (`32 px` integer-scale `--export-png-antialias=1`) and `contact_sheet.png` + `pairs_bw32.png` rebuilt across all **48 icons** via `game/tools/art/icon_sheet.py`.
+
+### 9.1 `charge` — Enemy Charge-Up Intent
+- **Manifest ID:** `ui.icon.charge` | **File:** `game/art/ui/icons/charge.svg`
+- **Silhouette & Details:** Dense crimson-gold energy orb with blazing ivory diamond core surrounded by 4 inward-pointing gold energy triangles (distinct from `target_single`'s thin reticle ring and `climax`'s outward spiky burst).
+
+### 9.2 `multi_hit` — Multi-Strike Intent (`times: 2+`)
+- **Manifest ID:** `ui.icon.multi_hit` | **File:** `game/art/ui/icons/multi_hit.svg`
+- **Silhouette & Details:** Three crisp parallel diagonal ivory-gold-crimson slash streaks climbing up-right with a leading impact sparkle (distinct from single-dagger `damage` and crossed `cross`).
+
+### 9.3 `attack_block` — Compound Attack + Block Intent
+- **Manifest ID:** `ui.icon.attack_block` | **File:** `game/art/ui/icons/attack_block.svg`
+- **Silhouette & Details:** Compact steel-and-gold heater shield anchored lower-left overlapped by a gleaming diagonal dagger + crimson strike arc slicing up-right (reads immediately as combined offense+defense intent).
+
+### 9.4 `face_neutral` — Neutral Allure Band (`4–6`)
+- **Manifest ID:** `ui.icon.face_neutral` | **File:** `game/art/ui/icons/face_neutral.svg`
+- **Silhouette & Details:** Gold-bezel split circular medallion (cool Composure navy left, warm Abandon plum right) bisected by a level horizontal gold balance bar + central ivory gem (completes the 3-band triad with `face_composure` shield and `face_abandon` flame).
+
+### 9.5 `hp` — Health / Vitality HUD Icon
+- **Manifest ID:** `ui.icon.hp` | **File:** `game/art/ui/icons/hp.svg`
+- **Silhouette & Details:** Angular faceted crimson crystal heart (no ribbon, sharp cut facets) crossed horizontally by a crisp ivory ECG heartbeat pulse line (100% distinct from smooth ribboned `allure`, jade cross `heal`, and `allure_down`).
+
+### 9.6 `deck` — Deck / Draw Pile Stack
+- **Manifest ID:** `ui.icon.deck` | **File:** `game/art/ui/icons/deck.svg`
+- **Silhouette & Details:** Neat 3-card stacked deck pile (navy/plum/dark tiers) with an ornate central gold diamond card-back seal and no arrow (distinct from `draw`'s 2 fanned cards + gold up-arrow and `retain`'s padlocked card).
+
+### 9.7 `anchor` — Stance Anchor (`anchor.json`)
+- **Manifest ID:** `ui.icon.anchor` | **File:** `game/art/ui/icons/anchor.svg`
+- **Silhouette & Details:** Classic heavy steel-navy nautical anchor with gold top mooring ring, horizontal gold crossbar stock, and upturned gold flukes (unique silhouette across all 48 icons).
+
+### 9.8 `withdraw` — Tactical Withdraw (`withdraw.json`)
+- **Manifest ID:** `ui.icon.withdraw` | **File:** `game/art/ui/icons/withdraw.svg`
+- **Silhouette & Details:** Bold left-pointing steel-navy retreat arrow pulling away from a vertical golden front-line barrier bar, accented with twin lilac motion ticks (inverse direction + barrier bar vs `advance`'s right-pointing step arrow).
+
+### 9.9 v7 `32 px` Pair-Distinction Addendum (verified on 48-icon `pairs_bw32.png`)
+1. **`hp` vs `allure` vs `allure_down`:** Angular crystal heart + white ECG pulse line vs smooth heart + diagonal ribbon vs muted heart + down-chevron.
+2. **`charge` vs `target_single` vs `climax`:** Solid core orb + 4 inward triangles vs hollow ring + cardinal ticks vs spiky 8-ray outward starburst.
+3. **`multi_hit` vs `damage` vs `cross` & `attack_block` vs `block`:** Three parallel slash arcs vs single dagger vs crossed `×` blades; shield+dagger compound silhouette vs solo shield.
+4. **`face_neutral` vs `face_composure` vs `face_abandon`, `deck` vs `draw`, `withdraw` vs `advance`, `anchor`:** Round split balance medallion vs tall diamond shield vs jagged flame; neat 3-card stack vs fanned cards + up-arrow; left arrow + right wall bar vs right arrow + step chevrons; unique anchor flukes.
