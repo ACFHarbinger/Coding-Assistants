@@ -172,6 +172,28 @@ class NoteTaskTests(unittest.TestCase):
         with self.assertRaises(JobError):
             api.handle("PUT", f"/tasks/{task['id']}/answers", {}, {"answers": {}, "submit": True}, b"", None)
 
+    def test_markdown_over_the_limit_rejected(self) -> None:
+        with self.assertRaises(JobError):
+            tasks.create("Big", "d", created_by="claude", markdown="x" * (notes.MARKDOWN_MAX + 1))
+        tasks.create("Edge", "d", created_by="claude", markdown="x" * notes.MARKDOWN_MAX)
+
+    def test_answers_still_allowed_after_rejected(self) -> None:
+        task = tasks.create("Read the plan", "Questions inside", created_by="claude", markdown=NOTE)
+        tasks.update(task["id"], status="rejected")
+        saved = tasks.save_answers(task["id"], {"route": {"choice": "Warp"}})
+        self.assertEqual(saved["status"], "rejected")
+        self.assertEqual(saved["answers"]["values"]["route"]["choice"], "Warp")
+
+    def test_answers_to_unknown_task_is_404(self) -> None:
+        from src.desk import api
+
+        with self.assertRaises(JobError) as ctx:
+            tasks.save_answers("f" * 32, {})
+        self.assertEqual(ctx.exception.status, 404)
+        with self.assertRaises(JobError) as ctx:
+            api.handle("PUT", f"/tasks/{'f' * 32}/answers", {}, {"answers": {}}, b"", None)
+        self.assertEqual(ctx.exception.status, 404)
+
     def test_cli_add_and_answers(self) -> None:
         md = self.base / "note.md"
         md.write_text(NOTE, encoding="utf-8")
