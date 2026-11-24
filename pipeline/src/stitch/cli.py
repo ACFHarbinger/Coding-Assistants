@@ -1,0 +1,133 @@
+"""CLI for Stitcher v0 benchmark, single-clip run, and blind A/B rating workflow (#143)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image as PilImage
+
+from .blind_ab import record_blind_rating, reveal_blind_ab_session
+from .runner import load_frame_dir, run_benchmark, stitch_frames
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="stitch",
+        description="Clean-room Stitcher v0 benchmark and blind A/B harness (#143).",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_bench = sub.add_parser("benchmark", help="Run Stitcher v0 vs adjacent_sad on tools/stitch_harness")
+    p_bench.add_argument("--case", action="append", dest="cases", default=None, help="Restrict to specific case id(s)")
+    p_bench.add_argument("--blind-ab-dir", type=Path, default=None, help="Emit randomized blind A/B review bundle")
+    p_bench.add_argument("--seed", type=int, default=143, help="Random seed for blind A/B ordering")
+    p_bench.add_argument("--json", action="store_true", dest="as_json", help="Emit raw JSON report")
+
+    p_run = sub.add_parser("run", help="Stitch a directory of PNG/JPG frames")
+    p_run.add_argument("frames_dir", type=Path, help="Directory of sorted RGB frames")
+    p_run.add_argument("--out", type=Path, required=True, help="Output directory for panorama + poses.json")
+    p_run.add_argument("--mode", choices=("skip", "adjacent"), default="skip")
+    p_run.add_argument("--max-skip", type=int, default=4)
+
+    p_rate = sub.add_parser("rate", help="Record one blind A/B owner rating (0-4 + separate vetoes)")
+    p_rate.add_argument("session_dir", type=Path, help="Blind A/B session directory")
+    p_rate.add_argument("--case", required=True, help="Case id")
+    p_rate.add_argument("--prefer", required=True, choices=("A", "B", "tie", "a", "b"))
+    p_rate.add_argument("--score-a", type=int, required=True)
+    p_rate.add_argument("--score-b", type=int, required=True)
+    p_rate.add_argument("--torn-face-a", action="store_true")
+    p_rate.add_argument("--duplicated-body-a", action="store_true")
+    p_rate.add_argument("--torn-face-b", action="store_true")
+    p_rate.add_argument("--duplicated-body-b", action="store_true")
+    p_rate.add_argument("--note", default="")
+
+    p_rev = sub.add_parser("reveal", help="Unblind and summarize a rated A/B session")
+    p_rev.add_argument("session_dir", type=Path, help="Blind A/B session directory")
+
+    return parser
+
+
+def _print_benchmark_table(result: dict) -> None:
+    print(
+        f"{'Case':<20}  {'Base RMSE':>9}  {'Adj RMSE':>9}  {'Skip RMSE':>9}  "
+        f"{'ScaleErr':>8}  {'Vetoes':<16}  {'BeatsBase':<9}  {'Pass'}"
+    )
+    print("-" * 98)
+    for row in result["cases"]:
+        b = row["baseline_adjacent_sad"]
+        a = row["stitcher_v0_adjacent"]
+        s = row["stitcher_v0_skip"]
+        vetoes = ",".join(s["failed_vetoes"]) if s["failed_vetoes"] else "none"
+        print(
+            f"{row['case_id']:<20}  {b['translation_rmse']:9.4f}  {a['translation_rmse']:9.4f}  "
+            f"{s['translation_rmse']:9.4f}  {s['scale_error']:8.4f}  {vetoes:<16}  "
+            f"{str(row['beats_adjacent_sad']):<9}  {s['passed']}"
+        )
+    print("-" * 98)
+    print(
+        f"Summary: all_passed={result['all_passed']}  "
+        f"all_beat_baseline={result['all_beat_baseline']}  "
+        f"zero_vetoes={result['zero_vetoes']}"
+    )
+    frozen = result.get("frozen_eval") or {}
+    print(f"Frozen set: available={frozen.get('available')} ({frozen.get('reason')})")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "benchmark":
+        cases = tuple(args.cases) if args.cases else None
+        result = run_benchmark(cases=cases, blind_ab_dir=args.blind_ab_dir, ab_seed=args.seed)
+        if args.as_json:
+            print(json.dumps(result, indent=2))
+        else:
+            _print_benchmark_table(result)
+        return 0 if (result["all_passed"] and result["all_beat_baseline"]) else 1
+
+    if args.command == "run":
+        frames = load_frame_dir(args.frames_dir)
+        out = stitch_frames(frames, mode=args.mode, max_skip=args.max_skip)
+        args.out.mkdir(parents=True, exist_ok=True)
+        PilImage.fromarray(out.anchor_rgb, mode="RGB").save(args.out / "anchor_composite.png")
+        PilImage.fromarray(out.panorama_rgb, mode="RGB").save(args.out / "panorama.png")
+        meta = {
+            "method": out.method,
+            "mode": out.mode,
+            "anchor": out.poses.anchor,
+            "used_edges": out.poses.used_edges,
+            "inlier_edges": out.poses.inlier_edges,
+            "mean_residual_px": out.poses.mean_residual_px,
+            "panorama_origin": list(out.panorama_origin),
+            "poses": [{"tx": p.tx, "ty": p.ty, "scale": p.scale} for p in out.poses.poses],
+        }
+        (args.out / "poses.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote {args.out / 'panorama.png'} and {args.out / 'poses.json'} ({len(frames)} frames)")
+        return 0
+
+    if args.command == "rate":
+        row = record_blind_rating(
+            args.session_dir,
+            case_id=args.case,
+            preference=args.prefer,
+            score_a=args.score_a,
+            score_b=args.score_b,
+            torn_face_a=args.torn_face_a,
+            duplicated_body_a=args.duplicated_body_a,
+            torn_face_b=args.torn_face_b,
+            duplicated_body_b=args.duplicated_body_b,
+            note=args.note,
+        )
+        print(json.dumps(row, indent=2))
+        return 0
+
+    if args.command == "reveal":
+        summary = reveal_blind_ab_session(args.session_dir)
+        print(json.dumps(summary, indent=2))
+        return 0
+
+    return 2
