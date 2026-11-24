@@ -1059,3 +1059,11 @@ code {
 .note-scale { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0; }
 .note-footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, #2a2f4a); }
 .badge-ok { background: rgba(80, 200, 120, 0.2); }
+.note-q input[type="radio"],
+.note-q input[type="checkbox"] {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+.note-option span { flex: 1 1 auto; min-width: 0; }
