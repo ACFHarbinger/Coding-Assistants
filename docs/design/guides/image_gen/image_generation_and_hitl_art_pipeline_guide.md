@@ -879,7 +879,7 @@ On RP-35, an IP-Adapter variant drifted toward chibi, off-model proportions and 
 
 Train a LoRA when the same adult original has to survive ten cards and you already have a set of approved pictures of her. The trainer on this repo is kohya-ss `sd-scripts`, pinned by commit in `sd_scripts.lock.json`, invoked by `train_lora.sh`.
 
-The gate runs first. Older docs name `game/tools/art/lora_training/check_dataset.py`; that file is not in the tracked tree as of `b745cd8`. The live gate for a training set's tags is the pipeline's folder import (`pipeline/src/datasets/import_folder.py`), which calls `banned_tags.check` on each item's final tags and skips hits ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)).
+The gate runs first. Older docs name a `check_dataset.py` script under the old LoRA folder; that file is not in the tracked tree as of `b745cd8`. The live gate for a training set's tags is the pipeline's folder import (`pipeline/src/datasets/import_folder.py`), which calls `banned_tags.check` on each item's final tags and skips hits ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)).
 
 Every image needs a caption file and a manifest row: `file`, `source`, `licence`, `adult_only: true`, `author`. `adult_only` is a boolean you set because you checked, not a default. Caption tags are screened by the pipeline import gate. (`models.lock.json` no longer carries a `lora_policy.deny_tags` list; `control/src/desk/scope.py` still reads that key and therefore finds nothing.) Dataset and output directories are gitignored. The training settings already chosen for a 12 GB laptop GPU (batch 1, dim 32, alpha 16, U-Net only, cached text-encoder outputs) are in art pipeline v0. Use those before you invent a rank.
 

@@ -1,0 +1,52 @@
+name: Repo path-reference lint
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "justfile"
+      - ".pre-commit-config.yaml"
+      - ".github/workflows/**"
+      - ".agent/skills/**"
+      - ".agent/workflows/**"
+      - "docs/**"
+      - "game/docs/**"
+      - "tools/**"
+      - "pipeline/pyproject.toml"
+      - "harness/justfile"
+  pull_request:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "justfile"
+      - ".pre-commit-config.yaml"
+      - ".github/workflows/**"
+      - ".agent/skills/**"
+      - ".agent/workflows/**"
+      - "docs/**"
+      - "game/docs/**"
+      - "tools/**"
+      - "pipeline/pyproject.toml"
+      - "harness/justfile"
+
+concurrency:
+  group: path-lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  path-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Path linter unit tests
+        run: python3 -m unittest discover -s tools/ci/test -v
+
+      - name: Scan live repo for broken paths and dead links
+        run: python3 tools/ci/check_repo_paths.py

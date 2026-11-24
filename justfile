@@ -52,6 +52,7 @@ help: helper::_print_header
     @echo "  just export-linux            Linux x86_64 playtest export (see game/docs/playtest/README.md)"
     @echo "  just playtest-pack           Headless pack-only Linux playtest export, no templates needed (#149)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
+    @echo "  just path-lint               Offline repo path-reference & dead-link linter (#177)"
     @echo "  just clean                   Remove game/build and game/bin"
     @echo ""
     @echo -e "\033[1mDocs\033[0m"
@@ -187,6 +188,10 @@ export-linux:
 # Run pre-commit hooks against all files
 pre-commit: helper::_print_header
     just ci::pre-commit
+
+# Offline repo path-reference and dead-link linter (#177)
+path-lint: helper::_print_header
+    just ci::path-lint
 
 # Remove game/build and game/bin
 clean: helper::_print_header
