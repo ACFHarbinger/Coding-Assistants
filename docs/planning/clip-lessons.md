@@ -94,6 +94,14 @@ Idle gate hint (T167/T173): arm-region motion energy must sit ABOVE the too-stil
 
 _No rig clips yet — the 2D rig path starts in sprint 25 (T136-T140)._
 
+## Clips without a take record (montages, FX/warp attacks)
+
+| clip | verdict | reason tags | owner note (verbatim) |
+| --- | --- | --- | --- |
+| `measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv` | reject |  | Her hand doesnt move with the swing animation |
+| `measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv` | maybe |  | This is better, but her hand still moves far less than the slash visual effects indicate. |
+| `roster-strike-montage.ogv` | keep |  | These are actually much better than the measured cut ones, good work! |
+
 ## Do / don't for prompts (derived from the notes above)
 
 - Never name an acting opponent in the prompt (a parry prompt spawned a hooded second character that walked in front of the camera). Mention a direction only, e.g. "toward the viewer". _(source: parry reject ts 1795362756)_
@@ -105,3 +113,5 @@ _No rig clips yet — the 2D rig path starts in sprint 25 (T136-T140)._
 - A full-body video-gen swing is rejected even on the 20-step branch — the body and face distort (distortion in 1 of 25 judged takes). Build the attack as a 2D cut-out rig (sprite-rig-2d.md) and use Wan only for subtle motion on the locked still. _(source: fun-slash 20-step rejects ts 1795398547/1795398568; sprint-25 owner decision (T139))_
 - Idle loops need visible motion (too-still in 1 of 25 judged takes): a deeper chest breath, ponytail/hair sway, blazer-tail and skirt-hem ripple, a blade glint, a blink — stance, hands and dagger stay fixed. See the T143 variants measured-cut-idle-breeze / measured-cut-idle-alert. _(source: idle-breath verdicts ts 1795401217/1795401278 (T144))_
 - The 20-step branch is NOT automatically better for idles: the keeper's 20-step was rejected as stiff, unnatural arm pumping (arm_R max_step 83.2 vs keeper 37.3, 2.23x). Fast stays the kept route for idle loops. _(source: idle-alert 20-step reject ts 1795450772 vs keep ts 1795444649; T167 metrics (docs/planning/idle-stiffness.md) (T173))_
+- Roster strike idle montage is kept and the owner prefers it to the measured-cut i2v takes ("much better than the measured cut ones"): ship idle/strike roster beats as montages of the rig/overlay clips, not as more i2v takes. _(source: roster-strike-montage keep ts 1795489750 (see non-take clips table))_
+- Slash FX over an idle is not enough: the hand must travel with the swing. FX over a static idle was rejected ("her hand doesnt move with the swing animation"); the warp variant is only a maybe ("her hand still moves far less than the slash visual effects indicate") — drive the hand/arm displacement to match the effect's arc. _(source: attack-fx reject ts 1795481701; attack-warp maybe ts 1795489783)_

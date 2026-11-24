@@ -301,6 +301,53 @@ class ClipLessonsTests(unittest.TestCase):
         self.assertIn("## Guide vs take", text)
         self.assertIn("measured-cut_blade-ready_fun_seed7_fast`: reject awkward", text)
 
+    def test_clips_without_take_record_are_listed_not_dropped(self) -> None:
+        rows = [
+            {
+                "ts": 1,
+                "root": "clips",
+                "path": "roster-strike-montage.ogv",
+                "verdict": "keep",
+                "note": "much better",
+            },
+            {
+                "ts": 2,
+                "root": "clips",
+                "path": "measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv",
+                "verdict": "maybe",
+                "note": "hand moves less than the effects",
+            },
+            {
+                "ts": 3,
+                "root": "clips",
+                "path": "measured-cut/measured-cut_blade-ready_seed7_fast.ogv",
+                "verdict": "reject",
+                "note": "x",
+            },
+            {
+                "ts": 4,
+                "root": "ui",
+                "path": "icons/contact_sheet.png",
+                "verdict": "keep",
+                "note": "",
+            },
+        ]
+        self.log.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+        other = clip_lessons.collect_other_clips(self.clips.parent, self.log)
+        self.assertEqual(
+            [(o["path"], o["verdict"]) for o in other],
+            [
+                ("measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv", "maybe"),
+                ("roster-strike-montage.ogv", "keep"),
+            ],
+        )
+        take_rows = clip_lessons.collect_rows(self.clips.parent, self.log)
+        text = clip_lessons.render(take_rows, None, None, other)
+        self.assertIn("| `roster-strike-montage.ogv` | keep |", text)
+        self.assertIn("attack-warp_idle-alert_seed7.ogv` | maybe |", text)
+        self.assertIn("Roster strike idle montage is kept", text)
+        self.assertIn("_None: every judged clip", clip_lessons.render(take_rows, None, None, []))
+
 
 if __name__ == "__main__":
     unittest.main()

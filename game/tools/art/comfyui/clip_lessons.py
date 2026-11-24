@@ -97,6 +97,19 @@ RULES = [
         "idle-alert 20-step reject ts 1795450772 vs keep ts 1795444649; T167 metrics "
         "(docs/planning/idle-stiffness.md) (T173)",
     ),
+    (
+        "Roster strike idle montage is kept and the owner prefers it to the measured-cut i2v "
+        'takes ("much better than the measured cut ones"): ship idle/strike roster beats as '
+        "montages of the rig/overlay clips, not as more i2v takes.",
+        "roster-strike-montage keep ts 1795489750 (see non-take clips table)",
+    ),
+    (
+        "Slash FX over an idle is not enough: the hand must travel with the swing. FX over a "
+        'static idle was rejected ("her hand doesnt move with the swing animation"); the warp '
+        'variant is only a maybe ("her hand still moves far less than the slash visual effects '
+        "indicate\") — drive the hand/arm displacement to match the effect's arc.",
+        "attack-fx reject ts 1795481701; attack-warp maybe ts 1795489783",
+    ),
 ]
 
 # Two-sided gate hints for idle takes, from the T167 per-region motion-energy analysis
@@ -144,6 +157,37 @@ def collect_rows(clips_root: Path, log: Path) -> list[dict[str, Any]]:
                     "reason_tags": verdict_export.derive_reason_tags(note),
                 }
         rows.append({"stem": stem, "record": record, "verdict": verdict})
+    return rows
+
+
+def collect_other_clips(clips_root: Path, log: Path) -> list[dict[str, Any]]:
+    """Latest verdict per clips-root .ogv that has no take record (montages, attack clips).
+
+    Montages (`roster-*-montage.ogv`) and FX/warp attack clips are composed from other
+    clips, so no `<stem>.take.json` exists; without this they would silently drop out of
+    the ledger. Read-only: nothing is folded into any record.
+    """
+    latest = verdict_export.latest_per_ogv(verdict_export.load_verdicts(log))
+    known: set[str] = set()
+    if clips_root.is_dir():
+        for record_path in clips_root.rglob("*.take.json"):
+            rel_dir = record_path.parent.relative_to(clips_root).as_posix()
+            stem = record_path.name[: -len(".take.json")]
+            known.add(f"{rel_dir}/{stem}.ogv" if rel_dir != "." else f"{stem}.ogv")
+    rows = []
+    for rel, row in sorted(latest.items()):
+        if rel in known:
+            continue
+        note = str(row.get("note", ""))
+        rows.append(
+            {
+                "path": rel,
+                "verdict": str(row.get("verdict", "")),
+                "ts": int(row.get("ts", 0)),
+                "tags": verdict_export.derive_reason_tags(note),
+                "note": note,
+            }
+        )
     return rows
 
 
@@ -263,6 +307,7 @@ def render(
     rows: list[dict[str, Any]],
     guides: list[dict[str, Any]] | None = None,
     rig_rows: list[dict[str, Any]] | None = None,
+    other_clips: list[dict[str, Any]] | None = None,
 ) -> str:
     judged = [r for r in rows if isinstance(r.get("verdict"), dict)]
     counts = dict.fromkeys(verdict_export.REASON_TAGS, 0)
@@ -396,6 +441,18 @@ def render(
         )
     else:
         lines.append("_No rig clips yet — the 2D rig path starts in sprint 25 (T136-T140)._")
+    lines += ["", "## Clips without a take record (montages, FX/warp attacks)", ""]
+    if other_clips:
+        lines += [
+            "| clip | verdict | reason tags | owner note (verbatim) |",
+            "| --- | --- | --- | --- |",
+        ]
+        for o in other_clips:
+            lines.append(
+                f"| `{o['path']}` | {o['verdict']} | {', '.join(o['tags'])} | {_cell(o['note'])} |"
+            )
+    else:
+        lines.append("_None: every judged clip has a take record._")
     lines += [
         "",
         "## Do / don't for prompts (derived from the notes above)",
@@ -430,7 +487,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"clip-lessons: no take records under {args.clips_root}; nothing to check")
         return 0
     guides = guide_rows(log)
-    text = render(rows, guides, rig_rows)
+    text = render(rows, guides, rig_rows, collect_other_clips(args.clips_root, log))
     if args.check:
         current = args.doc.read_text(encoding="utf-8") if args.doc.is_file() else ""
         if current != text:
