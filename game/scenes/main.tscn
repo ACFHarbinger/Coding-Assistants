@@ -76,6 +76,9 @@ layout_mode = 2
 [node name="OpenPb" type="Button" parent="Menu"]
 layout_mode = 2
 
+[node name="Annex" type="Button" parent="Menu"]
+layout_mode = 2
+
 [node name="CardBrowser" type="Button" parent="Menu"]
 layout_mode = 2
 

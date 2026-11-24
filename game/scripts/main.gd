@@ -19,6 +19,8 @@ func _ready() -> void:
 	$Menu/OpenPa.pressed.connect(_open_pa)
 	$Menu/OpenPb.text = tr("ui.menu.prototype_pb")
 	$Menu/OpenPb.pressed.connect(_open_pb)
+	$Menu/Annex.text = tr("ui.menu.annex")
+	$Menu/Annex.pressed.connect(_open_annex)
 	$Menu/CardBrowser.text = tr("ui.menu.card_browser")
 	$Menu/CardBrowser.pressed.connect(_open_browser)
 	$Menu/Settings.text = tr("ui.menu.settings")
@@ -84,6 +86,10 @@ func _open_pa() -> void:
 func _open_pb() -> void:
 	SessionSettings.set_prototype(SessionSettings.PROTO_PB)
 	get_tree().change_scene_to_file("res://scenes/battle/grey_box_fight.tscn")
+
+
+func _open_annex() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/annex_camp.tscn")
 
 
 func _open_browser() -> void:
