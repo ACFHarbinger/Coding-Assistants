@@ -6,7 +6,7 @@ the small Python equivalent for a machine that already has diffusers and a
 local SDXL checkpoint. --dry-run prints the plan. It
 does not import diffusers and does not generate.
 
-    python3 tools/art/hitl/diffusers_img2img.py --dry-run \\
+    python3 pipeline/src/assets/images/hitl/diffusers_img2img.py --dry-run \\
         --prompt-file prompt.txt --init draft.png --strength 0.4 --seed 7
 """
 

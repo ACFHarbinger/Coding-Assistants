@@ -1,4 +1,4 @@
-"""Offline checks for the HITL art helpers under tools/art/hitl."""
+"""Offline checks for the HITL art helpers under pipeline/src/assets/images/hitl."""
 
 import importlib.util
 import json
@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-HITL = REPO / "tools" / "art" / "hitl"
+REPO = Path(__file__).resolve().parents[2]
+HITL = REPO / "pipeline" / "src" / "assets" / "images" / "hitl"
 
 
 def load(name):

@@ -8,7 +8,7 @@ pick "3" and the log still has the file.
 Blind owner packs stay on game/tools/art/comfyui/contact_sheet.py. This
 helper is the round sheet for a HITL pass, not a replacement.
 
-    python3 tools/art/hitl/contact_sheet.py \\
+    python3 pipeline/src/assets/images/hitl/contact_sheet.py \\
         --images a.png b.png c.png --out sheet.png --csv sheet.csv \\
         --cols 5 --cell 240x384
 """

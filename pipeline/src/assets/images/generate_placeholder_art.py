@@ -7,7 +7,7 @@ with Pillow. Everything here
 is hand-authored placeholder art (manifest origin: human, status: placeholder);
 re-run any time with the same output::
 
-    python3 game/tools/generate_placeholder_art.py
+    python3 pipeline/src/assets/images/generate_placeholder_art.py
 
 Palette roles come from docs/design/ui_layout_v0.md (RP-7A, proposed values).
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-GAME_DIR = Path(__file__).resolve().parent.parent
+GAME_DIR = Path(__file__).resolve().parents[4] / "game"
 OUT_CARDS = GAME_DIR / "assets" / "cards"
 OUT_ENEMIES = GAME_DIR / "assets" / "enemies"
 OUT_CHARACTERS = GAME_DIR / "assets" / "characters"

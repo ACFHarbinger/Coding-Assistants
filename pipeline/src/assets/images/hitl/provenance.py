@@ -6,11 +6,11 @@ Conversation concepts stay in game/art/ai-register.csv. ComfyUI runs stay in
 game/tools/art/comfyui/provenance.jsonl. This log is for rounds that did not
 go through run_batch.py (hosted drafts, paint-overs, frame normalisation).
 
-    python3 tools/art/hitl/provenance.py append \\
+    python3 pipeline/src/assets/images/hitl/provenance.py append \\
         --image draft.png --log rounds/draft.jsonl \\
         --tool grok-imagine --model grok-imagine-image-2.0 \\
         --prompt-file prompt.txt --seed unknown
-    python3 tools/art/hitl/provenance.py verify \\
+    python3 pipeline/src/assets/images/hitl/provenance.py verify \\
         --image draft.png --log rounds/draft.jsonl \\
         --expect-sha256 <hex> --expect-bytes 324510
 """

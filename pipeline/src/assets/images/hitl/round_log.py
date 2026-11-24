@@ -5,7 +5,7 @@ A round changes one thing (or a small subset you can name in one sentence).
 It attempts at least 10 generations. passed + blocked + errors must equal
 attempted, so a filtered image is counted instead of dropped.
 
-    python3 tools/art/hitl/round_log.py \\
+    python3 pipeline/src/assets/images/hitl/round_log.py \\
         --log rounds/boss2.jsonl --round r12 --change "open the lab-coat lapel" \\
         --attempted 10 --passed 8 --blocked 2 \\
         --prompt-file prompt.txt --seeds 1,2,3,4,5,6,7,8,9,10

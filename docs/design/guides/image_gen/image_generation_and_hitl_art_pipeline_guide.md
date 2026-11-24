@@ -112,7 +112,7 @@ These are the practices that have worked best on this project so far. They are r
 - Hosted sections are re-read against current docs: xAI quality/resolution/deferred/webhooks and five-image multi-edit; OpenAI's `gpt-image-2.5-sunburst` / `gpt-image-2.5-flare`, custom sizes (so an exact 5:8 is now possible), mask behaviour, markup edits, and `moderation_blocked` handling; Gemini's reference limits (up to four characters on Nano Banana 2.1); Ideogram 4.5 Precise Edit.
 - New chapters: prompt writing for editors (§5), templates and slot tables (§6), reference-image editing (§7), multi-character scenes and identity bleed (§8), anatomy failure modes (§9), project lessons learned (§10), block handling and the banned-tag mechanism (§11), regional conditioning (§12.5), identity encoders (§13.4), zoom-crop review checklists (§16), and the evaluation and annotation literature (§17).
 - Review is per image, full size, with zoom crops. The existing contact-sheet tools stay in the repo until that replacement is in place; they are not deleted or reduced ([§14](#14-scripts-for-framing-zoom-crops-and-provenance)).
-- Two helper scripts were added in `tools/art/hitl/`: `render_rows.py` (slot table to exact prompts) and `zoom_crops.py` (one file per crop) ([§6](#6-the-prompt-template-and-slot-table-workflow), [§14](#14-scripts-for-framing-zoom-crops-and-provenance)).
+- Two helper scripts were added in `pipeline/src/assets/images/hitl/`: `render_rows.py` (slot table to exact prompts) and `zoom_crops.py` (one file per crop) ([§6](#6-the-prompt-template-and-slot-table-workflow), [§14](#14-scripts-for-framing-zoom-crops-and-provenance)).
 - The banned-tag mechanism is described as it is actually wired in the repo ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)), and stale mentions of a prompt guard, `check_dataset.py`, and `lora_policy.deny_tags` are corrected.
 - Provenance now covers C2PA 2.4, SynthID-Image, NIST AI 100-4, and the EU AI Act transparency article. Steam's survey text is re-read, including its rule on live-generated adult content.
 
@@ -127,7 +127,7 @@ Two frames do the daily work.
 | **5:8** | Full-figure standing drafts. Room for boots, a coat, a drone, a weapon. | Pose guide §2.6. The ComfyUI card and character pipelines *ship* at 360×576, which is 5:8. |
 | **3:4** | Card art and most CGs in the design guides. | Pose guide §2.6. Conversation drafts such as `864×1152` are exactly 3:4. |
 
-5:8 is width:height = 0.625. 3:4 is 0.75. A hosted tool that only offers `2:3` (0.667) or `9:16` (0.5625) is closer to a standing draft at `2:3` than at `9:16`. Generate tall, then letterbox or crop to the exact frame with `tools/art/hitl/frame_norm.py` ([§14](#14-scripts-for-framing-zoom-crops-and-provenance)). Do not leave a round at "about 5:8".
+5:8 is width:height = 0.625. 3:4 is 0.75. A hosted tool that only offers `2:3` (0.667) or `9:16` (0.5625) is closer to a standing draft at `2:3` than at `9:16`. Generate tall, then letterbox or crop to the exact frame with `pipeline/src/assets/images/hitl/frame_norm.py` ([§14](#14-scripts-for-framing-zoom-crops-and-provenance)). Do not leave a round at "about 5:8".
 
 The ground is near-black. The repo contact sheet uses RGB `(11, 11, 16)`. Prompts say a deep indigo night, which is the style block in `game/tools/art/comfyui/prompts/_style.json`. Letterbox pads in the helper scripts use `(11, 11, 16)` so a pad does not become a grey bar. `ground_check.py` fails a frame whose outer band is not near-black.
 
@@ -519,7 +519,7 @@ The bedroom rounds settled into a format that is worth keeping: one fixed templa
 
 For each row, the round log records: row number, the full rendered prompt (not just slot values), the reference image hashes in order, model id, quality and resolution, result (`passed`, `blocked` with stage if known, `error`), output file sha256, and the reviewer's per-image note. Do not paste prompts by hand; render them.
 
-**`render_rows.py` (added, `tools/art/hitl/render_rows.py`).** Standard library only; it calls no model or service.
+**`render_rows.py` (added, `pipeline/src/assets/images/hitl/render_rows.py`).** Standard library only; it calls no model or service.
 
 ```bash
 python3 render_rows.py template.txt slots.csv rounds/gd/rows --jsonl rounds/gd/rows.jsonl
@@ -724,9 +724,9 @@ Read from the repository at commit `b745cd8` (2026-11-17 04:17 Lisbon time, UTC+
 **What it means for this guide and for art work**
 
 - It is the **only** content filter in the repo, by design: the module says no second filter, list, or check exists anywhere. An art script that adds its own would contradict that design.
-- **Prompts are not checked.** ComfyUI prompt files, hosted prompts, the round logs, and `tools/art/hitl/` are outside it. Prompt discipline is the template review in [§6](#6-the-prompt-template-and-slot-table-workflow).
+- **Prompts are not checked.** ComfyUI prompt files, hosted prompts, the round logs, and `pipeline/src/assets/images/hitl/` are outside it. Prompt discipline is the template review in [§6](#6-the-prompt-template-and-slot-table-workflow).
 - **Tag lists are checked**, in the dataset pipeline. That is where a LoRA training set's tags are screened.
-- **The guard test is whole-line, not substring.** A guide or script passes it unless a line is exactly a deny tag. This guide and the two scripts in `tools/art/hitl/` are held to a stricter, case-insensitive substring check of the 16 terms, which they pass.
+- **The guard test is whole-line, not substring.** A guide or script passes it unless a line is exactly a deny tag. This guide and the two scripts in `pipeline/src/assets/images/hitl/` are held to a stricter, case-insensitive substring check of the 16 terms, which they pass.
 - **Changing the mechanism** means editing those four paths, which the hook limits to the allowed authors.
 
 **The local fallback**
@@ -739,7 +739,7 @@ Krita's AI Diffusion plugin can point at that same local ComfyUI, so the paint-o
 
 ## 12. ComfyUI graphs for this game
 
-ComfyUI is a graph of nodes. The UI saves two JSON shapes. The browser file is the UI format (nodes with positions). The API format is a map of node id to `{class_type, inputs}` and is what `POST /prompt` accepts. Save (API Format) from the menu when a workflow is meant to be rerun by a script. Store that JSON in `game/tools/art/comfyui/workflows/` if it is a project workflow, or next to the round log if it is an experiment. `tools/art/hitl/comfy_api_example.py --dry-run` rejects a UI-format file so the mix-up fails before a job is sent.
+ComfyUI is a graph of nodes. The UI saves two JSON shapes. The browser file is the UI format (nodes with positions). The API format is a map of node id to `{class_type, inputs}` and is what `POST /prompt` accepts. Save (API Format) from the menu when a workflow is meant to be rerun by a script. Store that JSON in `game/tools/art/comfyui/workflows/` if it is a project workflow, or next to the round log if it is an experiment. `pipeline/src/assets/images/hitl/comfy_api_example.py --dry-run` rejects a UI-format file so the mix-up fails before a job is sent.
 
 The pinned runner already assembles a graph from segments. The stage order in art pipeline v0 is the one to keep:
 
@@ -904,7 +904,7 @@ Between "one reference image on an adapter" and "train a LoRA" sit two families 
 
 ## 14. Scripts for framing, zoom crops, and provenance
 
-The helpers under `tools/art/hitl/` are standard-library Python. They do not start a model. Tests live in `game/tests/tools/test_hitl_art_tools.py`. The contact-sheet tools (`contact_sheet.py` here, and `game/tools/art/comfyui/contact_sheet.py` for blind packs) stay in the repo, unchanged, until per-image review with `zoom_crops.py` has replaced them. They are not the review surface: every image is still reviewed full size, one at a time.
+The helpers under `pipeline/src/assets/images/hitl/` are standard-library Python. They do not start a model. Tests live in `pipeline/tests/test_hitl_art_tools.py`. The contact-sheet tools (`contact_sheet.py` here, and `game/tools/art/comfyui/contact_sheet.py` for blind packs) stay in the repo, unchanged, until per-image review with `zoom_crops.py` has replaced them. They are not the review surface: every image is still reviewed full size, one at a time.
 
 | Script | Job |
 | --- | --- |
@@ -917,30 +917,30 @@ The helpers under `tools/art/hitl/` are standard-library Python. They do not sta
 | `diffusers_img2img.py` | `--dry-run` checks a prompt and a denoise. It does not download weights. The pinned runner is still `run_batch.py`. |
 
 ```bash
-python3 tools/art/hitl/frame_norm.py \
+python3 pipeline/src/assets/images/hitl/frame_norm.py \
     --in draft.png --out stand.png --aspect 5:8 --mode pad --long 1152
 
-python3 tools/art/hitl/frame_norm.py \
+python3 pipeline/src/assets/images/hitl/frame_norm.py \
     --in stand.png --out card.png --aspect 3:4 --mode crop
 
-python3 tools/art/hitl/ground_check.py --image stand.png
+python3 pipeline/src/assets/images/hitl/ground_check.py --image stand.png
 
-python3 tools/art/hitl/provenance.py append \
+python3 pipeline/src/assets/images/hitl/provenance.py append \
     --image stand.png --log rounds/stand.jsonl \
     --tool comfyui --model Illustrious-XL-v2.0 \
     --seed 2026111201 --prompt-file prompt.txt
 
-python3 tools/art/hitl/provenance.py verify \
+python3 pipeline/src/assets/images/hitl/provenance.py verify \
     --image stand.png --log rounds/stand.jsonl \
     --expect-sha256 <hex> --expect-bytes <n>
 
-python3 tools/art/hitl/round_log.py \
+python3 pipeline/src/assets/images/hitl/round_log.py \
     --log rounds/boss2.jsonl --round r12 \
     --change "open the lab-coat lapel" \
     --attempted 10 --passed 8 --blocked 2 \
     --prompt-file prompt.txt --seeds 1,2,3,4,5,6,7,8,9,10
 
-python3 tools/art/hitl/comfy_api_example.py --dry-run --graph workflow_api.json
+python3 pipeline/src/assets/images/hitl/comfy_api_example.py --dry-run --graph workflow_api.json
 ```
 
 **Pillow, ImageMagick, OpenCV.** The tested path is the stdlib PNG codec, so CI does not need a native imaging library. On the art machine, any of these do the same framing job. Convert JPEG concepts to PNG before the stdlib tools if Pillow is not installed.
@@ -978,7 +978,7 @@ Pillow is already required by `pose_maps.py` (`uv run --no-project --with pillow
 
 **Provenance rows and keys.** `provenance.py` refuses to write a row if the prompt, note, or model string looks like an API key (`sk-…`, `xai-…`, `Bearer …`). Neither helper screens prompt wording; the earlier edition's `prompt_guard.py` is not in the tracked tree, and the banned-tag mechanism does not check prompts ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)). A paint-over with an empty prompt is allowed on `provenance.py append`, because the image is the record and the earlier row holds the prompt.
 
-**`zoom_crops.py` (added, `tools/art/hitl/zoom_crops.py`).** The planned replacement for contact sheets in review. Requires Pillow; calls no model or service. It writes each crop as its own PNG and never assembles a grid.
+**`zoom_crops.py` (added, `pipeline/src/assets/images/hitl/zoom_crops.py`).** The planned replacement for contact sheets in review. Requires Pillow; calls no model or service. It writes each crop as its own PNG and never assembles a grid.
 
 ```bash
 python3 zoom_crops.py rounds/gd/gd-04.png /tmp/review/gd-04 --boxes gd-04-boxes.json
@@ -1327,7 +1327,7 @@ For this game that means: AI-assisted art may ship only as pre-generated, human-
 
 - Pipeline generations: `game/tools/art/comfyui/provenance.jsonl` (prompt hash, workflow hash, model hashes, seed, paths), written by `run_batch.py`.
 - Conversation concepts: `game/art/ai-register.csv`, with `unknown` where the tool was silent. Not the JSONL above.
-- Hosted rounds, paint-overs, and frame fixes: a round JSONL from `tools/art/hitl/`, plus `provenance.py` for byte size and sha256.
+- Hosted rounds, paint-overs, and frame fixes: a round JSONL from `pipeline/src/assets/images/hitl/`, plus `provenance.py` for byte size and sha256.
 - Training sets: `dataset_manifest.json` with `adult_only: true` per image; tags screened by the pipeline import gate ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)).
 - **C2PA / Content Credentials** is the open standard for signed provenance manifests. The current specification is **2.4 (April 2026)**; its changelog adds an AI Disclosure Assertion (`c2pa.ai-disclosure`) and a JSON serialisation (crJSON), and 2.2 introduced the `trainedAlgorithmicData` digital-source-type URI. `c2patool` (Content Authenticity Initiative) reads and writes manifests, and the Content Credentials Verify site inspects them. This repo does not embed C2PA. If a hosted download carries a manifest, keep the original bytes as downloaded and record that it had one.
 - **Invisible watermarks.** Google says every Gemini-generated image includes a SynthID watermark. SynthID-Image (Gowal et al., 2025) describes it as a post-hoc, model-independent watermark applied by an encoder and read by a decoder, used on over ten billion images and video frames across Google services. Research watermarks such as Stable Signature (Fernandez et al., 2023) and Tree-Ring (Wen et al., 2023) embed marks through the generator itself. None of these is something this project adds or removes.

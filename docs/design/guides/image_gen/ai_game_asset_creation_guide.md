@@ -110,7 +110,7 @@ flowchart TD
 
 From-scratch generation is for when nothing exists yet. The image guide covers prompts, hosted tools, and filters in depth; the asset-specific points are these.
 
-**Pick the frame for the asset, not for the model.** A card, a full figure, a 16:9 background, and a square icon each want their own canvas. Generate at a size the model handles well (the SDXL bucket `832×1344` for figures on the pinned graph), then normalise with `tools/art/hitl/frame_norm.py` ([image guide §14](image_generation_and_hitl_art_pipeline_guide.md#14-scripts-for-framing-zoom-crops-and-provenance)).
+**Pick the frame for the asset, not for the model.** A card, a full figure, a 16:9 background, and a square icon each want their own canvas. Generate at a size the model handles well (the SDXL bucket `832×1344` for figures on the pinned graph), then normalise with `pipeline/src/assets/images/hitl/frame_norm.py` ([image guide §14](image_generation_and_hitl_art_pipeline_guide.md#14-scripts-for-framing-zoom-crops-and-provenance)).
 
 **Plan for transparency.** Most sprites and icons need an alpha channel.
 

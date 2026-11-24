@@ -6,8 +6,8 @@ the conversation concepts (864×1152 is exactly 3:4). Pad mode letterboxes onto
 the near-black ground (11, 11, 16) so the whole figure stays. Crop mode keeps
 the centre at the exact aspect.
 
-    python3 tools/art/hitl/frame_norm.py --in draft.png --out card.png --aspect 3:4
-    python3 tools/art/hitl/frame_norm.py --in draft.png --out stand.png --aspect 5:8 --long 1152
+    python3 pipeline/src/assets/images/hitl/frame_norm.py --in draft.png --out card.png --aspect 3:4
+    python3 pipeline/src/assets/images/hitl/frame_norm.py --in draft.png --out stand.png --aspect 5:8 --long 1152
 
 PNG in and out, standard library. JPEG: convert first
 (`magick in.jpg in.png`) or install Pillow and pass the JPEG path; Pillow is

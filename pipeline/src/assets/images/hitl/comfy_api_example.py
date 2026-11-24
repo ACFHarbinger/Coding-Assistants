@@ -6,10 +6,10 @@ The browser "Save" file is the UI format. The HTTP API wants the API format
 {class_type, inputs}. That is the shape POST /prompt expects. See
 https://docs.comfy.org/development/comfyui-server/comms_routes
 
-    python3 tools/art/hitl/comfy_api_example.py --dry-run --graph graph.json
-    python3 tools/art/hitl/comfy_api_example.py --example
+    python3 pipeline/src/assets/images/hitl/comfy_api_example.py --dry-run --graph graph.json
+    python3 pipeline/src/assets/images/hitl/comfy_api_example.py --example
     # Live queue only when the owner has started ComfyUI and asked for it:
-    python3 tools/art/hitl/comfy_api_example.py --submit --graph graph.json
+    python3 pipeline/src/assets/images/hitl/comfy_api_example.py --submit --graph graph.json
 
 --submit polls GET /history/{prompt_id}. It does not open a WebSocket.
 The official client uses ws://host/ws?clientId=... and waits for an

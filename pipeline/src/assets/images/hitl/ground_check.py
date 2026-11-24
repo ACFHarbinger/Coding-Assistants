@@ -5,7 +5,7 @@ Character drafts and card art on this project sit on a near-black ground.
 A letterbox that came out grey, or a figure cropped so the border is costume,
 fails this check. It does not judge the drawing.
 
-    python3 tools/art/hitl/ground_check.py --image draft.png --min 0.85
+    python3 pipeline/src/assets/images/hitl/ground_check.py --image draft.png --min 0.85
 """
 
 import argparse
