@@ -284,6 +284,7 @@ comfy-check:
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_loop_seam.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_clip_arm_energy.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_asset_manifest.py"
+    cd game/tests/tools && python3 -m unittest discover -s . -p "test_assets_status.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_verdict_export.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_motion_sources.py"
     cd game/tests/tools && python3 -m unittest discover -s . -p "test_clip_lessons.py"
@@ -306,3 +307,7 @@ comfy-check:
     python3 game/tools/art/comfyui/regress.py --kind clip --dry-run
     python3 game/tools/art/comfyui/clip_run.py --sheet measured-cut --dry-run
     python3 game/tools/art/comfyui/clip_run.py --sweep game/tools/art/comfyui/clips/sweeps/measured-cut-variants.json --dry-run
+
+# Asset manifest summary: rows by kind and status, drafts awaiting the owner (T214).
+assets-status *args:
+    python3 game/tools/art/assets_status.py {{args}}
