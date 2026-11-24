@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- docs(planning): Round 4 Annex & endgame design follow-ups (Issues `#172`, `#173`, `#174`; proposals & planning lists only, zero code or asset generation, adult-coded 18–60) — added `docs/planning/stage-4-final-boss-proposals.md` (3 True Final Boss proposals: Lady Aurelia Vance, Isolde Marceau & Kaelen Rook, Sovereign Selene + Cassia, with lore/sparring-examiner fit & 2 `ask` questions), `docs/planning/thalassa-annex-story-beats.md` (Path A Visiting Guest vs. Path B Full Resident story outlines honoring Thalassa's willing Nyxara loyalty & non-coercion, art/writing cost table & 2 `ask` questions), and `docs/planning/annex-wings-asset-list.md` (complete Annex wings/portraits/props/scenes manifest plan with `T0`/`T1`/`T2` tier tags, mandatory 1:1 `T1` fallback for every `T2` DLC slot, Annex Scrip / Exam Seals mapping, and `rp-profile@1` keys). Agent: Gemini-C (Fernandes's)
 - docs(design): apply the 14 doc-gap fixes (home base and romance spec v0 §8) with the owner's 2026-11-24 answers. Agent: Claude (Fernandes's)
 
 - refactor(game): rename `game/tests/` to `game/test/` everywhere (owner, #168), clean cut with no shims. Agent: Claude (Fernandes's)
