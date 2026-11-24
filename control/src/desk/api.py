@@ -74,6 +74,8 @@ def claims(method: str, path: str) -> bool:
         return True
     if path == "/tasks/read" and method == "POST":
         return True
+    if re.fullmatch(r"/tasks/[a-f0-9]{32}/answers", path) and method == "PUT":
+        return True
     if path in {"/media/verdict", "/media/seen"} and method == "POST":
         return True
     if path == "/blind" and method == "GET":
@@ -158,9 +160,16 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
             link=str(payload.get("link") or ""),
             created_by=str(payload.get("created_by") or payload.get("by") or ""),
             items=payload.get("items"),
+            markdown=payload.get("markdown"),
         ), "application/json; charset=utf-8"
     if method == "POST" and path == "/tasks/read":
         return 200, tasks.mark_all_read(), "application/json; charset=utf-8"
+    task_answers = re.fullmatch(r"/tasks/([a-f0-9]{32})/answers", path)
+    if task_answers and method == "PUT":
+        payload = body or {}
+        return 200, tasks.save_answers(
+            task_answers.group(1), payload.get("answers") or {}, submit=payload.get("submit") is True
+        ), "application/json; charset=utf-8"
     task_one = re.fullmatch(r"/tasks/([a-f0-9]{32})", path)
     if task_one and method == "GET":
         return 200, tasks.get_task(task_one.group(1)), "application/json; charset=utf-8"

@@ -1032,3 +1032,30 @@ code {
   border-radius: 8px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
 }
+
+/* Markdown notes and the answer board */
+.note-reader {
+  border-top: 1px solid var(--line, #2a2f4a);
+  margin-top: 12px;
+  padding-top: 12px;
+  max-width: 78ch;
+}
+.md h2, .md h3, .md h4, .md h5, .md h6 { margin: 1.1em 0 0.4em; line-height: 1.25; }
+.md p, .md ul, .md ol, .md blockquote { margin: 0.6em 0; line-height: 1.55; }
+.md blockquote { border-left: 3px solid var(--accent, #8f4b88); padding-left: 12px; opacity: 0.9; }
+.md code { font-family: ui-monospace, monospace; background: rgba(255, 255, 255, 0.07); padding: 0 4px; border-radius: 4px; }
+.md .md-code { overflow-x: auto; padding: 10px 12px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); }
+.md .md-code code { background: none; padding: 0; }
+.md-table-wrap { overflow-x: auto; margin: 0.8em 0; }
+.md-table { border-collapse: collapse; font-size: 0.95em; }
+.md-table th, .md-table td { border: 1px solid var(--line, #2a2f4a); padding: 6px 10px; text-align: left; vertical-align: top; }
+.md-table th { background: rgba(255, 255, 255, 0.05); }
+.note-q { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line, #2a2f4a); border-radius: 10px; }
+.note-q legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 6px; font-weight: 600; }
+.note-q textarea, .note-q input[type="text"] { width: 100%; box-sizing: border-box; }
+.note-options { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.note-options.note-row { flex-direction: row; gap: 18px; }
+.note-option { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; line-height: 1.4; }
+.note-scale { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0; }
+.note-footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, #2a2f4a); }
+.badge-ok { background: rgba(80, 200, 120, 0.2); }

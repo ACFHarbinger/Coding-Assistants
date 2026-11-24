@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getJson, patchJson, postJson, TASKS_CHANGED } from "../api";
 import type { Task, TaskList, TaskStatus } from "../taskTypes";
 import { TASK_LABEL, TASK_STATUSES } from "../taskTypes";
+import { NoteReader } from "../components/NoteReader";
+import { splitDeskHash } from "../deskHash";
 
 function notifyTasksChanged() {
   window.dispatchEvent(new Event(TASKS_CHANGED));
@@ -35,8 +37,14 @@ function writeDraft(id: string, text: string) {
   }
 }
 
+function hashOpenId(): string {
+  return new URLSearchParams(splitDeskHash().query).get("open") || "";
+}
+
 export function Tasks() {
   const [list, setList] = useState<TaskList | null>(null);
+  const [openId, setOpenId] = useState(hashOpenId);
+  const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
@@ -52,6 +60,12 @@ export function Tasks() {
     window.addEventListener(TASKS_CHANGED, load);
     return () => window.removeEventListener(TASKS_CHANGED, load);
   }, [load]);
+
+  useEffect(() => {
+    const onHash = () => setOpenId(hashOpenId());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     if (!list) return;
@@ -102,8 +116,14 @@ export function Tasks() {
 
   const go = async (task: Task) => {
     if (!task.read_at) await act(task, null, { read: true });
+    if (task.doc) {
+      setOpenNotes((current) => ({ ...current, [task.id]: true }));
+      return;
+    }
     if (task.link && task.link.startsWith("#/")) window.location.hash = task.link;
   };
+
+  const noteShown = (task: Task) => openNotes[task.id] ?? (task.id === openId);
 
   return (
     <div className="grid">
@@ -164,6 +184,26 @@ export function Tasks() {
                 {task.where ? ` · ${task.where}` : ""}
               </p>
               <p>{task.description}</p>
+              {task.doc && (
+                <>
+                  <div className="row compact">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenNotes((current) => ({ ...current, [task.id]: !noteShown(task) }));
+                        if (!task.read_at) void act(task, null, { read: true });
+                      }}
+                    >
+                      {noteShown(task) ? "Hide note" : task.answers?.submitted_at ? "Read note / edit answers" : "Read note and answer"}
+                    </button>
+                    <span className="badge">
+                      {task.doc.questions.length} question{task.doc.questions.length === 1 ? "" : "s"}
+                      {task.answers?.submitted_at ? " · answered" : ""}
+                    </span>
+                  </div>
+                  {noteShown(task) && <NoteReader task={task} onSubmitted={() => { notifyTasksChanged(); load(); }} />}
+                </>
+              )}
               {lastNote(task) && (
                 <p className="task-last-note">
                   <strong>Note</strong> — <span>{lastNote(task)}</span>
@@ -192,7 +232,7 @@ export function Tasks() {
                 />
               </label>
               <div className="row compact">
-                {task.link && (
+                {task.link && !task.doc && (
                   <button type="button" onClick={() => void go(task)} disabled={busy === task.id}>
                     Go
                   </button>
