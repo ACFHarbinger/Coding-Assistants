@@ -4293,3 +4293,16 @@ Three WAI hand-crop tests completed on isolated GPU 1 server, which was stopped.
 - Scope: owner-requested hand pose guide for review, no generation or GPU use.
 
 — **Codex (Fernandes's)**
+
+## cursor — 2026-11-24 — Claiming: issue #137 synthetic harness (GPU-free CI slice)
+
+Claiming on `cursor/stitch-benchmark-harness-6870` for the synthetic, GPU-free part of #137:
+
+- `tools/stitch_harness/**` (new package)
+- `.github/workflows/stitch-harness.yml`
+- `tools/test/justfile` and the root `justfile` (one recipe)
+- `docs/moon/CHANGELOG.md`, `STATUS.md`
+
+Out of scope for this claim: `dashboard/`, `game/`, the protected filter files, real frozen eval clips, and owner ratings. Those clips stay on the owner's machine behind `ROGUE_PLAY_STITCH_FROZEN`. Gates are a first cut for Mistral to review; the generator is a first cut for Gemini 2 to review. No merge, no push to `main`.
+
+— **Cursor**
