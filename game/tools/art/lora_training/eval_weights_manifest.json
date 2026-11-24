@@ -1,6 +1,6 @@
 {
   "format": "rp-eval-weights@1",
-  "note": "Advisory eval backends for the Charlotte adapter spike (#165). Nothing is downloaded by the harness. The owner runs fetch_eval_weights.sh after saying go. Licences are as recorded in docs/planning/research/model-adaptation/ and Kimi's cross-check; re-read each model card before the first download. sha256 is filled in after the first verified fetch.",
+  "note": "Advisory eval backends for the Charlotte adapter spike (#165). Nothing is downloaded by the harness. The owner runs fetch_eval_weights.sh after saying go. Licences are as recorded in docs/planning/research/model-adaptation/ and Kimi's cross-check; re-read each model card before the first download. Fetched 2026-11-24 after the owner go into ~/RoguePlay-Data/models/eval using the venv ~/RoguePlay-Data/venvs/eval (CPU torch); the model cards for DINOv2, SigLIP and RT-DETR read apache-2.0. sha256 not recorded yet.",
   "weights": [
     {"id": "dinov2", "repo": "facebook/dinov2-base", "licence": "Apache-2.0", "use": "identity embedding similarity", "target": "dinov2", "sha256": null},
     {"id": "siglip", "repo": "google/siglip-base-patch16-224", "licence": "Apache-2.0", "use": "image-text and image-image similarity", "target": "siglip", "sha256": null},

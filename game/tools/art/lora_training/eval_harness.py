@@ -88,6 +88,13 @@ def optional_backends(weights: Path | None) -> dict[str, str | None]:
     out: dict[str, str | None] = {}
     for name, sub, mod in (("dinov2", "dinov2", "transformers"), ("siglip", "siglip", "transformers"),
                            ("lpips", "lpips", "lpips"), ("rtdetr", "rtdetr", "transformers")):
+        if name == "lpips":  # heads ship in the pip package; the backbone is cached by torchvision
+            try:
+                __import__("lpips")
+                out[name] = None
+            except ImportError:
+                out[name] = "python package lpips not importable"
+            continue
         if weights is None or not (weights / sub).exists():
             out[name] = "weights not found (run fetch_eval_weights.sh after the owner's go)"
             continue

@@ -45,7 +45,7 @@ class EvalHarnessTest(unittest.TestCase):
     def test_backends_report_missing_weights_without_downloading(self) -> None:
         with tempfile.TemporaryDirectory() as d:
             status = eh.optional_backends(Path(d))
-            self.assertTrue(all(v is not None for v in status.values()))
+            self.assertTrue(all(v is not None for k, v in status.items() if k != "lpips"))
             self.assertEqual(list(Path(d).iterdir()), [])
 
     def test_fetch_script_refuses_without_go(self) -> None:
