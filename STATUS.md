@@ -251,3 +251,5 @@ merged.
 - Scarlett hand pass 2 isolates the fingers before repositioning them and restores the exposed sleeve on a separate layer. Owner review pending.
 
 - Scarlett thumb alignment pass 3 raises the tip by ten scene pixels relative to pass 2. Layered Krita document and previews ready for review.
+
+- Scarlett hand pass 4 moves the thumb tip another 19 scene pixels up from pass 3. The review task links the scene and detail.
