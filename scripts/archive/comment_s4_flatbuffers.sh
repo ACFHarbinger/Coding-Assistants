@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Comment/close S4 FlatBuffers progress on GitHub.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 gh issue edit 71 --title "[S4] FlatBuffers state snapshots (DONE — save_state/load_state)"
 gh issue close 71 --comment "## Status 2026-08-11 — DONE

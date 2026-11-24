@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Apply GitHub issue updates for Slice-0 / Godot+C++ progress (2026-08-11).
 # Run from repo root:
-#   bash scripts/apply_github_issue_updates_20260811.sh
+#   bash scripts/archive/apply_github_issue_updates_20260811.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 echo "== Titles =="
 gh issue edit 9  --title "[G2] Dual-front land+sea core loop — Slice-0 PLAYABLE (polish remains)" || true

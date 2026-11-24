@@ -11,7 +11,7 @@ usage() {
 
 [[ $# -ge 1 ]] || usage
 SRC=$1
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 DEST="${2:-$ROOT/docs/website/public/dashboard-data/playtest_sessions.json}"
 
 if [[ ! -f "$SRC" ]]; then

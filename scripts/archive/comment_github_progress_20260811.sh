@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Post progress comments after c6e55b3 (C++-owned waves).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 gh issue comment 128 --body "## Progress update 2026-08-11 (post-script)
 
