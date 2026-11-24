@@ -1,0 +1,15 @@
+{
+	"schema": "rp-ascension@1",
+	"schema_version": 1,
+	"ladder": [
+		{ "wins": 0,  "id": "ascension.0",  "difficulty_step": 0 },
+		{ "wins": 1,  "id": "ascension.1",  "difficulty_step": 1 },
+		{ "wins": 3,  "id": "ascension.3",  "difficulty_step": 2 },
+		{ "wins": 5,  "id": "ascension.5",  "difficulty_step": 3 },
+		{ "wins": 10, "id": "ascension.10", "difficulty_step": 4 },
+		{ "wins": 20, "id": "ascension.20", "difficulty_step": 5 },
+		{ "wins": 40, "id": "ascension.40", "difficulty_step": 6 }
+	],
+	"placeholder": true,
+	"notes": "Owner 2026-11-24: the steeper Ascension ladder is its own rp-ascension@1 content file keyed on wins (Exam Seals = ProfileState.wins in rp-profile@1). Ladder entry = the ascension level unlocked at that many career wins. Thresholds and difficulty steps are placeholders [H] pending rp_sim; difficulty_step scales enemy stats, never player power."
+}

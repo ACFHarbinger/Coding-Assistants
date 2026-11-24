@@ -38,7 +38,7 @@ jobs:
 
       - name: Build native tests
         working-directory: game
-        run: cmake --build --preset linux-release --target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests rp_validate_assets rp_validate_assets_tests rp_sim rp_sim_tests run_tests -j
+        run: cmake --build --preset linux-release --target rules_core_tests catalog_parts_tests rp_validate_cards rp_validate_cards_tests rp_validate_assets rp_validate_assets_tests rp_validate_hub hub_tests rp_sim rp_sim_tests run_tests -j
 
       - name: Offline tooling regressions
         run: python3 -m unittest discover -s game/test/tools -v
@@ -88,6 +88,9 @@ jobs:
 
       - name: Validate assets
         run: ./game/build/linux-release/rp_validate_assets game/data/assets/manifest.json
+
+      - name: Validate hub
+        run: ./game/build/linux-release/rp_validate_hub game/data/hub
 
   godot-simulation-smoke:
     runs-on: ubuntu-latest

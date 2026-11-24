@@ -34,7 +34,7 @@ void usage(std::ostream &err) {
 		   "| --search beam) "
 		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
 		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
-	   "[--profile <rp-profile@1.json>]\n"
+	   "[--profile <rp-profile@1.json>] [--hub <hub-dir>]\n"
 		   "       rp_sim --seed <u64> --cards <hook001-dir> --deck <path> "
 		   "[--hook-model 1|2|3b|3a|4|5] [--hook-params <json>] "
 		   "[--exam-bank <json>] [--exam-generate <n>]\n"
@@ -47,7 +47,10 @@ void usage(std::ostream &err) {
 		   "With --run, the simulator executes the full multi-fight run sequentially.\n"
 	   "--profile freezes an rp-profile@1 meta snapshot into the replay header (#170);\n"
 	   "without it the empty profile is frozen. The snapshot is pinned by snapshot_hash\n"
-	   "and the profile JSON, not folded into content_version.\n";
+	   "and the profile JSON, not folded into content_version.\n"
+	   "--hub folds every file under the hub dir (rp-capped-power@1, rp-ascension@1)\n"
+	   "into content_version, pinning hub content in the replay header (#175).\n"
+	   "Without --hub the content hash is unchanged.\n";
 }
 
 std::string read_text(const std::filesystem::path &path, std::string &error) {
@@ -122,6 +125,7 @@ int main(int argc, char **argv) {
 	std::filesystem::path hook_params_path;
 	std::filesystem::path exam_bank_path;
 	std::filesystem::path profile_path;
+	std::filesystem::path hub_path;
 
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
@@ -263,6 +267,12 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 		profile_path = value;
+	} else if (arg == "--hub") {
+		const char *value = need_value("--hub");
+		if (value == nullptr) {
+			return 1;
+		}
+		hub_path = value;
 	} else if (arg == "--max-turns") {
 			const char *value = need_value("--max-turns");
 			if (value == nullptr || !parse_positive_int(value, cfg.max_turns)) {
@@ -421,6 +431,17 @@ int main(int argc, char **argv) {
 		hash_path(have_run ? run_path : encounter_path);
 		if (!hook_params_path.empty()) {
 			hash_path(hook_params_path);
+		}
+		// #175: opt-in — fold the hub content files (rp-capped-power@1,
+		// rp-ascension@1) into content_version so a replay pins them.
+		// Without --hub the hash is byte-identical to before.
+		if (!hub_path.empty()) {
+			std::error_code hub_ec;
+			if (!std::filesystem::exists(hub_path, hub_ec)) {
+				std::cerr << "rp_sim: hub path not found: " << hub_path.string() << "\n";
+				return 1;
+			}
+			hash_path(hub_path);
 		}
 		char content_hex[17];
 		std::snprintf(content_hex, sizeof(content_hex), "%016llx",

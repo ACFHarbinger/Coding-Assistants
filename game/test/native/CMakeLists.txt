@@ -38,6 +38,19 @@ target_compile_definitions(rp_validate_assets_tests PRIVATE
 add_dependencies(rp_validate_assets_tests rp_validate_assets)
 add_test(NAME rp_validate_assets_tests COMMAND rp_validate_assets_tests)
 
+add_executable(hub_tests
+	hub_test.cpp
+	"${CMAKE_SOURCE_DIR}/tools/validate_hub.cpp"
+)
+target_link_libraries(hub_tests PRIVATE rules_core rp_warnings)
+target_include_directories(hub_tests PRIVATE "${CMAKE_SOURCE_DIR}/tools")
+target_compile_definitions(hub_tests PRIVATE
+	RP_GAME_DIR="${CMAKE_SOURCE_DIR}"
+	RP_VALIDATE_HUB_BIN="$<TARGET_FILE:rp_validate_hub>"
+)
+add_dependencies(hub_tests rp_validate_hub)
+add_test(NAME hub_tests COMMAND hub_tests)
+
 add_executable(profile_tests profile_test.cpp)
 target_link_libraries(profile_tests PRIVATE rules_core rp_warnings)
 add_test(NAME profile_tests COMMAND profile_tests)

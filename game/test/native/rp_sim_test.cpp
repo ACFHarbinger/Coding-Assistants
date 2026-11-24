@@ -261,6 +261,36 @@ void test_profile_in_process_header() {
 	CHECK(snapshot.profile.points == 500 && snapshot.profile.wins == 1);
 }
 
+// #175: --hub folds the hub content files into content_version, pinning them
+// in the replay header; without the flag the output is byte-identical to before.
+void test_hub_flag_pins_content_version() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::filesystem::path hub_dir = data_dir / "hub";
+	const std::string base = std::string("--seed 5 --games 2 --policy greedy --encounter \"") +
+			RP_SAMPLE_ENCOUNTER + "\" --cards \"" + RP_SAMPLE_CARDS + "\"";
+	const std::string args = base + " --hub \"" + hub_dir.string() + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0 && exit_b == 0);
+	CHECK(out_a == out_b); // hub content is deterministic => byte-identical replay
+
+	const auto [exit_d, out_d] = run_binary(base);
+	CHECK(exit_d == 0);
+	const rp::ReplayHeaderParseResult header_hub = rp::parse_replay_header(split_lines(out_a).front());
+	const rp::ReplayHeaderParseResult header_plain = rp::parse_replay_header(split_lines(out_d).front());
+	CHECK(header_hub.ok && header_plain.ok);
+	// --hub changes content_version, leaves the game rows untouched.
+	CHECK(header_hub.header.content_version != header_plain.header.content_version);
+	CHECK(header_hub.header.snapshot_hash == header_plain.header.snapshot_hash);
+	CHECK(game_lines(out_a) == game_lines(out_d));
+
+	// A missing hub path is a hard error.
+	const auto [exit_bad, out_bad] = run_binary(base + " --hub \"" + hub_dir.string() + "_nope\"");
+	CHECK(exit_bad == 1);
+	CHECK(out_bad.empty());
+}
+
 void test_policy(rp::SimPolicy policy) {
 	const std::string first = run_in_process(policy);
 	const std::string second = run_in_process(policy);
@@ -1268,6 +1298,7 @@ int main() {
 	test_replay_header_first_line();
 	test_profile_preset_replay_determinism();
 	test_profile_in_process_header();
+	test_hub_flag_pins_content_version();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);

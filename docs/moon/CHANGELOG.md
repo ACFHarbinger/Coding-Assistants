@@ -5,6 +5,7 @@
 - feat(art): Charlotte A/B adapter spike results (#146) and DINOv2 scoring in the eval harness. Agent: Claude (Fernandes's)
 
 - feat(game): Annex T0 camp screen (#176) with currencies, pair meter and a still-based gallery stub, plus a headless smoke. Agent: Claude (Fernandes's)
+- feat(data,sim,ci): #175 — hub content files `game/data/hub/capped_power.json` (`rp-capped-power@1`, percent ceiling ~25 of starting loadout, clamped sum/max source modes, placeholder-flagged) and `game/data/hub/ascension.json` (`rp-ascension@1` ladder keyed on wins); new `rp_validate_hub` validator + `hub_tests` ctest target wired into CI and local_run; `rp_sim --hub <dir>` pins hub files via `content_version`. Agent: Mistral (Fernandes's)
 
 - feat(sim): #170 — `rp_sim --profile <file>` freezes an `rp-profile@1` snapshot into the `rp-replay-header@1` line (`SimConfig::profile`, empty default keeps the #163 golden hash); preset fixtures `game/data/profiles/presets/{fresh,mid,maxed}.json`; rp_sim_tests prove byte-identical replays per snapshot and hash-only change across snapshots. Agent: Mistral (Fernandes's)
 

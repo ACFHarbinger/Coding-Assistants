@@ -1,0 +1,31 @@
+{
+	"schema": "rp-capped-power@1",
+	"schema_version": 1,
+	"ceiling_pct": 25,
+	"sources": {
+		"rooms": {
+			"mode": "sum",
+			"values": {
+				"room:command:l3": 3,
+				"room:parlour:l3": 4,
+				"room:fixer:l3": 3,
+				"room:infirmary:l3": 3,
+				"room:archive:l3": 4,
+				"room:apothecary:l3": 2,
+				"room:sparring:l3": 3,
+				"room:workshop:l3": 2
+			}
+		},
+		"comfort": {
+			"mode": "max",
+			"values": {
+				"T1": 2,
+				"T2": 4,
+				"T3": 6
+			}
+		}
+	},
+	"enforcement": "percent of the starting loadout: effective bonus = min(ceiling_pct, sum of owned source contributions); rooms add per owned room, comfort counts only the highest owned tier",
+	"placeholder": true,
+	"notes": "Owner 2026-11-24: the power ceiling is a percent of the starting loadout, about +25% at a maxed hub, offset by the steeper Ascension ladder (rp-ascension@1). All numbers here are placeholders [H] pending rp_sim balance runs; room ids reference the Annex wings unlocks (room:<wing>:l3) from docs/planning/annex-wings-asset-list.md."
+}

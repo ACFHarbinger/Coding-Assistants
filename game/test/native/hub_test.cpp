@@ -1,0 +1,203 @@
+// Hub content validators: rp-capped-power@1 and rp-ascension@1 (#175).
+#include "validate_hub.hpp"
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <sys/wait.h>
+#include <utility>
+
+#ifndef RP_GAME_DIR
+#define RP_GAME_DIR "."
+#endif
+
+#ifndef RP_VALIDATE_HUB_BIN
+#define RP_VALIDATE_HUB_BIN "build/rp_validate_hub"
+#endif
+
+namespace {
+
+int g_failures = 0;
+
+void check(bool condition, const char *expression, int line) {
+	if (!condition) {
+		std::fprintf(stderr, "FAIL hub_test.cpp:%d %s\n", line, expression);
+		g_failures += 1;
+	}
+}
+
+#define CHECK(condition) check((condition), #condition, __LINE__)
+
+std::string write_temp(const std::string &name, const std::string &body) {
+	const std::string path = "/tmp/" + name;
+	std::ofstream out(path);
+	out << body;
+	return path;
+}
+
+std::string make_temp_dir(const std::string &name) {
+	const std::string path = "/tmp/" + name;
+	std::filesystem::remove_all(path);
+	std::filesystem::create_directories(path);
+	return path;
+}
+
+bool has_message(const rp::HubReport &report, const std::string &needle) {
+	for (const rp::HubIssue &issue : report.issues) {
+		if (issue.message.find(needle) != std::string::npos) {
+			return true;
+		}
+	}
+	return false;
+}
+
+std::pair<int, std::string> run_binary(const std::string &args) {
+	const std::string cmd = std::string(RP_VALIDATE_HUB_BIN) + " " + args + " 2>&1";
+	FILE *fp = popen(cmd.c_str(), "r");
+	if (fp == nullptr) {
+		return {-1, ""};
+	}
+	char buffer[512];
+	std::string output;
+	while (std::fgets(buffer, sizeof(buffer), fp) != nullptr) {
+		output += buffer;
+	}
+	const int status = pclose(fp);
+	const int exit_code = WIFEXITED(status) ? WEXITSTATUS(status) : status;
+	return {exit_code, output};
+}
+
+const std::string kCappedPower =
+		"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
+		"\"sources\":{\"rooms\":{\"mode\":\"sum\",\"values\":{\"room:parlour:l3\":4}},"
+		"\"comfort\":{\"mode\":\"max\",\"values\":{\"T1\":2,\"T3\":6}}},"
+		"\"enforcement\":\"clamped sum\",\"placeholder\":true,\"notes\":\"placeholder\"}";
+
+const std::string kAscension =
+		"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,"
+		"\"ladder\":[{\"wins\":0,\"id\":\"ascension.0\",\"difficulty_step\":0},"
+		"{\"wins\":1,\"id\":\"ascension.1\",\"difficulty_step\":1}],"
+		"\"placeholder\":true,\"notes\":\"placeholder\"}";
+
+void test_real_hub_dir_passes() {
+	// The shipped game/data/hub files must validate clean.
+	const std::filesystem::path hub = std::filesystem::path(RP_GAME_DIR) / "data" / "hub";
+	const rp::HubReport report = rp::validate_hub_dir(hub);
+	for (const rp::HubIssue &issue : report.issues) {
+		std::fprintf(stderr, "  issue: %s\n", issue.format().c_str());
+	}
+	CHECK(report.ok);
+	const auto [exit_code, output] = run_binary("\"" + hub.string() + "\"");
+	CHECK(exit_code == 0);
+	CHECK(output.empty());
+}
+
+void test_capped_power_valid_and_invalid() {
+	const std::string good = write_temp("hub_cp_good.json", kCappedPower);
+	CHECK(rp::validate_hub_file(good).ok);
+
+	// Wrong schema string.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_cp_schema.json",
+			"{\"schema\":\"rp-capped-power@2\"}")), "unknown schema"));
+	// ceiling_pct out of range.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_cp_ceiling.json",
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":101,"
+			"\"sources\":{},\"enforcement\":\"x\"}")), "ceiling_pct"));
+	// Unknown top-level field.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_cp_unknown.json",
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
+			"\"sources\":{},\"enforcement\":\"x\",\"mystery\":1}")), "unknown field 'mystery'"));
+	// Bad source mode.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_cp_mode.json",
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
+			"\"sources\":{\"rooms\":{\"mode\":\"avg\",\"values\":{\"a\":1}}},\"enforcement\":\"x\"}")),
+			"mode must be"));
+	// Negative contribution.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_cp_neg.json",
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
+			"\"sources\":{\"rooms\":{\"mode\":\"sum\",\"values\":{\"a\":-1}}},\"enforcement\":\"x\"}")),
+			"integer percent"));
+	// Float is rejected by the parser itself (integer-only JSON).
+	CHECK(!rp::validate_hub_file(write_temp("hub_cp_float.json",
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25.5,"
+			"\"sources\":{},\"enforcement\":\"x\"}")).ok);
+	// placeholder must be a boolean when present.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_cp_ph.json",
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
+			"\"sources\":{},\"enforcement\":\"x\",\"placeholder\":\"yes\"}")), "placeholder must be a boolean"));
+}
+
+void test_ascension_valid_and_invalid() {
+	const std::string good = write_temp("hub_asc_good.json", kAscension);
+	CHECK(rp::validate_hub_file(good).ok);
+
+	// Non-increasing wins.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_asc_order.json",
+			"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,\"ladder\":["
+			"{\"wins\":0,\"id\":\"ascension.0\",\"difficulty_step\":0},"
+			"{\"wins\":0,\"id\":\"ascension.dup\",\"difficulty_step\":1}]}")),
+			"strictly increasing"));
+	// First entry must be the wins = 0 baseline.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_asc_base.json",
+			"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,\"ladder\":["
+			"{\"wins\":2,\"id\":\"ascension.2\",\"difficulty_step\":0}]}")),
+			"wins = 0 baseline"));
+	// Duplicate id.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_asc_dupid.json",
+			"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,\"ladder\":["
+			"{\"wins\":0,\"id\":\"ascension.0\",\"difficulty_step\":0},"
+			"{\"wins\":1,\"id\":\"ascension.0\",\"difficulty_step\":1}]}")),
+			"duplicate ladder id"));
+	// Missing difficulty_step.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_asc_step.json",
+			"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,\"ladder\":["
+			"{\"wins\":0,\"id\":\"ascension.0\"}]}")),
+			"missing difficulty_step"));
+	// Empty ladder.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_asc_empty.json",
+			"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,\"ladder\":[]}")),
+			"must not be empty"));
+}
+
+void test_hub_dir_and_binary() {
+	const std::string dir = make_temp_dir("hub_dir_good");
+	std::ofstream(dir + "/capped_power.json") << kCappedPower;
+	std::ofstream(dir + "/ascension.json") << kAscension;
+	CHECK(rp::validate_hub_dir(dir).ok);
+	const auto [exit_good, out_good] = run_binary("\"" + dir + "\"");
+	CHECK(exit_good == 0);
+
+	const std::string bad_dir = make_temp_dir("hub_dir_bad");
+	std::ofstream(bad_dir + "/capped_power.json") << kCappedPower;
+	std::ofstream(bad_dir + "/broken.json") << "{\"schema\":\"rp-ascension@1\",\"ladder\":[]}";
+	const rp::HubReport report = rp::validate_hub_dir(bad_dir);
+	CHECK(!report.ok);
+	CHECK(has_message(report, "must not be empty"));
+	const auto [exit_bad, out_bad] = run_binary("\"" + bad_dir + "\"");
+	CHECK(exit_bad == 1);
+	CHECK(out_bad.find("broken.json") != std::string::npos);
+
+	// Empty directory is an issue; a missing path is an issue.
+	const std::string empty_dir = make_temp_dir("hub_dir_empty");
+	CHECK(!rp::validate_hub_dir(empty_dir).ok);
+	CHECK(!rp::validate_hub_dir("/tmp/hub_dir_does_not_exist").ok);
+	const auto [exit_missing, _out] = run_binary("/tmp/hub_dir_does_not_exist");
+	CHECK(exit_missing == 1);
+}
+
+} // namespace
+
+int main() {
+	test_real_hub_dir_passes();
+	test_capped_power_valid_and_invalid();
+	test_ascension_valid_and_invalid();
+	test_hub_dir_and_binary();
+
+	if (g_failures != 0) {
+		std::fprintf(stderr, "hub_tests: %d failed\n", g_failures);
+		return 1;
+	}
+	std::puts("hub_tests: PASS");
+	return 0;
+}
