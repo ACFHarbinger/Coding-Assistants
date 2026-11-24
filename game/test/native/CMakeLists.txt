@@ -67,6 +67,7 @@ add_executable(rp_sim_tests
 	"${CMAKE_SOURCE_DIR}/src/cpp/rp_sim/sim.cpp"
 	"${CMAKE_SOURCE_DIR}/src/cpp/rp_sim/hook.cpp"
 	"${CMAKE_SOURCE_DIR}/src/cpp/rp_sim/exam.cpp"
+	"${CMAKE_SOURCE_DIR}/src/cpp/rp_sim/balance.cpp"
 )
 target_link_libraries(rp_sim_tests PRIVATE rules_io rp_warnings)
 target_compile_definitions(rp_sim_tests PRIVATE

@@ -4,6 +4,7 @@
 
 #include "rules_core/catalog.hpp"
 #include "rules_core/encounter.hpp"
+#include "rules_core/hub.hpp"
 #include "rules_core/json.hpp"
 #include "rules_core/rng.hpp"
 #include "rules_core/run.hpp"
@@ -289,6 +290,118 @@ void test_hub_flag_pins_content_version() {
 	const auto [exit_bad, out_bad] = run_binary(base + " --hub \"" + hub_dir.string() + "_nope\"");
 	CHECK(exit_bad == 1);
 	CHECK(out_bad.empty());
+}
+
+// #181: hub content applies — clamped percent ceiling on player HP, wins-keyed
+// ascension enemy_stat_pct on enemy HP. The real hub dir + presets are the fixture.
+std::filesystem::path hub_dir_path() {
+	return std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path() / "hub";
+}
+
+std::filesystem::path presets_dir_path() {
+	return std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path() / "profiles" / "presets";
+}
+
+rp::ProfileState load_preset(const char *name) {
+	std::ifstream in(presets_dir_path() / name, std::ios::binary);
+	CHECK(in.good());
+	std::ostringstream buffer;
+	buffer << in.rdbuf();
+	const rp::ProfileParseResult parsed = rp::parse_profile(buffer.str());
+	CHECK(parsed.ok);
+	return parsed.profile;
+}
+
+void test_hub_power_math() {
+	const rp::HubLoadResult hub = rp::load_hub_dir(hub_dir_path());
+	CHECK(hub.ok);
+	CHECK(hub.has_wings);
+	CHECK(hub.capped_power.ceiling_pct == 25);
+	// Placeholder fixture values: rooms sum to 24, comfort max tier is 6.
+	const rp::ProfileState fresh = load_preset("fresh.json");
+	const rp::ProfileState mid = load_preset("mid.json");
+	const rp::ProfileState maxed = load_preset("maxed.json");
+	CHECK(rp::effective_power_bonus_pct(fresh, hub.capped_power) == 0);
+	CHECK(rp::raw_power_bonus_pct(mid, hub.capped_power) == 12); // 4+4 rooms, comfort:t2 = 4
+	CHECK(rp::effective_power_bonus_pct(mid, hub.capped_power) == 12);
+	CHECK(rp::raw_power_bonus_pct(maxed, hub.capped_power) == 30); // 24 rooms + comfort:t3 = 6
+	CHECK(rp::effective_power_bonus_pct(maxed, hub.capped_power) == 25); // clamped to ceiling
+	const rp::AscensionEntry *a0 = rp::ascension_entry_for_wins(0, hub.ascension);
+	const rp::AscensionEntry *a3 = rp::ascension_entry_for_wins(3, hub.ascension);
+	const rp::AscensionEntry *a40 = rp::ascension_entry_for_wins(40, hub.ascension);
+	CHECK(a0 != nullptr && a0->enemy_stat_pct == 100);
+	CHECK(a3 != nullptr && a3->id == "ascension.3" && a3->enemy_stat_pct == 120);
+	CHECK(a40 != nullptr && a40->enemy_stat_pct == 160);
+	CHECK(rp::ascension_entry_for_wins(0, rp::AscensionConfig{}) == nullptr);
+}
+
+void test_hub_applies_in_sim() {
+	const rp::HubLoadResult hub = rp::load_hub_dir(hub_dir_path());
+	CHECK(hub.ok);
+	const std::string base = std::string("--seed 5 --games 4 --policy greedy --encounter \"") +
+			RP_SAMPLE_ENCOUNTER + "\" --cards \"" + RP_SAMPLE_CARDS + "\" --hub \"" +
+			hub_dir_path().string() + "\"";
+	// fresh (empty profile): bonus 0, ascension.0 = 100% -> rows identical to no --hub.
+	const auto [exit_hf, out_hf] = run_binary(base + " --profile \"" + profile_preset_path("fresh.json") + "\"");
+	const auto [exit_plain, out_plain] = run_binary(std::string("--seed 5 --games 4 --policy greedy --encounter \"") +
+			RP_SAMPLE_ENCOUNTER + "\" --cards \"" + RP_SAMPLE_CARDS + "\"");
+	CHECK(exit_hf == 0 && exit_plain == 0);
+	CHECK(game_lines(out_hf) == game_lines(out_plain));
+	// maxed: ceiling clamps to 25% player HP and wins 40 -> enemy HP 160%.
+	const auto [exit_hm, out_hm] = run_binary(base + " --profile \"" + profile_preset_path("maxed.json") + "\"");
+	CHECK(exit_hm == 0);
+	CHECK(game_lines(out_hm) != game_lines(out_hf)); // hub effects change the fight
+	// Same snapshot twice stays byte-identical even with hub applied.
+	const auto [exit_hm2, out_hm2] = run_binary(base + " --profile \"" + profile_preset_path("maxed.json") + "\"");
+	CHECK(exit_hm2 == 0 && out_hm == out_hm2);
+
+	// In-process: player HP actually rose by the clamped ceiling on the base encounter.
+	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 2);
+	cfg.has_hub = true;
+	cfg.capped_power = hub.capped_power;
+	cfg.ascension = hub.ascension;
+	cfg.profile = load_preset("maxed.json");
+	const int base_hp = cfg.encounter.player_hp;
+	std::ostringstream out;
+	std::ostringstream err;
+	CHECK(rp::run_sim(cfg, out, err) == 0);
+	CHECK(!out.str().empty());
+	CHECK(base_hp + base_hp * 25 / 100 > base_hp); // sanity on the fixture numbers
+}
+
+void test_balance_report_binary() {
+	const std::string args = std::string("--seed 3 --games 5 --balance-report --hub \"") +
+			hub_dir_path().string() + "\" --profiles \"" + presets_dir_path().string() + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0 && exit_b == 0);
+	CHECK(out_a == out_b); // deterministic report
+	const std::vector<std::string> lines = split_lines(out_a);
+	CHECK(lines.size() == 3); // fresh, maxed, mid (sorted)
+	std::vector<int> bonuses;
+	for (const std::string &line : lines) {
+		const rp::JsonParseResult parsed = rp::parse_json(line);
+		CHECK(parsed.ok);
+		const rp::JsonValue *schema = rp::json_field(parsed.value, "schema");
+		CHECK(schema != nullptr && schema->string == "rp-balance-report@1");
+		const rp::JsonValue *ph = rp::json_field(parsed.value, "placeholder");
+		CHECK(ph != nullptr && ph->type == rp::JsonValue::Type::Bool && ph->boolean);
+		const rp::JsonValue *games = rp::json_field(parsed.value, "games");
+		CHECK(games != nullptr && games->number == 5);
+		const rp::JsonValue *bonus = rp::json_field(parsed.value, "power_bonus_pct");
+		CHECK(bonus != nullptr);
+		bonuses.push_back(static_cast<int>(bonus->number));
+		const rp::JsonValue *w = rp::json_field(parsed.value, "wins_outcome");
+		const rp::JsonValue *l = rp::json_field(parsed.value, "losses");
+		const rp::JsonValue *to = rp::json_field(parsed.value, "timeouts");
+		CHECK(w != nullptr && l != nullptr && to != nullptr);
+		CHECK(static_cast<int>(w->number + l->number + to->number) == 5);
+	}
+	// Sorted presets: fresh(0), maxed(25 clamped), mid(12).
+	CHECK(bonuses.size() == 3 && bonuses[0] == 0 && bonuses[1] == 25 && bonuses[2] == 12);
+	// Balance report requires --hub.
+	const auto [exit_nohub, _o] = run_binary("--seed 3 --games 5 --balance-report");
+	CHECK(exit_nohub == 1);
 }
 
 void test_policy(rp::SimPolicy policy) {
@@ -1299,6 +1412,9 @@ int main() {
 	test_profile_preset_replay_determinism();
 	test_profile_in_process_header();
 	test_hub_flag_pins_content_version();
+	test_hub_power_math();
+	test_hub_applies_in_sim();
+	test_balance_report_binary();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);

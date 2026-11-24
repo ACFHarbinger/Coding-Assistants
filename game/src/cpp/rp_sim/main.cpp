@@ -1,8 +1,10 @@
 #include "rules_io/loaders.hpp"
+#include "rp_sim/balance.hpp"
 #include "rp_sim/hook.hpp"
 #include "rp_sim/sim.hpp"
 
 #include "rules_core/catalog.hpp"
+#include "rules_core/hub.hpp"
 #include "rules_core/profile.hpp"
 #include "rules_core/encounter.hpp"
 #include "rules_core/run.hpp"
@@ -25,6 +27,9 @@
 #ifndef RP_DEFAULT_CARDS
 #define RP_DEFAULT_CARDS "game/data/cards/sample_valid.json"
 #endif
+#ifndef RP_DEFAULT_PROFILES
+#define RP_DEFAULT_PROFILES "game/data/profiles/presets"
+#endif
 
 namespace {
 
@@ -35,6 +40,8 @@ void usage(std::ostream &err) {
 		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
 		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
 	   "[--profile <rp-profile@1.json>] [--hub <hub-dir>]\n"
+	   "       rp_sim --seed <u64> --balance-report --hub <hub-dir> [--profiles <dir>]\n"
+	   "           [--games 20] [--encounter <path>] [--cards <file-or-dir>]\n"
 		   "       rp_sim --seed <u64> --cards <hook001-dir> --deck <path> "
 		   "[--hook-model 1|2|3b|3a|4|5] [--hook-params <json>] "
 		   "[--exam-bank <json>] [--exam-generate <n>]\n"
@@ -50,7 +57,11 @@ void usage(std::ostream &err) {
 	   "and the profile JSON, not folded into content_version.\n"
 	   "--hub folds every file under the hub dir (rp-capped-power@1, rp-ascension@1)\n"
 	   "into content_version, pinning hub content in the replay header (#175).\n"
-	   "Without --hub the content hash is unchanged.\n";
+	   "Without --hub the content hash is unchanged.\n"
+	   "With --hub the sim also applies hub content (#181): the clamped percent\n"
+	   "ceiling to player HP and the wins-keyed ascension enemy_stat_pct to enemy HP.\n"
+	   "--balance-report prints one rp-balance-report@1 line per preset profile;\n"
+	   "all reported numbers are placeholders.\n";
 }
 
 std::string read_text(const std::filesystem::path &path, std::string &error) {
@@ -114,6 +125,7 @@ int main(int argc, char **argv) {
 	bool have_decisions = false;
 	bool have_hook_model = false;
 	bool exam_mode = false;
+	bool balance_mode = false;
 	int exam_generate = 0;
 	rp::SimConfig cfg;
 	cfg.max_turns = rp::kDefaultMaxTurns;
@@ -126,6 +138,7 @@ int main(int argc, char **argv) {
 	std::filesystem::path exam_bank_path;
 	std::filesystem::path profile_path;
 	std::filesystem::path hub_path;
+	std::filesystem::path profiles_path = RP_DEFAULT_PROFILES;
 
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
@@ -273,6 +286,14 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 		hub_path = value;
+	} else if (arg == "--profiles") {
+		const char *value = need_value("--profiles");
+		if (value == nullptr) {
+			return 1;
+		}
+		profiles_path = value;
+	} else if (arg == "--balance-report") {
+		balance_mode = true;
 	} else if (arg == "--max-turns") {
 			const char *value = need_value("--max-turns");
 			if (value == nullptr || !parse_positive_int(value, cfg.max_turns)) {
@@ -286,7 +307,25 @@ int main(int argc, char **argv) {
 		}
 	}
 
-	if (!have_seed || (!exam_mode && (!have_games || (!have_policy && !have_search)))) {
+	if (balance_mode) {
+		// Balance-report mode: --seed and --hub are required; --games defaults
+		// to 20 and the policy to greedy.
+		if (!have_seed || hub_path.empty()) {
+			std::cerr << "rp_sim: --balance-report requires --seed and --hub\n";
+			usage(std::cerr);
+			return 1;
+		}
+		if (exam_mode) {
+			std::cerr << "rp_sim: --balance-report does not take --exam-bank/--exam-generate\n";
+			return 1;
+		}
+		if (!have_games) {
+			cfg.games = 20;
+		}
+		if (!have_policy && !have_search) {
+			cfg.policy = rp::SimPolicy::Greedy;
+		}
+	} else if (!have_seed || (!exam_mode && (!have_games || (!have_policy && !have_search)))) {
 		usage(std::cerr);
 		return 1;
 	}
@@ -315,6 +354,20 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 		cfg.profile = profile.profile;
+	}
+
+	// #175/#181: --hub loads the hub content (capped_power.json, ascension.json,
+	// optional annex_wings.json) so the sim can apply it; the content hash below
+	// still pins the exact files.
+	if (!hub_path.empty()) {
+		const rp::HubLoadResult hub = rp::load_hub_dir(hub_path);
+		if (!hub.ok) {
+			std::cerr << "rp_sim: hub " << hub_path.string() << ": " << hub.error << "\n";
+			return 1;
+		}
+		cfg.has_hub = true;
+		cfg.capped_power = hub.capped_power;
+		cfg.ascension = hub.ascension;
 	}
 
 	std::ofstream decisions_file;
@@ -397,6 +450,10 @@ int main(int argc, char **argv) {
 			return 1;
 		}
 		cfg.encounter = encounter.encounter;
+	}
+
+	if (balance_mode) {
+		return rp::run_balance_report(cfg, profiles_path, std::cout, std::cerr);
 	}
 
 	// #163: content version = FNV-1a over the exact bytes of every input file

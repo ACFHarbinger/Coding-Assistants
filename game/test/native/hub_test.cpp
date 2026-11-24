@@ -71,8 +71,19 @@ std::pair<int, std::string> run_binary(const std::string &args) {
 const std::string kCappedPower =
 		"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
 		"\"sources\":{\"rooms\":{\"mode\":\"sum\",\"values\":{\"room:parlour:l3\":4}},"
-		"\"comfort\":{\"mode\":\"max\",\"values\":{\"T1\":2,\"T3\":6}}},"
+		"\"comfort\":{\"mode\":\"max\",\"values\":{\"comfort:t1\":2,\"comfort:t3\":6}}},"
 		"\"enforcement\":\"clamped sum\",\"placeholder\":true,\"notes\":\"placeholder\"}";
+
+const std::string kWings =
+		"{\"schema\":\"rp-annex-wings@1\",\"schema_version\":1,"
+		"\"currencies\":{\"points\":\"Annex Scrip\",\"wins\":\"Exam Seals\"},"
+		"\"wings\":[{\"id\":\"parlour\",\"name\":\"Parlour\",\"category\":\"core\",\"unlock_prereq\":\"\","
+		"\"levels\":[{\"level\":3,\"room_id\":\"room:parlour:l3\",\"cost_points\":400,\"cost_wins\":0,"
+		"\"bg_manifest_id\":\"annex.bg.parlour_l3\",\"bg_tier\":\"T0\",\"residents_added\":[],"
+		"\"services_added\":[],\"scene_venues\":[],\"profile_unlock_key\":\"room:parlour:l3\"}]}],"
+		"\"comfort_tiers\":[{\"id\":\"T1\",\"min_comfort\":35,\"profile_unlock_key\":\"comfort:t1\"},"
+		"{\"id\":\"T3\",\"min_comfort\":140,\"profile_unlock_key\":\"comfort:t3\"}],"
+		"\"residents\":[],\"decor_props\":[],\"scene_slots\":[],\"placeholder\":true,\"notes\":\"x\"}";
 
 const std::string kAscension =
 		"{\"schema\":\"rp-ascension@1\",\"schema_version\":1,"
@@ -186,6 +197,46 @@ void test_hub_dir_and_binary() {
 	CHECK(exit_missing == 1);
 }
 
+void test_annex_wings_schema_and_cross_check() {
+	// File level: the wings schema validates.
+	CHECK(rp::validate_hub_file(write_temp("hub_wings_good.json", kWings)).ok);
+	// Bad bg tier.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_wings_tier.json",
+			std::string("{\"schema\":\"rp-annex-wings@1\",\"schema_version\":1,\"currencies\":{\"points\":\"p\",\"wins\":\"w\"},"
+			"\"wings\":[{\"id\":\"a\",\"name\":\"A\",\"levels\":[{\"level\":1,\"room_id\":\"room:a:l1\","
+			"\"cost_points\":0,\"cost_wins\":0,\"bg_manifest_id\":\"m\",\"bg_tier\":\"T9\","
+			"\"profile_unlock_key\":\"room:a:l1\"}]}],\"comfort_tiers\":[]}"))), 
+			"bg_tier"));
+	// Duplicate room id across wings.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_wings_dup.json",
+			std::string("{\"schema\":\"rp-annex-wings@1\",\"schema_version\":1,\"currencies\":{\"points\":\"p\",\"wins\":\"w\"},"
+			"\"wings\":[{\"id\":\"a\",\"name\":\"A\",\"levels\":[{\"level\":1,\"room_id\":\"room:a:l1\","
+			"\"cost_points\":0,\"cost_wins\":0,\"bg_manifest_id\":\"m\",\"bg_tier\":\"T0\","
+			"\"profile_unlock_key\":\"room:a:l1\"}]},"
+			"{\"id\":\"b\",\"name\":\"B\",\"levels\":[{\"level\":1,\"room_id\":\"room:a:l1\","
+			"\"cost_points\":0,\"cost_wins\":0,\"bg_manifest_id\":\"m\",\"bg_tier\":\"T0\","
+			"\"profile_unlock_key\":\"room:a:l1\"}]}],\"comfort_tiers\":[{\"id\":\"T1\",\"min_comfort\":0,\"profile_unlock_key\":\"comfort:t1\"}]}"))), 
+			"duplicate room_id"));
+
+	// Dir level cross-check (#181): every capped_power source key must resolve
+	// to a wings profile_unlock_key.
+	const std::string good_dir = make_temp_dir("hub_x_good");
+	std::ofstream(good_dir + "/capped_power.json") << kCappedPower;
+	std::ofstream(good_dir + "/annex_wings.json") << kWings;
+	CHECK(rp::validate_hub_dir(good_dir).ok);
+
+	const std::string bad_cp =
+			"{\"schema\":\"rp-capped-power@1\",\"schema_version\":1,\"ceiling_pct\":25,"
+			"\"sources\":{\"rooms\":{\"mode\":\"sum\",\"values\":{\"room:ghost:l3\":4}}},"
+			"\"enforcement\":\"clamped sum\"}";
+	const std::string bad_dir = make_temp_dir("hub_x_bad");
+	std::ofstream(bad_dir + "/capped_power.json") << bad_cp;
+	std::ofstream(bad_dir + "/annex_wings.json") << kWings;
+	const rp::HubReport report = rp::validate_hub_dir(bad_dir);
+	CHECK(!report.ok);
+	CHECK(has_message(report, "does not resolve to any annex_wings.json profile_unlock_key"));
+}
+
 } // namespace
 
 int main() {
@@ -193,6 +244,7 @@ int main() {
 	test_capped_power_valid_and_invalid();
 	test_ascension_valid_and_invalid();
 	test_hub_dir_and_binary();
+	test_annex_wings_schema_and_cross_check();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "hub_tests: %d failed\n", g_failures);

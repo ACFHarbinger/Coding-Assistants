@@ -1038,7 +1038,29 @@ const char *sim_policy_name(SimPolicy policy) {
 	return "random";
 }
 
-int run_sim(const SimConfig &cfg, std::ostream &out, std::ostream &err) {
+int run_sim(const SimConfig &cfg_in, std::ostream &out, std::ostream &err) {
+	// #181: local copy so hub effects (capped-power ceiling on player HP,
+	// ascension enemy_stat_pct on enemy HP) apply in place. Without --hub the
+	// copy is untouched and output stays byte-identical.
+	SimConfig cfg = cfg_in;
+	if (cfg.has_hub) {
+		const int bonus_pct = effective_power_bonus_pct(cfg.profile, cfg.capped_power);
+		const AscensionEntry *ascension = ascension_entry_for_wins(cfg.profile.wins, cfg.ascension);
+		const int enemy_pct = ascension != nullptr ? ascension->enemy_stat_pct : 100;
+		if (!cfg.is_run) {
+			cfg.encounter.player_hp += cfg.encounter.player_hp * bonus_pct / 100;
+			for (EncounterEnemy &enemy : cfg.encounter.enemies) {
+				enemy.hp = enemy.hp * enemy_pct / 100;
+			}
+		} else {
+			for (EncounterDef &encounter : cfg.run_session.encounters) {
+				encounter.player_hp += encounter.player_hp * bonus_pct / 100;
+				for (EncounterEnemy &enemy : encounter.enemies) {
+					enemy.hp = enemy.hp * enemy_pct / 100;
+				}
+			}
+		}
+	}
 	if (cfg.games <= 0) {
 		err << "rp_sim: --games must be positive\n";
 		return 1;

@@ -42,8 +42,11 @@ echo "Configuring linux-release (godot-cpp template_release)."
 (
 	cd "$GAME"
 	cmake --preset linux-release
-	nice -n 19 cmake --build --preset linux-release --target rogue_play_core --parallel "$JOBS"
+	nice -n 19 cmake --build --preset linux-release --target rogue_play_core rp_validate_hub --parallel "$JOBS"
 )
+# Hub content (rp-capped-power@1, rp-ascension@1, rp-annex-wings@1) must validate
+# before an export ships (#181).
+"$GAME/build/linux-release/rp_validate_hub" "$GAME/data/hub"
 if [[ ! -f "$RELEASE_SO" ]]; then
 	echo "Release extension was not written: $RELEASE_SO" >&2
 	exit 2

@@ -7,10 +7,15 @@
 		"scarlett_thalassa": 3
 	},
 	"meta_unlocks": [
-		"annex_lounge_l3",
-		"annex_gallery_l2",
-		"archive_desk_l3",
-		"archive_recruit_seraphine"
+		"room:command:l3",
+		"room:parlour:l3",
+		"room:fixer:l3",
+		"room:infirmary:l3",
+		"room:archive:l3",
+		"room:apothecary:l3",
+		"room:sparring:l3",
+		"room:workshop:l3",
+		"comfort:t3"
 	],
 	"points": 99999,
 	"wins": 40

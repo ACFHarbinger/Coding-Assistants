@@ -7,8 +7,9 @@
 		"scarlett_thalassa": 0
 	},
 	"meta_unlocks": [
-		"annex_lounge_l2",
-		"archive_recruit_seraphine"
+		"room:parlour:l3",
+		"room:archive:l3",
+		"comfort:t2"
 	],
 	"points": 1200,
 	"wins": 3

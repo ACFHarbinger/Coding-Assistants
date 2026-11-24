@@ -18,7 +18,10 @@ jobs:
         working-directory: game
         run: |
           cmake --preset linux-release
-          cmake --build --preset linux-release --target rogue_play_core -j 2
+          cmake --build --preset linux-release --target rogue_play_core rp_validate_hub -j 2
+
+      - name: Validate hub content
+        run: ./game/build/linux-release/rp_validate_hub game/data/hub
 
       - name: Install Godot 4.7.2 and export templates
         env:

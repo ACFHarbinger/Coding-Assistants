@@ -19,13 +19,13 @@
 		"comfort": {
 			"mode": "max",
 			"values": {
-				"T1": 2,
-				"T2": 4,
-				"T3": 6
+				"comfort:t1": 2,
+				"comfort:t2": 4,
+				"comfort:t3": 6
 			}
 		}
 	},
 	"enforcement": "percent of the starting loadout: effective bonus = min(ceiling_pct, sum of owned source contributions); rooms add per owned room, comfort counts only the highest owned tier",
 	"placeholder": true,
-	"notes": "Owner 2026-11-24: the power ceiling is a percent of the starting loadout, about +25% at a maxed hub, offset by the steeper Ascension ladder (rp-ascension@1). All numbers here are placeholders [H] pending rp_sim balance runs; room ids reference the Annex wings unlocks (room:<wing>:l3) from docs/planning/annex-wings-asset-list.md."
+	"notes": "Owner 2026-11-24: the power ceiling is a percent of the starting loadout, about +25% at a maxed hub, offset by the steeper Ascension ladder (rp-ascension@1). All numbers here are placeholders [H] pending rp_sim balance runs (#181 balance report); source keys are rp-profile@1 meta_unlock keys owned by annex_wings.json (room:<wing>:l3 wing levels and comfort:tN tiers)."
 }
