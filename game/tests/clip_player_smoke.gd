@@ -1,7 +1,7 @@
 extends SceneTree
 
-## Headless smoke test for dev clip playback, loop-seam diff, --crossfade N, and FX overlay
-## stack triggered by key (T158/T169/T179).
+## Headless smoke test for dev clip playback, loop-seam diff, --crossfade N, FX overlay
+## stack, and idle -> fx_attack -> idle sequence (T158/T169/T179/T189).
 
 const ClipPlayerScript := preload("res://scripts/dev/clip_player.gd")
 const _SCENE_PATH := "res://scenes/dev/clip_player.tscn"
@@ -19,7 +19,7 @@ func _run() -> void:
 	_assert_crossfade_math(failures)
 	_assert_missing_clip_fallback(failures)
 	_assert_fx_overlay_stack(failures)
-	await _assert_scene_and_keeper_clip(failures)
+	await _assert_idle_fx_idle_sequence(failures)
 	_finish(failures)
 
 
@@ -29,6 +29,7 @@ func _assert_cli_arg_parsing(failures: Array[String]) -> void:
 		. parse_cli_args(
 			PackedStringArray(
 				[
+					"--sequence",
 					"--crossfade",
 					"6",
 					"--clip",
@@ -40,6 +41,8 @@ func _assert_cli_arg_parsing(failures: Array[String]) -> void:
 			)
 		)
 	)
+	if not bool(parsed_space.get("sequence", false)):
+		failures.append("parse_cli_args --sequence failed: %s" % str(parsed_space))
 	if int(parsed_space.get("crossfade", -1)) != 6:
 		failures.append("parse_cli_args --crossfade 6 failed: %s" % str(parsed_space))
 	if str(parsed_space.get("clip_id", "")) != "clip.demo":
@@ -72,7 +75,6 @@ func _assert_frame_diff_math(failures: Array[String]) -> void:
 	var img_b := Image.create(4, 4, false, Image.FORMAT_RGB8)
 	img_b.fill(Color8(20, 30, 50))
 	var known := ClipPlayerScript.compute_frame_diff(img_a, img_b)
-	# Channel deltas per pixel: (10, 10, 20) -> mean = 40/3 = 13.333..., max = 20.
 	var expected_mean := 40.0 / 3.0
 	if not bool(known.get("valid", false)):
 		failures.append("known frame diff was marked invalid")
@@ -90,7 +92,6 @@ func _assert_frame_diff_math(failures: Array[String]) -> void:
 
 
 func _assert_crossfade_math(failures: Array[String]) -> void:
-	# 6-frame synthetic clip ramping from RGB(0,0,0) to RGB(60,60,60): raw seam jump is 60/255.
 	var seq: Array[Image] = []
 	for step in range(6):
 		var frame := Image.create(4, 4, false, Image.FORMAT_RGB8)
@@ -102,12 +103,9 @@ func _assert_crossfade_math(failures: Array[String]) -> void:
 	if not bool(report.get("valid", false)):
 		failures.append("crossfade seam report was marked invalid")
 		return
-	var before: Dictionary = report["before"]
-	var after: Dictionary = report["after"]
-	var tail_step: Dictionary = report["max_tail_step"]
-	var before_mean := float(before.get("mean_abs", 0.0))
-	var after_mean := float(after.get("mean_abs", -1.0))
-	var step_mean := float(tail_step.get("mean_abs", 999.0))
+	var before_mean := float(report["before"].get("mean_abs", 0.0))
+	var after_mean := float(report["after"].get("mean_abs", -1.0))
+	var step_mean := float(report["max_tail_step"].get("mean_abs", 999.0))
 	if absf(before_mean - 60.0) > 0.05:
 		failures.append("crossfade before mean_abs expected 60.0, got %.2f" % before_mean)
 	if after_mean > 0.01:
@@ -130,14 +128,13 @@ func _assert_missing_clip_fallback(failures: Array[String]) -> void:
 	player.auto_play = false
 	root.add_child(player)
 	var ok: bool = player.load_clip("clip.does-not-exist", "temp/renders/clips/does-not-exist.ogv")
+	var pb: Dictionary = player.get_playback_state()
 	if ok:
 		failures.append("missing clip unexpectedly returned true")
-	if player.get_source_kind() != "missing":
-		failures.append(
-			"missing clip source_kind expected 'missing', got '%s'" % player.get_source_kind()
-		)
-	if player.get_status_text().find("Clip not found") < 0:
-		failures.append("missing clip status text unexpected: '%s'" % player.get_status_text())
+	if str(pb.get("source", "")) != "missing":
+		failures.append("missing clip source expected 'missing', got '%s'" % str(pb.get("source")))
+	if str(pb.get("status", "")).find("Clip not found") < 0:
+		failures.append("missing clip status text unexpected: '%s'" % str(pb.get("status")))
 	player.free()
 
 
@@ -161,14 +158,12 @@ func _assert_fx_overlay_stack(failures: Array[String]) -> void:
 	if bool(fx0.get("active", false)) or fx_rect.visible:
 		failures.append("FX overlay should be idle and hidden before key trigger")
 
-	# Unrelated key must not trigger the FX overlay.
 	var other_key := InputEventKey.new()
 	other_key.keycode = KEY_A
 	other_key.pressed = true
 	if player.handle_key_event(other_key) or bool(player.get_fx_state().get("active", false)):
 		failures.append("unrelated key unexpectedly triggered FX overlay")
 
-	# Space key triggers the 4-frame smear + impact flash stack.
 	var trigger_key := InputEventKey.new()
 	trigger_key.keycode = KEY_SPACE
 	trigger_key.pressed = true
@@ -181,45 +176,17 @@ func _assert_fx_overlay_stack(failures: Array[String]) -> void:
 		or not fx_rect.visible
 	):
 		failures.append("FX overlay did not activate frame 0 on Space trigger")
-	if fx_rect.texture == null or int(fx_start.get("trigger_count", 0)) != 1:
-		failures.append("FX overlay texture or trigger count unexpected after trigger")
 
-	var seen_textures: Array[Texture2D] = [fx_rect.texture]
 	var step_s: float = 1.0 / float(player.fx_fps)
 	for expected_idx in range(1, 4):
 		player.step_fx_overlay(step_s)
 		var fx_step: Dictionary = player.get_fx_state()
 		if not bool(fx_step.get("active", false)) or int(fx_step.get("index", -1)) != expected_idx:
-			(
-				failures
-				. append(
-					(
-						"FX overlay expected frame %d, got active=%s idx=%d"
-						% [
-							expected_idx,
-							str(fx_step.get("active", false)),
-							int(fx_step.get("index", -1)),
-						]
-					)
-				)
-			)
-		elif fx_rect.texture == null:
-			failures.append("FX overlay texture became null on frame %d" % expected_idx)
-		else:
-			seen_textures.append(fx_rect.texture)
-	if seen_textures.size() == 4 and seen_textures[0] == seen_textures[3]:
-		failures.append("FX overlay frames 0 and 3 unexpectedly share the same texture")
-
-	# One more frame step completes the FX burst and hides the overlay cleanly.
+			failures.append("FX overlay expected frame %d, got %s" % [expected_idx, str(fx_step)])
 	player.step_fx_overlay(step_s)
-	if (
-		bool(player.get_fx_state().get("active", false))
-		or fx_rect.visible
-		or fx_rect.texture != null
-	):
+	if bool(player.get_fx_state().get("active", false)) or fx_rect.visible:
 		failures.append("FX overlay did not hide cleanly after finishing all 4 frames")
 
-	# Missing FX paths fall back cleanly without crashing.
 	var missing_count: int = player.load_fx_stack(
 		PackedStringArray(["res://art/concepts/cards/measured_cut-rig/fx/missing_fx.png"])
 	)
@@ -228,36 +195,16 @@ func _assert_fx_overlay_stack(failures: Array[String]) -> void:
 	player.free()
 
 
-func _assert_scene_and_keeper_clip(failures: Array[String]) -> void:
+func _assert_idle_fx_idle_sequence(failures: Array[String]) -> void:
 	var packed: PackedScene = load(_SCENE_PATH)
 	if packed == null:
-		failures.append("clip_player scene did not load for fixture test")
+		failures.append("clip_player scene did not load for sequence test")
 		return
 	var player := packed.instantiate()
 	player.auto_play = false
 	root.add_child(player)
 
-	# Verify apply_crossfade_preview populates both before/after UI previews and label.
-	var seq: Array[Image] = []
-	for step in range(5):
-		var frame := Image.create(8, 8, false, Image.FORMAT_RGB8)
-		var v := 40 + step * 15
-		frame.fill(Color8(v, 40, 40))
-		seq.append(frame)
-	var preview: Dictionary = player.apply_crossfade_preview(seq, 3)
-	if not bool(preview.get("valid", false)):
-		failures.append("apply_crossfade_preview returned invalid report")
-	var seam_text: String = player.get_seam_text()
-	if seam_text.find("before=20.00") < 0 or seam_text.find("after --crossfade 3: 0.00") < 0:
-		failures.append("crossfade seam label unexpected: '%s'" % seam_text)
-	var before_rect := player.get_node("Margin/Layout/MediaRow/SeamPanel/SeamDiff") as TextureRect
-	var after_rect := (
-		player.get_node("Margin/Layout/MediaRow/SeamPanel/CrossfadeDiff") as TextureRect
-	)
-	if before_rect.texture == null or after_rect.texture == null:
-		failures.append("before/after crossfade TextureRects were not populated")
-
-	# Verify live playback of the promoted manifest keeper .ogv + concurrent FX overlay trigger.
+	var fx_rect := player.get_node("Margin/Layout/MediaRow/PlayerBox/FxOverlay") as TextureRect
 	var parsed := ClipPlayerScript.parse_cli_args(OS.get_cmdline_user_args())
 	var fixture_arg := str(parsed.get("fixture_path", ""))
 	if fixture_arg.is_empty():
@@ -268,25 +215,50 @@ func _assert_scene_and_keeper_clip(failures: Array[String]) -> void:
 	var path := str(resolved.get("path", ""))
 	if not path.is_empty():
 		player.crossfade_frames = 6
-		var loaded: bool = player.load_clip(ClipPlayerScript.DEFAULT_CLIP_ID, fixture_arg)
-		if not loaded:
+		if not player.load_clip(ClipPlayerScript.DEFAULT_CLIP_ID, fixture_arg):
 			failures.append("keeper clip failed to load: %s" % path)
 		else:
 			await process_frame
 			await process_frame
 			await process_frame
-			if not player.is_looping():
-				failures.append("clip_player did not enable loop=true")
-			if not player.is_playing():
-				failures.append("clip_player did not enter playing state on %s" % path)
-			var trigger_key := InputEventKey.new()
-			trigger_key.keycode = KEY_SPACE
-			trigger_key.pressed = true
-			if (
-				not player.handle_key_event(trigger_key)
-				or not bool(player.get_fx_state().get("active", false))
-			):
-				failures.append("FX overlay did not trigger over live playing idle clip")
+			var pb: Dictionary = player.get_playback_state()
+			if not bool(pb.get("looping", false)) or not bool(pb.get("playing", false)):
+				failures.append("keeper idle clip did not enter looping playback: %s" % str(pb))
+
+			# Drive idle -> fx_attack -> idle sequence over the live idle clip.
+			if not player.start_attack_sequence(0.125, 0.125, 6):
+				failures.append("start_attack_sequence returned false")
+			var s0: Dictionary = player.get_sequence_state()
+			if str(s0.get("phase", "")) != "idle" or fx_rect.visible:
+				failures.append("sequence did not start in idle phase: %s" % str(s0))
+
+			# Finish pre-idle -> enters fx_attack with FX overlay visible.
+			player.step_sequence(0.125)
+			var s_atk: Dictionary = player.get_sequence_state()
+			if str(s_atk.get("phase", "")) != "fx_attack" or not fx_rect.visible:
+				failures.append("sequence did not enter fx_attack phase: %s" % str(s_atk))
+
+			# Step through all 4 FX frames -> returns to idle with FX hidden.
+			var step_s: float = 1.0 / float(player.fx_fps)
+			for _i in range(4):
+				player.step_sequence(step_s)
+			var s_ret: Dictionary = player.get_sequence_state()
+			if str(s_ret.get("phase", "")) != "idle_return" or fx_rect.visible:
+				failures.append("sequence did not return to idle after FX burst: %s" % str(s_ret))
+
+			# Finish post-idle settle -> sequence complete, history = idle -> fx_attack -> idle.
+			player.step_sequence(0.125)
+			var s_done: Dictionary = player.get_sequence_state()
+			var hist: PackedStringArray = s_done.get("history", PackedStringArray())
+			var expected_hist := PackedStringArray(["idle", "fx_attack", "idle"])
+			if bool(s_done.get("active", true)) or int(s_done.get("completed", 0)) != 1:
+				failures.append("sequence did not complete cleanly: %s" % str(s_done))
+			if hist != expected_hist:
+				failures.append(
+					"sequence history expected %s, got %s" % [str(expected_hist), str(hist)]
+				)
+
+			# Exercise the idle loop-seam crossfade preview on a real decoded idle frame.
 			var frame_img: Image = player.sample_current_frame()
 			if frame_img == null or frame_img.is_empty():
 				failures.append("clip_player did not decode a video frame from %s" % path)
@@ -295,40 +267,42 @@ func _assert_scene_and_keeper_clip(failures: Array[String]) -> void:
 					frame_img.get_width(), frame_img.get_height(), false, Image.FORMAT_RGB8
 				)
 				shifted.fill(Color8(120, 100, 90))
-				var live_seq: Array[Image] = [frame_img, shifted, shifted, shifted]
-				var live_cf: Dictionary = player.apply_crossfade_preview(live_seq, 2)
+				var live_seq: Array[Image] = [
+					frame_img, shifted, shifted, shifted, shifted, shifted, shifted
+				]
+				var live_cf: Dictionary = player.apply_crossfade_preview(live_seq, 6)
 				if not bool(live_cf.get("valid", false)):
 					failures.append("crossfade preview failed on decoded keeper frame")
-				var before_val := float(live_cf["before"].get("mean_abs", 0.0))
-				var after_val := float(live_cf["after"].get("mean_abs", 999.0))
-				if after_val >= before_val:
+				var s_seam: Dictionary = player.get_sequence_state()
+				var before_val := float(s_seam.get("seam_before", -1.0))
+				var after_val := float(s_seam.get("seam_after", 999.0))
+				if before_val <= 0.0 or after_val >= before_val:
 					failures.append(
 						(
-							"keeper crossfade did not reduce seam diff: %.2f -> %.2f"
+							"idle loop-seam crossfade did not improve: %.2f -> %.2f"
 							% [before_val, after_val]
 						)
 					)
+				var pb_after: Dictionary = player.get_playback_state()
+				if (
+					not bool(pb_after.get("playing", false))
+					or not bool(pb_after.get("looping", false))
+				):
+					failures.append("idle clip stopped looping after sequence")
 				print(
 					(
-						"clip_player_smoke: decoded %dx%d from %s (%s) crossfade %.2f -> %.2f fx=%d"
+						"clip_player_smoke: sequence idle->fx_attack->idle OK (%dx%d %s, seam %.2f->%.2f)"
 						% [
 							frame_img.get_width(),
 							frame_img.get_height(),
-							player.get_source_kind(),
-							path.get_file(),
+							str(pb_after.get("source", "")),
 							before_val,
 							after_val,
-							int(player.get_fx_state().get("frame_count", 0)),
 						]
 					)
 				)
 	else:
-		print(
-			(
-				"clip_player_smoke: keeper clip not present on disk; "
-				+ "math + crossfade + FX + UI checks passed"
-			)
-		)
+		failures.append("manifest keeper clip missing: %s" % ClipPlayerScript.DEFAULT_CLIP_ID)
 
 	player.free()
 

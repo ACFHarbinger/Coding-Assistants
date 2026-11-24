@@ -6,6 +6,7 @@ signal drag_released(global_pos)
 
 const IconsHelper := preload("res://scripts/ui/icons.gd")
 const CardFramesHelper := preload("res://scripts/ui/card_frames.gd")
+const KeywordChipsHelper := preload("res://scripts/ui/keyword_chips.gd")
 const DISABLED_MODULATE := Color(0.305882, 0.32549, 0.415686, 0.65)
 const ARMED_BORDER := Color(0.960784, 0.65098, 0.137255, 1)
 const IDLE_BORDER := Color(0.0705882, 0.0745098, 0.109804, 1)
@@ -21,6 +22,7 @@ var _drag_origin := Vector2.ZERO
 var _dragging := false
 var _active_key := ""
 var _rarity := "common"
+var _keyword_chip_ids: PackedStringArray = PackedStringArray()
 var _cost_font := Color(0.960784, 0.65098, 0.137255, 1)
 var _cost_font_saved := false
 
@@ -73,6 +75,7 @@ func bind(card: Dictionary, playable: bool, stance: int = 0, energy: int = -1) -
 		$Layout/Body.text = tr("card." + card_id + ".text")
 		$Layout/OtherFace.text = ""
 	_bind_icons(data, two_faced)
+	_bind_keyword_chips(data)
 	_bind_rarity_frame(data)
 	_bind_art(card_id)
 	set_armed(_armed)
@@ -80,6 +83,10 @@ func bind(card: Dictionary, playable: bool, stance: int = 0, energy: int = -1) -
 
 func active_face_key() -> String:
 	return _active_key
+
+
+func keyword_chip_ids() -> PackedStringArray:
+	return _keyword_chip_ids
 
 
 func card_rarity() -> String:
@@ -187,6 +194,14 @@ func _bind_icons(data: Dictionary, two_faced: bool) -> void:
 	if top.has_node("FaceIcon"):
 		var face_id := IconsHelper.face_icon_id(_active_key) if two_faced else ""
 		IconsHelper.apply_to(top.get_node("FaceIcon") as TextureRect, face_id)
+
+
+func _bind_keyword_chips(data: Dictionary) -> void:
+	if not has_node("Layout/KeywordChips"):
+		_keyword_chip_ids = PackedStringArray()
+		return
+	var row := get_node("Layout/KeywordChips") as Container
+	_keyword_chip_ids = KeywordChipsHelper.populate(row, data, _active_key)
 
 
 func _bind_rarity_frame(data: Dictionary) -> void:

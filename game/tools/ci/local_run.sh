@@ -319,5 +319,7 @@ run_step "Card frames headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/card_frames_smoke.gd
 run_step "Widget theme headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/widget_theme_smoke.gd
+run_step "Keyword chips headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/keyword_chips_smoke.gd
 run_step "Check telemetry JSONL" \
 	python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl

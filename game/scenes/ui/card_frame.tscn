@@ -124,6 +124,13 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.305882, 0.533333, 0.901961, 1)
 
+[node name="KeywordChips" type="HBoxContainer" parent="Layout"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
 [node name="Body" type="Label" parent="Layout"]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
