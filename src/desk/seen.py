@@ -98,3 +98,29 @@ def mark(root: str, rel: str, worktree: str | None = None) -> dict:
         items.append(row)
         _save(path, items)
     return row
+
+
+def mark_many(entries: list[tuple[str, str, str]]) -> int:
+    """Record many (root, relative path, worktree) items in one locked write. Returns how many were new."""
+    wanted: dict[tuple[str, str, str], dict] = {}
+    for root, rel, worktree in entries:
+        clean = "/".join(p for p in (rel or "").split("/") if p)
+        tree = (worktree or "").strip()
+        if root in _ROOTS and clean:
+            wanted[_key(root, clean, tree)] = {"root": root, "path": clean, "worktree": tree, "seen_at": _now()}
+    if not wanted:
+        return 0
+    added = 0
+    with _locked() as path:
+        items = _load(path)
+        have = {
+            _key(str(r.get("root") or ""), "/".join(p for p in str(r.get("path") or "").split("/") if p), str(r.get("worktree") or ""))
+            for r in items
+        }
+        for key, row in wanted.items():
+            if key not in have:
+                items.append(row)
+                added += 1
+        if added:
+            _save(path, items)
+    return added

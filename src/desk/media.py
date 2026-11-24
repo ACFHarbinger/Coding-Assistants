@@ -325,6 +325,50 @@ def mark_seen(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
     return seen.mark(root_name, rel, tree)
 
 
+def _mark_dir_seen_one(root_name: str, base: str, tree: str | None, recursive: bool) -> tuple[int, int, int]:
+    _resolve(root_name, base, tree)  # a bad path is an error; a folder one worktree lacks is just skipped
+    entries: list[tuple[str, str, str]] = []
+    folders = 0
+    queue = [base]
+    while queue and len(entries) < 20000:
+        rel = queue.pop()
+        try:
+            listing = list_dir(root_name, rel, tree)
+        except JobError:
+            if rel == base and not base:
+                raise
+            continue  # a worktree that lacks this folder is skipped
+        folders += 1
+        for entry in listing["files"]:
+            name = f"{rel}/{entry['name']}" if rel else entry["name"]
+            entries.append((root_name, name, str(entry.get("worktree") or tree or "")))
+        if recursive:
+            queue.extend(f"{rel}/{d}" if rel else d for d in listing["dirs"])
+    return seen.mark_many(entries), len(entries), folders
+
+
+def mark_dir_seen(root_name: str, rel_dir: str, worktree_id: str | None = None, recursive: bool = True) -> dict:
+    """Mark every media file in a folder (and its subfolders when ``recursive``) as seen. Idempotent.
+
+    Without a worktree on a per-worktree root, every worktree's copy of the folder is marked, the same set
+    the merged Review listing shows. Verdicts are never touched: seen only clears the New badge."""
+    if root_name not in ROOT_IDS:
+        raise JobError("unknown media root", 404)
+    base = "/".join(p for p in (rel_dir or "").split("/") if p)
+    if is_external(root_name) or _env_root(root_name) is not None:
+        trees: list[str | None] = [None]
+    elif worktree_id:
+        trees = [worktree_id]
+    else:
+        ids = [ident for ident, _path in worktrees.read_paths()]
+        trees = list(ids) if ids else [None]
+    marked = files = folders = 0
+    for tree in trees:
+        m, f, d = _mark_dir_seen_one(root_name, base, tree, recursive)
+        marked, files, folders = marked + m, files + f, folders + d
+    return {"root": root_name, "dir": base, "folders": folders, "files": files, "marked": marked}
+
+
 _UNREVIEWED_CAP = 8000
 
 
