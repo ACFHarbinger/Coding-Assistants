@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- feat(sim): #170 — `rp_sim --profile <file>` freezes an `rp-profile@1` snapshot into the `rp-replay-header@1` line (`SimConfig::profile`, empty default keeps the #163 golden hash); preset fixtures `game/data/profiles/presets/{fresh,mid,maxed}.json`; rp_sim_tests prove byte-identical replays per snapshot and hash-only change across snapshots. Agent: Mistral (Fernandes's)
+
 - fix(test,i18n,ci): #169 — restore the two tests broken by the `game/tests/` -> `game/test/` rename: add the 22 missing `ui.icon.*` keys to `strings.csv` (+ `GLOSSARY.md` rows, and the 6 missing `ui.card_browser.clip.*` glossary rows), exclude intentional negative-test icon ids (`ui.icon.*does_not_exist`) in `check_tr_keys.py` with a unit test, and allow `ffmpeg`/`ffprobe` in the CI tool allowlist with `ffmpeg` installed in the cmake-native-tests job. `just smoke-all` 31/31. Agent: Mistral (Fernandes's)
 
 - docs(design): apply the 14 doc-gap fixes (home base and romance spec v0 §8) with the owner's 2026-11-24 answers. Agent: Claude (Fernandes's)

@@ -34,6 +34,7 @@ void usage(std::ostream &err) {
 		   "| --search beam) "
 		   "[--encounter <path>] [--run <path>] [--cards <file-or-dir>] [--deck <path>] "
 		   "[--decisions <path>] [--max-turns 200] [--max-actions 10000]\n"
+	   "[--profile <rp-profile@1.json>]\n"
 		   "       rp_sim --seed <u64> --cards <hook001-dir> --deck <path> "
 		   "[--hook-model 1|2|3b|3a|4|5] [--hook-params <json>] "
 		   "[--exam-bank <json>] [--exam-generate <n>]\n"
@@ -43,7 +44,10 @@ void usage(std::ostream &err) {
 		   "With --deck otherwise, --cards must be a card directory: one card JSON per file, "
 		   "plus shared primitives from a sibling p_a directory when the deck "
 		   "references them.\n"
-		   "With --run, the simulator executes the full multi-fight run sequentially.\n";
+		   "With --run, the simulator executes the full multi-fight run sequentially.\n"
+	   "--profile freezes an rp-profile@1 meta snapshot into the replay header (#170);\n"
+	   "without it the empty profile is frozen. The snapshot is pinned by snapshot_hash\n"
+	   "and the profile JSON, not folded into content_version.\n";
 }
 
 std::string read_text(const std::filesystem::path &path, std::string &error) {
@@ -117,6 +121,7 @@ int main(int argc, char **argv) {
 	std::filesystem::path decisions_path;
 	std::filesystem::path hook_params_path;
 	std::filesystem::path exam_bank_path;
+	std::filesystem::path profile_path;
 
 	for (int i = 1; i < argc; ++i) {
 		const std::string arg = argv[i];
@@ -252,7 +257,13 @@ int main(int argc, char **argv) {
 				return 1;
 			}
 			exam_mode = true;
-		} else if (arg == "--max-turns") {
+		} else if (arg == "--profile") {
+		const char *value = need_value("--profile");
+		if (value == nullptr) {
+			return 1;
+		}
+		profile_path = value;
+	} else if (arg == "--max-turns") {
 			const char *value = need_value("--max-turns");
 			if (value == nullptr || !parse_positive_int(value, cfg.max_turns)) {
 				usage(std::cerr);
@@ -276,6 +287,24 @@ int main(int argc, char **argv) {
 	if (!hook_params_path.empty() && !have_hook_model) {
 		std::cerr << "rp_sim: --hook-params requires --hook-model\n";
 		return 1;
+	}
+
+	// #170: --profile loads a frozen rp-profile@1 snapshot that the replay
+	// header pins via snapshot_hash + profile JSON. It is meta state, not run
+	// content, so it is deliberately not folded into content_version below.
+	if (!profile_path.empty()) {
+		std::string profile_error;
+		std::string profile_json = read_text(profile_path, profile_error);
+		if (profile_json.empty()) {
+			std::cerr << "rp_sim: " << profile_error << "\n";
+			return 1;
+		}
+		const rp::ProfileParseResult profile = rp::parse_profile(profile_json);
+		if (!profile.ok) {
+			std::cerr << "rp_sim: profile " << profile_path.string() << ": " << profile.error << "\n";
+			return 1;
+		}
+		cfg.profile = profile.profile;
 	}
 
 	std::ofstream decisions_file;

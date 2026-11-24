@@ -185,6 +185,82 @@ void test_replay_header_first_line() {
 	CHECK(game_lines(out.str()).size() == 3);
 }
 
+// #170: preset path under game/data/profiles/presets, derived from the sample cards dir.
+std::string profile_preset_path(const char *name) {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	return (data_dir / "profiles" / "presets" / name).string();
+}
+
+void test_profile_preset_replay_determinism() {
+	const std::string base = std::string("--seed 5 --games 4 --policy greedy --encounter \"") +
+			RP_SAMPLE_ENCOUNTER + "\" --cards \"" + RP_SAMPLE_CARDS + "\"";
+	const std::string args = base + " --profile \"" + profile_preset_path("mid.json") + "\"";
+	const auto [exit_a, out_a] = run_binary(args);
+	const auto [exit_b, out_b] = run_binary(args);
+	CHECK(exit_a == 0 && exit_b == 0);
+	CHECK(!out_a.empty());
+	CHECK(out_a == out_b); // same snapshot + seed + content => byte-identical replay
+
+	// The header pins the frozen snapshot: the profile JSON parses and its
+	// canonical hash matches snapshot_hash.
+	const rp::ReplayHeaderParseResult header = rp::parse_replay_header(split_lines(out_a).front());
+	CHECK(header.ok);
+	const rp::ProfileParseResult snapshot = rp::parse_profile(header.header.profile_json);
+	CHECK(snapshot.ok);
+	CHECK(header.header.snapshot_hash == rp::profile_snapshot_hash(snapshot.profile));
+	CHECK(snapshot.profile.points == 1200 && snapshot.profile.wins == 3);
+	CHECK(snapshot.profile.relationships.size() == 3);
+
+	// A different snapshot changes the hash but not the game rows (same seed
+	// and content; the sim freezes the profile, it does not read it yet).
+	const std::string args_maxed = base + " --profile \"" + profile_preset_path("maxed.json") + "\"";
+	const auto [exit_m, out_m] = run_binary(args_maxed);
+	CHECK(exit_m == 0);
+	const rp::ReplayHeaderParseResult header_m = rp::parse_replay_header(split_lines(out_m).front());
+	CHECK(header_m.ok);
+	CHECK(header_m.header.snapshot_hash != header.header.snapshot_hash);
+	CHECK(game_lines(out_m) == game_lines(out_a));
+
+	// No --profile freezes the empty default profile; fresh.json is exactly
+	// that profile, so both runs are byte-identical.
+	const auto [exit_d, out_d] = run_binary(base);
+	CHECK(exit_d == 0);
+	const rp::ReplayHeaderParseResult header_d = rp::parse_replay_header(split_lines(out_d).front());
+	CHECK(header_d.ok);
+	CHECK(header_d.header.snapshot_hash == rp::profile_snapshot_hash(rp::default_profile()));
+	const std::string args_fresh = base + " --profile \"" + profile_preset_path("fresh.json") + "\"";
+	const auto [exit_f, out_f] = run_binary(args_fresh);
+	CHECK(exit_f == 0);
+	CHECK(out_f == out_d);
+
+	// A missing profile file is a hard error, not a silent default.
+	const std::string args_bad = base + " --profile \"" + profile_preset_path("does_not_exist.json") + "\"";
+	const auto [exit_bad, out_bad] = run_binary(args_bad);
+	CHECK(exit_bad == 1);
+	CHECK(out_bad.empty());
+}
+
+void test_profile_in_process_header() {
+	// #170: in-process, cfg.profile is the snapshot the header freezes.
+	rp::SimConfig cfg = sample_config(rp::SimPolicy::Greedy, 2);
+	cfg.seed = 9;
+	cfg.profile.relationships["charlotte_scarlett"] = 3;
+	cfg.profile.meta_unlocks.push_back("annex_lounge_l2");
+	cfg.profile.points = 500;
+	cfg.profile.wins = 1;
+	std::ostringstream out;
+	std::ostringstream err;
+	CHECK(rp::run_sim(cfg, out, err) == 0);
+	const rp::ReplayHeaderParseResult header = rp::parse_replay_header(split_lines(out.str()).front());
+	CHECK(header.ok);
+	CHECK(header.header.snapshot_hash == rp::profile_snapshot_hash(cfg.profile));
+	const rp::ProfileParseResult snapshot = rp::parse_profile(header.header.profile_json);
+	CHECK(snapshot.ok);
+	CHECK(snapshot.profile.relationships.at("charlotte_scarlett") == 3);
+	CHECK(snapshot.profile.points == 500 && snapshot.profile.wins == 1);
+}
+
 void test_policy(rp::SimPolicy policy) {
 	const std::string first = run_in_process(policy);
 	const std::string second = run_in_process(policy);
@@ -1190,6 +1266,8 @@ int main() {
 	test_no_run_hash_regression();
 	test_beam_search_byte_identical();
 	test_replay_header_first_line();
+	test_profile_preset_replay_determinism();
+	test_profile_in_process_header();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);
 	test_policy(rp::SimPolicy::GreedyBlindStrict);
