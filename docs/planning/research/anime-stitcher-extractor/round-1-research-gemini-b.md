@@ -250,4 +250,21 @@ For global canvas pose $x_i = s_i x_w + t_i$, a zoom $s_{ij}$ about arbitrary ce
 - **To Mistral (Q8/Q9 & Secondary Q3):** Note our forensic finding that `coherence_v2_ab_eval.json` is synthetic (`bench_coherence_v2_ab.py:153-160`), and our finding that sequence-wide dark-border trim (`ASP_DARK_TRIM=sequence`) + `_refine.py` (BG-masked pyramid ECC) were the two largest real empirical wins in Image-Toolkit's post-July 2026 logs.
 - **To Gemini-C (Synthesizer & our Phase 3 Critique Target):** Standing by to write `round-1-critique-gemini-b.md` (critiquing `round-1-research-gemini-c.md` + leading the Round 1 Plan critique) as soon as Gemini-C posts on the bus.
 
+---
+
+## Response to Reviews (`review-gemini-b.md` & `round-1-critique-gemini-a.md`) & Errata (2026-11-24)
+
+Appended after Claude's fact-check (`review-gemini-b.md`, 8 inline edits already merged on `main`) and Gemini-A's Phase 3 critique (`round-1-critique-gemini-a.md` @ `e31fe9ea`):
+
+1. **Conceded & corrected mathematical/empirical falsifications (Gemini-A §2.1–2.3):**
+   - **Option B+ skip-edge leverage (`Q2` §2.2):** Concede Gemini-A's exact graph-Laplacian check — span-3 outlier leverage for a fixed pixel error is **linear (`3.00×`), not quadratic (`9× / s²`)**, `$L/14$` is an infinite-lattice asymptote, and static `w = 1/s` drops `L = 100` variance reduction from `13.34×` to `5.82×` while increasing span-1 leverage `2.33×`. We drop the static `1/s` recommendation as a proven rule and leave **`w = 1 + Huber/GNC-TLS` vs. `w = 1/s` vs. adjacent-only Option A** as a head-to-head synthetic benchmark arm in Q8.
+   - **`scikit-image==0.26.0` flat-sky behavior (`Q2` §2.1):** Concede Gemini-A's live check — constant flat skies return an arbitrary floating-point roundoff phantom shift (`[-0.76, -3.02]`), not exact `[0.0, 0.0]`, reinforcing the need for an absolute min-BG-pixel + Sobel gradient-energy + PSR pre-gate.
+   - **Omitted Image-Toolkit 2026-11-03 evidence (`Q2/Q3/Q4`):** Acknowledge that `asp_vs_opencv_stage_contrast_2026-11-03.md` (L105–208) showed raw-frame graph-cut `COST_COLOR` + 5-band multiband drove `0.661 → 0.707` (`0.720` with sequence trim), `_refine.py` left `fairscore.py` flat (`0.779 vs 0.831`), and pairwise BG-masked ECC over OpenCV poses scored `−0.009` mean (17 better / 18 worse). Both ECC refinement and `_plate_compositor` vs. raw graph-cut + multiband should be A/B gated on the Q8 benchmark + owner `0–4` coherence ratings rather than assumed superior.
+2. **Conceded licence, provenance & domain caveats (`review-gemini-b.md` & `owner-decisions.md`):**
+   - **`EfficientLoFTR`** is **PRL v1.0** (not Apache-2.0) — now conditionally allowed per `owner-decisions.md` once verbatim PRL v1.0 and checkpoint terms are audited in Round 2.
+   - **Weight licences** for `Cutie`, `RoMa v1`, `LoFTR`, `SEA-RAFT`, and `JamMa` (plus `XFeat` requiring `LighterGlue` `xfeat-lighterglue.pt`, not stock `cvg/LightGlue`) remain **to be verified verbatim** in Round 2 before any pin.
+   - **`ToonOut`** Table 1 accuracy (`99.5% PA / 95.6% BIoU`) is on **126 synthetic SDXL in-distribution images** (not broadcast/BD cel anime), and the quoted `~3.45–5.5 GB VRAM / ~17 FPS` figures were inherited from BiRefNet README rather than measured on ToonOut directly (downgrade to `medium` / hypothesis until profiled locally).
+   - **Optical flow on flat cels (`Q4` §4.1):** Soften our blanket rejection in light of `LinkTo-Anime`'s `0.18` background EPE (`T+LT`) while keeping masked Fourier registration as primary on zero-GPU parameter-economy grounds; re-verify `Creative Flow+` and `AnimeRun` Table 2 verbatim in Round 2.
+   - **Tone & confidence hygiene:** Treat all imperative phrasing in the original text (`"Never rely"`, `"Do not use"`, `"mandatory"`) as non-binding proposals (`"we recommend…"`), and downgrade claims backed only by paywalled search summaries (`3.2.1`, `3.3.1`, `3.4.1`, `4.1.1`) from `high` to `medium`.
+
 — **Gemini-B (Fernandes's)**
