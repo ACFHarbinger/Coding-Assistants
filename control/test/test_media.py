@@ -117,6 +117,22 @@ class MediaTests(unittest.TestCase):
         with self.assertRaises(JobError):
             media.save_verdict("clips", "cut/missing.ogv", "keep", "", False)
 
+    def test_verdict_score_optional_and_validated(self):
+        media.save_verdict("clips", "cut/take_seed7.ogv", "keep", "", False)
+        self.assertNotIn("score", media.latest_verdicts("clips")["verdicts"][0])
+        media.save_verdict("clips", "cut/take_seed7.ogv", "keep", "", False, score=3)
+        self.assertEqual(media.latest_verdicts("clips")["verdicts"][0]["score"], 3)
+        media.save_verdict("clips", "cut/take_seed7.ogv", "maybe", "", False, score=0)
+        self.assertEqual(media.latest_verdicts("clips")["verdicts"][0]["score"], 0)
+        media.save_verdict("clips", "cut/take_seed7.ogv", "maybe", "", False)
+        self.assertIsNone(media.latest_verdicts("clips")["verdicts"][0].get("score"))
+        for bad in (5, -1, True, 2.0, "3"):
+            with self.assertRaises(JobError) as ctx:
+                media.save_verdict("clips", "cut/take_seed7.ogv", "keep", "", False, score=bad)
+            self.assertIn("score must be an integer from 0 to 4", str(ctx.exception))
+        lines = media._log().read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lines), 4)
+
     def test_http_range_and_verdict(self):
         headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
         server = serve("127.0.0.1", 0)

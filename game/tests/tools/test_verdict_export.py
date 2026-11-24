@@ -74,6 +74,17 @@ class VerdictExportTests(unittest.TestCase):
         self.assertNotIn("tier", record)  # verdict never adds tier or lock state
         self.assertEqual(take_record.validate_record(record), [])
 
+    def test_record_with_score_folds_and_score_is_ignored(self) -> None:
+        self._log_rows(
+            {"ts": 100, "root": "clips", "path": OG, "verdict": "maybe", "note": "a", "score": 1},
+            {"ts": 200, "root": "clips", "path": OG, "verdict": "keep", "note": "b", "score": 4},
+        )
+        verdict_export.fold(self.log, self.clips.parent, write=True)
+        record = take_record.load_record(self.record_path)
+        self.assertEqual(record["owner_verdict"]["verdict"], "keep")
+        self.assertNotIn("score", record["owner_verdict"])
+        self.assertEqual(take_record.validate_record(record), [])
+
     def test_check_mode_reports_without_writing(self) -> None:
         self._log_rows(
             {

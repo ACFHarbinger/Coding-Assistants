@@ -64,6 +64,21 @@ describe("Review screen (clips and assets)", () => {
     expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ root: "clips", path: "take_seed7.ogv", verdict: "keep", note: "blade holds", watched_all: true });
   });
 
+  it("sends an optional 0-4 score only when chosen and shows a prior score", async () => {
+    const spy = routes();
+    render(<Review initialLibrary="clips" />);
+    await waitFor(() => expect(screen.getByText("take_seed7.ogv")).toBeTruthy());
+    fireEvent.click(screen.getByText("take_seed7.ogv"));
+    await waitFor(() => expect(screen.getByLabelText("Clip player")).toBeTruthy());
+    expect(screen.getByLabelText("Score 3").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByLabelText("Score 3"));
+    expect(screen.getByLabelText("Score 3").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByText("Maybe"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("maybe"));
+    const post = spy.mock.calls.find(([u, i]) => String(u).includes("/media/verdict") && (i as RequestInit)?.method === "POST");
+    expect(JSON.parse(String((post![1] as RequestInit).body)).score).toBe(3);
+  });
+
   it("steps two compared takes together and posts a verdict for the second take", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
