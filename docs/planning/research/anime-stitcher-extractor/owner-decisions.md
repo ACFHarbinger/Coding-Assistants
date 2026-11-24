@@ -63,3 +63,12 @@ The Q10 research file's licence verdict for pyiqa should be read as: current rel
 ## Addendum (2026-11-24): custom metrics (Q12)
 
 Owner (chat): "We can also research how to create our own metrics that align with our objectives." Recorded as new question **Q12: designing our own metrics**, aligned with the project's objectives (clean stitched backgrounds, usable training frames, identity-faithful animation clips, readable attacks) and with the owner's ratings. It builds on Q8 (benchmark and veto-style gates), Q10 (existing metrics and Inspect view) and Q11 (a learned judge). Metrics we write ourselves also avoid the licence questions of third-party metric packages. Guidelines only; the owner's eye stays the authority.
+
+## Addendum (2026-11-24): OpenPose commercial licence, and research use of non-commercial tools
+
+Owner (chat): OpenPose "has a commercial license from CMU", and the other tools the Q12 file marks as not usable (non-commercial research licences) "can be used for research also".
+
+Recorded stance (guideline, owner decides):
+- **OpenPose:** the repository `LICENSE` read on 2026-11-24 is titled "ACADEMIC OR NON-PROFIT ORGANIZATION NONCOMMERCIAL RESEARCH USE ONLY" and grants a licence "for noncommercial research purposes". It contains no commercial offer, contact or fee text, and it does not say whether pretrained weights are covered. A commercial licence from CMU is the owner's statement; Claude has not seen its terms. If the project wants OpenPose in a shipped path, the commercial licence terms (price, term, what it covers including weights) must be read and recorded first. Until then OpenPose is a research-only tool. (DWPose, already used by the clip guides, has its own licence status, still to be read.)
+- **Other non-commercial research tools** (CoTracker CC BY-NC, pyiqa older releases, S-Lab-licensed components, and similar): usable for internal research and experiments under the purpose test discussed above, never in a shipped path, with each licence's text read and noted before first use. AGPL/GPL code (Bizarre Pose Estimator, Overmix, dandere2x) is run only as a separate research program or reimplemented from papers.
+- The Q12 shortlist is therefore split into "research-time detectors" (any of the above) and "shippable-path detectors" (permissive licences or our own code); only the second kind is allowed to become a hard gate in tools the game ships or depends on.
