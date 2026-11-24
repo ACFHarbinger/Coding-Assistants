@@ -1,0 +1,14 @@
+{
+  "schema": "rp-stitch-ratings@1",
+  "ratings": [
+    {
+      "case_id": "flat_pan",
+      "item": "panorama.png",
+      "side": "candidate",
+      "score": 3,
+      "verdict": "keep",
+      "rater": "owner",
+      "note": "Sample row. Replace with an Inspect export. 0 unusable, 4 excellent."
+    }
+  ]
+}

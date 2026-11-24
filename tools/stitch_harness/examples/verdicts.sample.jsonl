@@ -1,0 +1,3 @@
+{"ts": 10, "root": "concepts", "path": "stitch/flat_pan/candidate.png", "verdict": "maybe", "score": 2, "note": "sample early row", "watched_all": false}
+{"ts": 20, "root": "concepts", "path": "stitch/flat_pan/candidate.png", "verdict": "keep", "score": 4, "note": "sample later row wins", "watched_all": true}
+{"ts": 20, "root": "concepts", "path": "stitch/zoom/baseline.png", "verdict": "reject", "score": 1, "note": "sample baseline", "watched_all": true}

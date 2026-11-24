@@ -29,3 +29,9 @@ pipeline:
     @echo -e "{{cyan}}Running pipeline tests (pipeline/)...{{reset}}"
     python3 -m unittest discover -s pipeline/tests
     python3 -m pipeline.src check-config
+
+# GPU-free synthetic stitch/extractor harness (issue #137). Standard library only.
+stitch-harness:
+    @echo -e "{{cyan}}Running stitch harness (tools/stitch_harness/)...{{reset}}"
+    PYTHONPATH=tools/stitch_harness/src python3 -m unittest discover -s tools/stitch_harness/tests -v
+    PYTHONPATH=tools/stitch_harness/src python3 -m stitch_harness ci
