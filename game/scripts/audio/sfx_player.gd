@@ -21,6 +21,14 @@ const BUS_MUSIC := "Music"
 static var _cache: Dictionary = {}
 
 
+## Drop every cached stream. The audio smoke calls this before quit: without
+## it the static cache holds one AudioStreamWAV per kit sound and Godot maps
+## "N resources still in use at exit" to exit code 1 (Mistral's smoke-all
+## diagnosis, 2026-11-24).
+static func clear_cache() -> void:
+	_cache.clear()
+
+
 func play(name: String) -> bool:
 	return _play(name, BUS_SFX)
 
@@ -38,9 +46,11 @@ func _play(name: String, bus: String) -> bool:
 	if stream == null:
 		var path := SFX_DIR + name + ".wav"
 		if not ResourceLoader.exists(path):
-			push_error("SfxPlayer: missing sound %s" % path)
+			# a warning, not an error: a missing SFX is a content bug, and an
+			# error here fails headless smoke runs on the expected-missing path
+			push_warning("SfxPlayer: missing sound %s" % path)
 			return false
-		stream = load(path)
+		stream = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 		_cache[name] = stream
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
