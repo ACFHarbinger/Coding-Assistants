@@ -1,0 +1,89 @@
+{
+  "schema": "rp-relics@1",
+  "relics": [
+    {
+      "id": "energy_bank",
+      "name": "Energy Bank",
+      "rarity": "common",
+      "summary": "Carry up to 1 unspent Energy into the next turn.",
+      "starting_runs": ["p_a_run", "stage_1_run"]
+    },
+    {
+      "id": "allure_charm",
+      "name": "Allure Charm",
+      "rarity": "uncommon",
+      "summary": "Start each fight with +1 Allure.",
+      "starting_runs": ["p_a_run", "stage_1_run"]
+    },
+    {
+      "id": "climax_surge",
+      "name": "Climax Surge",
+      "rarity": "rare",
+      "summary": "Gain +1 Energy the first time Climax triggers in a fight.",
+      "starting_runs": ["stage_1_run"]
+    },
+    {
+      "id": "stance_core",
+      "name": "Stance Core",
+      "rarity": "uncommon",
+      "summary": "Gain 2 Block whenever you switch Stance.",
+      "starting_runs": ["p_b_run"]
+    },
+    {
+      "id": "gold_cache",
+      "name": "Gold Cache",
+      "rarity": "common",
+      "summary": "Earn 15% more gold after every battle.",
+      "starting_runs": ["p_a_run", "p_b_run"]
+    },
+    {
+      "id": "vigor_heart",
+      "name": "Vigor Heart",
+      "rarity": "common",
+      "summary": "Heal 4 HP at the end of each combat.",
+      "starting_runs": ["stage_1_run"]
+    },
+    {
+      "id": "draw_orb",
+      "name": "Draw Orb",
+      "rarity": "uncommon",
+      "summary": "Draw 1 extra card on turn 1.",
+      "starting_runs": ["p_b_run"]
+    },
+    {
+      "id": "retain_clasp",
+      "name": "Retain Clasp",
+      "rarity": "uncommon",
+      "summary": "Keep up to 1 card in hand at end of turn.",
+      "starting_runs": []
+    },
+    {
+      "id": "aegis_plate",
+      "name": "Aegis Plate",
+      "rarity": "common",
+      "summary": "Begin combat with 5 Block.",
+      "starting_runs": ["stage_1_run"]
+    },
+    {
+      "id": "trigger_gear",
+      "name": "Trigger Gear",
+      "rarity": "rare",
+      "summary": "Every 4th card played deals 3 damage to all enemies.",
+      "starting_runs": []
+    },
+    {
+      "id": "hex_ward",
+      "name": "Hex Ward",
+      "rarity": "rare",
+      "summary": "Negate the first debuff applied each fight.",
+      "starting_runs": []
+    },
+    {
+      "id": "duelist_medal",
+      "name": "Duelist Medal",
+      "rarity": "legendary",
+      "summary": "Deal +2 damage with single-target attacks against Elites and Bosses.",
+      "starting_runs": []
+    }
+  ]
+}

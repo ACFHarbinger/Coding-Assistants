@@ -64,8 +64,17 @@ help: helper::_print_header
     @echo "  just note-answers            Print the owner's answers to a note task"
     @echo "  just tasks                   List owner dashboard tasks"
     @echo "  just task-update             Update a dashboard task status or mark it read"
+    @echo "  just board-list              List GitHub Project #34 items (#139)"
+    @echo "  just board-claim             Claim an issue on Project #34 (#139)"
+    @echo "  just board-start             Start an issue on Project #34 (#139)"
+    @echo "  just board-beat              Refresh an issue heartbeat on Project #34 (#139)"
+    @echo "  just board-block             Mark an issue Blocked / Needs ACFHarbinger (#139)"
+    @echo "  just board-done              Hand off an issue to Review (#139)"
+    @echo "  just board-stale             Report stale In progress items (read-only, #139)"
+    @echo "  just board-mirror            Mirror desk/tasks.json one-way to Project #34 (#139)"
     @echo "  just pipeline-test           pipeline tests and config check (pipeline/)"
     @echo "  just stitch-harness          GPU-free synthetic stitch/extractor harness"
+    @echo "  just stitch-v0               Run clean-room Stitcher v0 benchmark (#143)"
     @echo ""
     @echo -e "\033[1mOptional backend (infra/)\033[0m"
     @echo "  just docker-up               Start the optional backend stack locally"
@@ -230,6 +239,44 @@ tasks *flags:
 # Update a task: just task-update id="abc..." --status done --note "ok"
 task-update id *flags:
     PYTHONPATH=control python3 -m src.main task update "{{id}}" {{flags}}
+
+# --- GitHub Project #34 task board (#139) ---
+
+# List Project #34 items (e.g. just board-list --ready --lane L1)
+board-list *flags:
+    PYTHONPATH=control python3 -m src.board list {{flags}}
+
+# Claim a GitHub issue on Project #34 (local flock + GitHub comment tie-break)
+board-claim issue agent *flags:
+    PYTHONPATH=control python3 -m src.board claim "{{issue}}" --agent "{{agent}}" {{flags}}
+
+# Move a Project #34 issue to In progress with a Now summary
+board-start issue now *flags:
+    PYTHONPATH=control python3 -m src.board start "{{issue}}" --now "{{now}}" {{flags}}
+
+# Refresh Heartbeat (and optional --now / --next) on a Project #34 issue
+board-beat issue *flags:
+    PYTHONPATH=control python3 -m src.board beat "{{issue}}" {{flags}}
+
+# Mark a Project #34 issue Blocked (or Needs ACFHarbinger when on="afonso")
+board-block issue on *flags:
+    PYTHONPATH=control python3 -m src.board block "{{issue}}" --on "{{on}}" {{flags}}
+
+# Hand off a Project #34 issue to Review (never Done)
+board-done issue *flags:
+    PYTHONPATH=control python3 -m src.board done "{{issue}}" {{flags}}
+
+# Report stale In progress items (strictly read-only; never auto-releases)
+board-stale *flags:
+    PYTHONPATH=control python3 -m src.board stale {{flags}}
+
+# Mirror $ROGUE_PLAY_DATA/desk/tasks.json one-way to Project #34 (supports --dry-run)
+board-mirror *flags:
+    PYTHONPATH=control python3 -m src.board mirror {{flags}}
+
+# Run clean-room Stitcher v0 benchmark against tools/stitch_harness (#143)
+stitch-v0 *flags:
+    PYTHONPATH=tools/stitch_harness/src:. python3 -m pipeline.src.stitch benchmark {{flags}}
 
 # Dry-run one guide from the Fun Control plan. Pass --owner-go to submit after that dry run.
 clip-fun guide *args:

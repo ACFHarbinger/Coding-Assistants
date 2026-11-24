@@ -10,15 +10,32 @@ const CatalogView := preload("res://scripts/ui/card_catalog_view.gd")
 const FRAME_PREFIX := "ui.frame."
 const _CARD_PREFIX := "card_"
 const _PNG_DIR := "res://art/ui/frames/png"
+const _CARD_PNG_DIR := "res://art/ui/cards/png"
 
 const COMMON := FRAME_PREFIX + "card_common"
 const UNCOMMON := FRAME_PREFIX + "card_uncommon"
 const RARE := FRAME_PREFIX + "card_rare"
 
+const _CARD_ID_PREFIX := "ui.card."
+const CARD_BACK := _CARD_ID_PREFIX + "back"
+const _PIP_ID_PREFIX := "ui.pip."
+const PIP_PREFIX := _PIP_ID_PREFIX + "rarity_"
+const PIP_COMMON := PIP_PREFIX + "common"
+const PIP_UNCOMMON := PIP_PREFIX + "uncommon"
+const PIP_RARE := PIP_PREFIX + "rare"
+const PIP_LEGENDARY := PIP_PREFIX + "legendary"
+
 const ALL_IDS: Array[String] = [
 	COMMON,
 	UNCOMMON,
 	RARE,
+]
+
+const ALL_PIP_IDS: Array[String] = [
+	PIP_COMMON,
+	PIP_UNCOMMON,
+	PIP_RARE,
+	PIP_LEGENDARY,
 ]
 
 ## Canonical 9-slice patch margins from game/art/ui/frames/README.md (250x400 1x export).
@@ -50,6 +67,99 @@ static func frame_id_for_rarity(rarity: String) -> String:
 		"rare":
 			return RARE
 	return ""
+
+
+static func pip_id_for_rarity(rarity: String) -> String:
+	var clean := rarity.strip_edges().to_lower()
+	if clean.begins_with(PIP_PREFIX):
+		clean = clean.trim_prefix(PIP_PREFIX)
+	match clean:
+		"common":
+			return PIP_COMMON
+		"uncommon":
+			return PIP_UNCOMMON
+		"rare":
+			return PIP_RARE
+		"legendary":
+			return PIP_LEGENDARY
+	return ""
+
+
+static func load_card_back() -> Texture2D:
+	if _cache.has(CARD_BACK):
+		return _cache[CARD_BACK]
+	var paths := PackedStringArray()
+	var manifest_path := Manifest.get_asset_path(CARD_BACK)
+	if not manifest_path.is_empty():
+		if manifest_path.ends_with(".svg"):
+			var stem := manifest_path.get_file().get_basename()
+			paths.append("%s/%s_250x400.png" % [_CARD_PNG_DIR, stem])
+		paths.append(manifest_path)
+	var fallback_1x := "%s/card_back_250x400.png" % _CARD_PNG_DIR
+	if not paths.has(fallback_1x):
+		paths.append(fallback_1x)
+	var fallback_2x := "%s/card_back_500x800.png" % _CARD_PNG_DIR
+	if not paths.has(fallback_2x):
+		paths.append(fallback_2x)
+	for path in paths:
+		var tex := _load_texture_path(path)
+		if tex != null:
+			_cache[CARD_BACK] = tex
+			return tex
+	return null
+
+
+static func apply_card_back(rect: TextureRect) -> bool:
+	if rect == null:
+		return false
+	var tex := load_card_back()
+	if tex != null:
+		rect.texture = tex
+		rect.visible = true
+		return true
+	rect.texture = null
+	rect.visible = false
+	return false
+
+
+static func load_rarity_pip(rarity_or_id: String) -> Texture2D:
+	var pip_id := pip_id_for_rarity(rarity_or_id)
+	if pip_id.is_empty():
+		return null
+	if _cache.has(pip_id):
+		return _cache[pip_id]
+	var short := pip_id.trim_prefix(PIP_PREFIX)
+	var paths := PackedStringArray()
+	var manifest_path := Manifest.get_asset_path(pip_id)
+	if not manifest_path.is_empty():
+		if manifest_path.ends_with(".svg"):
+			var stem := manifest_path.get_file().get_basename()
+			paths.append("%s/%s_32.png" % [_CARD_PNG_DIR, stem])
+			paths.append("%s/%s_128.png" % [_CARD_PNG_DIR, stem])
+		paths.append(manifest_path)
+	for size_tag in ["32", "128"]:
+		var png_path := "%s/rarity_%s_%s.png" % [_CARD_PNG_DIR, short, size_tag]
+		if not paths.has(png_path):
+			paths.append(png_path)
+	for path in paths:
+		var tex := _load_texture_path(path)
+		if tex != null:
+			_cache[pip_id] = tex
+			return tex
+	return null
+
+
+static func apply_rarity_pip(rect: TextureRect, rarity_or_id: String) -> bool:
+	if rect == null:
+		return false
+	var tex := load_rarity_pip(rarity_or_id)
+	if tex != null:
+		rect.texture = tex
+		rect.visible = true
+		return true
+	rect.texture = null
+	rect.visible = false
+	return false
 
 
 static func load_frame(frame_id: String) -> Texture2D:

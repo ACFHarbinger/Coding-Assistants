@@ -336,6 +336,8 @@ run_step "Map and relics headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/map_and_relics_smoke.gd
 run_step "Map route lines headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/map_route_lines_smoke.gd
+run_step "Art wiring #39 headless smoke" \
+	"$GODOT" --path game --headless --script res://tests/art_wiring_39_smoke.gd
 run_step "Screens widget theme headless smoke" \
 	"$GODOT" --path game --headless --script res://tests/screens_widget_theme_smoke.gd
 run_step "Check telemetry JSONL" \

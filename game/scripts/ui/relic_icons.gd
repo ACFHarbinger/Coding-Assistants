@@ -15,6 +15,12 @@ const CLIMAX_SURGE := RELIC_PREFIX + "climax_surge"
 const STANCE_CORE := RELIC_PREFIX + "stance_core"
 const GOLD_CACHE := RELIC_PREFIX + "gold_cache"
 const VIGOR_HEART := RELIC_PREFIX + "vigor_heart"
+const DRAW_ORB := RELIC_PREFIX + "draw_orb"
+const RETAIN_CLASP := RELIC_PREFIX + "retain_clasp"
+const AEGIS_PLATE := RELIC_PREFIX + "aegis_plate"
+const TRIGGER_GEAR := RELIC_PREFIX + "trigger_gear"
+const HEX_WARD := RELIC_PREFIX + "hex_ward"
+const DUELIST_MEDAL := RELIC_PREFIX + "duelist_medal"
 
 const ALL_KINDS: Array[String] = [
 	"energy_bank",
@@ -23,6 +29,12 @@ const ALL_KINDS: Array[String] = [
 	"stance_core",
 	"gold_cache",
 	"vigor_heart",
+	"draw_orb",
+	"retain_clasp",
+	"aegis_plate",
+	"trigger_gear",
+	"hex_ward",
+	"duelist_medal",
 ]
 
 static var _cache: Dictionary = {}
