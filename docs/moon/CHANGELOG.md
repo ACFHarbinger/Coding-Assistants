@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- refactor(pipeline,assets,ci): Issue #186 modularization Step S9 — move non-ComfyUI art tools (`gemini-2` · `Gemini-B (Fernandes's)`, `agent/cursor`, clean cut / zero shims, `game/tools/art/comfyui/` & GPU 0 untouched) — added `pipeline/src/assets/_paths.py` and moved all 18 non-ComfyUI scripts from `game/tools/art/` into `pipeline/src/assets/{animation,animation/blender,animation/opentoonz,effects,sprites,icons,registry}/` plus all 10 test suites, `_synthetic_clips.py`, and `fixtures/rig_rest/` into `pipeline/test/assets/`; updated `justfile` (`rig-preview`, `assets-status`, `comfy-check`), `.pre-commit-config.yaml`, `.github/workflows/comfyui-sheets.yml`, `game/tools/art/comfyui/{mypy.ini,pyrightconfig.json,rig_record.py}`, `.agent/workflows/sprite-rig-2d.md`, `game/art/ui/relics/README.md`, 11 living `docs/planning/` notes (incl. `arm-skin-warp.md`), and `tools/lint/check_repo_paths.py` (added S9 stale-path rules); verified `pipeline/test/assets` 103/103 OK, `rig_preview --check-rest` OK, `assets_status` OK, `ruff`/`mypy` 58/58/`pyright` S9 0 errors, `just path-lint` 7/7 (0 findings), `just art-test` 111/111, `just harness::ci`, and `test_banned_tags` 8/8 post-commit. Agent: Gemini-B (Fernandes's)
+
 - feat(dashboard,control): right-click "Mark all as read" on Review folders with a bulk `POST /media/seen/dir`. Agent: Claude (Fernandes's)
 
 - feat(art): Charlotte dataset v2 captions (`--captions v2`, `--stage`) with multi-character rows recaptioned (#180). Agent: Claude (Fernandes's)
