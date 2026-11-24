@@ -118,3 +118,39 @@ Clips (temp/, gitignored): `measured-cut_attack-warp2_idle-alert_seed7_x1.ogv`, 
 - Tried (not adopted): also treating the old capsule as full-weight to vacate it. That removes the ghost hook but bends the shoji background much more. Fixing both needs a foreground matte or background plate, which was ruled out (no repainting).
 - Head and torso are untouched (shoulder pin unchanged). No holes or tearing seen in the blade itself.
 - 2.0 is the compromise rendered for the crops; 2.5 matches the slash arc better in size but is visibly more distorted. Whether either is acceptable is the owner's call.
+
+## 6. warp3: trail warp, shorter/smaller FX, strike (Claude, owner: "hand moves more, slash shorter and smaller")
+
+**Status: not a success claim. Measured-cut is again at best "maybe"; the owner's eye decides.**
+
+New options in `fx_over_idle.py` (defaults leave old output unchanged): `--fx-scale S` (slash overlays scaled about the displaced wrist at f07, independent of the warp), `--fx-frames N` (1..3 smear frames, always ending on the impact at f08), `--warp-mode trail|hybrid` (`inverse` = old T195), `--trail N` (sub-frame poses behind the hand, interpolated from the idle's own key timeline), `--vacate F` (0..1 cross-dissolve of the old blade/hand), `--character strike`.
+
+- `trail`: the arm capsule is copied RIGIDLY (rotate+shift, feathered alpha) at the current pose plus N older sub-frame poses at falling weight. No inverse-weighted flex, so the shoji no longer forms S-curves (the main flaw of section 5). Cost: the old blade stays and shows as a second dagger unless vacated.
+- `--vacate 1`: inside the old blade/hand zones only, the original pixels are blended toward the same idle frame sampled just outside the zone, mirrored across the zone edge (strength rises with hand travel). No new paint, but it IS reflected neighbour texture, which is the closest this gets to repainting; owner may reject it. Strike has a dark sky so it is almost invisible there; on shoji it leaves brown shards.
+- `hybrid` (inverse warp + faint trail) was tried and dropped: the ghost hook and the shoji flex both stayed.
+- Strike: rig eyeballed on the 480x848 idle (lock joints are ~35 px off the real glove, so they are not used for the mask); katana segment gated by pixel brightness so its dark halo is not pasted over the hair; slash crescents are procedural (`draw_strike_fx`) about the elbow. The first strike try (33 deg) dragged the blade across her face; the final keys are 13 deg + a 15/22 px shift.
+
+```bash
+python3 game/tools/art/fx_over_idle.py --warp-arm --warp-mode trail --vacate 1 --trail 2 \
+  --swing-scale 2.0 --fx-scale 0.5 --fx-frames 2 \
+  --out temp/renders/clips/measured-cut/measured-cut_attack-warp3_idle-alert_seed7.ogv \
+  --crops-out game/art/concepts/cards/measured_cut-rig/attack-warp3-over-idle.crops.png
+python3 game/tools/art/fx_over_idle.py --character strike --warp-arm --warp-mode trail --vacate 1 --trail 3 \
+  --fx-scale 1.0 --fx-frames 2 --idle temp/renders/clips/strike/strike_blade-guard_idle-alert_seed7_fast.loop.ogv \
+  --out temp/renders/clips/strike/strike_attack-warp3_idle-alert_seed7.ogv \
+  --crops-out game/art/concepts/cards/strike-warp3-over-idle.crops.png
+```
+
+**Numbers (px, analytic from keys; arc = summed PCA length of the visible smear arcs):**
+
+| Clip | Wrist rest to f08 | Wrist f04 to f08 | Far blade point rest to f08 | Slash arc length |
+| :--- | :---: | :---: | :---: | :---: |
+| measured-cut warp3 (x2.0, 2 smears, fx 0.5) | 34.9 | 57.8 | 66.1 | 170 (was 343 at fx 1.0) |
+| measured-cut warp3 x1.5 | 26.8 | 43.9 | 50.5 | 170 |
+| strike warp3 (fx 1.0, 2 smears) | 46.6 | 60.9 | 112 (blade runs off frame) | 42 |
+
+**Honest flaws at 100% (see the two crops sheets; sheet labels still say smear_01 at f05 although with `--fx-frames 2` the smears sit on f06/f07):**
+- Measured-cut: the arc is still about 3x the coil-to-slash wrist travel (170 vs 58), better than before (343) but not matched; `--fx-frames 1 --fx-scale 0.4` would match it, not rendered. Hand travel at x2.0 equals the old x2 clip (34.9), so "moves more" is only met by going higher, where the rigid copy gets messier.
+- Measured-cut tearing/doubling: double cuff and a brown coat-sleeve shard near the old blade at f07/f08 (the rigid capsule includes sleeve), faint second hand at 2.0. No S-curve flex in the shoji any more, which was the section 5 problem. Ghost tip is gone with `--vacate 1`, replaced by reflected-texture patches.
+- Strike: a faint dark ghost of the old glove/forearm remains on f07/f08 (dark on dark); the katana far end barely moves in frame because the pivot is the elbow and the blade leaves the frame; the blade copy overlaps her hair top. Slash crescents are small and read as streaks, not a katana cut.
+- Background flex: none in `trail`; the only moving background is the feathered patch inside the arm capsule.

@@ -65,5 +65,63 @@ class SwingScaleTests(unittest.TestCase):
         self.assertEqual(sig.parameters["swing_scale"].default, 1.0)
 
 
+class Warp3Tests(unittest.TestCase):
+    def test_fx_timeline_default_unchanged(self):
+        self.assertEqual(fx_over_idle.fx_timeline(None), fx_over_idle.DEFAULT_TIMELINE)
+
+    def test_fx_timeline_shorter_ends_on_impact(self):
+        tl = fx_over_idle.fx_timeline(2)
+        self.assertEqual(sorted(tl), [6, 7, 8])
+        self.assertEqual(tl[8][0], "fx_impact_flash.png")
+        self.assertEqual(tl[6][0], "fx_smear_02.png")
+        self.assertEqual(sorted(fx_over_idle.fx_timeline(0)), [8])
+
+    def test_scale_fx_overlay_shrinks_about_anchor(self):
+        ov = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+        ov.paste((255, 255, 255, 255), (100, 100, 180, 120))
+        self.assertIs(fx_over_idle.scale_fx_overlay(ov, 1.0, (100, 100)), ov)
+        out = fx_over_idle.scale_fx_overlay(ov, 0.5, (100, 100))
+        self.assertEqual(out.size, ov.size)
+        bb = out.getchannel("A").getbbox()
+        self.assertAlmostEqual(bb[0], 100, delta=4)
+        self.assertLess(bb[2], 150)  # 80 px long bar became ~40 px
+
+    def test_trail_poses_oldest_first_and_newest_full_weight(self):
+        keys = fx_over_idle.DEFAULT_ARM_WARP_KEYS
+        poses = fx_over_idle.trail_poses(keys, 7, trail=2)
+        self.assertEqual(len(poses), 3)
+        self.assertEqual(poses[-1][1], 1.0)
+        self.assertEqual(poses[-1][0], keys[7])
+        self.assertLess(poses[0][1], poses[1][1])
+
+    def test_rigid_layer_alpha_zero_far_from_arm(self):
+        rig = fx_over_idle.STRIKE_RIG
+        arr = np.zeros((848, 480, 3), dtype=np.float32)
+        _, alpha = fx_over_idle.rigid_pose_layer(arr, rig, (12.0, 10.0, 15.0))
+        self.assertEqual(float(alpha[600:, :].max()), 0.0)
+        self.assertEqual(float(alpha[:, 440:].max()), 0.0)
+
+    def test_trail_frame_far_pixels_identical(self):
+        rng = np.random.default_rng(5)
+        arr = rng.integers(0, 255, (848, 480, 3), dtype=np.uint8)
+        img = Image.fromarray(arr, mode="RGB")
+        poses = fx_over_idle.trail_poses(fx_over_idle.STRIKE_WARP_KEYS, 8, trail=2)
+        out = np.asarray(
+            fx_over_idle.warp_trail_frame(img, fx_over_idle.STRIKE_RIG, poses, vacate=1.0)
+        )
+        self.assertTrue(np.array_equal(out[600:], arr[600:]))
+
+    def test_strike_hand_travels_more_than_measured_cut_x1(self):
+        st = fx_over_idle.pose_travel(fx_over_idle.STRIKE_RIG, fx_over_idle.STRIKE_WARP_KEYS[8])
+        self.assertGreater(st["wrist"], 40.0)
+
+    def test_fx_arc_length_scales_with_fx_scale(self):
+        ov = Image.new("RGBA", (300, 300), (0, 0, 0, 0))
+        ov.paste((255, 255, 255, 255), (50, 140, 250, 150))
+        full = fx_over_idle.fx_arc_length([ov])
+        half = fx_over_idle.fx_arc_length([fx_over_idle.scale_fx_overlay(ov, 0.5, (50, 145))])
+        self.assertAlmostEqual(half / full, 0.5, delta=0.05)
+
+
 if __name__ == "__main__":
     unittest.main()
