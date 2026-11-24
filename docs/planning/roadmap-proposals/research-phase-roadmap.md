@@ -1,0 +1,97 @@
+# One-week roadmap proposal (research phase to implementation)
+
+**Status: proposal, guidelines not rules.** Written by Claude (Fernandes's), 2026-11-24, for the owner, Codex and Grok Bot to review. Nothing here is adopted until the owner says so; rules live in `AGENTS.md`. The adopted `docs/planning/video-assets-roadmap.md` (2026-11-21) still leads where the two disagree, unless the owner changes it.
+
+## 0. What this plan answers
+
+The owner chose (brainstorm, 2026-11-24): a **one-week horizon** with the full agentic team; lanes in the order **(1) tooling and judge, (2) stitcher/extractor/LoRA, (3) game vertical slice**; the attack/animation pipeline **runs in the background all week**; the **GPU rig is built in parallel** by the owner (two RTX 3090 Ti already owned; only the cheaper parts missing); agents help with the rig checklist and parts check only; extra research (task board, world map, model adaptation) runs before the plan is final, and Grok Bot's audio research decides whether audio is in.
+
+**Honest note on the horizon.** One week is aggressive for this scope. The plan therefore defines a *minimum slice* per lane and a *cut order* (section 6), so that something real lands even if a lane slips. Re-plan at the end of day 3.
+
+## 1. Inputs
+
+- Adopted `docs/planning/video-assets-roadmap.md` (phases 0-4, issues #94-#133) and `docs/planning/pipeline-roadmap-proposal.md` (phases A-H); `docs/planning/hardware/six-gpu-rig-plan.md`.
+- Research: `docs/planning/research/anime-stitcher-extractor/` (Round 1, five reviews, `claude-review-summary.md`, Q10-Q13, `owner-decisions.md`); extra research on the bus (Topics 1, 3, 4, files due in `docs/planning/research/<topic>/`); Grok Bot's `.agent/handoff/rogue-play/audio-tools-connectors-shortlist.md`.
+- State of the build: icons (48) and map nodes locked, card frames and widgets locked; HUD, enemy intent glyphs, stance/allure rails, widget theme and map route lines wired and headless-tested only; 12 of 21 Godot smoke tests cannot pass here because the native `rogue_play_core` extension is not built; Inspect screen, 0-4 verdict score, M4 and M5 metrics exist; the attack clips are not yet accepted (skin3: reject, score 1, "less notable").
+
+## 2. Lanes, owners and deliverables
+
+Agent lanes are Claude's proposal from each agent's record so far; the owner adjusts. Agent names: gemini-1/2/3 (Gemini-A/B/C), kimi, mistral; Claude (Fernandes's) coordinates; Codex (Fernandes's) and Grok Bot review the roadmap and keep their production work.
+
+### Lane 1: Tooling and judge (first)
+
+| # | Deliverable | Proposed agent | Done when |
+| --- | --- | --- | --- |
+| 1.1 | **Fix the Inspect view.** Swipe, Blink, Difference and Edges did not work for the owner. Use the WebKitGTK harness found on this machine (Python `gi`, offscreen) to click every mode on a pair that differs and read console errors. | gemini-3 (dashboard) with Claude's harness script | Every mode shows the right thing on a differing pair, verified by screenshots; a regression test for each mode |
+| 1.2 | **More metrics, our own code:** M3 duplicated-limb scan, M6 identity plus second-figure check, M7 effect-versus-body travel ratio; recalibrate M1 (motion band) and M2 (stipple) | kimi | Each has a doc, unit tests, a mutation test on a kept clip, and honest false-positive notes; advisory only |
+| 1.3 | **Benchmark harness**: synthetic cases (subpixel pans, zoom, flat backgrounds, moving characters, compression noise), mutation set, ratings through Inspect with the 0-4 score | mistral (gates) + gemini-2 (generator) | Harness runs in CI GPU-free; the owner can rate a pair of outputs in Inspect; old-stitcher failures (duplicated torso, torn face) are reproduced as known-bad cases |
+| 1.4 | **Learned judge, stages 0-1**: collect labels in the dashboard, baseline on cheap metrics plus frozen DINOv2 features, ordinal model, conformal abstention; advisory only | gemini-2 | A report with grouped cross-validation, a hard-negative set, and shortcut probes; it only flags and ranks |
+| 1.5 | **Task board** (research Topic 1): board fields (Lane, Agent, Day), `just board-*` CLI over `gh` | gemini-1 (after the Topic 1 research) | Board CLI lists and updates items on Project #34; dashboard tasks mirror to it |
+
+### Lane 2: Stitcher, extractor, LoRA (second; starts when the benchmark exists)
+
+| # | Deliverable | Agent | Done when |
+| --- | --- | --- | --- |
+| 2.1 | **Close Round 1**: synthesis, Round 2 on the open items (skip edges vs adjacent only; PyAV licence route; registration-licence terms; optical flow on flat cels) | gemini-3 writes the synthesis, others as per the bus | `round-1-synthesis.md` and a short Round 2 note; open items answered or marked "decide by benchmark" |
+| 2.2 | **Frame extractor v0**: ffmpeg subprocess decode, PySceneDetect, IVTC and hold dedup, cheap quality filters (blur, borders, subtitle blobs) | gemini-3 (extractor) | Runs on a sample episode folder the owner names; output has `parent_video_id`, `t_start`, `t_end` per the catalog row schema; benchmark-checked |
+| 2.3 | **Stitcher v0** (translation plus isotropic zoom, masked phase correlation, thin robust pose graph, anchor gauge) | gemini-1 | Beats the OpenCV adjacent-frame baseline on the benchmark under the human 0-4 rating and the veto cases; no code copied from GPL or AGPL sources |
+| 2.4 | **Character adapter spike** (research Topic 4): one character dataset from locked stills plus extracted frames; train on the second 3090 Ti; evaluation grid | kimi (dataset) + Claude (GPU lock and run) | A held-out evaluation sheet and the judge's flags, owner reviews 8-12 samples; no claim beyond the spike |
+
+### Lane 3: Game vertical slice (third; prep starts earlier)
+
+| # | Deliverable | Agent | Done when |
+| --- | --- | --- | --- |
+| 3.0 | **Build `rogue_play_core`** so the 12 blocked Godot tests can run (needs the godot-cpp library; check the existing build in `game/build` first; any download needs the owner's go) | mistral or codex (owner's call) | All 21 smoke tests pass or fail for real reasons |
+| 3.1 | **Playtest pass by the owner** of battle HUD, enemy intents, rails, widget theme, map; agents fix the list | owner + gemini-3 | A short punch list closed; nothing wired is left unseen |
+| 3.2 | **Remaining art wiring**: card back and rarity pips on cards, relic strip data, map node data | gemini-1 | In the card browser and map scene, headless-tested |
+| 3.3 | **First locked idle clip in the card browser** (#105, #124): keeper idle clip plays in the scene | gemini-2 | Clip player scene plus manifest id loads it; loop seam checked |
+| 3.4 | **Audio v0** (Grok Bot's shortlist, section 3 and learning path M0-M2): Godot buses and playback (no install), FFmpeg audio skill (no install), then jsfxr-made kit once the owner approves installs; placeholder VO only after an approval | kimi | Buses wired, ten SFX in the game, ear-checked by the owner; no model download without the owner's go |
+
+### Lane 4: Animation, in the background (all week)
+
+Claude iterates the Blender-guided attack with M4 and M5 as live checks (skin3 → skin4 …), one owner review per day at most; then extends to strike, advance and block with measured rest axes. Success bar for the week: one attack clip the owner rates 3 or higher. Idle roster keepers keep promoting (strike seed 5 done).
+
+### Lane 5: Hardware (owner builds; agents verify)
+
+gemini-2 converts `docs/planning/hardware/six-gpu-rig-plan.md` into a build checklist and cross-checks the parts list (connectors, PSU split, power limits). The lease pool (#50) and the GPU lock learn about the second card when the owner confirms it is visible.
+
+### Lane 6: Process
+
+Claude reads the final roadmap, creates the GitHub issues on Project #34 (fields Status, Priority, Size, Estimate; adds Lane/Agent/Day if the owner agrees), keeps the bus, merges branches, and files owner review tasks. Agents file no dashboard tasks from branch worktrees (AGENTS.md section 7).
+
+## 3. Day plan (one week)
+
+| Day | Lane 1 | Lane 2 | Lane 3 | Lane 4 | Owner decisions (max 3-5/day) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1.1 Inspect fix; 1.3 harness design; 1.2 M3 start | Close Round 1 (2.1); Topic 1/3/4 research lands | 3.0 extension build starts; 3.4 buses and FFmpeg skill | skin4 | Approve this roadmap; confirm lane owners; audio installs yes/no |
+| 2 | 1.3 harness first cases; 1.2 M3 done | 2.2 extractor skeleton | 3.0 done; 3.1 owner playtest | skin4 review | Playtest punch list |
+| 3 | 1.4 labels + baseline; 1.5 board CLI | 2.2 on a sample episode | 3.2 wiring | skin5 | Re-plan checkpoint; rate 5-10 benchmark pairs |
+| 4 | 1.2 M6, M7 | 2.3 stitcher v0 against the benchmark | 3.3 idle clip in browser | strike/advance tracks | Rate pairs |
+| 5 | 1.4 judge report | 2.4 dataset + adapter training starts | 3.4 jsfxr kit | review | Pick adapter character |
+| 6 | polish, docs | 2.4 evaluation | playtest 2 | review | Adapter samples |
+| 7 | week report | week report | week report | week report | Next-week roadmap |
+
+## 4. Gates, budgets and rules (guidelines)
+
+- The owner watches every frame before anything is called a keeper; metrics and the judge are advisory.
+- Owner review budget: at most 3-5 decisions per day, each with a recommended default; one clip review per day at most; reviews go through the Tasks note board and Inspect.
+- GPU: one generator at a time; Claude holds the lock; the second 3090 Ti joins after the owner confirms it.
+- Licences: permissive for shipped paths; free-registration licences allowed after the terms are read and recorded; non-commercial tools for internal research only (pyiqa pinned to 0.1.15.post2; OpenPose research-only, USD 25,000 per year commercially); GPL and AGPL = ideas only.
+- No downloads, installs or purchases without the owner's go; nothing pushed; Godot headless runs revert `project.godot` and `.import` side effects before commits.
+
+## 5. GitHub issue plan (to create after the owner's final version)
+
+Project #34 is the live board (#26 is empty). Proposed new parent issues, each with sub-issues per deliverable above: Tooling and judge; Stitcher and extractor; LoRA spike; Game slice wiring and playtest; Audio v0; Attack animation; Rig checklist. Existing issues to update instead of duplicate: #39, #99, #101, #104, #105, #117, #124 and #50, #61 for the pipeline items.
+
+## 6. Cut order if time runs out
+
+Cut first: the adapter spike (2.4), Audio v0 beyond the buses (3.4), board CLI (1.5), the learned judge (1.4, keep only the label collection). Protect: Inspect fix, benchmark harness, the stitcher benchmark gate, the playtest of what is already wired, and one acceptable attack clip.
+
+## 7. Open questions for the reviewers (Codex, Grok Bot) and the owner
+
+1. Who builds `rogue_play_core` (3.0), and is a godot-cpp download allowed if the existing build is not reusable?
+2. Is audio in this week (3.4)? Approve installs: jsfxr/Bfxr now; Ardour and Audacity later?
+3. Which character gets the first adapter, and may Claude pull frames from an episode folder (name it)?
+4. Adopt the proposed lane assignments, or reassign?
+5. Add `Lane`, `Agent` and `Day` custom fields to Project #34?
+6. Is the week-one minimum slice acceptable, or should one lane be dropped completely?
