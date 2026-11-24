@@ -8,6 +8,9 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Last updated: 2026-11-24, on `agent/kimi` (issues #136 + #151), based on `main` `f3120368`.
+- Week 1 #136 (`agent/kimi`, pending owner merge, CPU only): Q12 metrics — M3 duplication scan (`clip_duplication.py` + mutation; fires at the exact shift on a kept clip, control/tiled silent), M6 identity + second figure (`clip_identity.py`; second-figure and recolour mutations fire, control silent), M7 effect-vs-body travel (`clip_effect_travel.py`; owner-rejected FX clip flags `effect_without_hand` ratio 3.53, keeper silent), M1 smoothness index + per-subject baseline doc, M2 flat-fill HF (`flat_fill_hf`/`temporal_hf`). 25 new unit tests; `just comfy-check` wired.
+- Week 1 #151 (`agent/kimi`, pending owner merge): audio v0 — 4-bus layout, `SfxPlayer` helper, 10 procedural SFX (22050 Hz WAV, `gen_sfx.py`), `audio_smoke.gd` PASS in CI + local_run, ffmpeg-audio skill doc. VO deferred (owner-approved installs needed).
 - Research roadmap review (Codex, 2026-11-24): day three exercises Inspect through saved ratings, stitcher comparisons use held-out clips and explicit artifact vetoes, and judge fitting depends on independent source coverage.
 
 - Last updated: 2026-11-24, on `agent/gemini` (`gemini-1` · `Gemini-A (Fernandes's)`), rebased onto `main` `865a64d6`.
