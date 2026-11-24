@@ -1,16 +1,26 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { InspectMode, View } from "../inspect/helpers";
 import { panBy, screenToImage, wheelFactor, zoomAt } from "../inspect/helpers";
 
 export type Pin = { x: number; y: number };
-export type Layers = { a: CanvasImageSource | null; b: CanvasImageSource | null; heat: CanvasImageSource | null; edgesA: CanvasImageSource | null; edgesB: CanvasImageSource | null };
+export type EdgeMode = "overlay" | "diff" | "a" | "b";
+export type Layers = {
+  a: CanvasImageSource | null;
+  b: CanvasImageSource | null;
+  heat: CanvasImageSource | null;
+  edgesA: CanvasImageSource | null;
+  edgesB: CanvasImageSource | null;
+  edgesOverlay: CanvasImageSource | null;
+  edgesDiff: CanvasImageSource | null;
+};
 
 type Props = {
   frame: { width: number; height: number } | null;
   layers: Layers;
   mode: InspectMode;
   blinkB: boolean;
-  edgeSel: "a" | "b" | "both";
+  diffUnderlay: boolean;
+  edgeSel: EdgeMode;
   swipe: number;
   view: View;
   pins: Pin[];
@@ -21,14 +31,35 @@ type Props = {
   onPin: (point: Pin) => void;
 };
 
+const DIVIDER_HIT_PX = 18;
+
 /** Number of side-by-side panels shown for a mode. */
 export const panelCount = (mode: InspectMode) => (mode === "side" ? 2 : 1);
 
+function drawBadge(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
+  ctx.save();
+  ctx.font = "600 12px ui-monospace, monospace";
+  const padX = 7;
+  const w = Math.ceil(ctx.measureText(text).width) + padX * 2;
+  const h = 22;
+  ctx.fillStyle = "rgba(17, 17, 24, 0.82)";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.fillStyle = "#f4ece0";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + padX, y + h / 2);
+  ctx.restore();
+}
+
 export function InspectCanvas(props: Props) {
-  const { frame, layers, mode, blinkB, edgeSel, swipe, view, pins } = props;
+  const { frame, layers, mode, blinkB, diffUnderlay, edgeSel, swipe, view, pins } = props;
   const ref = useRef<HTMLCanvasElement | null>(null);
   const wrap = useRef<HTMLDivElement | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean; swipe: boolean } | null>(null);
+  const [canvasSize, setCanvasSize] = useState({ w: 0, h: 0 });
+  const [overDivider, setOverDivider] = useState(false);
   const live = useRef(props);
   live.current = props;
 
@@ -42,6 +73,7 @@ export function InspectCanvas(props: Props) {
       const h = Math.max(1, Math.floor(r.height));
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
+      setCanvasSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
       live.current.onSize(w, h);
     };
     measure();
@@ -57,9 +89,13 @@ export function InspectCanvas(props: Props) {
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / Math.max(1, rect.width);
+      const scaleY = canvas.height / Math.max(1, rect.height);
       const pw = canvas.width / panelCount(live.current.mode);
-      const sx = ((event.clientX - rect.left) % pw + pw) % pw;
-      live.current.onView(zoomAt(live.current.view, wheelFactor(event.deltaY), sx, event.clientY - rect.top));
+      const cx = (event.clientX - rect.left) * scaleX;
+      const cy = (event.clientY - rect.top) * scaleY;
+      const sx = ((cx % pw) + pw) % pw;
+      live.current.onView(zoomAt(live.current.view, wheelFactor(event.deltaY), sx, cy));
     };
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
@@ -74,9 +110,10 @@ export function InspectCanvas(props: Props) {
     ctx.clearRect(0, 0, W, H);
     if (!frame) return;
     const pw = W / panelCount(mode);
-    const draw = (src: CanvasImageSource | null, x0: number, w: number) => {
-      if (!src) return;
+    const draw = (src: CanvasImageSource | null, x0: number, w: number, alpha = 1) => {
+      if (!src || w <= 0) return;
       ctx.save();
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.rect(x0, 0, w, H);
       ctx.clip();
@@ -89,26 +126,63 @@ export function InspectCanvas(props: Props) {
     if (mode === "side") {
       draw(layers.a, 0, pw);
       draw(layers.b, pw, pw);
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+      ctx.fillRect(Math.round(pw) - 1, 0, 1, H);
+      ctx.restore();
+      drawBadge(ctx, "A", 10, 10);
+      drawBadge(ctx, "B", Math.round(pw) + 10, 10);
     } else if (mode === "swipe") {
+      const splitX = Math.round(W * swipe);
       draw(layers.b, 0, W);
-      draw(layers.a, 0, W * swipe);
+      draw(layers.a, 0, splitX);
+      ctx.save();
       ctx.fillStyle = "#fff";
-      ctx.fillRect(Math.round(W * swipe) - 1, 0, 2, H);
+      ctx.fillRect(splitX - 1, 0, 2, H);
+      // Visible circular grab handle at the midpoint of the divider.
+      const hy = Math.round(H / 2);
+      ctx.beginPath();
+      ctx.arc(splitX, hy, 13, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(17, 17, 24, 0.88)";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 11px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("<>", splitX, hy);
+      ctx.restore();
+      if (splitX > 36) drawBadge(ctx, "A", 10, 10);
+      if (W - splitX > 36) drawBadge(ctx, "B", Math.max(splitX + 10, W - 36), 10);
     } else if (mode === "blink") {
-      draw(blinkB ? layers.b : layers.a, 0, W);
+      const showingB = blinkB && Boolean(layers.b);
+      draw(showingB ? layers.b : (layers.a ?? layers.b), 0, W);
+      drawBadge(ctx, showingB ? "B" : "A", 10, 10);
     } else if (mode === "diff") {
+      if (diffUnderlay && layers.a) {
+        draw(layers.a, 0, W, 0.28);
+      }
       draw(layers.heat, 0, W);
+      drawBadge(ctx, "DIFF", 10, 10);
     } else if (mode === "edges") {
-      if (edgeSel === "a") draw(layers.edgesA, 0, W);
-      else if (edgeSel === "b") draw(layers.edgesB, 0, W);
-      else {
+      if (edgeSel === "a") {
         draw(layers.edgesA, 0, W);
-        ctx.globalCompositeOperation = "difference";
+        drawBadge(ctx, "EDGES A", 10, 10);
+      } else if (edgeSel === "b") {
         draw(layers.edgesB, 0, W);
-        ctx.globalCompositeOperation = "source-over";
+        drawBadge(ctx, "EDGES B", 10, 10);
+      } else if (edgeSel === "diff") {
+        draw(layers.edgesDiff ?? layers.edgesA ?? layers.edgesB, 0, W);
+        drawBadge(ctx, "EDGES DIFF", 10, 10);
+      } else {
+        draw(layers.edgesOverlay ?? layers.edgesA ?? layers.edgesB, 0, W);
+        drawBadge(ctx, "A cyan / B coral", 10, 10);
       }
     } else {
       draw(mode === "a" ? layers.a : layers.b, 0, W);
+      drawBadge(ctx, mode === "a" ? "A" : "B", 10, 10);
     }
     const panels = panelCount(mode);
     ctx.strokeStyle = "#ffd400";
@@ -120,15 +194,18 @@ export function InspectCanvas(props: Props) {
         ctx.strokeRect(cx - 5, cy - 5, 10, 10);
       }
     }
-  }, [frame, layers, mode, blinkB, edgeSel, swipe, view, pins]);
+  }, [frame, layers, mode, blinkB, diffUnderlay, edgeSel, swipe, view, pins, canvasSize]);
 
   const local = (event: { clientX: number; clientY: number }) => {
     const canvas = ref.current;
-    if (!canvas) return { sx: 0, sy: 0, w: 1 };
+    if (!canvas) return { sx: 0, sy: 0, w: 1, x: 0 };
     const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / Math.max(1, rect.width);
+    const scaleY = canvas.height / Math.max(1, rect.height);
     const pw = canvas.width / panelCount(mode);
-    const x = event.clientX - rect.left;
-    return { sx: ((x % pw) + pw) % pw, sy: event.clientY - rect.top, w: canvas.width, x };
+    const x = (event.clientX - rect.left) * scaleX;
+    const sy = (event.clientY - rect.top) * scaleY;
+    return { sx: ((x % pw) + pw) % pw, sy, w: canvas.width, x };
   };
 
   const imagePoint = (event: { clientX: number; clientY: number }): Pin | null => {
@@ -146,10 +223,13 @@ export function InspectCanvas(props: Props) {
         tabIndex={0}
         role="img"
         aria-label="Image viewer. Drag to pan, scroll to zoom, arrow keys pan, plus and minus zoom, 0 fits, F shows 1 to 1."
-        style={{ imageRendering: view.zoom >= 2 ? "pixelated" : "auto" }}
+        style={{
+          imageRendering: view.zoom >= 2 ? "pixelated" : "auto",
+          cursor: overDivider ? "col-resize" : "crosshair",
+        }}
         onPointerDown={(event) => {
           const { x, w } = local(event);
-          const onDivider = mode === "swipe" && Math.abs((x ?? 0) - w * swipe) < 10;
+          const onDivider = mode === "swipe" && Math.abs(x - w * swipe) <= DIVIDER_HIT_PX;
           drag.current = { x: event.clientX, y: event.clientY, moved: false, swipe: onDivider };
           try {
             event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -159,13 +239,14 @@ export function InspectCanvas(props: Props) {
         }}
         onPointerMove={(event) => {
           const d = drag.current;
+          const pos = local(event);
+          setOverDivider(mode === "swipe" && Math.abs(pos.x - pos.w * swipe) <= DIVIDER_HIT_PX);
           if (d) {
             const dx = event.clientX - d.x;
             const dy = event.clientY - d.y;
             if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;
             if (d.swipe) {
-              const { x, w } = local(event);
-              props.onSwipe(Math.min(1, Math.max(0, (x ?? 0) / w)));
+              props.onSwipe(Math.min(1, Math.max(0, pos.x / Math.max(1, pos.w))));
             } else {
               props.onView(panBy(view, dx, dy));
               d.x = event.clientX;
@@ -182,7 +263,10 @@ export function InspectCanvas(props: Props) {
             if (p) props.onPin(p);
           }
         }}
-        onPointerLeave={() => props.onHover(null)}
+        onPointerLeave={() => {
+          setOverDivider(false);
+          props.onHover(null);
+        }}
         onKeyDown={(event) => {
           const step = 40;
           const c = ref.current;

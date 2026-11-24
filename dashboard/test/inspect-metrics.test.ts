@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   diffHeatmap,
   diffMetrics,
+  edgeDiff,
+  edgeOverlay,
   fitToSize,
   pixelAt,
   sobelEdges,
@@ -116,6 +118,24 @@ describe('inspect metrics', () => {
     const e = sobelEdges(img);
     expect(e.data[(3 * 8 + 4) * 4]).toBe(255);
     expect(e.data[(3 * 8 + 1) * 4]).toBe(0);
+  });
+
+  it('edgeOverlay keeps shared edges visible and colours A vs B shifts', () => {
+    const ea = solid(4, 4, 0);
+    const eb = solid(4, 4, 0);
+    ea.data.set([200, 200, 200, 255], 0); // shared edge
+    eb.data.set([200, 200, 200, 255], 0);
+    ea.data.set([200, 200, 200, 255], 4); // A-only edge -> cyan (B > R)
+    eb.data.set([200, 200, 200, 255], 8); // B-only edge -> coral (R > B)
+    const ov = edgeOverlay(ea, eb);
+    expect(ov.data[0]).toBeGreaterThan(80); // shared stays visible, not black
+    expect(ov.data[0]).toBe(ov.data[2]);
+    expect(ov.data[6]).toBeGreaterThan(ov.data[4]); // A-only cyan
+    expect(ov.data[8]).toBeGreaterThan(ov.data[10]); // B-only coral
+    const ed = edgeDiff(ea, eb);
+    expect(ed.data[0]).toBe(0); // shared cancels in diff-only
+    expect(ed.data[4]).toBe(200);
+    expect(ed.data[8]).toBe(200);
   });
 
   it('864x1152 pair is fast enough', () => {

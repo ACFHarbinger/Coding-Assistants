@@ -132,6 +132,50 @@ export function sobelEdges(img: Img): Img {
   return { width: w, height: h, data };
 }
 
+/**
+ * Colour-coded overlay of two Sobel edge maps (same size).
+ * Shared edges render neutral grey/white so scene geometry stays readable;
+ * edges stronger in A render cyan (#00e5ff) and edges stronger in B render
+ * coral/magenta (#ff4d6d).
+ */
+export function edgeOverlay(edgesA: Img, edgesB: Img): Img {
+  assertSameSize(edgesA, edgesB);
+  const { width: w, height: h } = edgesA;
+  const n = w * h;
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    const ea = edgesA.data[p];
+    const eb = edgesB.data[p];
+    const shared = Math.min(ea, eb);
+    const onlyA = Math.max(0, ea - eb);
+    const onlyB = Math.max(0, eb - ea);
+    const base = Math.round(shared * 0.55);
+    out[p] = Math.min(255, base + onlyB);
+    out[p + 1] = Math.min(255, base + Math.round(onlyA * 0.9) + Math.round(onlyB * 0.3));
+    out[p + 2] = Math.min(255, base + onlyA + Math.round(onlyB * 0.43));
+    out[p + 3] = 255;
+  }
+  return { width: w, height: h, data: out };
+}
+
+/** Pixel-exact absolute difference of two Sobel edge maps (same size). */
+export function edgeDiff(edgesA: Img, edgesB: Img): Img {
+  assertSameSize(edgesA, edgesB);
+  const { width: w, height: h } = edgesA;
+  const n = w * h;
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    const d = Math.abs(edgesA.data[p] - edgesB.data[p]);
+    out[p] = d;
+    out[p + 1] = d;
+    out[p + 2] = d;
+    out[p + 3] = 255;
+  }
+  return { width: w, height: h, data: out };
+}
+
 function ssimLuma(a: Float32Array, b: Float32Array, w: number, h: number): number {
   const WIN = 8;
   const STRIDE = 4;
