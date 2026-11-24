@@ -301,3 +301,5 @@ merged.
 - Scarlett hand pass 7 clears the extra skin below the thumb and repairs the blurred little-finger-side wrist contour. Owner review pending.
 
 - Scarlett hand pass 8 shortens the palm-to-forearm transition. Crop and scene previews await owner review.
+
+- Scarlett hand pass 9 lengthens the little finger with a bend at the middle joint. Review pending.
