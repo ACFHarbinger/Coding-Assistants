@@ -104,9 +104,23 @@ Cut first: the adapter spike (2.4), Audio v0 beyond the buses (3.4), board CLI (
 | First adapter | Charlotte |
 | Board fields | Add `Lane`, `Agent`, `Day` custom fields to Project #34 |
 
+## 7b. Extra research results folded in (2026-11-24, after cross-checks)
+
+Files: `docs/planning/research/{task-board,world-map,model-adaptation}/` (research plus Mistral and Kimi cross-checks). Proposals, not rules.
+
+**Task board (Lane 1.5).** Reliable to build from. Corrections to apply: the live Project #34 Status options are Backlog / On hold / Ready / Rejected / In progress / In review / Done, so the researcher's list (Inbox / Claimed / Needs Afonso / Blocked ...) is a *change* that rewrites existing items. **Owner decision needed (D1):** keep the live options and add only the fields, or approve the new option set. Recommended default: keep live options, add Lane, Agent, Day, Next action, Now, Heartbeat (text), Desk task. The rate-limit wording was wrong (limits are per endpoint) but the budget conclusion holds. Two ADHD rows were relabelled (Biederman 2019 is not an RCT and measures refills; Fitz 2019 is a general-adult sample), so the nudge design is supported only as reasonable, not proven.
+
+**Model adaptation (Lane 2.4 spike).** Adopt the six proposals with fixes: ComfyBench figure is Llama-3.1-70B 39.0%, not a Qwen 40.5%; drop the DoRA "1.2-2x overhead" number; the official DoRA code is non-commercial; swap the face cropper default to RT-DETR (Apache-2.0) because `lbpcascade_animeface` has no licence file; reconcile torch 2.15.0 vs the documented 2.14.1+cu130 (check `git submodule status vendor/sd-scripts`, 5 minutes, CPU). The spike must be labelled **mechanics-only, not a keeper adapter**, and the dataset choice (5 stills vs more) is an owner gate before any GPU time. Two 1-GPU parallel sweeps, not DDP, for small LoRAs.
+
+**World map (not in this week's lanes).** Recommendation: native Godot Forward+ with Blender `.glb`, fade/cut between continent and region, CC0 kitbash first. Hunyuan3D is unusable from the EU, and TRELLIS and InstantMesh carry non-commercial helper traps. Citation fixes needed (no `dagger.glb.import`, `strings.csv` has only `en`, lore paths are under `docs/design/`, unlock hooks are proposed, not existing). Parked for Week 2 unless the owner promotes it.
+
+**Audio (Grok Bot).** Already folded into Lane 3.4.
+
 ## 8. Still open for the reviewers (Codex, Grok Bot) and the owner
 
 1. Adopt the lane assignments in section 2 as proposed, or reassign any? (Audio 3.4 now also covers the Ardour trial and the voice placeholder.)
 2. Is the minimum slice and the cut order (section 6) acceptable, or should a lane be dropped completely?
 3. Which source for Charlotte's adapter frames: locked stills only, or an episode folder for the extractor (name it)?
 4. Anything the reviewers want in or out before Claude turns this into GitHub issues.
+5. **D1 (new):** keep the live Project #34 Status options (recommended) or adopt the researcher's new set?
+6. **D2 (new):** is the Charlotte dataset 5 stills (mechanics-only spike) or do you name an episode folder for more frames?
