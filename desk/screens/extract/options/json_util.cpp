@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iomanip>
+#include <locale>
 #include <sstream>
 
 namespace rp::desk::extract {
@@ -94,6 +95,7 @@ void write_json(std::string& out, const JsonValue& v, bool pretty, int indent) {
             return;
         }
         std::ostringstream oss;
+        oss.imbue(std::locale::classic());
         oss << std::setprecision(15) << *d;
         out += oss.str();
         return;
@@ -312,9 +314,11 @@ class Parser {
                 return true;
             }
         }
-        char* endptr = nullptr;
-        double d = std::strtod(token.c_str(), &endptr);
-        if (!endptr || *endptr != '\0' || !std::isfinite(d)) return fail("number out of range");
+        std::istringstream iss(token);
+        iss.imbue(std::locale::classic());
+        double d = 0.0;
+        iss >> d;
+        if (iss.fail() || !iss.eof() || !std::isfinite(d)) return fail("number out of range");
         out = JsonValue(d);
         return true;
     }

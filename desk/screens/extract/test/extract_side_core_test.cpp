@@ -1,4 +1,5 @@
 #include "export/export_model.hpp"
+#include "extract_screen_session.hpp"
 #include "gallery/gallery_model.hpp"
 #include "options/json_util.hpp"
 #include "options/options_model.hpp"
@@ -376,6 +377,51 @@ void test_gallery_sort_search_selection_and_local_ops() {
     fs::remove_all(tmp);
 }
 
+void test_extract_screen_session_and_drag_drop() {
+    namespace fs = std::filesystem;
+    const fs::path tmp = fs::temp_directory_path() / "rp_extract_session_core_test";
+    fs::remove_all(tmp);
+    fs::create_directories(tmp / "season1");
+
+    const auto cls = classify_dropped_paths({
+        (tmp / "ep01.MKV").string(),
+        (tmp / "ep02.mp4").string(),
+        (tmp / "season1").string(),
+        (tmp / "readme.txt").string(),
+        (tmp / "ep01.MKV").string(),  // duplicate deduped
+    });
+    assert(cls.has_usable_media());
+    assert(cls.video_files.size() == 2);
+    assert(cls.folders.size() == 1);
+    assert(cls.ignored.size() == 1);
+    assert(is_supported_video_extension("/path/clip.webm"));
+    assert(!is_supported_video_extension("/path/image.png"));
+
+    ExtractScreenSession session;
+    session.active_video_path = "/videos/ep01.mkv";
+    session.active_position_ms = 12345;
+    session.active_duration_ms = 60000;
+    session.player_session_json = R"({"active_index":0,"tabs":[{"path":"/videos/ep01.mkv"}]})";
+    session.options.source = "/videos/ep01.mkv";
+    session.options.mode = ExtractMode::Scene;
+    session.options.scene_threshold = 0.2;
+    session.settings.gif_colors = 128;
+    session.right_tab_index = 99;  // clamped to 4
+    session.splitter_ratio = 0.99; // clamped to 0.80
+
+    const std::string raw = session.serialize();
+    ExtractScreenSession loaded;
+    assert(ExtractScreenSession::deserialize(raw, loaded));
+    assert(loaded.active_video_path == "/videos/ep01.mkv");
+    assert(loaded.active_position_ms == 12345);
+    assert(loaded.options.mode == ExtractMode::Scene);
+    assert(loaded.settings.gif_colors == 128);
+    assert(loaded.right_tab_index == 4);
+    assert(loaded.splitter_ratio <= 0.801);
+
+    fs::remove_all(tmp);
+}
+
 }  // namespace
 
 int main() {
@@ -385,6 +431,7 @@ int main() {
     test_queue_hold_retarget_and_server_jobs();
     test_recents_all_kinds_and_skip_missing();
     test_gallery_sort_search_selection_and_local_ops();
+    test_extract_screen_session_and_drag_drop();
     std::cout << "extract_side_core_tests: ALL PASSED\n";
     return 0;
 }

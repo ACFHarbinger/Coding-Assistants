@@ -1,6 +1,7 @@
 #pragma once
 
 #include "export_model.hpp"
+#include "../queue/queue_model.hpp"
 
 #include <QWidget>
 
