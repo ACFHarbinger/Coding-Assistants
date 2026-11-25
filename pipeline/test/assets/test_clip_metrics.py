@@ -17,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from PIL import Image, ImageDraw  # noqa: E402
+
 from pipeline.src.assets.videos import clip_metrics  # noqa: E402
 
 VC16_OGV = GAME / "art/concepts/romance/seraphine-sabine/courtyard-aftermath-vial-pilot.ogv"
@@ -582,6 +583,7 @@ class FlatFillHfTests(unittest.TestCase):
         ref = self._flat()
         img = self._flat()
         px = img.load()
+        assert px is not None
         for y in range(2, 62):
             for x in range(2, 62):
                 if (x * 7 + y * 13) % 11 == 0:
@@ -590,9 +592,9 @@ class FlatFillHfTests(unittest.TestCase):
         self.assertGreater(energy, 5.0)
 
     def test_line_art_not_counted_as_flat_fill(self):
-
         img = self._flat()
         px = img.load()
+        assert px is not None
         for y in range(60):
             for x in range(60):
                 if abs(y - x) < 2:
@@ -602,13 +604,13 @@ class FlatFillHfTests(unittest.TestCase):
     def test_temporal_hf_variance(self):
         import tempfile
 
-
         with tempfile.TemporaryDirectory() as tmp:
             paths = []
             for i, dirty in enumerate((False, False, True, False)):
                 img = self._flat()
                 if dirty:
                     px = img.load()
+                    assert px is not None
                     for y in range(2, 62):
                         for x in range(2, 62):
                             if (x * 5 + y * 11) % 31 == 0:
@@ -619,9 +621,7 @@ class FlatFillHfTests(unittest.TestCase):
             ref = self._flat()
             ref_path = Path(tmp) / "ref.png"
             ref.save(ref_path)
-            report = clip_metrics.temporal_hf(
-                paths, (0.0, 0.0, 1.0, 1.0), reference=ref_path
-            )
+            report = clip_metrics.temporal_hf(paths, (0.0, 0.0, 1.0, 1.0), reference=ref_path)
         self.assertEqual(len(report["series"]), 4)
         self.assertGreater(report["series"][2], report["series"][0])
         self.assertGreater(report["variance"], 0.0)

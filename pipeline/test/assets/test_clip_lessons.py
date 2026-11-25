@@ -107,7 +107,7 @@ class ClipLessonsTests(unittest.TestCase):
         rig = {
             "stem": "attack-01",
             "record": {
-                "keys_file": "game/tools/art/rigs/attack-01.keys.json",
+                "keys_file": "pipeline/data/comfyui/rigs/attack-01.keys.json",
                 "parts": {"id": "measured-cut-rig"},
                 "source_still": {"path": "game/art/concepts/cards/measured_cut-locked.jpg"},
                 "owner_verdict": {

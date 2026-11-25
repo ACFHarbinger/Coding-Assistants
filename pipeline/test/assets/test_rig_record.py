@@ -35,12 +35,12 @@ class RigRecordTests(unittest.TestCase):
         # in-repo inputs: locked still, parts.json, keyframe file
         (self.repo / "game/art/concepts/cards").mkdir(parents=True)
         (self.repo / "game/art/concepts/cards/measured_cut-rig").mkdir(parents=True)
-        (self.repo / "game/tools/art/rigs").mkdir(parents=True)
+        (self.repo / "pipeline/data/comfyui/rigs").mkdir(parents=True)
         self.still = self.repo / "game/art/concepts/cards/measured_cut-locked.jpg"
         self.still.write_bytes(b"JPEGDATA")
         self.parts = self.repo / "game/art/concepts/cards/measured_cut-rig/parts.json"
         self.parts.write_text(PARTS_JSON, encoding="utf-8")
-        self.keys = self.repo / "game/tools/art/rigs/attack-01.keys.json"
+        self.keys = self.repo / "pipeline/data/comfyui/rigs/attack-01.keys.json"
         self.keys.write_text(
             json.dumps(
                 {"format": "rp-rig-keys@1", "frames": 96, "fps": 24, "width": 864, "height": 1152}

@@ -2,7 +2,7 @@
 
 The real-tree build is opt-in. Offline discovery does not run it:
 
-    RP_SANITIZER_INTEGRATION=1 python3 -m unittest game.tests.tools.test_sanitizer_baseline
+    RP_SANITIZER_INTEGRATION=1 python3 -m unittest game.test.tools.test_sanitizer_baseline
 """
 
 import os

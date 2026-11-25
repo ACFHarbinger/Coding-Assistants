@@ -16,7 +16,7 @@ _ID = re.compile(r"[a-z][a-z0-9_]*")
 _FORBIDDEN = (
     REPO / "game" / "data",
     REPO / "game" / "art",
-    REPO / "game" / "tools" / "art",
+    REPO / "pipeline" / "data" / "comfyui",
 )
 
 

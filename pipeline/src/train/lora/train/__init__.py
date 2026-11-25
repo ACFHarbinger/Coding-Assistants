@@ -5,8 +5,8 @@ This package provides:
 - metrics: parsers for kohya/Accelerate log lines into structured JSONL
 
 Usage:
-    from game.tools.art.lora_training.train.run_record import RunRecord
-    from game.tools.art.lora_training.train.metrics import parse_file, write_jsonl
+    from pipeline.src.train.lora.train.run_record import RunRecord
+    from pipeline.src.train.lora.train.metrics import parse_file, write_jsonl
 
 The spike record template is in game/docs/experiments/EXP-007-ddp-spike.md
 for the owner to fill when they run the DDP spike.
