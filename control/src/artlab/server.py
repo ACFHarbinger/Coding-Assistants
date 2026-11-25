@@ -461,8 +461,11 @@ class DeskHTTPServer(ThreadingHTTPServer):
             raise
 
     def server_close(self) -> None:
-        self.catalog_bridge.close()
-        self.supervisor.close()
+        # Safe when __init__ failed before these existed (e.g. the port was already in use).
+        if getattr(self, "catalog_bridge", None) is not None:
+            self.catalog_bridge.close()
+        if getattr(self, "supervisor", None) is not None:
+            self.supervisor.close()
         super().server_close()
 
 
