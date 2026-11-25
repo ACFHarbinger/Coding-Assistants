@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex (#123): game-only PRs now check the central asset manifest and locked records. Aggregation rejects duplicate source IDs before writing. Validation rejects conflicting resource paths, duplicate provenance/register matches and mismatched end-still references. All 119 current roster entries pass.
+
 - Codex (#110/#133): clip planning and comparison resolve each seed to its own engine OGV. A legacy unnumbered path belongs to the first declared seed. Verified with the real courtyard OGV and an absent second take; the latter is reported missing.
 
 - Codex (#108): game PRs and main pushes now run the Linux playtest export and smoke its executable. The probe keeps the main menu active for ten seconds, starts a fight and checks the package for concept sources and imported textures. Tested locally with a Linux PCK on the Godot 4.7.2 editor host. Standalone release-template execution awaits CI.

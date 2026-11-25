@@ -44,8 +44,12 @@ def collect_per_directory(game_root: Path, central: Path) -> dict[str, tuple[Pat
         data = json.loads(manifest.read_text(encoding="utf-8"))
         for entry in data.get("assets", []):
             asset_id = str(entry.get("id", ""))
-            if asset_id:
-                collected[asset_id] = (manifest, entry)
+            if not asset_id:
+                raise ValueError(f"{manifest}: missing asset id")
+            if asset_id in collected:
+                previous = collected[asset_id][0]
+                raise ValueError(f"duplicate id {asset_id!r} in {previous} and {manifest}")
+            collected[asset_id] = (manifest, entry)
     return collected
 
 
@@ -75,7 +79,11 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--check", action="store_true", help="exit 1 when the central file is stale")
     mode.add_argument("--write", action="store_true", help="regenerate the central file")
     args = parser.parse_args(argv)
-    per_dir = collect_per_directory(GAME_DIR, CENTRAL_PATH)
+    try:
+        per_dir = collect_per_directory(GAME_DIR, CENTRAL_PATH)
+    except ValueError as exc:
+        print(f"asset-manifest: {exc}", file=sys.stderr)
+        return 1
     rendered = render_central(CENTRAL_PATH, per_dir)
     current = json.loads(CENTRAL_PATH.read_text(encoding="utf-8"))
     if args.write:

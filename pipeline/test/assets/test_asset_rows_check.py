@@ -238,6 +238,33 @@ class AssetRowsCheckTests(unittest.TestCase):
         self._manifest([dict(base, tier="T1")])
         self.assertTrue(any("must link" in p for p in self._run()))
 
+    def test_existing_import_cannot_hide_a_missing_runtime_path(self) -> None:
+        self._write_asset("assets/exists.svg")
+        self._manifest(
+            [
+                {
+                    "id": "x",
+                    "status": "draft",
+                    "path": "res://assets/missing.svg",
+                    "import_path": "res://assets/exists.svg",
+                }
+            ]
+        )
+        problems = self._run()
+        self.assertTrue(any("must match path" in p for p in problems))
+        self.assertTrue(any("does not exist" in p for p in problems))
+
+    def test_ambiguous_locked_records_fail(self) -> None:
+        still = "art/concepts/cards/measured_cut-locked.jpg"
+        entry = self._locked_clip_entry({"still": still})
+        self._manifest([entry])
+        row = {"asset_id": entry["provenance_id"], "outputs": ["art/clips/pilot.ogv"]}
+        self._prov([row, row])
+        self._tiered_register([still, f"game/{still}"])
+        problems = self._run()
+        self.assertTrue(any("duplicate provenance" in p for p in problems))
+        self.assertTrue(any("duplicate register" in p for p in problems))
+
     def test_real_repo_manifest_passes(self) -> None:
         # the central manifest on main has only placeholder rows -> exempt, ok
         entries = asset_rows_check.load_manifest_entries([asset_rows_check.MANIFEST_PATH])

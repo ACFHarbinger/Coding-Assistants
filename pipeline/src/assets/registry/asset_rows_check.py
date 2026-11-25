@@ -57,7 +57,10 @@ def res_to_game(path: str) -> str | None:
     """`res://data/x` -> `data/x` (game/-relative); None when not a res:// path."""
     if not path.startswith("res://"):
         return None
-    return path.removeprefix("res://")
+    relative = path.removeprefix("res://")
+    if Path(relative).is_absolute() or ".." in Path(relative).parts:
+        return None
+    return relative
 
 
 def sha256_file(path: Path) -> str:
@@ -110,7 +113,9 @@ def check_entries(
             problems.append(f"{where}: duplicate id")
         seen_ids.add(asset_id)
 
-        import_path = str(entry.get("import_path") or entry.get("path") or "")
+        import_path = str(entry.get("path") or "")
+        if "import_path" in entry and entry["import_path"] != import_path:
+            problems.append(f"{where}: import_path must match path {import_path!r}")
         game_rel = res_to_game(import_path)
         if game_rel is None:
             problems.append(f"{where}: import_path/path {import_path!r} is not a res:// path")
@@ -120,6 +125,10 @@ def check_entries(
             problems.append(f"{where}: res:// path does not exist: {import_path}")
             continue
 
+        if entry.get("kind") in CLIP_KINDS and "tier" in entry:
+            problems.append(
+                f"{where}: clip/sprite_frames must link its source still's tier, not store one"
+            )
         if entry.get("status") != "locked":
             continue
 
@@ -137,24 +146,29 @@ def check_entries(
             problems.append(f"{where}: locked asset has no provenance_id")
         elif not rows:
             problems.append(f"{where}: no provenance.jsonl row with asset_id {prov_id!r}")
-        elif not any(game_rel in [str(o) for o in r.get("outputs", [])] for r in rows):
+        elif len(rows) > 1:
+            problems.append(f"{where}: duplicate provenance rows for {prov_id!r}")
+        elif game_rel not in rows[0].get("outputs", []):
             problems.append(f"{where}: provenance rows for {prov_id!r} do not list {game_rel!r}")
 
         # Rule 3: ai-register.csv row (source still for clips/sprite_frames).
         if entry.get("kind") in CLIP_KINDS:
-            if "tier" in entry:
-                problems.append(
-                    f"{where}: clip/sprite_frames must link its source still's tier, not store one"
-                )
             register_file = str(entry.get("source", {}).get("still", ""))
         else:
             register_file = game_rel
         if not register_file:
             problems.append(f"{where}: clip/sprite_frames has no source.still")
         else:
-            rows = [r for r in register if r.get("file") == register_file]
+            rows = [
+                r
+                for r in register
+                if str(r.get("file", "")).removeprefix("game/")
+                == register_file.removeprefix("game/")
+            ]
             if not rows:
                 problems.append(f"{where}: no ai-register.csv row with file {register_file!r}")
+            elif len(rows) > 1:
+                problems.append(f"{where}: duplicate register rows for {register_file!r}")
             elif entry.get("kind") in CLIP_KINDS and not any(
                 TIER_WORD.search(" ".join(str(v) for v in r.values())) for r in rows
             ):
@@ -179,9 +193,20 @@ def check_entries(
                         f"{where}: end still {end_still!r} has no source.end_still_provenance"
                         " (kind krita_paintover|generated + register_file)"
                     )
+                elif str(prov["register_file"]).removeprefix("game/") != end_still.removeprefix(
+                    "game/"
+                ):
+                    problems.append(
+                        f"{where}: end still provenance names a different register file"
+                    )
                 reg_rows = [
-                    r for r in register if r.get("file") in (end_still, f"game/{end_still}")
+                    r
+                    for r in register
+                    if str(r.get("file", "")).removeprefix("game/")
+                    == end_still.removeprefix("game/")
                 ]
+                if len(reg_rows) > 1:
+                    problems.append(f"{where}: duplicate register rows for end still {end_still!r}")
                 if not reg_rows:
                     problems.append(
                         f"{where}: end still {end_still!r} is not registered in ai-register.csv;"

@@ -84,6 +84,12 @@ class AssetManifestTests(unittest.TestCase):
         found = asset_manifest.per_directory_manifests(self.game, self.central)
         self.assertNotIn(self.central, found)
 
+    def test_duplicate_source_ids_fail_before_aggregation(self) -> None:
+        for directory in ("a", "b"):
+            _write(self.game / directory / "manifest.json", {"assets": [{"id": "clip.same"}]})
+        with self.assertRaisesRegex(ValueError, "duplicate id 'clip.same'"):
+            asset_manifest.collect_per_directory(self.game, self.central)
+
     def test_real_repo_central_is_up_to_date(self) -> None:
         per_dir = asset_manifest.collect_per_directory(
             asset_manifest.GAME_DIR, asset_manifest.CENTRAL_PATH

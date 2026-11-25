@@ -25,6 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check asset manifest and locked asset records
+        run: |
+          python3 pipeline/src/assets/registry/asset_manifest.py --check
+          python3 pipeline/src/assets/registry/asset_rows_check.py
+
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ git ffmpeg
 
