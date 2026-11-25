@@ -2,6 +2,7 @@
 #include <QCommandLineParser>
 #include <QTimer>
 
+#include <clocale>
 #include <filesystem>
 
 #include "desk/app/main_window.hpp"
@@ -14,6 +15,8 @@
 
 int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
+  // libmpv and JSON formatting require C numeric locale after QApplication init.
+  std::setlocale(LC_NUMERIC, "C");
   app.setApplicationName("rogue-play-desk");
   app.setOrganizationName("RoguePlay");
 
@@ -22,9 +25,11 @@ int main(int argc, char* argv[]) {
   parser.addHelpOption();
   QCommandLineOption no_autostart("no-autostart", "Do not spawn the local Python control server.");
   QCommandLineOption screen_opt("screen", "Initial screen id or URI (e.g. extract).", "uri");
+  QCommandLineOption video_opt("video", "Open a local video directly in the Extract screen.", "path");
   QCommandLineOption smoke_exit("smoke-exit", "Show window briefly and exit 0 (offscreen smoke).");
   parser.addOption(no_autostart);
   parser.addOption(screen_opt);
+  parser.addOption(video_opt);
   parser.addOption(smoke_exit);
   parser.process(app);
 
@@ -41,7 +46,10 @@ int main(int argc, char* argv[]) {
   rp::desk::ServerLauncher launcher(repo_root, url.host, url.port);
   rp::desk::MainWindow window(&api, &settings, &launcher, data_root.string(), repo_root.string());
 
-  if (parser.isSet(screen_opt)) {
+  if (parser.isSet(video_opt)) {
+    window.navigate_to(rp::desk::NavigationRequest{
+        "extract", {{"video", parser.value(video_opt).toStdString()}}});
+  } else if (parser.isSet(screen_opt)) {
     window.navigate_to(parser.value(screen_opt).toStdString());
   }
 

@@ -1,16 +1,19 @@
 #include <QApplication>
-#include <QLabel>
 #include <unistd.h>
 
 #include <filesystem>
 #include <iostream>
-#include <memory>
+#include <string>
 
+#include "desk/app/extract_screen.hpp"
 #include "desk/app/main_window.hpp"
 #include "desk/app/server_launcher.hpp"
 #include "desk/core/api/api_client.hpp"
 #include "desk/core/screen.h"
 #include "desk/core/settings_store.hpp"
+#include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/stitch/stitch_screen.hpp"
+#include "desk/screens/stitch/workspace_screen.hpp"
 
 namespace {
 
@@ -22,22 +25,6 @@ void check(bool cond, const char* msg) {
     ++g_failures;
   }
 }
-
-class TestStitchScreen final : public rp::desk::Screen {
- public:
-  explicit TestStitchScreen(QWidget* parent = nullptr) : label_(new QLabel("Stitch", parent)) {}
-  rp::desk::ScreenDescriptor descriptor() const override {
-    return {"stitch", "Stitch", "Dataset & Models", "Test stitch screen"};
-  }
-  QWidget* widget() override { return label_; }
-  void on_activated(const rp::desk::NavigationRequest& request) override {
-    last_inputs = request.params.count("inputs") ? request.params.at("inputs") : "";
-  }
-  std::string last_inputs;
-
- private:
-  QLabel* label_ = nullptr;
-};
 
 }  // namespace
 
@@ -56,17 +43,59 @@ int main(int argc, char* argv[]) {
   rp::desk::ServerLauncher launcher(tmp_root, "127.0.0.1", 18879);
   rp::desk::MainWindow window(&api, &settings, &launcher, tmp_root.string(), tmp_root.string());
 
-  auto stitch = std::make_unique<TestStitchScreen>();
-  TestStitchScreen* stitch_ptr = stitch.get();
-  window.register_screen(std::move(stitch));
+  // 1. Verify real screens replaced the placeholders through rp::desk::Screen.
+  auto* extract_scr = dynamic_cast<rp::desk::ExtractScreen*>(window.screen_by_id("extract"));
+  auto* review_scr = dynamic_cast<rp::desk::review::ReviewScreen*>(window.screen_by_id("review"));
+  auto* stitch_scr = dynamic_cast<rp::desk::stitch::StitchScreen*>(window.screen_by_id("stitch"));
+  auto* ws_scr = dynamic_cast<rp::desk::stitch::StitchWorkspaceScreen*>(
+      window.screen_by_id("stitch-workspace"));
+  check(extract_scr != nullptr && extract_scr->widget() != nullptr,
+        "Extract screen is registered as real ExtractScreen");
+  check(extract_scr && extract_scr->player() != nullptr && extract_scr->options_panel() != nullptr &&
+            extract_scr->export_panel() != nullptr && extract_scr->queue_panel() != nullptr &&
+            extract_scr->recents_panel() != nullptr && extract_scr->gallery_panel() != nullptr,
+        "Extract screen composes player + all 5 side panels");
+  check(review_scr != nullptr && review_scr->widget() != nullptr,
+        "Review screen is registered as real ReviewScreen");
+  check(stitch_scr != nullptr && stitch_scr->widget() != nullptr,
+        "Stitch screen is registered as real StitchScreen");
+  check(ws_scr != nullptr && ws_scr->widget() != nullptr,
+        "Stitch Workspace screen is registered as real StitchWorkspaceScreen");
 
+  // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
   check(window.visible_nav_item_count() == 1, "nav filter narrows to Extract");
   window.set_nav_filter("");
 
-  check(window.navigate_to("#/stitch?inputs=run42:0,2"), "deep-link navigate to stitch");
+  // 3. Navigate through Extract -> Review -> Stitch -> Stitch Workspace -> Extract.
+  check(window.navigate_to("extract"), "navigate to extract");
+  check(window.active_screen_id() == "extract", "active screen is extract");
+  if (extract_scr) {
+    // Open a virtual path in session and confirm it survives screen switches.
+    extract_scr->player()->session().open_or_activate("/tmp/smoke_ep01.mkv");
+    check(extract_scr->player()->active_video_path() == "/tmp/smoke_ep01.mkv",
+          "Extract session records active video");
+  }
+
+  check(window.navigate_to("#/review?library=concepts"), "deep-link navigate to review");
+  check(window.active_screen_id() == "review", "active screen updated to review");
+
+  check(window.navigate_to("#/stitch?inputs=/tmp/a.png,/tmp/b.png"), "deep-link navigate to stitch");
   check(window.active_screen_id() == "stitch", "active screen updated to stitch");
-  check(stitch_ptr->last_inputs == "run42:0,2", "Screen::on_activated received inputs param");
+  auto* stitch_w = stitch_scr ? qobject_cast<rp::desk::stitch::StitchWidget*>(stitch_scr->widget())
+                              : nullptr;
+  check(stitch_w != nullptr && stitch_w->form_state().inputs.size() == 2,
+        "StitchScreen received deep-link inputs");
+
+  check(window.navigate_to("#/stitch-workspace?path=/tmp/out_stitch1.png"),
+        "deep-link navigate to stitch-workspace");
+  check(window.active_screen_id() == "stitch-workspace", "active screen updated to stitch-workspace");
+
+  check(window.navigate_to("extract"), "navigate back to extract");
+  if (extract_scr) {
+    check(extract_scr->player()->active_video_path() == "/tmp/smoke_ep01.mkv",
+          "Extract keeps active video across screen switches");
+  }
 
   window.apply_theme("obsidian");
   check(settings.get_string("ui.theme") == "obsidian", "theme persisted in SettingsStore");
@@ -74,6 +103,7 @@ int main(int argc, char* argv[]) {
   window.show();
   app.processEvents();
   window.close();
+  app.processEvents();
 
   std::filesystem::remove_all(tmp_root, ec);
   if (g_failures > 0) return 1;

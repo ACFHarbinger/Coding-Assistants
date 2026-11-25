@@ -5,7 +5,9 @@
 #include <QPoint>
 #include <QString>
 
+#include <atomic>
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 #include "mpv_engine.hpp"
@@ -73,6 +75,7 @@ class MpvWidget : public QOpenGLWidget {
   static void* get_proc_address(void* ctx, const char* name);
 
   MpvEngine engine_;
+  std::shared_ptr<std::atomic<bool>> alive_ = std::make_shared<std::atomic<bool>>(true);
   int64_t wheel_seek_ms_ = 100;
   bool gl_initialized_ = false;
   QString pending_open_path_;

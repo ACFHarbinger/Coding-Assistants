@@ -27,6 +27,13 @@
 #include <cmath>
 #include <functional>
 
+#if RP_DESK_HAS_CORE_SCREEN && __has_include("desk/core/api/api_client.hpp")
+#include "desk/core/api/api_client.hpp"
+#define RP_REVIEW_HAS_API_CLIENT 1
+#else
+#define RP_REVIEW_HAS_API_CLIENT 0
+#endif
+
 namespace rp::desk::review {
 
 namespace {
@@ -294,7 +301,7 @@ void ReviewWidget::build_ui() {
       const QString base_dir = rel;
       get_json(qstr(is_pack_root(library_) ? gallery_url(stdstr(base_dir), std::nullopt)
                                            : media_list_url(library_, stdstr(base_dir), std::nullopt)),
-               this, [this, placeholder_parent](const QString& body) {
+               [this, placeholder_parent](const QString& body) {
                  std::vector<std::string> dirs;
                  if (is_pack_root(library_)) {
                    if (auto listing = pack_listing_from_json(stdstr(body))) dirs = listing->dirs;
@@ -381,7 +388,7 @@ void ReviewWidget::get_json(const QString& path, std::function<void(const QStrin
   QNetworkRequest request{QUrl(base_url_ + path)};
   request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
   QNetworkReply* reply = nam_->get(request);
-  connect(reply, &QNetworkReply::finished, this, [this, reply, on_ok = std::move(on_ok),
+  connect(reply, &QNetworkReply::finished, this, [this, reply, path, on_ok = std::move(on_ok),
                                                   on_fail = std::move(on_fail)] {
     const QByteArray body = reply->readAll();
     const bool ok = reply->error() == QNetworkReply::NoError;
@@ -403,7 +410,7 @@ void ReviewWidget::post_json(const QString& path, const std::string& body,
   QNetworkRequest request{QUrl(base_url_ + path)};
   request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
   QNetworkReply* reply = nam_->post(request, QByteArray::fromStdString(body));
-  connect(reply, &QNetworkReply::finished, this, [this, reply, on_ok = std::move(on_ok),
+  connect(reply, &QNetworkReply::finished, this, [this, reply, path, on_ok = std::move(on_ok),
                                                   on_fail = std::move(on_fail)] {
     const QByteArray body = reply->readAll();
     const bool ok = reply->error() == QNetworkReply::NoError;
@@ -427,12 +434,12 @@ void ReviewWidget::on_reload() {
 }
 
 void ReviewWidget::refresh_all() {
-  get_json(qstr(media_unreviewed_url(std::nullopt)), this, [this](const QString& body) {
+  get_json(qstr(media_unreviewed_url(std::nullopt)), [this](const QString& body) {
     unreviewed_ = unreviewed_from_json(stdstr(body));
     rebuild_library_tabs();
     rebuild_type_tabs();
   });
-  get_json(QStringLiteral("/media"), this, [this](const QString& body) {
+  get_json(QStringLiteral("/media"), [this](const QString& body) {
     roots_ = roots_from_json(stdstr(body));
     rebuild_library_tabs();
   });
@@ -515,7 +522,7 @@ void ReviewWidget::refresh_listing() {
   auto bodies = std::make_shared<std::vector<std::string>>(list_urls.size());
   auto remaining = std::make_shared<int>(static_cast<int>(list_urls.size()));
   for (size_t i = 0; i < list_urls.size(); ++i) {
-    get_json(qstr(list_urls[i]), this,
+    get_json(qstr(list_urls[i]),
              [this, i, bodies, remaining, consume](const QString& body) {
                (*bodies)[i] = stdstr(body);
                if (--(*remaining) == 0) consume(*bodies);
@@ -545,7 +552,7 @@ void ReviewWidget::refresh_listing() {
     auto vbodies = std::make_shared<std::vector<std::string>>(verdict_urls.size());
     auto vremaining = std::make_shared<int>(static_cast<int>(verdict_urls.size()));
     for (size_t i = 0; i < verdict_urls.size(); ++i) {
-      get_json(qstr(verdict_urls[i]), this,
+      get_json(qstr(verdict_urls[i]),
                [this, i, vbodies, vremaining](const QString& body) {
                  (*vbodies)[i] = stdstr(body);
                  if (--(*vremaining) == 0) {
@@ -564,7 +571,7 @@ void ReviewWidget::refresh_listing() {
     auto mbodies = std::make_shared<std::vector<JsonValue>>(meta_urls.size());
     auto mremaining = std::make_shared<int>(static_cast<int>(meta_urls.size()));
     for (size_t i = 0; i < meta_urls.size(); ++i) {
-      get_json(qstr(meta_urls[i]), this,
+      get_json(qstr(meta_urls[i]),
                [this, i, mbodies, mremaining](const QString& body) {
                  JsonValue payload;
                  json_parse(stdstr(body), payload);
@@ -671,7 +678,7 @@ void ReviewWidget::rebuild_library_tabs() {
     });
     layout->addWidget(button);
   }
-  layout->addStretch(1);
+  if (auto* box = qobject_cast<QBoxLayout*>(layout)) box->addStretch(1);
 }
 
 void ReviewWidget::rebuild_type_tabs() {
@@ -718,7 +725,7 @@ void ReviewWidget::rebuild_type_tabs() {
     });
     layout->addWidget(button);
   }
-  layout->addStretch(1);
+  if (auto* box = qobject_cast<QBoxLayout*>(layout)) box->addStretch(1);
 }
 
 void ReviewWidget::rebuild_breadcrumbs() {
@@ -756,10 +763,10 @@ void ReviewWidget::rebuild_grid() {
     cell->setProperty("review_key", qstr(item_key(item)));
     const bool unreviewed = is_new_item(item, verdicts_);
     const bool open = item_key(item) == open_key_;
-    QString style = QStringLiteral("QToolButton { border: 2px solid %1; border-radius: 4px; padding: 2px; }")
-                        .arg(open ? QStringLiteral("#d8a657") : unreviewed ? QStringLiteral("#7aa2f7")
-                                                                           : QStringLiteral("#3a322c"));
-    cell->setStyleSheet(style);
+    QString cell_style = QStringLiteral("QToolButton { border: 2px solid %1; border-radius: 4px; padding: 2px; }")
+                             .arg(open ? QStringLiteral("#d8a657") : unreviewed ? QStringLiteral("#7aa2f7")
+                                                                                : QStringLiteral("#3a322c"));
+    cell->setStyleSheet(cell_style);
     cell->setCheckable(true);
     cell->setChecked(open);
     QString caption = qstr(thumbnail_caption(item, verdicts_));
@@ -866,8 +873,8 @@ void ReviewWidget::mark_seen_local(const GridItem& item) {
 void ReviewWidget::post_seen(const GridItem& item) {
   const std::string rel = item_rel(item, "");
   const std::string seen_key = seen_key_of(item);
-  post_json(qstr(QStringLiteral("/media/seen")),
-            seen_request_json(item.library, rel, item.worktree), this,
+  post_json(QStringLiteral("/media/seen"),
+            seen_request_json(item.library, rel, item.worktree),
             [this, seen_key](const QString&) {
               marking_seen_.erase(seen_key);
               emit status_message(QStringLiteral("Marked read"));
@@ -880,8 +887,8 @@ void ReviewWidget::post_mark_dir(const std::string& dir_rel, bool recursive, Lib
   const std::optional<std::string> tree =
       linked_worktrees_.size() == 1 && !is_shared_root(root) ? std::optional(linked_worktrees_[0])
                                                              : std::nullopt;
-  post_json(qstr(QStringLiteral("/media/seen/dir")), seen_dir_request_json(root, dir_rel, tree, recursive),
-            this, [this, recursive](const QString& body) {
+  post_json(QStringLiteral("/media/seen/dir"), seen_dir_request_json(root, dir_rel, tree, recursive),
+            [this, recursive](const QString& body) {
               const MarkDirResult result = mark_dir_result_from_json(stdstr(body));
               set_notice(qstr(format_mark_notice(result, recursive)));
               ++tick_;
@@ -946,11 +953,11 @@ void ReviewWidget::rebuild_viewer() {
     QString last = prior ? QStringLiteral("Last verdict: ") + mark_for(*prior) : QString();
     if (prior && prior->watched_all) last += QStringLiteral(", watched every frame");
     if (prior && prior->has_score) last += QStringLiteral(", score %1/4").arg(prior->score);
-    if (prior && !prior->note.isEmpty()) last += QStringLiteral(" — ") + qstr(prior->note);
+    if (prior && !prior->note.empty()) last += QStringLiteral(" — ") + qstr(prior->note);
     last_verdict_label_->setText(last);
     // Take record details.
     if (!is_pack_root(item->library)) {
-      get_json(qstr(media_info_url(item->library, item_rel(*item, ""), item->worktree)), this,
+      get_json(qstr(media_info_url(item->library, item_rel(*item, ""), item->worktree)),
                [this](const QString& body) {
                  long long size = 0;
                  JsonValue record;
@@ -977,10 +984,10 @@ void ReviewWidget::submit_verdict(const std::string& verdict) {
     if (score_buttons_[i]->isChecked()) score = static_cast<int>(i);
   }
   const std::string rel = item_rel(*item, "");
-  post_json(qstr(QStringLiteral("/media/verdict")),
+  post_json(QStringLiteral("/media/verdict"),
             verdict_request_json(item->library, rel, verdict, stdstr(note_edit_->toPlainText()),
                                  watched_check_->isChecked(), item->worktree, score),
-            this, [this](const QString&) {
+            [this](const QString&) {
               emit status_message(QStringLiteral("Verdict saved"));
               set_notice(QStringLiteral("Verdict saved."));
               refresh_listing();  // picks up reviewed flags + latest verdicts
@@ -1027,11 +1034,16 @@ void ReviewWidget::keyPressEvent(QKeyEvent* event) {
 ReviewScreen::ReviewScreen() = default;
 
 rp::desk::ScreenDescriptor ReviewScreen::descriptor() const {
-  return {.id = "review", .label = "Review", .group = "Art Review",
-          .summary = "Review generated stills, clips and 3D models; keep/maybe/reject verdicts."};
+  return {"review", "Review", "Art Review",
+          "Review generated stills, clips and 3D models; keep/maybe/reject verdicts."};
 }
 
 void ReviewScreen::attach(const rp::desk::ScreenContext& ctx) {
+#if RP_REVIEW_HAS_API_CLIENT
+  if (ctx.api) {
+    widget_.set_base_url(QString::fromStdString(ctx.api->base_url().origin));
+  }
+#endif
   // Surface ReviewWidget status lines through the shell status bar when wired.
   QObject::connect(&widget_, &ReviewWidget::status_message, &widget_,
                    [ctx](const QString& msg) {

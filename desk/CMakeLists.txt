@@ -5,7 +5,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(RP_DESK_REQUIRE_QT "Fail CMake configure if Qt6 Widgets/Network are missing" OFF)
+option(RP_DESK_REQUIRE_QT "Fail CMake configure if Qt6 Widgets/Network/OpenGLWidgets are missing" OFF)
+option(RP_DESK_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 
 include(CTest)
 
@@ -30,26 +31,47 @@ if(BUILD_TESTING)
 endif()
 
 # ---------------------------------------------------------------------------
-# 2. Qt 6 Widgets desk shell & loopback HTTP client (`desk_api`, `rogue_play_desk`).
+# 2. Qt 6 discovery + loopback HTTP client (`desk_api`).
 #    Requires: sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
 # ---------------------------------------------------------------------------
-if(RP_DESK_REQUIRE_QT)
-  find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+if(RP_DESK_ENABLE_QT)
+  if(RP_DESK_REQUIRE_QT)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets Network OpenGLWidgets)
+  else()
+    find_package(Qt6 QUIET COMPONENTS Widgets Network OpenGLWidgets)
+  endif()
 else()
-  find_package(Qt6 QUIET COMPONENTS Widgets Network)
+  set(Qt6_FOUND FALSE)
 endif()
 
-if(Qt6_FOUND)
-  set(CMAKE_AUTOMOC ON)
-
+if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
   add_library(desk_api STATIC
     core/api/api_client.cpp
     core/api/api_client.hpp
   )
+  set_target_properties(desk_api PROPERTIES AUTOMOC ON)
   target_link_libraries(desk_api PUBLIC desk_core Qt6::Core Qt6::Network)
   target_compile_options(desk_api PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
+# ---------------------------------------------------------------------------
+# 3. Screen lanes (each provides a Qt-free *_core lib + ctest and, when Qt6
+#    is enabled/found, a *_qt widget lib + offscreen GUI smoke test).
+#    Order matters: `screens/extract` precedes `screens/stitch` so `stitch_core`
+#    links `extract_side_core` without duplicate `json_util.cpp` compilation.
+# ---------------------------------------------------------------------------
+add_subdirectory(screens/extract/player)
+add_subdirectory(screens/extract)
+add_subdirectory(screens/stitch)
+add_subdirectory(screens/review)
+
+# ---------------------------------------------------------------------------
+# 4. Qt 6 Widgets desk shell & executable (`desk_shell`, `rogue_play_desk`).
+# ---------------------------------------------------------------------------
+if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
   add_library(desk_shell STATIC
+    app/extract_screen.cpp
+    app/extract_screen.hpp
     app/main_window.cpp
     app/main_window.hpp
     app/placeholder_screen.cpp
@@ -57,7 +79,15 @@ if(Qt6_FOUND)
     app/server_launcher.cpp
     app/server_launcher.hpp
   )
-  target_link_libraries(desk_shell PUBLIC desk_api Qt6::Widgets)
+  set_target_properties(desk_shell PROPERTIES AUTOMOC ON)
+  target_link_libraries(desk_shell PUBLIC
+    desk_api
+    extract_player_qt
+    extract_side_qt
+    stitch_qt
+    review_qt
+    Qt6::Widgets
+  )
   target_compile_options(desk_shell PRIVATE -Wall -Wextra -Wpedantic)
 
   add_executable(rogue_play_desk app/main.cpp)
@@ -73,7 +103,7 @@ if(Qt6_FOUND)
   endif()
 else()
   message(WARNING
-    "Qt6 Widgets/Network not found — built Qt-free desk_core and desk_core_tests only. "
+    "Qt6 Widgets/Network/OpenGLWidgets not found or disabled — built Qt-free desk_core, screen cores, and ctest targets only. "
     "Install prerequisites for the GUI app: "
     "sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config"
   )

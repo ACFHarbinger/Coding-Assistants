@@ -12,9 +12,13 @@
 #include <algorithm>
 #include <utility>
 
+#include "desk/app/extract_screen.hpp"
 #include "desk/app/placeholder_screen.hpp"
 #include "desk/core/nav_registry.hpp"
 #include "desk/core/url_policy.hpp"
+#include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/stitch/stitch_screen.hpp"
+#include "desk/screens/stitch/workspace_screen.hpp"
 
 namespace rp::desk {
 
@@ -65,11 +69,15 @@ MainWindow::MainWindow(ApiClient* api,
   setWindowTitle("Rogue Play Desk (Native)");
   build_ui();
 
-  // Populate default screen slots with honest placeholders; feature lanes
-  // override their slots via register_screen().
+  // Populate default screen slots with honest placeholders, then register the
+  // real native Qt screens implemented across lanes #217/#218/#219/#221.
   for (const auto& desc : default_screen_descriptors()) {
     register_screen(std::make_unique<PlaceholderScreen>(desc, stack_));
   }
+  register_screen(std::make_unique<ExtractScreen>(stack_));
+  register_screen(std::make_unique<review::ReviewScreen>());
+  register_screen(std::make_unique<stitch::StitchScreen>());
+  register_screen(std::make_unique<stitch::StitchWorkspaceScreen>());
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
@@ -274,6 +282,11 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
     settings_->save();
   }
   return true;
+}
+
+Screen* MainWindow::screen_by_id(const std::string& id) const {
+  const auto it = screens_.find(resolve_screen_alias(id));
+  return (it != screens_.end()) ? it->second.get() : nullptr;
 }
 
 void MainWindow::set_nav_filter(const QString& query) {

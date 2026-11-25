@@ -79,6 +79,7 @@ class ReviewWidget : public QWidget {
   void rebuild_type_tabs();
   void rebuild_breadcrumbs();
   void rebuild_folder_tree();
+  void rebuild_folder_tree_with(const std::vector<std::string>& dirs);
   void rebuild_grid();
   void rebuild_viewer();
   void apply_filter_and_rebuild();

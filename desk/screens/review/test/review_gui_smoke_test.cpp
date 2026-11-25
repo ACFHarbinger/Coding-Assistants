@@ -6,6 +6,7 @@
 #include "review_screen.hpp"
 
 #include <QApplication>
+#include <QKeyEvent>
 #include <QSlider>
 
 #include <cassert>
