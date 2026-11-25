@@ -19,7 +19,11 @@
 #include "desk/screens/jobs/register.hpp"
 #include "desk/screens/library/register.hpp"
 #include "desk/screens/overview/register.hpp"
+#include "desk/screens/drafts/drafts_screen.hpp"
+#include "desk/screens/presets/presets_screen.hpp"
+#include "desk/screens/provenance/provenance_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/search/search_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
 #include "desk/screens/tasks/register.hpp"
@@ -32,6 +36,7 @@
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
 #include "desk/screens/studio/register.hpp"
+#include "desk/screens/training/training_screen.hpp"
 
 namespace rp::desk {
 
@@ -101,6 +106,13 @@ MainWindow::MainWindow(ApiClient* api,
   register_screen(gallery::create_gallery_screen(stack_));
   register_screen(media::create_media_screen(stack_));
   register_screen(studio::create_studio_screen(stack_));
+  // #229: Training, Drafts, Presets, Provenance and Search as real native
+  // screens (Qt-free cores + Qt widgets), replacing their placeholders.
+  register_screen(std::make_unique<training::TrainingScreen>(stack_));
+  register_screen(std::make_unique<drafts::DraftsScreen>(stack_));
+  register_screen(std::make_unique<presets::PresetsScreen>(stack_));
+  register_screen(std::make_unique<provenance::ProvenanceScreen>(stack_));
+  register_screen(std::make_unique<search::SearchScreen>(stack_));
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
@@ -379,8 +391,16 @@ void MainWindow::check_control_health() {
     if (res.ok && res.json.isObject() && res.json.object().value("ok").toBool()) {
       const QString svc = res.json.object().value("service").toString("rogue-play-desk");
       health_pill_->setText("Control: online (" + svc + ")");
+      // The initial activation usually fired before the control server finished
+      // booting (autostart is async), which leaves the screen empty until the
+      // user re-navigates. Re-activate the active screen once per online spell.
+      if (!reactivated_online_ && !active_screen_id_.empty()) {
+        reactivated_online_ = true;
+        navigate_to(active_screen_id_);
+      }
     } else {
       health_pill_->setText("Control: offline");
+      reactivated_online_ = false;
       if (!res.error.isEmpty()) {
         footer_status_->setText(res.error);
       }

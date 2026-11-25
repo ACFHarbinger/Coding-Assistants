@@ -66,6 +66,9 @@ class MainWindow : public QMainWindow {
   std::vector<std::string> screen_order_;
   std::map<std::string, std::unique_ptr<Screen>> screens_;
   std::string active_screen_id_;
+  // Set once the active screen has been re-activated after control came online;
+  // reset whenever health drops back offline.
+  bool reactivated_online_ = false;
 
   QLineEdit* nav_filter_ = nullptr;
   QTreeWidget* nav_tree_ = nullptr;

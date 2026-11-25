@@ -15,7 +15,11 @@
 #include "desk/screens/jobs/jobs_screen.hpp"
 #include "desk/screens/library/library_screen.hpp"
 #include "desk/screens/overview/overview_screen.hpp"
+#include "desk/screens/drafts/drafts_screen.hpp"
+#include "desk/screens/presets/presets_screen.hpp"
+#include "desk/screens/provenance/provenance_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/search/search_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
 #include "desk/screens/tasks/tasks_screen.hpp"
@@ -28,6 +32,7 @@
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
 #include "desk/screens/studio/studio_screen.hpp"
+#include "desk/screens/training/training_screen.hpp"
 
 namespace {
 
@@ -103,10 +108,38 @@ int main(int argc, char* argv[]) {
         "Media screen is registered as real MediaScreen");
   check(dynamic_cast<rp::desk::studio::StudioScreen*>(window.screen_by_id("studio")) != nullptr,
         "Studio screen is registered as real StudioScreen");
+  // #229: Training, Drafts, Presets, Provenance, Search registered as real
+  // screens instead of placeholders.
+  auto* training_scr =
+      dynamic_cast<rp::desk::training::TrainingScreen*>(window.screen_by_id("training"));
+  auto* drafts_scr = dynamic_cast<rp::desk::drafts::DraftsScreen*>(window.screen_by_id("drafts"));
+  auto* presets_scr =
+      dynamic_cast<rp::desk::presets::PresetsScreen*>(window.screen_by_id("presets"));
+  auto* provenance_scr =
+      dynamic_cast<rp::desk::provenance::ProvenanceScreen*>(window.screen_by_id("provenance"));
+  auto* search_scr = dynamic_cast<rp::desk::search::SearchScreen*>(window.screen_by_id("search"));
+  check(training_scr != nullptr && training_scr->widget() != nullptr,
+        "Training screen is registered as real TrainingScreen");
+  check(drafts_scr != nullptr && drafts_scr->widget() != nullptr,
+        "Drafts screen is registered as real DraftsScreen");
+  check(presets_scr != nullptr && presets_scr->widget() != nullptr,
+        "Presets screen is registered as real PresetsScreen");
+  check(provenance_scr != nullptr && provenance_scr->widget() != nullptr,
+        "Provenance screen is registered as real ProvenanceScreen");
+  check(search_scr != nullptr && search_scr->widget() != nullptr,
+        "Search screen is registered as real SearchScreen");
+  if (search_scr) {
+    auto* search_w = qobject_cast<rp::desk::search::SearchWidget*>(search_scr->widget());
+    check(search_w != nullptr && search_w->source() == "danbooru",
+          "Search widget keeps the web default source");
+  }
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
   check(window.visible_nav_item_count() == 1, "nav filter narrows to Extract");
+  window.set_nav_filter("");
+  window.set_nav_filter("Presets");
+  check(window.visible_nav_item_count() == 1, "nav filter narrows to Presets");
   window.set_nav_filter("");
 
   // 3. Navigate through Extract -> Review -> Stitch -> Stitch Workspace -> Extract.

@@ -74,6 +74,13 @@ add_subdirectory(screens/inspect)
 add_subdirectory(screens/gallery)
 add_subdirectory(screens/media)
 add_subdirectory(screens/studio)
+# #229: Training, Drafts, Presets, Provenance, Search lanes (Qt-free cores +
+# Qt widgets; each is self-contained and Qt-optional).
+add_subdirectory(screens/training)
+add_subdirectory(screens/drafts)
+add_subdirectory(screens/presets)
+add_subdirectory(screens/provenance)
+add_subdirectory(screens/search)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets desk shell & executable (`desk_shell`, `rogue_play_desk`).
@@ -106,6 +113,11 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     gallery_qt
     media_qt
     studio_qt
+    training_qt
+    drafts_qt
+    presets_qt
+    provenance_qt
+    search_qt
     Qt6::Widgets
   )
   target_compile_options(desk_shell PRIVATE -Wall -Wextra -Wpedantic)

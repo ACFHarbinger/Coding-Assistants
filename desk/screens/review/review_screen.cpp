@@ -14,6 +14,7 @@
 #include <QNetworkRequest>
 #include <QPixmap>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSlider>
@@ -116,7 +117,16 @@ ReviewWidget::ReviewWidget(QWidget* parent) : QWidget(parent), nam_(new QNetwork
 }
 
 void ReviewWidget::set_base_url(const QString& base_url) {
-  base_url_ = base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
+  const QString clean =
+      base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
+  if (clean == base_url_) return;
+  base_url_ = clean;
+  // The meta panel issues its own /media/meta* fetches; keep it on the same base.
+  if (meta_panel_) meta_panel_->set_base_url(base_url_);
+  // The constructor already kicked a load against the previous (default) URL;
+  // a later URL change (shell attach, standalone embedder) must reload, or the
+  // screen sits empty until the user manually re-navigates.
+  refresh_all();
 }
 
 void ReviewWidget::apply_nav_string(const std::string& hash) { apply_nav(parse_review_nav(hash)); }
@@ -880,13 +890,16 @@ void ReviewWidget::rebuild_grid() {
             : media_file_url(item.library, item_rel(item, ""), item.worktree);
     QNetworkRequest thumb_request{QUrl(base_url_ + qstr(url))};
     QNetworkReply* thumb_reply = nam_->get(thumb_request);
-    connect(thumb_reply, &QNetworkReply::finished, this, [this, cell, thumb_reply] {
+    // QPointer: rebuild_grid() deletes the cells while thumbnail fetches are
+    // still in flight; a raw capture would setIcon() on a freed button.
+    const QPointer<QToolButton> cell_guard(cell);
+    connect(thumb_reply, &QNetworkReply::finished, this, [this, cell_guard, thumb_reply] {
       const QByteArray bytes = thumb_reply->readAll();
       thumb_reply->deleteLater();
       QPixmap pixmap;
-      if (pixmap.loadFromData(bytes)) {
-        cell->setIcon(QIcon(pixmap.scaled(thumb_px_, thumb_px_, Qt::KeepAspectRatio,
-                                          Qt::SmoothTransformation)));
+      if (cell_guard && pixmap.loadFromData(bytes)) {
+        cell_guard->setIcon(QIcon(pixmap.scaled(thumb_px_, thumb_px_, Qt::KeepAspectRatio,
+                                                Qt::SmoothTransformation)));
       }
     });
     cell->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -1032,6 +1045,10 @@ void ReviewWidget::rebuild_viewer() {
     } else if (item->kind == Kind::Video) {
       meta_panel_->clear();
       // Blind-compare dropdown: every other video in the filtered grid.
+      // blockSignals: repopulating the combo re-emits currentIndexChanged,
+      // whose handler calls rebuild_viewer() again — unguarded that recurses
+      // until the stack overflows (crashed the real window on compare pick).
+      compare_combo_->blockSignals(true);
       compare_combo_->clear();
       compare_combo_->addItem(QStringLiteral("(none)"), QString());
       for (const GridItem& candidate : compare_candidates(filtered_, open_key_)) {
@@ -1043,6 +1060,7 @@ void ReviewWidget::rebuild_viewer() {
                              ? 0
                              : compare_combo_->findData(qstr(compare_key_));
       compare_combo_->setCurrentIndex(std::max(0, wanted));
+      compare_combo_->blockSignals(false);
       rebuild_clip_area();
     } else {
       viewer_stack_->setCurrentIndex(0);
