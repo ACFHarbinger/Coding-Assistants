@@ -67,3 +67,28 @@ New nav items `#/extract` and `#/stitch` in "Dataset & Models". Reuse Inspect fo
 
 ## Done means
 One video becomes frames, then a stitch file and a catalog row, from the desk alone; `just stitch-harness` and `just stitch-v0` pass; the extractor synthetic benchmark is not worse than main; tests cover that happy path.
+
+## Parity routes (Image-Toolkit Extractor parity)
+
+All owner-only (403 for other roles), stdlib-only control code, implemented in `control/src/desk/extract.py`
+and routed in `control/src/desk/api.py` / `control/src/artlab/server.py`.
+
+Path confinement: `GET /extract/frame`, `/extract/outputs` and `POST /extract/delete` resolve the path
+(`..` and symlinks followed) and require it to sit under `$ROGUE_PLAY_DATA/extract/**`, under the `out_dir` of
+an extract job in the store, or under an output folder an owner route (`snapshot`, `export`, `export-job`)
+wrote to (remembered in `extract/_roots.json`, never shallow paths). `~/Downloads/Data`, `Rogue-Play-Datasets`
+and `game/` are refused even if registered.
+
+- `GET /extract/frame?path=<abs>&w=<0|16..4096>` -> image bytes (png/jpg/webp/gif; mp4/webm/ogv only at `w=0`),
+  `Cache-Control: private, max-age=3600`. `w>0` returns a JPEG made by the pipeline `thumb` command, cached in
+  `extract/_thumbs/<sha>.jpg`. Auth is the bearer header, or the `sig`+`exp` query minted into every `url`
+  (HMAC bound to the path, 12 h, per-process secret) so plain `<img src>` works.
+- `POST /extract/still {source, t_ms, width=640}` -> `{path, url, t_ms, width, height}`; JPEG cached in `extract/_stills/`.
+- `POST /extract/export-job {source, start_ms, end_ms, format, fps, size, vertical, out_dir|null, colors?, audio?, speed?, cuts_ms?}`
+  -> 201 job row (`kind: "extract"`, `payload.action: "export"`); result `{output_path,size_bytes,width,height,warning}`.
+  The synchronous `POST /extract/export` stays.
+- `POST /extract/delete {paths}` -> `{moved:[{path,trash_path}], skipped:[{path,reason}], trash_dir}`; files only,
+  moved to `extract/_trash/<YYYYmmdd-HHMMSS>/`, never unlinked.
+- `GET /extract/outputs?dir=<abs>` -> `{dir, items:[{name,path,url,thumb_url,size,mtime,kind,t_ms?}], truncated}`
+  (non-recursive plus a `frames/` subfolder; natural name sort; kind `image|gif|video`).
+- Frame rows of `GET /extract/runs/{id}/frames` carry `url` and `thumb_url` (`w=240`).

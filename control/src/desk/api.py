@@ -121,8 +121,11 @@ def claims(method: str, path: str) -> bool:
     if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
         return True
     # #202: desk Extract routes (owner-gated POSTs in artlab/server.py).
-    if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview"}:
+    if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
+                                     "/extract/still", "/extract/delete"}:
         return True
+    if method == "GET" and path in {"/extract/frame", "/extract/outputs"}:
+        return True  # owner-gated in artlab/server.py (frame bytes are served there)
     if method == "GET" and _EXTRACT_PREVIEW_STATUS.fullmatch(path):
         return True
     if method == "GET" and _EXTRACT_RUN.fullmatch(path):
@@ -350,6 +353,12 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, extract_desk.export_range(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/preview":
         return 200, extract_desk.preview_start(body or {}), "application/json; charset=utf-8"
+    if method == "POST" and path == "/extract/still":
+        return 200, extract_desk.still(body or {}), "application/json; charset=utf-8"
+    if method == "POST" and path == "/extract/delete":
+        return 200, extract_desk.delete(body or {}), "application/json; charset=utf-8"
+    if method == "GET" and path == "/extract/outputs":
+        return 200, extract_desk.outputs(query), "application/json; charset=utf-8"
     if method == "GET" and path == "/fs/roots":
         return 200, fsbrowse.roots(), "application/json; charset=utf-8"
     if method == "GET" and path == "/fs/list":
