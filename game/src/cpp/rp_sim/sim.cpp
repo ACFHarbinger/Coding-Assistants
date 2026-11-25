@@ -1,5 +1,6 @@
 #include "rp_sim/sim.hpp"
 
+#include "rules_core/payout.hpp"
 #include "rules_core/profile.hpp"
 #include "rules_core/rng.hpp"
 
@@ -664,7 +665,8 @@ void write_hook_suffix(std::ostream &out, const FightReport *hook) {
 
 void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, SimPolicy policy,
 		const char *outcome, int fights_won, int fight_count, const std::vector<int> &fight_turns,
-		int total_turns, const RulesState &final_state, const ReplayLog &log, const FightReport *hook) {
+		int total_turns, const RulesState &final_state, const ReplayLog &log, const FightReport *hook,
+		const PayoutConfig *payouts) {
 	char fnv_hex[17];
 	std::snprintf(fnv_hex, sizeof(fnv_hex), "%016llx",
 			static_cast<unsigned long long>(fnv1a64(serialize_replay(log))));
@@ -690,6 +692,12 @@ void write_run_game_line(std::ostream &out, std::uint64_t game_seed, int game, S
 		out << fight_turns[i];
 	}
 	out << "]";
+	// #189: with --hub + payouts.json the run-end payout is computed from the
+	// replay outcome (win/loss in this row's replay log) and pinned on the row.
+	if (payouts != nullptr) {
+		const Payout payout = compute_run_payout(std::string_view(outcome) == "win", *payouts);
+		out << ",\"payout\":{\"scrip\":" << payout.scrip << ",\"seals\":" << payout.seals << "}";
+	}
 	write_hook_suffix(out, hook);
 	out << "}\n";
 }
@@ -1261,7 +1269,8 @@ int run_sim(const SimConfig &cfg_in, std::ostream &out, std::ostream &err) {
 			total_turns += t;
 		}
 		write_run_game_line(out, game_seed, game, cfg.policy, outcome, fights_won,
-				fight_count, fight_turns, total_turns, state, buffers.game_log, hook_out);
+				fight_count, fight_turns, total_turns, state, buffers.game_log, hook_out,
+				cfg.has_payouts ? &cfg.payouts : nullptr);
 	}
 	return 0;
 }

@@ -85,6 +85,20 @@ public:
 	/// canonical profile JSON. Uses the empty profile when none was attached.
 	String replay_header(int64_t seed) const;
 
+	/// #189: the run-end payout derived from the replay log (`run_`, never a
+	/// client report) plus payouts.json. `{ok, finished, won, scrip, seals}`;
+	/// `scrip`/`seals` are zero until the run is finished. Fails when no run
+	/// is loaded or no payouts.json was attached via apply_profile.
+	Dictionary run_payout() const;
+
+	/// #189: pure function of the replay (the live run's finished/won) plus the
+	/// frozen profile snapshot `profile_json` plus payouts.json: computes the
+	/// run-end payout and applies it to the profile currencies. Returns
+	/// `{ok, finished, won, scrip, seals, profile_json}` with the updated
+	/// canonical profile JSON; `{ok: false, error}` when the run is not
+	/// finished, no run is loaded, or payouts.json was not attached.
+	Dictionary apply_run_payout(const String &profile_json) const;
+
 private:
 	Dictionary evaluate_step(const Dictionary &state, const Dictionary &action, bool commit);
 	Dictionary attach_run_fields(Dictionary snapshot) const;
@@ -105,6 +119,9 @@ private:
 	bool has_hub_ = false;
 	rp::CappedPowerConfig capped_power_;
 	rp::AscensionConfig ascension_;
+	/// #189: optional payouts.json from the hub dir attached with the profile.
+	bool has_payouts_ = false;
+	rp::PayoutConfig payouts_;
 	/// Bytes of every content file read so far (cards, deck, hub, run,
 	/// encounters); hashed into the replay header's content_version.
 	mutable std::string content_material_;

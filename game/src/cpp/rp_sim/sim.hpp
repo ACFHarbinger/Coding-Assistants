@@ -86,6 +86,10 @@ struct SimConfig {
 	bool has_hub = false;
 	CappedPowerConfig capped_power;
 	AscensionConfig ascension;
+	/// #189: optional payouts.json from --hub. When present, run-mode rows
+	/// carry a "payout" field computed from the replay outcome.
+	bool has_payouts = false;
+	PayoutConfig payouts;
 	HookModel hook_model = HookModel::Off;
 	/// Recorded on hook JSONL rows. Empty when `hook_model` is `Off`.
 	std::string hook_model_label;

@@ -294,6 +294,8 @@ run_step "Pile log headless smoke" \
 	"$GODOT" --path game --headless --script res://test/pile_log_smoke.gd
 run_step "Profile run headless smoke" \
 	"$GODOT" --path game --headless --script res://test/profile_run_smoke.gd
+run_step "Payout headless smoke" \
+	"$GODOT" --path game --headless --script res://test/payout_smoke.gd
 run_step "Fight input headless smoke" \
 	"$GODOT" --path game --headless --script res://test/fight_input_smoke.gd
 run_step "Accessibility headless smoke" \

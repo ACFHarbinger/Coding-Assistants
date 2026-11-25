@@ -6,6 +6,7 @@ add_library(rules_core STATIC
 	rules_core/run.cpp
 	rules_core/profile.cpp
 	rules_core/hub.cpp
+	rules_core/payout.cpp
 )
 target_include_directories(rules_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(rules_core PUBLIC rp_warnings)
