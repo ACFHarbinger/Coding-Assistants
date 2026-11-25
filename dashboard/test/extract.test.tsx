@@ -8,6 +8,7 @@ import {
   DEFAULT_SNAPSHOT_OUT_DIR,
   validateOutputDir,
 } from "../src/extractApi";
+import { reloadExtractStateFromStorage, resetExtractState } from "../src/extractStore";
 import { Extract } from "../src/screens/Extract";
 import { parseStitchHash } from "../src/stitch/stitchContract";
 
@@ -21,6 +22,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe("Extract screen (#200, #203 real #202 wiring)", () => {
   beforeEach(() => {
     clearRecentConfigs();
+    resetExtractState();
     window.location.hash = "#/extract";
   });
 
@@ -290,6 +292,93 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     expect(screen.getByText("cancelling")).toBeTruthy();
   });
 
+  it("takes progress, status_text, mode_used, frames and real errors from the job result fields", async () => {
+    const okId = "c".repeat(32);
+    const badId = "d".repeat(32);
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.endsWith("/jobs/pipeline") && (init?.method || "GET") === "GET") {
+        return jsonResponse({
+          jobs: [
+            {
+              id: okId,
+              kind: "extract",
+              state: "succeeded",
+              created: "2026-11-25T05:00:00Z",
+              progress: 1,
+              status_text: "Kept 2 frames",
+              payload: { source: "/v/ep1.mkv", mode: "v0" },
+              result: {
+                mode_used: "mpdecimate",
+                report_path: "/data/extract/ep1/r/extractor_report.json",
+                frames: [
+                  { path: "/data/extract/ep1/r/f1.png", t_ms: 100, index: 0 },
+                  { path: "/data/extract/ep1/r/f2.png", t_ms: 900, index: 1 },
+                ],
+              },
+            },
+            {
+              id: badId,
+              kind: "extract",
+              state: "failed",
+              created: "2026-11-25T05:01:00Z",
+              progress: 0.3,
+              status_text: "Decoding",
+              error: "ffmpeg exited 1: moov atom not found",
+              payload: { source: "/v/broken.mp4", mode: "interval" },
+              result: null,
+            },
+          ],
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    render(<Extract />);
+    await waitFor(() => expect(screen.getByText(/100% · Kept 2 frames/)).toBeTruthy());
+    // mode_used from result wins over the requested payload mode.
+    expect(screen.getByText("mpdecimate")).toBeTruthy();
+    expect(screen.getByText(/ffmpeg exited 1: moov atom not found/)).toBeTruthy();
+    expect(screen.getByText(/30% · Decoding/)).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /View Frames/ })[0]);
+    await waitFor(() => expect(screen.getByText("2 frames")).toBeTruthy());
+    // Gallery came from job.result.frames; no GET /extract/runs/<id>/frames was needed.
+    expect(calls.some((u) => u.includes("/extract/runs/"))).toBe(false);
+  });
+
+  it("falls back to GET /extract/runs/<id>/frames when the job has no result (older server)", async () => {
+    const id = "e".repeat(32);
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.endsWith("/jobs/pipeline") && (init?.method || "GET") === "GET") {
+        return jsonResponse({
+          jobs: [{ id, kind: "extract", state: "succeeded", created: "2026-11-25T05:00:00Z", payload: { source: "/v/a.mkv", mode: "v0" } }],
+        });
+      }
+      if (url.includes(`/extract/runs/${id}/frames`)) {
+        return jsonResponse({
+          job_id: id,
+          kind: "extract",
+          state: "succeeded",
+          source: "/v/a.mkv",
+          out_dir: "/data/x",
+          frames: [{ index: 0, path: "/data/x/f1.png", t_ms: 5, mode: "v0" }],
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    render(<Extract />);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /View Frames/ }).length).toBeGreaterThan(0));
+    fireEvent.click(screen.getAllByRole("button", { name: /View Frames/ })[0]);
+    await waitFor(() => expect(screen.getByText("1 frames")).toBeTruthy());
+    expect(calls.some((u) => u.includes(`/extract/runs/${id}/frames`))).toBe(true);
+  });
+
   it("rejects forbidden output roots and builds Stitch hashes for both run frames and standalone snapshots", () => {
     expect(validateOutputDir("~/Downloads/Data/out")).toContain("Downloads/Data");
     expect(validateOutputDir("/home/user/Rogue-Play-Datasets/Outfits/ep1")).toContain("Rogue-Play-Datasets");
@@ -333,5 +422,77 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     expect(navLink.getAttribute("href")).toBe("#/extract");
     expect(navLink.getAttribute("aria-current")).toBe("page");
     await waitFor(() => expect(screen.getByRole("heading", { name: /1\. Source & Player Range/ })).toBeTruthy());
+  });
+
+  it("keeps Extract state across unmount/remount and reload", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ jobs: [] }));
+    const first = render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/keep.mkv" } });
+    fireEvent.change(screen.getByLabelText("Extraction Mode"), { target: { value: "interval" } });
+    first.unmount();
+
+    const second = render(<Extract />);
+    expect((screen.getByLabelText("Source path") as HTMLInputElement).value).toBe("/episodes/keep.mkv");
+    expect((screen.getByLabelText("Extraction Mode") as HTMLSelectElement).value).toBe("interval");
+    second.unmount();
+
+    reloadExtractStateFromStorage();
+    render(<Extract />);
+    expect((screen.getByLabelText("Source path") as HTMLInputElement).value).toBe("/episodes/keep.mkv");
+    expect((screen.getByLabelText("Extraction Mode") as HTMLSelectElement).value).toBe("interval");
+  });
+
+  it("still works when sessionStorage throws", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse({ jobs: [] }));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    const first = render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/mem.mkv" } });
+    first.unmount();
+    render(<Extract />);
+    expect((screen.getByLabelText("Source path") as HTMLInputElement).value).toBe("/episodes/mem.mkv");
+  });
+
+  function previewFetch(statuses: Record<string, unknown>[]) {
+    let i = 0;
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      if (url.endsWith("/extract/probe")) {
+        return jsonResponse({ duration_ms: 60000, fps: 24, width: 1920, height: 1080 });
+      }
+      if (url.endsWith("/extract/preview") && method === "POST") {
+        return jsonResponse({ id: "p1", state: "building", url: null, error: null });
+      }
+      if (url.endsWith("/extract/preview/p1/status")) {
+        return jsonResponse(statuses[Math.min(i++, statuses.length - 1)]);
+      }
+      return jsonResponse({ jobs: [] });
+    });
+  }
+
+  it("builds a preview proxy and sets the video src when ready", async () => {
+    previewFetch([{ id: "p1", state: "ready", url: "/extract/preview/p1/video.mp4", error: null }]);
+    const { container } = render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/a.mkv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
+    await waitFor(() => expect(screen.getByText("Building preview…")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector("video")).toBeTruthy(), { timeout: 4000 });
+    expect(container.querySelector("video")?.getAttribute("src")).toMatch(/\/extract\/preview\/p1\/video\.mp4$/);
+    expect(screen.queryByText("Building preview…")).toBeNull();
+  });
+
+  it("shows the failure message and falls back when the preview build fails", async () => {
+    previewFetch([{ id: "p1", state: "failed", url: null, error: "ffmpeg exploded" }]);
+    const { container } = render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/a.mkv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
+    await waitFor(() => expect(screen.getByText(/ffmpeg exploded/)).toBeTruthy(), { timeout: 4000 });
+    expect(container.querySelector("video")).toBeNull();
+    expect(screen.getByRole("button", { name: "Snapshot Frame" })).toBeTruthy();
   });
 });
