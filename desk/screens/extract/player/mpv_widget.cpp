@@ -1,5 +1,6 @@
 #include "mpv_widget.hpp"
 
+#include <QCoreApplication>
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QOpenGLContext>
@@ -31,10 +32,20 @@ MpvWidget::MpvWidget(QWidget* parent) : QOpenGLWidget(parent) {
     return;
   }
 
-  engine_.set_wakeup_callback([this]() {
-    QMetaObject::invokeMethod(this, &MpvWidget::on_mpv_events, Qt::QueuedConnection);
+  auto alive = alive_;
+  engine_.set_wakeup_callback([this, alive]() {
+    if (!alive->load(std::memory_order_acquire)) return;
+    QMetaObject::invokeMethod(
+        this,
+        [this, alive]() {
+          if (alive->load(std::memory_order_acquire)) {
+            on_mpv_events();
+          }
+        },
+        Qt::QueuedConnection);
   });
-  engine_.set_state_changed_callback([this](const MpvSnapshot& snap) {
+  engine_.set_state_changed_callback([this, alive](const MpvSnapshot& snap) {
+    if (!alive->load(std::memory_order_acquire)) return;
     emit state_updated(snap);
     if (!snap.last_error.empty()) {
       emit error_occurred(QString::fromStdString(snap.last_error));
@@ -43,12 +54,19 @@ MpvWidget::MpvWidget(QWidget* parent) : QOpenGLWidget(parent) {
 }
 
 MpvWidget::~MpvWidget() {
-  if (context()) {
+  alive_->store(false, std::memory_order_release);
+  engine_.set_wakeup_callback(nullptr);
+  engine_.set_render_update_callback(nullptr);
+  engine_.set_state_changed_callback(nullptr);
+  if (QOpenGLContext* gl_ctx = context()) {
+    disconnect(gl_ctx, &QOpenGLContext::aboutToBeDestroyed, this,
+               &MpvWidget::on_gl_context_about_to_destroy);
     makeCurrent();
     engine_.destroy_render_context();
     doneCurrent();
   }
   engine_.shutdown();
+  QCoreApplication::removePostedEvents(this);
 }
 
 void MpvWidget::set_wheel_seek_ms(int64_t ms) {
@@ -81,8 +99,17 @@ void MpvWidget::initializeGL() {
     return;
   }
 
-  engine_.set_render_update_callback([this]() {
-    QMetaObject::invokeMethod(this, &MpvWidget::on_render_update, Qt::QueuedConnection);
+  auto alive = alive_;
+  engine_.set_render_update_callback([this, alive]() {
+    if (!alive->load(std::memory_order_acquire)) return;
+    QMetaObject::invokeMethod(
+        this,
+        [this, alive]() {
+          if (alive->load(std::memory_order_acquire)) {
+            on_render_update();
+          }
+        },
+        Qt::QueuedConnection);
   });
   gl_initialized_ = true;
 

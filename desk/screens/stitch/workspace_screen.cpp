@@ -361,7 +361,8 @@ void StitchWorkspaceWidget::update_validation_ui() {
 
 #if RP_DESK_WS_HAS_CORE_SCREEN
 rp::desk::ScreenDescriptor StitchWorkspaceScreen::descriptor() const {
-    return {"stitch-workspace", "Stitch Workspace", "Inspect ASP match graph and refine per-frame poses"};
+    return {"stitch-workspace", "Stitch Workspace", "Dataset & Models",
+            "Inspect ASP match graph and refine per-frame poses"};
 }
 
 QWidget* StitchWorkspaceScreen::widget() {
@@ -373,16 +374,17 @@ void StitchWorkspaceScreen::attach(const rp::desk::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StitchWorkspaceWidget();
     QObject::connect(widget_, &StitchWorkspaceWidget::status_message, widget_, [this](const QString& msg) {
-        if (ctx_.set_status) ctx_.set_status(msg);
+        if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
 }
 
 void StitchWorkspaceScreen::on_activated(const rp::desk::NavigationRequest& req) {
     if (!widget_) return;
     auto it = req.params.find("path");
-    if (it != req.params.end() && !it->second.isEmpty()) {
-        widget_->set_path_draft(it->second);
-        emit widget_->load_workspace_requested(it->second);
+    if (it != req.params.end() && !it->second.empty()) {
+        const QString qpath = QString::fromStdString(it->second);
+        widget_->set_path_draft(qpath);
+        emit widget_->load_workspace_requested(qpath);
     }
 }
 
