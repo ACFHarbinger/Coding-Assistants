@@ -46,6 +46,8 @@ export interface ProbeResult {
   width: number;
   height: number;
   codec?: string | null;
+  profile?: string | null;
+  bit_depth?: number | null;
   pix_fmt?: string | null;
   color_space?: string | null;
   field_order?: string | null;
@@ -74,6 +76,12 @@ export interface ExportRangeResult {
   size?: string;
   vertical?: boolean;
   muted: boolean;
+  /** Bytes of the written file (server-measured). */
+  size_bytes?: number;
+  /** Set when the output is very large (> 50 MB) or otherwise worth a second look. */
+  warning?: string;
+  /** GIF width cap applied when the size is Native/Player (px), else null. */
+  width_cap?: number | null;
 }
 
 export interface ExtractedFrame {
@@ -399,17 +407,27 @@ export interface PreviewResult {
   url: string | null;
   /** Short-lived signed URL for the <video> tag; preferred over `url` when present. */
   signed_url?: string | null;
+  /** Encode progress 0..1. */
+  progress: number;
+  /** Absolute episode window this proxy covers. */
+  start_ms: number;
+  duration_ms: number;
   error: string | null;
 }
 
 function normalizePreview(raw: Partial<PreviewResult> & { state?: string }): PreviewResult {
   const state: PreviewBuildState = raw.state === "ready" || raw.state === "failed" ? raw.state : "building";
-  return { id: String(raw.id ?? ""), state, url: raw.url ?? null, signed_url: raw.signed_url ?? null, error: raw.error ?? null };
+  const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+  return {
+    id: String(raw.id ?? ""), state, url: raw.url ?? null, signed_url: raw.signed_url ?? null,
+    progress: Math.max(0, Math.min(1, num(raw.progress, state === "ready" ? 1 : 0))),
+    start_ms: num(raw.start_ms, 0), duration_ms: num(raw.duration_ms, 0), error: raw.error ?? null,
+  };
 }
 
-/** Ask the control server to build (or reuse) an H.264 proxy for in-browser playback. */
-export async function requestPreview(source: string): Promise<PreviewResult> {
-  return normalizePreview(await requestJson<PreviewResult>("POST", "/extract/preview", { source }));
+/** Ask the control server to build (or reuse) a short Ogg Theora proxy window starting at `start_ms`. */
+export async function requestPreview(source: string, start_ms = 0, duration_ms = 180000): Promise<PreviewResult> {
+  return normalizePreview(await requestJson<PreviewResult>("POST", "/extract/preview", { source, start_ms, duration_ms }));
 }
 
 export async function previewStatus(id: string): Promise<PreviewResult> {

@@ -5,18 +5,29 @@ from __future__ import annotations
 import itertools
 import struct
 import zlib
+from array import array
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+
+try:  # optional accelerator; the stdlib scalar paths below are the fallback
+    import numpy as _np
+except ImportError:  # pragma: no cover
+    _np = None
 
 
 @dataclass
 class RgbFrame:
-    """8-bit packed RGB raster with lazily cached BT.601 integer luma."""
+    """8-bit packed RGB raster with lazily cached BT.601 integer luma.
+
+    The luma cache is an ``array('B')`` (1 byte/pixel; indexes, slices, sums and
+    ``numpy.asarray`` like a list) so a long clip's cached lumas stay ~20 KB per
+    analysis frame instead of ~166 KB for a list of Python ints.
+    """
 
     width: int
     height: int
     rgb: bytes
-    _luma: list[int] | None = field(default=None, init=False, repr=False, compare=False)
+    _luma: array | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.width < 1 or self.height < 1:
@@ -26,7 +37,11 @@ class RgbFrame:
             raise ValueError(f"expected {expected} rgb bytes, got {len(self.rgb)}")
 
     @property
-    def luma(self) -> list[int]:
+    def luma(self) -> Sequence[int]:
+        if self._luma is None and _np is not None:
+            px = _np.frombuffer(self.rgb, dtype=_np.uint8).reshape(-1, 3).astype(_np.int64)
+            luma = (px[:, 0] * 299 + px[:, 1] * 587 + px[:, 2] * 114) // 1000
+            self._luma = array("B", luma.astype(_np.uint8).tobytes())
         if self._luma is None:
             rgb = self.rgb
             n = self.width * self.height
@@ -35,7 +50,7 @@ class RgbFrame:
             for i in range(n):
                 out[i] = (rgb[j] * 299 + rgb[j + 1] * 587 + rgb[j + 2] * 114) // 1000
                 j += 3
-            self._luma = out
+            self._luma = array("B", out)
         return self._luma
 
     def luma_at(self, x: int, y: int) -> int:
@@ -212,10 +227,32 @@ def compute_dhash_from_luma(luma: Sequence[int], width: int, height: int) -> str
     return f"{value:016x}"
 
 
+def _window_sums(a: "_np.ndarray", radius: int, axis: int) -> "_np.ndarray":
+    """Edge-clipped sliding-window sums of ``a`` along ``axis`` (exact int64)."""
+    n = a.shape[axis]
+    c = _np.concatenate(
+        [_np.zeros_like(_np.take(a, [0], axis=axis)), _np.cumsum(a, axis=axis)], axis=axis
+    )
+    idx = _np.arange(n)
+    hi = _np.minimum(idx + radius, n - 1) + 1
+    lo = _np.maximum(idx - radius, 0)
+    return _np.take(c, hi, axis=axis) - _np.take(c, lo, axis=axis)
+
+
+def _box_blur_np(luma: Sequence[int], width: int, height: int, radius: int) -> "_np.ndarray":
+    a = _np.asarray(luma, dtype=_np.int64).reshape(height, width)
+    total = _window_sums(_window_sums(a, radius, 0), radius, 1)
+    ones = _np.ones((height, width), dtype=_np.int64)
+    count = _window_sums(_window_sums(ones, radius, 0), radius, 1)
+    return (total + count // 2) // count
+
+
 def box_blur_luma(luma: Sequence[int], width: int, height: int, radius: int = 1) -> list[int]:
     """Separable 2D box blur on a luma raster (matches 3x3 box_blur for radius=1)."""
     if radius <= 0:
         return list(luma)
+    if _np is not None:
+        return _box_blur_np(luma, width, height, radius).ravel().tolist()
     out = [0] * (width * height)
     for y in range(height):
         y0 = max(0, y - radius)

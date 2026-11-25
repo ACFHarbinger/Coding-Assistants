@@ -317,7 +317,9 @@ def test_end_to_end_ffmpeg_folder_extract_and_catalog_ingest(tmp_path: Path) -> 
         assert len(res1.shots) == 2  # Shot 1 (moving_foreground) + Shot 2 (static_b)
         assert res1.total_frames == 14
         assert res1.kept_frames < res1.total_frames  # static holds deduped
-        assert res1.catalog_inserted == 14
+        # Only KEPT frames are written to disk / the catalog (no PNG per decoded frame).
+        assert res1.catalog_inserted == res1.kept_frames
+        assert len(list((res1.out_dir / 'frames').glob('*.png'))) == res1.kept_frames
 
         # Validate emitted rp-extractor-report@1 strictly through stitch_harness schema.
         rep1_dict = json.loads(res1.report_json.read_text(encoding="utf-8"))

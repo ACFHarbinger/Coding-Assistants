@@ -13,6 +13,11 @@ from pathlib import Path
 
 from .image_ops import RgbFrame
 
+try:  # optional accelerator; the stdlib scalar paths are the fallback
+    import numpy as _np
+except ImportError:  # pragma: no cover
+    _np = None
+
 
 @dataclass(frozen=True)
 class ShotSegment:
@@ -29,15 +34,35 @@ def _frame_signature(frame: RgbFrame) -> tuple[list[float], list[float], float]:
     rgb = frame.rgb
     luma = frame.luma
     n = w * h
-    hist = [0] * 48  # 16 bins per channel
-    for i in range(0, len(rgb), 3):
-        hist[rgb[i] >> 4] += 1
-        hist[16 + (rgb[i + 1] >> 4)] += 1
-        hist[32 + (rgb[i + 2] >> 4)] += 1
+    if _np is not None:
+        px = _np.frombuffer(rgb, dtype=_np.uint8).reshape(-1, 3) >> 4
+        hist = [
+            int(v)
+            for ch in range(3)
+            for v in _np.bincount(px[:, ch], minlength=16)
+        ]
+    else:
+        hist = [0] * 48  # 16 bins per channel
+        for i in range(0, len(rgb), 3):
+            hist[rgb[i] >> 4] += 1
+            hist[16 + (rgb[i + 1] >> 4)] += 1
+            hist[32 + (rgb[i + 2] >> 4)] += 1
     inv_n = 1.0 / float(max(n, 1))
     hist_f = [c * inv_n for c in hist]
 
     grid: list[float] = []
+    if _np is not None:
+        la = _np.asarray(luma, dtype=_np.int64).reshape(h, w)
+        for gy in range(4):
+            y0 = gy * h // 4
+            y1 = max((gy + 1) * h // 4, y0 + 1)
+            for gx in range(4):
+                x0 = gx * w // 4
+                x1 = max((gx + 1) * w // 4, x0 + 1)
+                blk = la[y0 : min(y1, h), x0 : min(x1, w)]
+                grid.append(int(blk.sum()) / float(max(blk.size, 1)))
+        mean_luma = sum(grid) / float(len(grid))
+        return hist_f, grid, mean_luma
     for gy in range(4):
         y0 = gy * h // 4
         y1 = max((gy + 1) * h // 4, y0 + 1)

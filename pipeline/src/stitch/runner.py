@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import dataclasses
+import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +20,11 @@ from .pose_graph import PoseGraphResult, solve_pose_graph
 # masked-FFT + Gauss-Newton aligner is O(pixels * log) per pair and 7 zoom
 # probes; at 1080p one pair costs ~50 s, a 23-frame skip graph over an hour.
 REGISTRATION_MAX_DIM = 640
+
+# Pair alignments are independent pure functions of read-only planes and are FFT
+# bound (numpy releases the GIL), so they run on a small thread pool. Results
+# keep the sequential (i, j) order, so output is identical to a serial run.
+ALIGN_MAX_WORKERS = 8
 
 
 def _resize_plane(arr: np.ndarray, size: tuple[int, int], *, nearest: bool) -> np.ndarray:
@@ -74,8 +81,7 @@ def stitch_frames(
     if mode not in ("skip", "adjacent"):
         raise ValueError(f"unknown stitch mode {mode!r}; expected 'skip' or 'adjacent'")
 
-    lumas = [rgb_to_luma(frame) for frame in frames_rgb]
-    full_h, full_w = lumas[0].shape
+    full_h, full_w = frames_rgb[0].shape[:2]
     long_side = max(full_h, full_w)
     reg_w, reg_h = full_w, full_h
     if long_side > REGISTRATION_MAX_DIM:
@@ -83,8 +89,15 @@ def stitch_frames(
         reg_w, reg_h = max(16, round(full_w * f)), max(16, round(full_h * f))
     downscaled = (reg_w, reg_h) != (full_w, full_h)
 
+    # One frame's full-resolution float64 luma is alive at a time (20 x 1080p of
+    # them is 330 MB); registration only ever sees the downscaled planes.
+    reg_lumas = []
+    for frame in frames_rgb:
+        luma = rgb_to_luma(frame)
+        reg_lumas.append(_resize_plane(luma, (reg_w, reg_h), nearest=False) if downscaled else luma)
+        del luma
+
     if downscaled:
-        reg_lumas = [_resize_plane(luma, (reg_w, reg_h), nearest=False) for luma in lumas]
         reg_fg = (
             [
                 None if m is None else _resize_plane(np.asarray(m, dtype=bool), (reg_w, reg_h), nearest=False)
@@ -98,33 +111,40 @@ def stitch_frames(
         valid_masks = [_resize_plane(m, (full_w, full_h), nearest=True) for m in reg_valid]
         auto_fg = _resize_plane(reg_auto_fg, (full_w, full_h), nearest=True)
     else:
-        reg_lumas = lumas
-        reg_valid, auto_fg = build_auto_masks(lumas, foreground_masks=foreground_masks)
+        reg_valid, auto_fg = build_auto_masks(reg_lumas, foreground_masks=foreground_masks)
         valid_masks = reg_valid
     kx, ky = full_w / float(reg_w), full_h / float(reg_h)
 
     n = len(frames_rgb)
     step_limit = 1 if mode == "adjacent" else max(1, min(max_skip, n - 1))
-    alignments: list[PairAlignment] = []
-    for i in range(n):
-        for j in range(i + 1, min(n, i + step_limit + 1)):
-            pair = align_pair(
-                reg_lumas[i],
-                reg_lumas[j],
-                reg_valid[i],
-                reg_valid[j],
-                src_index=i,
-                dst_index=j,
+    pairs = [(i, j) for i in range(n) for j in range(i + 1, min(n, i + step_limit + 1))]
+
+    def _align(ij: tuple[int, int]) -> PairAlignment:
+        i, j = ij
+        pair = align_pair(
+            reg_lumas[i],
+            reg_lumas[j],
+            reg_valid[i],
+            reg_valid[j],
+            src_index=i,
+            dst_index=j,
+        )
+        if downscaled:
+            # Shifts back to full-resolution pixels; zoom is scale-free.
+            pair = dataclasses.replace(
+                pair,
+                ux=pair.ux * kx,
+                uy=pair.uy * ky,
+                overlap_pixels=int(pair.overlap_pixels * kx * ky),
             )
-            if downscaled:
-                # Shifts back to full-resolution pixels; zoom is scale-free.
-                pair = dataclasses.replace(
-                    pair,
-                    ux=pair.ux * kx,
-                    uy=pair.uy * ky,
-                    overlap_pixels=int(pair.overlap_pixels * kx * ky),
-                )
-            alignments.append(pair)
+        return pair
+
+    workers = max(1, min(ALIGN_MAX_WORKERS, os.cpu_count() or 1, len(pairs)))
+    if workers > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            alignments: list[PairAlignment] = list(pool.map(_align, pairs))
+    else:
+        alignments = [_align(ij) for ij in pairs]
 
     pose_res = solve_pose_graph(n, alignments, anchor=anchor)
     anchor_fg = auto_fg

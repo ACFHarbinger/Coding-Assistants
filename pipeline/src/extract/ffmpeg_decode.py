@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +47,9 @@ class VideoProbe:
     interlaced_frame_ratio: float
     tff_ratio: float
     nb_frames: int | None
+    codec_name: str | None = None
+    profile: str | None = None
+    bit_depth: int | None = None
 
 
 @dataclass(frozen=True)
@@ -141,6 +145,7 @@ def probe_video(video_path: Path | str, *, sample_frames: int = 24) -> VideoProb
             "-show_entries",
             (
                 "stream=width,height,r_frame_rate,avg_frame_rate,pix_fmt,"
+                "codec_name,profile,bits_per_raw_sample,"
                 "color_space,color_range,field_order,nb_frames,duration:"
                 "format=duration"
             ),
@@ -211,6 +216,7 @@ def probe_video(video_path: Path | str, *, sample_frames: int = 24) -> VideoProb
                         / len(interlaced)
                     )
 
+    pix_fmt = str(st.get("pix_fmt") or "yuv420p")
     return VideoProbe(
         path=path,
         width=width,
@@ -226,7 +232,23 @@ def probe_video(video_path: Path | str, *, sample_frames: int = 24) -> VideoProb
         interlaced_frame_ratio=interlaced_ratio,
         tff_ratio=tff_ratio,
         nb_frames=nb_frames,
+        codec_name=str(st["codec_name"]) if st.get("codec_name") else None,
+        profile=str(st["profile"]) if st.get("profile") else None,
+        bit_depth=_bit_depth(st.get("bits_per_raw_sample"), pix_fmt),
     )
+
+
+def _bit_depth(raw: object, pix_fmt: str) -> int | None:
+    """Bit depth from ffprobe ``bits_per_raw_sample``, else from the pix_fmt name."""
+    try:
+        if raw not in (None, "N/A", ""):
+            return int(str(raw))
+    except ValueError:
+        pass
+    m = re.search(r"(?:p|le|be|^)(9|10|12|14|16)(?:le|be)?$", pix_fmt.lower())
+    if m:
+        return int(m.group(1))
+    return 8 if pix_fmt else None
 
 
 def decide_cadence_from_signals(
@@ -450,6 +472,209 @@ def _analysis_dimensions(width: int, height: int, max_width: int) -> tuple[int, 
     return aw, ah
 
 
+@dataclass(frozen=True)
+class AnalysisFrame:
+    """One decoded frame's timing plus its downscaled analysis raster (no PNG yet)."""
+
+    index: int
+    t_start: float
+    t_end: float
+    analysis_frame: RgbFrame
+
+
+def _seek_args(start_s: float | None, duration_s: float | None) -> tuple[list[str], float]:
+    # Input-side -ss/-t on every pass (identical frames); the decoder restarts
+    # timestamps at 0, so start_s is added back to the PTS.
+    seek: list[str] = []
+    if start_s is not None and start_s > 0:
+        seek += ["-ss", f"{start_s:.3f}"]
+    if duration_s is not None and duration_s > 0:
+        seek += ["-t", f"{duration_s:.3f}"]
+    return seek, (float(start_s) if start_s and start_s > 0 else 0.0)
+
+
+def _stream_rawvideo(cmd: list[str], frame_size: int) -> tuple[list[bytes], str]:
+    """Run ``cmd`` and read its rawvideo stdout one frame at a time.
+
+    Unlike ``subprocess.run(stdout=PIPE)`` this never holds the whole decode in
+    one bytes object (plus its copy): each frame is read, wrapped, and the
+    pipe drained as ffmpeg produces it, so ffmpeg never blocks on a full pipe
+    and the child is killed if the caller is interrupted (desk cancel).
+    """
+    frames: list[bytes] = []
+    with tempfile.NamedTemporaryFile(mode="w+b", prefix="rp_ff_", suffix=".log") as errf:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=errf)
+        try:
+            assert proc.stdout is not None
+            while True:
+                buf = proc.stdout.read(frame_size)
+                if len(buf) < frame_size:
+                    break
+                frames.append(buf)
+            proc.stdout.close()
+            rc = proc.wait()
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        errf.seek(0)
+        stderr_text = errf.read().decode("utf-8", errors="replace")
+    if rc != 0 and not frames:
+        tail = "\n".join(stderr_text.splitlines()[-12:])
+        raise DecodeError(f"command failed ({rc}): {' '.join(cmd[:6])}\n{tail}")
+    return frames, stderr_text
+
+
+def decode_analysis_frames(
+    video_path: Path | str,
+    *,
+    probe: VideoProbe | None = None,
+    cadence: CadenceDecision | None = None,
+    max_frames: int | None = None,
+    analysis_max_width: int = 192,
+    start_s: float | None = None,
+    duration_s: float | None = None,
+) -> list[AnalysisFrame]:
+    """Stream-decode ``video_path`` to small analysis rasters + exact PTS spans.
+
+    One ffmpeg pass; no full-resolution PNG is written. The only per-frame state
+    kept is the ``analysis_max_width``-wide rgb24 raster (~62 KB at 192x108), so
+    memory is independent of the source resolution.
+    """
+    vp = probe or probe_video(video_path)
+    cad = cadence or detect_cadence(vp.path, vp)
+    ffmpeg = _require_bin("ffmpeg")
+    seek, t_offset = _seek_args(start_s, duration_s)
+    # Analysis rasters are always 8-bit rgb24 regardless of the output PNG depth.
+    color_vf = build_color_filter(vp, bit_depth=8)
+    prefix = f"{cad.filter_chain}," if cad.filter_chain else ""
+    aw, ah = _analysis_dimensions(vp.width, vp.height, analysis_max_width)
+    scale_part = "" if (aw == vp.width and ah == vp.height) else f",scale={aw}:{ah}:flags=area"
+    cmd = [
+        ffmpeg, "-hide_banner", "-nostats", *seek, "-i", str(vp.path),
+        "-map", "0:v:0", "-an", "-sn", "-dn",
+        "-fps_mode", cad.fps_mode,
+        "-vf", f"{prefix}showinfo,{color_vf}{scale_part},format=rgb24",
+    ]
+    if max_frames is not None and max_frames > 0:
+        cmd += ["-frames:v", str(max_frames)]
+    cmd += ["-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+    raws, stderr_text = _stream_rawvideo(cmd, aw * ah * 3)
+    n = len(raws)
+    if n == 0:
+        raise DecodeError(f"analysis decode produced 0 frames for {vp.path}")
+    pts_times = [t_offset + float(m.group(1)) for m in _SHOWINFO_PTS_RE.finditer(stderr_text)]
+
+    nom_fps = vp.avg_frame_rate or vp.r_frame_rate or 24.0
+    if cad.mode == "ivtc_lgpl":
+        nom_fps = nom_fps * 0.8
+    default_step = 1.0 / max(nom_fps, 1.0)
+    # Reconcile PTS timestamps -> guaranteed strictly monotonic t_start < t_end.
+    if len(pts_times) < n:
+        base_t = pts_times[-1] if pts_times else 0.0
+        for idx in range(len(pts_times), n):
+            pts_times.append(base_t + (idx - len(pts_times) + 1) * default_step)
+
+    out: list[AnalysisFrame] = []
+    for idx in range(n):
+        t_start = max(0.0, float(pts_times[idx]))
+        if idx + 1 < n and pts_times[idx + 1] > t_start + 1e-6:
+            t_end = float(pts_times[idx + 1])
+        else:
+            t_end = t_start + default_step
+        out.append(
+            AnalysisFrame(
+                index=idx,
+                t_start=t_start,
+                t_end=t_end,
+                analysis_frame=RgbFrame(width=aw, height=ah, rgb=raws[idx]),
+            )
+        )
+    return out
+
+
+def _select_expr(indices: Sequence[int]) -> str:
+    """``select`` expression matching frame numbers ``indices`` (runs -> ``between``)."""
+    runs: list[tuple[int, int]] = []
+    for i in sorted(set(indices)):
+        if runs and i == runs[-1][1] + 1:
+            runs[-1] = (runs[-1][0], i)
+        else:
+            runs.append((i, i))
+    terms = [f"eq(n\\,{a})" if a == b else f"between(n\\,{a}\\,{b})" for a, b in runs]
+    return "+".join(terms)
+
+
+_MAX_SELECT_CHARS = 60_000  # keep each argv element far below the 128 KiB limit
+
+
+def write_selected_frames(
+    video_path: Path | str,
+    frames_dir: Path | str,
+    indices: Sequence[int],
+    *,
+    probe: VideoProbe | None = None,
+    cadence: CadenceDecision | None = None,
+    bit_depth: int = 8,
+    start_s: float | None = None,
+    duration_s: float | None = None,
+) -> dict[int, Path]:
+    """Write full-resolution PNGs for ONLY the decoded-frame ``indices``.
+
+    ``indices`` are positions in the same frame sequence
+    :func:`decode_analysis_frames` returned for the same range/cadence. Files are
+    named ``frame_{index + 1:06d}.png``. Returns ``{index: path}``.
+    """
+    wanted = sorted(set(int(i) for i in indices))
+    out_dir = Path(frames_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if not wanted:
+        return {}
+    vp = probe or probe_video(video_path)
+    cad = cadence or detect_cadence(vp.path, vp)
+    ffmpeg = _require_bin("ffmpeg")
+    seek, _ = _seek_args(start_s, duration_s)
+    color_vf = build_color_filter(vp, bit_depth=bit_depth)
+    prefix = f"{cad.filter_chain}," if cad.filter_chain else ""
+
+    # Split very long selections so one argv element stays small.
+    batches: list[list[int]] = [[]]
+    for i in wanted:
+        batches[-1].append(i)
+        if len(_select_expr(batches[-1])) > _MAX_SELECT_CHARS:
+            batches.append([])
+    if not batches[-1]:
+        batches.pop()
+
+    written: dict[int, Path] = {}
+    tmp_dir = out_dir / ".select_tmp"
+    for batch in batches:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        tmp_dir.mkdir(parents=True)
+        vf = f"{prefix}select='{_select_expr(batch)}',{color_vf}"
+        cmd = [
+            ffmpeg, "-hide_banner", "-nostats", "-v", "error", "-y", *seek, "-i", str(vp.path),
+            "-map", "0:v:0", "-an", "-sn", "-dn",
+            "-fps_mode", "passthrough",
+            "-vf", vf,
+            "-frames:v", str(len(batch)),
+            "-compression_level", "3",
+            str(tmp_dir / "k_%06d.png"),
+        ]
+        _run_capture_stderr(cmd, check=True)
+        produced = sorted(tmp_dir.glob("k_*.png"))
+        if len(produced) != len(batch):
+            raise DecodeError(
+                f"selected-frame pass wrote {len(produced)} PNGs, expected {len(batch)} for {vp.path}"
+            )
+        for idx, src in zip(batch, produced, strict=True):
+            dst = out_dir / f"frame_{idx + 1:06d}.png"
+            src.replace(dst)
+            written[idx] = dst
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    return written
+
+
 def decode_video_frames(
     video_path: Path | str,
     frames_dir: Path | str,
@@ -462,123 +687,26 @@ def decode_video_frames(
     start_s: float | None = None,
     duration_s: float | None = None,
 ) -> list[DecodedFrameMeta]:
-    """Decode ``video_path`` to PNG frames + fast analysis rasters with exact PTS spans.
+    """Decode every frame to a full-resolution PNG plus an analysis raster.
 
-    Writes full-resolution PNGs under ``frames_dir`` (``frame_000001.png``, ...)
-    and streams an in-memory ``rgb24`` analysis proxy (exact pixels if
-    ``width <= analysis_max_width``) so downstream SBD/quality/dedup runs fast
-    even on 1080p/4K episodes.
+    Compatibility wrapper (writes ALL frames). The extractor itself uses
+    :func:`decode_analysis_frames` + :func:`write_selected_frames` so only kept
+    frames are ever written.
     """
     vp = probe or probe_video(video_path)
     cad = cadence or detect_cadence(vp.path, vp)
-    out_dir = Path(frames_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    ffmpeg = _require_bin("ffmpeg")
-    # Optional range: input-side -ss/-t on both passes (identical frames); the
-    # decoder restarts timestamps at 0, so start_s is added back to the PTS.
-    seek: list[str] = []
-    if start_s is not None and start_s > 0:
-        seek += ["-ss", f"{start_s:.3f}"]
-    if duration_s is not None and duration_s > 0:
-        seek += ["-t", f"{duration_s:.3f}"]
-    t_offset = float(start_s) if start_s and start_s > 0 else 0.0
-
-    color_vf = build_color_filter(vp, bit_depth=bit_depth)
-    prefix = f"{cad.filter_chain}," if cad.filter_chain else ""
-    png_vf = f"{prefix}{color_vf},showinfo"
-
-    png_pattern = str(out_dir / "frame_%06d.png")
-    cmd_png = [
-        ffmpeg,
-        "-hide_banner",
-        "-y",
-        *seek,
-        "-i",
-        str(vp.path),
-        "-map",
-        "0:v:0",
-        "-an",
-        "-sn",
-        "-dn",
-        "-fps_mode",
-        cad.fps_mode,
-        "-vf",
-        png_vf,
-    ]
-    if max_frames is not None and max_frames > 0:
-        cmd_png += ["-frames:v", str(max_frames)]
-    cmd_png += ["-compression_level", "3", png_pattern]
-
-    _, _, stderr_text = _run_capture_stderr(cmd_png, check=True)
-    pts_times = [t_offset + float(m.group(1)) for m in _SHOWINFO_PTS_RE.finditer(stderr_text)]
-    png_files = sorted(out_dir.glob("frame_*.png"))
-    if not png_files:
-        raise DecodeError(f"ffmpeg produced no PNG frames for {vp.path}")
-
-    # Fast second pass for compact analysis rasters (identical cadence & frame count).
-    aw, ah = _analysis_dimensions(vp.width, vp.height, analysis_max_width)
-    scale_part = "" if (aw == vp.width and ah == vp.height) else f",scale={aw}:{ah}:flags=area"
-    # Always 8-bit rgb24 for analysis rasters even if output PNGs are 16-bit.
-    analysis_color_vf = (
-        color_vf if bit_depth == 8 else build_color_filter(vp, bit_depth=8)
+    frames = decode_analysis_frames(
+        video_path, probe=vp, cadence=cad, max_frames=max_frames,
+        analysis_max_width=analysis_max_width, start_s=start_s, duration_s=duration_s,
     )
-    analysis_vf = f"{prefix}{analysis_color_vf}{scale_part},format=rgb24"
-    cmd_raw = [
-        ffmpeg,
-        "-hide_banner",
-        "-v",
-        "error",
-        *seek,
-        "-i",
-        str(vp.path),
-        "-map",
-        "0:v:0",
-        "-an",
-        "-sn",
-        "-dn",
-        "-fps_mode",
-        cad.fps_mode,
-        "-vf",
-        analysis_vf,
-    ]
-    if max_frames is not None and max_frames > 0:
-        cmd_raw += ["-frames:v", str(max_frames)]
-    cmd_raw += ["-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
-
-    _, raw_bytes, _ = _run_capture_stderr(cmd_raw, check=True)
-    frame_size = aw * ah * 3
-    raw_count = len(raw_bytes) // frame_size
-
-    n = min(len(png_files), raw_count)
-    if n == 0:
-        raise DecodeError(f"analysis decode produced 0 frames for {vp.path}")
-
-    nom_fps = vp.avg_frame_rate or vp.r_frame_rate or 24.0
-    if cad.mode == "ivtc_lgpl":
-        nom_fps = nom_fps * 0.8
-    default_step = 1.0 / max(nom_fps, 1.0)
-
-    # Reconcile PTS timestamps -> guaranteed strictly monotonic t_start < t_end.
-    if len(pts_times) < n:
-        base_t = pts_times[-1] if pts_times else 0.0
-        for idx in range(len(pts_times), n):
-            pts_times.append(base_t + (idx - len(pts_times) + 1) * default_step)
-
-    out: list[DecodedFrameMeta] = []
-    for idx in range(n):
-        t_start = max(0.0, float(pts_times[idx]))
-        if idx + 1 < n and pts_times[idx + 1] > t_start + 1e-6:
-            t_end = float(pts_times[idx + 1])
-        else:
-            t_end = t_start + default_step
-        chunk = raw_bytes[idx * frame_size : (idx + 1) * frame_size]
-        out.append(
-            DecodedFrameMeta(
-                index=idx,
-                t_start=t_start,
-                t_end=t_end,
-                png_path=png_files[idx],
-                analysis_frame=RgbFrame(width=aw, height=ah, rgb=chunk),
-            )
+    paths = write_selected_frames(
+        video_path, frames_dir, [f.index for f in frames], probe=vp, cadence=cad,
+        bit_depth=bit_depth, start_s=start_s, duration_s=duration_s,
+    )
+    return [
+        DecodedFrameMeta(
+            index=f.index, t_start=f.t_start, t_end=f.t_end,
+            png_path=paths[f.index], analysis_frame=f.analysis_frame,
         )
-    return out
+        for f in frames
+    ]

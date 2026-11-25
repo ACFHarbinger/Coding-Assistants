@@ -107,6 +107,127 @@ def _effective_lumas(
     return lp, lc
 
 
+
+def _integral(a: "_np.ndarray") -> "_np.ndarray":
+    """Zero-padded 2-D summed-area table (``(h + 1, w + 1)``) of ``a``."""
+    dtype = _np.float64 if a.dtype.kind == "f" else _np.int64
+    out = _np.zeros((a.shape[0] + 1, a.shape[1] + 1), dtype=dtype)
+    out[1:, 1:] = a.cumsum(axis=0, dtype=dtype).cumsum(axis=1, dtype=dtype)
+    return out
+
+
+def _grid_block_max(
+    integral: "_np.ndarray",
+    bounds: tuple[int, int, int, int],
+    block: int,
+    stride: int,
+    *,
+    min_dim: int,
+    min_cnt: int,
+) -> float:
+    """Max block-mean over ``block``-sized windows placed every ``stride`` px in ``bounds``.
+
+    Windows are clipped to the bounds; a window thinner than ``min_dim`` or with
+    fewer than ``min_cnt`` pixels is skipped (same rules as the scalar loops).
+    """
+    x0, y0, x1, y1 = bounds
+    ys = _np.arange(y0, y1, stride)
+    xs = _np.arange(x0, x1, stride)
+    if ys.size == 0 or xs.size == 0:
+        return 0.0
+    ye = _np.minimum(ys + block, y1)
+    xe = _np.minimum(xs + block, x1)
+    yk = (ye - ys) >= min_dim
+    xk = (xe - xs) >= min_dim
+    ys, ye, xs, xe = ys[yk], ye[yk], xs[xk], xe[xk]
+    if ys.size == 0 or xs.size == 0:
+        return 0.0
+    tot = (
+        integral[_np.ix_(ye, xe)]
+        - integral[_np.ix_(ys, xe)]
+        - integral[_np.ix_(ye, xs)]
+        + integral[_np.ix_(ys, xs)]
+    )
+    cnt = (ye - ys)[:, None] * (xe - xs)[None, :]
+    ok = cnt >= min_cnt
+    if not ok.any():
+        return 0.0
+    return float(max(0.0, (tot[ok] / cnt[ok]).max()))
+
+
+def _bilinear_np(
+    lp_a: "_np.ndarray", w: int, h: int, fx: "_np.ndarray", fy: "_np.ndarray"
+) -> "_np.ndarray":
+    """Vectorised :func:`bilinear_sample_luma` (edge clamped), ``lp_a`` is ``(h, w)`` float."""
+    fxc = _np.clip(fx, 0.0, w - 1.0)
+    fyc = _np.clip(fy, 0.0, h - 1.0)
+    x0 = _np.minimum(fxc.astype(_np.int64), w - 1)
+    y0 = _np.minimum(fyc.astype(_np.int64), h - 1)
+    x1 = _np.minimum(x0 + 1, w - 1)
+    y1 = _np.minimum(y0 + 1, h - 1)
+    wx = fxc - x0
+    wy = fyc - y0
+    v00 = lp_a[y0, x0]
+    v10 = lp_a[y0, x1]
+    v01 = lp_a[y1, x0]
+    v11 = lp_a[y1, x1]
+    top = v00 + (v10 - v00) * wx
+    bot = v01 + (v11 - v01) * wx
+    return top + (bot - top) * wy
+
+
+def _dual_error_map_np(
+    lp: Sequence[int],
+    lc: Sequence[int],
+    w: int,
+    h: int,
+    region: tuple[int, int, int, int],
+    step: "CameraStep",
+) -> "_np.ndarray":
+    """Per-pixel ``min(static_cel, camera_warped_bg)`` residual over ``region``.
+
+    Same model as the scalar loop in :func:`_dual_model_block_max`: both models
+    get a ±1 px jitter tolerance (3x3 for the static cel, 8 bilinear taps for the
+    camera warp) that is only searched when the plain residual exceeds 4.
+    """
+    rx0, ry0, rx1, ry1 = region
+    lp_a = _np.asarray(lp, dtype=_np.float64).reshape(h, w)
+    lc_a = _np.asarray(lc, dtype=_np.float64).reshape(h, w)
+    c = lc_a[ry0:ry1, rx0:rx1]
+    e_stat = _np.abs(c - lp_a[ry0:ry1, rx0:rx1])
+    need = e_stat > 4
+    if step.is_moving and need.any():
+        pad = _np.pad(lp_a, 1, mode="edge")
+        best = e_stat.copy()
+        for oy in (-1, 0, 1):
+            for ox in (-1, 0, 1):
+                nb = pad[1 + ry0 + oy : 1 + ry1 + oy, 1 + rx0 + ox : 1 + rx1 + ox]
+                best = _np.minimum(best, _np.abs(c - nb))
+        e_stat = _np.where(need, best, e_stat)
+    if not step.is_moving:
+        return e_stat
+    cx = (w - 1) / 2.0
+    cy = (h - 1) / 2.0
+    inv_s = 1.0 / step.rel_scale
+    gy, gx = _np.mgrid[ry0:ry1, rx0:rx1]
+    px = cx + (gx - cx) * inv_s + step.tx
+    py = cy + (gy - cy) * inv_s + step.ty
+    e_cam = _np.abs(c - _bilinear_np(lp_a, w, h, px, py))
+    jit = e_cam > 4.0
+    if jit.any():
+        jy, jx = _np.nonzero(jit)
+        pxj, pyj, cj = px[jit], py[jit], c[jit]
+        bestj = e_cam[jit]
+        for oy in (-1.0, 0.0, 1.0):
+            for ox in (-1.0, 0.0, 1.0):
+                if ox == 0.0 and oy == 0.0:
+                    continue
+                bestj = _np.minimum(bestj, _np.abs(cj - _bilinear_np(lp_a, w, h, pxj + ox, pyj + oy)))
+        e_cam = e_cam.copy()
+        e_cam[jy, jx] = bestj
+    return _np.minimum(e_stat, e_cam)
+
+
 def _block_max_mad(
     lp: Sequence[int],
     lc: Sequence[int],
@@ -115,6 +236,12 @@ def _block_max_mad(
     block: int,
 ) -> float:
     x0, y0, x1, y1 = bounds
+    if _np is not None:
+        h = len(lp) // w
+        diff = _np.abs(
+            _np.asarray(lc, dtype=_np.int64).reshape(h, w) - _np.asarray(lp, dtype=_np.int64).reshape(h, w)
+        )
+        return _grid_block_max(_integral(diff), bounds, block, block, min_dim=1, min_cnt=4)
     best = 0.0
     for by in range(y0, y1, block):
         by1 = min(y1, by + block)
@@ -150,24 +277,41 @@ def _estimate_motion_on_lumas(
     if x1 <= x0 + 4 or y1 <= y0 + 4:
         return CameraStep(0.0, 0.0, 1.0, 0.0, 0.0, False)
 
-    active: list[tuple[int, int, int]] = []
-    total_edges = 0
-    moving_edges = 0
-    for y in range(y0, y1):
-        row = y * w
-        for x in range(x0, x1):
-            c = lc[row + x]
-            p = lp[row + x]
-            d = abs(c - p)
-            g = abs(lc[row + x + 1] - lc[row + x - 1]) + abs(
-                lc[(y + 1) * w + x] - lc[(y - 1) * w + x]
-            )
-            if g >= 20:
-                total_edges += 1
+    if _np is not None:
+        lc_a = _np.asarray(lc, dtype=_np.int64).reshape(h, w)
+        lp_i = _np.asarray(lp, dtype=_np.int64).reshape(h, w)
+        d_a = _np.abs(lc_a - lp_i)[y0:y1, x0:x1]
+        g_a = (
+            _np.abs(lc_a[y0:y1, x0 + 1 : x1 + 1] - lc_a[y0:y1, x0 - 1 : x1 - 1])
+            + _np.abs(lc_a[y0 + 1 : y1 + 1, x0:x1] - lc_a[y0 - 1 : y1 - 1, x0:x1])
+        )
+        edge = g_a >= 20
+        act = d_a >= active_thresh
+        total_edges = int(edge.sum())
+        moving_edges = int((edge & act).sum())
+        ays, axs = _np.nonzero(act)
+        ays = ays + y0
+        axs = axs + x0
+        active = list(zip(axs.tolist(), ays.tolist(), lc_a[ays, axs].tolist(), strict=True))
+    else:
+        active = []
+        total_edges = 0
+        moving_edges = 0
+        for y in range(y0, y1):
+            row = y * w
+            for x in range(x0, x1):
+                c = lc[row + x]
+                p = lp[row + x]
+                d = abs(c - p)
+                g = abs(lc[row + x + 1] - lc[row + x - 1]) + abs(
+                    lc[(y + 1) * w + x] - lc[(y - 1) * w + x]
+                )
+                if g >= 20:
+                    total_edges += 1
+                    if d >= active_thresh:
+                        moving_edges += 1
                 if d >= active_thresh:
-                    moving_edges += 1
-            if d >= active_thresh:
-                active.append((x, y, c))
+                    active.append((x, y, c))
 
     if len(active) < 8:
         return CameraStep(0.0, 0.0, 1.0, 0.0, 0.0, False)
@@ -208,6 +352,43 @@ def _estimate_motion_on_lumas(
             sample = top + (bot - top) * wy
             return float(_np.minimum(_np.abs(c_ok - sample), tau).sum()) / cnt
 
+        def _eval_batch(
+            txs: list[float], tys: list[float], rel_scale: float = 1.0
+        ) -> "_np.ndarray":
+            """:func:`_eval` for many ``(tx, ty)`` candidates at once (same math)."""
+            inv_s = 1.0 / rel_scale
+            tx_a = _np.asarray(txs, dtype=_np.float64)[:, None]
+            ty_a = _np.asarray(tys, dtype=_np.float64)[:, None]
+            px = cx + (ax[None, :] - cx) * inv_s + tx_a
+            py = cy + (ay[None, :] - cy) * inv_s + ty_a
+            ok = (px >= 0.0) & (px <= w - 1) & (py >= 0.0) & (py <= h - 1)
+            cnt = ok.sum(axis=1)
+            pxc = _np.where(ok, px, 0.0)
+            pyc = _np.where(ok, py, 0.0)
+            xi = _np.minimum(pxc.astype(_np.int64), max(w - 2, 0))
+            yi = _np.minimum(pyc.astype(_np.int64), max(h - 2, 0))
+            xj = _np.minimum(xi + 1, w - 1)
+            yj = _np.minimum(yi + 1, h - 1)
+            wx = pxc - xi
+            wy = pyc - yi
+            top = lp_a[yi, xi] + (lp_a[yi, xj] - lp_a[yi, xi]) * wx
+            bot = lp_a[yj, xi] + (lp_a[yj, xj] - lp_a[yj, xi]) * wx
+            sample = top + (bot - top) * wy
+            err = _np.where(ok, _np.minimum(_np.abs(ac[None, :] - sample), tau), 0.0).sum(axis=1)
+            return _np.where(cnt >= 4, err / _np.maximum(cnt, 1), 1e9)
+
+        def _eval_int_batch(dxs: list[int], dys: list[int]) -> "_np.ndarray":
+            """:func:`_eval_batch` for whole-pixel shifts (no interpolation needed)."""
+            xs = ax[None, :] + _np.asarray(dxs, dtype=_np.float64)[:, None]
+            ys = ay[None, :] + _np.asarray(dys, dtype=_np.float64)[:, None]
+            ok = (xs >= 0.0) & (xs <= w - 1) & (ys >= 0.0) & (ys <= h - 1)
+            cnt = ok.sum(axis=1)
+            sample = lp_a[
+                _np.where(ok, ys, 0.0).astype(_np.int64), _np.where(ok, xs, 0.0).astype(_np.int64)
+            ]
+            err = _np.where(ok, _np.minimum(_np.abs(ac[None, :] - sample), tau), 0.0).sum(axis=1)
+            return _np.where(cnt >= 4, err / _np.maximum(cnt, 1), 1e9)
+
     else:
 
         def _eval(tx: float, ty: float, rel_scale: float) -> float:
@@ -233,29 +414,55 @@ def _estimate_motion_on_lumas(
     best_ty = 0.0
     best_s = 1.0
     best_err = err_0
-    for dy in range(-max_shift, max_shift + 1):
-        for dx in range(-max_shift, max_shift + 1):
-            if dx == 0 and dy == 0:
-                continue
-            e = _eval(float(dx), float(dy), 1.0)
-            if e < best_err:
-                best_err = e
-                best_tx = float(dx)
-                best_ty = float(dy)
-
-    for step in (0.5, 0.25, 0.125):
-        cur_tx, cur_ty = best_tx, best_ty
-        for oy in (-1, 0, 1):
-            for ox in (-1, 0, 1):
-                if ox == 0 and oy == 0:
+    if _np is not None:
+        cand = [
+            (float(dx), float(dy))
+            for dy in range(-max_shift, max_shift + 1)
+            for dx in range(-max_shift, max_shift + 1)
+            if not (dx == 0 and dy == 0)
+        ]
+        errs = _eval_int_batch([int(c[0]) for c in cand], [int(c[1]) for c in cand])
+        k = int(errs.argmin())  # first minimum == sequential strict-less scan
+        if errs[k] < best_err:
+            best_err = float(errs[k])
+            best_tx, best_ty = cand[k]
+        for step in (0.5, 0.25, 0.125):
+            cur_tx, cur_ty = best_tx, best_ty
+            cand = [
+                (cur_tx + ox * step, cur_ty + oy * step)
+                for oy in (-1, 0, 1)
+                for ox in (-1, 0, 1)
+                if not (ox == 0 and oy == 0)
+            ]
+            errs = _eval_batch([c[0] for c in cand], [c[1] for c in cand])
+            k = int(errs.argmin())
+            if errs[k] < best_err:
+                best_err = float(errs[k])
+                best_tx, best_ty = cand[k]
+    else:
+        for dy in range(-max_shift, max_shift + 1):
+            for dx in range(-max_shift, max_shift + 1):
+                if dx == 0 and dy == 0:
                     continue
-                cand_tx = cur_tx + ox * step
-                cand_ty = cur_ty + oy * step
-                e = _eval(cand_tx, cand_ty, 1.0)
+                e = _eval(float(dx), float(dy), 1.0)
                 if e < best_err:
                     best_err = e
-                    best_tx = cand_tx
-                    best_ty = cand_ty
+                    best_tx = float(dx)
+                    best_ty = float(dy)
+
+        for step in (0.5, 0.25, 0.125):
+            cur_tx, cur_ty = best_tx, best_ty
+            for oy in (-1, 0, 1):
+                for ox in (-1, 0, 1):
+                    if ox == 0 and oy == 0:
+                        continue
+                    cand_tx = cur_tx + ox * step
+                    cand_ty = cur_ty + oy * step
+                    e = _eval(cand_tx, cand_ty, 1.0)
+                    if e < best_err:
+                        best_err = e
+                        best_tx = cand_tx
+                        best_ty = cand_ty
 
     zoom_tx, zoom_ty, zoom_s, zoom_err = best_tx, best_ty, 1.0, best_err
     for base_tx, base_ty in ((0.0, 0.0), (best_tx, best_ty)):
@@ -340,6 +547,19 @@ def _dual_model_block_max(
     best_block = 0.0
     # Use half-block stride so a 5x12 limb change cannot straddle block edges cleanly.
     stride = max(2, block // 2)
+    if _np is not None:
+        if iy1 <= iy0 or ix1 <= ix0:
+            return 0.0
+        err = _dual_error_map_np(lp, lc, w, h, (ix0, iy0, ix1, iy1), step)
+        # Window origins/extents are relative to the error-map region.
+        return _grid_block_max(
+            _integral(err),
+            (0, 0, ix1 - ix0, iy1 - iy0),
+            block,
+            stride,
+            min_dim=max(3, block // 2),
+            min_cnt=6,
+        )
     integral = None
     if _np is not None and not step.is_moving:
         # Static model only: |curr - prev| block sums from an integral image.
@@ -413,6 +633,79 @@ def _dual_model_block_max(
     return best_block
 
 
+# Encode-grain handling. Clean (synthetic / lossless) rasters have a noise floor
+# of ~0, so every constant below is inert for them and the benchmark behaviour is
+# byte-identical; real AV1/HEVC episodes carry grain and slow drift that the
+# fixed constants cannot separate from motion.
+NOISE_GATE_SIGMA = 0.25  # estimated luma sigma at/above which the clip counts as grainy
+NOISE_HOLD_GAIN = 1.5  # hold threshold grows by this many luma levels per sigma
+PAN_MIN_STEP_FRAC = 0.02  # min accumulated camera drift between pan keyframes (frame-width fraction)
+PAN_MIN_STEP_PX = 1.0  # ... and never less than this many analysis pixels
+
+
+def estimate_noise_sigma(frames: Sequence[RgbFrame], *, samples: int = 6) -> float:
+    """Robust luma noise sigma of a clip (0.0 for clean flat-shaded rasters).
+
+    Median absolute residual to the 3x3 local mean, taken over the whole frame
+    (flat cel regions dominate the median, so line-art edges barely bias it),
+    median over up to ``samples`` evenly spaced frames. Returns 0.0 without numpy.
+    """
+    if _np is None or not frames:
+        return 0.0
+    n = len(frames)
+    picks = sorted({round(i * (n - 1) / max(samples - 1, 1)) for i in range(min(samples, n))})
+    sigmas: list[float] = []
+    for k in picks:
+        f = frames[k]
+        h, w = f.height, f.width
+        if h < 8 or w < 8:
+            continue
+        a = _np.asarray(f.luma, dtype=_np.float64).reshape(h, w)
+        pad = _np.pad(a, 1, mode="edge")
+        mean3 = sum(pad[i : i + h, j : j + w] for i in range(3) for j in range(3)) / 9.0
+        res = _np.abs(a - mean3)[1:-1, 1:-1]
+        # residual of a 3x3 mean has std sigma*sqrt(8/9); MAD -> sigma via 0.6745
+        sigmas.append(float(_np.median(res)) / 0.6745 / math.sqrt(8.0 / 9.0))
+    return float(_np.median(sigmas)) if sigmas else 0.0
+
+
+def _thin_pan_drift(decisions: list[DedupDecision], width: int, min_step_frac: float) -> None:
+    """Keep a ``pan_static`` frame only after enough camera drift since the last kept frame.
+
+    Slow drift (a fraction of a pixel per frame) yields dozens of near-identical
+    frames; they add no stitch information. Per-step camera estimates are summed
+    as a vector so noise-driven +/- jitter cancels instead of accumulating.
+    Every non-``pan_static`` kept frame (anchor, pose change, ambiguous) resets
+    the accumulator and is never dropped.
+    """
+    min_px = max(PAN_MIN_STEP_PX, min_step_frac * width)
+    acc_x = acc_y = acc_z = 0.0
+    for i, d in enumerate(decisions):
+        if not d.keep or d.label != "pan_static" or i == 0:
+            if d.keep:
+                acc_x = acc_y = acc_z = 0.0
+            continue
+        acc_x += d.camera_tx
+        acc_y += d.camera_ty
+        acc_z += math.log(max(d.camera_scale, 1e-3))
+        drift = math.hypot(acc_x, acc_y) + abs(acc_z) * (width / 2.0)
+        if drift >= min_px:
+            acc_x = acc_y = acc_z = 0.0
+            continue
+        decisions[i] = DedupDecision(
+            index=d.index,
+            label=d.label,
+            hold_id=d.hold_id,
+            keep=False,
+            camera_tx=d.camera_tx,
+            camera_ty=d.camera_ty,
+            camera_scale=d.camera_scale,
+            static_block_max=d.static_block_max,
+            dual_block_max=d.dual_block_max,
+            reason=d.reason + f"; drift {drift:.2f}px < {min_px:.2f}px since last keyframe",
+        )
+
+
 def classify_shot_frames(
     frames: Sequence[RgbFrame],
     quality: Sequence[QualityAssessment] | None = None,
@@ -422,6 +715,8 @@ def classify_shot_frames(
     pose_change_static_threshold: float = 12.0,
     ambiguous_margin: float = 0.72,
     min_pan_run_frames: int = 2,
+    noise_sigma: float | None = None,
+    pan_min_step_frac: float = PAN_MIN_STEP_FRAC,
 ) -> list[DedupDecision]:
     """Classify every frame of one shot into ``hold`` / ``pan_static`` / ``pose_change`` / ``ambiguous``.
 
@@ -455,6 +750,12 @@ def classify_shot_frames(
         ]
 
     block = 8 if min(frames[0].width, frames[0].height) <= 128 else 16
+
+    sigma = estimate_noise_sigma(frames) if noise_sigma is None else float(noise_sigma)
+    grainy = sigma >= NOISE_GATE_SIGMA
+    if grainy:
+        # Pure grain moves a 16x16 block mean by ~1.1 sigma; keep the hold cut above it.
+        static_hold_threshold = static_hold_threshold + NOISE_HOLD_GAIN * sigma
 
     steps: list[CameraStep] = []
     static_mads: list[float] = []
@@ -642,6 +943,9 @@ def classify_shot_frames(
                         reason=f"near-static hold (block_max={d_mad:.2f})",
                     )
                 )
+
+    if grainy and pan_min_step_frac > 0.0:
+        _thin_pan_drift(decisions, frames[0].width, pan_min_step_frac)
 
     # Guarantee >= min_pan_run_frames kept in any contiguous pan_static run.
     if min_pan_run_frames >= 2:

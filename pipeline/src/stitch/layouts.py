@@ -333,6 +333,10 @@ def render_canvas(
     return LayoutRenderResult(mode="canvas", width=result.width, height=result.height)
 
 
+# Per-block complex working set for the vertical NCC FFTs (~32 MB per array).
+_NCC_BLOCK_BYTES = 32 * 1024 * 1024
+
+
 def _ncc_vertical_strip(roi_luma: np.ndarray, tmpl_luma: np.ndarray) -> tuple[float, float]:
     """Normalized cross-correlation of ``tmpl_luma`` sliding vertically over ``roi_luma``.
 
@@ -352,11 +356,19 @@ def _ncc_vertical_strip(roi_luma: np.ndarray, tmpl_luma: np.ndarray) -> tuple[fl
 
     r = roi_luma.astype(np.float64)
     # Vectorised vertical sliding window via 1D FFT along rows summed across columns.
+    # The per-column spectra are accumulated in column blocks (irfft is linear, so the
+    # sum of block spectra equals the full-width one): a 5000 x 1920 ROI no longer
+    # materialises three ~250 MB complex arrays at once.
     out_len = rh - th + 1
     fft_n = 1 << (rh + th - 1).bit_length()
-    r_fft = np.fft.rfft(r, n=fft_n, axis=0)
-    t_fft = np.fft.rfft(t_zero[::-1, :], n=fft_n, axis=0)
-    num = np.fft.irfft(np.sum(r_fft * t_fft, axis=1), n=fft_n)[th - 1 : th - 1 + out_len]
+    block = max(1, min(tw, _NCC_BLOCK_BYTES // (16 * (fft_n // 2 + 1))))
+    spec = np.zeros(fft_n // 2 + 1, dtype=np.complex128)
+    t_rev = t_zero[::-1, :]
+    for c0 in range(0, tw, block):
+        r_fft = np.fft.rfft(r[:, c0 : c0 + block], n=fft_n, axis=0)
+        t_fft = np.fft.rfft(t_rev[:, c0 : c0 + block], n=fft_n, axis=0)
+        spec += np.sum(r_fft * t_fft, axis=1)
+    num = np.fft.irfft(spec, n=fft_n)[th - 1 : th - 1 + out_len]
 
     # Exact local energy sum(r^2) - (sum(r)^2)/(th*tw) via cumulative row sums.
     row_sum = np.sum(r, axis=1)
@@ -396,20 +408,44 @@ def render_sequential(
     same-scene brightness match, and falls back to direct stacking when no
     overlap is detected (or when ``spacing > 0``).
     """
-    images = [_open_rgb(p) for p in image_paths]
-    target_w = images[0].width
-    arrays = [np.asarray(_scale_to_width(im, target_w), dtype=np.float64) for im in images]
+    first = _open_rgb(image_paths[0])
+    target_w = first.width
 
-    canvas = arrays[0].copy()
-    prev_h = arrays[0].shape[0]
+    def _load(i: int) -> np.ndarray:
+        """One width-normalised image as float32 (only one source image alive at a time)."""
+        im = first if i == 0 else _open_rgb(image_paths[i])
+        arr = np.asarray(_scale_to_width(im, target_w), dtype=np.float32)
+        return arr
 
-    for next_img in arrays[1:]:
-        h_canvas = canvas.shape[0]
+    # The canvas is ONE growable float32 buffer that new images are pasted into,
+    # instead of re-stacking (and re-copying) the whole float64 canvas per image.
+    canvas_buf = np.empty((0, target_w, 3), dtype=np.float32)
+    h_canvas = 0
+
+    def _reserve(rows: int) -> None:
+        nonlocal canvas_buf
+        if rows > canvas_buf.shape[0]:
+            grown = np.empty((max(rows, int(canvas_buf.shape[0] * 1.5)), target_w, 3), dtype=np.float32)
+            grown[:h_canvas] = canvas_buf[:h_canvas]
+            canvas_buf = grown
+
+    arr0 = _load(0)
+    _reserve(arr0.shape[0])
+    canvas_buf[: arr0.shape[0]] = arr0
+    h_canvas = arr0.shape[0]
+    prev_h = arr0.shape[0]
+    del arr0
+
+    for k in range(1, len(image_paths)):
+        next_img = _load(k)
+        canvas = canvas_buf[:h_canvas]  # view; no copy
         h_next = next_img.shape[0]
 
         if spacing > 0:
-            gap = np.full((spacing, target_w, 3), 255.0, dtype=np.float64)
-            canvas = np.vstack([canvas, gap, next_img])
+            _reserve(h_canvas + spacing + h_next)
+            canvas_buf[h_canvas : h_canvas + spacing] = 255.0
+            canvas_buf[h_canvas + spacing : h_canvas + spacing + h_next] = next_img
+            h_canvas += spacing + h_next
             prev_h = h_next
             continue
 
@@ -441,42 +477,61 @@ def render_sequential(
                 cut_b = rs + round(spy_b)
                 if val_b > 0.35 and min_valid_cut <= cut_b < h_canvas and val_b > best_val:
                     best_val, best_cut = val_b, cut_b
+            del c_luma, n_luma
 
         if best_cut is not None:
             final_cut = max(min_valid_cut, min(best_cut, h_canvas - 1))
             overlap_h = h_canvas - final_cut
             blend_h = max(1, min(overlap_h, h_next, 96))
 
-            top_part = canvas[:final_cut]
-            strip_a = canvas[final_cut : final_cut + blend_h].copy()
-            strip_b = next_img[:blend_h].copy()
-            tail_img = next_img[blend_h:].copy()
+            # Only the blend strip and the (<= 300 row) exposure taper are modified;
+            # everything above final_cut stays in place in the buffer.
+            strip_a = canvas[final_cut : final_cut + blend_h].astype(np.float64)
+            strip_b = next_img[:blend_h].astype(np.float64)
+            tail_img = next_img[blend_h:]  # view; copied into the buffer below
 
             # Bounded same-scene exposure compensation (only when delta < 30/channel).
             skip_rows = min(4, max(0, final_cut - 1))
             win = min(48, max(0, final_cut - skip_rows), max(0, h_next - skip_rows))
+            tail_delta: tuple[np.ndarray, int] | None = None
             if win >= 4:
                 ref_a = canvas[final_cut - skip_rows - win : final_cut - skip_rows]
                 ref_b = next_img[skip_rows : skip_rows + win]
-                delta = ref_a.mean(axis=(0, 1)) - ref_b.mean(axis=(0, 1))
+                delta = ref_a.mean(axis=(0, 1), dtype=np.float64) - ref_b.mean(axis=(0, 1), dtype=np.float64)
                 if float(np.abs(delta).max()) < 30.0:
                     ramp = np.linspace(1.0, 0.0, blend_h, dtype=np.float64).reshape(-1, 1, 1)
                     strip_b = strip_b + delta * ramp
                     tail_n = min(tail_img.shape[0], 300)
                     if tail_n > 0:
                         taper = np.linspace(1.0, 0.0, tail_n, dtype=np.float64).reshape(-1, 1, 1)
-                        tail_img[:tail_n] += delta * taper
+                        tail_delta = (delta * taper, tail_n)
 
             t = np.linspace(0.0, 1.0, blend_h, dtype=np.float64)
             alpha = ((1.0 + np.cos(np.pi * t)) / 2.0).reshape(-1, 1, 1)
             blended = strip_a * alpha + np.clip(strip_b, 0.0, 255.0) * (1.0 - alpha)
-            canvas = np.vstack([top_part, blended, tail_img])
+
+            new_h = final_cut + h_next
+            _reserve(new_h)
+            canvas_buf[final_cut : final_cut + blend_h] = blended
+            tail_dst = canvas_buf[final_cut + blend_h : new_h]
+            tail_dst[:] = tail_img
+            if tail_delta is not None:
+                add, tail_n = tail_delta
+                tail_dst[:tail_n] += add.astype(np.float32)
+            h_canvas = new_h
+            del blended, strip_a, strip_b
         else:
-            canvas = np.vstack([canvas, next_img])
+            _reserve(h_canvas + h_next)
+            canvas_buf[h_canvas : h_canvas + h_next] = next_img
+            h_canvas += h_next
 
         prev_h = h_next
+        del next_img
 
-    out_u8 = np.clip(np.rint(canvas), 0, 255).astype(np.uint8)
+    canvas = canvas_buf[:h_canvas]
+    out_u8 = np.empty(canvas.shape, dtype=np.uint8)
+    for r0 in range(0, h_canvas, 512):  # row blocks: no second full-size float temp
+        out_u8[r0 : r0 + 512] = np.clip(np.rint(canvas[r0 : r0 + 512]), 0, 255)
     merged = PilImage.fromarray(out_u8, mode="RGB")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     merged.save(output_path, format="PNG")
@@ -627,13 +682,18 @@ def _render_panorama_asp(
         raise ValueError(f"unknown pan_mode {pan_mode!r}; expected one of {PAN_MODES}")
 
     _emit(emit, 0.25, f"Loading {len(image_paths)} frames for ASP ({pan_mode})")
-    images = [_open_rgb(p) for p in image_paths]
     # Stitcher v0 expects uniform frame dimensions; harmonise if mixed sizes are passed.
-    base_size = images[0].size
-    frames_rgb = [
-        np.asarray(im if im.size == base_size else im.resize(base_size, _RESAMPLE), dtype=np.uint8)
-        for im in images
-    ]
+    # Frames are decoded one at a time straight into uint8 arrays (no PIL list kept).
+    frames_rgb: list[np.ndarray] = []
+    base_size: tuple[int, int] | None = None
+    for p in image_paths:
+        im = _open_rgb(p)
+        if base_size is None:
+            base_size = im.size
+        frames_rgb.append(
+            np.array(im if im.size == base_size else im.resize(base_size, _RESAMPLE), dtype=np.uint8)
+        )
+        im.close()
 
     _emit(emit, 0.50, f"Running ASP stitcher v0 ({pan_mode})")
     out = stitch_frames(frames_rgb, mode=pan_mode, max_skip=max_skip)

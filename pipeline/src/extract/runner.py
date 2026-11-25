@@ -19,9 +19,10 @@ from .dedup import DedupDecision, classify_shot_frames
 from .ffmpeg_decode import (
     CadenceDecision,
     VideoProbe,
-    decode_video_frames,
+    decode_analysis_frames,
     detect_cadence,
     probe_video,
+    write_selected_frames,
 )
 from .image_ops import RgbFrame, compute_dhash_from_luma, from_stitch_image, png_dimensions
 from .quality import QualityAssessment, assess_shot_quality
@@ -30,6 +31,9 @@ from .sbd import ShotSegment, detect_shots
 VIDEO_SUFFIXES = frozenset(
     {".mkv", ".mp4", ".mov", ".webm", ".avi", ".ts", ".m4v", ".ogv"}
 )
+# An unbounded v0 run decodes + analyses every frame of the source; refuse long
+# sources unless the caller bounds the work with a range or a max-frames cap.
+UNBOUNDED_V0_MAX_SECONDS = 120.0
 SCHEMA_EXTRACTOR = "rp-extractor-report@1"
 EXTRACTOR_METHOD = "rp-extract-v0"
 
@@ -58,6 +62,28 @@ class FolderExtractResult:
     videos: tuple[ExtractResult, ...]
     summary_json: Path
     catalog_rows_jsonl: Path
+
+
+class UnboundedExtractError(ValueError):
+    """v0 was asked to analyse a long source with neither a range nor ``max_frames``."""
+
+
+def check_v0_bounded(
+    duration_s: float | None,
+    *,
+    range_ms: Mapping[str, Any] | None,
+    max_frames: int | None,
+    name: str = "source",
+) -> None:
+    """Fail fast (clear message) on an unbounded v0 run over a long source."""
+    if range_ms is not None or (max_frames is not None and max_frames > 0):
+        return
+    if duration_s is not None and duration_s > UNBOUNDED_V0_MAX_SECONDS:
+        raise UnboundedExtractError(
+            f"{name} is {duration_s / 60:.1f} min long: v0 analyses every frame, so set a time "
+            f"range (start/end) or a max frames limit before extracting "
+            f"(sources over {UNBOUNDED_V0_MAX_SECONDS / 60:.0f} min need one of them)."
+        )
 
 
 def _sha256_file(path: Path) -> str:
@@ -170,13 +196,23 @@ def extract_video(
     keep_only_in_catalog: bool = False,
     range_ms: Mapping[str, Any] | None = None,
 ) -> ExtractResult:
-    """Extract frames, shot segments, quality flags, hold labels, and catalog rows from one video."""
+    """Extract frames, shot segments, quality flags, hold labels, and catalog rows from one video.
+
+    Only KEPT frames are written as PNGs (and get catalog rows; dropped frames
+    have ``blob_path: null`` in ``frames.jsonl``), so ``keep_only_in_catalog`` is
+    now always in effect. ``max_frames`` caps how many consecutive frames are
+    decoded/analysed from the start of the range (temporal dedup needs
+    consecutive frames); use a range to analyse a later part. An unbounded call
+    (no range, no ``max_frames``) on a source longer than
+    :data:`UNBOUNDED_V0_MAX_SECONDS` raises :class:`UnboundedExtractError`.
+    """
     vpath = Path(video_path)
     odir = Path(out_dir)
     odir.mkdir(parents=True, exist_ok=True)
     pvid = parent_video_id or _default_parent_video_id(vpath)
 
     probe = probe_video(vpath)
+    check_v0_bounded(probe.duration, range_ms=range_ms, max_frames=max_frames, name=vpath.name)
     cadence = detect_cadence(vpath, probe)
     start_s = duration_s = None
     if range_ms is not None:
@@ -186,12 +222,11 @@ def extract_video(
         if start_ms < 0 or end_ms <= start_ms:
             raise ValueError("range needs 0 <= start_ms < end_ms inside the video")
         start_s, duration_s = start_ms / 1000.0, (end_ms - start_ms) / 1000.0
-    decoded = decode_video_frames(
+    # Pass 1: stream-decode small analysis rasters only (no PNG per frame).
+    decoded = decode_analysis_frames(
         vpath,
-        odir / "frames",
         probe=probe,
         cadence=cadence,
-        bit_depth=bit_depth,
         max_frames=max_frames,
         start_s=start_s,
         duration_s=duration_s,
@@ -235,6 +270,19 @@ def extract_video(
             )
         global_hold_offset += max_local_hold + 1
 
+    # Pass 2: write full-resolution PNGs for the KEPT frames only.
+    kept_idx = [i for i, dd in enumerate(per_frame_dedup) if dd is not None and dd.keep]
+    png_paths = write_selected_frames(
+        vpath,
+        odir / "frames",
+        kept_idx,
+        probe=probe,
+        cadence=cadence,
+        bit_depth=bit_depth,
+        start_s=start_s,
+        duration_s=duration_s,
+    )
+
     frame_records: list[dict[str, Any]] = []
     report_frames: list[dict[str, Any]] = []
     catalog_rows: list[dict[str, Any]] = []
@@ -246,11 +294,13 @@ def extract_video(
         dd = per_frame_dedup[idx]
         assert qa is not None and dd is not None
         flags = list(qa.flags)
+        png_path = png_paths.get(idx)  # None for dropped frames: nothing written
 
         frame_records.append(
             {
                 "index": idx,
                 "parent_video_id": pvid,
+                "t_ms": round(meta.t_start * 1000, 3),
                 "t_start": meta.t_start,
                 "t_end": meta.t_end,
                 "shot_id": per_frame_shot[idx],
@@ -267,7 +317,7 @@ def extract_video(
                 },
                 "reason": dd.reason,
                 "cadence_mode": cadence.mode,
-                "blob_path": str(meta.png_path.resolve()),
+                "blob_path": str(png_path.resolve()) if png_path is not None else None,
             }
         )
         report_frames.append(
@@ -281,9 +331,9 @@ def extract_video(
             }
         )
 
-        if (not keep_only_in_catalog) or dd.keep:
+        if png_path is not None:
             row = _build_catalog_row(
-                png_path=meta.png_path,
+                png_path=png_path,
                 analysis_frame=meta.analysis_frame,
                 parent_video_id=pvid,
                 t_start=meta.t_start,

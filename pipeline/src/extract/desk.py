@@ -29,6 +29,7 @@ from typing import Any
 from .ffmpeg_decode import (
     _SHOWINFO_PTS_RE,
     _require_bin,
+    _select_expr,
     _run_capture_stderr,
     build_color_filter,
     ffmpeg_has_filter,
@@ -61,6 +62,15 @@ EXPORT_FORMATS = ("gif", "mp4")
 
 FORBIDDEN_OUT_PARTS = ("Downloads/Data", "Rogue-Play-Datasets")
 
+# The repo checkout this module lives in (pipeline/src/extract/desk.py -> repo root).
+REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_GAME_DIR = REPO_ROOT / "game"
+
+# Native-size GIFs are huge (62 MB for 8 s of 1080p); GIF width is capped unless
+# the caller explicitly picks a larger size preset.
+GIF_DEFAULT_MAX_WIDTH = 720
+EXPORT_WARN_BYTES = 50 * 1024 * 1024
+
 
 class DeskExtractError(ValueError):
     """A desk extractor call has invalid params or a failed subprocess."""
@@ -79,9 +89,11 @@ def _check_out_dir(out_dir: Path, *, source: Path | None = None) -> Path:
             raise DeskExtractError("out_dir may not be under Rogue-Play-Datasets")
         if part == "Downloads" and i + 1 < len(parts) and parts[i + 1] == "Data":
             raise DeskExtractError("out_dir may not be under ~/Downloads/Data")
-    if resolved.name == "game":
-        # The desk never writes into the repo's game/ tree.
-        raise DeskExtractError("out_dir may not be the repo game/ directory")
+    # The desk never writes into the repo's game/ tree (the repo's own game/,
+    # resolved from this file's location, or anything inside it) nor into any
+    # directory literally named game.
+    if resolved.name == "game" or resolved == REPO_GAME_DIR or REPO_GAME_DIR in resolved.parents:
+        raise DeskExtractError("out_dir may not be the repo game/ directory or inside it")
     if source is not None:
         # #206 read-only sources: never write inside the source (or read the
         # source out of an output tree that contains it).
@@ -143,7 +155,9 @@ def _probe_file(src: Path) -> dict[str, Any]:
         "r_frame_rate": vp.r_frame_rate,
         "duration_ms": int(vp.duration * 1000) if vp.duration else None,
         "duration_seconds": vp.duration,
-        "codec": None,
+        "codec": vp.codec_name,
+        "profile": vp.profile,
+        "bit_depth": vp.bit_depth,
         "pix_fmt": vp.pix_fmt,
         "color_space": vp.color_space,
         "field_order": vp.field_order,
@@ -248,6 +262,12 @@ def export_range(
         if end_ms <= start_ms:
             raise DeskExtractError("range is outside the video duration")
     scale = scale_filter_for(size, vertical)
+    width_cap: int | None = None
+    if format == "gif" and scale is None:
+        # Native/Player GIFs keep the source width, which balloons (62 MB for 8 s
+        # of 1080p). Cap at 720 px unless a larger preset was picked explicitly.
+        width_cap = GIF_DEFAULT_MAX_WIDTH
+        scale = f"scale='min({width_cap},iw)':-2:flags=lanczos"
     out = _check_out_dir(Path(out_dir), source=src) if out_dir is not None else data_root() / "extract" / "exports"
     out.mkdir(parents=True, exist_ok=True)
     out_path = out / f"{src.stem}_{int(start_ms)}ms_{int(end_ms)}ms.{format}"
@@ -283,7 +303,8 @@ def export_range(
         palette_path.unlink(missing_ok=True)
     if not out_path.is_file():
         raise DeskExtractError(f"ffmpeg produced no {format} for {src}")
-    return {
+    size_bytes = out_path.stat().st_size
+    result: dict[str, Any] = {
         "written": True,
         "output_path": str(out_path),
         "format": format,
@@ -293,7 +314,16 @@ def export_range(
         "size": size,
         "vertical": bool(vertical),
         "muted": True,
+        "size_bytes": size_bytes,
+        "width_cap": width_cap,
     }
+    if size_bytes > EXPORT_WARN_BYTES:
+        result["warning"] = (
+            f"{format.upper()} output is {size_bytes / (1024 * 1024):.0f} MB (over "
+            f"{EXPORT_WARN_BYTES // (1024 * 1024)} MB): shorten the range, lower the FPS or "
+            f"pick a smaller size{' (MP4 is far smaller than GIF)' if format == 'gif' else ''}."
+        )
+    return result
 
 
 def _smart_vf(mode: str, *, interval: int, scene_threshold: float) -> tuple[str, str]:
@@ -316,6 +346,13 @@ def _smart_vf(mode: str, *, interval: int, scene_threshold: float) -> tuple[str,
         # mpdecimate is GPL-2.0+; LGPL-only ffmpeg builds fall back to decimate.
         return "decimate,showinfo,setpts=N/FRAME_RATE/TB", "mpdecimate:decimate-fallback"
     raise DeskExtractError(f"unknown mode {mode!r}")
+
+
+def _even_picks(total: int, count: int) -> list[int]:
+    """``count`` indices spread evenly over ``range(total)`` (first and last included)."""
+    if count <= 1:
+        return [0]
+    return sorted({round(i * (total - 1) / (count - 1)) for i in range(count)})
 
 
 def extract_frames_smart(
@@ -365,8 +402,26 @@ def extract_frames_smart(
     # times; add the range start back to get source times.
     t_offset = (clamped[0] / 1000.0) if clamped else 0.0
 
+    ffmpeg_bin = _require_bin("ffmpeg")
+    if max_frames is not None and max_frames > 0:
+        # Pass 1 (no PNGs): count what the selector keeps. If that exceeds the
+        # cap, sample it evenly across the WHOLE range (stride) instead of
+        # cutting the later part off, and let pass 2 write only those frames.
+        _, _, count_log = _run_capture_stderr(
+            [ffmpeg_bin, "-hide_banner", "-nostats", "-y", *seek, "-i", str(vpath),
+             "-map", "0:v:0", "-an", "-sn", "-dn", "-vf", vf_smart, "-f", "null", "-"],
+            check=True,
+        )
+        n_selected = len(_SHOWINFO_PTS_RE.findall(count_log))
+        if n_selected > max_frames:
+            picks = _even_picks(n_selected, max_frames)
+            sampled = (
+                f"{vf_smart.split(',showinfo')[0]},select='{_select_expr(picks)}',"
+                f"showinfo,setpts=N/FRAME_RATE/TB"
+            )
+            vf = ",".join(p for p in (sampled, scale, build_color_filter(vp, bit_depth=bit_depth)) if p)
     cmd = [
-        _require_bin("ffmpeg"), "-hide_banner", "-y", *seek, "-i", str(vpath),
+        ffmpeg_bin, "-hide_banner", "-y", *seek, "-i", str(vpath),
         "-map", "0:v:0", "-an", "-sn", "-dn",
         "-vf", vf,
     ]

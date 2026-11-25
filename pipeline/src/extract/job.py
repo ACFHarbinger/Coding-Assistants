@@ -53,7 +53,8 @@ from .desk import (
     SIZE_PRESETS,
     DeskExtractError,
 )
-from .runner import extract_video
+from .ffmpeg_decode import DecodeError, probe_video
+from .runner import UnboundedExtractError, check_v0_bounded, extract_video
 
 Emit = Callable[[float, str], None]
 
@@ -150,6 +151,18 @@ def _validate(params: Mapping[str, Any]) -> dict[str, Any]:
         start_ms, end_ms = int(range_ms.get("start_ms", 0)), int(range_ms.get("end_ms", 0))
         if start_ms < 0 or end_ms <= start_ms:
             raise ExtractJobError("params: range needs 0 <= start_ms < end_ms")
+    if mode == "v0" and range_ms is None and max_frames is None:
+        # Fail fast, before any output dir exists: unbounded v0 over a long source.
+        probe_targets = [source] if source.is_file() else desk._video_files(source)
+        for target in probe_targets:
+            try:
+                dur = probe_video(target, sample_frames=0).duration
+            except DecodeError:
+                continue  # unreadable files fail later with the real decode error
+            try:
+                check_v0_bounded(dur, range_ms=None, max_frames=None, name=target.name)
+            except UnboundedExtractError as exc:
+                raise ExtractJobError(f"params: {exc}") from exc
     out_dir = params.get("out_dir")
     if out_dir:
         try:

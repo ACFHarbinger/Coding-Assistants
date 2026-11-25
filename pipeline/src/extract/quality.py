@@ -17,6 +17,11 @@ from dataclasses import dataclass
 
 from .image_ops import RgbFrame
 
+try:  # optional accelerator; the stdlib scalar paths are the fallback
+    import numpy as _np
+except ImportError:  # pragma: no cover
+    _np = None
+
 QUALITY_FLAGS = ("blur", "border", "subtitle")
 
 
@@ -36,6 +41,11 @@ def detect_fade(frame: RgbFrame) -> bool:
     n = len(luma)
     if n == 0:
         return False
+    if _np is not None:
+        arr = _np.asarray(luma, dtype=_np.int64)
+        mean = int(arr.sum()) / n
+        std = math.sqrt(float(((arr - mean) ** 2).sum()) / n)
+        return std <= 6.0 and (mean <= 14.0 or mean >= 242.0)
     mean = sum(luma) / n
     var = sum((v - mean) ** 2 for v in luma) / n
     std = math.sqrt(var)
@@ -206,6 +216,24 @@ def edge_sharpness(
     x1 = min(w - 1, w - right_b - 1)
     if y1 <= y0 or x1 <= x0:
         return 0.0, 0
+
+    if _np is not None:
+        a = _np.asarray(luma, dtype=_np.int64).reshape(h, w)
+        c = a[y0:y1, x0:x1]
+        l_ = a[y0:y1, x0 - 1 : x1 - 1]
+        r_ = a[y0:y1, x0 + 1 : x1 + 1]
+        u_ = a[y0 - 1 : y1 - 1, x0:x1]
+        d_ = a[y0 + 1 : y1 + 1, x0:x1]
+        grad = _np.abs(r_ - l_) + _np.abs(d_ - u_)
+        edge = grad >= 24
+        count = int(edge.sum())
+        if count == 0:
+            return 0.0, 0
+        lap = _np.abs(4 * c - l_ - r_ - u_ - d_)
+        mean_lap = int(lap[edge].sum()) / float(count)
+        mean_grad = int(grad[edge].sum()) / float(count)
+        ratio = mean_lap / max(mean_grad, 1.0)
+        return mean_lap * (0.5 + 0.5 * min(ratio, 2.0)), count
 
     lap_values: list[int] = []
     grad_values: list[int] = []
