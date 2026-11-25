@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex art-lab review concepts (2026-11-25): five v3 commander sheets with prompts, enlarged review crops and provisional notes in `game/art/concepts/stage-4-final-boss/codex/boss-sheets-commanders-v3/`. Owner liked the designs; no canon or shipping selection is implied. No files held after handoff.
+
 - Codex art-lab issue #193 (2026-11-25): five Annex level-one backdrop concepts for owner review under `game/art/concepts/annex/codex-issue-193/`. Four T0 wings and a proposed T1 Parlour mood variant; the independently generated Parlour images have different layouts. No keeper selected and no files held after handoff.
 
 - Codex art-lab review concepts (2026-11-25): five Stage 4 commander sheets with women soldiers under `game/art/concepts/stage-4-final-boss/codex/women-soldiers/`. These are design proposals for review, with no shipping selection. No files held after handoff.
