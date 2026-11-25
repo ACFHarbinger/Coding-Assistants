@@ -10,7 +10,7 @@
 >
 > **Owner decisions this file records, and does not reopen:** explicit adult content is allowed in the Steam/PC base game (2026-11-12); one rest node per stage heals one third of max HP **[H]** (2026-11-10); a stage may have more than one elite, and **Dr. Verity Nightshade** is a random elite encounter (2026-11-12); Allure starts at 0 in every encounter, is a mutual duel meter, uses Composure / Neutral / Abandon bands, and emits Climax at 10 (`game/docs/rules-v0.md` §7–§8); energy banking is reserved for an artifact or relic (rules-v0 Q2). **Owner, 2026-11-13:** every run gets Thalassa's free warning, "I only ever saw one of them," at the stage-1 fight; after her defeat, a post-exam field note tells the capture before stage 3; Scarlett's barks are extra, not a gate. **Owner, 2026-11-13 (elites and later stages):** the Rose-Halo Prelate and Dr. Verity Nightshade can appear as elites after stage 1. How a later-stage roll is made stays open in §3. **Owner, 2026-11-13 (age range):** every character, enemies included, is 18–60. Existing character ages in this file stay. **Owner, 2026-11-18:** encounters may place 1–4 bodies; bosses may rotate per stage (the Circlet Guard rotates with Aster on stage 2); elites may be three pre-placed bodies, with nothing summoned; the Rose-Halo Prelate is 33; the human half of the Latch Pair is the Graft-Pavise Warden (renamed from Warder). Each run picks Aster or the Circlet Guard at random for stage 2; the Guard are Quicksilver Gallery officers. The Necromancer appears on stage 3.
 
-> **Owner decisions 2026-11-24 (home hub; recorded here, not reopened).** **Supersedes** the 2026-11-12 base-game wording above for Steam: T1 ships in the Steam base game, T2 ships as a separate Steam DLC depot, with an off-Steam uncensored backup; scenes are layered slots (mandatory T1 layer plus optional T2 overlay), see [`game_design_document.md`](game_design_document.md) §4 and [`docs/planning/home-base-and-romance-spec-v0.md`](../planning/home-base-and-romance-spec-v0.md) §5.2. The squad's persistent home is **The Annex** (GDD §3.3; "camp" in older text means the Annex). Two persistent hub currencies, **Annex Scrip** (points, win or loss) and **Exam Seals** (wins, for Ascension), are separate from the run-only Conservatory marks of §5.4. Hub save data is `rp-profile@1` (`game/src/cpp/rules_core/profile.hpp`). *(Fixes 4 and 6.)*
+> **Owner decisions 2026-11-24 (home hub; recorded here, not reopened).** **Supersedes** the 2026-11-12 base-game wording above for Steam: T1 ships in the Steam base game, T2 ships as a separate Steam DLC depot, with an off-Steam uncensored backup; scenes are layered slots (mandatory T1 layer plus optional T2 overlay), see [`game_design_document.md`](game_design_document.md) §4 and [`docs/planning/home-base-and-romance-spec-v0.md`](../planning/home-base-and-romance-spec-v0.md) §5.2. The squad's persistent home is **The Annex** (GDD §3.3; "camp" in older text means the Annex). Two persistent hub currencies, **Annex Scrip** (points, win or loss) and **Exam Seals** (wins, for Ascension), are separate from the run-only Conservatory marks of §5.4. Hub save data is `rp-profile@1` (`game/src/cpp/rules_core/profile.hpp`), persisted under `user://profile.json` (`game/scripts/ui/profile_store.gd`, `#182`) alongside validated hub data under `game/data/hub/{annex_wings,capped_power,ascension}.json` (`#175`/`#179`/`#181`). *(Fixes 4 and 6; updated 2026-11-25.)*
 
 **Sources:** [`game_design_document.md`](game_design_document.md); [`enemy_bible.md`](bibles/enemy_bible.md) §2, §4–§6, §13; [`lore_bible.md`](bibles/lore_bible.md) §3, §8, §11; [`../moon/ROADMAP.md`](../moon/ROADMAP.md) D6, D7, §5, §9; [`../../game/docs/rules-v0.md`](../../game/docs/rules-v0.md) §4, §7–§9; [`../prototypes/PAPER-PROTOTYPE-CARDS.md`](../prototypes/PAPER-PROTOTYPE-CARDS.md); the three boss briefs; [`boss_voice_lines.md`](boss_voice_lines.md).
 
@@ -35,7 +35,7 @@ The current digital prototype run — three fights, no rewards, no healing, Allu
 
 ## 1. Purpose and canon rules
 
-This bible is a single place to read how a run is built: the three stages, the node types on the map, what a rest and a reward do, how Allure and stance reset or carry, where Thalassa's warning and field note land, how higher-difficulty duos might be slotted, and what the Month 4 one-stage vertical slice is allowed to contain.
+This bible is a single place to read how a run is built: the three stages, the node types on the map, what a rest and a reward do, how Allure and stance reset or carry, where Thalassa's warning and field note land, how higher-difficulty duos might be slotted, and what the vertical slice (planned Month 4, built Months 5–8; [§9](#9-vertical-slice-planned-month-4-built-months-58)) is allowed to contain.
 
 1. **Fight rules stay in the enemy bible.** Intent cycles, Brace, phases, pressure bands, and co-op scaling are not restated here as new facts. They are cited.
 2. **Lore stays in the lore bible.** This file only places story beats on the map.
@@ -73,7 +73,7 @@ This bible is a single place to read how a run is built: the three stages, the n
 >
 > **Recommended:** option 1 for the demo, the slice, and the first three-stage tests. Option 2 can be revisited after the slice is in playtesters' hands.
 
-> **Why defeated bosses and elites return each run (fix 5, owner decision 2026-11-24).** Once a boss or elite is defeated and recruited to the Annex (Verity, Aster, the Circlet Guard, the Cord-Bound Bailiff), later runs show them as **sparring examiners**: they test the squad methodically to prepare it for a **True Final Boss**, an endgame threat the squad is not yet meant to beat. In-run barks swap to examiner lines. Higher Ascension (unlocked with Exam Seals) means the examiners hold nothing back, and may pair up as the GDD §6 duo bosses. The True Final Boss is a **brand-new endgame boss character or duo**; its Stage 4 / Final Confrontation brief is **planned, to be written later**, and is not designed here. Thalassa is handled under [`lore_bible.md`](bibles/lore_bible.md) §6.1.
+> **Why defeated bosses and elites return each run (fix 5, owner decision 2026-11-24).** Once a boss or elite is defeated and recruited to the Annex (Verity, Aster, the Circlet Guard, the Cord-Bound Bailiff), later runs show them as **sparring examiners**: they test the squad methodically to prepare it for a **True Final Boss**, an endgame threat the squad is not yet meant to beat. In-run barks swap to examiner lines. Higher Ascension (unlocked with Exam Seals) means the examiners hold nothing back, and may pair up as the GDD §6 duo bosses. The True Final Boss is the **owner's own design** (with Codex and Grok Bot; owner, 2026-11-24) and is not designed here. Thalassa's confirmed staged guest-to-resident Annex arc is recorded in [`lore_bible.md`](bibles/lore_bible.md) §6.1.
 
 ---
 
@@ -100,7 +100,7 @@ The node types below are the genre set this run needs. Fight, elite, rest, rewar
 > 1. **A second optional elite branch, also available on later stages.** When a run rolls her in, the map can offer her in addition to the Prelate. A run may take one, both, or neither, depending on the path. The same shape can be reused on stages 2 and 3 for either elite. This matches "a stage may have more than one elite" and the later-stage decision.
 > 2. **A random substitution.** When she is rolled, she replaces either a late fight or the Prelate slot for that run. Simpler maps, but a player can be denied the Prelate, and "more than one elite" is weaker.
 >
-> **Recommended:** option 1. The Month 4 slice may omit her entirely ([§9](#9-vertical-slice-planned-month-4-built-months-58)). The slice is still stage 1 only, so later-stage availability does not change that recommendation.
+> **Recommended:** option 1. The vertical slice ([§9](#9-vertical-slice-planned-month-4-built-months-58)) may omit her entirely. The slice is still stage 1 only, so later-stage availability does not change that recommendation.
 
 `TODO(owner): whether event nodes exist, and when.`
 
@@ -265,14 +265,14 @@ Open mechanical questions (HP and intent pacing, shared versus separate phases, 
 
 `TODO(owner): which stages, on which tiers, become duo fights.`
 
-> **Examiner fiction (fix 5, owner decision 2026-11-24).** Duo tiers are the Annex examiners "taking the gloves off" on higher Ascension, in preparation for the planned True Final Boss (Stage 4 / Final Confrontation brief, to be written later). See §2.
+> **Examiner fiction (fix 5, owner decision 2026-11-24).** Duo tiers are the Annex examiners "taking the gloves off" on higher Ascension, in preparation for the True Final Boss (the owner's own design with Codex and Grok Bot; not designed here). See §2.
 
 > **Proposal (not canon).** The tier list itself stays TBD. This is only a slotting shape.
 >
 > 1. **Stage 3 stays the native Twin Sovereigns on every tier.** On the first higher-difficulty tier that uses duos, stage 1's end can become Nyxara with Thalassa, and stage 2's end can become Vaelen with Aster. Harder runs change who you fight, not only the numbers. The twins remain the template and the Sanctum payoff.
 > 2. **Only stage 3 becomes a different duo on higher tiers**, and stages 1 and 2 stay solo with numeric pressure. Smaller content load, but it does less of what the GDD contrast with pure stat-scaling asked for, and it spends the lore pairs in the one slot that is already a duo.
 >
-> **Recommended:** option 1, when a tier list exists. The Month 4 slice has no duos ([§9](#9-vertical-slice-planned-month-4-built-months-58)): it is one stage and Thalassa solo.
+> **Recommended:** option 1, when a tier list exists. The vertical slice ([§9](#9-vertical-slice-planned-month-4-built-months-58)) has no duos: it is one stage and Thalassa solo.
 
 ---
 
@@ -304,12 +304,12 @@ The most important picks, in one place. Recommendations are not locks. Fight-num
 | # | Choice | Section | Recommendation |
 | --- | --- | --- | --- |
 | 1 | Stage length and how the documented order sits on a branching map | [§2](#2-act-and-stage-layout) | Short branching map, about 8–12 nodes **[H]**, around the teaching spine |
-| 2 | How a later-stage (or stage-1 random) elite roll is made for the Prelate and Verity. That they *may* appear after stage 1 is decided (owner). | [§3](#3-map-node-types) | A second optional elite branch, also available on later stages; omit Verity from the Month 4 slice |
+| 2 | How a later-stage (or stage-1 random) elite roll is made for the Prelate and Verity. That they *may* appear after stage 1 is decided (owner). | [§3](#3-map-node-types) | A second optional elite branch, also available on later stages; omit Verity from the vertical slice |
 | 3 | Rest menu, and whether the post-exam node is the stage's one rest or an extra node with no second heal | [§4](#4-rest-node-actions) | Short menu (heal, upgrade, or remove — one pick); mid-stage rest for the heal; post-boss node for the field note, no second heal |
-| 4 | Card picks, artifacts, potions, currency, and shops — especially what the Month 4 slice includes | [§5](#5-reward-flow) | Pick 1 of 3 cards **[H]** after fights in the slice; defer shops, potions, and the artifact pool (energy-banking relic allowed as one test object) |
+| 4 | Card picks, artifacts, potions, currency, and shops — especially what the vertical slice includes | [§5](#5-reward-flow) | Pick 1 of 3 cards **[H]** after fights in the slice; defer shops, potions, and the artifact pool (energy-banking relic allowed as one test object) |
 | 5 | Whether stance resets at each fight start, and whether a loadout exists (rules-v0 Q17). `HOOK-001` stays a playtest decision. | [§6](#6-allure-and-composureabandon-in-run-pacing) | Stance resets each fight, to a fixed primary or a later loadout; Allure already starts at 0 each encounter |
 | 6 | Field-note node and whether the note is kept in inventory; exact text is a later writing pass | [§7](#7-thalassas-warning-and-the-post-exam-field-note) | Free pre-menu read on the post-boss node; kept as a readable inventory object |
 | 7 | Which stages, on which tiers, become duo fights | [§8](#8-duo-boss-slotting) | When a tier list exists: stage 3 stays the native twins; on the first duo tier, stage 1 can be Nyxara with Thalassa and stage 2 Vaelen with Aster. No duos in the slice. |
-| 8 | Month 4 slice node graph and included systems | [§9](#9-vertical-slice-planned-month-4-built-months-58) | Conservatory, Charlotte and Scarlett, short map, Prelate optional, mid-stage rest, card rewards, Thalassa, post-boss field note. No shop, no Verity required, no stages 2–3 |
+| 8 | Vertical slice (planned Month 4, built Months 5–8) node graph and included systems | [§9](#9-vertical-slice-planned-month-4-built-months-58) | Conservatory, Charlotte and Scarlett, short map, Prelate optional, mid-stage rest, card rewards, Thalassa, post-boss field note. No shop, no Verity required, no stages 2–3 |
 
 Identity-level roster gaps (ages, palettes, ties, theme word, tentacle light, tether colour) are not run-structure choices. They live in [`lore_bible.md`](bibles/lore_bible.md) §11, in the boss briefs, and in the companion `roster_gaps_decision_sheet.md`.

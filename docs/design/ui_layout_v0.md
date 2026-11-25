@@ -380,7 +380,7 @@ The prototype UI consists of five primary screens:
 - **Header:** Back button (`ui.back`) and Settings title (`ui.settings.title`).
 - **Category Tabs:** Horizontal tab bar switching between Display, Audio, Gameplay, and Content Tier Information.
 - **Option Controls Form:** Grid of setting labels alongside OptionButton dropdowns and HSlider controls.
-- **Content Tier Disclosure Box:** States the content tiers from GDD §4 (owner, 2026-11-12): T0 covers the UI and other innocuous assets, and T1 and T2 may both appear in the Steam/PC base game. Explicit content may affect play.
+- **Content Tier Disclosure Box:** States the content tiers from GDD §4. *(Historical 2026-11-12 wording: T1 and T2 may both appear in the Steam/PC base game. **Superseded for Steam by owner decision 2026-11-24**, fix 4: on Steam, T1 ships in the base game, T2 ships as a separate Steam DLC depot with an off-Steam uncensored backup, and every scene is a layered T1/T2 slot; see [`game_design_document.md`](game_design_document.md) §4.)*
 - **Footer:** Restore Defaults button and Save & Apply button.
 
 #### 2.5.3 Data Bindings & Bridge Interfaces
