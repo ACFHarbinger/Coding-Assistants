@@ -56,7 +56,7 @@ agent bus on 2026-11-16, **closed on 2026-11-21**. The files were:
 - `pipeline/src/assets/images/run_batch.py`
 - `pipeline/data/comfyui/workflows/character_lock.v1.json`
 - their test files, now under `pipeline/test/assets/` (`test_character_sheet*.py`) and
-  `game/test/tools/test_character_lock_workflow.py`
+  `pipeline/test/assets/test_character_lock_workflow.py`
 
 Those files are no longer reserved. Edit them under the usual rules in this
 file. The protected filter files in §1 are unchanged.
