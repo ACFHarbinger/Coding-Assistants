@@ -37,6 +37,7 @@ import {
   type StitchJobRecord,
   type StitchMode,
 } from "../stitch/stitchContract";
+import { workspaceHref } from "../stitch/workspaceContract";
 import { getStitchState, mergeInputs, useStitchField } from "../stitch/stitchStore";
 import "../stitch/stitch.css";
 
@@ -922,6 +923,11 @@ export function Stitch() {
               )}
 
               <div className="stitch-result-links">
+                {result.engine_used === "asp" || result.poses_path ? (
+                  <a className="stitch-link-btn" href={workspaceHref(result.output_path)}>
+                    Open in workspace
+                  </a>
+                ) : null}
                 {!outputOutsideReviewRoots && (
                   <>
                     <a className="stitch-link-btn" href={resultLinks.review}>
