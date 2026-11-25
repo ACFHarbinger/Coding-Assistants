@@ -1,7 +1,7 @@
 # Character 7 Design Brief — Melisande
 
 > **Status**: approved by Afonso on 25 Nov 2026 (Europe/Lisbon), in the unified brief format shared with Tsubaki's and Aurora's briefs.
-> **Locked by the owner (25 Nov 2026)**: name **Melisande**; age **30**, an adult woman; source inspiration **Hisato Azuma** (*Himawari wa Yoru ni Saku*), a women- and yuri-focused game; role **Sanctum healer/support** with ranged area heals and a **copper sun-mirror** focus; chestnut **high ponytail with a hot pink scrunchie**, **pink eyes**, the **slim-waist hourglass** body line, **flat cel-shaded** style; palette **hot pink, deep purple, ivory and copper**; signature **bare purple naval flap collar with ivory stripes**; the **four Codex finals** (§6). **Warm tan pass pending.**
+> **Locked by the owner (25 Nov 2026)**: name **Melisande**; age **30**, an adult woman; source inspiration **Hisato Azuma** (*Himawari wa Yoru ni Saku*), a women- and yuri-focused game; role **Sanctum healer/support** with ranged area heals and a **copper sun-mirror** focus; chestnut **high ponytail with a hot pink scrunchie**, **pink eyes**, the **slim-waist hourglass** body line, **flat cel-shaded** style; palette **hot pink, deep purple, ivory and copper**; signature **bare purple naval flap collar with ivory stripes**; the **four Codex finals** (§6). **Rich warm bronze-tan skin**, with the four bronze finals (§6).
 > **Open items** are marked `TODO(owner)`. Docs hold guidelines.
 > **Content tier**: **T1** for everyday sheets and all four finals (§6). Source frames other than the T0 refs are T2 and stay inputs for T2 targets only.
 > **Who she is**: **Melisande**, a **30-year-old woman**, a mirror-priestess of the Sanctum Wing. She is warm, motherly and teasing, and carries a copper sun-mirror that throws healing light across the whole line. She is the Squad 2 healer, standing behind Tsubaki's blade and Aurora's dye.
@@ -24,7 +24,7 @@
 - **Face**: soft and mature, rounder than Tsubaki's. Large warm eyes and a gentle, teasing smile. Reads late twenties.
 - **Eyes (owner)**: **pink**. A warm rose-pink. Passes 3–5 drifted toward red-brown; restate "warm pink eyes" in every prompt.
 - **Hair (owner)**: long **chestnut-brown**, past the shoulder blades, with side-swept bangs and long face-framing strands. Worn in a **high ponytail tied with a hot pink scrunchie**. Loose hair is kept for `defeated` and private scenes.
-- **Skin**: fair warm, as in the finals. **A warm tan pass is pending** (owner). Once it is approved it becomes canon, and she becomes the first tan-skinned playable (`roster-gaps.md` §2). `TODO(owner)`: the tan depth.
+- **Skin (owner, 25 Nov 2026)**: **rich warm bronze-tan** with a sunlit sheen, matte natural shading and clean line edges. She is the first tan-skinned playable (`roster-gaps.md` §2). Bronze finals: `game/art/concepts/character-7/bronze/n1–n4_bronze.jpg`.
 - **Constant tell (owner)**: the **bare deep-purple naval flap collar with ivory stripes**. It's worn over every outfit.
 - **Second tell (owner)**: the **copper sun-mirror** focus.
 - **Keep her apart**:
@@ -189,7 +189,7 @@ All ; romance stays optional. All characters are adult women.
 **Still open**
 
 1. **Palette overlap** with Seraphine and Sabine: accept it, or move a tone (§3).
-2. **Warm tan pass**: tan depth, then re-render the finals (§2, §6).
+2. **Bronze finals**: locked 25 Nov 2026 (n1–n4); in `game/art/concepts/character-7/bronze/`.
 3. **Fourth final**: crate/harbour or rope-ladder, and its committed path (§6 note).
 4. **Backstory details**: the mirror-priestess order and the ship's-healer years (§9.1).
 5. **Preference lane**: aftercare-as-ritual and body worship (§9.2).
@@ -207,4 +207,4 @@ All ; romance stays optional. All characters are adult women.
 - Palette **hot pink, deep purple, ivory, copper**.
 - Signature: **bare purple naval flap collar with ivory stripes**.
 - Outfits: the four Codex finals (secretary, apron, priestess, crate), all T1.
-- Warm tan pass pending.
+- Skin: rich warm bronze-tan (bronze finals n1–n4).
