@@ -163,7 +163,7 @@ All pair gates are proposals; romance stays optional. All characters are adult w
 - **Squad 1 (cross-squad bonds, Tier B)**:
   - **Sabine**: the two healers. Sabine heals by bleeding, and Melisande stops her every time.
   - **Seraphine**: a friendly rivalry over pink, and over who is more composed.
-  - **Charlotte**: two naval officers and the two oldest women in the squads; the fleet medic who patches up the line officer. Whether they served in the same fleet is `TODO(owner)`.
+  - **Charlotte**: two officers and the two oldest women in the squads, from different services. Charlotte came up through special forces and a multi-service task force alongside Thalassa; Melisande spent her years in the Sunward Fleet aboard the *Halcyon* (owner, 25 Nov 2026). The fleet medic patches up the commando.
   - **Scarlett**: the touch rule against the healer's hands; a careful, gloved truce.
 
 ### 9.5 What this needs from the rules core
@@ -189,7 +189,6 @@ All pair gates are proposals; romance stays optional. All characters are adult w
 3. **Pair-gate titles** with Tsubaki and Aurora (§9.4).
 4. **Voice**: sample lines and audio (§9.2).
 5. Short-name use ("Mel").
-6. Whether Melisande and Charlotte served in the same fleet (§9.4).
 
 **Decided (owner, 25 Nov 2026)**
 
