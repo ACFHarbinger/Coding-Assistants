@@ -66,6 +66,8 @@ export interface SnapshotResult {
   vertical?: boolean;
   width?: number;
   height?: number;
+  url?: string | null;
+  thumb_url?: string | null;
 }
 
 export interface ExportRangeResult {
@@ -214,15 +216,16 @@ export function formatProbeStreamSummary(probe: ProbeResult): string {
 }
 
 export function describeActiveMode(params: Pick<ExtractJobParams, "mode" | "interval" | "scene_threshold">): string {
+  const every = params.interval > 1 ? ` · every ${params.interval} frames` : "";
   switch (params.mode) {
     case "v0":
       return "Extractor v0 (SBD + hold dedup)";
     case "interval":
       return `Frame Interval (every ${params.interval} ${params.interval === 1 ? "frame" : "frames"})`;
     case "mpdecimate":
-      return "Smart Extract — mpdecimate (De-duplicate)";
+      return `Smart Extract — mpdecimate (De-duplicate)${every}`;
     case "scene":
-      return `Smart Extract — scene threshold ${params.scene_threshold}`;
+      return `Smart Extract — scene threshold ${params.scene_threshold}${every}`;
   }
 }
 
@@ -427,7 +430,7 @@ function normalizePreview(raw: Partial<PreviewResult> & { state?: string }): Pre
   };
 }
 
-/** Ask the control server to build (or reuse) a short Ogg Theora proxy window starting at `start_ms`. */
+/** Ask the control server to build (or reuse) a faststart MP4 proxy window starting at `start_ms`. */
 export async function requestPreview(source: string, start_ms = 0, duration_ms = 180000): Promise<PreviewResult> {
   return normalizePreview(await requestJson<PreviewResult>("POST", "/extract/preview", { source, start_ms, duration_ms }));
 }

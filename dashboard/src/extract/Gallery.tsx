@@ -137,7 +137,6 @@ export default function Gallery({
         setProblem(reason instanceof Error ? reason.message : "Delete failed");
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [selectedFrameIds, onFramesRemoved]
   );
 

@@ -359,4 +359,59 @@ describe("Extract screen: tabs, long-export confirmation", () => {
     expect(screen.getByRole("list", { name: "Cuts" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Export Muted MP4 (00:00)" })).toBeTruthy(); // whole range cut away
   });
+
+  it("recovers cleanly when video.play() rejects with NotAllowedError after pause and avoids duplicate preview builds", async () => {
+    let previewPosts = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      if (url.endsWith("/extract/probe")) {
+        return jsonResponse({ duration_ms: 60_000, fps: 24, width: 1280, height: 720 });
+      }
+      if (url.endsWith("/extract/preview") && method === "POST") {
+        previewPosts += 1;
+        return jsonResponse({
+          id: "p1", state: "ready", progress: 1, url: "/extract/preview/p1.mp4",
+          signed_url: "/extract/preview/p1.mp4?sig=abc&exp=9999999999", start_ms: 0, duration_ms: 180_000, error: null,
+        });
+      }
+      return jsonResponse({ jobs: [] });
+    });
+
+    const { container } = render(<Extract />);
+    await openByTyping("/v/playtest.mkv");
+    await waitFor(() => expect(container.querySelector("video")).toBeTruthy());
+    const videoBefore = container.querySelector("video") as HTMLVideoElement;
+
+    // Simulate WebKitGTK rejecting muted play() with NotAllowedError (post-rate-change pause lockout).
+    const notAllowed = Object.assign(new Error("The request is not allowed"), { name: "NotAllowedError" });
+    Object.defineProperty(videoBefore, "paused", { value: true, configurable: true });
+    Object.defineProperty(videoBefore, "muted", { value: true, writable: true, configurable: true });
+    videoBefore.play = vi.fn().mockRejectedValueOnce(notAllowed);
+
+    fireEvent.click(screen.getByRole("button", { name: "Play or pause" }));
+    await waitFor(() => expect(screen.getByTestId("playback-note").textContent).toMatch(/Recovered playback/));
+    // Remounted a fresh <video> element without firing extra /extract/preview requests.
+    const videoAfter = container.querySelector("video") as HTMLVideoElement;
+    expect(videoAfter).not.toBe(videoBefore);
+    expect(previewPosts).toBe(1);
+  });
+
+  it("stacks Frame Interval with Smart Extract and routes custom export speed to export-job", async () => {
+    const calls = mockServer({});
+    render(<Extract />);
+    await openByTyping("/v/stack.mkv");
+    fireEvent.change(screen.getByLabelText("Smart Extract method"), { target: { value: "scene:0.4" } });
+    fireEvent.change(screen.getByLabelText("Frame Interval"), { target: { value: "5" } });
+    // Smart Extract stays active with interval stacked (does not overwrite mode to plain interval).
+    expect((screen.getByLabelText("Extraction Mode") as HTMLSelectElement).value).toBe("scene");
+    expect(screen.getByTestId("active-mode-badge").textContent).toContain("every 5 frames");
+
+    // Picking a custom Export Speed routes through cancellable /extract/export-job.
+    fireEvent.change(screen.getByLabelText("Export Speed"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Export Muted MP4/ }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/extract/export-job"))).toBe(true));
+    const exportJobCall = calls.find((c) => c.url.endsWith("/extract/export-job"));
+    expect(exportJobCall?.body).toMatchObject({ format: "mp4", speed: 2 });
+  });
 });

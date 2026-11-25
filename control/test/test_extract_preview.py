@@ -71,8 +71,8 @@ class ExtractPreviewTests(unittest.TestCase):
     def test_build_ready_cache_reuse_and_range(self):
         body = self.build()
         pid = body["id"]
-        self.assertEqual(body["url"], f"/extract/preview/{pid}.ogv")
-        cached = self.root / "extract" / "_preview" / f"{pid}.ogv"
+        self.assertEqual(body["url"], f"/extract/preview/{pid}.mp4")
+        cached = self.root / "extract" / "_preview" / f"{pid}.mp4"
         self.assertTrue(cached.is_file())
         self.assertEqual(list(self.clip.parent.iterdir()), [self.clip])  # nothing beside the source
         self.assertFalse(list(cached.parent.glob("*.part")))
@@ -82,8 +82,13 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual(cached.stat().st_mtime_ns, mtime)
         data = cached.read_bytes()
         status, headers, got = self.req("GET", body["url"])
-        self.assertEqual((status, headers["Content-Type"], headers["Accept-Ranges"]), (200, "video/ogg", "bytes"))
+        self.assertEqual((status, headers["Content-Type"], headers["Accept-Ranges"]), (200, "video/mp4", "bytes"))
+        self.assertIn("private", headers["Cache-Control"])
         self.assertEqual(got, data)
+        # HEAD works cleanly (WebKitGTK/libsoup probes Range/Content-Length via HEAD).
+        status, headers, got = self.req("HEAD", body["url"])
+        self.assertEqual((status, headers["Content-Type"], headers["Content-Length"], got),
+                         (200, "video/mp4", str(len(data)), b""))
         status, headers, got = self.req("GET", body["url"], headers={"Range": "bytes=10-99"})
         self.assertEqual(status, 206)
         self.assertEqual(headers["Content-Range"], f"bytes 10-99/{len(data)}")
@@ -114,13 +119,62 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual((b["state"], b["start_ms"], b["duration_ms"]), ("ready", 1000, 1000))
         self.assertIsNotNone(b["progress"])
         probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                "-of", "csv=p=0", str(self.root / "extract" / "_preview" / f"{b['id']}.ogv")],
+                                "-of", "csv=p=0", str(self.root / "extract" / "_preview" / f"{b['id']}.mp4")],
                                capture_output=True, text=True)
         if probe.returncode == 0 and probe.stdout.strip():
             self.assertLess(float(probe.stdout), 1.6)
 
+    def test_superseded_preview_build_is_cancelled(self):
+        terminated = []
+
+        class _SlowProc:
+            def __init__(self):
+                self.returncode = 0
+                self._done = False
+                self.stderr = mock.Mock(read=lambda: "")
+                self.stdout = self._iter_out()
+
+            def _iter_out(self):
+                for _ in range(40):
+                    if self._done:
+                        break
+                    time.sleep(0.05)
+                    yield "out_time_us=100000\n"
+
+            def terminate(self):
+                terminated.append(True)
+                self._done = True
+                self.returncode = -15
+
+            def kill(self):
+                self.terminate()
+
+            def poll(self):
+                return self.returncode if self._done else None
+
+            def wait(self, timeout=None):
+                self._done = True
+                return self.returncode
+
+        with mock.patch.object(extract_desk.subprocess, "Popen", side_effect=lambda *a, **kw: _SlowProc()):
+            s1, _, r1 = self.req("POST", "/extract/preview", {"source": str(self.clip), "start_ms": 0})
+            self.assertEqual(s1, 200)
+            pid1 = json.loads(r1)["id"]
+            time.sleep(0.1)
+            s2, _, r2 = self.req("POST", "/extract/preview", {"source": str(self.clip), "start_ms": 1000})
+            self.assertEqual(s2, 200)
+            pid2 = json.loads(r2)["id"]
+            self.assertNotEqual(pid1, pid2)
+            # Cancel pid2 too so cleanup finishes fast.
+            extract_desk._cancel_superseded_previews(str(self.clip.resolve()), "none")
+            time.sleep(0.15)
+        self.assertTrue(terminated)
+        st1 = json.loads(self.req("GET", f"/extract/preview/{pid1}/status")[2])
+        self.assertEqual(st1["state"], "failed")
+        self.assertIn("superseded", st1["error"])
+
     def test_window_validation(self):
-        for bad in ({"start_ms": -1}, {"duration_ms": 600001}, {"duration_ms": "x"}, {"start_ms": True}):
+        for bad in ({"start_ms": -1}, {"duration_ms": 600001}, {"duration_ms": "x"}, {"start_ms": True}, {"format": "avi"}):
             status, _, _ = self.req("POST", "/extract/preview", {"source": str(self.clip), **bad})
             self.assertEqual(status, 400, bad)
 
@@ -131,8 +185,9 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual(self.req("GET", "/extract/preview/..%2f..%2fx/status")[0], 404)
         self.assertEqual(self.req("GET", "/extract/preview/XYZ/status")[0], 404)
         self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + "/status")[0], 404)
+        self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + ".mp4")[0], 404)
         self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + ".ogv")[0], 404)
-        self.assertEqual(self.req("GET", "/extract/preview/../../etc/passwd.ogv")[0], 404)
+        self.assertEqual(self.req("GET", "/extract/preview/../../etc/passwd.mp4")[0], 404)
 
     def test_owner_only(self):
         self.assertEqual(self.post(self.clip, token=self.partner)[0], 403)

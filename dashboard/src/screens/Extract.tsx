@@ -39,6 +39,7 @@ import Gallery from "../extract/Gallery";
 import Queue from "../extract/Queue";
 import Recents from "../extract/Recents";
 import ExtractSettingsPanel from "../extract/ExtractSettingsPanel";
+import { useExtractSettings } from "../extract/galleryActions";
 import { deleteRecent, loadRecents, recordRecent, type RecentEntry } from "../extract/recentsStore";
 import type { GalleryFrame } from "../extractGalleryApi";
 import SourcePicker from "../extract/SourcePicker";
@@ -128,20 +129,26 @@ export function Extract() {
   const [volume, setVolume] = useState(init.volume);
   const [muted, setMuted] = useState(init.muted);
   const [timeFormat, setTimeFormat] = useState<TimeFormat>(init.timeFormat);
+  const [exportSpeed, setExportSpeed] = useState(1);
+  const [keepAudio, setKeepAudio] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<PendingExport | null>(null);
+  const [extractSettings] = useExtractSettings();
   const boxRef = useRef<HTMLDivElement | null>(null);
 
   const durationMs = probe?.duration_ms ?? 60_000;
   const {
     proxyUrl, previewId, previewState, previewMessage, previewOffsetMs, previewDurationMs, previewProgress,
-    playError, setPlayError, videoRef, pendingSeekRef, playAfterLoadRef,
-    proxyActive, windowStart, inWindow, startPreview, seekToMs,
+    playError, setPlayError, playing, setPlaying, videoKey, playbackNote, setPlaybackNote,
+    videoRef, pendingSeekRef, playAfterLoadRef,
+    proxyActive, windowStart, inWindow, isBuildingFor, startPreview, seekToMs, safePlay, handleWindowEnded,
   } = usePreviewWindow({
     init,
     sourcePath,
     sourceIsVideo: sourceKind === "video",
     durationMs,
+    currentMs,
     setCurrentMs,
+    onAutoMute: () => setMuted(true),
   });
 
   const { stillUrl, scrubTo, clearStill } = useScrubStill(sourcePath.trim(), sourceKind === "video");
@@ -170,64 +177,82 @@ export function Extract() {
   const liveTabs = activeVideoId ? upsertTab(videos, activeVideoId, captureConfig()) : videos;
 
   // Mirror all persisted state into the module store (and localStorage).
+  // Throttle writes during active playback so 4x/sec timeupdate ticks do not stall the UI thread.
+  const lastPersistRef = useRef(0);
+  const latestStateRef = useRef<ReturnType<typeof captureState> | null>(null);
+  const captureState = () => ({
+    videos: liveTabs,
+    activeVideoId,
+    cutStartMs,
+    cutEndMs,
+    cutsMs,
+    tags,
+    lastSourceDir,
+    lastOutDir,
+    skipValue,
+    skipUnit,
+    wheelSeekMs,
+    speed,
+    volume,
+    muted,
+    timeFormat,
+    sourceKind,
+    sourcePath,
+    outDir,
+    probe,
+    currentMs,
+    startMs,
+    endMs,
+    mode,
+    interval,
+    sceneThreshold,
+    size,
+    vertical,
+    bitDepth,
+    maxFramesText,
+    contentTier,
+    catalog,
+    gifFps,
+    queueJobs,
+    galleryFrames,
+    selectedFrameIds,
+    activeRunId,
+    activeRunMode,
+    watchedJobId,
+    statusLine,
+    previewId,
+    previewState,
+    previewUrl: proxyUrl,
+    previewMessage,
+    previewOffsetMs,
+    previewDurationMs,
+    previewProgress,
+  });
+  latestStateRef.current = captureState();
+
   useEffect(() => {
-    saveExtractState({
-      videos: liveTabs,
-      activeVideoId,
-      cutStartMs,
-      cutEndMs,
-      cutsMs,
-      tags,
-      lastSourceDir,
-      lastOutDir,
-      skipValue,
-      skipUnit,
-      wheelSeekMs,
-      speed,
-      volume,
-      muted,
-      timeFormat,
-      sourceKind,
-      sourcePath,
-      outDir,
-      probe,
-      currentMs,
-      startMs,
-      endMs,
-      mode,
-      interval,
-      sceneThreshold,
-      size,
-      vertical,
-      bitDepth,
-      maxFramesText,
-      contentTier,
-      catalog,
-      gifFps,
-      queueJobs,
-      galleryFrames,
-      selectedFrameIds,
-      activeRunId,
-      activeRunMode,
-      watchedJobId,
-      statusLine,
-      previewId,
-      previewState,
-      previewUrl: proxyUrl,
-      previewMessage,
-      previewOffsetMs,
-      previewDurationMs,
-      previewProgress,
-    });
+    const snap = latestStateRef.current;
+    if (!snap) return;
+    if (playing) {
+      const now = Date.now();
+      if (now - lastPersistRef.current < 2000) return;
+      lastPersistRef.current = now;
+    } else {
+      lastPersistRef.current = Date.now();
+    }
+    saveExtractState(snap);
   }, [
-    sourceKind, sourcePath, outDir, probe, currentMs, startMs, endMs, mode, interval, sceneThreshold, size,
+    playing, sourceKind, sourcePath, outDir, probe, currentMs, startMs, endMs, mode, interval, sceneThreshold, size,
     vertical, bitDepth, maxFramesText, contentTier, catalog, gifFps, queueJobs, galleryFrames,
     selectedFrameIds, activeRunId, activeRunMode, watchedJobId, statusLine, previewId, previewState,
     proxyUrl, previewMessage, previewOffsetMs, previewDurationMs, previewProgress,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     videos, activeVideoId, cutStartMs, cutEndMs, cutsMs, tags, lastSourceDir, lastOutDir, skipValue, skipUnit,
-    wheelSeekMs, speed, volume, muted, timeFormat, size, vertical, gifFps, mode, interval,
+    wheelSeekMs, speed, volume, muted, timeFormat,
   ]);
+
+  useEffect(() => () => {
+    if (latestStateRef.current) saveExtractState(latestStateRef.current);
+  }, []);
 
   const reportError = useCallback((reason: unknown, fallback: string) => {
     if (reason instanceof ExtractApiError) {
@@ -534,12 +559,14 @@ export function Extract() {
       setServerError(null);
       setStatusLine(`Snapshot saved: ${snap.output_path}`);
       const snapName = snap.output_path.split(/[\\/]/).pop() || `snap_${Math.round(snap.t_ms)}`;
-      const snapFrame: ExtractedFrame = {
+      const snapFrame: GalleryFrame = {
         id: snapName,
         path: snap.output_path,
         t_ms: snap.t_ms,
         width: snap.width,
         height: snap.height,
+        url: snap.url ?? undefined,
+        thumb_url: snap.thumb_url ?? null,
       };
       // Standalone snapshots are not backed by a jobs.sqlite3 extract run; clear activeRunId
       // if no extract run is open so Send to stitcher uses direct paths cleanly.
@@ -582,16 +609,30 @@ export function Extract() {
     setPendingConfirm(null);
     setError("");
     setExportWarning("");
+    const effectiveFps = Math.min(60, Math.min(extractSettings.fpsClamp, Math.max(1, Math.round(gifFps))));
+    const useAsyncExport =
+      cutsMs.length > 0 ||
+      exportSpeed !== 1 ||
+      (format === "mp4" && keepAudio) ||
+      (format === "gif" && extractSettings.gifColors !== 256);
     setBusy(true);
     try {
-      if (cutsMs.length > 0) {
+      if (useAsyncExport) {
         const job = await enqueueExportJob({
-          source: trimmed, start_ms: s, end_ms: e, format, fps: gifFps, size, vertical,
-          out_dir: outDir.trim() || null, cuts_ms: cutsMs,
+          source: trimmed, start_ms: s, end_ms: e, format, fps: effectiveFps, size, vertical,
+          out_dir: outDir.trim() || null,
+          ...(cutsMs.length > 0 ? { cuts_ms: cutsMs } : {}),
+          ...(exportSpeed !== 1 ? { speed: exportSpeed } : {}),
+          ...(format === "mp4" && keepAudio ? { audio: true } : {}),
+          ...(format === "gif" && extractSettings.gifColors !== 256 ? { colors: extractSettings.gifColors } : {}),
         });
         setServerError(null);
         setQueueJobs((prev) => [job, ...prev.filter((item) => item.id !== job.id)]);
-        setStatusLine(`Queued ${format.toUpperCase()} export ${job.id} without ${cutsMs.length} ${cutsMs.length === 1 ? "cut" : "cuts"} (${job.status_text}).`);
+        setRecentConfigs(
+          recordRecent({ params: { ...buildParams(), range: { start_ms: s, end_ms: e } }, runKind: format, sourceKind, gifFps: effectiveFps })
+        );
+        const cutNote = cutsMs.length > 0 ? ` without ${cutsMs.length} ${cutsMs.length === 1 ? "cut" : "cuts"}` : "";
+        setStatusLine(`Queued ${format.toUpperCase()} export ${job.id}${cutNote} (${job.status_text}).`);
         return;
       }
       const res = await exportMediaRange({
@@ -599,7 +640,7 @@ export function Extract() {
         start_ms: s,
         end_ms: e,
         format,
-        fps: Math.min(60, Math.max(1, Math.round(gifFps))),
+        fps: effectiveFps,
         size,
         vertical,
         out_dir: outDir.trim() || null,
@@ -756,29 +797,55 @@ export function Extract() {
   };
 
   const clampMs = (ms: number) => Math.max(0, Math.min(durationMs, Math.round(ms)));
-  /** User-driven seek: the proxy window follows, and an instant server still covers the wait. */
+  /** User-driven seek: instant inside the ready proxy window; server still covers out-of-window waits. */
   const seek = (ms: number, play = false) => {
-    seekToMs(ms, play);
-    if (!play && sourceKind === "video") scrubTo(clampMs(ms));
+    const target = clampMs(ms);
+    const readyInWin = proxyActive && previewState === "ready" && inWindow(target);
+    seekToMs(target, play);
+    if (!play && sourceKind === "video" && !readyInWin) scrubTo(target);
   };
   const seekBy = (deltaMs: number) => seek(currentMs + deltaMs);
   const stepFrame = (dir: -1 | 1) => {
+    const el = videoRef.current;
+    if (el && !el.paused) {
+      el.pause();
+      setPlaying(false);
+    }
     const fps = probe?.fps && probe.fps > 0 ? probe.fps : 25;
     const idx = Math.round((currentMs / 1000) * fps) + dir;
     seek(Math.round((Math.max(0, idx) / fps) * 1000));
   };
   const skipMs = Math.max(1, skipValue) * SKIP_UNIT_MS[skipUnit];
   const togglePlay = () => {
-    if (!sourcePath.trim() || sourceKind !== "video") return;
+    const src = sourcePath.trim();
+    if (!src || sourceKind !== "video") return;
+    setPlaybackNote("");
     const el = videoRef.current;
     if (!el || !proxyActive || previewState !== "ready" || !inWindow(currentMs)) {
-      playAfterLoadRef.current = true;
       pendingSeekRef.current = currentMs;
-      void startPreview(sourcePath.trim(), Math.max(0, currentMs - PREVIEW_LEAD_MS));
+      if (isBuildingFor(src, currentMs)) {
+        // Window is already building: toggle whether to auto-play once ready instead of spawning a duplicate encode.
+        playAfterLoadRef.current = !playAfterLoadRef.current;
+        return;
+      }
+      playAfterLoadRef.current = true;
+      void startPreview(src, Math.max(0, currentMs - PREVIEW_LEAD_MS));
       return;
     }
-    if (el.paused) void el.play?.()?.catch?.(() => undefined);
-    else el.pause?.();
+    if (el.paused) {
+      // If parked at the very end of the loaded window, restart cleanly from 0 or load the next window.
+      if (el.ended) {
+        if (previewOffsetMs + previewDurationMs < durationMs - 500) {
+          handleWindowEnded();
+          return;
+        }
+        el.currentTime = 0;
+      }
+      safePlay(el);
+    } else {
+      el.pause?.();
+      setPlaying(false);
+    }
   };
   const toggleFullscreen = () => {
     try {
@@ -848,7 +915,6 @@ export function Extract() {
       scrubTo(currentMs);
     }
     // Mount only: later state changes request their own windows.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const folder = useFolderVideos(sourcePath, sourceKind === "folder");
@@ -945,11 +1011,18 @@ export function Extract() {
             previewDurationMs={previewDurationMs}
             windowStart={windowStart}
             playError={playError}
+            playing={playing}
+            videoKey={videoKey}
+            playbackNote={playbackNote}
             videoRef={videoRef}
             pendingSeekRef={pendingSeekRef}
             playAfterLoadRef={playAfterLoadRef}
             inWindow={inWindow}
             onPlayError={() => setPlayError(true)}
+            onPlayingChange={setPlaying}
+            onWindowEnded={handleWindowEnded}
+            onSafePlay={(el) => safePlay(el)}
+            onClearStill={clearStill}
             onNativeMetadata={handleNativeMetadata}
             onCurrentMsChange={setCurrentMs}
             onSeek={seek}
@@ -1072,6 +1145,8 @@ export function Extract() {
           contentTier={contentTier}
           catalog={catalog}
           gifFps={gifFps}
+          exportSpeed={exportSpeed}
+          keepAudio={keepAudio}
           outDir={outDir}
           outDirError={outDirError}
           onModeChange={setMode}
@@ -1084,6 +1159,8 @@ export function Extract() {
           onContentTierChange={setContentTier}
           onCatalogChange={setCatalog}
           onGifFpsChange={setGifFps}
+          onExportSpeedChange={setExportSpeed}
+          onKeepAudioChange={setKeepAudio}
           onOutDirChange={setOutDir}
           onBrowseOutDir={() => openBrowser("outdir")}
         />
@@ -1092,7 +1169,16 @@ export function Extract() {
       <section className="card grid-wide">
         <ExtractSettingsPanel
           onBrowseOutDir={() => openBrowser("outdir")}
-          onChange={(st) => { if (!outDir.trim() && st.defaultOutDir) setOutDir(st.defaultOutDir); }}
+          onChange={(st) => {
+            if (!outDir.trim() && st.defaultOutDir) setOutDir(st.defaultOutDir);
+            if (st.seekStepMs >= 1000 && st.seekStepMs % 1000 === 0) {
+              setSkipValue(st.seekStepMs / 1000);
+              setSkipUnit("s");
+            } else {
+              setSkipValue(st.seekStepMs);
+              setSkipUnit("ms");
+            }
+          }}
         />
       </section>
 
