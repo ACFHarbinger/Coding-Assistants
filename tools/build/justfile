@@ -51,27 +51,38 @@ extension-release:
     cmake -S game -B game/build/linux-release -DCMAKE_BUILD_TYPE=Release -DRP_GODOT_TARGET=template_release "-DFETCHCONTENT_SOURCE_DIR_GODOT-CPP=${GODOT_CPP_SRC:-}"
     cmake --build game/build/linux-release --target rogue_play_core -j {{jobs}}
 
-# --- Native desk (desk/, C++17 + Qt 6 Widgets + libmpv) — issue #220 --------
+# --- Native desk (desk/, C++17 + Qt 6 Widgets + libmpv) — #220, hardened in #225 -
 # Full app needs: sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
-# Without them this falls back to the Qt-free desk_core build (build/core-only).
+# Without Qt6 this falls back to the Qt-free desk_core build (build/core-only).
 
-
-# Configure desk/ (Ninja `debug` preset when ninja+Qt6 are present, else the
-# default generator; Qt-free core-only when Qt6 is missing).
+# Configure desk/: Ninja `debug` preset when ninja+Qt6 are present, default
+# generator when only Qt6 is, Qt-free core-only when Qt6 is missing.
 desk-configure:
     #!/usr/bin/env bash
     set -euo pipefail
     cd desk
     if command -v ninja >/dev/null 2>&1 && pkg-config --exists Qt6Widgets Qt6Network; then
         echo -e "{{cyan}}Configuring desk/ (Ninja debug preset, full Qt app)...{{reset}}"
-        cmake --preset debug
+        if ! cmake --preset debug; then
+            echo "preset configure failed — wiping stale build/debug and retrying once" >&2
+            rm -rf build/debug
+            cmake --preset debug
+        fi
     elif pkg-config --exists Qt6Widgets Qt6Network; then
         echo -e "{{cyan}}Configuring desk/ (default generator, full Qt app; ninja missing)...{{reset}}"
-        cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DRP_DESK_REQUIRE_QT=ON
+        if ! cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DRP_DESK_REQUIRE_QT=ON; then
+            echo "configure failed — wiping stale build/debug and retrying once" >&2
+            rm -rf build/debug
+            cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DRP_DESK_REQUIRE_QT=ON
+        fi
     else
         echo -e "{{cyan}}Qt6 not found — configuring Qt-free core-only build (desk_core + ctest).{{reset}}"
         echo "Install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config for the full app." >&2
-        cmake -S . -B build/core-only -DCMAKE_BUILD_TYPE=Debug -DRP_DESK_REQUIRE_QT=OFF
+        if ! cmake -S . -B build/core-only -DCMAKE_BUILD_TYPE=Debug -DRP_DESK_REQUIRE_QT=OFF; then
+            echo "configure failed — wiping stale build/core-only and retrying once" >&2
+            rm -rf build/core-only
+            cmake -S . -B build/core-only -DCMAKE_BUILD_TYPE=Debug -DRP_DESK_REQUIRE_QT=OFF
+        fi
     fi
 
 # Build desk/ into whichever tree desk-configure produced (build/debug preferred).
@@ -81,8 +92,52 @@ desk-build: desk-configure
     cd desk
     if [ -f build/debug/CMakeCache.txt ]; then
         echo -e "{{cyan}}Building desk/ (build/debug)...{{reset}}"
-        cmake --build build/debug -j "${JOBS:-2}"
+        jobs="${DESK_JOBS:-$(nproc 2>/dev/null || echo 4)}"; [ "$jobs" -gt 8 ] && jobs=8
+        cmake --build build/debug -j "$jobs"
     else
         echo -e "{{cyan}}Building desk/ Qt-free core (build/core-only)...{{reset}}"
-        cmake --build build/core-only -j "${JOBS:-2}"
+        jobs="${DESK_JOBS:-$(nproc 2>/dev/null || echo 4)}"; [ "$jobs" -gt 8 ] && jobs=8
+        cmake --build build/core-only -j "$jobs"
     fi
+
+# Remove all desk build trees (build/ is gitignored).
+desk-clean:
+    rm -rf desk/build
+
+# Release build of the full app into build/release (requires Qt6; used by desk-pack).
+desk-release:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd desk
+    if ! pkg-config --exists Qt6Widgets Qt6Network; then
+        echo "desk-release needs Qt6 (qt6-base-dev); the Qt-free core cannot be packaged as an app" >&2
+        exit 1
+    fi
+    if [ -f build/release/CMakeCache.txt ] && grep -q "RP_DESK_REQUIRE_QT:BOOL=ON" build/release/CMakeCache.txt; then
+        :
+    else
+        rm -rf build/release
+        cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DRP_DESK_REQUIRE_QT=ON
+    fi
+    jobs="${DESK_JOBS:-$(nproc 2>/dev/null || echo 4)}"; [ "$jobs" -gt 8 ] && jobs=8
+    cmake --build build/release -j "$jobs"
+
+# Package the release binary as a portable tarball under desk/build/dist/
+# (binary + launcher + .desktop + docs). Pure build output; never committed.
+desk-pack: desk-release
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd desk
+    sha=$(git rev-parse --short HEAD 2>/dev/null || echo local)
+    name="rogue-play-desk-${sha}"
+    stage="build/dist/${name}"
+    rm -rf "build/dist/${name}" "build/dist/${name}.tar.gz"
+    mkdir -p "${stage}/bin"
+    cp build/release/rogue_play_desk "${stage}/bin/"
+    printf '%s\n' '#!/usr/bin/env bash' '# Launch the native desk from its extracted location.' 'exec "$(dirname "$0")/rogue_play_desk" "$@"' > "${stage}/bin/rogue-play-desk"
+    chmod +x "${stage}/bin/rogue-play-desk"
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Rogue Play Desk' "Exec=${name}/bin/rogue-play-desk" 'Terminal=false' 'Categories=Graphics;' > "${stage}/rogue-play-desk.desktop"
+    cp README.md BUILD.md "${stage}/"
+    tar -czf "build/dist/${name}.tar.gz" -C build/dist "${name}"
+    echo -e "{{cyan}}Packed build/dist/${name}.tar.gz{{reset}}"
+    tar -tzf "build/dist/${name}.tar.gz"
