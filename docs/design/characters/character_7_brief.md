@@ -12,7 +12,7 @@
 
 ## 1. Identity card, proportions & bearing
 
-- **Display name / rank**: **Melisande** (owner, 25 Nov 2026; a healer's name, chosen over sun names). Rank (owner, 25 Nov 2026): **Surgeon Commander Melisande**, the fleet's senior medical officer. The game and the barks use **Melisande**. A short form such as "Mel" is allowed in close-friend barks only.
+- **Display name / rank**: **Melisande** (owner, 25 Nov 2026; a healer's name, chosen over sun names). Rank (owner, 25 Nov 2026): **Surgeon Commander Melisande**, the fleet's senior medical officer. Short form **Melisande**: combat, menus and every other character use **Melisande**. **"Mel"** (owner, 25 Nov 2026) belongs to Tsubaki and Aurora, who call her Mel in pair barks and Annex hub scenes once their meter with her reaches "Leaned on" (Threshold 3).
 - **Slot**: Playable Character 7. **Squad 2**, with Aurora and Tsubaki. Recruited through the **Barracks Wing** as a serving officer (owner, 25 Nov 2026). Her role fills the healer/support and ranged/AoE gaps in `squad_2_roster_gaps.md`.
 - **Stated age**: **30** (owner). She is the oldest of Squad 2 so far.
 - **Species**: **Human**.
@@ -148,17 +148,17 @@ The owner set the shape: ranged area heals and a copper signal-mirror focus. The
 
 ### 9.4 Relationships, foils, and pair gates
 
-All pair gates are proposals; romance stays optional. All characters are adult women.
+The Squad 2 pair-gate titles are owner-decided (25 Nov 2026); romance stays optional. All characters are adult women.
 
-- **Tsubaki (Squad 2 pair)**:
+- **Tsubaki (Squad 2 pair). Default gate title: "Sunlit Edge."**
   - The blade that keeps bleeding, and the healer who keeps scolding her.
   - Kit beat: Sunlit plus Draw gives a bigger cut.
   - Hub beat: Melisande tends Tsubaki after rope practice; the fleet medic's care meets Tsubaki's untying.
-  - **Gate title (open)**: "Held Light" or "Patched Up".
-- **Aurora (Squad 2 pair)**:
+  - Gate title: the heliograph's Sunlit buff landing on Tsubaki's Draw for the bigger cut.
+- **Aurora (Squad 2 pair). Default gate title: "Flying Colours."**
   - Aurora's chosen marks against Melisande's care. Aurora dyes the scrunchie, and Melisande lets the colour stay.
   - Kit beat: Glare on a Stained target.
-  - **Gate title (open)**: "Colour and Light".
+  - Gate title: naval flag signalling meets Aurora's dye, the colour Melisande proudly keeps on her scrunchie.
 - **Character 8**: to be set once her source is read.
 - **Squad 1 (cross-squad bonds, Tier B)**:
   - **Sabine**: the two healers. Sabine heals by bleeding, and Melisande stops her every time.
@@ -186,9 +186,7 @@ All pair gates are proposals; romance stays optional. All characters are adult w
 
 1. **Preference lane presentation**: the T1 rear-emphasis poses and the T2 overlay (§9.2).
 2. **Kit numbers and names**: Radiance, Sunlit, Glare, Zenith, sample cards (§9.3).
-3. **Pair-gate titles** with Tsubaki and Aurora (§9.4).
-4. **Voice**: sample lines and audio (§9.2).
-5. Short-name use ("Mel").
+3. **Voice**: sample lines and audio (§9.2).
 
 **Decided (owner, 25 Nov 2026)**
 
@@ -196,6 +194,8 @@ All pair gates are proposals; romance stays optional. All characters are adult w
 - Source inspiration Hisato Azuma.
 - Role: **naval officer and fleet medic**, ranged area heals, **copper signal mirror (heliograph)** focus.
 - Rank **Surgeon Commander**; the **Sunward Fleet**; the hospital ship ***Halcyon***; her copper mirror as a naval **signal mirror (heliograph)**; recruited through the **Barracks Wing** (§1, §2, §9.1).
+- Pair-gate titles: **"Sunlit Edge"** with Tsubaki and **"Flying Colours"** with Aurora (§9.4).
+- Short name: Tsubaki and Aurora call her **"Mel"** in pair barks and Annex hub scenes from "Leaned on" (Threshold 3); combat, menus and everyone else use **Melisande** (§1).
 - Preference lane: **anal play and rear focus, receiving**, adult, consensual and enthusiastic (§9.2).
 - Chestnut **high ponytail** with a **hot pink scrunchie**; **pink eyes**; slim-waist **hourglass**; flat cel-shaded style.
 - Palette **hot pink, deep purple, ivory, copper**.
