@@ -280,6 +280,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [natural, setNatural] = useState(0);
   const [thumbPx, setThumbPx] = useState<number>(loadThumb);
   const [unreviewedOnly, setUnreviewedOnly] = useState(false);
+  const [includeSub, setIncludeSub] = useState(false);
   const [linkedPaths, setLinkedPaths] = useState<string[]>([]);
   const [linkedWorktrees, setLinkedWorktrees] = useState<string[]>([]);
   const [unreviewed, setUnreviewed] = useState<{ total: number; by_root: Record<string, number> }>({ total: 0, by_root: {} });
@@ -368,11 +369,38 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     const verdictUrls = trees.length
       ? trees.map((tree) => `/media/verdicts?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}&worktree=${encodeURIComponent(tree)}`)
       : [`/media/verdicts?root=${encodeURIComponent(library)}&dir=${encodeURIComponent(dir)}`];
+    // Images usually live a level or two down. Show them straight away when this folder has no
+    // files of its own (or when "Include subfolders" is on), walking at most 4 levels and 500 files.
+    const expandListing = async (listing: MediaListing, baseUrl: string): Promise<void> => {
+      const own = (listing.files || []).length;
+      const subs = listing.dirs || [];
+      if (!(includeSub || (own === 0 && subs.length > 0)) || !subs.length) {
+        setMediaListing(listing);
+        return;
+      }
+      const files: MediaFile[] = [...(listing.files || [])];
+      let truncated = Boolean(listing.truncated);
+      const queue: { rel: string; depth: number }[] = subs.map((name) => ({ rel: name, depth: 1 }));
+      while (queue.length && files.length < 500) {
+        const next = queue.shift()!;
+        try {
+          const sep = baseUrl.includes("&dir=") ? "" : "";
+          const url = baseUrl.replace(/dir=[^&]*/, `dir=${encodeURIComponent(dir ? `${dir}/${next.rel}` : next.rel)}`) + sep;
+          const sub = await getJson<MediaListing>(url);
+          for (const file of sub.files || []) files.push({ ...file, name: `${next.rel}/${file.name}` });
+          if (next.depth < 4) for (const name of sub.dirs || []) queue.push({ rel: `${next.rel}/${name}`, depth: next.depth + 1 });
+          truncated = truncated || Boolean(sub.truncated);
+        } catch {
+          /* a folder that cannot be listed is skipped */
+        }
+      }
+      if (files.length >= 500) truncated = true;
+      setMediaListing({ ...listing, files: files.slice(0, 500), truncated });
+    };
     Promise.all(listUrls.map((url) => getJson<MediaListing>(url)))
       .then((rows) => {
         if (rows.length === 1) {
-          setMediaListing(rows[0]);
-          return;
+          return expandListing(rows[0], listUrls[0]);
         }
         const dirs: string[] = [];
         const seen = new Set<string>();
@@ -388,7 +416,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
           files.push(...(one.files || []));
           truncated = truncated || Boolean(one.truncated);
         }
-        setMediaListing({ root: library, path: dir, dirs, files, truncated });
+        return expandListing({ root: library, path: dir, dirs, files, truncated }, listUrls[0]);
       })
       .catch((reason: unknown) => {
         setMediaListing(null);
@@ -416,7 +444,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         setMetaBadges(merged);
       })
       .catch(() => setMetaBadges({}));
-  }, [library, dir, tick, linkedWorktrees]);
+  }, [library, dir, tick, linkedWorktrees, includeSub]);
 
   const join = useCallback((name: string) => (dir ? `${dir}/${name}` : name), [dir]);
 
@@ -878,6 +906,10 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
               onChange={(event) => setUnreviewedOnly(event.target.checked)}
             />
             Unreviewed only
+          </label>
+          <label className="muted" style={{ display: "inline-flex", gap: "0.35rem", alignItems: "center" }}>
+            <input type="checkbox" checked={includeSub} onChange={(event) => setIncludeSub(event.target.checked)} />
+            Include subfolders
           </label>
           {unreviewed.total > 0 && (
             <span className="badge badge-new" aria-label={`${unreviewed.total} unreviewed media items`}>

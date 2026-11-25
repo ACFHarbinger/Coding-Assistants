@@ -50,6 +50,23 @@ describe("Review screen (clips and assets)", () => {
     expect(screen.getByText("prop.glb")).toBeTruthy();
   });
 
+  it("shows the images of subfolders when a folder has none of its own", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/media")) return json({ roots: [{ id: "concepts", present: true }] });
+      if (url.includes("/media/list") && url.includes("dir=annex%2Fwing")) {
+        return json({ root: "concepts", path: "annex/wing", dirs: [], truncated: false, files: [{ name: "bg.png", kind: "image", size: 10, mtime: 1, has_record: false }] });
+      }
+      if (url.includes("/media/list") && url.includes("dir=annex")) {
+        return json({ root: "concepts", path: "annex", dirs: ["wing"], truncated: false, files: [] });
+      }
+      if (url.includes("/media/list")) return json({ root: "concepts", path: "", dirs: ["annex"], truncated: false, files: [] });
+      return json({});
+    });
+    render(<Review initialLibrary="concepts" />);
+    await waitFor(() => expect(screen.getByText("annex/wing/bg.png")).toBeTruthy());
+  });
+
   it("marks a whole folder as read from the right-click menu", async () => {
     const spy = routes();
     render(<Review initialLibrary="clips" />);
