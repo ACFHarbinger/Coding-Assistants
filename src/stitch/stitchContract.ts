@@ -19,6 +19,7 @@ export type StitchAlignment =
 
 export type PanEngine = "asp" | "opencv";
 export type PanMode = "skip" | "adjacent";
+export type ContentTier = "T0" | "T1" | "T2";
 
 export interface StitchModeOption {
   id: StitchMode;
@@ -53,7 +54,7 @@ export const STITCH_MODES: readonly StitchModeOption[] = [
   {
     id: "grid",
     label: "Grid",
-    summary: "Arrange frames into a balanced rows x columns grid.",
+    summary: "Arrange frames into an auto or custom rows x columns grid.",
     usesSpacing: true,
     usesAlignment: true,
   },
@@ -67,7 +68,7 @@ export const STITCH_MODES: readonly StitchModeOption[] = [
   {
     id: "sequential",
     label: "Sequential",
-    summary: "Order frames sequentially along a numbered strip.",
+    summary: "Vertical overlap-matched sequence blend in list order.",
     usesSpacing: true,
     usesAlignment: true,
   },
@@ -93,12 +94,12 @@ export const PAN_ENGINES: readonly { id: PanEngine; label: string; note: string 
   {
     id: "asp",
     label: "ASP (Anime Stitcher — default)",
-    note: "Our v0 stitcher lineage; writes poses.json for Match Graph, Adjustments, Hybrid HITL, Animation Clusters & blind A/B.",
+    note: "Our v0 stitcher lineage; writes {stem}_stitch{N}_poses.json for Match Graph, Adjustments, Hybrid HITL, Animation Clusters & blind A/B.",
   },
   {
     id: "opencv",
     label: "OpenCV Stitcher",
-    note: "OpenCV Stitcher baseline for direct side-by-side comparison against ASP.",
+    note: "OpenCV Stitcher baseline for side-by-side comparison against ASP (requires opencv-python-headless in the worker Python).",
   },
 ] as const;
 
@@ -107,9 +108,18 @@ export const PAN_MODES: readonly { id: PanMode; label: string }[] = [
   { id: "adjacent", label: "Adjacent (consecutive pairs)" },
 ] as const;
 
-export const DEFAULT_STITCH_OUT_DIR = "$ROGUE_PLAY_DATA/stitch";
+export const CONTENT_TIERS: readonly ContentTier[] = ["T0", "T1", "T2"] as const;
+
+export const DEFAULT_STITCH_OUT_DIR_LABEL = "$ROGUE_PLAY_DATA/stitch";
 export const DEFAULT_GIF_MS = 100;
 export const DEFAULT_SPACING = 0;
+
+export interface StitchInputItem {
+  path: string;
+  t_ms?: number | null;
+  mode?: string | null;
+  frameIndex?: number | null;
+}
 
 export interface StitchJobParams {
   inputs: string[];
@@ -122,6 +132,9 @@ export interface StitchJobParams {
   out_dir: string | null;
   stem: string;
   catalog: boolean;
+  content_tier?: ContentTier;
+  grid_rows?: number;
+  grid_cols?: number;
 }
 
 export interface StitchFormState {
@@ -135,25 +148,59 @@ export interface StitchFormState {
   outDir: string;
   stem: string;
   catalog: boolean;
+  contentTier?: ContentTier;
+  gridRows?: number | null;
+  gridCols?: number | null;
+}
+
+export interface StitchCatalogRow {
+  id: string;
+  sha256?: string;
+  width?: number;
+  height?: number;
+  mime?: string;
+  media_type?: string;
+  content_tier?: string;
+  review_state?: string;
+  blob_path?: string;
+  created_at?: string;
+  ingested_by_job?: string | null;
+  [key: string]: unknown;
 }
 
 export interface StitchResult {
   output_path: string;
   n: number;
   poses_path: string | null;
-  catalog_row: Record<string, unknown> | null;
+  catalog_row: StitchCatalogRow | null;
   engine_used?: PanEngine | string | null;
+  mode?: StitchMode | string;
+  width?: number;
+  height?: number;
+  input_count?: number;
 }
 
+/** Real shape returned by `POST /jobs/pipeline`, `GET /jobs/pipeline`, and `GET /jobs/pipeline/{id}`. */
 export interface StitchJobRecord {
   id: string;
   kind: string;
   state: string;
-  payload?: StitchJobParams;
-  result?: StitchResult | null;
+  priority?: number;
+  created?: string;
+  started?: string | null;
+  finished?: string | null;
   error?: string | null;
+  suspect?: boolean;
+  payload?: Partial<StitchJobParams>;
   progress?: number | null;
-  stub?: boolean;
+  status_text?: string | null;
+  result?: StitchResult | null;
+}
+
+export interface ResolvedStitchOutcome {
+  result: StitchResult;
+  source: "job" | "catalog";
+  expectedPosesPath: string | null;
 }
 
 export interface ParsedStitchHash {
@@ -167,15 +214,31 @@ export interface ExtractFrameEntry {
   index?: number;
   name?: string;
   path: string;
+  t_ms?: number | null;
+  mode?: string | null;
+}
+
+export interface ExtractRunFramesResponse {
+  job_id?: string;
+  kind?: string;
+  state?: string;
+  source?: string | null;
+  out_dir?: string;
+  frames?: Array<ExtractFrameEntry | string>;
 }
 
 export interface LoadedExtractInputs {
-  paths: string[];
-  stub: boolean;
+  runId: string;
+  state: string;
+  source: string | null;
+  outDir: string | null;
+  totalFrames: number;
+  items: StitchInputItem[];
   notice: string;
 }
 
 const VALID_MODES = new Set<string>(STITCH_MODES.map((m) => m.id));
+const SYNTHETIC_FRAME_ID_RE = /^f0*([1-9]\d*)$/i;
 
 export function isStitchMode(value: string | null | undefined): value is StitchMode {
   return Boolean(value && VALID_MODES.has(value));
@@ -190,12 +253,15 @@ export function sanitizeStem(raw: string): string {
     .trim()
     .replace(/\.[^/.]+$/, "")
     .replace(/[^A-Za-z0-9._-]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+    .replace(/^[._-]+|[._-]+$/g, "");
   return cleaned || "stitch";
 }
 
-export function deriveStemFromInputs(inputs: string[], runId?: string | null): string {
-  if (runId && runId.trim()) return sanitizeStem(runId);
+export function deriveStemFromInputs(inputs: string[], runSourceOrId?: string | null): string {
+  if (runSourceOrId && runSourceOrId.trim()) {
+    const base = runSourceOrId.trim().split(/[\\/]/).pop() || runSourceOrId.trim();
+    return sanitizeStem(base);
+  }
   const first = inputs[0];
   if (!first) return "stitch";
   const base = first.split(/[\\/]/).pop() || first;
@@ -208,9 +274,20 @@ export function deriveStemFromInputs(inputs: string[], runId?: string | null): s
   return sanitizeStem(trimmedIndex || noExt);
 }
 
+export function formatTimeMs(ms: number | null | undefined): string {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return "";
+  const clamped = Math.max(0, Math.round(ms));
+  const totalSec = Math.floor(clamped / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  const remMs = clamped % 1000;
+  const base = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return remMs > 0 ? `${base}.${String(remMs).padStart(3, "0")}` : base;
+}
+
 /**
  * Lowest unused positive integer N for `{stem}_stitch{N}.{ext}`.
- * Example from contract: if 1..5 and 7..12 exist, returns 6 (never overwrites).
+ * Matches `pipeline/src/stitch/naming.py`: if 1..5 and 7..12 exist, returns 6.
  */
 export function computeLowestUnusedN(
   existingFilenames: readonly string[],
@@ -245,9 +322,19 @@ export function formatPlannedOutputName(
   return `${sanitizeStem(stem)}_stitch${safeN}.${outputExtensionForMode(mode)}`;
 }
 
+/** Matches `pipeline/src/stitch/naming.py:poses_sidecar_path` (`{stem}_stitch{N}_poses.json`). */
+export function posesSidecarPathForOutput(outputPath: string): string {
+  return outputPath.replace(/\.[^./\\]+$/, "_poses.json");
+}
+
 export function joinOutputPath(outDir: string, filename: string): string {
-  const base = (outDir.trim() || DEFAULT_STITCH_OUT_DIR).replace(/\/+$/, "");
+  const base = (outDir.trim() || DEFAULT_STITCH_OUT_DIR_LABEL).replace(/\/+$/, "");
   return `${base}/${filename}`;
+}
+
+export function isDefaultOutDirPlaceholder(outDir: string): boolean {
+  const trimmed = outDir.trim().replace(/\/+$/, "");
+  return trimmed === "" || trimmed === DEFAULT_STITCH_OUT_DIR_LABEL;
 }
 
 const FORBIDDEN_ROOT_PATTERNS: readonly { pattern: RegExp; reason: string }[] = [
@@ -261,15 +348,18 @@ const FORBIDDEN_ROOT_PATTERNS: readonly { pattern: RegExp; reason: string }[] = 
   },
   {
     pattern: /(^|[\\/])game([\\/]|$)/i,
-    reason: "Never write stitch outputs into game/ (keep outputs under $ROGUE_PLAY_DATA/stitch).",
+    reason: "Never write stitch outputs into game/ (leave blank for $ROGUE_PLAY_DATA/stitch).",
   },
 ];
 
 export function validateOutputDir(outDir: string): string | null {
   const trimmed = outDir.trim();
-  if (!trimmed) return null; // empty uses backend default $ROGUE_PLAY_DATA/stitch
+  if (isDefaultOutDirPlaceholder(trimmed)) return null;
   if (trimmed.includes("..")) {
     return "Output folder cannot contain '..' path segments.";
+  }
+  if (/\$[A-Za-z_][A-Za-z0-9_]*/.test(trimmed)) {
+    return "Use a real folder path (or leave blank for the backend default $ROGUE_PLAY_DATA/stitch) — the stitch worker does not expand shell $VAR strings.";
   }
   const normalized = trimmed.replace(/\\/g, "/");
   for (const rule of FORBIDDEN_ROOT_PATTERNS) {
@@ -278,6 +368,11 @@ export function validateOutputDir(outDir: string): string | null {
     }
   }
   return null;
+}
+
+export function looksLikeRelativeBareFilename(path: string): boolean {
+  const trimmed = path.trim();
+  return Boolean(trimmed) && !trimmed.startsWith("/") && !trimmed.startsWith("~") && !/^[A-Za-z]:[\\/]/.test(trimmed);
 }
 
 /**
@@ -328,8 +423,8 @@ export function parseStitchHash(hash: string): ParsedStitchHash {
 export function buildStitchJobPayload(state: StitchFormState): StitchJobParams {
   const spacing = Number.isFinite(state.spacing) ? Math.max(0, Math.round(state.spacing)) : 0;
   const gifMs = Number.isFinite(state.gifMs) ? Math.max(10, Math.round(state.gifMs)) : DEFAULT_GIF_MS;
-  const trimmedOutDir = state.outDir.trim();
-  return {
+  const outDir = isDefaultOutDirPlaceholder(state.outDir) ? null : state.outDir.trim();
+  const payload: StitchJobParams = {
     inputs: state.inputs.map((item) => item.trim()).filter(Boolean),
     mode: state.mode,
     spacing,
@@ -337,174 +432,296 @@ export function buildStitchJobPayload(state: StitchFormState): StitchJobParams {
     gif_ms: gifMs,
     pan_engine: state.panEngine,
     pan_mode: state.panMode,
-    out_dir: trimmedOutDir || null,
+    out_dir: outDir,
     stem: sanitizeStem(state.stem),
     catalog: state.catalog,
   };
+  if (state.contentTier) {
+    payload.content_tier = state.contentTier;
+  }
+  if (state.mode === "grid") {
+    if (typeof state.gridRows === "number" && Number.isInteger(state.gridRows) && state.gridRows > 0) {
+      payload.grid_rows = state.gridRows;
+    }
+    if (typeof state.gridCols === "number" && Number.isInteger(state.gridCols) && state.gridCols > 0) {
+      payload.grid_cols = state.gridCols;
+    }
+  }
+  return payload;
 }
 
 export function isTerminalJobState(state: string): boolean {
   return state === "succeeded" || state === "failed" || state === "cancelled" || state === "interrupted";
 }
 
-function isRouteUnavailableError(reason: unknown): boolean {
-  if (!(reason instanceof Error)) return false;
-  const msg = reason.message.toLowerCase();
-  return (
-    msg.includes("404") ||
-    msg.includes("501") ||
-    msg.includes("not found") ||
-    msg.includes("unsupported job kind") ||
-    msg.includes("unknown kind") ||
-    msg.includes("invalid kind") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("networkerror")
-  );
+export function describeStitchApiError(reason: unknown, fallback: string): string {
+  if (!(reason instanceof Error)) return fallback;
+  const msg = reason.message;
+  const lower = msg.toLowerCase();
+  if (lower.includes("invalid pipeline job kind") || lower.includes("unsupported job kind")) {
+    return `${msg} — restart the control server from current main (#202) to enable kind="stitch".`;
+  }
+  if (lower.includes("failed to fetch") || lower.includes("networkerror")) {
+    return `Control server unreachable (${msg}). Start or restart the desk control server and retry.`;
+  }
+  return msg || fallback;
 }
 
-function normalizeExtractFrames(raw: unknown): ExtractFrameEntry[] {
+function normalizeExtractFrames(raw: ExtractRunFramesResponse | unknown): ExtractFrameEntry[] {
   const list = Array.isArray(raw)
     ? raw
-    : raw && typeof raw === "object" && Array.isArray((raw as { frames?: unknown }).frames)
-      ? (raw as { frames: unknown[] }).frames
+    : raw && typeof raw === "object" && Array.isArray((raw as ExtractRunFramesResponse).frames)
+      ? (raw as ExtractRunFramesResponse).frames!
       : [];
   const entries: ExtractFrameEntry[] = [];
   list.forEach((item, idx) => {
     if (typeof item === "string" && item.trim()) {
-      entries.push({ index: idx, path: item.trim(), name: item.trim().split(/[\\/]/).pop() });
-    } else if (item && typeof item === "object" && typeof (item as { path?: unknown }).path === "string") {
+      const clean = item.trim();
+      entries.push({ index: idx, path: clean, name: clean.split(/[\\/]/).pop() });
+    } else if (item && typeof item === "object" && typeof (item as ExtractFrameEntry).path === "string") {
       const rec = item as ExtractFrameEntry;
       entries.push({
         id: rec.id,
         index: typeof rec.index === "number" ? rec.index : idx,
         name: rec.name || rec.path.split(/[\\/]/).pop(),
         path: rec.path,
+        t_ms: typeof rec.t_ms === "number" ? rec.t_ms : null,
+        mode: typeof rec.mode === "string" ? rec.mode : null,
       });
     }
   });
   return entries;
 }
 
-function selectFramesByIds(frames: ExtractFrameEntry[], frameIds: string[]): string[] {
+function toInputItem(entry: ExtractFrameEntry): StitchInputItem {
+  return {
+    path: entry.path,
+    t_ms: entry.t_ms ?? null,
+    mode: entry.mode ?? null,
+    frameIndex: entry.index ?? null,
+  };
+}
+
+/**
+ * Resolves frame IDs from `#/stitch?inputs=<run-id>:<frame-ids>` against the real
+ * `GET /extract/runs/{id}/frames` list. Handles:
+ * - explicit `id` field
+ * - numeric `index` field (real `#202` `control/src/desk/extract.py` shape)
+ * - 1-based synthetic `f0001` IDs generated by `dashboard/src/extractApi.ts`
+ * - basename or exact `path`
+ */
+export function selectFramesByIds(
+  frames: readonly ExtractFrameEntry[],
+  frameIds: readonly string[]
+): StitchInputItem[] {
   if (frameIds.length === 0) {
-    return frames.map((f) => f.path);
+    return frames.map(toInputItem);
   }
-  const resolved: string[] = [];
+  const resolved: StitchInputItem[] = [];
   for (const token of frameIds) {
-    const match = frames.find(
+    let match = frames.find(
       (f) =>
         (f.id !== undefined && String(f.id) === token) ||
         (f.index !== undefined && String(f.index) === token) ||
         f.name === token ||
         f.path === token
     );
-    if (match) resolved.push(match.path);
+    if (!match) {
+      const synthetic = SYNTHETIC_FRAME_ID_RE.exec(token);
+      if (synthetic) {
+        const oneBased = Number.parseInt(synthetic[1], 10);
+        if (oneBased >= 1 && oneBased <= frames.length) {
+          match = frames[oneBased - 1];
+        }
+      }
+    }
+    if (match) {
+      resolved.push(toInputItem(match));
+    }
   }
-  return resolved.length > 0 ? resolved : frames.map((f) => f.path);
+  return resolved;
 }
 
 export async function fetchExtractRunFrames(
   runId: string,
   frameIds: string[]
 ): Promise<LoadedExtractInputs> {
-  try {
-    const body = await getJson<unknown>(`/extract/runs/${encodeURIComponent(runId)}/frames`);
-    const frames = normalizeExtractFrames(body);
-    const paths = selectFramesByIds(frames, frameIds);
-    return {
-      paths,
-      stub: false,
-      notice: `Loaded ${paths.length} frame${paths.length === 1 ? "" : "s"} from Extract run ${runId}.`,
-    };
-  } catch (reason: unknown) {
-    if (isRouteUnavailableError(reason)) {
-      const tokens = frameIds.length > 0 ? frameIds : ["0001", "0002"];
-      const paths = tokens.map((id) => {
-        const clean = id.replace(/^\/+/, "");
-        const filename = /\.(png|jpe?g|webp)$/i.test(clean) ? clean : `frame_${clean}.png`;
-        return `$ROGUE_PLAY_DATA/extract/${runId}/${filename}`;
-      });
-      return {
-        paths,
-        stub: true,
-        notice: `Extract run route pending #202 — loaded ${paths.length} stub frame path${paths.length === 1 ? "" : "s"} for ${runId}.`,
-      };
-    }
-    throw reason;
-  }
-}
+  const body = await getJson<ExtractRunFramesResponse>(
+    `/extract/runs/${encodeURIComponent(runId)}/frames`
+  );
+  const frames = normalizeExtractFrames(body);
+  const selected = selectFramesByIds(frames, frameIds);
+  const state = typeof body?.state === "string" ? body.state : "unknown";
+  const source = typeof body?.source === "string" ? body.source : null;
+  const outDir = typeof body?.out_dir === "string" ? body.out_dir : null;
 
-export function buildStubStitchResult(payload: StitchJobParams, nextN: number): StitchJobRecord {
-  const filename = formatPlannedOutputName(payload.stem, payload.mode, nextN);
-  const outputPath = joinOutputPath(payload.out_dir || DEFAULT_STITCH_OUT_DIR, filename);
-  const posesPath =
-    payload.mode === "panorama" && payload.pan_engine === "asp"
-      ? outputPath.replace(/\.(png|gif)$/i, ".poses.json")
-      : null;
+  let notice: string;
+  if (frames.length === 0) {
+    notice =
+      state === "queued" || state === "running"
+        ? `Extract run ${runId.slice(0, 8)} is still ${state} — no kept frames are in frames.jsonl yet.`
+        : `Extract run ${runId.slice(0, 8)} (${state}) returned 0 kept frames.`;
+  } else if (frameIds.length > 0 && selected.length === 0) {
+    notice = `Extract run ${runId.slice(0, 8)} has ${frames.length} kept frames, but none matched selection (${frameIds.join(", ")}).`;
+  } else {
+    notice = `Loaded ${selected.length} of ${frames.length} kept frame${frames.length === 1 ? "" : "s"} from Extract run ${runId.slice(0, 8)} (${state}).`;
+  }
+
   return {
-    id: `stub-${Date.now().toString(16)}`,
-    kind: "stitch",
-    state: "succeeded",
-    payload,
-    stub: true,
-    result: {
-      output_path: outputPath,
-      n: nextN,
-      poses_path: posesPath,
-      engine_used: payload.mode === "panorama" ? payload.pan_engine : null,
-      catalog_row: payload.catalog
-        ? {
-            source: "stitch",
-            mode: payload.mode,
-            stem: payload.stem,
-            output_path: outputPath,
-            input_count: payload.inputs.length,
-            stub: true,
-          }
-        : null,
-    },
+    runId,
+    state,
+    source,
+    outDir,
+    totalFrames: frames.length,
+    items: selected,
+    notice,
   };
 }
 
-export async function enqueueStitchJob(
-  payload: StitchJobParams,
-  plannedN = 1
-): Promise<StitchJobRecord> {
-  try {
-    const created = await postJson<StitchJobRecord>("/jobs/pipeline", {
-      kind: "stitch",
-      payload,
-    });
-    return { ...created, stub: false };
-  } catch (reason: unknown) {
-    if (isRouteUnavailableError(reason)) {
-      return buildStubStitchResult(payload, plannedN);
-    }
-    throw reason;
-  }
+export async function enqueueStitchJob(payload: StitchJobParams): Promise<StitchJobRecord> {
+  return postJson<StitchJobRecord>("/jobs/pipeline", {
+    kind: "stitch",
+    payload,
+  });
 }
 
 export async function fetchStitchJob(jobId: string): Promise<StitchJobRecord> {
   return getJson<StitchJobRecord>(`/jobs/pipeline/${encodeURIComponent(jobId)}`);
 }
 
+export async function listStitchJobs(): Promise<StitchJobRecord[]> {
+  const body = await getJson<{ jobs?: StitchJobRecord[] } | StitchJobRecord[]>("/jobs/pipeline");
+  const rows = Array.isArray(body) ? body : body.jobs || [];
+  return rows.filter((row) => row.kind === "stitch");
+}
+
 export async function cancelStitchJob(jobId: string): Promise<StitchJobRecord> {
   return postJson<StitchJobRecord>(`/jobs/pipeline/${encodeURIComponent(jobId)}/cancel`, {});
 }
 
-export function buildResultLinks(result: StitchResult): {
+export async function listCatalogStitches(limit = 50): Promise<StitchCatalogRow[]> {
+  try {
+    const body = await getJson<{ images?: StitchCatalogRow[] }>(
+      `/catalog/images?media_type=stitch&limit=${limit}`
+    );
+    return Array.isArray(body?.images) ? body.images : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseStitchCounter(blobPath: string, stem: string, ext: "png" | "gif"): number | null {
+  const base = blobPath.split(/[\\/]/).pop() || blobPath;
+  const escaped = sanitizeStem(stem).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`^${escaped}_stitch([1-9]\\d*)\\.${ext}$`, "i").exec(base);
+  if (!match) return null;
+  const n = Number.parseInt(match[1], 10);
+  return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
+/**
+ * Resolves a completed stitch job's result.
+ * 1. If `GET /jobs/pipeline/{id}` returned `job.result`, uses it verbatim.
+ * 2. Otherwise, when `state === "succeeded"` and `catalog !== false`, attempts
+ *    an exact match against real `GET /catalog/images?media_type=stitch` rows
+ *    (by `ingested_by_job === job.id`, or by `{stem}_stitch{N}.{ext}` inside
+ *    the job's `[started, finished]` timestamp window). Never fabricates paths.
+ */
+export function resolveStitchOutcome(
+  job: StitchJobRecord,
+  catalogRows: readonly StitchCatalogRow[]
+): ResolvedStitchOutcome | null {
+  if (job.result && job.result.output_path) {
+    return {
+      result: job.result,
+      source: "job",
+      expectedPosesPath: job.result.poses_path ?? null,
+    };
+  }
+  if (job.state !== "succeeded" || job.payload?.catalog === false) {
+    return null;
+  }
+
+  const payload = job.payload;
+  const mode: StitchMode = isStitchMode(payload?.mode) ? payload.mode : "panorama";
+  const ext = outputExtensionForMode(mode);
+  const stem = sanitizeStem(payload?.stem || deriveStemFromInputs(payload?.inputs || []));
+
+  const byJobId = catalogRows.find((row) => row.ingested_by_job === job.id && typeof row.blob_path === "string");
+  let matched: StitchCatalogRow | undefined = byJobId;
+
+  if (!matched) {
+    const startMs = job.started ? Date.parse(job.started) : job.created ? Date.parse(job.created) : Number.NaN;
+    const endMs = job.finished ? Date.parse(job.finished) : Number.NaN;
+    matched = catalogRows.find((row) => {
+      if (typeof row.blob_path !== "string") return false;
+      if (parseStitchCounter(row.blob_path, stem, ext) === null) return false;
+      if (!row.created_at) return false;
+      const createdMs = Date.parse(row.created_at);
+      if (!Number.isFinite(createdMs)) return false;
+      if (Number.isFinite(startMs) && createdMs < startMs - 2000) return false;
+      if (Number.isFinite(endMs) && createdMs > endMs + 10000) return false;
+      return true;
+    });
+  }
+
+  if (!matched || typeof matched.blob_path !== "string") {
+    return null;
+  }
+
+  const n = parseStitchCounter(matched.blob_path, stem, ext) ?? 1;
+  const isAspPan = mode === "panorama" && (payload?.pan_engine ?? "asp") === "asp";
+  return {
+    source: "catalog",
+    expectedPosesPath: isAspPan ? posesSidecarPathForOutput(matched.blob_path) : null,
+    result: {
+      output_path: matched.blob_path,
+      n,
+      poses_path: null,
+      catalog_row: matched,
+      engine_used: mode === "panorama" ? (payload?.pan_engine ?? "asp") : null,
+      mode,
+      width: typeof matched.width === "number" ? matched.width : undefined,
+      height: typeof matched.height === "number" ? matched.height : undefined,
+      input_count: Array.isArray(payload?.inputs) ? payload.inputs.length : undefined,
+    },
+  };
+}
+
+/**
+ * Checks whether a disk path maps to one of the 6 roots currently served by
+ * `control/src/desk/media.py` (concepts, ui, clips, models, art_models, outfits).
+ */
+export function isInReviewMediaRoot(outputPath: string | null | undefined): boolean {
+  if (!outputPath) return false;
+  const normalized = outputPath.replace(/\\/g, "/");
+  return (
+    normalized.includes("/game/art/concepts/") ||
+    normalized.includes("/game/art/ui/") ||
+    normalized.includes("/temp/renders/clips/") ||
+    normalized.includes("/temp/renders/models/") ||
+    normalized.includes("/game/art/models/") ||
+    normalized.includes("/outfit-mining/fullpass/")
+  );
+}
+
+export function buildResultLinks(outputPath?: string | null): {
   review: string;
   inspect: string;
   catalog: string;
+  dataset: string;
   jobs: string;
 } {
   const reviewParams = new URLSearchParams();
-  if (result.output_path) reviewParams.set("paths", result.output_path);
+  if (outputPath && isInReviewMediaRoot(outputPath)) {
+    reviewParams.set("paths", outputPath);
+  }
   const reviewQuery = reviewParams.toString();
   return {
     review: `#/review${reviewQuery ? `?${reviewQuery}` : ""}`,
     inspect: "#/inspect",
     catalog: "#/search",
+    dataset: "#/dataset",
     jobs: "#/jobs",
   };
 }

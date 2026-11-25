@@ -1,29 +1,40 @@
-import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   buildResultLinks,
   buildStitchJobPayload,
   cancelStitchJob,
   computeLowestUnusedN,
+  CONTENT_TIERS,
   DEFAULT_GIF_MS,
   DEFAULT_SPACING,
-  DEFAULT_STITCH_OUT_DIR,
+  DEFAULT_STITCH_OUT_DIR_LABEL,
   deriveStemFromInputs,
+  describeStitchApiError,
   enqueueStitchJob,
   fetchExtractRunFrames,
   fetchStitchJob,
   formatPlannedOutputName,
+  formatTimeMs,
+  isInReviewMediaRoot,
   isTerminalJobState,
   joinOutputPath,
+  listCatalogStitches,
+  listStitchJobs,
+  looksLikeRelativeBareFilename,
   outputExtensionForMode,
   PAN_ENGINES,
   PAN_MODES,
   parseStitchHash,
+  resolveStitchOutcome,
   STITCH_ALIGNMENTS,
   STITCH_MODES,
   validateOutputDir,
+  type ContentTier,
   type PanEngine,
   type PanMode,
   type StitchAlignment,
+  type StitchCatalogRow,
+  type StitchInputItem,
   type StitchJobRecord,
   type StitchMode,
 } from "../stitch/stitchContract";
@@ -35,56 +46,106 @@ function basename(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
+function parseOptionalPositiveInt(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 export function Stitch() {
   const initialHash = useMemo(() => parseStitchHash(window.location.hash), []);
-  const [inputs, setInputs] = useState<string[]>(initialHash.directPaths);
+  const [inputs, setInputs] = useState<StitchInputItem[]>(() =>
+    initialHash.directPaths.map((path) => ({ path }))
+  );
   const [pathDraft, setPathDraft] = useState("");
   const [mode, setMode] = useState<StitchMode>(initialHash.mode ?? "panorama");
   const [spacing, setSpacing] = useState<number>(DEFAULT_SPACING);
   const [alignment, setAlignment] = useState<StitchAlignment>("default");
   const [gifMs, setGifMs] = useState<number>(DEFAULT_GIF_MS);
+  const [gridRowsRaw, setGridRowsRaw] = useState<string>("");
+  const [gridColsRaw, setGridColsRaw] = useState<string>("");
   const [panEngine, setPanEngine] = useState<PanEngine>("asp");
   const [panMode, setPanMode] = useState<PanMode>("skip");
-  const [outDir, setOutDir] = useState<string>(DEFAULT_STITCH_OUT_DIR);
+  const [outDir, setOutDir] = useState<string>("");
   const [stem, setStem] = useState<string>(() =>
     deriveStemFromInputs(initialHash.directPaths, initialHash.extractRun?.runId)
   );
   const [stemTouched, setStemTouched] = useState(false);
   const [catalog, setCatalog] = useState<boolean>(true);
+  const [contentTier, setContentTier] = useState<ContentTier>("T1");
   const [importNotice, setImportNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [loadingExtract, setLoadingExtract] = useState<boolean>(false);
   const [activeJob, setActiveJob] = useState<StitchJobRecord | null>(null);
-  const [history, setHistory] = useState<StitchJobRecord[]>([]);
+  const [recentJobs, setRecentJobs] = useState<StitchJobRecord[]>([]);
+  const [catalogRows, setCatalogRows] = useState<StitchCatalogRow[]>([]);
+  const [copiedPath, setCopiedPath] = useState<boolean>(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const loadFromHash = useCallback(async (hash: string) => {
-    const parsed = parseStitchHash(hash);
-    if (parsed.mode) setMode(parsed.mode);
-    if (parsed.extractRun) {
-      const { runId, frameIds } = parsed.extractRun;
-      setError("");
-      try {
-        const loaded = await fetchExtractRunFrames(runId, frameIds);
-        setInputs(loaded.paths);
-        setImportNotice(loaded.notice);
-        if (!stemTouched) {
-          setStem(deriveStemFromInputs(loaded.paths, runId));
+  const refreshServerState = useCallback(async () => {
+    const [jobsResult, catalogResult] = await Promise.allSettled([
+      listStitchJobs(),
+      listCatalogStitches(50),
+    ]);
+    if (jobsResult.status === "fulfilled") {
+      setRecentJobs(jobsResult.value.slice(0, 12));
+    }
+    if (catalogResult.status === "fulfilled") {
+      setCatalogRows(catalogResult.value);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshServerState();
+  }, [refreshServerState]);
+
+  const loadFromHash = useCallback(
+    async (hash: string) => {
+      const parsed = parseStitchHash(hash);
+      if (parsed.mode) setMode(parsed.mode);
+      if (parsed.extractRun) {
+        const { runId, frameIds } = parsed.extractRun;
+        setError("");
+        setLoadingExtract(true);
+        try {
+          const loaded = await fetchExtractRunFrames(runId, frameIds);
+          setInputs(loaded.items);
+          setImportNotice(loaded.notice);
+          if (!stemTouched) {
+            setStem(
+              deriveStemFromInputs(
+                loaded.items.map((item) => item.path),
+                loaded.source || runId
+              )
+            );
+          }
+        } catch (reason: unknown) {
+          setImportNotice("");
+          setError(
+            describeStitchApiError(
+              reason,
+              `Failed to load frames for Extract run ${runId}.`
+            )
+          );
+        } finally {
+          setLoadingExtract(false);
         }
-      } catch (reason: unknown) {
-        setError(reason instanceof Error ? reason.message : "Failed to load Extract frames.");
+        return;
       }
-      return;
-    }
-    if (parsed.directPaths.length > 0) {
-      setInputs(parsed.directPaths);
-      setImportNotice(`Loaded ${parsed.directPaths.length} input path${parsed.directPaths.length === 1 ? "" : "s"} from link.`);
-      if (!stemTouched) {
-        setStem(deriveStemFromInputs(parsed.directPaths));
+      if (parsed.directPaths.length > 0) {
+        setInputs(parsed.directPaths.map((path) => ({ path })));
+        setImportNotice(
+          `Loaded ${parsed.directPaths.length} input path${parsed.directPaths.length === 1 ? "" : "s"} from link.`
+        );
+        if (!stemTouched) {
+          setStem(deriveStemFromInputs(parsed.directPaths));
+        }
       }
-    }
-  }, [stemTouched]);
+    },
+    [stemTouched]
+  );
 
   useEffect(() => {
     if (initialHash.extractRun) {
@@ -99,24 +160,31 @@ export function Stitch() {
     return () => window.removeEventListener("hashchange", onHash);
   }, [initialHash.extractRun, loadFromHash]);
 
-  // Poll live backend jobs until terminal state.
+  // Poll the active stitch job on the real control server until it hits a terminal state.
   useEffect(() => {
-    if (!activeJob || activeJob.stub || isTerminalJobState(activeJob.state)) return;
+    if (!activeJob || isTerminalJobState(activeJob.state)) return;
     let cancelled = false;
-    const timer = window.setInterval(async () => {
+    const poll = async () => {
       try {
         const updated = await fetchStitchJob(activeJob.id);
         if (cancelled) return;
         setActiveJob(updated);
-        if (updated.state === "succeeded" && updated.result) {
-          setHistory((prev) => [updated, ...prev.filter((item) => item.id !== updated.id)].slice(0, 6));
+        if (isTerminalJobState(updated.state)) {
+          setRecentJobs((prev) =>
+            [updated, ...prev.filter((item) => item.id !== updated.id)].slice(0, 12)
+          );
+          if (updated.state === "succeeded") {
+            const rows = await listCatalogStitches(50);
+            if (!cancelled) setCatalogRows(rows);
+          }
         }
       } catch (reason: unknown) {
         if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : "Failed to poll stitch job.");
+          setError(describeStitchApiError(reason, "Failed to poll stitch job."));
         }
       }
-    }, POLL_MS);
+    };
+    const timer = window.setInterval(() => void poll(), POLL_MS);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -130,17 +198,28 @@ export function Stitch() {
 
   const outDirError = useMemo(() => validateOutputDir(outDir), [outDir]);
 
-  const existingOutputNames = useMemo(
-    () =>
-      history
-        .map((job) => job.result?.output_path)
-        .filter((p): p is string => Boolean(p)),
-    [history]
+  const hasBareRelativeInputs = useMemo(
+    () => inputs.some((item) => looksLikeRelativeBareFilename(item.path)),
+    [inputs]
   );
 
+  const knownOutputPaths = useMemo(() => {
+    const names: string[] = [];
+    for (const row of catalogRows) {
+      if (typeof row.blob_path === "string" && row.blob_path) names.push(row.blob_path);
+    }
+    for (const job of recentJobs) {
+      if (job.result?.output_path) names.push(job.result.output_path);
+    }
+    if (activeJob?.result?.output_path) {
+      names.push(activeJob.result.output_path);
+    }
+    return names;
+  }, [catalogRows, recentJobs, activeJob]);
+
   const plannedNextN = useMemo(
-    () => computeLowestUnusedN(existingOutputNames, stem, outputExtensionForMode(mode)),
-    [existingOutputNames, stem, mode]
+    () => computeLowestUnusedN(knownOutputPaths, stem, outputExtensionForMode(mode)),
+    [knownOutputPaths, stem, mode]
   );
 
   const plannedFilename = useMemo(
@@ -158,9 +237,9 @@ export function Stitch() {
       const cleaned = incoming.map((p) => p.trim()).filter(Boolean);
       if (cleaned.length === 0) return;
       setInputs((prev) => {
-        const next = [...prev, ...cleaned];
+        const next = [...prev, ...cleaned.map((path) => ({ path }))];
         if (!stemTouched && prev.length === 0) {
-          setStem(deriveStemFromInputs(next));
+          setStem(deriveStemFromInputs(next.map((item) => item.path)));
         }
         return next;
       });
@@ -176,17 +255,6 @@ export function Stitch() {
     if (pieces.length === 0) return;
     appendPaths(pieces);
     setPathDraft("");
-  };
-
-  const handleFilePick = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-    const names = Array.from(files).map((file) => {
-      const withRel = file as File & { webkitRelativePath?: string };
-      return withRel.webkitRelativePath || file.name;
-    });
-    appendPaths(names);
-    event.target.value = "";
   };
 
   const moveInput = (index: number, delta: -1 | 1) => {
@@ -213,15 +281,17 @@ export function Stitch() {
     setImportNotice("");
   };
 
-  const canSubmit = inputs.length >= 2 && !outDirError && !submitting;
+  const minInputs = mode === "canvas" ? 1 : 2;
+  const canSubmit = inputs.length >= minInputs && !outDirError && !submitting;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setError("");
+    setCopiedPath(false);
     setSubmitting(true);
     try {
       const payload = buildStitchJobPayload({
-        inputs,
+        inputs: inputs.map((item) => item.path),
         mode,
         spacing,
         alignment,
@@ -231,32 +301,64 @@ export function Stitch() {
         outDir,
         stem,
         catalog,
+        contentTier,
+        gridRows: parseOptionalPositiveInt(gridRowsRaw),
+        gridCols: parseOptionalPositiveInt(gridColsRaw),
       });
-      const job = await enqueueStitchJob(payload, plannedNextN);
+      const job = await enqueueStitchJob(payload);
       setActiveJob(job);
-      if (job.state === "succeeded" && job.result) {
-        setHistory((prev) => [job, ...prev.filter((item) => item.id !== job.id)].slice(0, 6));
+      setRecentJobs((prev) => [job, ...prev.filter((item) => item.id !== job.id)].slice(0, 12));
+      if (job.state === "succeeded") {
+        const rows = await listCatalogStitches(50);
+        setCatalogRows(rows);
       }
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Failed to start stitch job.");
+      setError(describeStitchApiError(reason, "Failed to start stitch job."));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleCancel = async () => {
-    if (!activeJob || activeJob.stub || isTerminalJobState(activeJob.state)) return;
+    if (!activeJob || isTerminalJobState(activeJob.state)) return;
+    setError("");
     try {
       const updated = await cancelStitchJob(activeJob.id);
       setActiveJob(updated);
+      setRecentJobs((prev) =>
+        [updated, ...prev.filter((item) => item.id !== updated.id)].slice(0, 12)
+      );
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Failed to cancel stitch job.");
+      setError(describeStitchApiError(reason, "Failed to cancel stitch job."));
     }
   };
 
-  const result = activeJob?.result ?? null;
-  const resultLinks = result ? buildResultLinks(result) : null;
+  const handleCopyPath = async (value: string) => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(value);
+        setCopiedPath(true);
+      }
+    } catch {
+      // clipboard optional in headless/browser contexts
+    }
+  };
+
+  const outcome = useMemo(
+    () => (activeJob ? resolveStitchOutcome(activeJob, catalogRows) : null),
+    [activeJob, catalogRows]
+  );
+
+  const result = outcome?.result ?? null;
+  const resultLinks = buildResultLinks(result?.output_path ?? null);
+  const outputOutsideReviewRoots = Boolean(
+    result?.output_path && !isInReviewMediaRoot(result.output_path)
+  );
   const gifFps = gifMs > 0 ? (1000 / gifMs).toFixed(1) : "0.0";
+  const progressPct =
+    activeJob && typeof activeJob.progress === "number" && Number.isFinite(activeJob.progress)
+      ? Math.max(0, Math.min(100, Math.round(activeJob.progress * 100)))
+      : null;
 
   return (
     <div className="stitch-screen">
@@ -279,15 +381,15 @@ export function Stitch() {
             <span className="badge">{inputs.length} selected</span>
           </h2>
           <p className="muted">
-            Accepts ordered frames from Extract (<code>#/stitch?inputs=&lt;run-id&gt;:&lt;frame-ids&gt;</code>),
-            pasted paths, or picked image files. Reorder before stitching.
+            Receives selected kept frames from Extract (<code>#/stitch?inputs=&lt;run-id&gt;:&lt;frame-ids&gt;</code>)
+            or local image file paths on disk. Reorder before running the stitch job.
           </p>
 
           <div className="stitch-input-add">
             <input
               type="text"
               aria-label="Add image path"
-              placeholder="$ROGUE_PLAY_DATA/extract/run_01/frame_001.png (comma or newline separated)"
+              placeholder="/path/to/frame_0001.png (comma or newline separated)"
               value={pathDraft}
               onChange={(e) => setPathDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -303,22 +405,9 @@ export function Stitch() {
           </div>
 
           <div className="row" style={{ gap: "0.45rem", flexWrap: "wrap" }}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              aria-label="Pick image files"
-              onChange={handleFilePick}
-              style={{ display: "none" }}
-            />
-            <button
-              type="button"
-              className="quiet sm"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Pick files…
-            </button>
+            <a className="stitch-link-btn" href="#/extract">
+              Pick from Extract
+            </a>
             <button
               type="button"
               className="quiet sm"
@@ -337,15 +426,27 @@ export function Stitch() {
             </button>
           </div>
 
-          {inputs.length === 0 ? (
+          {hasBareRelativeInputs && (
+            <p className="stitch-notice" style={{ marginTop: "0.6rem" }}>
+              One or more inputs are relative paths without a leading <code>/</code> or <code>~</code>.
+              The stitch worker runs from <code>pipeline/</code> and requires full local file paths.
+            </p>
+          )}
+
+          {loadingExtract ? (
             <p className="muted" style={{ marginTop: "0.75rem" }}>
-              Add at least 2 images to run a stitch.
+              Loading kept frames from Extract run…
+            </p>
+          ) : inputs.length === 0 ? (
+            <p className="muted" style={{ marginTop: "0.75rem" }}>
+              Add at least {minInputs} image path{minInputs === 1 ? "" : "s"} (or send selected frames from{" "}
+              <a href="#/extract">Extract</a>).
             </p>
           ) : (
             <ol className="stitch-input-list" aria-label="Ordered input frames">
-              {inputs.map((path, idx) => (
+              {inputs.map((item, idx) => (
                 <li
-                  key={`${path}-${idx}`}
+                  key={`${item.path}-${idx}`}
                   className="stitch-input-item"
                   draggable
                   onDragStart={() => setDragIndex(idx)}
@@ -363,14 +464,20 @@ export function Stitch() {
                 >
                   <span className="stitch-input-index">{idx + 1}</span>
                   <div className="stitch-input-meta">
-                    <div className="stitch-input-name">{basename(path)}</div>
-                    <div className="stitch-input-path">{path}</div>
+                    <div className="stitch-input-name">
+                      <span>{basename(item.path)}</span>
+                      {typeof item.t_ms === "number" && (
+                        <span className="stitch-input-sub">@{formatTimeMs(item.t_ms)}</span>
+                      )}
+                      {item.mode && <span className="badge">{item.mode}</span>}
+                    </div>
+                    <div className="stitch-input-path">{item.path}</div>
                   </div>
                   <div className="stitch-item-actions">
                     <button
                       type="button"
                       className="quiet sm"
-                      aria-label={`Move ${basename(path)} up`}
+                      aria-label={`Move ${basename(item.path)} up`}
                       disabled={idx === 0}
                       onClick={() => moveInput(idx, -1)}
                     >
@@ -379,7 +486,7 @@ export function Stitch() {
                     <button
                       type="button"
                       className="quiet sm"
-                      aria-label={`Move ${basename(path)} down`}
+                      aria-label={`Move ${basename(item.path)} down`}
                       disabled={idx === inputs.length - 1}
                       onClick={() => moveInput(idx, 1)}
                     >
@@ -388,7 +495,7 @@ export function Stitch() {
                     <button
                       type="button"
                       className="quiet sm"
-                      aria-label={`Remove ${basename(path)}`}
+                      aria-label={`Remove ${basename(item.path)}`}
                       onClick={() => removeInput(idx)}
                     >
                       Remove
@@ -445,7 +552,9 @@ export function Stitch() {
                   max={1000}
                   step={1}
                   value={spacing}
-                  onChange={(e) => setSpacing(Math.max(0, Number.parseInt(e.target.value || "0", 10) || 0))}
+                  onChange={(e) =>
+                    setSpacing(Math.max(0, Number.parseInt(e.target.value || "0", 10) || 0))
+                  }
                 />
               </div>
             )}
@@ -467,6 +576,35 @@ export function Stitch() {
               </div>
             )}
 
+            {mode === "grid" && (
+              <>
+                <div className="stitch-field">
+                  <label htmlFor="stitch-grid-rows">Grid rows (optional)</label>
+                  <input
+                    id="stitch-grid-rows"
+                    type="number"
+                    min={1}
+                    max={100}
+                    placeholder="auto"
+                    value={gridRowsRaw}
+                    onChange={(e) => setGridRowsRaw(e.target.value)}
+                  />
+                </div>
+                <div className="stitch-field">
+                  <label htmlFor="stitch-grid-cols">Grid cols (optional)</label>
+                  <input
+                    id="stitch-grid-cols"
+                    type="number"
+                    min={1}
+                    max={100}
+                    placeholder="auto"
+                    value={gridColsRaw}
+                    onChange={(e) => setGridColsRaw(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
+
             {mode === "gif" && (
               <div className="stitch-field">
                 <label htmlFor="stitch-gif-ms">GIF duration (ms/frame)</label>
@@ -478,7 +616,13 @@ export function Stitch() {
                   step={10}
                   value={gifMs}
                   onChange={(e) =>
-                    setGifMs(Math.max(10, Number.parseInt(e.target.value || String(DEFAULT_GIF_MS), 10) || DEFAULT_GIF_MS))
+                    setGifMs(
+                      Math.max(
+                        10,
+                        Number.parseInt(e.target.value || String(DEFAULT_GIF_MS), 10) ||
+                          DEFAULT_GIF_MS
+                      )
+                    )
                   }
                 />
                 <span className="muted" style={{ fontSize: "0.78rem" }}>
@@ -536,12 +680,12 @@ export function Stitch() {
           <h3>Output &amp; naming</h3>
           <div className="stitch-form-grid">
             <div className="stitch-field">
-              <label htmlFor="stitch-out-dir">Output folder</label>
+              <label htmlFor="stitch-out-dir">Output folder (blank = default)</label>
               <input
                 id="stitch-out-dir"
                 type="text"
                 value={outDir}
-                placeholder={DEFAULT_STITCH_OUT_DIR}
+                placeholder={`Default: ${DEFAULT_STITCH_OUT_DIR_LABEL}`}
                 onChange={(e) => setOutDir(e.target.value)}
               />
               {outDirError && (
@@ -564,6 +708,21 @@ export function Stitch() {
                 }}
               />
             </div>
+
+            <div className="stitch-field">
+              <label htmlFor="stitch-tier">Content tier</label>
+              <select
+                id="stitch-tier"
+                value={contentTier}
+                onChange={(e) => setContentTier(e.target.value as ContentTier)}
+              >
+                {CONTENT_TIERS.map((tier) => (
+                  <option key={tier} value={tier}>
+                    {tier}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <label className="inline-check" style={{ marginBottom: "0.5rem" }}>
@@ -577,7 +736,7 @@ export function Stitch() {
 
           <div className="stitch-preview-box" aria-live="polite">
             <div className="muted" style={{ fontSize: "0.8rem" }}>
-              Planned output (lowest unused N, never overwrites):
+              Planned output (lowest unused N on disk, never overwrites):
             </div>
             <div className="stitch-preview-path" data-testid="planned-output">
               {plannedOutputPath}
@@ -590,68 +749,107 @@ export function Stitch() {
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
             >
-              {submitting ? "Starting stitch…" : `Run ${modeSpec.label} stitch`}
+              {submitting ? "Queueing stitch…" : `Run ${modeSpec.label} stitch`}
             </button>
-            {activeJob && !activeJob.stub && !isTerminalJobState(activeJob.state) && (
+            {activeJob && !isTerminalJobState(activeJob.state) && (
               <button type="button" className="quiet" onClick={() => void handleCancel()}>
                 Cancel job
               </button>
             )}
-            {inputs.length < 2 && (
+            {inputs.length < minInputs && (
               <span className="muted" style={{ fontSize: "0.84rem" }}>
-                Select at least 2 input frames.
+                Select at least {minInputs} input frame{minInputs === 1 ? "" : "s"}.
               </span>
             )}
           </div>
         </section>
       </div>
 
-      {/* Job progress & result section */}
+      {/* Real job status & result section */}
       {activeJob && (
         <section className="card" aria-labelledby="stitch-result-heading">
           <h2 id="stitch-result-heading">
-            <span>Stitch result</span>
-            <span className="badge">
-              {activeJob.stub ? "stub preview (#202 pending)" : activeJob.state}
+            <span>Stitch job {activeJob.id.slice(0, 8)}</span>
+            <span className="badge" data-testid="job-state">
+              {activeJob.state}
             </span>
           </h2>
 
-          {activeJob.stub && (
-            <p className="stitch-notice">
-              Control route for <code>kind: &quot;stitch&quot;</code> is not wired yet (#202 pending). Showing
-              validated contract payload &amp; planned output preview; no file was written to disk.
-            </p>
+          {progressPct !== null && (
+            <div>
+              <div
+                className="stitch-progress-track"
+                role="progressbar"
+                aria-valuenow={progressPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div className="stitch-progress-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+              <p className="muted" style={{ fontSize: "0.84rem" }}>
+                {progressPct}%{activeJob.status_text ? ` — ${activeJob.status_text}` : ""}
+              </p>
+            </div>
           )}
 
           {activeJob.error && (
-            <p className="error" role="alert">
+            <p className="error" role="alert" data-testid="job-error">
               {activeJob.error}
             </p>
           )}
 
-          {!result && !activeJob.error && (
+          {!isTerminalJobState(activeJob.state) && (
             <p className="muted">
-              Job <code>{activeJob.id.slice(0, 8)}</code> is <strong>{activeJob.state}</strong>
-              {typeof activeJob.progress === "number" ? ` (${Math.round(activeJob.progress * 100)}%)` : "…"}
+              Job <code>{activeJob.id}</code> is <strong>{activeJob.state}</strong>
+              {activeJob.started ? ` (started ${activeJob.started})` : " — waiting for worker…"}
             </p>
           )}
 
-          {result && resultLinks && (
+          {result ? (
             <>
+              {outcome?.source === "catalog" && (
+                <p className="stitch-info">
+                  Resolved output path from the pipeline catalog (<code>GET /catalog/images?media_type=stitch</code>)
+                  because <code>GET /jobs/pipeline/{activeJob.id.slice(0, 8)}</code> does not persist worker{" "}
+                  <code>result</code> payloads yet.
+                </p>
+              )}
+
               <dl className="stitch-result-kv">
                 <dt>Output path</dt>
                 <dd data-testid="result-output-path">
-                  <code>{result.output_path}</code>
+                  <code>{result.output_path}</code>{" "}
+                  <button
+                    type="button"
+                    className="quiet sm"
+                    onClick={() => void handleCopyPath(result.output_path)}
+                  >
+                    {copiedPath ? "Copied" : "Copy path"}
+                  </button>
                 </dd>
                 <dt>Counter N</dt>
                 <dd>{result.n}</dd>
+                {typeof result.width === "number" && typeof result.height === "number" && (
+                  <>
+                    <dt>Dimensions</dt>
+                    <dd>
+                      {result.width} × {result.height}
+                    </dd>
+                  </>
+                )}
+                {typeof result.input_count === "number" && (
+                  <>
+                    <dt>Inputs merged</dt>
+                    <dd>{result.input_count}</dd>
+                  </>
+                )}
                 {result.engine_used && (
                   <>
                     <dt>Panorama engine</dt>
                     <dd data-testid="result-engine-used">{result.engine_used}</dd>
                   </>
                 )}
-                {result.poses_path && (
+                {result.poses_path ? (
                   <>
                     <dt>ASP poses sidecar</dt>
                     <dd data-testid="result-poses-path">
@@ -661,10 +859,35 @@ export function Stitch() {
                       </span>
                     </dd>
                   </>
+                ) : (
+                  outcome?.expectedPosesPath && (
+                    <>
+                      <dt>Expected ASP sidecar</dt>
+                      <dd data-testid="result-expected-poses">
+                        <code>{outcome.expectedPosesPath}</code>{" "}
+                        <span className="muted">
+                          (written next to output by ASP; not yet returned on the job row)
+                        </span>
+                      </dd>
+                    </>
+                  )
                 )}
                 <dt>Catalog</dt>
-                <dd>{result.catalog_row ? "Registered" : "Skipped"}</dd>
+                <dd data-testid="result-catalog">
+                  {result.catalog_row
+                    ? `Registered${result.catalog_row.id ? ` (${String(result.catalog_row.id).slice(0, 8)})` : ""}${
+                        result.catalog_row.content_tier ? ` · ${result.catalog_row.content_tier}` : ""
+                      }`
+                    : "Skipped"}
+                </dd>
               </dl>
+
+              {outputOutsideReviewRoots && (
+                <p className="stitch-info">
+                  Note: Review and Inspect currently serve the 6 repo/outfits media roots; files under{" "}
+                  <code>$ROGUE_PLAY_DATA/stitch</code> are not mounted in <code>/media</code> yet.
+                </p>
+              )}
 
               <div className="stitch-result-links">
                 <a className="stitch-link-btn" href={resultLinks.review}>
@@ -676,33 +899,105 @@ export function Stitch() {
                 <a className="stitch-link-btn" href={resultLinks.catalog}>
                   Open Catalog / Search
                 </a>
+                <a className="stitch-link-btn" href={resultLinks.dataset}>
+                  Dataset Stats
+                </a>
                 <a className="stitch-link-btn" href={resultLinks.jobs}>
                   View Job Queue
                 </a>
               </div>
             </>
+          ) : (
+            activeJob.state === "succeeded" && (
+              <>
+                <p className="stitch-notice" data-testid="result-missing-notice">
+                  Stitch job succeeded on the worker, but <code>GET /jobs/pipeline/{activeJob.id.slice(0, 8)}</code>{" "}
+                  does not return a <code>result</code> object yet
+                  {activeJob.payload?.catalog === false
+                    ? " and catalog ingest was disabled for this run."
+                    : " and no matching stitch row was returned by GET /catalog/images."}
+                </p>
+                <dl className="stitch-result-kv">
+                  <dt>Mode</dt>
+                  <dd>{activeJob.payload?.mode || "—"}</dd>
+                  {activeJob.payload?.mode === "panorama" && (
+                    <>
+                      <dt>Requested engine</dt>
+                      <dd>{activeJob.payload.pan_engine || "asp"}</dd>
+                    </>
+                  )}
+                  <dt>Output folder</dt>
+                  <dd>
+                    <code>{activeJob.payload?.out_dir || DEFAULT_STITCH_OUT_DIR_LABEL}</code>
+                  </dd>
+                  <dt>Stem</dt>
+                  <dd>{activeJob.payload?.stem || "—"}</dd>
+                  {activeJob.finished && (
+                    <>
+                      <dt>Finished</dt>
+                      <dd>{activeJob.finished}</dd>
+                    </>
+                  )}
+                </dl>
+                <div className="stitch-result-links">
+                  <a className="stitch-link-btn" href={resultLinks.review}>
+                    Open in Review
+                  </a>
+                  <a className="stitch-link-btn" href={resultLinks.inspect}>
+                    Compare in Inspect (A/B)
+                  </a>
+                  <a className="stitch-link-btn" href={resultLinks.catalog}>
+                    Open Catalog / Search
+                  </a>
+                  <a className="stitch-link-btn" href={resultLinks.jobs}>
+                    View Job Queue
+                  </a>
+                </div>
+              </>
+            )
           )}
         </section>
       )}
 
-      {history.length > 0 && (
+      {recentJobs.length > 0 && (
         <section className="card" aria-labelledby="stitch-history-heading">
-          <h2 id="stitch-history-heading">Recent stitches (this session)</h2>
+          <h2 id="stitch-history-heading">
+            <span>Recent stitch jobs</span>
+            <button type="button" className="quiet sm" onClick={() => void refreshServerState()}>
+              Refresh
+            </button>
+          </h2>
           <ul className="stitch-history">
-            {history.map((job) => (
-              <li key={job.id}>
-                <span>
-                  <code>{job.result?.output_path}</code>{" "}
-                  {job.result?.engine_used && (
-                    <span className="badge">{job.result.engine_used}</span>
-                  )}
-                  {job.stub && <span className="muted"> (stub)</span>}
-                </span>
-                <a className="stitch-link-btn" href="#/inspect">
-                  Inspect
-                </a>
-              </li>
-            ))}
+            {recentJobs.map((job) => {
+              const matched = resolveStitchOutcome(job, catalogRows);
+              return (
+                <li key={job.id}>
+                  <div className="stitch-history-main">
+                    <code>{job.id.slice(0, 8)}</code>
+                    <span className="badge">{job.state}</span>
+                    <span>{job.payload?.mode || "stitch"}</span>
+                    {job.payload?.mode === "panorama" && (
+                      <span className="badge">{job.payload.pan_engine || "asp"}</span>
+                    )}
+                    {matched?.result.output_path ? (
+                      <code>{basename(matched.result.output_path)}</code>
+                    ) : (
+                      <span className="muted">{job.payload?.stem || ""}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="quiet sm"
+                    onClick={() => {
+                      setActiveJob(job);
+                      setError("");
+                    }}
+                  >
+                    Inspect job
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
