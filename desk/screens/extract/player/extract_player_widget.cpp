@@ -410,8 +410,11 @@ bool ExtractPlayerWidget::restore_session_json(const QString& json) {
 void ExtractPlayerWidget::open_video(const QString& path, bool start_paused) {
   if (path.isEmpty()) return;
   status_banner_->hide();
-  session_.open_or_activate(path.toStdString());
-  apply_active_tab_to_engine(true);
+  const std::string target = path.toStdString();
+  const bool already_loaded =
+      mpv_->engine().snapshot().loaded && mpv_->engine().snapshot().current_path == target;
+  session_.open_or_activate(target);
+  apply_active_tab_to_engine(!already_loaded);
   if (!start_paused) {
     mpv_->play();
   }
