@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ExtractApiError, previewMediaUrl, previewStatus, requestPreview, type PreviewResult } from "../extractApi";
+import {
+  ExtractApiError, previewMediaUrl, previewStatus, requestPreview, requestStill, type PreviewResult,
+} from "../extractApi";
 import type { PreviewState } from "../extractStore";
 
 const PREVIEW_POLL_MS = 1000;
@@ -169,4 +171,85 @@ export function usePreviewWindow({ init, sourcePath, sourceIsVideo, durationMs, 
     playError, setPlayError, videoRef, pendingSeekRef, playAfterLoadRef,
     proxyActive, windowStart, inWindow, startPreview, seekToMs,
   };
+}
+
+export const STILL_DEBOUNCE_MS = 120;
+const STILL_CACHE_MAX = 200;
+
+export interface ScrubStill {
+  /** Absolute still URL for the current scrub position, or null. */
+  stillUrl: string | null;
+  /** Second (ms, rounded) the visible still belongs to. */
+  stillMs: number | null;
+  scrubbing: boolean;
+  /** Request a single-frame preview for `ms` (debounced, cached per second). */
+  scrubTo: (ms: number) => void;
+  clearStill: () => void;
+}
+
+/**
+ * Instant scrub preview: `POST /extract/still` for the frame at the scrub position, debounced
+ * (~120 ms) and cached per source+second, so seeking never waits for a proxy window.
+ */
+export function useScrubStill(source: string, enabled: boolean): ScrubStill {
+  const [stillUrl, setStillUrl] = useState<string | null>(null);
+  const [stillMs, setStillMs] = useState<number | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const cacheRef = useRef(new Map<string, string>());
+  const timerRef = useRef<number | undefined>(undefined);
+  const idleRef = useRef<number | undefined>(undefined);
+  const seqRef = useRef(0);
+
+  useEffect(() => {
+    // New source: previous stills belong to another video.
+    cacheRef.current = new Map();
+    seqRef.current += 1;
+    setStillUrl(null);
+    setStillMs(null);
+  }, [source]);
+
+  useEffect(() => () => {
+    window.clearTimeout(timerRef.current);
+    window.clearTimeout(idleRef.current);
+    seqRef.current += 1;
+  }, []);
+
+  const scrubTo = (ms: number) => {
+    if (!enabled || !source.trim()) return;
+    const second = Math.max(0, Math.round(ms / 1000)) * 1000;
+    setScrubbing(true);
+    window.clearTimeout(idleRef.current);
+    idleRef.current = window.setTimeout(() => setScrubbing(false), 700);
+    window.clearTimeout(timerRef.current);
+    const key = `${source}\0${second}`;
+    const cached = cacheRef.current.get(key);
+    if (cached) {
+      seqRef.current += 1;
+      setStillUrl(cached);
+      setStillMs(second);
+      return;
+    }
+    const seq = ++seqRef.current;
+    timerRef.current = window.setTimeout(() => {
+      requestStill(source, second)
+        .then((res) => {
+          if (!res || seq !== seqRef.current) return;
+          const url = previewMediaUrl(res.url);
+          if (cacheRef.current.size >= STILL_CACHE_MAX) cacheRef.current.clear();
+          cacheRef.current.set(key, url);
+          setStillUrl(url);
+          setStillMs(second);
+        })
+        .catch(() => undefined); // a failed still just leaves the previous frame / the proxy window
+    }, STILL_DEBOUNCE_MS);
+  };
+
+  const clearStill = () => {
+    window.clearTimeout(timerRef.current);
+    seqRef.current += 1;
+    setStillUrl(null);
+    setStillMs(null);
+  };
+
+  return { stillUrl, stillMs, scrubbing, scrubTo, clearStill };
 }

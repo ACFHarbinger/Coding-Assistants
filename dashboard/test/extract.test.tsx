@@ -98,7 +98,7 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
         return jsonResponse({
           written: true,
           output_path: "/home/user/RoguePlay-Data/extract/snapshots/ep01_snap_12000ms.png",
-          t_ms: 12_000,
+          t_ms: 12_012, // snapped to the 23.976 fps frame grid (frame 288)
           size: "native",
           vertical: false,
           width: 1920,
@@ -177,7 +177,7 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     const snapCall = calls.find((c) => c.url.endsWith("/extract/snapshot"));
     expect(snapCall?.body).toEqual({
       source: "/videos/ep01.mkv",
-      t_ms: 12_000,
+      t_ms: 12_012, // snapped to the 23.976 fps frame grid (frame 288)
       out: DEFAULT_SNAPSHOT_OUT_DIR,
       size: "native",
       vertical: false,
@@ -192,7 +192,7 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     fireEvent.change(screen.getByLabelText("GIF FPS"), { target: { value: "15" } });
 
     // Export muted GIF & MP4 (must send `out` and read `output_path`).
-    fireEvent.click(screen.getByRole("button", { name: "Export Muted GIF" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Export Muted GIF/ }));
     await waitFor(() =>
       expect(screen.getByTestId("extract-status-line").textContent).toContain("ep01_12000ms_36000ms.gif")
     );
@@ -213,7 +213,7 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
 
     // Enqueue real async extract job (returns 201 queued), then refresh transitions it to succeeded
     // and auto-loads GET /extract/runs/{id}/frames!
-    fireEvent.click(screen.getByRole("button", { name: "Extract Range" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Extract Range/ }));
     await waitFor(() => expect(screen.getByText("queued")).toBeTruthy());
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
@@ -249,19 +249,19 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
 
     // Mode v0, no range, no Max Frames, 23.7 min source: warned and blocked.
     expect(screen.getByTestId("v0-unbounded-warning").textContent).toContain("longer than 2 minutes");
-    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /^Extract Range/ }) as HTMLButtonElement).disabled).toBe(true);
 
     // Max Frames lifts the block (and the warning).
     fireEvent.change(screen.getByLabelText("Max Frames"), { target: { value: "200" } });
     expect(screen.queryByTestId("v0-unbounded-warning")).toBeNull();
-    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /^Extract Range/ }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText("Max Frames"), { target: { value: "" } });
-    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /^Extract Range/ }) as HTMLButtonElement).disabled).toBe(true);
 
     // So does a range.
     fireEvent.change(screen.getByLabelText("Timeline position"), { target: { value: "60000" } });
     fireEvent.click(screen.getByRole("button", { name: /^Set Start/ }));
-    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /^Extract Range/ }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByTestId("v0-unbounded-warning")).toBeNull();
 
   });
@@ -281,7 +281,7 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
     await waitFor(() => expect(screen.getByTestId("extract-status-line").textContent).toContain("Probed short"));
     expect(screen.getByTestId("v0-unbounded-warning").textContent).toContain("whole source");
-    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /^Extract Range/ }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText("Extraction Mode"), { target: { value: "interval" } });
     expect(screen.queryByTestId("v0-unbounded-warning")).toBeNull();
   });
@@ -584,7 +584,7 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     const video = container.querySelector("video") as HTMLVideoElement;
     Object.defineProperty(video, "currentTime", { value: 12, writable: true, configurable: true });
     fireEvent.timeUpdate(video);
-    await waitFor(() => expect(screen.getByText("00:12")).toBeTruthy());
+    await waitFor(() => expect((screen.getByLabelText("Position") as HTMLInputElement).value).toBe("0:00:12.000"));
     // Seek well outside the 0–3:00 window: a new window starting 5s before the target is requested.
     fireEvent.change(screen.getByLabelText("Timeline position"), { target: { value: "600000" } });
     await waitFor(() => expect(posts.length).toBe(2), { timeout: 3000 });
