@@ -13,6 +13,12 @@
 #include <utility>
 
 #include "desk/app/extract_screen.hpp"
+#include "desk/screens/stats/stats_screen.hpp"
+#include "desk/screens/economy/economy_screen.hpp"
+#include "desk/screens/report/report_screen.hpp"
+#include "desk/screens/crawl/crawl_screen.hpp"
+#include "desk/screens/blind/blind_screen.hpp"
+#include "desk/screens/editor/editor_screen.hpp"
 #include "desk/app/placeholder_screen.hpp"
 #include "desk/core/nav_registry.hpp"
 #include "desk/core/url_policy.hpp"
@@ -113,6 +119,12 @@ MainWindow::MainWindow(ApiClient* api,
   register_screen(std::make_unique<presets::PresetsScreen>(stack_));
   register_screen(std::make_unique<provenance::ProvenanceScreen>(stack_));
   register_screen(std::make_unique<search::SearchScreen>(stack_));
+  register_screen(std::make_unique<stats::StatsScreen>());
+  register_screen(std::make_unique<economy::EconomyScreen>());
+  register_screen(std::make_unique<report::ReportScreen>());
+  register_screen(std::make_unique<crawl::CrawlScreen>());
+  register_screen(std::make_unique<blind::BlindScreen>());
+  register_screen(std::make_unique<editor::EditorScreen>());
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";

@@ -64,7 +64,7 @@ help: helper::_print_header
     @echo ""
     @echo -e "\033[1mArt desk\033[0m"
     @echo "  just art-serve               Loopback control API on 127.0.0.1:8877"
-    @echo "  just dashboard               Tauri desk plus the control API"
+    @echo "  just dashboard               Native Qt desk (desk/build/debug/rogue_play_desk; starts the control API on :8877 if free) (#230)"
     @echo "  just dashboard-browser       Vite desk on 127.0.0.1:5177 plus the API"
     @echo "  just art-test                Control tests, benchmark, and layout check"
     @echo "  just task-add                Add an owner dashboard task (no server needed)"
@@ -258,8 +258,13 @@ art-serve: helper::_print_header
     just art::serve
 
 # Open the Tauri desk and the loopback control API
+# Launch the native desk (#230): build it, then run the Qt app. The app's
+# ServerLauncher starts the Python control API on 127.0.0.1:8877 itself when
+# the port is free. The frozen web desk remains available via dashboard-browser
+# until docs/planning/dashboard-retirement.md says otherwise.
 dashboard: helper::_print_header
-    bash tools/art/launch-dashboard.sh desktop
+    just build::desk-build
+    ./desk/build/debug/rogue_play_desk
 
 # Open the Vite desk and the loopback control API
 dashboard-browser: helper::_print_header

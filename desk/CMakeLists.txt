@@ -81,6 +81,12 @@ add_subdirectory(screens/drafts)
 add_subdirectory(screens/presets)
 add_subdirectory(screens/provenance)
 add_subdirectory(screens/search)
+add_subdirectory(screens/stats)
+add_subdirectory(screens/economy)
+add_subdirectory(screens/report)
+add_subdirectory(screens/crawl)
+add_subdirectory(screens/blind)
+add_subdirectory(screens/editor)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets desk shell & executable (`desk_shell`, `rogue_play_desk`).
@@ -118,6 +124,12 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     presets_qt
     provenance_qt
     search_qt
+    stats_qt
+    economy_qt
+    report_qt
+    crawl_qt
+    blind_qt
+    editor_qt
     Qt6::Widgets
   )
   target_compile_options(desk_shell PRIVATE -Wall -Wextra -Wpedantic)

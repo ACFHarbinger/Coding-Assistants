@@ -29,6 +29,12 @@
 #include "desk/screens/inspect/inspect_screen.hpp"
 #include "desk/screens/media/media_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/stats/stats_screen.hpp"
+#include "desk/screens/blind/blind_screen.hpp"
+#include "desk/screens/crawl/crawl_screen.hpp"
+#include "desk/screens/economy/economy_screen.hpp"
+#include "desk/screens/editor/editor_screen.hpp"
+#include "desk/screens/report/report_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
 #include "desk/screens/studio/studio_screen.hpp"
@@ -133,6 +139,19 @@ int main(int argc, char* argv[]) {
     check(search_w != nullptr && search_w->source() == "danbooru",
           "Search widget keeps the web default source");
   }
+  auto* stats_scr = dynamic_cast<rp::desk::stats::StatsScreen*>(window.screen_by_id("stats"));
+  check(stats_scr != nullptr && stats_scr->widget() != nullptr,
+        "Stats screen is registered as real StatsScreen");
+  check(dynamic_cast<rp::desk::economy::EconomyScreen*>(window.screen_by_id("economy")) != nullptr,
+        "Economy screen registered");
+  check(dynamic_cast<rp::desk::report::ReportScreen*>(window.screen_by_id("report")) != nullptr,
+        "Report screen registered");
+  check(dynamic_cast<rp::desk::crawl::CrawlScreen*>(window.screen_by_id("crawl")) != nullptr,
+        "Crawl screen registered");
+  check(dynamic_cast<rp::desk::blind::BlindScreen*>(window.screen_by_id("blind")) != nullptr,
+        "Blind screen registered");
+  check(dynamic_cast<rp::desk::editor::EditorScreen*>(window.screen_by_id("editor")) != nullptr,
+        "Editor screen registered");
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
