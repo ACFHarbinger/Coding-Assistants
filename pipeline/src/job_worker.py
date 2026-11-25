@@ -116,7 +116,9 @@ def _run_desk_job(kind: str, job_id: str, payload: dict) -> int:
         else:
             from pipeline.src.stitch import job as stitch_job
 
-            result = stitch_job.run(dict(payload), emit)
+            payload = dict(payload)
+            payload.setdefault("job_id", job_id)
+            result = stitch_job.run(payload, emit)
     except (ValueError, TypeError, OSError) as exc:
         print(json.dumps({"id": job_id, "kind": kind, "error": str(exc)}))
         return 1
