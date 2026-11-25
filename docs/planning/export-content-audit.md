@@ -1,8 +1,8 @@
 # Export-package content audit (#112, P0-5)
 
-Checked 2026-11-21 on local `main` (`85b8854b`) in the `agent/rogue-play` worktree; originally no export filter was changed and no package was built. On 2026-11-21 the owner approved the proposed `exclude_filter` and it was applied to both presets in `game/export_presets.cfg`. Existing exclude entries were kept and the `art/concepts/` patterns were appended. No package has been built yet (Godot and export templates are still missing).
+Checked 2026-11-21 on local `main` (`85b8854b`) in the `agent/rogue-play` worktree; originally no export filter was changed and no package was built. On 2026-11-21 the owner approved the proposed `exclude_filter` and it was applied to both presets in `game/export_presets.cfg`. Existing exclude entries were kept and the `art/concepts/` patterns were appended. The November 25 follow-up below verifies the Linux pack.
 
-## 1. Why no package was built
+## 1. Why the initial audit used the presets
 
 - The Godot editor binary is not on `PATH` (`GODOT` unset; `godot` not found).
 - `~/.local/share/godot/export_templates` exists but is empty. Claude's P0-4 note (`docs/planning/godot-video-support-check.md`) already recorded the same gap. `game/tools/export/export_linux.sh` refuses to download templates.
@@ -17,7 +17,7 @@ Both presets (`Linux` and `Windows Desktop`) use:
 - `include_filter="data/**/*.json,scripts/build_stamp.json"` — extra non-resource files, not art.
 - `exclude_filter="src/*,cmake/*,CMakeLists.txt,CMakePresets.json,BUILD_CPP.md,tools/*,tests/native/*,docs/*,art/concepts/*,art/concepts/*/*,art/concepts/*/*/*,art/concepts/*/*/*/*"` — existing entries kept; `art/concepts/` patterns added on 2026-11-21 by owner approval.
 
-Section 3 is the pre-change inventory: those files were at risk under the old filter. With the applied filter they should be excluded, pending confirmation by a packaged export (`#108`) once templates exist.
+Section 3 is the pre-change inventory: those files were at risk under the old filter. The November 25 Linux pack inspection confirms the exclusions.
 
 ## 3. What a build would include from `art/concepts/`
 
@@ -242,7 +242,30 @@ If a later export shows that Godot 4.7.2 accepts `art/concepts/**` as recursive,
 
 Shipping or evaluation imports that should be in a pack ought to live outside `art/concepts/` (or be listed in a later include once the manifest says they may ship). In-engine import for evaluation is allowed; shipping still needs an owner lock and a ROADMAP or GDD note.
 
-## 5. Related tickets
+## 5. Linux pack verification, November 25
+
+Using a clean archive of `2c699953`, Godot 4.7.2 imported the project and
+exported the Linux preset with `--headless --export-pack Linux Linux.pck`.
+The pack was 8,381,076 bytes. A separate empty Godot project mounted it with
+`ProjectSettings.load_resource_pack` and recursively enumerated `res://`
+with hidden entries enabled. This avoids mistaking loose source files in the
+game checkout for files in the pack.
+
+- The source concept tree held 368 JPEGs, 219 PNGs, one MP4 and one OGV.
+  The mounted pack had zero entries under `res://art/concepts/`.
+- All 587 concept texture import sidecars named a distinct cache target under
+  `res://.godot/imported/`. None of those targets appeared in the mounted pack.
+  As a positive control, the mount listed 370 entries under the import cache
+  and all three runtime OGVs under `res://assets/clips/`.
+- In the source project, the VC16-2 viewer played the courtyard OGV. After
+  1.3 seconds its playback clock had advanced to 1.28 seconds and the draft
+  label was visible to the scene tree. Model, licence and seed remain unknown.
+
+This verifies Linux pack contents. Full executable startup is tracked in #108.
+The Windows preset has the same concept exclusion patterns and was inspected
+as configuration only.
+
+## 6. Related tickets
 
 - `#108` — packaged-build CI smoke, once a Linux export exists.
 - `#98` / P0-4 — Theora `.ogv` is the engine format; the draft `.ogv` above is the packaging test candidate, still draft.

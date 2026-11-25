@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex (#112, #124): inspected an exported Linux pack and checked source-project draft playback. Zero concept paths or derived concept textures appeared in the pack. See `docs/planning/export-content-audit.md` for the scope and controls.
+
 - Codex (#210): the Annex gallery now reads the 14 scene-slot definitions, checks wing, pair and token requirements, and displays a T1 still placeholder on every tile. Saved profiles with only the highest room level also satisfy earlier levels. The existing CI and local Annex smoke exercises these rules.
 
 - Codex (#211): CI checks the full Annex wing budget at 60 wins in 200 runs. All 33 levels fit, assuming boss clears. The owner tuning proposal is in `docs/planning/research/meta-economy/annex-budget.md`. The default combat fixture wins at every preset, so it cannot calibrate the player win rate.
