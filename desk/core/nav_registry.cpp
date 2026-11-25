@@ -41,6 +41,8 @@ std::vector<ScreenDescriptor> default_screen_descriptors() {
        "Native libmpv video/folder extraction, frame step, range, snapshots, and export"},
       {"stitch", "Stitch", "Dataset & Models",
        "Merge layouts, ASP & OpenCV panoramas, Match Graph, and Adjustments"},
+      {"stitch-workspace", "Stitch Workspace", "Dataset & Models",
+       "Inspect ASP match graph and refine per-frame poses"},
       {"search", "Search", "Dataset & Models",
        "Catalog SQL search and frame/stitch lookup"},
       {"dataset", "Dataset", "Dataset & Models",

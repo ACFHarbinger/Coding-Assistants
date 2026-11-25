@@ -41,6 +41,8 @@ class MainWindow : public QMainWindow {
   bool navigate_to(const std::string& uri_or_id);
 
   std::string active_screen_id() const { return active_screen_id_; }
+  Screen* screen_by_id(const std::string& id) const;
+  Screen* active_screen() const { return screen_by_id(active_screen_id_); }
   void set_nav_filter(const QString& query);
   int visible_nav_item_count() const;
 
