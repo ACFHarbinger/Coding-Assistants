@@ -67,16 +67,27 @@ class CheckRepoPathsTests(unittest.TestCase):
                         "Old S9 test: `game/test/tools/test_arm_skin_warp.py`",
                         "Old S10 tool: `game/tools/art/comfyui/run_batch.py`",
                         "Old S10 test: `game/test/tools/test_clip_run.py`",
+                        "Old bare comfyui: `tools/art/comfyui/character_sheet.py`",
+                        "Old bare art dir: `game/tools/art/`",
+                        "Old dotted import: `from game.tools.art.lora_training.train import metrics`",
+                        "Old dotted unittest: `python3 -m unittest game.tests.tools.test_foo`",
+                        "Old pytest tests dir: `pytest tests/test_foo.py`",
                         "New generation (valid): `pipeline/data/generation/llm/presets.ini`",
+                        "Relative generation inside pipeline (valid): `data/generation/README.md`",
                         "New S9 tool (valid): `pipeline/src/assets/sprites/rig_preview.py`",
                         "New S10 data (valid): `pipeline/data/comfyui/models.lock.json`",
                     ]
                 )
                 + "\n",
             )
+            _write(
+                root,
+                "pipeline/data/comfyui/clips/demo.json",
+                '{"notes": "Motion prompt file: game/tools/art/comfyui/clips/prompts/demo.json"}\n',
+            )
             findings = crp.scan_repo(root)
             stale = [f for f in findings if f.kind == "stale-path"]
-            self.assertEqual(len(stale), 9, stale)
+            self.assertEqual(len(stale), 15, stale)
 
     def test_catches_missing_workflow_and_res_test_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
