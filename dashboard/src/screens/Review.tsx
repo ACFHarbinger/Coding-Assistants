@@ -273,7 +273,7 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [notice, setNotice] = useState("");
-  const [menu, setMenu] = useState<{ x: number; y: number; dirRel: string; label: string } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; dirRel: string; label: string; root?: string } | null>(null);
   const [tick, setTick] = useState(0);
   const [loading, setLoading] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
@@ -607,20 +607,20 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
     setDir(dir.split("/").slice(0, -1).join("/"));
   };
 
-  const openFolderMenu = (event: React.MouseEvent, dirRel: string, label: string) => {
-    if (library === "packs") return;
+  const openFolderMenu = (event: React.MouseEvent, dirRel: string, label: string, root?: string) => {
+    if ((root ?? library) === "packs") return;
     event.preventDefault();
     event.stopPropagation();
-    setMenu({ x: Math.min(event.clientX, window.innerWidth - 280), y: Math.min(event.clientY, window.innerHeight - 110), dirRel, label });
+    setMenu({ x: Math.min(event.clientX, window.innerWidth - 280), y: Math.min(event.clientY, window.innerHeight - 110), dirRel, label, root });
   };
 
-  const markFolderRead = async (dirRel: string, recursive: boolean) => {
+  const markFolderRead = async (dirRel: string, recursive: boolean, root: string = library) => {
     setMenu(null);
     setError("");
     setNotice("");
     try {
       const out = await postJson<{ files: number; marked: number; folders: number }>("/media/seen/dir", {
-        root: library,
+        root,
         dir: dirRel,
         recursive,
         worktree: linkedWorktrees.length === 1 ? linkedWorktrees[0] : undefined,
@@ -857,6 +857,8 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
               role="tab"
               className="quiet"
               aria-current={library === id ? "true" : undefined}
+              title={id === "packs" ? undefined : "Right-click for Mark all as read"}
+              onContextMenu={(event) => openFolderMenu(event, "", `${LIBRARY_LABEL[id]} (whole library)`, id)}
               onClick={() => changeLibrary(id)}
             >
               {LIBRARY_LABEL[id]}
@@ -1312,10 +1314,10 @@ export function Review({ initialLibrary = "packs" }: { initialLibrary?: Library 
         {menu && (
           <div className="ctx-menu" role="menu" style={{ left: menu.x, top: menu.y }} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.preventDefault()}>
             <div className="ctx-title">{menu.label}</div>
-            <button type="button" role="menuitem" onClick={() => void markFolderRead(menu.dirRel, true)}>
+            <button type="button" role="menuitem" onClick={() => void markFolderRead(menu.dirRel, true, menu.root)}>
               Mark all as read (with subfolders)
             </button>
-            <button type="button" role="menuitem" onClick={() => void markFolderRead(menu.dirRel, false)}>
+            <button type="button" role="menuitem" onClick={() => void markFolderRead(menu.dirRel, false, menu.root)}>
               Mark only this folder as read
             </button>
           </div>
