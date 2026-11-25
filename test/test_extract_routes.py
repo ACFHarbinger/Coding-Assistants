@@ -277,3 +277,19 @@ class ExtractRouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OutDefaultTests(unittest.TestCase):
+    """Desk screens send ``out_dir`` (nullable) per the contract; the routes must accept it and default
+    to ``$ROGUE_PLAY_DATA/extract/<stem>/<leaf>`` instead of failing with "out is required"."""
+
+    def test_default_and_out_dir_alias(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"ROGUE_PLAY_DATA": tmp}):
+            body = {"source": "/videos/ep01.mkv", "out_dir": None}
+            out = extract_desk._out_for(body, "/videos/ep01.mkv", "snapshots")
+            self.assertEqual(out, (Path(tmp) / "extract" / "ep01" / "snapshots").resolve())
+            picked = Path(tmp) / "mine"
+            out = extract_desk._out_for({"out_dir": str(picked)}, "/videos/ep01.mkv", "exports")
+            self.assertEqual(out, picked.resolve())
+            with self.assertRaises(JobError):
+                extract_desk._out_for({"out_dir": str(Path.home() / "Downloads" / "Data" / "x")}, "/v/a.mkv", "snapshots")
