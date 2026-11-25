@@ -38,6 +38,7 @@ import {
   type StitchMode,
 } from "../stitch/stitchContract";
 import { workspaceHref } from "../stitch/workspaceContract";
+import FileBrowser from "../components/FileBrowser";
 import { getStitchState, mergeInputs, useStitchField } from "../stitch/stitchStore";
 import "../stitch/stitch.css";
 
@@ -81,6 +82,7 @@ export function Stitch() {
   const [catalogRows, setCatalogRows] = useState<StitchCatalogRow[]>([]);
   const [copiedPath, setCopiedPath] = useState<boolean>(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [browsing, setBrowsing] = useState<"images" | "outdir" | null>(null);
 
   const refreshServerState = useCallback(async () => {
     const [jobsResult, catalogResult] = await Promise.allSettled([
@@ -422,6 +424,9 @@ export function Stitch() {
           </div>
 
           <div className="row" style={{ gap: "0.45rem", flexWrap: "wrap" }}>
+            <button type="button" aria-label="Add images" onClick={() => setBrowsing("images")}>
+              Add images…
+            </button>
             <a className="stitch-link-btn" href="#/extract">
               Pick from Extract
             </a>
@@ -705,6 +710,9 @@ export function Stitch() {
                 placeholder={`Default: ${DEFAULT_STITCH_OUT_DIR_LABEL}`}
                 onChange={(e) => setOutDir(e.target.value)}
               />
+              <button type="button" className="quiet sm" aria-label="Browse for output folder" onClick={() => setBrowsing("outdir")}>
+                Browse…
+              </button>
               {outDirError && (
                 <span className="error" role="alert" style={{ fontSize: "0.82rem" }}>
                   {outDirError}
@@ -1056,6 +1064,21 @@ export function Stitch() {
             })}
           </ul>
         </section>
+      )}
+      {browsing && (
+        <FileBrowser
+          purpose={browsing === "images" ? "stitch-images" : "stitch-out"}
+          mode={browsing === "images" ? "files" : "folder"}
+          kinds={browsing === "images" ? "image" : "any"}
+          title={browsing === "images" ? "Choose images to stitch" : "Choose the output folder"}
+          onPick={(paths) => {
+            const target = browsing;
+            setBrowsing(null);
+            if (target === "images") appendPaths(paths);
+            else if (paths[0]) setOutDir(paths[0]);
+          }}
+          onClose={() => setBrowsing(null)}
+        />
       )}
     </div>
   );
