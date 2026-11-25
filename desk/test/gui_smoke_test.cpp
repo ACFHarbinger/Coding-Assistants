@@ -11,9 +11,13 @@
 #include "desk/core/api/api_client.hpp"
 #include "desk/core/screen.h"
 #include "desk/core/settings_store.hpp"
+#include "desk/screens/jobs/jobs_screen.hpp"
+#include "desk/screens/library/library_screen.hpp"
+#include "desk/screens/overview/overview_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
+#include "desk/screens/tasks/tasks_screen.hpp"
 
 namespace {
 
@@ -49,6 +53,12 @@ int main(int argc, char* argv[]) {
   auto* stitch_scr = dynamic_cast<rp::desk::stitch::StitchScreen*>(window.screen_by_id("stitch"));
   auto* ws_scr = dynamic_cast<rp::desk::stitch::StitchWorkspaceScreen*>(
       window.screen_by_id("stitch-workspace"));
+  auto* tasks_scr = dynamic_cast<rp::desk::tasks::TasksScreen*>(window.screen_by_id("tasks"));
+  auto* overview_scr =
+      dynamic_cast<rp::desk::overview::OverviewScreen*>(window.screen_by_id("overview"));
+  auto* jobs_scr = dynamic_cast<rp::desk::jobs::JobQueueScreen*>(window.screen_by_id("jobs"));
+  auto* library_scr =
+      dynamic_cast<rp::desk::library::LibraryScreen*>(window.screen_by_id("library"));
   check(extract_scr != nullptr && extract_scr->widget() != nullptr,
         "Extract screen is registered as real ExtractScreen");
   check(extract_scr && extract_scr->player() != nullptr && extract_scr->options_panel() != nullptr &&
@@ -61,6 +71,14 @@ int main(int argc, char* argv[]) {
         "Stitch screen is registered as real StitchScreen");
   check(ws_scr != nullptr && ws_scr->widget() != nullptr,
         "Stitch Workspace screen is registered as real StitchWorkspaceScreen");
+  check(tasks_scr != nullptr && tasks_scr->widget() != nullptr,
+        "Tasks screen is registered as real TasksScreen");
+  check(overview_scr != nullptr && overview_scr->widget() != nullptr,
+        "Overview screen is registered as real OverviewScreen");
+  check(jobs_scr != nullptr && jobs_scr->widget() != nullptr,
+        "Job Queue screen is registered as real JobQueueScreen");
+  check(library_scr != nullptr && library_scr->widget() != nullptr,
+        "Library screen is registered as real LibraryScreen");
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
@@ -90,6 +108,30 @@ int main(int argc, char* argv[]) {
   check(window.navigate_to("#/stitch-workspace?path=/tmp/out_stitch1.png"),
         "deep-link navigate to stitch-workspace");
   check(window.active_screen_id() == "stitch-workspace", "active screen updated to stitch-workspace");
+
+  check(window.navigate_to("overview"), "navigate to overview");
+  check(window.active_screen_id() == "overview", "active screen updated to overview");
+
+  check(window.navigate_to("#/tasks?open=0123456789abcdef0123456789abcdef"),
+        "deep-link navigate to tasks");
+  check(window.active_screen_id() == "tasks", "active screen updated to tasks");
+  if (tasks_scr) {
+    auto* tw = qobject_cast<rp::desk::tasks::TasksWidget*>(tasks_scr->widget());
+    rp::desk::tasks::TaskList tl;
+    const std::string sample = R"json({"unread":1,"pending":1,"open":1,"tasks":[{"id":"0123456789abcdef0123456789abcdef","title":"Ask Block Check","description":"Verify inline ask rendering","where":"Tasks","link":"#/tasks?open=0123456789abcdef0123456789abcdef","created_by":"claude","created_at":"2026-11-25T14:00:00Z","status":"pending","read_at":null,"items":[],"history":[],"doc":{"markdown":"# Note\n```ask\n{\"id\":\"q1\",\"type\":\"yesno\",\"prompt\":\"Approve?\"}\n```\n","questions":[{"id":"q1","type":"yesno","prompt":"Approve?","required":true}]},"answers":{"values":{},"saved_at":null,"submitted_at":null}}]})json";
+    check(rp::desk::tasks::parse_task_list_json(sample, tl), "parse sample ask-block task");
+    if (tw) {
+      tw->set_task_list(tl);
+      check(tw->open_note_reader("0123456789abcdef0123456789abcdef") != nullptr,
+            "TasksScreen opened NoteReaderWidget for deep-linked ask-block task");
+    }
+  }
+
+  check(window.navigate_to("queue"), "legacy alias queue navigates to jobs");
+  check(window.active_screen_id() == "jobs", "active screen updated to jobs");
+
+  check(window.navigate_to("library"), "navigate to library");
+  check(window.active_screen_id() == "library", "active screen updated to library");
 
   check(window.navigate_to("extract"), "navigate back to extract");
   if (extract_scr) {

@@ -43,6 +43,8 @@ std::vector<ScreenDescriptor> default_screen_descriptors() {
        "Merge layouts, ASP & OpenCV panoramas, Match Graph, and Adjustments"},
       {"stitch-workspace", "Stitch Workspace", "Dataset & Models",
        "Inspect ASP match graph and refine per-frame poses"},
+      {"library", "Library", "Dataset & Models",
+       "Workflows, prompt recipes, style block, pinned custom nodes, and model ledger"},
       {"search", "Search", "Dataset & Models",
        "Catalog SQL search and frame/stitch lookup"},
       {"dataset", "Dataset", "Dataset & Models",

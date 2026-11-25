@@ -41,8 +41,13 @@ endif()
 # ---------------------------------------------------------------------------
 # 2. Qt 6 Widgets layer (`tasks_qt`) + registration + offscreen GUI smoke.
 # ---------------------------------------------------------------------------
-find_package(Qt6 QUIET COMPONENTS Widgets Network)
-if(Qt6_FOUND)
+option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+if(RP_DESK_ENABLE_QT)
+  find_package(Qt6 QUIET COMPONENTS Widgets Network)
+else()
+  set(Qt6_FOUND FALSE)
+endif()
+if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
   add_library(tasks_qt STATIC
     register.cpp
     register.hpp
