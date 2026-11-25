@@ -6,12 +6,12 @@
 The 2D hand warp moves the blade tip about 34 px; a 3D swing moves it about 225 px; the owner rejected a clip because the hand moved without the arm. The track moves shoulder, elbow, wrist and held-item tip as one connected chain.
 
 ## How it works
-`game/tools/art/blender/arm_track.py` (Blender 5.3, CPU, headless):
+`pipeline/src/assets/animation/blender/arm_track.py` (Blender 5.3, CPU, headless):
 
 ```bash
-CUDA_VISIBLE_DEVICES= blender -b --python game/tools/art/blender/arm_track.py -- --character all \
+CUDA_VISIBLE_DEVICES= blender -b --python pipeline/src/assets/animation/blender/arm_track.py -- --character all \
   --out-dir game/tools/art/comfyui/clips/motions/arm-tracks
-python3 game/tools/art/arm_track_check.py game/tools/art/comfyui/clips/motions/arm-tracks/*.json \
+python3 pipeline/src/assets/animation/arm_track_check.py game/tools/art/comfyui/clips/motions/arm-tracks/*.json \
   --strip game/art/concepts/cards/arm-track-strips/<character>.png     # one track per --strip run
 cd game/test/tools && python3 -m unittest discover -s . -p 'test_arm_track.py'
 ```

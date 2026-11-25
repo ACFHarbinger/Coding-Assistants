@@ -63,14 +63,17 @@ class CheckRepoPathsTests(unittest.TestCase):
                         "Old harness: `tools/stitch_harness/src`",
                         "Old lora: `game/tools/art/lora_training/train_lora.sh`",
                         "Old generation: `generation/llm/presets.ini`",
+                        "Old S9 tool: `game/tools/art/rig_preview.py`",
+                        "Old S9 test: `game/test/tools/test_arm_skin_warp.py`",
                         "New generation (valid): `pipeline/data/generation/llm/presets.ini`",
+                        "New S9 tool (valid): `pipeline/src/assets/sprites/rig_preview.py`",
                     ]
                 )
                 + "\n",
             )
             findings = crp.scan_repo(root)
             stale = [f for f in findings if f.kind == "stale-path"]
-            self.assertEqual(len(stale), 5, stale)
+            self.assertEqual(len(stale), 7, stale)
 
     def test_catches_missing_workflow_and_res_test_paths(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

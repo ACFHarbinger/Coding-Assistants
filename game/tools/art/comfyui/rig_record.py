@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rig-clip records: register the 2D part sets and trace every rendered rig clip (T139).
 
-A rig clip is a CPU render of a 2D cut-out rig (`game/tools/art/rig_preview.py`,
+A rig clip is a CPU render of a 2D cut-out rig (`pipeline/src/assets/sprites/rig_preview.py`,
 T138) under `temp/renders/rigs/<stem>/` (frames/, strip.png, <stem>.ogv). Each clip
 carries a `<stem>.rig.json` record (`rp-rig-clip-record@1`, schema in
 `rigs/_rig.schema.json`) so a rig clip is traceable like a Wan take: the part set

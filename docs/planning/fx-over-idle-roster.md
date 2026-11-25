@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-23
 **Author:** `gemini-2` (`agent/cursor`)
-**Compositor:** `game/tools/art/fx_over_idle_roster.py` (CPU only — Pillow 4× supersampling + `ffmpeg`/`ogv_encode`, reusing `fx_over_idle.decode_frames` & `fx_over_idle.shift_clamp` without modifying `fx_over_idle.py`).
+**Compositor:** `pipeline/src/assets/effects/fx_over_idle_roster.py` (CPU only — Pillow 4× supersampling + `ffmpeg`/`ogv_encode`, reusing `fx_over_idle.decode_frames` & `fx_over_idle.shift_clamp` without modifying `fx_over_idle.py`).
 
 ---
 
@@ -61,14 +61,14 @@ Inspected both committed 100% crop sheets (`game/art/concepts/cards/block-fx-ove
 
 Reproduce both `.ogv` clips in ~2 s on CPU:
 ```bash
-python3 game/tools/art/fx_over_idle_roster.py
+python3 pipeline/src/assets/effects/fx_over_idle_roster.py
 ```
 
 ---
 
 ## 4. T197 Localized Shield-Raise & Cloak/Sword Warp Variant (`--warp`)
 
-For the moving-limb/prop variant applying `gemini-1` T195's localized C¹ cosine-feathered inverse warp to `block` (shield raise + brace) and `advance` (billowing cloak lift + sword surge), see [`docs/planning/roster-arm-warp.md`](roster-arm-warp.md), the per-character OpenPose-18 lock joint files (`game/tools/art/comfyui/clips/motions/{block,advance}-locked.joints.json`), and the committed 100% native crop sheets (`game/art/concepts/cards/{block,advance}-warp-over-idle.crops.png`). Reproduce both warped `.ogv` clips with `python3 game/tools/art/fx_over_idle_roster.py --warp`.
+For the moving-limb/prop variant applying `gemini-1` T195's localized C¹ cosine-feathered inverse warp to `block` (shield raise + brace) and `advance` (billowing cloak lift + sword surge), see [`docs/planning/roster-arm-warp.md`](roster-arm-warp.md), the per-character OpenPose-18 lock joint files (`game/tools/art/comfyui/clips/motions/{block,advance}-locked.joints.json`), and the committed 100% native crop sheets (`game/art/concepts/cards/{block,advance}-warp-over-idle.crops.png`). Reproduce both warped `.ogv` clips with `python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp`.
 
 ---
 
@@ -77,11 +77,11 @@ For the moving-limb/prop variant applying `gemini-1` T195's localized C¹ cosine
 Owner feedback on the measured-cut equivalent: the hand moves far less than the slash effects indicate. `--warp --swing-scale S` multiplies every `rot_deg`, `dx`, `dy` key of the block shield and the advance sword and cloak by `S` (default `1.0`, old output unchanged). The FX tracking (barrier ring, glints, streak, tip flash) uses the same scaled keys. Feather radii, pins and the 0.25 / 0.35 pivot factors are not rescaled, so the fold-free budget of `roster-arm-warp.md` section 2 is exceeded at `2.0` on purpose.
 
 ```bash
-python3 game/tools/art/fx_over_idle_roster.py --warp --swing-scale 2.0 --only block \
+python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp --swing-scale 2.0 --only block \
   --block-idle temp/renders/clips/block/block_shield-guard_idle-breeze_seed42_fast.loop.ogv \
   --block-out temp/renders/clips/block/block_warp2_idle-breeze_seed42_x2.ogv \
   --block-crops game/art/concepts/cards/block-warp2-over-idle.crops.png
-python3 game/tools/art/fx_over_idle_roster.py --warp --swing-scale 2.0 --only advance \
+python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp --swing-scale 2.0 --only advance \
   --advance-idle temp/renders/clips/advance/advance_cloak-guard_idle-breeze_seed11_fast.loop.ogv \
   --advance-out temp/renders/clips/advance/advance_warp2_idle-breeze_seed11_x2.ogv \
   --advance-crops game/art/concepts/cards/advance-warp2-over-idle.crops.png
@@ -121,7 +121,7 @@ Owner decision: keep the arm/hand warp over the idle, make the hand move more an
 - `--trail A` (needs `--tight-warp`) mixes the previous frame's pose in at up to opacity `A`, only where the pose changed. A short temporal trail instead of stretching; at `0.25` it is barely visible (mean change `1.4` grey levels at f06), so treat it as optional. At `0.3` with the first tight settings it doubled the blade, which is why it is small.
 
 ```bash
-python3 game/tools/art/fx_over_idle_roster.py --warp --only advance \
+python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp --only advance \
   --advance-idle temp/renders/clips/advance/advance_cloak-guard_idle-breeze_seed11_fast.loop.ogv \
   --advance-out temp/renders/clips/advance/advance_warp3_idle-breeze_seed11.ogv \
   --advance-crops game/art/concepts/cards/advance-warp3-over-idle.crops.png \

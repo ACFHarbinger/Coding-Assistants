@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-24
 **Author:** `gemini-2` (`agent/cursor`)
-**Prototype CLI:** `game/tools/art/fx_over_idle_roster.py --warp` (CPU only — NumPy + Pillow inverse bilinear remap + `ffmpeg`/`ogv_encode`; zero edits to `fx_over_idle.py`).
+**Prototype CLI:** `pipeline/src/assets/effects/fx_over_idle_roster.py --warp` (CPU only — NumPy + Pillow inverse bilinear remap + `ffmpeg`/`ogv_encode`; zero edits to `fx_over_idle.py`).
 **Upstream reference:** `gemini-1` T195 (`docs/planning/attack-fx-over-idle.md` §4, localized C¹ cosine-feathered capsule inverse warp over `measured-cut`).
 
 ---
@@ -75,7 +75,7 @@ Inspected both committed 100% native-pixel `4×2` crop sheets (`f00`, `f04`, `f0
 ## 4. Reproduction & Outputs
 
 ```bash
-python3 game/tools/art/fx_over_idle_roster.py --warp
+python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp
 ```
 
 - Local gitignored `.ogv` renders (verified via `ffprobe`: `theora`, `480×640`, `16 fps`, `1.00 s`):

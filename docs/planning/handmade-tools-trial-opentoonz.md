@@ -62,7 +62,7 @@ Findings, in the order I hit them:
 What would unblock it (next agent, 30-60 min): have the owner open OpenToonz once, import
 `fx/fx_smear_0N.png` as a sequence (File > Load Level), save the scene as a `.tnz` into the repo. That one
 real file gives the exact `<level>` / `<cell>` schema; after that an agent can template it with python
-(swap paths/frame counts) and batch-render with `game/tools/art/opentoonz/tcomposer_probe.py`.
+(swap paths/frame counts) and batch-render with `pipeline/src/assets/animation/opentoonz/tcomposer_probe.py`.
 
 ## Human-in-the-loop OpenToonz workflow (what to prepare)
 
@@ -87,11 +87,11 @@ Blender 5.3.0 (`~/Downloads/Apps/blender-5.3.0-linux-x64/blender`), Grease Penci
 - Fully headless (`blender -b --python`). Verified: `bpy.data.grease_pencils.new`, `layers.new`,
   `frames.new(n).drawing`, `drawing.add_strokes([n])`, per-point `position/radius/opacity`; render with
   Workbench and `film_transparent` gives RGBA PNG per frame in about 0.1 s each on CPU.
-- Result: `game/tools/art/opentoonz/gp_trial.py` draws 3 hand-placed double-arc smears, outputs transparent
+- Result: `pipeline/src/assets/animation/opentoonz/gp_trial.py` draws 3 hand-placed double-arc smears, outputs transparent
   PNGs; composite over the locked still in `opentoonz-trial/blender_gp_strip.jpg` (frames 1-3, 50% size).
   Looks like genuine ink strokes with pressure taper; arcs are dark rather than the cream I set
   (material colour not picked up by Workbench vertex colour; set vertex colour or use Eevee/stroke colour attribute).
-- It is the same toolchain as the existing `game/tools/art/blender/` scripts, so no new dependency.
+- It is the same toolchain as the existing `pipeline/src/assets/animation/blender/` scripts, so no new dependency.
 
 Recommendation: Blender GP for agent-driven hand-drawn animation (scripted strokes, onion-skin-free but
 deterministic, transparent PNG out, CPU only). Krita for owner-directed painting passes. OpenToonz only once a
@@ -99,6 +99,6 @@ real owner-saved `.tnz` template exists.
 
 ## Files
 
-- `game/tools/art/opentoonz/tcomposer_probe.py` safe headless tcomposer wrapper (absolute path, timeout, offscreen).
-- `game/tools/art/opentoonz/gp_trial.py` Blender GP trial.
+- `pipeline/src/assets/animation/opentoonz/tcomposer_probe.py` safe headless tcomposer wrapper (absolute path, timeout, offscreen).
+- `pipeline/src/assets/animation/opentoonz/gp_trial.py` Blender GP trial.
 - `game/art/concepts/cards/measured_cut-rig/opentoonz-trial/` sample outputs and failed `.tnz` attempts (under 200 KB).

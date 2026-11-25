@@ -2,7 +2,7 @@
 
 Owner approved the "Blender motion route" after rejecting measured-cut warp3 ("the hand
 moves without the arm, so for a moment it appears her hand has been cut off and is
-floating"). `game/tools/art/arm_skin_warp.py` moves the whole chain (shoulder, upper arm,
+floating"). `pipeline/src/assets/animation/arm_skin_warp.py` moves the whole chain (shoulder, upper arm,
 forearm, hand, held blade) as one skinned piece, driven by a joint track. CPU only
 (NumPy + Pillow + ffmpeg). Nothing here is a verdict: the owner decides.
 
@@ -15,7 +15,7 @@ forearm, hand, held blade) as one skinned piece, driven by a joint track. CPU on
 - Lock joints file (`rp-still-joints@1`); only `neck`, `Rhip`, `Lhip` are used (torso pin).
 
 ```
-python3 game/tools/art/arm_skin_warp.py LOOP.ogv --track T.json --joints J.json --out OUT.ogv \
+python3 pipeline/src/assets/animation/arm_skin_warp.py LOOP.ogv --track T.json --joints J.json --out OUT.ogv \
     [--fx] [--fx-scale 0.5] [--debug-bones] [--radii upper=20,fore=16,blade=17] [--no-matte]
 ```
 
@@ -55,7 +55,7 @@ green = forearm/blade) next to the weight map (R upper, G forearm+blade, B body)
 
 ## Tests
 
-`game/test/tools/test_arm_skin_warp.py` (synthetic idle with a drawn arm, synthetic track):
+`pipeline/test/assets/test_arm_skin_warp.py` (synthetic idle with a drawn arm, synthetic track):
 rest pose gives mean abs diff < 1.0 (run with a sub-pixel nudge so the real path executes);
 35 degree forearm rotation puts the tip dot within 2 px of the expected point; shoulder
 patch unchanged; old tip location no longer shows the arm; no NaN; CLI path on a 16-frame

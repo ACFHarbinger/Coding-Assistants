@@ -7,10 +7,10 @@ Blender: `/home/pkhunter/Downloads/Apps/blender-5.3.0-linux-x64/blender`, headle
 
 | What | Path |
 | --- | --- |
-| Dagger model script (bmesh, palette materials, glb export, turntable) | `game/tools/art/blender/dagger_model.py` |
-| Contact-strip helper (Pillow) | `game/tools/art/blender/contact_strip.py` |
-| Swing rig + 24-frame slash + tip/wrist tracking | `game/tools/art/blender/swing_ref.py` |
-| Strip composer + 2D-warp comparison | `game/tools/art/blender/swing_compare.py` |
+| Dagger model script (bmesh, palette materials, glb export, turntable) | `pipeline/src/assets/animation/blender/dagger_model.py` |
+| Contact-strip helper (Pillow) | `pipeline/src/assets/animation/blender/contact_strip.py` |
+| Swing rig + 24-frame slash + tip/wrist tracking | `pipeline/src/assets/animation/blender/swing_ref.py` |
+| Strip composer + 2D-warp comparison | `pipeline/src/assets/animation/blender/swing_compare.py` |
 | Model | `game/art/models/dagger/dagger.glb` |
 | Turntable contact strip (every 3rd of 24 frames) | `game/art/models/dagger/dagger-turntable-strip.png` |
 | Swing motion-reference strip (every 3rd of 24 frames, tip arc mustard, wrist path plum) | `game/art/models/dagger/swing-ref-strip.png` |
@@ -18,12 +18,12 @@ Blender: `/home/pkhunter/Downloads/Apps/blender-5.3.0-linux-x64/blender`, headle
 | Full renders (gitignored) | `temp/renders/models/dagger-turntable/f00..f23.png` (512x512 RGBA), `temp/renders/models/swing-ref/` (432x576 RGBA) |
 
 ```bash
-CUDA_VISIBLE_DEVICES= blender -b --python game/tools/art/blender/dagger_model.py -- \
+CUDA_VISIBLE_DEVICES= blender -b --python pipeline/src/assets/animation/blender/dagger_model.py -- \
   --glb game/art/models/dagger/dagger.glb --render-dir temp/renders/models/dagger-turntable
-python3 game/tools/art/blender/contact_strip.py game/art/models/dagger/dagger-turntable-strip.png temp/renders/models/dagger-turntable 3 256
-CUDA_VISIBLE_DEVICES= blender -b --python game/tools/art/blender/swing_ref.py -- \
+python3 pipeline/src/assets/animation/blender/contact_strip.py game/art/models/dagger/dagger-turntable-strip.png temp/renders/models/dagger-turntable 3 256
+CUDA_VISIBLE_DEVICES= blender -b --python pipeline/src/assets/animation/blender/swing_ref.py -- \
   --json temp/renders/models/swing-ref.json --render-dir temp/renders/models/swing-ref
-python3 game/tools/art/blender/swing_compare.py temp/renders/models/swing-ref temp/renders/models/swing-ref.json \
+python3 pipeline/src/assets/animation/blender/swing_compare.py temp/renders/models/swing-ref temp/renders/models/swing-ref.json \
   game/art/models/dagger/swing-ref-strip.png game/art/models/dagger/swing-ref-stats.json
 ```
 

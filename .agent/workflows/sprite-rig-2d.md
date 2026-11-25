@@ -8,7 +8,7 @@ Cut-outs must keep the locked identity; do not repaint faces. Owner reviews ever
 ## Rig clip provenance and review gate (T139, verified; render recipe lands with T136/T138)
 
 Every rendered rig clip under `temp/renders/rigs/<stem>/` (frames/, strip.png, `<stem>.ogv`,
-from `game/tools/art/rig_preview.py` reading `rp-rig-parts@1` + `rp-rig-keys@1`) carries a
+from `pipeline/src/assets/sprites/rig_preview.py` reading `rp-rig-parts@1` + `rp-rig-keys@1`) carries a
 `<stem>.rig.json` record (`rp-rig-clip-record@1`, schema `game/tools/art/comfyui/rigs/_rig.schema.json`):
 source still path + sha256, parts.json path + sha256 (part-set row in
 `game/tools/art/comfyui/rigs/rig-parts.jsonl`), keys file + sha256, tool name + version,
